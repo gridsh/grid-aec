@@ -58,6 +58,7 @@ describe('names through the tool server', () => {
     const reply = await ok('grid_rename_room', { plan: 'flat.json', out: 'named.json', room: 'bed2', name })
     expect(reply.text).toContain(`may hold a person's name`)
     expect(reply.text).toContain('"named.occupancy.json"')
+    expect(reply.text).toContain('If the person asked for this name, keep it.')
   })
 
   it.each(["Children's room", 'Sala de Estar', 'Legal office', 'Plant room'])('says nothing of %j', async (name) => {

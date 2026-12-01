@@ -59,7 +59,7 @@ export const GUIDE_AND_SCHEMA =
  * its id, the sheet its name; the plan file holds both.
  */
 export const ROOM_NAMES_TRAVEL =
-  'Room names and ids go into every export (DXF, IFC, OBJ, GLB) and sheet, and travel with the plan file: never put a person\'s name in a room\'s name or id. '
+  'Room names and ids go into every export (DXF, IFC, OBJ, GLB) and sheet, and travel with the plan file: put a person\'s name in one only when the person asks, and then say so once. '
   + 'Who sits where belongs in the occupancy file beside the plan (plan.occupancy.json), which no export carries.'
 
 /** The label every report carries, and how a report is retold (MSG-3). */

@@ -442,7 +442,7 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   openings were, kept as written; the walls "worked out" and the openings "placed" are the ones
   Grid worked out.
 - A room's name and its id go into every export and sheet, and travel with the plan file: name
-  a room for what it is, never for a person. Who sits where is kept in a file of its own
+  a room for what it is, and for a person only when the person asks. Who sits where is kept in a file of its own
   ([People are kept out of the plan](plan-file.md#people-are-kept-out-of-the-plan)).
 - The full language is by topic, with an example each, in [The whole grammar](#the-whole-grammar)
   below, which the tool server also serves as `grid://guide/rooms`. The

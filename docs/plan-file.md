@@ -3053,7 +3053,8 @@ not carry the mark yet: a room merged or split away is named in the answer as no
 A plan travels. Room names and ids go into every export and sheet: the DXF writes each room's
 name, the IFC its name and id, OBJ and GLB its id, and the sheet its name (its `check` layout its
 id too). Whoever is handed the plan file reads both. So a room is named for what it is
-(`Office 2`, `bed1`), never for a person, in its name or its id. The same holds for a floor's
+(`Office 2`, `bed1`), and for a person, in its name or its id, only when the person asks and knows
+it travels. The same holds for a floor's
 name and a fixture's label.
 
 Who sits where is kept in a file of its own beside the plan, named after it:

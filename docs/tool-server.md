@@ -219,8 +219,10 @@ below and a wall's stated kind read otherwise are answered, not refused (WRT-18)
 answer to a change also names every door or doorless opening that now joins other rooms, read
 from where it stands: `bath-door joined bath and lounge; it now joins kitchen and lounge.`
 
-Room names and ids go into every export and sheet, and travel with the plan file: never put a
-person's name in a room's name or id. Who sits where belongs in the occupancy file beside the
+Room names and ids go into every export and sheet, and travel with the plan file: do not put a
+person's name in a room's name or id on your own. When the person asks for a room to be named
+after someone, do it and say once that every export and sheet will carry it. Who sits where
+belongs in the occupancy file beside the plan, which no export, sheet or tool reads ([People are kept out of the plan](plan-file.md#people-are-kept-out-of-the-plan)).
 plan, which no export or sheet reads, and the query tools read only as a count of people per room, `occupants` ([People are kept out of the plan](plan-file.md#people-are-kept-out-of-the-plan)).
 `grid_write_rooms`, `grid_export`, `grid_sheet` and the server's instructions say so.
 
