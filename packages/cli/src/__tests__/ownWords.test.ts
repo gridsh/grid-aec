@@ -648,7 +648,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-29: eight more, grid_export's side, cut and toward, its description and refusals.
   // SHT-38: two more, grid_sheet's refusals of a scale given as text.
   // SHT-64: two more, grid_sheet's include and its refusal.
-  'packages/cli/src/mcp/writeTools.ts': [237, 'tools'],
+  // CMD-93: one more, grid_move_room_side's only.
+  'packages/cli/src/mcp/writeTools.ts': [238, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.

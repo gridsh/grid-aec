@@ -8,6 +8,7 @@
  */
 import { dot, RAMP_PLACE_CODES, sub, tolerance, validatePlan, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { insideAcross, moveRoomSide, type Patch } from './edits'
+import { onlyThisRoom } from './jog'
 import { EditRefused } from './refused'
 import { roomSide } from './sideNames'
 import type { Vec2 } from '@ongrid/floorplan/geometry'
@@ -94,12 +95,14 @@ export function largestFit(asked: number, fits: (by: number) => boolean): number
  * with a new problem or cannot be made, saying why and the largest move the same way that fits:
  * in metres to move it, and the room's inside size it leaves.
  */
-export function sideMoveThatFits(survey: Survey, roomId: string, side: string, by: number, problemsOf: ProblemsOf): Patch {
+export function sideMoveThatFits(survey: Survey, roomId: string, side: string, by: number, problemsOf: ProblemsOf, only = false): Patch {
   // CMD-50: the side as rooms text names it; a name the room has no side for is refused here, listing its sides.
   const out = roomSide(survey, roomId, side).out
+  // CMD-93: only the room's part of the wall, cut once for every distance tried.
+  const mover = only ? onlyThisRoom(survey, roomId, side) : (distance: number): Patch => moveRoomSide(survey, roomId, side, distance)
   const move = (distance: number): { patch: Patch; problems: DrawingIssue[] } | { refused: string } => {
     try {
-      const patch = moveRoomSide(survey, roomId, side, distance)
+      const patch = mover(distance)
       return { patch, problems: problemsOf(patch) }
     } catch (error) {
       if (error instanceof EditRefused) return { refused: error.message }

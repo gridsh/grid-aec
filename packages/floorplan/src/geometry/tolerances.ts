@@ -351,6 +351,17 @@ export const TOLERANCES = {
     decides: 'The shortest stretch of a dividing line, or of a wall, inside a room that a message names.',
     basis: own
   },
+  // CMD-93: a wall cut where one room's side ends, for a side moved for that room only, and the
+  // stretch two rooms share before they are knocked into one.
+  cutPieceShortest: {
+    kind: 'tolerance',
+    value: 0.05,
+    unit: 'm',
+    decides:
+      'The shortest piece of a wall an edit keeps when it cuts the wall where a room\'s side ends; a ' +
+      'shorter piece goes with the stretch beside it. Two rooms share a wall only along more than this.',
+    basis: own
+  },
 
   // ── Dimensions (SHT-4) ────────────────────────────────────────────────────────────────────
   squareCorner: {
