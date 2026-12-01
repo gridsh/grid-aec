@@ -498,6 +498,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   seals: LIST('seals'),
   seats: `Seats. ${COUNT}`,
   section: 'A section of the building, as data.',
+  sections: LIST('sections of the building, each as data, in the order asked'),
   seen: 'The notes set aside as seen.',
   seenCount: `Notes set aside as seen. ${COUNT}`,
   seenNew: LIST('notes that are new since they were set aside'),

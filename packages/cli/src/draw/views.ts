@@ -170,11 +170,12 @@ export function planDrawing(plan: FloorPlan, floor: string, look: 'working' | 't
 }
 
 /** LVL-9: a section along a line through every floor, with the section it was drawn from. */
-export async function sectionView(plan: FloorPlan, line: SectionLine, look: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits?: readonly LimitLineInput[], colourBy?: 'use'): Promise<PlanView & { readonly section: PlanSection; readonly chains: readonly SectionChain[] }> {
+export async function sectionView(plan: FloorPlan, line: SectionLine, look: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits?: readonly LimitLineInput[], colourBy?: 'use', named?: { readonly label: string; readonly title?: string }): Promise<PlanView & { readonly section: PlanSection; readonly chains: readonly SectionChain[] }> {
   // MSG-11: the drawing's own words in the language asked for, else the plan's own. VEW-89: its dimension chains unless turned off.
   // ARE-100: the person's height limit drawn on it, when given.
   // SHT-45: its rooms by use when asked.
-  const own = { look: drawingLook(look), ...(language === undefined ? {} : { language }), ...(display === undefined ? {} : { display }), ...(dimensions ? {} : { dimensions: false }), ...(limits === undefined || limits.length === 0 ? {} : { limits }), ...(colourBy === undefined ? {} : { colourBy }) }
+  // SHT-34: its own letter and title.
+  const own = { look: drawingLook(look), ...(language === undefined ? {} : { language }), ...(display === undefined ? {} : { display }), ...(dimensions ? {} : { dimensions: false }), ...(limits === undefined || limits.length === 0 ? {} : { limits }), ...(colourBy === undefined ? {} : { colourBy }), ...named }
   // VEW-92: at a paper scale, laid out at it, as the sheet lays a section out.
   const paper = size?.paperScale
   const picture = paper === undefined
