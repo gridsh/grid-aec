@@ -1524,6 +1524,12 @@ export const CeilingSchema = z.object({
  * width of its landing doors, for a plan that draws none. Grid holds no car size of its own; the
  * access measure says these and sets them against the person's figures only.
  */
+export const RakeSchema = z.object({
+  front: text('id').pipe(z.string().min(1)),
+  rows: z.number().int().positive().max(PARTS_MAX),
+  rowDepth: finite().positive(),
+  rise: finite().positive(),
+  start: finite().nonnegative().optional(),
 export const LiftCarSchema = z
   .object({
     width: finite().positive(),
@@ -1531,7 +1537,13 @@ export const LiftCarSchema = z
     door: finite().positive().optional(),
     landingDoor: finite().positive().optional(),
   })
+export type Rake = z.infer<typeof RakeSchema>
   .refine((car) => car.door === undefined || car.door <= car.width, { message: 'has a car door wider than the car', path: ['door'] })
+ * LVL-43: a raked floor, in rows (`geometry/rake.ts`): the rows run along the `front` wall, one of
+ * the room's boundary walls, the first nearest it. Each row is `rowDepth` deep and stands `rise`
+ * above the one in front; the first stands on the room's floor, after `start` metres of flat floor
+ * from the front wall's face (none when unstated). The floor behind the last row stays at its
+ * level. The room stays one room.
 
 /**
  * CNT-15 (C24): the four finishes a room or a zone may name, each by the person's own name for it
@@ -1615,6 +1627,9 @@ export const RoomSchema = z.object({
   // the openings to rooms at another level, and along a dividing line between them. Optional
   // and never defaulted: unstated, the room stands on its storey's floor (version 1).
   floorOffset: finite().optional(),
+  // LVL-43: the room's floor rises in rows from one of its walls (RakeSchema): a lecture hall, a
+  // cinema, tiered seating. Optional and never defaulted (version 1).
+  rake: RakeSchema.optional(),
   // LVL-4: the room is a void, open to the floor below: it has no floor, so its storey's slab is
   // open over it and the room below rises through it. It adds no floor area and needs no door.
   // Optional and never defaulted (version 1).

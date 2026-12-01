@@ -49,6 +49,7 @@ import { levelIssues, unknownFloorIssues } from './levels'
 import { buildingKind } from './plausible'
 import { planStairs } from './stairs'
 import { itemIssues } from './items'
+import { rakeIssues } from './rake'
 import { pointInPolygon } from './innerPoint'
 import type { LeftOutPart } from '../types/readParts'
 import { itemUseIssues } from './use'
@@ -1556,6 +1557,8 @@ function validated(plan: FloorPlan, index: PlanIndex, options: ValidateOptions):
   if (options.spaces !== false) issues.push(...bayPlaceIssues(plan, index, broken))
 
   if (options.spaces !== false) issues.push(...levelIssues(plan, broken, buildingKind(plan)))
+  // LVL-43: a raked floor's front and depth.
+  if (options.spaces !== false) issues.push(...rakeIssues(plan, index, broken))
   if (options.spaces !== false) validateStairs(plan, broken, issues)
 
   if (options.spaces !== false) {
