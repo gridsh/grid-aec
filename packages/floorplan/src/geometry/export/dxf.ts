@@ -2242,7 +2242,9 @@ function thingPoints(thing: DxfDrawingThing, size: DxfPaperSizes): Vec2[] {
  */
 export function toDxfDrawing(drawing: DxfDrawing, options: Pick<DxfOptions, 'profile' | 'scale' | 'units'> = {}): DxfDrawingFile {
   const given = options.profile
-  const stated = options.scale ?? given?.scale
+  // As `toDxf`: the scale asked for, else the profile's; `fit` asks for none.
+  const asked = options.scale ?? given?.scale
+  const stated = asked === 'fit' ? undefined : asked
   const frameAt = (ratio: number): Bounds => {
     const size = sizesAt(ratio)
     const points = drawing.draw(size).flatMap((thing) => thingPoints(thing, size)).filter((p) => writablePoints([p]))

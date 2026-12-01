@@ -140,8 +140,9 @@ export async function makeSide(project: Project, loaded: LoadedPlan, planFile: s
   if (format === 'dxf') {
     const { facadeDxf, sectionDxf } = await import('@ongrid/floorplan/geometry/export/sideDxf')
     const profile = projectDxfProfile(project)
-    const scale = checked.scale ?? (profile?.scaleStated === true ? profile.profile.scale : undefined)
-    const options = { title, units: plan.display?.length ?? 'm', ...(scale === undefined ? {} : { scale }), ...(profile === null ? {} : { profile: profile.profile }) } as const
+    // The scale asked for, else the one the profile states, else the largest that fits (VEW-72's rule).
+    const scale = checked.scale ?? (profile?.scaleStated === true ? profile.profile.scale : 'fit')
+    const options = { title, units: plan.display?.length ?? 'm', scale, ...(profile === null ? {} : { profile: profile.profile }) } as const
     const made = asked.kind === 'elevation' ? facadeDxf(plan, asked.side, options) : sectionDxf(plan, asked.line, options)
     return { ...common, data: made.data, scale: made.sheet.scale, paper: 'A3', sheet: made.sheet, dxfProfile: profile?.file ?? null }
   }
@@ -185,9 +186,12 @@ async function sidePageOf(loaded: LoadedPlan, planFile: string, checked: SideChe
   const scales = checked.scale === undefined ? SCALES_TRIED : [checked.scale]
   let refused: Error | null = null
   for (const scale of scales) {
-    // The words are measured with A3's name: every paper's name is two characters.
+    // The paper is chosen with A3's name in the words, then they name the paper chosen: every
+    // paper's name is two characters, so they wrap alike and the page lands on the same paper.
     try {
-      return sidePage(pictureAt(scale), wordsAt(scale, 'A3'), scale, measure, language, tooLarge(scale))
+      const picture = pictureAt(scale)
+      const page = sidePage(picture, wordsAt(scale, 'A3'), scale, measure, language, tooLarge(scale))
+      return page.paper.name === 'A3' ? page : sidePage(picture, wordsAt(scale, page.paper.name), scale, measure, language, tooLarge(scale))
     } catch (error) {
       if (!(error instanceof SideDoesNotFit)) throw error
       refused ??= error

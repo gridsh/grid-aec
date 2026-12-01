@@ -106,6 +106,10 @@ describe('grid_export with side and cut (SHT-29)', () => {
     expect(reply.isError, reply.text).toBe(false)
     expect(reply.data).toMatchObject({ written: 'exports/plan-east-elevation.svg', scale: 200 })
     expect(reply.text).toContain('one page at 1:200 on A4')
+    // The page's own words name the paper it is on.
+    const svg = readFileSync(join(b.folder, 'exports', 'plan-east-elevation.svg'), 'utf8')
+    expect(svg).toContain('1:200 on A4')
+    expect(svg).not.toContain('on A3')
   })
 
   it('refuses pdf with neither side nor cut, and side beside floor', async () => {

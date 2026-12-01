@@ -51,6 +51,8 @@ describe('a section as a DXF (SHT-29)', () => {
     const renamed = sectionDxf(twoFloorHouse(), across, { title: 'Section A', profile })
     expect(layersOf(renamed.data)).toContain('A-SECT-CUT')
     expect(layersOf(renamed.data)).not.toContain(pens.cut.layer)
+    // A profile whose scale nobody stated leaves the scale to the fit.
+    expect(sectionDxf(twoFloorHouse(), across, { title: 'Section A', profile, scale: 'fit' }).sheet.stated).toBe(false)
   })
 
   it('draws no line of a face hidden behind a nearer one, and what shows through a door', () => {
