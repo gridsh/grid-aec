@@ -872,7 +872,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-62: thirteen more, what the section's build-up and footing sizes decide.
   // SHT-65: two more, what buildUpAgree decides.
   // VEW-118: three more, what roofPlanSameLine decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [711, 'developer'],
+  // CMD-89: six more, what compareResize and comparePlace decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [717, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

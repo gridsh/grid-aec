@@ -227,6 +227,16 @@ the data is under `lettable` (`floors`, `floorTypes`, `lettableByUse`, `notLetta
 `rules`), and each `grid_compare` row carries `lettable`, `core`, `efficiency` and `coreShare`. In
 the library: `lettableFigures(planAreas(survey), choice)` in `packages/cli/src/quantities/lettable.ts`.
 
+Between options (CMD-89), each `grid_compare` comparison carries `mixChange`: the lettable rooms
+counted by type before and after (a room's type is its stated `roomType`, else its use and inside
+size, smaller side first, else its use and net area), only the types whose count changed, the
+rooms in all and the lettable area, each `{ before, after, change }`, by the same rule and choice
+as the rows. Its line follows the verdict and names up to four types whose count changed by two rooms or more; when none did (a home whose rooms each took another size) there is no line, and every type is in the data. A room of one
+name whose net changed by more than `compareResize` of the larger is the same room only when its
+box overlaps the other's by `comparePlace` of the two together on one floor; otherwise its row is
+two, the room taken out and the new one, each marked `notSameRoom`, so stores swapped for larger
+ones are never read as stores that grew. A name several rooms share is summed as before.
+
 ### The area per person
 
 Given who the building is for, `people` in the call or in the brief

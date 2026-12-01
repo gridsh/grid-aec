@@ -702,6 +702,26 @@ export const TOLERANCES = {
       'was in its room when it moved along its wall by less than this beyond the room itself.',
     basis: own
   },
+  compareResize: {
+    kind: 'tolerance',
+    value: 0.25,
+    unit: 'ratio',
+    decides:
+      'When options are compared room by room by name (CMD-89): a room of one name whose net area ' +
+      'changes by more than this share of the larger of the two is checked by place, and is the ' +
+      'same room only when it stands where the other stood (`comparePlace`).',
+    basis: own
+  },
+  comparePlace: {
+    kind: 'tolerance',
+    value: 0.5,
+    unit: 'ratio',
+    decides:
+      'Two rooms of one name in two options, checked by place (CMD-89), stand in the same place ' +
+      'when their boxes on the same floor overlap by at least this share of the two together; ' +
+      'less, and they are a room taken out and a new room of the same name.',
+    basis: own
+  },
   rebuiltEnds: {
     kind: 'tolerance',
     value: 0.01,
