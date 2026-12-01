@@ -501,7 +501,7 @@ describe('options: each command refuses what it does not take, by name', () => {
     [['draw', 'two-bed-flat.json', '--marks', 'grid'], '--marks "grid" is not a mark Grid draws on a plan'],
     [['export', 'two-bed-flat.json', '--format', 'dxf', '--out', 'plan.obj'], 'does not end in .dxf'],
     [['export', 'two-bed-flat.json'], 'export needs --format'],
-    [['export', 'two-bed-flat.json', '--format', 'pdf'], '--format "pdf" is not one Grid writes'],
+    [['export', 'two-bed-flat.json', '--format', 'pdf'], '--format pdf writes a side or a section: add --side or --section. For the plan as a PDF, use grid sheet.'],
     [['check', 'two-bed-flat.json', '--floor', 'upstairs'], '--floor "upstairs" is not a floor of this plan'],
     [['draw', 'two-bed-flat.json', '--floor', 'upstairs'], '--floor "upstairs" is not a floor of this plan'],
     [['export', 'two-bed-flat.json', '--format', 'obj', '--floor', 'upstairs'], '--floor "upstairs" is not a floor of this plan'],
