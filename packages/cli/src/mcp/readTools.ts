@@ -898,7 +898,6 @@ const areasTool: GridTool = {
       // ARE-126: no flats list, one building: the whole plan is one flat.
       const whole = areas.toPartyWalls
       lines.push(s.value(said('tool.areas.wholeToPartyWalls', { areas: joined(areas.reader.gross.map((m) => said(m === 'grossInternal' ? 'areas.toPartyWalls.grossInternal' : 'areas.toPartyWalls.grossExternal', { area: areaText(whole[m], units) })), 'join.comma') })))
-      lines.push(`${s.say('areas.measure.partyWall.name')}: ${s.say('areas.measure.partyWall.measures')}`)
     }
     // CNT-6: each building the plan names, from its own floors.
     if (buildings.length > 0) {

@@ -63,8 +63,9 @@ function shop(): unknown {
 
 /** ARE-126: the same flat with no flats list at all. */
 function oneFlatNoList(): unknown {
-  const { flats: _flats, ...rest } = balconyFlat() as { flats: unknown }
-  return rest
+  const flat = balconyFlat() as Record<string, unknown>
+  delete flat['flats']
+  return flat
 }
 
 let b: Bench
@@ -91,8 +92,7 @@ describe('ARE-126 a plan that is one flat, with no flats list, to the middle of 
     expect(whole.grossInternal).toBeCloseTo(reply.data!['grossInternal'] as number, 1)
     expect(whole.grossExternal).toBeCloseTo(reply.data!['grossExternal'] as number, 1)
     expect(whole.grossExternal).toBeGreaterThan(whole.grossInternal)
-    expect(reply.text).toContain('The plan lists no flats, so its rooms are measured as one flat, to the party walls:')
-    expect(reply.text).toContain('Area to the party walls:')
+    expect(reply.text).toContain('As one flat, to the middle of its party walls:')
   })
 
   it('gives nothing extra on a plan that lists its flats, and the flats keep their own figures', async () => {

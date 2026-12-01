@@ -664,7 +664,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
       ...(floorBands.length === 0 ? [] : [headroomMeasure(request.headroom)]),
       ...(figures.outdoor === undefined ? [] : [MEASURES.outdoor]),
       // ARE-14: a flat's area to the party walls, on a plan that lists flats, and free floor where fixtures stand.
-      ...(hasFlats || figures.wholeToPartyWalls !== null ? [MEASURES.partyWall] : []),
+      ...(hasFlats ? [MEASURES.partyWall] : []),
       ...(takenWithFurniture.size === 0 ? [] : [MEASURES.freeFloor]),
       ...(underAir.shown ? [MEASURES.conditioned, MEASURES.underRoof] : []),
     ],

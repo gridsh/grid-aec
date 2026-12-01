@@ -2537,7 +2537,7 @@ export const en = {
   'tool.areas.flat.rooms.one': "{count} room",
   'tool.areas.flat.rooms': "{count} rooms",
   'tool.areas.notInFlats': "In no flat: {area}.",
-  'tool.areas.wholeToPartyWalls': 'The plan lists no flats, so its rooms are measured as one flat, to the party walls: {areas}.',
+  'tool.areas.wholeToPartyWalls': 'As one flat, to the middle of its party walls: {areas}.',
   // LVL-44: each piece of a stair and the flat it is in.
   'tool.areas.stairs.heading': "Stairs, and the flat or common parts each piece is in:",
   'tool.areas.stair.room': "{stair} on {floor}, in {owner}: {area}, {counted}.",

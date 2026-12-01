@@ -2539,7 +2539,7 @@ export const es: Messages = {
   'tool.areas.flat.rooms.one': "{count} estancia",
   'tool.areas.flat.rooms': "{count} estancias",
   'tool.areas.notInFlats': "En ninguna vivienda: {area}.",
-  'tool.areas.wholeToPartyWalls': 'El plano no enumera viviendas, así que sus locales se miden como una sola vivienda, hasta los muros medianeros: {areas}.',
+  'tool.areas.wholeToPartyWalls': 'Como una sola vivienda, hasta el eje de sus muros medianeros: {areas}.',
   // LVL-44: cada tramo de una escalera y la vivienda en la que está.
   'tool.areas.stairs.heading': "Escaleras, y la vivienda o las zonas comunes en las que está cada tramo:",
   'tool.areas.stair.room': "{stair} en {floor}, en {owner}: {area}, {counted}.",
