@@ -20,6 +20,7 @@ import {
   floorElevations,
   floorJoins,
   floorOf,
+  servedBy,
   hasWallsThrough,
   indexPlan,
   phaseCounts,
@@ -40,6 +41,7 @@ import {
   wallSegments,
   type Floor,
   type FloorPlan,
+  type Served,
   type Opening,
   type PlanIndex,
   type PlanState,
@@ -310,11 +312,13 @@ export interface Connections {
   readonly outOfLine: readonly { readonly kind: 'stair' | 'lift'; readonly floors: readonly [string, string] }[]
   /** Floors with rooms that no stair, stated or drawn as a room, joins to another floor. */
   readonly unjoined: readonly string[]
+  /** LVL-46: the stairs and lifts that state what they serve, floors drawn or not. */
+  readonly served: readonly Served[]
 }
 
 /** How the floors are joined, from the one answer the way-out check reads (`floorJoins`). */
 function connectionsOf(plan: FloorPlan, floors: readonly FloorFacts[]): Connections {
-  const empty: Connections = { stairs: [], stairRooms: [], lifts: [], outOfLine: [], unjoined: [] }
+  const empty: Connections = { stairs: [], stairRooms: [], lifts: [], outOfLine: [], unjoined: [], served: servedBy(plan) }
   if (floors.length < 2) return empty
   const found = floorJoins(plan)
   const pairs = (kind: 'stair-room' | 'lift'): [string, string][] => {
@@ -339,6 +343,7 @@ function connectionsOf(plan: FloorPlan, floors: readonly FloorFacts[]): Connecti
     lifts: pairs('lift'),
     outOfLine: found.outOfLine.map((out) => ({ kind: out.kind, floors: [out.lower[0]!.floor, out.upper[0]!.floor] as const })),
     unjoined: floors.filter((floor) => floor.rooms.length > 0 && !joined.has(floor.id)).map((floor) => floor.id),
+    served: empty.served,
   }
 }
 

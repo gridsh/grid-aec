@@ -717,6 +717,8 @@ export const en = {
   'edit.doorState.window': '{via} is a window, which is never a way through, so it takes no state: name a door or a doorless opening.',
   // ARE-78: a route between rooms on different floors: the other stairs off its floor, and a way by a lift.
   'route.otherWays': 'Other ways between the floors: {ways}.',
+  'route.servedBy.stair': 'No room is drawn as {place}: the stair {lift} serves it, so the route ends there.',
+  'route.servedBy.lift': 'No room is drawn as {place}: the lift {lift} serves it, so the route ends there.',
   'route.byLift': 'No stair joins these floors on the way, so it goes by the lift: the ride is not in the walked length, and a lift is never a way out.',
   // CMD-102: a route for a body of a width meets a stair, or a refuge mark ends it.
   'route.meets.stairEnd': 'The way ends in {room}, a stair: a body or trolley {width} wide is followed on its floor only, so it does not go up or down the stair, and the stair\'s width is not measured here. Mark a refuge (grid_place_item kind=refuge) on its landing or in the room if the way is meant to end there.',
@@ -1018,6 +1020,7 @@ export const en = {
   'read.unit.in': 'inches',
   'read.arc.sweep': 'A sweep is the angle the wall turns through round its centre, in degrees: more than 0 and at most 360 either way',
   'read.stair.arcSweep': 'A stair\'s sweep is the angle its walking line turns through round its centre, in degrees: more than 0 and at most {most} either way',
+  'read.serves.blank': 'is blank: leave it out instead',
   'read.stair.arcRun': 'A curved stair\'s run has two points, its foot and its head, joined by its arc',
   'read.ellipse.angles': 'An ellipse wall\'s angles, from and to, are degrees round the ellipse: not equal, and at most 360 apart',
   'read.polyline.bulges': 'A polyline wall has one bulge per piece: one more than the points it goes through',
@@ -2877,6 +2880,8 @@ export const en = {
   'describe.stairs.lift': 'the lift shaft runs from {from} to {to}',
   'describe.stairs.apart.stair': 'the stair rooms on {a} and {b} do not line up',
   'describe.stairs.apart.lift': 'the lift shafts on {a} and {b} do not line up',
+  'describe.stairs.serves.stair': 'the stair {name} serves {places}',
+  'describe.stairs.serves.lift': 'the lift {name} serves {places}',
   'describe.word.door': 'door',
   'describe.word.window': 'window',
   'describe.word.opening': 'opening',

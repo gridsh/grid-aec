@@ -492,6 +492,7 @@ import { limit, tolerance } from '../geometry/tolerances'
 import { BOUNDARY_MAX, PARTS_MAX, PROPERTIES_MAX, textProblem, type TextKind } from './planText'
 import { isOutsideGuid } from './identity'
 import { factKey } from './facts'
+import { ServesSchema } from './serves'
 import { placeProblem } from './places'
 import { inRoofFrame, roofFrame, roofTop, type RoofFrame } from './roofFrame'
 import { en } from '../messages/en'
@@ -1759,6 +1760,9 @@ export const RoomSchema = z.object({
   // the access measure reads it on every way through the lift. Read only on a lift. Optional and
   // never defaulted (version 1).
   liftCar: LiftCarSchema.optional(),
+  // LVL-46: the floors and places a room used as a lift serves, by name, drawn or not
+  // (`types/serves.ts`). Optional and never defaulted (version 1).
+  serves: ServesSchema.optional(),
   // CNT-5: the firm's own type for the room, as its room data sheets name it ("B2 double
   // bedroom", "Consult A"), beside the fixed `use`. Grid keeps it and reads nothing from it.
   // Optional and never defaulted (version 1).
@@ -2108,6 +2112,9 @@ export const StairSchema = z.preprocess(withRunFromEnds, z.object({
   arc: StairArcSchema.optional(),
   // LVL-35: a ladder or an escalator; a stair when unstated. Optional and never defaulted.
   kind: z.enum(STAIR_KINDS).optional(),
+  // LVL-46: the floors and places it serves, by name, drawn or not (`types/serves.ts`). Optional
+  // and never defaulted (version 1).
+  serves: ServesSchema.optional(),
 }).superRefine((stair, ctx) => {
   if (stair.arc !== undefined && stair.run.length !== 2) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['run'], message: english(said('read.stair.arcRun')) })

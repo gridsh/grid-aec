@@ -608,6 +608,14 @@ is written. A stair that cannot be laid out is said and left out
 `stair/too-few-risers`, `stair/duplicate-id`), and one whose end stands in no room joins nothing
 (`stair/end-in-no-room`, a warning).
 
+A stair, and a room used as a `lift`, may say which floors and places it serves in `serves`, a
+list of names (`["theatres", "l1"]`): a name that is a floor of the plan, by its id or its name,
+is that floor, and any other is a place the plan does not draw, so a bed lift down to the theatres
+can be said before the theatres are modelled. Grid checks nothing against it and it joins nothing.
+`grid_describe` says what each one serves, and `grid_measure what=route` to a place no room is
+drawn as walks to the stair or lift that serves it and says so. Set it with `grid_set` (kind
+`stair` or `room`, field `serves`); rooms text does not carry it yet.
+
 ## Slabs, roofs, ceilings and the ground
 
 The plan states no slab and no roof: Grid works them out from each floor's outline, the floor its

@@ -317,7 +317,7 @@ function runs(pairs: readonly (readonly [string, string])[]): string[][] {
 
 /** The stairs and shafts that join the floors (LVL-3), or nothing in a plan with none. */
 function personStairs(facts: PlanFacts, names: PersonNames, w: Words): string[] {
-  const { stairs, stairRooms, lifts, outOfLine } = facts.connections
+  const { stairs, stairRooms, lifts, outOfLine, served } = facts.connections
   const span = (run: readonly string[]): Values => ({ from: names.floor(run[0]!), to: names.floor(run[run.length - 1]!) })
   const parts = [
     ...stairs.map((stair) => t(w, 'describe.stairs.stair', {
@@ -332,17 +332,20 @@ function personStairs(facts: PlanFacts, names: PersonNames, w: Words): string[] 
     ...runs(stairRooms).map((run) => t(w, 'describe.stairs.rooms', span(run))),
     ...runs(lifts).map((run) => t(w, 'describe.stairs.lift', span(run))),
     ...outOfLine.map((out) => t(w, out.kind === 'stair' ? 'describe.stairs.apart.stair' : 'describe.stairs.apart.lift', { a: names.floor(out.floors[0]), b: names.floor(out.floors[1]) })),
+    // LVL-46: what a stair or a lift says it serves, drawn floors by their names, other places as stated.
+    ...served.map((s) => t(w, s.kind === 'stair' ? 'describe.stairs.serves.stair' : 'describe.stairs.serves.lift', { name: JSON.stringify(s.name), places: listed(w, s.names.map((n) => (n.floor === null ? n.name : names.floor(n.floor)))) })),
   ]
   return parts.length === 0 ? [] : [t(w, 'describe.stairs', { parts: parts.join(t(w, 'join.semicolon')) })]
 }
 
 function agentStairs(facts: PlanFacts): string[] {
-  const { stairs, stairRooms, lifts, outOfLine } = facts.connections
+  const { stairs, stairRooms, lifts, outOfLine, served } = facts.connections
   const parts = [
     ...stairs.map((stair) => `${stair.id} ${stair.lower}->${stair.upper} ${stair.risers}x${m(stair.riserHeight)} going ${m(stair.going)} width ${m(stair.width)}`),
     ...runs(stairRooms).map((run) => `stair rooms ${run.join('->')}`),
     ...runs(lifts).map((run) => `lift ${run.join('->')}`),
     ...outOfLine.map((out) => `${out.kind} rooms out of line ${out.floors[0]}->${out.floors[1]}`),
+    ...served.map((s) => `${s.kind} ${s.id} serves ${s.names.map((n) => n.name).join(', ')}${s.places.length === 0 ? '' : ` (not drawn: ${s.places.join(', ')})`}`),
   ]
   return parts.length === 0 ? [] : [`STAIRS ${parts.join('; ')}`]
 }
