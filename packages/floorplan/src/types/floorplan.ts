@@ -1519,6 +1519,21 @@ export const CeilingSchema = z.object({
 })
 
 /**
+ * LVL-41: the car of a lift, as the person states it on a room used as a lift (LVL-3), in metres:
+ * its inside width (across its door) and depth, the clear width of its car door, and the clear
+ * width of its landing doors, for a plan that draws none. Grid holds no car size of its own; the
+ * access measure says these and sets them against the person's figures only.
+ */
+export const LiftCarSchema = z
+  .object({
+    width: finite().positive(),
+    depth: finite().positive(),
+    door: finite().positive().optional(),
+    landingDoor: finite().positive().optional(),
+  })
+  .refine((car) => car.door === undefined || car.door <= car.width, { message: 'has a car door wider than the car', path: ['door'] })
+
+/**
  * CNT-15 (C24): the four finishes a room or a zone may name, each by the person's own name for it
  * ("Oak boards", "Porcelain tile"): the floor, the walls' inside faces, the ceiling and the
  * skirting. Grid checks none of them; it measures each and groups the quantities by name.
@@ -1612,6 +1627,10 @@ export const RoomSchema = z.object({
   // LVL-5 (C19): a room used as a stair or a lift that does not lie over the one below on
   // purpose, so Grid does not say it is shifted. Optional and never defaulted (version 1).
   overhang: z.enum(OVERHANG_MEANT).optional(),
+  // LVL-41: a room used as a lift states its car (LiftCarSchema); any room of the shaft may, and
+  // the access measure reads it on every way through the lift. Read only on a lift. Optional and
+  // never defaulted (version 1).
+  liftCar: LiftCarSchema.optional(),
   // CNT-5: the firm's own type for the room, as its room data sheets name it ("B2 double
   // bedroom", "Consult A"), beside the fixed `use`. Grid keeps it and reads nothing from it.
   // Optional and never defaulted (version 1).
@@ -3789,6 +3808,7 @@ export type PatternOpening = z.infer<typeof PatternOpeningSchema>
 export type Stair = z.infer<typeof StairSchema>
 export type StairKind = (typeof STAIR_KINDS)[number]
 export type Ceiling = z.infer<typeof CeilingSchema>
+export type LiftCar = z.infer<typeof LiftCarSchema>
 export type Roof = z.infer<typeof RoofSchema>
 export type Rooflight = z.infer<typeof RooflightSchema>
 export type Dormer = z.infer<typeof DormerSchema>
