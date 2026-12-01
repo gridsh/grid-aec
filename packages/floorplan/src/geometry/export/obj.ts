@@ -20,7 +20,7 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, columnMesh, floorMesh, itemMesh, makeNamer, materialOf, openingPartMesh, rampMesh, shellMesh, stairMesh, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, columnMesh, floorMesh, itemMesh, makeNamer, materialOf, openingPartMesh, rampMesh, rakeMesh, shellMesh, stairMesh, wallMesh } from './mesh'
 import { NO_SURFACES, floorMaterial, openingPartMaterial, wallMaterial, type PlanMaterial, type StoreySurfaces } from './surfaces'
 import type { Mesh } from './mesh'
 import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
@@ -89,6 +89,8 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
   // CMD-55: each room's finished wall faces and its ceiling.
   for (const part of [...surfaces.linings, ...surfaces.ceilings]) write(part.kind, part.room, part.mesh, part.material)
   for (const stair of scene.stairs) write('stair', stair.id, stairMesh(stair))
+  // LVL-43: a raked room's rows, in its floor's material.
+  for (const rake of scene.rakes ?? []) write('rake', rake.roomId, rakeMesh(rake), floorMaterial(rake.roomId, surfaces))
   // CNT-16: each column, once, whole.
   for (const column of scene.columns ?? []) write('column', column.id, columnMesh(column))
   // CNT-42: each fixture and piece of furniture, as its kind's blocks.

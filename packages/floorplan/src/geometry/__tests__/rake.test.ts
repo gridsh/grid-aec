@@ -3,7 +3,10 @@ import { lectureHall } from '../../test-support/plans'
 import { indexPlan } from '../plan'
 import { planRakes, rakeLevelAt, roomRake } from '../rake'
 import { validatePlan } from '../validate'
-import { FloorPlanSchema } from '../../types/floorplan'
+import { FloorPlanSchema, parseFloorPlan } from '../../types/floorplan'
+import { planSection } from '../section'
+import { buildScene } from '../scene3d'
+import { toObj } from '../export/obj'
 
 const hallRake = (plan = lectureHall()) => {
   const index = indexPlan(plan)
@@ -86,5 +89,48 @@ describe('a raked floor (LVL-43)', () => {
   it('lists only the raked rooms', () => {
     const plan = lectureHall()
     expect([...planRakes(plan).keys()]).toEqual(['hall'])
+  })
+
+  it('cuts the stepped floor in a section across the rows', () => {
+    const section = planSection(lectureHall(), { from: { x: 6, y: -2 }, to: { x: 6, y: 12 }, toward: 'left' })
+    const floor = section.parts.filter((part) => part.kind === 'floor' && part.id === 'hall')
+    expect(floor).toHaveLength(1)
+    const rings = floor[0]!.rings
+    // Rows 2 to 8 and the floor behind the last: the first row stands on the floor.
+    expect(rings).toHaveLength(8)
+    const tops = rings.map((ring) => Math.max(...ring.map((p) => p.y))).sort((a, b) => a - b)
+    expect(tops).toEqual([0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.05].map((v) => expect.closeTo(v, 6)))
+    // Each row starts where the line reaches it: row 2 at 2 m past the start and the face, 2.15 m in.
+    const second = rings.find((ring) => Math.abs(Math.max(...ring.map((p) => p.y)) - 0.15) < 1e-6)!
+    expect(Math.min(...second.map((p) => p.x))).toBeCloseTo(2 + 0.15 + 2 + 0.9, 6)
+    for (const ring of rings) expect(Math.min(...ring.map((p) => p.y))).toBeCloseTo(0, 6)
+  })
+
+  it('stands the rows in 3D and in the OBJ, and an item on a row at its level', () => {
+    const plan = parseFloorPlan({ ...lectureHall(), items: [{ id: 'c1', kind: 'chair', at: [6, 8.9], size: [0.5, 0.5], height: 0.9 }] })
+    const scene = buildScene(plan)
+    expect(scene.rakes).toHaveLength(1)
+    const rake = scene.rakes![0]!
+    expect(rake.roomId).toBe('hall')
+    expect(rake.blocks.map((block) => block.top)).toEqual([0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.05].map((v) => expect.closeTo(v, 6)))
+    for (const block of rake.blocks) expect(block.bottom).toBe(0)
+    // y 8.9 is on row 8, 1.05 m up.
+    const chair = scene.items!.find((item) => item.id === 'c1')!
+    expect(Math.min(...chair.blocks.map((block) => block.bottom))).toBeCloseTo(1.05, 6)
+    expect(toObj(scene)).toContain('rake')
+  })
+
+  it('stands the rows on a room set off its storey', () => {
+    const plan = lectureHall()
+    const raised = { ...plan, rooms: [{ ...plan.rooms[0]!, floorOffset: 0.3 }] }
+    const blocks = buildScene(raised).rakes![0]!.blocks
+    expect(blocks[0]!.bottom).toBeCloseTo(0.3)
+    expect(blocks[0]!.top).toBeCloseTo(0.45)
+  })
+
+  it('draws no rows for a plan without a rake', () => {
+    const plan = lectureHall()
+    const { rake: _, ...plain } = plan.rooms[0]!
+    expect(buildScene({ ...plan, rooms: [plain] }).rakes).toEqual([])
   })
 })

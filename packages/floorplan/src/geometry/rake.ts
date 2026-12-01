@@ -29,6 +29,7 @@ import { metresText } from './rounding'
 import { withSaid } from './issueWords'
 import type { Said, Value } from '../messages/say'
 import { english, name, num, said } from '../messages/say'
+import { roomFloorOffset } from './steps'
 
 /** One piece of a row's floor on the plan: its outline counter-clockwise, its holes clockwise. */
 export interface RakePiece {
@@ -169,6 +170,37 @@ export function planRakes(plan: FloorPlan, index: PlanIndex = indexPlan(plan), b
     if (rake !== null) rakes.set(room.id, rake)
   }
   return rakes
+}
+
+/**
+ * The level a point of a room's floor stands at, above its storey's floor level: the room's own
+ * offset (LVL-7), and on a raked floor the rise of the row the point is on.
+ */
+export function roomFloorAt(room: Room, point: Vec2, rakes: ReadonlyMap<string, RoomRake>): number {
+  const rake = rakes.get(room.id)
+  return roomFloorOffset(room) + (rake === undefined ? 0 : rakeLevelAt(rake, point))
+}
+
+/** One block of a raked floor: a row's floor piece, solid from `bottom` to `top`, in metres. */
+export interface RakeBlock {
+  /** On the plan, counter-clockwise. */
+  readonly outline: readonly Vec2[]
+  readonly bottom: number
+  readonly top: number
+}
+
+/**
+ * The rake's rows as blocks standing on the room's floor (at `floor`, its level above the storey's),
+ * each as high as its row, the floor behind the last row too; the first row, on the floor, none.
+ * A row's holes (a room with a hole in it) are left to the room's slab under it.
+ */
+export function rakeBlocks(rake: RoomRake, floor: number): RakeBlock[] {
+  const blocks: RakeBlock[] = []
+  for (const row of [...rake.rows, ...(rake.back === null ? [] : [rake.back])]) {
+    if (!(row.level > tolerance('sameFloorLevel'))) continue
+    for (const piece of row.pieces) blocks.push({ outline: piece.outline, bottom: floor, top: floor + row.level })
+  }
+  return blocks
 }
 
 const issue = (id: string, code: string, sentence: Said): Issue =>

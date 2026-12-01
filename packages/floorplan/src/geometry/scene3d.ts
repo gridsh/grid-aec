@@ -27,6 +27,7 @@ import type { WallExposure } from './exposure'
 import { tryRoomShape } from './room'
 import { roomZones } from './zones'
 import { roomFloorOffset } from './steps'
+import { planRakes, rakeBlocks, roomFloorAt } from './rake'
 import { wallExposure } from './exposure'
 import { wallRevision } from './revision'
 import type { Bounds } from './floorplan'
@@ -474,6 +475,16 @@ export interface SceneItem {
   readonly blocks: readonly ItemBlock[]
 }
 
+/**
+ * LVL-43: a raked room's rows, as blocks standing on its floor, each as high as its row: drawn as
+ * a stair's treads are.
+ */
+export interface SceneRake {
+  readonly roomId: string
+  readonly name: string
+  readonly blocks: readonly SceneStairBlock[]
+}
+
 export interface Scene3D {
   readonly walls: readonly SceneWall[]
   /** CNT-14: the frames, leaves and glass of the doors and windows the walls hold. */
@@ -484,6 +495,8 @@ export interface Scene3D {
   readonly stairs: readonly SceneStair[]
   /** CNT-16: the columns raised from this floor, each once, whole; `buildScene` always gives the list, empty when the plan states none. */
   readonly columns?: readonly SceneColumn[]
+  /** LVL-43: each raked room's rows, as blocks on its floor; `buildScene` always gives the list, empty when no room is raked. */
+  readonly rakes?: readonly SceneRake[]
   /** CNT-42: the items standing on this floor, each by its kind's blocks; `buildScene` always gives the list, empty when the plan states none. */
   readonly items?: readonly SceneItem[]
   /** VEW-101: the ramps that rise from this floor, each its sloping slab (`parkingSolids.ts`); given only when the plan states ramps. */
@@ -804,6 +817,16 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
     }
   }
 
+  // LVL-43: each raked room's rows, standing on its floor.
+  const rakes: SceneRake[] = []
+  const raked = planRakes(plan, index, broken)
+  for (const room of plan.rooms) {
+    const rake = raked.get(room.id)
+    if (rake === undefined || zones.zoneOf.has(room.id)) continue
+    const blocks = rakeBlocks(rake, roomFloorOffset(room))
+    if (blocks.length > 0) rakes.push({ roomId: room.id, name: room.name, blocks })
+  }
+
   // CNT-16: each column standing here, raised once from its own floor; on a floor above, where a
   // column through floors has been raised already, nothing.
   const columns: SceneColumn[] = []
@@ -825,7 +848,8 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
     const rooms = roomShapes(index, broken)
     for (const item of placed) {
       const room = itemRoom(item, rooms)
-      const lift = room === null ? 0 : roomFloorOffset(room)
+      // LVL-43: on a raked floor, from the row it stands on.
+      const lift = room === null ? 0 : roomFloorAt(room, { x: item.at[0], y: item.at[1] }, raked)
       const blocks = itemSolid(item).map((b) => ({ outline: b.outline, bottom: b.bottom + lift, top: b.top + lift }))
       if (blocks.length > 0) items.push({ id: item.id, kind: item.kind, blocks })
     }
@@ -845,4 +869,5 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
     walls, openings, slabs, dividers, stairs, columns, items, shell, ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues,
     ...(parking === null ? {} : { ramps: parking.ramps, bays: parking.bays })
   }
+  return { walls, openings, slabs, dividers, stairs, rakes, columns, items, shell, ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues }
 }

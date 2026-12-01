@@ -224,6 +224,9 @@ export function Storey3D({
       {scene.ramps !== undefined || scene.bays !== undefined ? (
         <Parking3D ramps={scene.ramps ?? []} bays={scene.bays ?? []} rampColor={palette.floor} bayColor={palette.wallInterior} castShadow={shadows} glow={glow} />
       ) : null}
+      {(scene.rakes ?? []).map((rake) => (
+        <Stair3D key={`rake:${rake.roomId}`} stair={{ id: `rake:${rake.roomId}`, name: rake.name, blocks: rake.blocks }} color={palette.floor} castShadow={shadows} glow={glow} />
+      ))}
       {(scene.columns ?? []).map((column) => (
         <Column3D key={`column:${column.id}`} column={column} color={palette.wallExterior} castShadow={shadows} glow={glow} />
       ))}
