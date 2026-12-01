@@ -10,6 +10,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [What kind of building it is, and what each room is for](#what-kind-of-building-it-is-and-what-each-room-is-for): `plan/not-checked-sizes-for-building`, `plan/not-checked-escapes-for-building`, `floor/not-checked-sizes-for-building`, `floor/not-checked-escapes-for-building`, `plan/unknown-use`
 - [Floor levels and heights](#floor-levels-and-heights): `plan/level-gap`, `plan/same-level`, `floor/empty-top`, `wall/above-storey`, `floor/wall-heights-differ`, `floor/height-past-next`, `floor/size-question`, `wall/same-space`, `wall/unknown-floor`, `room/unknown-floor`
 - [A step inside a floor](#a-step-inside-a-floor): `room/offset-question`
+- [A raked floor, in rows](#a-raked-floor-in-rows): `room/rake-front`, `room/rake-deep`
 - [Walls through floors, and floors that line up](#walls-through-floors-and-floors-that-line-up): `wall/through-floor`, `room/cross-floor`, `floor/out-of-line`, `floor/set-back`, `floor/split-level`, `floor/gap-under-slab`, `floor/walls-past-floor`, `floor/slab-in-storey`, `room/stair-shifted`, `room/lift-shifted`, `opening/floor-not-on-wall`
 - [Stairs that join two floors](#stairs-that-join-two-floors): `stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`, `stair/too-few-risers`, `stair/duplicate-id`, `stair/end-in-no-room`, `stair/arc-ends-apart`, `stair/arc-too-tight`, `stair/going-short`, `room/stair-out-of-line`, `room/lift-out-of-line`, `floor/no-stair`
 - [Slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground): `opening/below-ground`
@@ -371,6 +372,31 @@ display. `grid describe` says the step on both rooms' lines ("Its floor is 150 m
 file, the room's floor and space stand at its own level, and a raised room is solid down to the
 storey's floor. A room set more than 1.5 m off its storey, or raised to the height its floor
 states, is asked about (`room/offset-question`): so far off, it is more likely a floor of its own.
+
+## A raked floor, in rows
+
+A room's floor may rise in rows: a lecture hall, a small cinema, tiered seating. The room says so
+with `rake`, and stays one room, measured, named and checked as one, instead of a room a row.
+
+```json
+{ "id": "hall", "name": "Lecture hall", "boundary": ["hall-s", "hall-e", "hall-n", "hall-w"],
+  "rake": { "front": "hall-s", "rows": 8, "rowDepth": 0.9, "rise": 0.15, "start": 2 } }
+```
+
+- `front`: one of the room's walls. The rows run along it, the first nearest it.
+- `rows`: how many rows, a whole number.
+- `rowDepth`: how deep each row is, in metres, square to the front wall.
+- `rise`: how much each row stands above the one in front, in metres.
+- `start` (optional): the flat floor between the front wall's face and the first row, in metres.
+
+The first row stands on the room's floor (its `floorOffset`, if it states one), each row behind it
+one `rise` higher, and the floor behind the last row stays at the last row's level. A curved
+front wall is read by its chord. The section cuts the rows as a solid stair from the room's floor;
+the 3D view, the OBJ and glTF files stand each row as a block; furniture whose middle stands on a
+row stands at its level; and `grid_measure what=seats` gives each row's level, depth and width,
+the seats on it and the seats its width has room for. A front that is not one of the room's walls
+is named (`room/rake-front`) and its rows are not drawn; rows that reach past the room's back wall
+are named (`room/rake-deep`) and drawn only as far as the room goes.
 
 ## Walls through floors, and floors that line up
 
