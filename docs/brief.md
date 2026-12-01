@@ -307,6 +307,10 @@ clear width past its leaf), `corridor_width` (by a corridor's narrowest point), 
 and `step`, and says each as "your figure" (CNT-17,
 [the tool server](tool-server.md#accessibility-measurements-as-numbers)).
 
+`grid_measure what=access against=brief` (ARE-123) lists every missed line as one shortfall, with
+its part, floor, measured, target, how far short and where on the drawing
+([the tool server](tool-server.md#one-list-of-shortfalls-against-the-brief)).
+
 When Grid finds no two ends of a corridor, both the brief and the access measure give the widest
 circle it holds and say why.
 

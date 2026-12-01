@@ -1709,7 +1709,8 @@ Read this when the person asks whether they can get in and round the plan with a
 walker or a pram: how wide the doors are, how narrow the hall gets, whether they can turn, and
 whether there is a step. `grid_measure what=access` (CNT-17) measures the rooms and routes the
 plan marks as needing to be accessible ([`accessible`](plan-file.md#what-needs-to-be-accessible)),
-or every room when it marks none, and says which. It takes only `plan`, `units` and `decimal`.
+or every room when it marks none, and says which. It takes only `plan`, `units`, `decimal` and
+`against`.
 
 | What it lists | From | In the data |
 |---|---|---|
@@ -1741,6 +1742,27 @@ and the answer says so. A door's width is set against the person's `door_width` 
 width, not its hole, unless the brief says `leaf` or `hole` (ARE-27), and the line names the width
 it was set against. Each leaf of a pair has its own clear width (`leaves`, and `judgedBy`: `leaf`,
 `pair` or `hole`), as [the brief](brief.md) describes. No line says a room, a route or the plan is accessible.
+
+### One list of shortfalls against the brief
+
+`grid_measure what=access against=brief` (ARE-123) answers with one list and nothing else: each
+thing the drawing falls short of in the brief beside the plan, read from the brief's own lines
+([brief.md](brief.md)), so it never gives a verdict the brief does not. Each entry in
+`shortfalls` names the wish (`wish`, `where` in the brief), what was measured (`what`: "clear
+width", "corridor width", "area"), its parts (`parts`: `kind`, `id`, `name`, `floor`,
+`floorName`, and `at` with `place`: a door's `middle`, a corridor's `narrowest` point, else the
+centre of a room's widest `circle`), the floor they share (`floor`), `measured`, `target`,
+`limit` (`least`, `most`, `about`, `exactly`, `range`), `shortBy` (how far past the target, never
+negative), `under` (false when it is over a most, such as a step), the line's own `asked`,
+`drawn`, `unit` and `text`. A door is measured by its clear width (ARE-27) unless the brief says
+`leaf` or `hole`. A line with no single figure, such as an inside size or rooms that must touch, is
+listed in its own words with no `shortBy`. A figure the brief learns to measure later is listed
+with no change here.
+
+The plain `what=access` sets a number under the person's own figure only where the brief's lines
+hold it short, so a door outside the rooms or routes a figure is for, or a turning circle the
+brief measures in the empty room, is not said to be under it. It says how many shortfalls there are,
+and its data carries them (`shortfalls`).
 
 `grid_check` gives a plan that marks anything one line, `plan/not-checked-access`: what is
 marked was not checked, since Grid holds no figure for it that a named person has confirmed.
