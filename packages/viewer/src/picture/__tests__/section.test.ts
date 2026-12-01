@@ -62,7 +62,8 @@ describe('a section in the technical look', () => {
     expect(attr(ground[0]!, 'd')).toBe(`M${left},0.0000L1.8500,0.0000M13.1500,0.0000L${right},0.0000`)
     const beyond = tagsOf(svg, 'section-beyond')
     expect(beyond.length).toBeGreaterThan(0)
-    for (const tag of beyond) expect(Number(attr(tag, 'stroke-width'))).toBe(metres(PAPER_PENS[100].finest))
+    // SHT-51: the nearest plane in the fine pen, the planes further back in the finest.
+    for (const tag of beyond) expect(Number(attr(tag, 'stroke-width'))).toBe(metres(PAPER_PENS[100][attr(tag, 'data-tier') === '0' ? 'fine' : 'finest']))
   })
 
   it('marks each slab and the roof the plan does not state, and lists them with what else it took', () => {
@@ -170,7 +171,7 @@ describe('a section and a facade of one plan (after LVL-8)', () => {
     const facade = pictureToSvg(facadePicture(townhouse(), { side: 'south', look: 'technical', paperScale: 100 }))
     const width = (tag: string): number => Number(attr(tag, 'stroke-width'))
     expect(width(tagsOf(section, 'section-ground')[0]!)).toBeCloseTo(width(tagsOf(facade, 'facade-ground')[0]!), 9)
-    // What a section sees beyond is drawn as a facade's faces set back (its second plane).
+    // What a section sees beyond is drawn as a facade's faces are by plane (SHT-51): the farthest, first drawn, in the finest pen.
     expect(width(tagsOf(section, 'section-beyond')[0]!)).toBeCloseTo((PAPER_PENS[100].finest * 100) / 1000, 9)
   })
 })

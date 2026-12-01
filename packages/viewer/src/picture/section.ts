@@ -49,6 +49,7 @@ import { highestLimit, limitLineNodes, type LimitLineInput } from './limitLines'
 import { SECTION_TINT, keysTogether, roomUses, usesKeyBand } from './useColour'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { sectionContextNodes } from './sectionContext'
+import { beyondPart, sectionTiers } from './sectionDepth'
 
 export interface SectionPictureOptions {
   /** Width in pixels. 1200 by default. */
@@ -291,11 +292,14 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   const nodes: SvgNode[] = []
 
   // What lies beyond, farthest first: each face hides what is behind it.
-  const beyond: SvgNode[] = section.beyond.map((face) =>
-    face.edge === null
-      ? el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, d: piecesPath(face.pieces), fill: paper, 'fill-rule': 'evenodd', stroke: look.colors.dimension, 'stroke-width': n(lines.width('elevationBack')), 'stroke-linejoin': 'round' })
-      : el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, 'data-edge': 'true', d: lineOf(face.edge[0], face.edge[1]), fill: 'none', stroke: look.colors.dimension, 'stroke-width': n(lines.width('elevationBack')) })
-  )
+  const tiers = sectionTiers(section.beyond)
+  const beyond: SvgNode[] = section.beyond.map((face, i) => {
+    const tier = tiers[i]!
+    const pen = n(lines.width(beyondPart(tier)))
+    return face.edge === null
+      ? el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, 'data-tier': String(tier), d: piecesPath(face.pieces), fill: paper, 'fill-rule': 'evenodd', stroke: look.colors.dimension, 'stroke-width': pen, 'stroke-linejoin': 'round' })
+      : el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, 'data-tier': String(tier), 'data-edge': 'true', d: lineOf(face.edge[0], face.edge[1]), fill: 'none', stroke: look.colors.dimension, 'stroke-width': pen })
+  })
   nodes.push(el('g', { 'data-part': 'section-beyond-group' }, beyond))
 
   // VEW-65: the earth, in the cut over the picture's whole width: paper, so it hides what lies beyond
