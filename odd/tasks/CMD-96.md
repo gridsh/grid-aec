@@ -40,7 +40,7 @@ furniture, is followed by a rule that says furniture is not in the plan. When th
   `fixtures: 0`, so every reader that keys on `fixtures` still finds the free floor.
 - `packages/cli/src/mcp/readTools.ts`: the free floor's lines name the items counted; the
   route's and use's rules come from `freeFloor.ts`; the description's sentence is corrected.
-- `packages/cli/src/quantities/use.ts`: `USE_RULE` becomes `useRule(survey)`, naming what the
+- `packages/cli/src/quantities/use.ts`: `USE_RULE` becomes `indicatorRuleOf(survey)`, naming what the
   measures keep clear of; "clear of its fixtures" says "fixtures and furniture" when the plan holds
   furniture.
 - Every new sentence is a message key in all five languages (`en`, `es`, `de`, `fr`, `zh`);

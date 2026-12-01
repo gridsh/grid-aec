@@ -41,7 +41,7 @@ import {
 } from '@ongrid/floorplan/geometry'
 import { say } from '@ongrid/floorplan/messages'
 import { planFixtures, type FixtureRow } from './fixtures'
-import { standingWords, useRule } from './freeFloor'
+import { standingWords, indicatorRule } from './freeFloor'
 import { COMMON_PARTS, OUTSIDE, routeBetween, wayGraph } from './measure'
 import { roomCalled, roomCalledById, type Survey, type SurveyRoom } from './survey'
 import { meetsOnWay, type Meeting } from './stairRoute'
@@ -50,8 +50,8 @@ import { WALKED_RULE, walkedLength } from './walked'
 const q = (text: string): string => JSON.stringify(text)
 
 /** Said under every answer with indicators. CMD-96: it names what the measures kept clear of, furniture too. */
-export function useRuleOf(survey: Survey): string {
-  return useRule(survey.plan, fixturesOf(survey).rows)
+export function indicatorRuleOf(survey: Survey): string {
+  return indicatorRule(survey.plan, fixturesOf(survey).rows)
 }
 
 /** The figure an indicator is set against: the person's, or Grid's own. */

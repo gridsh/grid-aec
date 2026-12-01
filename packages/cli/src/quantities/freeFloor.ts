@@ -42,7 +42,7 @@ export function clearOfText(plan: FloorPlan, rows: readonly { readonly kind: str
  * The rule said under a measure that keeps clear of what stands (CNT-13's indicators, ARE-45's
  * way for a body): what it kept clear of, counted by kind, and whether the plan holds furniture.
  */
-export function useRule(plan: FloorPlan, rows: readonly { readonly kind: string }[], s: Speaker = ENGLISH_SPEAKER): string {
+export function indicatorRule(plan: FloorPlan, rows: readonly { readonly kind: string }[], s: Speaker = ENGLISH_SPEAKER): string {
   const items = clearOfText(plan, rows, s) ?? s.say('freeFloor.nothing')
   return s.say(holdsFurniture(plan) ? 'use.rule.furniture' : 'use.rule.noFurniture', { note: s.text(INDICATOR_NOTE), items })
 }

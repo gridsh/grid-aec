@@ -129,7 +129,7 @@ import { AREAS_BY, type AreasBy } from '../quantities/areasBy'
 import { LIMITS_RULE, massingLines, siteLimits, storeysText } from '../quantities/limits'
 import { heightLimitLines, heightLimitRows, limitDrawnText, type HeightLimitLine } from '../quantities/heightLimits'
 import { fitExtras } from '../quantities/fitMargins'
-import { figureOf, roomIndicators, useRuleOf, wideRoute, wideRouteLines } from '../quantities/use'
+import { figureOf, roomIndicators, indicatorRuleOf, wideRoute, wideRouteLines } from '../quantities/use'
 import { ACCESS_RULE, accessAnswer } from '../quantities/access'
 // CMD-101: the figure packs beside the plan, set against it.
 import { FIGURES_RULE, packFigures, SAMPLE_PACK_NAMES } from '../figurePacks'
@@ -2531,8 +2531,8 @@ const measureTool: GridTool = {
       const { room, said } = wholeOf(asked)
       const found = roomIndicators(survey, room, { width: args['width'], diameter: args['diameter'], clearance: args['clearance'] }, L, fixturesLeftOut(survey.plan, readPlan(context, args['plan']).loaded.faults ?? []).length)
       return {
-        text: [...(said === null ? [] : [said]), ...found.lines, useRuleOf(survey)].join('\n'),
-        data: { what, answer: { room: room.facts.id, ...(said === null ? {} : { zone: asked.facts.id }), indicators: found.indicators }, rule: useRuleOf(survey) },
+        text: [...(said === null ? [] : [said]), ...found.lines, indicatorRuleOf(survey)].join('\n'),
+        data: { what, answer: { room: room.facts.id, ...(said === null ? {} : { zone: asked.facts.id }), indicators: found.indicators }, rule: indicatorRuleOf(survey) },
       }
     }
     if (what === 'facing') {
@@ -2972,7 +2972,7 @@ const measureTool: GridTool = {
       const body = wide === null
         ? { code: 'use/passage-width', figure, width: figure.value, through: null, way: null, shortest: null, narrower: [] }
         : { code: 'use/passage-width', figure, ...wide }
-      const bodyLines = wide === null ? [`A body or trolley ${L(figure.value)} wide (${figure.from === 'person' ? 'the width you gave' : 'Grid\'s own indicator'}) is not set against this way: it goes up or down ${route.steps.some((s) => s.type === 'lift') ? 'by a lift, and its width is' : 'stairs, and their widths are'} not measured here.`] : [...wideRouteLines(survey, wide, figure, L), useRuleOf(survey)]
+      const bodyLines = wide === null ? [`A body or trolley ${L(figure.value)} wide (${figure.from === 'person' ? 'the width you gave' : 'Grid\'s own indicator'}) is not set against this way: it goes up or down ${route.steps.some((s) => s.type === 'lift') ? 'by a lift, and its width is' : 'stairs, and their widths are'} not measured here.`] : [...wideRouteLines(survey, wide, figure, L), indicatorRuleOf(survey)]
       // CMD-96: the walked length and the circles are the empty room's; the way for a body keeps clear of what stands, and its rule names it.
       const routeRule = wide === null ? EMPTY_ROOM_RULE : say('en', 'route.rule.emptyAndClear')
       return { text: [...lines, routeRule, ...bodyLines].join('\n'), data: { what, answer: { found: true, ...route, ...farthestData, ...(notChecked === null ? {} : { notChecked }), ...(stated.length === 0 ? {} : { doorStates: stated }), ...(onlyStairs.length === 0 ? {} : { onlyThroughStair: onlyStairs }), ...body, ...zones, ...(servedPlace === null ? {} : { servedPlace }) }, rule: routeRule } }
