@@ -216,6 +216,9 @@ it: "make the two studios one lounge" is one call, `room`, `use`, `name` and `wi
   what they `became`: `kept`, `used` or `merged`), `doorsRemoved`, `fixturesRemoved` and
   `figures` (`before` and `after`, each `beds`, `bathrooms`, `bedsPerBathroom` and `netPerBed`,
   null with no bed or no bathroom).
+- A room used as parking given another use also names the vehicle doors (`garage` or `roller` kind) still
+  in its walls and, for each parking room sharing a wall with it, the step between their floors and
+  the wall (`converted.fromParking`: `vehicleDoors`, `garages` with `room`, `walls`, `step`). Nothing is taken out.
 
 Every change answers with what it changed, what it guessed and what it could not keep, and
 names the plan by its path in the project, so its size does not grow with the building. When a
