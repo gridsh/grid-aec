@@ -397,7 +397,7 @@ async function sideAnswer(context: ToolContext, args: Record<string, unknown>): 
     return [p[0] as number, p[1] as number]
   }
   const section = cut === undefined ? undefined : (() => { const [a, b] = [point('from'), point('to')]; return `${a[0]},${a[1]}:${b[0]},${b[1]}` })()
-  const others = ['floor', 'roofs', 'arcSegments', 'sun', 'doors', 'walls', 'walkable', 'origin', 'modelScale', 'colliders', 'state'].filter((name) => args[name] !== undefined)
+  const others = ['floor', 'roofs', 'arcSegments', 'sun', 'doors', 'walls', 'walkable', 'origin', 'modelScale', 'colliders', 'state', 'what', 'units', 'decimal'].filter((name) => args[name] !== undefined)
   const project = projectOf(context)
   const plan = args['plan'] as string
   try {
