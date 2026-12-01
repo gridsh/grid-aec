@@ -78,6 +78,44 @@ function drawingText(project: Project, file: string): { text: string; codePage: 
   }
 }
 
+/** The drawing's ending, `.dxf` or `.ifc`, else refused, the argument named `arg`. */
+function drawingFormat(file: string, arg: string): string {
+  const ext = path.extname(file).toLowerCase()
+  if (!(DRAWING_FORMATS as readonly string[]).includes(ext)) throw new RoomsRefused('drawing/format', `${arg} reads a DXF or IFC drawing, a file ending in .dxf or .ifc: got ${JSON.stringify(path.basename(file))}. A DWG is saved as DXF first.`)
+  return ext
+}
+
+/** A drawing read from the project: what it holds, and whether its text was read as Windows-1252. */
+export interface DrawingRead {
+  readonly drawing: Drawing
+  readonly codePage: boolean
+  /** The file as the project shows it. */
+  readonly shown: string
+}
+
+/**
+ * CMD-86: reads the drawing `file` of the project, a DXF or an IFC, through the project's one
+ * reader (inside the project, the size limit) and the reader of its format. Nothing in it is run.
+ * Refuses with `RoomsRefused` (a path that is no drawing, a file that can't be read) or the
+ * project's `PathRefused`; a drawing its reader refuses is said with `then` after it, and a
+ * path that is no drawing by the argument's name, `arg`.
+ */
+export function readDrawingFile(project: Project, file: string, options: DxfOptions = {}, then = '', arg = 'from'): DrawingRead {
+  // A path outside the project is refused as such before its ending is looked at.
+  project.resolve(file)
+  const ext = drawingFormat(file, arg)
+  if (ext === '.ifc' && options.layers !== undefined) throw new RoomsRefused('drawing/layers', 'layers is for a DXF, whose layers say what each line is: an IFC file says it by its classes.')
+  if (ext === '.ifc' && options.units !== undefined) throw new RoomsRefused('drawing/units', 'units is for a DXF that states none: an IFC file always states its unit.')
+  const { text, codePage } = drawingText(project, file)
+  try {
+    const drawing = ext === '.dxf' ? readDxf(text, options) : readIfc(text)
+    return { drawing, codePage, shown: project.shown(project.resolve(file)) }
+  } catch (error) {
+    if (error instanceof DrawingRefused) throw new RoomsRefused(error.code, `${path.basename(file)}: ${error.message}${then}`)
+    throw error
+  }
+}
+
 /**
  * Reads the drawing `file` into rooms text beside `planFile` and writes the plan from it. Refuses
  * with `RoomsRefused` (a drawing that can't be read, rooms text that does not write, a plan that
@@ -86,22 +124,11 @@ function drawingText(project: Project, file: string): { text: string; codePage: 
 export function writeDrawingIntoProject(project: Project, file: string, planFile: string, options: DrawingWriteOptions = {}): DrawingWriteDone {
   // A path outside the project is refused as such before its ending is looked at.
   project.resolve(file)
-  const ext = path.extname(file).toLowerCase()
-  if (!(DRAWING_FORMATS as readonly string[]).includes(ext)) throw new RoomsRefused('drawing/format', `from reads a DXF or IFC drawing, a file ending in .dxf or .ifc: got ${JSON.stringify(path.basename(file))}. A DWG is saved as DXF first.`)
+  drawingFormat(file, 'from')
   if (!planFile.toLowerCase().endsWith('.json')) throw new RoomsRefused('rooms/plan-file', `The plan to write must be a .json file: got ${JSON.stringify(planFile)}.`)
   refuseGridFile(project.shown(project.resolve(planFile)), planFile)
   refuseReadOnly(project, planFile)
-  if (ext === '.ifc' && options.layers !== undefined) throw new RoomsRefused('drawing/layers', 'layers is for a DXF, whose layers say what each line is: an IFC file says it by its classes.')
-  if (ext === '.ifc' && options.units !== undefined) throw new RoomsRefused('drawing/units', 'units is for a DXF that states none: an IFC file always states its unit.')
-  const { text, codePage } = drawingText(project, file)
-  let drawing: Drawing
-  try {
-    drawing = ext === '.dxf' ? readDxf(text, options) : readIfc(text)
-  } catch (error) {
-    if (error instanceof DrawingRefused) throw new RoomsRefused(error.code, `${path.basename(file)}: ${error.message} Nothing was written.`)
-    throw error
-  }
-  const shownDrawing = project.shown(project.resolve(file))
+  const { drawing, codePage, shown: shownDrawing } = readDrawingFile(project, file, options, ' Nothing was written.')
   const reading = roomsTextOf(codePage ? { ...drawing, assumed: [`The file is not UTF-8, so it is read as Windows-1252, as an older DXF is written: a name with a letter outside it may read wrong.`, ...drawing.assumed] } : drawing, path.basename(file))
 
   // The rooms text beside the plan, never over a rooms file of the person's own.

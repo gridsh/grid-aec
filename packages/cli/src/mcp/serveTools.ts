@@ -25,6 +25,7 @@ import { askedAnswerLanguage, LANGUAGE_ARG_NAME, loadShipped, serverReadsLanguag
 import { closingLine, unknownLanguageLine } from './closingLine'
 import { unknownLanguage } from '../command/language'
 import { diffTool, markStartTool } from './diffTools'
+import { drawingDiffTool } from './drawingDiffTool'
 import { shapedData } from './figures'
 import { checkPage, PageRefused, PAGE_ARG_NAME, WHOLE_ARG_NAME, withinBudget } from './budget'
 import { labelled, LABEL_SILENT_TOOLS, readArgs, ToolRefusal, type GridTool, type ToolContext } from './toolkit'
@@ -88,6 +89,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   // WRT-8: what a change did, right after the comparison of separate plans it is told apart from.
   READ_TOOLS[0]!,
   diffTool,
+  // CMD-86: the plan against a DXF or IFC drawing, right after it against an earlier version of itself.
+  drawingDiffTool,
   ...READ_TOOLS.slice(1),
   // ARE-95: the lots of a community, their facts and the houses on them.
   lotsTool,

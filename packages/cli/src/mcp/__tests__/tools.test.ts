@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs'
+import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PathRefused } from '../../fs/projectFiles'
@@ -8,6 +8,8 @@ import { toolDefinition } from '../toolkit'
 import { bench, type Bench } from './replay/harness'
 import { agentFlat, twoBedFlat } from './replay/plans'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
+import { exportPlan } from '@ongrid/floorplan/export'
+import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 
 /** LVL-21: a house of two floors, a hall below a landing, for the stair tools. */
 const twoFloorHouse = (): unknown =>
@@ -19,6 +21,7 @@ const ORDER = [
   'grid_help',
   'grid_compare',
   'grid_diff',
+  'grid_diff_drawing',
   'grid_areas',
   'grid_takeoff',
   'grid_schedule',
@@ -109,7 +112,7 @@ const ORDER = [
   'grid_save_view',
 ]
 
-const READ_ONLY = new Set(['grid_project', 'grid_help', 'grid_compare', 'grid_diff', 'grid_areas', 'grid_takeoff', 'grid_schedule', 'grid_fields', 'grid_find', 'grid_count', 'grid_measure', 'grid_describe', 'grid_check', 'grid_stages', 'grid_lots', 'grid_report_problem'])
+const READ_ONLY = new Set(['grid_project', 'grid_help', 'grid_compare', 'grid_diff', 'grid_diff_drawing', 'grid_areas', 'grid_takeoff', 'grid_schedule', 'grid_fields', 'grid_find', 'grid_count', 'grid_measure', 'grid_describe', 'grid_check', 'grid_stages', 'grid_lots', 'grid_report_problem'])
 const CHANGES_PLAN = new Set(['grid_undo', 'grid_restore', 'grid_write_rooms', 'grid_change_opening', 'grid_change_wall', 'grid_change_type', 'grid_move_room_side', 'grid_mirror', 'grid_respace_row', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_stretch', 'grid_rename_room', 'grid_square_scan', 'grid_place_item', 'grid_fill_room', 'grid_add_opening', 'grid_set_phase', 'grid_start_works', 'grid_rebuild_wall', 'grid_tidy', 'grid_set', 'grid_set_facts', 'grid_record_taped', 'grid_group_flat', 'grid_mark_source', 'grid_mark_accessible', 'grid_set_finishes', 'grid_set_door_state', 'grid_mark_zone', 'grid_change_rooms', 'grid_add_stair', 'grid_change_stair', 'grid_set_building', 'grid_write_building', 'grid_add_storey', 'grid_remove_building', 'grid_place_building', 'grid_move', 'grid_shape_outline', 'grid_set_levels', 'grid_link', 'grid_add_item', 'grid_move_item', 'grid_remove_item', 'grid_furnish_rooms', 'grid_lay_seats', 'grid_place_bays', 'grid_add_ramp', 'grid_place_modules', 'grid_set_site', 'grid_change_site', 'grid_set_datums', 'grid_set_lots', 'grid_set_party_wall', 'grid_change_neighbour', 'grid_set_plan', 'grid_place_trace', 'grid_annotate', 'grid_draw_flow', 'grid_save_view'])
 
 interface Listed {
@@ -271,7 +274,9 @@ describe('tools/list', () => {
     // the file into a wall demolished and one new, and the rooms on it fell out of every check.
     // 92 since CMD-82: the stages of the work set and listed, which agents kept as one plan file per
     // stage and summed by hand, or rolled into the existing building with a script of their own.
-    expect((await listed()).length).toBeLessThanOrEqual(92)
+    // 93 since CMD-86: the plan against a DXF or IFC drawing, which agents checked with a script of
+    // their own, or entity by entity, after writing a survey or receiving a drafter's changes.
+    expect((await listed()).length).toBeLessThanOrEqual(93)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -358,6 +363,8 @@ describe('the tools on a two-bedroom flat', () => {
     // MSG-10: noted.json has one note to mark, a field Grid does not read.
     // WRT-8: plan.markers.json holds a start marker, the plan as it is.
     b = bench({ 'undo.json': twoBedFlat(), 'plan.json': twoBedFlat(), 'flat.json': agentFlat(), 'house.json': twoFloorHouse(), 'massing.json': { version: '1', units: 'm', floors: [{ id: 'l0', name: 'Level 0', level: 0, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }, { id: 'l1', name: 'Level 1', level: 1, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }], walls: [], rooms: [], openings: [] }, 'noted.json': { ...twoBedFlat(), colour: 'red' }, 'plan.markers.json': { version: '1', markers: [{ name: 'start', at: '2026-11-22T10:00:00.000Z', text: JSON.stringify(twoBedFlat()) }] } })
+    // CMD-86: the flat as Grid's own DXF, for grid_diff_drawing to compare the plan with.
+    writeFileSync(join(b.folder, 'drawn.dxf'), exportPlan(parseFloorPlan(twoBedFlat()), 'dxf', { projectId: 'p', projectName: 'p', now: new Date(0) }).data as string)
     // CMD-44: one change in undo.json's log, for grid_undo to take back.
     expect((await b.call('grid_rename_room', { plan: 'undo.json', room: 'bed2', name: 'Study' })).isError).toBe(false)
   })
@@ -369,6 +376,8 @@ describe('the tools on a two-bedroom flat', () => {
     grid_compare: { plans: ['plan.json', 'flat.json'] },
     // WRT-8: against the start marker the bench holds beside the plan.
     grid_diff: {},
+    // CMD-86: against the flat's own DXF, written beside it.
+    grid_diff_drawing: { against: 'drawn.dxf' },
     grid_areas: {},
     grid_takeoff: {},
     grid_schedule: {},
@@ -514,7 +523,7 @@ describe('the tools on a two-bedroom flat', () => {
     const withFloor = GRID_TOOLS.filter((tool) => 'floor' in tool.args).map((tool) => tool.name)
     expect(withFloor.length).toBeGreaterThanOrEqual(6)
     for (const name of withFloor) {
-      const args = name === 'grid_stretch' ? { side: 'east', by: 0.3, floor: 'basement-99' } : name === 'grid_view' ? { kind: 'plan', floor: 'basement-99' } : name === 'grid_export' ? { plan: 'plan.json', format: 'dxf', floor: 'basement-99' } : name === 'grid_compare' ? { plans: ['plan.json', 'flat.json'], picture: true, floor: 'basement-99' } : name === 'grid_place_item' || name === 'grid_add_item' ? { name: 'wc', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_move_item' ? { id: 'robe', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_sheet' ? { plan: 'plan.json', layout: 'drawing', floor: 'basement-99' } : name === 'grid_place_bays' ? { group: 'p', room: 'bed2', floor: 'basement-99' } : name === 'grid_change_neighbour' ? { action: 'add', points: ['20,0', '25,0', '25,5'], floor: 'basement-99' } : name === 'grid_measure' ? { what: 'route', to: 'outside', x: 1, y: 1, floor: 'basement-99' } : { floor: 'basement-99' }
+      const args = name === 'grid_stretch' ? { side: 'east', by: 0.3, floor: 'basement-99' } : name === 'grid_view' ? { kind: 'plan', floor: 'basement-99' } : name === 'grid_export' ? { plan: 'plan.json', format: 'dxf', floor: 'basement-99' } : name === 'grid_compare' ? { plans: ['plan.json', 'flat.json'], picture: true, floor: 'basement-99' } : name === 'grid_place_item' || name === 'grid_add_item' ? { name: 'wc', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_move_item' ? { id: 'robe', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_sheet' ? { plan: 'plan.json', layout: 'drawing', floor: 'basement-99' } : name === 'grid_place_bays' ? { group: 'p', room: 'bed2', floor: 'basement-99' } : name === 'grid_change_neighbour' ? { action: 'add', points: ['20,0', '25,0', '25,5'], floor: 'basement-99' } : name === 'grid_measure' ? { what: 'route', to: 'outside', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_diff_drawing' ? { against: 'drawn.dxf', floor: 'basement-99' } : { floor: 'basement-99' }
       const reply = await b.call(name, args)
       expect(reply.isError, name).toBe(true)
       expect(reply.text, name).not.toContain('basement-99')

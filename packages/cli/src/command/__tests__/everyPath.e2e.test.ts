@@ -151,6 +151,8 @@ const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
     { label: '--against', args: (p) => ['diff', PLAN, '--against', p], given: asIs },
     { label: '--picture', args: (p) => ['diff', PLAN, '--since', 'start', '--picture', `${p}.png`], given: (p) => `${p}.png` },
     { label: '--out', args: (p) => ['diff', PLAN, '--since', 'start', '--out', `${p}.png`], given: (p) => `${p}.png` },
+    // CMD-86: a DXF or IFC drawing to compare the plan with, read as write's --from reads it.
+    { label: '--against', args: (p) => ['diff', PLAN, '--against', p], given: asIs },
   ],
   draw: [
     { label: 'the plan', args: (p) => ['draw', p], given: asIs },
@@ -258,6 +260,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plan', call: tool('grid_diff', { plan: '@' }), given: asIs },
     { arg: 'rates', call: tool('grid_diff', { plan: PLAN, rates: '@' }), given: asIs },
     { arg: 'against', call: tool('grid_diff', { plan: PLAN, against: '@' }), given: asIs },
+  ],
+  // CMD-86: the plan against a DXF or IFC drawing in the project.
+  grid_diff_drawing: [
+    { arg: 'plan', call: tool('grid_diff_drawing', { plan: '@', against: 'drawn.dxf' }), given: asIs },
+    { arg: 'against', call: tool('grid_diff_drawing', { plan: PLAN, against: '@' }), given: asIs },
   ],
   grid_areas: [{ arg: 'plan', call: tool('grid_areas', { plan: '@' }), given: asIs }],
   grid_takeoff: [
@@ -692,7 +699,8 @@ describe('the slots this file lists', () => {
   it('cover every tool argument that is a path, and no other', async () => {
     const PATH_ARGS = ['plan', 'plans', 'out', 'rates', 'scan', 'roomsFile', 'before', 'after', 'image', 'base']
     // CMD-43: from is a drawing's path in grid_write_rooms; elsewhere it is a part or a point.
-    const isPath = (tool: string, arg: string): boolean => PATH_ARGS.includes(arg) || (tool === 'grid_write_rooms' && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against')
+    // CMD-86: against is a drawing's path in grid_diff_drawing; elsewhere it is a room or a side.
+    const isPath = (tool: string, arg: string): boolean => PATH_ARGS.includes(arg) || (tool === 'grid_write_rooms' && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against')
     const [reply] = await rpc([{ method: 'tools/list' }]) as Array<{ result: { tools: Array<{ name: string; inputSchema: { properties: Record<string, unknown> } }> } }>
     const pathArgs = reply!.result.tools.flatMap((t) => Object.keys(t.inputSchema.properties)
       .filter((arg) => isPath(t.name, arg))

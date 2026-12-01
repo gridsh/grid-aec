@@ -458,6 +458,33 @@ export const TOLERANCES = {
       'and are one curved wall; a wall that ends this near a joint of the curve ends on the curve.',
     basis: own
   },
+  drawingApart: {
+    kind: 'tolerance',
+    value: 0.02,
+    unit: 'm',
+    decides:
+      'A wall face, room outline or opening further than this from a DXF or IFC drawing differs from ' +
+      'it, when the plan is compared with the drawing and the call states no distance (CMD-86).',
+    basis: own
+  },
+  drawingLineShortest: {
+    kind: 'tolerance',
+    value: 0.1,
+    unit: 'm',
+    decides:
+      'The shortest stretch of a wall face, or of a drawn wall line, that differs and is said, when ' +
+      'the plan is compared with a drawing; shorter ones are where walls meet (CMD-86).',
+    basis: own
+  },
+  drawingSearch: {
+    kind: 'tolerance',
+    value: 1,
+    unit: 'm',
+    decides:
+      'How far from a part of the plan its counterpart in a drawing is looked for: an opening of ' +
+      'the drawing paired with it, or the drawn line a wall is said to stand apart from (CMD-86).',
+    basis: own
+  },
   // CMD-49: a room's sides as a person names them.
   curveSweep: {
     kind: 'tolerance',

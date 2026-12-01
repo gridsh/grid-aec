@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a plan that differs from the drawing > finds the door moved and widened, and the window only in the drawing 1`] = `
+"Hall (hall): its outline is up to 0.20 m from the drawing's, at (5.80, 7.50): 9.75 m² in the plan, 9.49 m² as drawn.
+Kitchen (kitchen): its outline is up to 0.20 m from the drawing's, at (4.40, 7.50): 14.08 m² in the plan, 13.20 m² as drawn.
+Store (store), 1.00 m² in the plan, is not in the drawing.
+The wall between Kitchen and Hall (w-hall-west): its west face has no drawn line for 0.20 m, from 7.48 m to 7.68 m along it (the nearest drawn line is 0.13 m away); its east face has no drawn line for 0.20 m, from 7.48 m to 7.68 m along it (the nearest drawn line is 0.13 m away).
+The outside wall of Kitchen (ext-west): its east face has no drawn line for 0.20 m, from 0.13 m to 0.33 m along it (the nearest drawn line is 0.13 m away).
+The outside wall of Kitchen (ext-north) stands 0.20 m north of where the drawing has it.
+The outside wall of Hall (ext-east): its west face has no drawn line for 0.20 m, from 7.48 m to 7.68 m along it (the nearest drawn line is 0.13 m away).
+The outside wall of Store (ext-store-south), 1.30 m long, is not in the drawing.
+The outside wall of Store (ext-store-east), 1.30 m long, is not in the drawing.
+The outside wall of Store (ext-store-north), 1.30 m long, is not in the drawing.
+The outside wall of Store (ext-store-west), 1.30 m long, is not in the drawing.
+The door of Hall (front): it is in another wall than the drawing's, 0.20 m north of where the drawing has it.
+A window 1.80 m wide in the drawing, at (2.20, -0.15), is not in the plan: it stands in the outside wall of Living room (ext-south).
+The door between Living room and Hall (d1): it stands 0.25 m north of where the drawing has it, along its wall; 0.90 m wide in the plan, 0.80 m as drawn."
+`;
