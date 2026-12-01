@@ -13,8 +13,7 @@
 
 - `blocked: true` in an opening's `properties` is read: `glazed` is false for it, the sun and
   window table and the eye view count no glass, the routes and ways out never pass through it, and
-  `grid_schedule of=doors` and `of=windows` leave it out of their types and `count` (their `rule`
-  says so). `grid_view` draws it as wall with a dashed outline (`data-part="blocked-opening"` in
+  `grid_schedule of=doors` and `of=windows` leave it out of their types and `count`. `grid_view` draws it as wall with a dashed outline (`data-part="blocked-opening"` in
   plan, `facade-blocked` and, for `infill: recessed`, `facade-blocked-reveal` in elevation).
 - On a plan with phases, `grid_set_facts` that sets `blocked` on an opening that stood before, or
   takes it out, keeps the opening as it stood as `<id>-before`, demolished, and makes it new, as a
