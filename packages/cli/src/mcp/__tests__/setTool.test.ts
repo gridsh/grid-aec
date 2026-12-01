@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { floorElevations } from '@ongrid/floorplan/geometry'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { factsOffice } from '@ongrid/floorplan/test-support/facts'
 import { bench, type Bench, type Reply } from './replay/harness'
@@ -206,3 +207,46 @@ async function refusedRoof(args: Record<string, unknown>): Promise<string> {
   expect(reply.isError, reply.text).toBe(true)
   return reply.text
 }
+
+describe('grid_set heights from the datum (LVL-51)', () => {
+  const level = (): number => floorElevations(parseFloorPlan(office())).floors.get('first')!.floorLevel
+
+  it('reads a roof\'s eaves, ridge and a canopy\'s height from the datum and writes them above the floor\'s level', async () => {
+    const first = level()
+    expect(first).toBeGreaterThan(2)
+    const reply = await b.call('grid_set', { plan: 'office.json', out: 'datum.json', parts: ['first'], from: 'datum', roof: `gable ridge ${first + 5} eaves ${first + 3}`, roofPart: `canopy entrance south depth 1.2 height ${first + 2.4}` })
+    expect(reply.isError, reply.text).toBe(false)
+    const roof = onDisk('datum.json').floors!.find((f) => f.id === 'first')!.roof!
+    expect(roof.eaves).toBeCloseTo(3, 6)
+    expect(roof.ridge).toBeCloseTo(5, 6)
+    expect(roof.parts![0]!.height).toBeCloseTo(2.4, 6)
+    expect(reply.text).toContain(`The eaves of ${first + 3} m from the datum is 3.00 m above the level of floor "first", which stands at ${first} m.`.replace('is 3 m', 'is 3 m'))
+  })
+
+  it('writes the same roof as figures from the floor, and changes nothing when from is floor or left out', async () => {
+    const first = level()
+    await ok({ parts: ['first'], from: 'datum', out: 'a.json', roof: `flat eaves ${first + 3}` })
+    await ok({ parts: ['first'], from: 'floor', out: 'b.json', roof: 'flat eaves 3' })
+    await ok({ parts: ['first'], out: 'c.json', roof: 'flat eaves 3' })
+    const roofOf = (file: string) => onDisk(file).floors!.find((f) => f.id === 'first')!.roof
+    expect(roofOf('a.json')!.eaves).toBeCloseTo(3, 6)
+    expect(roofOf('b.json')).toEqual(roofOf('c.json'))
+  })
+
+  it('reads a room\'s height from the datum, and refuses rooms on floors at different levels', async () => {
+    const first = level()
+    await ok({ parts: ['g-meeting'], from: 'datum', out: 'room.json', set: { height: 2.8 } })
+    expect(onDisk('room.json').rooms.find((r) => r.id === 'g-meeting')!.height).toBeCloseTo(2.8, 6)
+    const upstairs = onDisk('office.json').rooms.find((r) => r.floor === 'first')!
+    await ok({ parts: [upstairs.id], from: 'datum', out: 'room.json', set: { height: first + 2.7 } })
+    expect(onDisk('room.json').rooms.find((r) => r.id === upstairs.id)!.height).toBeCloseTo(2.7, 6)
+    const text = await refused({ parts: [upstairs.id, 'g-meeting'], from: 'datum', set: { height: 5 } })
+    expect(text).toContain('different levels')
+  })
+
+  it('refuses a height that is not above its floor, and a call with no height to read', async () => {
+    const first = level()
+    expect(await refusedRoof({ parts: ['first'], from: 'datum', roof: `flat eaves ${first - 0.5}` })).toContain('not above the level of floor "first"')
+    expect(await refused({ parts: ['first'], from: 'datum', set: { name: 'Upper' } })).toContain('from datum has no height to read')
+  })
+})

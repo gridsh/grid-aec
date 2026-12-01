@@ -7,6 +7,7 @@
 import { roofOfWords, roofPartOfWords } from '@ongrid/floorplan/rooms'
 import type { FloorPlan, Roof, RoofOver, RoofPart } from '@ongrid/floorplan/types/floorplan'
 import { NAME_MAX } from '../command/planText'
+import { heightsFromDatum } from '../edit/datumHeights'
 import { SET_KINDS, setFields, type SetKind } from '../edit/set'
 import { listSchema, objectSchema, PLAN_ARG, STRING, ToolRefusal, type GridTool } from './toolkit'
 import { EDIT_OUTPUT, OUT_ARG, writeChange } from './writeTools'
@@ -163,6 +164,11 @@ export const setTool: GridTool = {
       examples: ['open', 'rooms kitchen utility', 'outline 0,8 6,8 6,12 0,12', 'whole'],
       maxLength: NAME_MAX,
     },
+    from: {
+      type: 'string',
+      enum: ['floor', 'datum'],
+      description: 'Roof and room heights from the floor\'s level (default) or from the plan\'s datum 0.',
+    },
     out: OUT_ARG,
   },
   outputSchema: { ...EDIT_OUTPUT, properties: { ...(EDIT_OUTPUT['properties'] as Record<string, unknown>), parts: listSchema(PART_DONE) } },
@@ -176,19 +182,31 @@ export const setTool: GridTool = {
     const overGiven = args['roofOver'] !== undefined
     const over = overGiven ? readRoofOver(args['roofOver']) : undefined
     if (overGiven && ((set !== undefined && Object.hasOwn(set, 'roof')) || words === null)) throw new ToolRefusal('roofOver: give it with roof as words, or alone, never with a roof taken off or set as the plan file holds it.')
-    return writeChange(context, args, (_survey, _problemsOf, stated) => {
+    const fromDatum = args['from'] === 'datum'
+    return writeChange(context, args, (survey, _problemsOf, stated) => {
       const parts = args['parts'] as string[]
-      const kept = words === undefined ? undefined : keptOn(stated, parts, words)
-      const withParts = part === undefined ? kept : withPart(stated, parts, kept ?? undefined, part)
+      // LVL-51: heights given from the datum are lowered by their floor's level before anything else reads them.
+      const datum = fromDatum
+        ? heightsFromDatum(survey.plan, {
+            parts,
+            ...(args['kind'] === undefined ? {} : { kind: args['kind'] as string }),
+            ...(words === undefined ? {} : { roof: words }),
+            ...(part === undefined ? {} : { roofPart: part }),
+            ...(set === undefined ? {} : { set }),
+          })
+        : undefined
+      const kept = words === undefined ? undefined : keptOn(stated, parts, datum?.roof !== undefined ? datum.roof : words)
+      const withParts = (datum?.roofPart ?? part) === undefined ? kept : withPart(stated, parts, kept ?? undefined, (datum?.roofPart ?? part)!)
       const roof = over === undefined ? withParts : withOver(stated, parts, withParts ?? undefined, over)
       const unset = [...((args['unset'] as string[] | undefined) ?? []), ...(roofGiven && roof === null ? ['roof'] : [])]
-      const fields = { ...(set ?? {}), ...(roof === undefined || roof === null ? {} : { roof }) }
-      return setFields(stated, {
+      const fields = { ...(datum?.set ?? set ?? {}), ...(roof === undefined || roof === null ? {} : { roof }) }
+      const patch = setFields(stated, {
         parts,
         ...(args['kind'] === undefined ? (roofGiven || part !== undefined || overGiven ? { kind: 'floor' as SetKind } : {}) : { kind: args['kind'] as SetKind }),
         ...(Object.keys(fields).length === 0 ? {} : { set: fields }),
         ...(unset.length === 0 ? {} : { unset }),
       })
+      return datum === undefined || datum.lines.length === 0 ? patch : { ...patch, said: [...datum.lines, ...patch.said] }
     })
   },
 }

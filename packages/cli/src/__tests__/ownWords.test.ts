@@ -326,7 +326,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-79: two more, the roof argument and its refusal.
   // LVL-29: six more, the roofPart argument, its refusals and the overhang in the roof argument.
   // LVL-31: six more, roofOver's description and its refusals.
-  'packages/cli/src/mcp/setTool.ts': [27, 'tools'],
+  'packages/cli/src/mcp/setTool.ts': [28, 'tools'],
   // ARE-14: grid_areas' outdoor_rules argument, its schema and its checks.
   // ARE-96: four more, the into and measured_to fields' descriptions and refusals.
   'packages/cli/src/mcp/outdoorRulesArg.ts': [16, 'tools'],

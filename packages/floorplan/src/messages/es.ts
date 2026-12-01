@@ -3065,6 +3065,13 @@ export const es: Messages = {
   'edit.set.set': '{field} vale ahora {value} en {parts}.',
   'edit.set.setWas': '{part}: {field} vale ahora {value}, no {was}.',
 
+  // LVL-51: alturas dadas desde la cota de referencia del plano, en `grid_set` con `from datum`.
+  'edit.set.datum.line': 'El {field} de {given} m desde la cota de referencia son {result} m sobre el nivel de la planta {floor}, que está a {level} m.',
+  'edit.set.datum.below': 'El {field} de {given} m no está sobre el nivel de la planta {floor}, que está a {level} m de la cota de referencia: una altura desde la cota de referencia debe ser mayor que la de la planta que cubre.',
+  'edit.set.datum.levels': 'Las partes nombradas están a niveles distintos de la cota de referencia ({levels} m), así que una sola cifra no vale para todas: da las alturas planta por planta.',
+  'edit.set.datum.nothing': 'from datum no tiene ninguna altura que leer: da una cubierta, un roofPart o la altura de una sala en set.',
+  'edit.set.datum.notRoom': '{part} no es una sala: from datum lee el alero y la cumbrera de una cubierta, la altura de una pieza de cubierta y la de una sala; la altura de un muro o de una planta se da desde el nivel de su planta.',
+
   // CNT-50: the plan's own settings (`grid_set_plan`) and the site's name and address.
   'edit.site.name': 'El nombre del emplazamiento, tal como lo da la persona: {name}.',
   'edit.site.address': 'La dirección del emplazamiento, guardada tal como se escribió y nunca buscada: {address}.',
