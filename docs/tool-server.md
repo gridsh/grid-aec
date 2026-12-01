@@ -1372,6 +1372,11 @@ oldest off, and `remove: true` takes one off. `grid_diff` takes no plans to comp
 it reads the plan and the earlier version itself, the marker `since` names, or with
 `since: "git"` the version last committed in the project's own `.git` folder, read from git's
 files without running git. With neither, it uses the marker `start` when there is one, else git.
+The first change Grid makes to a plan that exists keeps the plan as it was as the marker `start`, unless
+a marker of that name is there or the plan already keeps 20 markers (CMD-83): a marker you set is
+never replaced, and it says it was kept by Grid, and by whom. `since: "first"` is the plan before
+the first change in the change log, `previous` another word for `last`; when there is nothing to
+compare with yet, the refusal says what can be done now.
 With `since: "phase"`, a plan with existing, demolished and new parts is compared with itself,
 before its work against after it (CNT-10).
 

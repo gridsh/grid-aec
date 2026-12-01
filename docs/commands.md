@@ -934,7 +934,9 @@ Every change Grid makes to a plan file (`grid edit`, `grid write`, `grid tidy` a
 `plan.checkpoints/<revision>.json` beside `plan.json`, and adds one line to the plan's change log,
 `plan.history.jsonl`: when, who (a tool call's `who`), with which tool, the plan's revisions
 before and after, the building's change lines and every field that changed, facts of the
-person's own and room numbers included. The log is only ever added to; the latest 50 checkpoints
+person's own and room numbers included. The first of those changes also keeps the plan it replaced as
+the marker `start`, with the brief beside it, unless the plan has a marker of that name or already keeps
+20 markers: a marker you set is never replaced or rolled off for it (CMD-83). The log is only ever added to; the latest 50 checkpoints
 are kept. A change written to another file (`--out`) changes nothing in the plan's log. A change
 made by hand or by another program is in no entry: Grid sees it as the plan not being at the
 revision its log last wrote.
@@ -945,7 +947,8 @@ So `--since` and `--to` name any version Grid keeps:
 | --- | --- |
 | a marker's name | the plan when the marker was set |
 | `git`, `git~1`, a commit's first 7 or more hex digits | the plan as committed, on the first-parent line of `HEAD` |
-| `last` | the plan before the last change in the log |
+| `first` (CMD-83) | the plan before the first change of it in the log |
+| `last`, `previous` | the plan before the last change in the log |
 | a revision (12 hex digits, as `planRevision` gives it) | the plan now, a checkpoint or a marker with that text |
 | `2026-11-26`, `2026-11-26T10:00` | the plan as it stood then by its log; a date alone is its start, UTC unless a zone is given |
 | `phase` | the plan before its work (`--since` only) |
