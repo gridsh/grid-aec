@@ -333,7 +333,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-69: three more, the descriptions of grid_takeoff's hollows, coping and lining.
   // CNT-73: ten more, the fields of a run's units and its worktop's cut list.
   // ARE-124: four more, the wall panels' module, runs, sizes and runs off the module (its corner rule is in WRT-107's corner).
-  'packages/cli/src/mcp/outputFields.ts': [577, 'tools'],
+  // ARE-125: one more, an option's homes.
+  'packages/cli/src/mcp/outputFields.ts': [578, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -785,7 +786,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/quantities/sunPath.ts': [36, 'notYet'],
   'packages/cli/src/quantities/takeoff.ts': [11, 'notYet'],
   // CMD-96: one fewer, the rule under the indicators now comes from the message files.
+  // ARE-125: the unit mix's CSV heading for area in square feet, as the flat schedule's.
   'packages/cli/src/quantities/use.ts': [31, 'notYet'],
+  'packages/cli/src/quantities/unitMix.ts': [1, 'notYet'],
   'packages/cli/src/quantities/walked.ts': [3, 'notYet'],
   'packages/cli/src/report/draft.ts': [16, 'notYet'],
   // MSG-19: three more, the refusals of a seen file with a mark Grid could not read.

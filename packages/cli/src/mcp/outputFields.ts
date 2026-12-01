@@ -272,7 +272,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   held: `What was held back. ${COUNT}, or the things.`,
   highlight: LIST('ids to be picked out in the picture'),
   history: LIST('versions of the plan, newest first'),
-  homes: `Homes. ${COUNT}`,
+  homes: `Homes. ${COUNT} In grid_compare's options, true when the plan may hold homes (a floor of homes or flats, or one that states no kind of building); false says no bedrooms in its line.`,
   hollows: LIST('pools, tanks and pits set into a floor, each with its area, edge, depth, water, volume and lining'),
   homesCaused: LIST('the findings this change caused for homes'),
   houses: 'The houses on the lots in all: how many, their bedrooms and bathrooms, and their net, gross internal and gross external area in square metres.',
