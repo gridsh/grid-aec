@@ -58,7 +58,6 @@ export interface SizeDone {
   readonly size: string
   readonly file: string
   readonly rooms: number
-  readonly floors: number
   /** What `grid check` lists for the size, before and after. */
   readonly toLookAt: { readonly before: number; readonly after: number }
   /** The parts that took their type outright, and the values each gave up for the type's. */
@@ -237,7 +236,7 @@ export function writeSizes(project: Project, designFile: string, call: SizesCall
         const typed = giveTypes(project, size.file, texts.get(size.name)!, types, parts)
         recordChange(project, size.file, was, { tool: call.tool, via: call.via })
         revisions[size.name] = readRevision(project, size.file)!.revision
-        return { size: size.name, file: done.written, rooms: done.plan.rooms.length, floors: Math.max(1, done.plan.floors?.length ?? 0), toLookAt: done.toLookAt, typed }
+        return { size: size.name, file: done.written, rooms: done.plan.rooms.length, toLookAt: done.toLookAt, typed }
       })
     )
   }

@@ -450,7 +450,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/flatTool.ts': [13, 'tools'],
   'packages/cli/src/mcp/markTool.ts': [16, 'tools'],
   'packages/cli/src/mcp/accessibleTool.ts': [16, 'tools'],
-  'packages/cli/src/mcp/sizesTool.ts': [34, 'tools'],
+  'packages/cli/src/mcp/sizesTool.ts': [43, 'tools'],
   // CNT-58: the sun's arguments, their help and refusals.
   'packages/cli/src/mcp/sunArgs.ts': [12, 'tools'],
   // ARE-105: what=capacity, its line in grid_measure's description, its arguments and refusals.

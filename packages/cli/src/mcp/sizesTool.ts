@@ -15,10 +15,13 @@ import { VIA_SERVER } from './revisions'
 import { ROOMS_TEXT_MAX } from './writeTools'
 import { listSchema, NUMBER, objectSchema, projectOf, STRING, ToolRefusal, type GridTool } from './toolkit'
 
-const TABLE_SCHEMA = objectSchema({
-  columns: listSchema(STRING),
-  rows: listSchema(objectSchema({ key: STRING, label: STRING, unit: STRING, values: listSchema(NUMBER) })),
-})
+const TABLE_SCHEMA = {
+  ...objectSchema({
+    columns: listSchema(STRING),
+    rows: listSchema(objectSchema({ key: STRING, label: STRING, unit: STRING, values: { ...listSchema(NUMBER), description: 'One figure per column, in the row\'s unit (metres, square metres or a count); 0 where the plan has none.' } })),
+  }),
+  description: 'The take-off table across the plans: a column per plan (its size\'s name or its file), a row per figure.',
+}
 
 const CHANGE_SCHEMA = listSchema(objectSchema({ key: STRING, label: STRING, unit: STRING, column: STRING, before: NUMBER, after: NUMBER, change: NUMBER }))
 
@@ -99,10 +102,10 @@ export const writeSizesTool: GridTool = {
     replace: { type: 'boolean', description: 'true to write over a size changed since the design wrote it, or a plan already at a size\'s file. Refused when left out.', examples: [true] },
   },
   outputSchema: objectSchema({
-    design: STRING,
-    made: { type: 'boolean' },
-    said: listSchema(STRING),
-    written: listSchema(objectSchema({ size: STRING, file: STRING, rooms: NUMBER, floors: NUMBER, toLookAt: { type: 'object' }, typed: listSchema(STRING) })),
+    design: { type: 'string', description: 'The design file written, inside the project.' },
+    made: { type: 'boolean', description: 'True when the call made the design; false when it changed one there.' },
+    said: { ...listSchema(STRING), description: 'What changed in the design\'s types and parts, each in words.' },
+    written: listSchema(objectSchema({ size: { type: 'string', description: 'The size\'s name.' }, file: STRING, rooms: NUMBER, toLookAt: { type: 'object' }, typed: { ...listSchema(STRING), description: 'The doors and windows that took their type\'s values over the text\'s, each with the values it gave up, in words.' } })),
     table: TABLE_SCHEMA,
     difference: { type: ['array', 'null'] },
   }),
@@ -145,8 +148,8 @@ export const sizesTool: GridTool = {
     plans: { type: 'array', description: 'Plan files to tabulate side by side instead of a design, 2 to 12, inside the project.', examples: [['cabin-small.json', 'cabin-large.json']], items: { maxLength: PATH_MAX }, minItems: 2, maxItems: SIZES_MAX },
   },
   outputSchema: objectSchema({
-    design: { type: ['string', 'null'] },
-    sizes: listSchema(objectSchema({ name: STRING, file: STRING, state: STRING, values: { type: 'object' } })),
+    design: { type: ['string', 'null'], description: 'The design file read; null when plans were named instead.' },
+    sizes: { ...listSchema(objectSchema({ name: STRING, file: STRING, state: { type: 'string', description: 'The size\'s plan against the design: as written, changed since written, not written by the design, or not there.' }, values: { type: 'object', description: 'The size\'s figures by name, as the design gives them.' } })), description: 'The design\'s sizes, each with its plan file, its state and its figures.' },
     table: TABLE_SCHEMA,
     changed: CHANGE_SCHEMA,
   }),

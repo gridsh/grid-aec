@@ -19,7 +19,7 @@
   `types` (merged into the design's by id, only the values that change; a new type with its
   name), `parts` (part id to type id; null takes it away) and `replace`. Its data: `design`,
   `made`, `said` (what changed in the design's types and parts), `written` (each `size`, `file`,
-  `rooms`, `floors`, `toLookAt`, `typed`), `table` (`columns`, `rows` each `key`, `label`, `unit`
+  `rooms`, `toLookAt`, `typed`), `table` (`columns`, `rows` each `key`, `label`, `unit`
   of `m`, `m2` or `count`, `values`) and `difference` (null on the first write; else each `key`,
   `label`, `unit`, `column`, `before`, `after`, `change`).
 - New tool `grid_sizes` (read): `design` or `plans` (2 to 12). Its data: `design`, `sizes` (each
