@@ -28,6 +28,7 @@ import { DEFAULT_WIDTH, displayOfPicture, lookOf, pictureToSvg } from './planSvg
 import type { SvgNode } from './svgNode'
 import { el } from './svgNode'
 import type { Language, MessageKey } from '@ongrid/floorplan/messages'
+import { openingMarkNodes } from './facadeOpeningMarks'
 import { levelMarksBeside, levelSides, type LevelMarkInput } from './levelMarks'
 import { datumLevels, datumLineNodes, datumMarkInputs } from './datumLines'
 import { said } from '@ongrid/floorplan/messages'
@@ -280,6 +281,8 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
         ...roofParts(face, ink),
         ...curtainWallNodes(face, ink, width('elevationOpening')),
         ...openings
+        ...openings,
+        ...face.openings.flatMap((opening) => openingMarkNodes(opening, ink, width('elevationOpening'), lines.dash('above')))
       ],
       `face-${i}`
     )
