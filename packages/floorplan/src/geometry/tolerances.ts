@@ -2010,6 +2010,16 @@ export const TOLERANCES = {
       'plane, with one line weight; a face set back further is drawn lighter.',
     basis: own
   },
+  facadeToneDepth: {
+    kind: 'limit',
+    value: 6,
+    unit: 'm',
+    decides:
+      'How far behind the front of a facade a face stands before it is drawn at its full tone ' +
+      '(SHT-50): its lines greyed toward the paper and its wash at its darkest; a face nearer is ' +
+      'toned in proportion.',
+    basis: own
+  },
   facadeSillDepth: {
     kind: 'limit',
     value: 0.05,
