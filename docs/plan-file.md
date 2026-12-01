@@ -645,7 +645,10 @@ and no roof, and a garden wall standing apart carries neither.
   above is read from the floors' elevations, not the order of `level`: the half-levels of a
   split-level house or car park are floors, with a roof over the top one of each part only
   (LVL-15). A floor that shares its `level` with another but stands at its own elevation, a step
-  of a stepped house, is roofed on its own tallest wall unless it states its `height`. A roof that would lie at or
+  of a stepped house, is roofed on its own tallest wall unless it states its `height`. SHT-52: a floor alone on its level that
+  states its `height`, with nothing over any part of it and no roof of its own, is roofed on its tallest wall too when that wall is a
+  storey high (`storeyLowest`) and falls short of the height by more than 0.005 m: the roof lies on the walls
+  in 3D, sections and elevations, and `floor/wall-heights-differ` still names the two figures. A roof that would lie at or
   under the ground (`site.ground`, else 0) is not laid: the ground covers a crypt or a basement
   where the floor above does not. On a floor with open outdoor space, the walls that bound it and
   no room (a terrace's parapet, a balcony's edge) have no roof over them, even where the same wall

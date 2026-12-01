@@ -70,6 +70,7 @@ import { tryRoomShape } from './room'
 import { wallLength, wallPointAt } from './wall'
 import { roomFloorOffset } from './steps'
 import { brokenOnFloor } from './validate'
+import { roofOnWalls } from './roofOnWalls'
 import { tolerance } from './tolerances'
 import { KEPT_DRAWN, keptIn } from './kept'
 import { roomZones } from './zones'
@@ -404,7 +405,12 @@ function workOutEnvelope(stated: FloorPlan, options: EnvelopeOptions): PlanEnvel
     // LVL-13: a roof Grid would lay at or under the ground (a crypt, a basement past the floor
     // above) is not laid: the ground covers that part of the floor. LVL-12: a roof over roofed
     // outdoor space alone stands as high as that space does.
-    const clear = canopy && shape === null ? canopyHeight(plan, sliceOf(floor.id), floor.id, storey.clearHeight) : onOwnWalls(plan, floor, floors, storey.clearHeight)
+    // SHT-52: a floor alone on its level, with nothing over it, has Grid's roof laid on walls lower than the height it states
+    // (a step sharing its level keeps the height it states, LVL-15).
+    const nothingOver = under.length === 0 && unknown.length === 0
+    const alone = !floors.some((f) => f.id !== floor.id && levelOf(f) === levelOf(floor))
+    const onWalls = (clearHeight: number): number => (shape === null && nothingOver && alone ? roofOnWalls(plan, floor, clearHeight) : clearHeight)
+    const clear = canopy && shape === null ? canopyHeight(plan, sliceOf(floor.id), floor.id, storey.clearHeight) : onWalls(onOwnWalls(plan, floor, floors, storey.clearHeight))
     const buried = shape === null && storey.floorLevel + clear + SLAB_THICKNESS <= groundOf(floor.id) + tolerance('sameFloorLevel')
     if (pieces.length > 0 && !buried) {
       const sloped = shape !== null && shape.planes.length > 0

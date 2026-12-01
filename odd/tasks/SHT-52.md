@@ -4,7 +4,7 @@
 
 A kiosk whose walls are 3.0 m high on a floor that states 3.5 m has its roof on its walls, at 3.0 m,
 in the 3D model, the sections and the elevations, not 0.5 m above them. A floor with something over it,
-a roof of its own, or walls that are not a storey high keeps the height it states. The check
+a roof of its own, another floor on its level, or walls that are not a storey high keeps the height it states. The check
 `floor/wall-heights-differ` still names the two figures.
 
 ## Design
@@ -15,7 +15,7 @@ a roof of its own, or walls that are not a storey high keeps the height it state
   `sameFloorLevel`; else the height as it was. It uses two tolerances already in the table, so none
   is added.
 - `envelope.ts` calls it for Grid's own roof only (no stated roof shape) and only where no floor
-  stands over any part of the floor and none is in doubt, so a slab never moves. Sections and
+  stands over any part of the floor, none is in doubt and none shares its level (a stepped floor that states its height keeps it, LVL-15), so a slab never moves. Sections and
   elevations read the roof from the envelope, so they follow; a wall at that height needs no raising.
 - Decision: the building's height (`buildingHeight`) still reads the stated height, as a stated figure.
 
