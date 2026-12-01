@@ -55,6 +55,7 @@ import { markZoneTool } from './zoneTool'
 import { setDoorStateTool } from './doorStateTool'
 import { changeRoomsTool } from './batchTool'
 import { renameIdTool } from './renameIdTool'
+import { zoneLinesTool } from './zoneLinesTool'
 import { setTool } from './setTool'
 import { SITE_TOOLS } from './siteTools'
 import { setDatumsTool } from './datumsTool'
@@ -174,6 +175,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   setDoorStateTool,
   // CMD-91: one change over many rooms, picked as grid_find picks them, after the finishes of many rooms.
   changeRoomsTool,
+  // CMD-79: zones across the plan by lines, which split rooms, mark bulkheads and zone every room.
+  zoneLinesTool,
   // LVL-21: a stair between two floors, added, changed or removed: the last of the building's changes.
   ...STAIR_TOOLS,
   // LVL-23: which floors are each building's, and the ground each stands on.

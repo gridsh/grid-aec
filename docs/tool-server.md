@@ -106,6 +106,7 @@ the same facts as data; a view also returns its picture. A length argument is me
 | `grid_set_buildups` | Writes the plan's build-ups (CMD-141, C35): adds one by `build_up` id with its `name` and `layers` (each a `material`, a `thickness` in metres and, if it says so, its `kind`), changes its name or layers, or takes build-ups out (`remove`), and gives one to `walls`, `wall_types`, the slab a floor stands on (`slabs`) or the roof over it (`roofs`); `unassign` takes it off them. Refuses a build-up or part the plan does not hold (with the one most likely meant), a layer with no thickness that is not a membrane, a build-up still in use, and layers that do not add up to the wall's or slab's thickness, writing nothing. A roof states no thickness, so its build-up is checked against nothing and the answer says so ([plan-file.md](plan-file.md#build-ups-layer-by-layer)) |
 | `grid_mark_zone` | Marks a zone inside one open room (CMD-75), no wall drawn: `room`, `name`, `use` and an `outline` (its corners, `"x,y"`) or a strip along `side` by `depth` or `share` of the room's floor; `zone` draws an existing zone anew, `remove` takes it out; answers its area, its share of the room and what stands in it ([below](#zones-inside-one-open-room)) |
 | `grid_change_rooms` | Changes many rooms in one call (CMD-91), picked by id (`rooms`, in that order) or as `grid_find` picks them (`floor`, `where`): `merge` knocks them all into the first; `split_side` and `split_size` split each (`split_name`, `split_use` for the new rooms); `side` and `by` move that side of each, a wall a row of rooms shares moved once; `use` and `name` give each a new use and name, `#` in a name being its place in the order; `number_from` numbers them in turn, counting up the number's last digits as wide as written (`number_step` apart). `order` takes them as found or across the plan (`west-east`, `east-west`, `south-north`, `north-south`). Written once, undone once; a room that cannot take the change refuses the whole call, named |
+| `grid_zone_lines` | Draws zones across the plan as bands between lines square to the drawing (CMD-79): `zones`, each an `id`, `name`, `from` and `to` along `axis` x or y, on one `floor` or all; splits every room a line runs through, a door in each new wall (`door_width`, 0 for none; `thickness`), marks the walls on the lines bulkheads (`fire_doors`, `rating`) and gives every room its zone as a fact; answers each zone's rooms and net area and the bulkhead doors between zones ([below](#zones-across-the-plan)) |
 | `grid_add_stair` | Adds a stair between two floors (`from`, `to`: floors, or rooms that stand for their floors; `width`), laid in a room by the same words as a rooms text `stair` line (`room`, `shape` straight, L or U, `runs`, `then`, `along`) or along its own walking line (`run`), `kind` `ladder` or `escalator` for one of those (LVL-35), or curved or spiral round `centre` by `sweep` (degrees, counter-clockwise positive), its foot as `run`'s one point (its head where the sweep takes it) or its foot and head (LVL-35); answers with the risers, their height, the going, the pitch and the rooms at its ends, and refuses a stair that does not fit its room, naming the room's size ([plan-file.md](plan-file.md#stairs-that-join-two-floors)) |
 | `grid_change_stair` | Changes a stair by id: its floors, width, room, shape, way, risers (0 leaves them to Grid), name, kind or walking line, laying a stair laid in a room out again with the new words; `centre` or `sweep` make it curved or turn it again from its foot, a `run` of one point moves its foot, and a curved stair stays curved unless given a room or a walking line of two points or more (LVL-35); or `remove` takes it out |
 | `grid_set_door_state` | Sets the state of the `doors` named (ARE-104): `locked` or `out-of-use`, which nobody passes, or `exit-only`, which only a way out passes; `in-use` takes it off. Routes, the walk and `grid_check` follow it, and the doors stay in the plan. Answers with what changed and what was so already, and the notes the change brought in, such as a room left with no route out ([a door locked, out of use or exit only](plan-file.md#a-way-out-that-leads-somewhere-and-rooms-to-let)) |
@@ -304,6 +305,29 @@ window seats or an open office's quiet zone, without drawing a wall: one call a 
 - Refused, writing nothing: an outline that crosses itself or leaves the room, a zone that would
   share floor with another zone of the room, a zone of a zone, a strip that would take the whole
   room or falls in two parts, and a zone along a curved wall.
+
+### Zones across the plan
+
+`grid_zone_lines` (CMD-79) divides a long plan into zones by lines across it: fire zones every
+40 m along a ship's deck, compartments of a long wing. One call draws them all.
+
+- Each zone is a band, `from` and `to` along `axis` (x for lines of constant x); an end left out
+  runs to the plan's edge. Bands may touch but not overlap; the lines are their ends.
+- Every room a line runs through is split on it as `grid_split_room` splits a room, the new
+  wall's centre line on the line and a door centred in it (`door_width 0` for none). A room that
+  is not a plain rectangle, or that a line leaves too little of, is not split: the answer names
+  it and why, and it takes the zone of its middle.
+- Every wall standing on a line, the new ones too, carries the fact `bulkhead`, naming the zones
+  on its two sides (`fz1 / fz2`, `none` past the last band). `fire_doors` marks each door in a
+  bulkhead `fire door`; `rating` gives bulkheads and their doors a `fire rating`.
+- Every room (not a zone inside an open room, which its room stands for) carries the zone its
+  middle lies in as the facts `zone` and `zone name` (`fact` renames them), so
+  `grid_count by=zone sum=area`, `grid_find` and `grid_view` colour read each room's zone with no
+  lookups. Rooms in no band are named.
+- The answer (`zoneLines`) gives each zone's rooms and net area, each pair of zones with the
+  bulkhead walls and doors between them (the routes from zone to zone), the rooms split and those
+  not. Called again with the same zones it splits nothing twice and sets the facts again.
+- Everything written is a fact of the person's own: Grid checks nothing against it.
 
 ### A floor by its name or its level
 

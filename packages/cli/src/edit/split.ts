@@ -29,6 +29,9 @@ import { EditRefused } from './refused'
 import { r3 } from './seat'
 import { withStanding, type StandingRequest } from './standing'
 
+/** The new wall's thickness when the call gives none, in metres (CMD-79 reads it to place a wall's centre line). */
+export const SPLIT_WALL_THICKNESS = 0.1
+
 export const OPPOSITE: Record<Direction, Direction> = { north: 'south', south: 'north', east: 'west', west: 'east' }
 const ORDER: readonly Direction[] = ['south', 'east', 'north', 'west']
 
@@ -129,7 +132,7 @@ export function splitRoom(survey: Survey, roomId: string, request: SplitRequest)
   if (request.wallId !== undefined && used.has(request.wallId)) throw new EditRefused(english(sentence('edit.idTaken.newWall', { id: idName(request.wallId), holder: idHolder(plan, request.wallId) })))
   const { box, sides } = rectangleSides(survey, roomId)
   const { side, size } = request
-  const t = request.thickness ?? 0.1
+  const t = request.thickness ?? SPLIT_WALL_THICKNESS
   const across = side === 'east' || side === 'west' // the new wall runs north-south
   const span = across ? box.x1 - box.x0 : box.y1 - box.y0
   if (size <= 0.3 || size + t >= span - 0.3) {

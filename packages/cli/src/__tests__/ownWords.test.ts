@@ -226,7 +226,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/edit/square.ts': [13, 'notYet'],
   'packages/cli/src/edit/stretch.ts': [10, 'notYet'],
   // CMD-75: a zone marked in an open room, drawn anew or taken out, its answer and refusals.
+  // CMD-79: zone lines across the plan, their answer and refusals.
   'packages/cli/src/edit/zones.ts': [35, 'notYet'],
+  'packages/cli/src/edit/zoneLines.ts': [11, 'notYet'],
   'packages/cli/src/export/dxfProfile.ts': [5, 'command'],
   'packages/cli/src/export/projectExports.ts': [2, 'command'],
   // SHT-29: a side or a section's refusals of the options it does not take, and a file not written.
@@ -644,7 +646,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-122: two more, a floor view in the description and the refusal of a camera view of its name.
   'packages/cli/src/mcp/viewTool.ts': [17, 'tools'],
   // CMD-75: grid_mark_zone's description, arguments and refusals.
+  // CMD-79: grid_zone_lines's description, arguments and refusals.
   'packages/cli/src/mcp/zoneTool.ts': [19, 'tools'],
+  'packages/cli/src/mcp/zoneLinesTool.ts': [19, 'tools'],
   // SHT-6: eight more, grid_sheet's layout drawing, its arguments and its refusals.
   // WRT-38: six more, grid_change_wall's description and arguments.
   // CMD-38: three more, roomsFile's description and refusal, and what rooms text writes.
@@ -1330,6 +1334,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // page order refusals (types/sheet.ts 29 -> 31): 3,082 (odd/tasks/SHT-40.md, odd/tasks/SHT-55.md).
     // and CMD-115 4: what the aisle tolerances decide (geometry/tolerances.ts 4), within the ceiling
     // (odd/tasks/CMD-115.md).
+    // and CMD-79 30: zone lines across the plan (edit/zoneLines.ts 11) and grid_zone_lines (mcp/zoneLinesTool.ts 19)
+    // (odd/tasks/CMD-79.md).
     expect(left).toBeLessThanOrEqual(3082)
   })
 

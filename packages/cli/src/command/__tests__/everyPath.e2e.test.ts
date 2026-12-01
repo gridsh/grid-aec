@@ -507,6 +507,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plan', call: tool('grid_set_door_state', { plan: '@', doors: ['bed2-door'], state: 'locked' }), given: asIs },
     { arg: 'out', call: tool('grid_set_door_state', { plan: PLAN, doors: ['bed2-door'], state: 'locked', out: '@.json' }), given: (p) => `${p}.json` },
   ],
+  // CMD-79: zones drawn across the plan by lines, written into the plan.
+  grid_zone_lines: [
+    { arg: 'plan', call: tool('grid_zone_lines', { plan: '@', zones: [{ id: 'west', to: 3 }, { id: 'east', from: 3 }] }), given: asIs },
+    { arg: 'out', call: tool('grid_zone_lines', { plan: PLAN, zones: [{ id: 'west', to: 3 }, { id: 'east', from: 3 }], out: '@.json' }), given: (p) => `${p}.json` },
+  ],
   // LVL-21: a stair added and changed, written into the plan.
   grid_add_stair: [
     { arg: 'plan', call: tool('grid_add_stair', { plan: '@', from: 'ground', to: 'first', width: 0.9, run: ['1,1', '1,4'] }), given: asIs },
