@@ -2,6 +2,7 @@
 // each one in words; this file is the definition in code.
 import { FILE_UNITS } from '@ongrid/floorplan/types/units'
 import { capabilityTable } from './capabilities'
+import { drawingChecks } from './drawings'
 import * as data from './data'
 import { basePlans, damageSet, fingerprint, mentions, soundPlans, type Mutation } from './damage'
 import { everythingSaid, roomAreas, runGrid, type GridRun } from './grid'
@@ -227,6 +228,11 @@ export function runScoreboard(options: RunOptions = {}): Scoreboard {
     each[`mistake ${m.n}`] = hit ? 'named' : 'not named'
   }
   detail.mistakes = { mistakes: data.mistakes().length, named, ...each }
+
+  // SHT-43: the reference set's sections and elevations, held to the drawing checks. Not a count.
+  start = performance.now()
+  detail.drawings = drawingChecks()
+  log(`drawings: ${((performance.now() - start) / 1000).toFixed(1)} s`)
 
   const counts: Counts = {
     roomsMeasuredWrong: areas.lab.wrong + areas.generated.wrong + areas.sound.wrong,
