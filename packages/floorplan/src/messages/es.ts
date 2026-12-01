@@ -5743,6 +5743,11 @@ export const es: Messages = {
   'drawing.key.existingWall': 'Muro existente',
   'drawing.key.newWall': 'Muro nuevo',
   'drawing.key.demolished': 'A demoler',
+  // SHT-40: an elevation's or a section's key on a plan with phases: the state it draws and its phases.
+  'drawing.key.existing': 'Existente',
+  'drawing.key.newWork': 'Obra nueva',
+  'drawing.phase.before': 'Existente, antes de la obra',
+  'drawing.phase.after': 'Propuesto, después de la obra',
   'drawing.key.newOpening': 'Hueco nuevo en muro existente',
   'drawing.demolishedRoom': '{name}, a demoler',
   'view.phases.work': 'El plan marca su obra: {total} por demoler ({walls} muros, {openings} aberturas, {rooms} estancias), dibujados a trazos y en la leyenda como "a demoler", el mismo recuento que da grid_check; {new} nuevos. Las medidas y las comprobaciones leen el edificio tras la obra.',

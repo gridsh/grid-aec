@@ -66,6 +66,7 @@
 import { planInState } from './phases'
 import { floorVaults, roofLessVaults } from './vaults'
 import { vaultSection } from './vaultSection'
+import { planInState, planStandingIn, type PlanState } from './phases'
 import { floorRoofShape, headroomBands, roofOverRoom, planeAt, risesToRoof, roomHeadroom, topAt, undersideAlong, wallTopProfile, type RoofPlane, type RoofShapeOverFloor, type WallTopPoint } from './roofs'
 import { wallTypeOf } from './partTypes'
 import type { MultiPolygon, Polygon } from 'polygon-clipping'
@@ -543,18 +544,18 @@ const multiOf = (pieces: MultiPolygon): (readonly Vec2[])[] => piecesAsRings(pie
 const ringsOf = (pieces: MultiPolygon): (readonly Vec2[])[] => multiOf(pieces)
 
 /**
- * The section of the plan along `line`. See the module's header. Never throws: a line shorter than
+ * The section of the plan along `line`, after the work unless `state` is before (SHT-40). See the module's header. Never throws: a line shorter than
  * `noLength` cuts nothing and gives an empty section.
  */
-export function planSection(stated: FloorPlan, line: SectionLine): PlanSection {
+export function planSection(stated: FloorPlan, line: SectionLine, state: PlanState = 'after'): PlanSection {
   // SHT-25: kept with a frozen plan: a sheet finds its section lines, sizes each section, then draws it.
-  const key = `section\u0000${line.from.x}\u0000${line.from.y}\u0000${line.to.x}\u0000${line.to.y}\u0000${line.toward}`
-  return keptIn(KEPT_DRAWN, stated, key, () => workOutSection(stated, line))
+  const key = `section\u0000${line.from.x}\u0000${line.from.y}\u0000${line.to.x}\u0000${line.to.y}\u0000${line.toward}${state === 'after' ? '' : '\u0000before'}`
+  return keptIn(KEPT_DRAWN, stated, key, () => workOutSection(stated, line, state))
 }
 
-function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
-  // CNT-10: the section is cut through the building as it will be after the work.
-  const plan = planInState(stated, 'after')
+function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState): PlanSection {
+  // CNT-10: the section is cut through the building as it will be after the work; SHT-40: or as it stands before it.
+  const plan = state === 'after' ? planInState(stated, state) : planStandingIn(stated, state)
   const snap = snapper()
   const frame = sectionFrame(line)
   const lineLength = frame.length

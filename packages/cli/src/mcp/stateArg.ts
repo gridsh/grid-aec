@@ -33,7 +33,7 @@ export type ViewState = StateAsked | 'demolition' | 'proposed'
 export const VIEW_STATE_ARG: ArgSpec = {
   type: 'string',
   enum: [...STATE_WORDS, 'demolition', 'proposed'],
-  description: 'On a plan with phases, which building to draw: demolition for the demolition plan (the building before the work, the parts to be demolished dashed and in the key), proposed for the proposed plan (the building after the work, the new parts marked), before or after for that building alone with no phase drawn, both for every part with its phase. both when left out. For kind=3d, eye, facade and section, demolition draws the building before the work and proposed after it.',
+  description: 'On a plan with phases, which building to draw: demolition for the demolition plan (the building before the work, the parts to be demolished dashed and in the key), proposed for the proposed plan (the building after the work, the new parts marked), before or after for that building alone with no phase drawn, both for every part with its phase. both when left out. For kind=3d and eye, demolition draws the building before the work and proposed after it; for kind=facade and section, demolition draws the building before the work with its parts to be demolished dashed, proposed after it with its new parts toned, each with a key naming the state, and both or left out draws it after the work with its new parts toned.',
   examples: ['demolition', 'proposed', 'before'],
 }
 

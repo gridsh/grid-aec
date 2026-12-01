@@ -17,8 +17,9 @@
  */
 import type { Phase } from '@ongrid/floorplan/types/floorplan'
 import { PHASE_COLOURS } from './phaseColour'
+import { phaseSideOf, withFacadePhases } from './phaseSides'
 import type { Bounds } from '@ongrid/floorplan/geometry'
-import { facadeGroundAt, facadeGroundLine, hatchLines, levelText, limit, partPhases, planFacade, withPatterns, type Facade, type FacadeFace, type FacadeMarkKind, type FacadeOpening, type FacadeRect, type FacadeSide } from '@ongrid/floorplan/geometry'
+import { facadeGroundAt, facadeGroundLine, hatchLines, levelText, limit, partPhases, planFacade, withPatterns, type Facade, type FacadeFace, type FacadeMarkKind, type FacadeOpening, type FacadeRect, type FacadeSide, type PlanState } from '@ongrid/floorplan/geometry'
 import { curtainWallNodes } from './curtainWall'
 import { fitTo } from '../canvas2d/viewport'
 import type { LinePart, Look } from './look'
@@ -63,6 +64,8 @@ export interface FacadePictureOptions {
   readonly limits?: readonly LimitLineInput[]
   /** SHT-45: `use` tints each face by the use of the room behind its wall, with the uses in a key under it. Plain when left out. */
   readonly colourBy?: 'use'
+  /** SHT-40: on a plan with phases, the building before the work or after it (the default), its work marked and keyed (`phaseSides.ts`). */
+  readonly state?: PlanState
 }
 
 /** A facade laid out as a picture, with the facade it draws. */
@@ -403,7 +406,7 @@ function pixels(name: string, value: number): number {
 /** Lays out one facade of a plan as a picture. Opening patterns are expanded by the core. */
 export function facadePicture(plan: Parameters<typeof planFacade>[0], options: FacadePictureOptions): FacadePicture {
   const expanded = withPatterns(plan)
-  const facade = planFacade(expanded, options.side)
+  const facade = planFacade(expanded, options.side, options.state)
   const look = lookOf(options.look)
   const framed = facadeFraming(facade, options.limits)
   const width = pixels('width', options.width ?? DEFAULT_WIDTH)
@@ -427,7 +430,10 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   const heading = options.heading === undefined ? null : elevationTitle(plan, facade, words, options.heading.scale)
   const title = heading ?? drawingText(words, floors === 1 ? 'drawing.facade.title.one' : 'drawing.facade.title.many', { facade: said(`drawing.facade.name.${facade.side}`), count: floors })
   const key = keysTogether(heading === null || options.heading === undefined ? null : scaleBand(look, heading, view.width / width, options.heading.scale, width, words), usesKeyBand(drawnUses, look, words, width))
-  const picture = { width, height, view, look, rooms: 0, undecidedDoors: [], nodes, key, title, facade }
+  const picture = { width, height, view, look, rooms: 0, undecidedDoors: [], nodes: phased.nodes, key: phased.key, title, facade }
+  const key = heading === null || options.heading === undefined ? null : scaleBand(look, heading, view.width / width, options.heading.scale, width, words)
+  // SHT-40: the work of its state marked, and keyed under it.
+  const phased = withFacadePhases({ nodes, key, look, metresPerPixel: view.width / width, paperScale: options.paperScale, width, words }, phaseSideOf(expanded, options.state))
   return words.language === 'en' ? picture : { ...picture, language: words.language }
 }
 

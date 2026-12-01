@@ -16,7 +16,7 @@
 import { DISPLAY_UNITS, displayFor } from '../quantities/units'
 import { FILE_LOOK_NAMES, LOOK_NAMES, type LookName } from '@ongrid/viewer/src/picture/look'
 import { inspectPlan } from '@ongrid/rules'
-import { FACADE_SIDES, STACK_COLOURS, stackDiagram, type StackColour, cameraRecord, findView, planFloors, resolveFloor, sitePlan, traceFloor, viewSetting, type FacadeSide } from '@ongrid/floorplan/geometry'
+import { FACADE_SIDES, STACK_COLOURS, stackDiagram, type StackColour, cameraRecord, findView, planFloors, resolveFloor, sitePlan, traceFloor, viewSetting, type FacadeSide, type PlanState } from '@ongrid/floorplan/geometry'
 import { pictureToPng } from '../draw/drawPlan'
 import { pixelTransform, type PixelTransform } from '../draw/pictureTransform'
 import { buildingPictureFrame, facadePicture, pictureToSvg, planPicture, sitePlanPicture, type Picture } from '@ongrid/viewer/src/picture'
@@ -62,6 +62,8 @@ export const DRAW_OPTIONS: OptionSpecs = {
   '--decimal': { takesValue: true, help: 'The decimal mark: point or comma. The plan\'s own display, or point, when left out.' },
   ...LANG_OPTION,
   '--section': { takesValue: true, repeats: true, help: 'Draw a section instead of a floor plan: the line to cut along, x1,y1:x2,y2 in metres, through every floor, with its levels and room heights, and what it takes that the plan does not state dashed and listed. Its letter and title may come first, as B Through the stair=x1,y1:x2,y2. Give it again for more sections, to mark them all with --marks section. Not with --3d, --view or --facade.' },
+  // SHT-40: an elevation or a section before or after the work.
+  '--state': { takesValue: true, help: 'With --facade or --section, on a plan with phases: before draws the building before the work, its parts to be demolished dashed; after (the default) draws it after the work, its new parts toned. Each has a key naming the state.' },
   '--toward': { takesValue: true, help: 'With --section: the side of the line the section looks toward, walking from its first point to its second: left (the default) or right.' },
   '--marks': { takesValue: true, help: 'Marks to add to a floor plan, joined by commas: levels (each room\'s floor level), elevations (where each side of the building is seen from), section (the line of --section and the way it looks, on the plan, instead of drawing the section), schedule (each room\'s and opening\'s mark in the schedules: the room\'s number, D1, W1, O1), access, for what grid_measure what=access measures (each way in and route marked, each room\'s turning circle, each door\'s clear width and sill, each step, a number short of your own figure saying so), setout (each fixture\'s centre line and its dimensions from the wall faces). Not with --3d, --view or --facade.' },
   // VEW-85: the site plan, and the site faint under a floor.
@@ -127,6 +129,8 @@ export interface DrawRequest {
   readonly paper?: string
   /** SHT-45: the stacking diagram instead of a floor plan. */
   readonly stack?: boolean
+  /** SHT-40: the state of the building an elevation or a section is drawn in, as given. */
+  readonly state?: string
 }
 
 /** LVL-9: what `--section`, `--toward` and `--marks` ask for, read. */
@@ -224,6 +228,11 @@ export function checkDrawRequest(request: DrawRequest): { scale: number; look: L
   if ((request.section !== undefined || request.facade !== undefined) && request.colour !== undefined && request.colour !== 'use' && request.marks === undefined) {
     throw new UsageError(say('en', 'draw.side.colour', { given: JSON.stringify(request.colour) }))
   }
+  // SHT-40: before or after the work, for an elevation or a section only.
+  if (request.state !== undefined) {
+    if (request.state !== 'before' && request.state !== 'after') throw new UsageError(`--state takes before or after: got ${JSON.stringify(request.state)}.`)
+    if (request.facade === undefined && sectionAsked(request).section === null) throw new UsageError('--state draws an elevation or a section in a state of the building: add --facade or --section, or leave --state out.')
+  }
   if (request.threeD && request.ids) throw new UsageError('--ids draws the ids on a floor plan, not on the 3D model: leave --ids or --3d out.')
   if (request.threeD && request.look !== undefined) throw new UsageError('--look is for a floor plan, not the 3D model: leave --look or --3d out.')
   if (request.threeD && (request.units !== undefined || request.decimal !== undefined)) throw new UsageError('--units and --decimal write the labels of a floor plan, not the 3D model: leave them or --3d out.')
@@ -320,6 +329,9 @@ function checkSiteRequest(request: DrawRequest): void {
   }
 }
 
+/** SHT-40: the state `--state` asks an elevation or a section to be drawn in, checked by `checkDrawRequest`. */
+const stateOf = (request: DrawRequest): { readonly state?: PlanState } => (request.state === 'before' || request.state === 'after' ? { state: request.state } : {})
+
 /**
  * SHT-45: a stacking diagram is every floor of the building: it takes its colour and how it is
  * drawn and written, and refuses what picks a floor or belongs to another picture, by name.
@@ -350,7 +362,7 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     const side = request.facade as FacadeSide
     const tongue = language === 'en' && asked === undefined ? {} : { language }
     // SHT-45: each face tinted by the use of the room behind it, with --colour use.
-    return { ...await render(facadePicture(loaded.plan, { side, look, ...tongue, ...(request.colour === 'use' ? { colourBy: 'use' as const } : {}) }), 'facade'), undecidedDoors: [] }
+    return { ...await render(facadePicture(loaded.plan, { side, look, ...tongue, ...(request.colour === 'use' ? { colourBy: 'use' as const } : {}), ...stateOf(request) }), 'facade'), undecidedDoors: [] }
   }
   // SHT-45: the stacking diagram, every floor a band at its level.
   if (request.stack === true) {
@@ -375,7 +387,7 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     const tongue = language === 'en' && asked === undefined ? {} : { language }
     const chainsOff = { ...(drawing.noChains === true ? { dimensions: false } : {}), ...(request.colour === 'use' ? { colourBy: 'use' as const } : {}) }
     const named = drawing.named ?? {}
-    const drawn = await drawSection(loaded.plan, drawing.section, request.png ? { format: 'png', look, scale, ...tongue, ...chainsOff, ...named } : { format: 'svg', look, ...tongue, ...chainsOff, ...named })
+    const drawn = await drawSection(loaded.plan, drawing.section, request.png ? { format: 'png', look, scale, ...tongue, ...chainsOff, ...named, ...stateOf(request) } : { format: 'svg', look, ...tongue, ...chainsOff, ...named, ...stateOf(request) })
     return { file: drawn.file, pixelToMetres: drawn.pixelToMetres, undecidedDoors: [], sectionNote: drawn.note }
   }
   const floor = floorOption(loaded.plan, request.floor)
