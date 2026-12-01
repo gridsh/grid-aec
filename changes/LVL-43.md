@@ -4,7 +4,8 @@
 
 - A room's floor can be raked in rows: a lecture hall, a small cinema, tiered seating. Give the
   room a `rake` with the wall the rows run along, how many rows, how deep each is and how much
-  each stands above the one in front. The hall stays one room. The section cuts the stepped
+  each stands above the one in front. The hall stays one room. The plan draws the front edge of
+  each row that steps up, the section cuts the stepped
   floor, the 3D view and the GLB and OBJ files stand the rows, furniture on a row stands at its
   level, and the seat count gives each row with the seats on it and the seats its width has room
   for (LVL-43).
@@ -22,13 +23,14 @@
   and the seats its width has room for at Grid's 0.6 m a seat; the data gains `rakes` (`room`,
   `floor`, `front`, `rows` of `row`, `level`, `depth`, `width`, `seats`, `roomFor`, and the
   totals `seats` and `roomFor`), only when a room is raked.
-- `buildScene` gives `rakes` (`SceneRake`: `roomId`, `name`, `blocks` as a stair's), and an item
+- `buildFloorPlan` gives `rakeEdges` (`room`, `row`, `from`, `to`, `rise`), drawn as steps
+  (`data-part="rake-step"`). `buildScene` gives `rakes` (`SceneRake`: `roomId`, `name`, `blocks` as a stair's), and an item
   on a row stands at the row's level; the section's `floor` part of a raked room holds the rows
   cut along the line. The GLB and OBJ name them `rake_<room id>`, in the GLB with the room's floors.
 - New codes `room/rake-front` (`worth-a-look`): the rake's front is not a wall of the room, so
   its rows are not drawn; `room/rake-deep` (`worth-a-look`): the rows reach deeper into the room
   than it is from its front wall, and the rows past its back are not drawn.
-- Rooms text has no words for a rake yet.
+- Rooms text has no words for a rake yet: `grid describe --as rooms` gives a raked room's floor as raw lines, which keep it.
 
 ## Codes
 

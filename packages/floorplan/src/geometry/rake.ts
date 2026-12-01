@@ -168,6 +168,50 @@ export function rakeRowAt(rake: RoomRake, point: Vec2): number | null {
   return row === undefined ? null : row.row
 }
 
+/** LVL-43: the edge where one row of a raked floor rises above the one in front, on the plan. */
+export interface RakeEdge {
+  readonly room: string
+  /** The row that starts at the edge, the higher one. */
+  readonly row: number
+  readonly from: Vec2
+  readonly to: Vec2
+  /** How much higher the row is than the one in front, in metres. */
+  readonly rise: number
+}
+
+/**
+ * The edges of a rake's rows on the plan: the front edge of each row above the first, where the
+ * floor steps up, as the pieces of the row's floor that lie on it. The first row stands on the
+ * room's floor and has none; the floor behind the last row is at its level and has none.
+ */
+export function rakeEdges(rake: RoomRake): RakeEdge[] {
+  const edges: RakeEdge[] = []
+  const on = tolerance('wallContact')
+  for (let k = 1; k < rake.rows.length; k++) {
+    const row = rake.rows[k]!
+    const rise = row.level - rake.rows[k - 1]!.level
+    if (!(rise > tolerance('sameFloorLevel'))) continue
+    const depthOf = (p: Vec2): number => dot(sub(p, rake.origin), rake.into)
+    for (const piece of row.pieces) {
+      const ring = piece.outline
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i]!
+        const b = ring[(i + 1) % ring.length]!
+        if (Math.abs(depthOf(a) - row.from) > on || Math.abs(depthOf(b) - row.from) > on) continue
+        if (!(length(sub(b, a)) > tolerance('noLength'))) continue
+        edges.push({ room: rake.room, row: row.row, from: a, to: b, rise })
+      }
+    }
+  }
+  return edges
+}
+
+/** Every raked room's row edges on the plan, room by room in the plan's order. */
+export function planRakeEdges(plan: FloorPlan, index: PlanIndex = indexPlan(plan), broken: ReadonlySet<string> = new Set()): RakeEdge[] {
+  if (!plan.rooms.some((room) => room.rake !== undefined)) return []
+  return [...planRakes(plan, index, broken).values()].flatMap(rakeEdges)
+}
+
 /** Every raked room's rake, worked out, by room id. A room in `broken` is left out. */
 export function planRakes(plan: FloorPlan, index: PlanIndex = indexPlan(plan), broken: ReadonlySet<string> = new Set()): Map<string, RoomRake> {
   const rakes = new Map<string, RoomRake>()

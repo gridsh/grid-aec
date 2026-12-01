@@ -32,6 +32,8 @@ one room: it is measured, named, numbered and checked as one.
   from that wall.
 - `grid_set` sets and unsets `rake` (it reads the room schema, so it needs no change).
 
+- The plan draws the front edge of each row that steps up, as a step (`rakeEdges`).
+
 A room without `rake` reads exactly as before.
 
 ## Design

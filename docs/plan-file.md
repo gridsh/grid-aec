@@ -391,7 +391,8 @@ with `rake`, and stays one room, measured, named and checked as one, instead of 
 
 The first row stands on the room's floor (its `floorOffset`, if it states one), each row behind it
 one `rise` higher, and the floor behind the last row stays at the last row's level. A curved
-front wall is read by its chord. The section cuts the rows as a solid stair from the room's floor;
+front wall is read by its chord. The 2D drawing draws the front edge of each row that steps up as
+a step; the section cuts the rows as a solid stair from the room's floor;
 the 3D view, the OBJ and glTF files stand each row as a block; furniture whose middle stands on a
 row stands at its level; and `grid_measure what=seats` gives each row's level, depth and width,
 the seats on it and the seats its width has room for. A front that is not one of the room's walls

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { lectureHall } from '../../test-support/plans'
 import { indexPlan } from '../plan'
-import { planRakes, rakeLevelAt, roomRake } from '../rake'
+import { planRakeEdges, planRakes, rakeLevelAt, roomRake } from '../rake'
+import { buildFloorPlan } from '../floorplan'
 import { validatePlan } from '../validate'
 import { FloorPlanSchema, parseFloorPlan } from '../../types/floorplan'
 import { planSection } from '../section'
@@ -132,5 +133,17 @@ describe('a raked floor (LVL-43)', () => {
     const plan = lectureHall()
     const { rake: _, ...plain } = plan.rooms[0]!
     expect(buildScene({ ...plan, rooms: [plain] }).rakes).toEqual([])
+  })
+
+  it('gives the front edge of each row above the first on the plan, across the room', () => {
+    const plan = lectureHall()
+    const edges = planRakeEdges(plan)
+    expect(edges.map((edge) => edge.row)).toEqual([2, 3, 4, 5, 6, 7, 8])
+    const second = edges[0]!
+    expect(second.from.y).toBeCloseTo(0.15 + 2 + 0.9, 6)
+    expect(second.to.y).toBeCloseTo(0.15 + 2 + 0.9, 6)
+    expect(Math.abs(second.to.x - second.from.x)).toBeCloseTo(11.7, 6)
+    expect(second.rise).toBeCloseTo(0.15)
+    expect(buildFloorPlan(plan).rakeEdges).toHaveLength(7)
   })
 })

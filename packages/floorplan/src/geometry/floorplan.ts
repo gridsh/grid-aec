@@ -33,6 +33,7 @@ import { planOrientation } from './orientation'
 import { planSteps } from './steps'
 import type { StepLevelMark } from './stepLevels'
 import { stepLevelMarks } from './stepLevels'
+import { planRakeEdges, type RakeEdge } from './rake'
 import type { RiserLine, StairLayout } from './stairs'
 import { planStairs } from './stairs'
 import type { StairSymbol } from './stairSymbol'
@@ -386,6 +387,11 @@ export interface PlanDrawing {
   readonly steps: readonly PlanStep[]
   /** VEW-112: one level mark for each pair of rooms a step joins. Left out when there is no step. */
   readonly stepMarks?: readonly StepLevelMark[]
+  /**
+   * LVL-43: the front edge of each row of a raked floor that steps up from the one in front.
+   * `buildFloorPlan` always gives the list, empty when no room is raked.
+   */
+  readonly rakeEdges?: readonly RakeEdge[]
   /**
    * The stairs the plan states that start or end on this floor (LVL-3), each drawn on both. Empty
    * when the plan states none.
@@ -770,7 +776,7 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
   const steps = planSteps(plan, index, broken)
   const stepMarks = stepLevelMarks(plan, steps)
   return {
-    walls, rooms, openings, steps, items, undrawn, stairs, lifts, flats, sketch, notes, north, sketchBounds, site, siteBounds,
+    walls, rooms, openings, steps, rakeEdges: planRakeEdges(plan, index, broken), items, undrawn, stairs, lifts, flats, sketch, notes, north, sketchBounds, site, siteBounds,
     ...(floorRing === null ? {} : { outline: floorRing }),
     ...(context.length === 0 ? {} : { context }),
     ...(columns === undefined ? {} : { columns }),
