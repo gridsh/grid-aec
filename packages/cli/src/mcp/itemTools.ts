@@ -5,8 +5,9 @@
  * (CNT-65) lays seat rows out along a room's edge, with aisles. Each goes through `writeChange`, as every change does, and
  * answers with the room the item stands in and what Grid's checks say of it. The words are rooms
  * text's own (`item tub bath in bathroom against north, at west`); the changes are `edit/items.ts`.
+ * CNT-70: `grid_add_item` puts a light in every room or the rooms named (`edit/lights.ts`).
  */
-import { limit } from '@ongrid/floorplan/geometry'
+import { hangsFromCeiling, limit } from '@ongrid/floorplan/geometry'
 import { ITEM_SIDES, type ItemSide, type RowWords } from '@ongrid/floorplan/rooms'
 import { NAME_MAX, PARTS_MAX } from '../command/planText'
 import { PathRefused } from '../fs/projectFiles'
@@ -18,6 +19,7 @@ import { furnishRooms, USUAL_SETS } from '../edit/furnish'
 import { laySeats, SEAT_ROWS_MOST, SEAT_SIDES, SEATS_MOST, type SeatSide } from '../edit/seatRows'
 import { EDIT_OUTPUT, OUT_ARG, writeChange } from './writeTools'
 import { readSet } from './factsTool'
+import { addLights, hungFromCeiling, lightKindOf } from '../edit/lights'
 
 const PLACE_ARGS: ArgSpecs = {
   room: { type: 'string', id: true, description: 'The room it stands in, whose side against names. With x and y, only to say its floor.', examples: ['bathroom', 'bed1'] },
@@ -125,6 +127,7 @@ export const addItemTool: GridTool = {
   description:
     'Use this when the person asks for a fixture or a piece of furniture against a wall of a room: "a bath along the north wall of the bathroom, in the west corner", "a WC 0.3 m from the west end of the south wall", "a built-in wardrobe the full width of the bedroom\'s east wall", "a sofa against the living room\'s west wall", or for a point: "an extinguisher by the stair door", "the assembly point in the car park", "a spawn point here". '
     + 'Give name (a library entry such as bath, wc, double-bed, wardrobe, sofa-3, rack, seat, pew, fume-cupboard; grid_measure what=library lists them; or a kind: toilet, basin, shower, bath, kitchen-run, bed, table, chair, sofa, storage, armchair, stool, desk, rug, plant, and the equipment rack, generator, pump, tank, seat, pew, altar, fume-cupboard, lab-bench, safety-shower, kennel, exam-table, clinical-sink, pendant, or equipment for any other thing, given its width, depth, height and label; the bathroom\'s bidet, urinal, vanity, double-basin, towel-radiator, shower-screen; the kitchen\'s sink, hob, oven, fridge (and fridge-freezer), tall-unit, wall-unit and a commercial kitchen\'s range, fryer, prep-table, dishwasher, hood, drawn with their label; a plain word such as WC, loo or tub is read as its kind; and the points extinguisher, aed, call-point, first-aid, sensor, desk-point, spawn, camera and the fire and wayfinding set you-are-here, hose-reel, fire-door, exit, refuge, assembly-point, each placed at x and y, on a wall or outside, and drawn with its symbol and keyed), room and against: its back goes on that side\'s inside face and its turn is worked out, so it faces into the room. end puts it in a corner, from and distance that far from one, full_width makes it the length of the side; centred otherwise. Or give x and y (its middle) and turn. '
+    + 'Lights, points too, exported to a GLB as lights (KHR_lights_punctual) and to IFC as light fixtures: every_room=true puts one in every room (of floor, when given; outdoor spaces and rooms holding one already left out), rooms in the rooms named, room alone in that room: a ceiling light or a pendant light at the room\'s middle, hung from its ceiling (elevation the room\'s height less its own), a wall light against the side against names at its library height (1.8 m). A ceiling light or pendant light at x and y with no elevation hangs from its room\'s ceiling too. '
     + 'Counters and joinery: counter (bar-counter a bar), bench and joinery; curve bends one to a radius, stools sets stools along its front, pass names the opening it stands in as a serving pass. Shelving (shelving, shelving-double): width its run\'s length, shelves how many high, double_sided for both faces; grid_measure what=shelving totals the shelf metres. '
     + 'A garden\'s things: fountain, pergola (posts, beams and slats; things stand under it), planter and garden-bench, placed at x and y in a garden, a courtyard or the open, never as walls. '
     + 'width, depth, height, elevation, clearance and label are its own figures in place of the entry\'s; elevation hangs it above the floor (a wall unit, a hood, a wall-hung WC): drawn dashed above the cut from 1 m up, and in its height checked against what stands under it; a kind with no size is Grid\'s first entry of that kind. facts gives it facts of the person\'s own (an extinguisher\'s type and service date). It answers with the room it stands in and whether it fits (a wall it runs into, an item it stands in, the clear floor kept on a side of one that something blocks; a point is in no one\'s way). Rooms text writes the same: item tub bath in bathroom against north, at west. '
@@ -157,6 +160,8 @@ export const addItemTool: GridTool = {
     pass: { type: 'string', id: true, description: 'The opening it stands in as a serving pass: that opening is then a pass, no way through, and it does not block it.', examples: ['o-pass'] },
     shelves: { type: 'number', description: 'How many shelves high it is, a run of shelving\'s: its shelf metres are its width times its shelves times its sides.', examples: [6], minimum: 1, maximum: PARTS_MAX },
     double_sided: { type: 'boolean', description: 'With shelves: true for shelves on its front and back, a double-sided run; one side when left out.', examples: [true] },
+    every_room: { type: 'boolean', description: 'With a light (ceiling-light, pendant-light, wall-light): one in every room of the plan, or of floor, outdoor spaces and rooms that hold one already left out; a ceiling light or pendant light at each room\'s middle hung from its ceiling, a wall light against the side against names.', examples: [true] },
+    rooms: { type: 'array', description: 'With a light: the rooms to put one in, each as every_room does, by id.', examples: [['kitchen', 'living', 'bed1']], items: { id: true }, minItems: 1, maxItems: PARTS_MAX },
     facts: {
       type: 'object',
       description: 'Facts of the person\'s own the item carries, by name: text, a number, or true or false (an extinguisher\'s type, a sensor\'s address). grid_find, grid_count and grid_schedule of=items read them.',
@@ -186,12 +191,35 @@ export const addItemTool: GridTool = {
       const set = args['room'] !== undefined && args['against'] === undefined && args['x'] === undefined && args['y'] === undefined ? typicalRoomOf(library, args['name'] as string) : undefined
       const roomId = args['room'] === undefined ? undefined : roomIdOr(survey.plan, args['room'] as string)
       if (set !== undefined) {
-        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided'].filter((key) => args[key] !== undefined)
+        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided', 'every_room', 'rooms'].filter((key) => args[key] !== undefined)
         if (own.length > 0) throw new ToolRefusal(`${JSON.stringify(args['name'])} is a typical room of several items, each set out where it fits, so it takes no ${own.join(', ')}: give name and room alone, or add its items one by one.`)
         return addFixtureSet(survey, library, { name: args['name'] as string, room: roomId as string })
       }
       const floor = floorArg(survey.plan, args['floor'])
-      return addItem(survey, library, {
+      // CNT-70: a light in every room, in the rooms named, or a ceiling light or pendant named with a room alone, at its middle.
+      const light = lightKindOf(survey.plan, library, args['name'] as string)
+      const alone = light !== null && hangsFromCeiling(light) && args['room'] !== undefined && args['against'] === undefined && args['x'] === undefined && args['y'] === undefined
+      if (args['every_room'] === true || args['rooms'] !== undefined || alone) {
+        if (args['every_room'] === true && (args['rooms'] !== undefined || args['room'] !== undefined)) throw new ToolRefusal('every_room lights every room: give it without room or rooms, or name the rooms in rooms alone.')
+        if (args['rooms'] !== undefined && args['room'] !== undefined) throw new ToolRefusal('Give room for one light or rooms for several, not both.')
+        const own = ['id', 'x', 'y', 'turn', 'end', 'from', 'distance', 'full_width', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'clearance', 'clear_back', 'clear_left', 'clear_right'].filter((key) => args[key] !== undefined)
+        if (own.length > 0) throw new ToolRefusal(`A light in each room is placed by its room, its id made from it, so it takes no ${own.join(', ')}.`)
+        if (width === undefined && depth !== undefined) throw new ToolRefusal("Give depth with width: a light's own size is both.")
+        const rooms = args['rooms'] !== undefined ? (args['rooms'] as string[]).map((room) => roomArg(survey.plan, room, 'each item of rooms')) : args['room'] !== undefined ? [roomArg(survey.plan, args['room'])] : undefined
+        return addLights(survey, library, {
+          name: args['name'] as string,
+          ...(rooms === undefined ? {} : { rooms }),
+          ...(floor === undefined ? {} : { floor }),
+          ...(args['against'] === undefined ? {} : { against: args['against'] as ItemSide }),
+          ...(args['label'] === undefined ? {} : { label: (args['label'] as string).normalize('NFC') }),
+          ...(width !== undefined && depth !== undefined ? { size: [width, depth] as const } : {}),
+          ...(args['height'] === undefined ? {} : { height: args['height'] as number }),
+          ...(args['elevation'] === undefined ? {} : { elevation: args['elevation'] as number }),
+          ...(args['facts'] === undefined ? {} : { facts: args['facts'] as Record<string, string | number | boolean> }),
+        })
+      }
+      // CNT-70: a ceiling light or a pendant with no elevation hangs from its room's ceiling.
+      return addItem(survey, library, hungFromCeiling(survey.plan, library, {
         name: args['name'] as string,
         ...(args['id'] === undefined ? {} : { id: args['id'] as string }),
         ...(args['label'] === undefined ? {} : { label: (args['label'] as string).normalize('NFC') }),
@@ -207,7 +235,7 @@ export const addItemTool: GridTool = {
         ...placeOf(args),
         ...(roomId === undefined ? {} : { room: roomId }),
         ...(floor === undefined ? {} : { floor }),
-      })
+      }))
     })
   },
 }

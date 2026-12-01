@@ -492,7 +492,7 @@ const issue = (id: string, code: string, sentence: Said, severity: Issue['severi
 const held = (value: number): boolean => Number.isFinite(value) && Math.abs(value) <= tolerance('largest')
 
 /** The room's height, floor to ceiling: as it states, else its floor's, else its lowest solid wall's. Null when none is known. */
-function roomHeightOf(room: Room | null, index: PlanIndex, floorHeight: number | undefined): number | null {
+export function roomHeightOf(room: Room | null, index: PlanIndex, floorHeight: number | undefined): number | null {
   if (room?.height !== undefined) return room.height
   if (floorHeight !== undefined) return floorHeight
   if (room === null) return null

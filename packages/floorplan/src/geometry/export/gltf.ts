@@ -15,6 +15,10 @@
  * the material of its kind (`MESH_MATERIALS`), named so; `docs/3d-files.md` says it all for a
  * person.
  *
+ * CNT-70: a light item (a ceiling light, a pendant, a wall light) is written with its node at its
+ * light's point and a point light of `KHR_lights_punctual` on it, so an engine opens the model lit;
+ * a sun asked for is listed after those lights.
+ *
  * GLB, not `.gltf`: one binary file with no base64 and no second file, which is
  * the form SketchUp documents. The result is bytes because a file is bytes; the
  * caller decides where they go.
@@ -26,7 +30,8 @@ import type { WalkablePatch } from '../walkable'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock } from '../siteScene'
 import type { Mesh } from './mesh'
-import type { Vec3 } from '../scene3d'
+import type { SceneItem, Vec3 } from '../scene3d'
+import type { ItemLight } from '../lightKinds'
 import type { StoreyScene } from './obj'
 import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
 import { english, name, said } from '../../messages/say'
@@ -155,6 +160,8 @@ interface Part {
   readonly rotation?: readonly number[]
   /** VEW-106: how far its node stands past that point (a slid-open leaf), in the model's frame. */
   readonly shift?: Vec3
+  /** CNT-70: the light a light item gives: its node stands at the light's point (its pivot) and carries a point light. */
+  readonly light?: ItemLight
 }
 
 /** VEW-82: the kinds a floor's parts are grouped by, in the order the groups are written, each with its node's word. */
@@ -268,7 +275,7 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
   }
   for (const item of scene.items ?? []) {
     const mesh = itemMesh(item)
-    if (mesh) parts.push({ name: nameOf('item', item.id), mesh, material: 'item', group: 'item', extras: extrasOf('item', item.id, floor, facts?.items.get(item.id)) })
+    if (mesh) parts.push({ name: nameOf('item', item.id), mesh, material: 'item', group: 'item', extras: extrasOf('item', item.id, floor, facts?.items.get(item.id)), ...lit(item) })
   }
   parts.push(...parkingParts(scene, nameOf, floor))
   // SHT-63: the facade's parts and the roof's dormers, with the shell.
@@ -373,7 +380,7 @@ function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string 
   // CNT-42: each fixture and piece of furniture, as its kind's blocks.
   for (const item of scene.items ?? []) {
     const mesh = itemMesh(item)
-    if (mesh) parts.push({ name: nameOf('item', item.id), mesh, material: 'item' })
+    if (mesh) parts.push({ name: nameOf('item', item.id), mesh, material: 'item', ...lit(item) })
   }
   // VEW-101: each ramp's sloping slab and each parking bay's painted lines.
   parts.push(...parkingParts(scene, nameOf, null))
@@ -448,7 +455,7 @@ export const GLB_SUN_NODE = 'sun'
  * onto the way the sun's rays run, away from the sun. Its intensity is in lux, as the extension
  * reads it, for a clear day's direct sun; none with the sun down.
  */
-function sunNode(sun: GlbSun): object {
+function sunNode(sun: GlbSun, light = 0): object {
   const r = [-sun.toward[0], -sun.toward[1], -sun.toward[2]]
   // The turn from (0, 0, -1) to r: its axis (0, 0, -1) × r, its half angle from 1 + (0, 0, -1) · r.
   const w = 1 - r[2]!
@@ -458,26 +465,51 @@ function sunNode(sun: GlbSun): object {
   return {
     name: GLB_SUN_NODE,
     rotation,
-    extensions: { KHR_lights_punctual: { light: 0 } },
+    extensions: { KHR_lights_punctual: { light } },
     extras: { gridSun: { azimuth: sun.azimuth, elevation: sun.elevation, date: sun.date, time: sun.time, utcOffset: sun.utcOffset } },
   }
 }
 
 const SUN_LUX = 100000
 
-/** The document with the sun's light: the extension's one light, its node a root of the scene. */
+/** The document's lights in `KHR_lights_punctual`, none when it has none. */
+const lightsOf = (gltf: Record<string, unknown>): object[] =>
+  ((gltf['extensions'] as { KHR_lights_punctual?: { lights?: object[] } } | undefined)?.KHR_lights_punctual?.lights ?? []).slice()
+
+/** CNT-70: the document with its lights listed in `KHR_lights_punctual`, and the extension named as used; unchanged with none. */
+function withLights(gltf: Record<string, unknown>, lights: readonly object[]): Record<string, unknown> {
+  if (lights.length === 0) return gltf
+  return { ...gltf, extensionsUsed: ['KHR_lights_punctual'], extensions: { KHR_lights_punctual: { lights: [...lights] } } }
+}
+
+/** The document with the sun's light, after the lights it has (CNT-70), its node a root of the scene. */
 function withSun(gltf: Record<string, unknown>, sun: GlbSun | undefined): Record<string, unknown> {
   if (sun === undefined) return gltf
   const nodes = (gltf['nodes'] as object[] | undefined) ?? []
   const scenes = (gltf['scenes'] as { nodes?: number[] }[] | undefined) ?? [{}]
   const roots = scenes[0]?.nodes ?? []
+  const lights = lightsOf(gltf)
   return {
-    ...gltf,
-    extensionsUsed: ['KHR_lights_punctual'],
-    extensions: { KHR_lights_punctual: { lights: [{ name: GLB_SUN_NODE, type: 'directional', color: [1, 1, 1], intensity: sun.elevation > 0 ? SUN_LUX : 0 }] } },
-    nodes: [...nodes, sunNode(sun)],
+    ...withLights(gltf, [...lights, { name: GLB_SUN_NODE, type: 'directional', color: [1, 1, 1], intensity: sun.elevation > 0 ? SUN_LUX : 0 }]),
+    nodes: [...nodes, sunNode(sun, lights.length)],
     scenes: [{ ...scenes[0], nodes: [...roots, nodes.length] }],
   }
+}
+
+/**
+ * CNT-70: a light item's point light, as `KHR_lights_punctual` reads it: its intensity in candela,
+ * its output spread evenly all round (lumens over 4π), a warm white, and its output in its extras.
+ */
+function pointLight(name: string, light: ItemLight): object {
+  return { name, type: 'point', color: LAMP_COLOUR, intensity: Math.round((light.lumens / (4 * Math.PI)) * 1e6) / 1e6, extras: { gridLumens: light.lumens } }
+}
+
+/** CNT-70: a lamp's colour, a warm white: Grid's own, so a lit model is not blue. */
+const LAMP_COLOUR = [1, 0.9, 0.8]
+
+/** CNT-70: a light item's part stands at its light's point, so the light its node carries shines from there. */
+function lit(item: SceneItem): Pick<Part, 'light' | 'pivot'> {
+  return item.light === undefined ? {} : { light: item.light, pivot: item.light.at }
 }
 
 /** The name of the node that holds the model when it is moved to where the plan's zero is. */
@@ -530,6 +562,8 @@ interface Written {
   readonly nodes: object[]
   /** VEW-73: the materials the parts use, in `MESH_MATERIALS` order, then CMD-55's own in theirs; a primitive's index is into these. */
   readonly materials: readonly object[]
+  /** CNT-70: the lights the parts carry, in the parts' order; a node's light is an index into these. */
+  readonly lights: readonly object[]
 }
 
 /** A mesh as glTF draws it: flat normals and box-projected UVs, each point once per normal it carries. */
@@ -620,6 +654,7 @@ function writeParts(parts: readonly Part[], own: readonly PlanMaterial[] = []): 
   const bufferViews: object[] = []
   const meshes: object[] = []
   const nodes: object[] = []
+  const lights: object[] = []
   let at = 0
 
   /** Writes rows of floats as one view and one accessor, the bounds when asked; returns the accessor's index. */
@@ -663,20 +698,23 @@ function writeParts(parts: readonly Part[], own: readonly PlanMaterial[] = []): 
     })
     const outdoor = part.outdoor
     const extras = part.extras ?? (outdoor === undefined ? undefined : { gridOutdoor: outdoor.kind, gridRoofed: outdoor.roofed })
+    // CNT-70: a light item's node carries its point light.
+    if (part.light !== undefined) lights.push(pointLight(name, part.light))
     nodes.push({
       name,
       mesh: index,
       ...(part.pivot === undefined ? {} : { translation: yUp(part.shift === undefined ? part.pivot : { x: part.pivot.x + part.shift.x, y: part.pivot.y + part.shift.y, z: part.pivot.z + part.shift.z }) }),
       ...(part.rotation === undefined ? {} : { rotation: part.rotation }),
+      ...(part.light === undefined ? {} : { extensions: { KHR_lights_punctual: { light: lights.length - 1 } } }),
       ...(extras === undefined ? {} : { extras })
     })
   }
-  return { binary, accessors, bufferViews, meshes, nodes, materials: used.map((name) => gltfMaterial(name, own)) }
+  return { binary, accessors, bufferViews, meshes, nodes, materials: used.map((name) => gltfMaterial(name, own)), lights }
 }
 
 /** The document around written parts, with `extra` nodes after the parts' and the scene's roots. */
 function documentOf(asset: object, written: Written, extra: readonly object[], roots: readonly number[]): Record<string, unknown> {
-  return {
+  return withLights({
     asset,
     scene: 0,
     scenes: [{ nodes: roots }],
@@ -686,7 +724,7 @@ function documentOf(asset: object, written: Written, extra: readonly object[], r
     accessors: written.accessors,
     bufferViews: written.bufferViews,
     buffers: [{ byteLength: written.binary.byteLength }]
-  }
+  }, written.lights)
 }
 
 /**

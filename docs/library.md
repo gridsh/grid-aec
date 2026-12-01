@@ -98,6 +98,11 @@ symbol is drawn at and the height it is shown at: `extinguisher` 0.40 × 0.40 (1
 0.40 (2.10), `exit` 0.40 × 0.40 (2.20), `refuge` 0.50 × 0.50 (1.20) and `assembly-point` 0.60 ×
 0.60 (2.00).
 
+Lights (CNT-70), points too, each hung where it is mounted: `ceiling-light` 0.30 × 0.30 (0.10
+high, its depth below the ceiling), `pendant` 0.40 × 0.40 (0.70, its drop from the ceiling, cord
+and shade) and `wall-light` 0.25 × 0.15 (0.25 high, 1.80 above the floor). A ceiling light or a
+pendant placed with no elevation of its own is hung from its room's ceiling.
+
 Child-size entries, for a nursery or a school: `wc-child` (a toilet, 0.32 × 0.50, 0.35 high),
 `basin-low` (a basin, 0.45 × 0.35, 0.55 high), `cot` (a bed, 0.66 × 1.26, 0.95 high), `nap-cot`
 (a bed, 0.60 × 1.30, 0.15 high), `changing-table` (a table, 0.90 × 0.70, 0.90 high), and

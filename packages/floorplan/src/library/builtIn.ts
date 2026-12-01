@@ -157,6 +157,11 @@ export const BUILT_IN_ITEMS: readonly LibraryItem[] = [
   clinical('pendant', 'pendant', 'Pendant', [0.6, 0.6], 0.6, TOLERANCES.pendantZoneClear.value, TOLERANCES.pendantZoneClear.value, 1.6),
   clinical('pendant-zone', 'pendant', 'Pendant', [0.6, 0.6], 0.6, TOLERANCES.pendantZoneClear.value, TOLERANCES.pendantZoneClear.value, 1.6),
   clinical('clinical-cot', 'bed', 'Clinical cot', [0.5, 0.9], 0.9, TOLERANCES.clinicalCotSideClear.value, TOLERANCES.clinicalCotFootClear.value),
+  // CNT-70: lights. A ceiling light's and a pendant's height is how far they come down from the
+  // ceiling, which they are hung from when placed; a wall light hangs at its elevation.
+  entry('ceiling-light', 'ceiling-light', 'Ceiling light', [0.3, 0.3], 0.1),
+  entry('pendant', 'pendant', 'Pendant', [0.4, 0.4], 0.7),
+  entry('wall-light', 'wall-light', 'Wall light', [0.25, 0.15], 0.25, undefined, 1.8),
 ]
 
 /** One item of a typical room: a library item by name, where it stands in the room and its turn. */
