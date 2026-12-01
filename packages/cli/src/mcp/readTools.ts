@@ -662,6 +662,7 @@ const areasTool: GridTool = {
     notInFlatsToPartyWalls: { type: ['object', 'null'], properties: { grossInternal: NUMBER, grossExternal: NUMBER } },
     // LVL-44, only on a plan that lists flats and has a stair: each stair room and stated stair, who it is in and where the net counts it.
     stairs: { type: 'array', description: 'Each stair room and each stair the plan states, on a plan that lists flats: kind (room or flight), id, name, floor, room (a stated stair\'s room it leaves from), flat (its id, null for the common parts), area in square metres (a stated stair\'s footprint) and countedIn (the floor, room and flat the net counts it in, null when no net figure holds it).' },
+    toPartyWalls: { type: ['object', 'null'], properties: { grossInternal: NUMBER, grossExternal: NUMBER } },
     // ARE-14 (lab S-6), only on a plan with fixtures: the floor they take from the rooms the net counts, and the net less it.
     fixtures: NUMBER,
     free: NUMBER,
@@ -692,7 +693,7 @@ const areasTool: GridTool = {
     // CMD-76: only with by=type.
     byType: { type: 'array' },
     byTypeRule: STRING,
-  }), ['grouped', 'flats', 'notInFlats', 'notInFlatsToPartyWalls', 'stairs', 'buildings', 'fixtures', 'free', 'furniture', 'takenOff', 'outdoor', 'apart', 'partial', 'byRoomType', 'byTenure', 'people', 'state', 'work', 'local', 'areaTable', 'frenchAreas', 'byType', 'byTypeRule']),
+  }), ['grouped', 'flats', 'notInFlats', 'notInFlatsToPartyWalls', 'toPartyWalls', 'stairs', 'buildings', 'fixtures', 'free', 'furniture', 'takenOff', 'outdoor', 'apart', 'partial', 'byRoomType', 'byTenure', 'people', 'state', 'work', 'local', 'areaTable', 'frenchAreas', 'byType', 'byTypeRule']),
   run(args, context) {
     const { survey, floor, file, stated, asRead } = load(context, args['plan'], args['floor'], args['state'])
     // CMD-108: a list of floors, or the one floor; both together are refused.
@@ -781,6 +782,8 @@ const areasTool: GridTool = {
       ...(areas.notInFlats === null ? {} : { flats: areas.flats, notInFlats: areas.notInFlats, notInFlatsToPartyWalls: areas.notInFlatsToPartyWalls }),
       // LVL-44: each piece of a stair and who it is in, only on a plan that lists flats and has a stair.
       ...(areas.stairs.length === 0 ? {} : { stairs: areas.stairs }),
+      // ARE-126: a plan with no flats list that is one flat: all its rooms to the party walls.
+      ...(areas.toPartyWalls === null ? {} : { toPartyWalls: areas.toPartyWalls }),
       // ARE-14 and CNT-7: only on a plan with fixtures, or with outdoor space.
       ...(areas.free === undefined ? {} : { fixtures: areas.fixtures, ...(areas.furniture === undefined ? {} : { furniture: areas.furniture }), free: areas.free, takenOff: areas.takenOff }),
       ...(areas.outdoor === undefined ? {} : { outdoor: areas.outdoor }),
@@ -890,6 +893,11 @@ const areasTool: GridTool = {
           lines.push(`  ${s.say(piece.kind === 'room' ? 'tool.areas.stair.room' : 'tool.areas.stair.flight', { stair: name(piece.name), floor: name(piece.floor), owner: owner(piece.flat), area: areaText(piece.area, units), counted })}`)
         }
       }
+      lines.push(`${s.say('areas.measure.partyWall.name')}: ${s.say('areas.measure.partyWall.measures')}`)
+    } else if (areas.toPartyWalls !== null) {
+      // ARE-126: no flats list, one building: the whole plan is one flat.
+      const whole = areas.toPartyWalls
+      lines.push(s.value(said('tool.areas.wholeToPartyWalls', { areas: joined(areas.reader.gross.map((m) => said(m === 'grossInternal' ? 'areas.toPartyWalls.grossInternal' : 'areas.toPartyWalls.grossExternal', { area: areaText(whole[m], units) })), 'join.comma') })))
       lines.push(`${s.say('areas.measure.partyWall.name')}: ${s.say('areas.measure.partyWall.measures')}`)
     }
     // CNT-6: each building the plan names, from its own floors.

@@ -488,6 +488,12 @@ export interface PlanAreaFigures {
   readonly notInFlats: number
   /** ARE-14: the rooms in no flat to the party walls, as a flat's are; null on a plan that lists no flats, or when they could not be joined. */
   readonly notInFlatsToPartyWalls: PartyWallArea | null
+  /**
+   * ARE-126: a plan that lists no flats and names at most one building is one flat: all its rooms
+   * to the middle of the walls they share with a neighbour. Null on a plan that lists flats or
+   * names several buildings, or when the rooms could not be joined.
+   */
+  readonly wholeToPartyWalls: PartyWallArea | null
   readonly net: AreaFigure
   readonly grossInternal: AreaFigure
   readonly grossExternal: AreaFigure
@@ -1308,6 +1314,7 @@ function areaFigures(stated: FloorPlan, given: AreaOptions): PlanAreaFigures {
     flats,
     notInFlats,
     notInFlatsToPartyWalls: toParty === null ? null : toParty.common,
+    wholeToPartyWalls: wholePlanToPartyWalls(plan, index, broken, sidesOnce, floors),
     net: total('net', floors, (f) => f.net),
     grossInternal,
     grossExternal,
@@ -1714,6 +1721,15 @@ function partyWallGroups(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<
     flats: new Map(flats.filter((flat) => flat.rooms.some((room) => given.has(room.floor))).map((flat) => [flat.id, measuredGroup(groups.get(flat.id), sides)] as const)),
     common: measuredGroup(groups.get(null), sides),
   }
+}
+
+/**
+ * ARE-126: a plan with no flats list and at most one building is one flat: every room the floors
+ * measure, floor by floor, to the middle of the walls it shares with a neighbour (`partyWallArea`).
+ */
+function wholePlanToPartyWalls(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<string>, sides: () => ReadonlyMap<string, WallSides>, floors: readonly FloorAreaFigures[]): PartyWallArea | null {
+  if (planFlats(plan).length > 0 || planBuildings(plan).length > 1) return null
+  return measuredGroup(partyRooms(plan, index, broken, floors, () => 'whole').get('whole'), sides)
 }
 
 /**

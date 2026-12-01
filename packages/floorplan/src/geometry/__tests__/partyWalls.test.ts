@@ -165,3 +165,19 @@ describe('ARE-14 a balcony, left out or counted by a stated rule (CNT-7)', () =>
     expect(both.flats[0]!.outdoor!.weighted).toBe(floor)
   })
 })
+
+describe('ARE-126 a plan that is one flat, with no flats list', () => {
+  it('measures all its rooms to the party walls, as one flat, and only without a list or several buildings', () => {
+    const raw = JSON.parse(labPlanText('G/scenarios/s03a-flat-balcony.json')) as { rooms: { id: string }[] }
+    const plan = parseFloorPlan(raw)
+    const areas = planAreaFigures(plan)
+    expect(areas.flats).toEqual([])
+    expect(areas.wholeToPartyWalls).not.toBeNull()
+    expect(areas.wholeToPartyWalls!.grossExternal).toBeGreaterThan(areas.wholeToPartyWalls!.grossInternal)
+    const listed = planAreaFigures(parseFloorPlan({ ...raw, flats: [{ id: 'F', name: 'Flat', rooms: raw.rooms.map((room) => room.id) }] }))
+    expect(listed.wholeToPartyWalls).toBeNull()
+    const [first, second] = [...new Set(plan.floors?.map((f) => f.id) ?? [])]
+    const two = parseFloorPlan({ ...raw, buildings: [{ id: 'a', floors: first === undefined ? [] : [first] }, { id: 'b', floors: second === undefined ? [] : [second] }] })
+    expect(planAreaFigures(two).wholeToPartyWalls).toBeNull()
+  })
+})

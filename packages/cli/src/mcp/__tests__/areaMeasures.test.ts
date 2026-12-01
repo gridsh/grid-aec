@@ -61,9 +61,15 @@ function shop(): unknown {
   }
 }
 
+/** ARE-126: the same flat with no flats list at all. */
+function oneFlatNoList(): unknown {
+  const { flats: _flats, ...rest } = balconyFlat() as { flats: unknown }
+  return rest
+}
+
 let b: Bench
 beforeAll(async () => {
-  b = bench({ 'balcony.json': balconyFlat(), 'shop.json': shop(), 'house.json': houseWithGardens(), 'stated-gb.json': { ...(balconyFlat() as object), site: { country: 'GB' } } })
+  b = bench({ 'one.json': oneFlatNoList(), 'balcony.json': balconyFlat(), 'shop.json': shop(), 'house.json': houseWithGardens(), 'stated-gb.json': { ...(balconyFlat() as object), site: { country: 'GB' } } })
   const wrote = await b.call('grid_write_rooms', { plan: 'four.json', rooms: FOUR_FLATS })
   expect(wrote.isError, wrote.text).toBe(false)
 })
@@ -74,6 +80,27 @@ async function ok(args: Record<string, unknown>): Promise<Reply> {
   expect(reply.isError, reply.text).toBe(false)
   return reply
 }
+
+describe('ARE-126 a plan that is one flat, with no flats list, to the middle of its party walls', () => {
+  it('gives the plan its figure in both faces, with the rule, and lists no flats', async () => {
+    const reply = await ok({ plan: 'one.json' })
+    expect(reply.data!['flats']).toBeUndefined()
+    expect(reply.data!['notInFlats']).toBeUndefined()
+    const whole = reply.data!['toPartyWalls'] as { grossInternal: number; grossExternal: number }
+    // Every wall of a lone flat faces outside, so the figure meets the plan's own gross areas.
+    expect(whole.grossInternal).toBeCloseTo(reply.data!['grossInternal'] as number, 1)
+    expect(whole.grossExternal).toBeCloseTo(reply.data!['grossExternal'] as number, 1)
+    expect(whole.grossExternal).toBeGreaterThan(whole.grossInternal)
+    expect(reply.text).toContain('The plan lists no flats, so its rooms are measured as one flat, to the party walls:')
+    expect(reply.text).toContain('Area to the party walls:')
+  })
+
+  it('gives nothing extra on a plan that lists its flats, and the flats keep their own figures', async () => {
+    const reply = await ok({ plan: 'balcony.json' })
+    expect(reply.data!['toPartyWalls']).toBeUndefined()
+    expect(reply.data!['notInFlatsToPartyWalls']).toBeDefined()
+  })
+})
 
 describe('ARE-14 an area per flat to the middle of the party walls (lab R-1)', () => {
   it('gives each flat of the four-flat floor its area to the party walls, both faces, with the rule sentence', async () => {
