@@ -414,6 +414,25 @@ function personHeights(facts: PlanFacts, names: PersonNames, w: Words): string {
   return t(w, 'describe.heights', { parts: parts.join(t(w, 'join.semicolon')) })
 }
 
+/** SHT-36: the clear heights the plan states, each under what it is set under; none when it states none. */
+function personClear(facts: PlanFacts, names: PersonNames, w: Words): string[] {
+  if (facts.clearHeights.length === 0) return []
+  const each = facts.clearHeights.map((c) => {
+    const where = c.room === null ? names.floor(c.floor) : names.room(c.room)
+    const under = t(w, c.under.kind === 'eaves' ? 'describe.clear.eaves' : 'describe.clear.underside', { level: fig(w, c.under.level) })
+    return c.depth === null
+      ? t(w, 'describe.clear.over', { where, value: fig(w, c.stated), under })
+      : t(w, 'describe.clear.one', { where, value: fig(w, c.stated), depth: fig(w, c.depth), under })
+  })
+  return [t(w, 'describe.clear', { parts: each.join(t(w, 'join.semicolon')) })]
+}
+
+/** SHT-36: the agent's form: `CLEAR <floor or room> <m> under eaves|underside <m> depth <m>`, one line for all. */
+function agentClear(facts: PlanFacts): string[] {
+  if (facts.clearHeights.length === 0) return []
+  return [`CLEAR ${facts.clearHeights.map((c) => `${c.room ?? c.floor} ${m(c.stated)} under ${c.under.kind} ${m(c.under.level)} depth ${c.depth === null ? '-' : m(c.depth)}`).join(', ')}`]
+}
+
 function agentHeights(facts: PlanFacts): string {
   const { heights } = facts
   const say = (exception: HeightException): string => `${exception.id} ${m(exception.value)}`
@@ -761,6 +780,7 @@ function personCard(facts: PlanFacts, withWalls: boolean, w: Words): string[] {
     t(w, 'describe.key'),
     ...(left.length === 0 ? [] : [t(w, 'describe.unsaid', { items: listed(w, left) })]),
     personHeights(facts, names, w),
+    ...personClear(facts, names, w),
     ...personStairs(facts, names, w),
   ]
   const groups = repeatGroups(facts)
@@ -782,7 +802,7 @@ function personCard(facts: PlanFacts, withWalls: boolean, w: Words): string[] {
 
 function agentCard(facts: PlanFacts, withWalls: boolean): string[] {
   const left = unsaid(facts, new PersonNames(facts, ENGLISH), ENGLISH).agent
-  const lines = [agentLine(facts), withWalls ? AGENT_KEY_WALLS : agentKeyRooms(facts), ...(left.length === 0 ? [] : [`NOT IN PLAN ${left.join('; ')}`]), agentHeights(facts), ...agentStairs(facts)]
+  const lines = [agentLine(facts), withWalls ? AGENT_KEY_WALLS : agentKeyRooms(facts), ...(left.length === 0 ? [] : [`NOT IN PLAN ${left.join('; ')}`]), agentHeights(facts), ...agentClear(facts), ...agentStairs(facts)]
   const groups = repeatGroups(facts)
   for (const floor of facts.floors) {
     const repeat = floor.repeats

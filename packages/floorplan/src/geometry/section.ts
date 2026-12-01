@@ -86,6 +86,7 @@ import { tryRoomShape } from './room'
 import { outdoorRoofed } from './outdoor'
 import { roomFloorOffset } from './steps'
 import { planRakes, rakeBlocks, roomFloorAt } from './rake'
+import { sectionClear, type SectionClear } from './clearHeight'
 import { isItemKind, itemRoom, itemSolid, roomShapes } from './items'
 import { roomZones } from './zones'
 import { planWallSides, stretchAt } from './exposure'
@@ -233,6 +234,8 @@ export interface SectionRoom {
    * height left under that slab, and this the floor it belongs to and the height the room had without it.
    */
   readonly slab?: { readonly floor: string; readonly height: number }
+  /** SHT-36: the clear height it has, its own or its floor's, as levels from the datum (`sectionClear`). */
+  readonly clear?: SectionClear
 }
 
 /** LVL-20: a stretch of a room's floor on the line with at least `height` over it. */
@@ -888,6 +891,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
         ...(under === null ? {} : { through: under.through.map((t) => t.room) }),
         ...(sloped === null || headroom === null ? {} : { headroom: bands }),
         ...(clipped === undefined ? {} : { slab: { floor: clipped.floor, height: snap(height) } })
+        ...sectionClear(room, floor, storey.clearHeight, base)
       })
     }
 

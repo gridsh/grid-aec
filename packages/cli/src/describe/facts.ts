@@ -48,6 +48,7 @@ import {
 } from '@ongrid/floorplan/geometry'
 import { DEFAULT_FLOOR_ID, heightByDefault, WALL_DEFAULTS, type BuildingType, type OutdoorKind, type RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { outdoorKind } from '@ongrid/floorplan/geometry/outdoor'
+import { statedClearHeights, type StatedClearHeight } from '@ongrid/floorplan/geometry/clearHeight'
 import { drawable } from '@ongrid/floorplan/geometry/rules/check'
 import { floorGraph, openingSides, roomOutlines, sidesAt, type RoomOutline } from '@ongrid/floorplan/geometry/rules/graph'
 import { roomForm, type RoomForm } from './sides'
@@ -276,6 +277,8 @@ export interface PlanFacts {
    * the work. Null for a plan with no phases.
    */
   readonly work: WorkFacts | null
+  /** SHT-36: each clear height a floor or a room states, with what it is set under. */
+  readonly clearHeights: readonly StatedClearHeight[]
 }
 
 export interface WorkFacts {
@@ -779,5 +782,6 @@ export function planFacts(stated: FloorPlan, state: PlanState = 'after'): PlanFa
     northStated: typeof plan.north === 'number',
     flatsListed: (plan.flats ?? []).length > 0,
     work,
+    clearHeights: statedClearHeights(plan),
   }
 }

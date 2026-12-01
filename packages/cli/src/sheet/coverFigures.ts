@@ -14,7 +14,7 @@
  * runs between storeys over the same footprint, and the height to the roof is each building's own,
  * from its own ground (`buildingHeights`), a range when they differ.
  */
-import { buildingHeight, buildingHeights, floorElevations, planStoreys, type PlanStoreys } from '@ongrid/floorplan/geometry'
+import { buildingHeight, buildingHeights, floorElevations, planStoreys, statedClearHeights, type PlanStoreys } from '@ongrid/floorplan/geometry'
 import { fixedText, metresText } from '@ongrid/floorplan/geometry/rounding'
 import { signedArea } from '@ongrid/floorplan/geometry/vec2'
 import type { MessageKey } from '@ongrid/floorplan/messages'
@@ -158,13 +158,20 @@ export function coverFigures(survey: Survey, areas: PlanAreas, headline: readonl
     const top = rows.reduce((a, b) => (b.height! > a.height! || (b.height === a.height && (b.area ?? 0) > (a.area ?? 0)) ? b : a))
     return { value: units.length(top.height!, 'height'), label: w.say('sheet.figure.clearHeightIn', { room: top.name }) }
   }
+  // SHT-36: the clear height to the underside of the structure, where the plan states one, in the
+  // place of the tallest room's height: under a roof's frame that is the height free to use.
+  const clears = statedClearHeights(plan).map((c) => c.stated)
+  const clearFigure: SheetFigure | null = clears.length === 0 ? null : {
+    value: Math.min(...clears) === Math.max(...clears) ? units.length(clears[0]!, 'height') : `${units.length(Math.min(...clears), 'height')}–${units.length(Math.max(...clears), 'height')}`,
+    label: w.say('sheet.figure.clearToStructure'),
+  }
   let roomHeight = false
   const shown = new Set<KindFigure>()
   for (const what of kinds.length === 0 ? ANY_KIND : kinds.flatMap((kind) => KIND_FIGURES[kind])) {
     if (shown.has(what)) continue
     shown.add(what)
     if (what === 'hall' || what === 'tallest') {
-      const figure = tallest(what === 'hall')
+      const figure = clearFigure ?? tallest(what === 'hall')
       if (figure !== null && !roomHeight) {
         figures.push(figure)
         roomHeight = true
@@ -186,6 +193,10 @@ export function coverFigures(survey: Survey, areas: PlanAreas, headline: readonl
     const low = Math.min(...values)
     const high = Math.max(...values)
     return units.length(low, as) === units.length(high, as) ? units.length(low, as) : units.metric ? `${units.mark(metresText(low))}–${units.mark(metresText(high))} m` : `${units.length(low, as)}–${units.length(high, as)}`
+  }
+  if (clearFigure !== null && !roomHeight) {
+    figures.push(clearFigure)
+    roomHeight = true
   }
   const steps = read.storeys.flatMap((storey) => (storey.floorToFloor === null ? [] : [storey.floorToFloor]))
   if (steps.length > 0) {

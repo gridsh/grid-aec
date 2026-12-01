@@ -149,6 +149,12 @@ describe('the cover by building kind (SHT-21)', () => {
     expect(labels.join(' ')).not.toMatch(/bedroom/)
   })
 
+  it('gives a shed the clear height to its structure, where the plan states one, in place of its tallest room\'s (SHT-36)', () => {
+    const { figure, labels } = cover(load(WAREHOUSE, (raw) => { Object.assign((raw.floors as Record<string, unknown>[])[0]!, { clearHeight: 12 }) }))
+    expect(figure('clear height to the structure')).toBe('12.00 m')
+    expect(labels).not.toContain('clear height, Shed')
+  })
+
   it('gives a concert hall its seats and the clear height of its hall, not of a terrace in it', () => {
     const { figure, labels } = cover(load(HALL, (raw) => { raw.items = items('chair', 12, [2, 2], [0.5, 0.5]) }))
     expect(figure('seats')).toBe('12')

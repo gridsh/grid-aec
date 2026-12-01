@@ -845,6 +845,11 @@ export const FloorSchema = z.object({
   height: finite().positive().optional(),
   // Metres: the thickness of the slab this floor stands on.
   slab: finite().nonnegative().optional(),
+  // SHT-36: metres from this floor's level up to the underside of the structure over it (the
+  // roof's beams, trusses or frame): the height free to use, under the eaves. Grid models no
+  // structure: it keeps the figure, dimensions it in section and says it. Optional and never
+  // defaulted (version 1).
+  clearHeight: finite().positive().optional(),
   // LVL-4: metres the outside walls of this floor rise above the roof over it, where it has one
   // (every part of the floor with nothing above it). Optional and never defaulted: unstated, the
   // roof has no parapet (version 1).
@@ -1700,6 +1705,10 @@ export const RoomSchema = z.object({
   // a plan written before it reads with no key added (version 1). Unstated, the room is as
   // high as the lowest solid wall round it (`roomHeight` in the command's measuring).
   height: finite().positive().optional(),
+  // SHT-36: the room's clear height, metres from its own floor up to the underside of the
+  // structure over it, read before its floor's `clearHeight`. Optional and never defaulted
+  // (version 1).
+  clearHeight: finite().positive().optional(),
   // LVL-7: how far the room's floor stands above (positive) or below (negative) its storey's
   // floor level, in metres: a genkan, a sunken wet area, a stage. A platform inside a room is
   // a room marked `inside` with its own offset, so one field says both. The step is drawn at

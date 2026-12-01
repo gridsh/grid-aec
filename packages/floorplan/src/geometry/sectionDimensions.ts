@@ -7,6 +7,7 @@
  * - beside the building, on its left, up to three vertical chains, nearest first:
  *   - `detail`: each floor's level, the sill and head of every door and window the line cuts, and
  *     on each floor the clear height of the room nearest that side, up to the building's top;
+ *     SHT-36: and that room's stated clear height and the eaves or underside it is set under;
  *   - `levels`: floor to floor, from each floor's level to the next, then to the top;
  *   - `overall`: from the ground beside the building to its top: the highest of the roofs' tops
  *     and the parapets the line cuts, else the highest cut part;
@@ -25,13 +26,14 @@ import type { Dimension, DimensionKind } from './dimensions'
 import type { PlanSection } from './section'
 import { sectionGroundAt } from './section'
 import { tolerance } from './tolerances'
+import { clearPoints } from './clearHeight'
 import type { Vec2 } from './vec2'
 
 /** What a chain measures. */
 export type SectionChainKind = 'detail' | 'levels' | 'overall' | 'walls' | 'length'
 
 /** What one end of a section's dimension is at: a floor's level, a room's ceiling, an opening's sill or head, the building's top, the ground or a wall's face. */
-export type SectionChainEndKind = 'floor' | 'ceiling' | 'sill' | 'head' | 'ridge' | 'parapet' | 'roof' | 'top' | 'ground' | 'face'
+export type SectionChainEndKind = 'floor' | 'ceiling' | 'clear' | 'eaves' | 'underside' | 'sill' | 'head' | 'ridge' | 'parapet' | 'roof' | 'top' | 'ground' | 'face'
 
 export interface SectionChainEnd {
   readonly kind: SectionChainEndKind
@@ -58,7 +60,7 @@ interface Point {
 }
 
 /** Which mark is kept where two points of a chain are one: a floor's level over the rest, a wall's face over nothing. */
-const RANK: Record<SectionChainEndKind, number> = { floor: 6, ground: 5, ridge: 4, parapet: 4, roof: 4, top: 4, head: 3, sill: 3, ceiling: 2, face: 1 }
+const RANK: Record<SectionChainEndKind, number> = { floor: 6, ground: 5, ridge: 4, parapet: 4, roof: 4, top: 4, eaves: 4, underside: 3, clear: 3, head: 3, sill: 3, ceiling: 2, face: 1 }
 
 /** The points in order, those closer than `chainSliver` to the one before them made one, the better mark kept. */
 function merged(points: readonly Point[]): Point[] {
@@ -141,7 +143,8 @@ export function sectionChains(section: PlanSection): SectionChain[] {
     const ceilings: Point[] = cutFloors.flatMap((l) => {
       const rooms = section.rooms.filter((r) => r.floor === l.floor && r.open !== true).sort((a, b) => a.from - b.from)
       const room = rooms[0]
-      return room === undefined ? [] : [{ at: room.floorLevel + room.height, mark: { kind: 'ceiling' as const, id: room.room } }]
+      // SHT-36: and the clear height it has, with what that is set under.
+      return room === undefined ? [] : [{ at: room.floorLevel + room.height, mark: { kind: 'ceiling' as const, id: room.room } }, ...clearPoints(room, l.floor)]
     })
     const openings: Point[] = section.openings.flatMap((o) => [
       { at: o.sill, mark: { kind: 'sill' as const, id: o.id } },
