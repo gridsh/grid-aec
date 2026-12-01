@@ -638,6 +638,15 @@ export const en = {
   // LVL-29: a canopy or a brise-soleil with no wall on its side to stand out from.
   'issue.floor/roof-part-misplaced': 'The {kind} {part} on the roof over floor {floor} {problem}: it is left out',
   'issue.floor/roof-part-misplaced.nowhere': 'finds no outside wall on the {side} side, within its width, to stand out from',
+  // LVL-47: a dome or barrel vault with no place over its room, and a tower that does not rise past the roof.
+  'issue.floor/vault-misplaced': 'The {shape} {vault} on the roof over floor {floor} {problem}: it is left out',
+  'issue.floor/vault-misplaced.room': 'names room {room}, which is not a room of this floor with an outline',
+  'issue.floor/vault-misplaced.outside': 'does not fit inside room {room}, its circle running past the room\'s walls',
+  'issue.floor/vault-misplaced.low': 'has its crown at {crown} m, no higher than its springing at {springing} m',
+  'issue.floor/tower-misplaced': 'Tower {tower} on the roof over floor {floor} {problem}: it is left out',
+  'issue.floor/tower-misplaced.low': 'does not rise past the roof, its top at {top} m and the roof over it at {roof} m',
+  'vault.dome': 'dome',
+  'vault.barrel': 'barrel vault',
   // LVL-31: a roof over part of its floor that names a room not on it, or covers none of it.
   'issue.floor/roof-over-misplaced': 'The roof over floor {floor} {problem}',
   'issue.floor/roof-over-misplaced.room': 'is over room {room}, which is not a room of this floor: it is left out of what the roof covers',
@@ -2157,6 +2166,13 @@ export const en = {
   'line.floor/roof-part-misplaced.says': '{label} has a canopy or a brise-soleil with no outside wall to stand out from',
   'line.floor/roof-part-misplaced.needed': 'a canopy or a brise-soleil whose width, round its at point, takes in the outside walls on the side it names',
   'line.floor/roof-part-misplaced.fix': "Name the side it stands out from, move its at point along that side or make it wider. Until then it is left out.",
+  // LVL-47: a dome or barrel vault with no place over its room; a tower lower than the roof.
+  'line.floor/vault-misplaced.says': '{label} has a dome or a barrel vault with no place over its room',
+  'line.floor/vault-misplaced.needed': 'a dome or a barrel vault over a room of its floor, a dome inside its room, rising from its springing to its crown',
+  'line.floor/vault-misplaced.fix': 'Name a room of the floor, give the dome a smaller radius or a centre inside the room, or raise its crown above its springing. Until then it is left out.',
+  'line.floor/tower-misplaced.says': '{label} has a tower that does not rise past its roof',
+  'line.floor/tower-misplaced.needed': 'a tower whose top is higher than the roof where it stands',
+  'line.floor/tower-misplaced.fix': 'Give the tower a top higher than the roof, or move it off the roof. Until then it is left out.',
   // LVL-31: a roof over part of its floor.
   'line.floor/roof-over-misplaced.says': '{label} has a roof over a part of the floor that is not there',
   'line.floor/roof-over-misplaced.needed': "a roof whose over names rooms of its own floor, or an outline over some of the floor's walls",

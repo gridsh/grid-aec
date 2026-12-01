@@ -308,6 +308,8 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
     add('slab', shellMesh(shell.slab))
     if (shell.roof) add('roof', shellMesh([shell.roof]))
     if (shell.parapet) add('parapet', shellMesh([shell.parapet]))
+    // LVL-47: each dome, barrel vault and tower on the roof, a part of its own.
+    for (const vault of shell.vaults ?? []) parts.push({ name: nameOf('roof', vault.id), mesh: vault.mesh, material: 'roof', group: 'shell', extras: extrasOf('roof', vault.id, floor, undefined, { gridVault: vault.kind }) })
   }
   return { parts, markers }
 }
@@ -386,6 +388,8 @@ function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string 
     add('slab', shellMesh(shell.slab))
     if (shell.roof) add('roof', shellMesh([shell.roof]))
     if (shell.parapet) add('parapet', shellMesh([shell.parapet]))
+    // LVL-47: each dome, barrel vault and tower on the roof.
+    for (const vault of shell.vaults ?? []) parts.push({ name: nameOf('roof', vault.id), mesh: vault.mesh, material: 'roof' })
   }
   return parts
 }

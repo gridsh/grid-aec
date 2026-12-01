@@ -106,6 +106,8 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
     write('slab', shell.floor, shellMesh(shell.slab))
     if (shell.roof) write('roof', shell.floor, shellMesh([shell.roof]))
     if (shell.parapet) write('parapet', shell.floor, shellMesh([shell.parapet]))
+    // LVL-47: each dome, barrel vault and tower on the roof.
+    for (const vault of shell.vaults ?? []) write('roof', vault.id, vault.mesh)
   }
   return offset
 }

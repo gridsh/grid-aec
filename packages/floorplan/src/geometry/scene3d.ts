@@ -59,6 +59,7 @@ import { statedKind } from './openingKinds'
 import { openingGlazed, wallGlazed } from './partTypes'
 import { massingBlock } from './massingScene'
 import { followsRoof, headAlong, openingShape, underHead } from './roofOpenings'
+import { floorVaults, roofLessVaults, type VaultKind, type VaultMesh } from './vaults'
 
 /** A point in model space: XY is the plan, Z is height. */
 export interface Vec3 {
@@ -293,6 +294,19 @@ export interface SceneShell {
    * slab has no opening.
    */
   readonly open?: MultiPolygon
+  /**
+   * LVL-47: the domes, barrel vaults and towers on the roof (`vaults.ts`), each a closed solid of
+   * triangles in the storey's heights; the roof is open under each dome and vault. Absent when the
+   * roof has none.
+   */
+  readonly vaults?: readonly SceneVault[]
+}
+
+/** LVL-47: a dome, a barrel vault or a tower on a roof, as one closed solid of triangles. */
+export interface SceneVault {
+  readonly id: string
+  readonly kind: VaultKind
+  readonly mesh: VaultMesh
 }
 
 const scenePieces = (pieces: MultiPolygon): ScenePiece[] => piecesAsRings(pieces)
@@ -321,13 +335,16 @@ export function sceneShell(plan: FloorPlan): SceneShell | null {
       if (thickness > 0) slab.push({ pieces: scenePieces(sunk.pieces), bottom: sunk.offset - thickness, top: sunk.offset })
     }
   }
-  const roof = envelope.roof
+  // LVL-47: the roof open under its domes and vaults, which stand on it as solids of their own.
+  const vaulted = floorVaults(whole, id)
+  const roof = envelope.roof === null ? null : roofLessVaults(envelope.roof, vaulted.openings)
+  const vaults = roof === null ? [] : vaulted.solids.map((solid): SceneVault => ({ id: solid.id, kind: solid.kind, mesh: solid.mesh }))
   const roofSolid: SceneSolid | null = roof === null ? null : roofSolidOf(roof, base)
   const parapet: SceneSolid | null =
     roof?.parapet == null || roofSolid === null
       ? null
       : { pieces: scenePieces(roof.parapet.pieces), bottom: roofSolid.top, top: roofSolid.top + roof.parapet.height }
-  return { floor: id, slab, roof: roofSolid, parapet, ...(open !== null && open.length > 0 && { open }) }
+  return { floor: id, slab, roof: roofSolid, parapet, ...(open !== null && open.length > 0 && { open }), ...(vaults.length > 0 && { vaults }) }
 }
 
 /** CNT-14: one box of a door or window (its frame, a leaf or its glass) on the plan, solid between two heights above the storey's floor. */

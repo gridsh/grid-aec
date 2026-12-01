@@ -1891,6 +1891,27 @@ export const TOLERANCES = {
     decides: 'How wide each blade of a brise-soleil is drawn, across its depth (LVL-29). The plan holds no blade size.',
     basis: own
   },
+  vaultPiecesRound: {
+    kind: 'limit',
+    value: 48,
+    unit: 'count',
+    decides: 'How many straight pieces a dome, its drum and a round tower are drawn with round a whole circle (LVL-47).',
+    basis: own
+  },
+  vaultPiecesUp: {
+    kind: 'limit',
+    value: 16,
+    unit: 'count',
+    decides: 'How many straight pieces the curve of a dome or a barrel vault is drawn with from its springing to its crown (LVL-47).',
+    basis: own
+  },
+  towerWallThickness: {
+    kind: 'limit',
+    value: 0.3,
+    unit: 'm',
+    decides: 'How thick the walls of a tower rising past the roof are drawn (LVL-47). The plan holds no tower wall thickness.',
+    basis: own
+  },
   facadeSameDepth: {
     kind: 'tolerance',
     value: 0.05,

@@ -788,6 +788,68 @@ export const RoofOverSchema = z.union([
     .refine((over) => (over.rooms === undefined) !== (over.outline === undefined), { message: 'needs rooms or outline, one of the two' }),
 ])
 
+/** LVL-47: the two shapes of vault a roof may raise over a room: a dome, or a barrel vault. */
+export const VAULT_SHAPES = ['dome', 'barrel'] as const
+
+/**
+ * LVL-47: a vault over one `room` of the roof's floor (`geometry/vaults.ts`); the roof is open
+ * under it. Heights are metres above the floor's level, to its underside.
+ *
+ * - `dome`: round its `centre` (unstated, the middle of the room) with its `radius` (unstated, the
+ *   largest circle round that centre inside the room), it springs at `springing` and rises `rise`
+ *   to its crown. A `drum`, metres of upright round wall under the springing, raises it off the
+ *   roof; unstated `springing` is the roof's eaves plus the drum.
+ * - `barrel`: along the room's longer sides, or along its `axis` (as the roof frame turns them), it
+ *   springs at `springing` (unstated, the roof's eaves) and rises to its `crown` over the middle.
+ */
+export const VaultSchema = z
+  .object({
+    id: text('id').pipe(z.string().min(1)),
+    shape: z.enum(VAULT_SHAPES),
+    room: text('id').pipe(z.string().min(1)),
+    springing: finite().nonnegative().optional(),
+    rise: finite().positive().optional(),
+    drum: finite().positive().optional(),
+    centre: Vec2.optional(),
+    radius: finite().positive().optional(),
+    crown: finite().positive().optional(),
+    axis: z.enum(RIDGE_RUNS).optional(),
+  })
+  .superRefine((vault, ctx) => {
+    const add = (path: string, message: string): void => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
+    const dome = vault.shape === 'dome'
+    if (dome && vault.rise === undefined) add('rise', 'is needed on a dome: metres from its springing up to its crown')
+    if (!dome && vault.crown === undefined) add('crown', 'is needed on a barrel vault: its underside\'s height over the middle, in metres above the floor\'s level')
+    for (const field of ['rise', 'drum', 'centre', 'radius'] as const) if (!dome && vault[field] !== undefined) add(field, 'belongs to a dome')
+    for (const field of ['crown', 'axis'] as const) if (dome && vault[field] !== undefined) add(field, 'belongs to a barrel vault')
+    if (vault.crown !== undefined && vault.springing !== undefined && !(vault.crown > vault.springing)) add('crown', 'must be higher than the springing: the vault rises from its springing to its crown')
+    if (vault.drum !== undefined && vault.springing !== undefined && vault.drum > vault.springing) add('drum', 'must stand on the floor or above it: it is no taller than the springing is high')
+  })
+
+/**
+ * LVL-47: a tower rising past the roof: its `outline` on the plan (C4), or a round one by its
+ * middle `at` and `radius`. Its walls rise from `base` (unstated, the roof's eaves where it stands
+ * on the floor's outline, else the floor's level) to `top`, metres above the floor's level, and a
+ * pointed `spire` rises that many metres over its top.
+ */
+export const TowerSchema = z
+  .object({
+    id: text('id').pipe(z.string().min(1)),
+    outline: outlineRing().optional(),
+    at: Vec2.optional(),
+    radius: finite().positive().optional(),
+    base: finite().nonnegative().optional(),
+    top: finite().positive(),
+    spire: finite().positive().optional(),
+  })
+  .superRefine((tower, ctx) => {
+    const add = (path: string, message: string): void => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
+    if ((tower.outline === undefined) === (tower.at === undefined)) add('outline', 'needs an outline, or at and radius for a round tower, one of the two')
+    if (tower.at !== undefined && tower.radius === undefined) add('radius', 'is needed on a round tower: metres from its middle to its outside face')
+    if (tower.radius !== undefined && tower.at === undefined) add('radius', 'belongs to a round tower, with its at')
+    if (tower.base !== undefined && !(tower.top > tower.base)) add('top', 'must be higher than the base: the tower rises from its base to its top')
+  })
+
 /**
  * LVL-6: the roof over a floor, as planes its walls and rooms are cut to. Heights are metres
  * above the floor's level, to the roof's underside (the ceiling under it), measured on the lines
@@ -810,6 +872,9 @@ export const RoofOverSchema = z.union([
  * run round that part's rectangle (its walls' lines, or the outline's edges), and only the walls and
  * rooms under it are cut to it. Optional and never defaulted: unstated, the roof stands over the
  * whole floor (version 1).
+ *
+ * LVL-47: `vaults` (`VaultSchema`) raise a dome or a barrel vault over a room, and `towers`
+ * (`TowerSchema`) rise past the roof. Optional and never defaulted (version 1).
  */
 export const RoofSchema = z
   .object({
@@ -824,6 +889,8 @@ export const RoofSchema = z
     overhang: RoofOverhangSchema.optional(),
     parts: parts(RoofPartSchema, 'parts of one roof').optional(),
     over: RoofOverSchema.optional(),
+    vaults: parts(VaultSchema, 'vaults in one roof').optional(),
+    towers: parts(TowerSchema, 'towers in one roof').optional(),
   })
   .superRefine((roof, ctx) => {
     const add = (path: string, message: string): void => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
@@ -4017,6 +4084,8 @@ export type Dormer = z.infer<typeof DormerSchema>
 export type RoofPart = z.infer<typeof RoofPartSchema>
 export type RoofOverhang = z.infer<typeof RoofOverhangSchema>
 export type RoofOver = z.infer<typeof RoofOverSchema>
+export type Vault = z.infer<typeof VaultSchema>
+export type Tower = z.infer<typeof TowerSchema>
 export type RoofShape = (typeof ROOF_SHAPES)[number]
 export type LoweredZone = z.infer<typeof LoweredZoneSchema>
 export type OpeningAnchor = z.infer<typeof OpeningAnchorSchema>

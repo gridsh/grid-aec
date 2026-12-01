@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import type { SceneShell, SceneSolid } from '@ongrid/floorplan/geometry'
+import type { SceneShell, SceneSolid, SceneVault } from '@ongrid/floorplan/geometry'
 import { MODEL_TO_THREE } from './convert'
 
 /**
@@ -41,6 +41,16 @@ export function shellGeometries(solid: SceneSolid): THREE.BufferGeometry[] {
     })
 }
 
+/** LVL-47: a dome, a barrel vault or a tower on the roof, its triangles as the core gives them, in Three's frame. */
+export function vaultGeometry(vault: SceneVault): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vault.mesh.points.flatMap((p) => [p.x, p.y, p.z]), 3))
+  geometry.setIndex(vault.mesh.faces.flatMap((face) => [...face]))
+  geometry.applyMatrix4(MODEL_TO_THREE)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
 export function Shell3D({
   shell,
   roof,
@@ -60,7 +70,7 @@ export function Shell3D({
 }): JSX.Element {
   const slab = useMemo(() => shell.slab.flatMap(shellGeometries), [shell])
   const top = useMemo(
-    () => (roof ? [...(shell.roof ? shellGeometries(shell.roof) : []), ...(shell.parapet ? shellGeometries(shell.parapet) : [])] : []),
+    () => (roof ? [...(shell.roof ? shellGeometries(shell.roof) : []), ...(shell.parapet ? shellGeometries(shell.parapet) : []), ...(shell.vaults ?? []).map(vaultGeometry)] : []),
     [shell, roof]
   )
   useEffect(() => () => slab.forEach((g) => g.dispose()), [slab])
