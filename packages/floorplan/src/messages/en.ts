@@ -5480,7 +5480,7 @@ export const en = {
   'drawing.section.taken.marked.one': 'The plan marks a wall cut here as assumed: {ids}.',
   'drawing.section.taken.marked.many': 'The plan marks {count} walls cut here as assumed: {ids}.',
   'drawing.facade.leftOut.material': 'The plan states {materials} for {ids}: no material is drawn.',
-  'drawing.facade.leftOut.belowGround': 'The plan states floors below the ground ({floors}): nothing below the ground is drawn.',
+  'drawing.facade.leftOut.belowGround': 'The plan states floors below the ground ({floors}): nothing of them is drawn.',
   'drawing.facade.leftOut.site': 'The site states things ({ids}): the fences, trees, paths and the rest of the ground are not drawn.',
   'drawing.facade.leftOut.context': 'The plan states shapes round it ({ids}): neighbours and other context are not drawn.',
   'drawing.facade.party.whole': "Every wall on this side is a party wall ({ids}): the side is shared with what lies beyond it, so no face of it is seen from outside.",

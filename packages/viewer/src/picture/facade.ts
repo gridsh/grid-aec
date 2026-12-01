@@ -81,6 +81,9 @@ const COURSE_MM = 1.5
 const COURSE_PX = 6
 /** VEW-12: how deep a gutter is drawn along the eaves, in metres, at the top of the fascia. */
 const GUTTER_DEPTH = 0.12
+/** SHT-49: a dash and the gap after it, in pixels, for what lies under the ground. */
+const BELOW_DASH_PX = 6
+const BELOW_GAP_PX = 4
 
 /**
  * VEW-63: a window's glass on a facade: the look's window tone, or this pale grey where the look's
@@ -311,6 +314,19 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
         })
   )
 
+  // SHT-49: the storeys and light wells under the ground, and the ramps that go down, dashed over the paper.
+  if (facade.below !== undefined) {
+    const dash = `${lengthText(BELOW_DASH_PX * metresPerPixel)} ${lengthText(BELOW_GAP_PX * metresPerPixel)}`
+    const ring = (r: readonly (readonly [number, number])[]): string => `M${r.map(([u, z]) => `${lengthText(u)},${lengthText(-z)}`).join('L')}Z`
+    const parts = facade.below.faces.map((face) =>
+      el('path', { 'data-part': 'facade-underground', 'data-kind': face.kind, 'data-floor': face.floor, ...(face.wall === null ? {} : { 'data-wall': face.wall }), d: face.rings.map(ring).join(''), fill: 'none', stroke: look.ink, 'stroke-width': width(TIER_PARTS[face.tier]!), 'stroke-dasharray': dash, 'stroke-linejoin': 'miter' })
+    )
+    const ramps = facade.below.ramps.map((r) =>
+      el('line', { 'data-part': 'facade-underground-ramp', 'data-id': r.id, x1: lengthText(r.from[0]), y1: lengthText(-r.from[1]), x2: lengthText(r.to[0]), y2: lengthText(-r.to[1]), stroke: look.ink, 'stroke-width': width('elevationNear'), 'stroke-dasharray': dash })
+    )
+    nodes.push(el('g', { 'data-part': 'facade-underground-parts' }, [...parts, ...ramps]))
+  }
+
   if (facade.outline.length > 0) {
     const d = facade.outline.map((ring) => `M${ring.map(([u, z]) => `${lengthText(u)},${lengthText(-z)}`).join('L')}Z`).join('')
     nodes.push(el('path', { 'data-part': 'facade-outline', d, fill: 'none', stroke: look.ink, 'stroke-width': width('elevationOutline'), 'stroke-linejoin': 'miter' }))
@@ -364,7 +380,7 @@ function facadeMarkInputs(facade: Facade, words: DrawingWords, units: Display): 
     // On a slope the ground is marked where it meets the building on the right, the side it is marked on.
     const level = mark.kind === 'ground' && (facade.ground.fall !== undefined || facade.ground.profile !== undefined) ? facadeGroundAt(facade, mark.u1) : mark.level
     const text = levelText(level, units)
-    const said = mark.kind === 'floor' ? `${text} ${names.get(mark.floor ?? '') ?? mark.floor}` : drawingText(words, MARK_WORDS[mark.kind], { level: text })
+    const said = mark.kind === 'floor' ? `${text} ${mark.name ?? names.get(mark.floor ?? '') ?? mark.floor}` : drawingText(words, MARK_WORDS[mark.kind], { level: text })
     const at = mark.kind === 'ground' ? {} : { from: mark.u0, to: mark.u1 }
     return { level, words: said, part: MARK_PARTS[mark.kind], prefer: 'right' as const, ...at, attrs: mark.floor === null ? {} : { 'data-floor': mark.floor } }
   })

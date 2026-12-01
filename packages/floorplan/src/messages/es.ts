@@ -5041,7 +5041,7 @@ export const es: Messages = {
   'drawing.section.taken.marked.one': 'El plano marca como supuesto un muro cortado aquí: {ids}.',
   'drawing.section.taken.marked.many': 'El plano marca como supuestos {count} muros cortados aquí: {ids}.',
   'drawing.facade.leftOut.material': 'El plano indica {materials} para {ids}: no se dibuja ningún material.',
-  'drawing.facade.leftOut.belowGround': 'El plano indica plantas bajo el terreno ({floors}): no se dibuja nada bajo el terreno.',
+  'drawing.facade.leftOut.belowGround': 'El plano indica plantas bajo el terreno ({floors}): no se dibuja nada de ellas.',
   'drawing.facade.leftOut.site': 'El emplazamiento indica elementos ({ids}): las vallas, los árboles, los caminos y el resto del terreno no se dibujan.',
   'drawing.facade.leftOut.context': 'El plano indica formas a su alrededor ({ids}): los vecinos y demás contexto no se dibujan.',
   'drawing.facade.party.whole': "Todos los muros de este lado son medianeros ({ids}): el lado se comparte con lo que hay al otro lado, así que ninguna cara suya se ve desde fuera.",
