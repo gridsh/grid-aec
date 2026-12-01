@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lectureHall } from '@ongrid/floorplan/test-support/plans'
+import { lectureHall, unraked } from '@ongrid/floorplan/test-support/plans'
 import { planToSvg } from '../planSvg'
 import { LIGHT_LOOK } from '../look'
 
@@ -16,7 +16,7 @@ describe('a raked floor in the 2D picture', () => {
 
   it('draws none for a room without a rake', () => {
     const plan = lectureHall()
-    const { rake: _, ...room } = plan.rooms[0]!
+    const room = unraked(plan.rooms[0]!)
     expect(parts(planToSvg({ ...plan, rooms: [room] }), 'rake-step')).toEqual([])
   })
 })

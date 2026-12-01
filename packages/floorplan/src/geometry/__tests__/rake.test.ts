@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lectureHall } from '../../test-support/plans'
+import { lectureHall, unraked } from '../../test-support/plans'
 import { indexPlan } from '../plan'
 import { planRakeEdges, planRakes, rakeLevelAt, roomRake } from '../rake'
 import { buildFloorPlan } from '../floorplan'
@@ -54,7 +54,7 @@ describe('a raked floor (LVL-43)', () => {
     const plan = lectureHall()
     const read = FloorPlanSchema.parse(plan)
     expect(read.rooms[0]!.rake).toEqual({ front: 'hall-s', rows: 8, rowDepth: 0.9, rise: 0.15, start: 2 })
-    const { rake: _, ...plain } = plan.rooms[0]!
+    const plain = unraked(plan.rooms[0]!)
     expect('rake' in FloorPlanSchema.parse({ ...plan, rooms: [plain] }).rooms[0]!).toBe(false)
     expect(FloorPlanSchema.safeParse({ ...plan, rooms: [{ ...plain, rake: { front: 'hall-s', rows: 0, rowDepth: 0.9, rise: 0.15 } }] }).success).toBe(false)
     expect(FloorPlanSchema.safeParse({ ...plan, rooms: [{ ...plain, rake: { front: 'hall-s', rows: 2.5, rowDepth: 0.9, rise: 0.15 } }] }).success).toBe(false)
@@ -131,7 +131,7 @@ describe('a raked floor (LVL-43)', () => {
 
   it('draws no rows for a plan without a rake', () => {
     const plan = lectureHall()
-    const { rake: _, ...plain } = plan.rooms[0]!
+    const plain = unraked(plan.rooms[0]!)
     expect(buildScene({ ...plan, rooms: [plain] }).rakes).toEqual([])
   })
 

@@ -1,7 +1,7 @@
 /** LVL-43: a raked floor's rows in the seat count. */
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { lectureHall } from '@ongrid/floorplan/test-support/plans'
+import { lectureHall, unraked } from '@ongrid/floorplan/test-support/plans'
 import { surveyPlan } from '../survey'
 import { planSeating, seatingAnswer } from '../seats'
 import { chair } from './seatingPlan'
@@ -51,7 +51,7 @@ describe('a raked floor in the seat count (LVL-43)', () => {
 
   it('says nothing of rows in a plan without a rake', () => {
     const plan = lectureHall()
-    const { rake: _, ...plain } = plan.rooms[0]!
+    const plain = unraked(plan.rooms[0]!)
     const answer = seatingAnswer(survey(ITEMS, { ...plan, rooms: [plain] }))
     expect(answer.data['rakes']).toBeUndefined()
     expect(answer.lines.join('\n')).not.toContain('raked')

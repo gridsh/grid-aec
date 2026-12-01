@@ -237,6 +237,13 @@ export function lectureHall(rows = 8, extra: Partial<NonNullable<Room['rake']>> 
   })
 }
 
+/** LVL-43: a room as it is, less its rake. */
+export function unraked(room: Room): Room {
+  const copy = { ...room }
+  delete copy.rake
+  return copy
+}
+
 /**
  * LVL-3, lab VE-1: a three-floor house, 6 × 4 on each floor, with the stair drawn as a room on
  * every floor, the way agents draw it. On each floor a partition at x 4 parts a main room

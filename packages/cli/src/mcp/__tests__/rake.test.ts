@@ -6,12 +6,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { lectureHall } from '@ongrid/floorplan/test-support/plans'
+import { lectureHall, unraked } from '@ongrid/floorplan/test-support/plans'
 import { bench, type Bench } from './replay/harness'
 
 const flat = (): Record<string, unknown> => {
   const plan = lectureHall()
-  const { rake: _, ...room } = plan.rooms[0]!
+  const room = unraked(plan.rooms[0]!)
   return { ...plan, rooms: [room] }
 }
 
