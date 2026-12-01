@@ -5466,6 +5466,7 @@ export const en = {
   'edit.side.slid.many': 'Walls {walls} meet the side at an angle and keep their direction: their ends slid along their own lines, and the corners keep their angles.',
   'edit.side.grazing': 'Wall {wall} runs almost along {side} of {room}, so its end cannot follow the side: move that wall on its own first.',
   'edit.side.twoWays': 'Walls {walls} meet one end of {side} of {room} at different angles, so that end cannot follow both.',
+  'edit.jog.others': '{room} and {count} other rooms',
   'edit.jog.alone': '{side} of {room} is the room\'s alone, so it moved whole.',
   'edit.jog.moved': 'Only the part of wall {wall} along {room} moved: the wall is cut where that side ends, into {pieces}, and {jogs} closes the step between the parts.',
   'edit.jog.opening': '{opening} stands across the end of {room}\'s part of wall {wall}, where the wall would be cut: move it along the wall or take it out first (grid_change_opening), or move the whole side.',

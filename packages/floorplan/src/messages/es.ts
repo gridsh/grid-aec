@@ -5749,6 +5749,7 @@ export const es: Messages = {
   'edit.side.slid.many': 'Los muros {walls} llegan al lado en ángulo y mantienen su dirección: sus extremos se deslizaron por sus propias líneas y las esquinas mantienen sus ángulos.',
   'edit.side.grazing': 'El muro {wall} corre casi a lo largo de {side} de {room}, así que su extremo no puede seguir al lado: mueve antes ese muro por separado.',
   'edit.side.twoWays': 'Los muros {walls} llegan a un mismo extremo de {side} de {room} con ángulos distintos, así que ese extremo no puede seguir a ambos.',
+  'edit.jog.others': '{room} y otras {count} habitaciones',
   'edit.jog.alone': '{side} de {room} es solo de esa habitación, así que se movió entero.',
   'edit.jog.moved': 'Solo se movió el tramo del muro {wall} junto a {room}: el muro se corta donde termina ese lado, en {pieces}, y {jogs} cierra el escalón entre los tramos.',
   'edit.jog.opening': '{opening} cruza el final del tramo del muro {wall} de {room}, donde se cortaría el muro: muévelo a lo largo del muro o quítalo antes (grid_change_opening), o mueve el lado entero.',

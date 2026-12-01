@@ -122,5 +122,7 @@ export function sideRooms(survey: Survey, roomId: string, wallIds: ReadonlySet<s
 export function sameSideSaid(survey: Survey, roomId: string, same: readonly SurveyRoom[], by: number): string[] {
   if (same.length === 0) return []
   const room = name(survey.byId.get(roomId)!.facts.name)
-  return [english(sentence(by >= 0 ? 'edit.jog.sameSide.out' : 'edit.jog.sameSide.in', { rooms: joined(same.map((r) => name(r.facts.name)), 'join.comma', 'join.and'), room }))]
+  // Two rooms by name, more as the first and a count, so the answer does not grow with the building.
+  const rooms = same.length > 2 ? sentence('edit.jog.others', { room: name(same[0]!.facts.name), count: same.length - 1 }) : joined(same.map((r) => name(r.facts.name)), 'join.comma', 'join.and')
+  return [english(sentence(by >= 0 ? 'edit.jog.sameSide.out' : 'edit.jog.sameSide.in', { rooms, room }))]
 }
