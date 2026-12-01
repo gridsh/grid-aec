@@ -117,6 +117,7 @@ const USE_WORDS: Readonly<Record<RoomUse | typeof NO_USE, string>> = {
   corridor: 'corridors and halls',
   stair: 'stairs',
   lift: 'lift shafts',
+  shaft: 'shafts and risers',
   storage: 'stores',
   plant: 'plant rooms',
   parking: 'parking areas',

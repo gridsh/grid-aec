@@ -11,7 +11,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [Floor levels and heights](#floor-levels-and-heights): `plan/level-gap`, `plan/same-level`, `floor/empty-top`, `wall/above-storey`, `floor/wall-heights-differ`, `floor/height-past-next`, `floor/size-question`, `wall/same-space`, `wall/unknown-floor`, `room/unknown-floor`
 - [A step inside a floor](#a-step-inside-a-floor): `room/offset-question`
 - [A raked floor, in rows](#a-raked-floor-in-rows): `room/rake-front`, `room/rake-deep`
-- [Walls through floors, and floors that line up](#walls-through-floors-and-floors-that-line-up): `wall/through-floor`, `room/cross-floor`, `floor/out-of-line`, `floor/set-back`, `floor/split-level`, `floor/gap-under-slab`, `floor/walls-past-floor`, `floor/slab-in-storey`, `room/stair-shifted`, `room/lift-shifted`, `opening/floor-not-on-wall`
+- [Walls through floors, and floors that line up](#walls-through-floors-and-floors-that-line-up): `wall/through-floor`, `room/cross-floor`, `floor/out-of-line`, `floor/set-back`, `floor/split-level`, `floor/gap-under-slab`, `floor/walls-past-floor`, `floor/slab-in-storey`, `room/stair-shifted`, `room/lift-shifted`, `room/shaft-out-of-line`, `opening/floor-not-on-wall`
 - [Stairs that join two floors](#stairs-that-join-two-floors): `stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`, `stair/too-few-risers`, `stair/duplicate-id`, `stair/end-in-no-room`, `stair/arc-ends-apart`, `stair/arc-too-tight`, `stair/going-short`, `stair/headroom-short`, `stair/steps-off-stride`, `stair/crosses-wall`, `stair/outside-rooms`, `room/stair-out-of-line`, `room/lift-out-of-line`, `floor/no-stair`
 - [Slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground): `opening/below-ground`
 - [Sloped roofs and ceilings](#sloped-roofs-and-ceilings): `opening/above-roof`, `floor/rooflight-misplaced`, `floor/dormers-not-drawn`, `floor/dormer-misplaced`, `floor/roof-part-misplaced`, `floor/vault-misplaced`, `floor/tower-misplaced`, `floor/roof-over-misplaced`, `floor/roof-not-drawn`, `wall/under-roof`, `opening/missing-wall`
@@ -511,6 +511,12 @@ with which way, how far and where both stand (`room/stair-shifted`, `room/lift-s
 shaft is the same on every floor, so one whose sides stand off the one below's is said even when it
 is not moved as a whole. An overhang, a set-back or a moved stair is often meant: a floor or a
 room that states `"overhang": "meant"` is not asked about.
+
+A room used as a `shaft` (a riser, a duct or a chase) is held to the shaft below it the same way, sides
+and all (`room/shaft-out-of-line`): a duct that stands 0.9 m off the one below is said. A shaft that
+lies over none below is paired with the one on the floor below that is left, nearest first. A shaft
+on one floor and none on the next is a run that starts or ends there, and nothing is said. A shaft
+joins no floors and is never a way out.
 
 ```json
 { "id": "first", "name": "First floor", "level": 1, "overhang": "meant" }

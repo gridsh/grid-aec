@@ -90,7 +90,7 @@ export const saids = {
    * far and which way, by `shiftedSaid`, and `upperAt` and `lowerAt` where each stands
    * (`shiftedBoxSaid`).
    */
-  shifted: (kind: 'stair' | 'lift', upper: string, upperFloor: string, lower: string, lowerFloor: string, how: Said, upperAt: Value, lowerAt: Value): Said =>
+  shifted: (kind: 'stair' | 'lift' | 'shaft', upper: string, upperFloor: string, lower: string, lowerFloor: string, how: Said, upperAt: Value, lowerAt: Value): Said =>
     said(`check.shifted.${kind}`, { upper: name(upper), upperFloor: name(upperFloor), how, lower: name(lower), lowerFloor: name(lowerFloor), upperAt, lowerAt }),
   wayOutNotDrawn: (floor: string): Said => said('check.wayOutNotDrawn', { floor: name(floor) }),
   wayOutByStairs: (floor: string): Said => said('check.wayOutByStairs', { floor: name(floor) }),

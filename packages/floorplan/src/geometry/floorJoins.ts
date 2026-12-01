@@ -140,7 +140,7 @@ export type OutlinesByFloor = ReadonlyMap<string, ReadonlyMap<string, readonly V
 const GRIDS = TOLERANCES.overlapGrids.values
 
 /** The floor two outlines share, as a share of the smaller; null when they cannot be cut. */
-function sharedShare(a: readonly Vec2[], b: readonly Vec2[]): number | null {
+export function sharedShare(a: readonly Vec2[], b: readonly Vec2[]): number | null {
   const smaller = Math.min(area([...a]), area([...b]))
   if (!(smaller > tolerance('areaEqual'))) return null
   // Moved so the first outline's first corner sits at the origin: as exact far away as near.

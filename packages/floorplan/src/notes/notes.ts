@@ -156,7 +156,8 @@ export function planNotes(plan: FloorPlan, report: RulesReport): PlanNotesView {
         }
       }
       case 'stair_shifted':
-      case 'lift_shifted': {
+      case 'lift_shifted':
+      case 'shaft_out_of_line': {
         // LVL-5: the finding's own sentence says where and by how much.
         return {
           ...base,

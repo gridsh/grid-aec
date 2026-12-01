@@ -19,6 +19,7 @@ import { LIMITS, RULES } from './catalogue'
 import { floorGraph, roomOutlines } from './graph'
 import type { FloorGraph } from './graph'
 import { floorJoins } from '../floorJoins'
+import { shaftsOffLine } from '../shafts'
 import { floorsWithNoStair } from './noStair'
 import { flatOfRoom, planFlats } from '../flats'
 import { indexPlan } from '../plan'
@@ -64,6 +65,7 @@ const RULE_OF: Record<FindingCode, string> = {
   lift_out_of_line: 'stairs-line-up',
   stair_shifted: 'stairs-line-up',
   lift_shifted: 'stairs-line-up',
+  shaft_out_of_line: 'stairs-line-up',
   opening_too_small_to_pass: 'room-has-door',
   // MSG-17: a way out leads to open air, and a let is left through common parts.
   door_into_closed_court: 'door-leads-somewhere',
@@ -924,8 +926,11 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
   }
 
   // LVL-5 (lab WR-9): stair rooms, or lift shafts, that join the one below but are moved from it.
-  for (const moved of joins.shifted) {
-    const code = moved.kind === 'stair' ? 'stair_shifted' : 'lift_shifted'
+  // LVL-50: a shaft, riser or duct runs on from floor to floor as the lift does; one that is off the
+  // one below is said in the same words.
+  const offLine = [...joins.shifted, ...shaftsOffLine(plan, outlines).map((s) => ({ ...s, kind: 'shaft' as const }))]
+  for (const moved of offLine) {
+    const code = moved.kind === 'stair' ? 'stair_shifted' : moved.kind === 'lift' ? 'lift_shifted' : 'shaft_out_of_line'
     // MSG-11: how far and which way, and where each stands, by key (`check.shifted.*`). A shaft
     // that is not moved as a whole: the sides that stand off the shaft's below.
     const how = shiftedHowSaid(shiftWays({ east: moved.by.x, north: moved.by.y, sides: moved.sides }, 2))

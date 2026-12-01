@@ -92,6 +92,7 @@ const FINDING_CODES: Record<FindingCode, string> = {
   lift_out_of_line: 'room/lift-out-of-line',
   stair_shifted: 'room/stair-shifted',
   lift_shifted: 'room/lift-shifted',
+  shaft_out_of_line: 'room/shaft-out-of-line',
   setback_short: 'plan/setback-short',
   over_boundary: 'plan/over-boundary'
 }

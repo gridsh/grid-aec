@@ -257,7 +257,7 @@ export function unraked(room: Room): Room {
  *   y 0 +--front-------+------+
  *       x 0            4      6
  */
-export function stairRoomHouse(options: { shifted?: boolean; use?: 'stair' | 'lift' } = {}): FloorPlan {
+export function stairRoomHouse(options: { shifted?: boolean; use?: 'stair' | 'lift' | 'shaft' } = {}): FloorPlan {
   const floors = [
     { id: 'ground', name: 'Ground floor', level: 0 },
     { id: 'first', name: 'First floor', level: 1 },
