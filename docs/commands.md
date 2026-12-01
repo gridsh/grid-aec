@@ -1460,8 +1460,9 @@ Everything on it is the model's own, as the 3D view, the IFC and the take-off re
 - **A roof the floor states** (`floors[].roof`, LVL-6): a flat one stands at its eaves. A sloped
   one (LVL-20) is cut along its slopes from the eaves to the ridge, and up over its dormers, a band
   as thick as Grid takes a roof (0.25 m, square to the slope), hatched; its edges beyond are drawn
-  along the slope, and its eaves and ridge are marked on the right instead of one roof level. The
-  walls under it are cut, and seen, up to the roof's underside over their line: an outside wall
+  along the slope, and its eaves and ridge are marked on the right instead of one roof level. Where
+  the line crosses one of the roof's rooflights (SHT-53) the roof is cut open and a glazing line,
+  drawn as a glazed wall's is, stands in the opening. The walls under it are cut, and seen, up to the roof's underside over their line: an outside wall
   rises to it whatever height it states, so a gable end is closed, and the walls raised past their
   stated height are listed. A room under it that states no height is as high as the roof leaves it
   at its highest (the height `grid_measure what=room` gives), and its headroom bands, 1.5 m and

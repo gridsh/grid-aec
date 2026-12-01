@@ -143,7 +143,7 @@ export interface SectionPart {
    * room on one face only); null where it has rooms on both faces, or none.
    */
   readonly outside?: 'left' | 'right' | null
-  /** VEW-23: for a wall: its type is glazed, so it is cut as glass in a frame, not as solid. */
+  /** VEW-23: for a wall: its type is glazed, so it is cut as glass in a frame, not as solid. SHT-53: so is a rooflight in a roof's cut (its `id` the rooflight's). */
   readonly glazed?: true
   /** VEW-65: for a wall: it is cut below the ground with the outside on one face, so it holds the earth back. */
   readonly retaining?: true
@@ -346,7 +346,7 @@ export interface PlanSection {
   readonly cut: readonly SectionPiece[]
   /** Every part cut, one by one, in plan order: walls, then slabs and roofs, then stairs, then columns (VEW-90), then beams (SHT-42). */
   readonly parts: readonly SectionPart[]
-  /** VEW-23: the walls of a glazed type the line cuts, apart from `cut`: glass in a frame, never solid. */
+  /** VEW-23: the walls of a glazed type the line cuts, apart from `cut`: glass in a frame, never solid. SHT-53: and the rooflights, where the roof is cut open. */
   readonly glass: readonly SectionPart[]
   /**
    * CNT-48: the fixtures and furniture the line cuts, apart from `cut` and `parts`: each item's
@@ -457,6 +457,26 @@ function inside(frame: Frame, rings: readonly (readonly Vec2[])[], clip = true):
     if (x1 - x0 > none) out.push([x0, x1])
   }
   return out
+}
+
+/**
+ * SHT-53: the stretch `[x0, x1]` of a roof's cut, divided where rooflights open it: the stretches
+ * left solid and, in order, the stretches each rooflight takes (its glazing).
+ */
+function openStretches(x0: number, x1: number, rooflights: readonly { id: string; stretches: readonly [number, number][] }[]): { solid: [number, number][]; glazed: { id: string; from: number; to: number }[] } {
+  const none = tolerance('noLength')
+  const glazed = rooflights
+    .flatMap(({ id, stretches }) => stretches.map(([a, b]) => ({ id, from: Math.max(a, x0), to: Math.min(b, x1) })))
+    .filter((g) => g.to - g.from > none)
+    .sort((p, q) => p.from - q.from)
+  const solid: [number, number][] = []
+  let at = x0
+  for (const g of glazed) {
+    if (g.from - at > none) solid.push([at, g.from])
+    at = Math.max(at, g.to)
+  }
+  if (x1 - at > none) solid.push([at, x1])
+  return { solid, glazed }
 }
 
 /** Every number of the section on `shellGrid`, so parts drawn to meet do meet. */
@@ -1079,22 +1099,44 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
       // LVL-31: beside a roof over part of the floor, the rest is cut as the flat roof it is.
       const sloping = roof.flat === undefined ? roof.pieces : (cutOutline('difference', roof.pieces, [roof.flat.pieces]) ?? roof.pieces)
       const flatRings = roof.flat === undefined ? [] : inside(frame, ringsOf(roof.flat.pieces)).map(([x0, x1]) => rect(snap, x0, x1, roof.flat!.bottom, roof.flat!.bottom + roof.thickness))
-      const rings = [...inside(frame, ringsOf(sloping)).flatMap(([x0, x1]) => slopedCut(slopes, x0, x1, level, roof.thickness)), ...flatRings]
-      if (rings.length > 0) {
-        parts.push({ kind: 'roof', id: floor.id, floor: floor.id, rings })
-        roofRings.push({ floor, rings, thickness: roof.thickness, shape: roof.shape })
-        roofs.push({ floor: floor.id, level: snap(Math.max(...rings.flat().map((p) => p.y))), shape: slopes.roof.shape, pitch: slopes.pitch, eaves: snap(level + slopes.roof.eaves), ridge: snap(level + slopes.top), ...spanOf(rings.flat()) })
+      // SHT-53: where a rooflight lies the roof is cut open and a glazing line stands in the opening.
+      const opened = roof.rooflights.map((place) => ({ id: place.rooflight.id, stretches: inside(frame, [place.outline]) }))
+      const solid: Vec2[][] = []
+      const glazing: SectionPart[] = []
+      for (const [x0, x1] of inside(frame, ringsOf(sloping))) {
+        const { solid: kept, glazed } = openStretches(x0, x1, opened)
+        for (const [a, b] of kept) solid.push(...slopedCut(slopes, a, b, level, roof.thickness))
+        for (const { id, from, to } of glazed) glazing.push({ kind: 'roof', id, floor: floor.id, rings: slopedCut(slopes, from, to, level, roof.thickness), glazed: true })
+      }
+      const rings = [...solid, ...flatRings]
+      const drawnRings: Vec2[][] = [...rings, ...glazing.flatMap((g) => g.rings.map((r) => [...r]))]
+      if (rings.length > 0) parts.push({ kind: 'roof', id: floor.id, floor: floor.id, rings })
+      parts.push(...glazing)
+      if (drawnRings.length > 0) {
+        roofRings.push({ floor, rings: drawnRings, thickness: roof.thickness, shape: roof.shape })
+        roofs.push({ floor: floor.id, level: snap(Math.max(...drawnRings.flat().map((p) => p.y))), shape: slopes.roof.shape, pitch: slopes.pitch, eaves: snap(level + slopes.roof.eaves), ridge: snap(level + slopes.top), ...spanOf(drawnRings.flat()) })
       }
       for (const piece of piecesAsRings(sloping)) for (const ring of [piece.outline, ...piece.holes]) slopedFaces(floor.id, ring, slopes, level, roof.thickness)
       if (roof.flat !== undefined) for (const piece of piecesAsRings(roof.flat.pieces)) for (const ring of [piece.outline, ...piece.holes]) ringFaces('roof', floor.id, floor.id, ring, roof.flat.bottom, roof.flat.bottom + roof.thickness)
     } else if (roof !== null) {
       const roofTop = roof.bottom + roof.thickness
-      const rings = inside(frame, ringsOf(roof.pieces)).map(([x0, x1]) => rect(snap, x0, x1, roof.bottom, roofTop))
-      if (rings.length > 0) {
-        parts.push({ kind: 'roof', id: floor.id, floor: floor.id, rings })
-        roofRings.push({ floor, rings, thickness: roof.thickness, shape: roof.shape })
+      // SHT-53: a flat roof is cut open at its rooflights as a sloped one is.
+      const opened = roof.rooflights.map((place) => ({ id: place.rooflight.id, stretches: inside(frame, [place.outline]) }))
+      const solid: Vec2[][] = []
+      const glazing: SectionPart[] = []
+      for (const [x0, x1] of inside(frame, ringsOf(roof.pieces))) {
+        const { solid: kept, glazed } = openStretches(x0, x1, opened)
+        for (const [a, b] of kept) solid.push(rect(snap, a, b, roof.bottom, roofTop))
+        for (const { id, from, to } of glazed) glazing.push({ kind: 'roof', id, floor: floor.id, rings: [rect(snap, from, to, roof.bottom, roofTop)], glazed: true })
+      }
+      const rings = solid
+      const drawnRings: Vec2[][] = [...solid, ...glazing.flatMap((g) => g.rings.map((r) => [...r]))]
+      if (rings.length > 0) parts.push({ kind: 'roof', id: floor.id, floor: floor.id, rings })
+      parts.push(...glazing)
+      if (drawnRings.length > 0) {
+        roofRings.push({ floor, rings: drawnRings, thickness: roof.thickness, shape: roof.shape })
         const levels = stated === null ? {} : { shape: stated.roof.shape, pitch: 0, eaves: snap(roof.bottom), ridge: snap(roof.bottom) }
-        roofs.push({ floor: floor.id, level: snap(roofTop), ...levels, ...spanOf(rings.flat()) })
+        roofs.push({ floor: floor.id, level: snap(roofTop), ...levels, ...spanOf(drawnRings.flat()) })
       }
       for (const piece of piecesAsRings(roof.pieces)) for (const ring of [piece.outline, ...piece.holes]) ringFaces('roof', floor.id, floor.id, ring, roof.bottom, roofTop)
       if (roof.parapet !== null) {
