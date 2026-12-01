@@ -25,8 +25,7 @@ function deck(): FloorPlan {
     lines.push(`room c${i + 1} "Cabin ${i + 1}" bedroom 5m x 5m centre at ${5 * i},7`)
     lines.push(`door d-c${i + 1} between corridor and c${i + 1}, centred, 0.8 wide`)
   }
-  const compiled = compileRoomsText(lines.join('\n'))
-  return compiled.plan
+  return compileRoomsText(lines.join('\n')).plan! as FloorPlan
 }
 
 const ZONES = [
@@ -142,7 +141,7 @@ describe('zone lines across a deck (CMD-79)', () => {
     const plan = compileRoomsText([
       'walls outside 0.3 inside 0.1 height 2.6',
       'room hall "Hall" living polygon 0,0 20,0 20,4 10,4 10,8 0,8',
-    ].join('\n')).plan
+    ].join('\n')).plan!
     b = bench({ 'l.json': plan })
     const reply = await b.call('grid_zone_lines', { plan: 'l.json', zones: [{ id: 'w', to: 15 }, { id: 'e', from: 15 }] })
     expect(reply.isError, reply.text).toBe(false)

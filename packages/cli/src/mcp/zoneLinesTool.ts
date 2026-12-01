@@ -21,8 +21,9 @@ const ZONE_ARGS: ArgSpecs = {
   to: { type: 'number', length: true, minimum: -100000, maximum: 100000, description: 'Where it ends. To the plan\'s edge when left out.', examples: [80] },
 }
 
-const ZONE_DONE = objectSchema({ id: STRING, name: NULLABLE_STRING, rooms: listSchema(STRING), area: NUMBER })
-const BETWEEN_DONE = objectSchema({ zones: STRING, walls: listSchema(STRING), doors: listSchema(STRING) })
+const ZONE_DONE = objectSchema({ id: STRING, name: NULLABLE_STRING, rooms: { ...listSchema(STRING), description: 'The ids of the rooms in the zone.' }, area: { ...NUMBER, description: 'The rooms\' net floor, in square metres.' } })
+const BETWEEN_DONE = objectSchema({ zones: { ...STRING, description: 'The zones on the two sides of the bulkheads, as "fz1 / fz2".' }, walls: listSchema(STRING), doors: listSchema(STRING) })
+const LINE = { ...NUMBER, description: 'Where the zone line runs along the axis, in metres.' }
 
 export const zoneLinesTool: GridTool = {
   name: ZONE_LINES_TOOL_NAME,
@@ -71,8 +72,8 @@ export const zoneLinesTool: GridTool = {
       zoneLines: objectSchema({
         zones: listSchema(ZONE_DONE),
         between: listSchema(BETWEEN_DONE),
-        split: listSchema(objectSchema({ room: STRING, line: NUMBER, newRoom: STRING })),
-        notSplit: listSchema(objectSchema({ room: STRING, line: NUMBER, why: STRING })),
+        split: { ...listSchema(objectSchema({ room: STRING, line: LINE, newRoom: STRING })), description: 'The rooms split on a zone line, each with the line and the new room.' },
+        notSplit: listSchema(objectSchema({ room: STRING, line: LINE, why: STRING })),
         noZone: listSchema(STRING),
       }),
     },
