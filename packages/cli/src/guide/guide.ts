@@ -16,6 +16,7 @@ import { ROOM_USES, USE_WORDS } from '@ongrid/floorplan/types/floorplan'
 import { USE_LABELS, USE_WORDS_BY_LANGUAGE } from '@ongrid/floorplan/messages'
 import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import {
+  BASELINE_FIRST,
   BRIEF_FIRST,
   FIRST_QUESTIONS,
   LABEL_AND_RETELLING,
@@ -196,6 +197,8 @@ export function agentGuide(): string {
     TOOLS_WORK_ON_PLANS,
     '',
     BRIEF_FIRST,
+    '',
+    BASELINE_FIRST,
     '',
     UNITS_RULE,
     '',

@@ -18,6 +18,7 @@
  * method it does not know: a client of neither era learns what to send.
  */
 import {
+  BASELINE_FIRST,
   BRIEF_FIRST,
   FIRST_QUESTIONS,
   GUIDE_AND_SCHEMA,
@@ -81,6 +82,7 @@ export const INSTRUCTIONS = [
   LABEL_AND_RETELLING,
   ROOM_NAMES_TRAVEL,
   GUIDE_AND_SCHEMA,
+  BASELINE_FIRST,
   ROOMS_FIRST,
   UNITS_RULE,
   SOURCE_OF_TRUTH,

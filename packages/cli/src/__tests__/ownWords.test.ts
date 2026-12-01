@@ -250,7 +250,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-46: ten more, the car park's question.
   // CMD-63: eight more, the guide's section on structure and the site.
   'packages/cli/src/guide/guide.ts': [98, 'agent'],
-  'packages/cli/src/guide/paragraphs.ts': [16, 'agent'],
+  'packages/cli/src/guide/paragraphs.ts': [17, 'agent'],
   'packages/cli/src/guide/resources.ts': [3, 'agent'],
   // VEW-75: kind=eye's camera: where it stands and looks, its lens, tilt and perspective, and their refusals.
   // CNT-58: two more, toward by the compass once north is stated, or the drawing's top with none.
@@ -751,7 +751,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/stages/read.ts': [4, 'agent'],
   'packages/cli/src/versions/against.ts': [27, 'notYet'],
   'packages/cli/src/versions/againstFile.ts': [1, 'notYet'],
-  'packages/cli/src/versions/diff.ts': [11, 'notYet'],
+  'packages/cli/src/versions/diff.ts': [10, 'notYet'],
   // CMD-44: three more, the refusals of an earlier commit not found and of git~N past the first.
   'packages/cli/src/versions/git.ts': [22, 'notYet'],
   // CMD-44: one fewer, the refusal of a marker past the limit: markers roll now.
@@ -759,7 +759,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-44: the change log's, undo's and restore's answers and refusals, kept out of en.ts while
   // one more block of keys there takes the message key type past what the type checker compares.
   // CMD-57: thirteen more, the brief kept with a marker and how it changed.
-  'packages/cli/src/versions/words.ts': [55, 'notYet'],
+  'packages/cli/src/versions/words.ts': [59, 'notYet'],
   'packages/floorplan/src/geometry/areas.ts': [36, 'notYet'],
   'packages/floorplan/src/geometry/camera.ts': [1, 'agent'],
   'packages/floorplan/src/geometry/diff/building.ts': [28, 'notYet'],

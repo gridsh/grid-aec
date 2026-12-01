@@ -27,7 +27,7 @@ import { RETELLING_RULE } from '../mcp/retelling'
 import { dependencies } from '../../package.json'
 import type { GridTool } from '../mcp/toolkit'
 import { DOC_PAGES } from '../guide/docPages'
-import { FIRST_QUESTIONS, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, ROOM_NAMES_TRAVEL, ROOMS_FIRST, SOURCE_OF_TRUTH, UNITS_RULE } from '../guide/paragraphs'
+import { BASELINE_FIRST, FIRST_QUESTIONS, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, ROOM_NAMES_TRAVEL, ROOMS_FIRST, SOURCE_OF_TRUTH, UNITS_RULE } from '../guide/paragraphs'
 
 /** The npm package, and the command `npx` runs from it. */
 export const PACKAGE_NAME = 'ongrid'
@@ -189,6 +189,8 @@ function skill(): string {
     ROOM_NAMES_TRAVEL,
     '',
     UNITS_RULE,
+    '',
+    BASELINE_FIRST,
     '',
     LABEL_AND_RETELLING,
     '',
