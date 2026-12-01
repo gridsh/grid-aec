@@ -366,6 +366,38 @@ The brief ("plan.brief.json"), each line measured as the drawing is: …
   and the answer says so.
 - A brief that cannot be read is said in one line, and the change is written as asked.
 
+## One brief for every option
+
+Options copied from one plan each keep a copy of the brief beside them, and the copies drift
+apart. `grid_compare` (CMD-80) holds every option it compares to one brief: the one its `brief`
+argument names (a `<name>.brief.json` inside the project, the brief `grid_write_brief` keeps beside
+`<name>.json`), else, when two or more options keep a brief, the first option's own. Each wish of that brief is measured on every option
+by the rules above and said once, with each option's state; each option's count of lines met,
+missed and open comes first.
+
+```text
+One brief for every option: "option-a.brief.json", beside A; B's own ("option-b.brief.json") has drifted from it: lacks 3 of its wishes and adds 1.
+  A: 4 met, 0 missed; B: 1 met, 3 missed.
+  Where the options differ:
+    "X-ray" (must), asked 6 m²: A met (6.00), B missed.
+  1 more line the same in every option, in the data.
+  A line met says the drawing holds what the person asked for, and nothing about any rule.
+```
+
+- An option's own brief is held against the one brief wish by wish, by what each wish says:
+  the same, drifted (the wishes it lacks and the ones it adds), none, or not read. Nothing is
+  rewritten: `grid_compare` only reads.
+- The wishes where the options differ are listed first, at most eight; then the wishes missed in
+  every option; the rest are counted. The data's `brief` holds them all: `{ file, from, beside,
+  options, lines }`, each option with `own`, `lacks`, `adds` (places in the brief, such as
+  `rooms[2]`) and its counts, each line with its `where`, what it is `about`, `level`, `asked`,
+  and each option's `states` and `drawn`.
+- The sizes in room names and the rooms every home is assumed to have are each plan's own and
+  stay out of it. The people a brief is for stay each plan's own.
+- With fewer than two options keeping a brief and none named (a plan against the building as it
+  is, say), the answer has no brief lines. The rule the lines are measured by is in the data's
+  `rules`, to keep the answer short.
+
 ## A size written in a room's name
 
 Until the brief gives a room a size, a size written in its name is read against the room as

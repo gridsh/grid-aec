@@ -422,8 +422,11 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-45: two more, grid_view's refusal of a section's or a facade's colour and a facade's line coloured by use.
   // MSG-49: one more, grid_describe's length=front.
   // VEW-116: one more, the labels switch on grid_view.
-  'packages/cli/src/mcp/readTools.ts': [500, 'tools'],
+  // CMD-80: one more, grid_compare's description of the one brief.
+  // CMD-80: grid_compare's one brief for every option: its argument, refusals and lines.
+  'packages/cli/src/mcp/readTools.ts': [501, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
+  'packages/cli/src/mcp/sharedBriefAnswer.ts': [16, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
   // VEW-118: grid_view kind=roof's answer.

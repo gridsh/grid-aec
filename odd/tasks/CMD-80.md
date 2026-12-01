@@ -8,13 +8,13 @@ it, with each option's count of lines met, missed and open. An option whose own 
 from that one (a wish lost, a wish added) is named with how many wishes it lacks and adds, so an
 agent sees the drift instead of reading two briefs that quietly say different things. The brief
 is the one the call names (`brief`, a `<name>.brief.json` in the project) or, left out, the first
-option's own brief.
+option's own brief when two or more options keep one.
 
 ## Design
 
 - `packages/cli/src/brief/shared.ts` (new): `findSharedBrief` finds the one brief (the file the
-  call names, read through `readBrief` as the brief beside `<name>.json`, else the first option
-  whose brief reads) and holds each option's own brief against it, wish by wish by what the wish
+  call names, read through `readBrief` as the brief beside `<name>.json`, else, when two or more
+  options keep a brief, the first whose brief reads) and holds each option's own brief against it, wish by wish by what the wish
   says: `same`, `differs` (with the places it lacks and adds), `none` or `unread`.
   `scoreSharedBrief` measures the one brief on every option with `briefLines`, the lines every
   change already answers with, keeps the lines that come from a wish (not the sizes in room names
@@ -30,12 +30,15 @@ option's own brief.
 - Decisions: the first option's brief, not a merge of them all, is the one brief when the call
   names none: a merge would invent a brief nobody wrote. An option's own brief is never changed or
   rewritten here; grid_compare only reads. The people a brief is for (area per person) stay each
-  plan's own, as before. No new tolerance, message code or convention.
+  plan's own, as before. With no `brief` named, options share one only when two or more keep a
+  brief: a plan with a brief compared with the building as it is stays the plain comparison, and
+  `grid_compare`'s answer keeps under its size (the rule the lines are measured by goes to the
+  data's `rules`). No new tolerance, message code or convention.
 
 ## Done
 
-- Tests (`packages/cli/src/brief/__tests__/shared.test.ts` and a `grid_compare` call in
-  `packages/cli/src/mcp/__tests__/sharedBrief.test.ts`): two options, one with a prep room,
+- Tests (`packages/cli/src/mcp/__tests__/sharedBrief.test.ts`, the scoring on its own and
+  through `grid_compare` calls): two options, one with a prep room,
   theatre and x-ray room and one without; the first option's brief drives both and the second is
   missed on those wishes; a second option whose own brief lacks the wishes is named as differing,
   with the counts; a `brief` argument names a brief file; a path that is no brief file, a missing
