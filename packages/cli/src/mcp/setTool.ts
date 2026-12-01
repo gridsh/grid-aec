@@ -168,6 +168,7 @@ export const setTool: GridTool = {
       type: 'string',
       enum: ['floor', 'datum'],
       description: 'Roof and room heights from the floor\'s level (default) or from the plan\'s datum 0.',
+      examples: ['datum'],
     },
     out: OUT_ARG,
   },
