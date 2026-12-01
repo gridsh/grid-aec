@@ -1,8 +1,8 @@
 /**
  * WRT-75 (C16): `grid_start_fit_out` starts a fit-out on a base plan: a new plan that names the
  * base and has the base's rooms as its own, on the base's walls (`edit/fitOut.ts`). Rooms text
- * writes a fit-out too, with its `base` line (`grid_write_rooms`); the edits change one and keep
- * the base read-only.
+ * writes a fit-out too, with its `base` line (`grid_write_rooms`); the edits change one and never
+ * write the base (CMD-85: a change to a base part is written into the fit-out as its work).
  */
 import { inspectPlan } from '@ongrid/rules'
 import { loadBase, PlanRefused } from '../command/plan'
@@ -27,8 +27,8 @@ const START_FIT_OUT_TOOL: GridTool = {
   hint: 'write-file',
   description:
     'Use this when the person fits out a shell that is drawn already, and the shell stays as it is: "fit out unit 4 as a vet clinic", "an office fit-out in the shell we drew", "lay out the interior of this unit". '
-    + 'It writes a new plan that names the base plan and has the base\'s rooms, with their ids and names, as its own rooms on the base\'s walls. The base\'s walls, doors and windows are read in as existing, drawn, measured and checked with the fit-out, and never written into it: a change that would move, cut or take out one of them, or put a door in one, is refused. Then split, merge and add rooms with the edit tools, or read it back with grid_describe as=rooms and write it with grid_write_rooms, whose rooms text starts with the line base <plan file> and rests each room on the base wall its face lies on. '
-    + 'The base plan must stand on its own (it names no base) and is never changed. A plan that already holds parts is refused unless replace is true. Do not use for a renovation of one plan (grid_start_works), or to copy a plan (grid_copy_plan). Lengths are metres, as the base plan holds them.',
+    + 'It writes a new plan that names the base plan and has the base\'s rooms, with their ids and names, as its own rooms on the base\'s walls. The base\'s walls, doors, windows and the rooms the fit-out does not replace are read in as existing, drawn, measured and checked with the fit-out. A change to one of them (a base door widened or taken out, a base wall demolished or moved) is the fit-out\'s work: the part is written into the fit-out under its id with its phase, and the base file is never changed; a correction that would reach them is refused. Then split, merge and add rooms with the edit tools, or read it back with grid_describe as=rooms and write it with grid_write_rooms, whose rooms text starts with the line base <plan file> and rests each room on the base wall its face lies on. '
+    + 'The base plan may be a fit-out on a base of its own, read as it stands after its own work, and is never changed. A plan that already holds parts is refused unless replace is true. Do not use for a renovation of one plan (grid_start_works), or to copy a plan (grid_copy_plan). Lengths are metres, as the base plan holds them.',
   args: {
     base: { type: 'string', required: true, maxLength: PATH_MAX, description: 'The base plan, the shell the fit-out is in: a plan file inside the project folder.', examples: ['shell.json', 'base/unit-4.json'] },
     plan: { type: 'string', maxLength: PATH_MAX, description: 'The fit-out plan to write, inside the project folder, ending in .json. The project\'s own plan.json when left out.', examples: ['fit-out.json'] },
@@ -53,7 +53,7 @@ const START_FIT_OUT_TOOL: GridTool = {
       }
       if (args['replace'] !== true && project.exists(file)) {
         const { loaded } = readPlan(context, file, { whole: true, leftOutKept: true })
-        if (!nothingToLose(loaded.base === undefined ? loaded.plan : { ...loaded.plan, walls: [], openings: [] })) throw new ToolRefusal(`${JSON.stringify(file)} holds a plan already: pass replace=true to write the fit-out over it, or name another file. Nothing was written.`)
+        if (!nothingToLose(loaded.base === undefined ? loaded.plan : { ...loaded.plan, walls: [], openings: [], rooms: loaded.plan.rooms.filter((room) => !loaded.base!.rooms.has(room.id)) })) throw new ToolRefusal(`${JSON.stringify(file)} holds a plan already: pass replace=true to write the fit-out over it, or name another file. Nothing was written.`)
       }
       const base = loadBase(project, named, file)
       const made = startFitOut(base.plan, named, args['name'] === undefined ? {} : { name: args['name'] as string })

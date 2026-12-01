@@ -175,8 +175,11 @@ Notes for agents and people changing this repository.
   (`surveyPlan`, `planAreaFigures`, `checkLocalRules` and the like), `validatePlan` checks each
   state on its own, and the drawing and the exports read both, each part with its phase. A plan
   with no phase is read as before. `mergeBase` reads a fit-out's `base` plan in as existing; the
-  command reads the base file in `command/plan.ts`, and `cli/src/edit/phases.ts` refuses an edit
-  that touches it and makes an edit of a plan with phases the work. Rooms text writes a fit-out
+  command reads the base file in `command/plan.ts`, and `cli/src/edit/phases.ts` makes an edit of a
+  plan with phases the work. CMD-85: a base may have a base (`command/plan.ts` follows the chain);
+  a fit-out restates a base wall or opening by its id with a phase, `geometry/baseWork.ts` reads
+  the base's rooms in unless replaced, and `cli/src/edit/baseWork.ts` writes an edit that reaches
+  a base part into the fit-out as restated parts, never into the base. Rooms text writes a fit-out
   with its `base` line (WRT-75, `packages/floorplan/src/rooms/base.ts`): the rooms rest on the
   base walls their faces lie on, which are never written into the fit-out. Rooms text writes
   phases with `phase <word>` (WRT-81, `packages/floorplan/src/rooms/phases.ts`): the text is
