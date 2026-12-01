@@ -38,7 +38,6 @@ import {
   wallLength,
   wallSegments,
   type FloorPlan,
-  type PlanIndex,
   type Wall,
 } from '@ongrid/floorplan/geometry'
 import { tolerance } from '@ongrid/floorplan/geometry/tolerances'

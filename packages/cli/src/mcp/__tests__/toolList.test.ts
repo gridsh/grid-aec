@@ -93,6 +93,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * wall taken down and rebuilt in its place.
  * CMD-82: every tool 800 more, to 57,000 (measured 56,954), view 300 more, to 9,900 (measured 9,842), and write 400 more, to 9,500
  * (measured 9,436), for grid_stages, grid_set_stages and the stage argument.
+ * CMD-86: MEASURE-ME grid_diff_drawing
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 57_000, view: 9_900, areas: 7_300, write: 9_500, edit: 31_800 }
 
