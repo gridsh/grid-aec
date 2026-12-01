@@ -42,8 +42,9 @@ No wall, no room and no new convention number: it is an item (C6) with one more 
 - **Slab** (`envelope.ts`): a new opening kind `hollow`, over each hollow item's outline, on its
   floor's slab (a sunken room's slab is cut too).
 - **Areas** (`room.ts`, `areas.ts`, `docs/areas.md`): `roomFloorArea` takes the hollow's outline
-  off (cut to the room); each room's figure carries `hollows` and each floor's `hollows`, and the
-  net rule says so in words. Every reader of room area (take-off floor finish, schedules, IFC net)
+  off (cut to the room); each room's figure carries `hollows` and each floor's `hollows`, and a note
+  states the rule whenever a plan has one (the net rule's own words stay as they are, so the
+  answers that quote it stay within their size). Every reader of room area (take-off floor finish, schedules, IFC net)
   follows. Free floor does not take it off twice.
 - **Checks** (`items.ts`): `item/hollow-outline` (an error: the outline crosses itself or has no
   area; the item is left out), `item/hollow-overflow` (a warning: water above its coping),

@@ -87,7 +87,7 @@ export const MEASURES: Readonly<Record<Measure, MeasureRule>> = {
   net: {
     measure: 'net',
     name: 'Net area',
-    measures: 'Net area is the floor inside each room, measured to the faces of its walls, less any hole in it, any room drawn inside it, the floor the columns standing in it cover and the floor a pool, a tank or a pit set into it opens (its outline: it has no floor to stand on), a room marked as a void (open to the floor below, so with no floor) not counting at all; a stair or a lift shaft drawn as a room on floor after floor counts once, on the floor it rises from, and only the part of a stair or lift room that lies over the one below is taken off, so a landing, or a half flight of a split level beside the stair below, counts on the level it serves.',
+    measures: 'Net area is the floor inside each room, measured to the faces of its walls, less any hole in it, any room drawn inside it and the floor the columns standing in it cover, a room marked as a void (open to the floor below, so with no floor) not counting at all; a stair or a lift shaft drawn as a room on floor after floor counts once, on the floor it rises from, and only the part of a stair or lift room that lies over the one below is taken off, so a landing, or a half flight of a split level beside the stair below, counts on the level it serves.',
     notTakenOff: 'Nothing else inside a room is taken off: fixed units, a column drawn as a short wall rather than as a column, and floor under a low ceiling all count.',
     cannotSay: 'The plan cannot say which rooms the reader counts: a store drawn as a room counts unless it is named as outside, and a balcony, a terrace or a garden counts unless it is marked as outdoor space.',
   },
