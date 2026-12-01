@@ -139,8 +139,8 @@ const COMMANDS = {
     options: {},
   },
   mark: {
-    usage: 'grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--remove] [--project <folder>]',
-    summary: `Keeps the plan as it is now under a name (start unless named), beside it, for grid diff --since <name> to compare with: no git needed. At most ${MARKERS_MAX}.`,
+    usage: 'grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list | --remove | --replace] [--project <folder>]',
+    summary: `Keeps the plan as it is now under a name (start unless named), beside it, for grid diff --since <name> to compare with: no git needed. At most ${MARKERS_MAX}. A name the plan already has is refused unless --replace; --list says which markers there are.`,
     options: MARK_OPTIONS,
   },
   diff: {
@@ -514,7 +514,9 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     const marker = names[0]
     const project = openProject(projectOption, io.cwd)
     const target = planWords[0] ?? textOf(parsed, '--plan') ?? projectPlanFile(project)
-    io.stdout(runMark(project, target, marker, parsed.values.has('--remove'), { by: textOf(parsed, '--who'), note: textOf(parsed, '--note') }))
+    const list = parsed.values.has('--list')
+    if (list && (marker !== undefined || parsed.values.has('--remove') || parsed.values.has('--replace'))) throw new UsageError('mark --list only reads: use it without a name, --remove or --replace.')
+    io.stdout(runMark(project, target, marker, parsed.values.has('--remove'), { by: textOf(parsed, '--who'), note: textOf(parsed, '--note'), replace: parsed.values.has('--replace') }, list))
     return EXIT_OK
   }
 

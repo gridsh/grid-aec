@@ -13,8 +13,8 @@
  *     ]
  *   }
  *
- * A plan keeps at most `MARKERS_MAX` markers: setting a marker under a name it has replaces
- * that one; CMD-44: a new name past the limit rolls the oldest marker off, and the answer names
+ * A plan keeps at most `MARKERS_MAX` markers: setting a marker under a name it has is refused
+ * unless `replace` is given (CMD-81), and then replaces that one; CMD-44: a new name past the limit rolls the oldest marker off, and the answer names
  * it. A marker may say who set it (`by`) and why (`note`). `text` is the plan file's own text,
  * read later as the plan file is read. The plan knows nothing of its markers, and no export,
  * sheet or drawing reads them, but for a sheet asked for its revisions (SHT-64, `--include
@@ -27,6 +27,7 @@ import { PathRefused, type Project } from '../fs/projectFiles'
 import { TextNotDecoded } from '../fs/textEncoding'
 import { PLAN_FILE_MAX_BYTES } from '../command/planText'
 import { BRIEF_FILE_MAX_BYTES } from '../brief/brief'
+import { historySay } from './words'
 
 /** What the file name adds to the plan's name. */
 export const MARKERS_SUFFIX = '.markers.json'
@@ -148,6 +149,30 @@ export interface MarkerWords {
   readonly note?: string | undefined
   /** CMD-57: the brief to keep with it; left out, it keeps none. */
   readonly brief?: string | null | undefined
+  /** CMD-81: set it although the name is there, replacing that version; left out, that is refused. */
+  readonly replace?: boolean | undefined
+}
+
+/** CMD-81: a marker as it is listed: everything but its text. */
+export interface MarkerListed {
+  readonly name: string
+  readonly at: string
+  readonly by: string | null
+  readonly note: string | null
+  /** Whether it keeps the brief beside the plan. */
+  readonly brief: boolean
+}
+
+/** CMD-81: the plan's markers, oldest first, without the plan text each keeps. */
+export function listMarkers(project: Project, planFile: string): MarkerListed[] {
+  return readMarkers(project, planFile).map((m) => ({ name: m.name, at: m.at, by: m.by ?? null, note: m.note ?? null, brief: typeof m.brief === 'string' }))
+}
+
+/** CMD-81: the list in words, one marker a line. */
+export function markerListText(listed: readonly MarkerListed[]): string {
+  if (listed.length === 0) return historySay('tool.history.markerListNone')
+  const lines = listed.map((m) => historySay('tool.history.markerListLine', { name: { name: m.name }, at: m.at, by: m.by === null ? '' : historySay('tool.history.words.by', { by: m.by }), note: m.note === null ? '' : historySay('tool.history.words.note', { note: m.note }), brief: m.brief ? historySay('tool.history.markerListBrief') : '' }))
+  return [historySay('tool.history.markerListHeading', { count: listed.length, max: MARKERS_MAX }), ...lines].join('\n')
 }
 
 /** Sets a marker to the plan file's text now. CMD-44: past `MARKERS_MAX`, the oldest rolls off. */
@@ -155,6 +180,10 @@ export function setMarker(project: Project, planFile: string, name: string, text
   markerName(name)
   const markers = readMarkers(project, planFile)
   const replaced = markers.some((m) => m.name === name)
+  const there = markers.find((m) => m.name === name)
+  if (there !== undefined && words.replace !== true) {
+    throw new MarkerRefused(historySay('tool.history.markerExists', { name: { name }, at: there.at, by: there.by === undefined ? '' : historySay('tool.history.words.by', { by: there.by }), note: there.note === undefined ? '' : historySay('tool.history.words.note', { note: there.note }), names: markers.map((m) => m.name).join(', ') }))
+  }
   const rolled = !replaced && markers.length >= MARKERS_MAX ? markers[0]! : null
   const marker: Marker = { name, at, text, ...(words.by === undefined ? {} : { by: words.by.slice(0, MARKER_BY_MAX) }), ...(words.note === undefined ? {} : { note: words.note.slice(0, MARKER_NOTE_MAX) }), ...(words.brief === undefined ? {} : { brief: words.brief }) }
   const kept = rolled === null ? markers : markers.slice(1)
