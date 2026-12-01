@@ -29,6 +29,7 @@ import {
   floorElevations,
   floorJoins,
   groundLevel,
+  planLifts,
   limit,
   passageWidth,
   planForFloor,
@@ -38,6 +39,7 @@ import {
   turningSpace,
   type FloorJoin,
   type JoinKind,
+  type LiftShaft,
   type Passage,
   type PlanStep,
   type Segment,
@@ -49,6 +51,7 @@ import { OUTSIDE, entryWays, wayGraph } from './measure'
 import { roomCalled, roomCalledById, type Survey, type SurveyRoom } from './survey'
 import { fixturesOf } from './use'
 import { doorClearanceOf, doorLeavesSaid, doorWidthFor, DOOR_MEASURE_NAMES, type DoorMeasure } from './doorWidth'
+import { liftCarAsked, liftCarFigure, liftRides, liftRideSaid, type AccessLift, type LiftCarFigure } from './lifts'
 
 const q = (text: string): string => JSON.stringify(text)
 
@@ -70,7 +73,7 @@ export const NOT_LOOKED_AT: readonly string[] = [
   'the swing and weight of a door leaf, the floor beside a door\'s handle side, and its handles;',
   'any threshold, mat or edge at a door other than the sill the plan states for it, and any change of level other than the rooms\' floor offsets;',
   'ramps: a ramp the plan states between two floors is for vehicles and is not measured here, and one within a floor cannot be stated, so no slope, length or landing is measured;',
-  'inside a lift: its car, its doors and its controls;',
+  'inside a lift: its controls, and any car or door the plan does not state;',
   'fittings and furniture the plan does not hold: a WC, basin, bath, grab rail or bed is measured round only when the plan holds it as a fixture;',
   'surfaces, lighting, colour contrast, and the height of switches, sockets, handles and worktops;',
   'the way to the entrance outside the building: paths, parking and the slope of the ground;',
@@ -245,6 +248,8 @@ export interface AccessWay {
   readonly narrowest: { readonly via: string; readonly clear: number } | null
   /** What Grid cannot tell about it, in words. */
   readonly cannotTell: readonly string[]
+  /** LVL-41: each ride in a lift on it: the car its rooms state, the landing doors passed, and the person's figure. */
+  readonly lifts: readonly AccessLift[]
 }
 
 interface Graph {
@@ -351,6 +356,9 @@ interface WayContext {
   readonly steps: Map<string, PlanStep[]>
   readonly ground: ReturnType<typeof groundLevel>
   readonly clear: (via: string) => number | null
+  /** LVL-41: the plan's lift shafts and the person's figure for a car. */
+  readonly shafts: readonly LiftShaft[]
+  readonly liftCar: LiftCarFigure | null
 }
 
 function stepsOnFloor(c: WayContext, floor: string): PlanStep[] {
@@ -367,7 +375,7 @@ function wayTo(c: WayContext, route: AccessRoute): AccessWay {
   const target = survey.byId.get(route.to)!
   const startRoom = route.from === null ? null : survey.byId.get(route.from)!
   const startFloor = startRoom === null ? c.entrance?.floor : startRoom.facts.floor
-  const none = (why: string): AccessWay => ({ from: route.from, to: route.to, entrance: null, found: false, legs: [], joins: [], steps: [], narrowest: null, cannotTell: [why] })
+  const none = (why: string): AccessWay => ({ from: route.from, to: route.to, entrance: null, found: false, legs: [], joins: [], steps: [], narrowest: null, cannotTell: [why], lifts: [] })
   if (startFloor === undefined) return none('Grid found no door to the outside on the ground floor, so it cannot tell the way in.')
 
   // Between floors: by lifts alone if they reach, else by any stair or lift.
@@ -440,7 +448,9 @@ function wayTo(c: WayContext, route: AccessRoute): AccessWay {
     }
   }
   const joins = path.map((j) => ({ kind: j.kind, via: j.via, from: j.lower.floor, to: j.upper.floor }))
-  return { from: route.from, to: route.to, entrance: startRoom === null ? (legs[0]?.vias[0]?.via ?? null) : null, found: true, legs, joins, steps, narrowest, cannotTell }
+  const landing = (via: string): { clear: number | null; doorless: boolean } => ({ clear: c.clear(via), doorless: survey.facts.openings.get(via)?.type === 'opening' })
+  const lifts = liftRides(legs, path, c.shafts, landing, c.liftCar)
+  return { from: route.from, to: route.to, entrance: startRoom === null ? (legs[0]?.vias[0]?.via ?? null) : null, found: true, legs, joins, steps, narrowest, cannotTell, lifts }
 }
 
 function floorName(survey: Survey, floor: string): string {
@@ -620,11 +630,14 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
   const entrance = entranceOf(survey)
   // ARE-27: every door read through the one rule the brief reads it by.
   const clearance = (via: string): DoorwayClearance | null => doorClearanceOf(survey, via)
+  const joined = floorJoins(survey.plan)
   const context: WayContext = {
     survey,
     graphs: new Map(),
     entrance,
-    joins: floorJoins(survey.plan),
+    joins: joined,
+    shafts: planLifts(survey.plan, joined.joins),
+    liftCar: liftCarFigure(figures.yours),
     steps: new Map(),
     ground: groundLevel(survey.plan, floorElevations(survey.plan)),
     clear: (via) => clearance(via)?.clear ?? null,
@@ -693,11 +706,13 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
     if (scope.unknown.length > 0) lines.push(`The mark names ${scope.unknown.map(q).join(', ')}, which ${scope.unknown.length === 1 ? 'is no room' : 'are no rooms'} Grid can measure, so ${scope.unknown.length === 1 ? 'it is' : 'they are'} not measured.`)
   }
   const yours = figures.yours.filter((w) => w.figure !== 'ceiling_height')
+  const liftCar = context.liftCar
+  const yourValue = (w: FigureWish): string => (w.figure === 'lift_car' && liftCar !== null ? liftCarAsked(liftCar, L) : L(w.value, true))
   const codeUsed = [ACCESS_CODE_FIGURES.entranceDoor, ACCESS_CODE_FIGURES.corridor].map((key) => codeFor(figures, key)).filter((f): f is Extract<AccessFigure, { from: 'code' }> => f !== null)
   lines.push(
     yours.length === 0
-      ? `Set against none of your own figures: ${brief === null ? 'no brief is kept beside the plan' : `the brief ${q(brief)} gives none`} (door_width, corridor_width, turning_circle, step; grid_write_brief keeps them).`
-      : `Set against ${YOUR_FIGURE}s, from the brief ${q(brief ?? '')}: ${yours.map((w) => `${w.figure} ${L(w.value, true)}`).join(', ')}. They are yours, not a code's.`
+      ? `Set against none of your own figures: ${brief === null ? 'no brief is kept beside the plan' : `the brief ${q(brief)} gives none`} (door_width, corridor_width, turning_circle, step, lift_car; grid_write_brief keeps them).`
+      : `Set against ${YOUR_FIGURE}s, from the brief ${q(brief ?? '')}: ${yours.map((w) => `${w.figure} ${yourValue(w)}`).join(', ')}. They are yours, not a code's.`
   )
   lines.push(
     codeUsed.length === 0
@@ -757,7 +772,8 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
     })
     const route = parts.join('; ') || 'already there'
     const steps = w.steps.length === 0 ? 'no step on it that the plan shows' : `${w.steps.length === 1 ? '1 step' : `${w.steps.length} steps`}: ${w.steps.map(stepText).join('; ')}`
-    const lift = w.joins.some((j) => j.kind === 'lift') ? '; Grid measures no lift car or its doors' : ''
+    const opening = (via: string): string => `${survey.facts.openings.get(via)?.type ?? 'opening'} ${q(via)}`
+    const lift = w.lifts.map((ride) => `; ${liftRideSaid(ride, L, q(roomCalledById(survey, ride.board.room)), (f) => q(floorName(survey, f)), opening)}`).join('')
     const narrow = w.narrowest === null ? '' : `; its narrowest door or opening leaves ${L(w.narrowest.clear)} clear (${q(w.narrowest.via)})`
     const tell = w.cannotTell.filter((t) => !t.startsWith('whether there is a step between the ground')).map((t) => `; Grid cannot tell ${t}`).join('')
     return `${head}: ${route}; ${steps}${narrow}${lift}${tell}.`

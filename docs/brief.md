@@ -187,7 +187,7 @@ the plan with the marker, and `grid_diff` since that marker lists the brief's ch
 
 The figures under `figures` are the person's, not a code's or a standard's. The file holds them
 under the heading "The person's own figures: theirs, not from any code or standard.", and every
-answer lists them under it. Grid knows five sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), and the clear floor round the beds (CNT-66), and each flat's gross area (CMD-130):
+answer lists them under it. Grid knows five sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), and the clear floor round the beds (CNT-66), each flat's gross area (CMD-130), and a lift car (LVL-41):
 
 | Figure | Measured as | Short of it |
 |---|---|---|
@@ -196,6 +196,7 @@ answer lists them under it. Grid knows five sizes, all in metres, four site limi
 | `turning_circle` | the widest circle each room holds, in the empty room; `rooms` names the rooms it is for, every room when left out | less |
 | `step` | the sill of every door and doorless opening above its floor; 0 for none | higher |
 | `ceiling_height` | each room's height, as `grid_measure` gives it | lower |
+| `lift_car` | LVL-41: every lift's car as its rooms state it (`liftCar`, [plan-file.md](plan-file.md)): `value` is its least inside width, `depth` (needed) its least depth, and `door` its least car door clear width; one line per lift, open when a lift states no car, or no car door when `door` is asked. `grid_measure what=access` sets each lift on a way against it, and its car door against `door_width` when `door` is left out | narrower or shallower |
 | `plot_coverage` | a percentage: the building seen from above, every floor at or above the ground floor, inside the plot's boundary, over the plot's area | more |
 | `floor_area_ratio` | the gross area of every floor at or above the ground floor over the plot's area, by `measure`: `gross_external` or `gross_internal` ([areas.md](areas.md)) | more |
 | `building_height` | metres from the ground (`site.ground`, else the ground floor's floor level) to the top of the highest roof, every building of the plan on its own; ARE-100: from the `datum` the limit states | more |

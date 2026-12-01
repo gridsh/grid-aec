@@ -45,7 +45,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-106: three more, the in-line wish's refusals.
   // ARE-119: nine more, the refusals of a room's fixtures, its door, its people and their ratios.
   // CMD-130: two more, the gross area figure's measure and its coefficient's refusal.
-  'packages/cli/src/brief/brief.ts': [102, 'agent'],
+  // LVL-41: two more, the lift car figure's measure and its refusal with no depth.
+  'packages/cli/src/brief/brief.ts': [104, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
@@ -288,7 +289,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-130: two more, the gross area figure and its shared_coefficient.
   // CMD-128: three more, a bay target's floor and kind.
   // CMD-129: four more, the target mix's arguments.
-  'packages/cli/src/mcp/briefTool.ts': [114, 'tools'],
+  // LVL-41: three more, the lift car figure's value, depth and door.
+  'packages/cli/src/mcp/briefTool.ts': [117, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
@@ -595,7 +597,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/http.ts': [21, 'agent'],
   'packages/cli/src/preview/localServer.ts': [6, 'agent'],
   'packages/cli/src/preview/record.ts': [4, 'command'],
-  'packages/cli/src/quantities/access.ts': [49, 'notYet'],
+  // LVL-41: one fewer, the lift's car and doors now come from the message files.
+  'packages/cli/src/quantities/access.ts': [48, 'notYet'],
   'packages/cli/src/quantities/areas.ts': [9, 'notYet'],
   // ARE-94: six, the refusals of a boundary edge named as a measure's target.
   // ARE-102: two fewer, the new floor's rule and words now come from the message files.
@@ -850,7 +853,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-37: three more, the typical floors' and unit types' refusals.
   // ARE-95: one more, a lot's id another of the site's things holds.
   // WRT-107: seven more, a taped height's, angle's and overall's refusals.
-  'packages/floorplan/src/types/floorplan.ts': [94, 'notYet'],
+  // LVL-41: one more, a lift car whose door is wider than the car.
+  'packages/floorplan/src/types/floorplan.ts': [95, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],
@@ -1135,6 +1139,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // mcp/marksTool.ts 3, viewer/page/previewPage.ts 2, geometry/tolerances.ts 1) (odd/tasks/CMD-134.md).
     // and ARE-121 6: grid_measure what=sight's targets (mcp/readTools.ts 1) and what the sight figures decide
     // (geometry/tolerances.ts 5) (odd/tasks/ARE-121.md).
+    // and LVL-41 0: the schema's car door (types/floorplan.ts 1), less the access answer's lift line
+    // moved (quantities/access.ts 1) (odd/tasks/LVL-41.md).
     expect(left).toBeLessThanOrEqual(3053)
   })
 

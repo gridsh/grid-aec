@@ -1524,19 +1524,20 @@ or every room when it marks none, and says which. It takes only `plan`, `units` 
 | Every door and doorless opening of a room measured, or on a way: the hole in the wall, the clear width past an open leaf (less `useOpenLeaf`, 0.05 m, and any fixture in front of it), and its sill when it stands above the floor | CNT-13's `doorwayClearance` | `doors`: `id`, `type`, `between`, `hole`, `leaf`, `clear`, `leaves`, `judgedBy`, `sill`, `entrance`, `against` |
 | Each room used as a corridor, at its narrowest from end to end (its two ends are the sides of its outline no wider than it that turn into it at both corners, farthest apart; never a jog in a side or a piece of a curve), measured to the walls and fixtures themselves where a grid finds it narrowest, across the curve for a curved corridor; its widest circle when Grid finds no two ends, never narrower than its narrowest point | CNT-13's `passageWidth` | `corridors`: `room`, `narrowest`, `at`, `widest`, `against` |
 | Each room's turning space: the widest circle its free floor holds | CNT-13's `turningSpace` | `turning`: `room`, `diameter`, `at`, `against` |
-| The way in from the entrance to each room marked (and each route marked), room by room, with every step on it and its height: a door's sill, a change of level between rooms (LVL-7), the ground outside when the site states its level (LVL-4), and the risers of a stair; between floors a lift where one joins them, else a stair (LVL-3) | the way-out check's ways, `planSteps`, `groundLevel`, `floorJoins` | `ways`: `from`, `to`, `entrance`, `found`, `legs`, `joins`, `steps` (`kind`, `at`, `height`, `count`, `up`), `narrowest`, `cannotTell` |
+| The way in from the entrance to each room marked (and each route marked), room by room, with every step on it and its height: a door's sill, a change of level between rooms (LVL-7), the ground outside when the site states its level (LVL-4), and the risers of a stair; between floors a lift where one joins them, else a stair (LVL-3) | the way-out check's ways, `planSteps`, `groundLevel`, `floorJoins` | `ways`: `from`, `to`, `entrance`, `found`, `legs`, `joins`, `steps` (`kind`, `at`, `height`, `count`, `up`), `narrowest`, `cannotTell`, `lifts` |
+| LVL-41: each ride in a lift on a way: the car its rooms state (`liftCar`, [plan-file.md](plan-file.md)) and its car door, or that it states none, and the landing door it is boarded and left by with its clear width (the lift's stated landing door where the plan draws a doorless opening); set against the brief's `lift_car` | `planLifts`, `doorwayClearance` | `ways[].lifts`: `board`, `leave`, `car`, `differs`, `landings` (`floor`, `via`, `clear`, `stated`), `against` (`short`, `shortIn`, `doorUnknown`, `figure`) |
 
 The entrance is the front door the plan names (`front.opening`) when it leads outside, else
 every door out of the ground floor. Where Grid cannot tell, the answer says so: the step from
 the ground when the site states no ground level, the steps of a stair drawn only as rooms, a
 floor no stair or lift joins. It ends with what it did not look at (`notLookedAt`): door leaves
-and handles, thresholds other than a sill, ramps (a ramp the plan states joins two floors and is not measured here, and one within a floor cannot be stated), inside a lift,
+and handles, thresholds other than a sill, ramps (a ramp the plan states joins two floors and is not measured here, and one within a floor cannot be stated), inside a lift (its controls, and any car or door the plan does not state),
 fittings the plan does not hold, surfaces and heights of controls, the way outside, and whether
 any number is enough.
 
 A number is set against a figure (`against`, each `{ figure, short }`) only when the figure is
 the person's own, from the brief beside the plan ([brief.md](brief.md): `door_width`,
-`corridor_width`, `turning_circle` with its rooms, `step`), and every such line says "your
+`corridor_width`, `turning_circle` with its rooms, `step`, and `lift_car` for each lift's car, its car door against `door_width` when `lift_car` names none), and every such line says "your
 figure" (`figure.from: "yours"`, `figure.label: "your figure"`); or a figure from a code that a
 named person has confirmed against its source (`confirmedFigure` in `@ongrid/rules`: status
 `checked-once` or `checked-twice`, each check by a person, for the place the plan states and the

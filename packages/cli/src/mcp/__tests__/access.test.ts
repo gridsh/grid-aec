@@ -19,6 +19,7 @@ import { surveyPlan } from '../../quantities/survey'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { genkanFlat, stairHouse, stairRoomHouse, twoFloorHouse } from '@ongrid/floorplan/test-support/plans'
 import { bench, type Bench } from './replay/harness'
+import { parseBrief } from '../../brief/brief'
 
 const LAB = resolve(__dirname, '../../../../../scoreboard/data/lab-plans.ndjson.gz')
 
@@ -215,13 +216,62 @@ describe('a step-free way needs levels, and a lift or a ramp between floors (LVL
   const L = (v: number): string => `${v.toFixed(2)} m`
   const measure = (plan: unknown) => accessAnswer(surveyPlan(parseFloorPlan(plan)), { yours: [], code: () => null }, L, null)
 
-  it('goes up by the lift where one joins the floors, and says it measures no lift car', () => {
+  it('goes up by the lift where one joins the floors, and says the lift states no car', () => {
     const found = measure({ ...stairRoomHouse({ use: 'lift' }), accessible: { rooms: ['second-main'] } })
     const way = found.data.ways[0]!
     expect(way.joins.map((j) => j.kind)).toEqual(['lift', 'lift'])
     expect(way.steps).toEqual([])
     expect(found.lines.join('\n')).toContain('to "Room (Second floor)": door "front" into "Hall", door "ground-d" into "Stair (Ground floor)"; the lift drawn as rooms "ground-stair" and "first-stair", between "Ground floor" and "First floor"; the lift drawn as rooms "first-stair" and "second-stair", between "First floor" and "Second floor"; door "second-d" into "Room (Second floor)"; no step on it that the plan shows;')
-    expect(found.lines.join('\n')).toContain('Grid measures no lift car or its doors.')
+    expect(found.lines.join('\n')).toContain('the lift "Stair (Ground floor)" states no car, so Grid measures none (liftCar on one of its rooms states it)')
+    expect(found.lines.join('\n')).not.toContain('Grid measures no lift car or its doors')
+  })
+
+  // LVL-41: the car the lift's rooms state, and its landing doors, on the way and against the brief.
+  const liftCarHouse = (liftCar: Record<string, number>, landing: 'door' | 'opening' = 'door') => {
+    const plan = { ...stairRoomHouse({ use: 'lift' }), accessible: { rooms: ['second-main'] } }
+    return {
+      ...plan,
+      rooms: plan.rooms.map((r) => (r.id === 'first-stair' ? { ...r, liftCar } : r)),
+      openings: plan.openings.map((o) => (o.id === 'second-d' && landing === 'opening' ? { ...o, type: 'opening' as const } : o)),
+    }
+  }
+
+  it('says the car, its door and each landing door the way passes, with their clear widths, as one ride', () => {
+    const found = measure(liftCarHouse({ width: 1, depth: 1.25, door: 0.8 }))
+    const [ride] = found.data.ways[0]!.lifts
+    expect(found.data.ways[0]!.lifts).toHaveLength(1)
+    expect(ride!.board).toEqual({ floor: 'ground', room: 'ground-stair' })
+    expect(ride!.leave).toEqual({ floor: 'second', room: 'second-stair' })
+    expect(ride!.car).toEqual({ width: 1, depth: 1.25, door: 0.8 })
+    expect(ride!.landings.map((l) => [l.floor, l.via, l.stated])).toEqual([['ground', 'ground-d', false], ['second', 'second-d', false]])
+    const clear = found.data.doors.find((d) => d.id === 'ground-d')!.clear
+    expect(ride!.landings[0]!.clear).toBe(clear)
+    const text = found.lines.join('\n')
+    expect(text).toContain('the lift "Stair (Ground floor)" states its car 1.00 m wide by 1.25 m deep, its car door 0.80 m clear')
+    expect(text).toContain(`at its landing on "Ground floor", door "ground-d" leaves ${L(clear)} clear`)
+    expect(text).toContain('at its landing on "Second floor", door "second-d" leaves')
+  })
+
+  it('takes the landing door the lift states where the plan draws a doorless opening', () => {
+    const found = measure(liftCarHouse({ width: 1, depth: 1.25, landingDoor: 0.8 }, 'opening'))
+    const landing = found.data.ways[0]!.lifts[0]!.landings[1]!
+    expect([landing.via, landing.clear, landing.stated]).toEqual(['second-d', 0.8, true])
+    expect(found.lines.join('\n')).toContain('at its landing on "Second floor", opening "second-d" leaves 0.80 m clear as the lift states')
+  })
+
+  it('sets the car against the person\'s lift_car, and its car door against door_width when lift_car names none', () => {
+    const yours = parseBrief({ figures: {
+      lift_car: { value: 1.1, depth: 1.4, level: 'must', source: 'given', quote: 'a car of 1.1 by 1.4' },
+      door_width: { value: 0.9, level: 'must', source: 'given', quote: 'doors of 90' },
+    } }, { versionNeeded: false }).figures
+    const found = accessAnswer(surveyPlan(parseFloorPlan(liftCarHouse({ width: 1, depth: 1.4, door: 0.8 }))), { yours, code: () => null }, L, 'plan.brief.json')
+    const against = found.data.ways[0]!.lifts[0]!.against!
+    expect(against).toMatchObject({ short: true, shortIn: ['width', 'door'], doorUnknown: false, figure: { width: 1.1, depth: 1.4, door: 0.9, doorFrom: 'door_width' } })
+    const text = found.lines.join('\n')
+    expect(text).toContain('; under your figure of 1.10 m by 1.40 m, car door 0.90 m, in its width and car door')
+    expect(text).toContain('lift_car 1.10 m by 1.40 m, car door 0.90 m')
+    const met = accessAnswer(surveyPlan(parseFloorPlan(liftCarHouse({ width: 1.1, depth: 1.4 }))), { yours: yours.filter((w) => w.figure === 'lift_car'), code: () => null }, L, 'plan.brief.json')
+    expect(met.lines.join('\n')).toContain('; at least your figure of 1.10 m by 1.40 m')
   })
 
   it('counts the risers of a stair the plan states, with their height', () => {

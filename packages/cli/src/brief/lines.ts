@@ -15,7 +15,7 @@
  *
  * Pure: a plan and a brief in, lines out. Nothing here reads a file.
  */
-import { defaultFloor, floorElevations, floorOf, groundLevel, MEASURES, planBayCounts, planFloors, planForFloor, planSteps, roomFloorOffset, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { defaultFloor, floorElevations, floorJoins, planLifts, floorOf, groundLevel, MEASURES, planBayCounts, planFloors, planForFloor, planSteps, roomFloorOffset, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import { lettableFigures } from '../quantities/lettable'
 import { roomGroupValue } from '../quantities/roomGroups'
 import { smallMetres } from '../quantities/units'
@@ -29,7 +29,8 @@ import { bedClearances, boundSaid, type BedFigures } from '../quantities/bedClea
 import { fixturesOf } from '../quantities/use'
 import { itemNameSaid } from '@ongrid/floorplan/geometry'
 import { METRES } from '@ongrid/floorplan/types/units'
-import { name, said, say } from '@ongrid/floorplan/messages'
+import { name as sayName, name, said, say } from '@ongrid/floorplan/messages'
+import { carAgainst, liftCarAsked, liftCarFigure, liftCarStated } from '../quantities/lifts'
 import { inLineOf } from '../quantities/sightline'
 import { isSiteFigure, siteLimits } from '../quantities/limits'
 import { planSeating, type Seating } from '../quantities/seats'
@@ -869,6 +870,7 @@ function figureWishLines(c: Context, wish: FigureWish): BriefLine[] {
   if (wish.figure === 'bays') return [baysLine(c, wish)]
   if (wish.figure === 'efficiency' || wish.figure === 'homes' || wish.figure === 'storeys') return [wholePlanLine(c, wish)]
   if (wish.figure === 'gross_area') return [grossAreaLine(c, wish)]
+  if (wish.figure === 'lift_car') return liftCarLines(c, wish)
   const figure = FIGURES[wish.figure]
   const limit = `${figure.most ? 'at most' : 'at least'} ${asWritten(wish.value)}`
   const asked = `${askedWord(wish.source)} ${limit}`
@@ -998,6 +1000,33 @@ function figureWishLines(c: Context, wish: FigureWish): BriefLine[] {
   const measures = wish.figure === 'door_width' ? `${DOOR_MEASURE_NAMES[wish.door ?? 'clear']}: ${DOOR_MEASURE_RULES[wish.door ?? 'clear']}` : figure.measures
   const scoped = scope === null || scope.said === '' ? '' : ` ${say('en', 'brief.scope.for', { scope: scope.said })}`
   return [...short, line('met', wish, wish.figure, `${figure.what} ${asked} m${scoped}: nothing drawn is short of it (${measures}).`, { asked: limit, unit: 'm' })]
+}
+
+/**
+ * LVL-41: every lift's car, as its rooms state it (`liftCar`), against the person's least car: one
+ * line per shaft, met or missed, or open when the lift states no car, or no car door the figure
+ * asks for. With no lift in the plan, one open line.
+ */
+function liftCarLines(c: Context, wish: FigureWish): BriefLine[] {
+  const figure = liftCarFigure([wish])
+  const L = (v: number): string => `${n2(v)} m`
+  const limit = figure === null ? asWritten(wish.value) : liftCarAsked(figure, L)
+  const asked = `${askedWord(wish.source)} at least ${limit}`
+  if (c.empty || figure === null) return [line('open', wish, wish.figure, say('en', 'brief.lift.empty', { asked }), { asked: limit, unit: 'm' })]
+  const shafts = planLifts(c.plan, floorJoins(c.plan).joins)
+  if (shafts.length === 0) return [line('open', wish, wish.figure, say('en', 'brief.lift.none', { asked }), { asked: limit, unit: 'm' })]
+  return shafts.flatMap((shaft) => {
+    const lowest = shaft.rooms[0]!
+    const room = c.plan.rooms.find((r) => r.id === lowest.room && floorOf(r) === lowest.floor)
+    const lift = sayName(room?.name ?? lowest.room)
+    const parts = shaft.rooms.map((r) => ({ kind: 'room' as const, id: r.room }))
+    if (shaft.car === null) return [line('open', wish, wish.figure, say('en', 'brief.lift.noCar', { lift, asked }), { asked: limit, unit: 'm', parts })]
+    const stated = liftCarStated(shaft.car, L)
+    const against = carAgainst(shaft.car, figure)
+    const differs = shaft.differs ? [line('open', wish, wish.figure, say('en', 'brief.lift.differs', { lift }), { asked: limit, drawn: stated, unit: 'm', parts })] : []
+    if (!against.short && against.doorUnknown) return [...differs, line('open', wish, wish.figure, say('en', 'brief.lift.noDoor', { lift, asked, stated }), { asked: limit, drawn: stated, unit: 'm', parts })]
+    return [...differs, line(against.short ? 'missed' : 'met', wish, wish.figure, say('en', 'brief.lift.car', { lift, asked, stated }), { asked: limit, drawn: stated, unit: 'm', parts })]
+  })
 }
 
 // ---------------------------------------------------------------------------------------------
