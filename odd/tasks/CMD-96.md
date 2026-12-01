@@ -13,8 +13,8 @@ furniture, is followed by a rule that says furniture is not in the plan. When th
   underfoot, and an item hung above the floor take none. The floor the fixtures take and the
   floor the furniture takes are given apart (`fixtures`, `furniture`), so the free floor with the
   furniture left in is still there to read: `free + furniture`.
-- The free floor's line names what was taken off, counted by kind ("the 41.2 m² that 1 shower,
-  40 chairs and 30 sofas stand on"), and the measure's rule says fixtures and furniture. It never
+- The free floor's line names what was taken off, counted by kind ("the 41.20 m² taken by 1 shower,
+  40 chairs, 30 sofas"), and the measure's rule says fixtures and furniture. It never
   says the plan holds no furniture.
 - `grid_measure what=route` and `what=use` say what the way for a body and the room's indicators
   were kept clear of, counted the same way, and say the plan holds no furniture only when it holds

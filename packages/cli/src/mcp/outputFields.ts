@@ -227,7 +227,9 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   found: 'What was found, in words.',
   frame: 'The frame it is set in, in words.',
   freeCells: `The cells a robot map marks free on a floor. ${COUNT}`,
-  free: `Free floor, not taken by fixtures. ${M2}`,
+  free: `Free floor, not taken by fixtures or furniture. ${M2}`,
+  // CMD-96: grid_areas' floor the furniture stands on, beyond the fixtures'.
+  furniture: `The floor the furniture stands on, beyond what the fixtures take. ${M2}`,
   freeWall: `The wall face with no door, window or opening, less the margin asked for. ${M}`,
   fresh: `New findings. ${COUNT}`,
   from: `The place or value it starts from: text, or a figure in the unit its tool names (a count, metres or a position in the list).`,
@@ -571,6 +573,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   surfaces: 'The surfaces and their areas in square metres.',
   svg: 'The picture as SVG text, or null.',
   svgs: LIST('pictures as SVG text'),
+  // CMD-96: grid_areas' items taken off the free floor.
+  takenOff: `How many of each kind are taken off the free floor, by kind. ${COUNT}`,
   taped: `A length taped on site. ${M}, or the list of them.`,
   target: 'What the change aims at, as data or text.',
   text: 'The answer written out, as text.',

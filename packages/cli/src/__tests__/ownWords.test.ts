@@ -296,7 +296,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
   // CMD-122: two more, a wish's document and drawn_otherwise.
-  'packages/cli/src/mcp/outputFields.ts': [542, 'tools'],
+  // CMD-96: two more, the floor the furniture takes and what was taken off.
+  'packages/cli/src/mcp/outputFields.ts': [544, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -711,7 +712,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-58: the sun's path, the faces it is on, the shares in sun and the shadow plan.
   'packages/cli/src/quantities/sunPath.ts': [36, 'notYet'],
   'packages/cli/src/quantities/takeoff.ts': [11, 'notYet'],
-  'packages/cli/src/quantities/use.ts': [32, 'notYet'],
+  // CMD-96: one fewer, the rule under the indicators now comes from the message files.
+  'packages/cli/src/quantities/use.ts': [31, 'notYet'],
   'packages/cli/src/quantities/walked.ts': [3, 'notYet'],
   'packages/cli/src/report/draft.ts': [16, 'notYet'],
   // MSG-19: three more, the refusals of a seen file with a mark Grid could not read.

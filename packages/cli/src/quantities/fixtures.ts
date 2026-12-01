@@ -1,7 +1,7 @@
 /**
  * The plan's fixtures (CNT-12) and furniture (CNT-20), counted and measured: how many of each
  * kind, where each stands, and the floor the fixtures take from each room, so a room's free floor
- * is its net area less the floor its fixtures stand on; furniture can be moved and takes none.
+ * is its net area less the floor its fixtures stand on; CMD-96's `freeFloor.ts` takes the furniture's off too.
  * Every size is the plan's own, or its library entry's (CNT-20).
  */
 import {
@@ -24,9 +24,10 @@ import {
 } from '@ongrid/floorplan/geometry'
 import { ENGLISH_SPEAKER, english, joined, name, said, type Speaker, type Value } from '@ongrid/floorplan/messages'
 import type { ReadFault } from '@ongrid/floorplan/types/readParts'
+import { standsOnFloor } from './freeFloor'
 
 export const FIXTURE_RULES = {
-  count: 'Fixtures, furniture and points are the plan\'s items, counted by kind; the room each is in is the one that holds the middle of its footprint. Furniture takes no free floor: it can be moved. Its seats, desks and covers: grid_measure what=seats.',
+  count: 'Fixtures, furniture and points are the plan\'s items, counted by kind; the room each is in is the one that holds the middle of its footprint. Furniture standing on the floor takes it from the free floor beside the fixtures, given apart (grid_areas). Its seats, desks and covers: grid_measure what=seats.',
   // ARE-14: one of the area measures, said in its words.
   free: MEASURES.freeFloor.measures,
 } as const
@@ -62,6 +63,11 @@ export interface Fixtures {
   readonly taken: ReadonlyMap<string, number>
   /** ARE-14: the floor fixtures take in each zone (CNT-8), by zone id: those whose middle is in the zone, within it. Its room's `taken` holds them too. */
   readonly zoneTaken: ReadonlyMap<string, number>
+  /** CMD-96: the floor the fixtures and the furniture standing on the floor take together, by room id, and by zone id; a room with neither is not in it. */
+  readonly takenWithFurniture: ReadonlyMap<string, number>
+  readonly zoneTakenWithFurniture: ReadonlyMap<string, number>
+  /** CMD-96: how many of each kind stand on the floor of a room and are taken off its free floor (`standsOnFloor`). */
+  readonly standing: Readonly<Record<string, number>>
   /** Items left out (a kind not held yet, a number not accepted): grid_check says why. */
   readonly leftOut: readonly string[]
 }
@@ -73,7 +79,7 @@ function emptyCounts(): Record<string, number> {
 /** The plan's fixtures, on the floors given (every floor when left out). */
 export function planFixtures(plan: FloorPlan, floors?: readonly string[]): Fixtures {
   const items = (plan.items ?? []).filter((item) => floors === undefined || floors.includes(floorOf(item)))
-  if (items.length === 0) return { rows: [], counts: emptyCounts(), taken: new Map(), zoneTaken: new Map(), leftOut: [] }
+  if (items.length === 0) return { rows: [], counts: emptyCounts(), taken: new Map(), zoneTaken: new Map(), takenWithFurniture: new Map(), zoneTakenWithFurniture: new Map(), standing: {}, leftOut: [] }
   const index = indexPlan(plan)
   const { broken } = validatePlan(plan, index)
   const shapes = roomShapes(index, broken)
@@ -107,7 +113,19 @@ export function planFixtures(plan: FloorPlan, floors?: readonly string[]): Fixtu
     const shape = tryRoomShape(room, index)
     return shape === null ? [] : [{ room, shape }]
   })
-  return { rows, counts, taken: itemFloorTaken(sound, shapes), zoneTaken: zoneShapes.length === 0 ? new Map() : itemFloorTaken(sound, zoneShapes), leftOut }
+  // CMD-96: the furniture standing on the floor takes it too, counted beside the fixtures.
+  const standing: Record<string, number> = {}
+  for (const item of sound) if (standsOnFloor(item) && itemRoom(item, shapes) !== null) standing[item.kind] = (standing[item.kind] ?? 0) + 1
+  return {
+    rows,
+    counts,
+    taken: itemFloorTaken(sound, shapes),
+    zoneTaken: zoneShapes.length === 0 ? new Map() : itemFloorTaken(sound, zoneShapes),
+    takenWithFurniture: itemFloorTaken(sound, shapes, standsOnFloor),
+    zoneTakenWithFurniture: zoneShapes.length === 0 ? new Map() : itemFloorTaken(sound, zoneShapes, standsOnFloor),
+    standing,
+    leftOut,
+  }
 }
 
 /** "2 toilets, 1 basin", kinds with none left out; "no fixtures" when there are none. MSG-34: the kinds' words are English yet. */

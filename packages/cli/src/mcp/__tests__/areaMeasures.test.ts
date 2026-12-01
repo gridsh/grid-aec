@@ -185,9 +185,10 @@ describe('ARE-14 floor area and free floor in a shop (lab S-6)', () => {
     expect(reply.data!['fixtures'] as number).toBeCloseTo(15, 6)
     expect(1 - (reply.data!['free'] as number) / (reply.data!['net'] as number)).toBeCloseTo(0.25, 6)
     expect(reply.text).toMatch(/^Net: 60\.00 m²/m)
-    expect(reply.text).toContain("Free floor: 45.00 m², the net less the 15.00 m² its fixtures stand on. Free floor is a room's net area less the floor its fixtures stand on")
+    // CMD-96: the line names what was taken off, by kind, and the rule counts furniture too.
+    expect(reply.text).toContain("Free floor: 45.00 m², the net less the 15.00 m² taken by 3 kitchen runs. Free floor is a room's net area less the floor its fixtures and furniture stand on")
     expect(reply.text).toMatch(/"Shop" \(retail\): 10\.00 m × 6\.00 m, 60\.00 m², free floor 45\.00 m² \(fixtures stand on 15\.00 m²\)/)
-    expect(reply.text).toMatch(/Free floor: Only the fixtures the plan states are taken off/)
+    expect(reply.text).toMatch(/Free floor: Only the fixtures and furniture placed in the plan are taken off/)
   })
 
   it('gives a zone the free floor of the fixtures standing in it, and keeps them in its room\'s', async () => {

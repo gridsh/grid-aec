@@ -1733,7 +1733,8 @@ they stand on), and each zone, flat and floor and the plan theirs ([areas.md](ar
 obstacle (CNT-13): a door whose leaf swings into it names it, and `grid_measure what=use` and
 `what=route` with a width measure the turning circle, the way through and the floor round each
 fixture clear of them ([use indicators](tool-server.md#use-indicators-will-it-fit-can-you-turn-is-the-window-blocked)). Furniture is drawn,
-exported, measured and checked as a fixture is, and takes no free floor: it can be moved. The DXF
+exported, measured and checked as a fixture is, and takes the floor it stands on from the free
+floor beside the fixtures, given apart (CMD-96, [areas.md](areas.md#free-floor)). The DXF
 writes each item as a block ([library.md](library.md#the-dxf-each-door-and-fixture-a-block)).
 A rug lies on the floor (CNT-42): other items stand on it without standing in each other, and it
 is in no item's clear floor, no doorway, no way through and no fixture's space; it is still

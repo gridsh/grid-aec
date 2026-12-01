@@ -350,13 +350,18 @@ const STOOL_SHARE = 0.7
 /**
  * The floor the fixtures take in each room, by room id, in square metres: the footprints of the
  * fixtures that stand in it, joined (two that overlap take their shared floor once) and cut to
- * the room's floor, less its holes. A room with no fixture is not in the map.
+ * the room's floor, less its holes. A room with no fixture is not in the map. CMD-96: `stands`
+ * chooses the items that take floor instead (the free floor with the furniture taken off too).
  */
-export function itemFloorTaken(items: readonly Item[], rooms: readonly { readonly room: Room; readonly shape: RoomShape }[]): Map<string, number> {
+export function itemFloorTaken(
+  items: readonly Item[],
+  rooms: readonly { readonly room: Room; readonly shape: RoomShape }[],
+  stands: (item: Item) => boolean = (item) => takesFloor(item.kind) && !isRaised(item),
+): Map<string, number> {
   const byRoom = new Map<string, Item[]>()
   for (const item of items) {
     // CNT-20: furniture can be moved, so it takes no floor. CNT-55: nor does what hangs above the cut.
-    if (!takesFloor(item.kind) || isRaised(item)) continue
+    if (!stands(item)) continue
     const room = itemRoom(item, rooms)
     if (room === null) continue
     const list = byRoom.get(room.id)
