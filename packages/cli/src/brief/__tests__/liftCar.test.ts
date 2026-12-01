@@ -27,7 +27,7 @@ describe('the brief\'s lift car (LVL-41)', () => {
   })
 
   it('refuses a lift car with no depth, and a depth on another figure', () => {
-    const { depth: _depth, ...noDepth } = CAR
+    const noDepth = Object.fromEntries(Object.entries(CAR).filter(([key]) => key !== 'depth'))
     expect(() => brief(noDepth)).toThrow(BriefRefused)
     expect(() => brief(noDepth)).toThrow('figures.lift_car needs depth')
     const parts = parseBriefLines({ figures: { door_width: { value: 0.9, depth: 1, level: 'must', source: 'assumed' }, lift_car: CAR } }, { versionNeeded: false })
