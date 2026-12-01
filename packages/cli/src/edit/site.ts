@@ -452,7 +452,7 @@ export function changeSiteThing(survey: Survey, request: ThingRequest): Patch {
       ...(request.label === undefined ? {} : { label: request.label }),
       ...levelFields(request),
     })
-    const size = (thing.width !== undefined ? `, ${M(thing.width)} wide` : thing.canopy !== undefined ? `, its canopy ${M(thing.canopy)} across` : '') + (thing.direction === undefined ? '' : `, ${thing.direction}`)
+    const size = (thing.width !== undefined ? `, ${M(thing.width)} wide` : thing.canopy !== undefined ? `, its canopy ${M(thing.canopy)} across (its diameter)` : '') + (thing.direction === undefined ? '' : `, ${thing.direction}`)
     return { ...emptyPatch([...after(thing, `Added the ${word(thing.kind)} ${thing.id} ${placeText(thing)}${size}.`), ...levelWords(plan, thing)]), plan: withThings([...things, thing]), extra: { thing: id } }
   }
 

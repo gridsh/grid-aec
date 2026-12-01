@@ -221,7 +221,9 @@ describe('the IFC file', () => {
     const points = (ifc: string): string[] => ifc.split('\n').filter((line) => line.includes('IFCCARTESIANPOINT((2.,3.,0.))') || line.includes('IFCCARTESIANPOINT((-2.,-3.,0.))'))
     expect(points(placed)).toHaveLength(2)
     expect(points(plain)).toHaveLength(0)
-    // With no origin, nothing is placed on the earth.
-    expect(toIfc(house({ site: { latitude: 40.5, longitude: -3.25 } }))).toBe(plain)
+    // ARE-129: with no origin, the latitude and longitude are where (0, 0) is, not dropped.
+    const atZero = toIfc(house({ site: { latitude: 40.5, longitude: -3.25 } }))
+    expect(atZero.split('\n').find((line) => line.includes('IFCSITE('))).toContain(',.ELEMENT.,(40,30,0,0),(-3,-15,0,0),$,$,$);')
+    expect(toIfc(house({ site: { origin: [0, 0], latitude: 40.5, longitude: -3.25 } }))).toBe(atZero)
   })
 })

@@ -9,7 +9,7 @@
  * a distance is enough. The ways are read by the plan's north, and a plan that states none is
  * answered with north as the top of the drawing, said first (`northLine`).
  */
-import { areaText as areaFigure, isOutdoor, levelText, limit, metresText, outdoorRoofed, outdoorSteps, planFacing, retainingWalls, siteMeasures, siteThingMeasures, siteThingsText, thingsOfGround, waterFigures, waterVolumeBetween, type BoundaryEdge, type BuildingSite, type BuildingsApart, type EdgeDistance, type SiteThingMeasures, type FloorPlan, type FootprintFace } from '@ongrid/floorplan/geometry'
+import { areaText as areaFigure, frontageNearest, frontageOfEdge, isOutdoor, levelText, limit, metresText, outdoorRoofed, outdoorSteps, planFacing, retainingWalls, siteMeasures, siteThingMeasures, siteThingsText, streetFrontages, thingsOfGround, waterFigures, waterVolumeBetween, type BoundaryEdge, type BuildingSite, type BuildingsApart, type EdgeDistance, type Frontage, type SiteThingMeasures, type FloorPlan, type FootprintFace } from '@ongrid/floorplan/geometry'
 import { english, joined, name, said, type Said } from '@ongrid/floorplan/messages'
 import type { Display } from '@ongrid/floorplan/types/units'
 import { FIGURES_HEADING } from '../brief/brief'
@@ -165,6 +165,9 @@ export function siteAnswer(plan: FloorPlan, display: Display, options: { readonl
   const summarised = (site.buildings?.length ?? 0) > limit('siteBuildingsListed')
   const nearest = summarised ? nearestApart(site.apart ?? []) : null
   const figures = siteFigures(plan, site)
+  // ARE-129: consecutive street edges that run on as one frontage, named once.
+  const frontages = boundary === null || boundary.problem !== null ? [] : streetFrontages(boundary.edges)
+  const frontageOf = frontageOfEdge(frontages)
 
   if (boundary === null) {
     lines.push('The site states no boundary, so no distance to it and no plot coverage are measured: set it with grid_set_site (boundary, or plot_width and plot_depth), or write \'plot <width> x <depth>\' or \'site boundary x,y ...\' in rooms text.')
@@ -172,7 +175,13 @@ export function siteAnswer(plan: FloorPlan, display: Display, options: { readonl
     lines.push(`The site's boundary is not one closed shape (${boundary.problem}), so no distance to it and no plot coverage are measured.`)
   } else {
     const streets = boundary.edges.filter((e) => e.street)
-    lines.push(`The plot: ${A(boundary.area)}${acresText(boundary.area, display)} inside a boundary of ${boundary.edges.length} edges; ${streets.length === 0 ? 'no edge is said to be on a street' : `on the street: ${streets.map((e) => `edge ${e.edge} (${e.name}${e.streetName === null ? '' : `, ${JSON.stringify(e.streetName)}`})`).join(', ')}`}.`)
+    const streetName = (e: (typeof streets)[number]): string => (e.streetName === null ? '' : `, ${JSON.stringify(e.streetName)}`)
+    const onStreet = streets.flatMap((e) => {
+      const f = frontageOf.get(e.edge)
+      if (f === undefined) return [`edge ${e.edge} (${e.name}${streetName(e)})`]
+      return f.edges[0] === e.edge ? [english(said('site.frontage.street', { first: f.edges[0]!, last: f.edges.at(-1)!, length: L(f.length), street: streetName(e) }))] : []
+    })
+    lines.push(`The plot: ${A(boundary.area)}${acresText(boundary.area, display)} inside a boundary of ${boundary.edges.length} edges; ${streets.length === 0 ? 'no edge is said to be on a street' : `on the street: ${onStreet.join(', ')}`}.`)
     if (site.footprint === null) lines.push(`Plot coverage and the distances to the boundary were not measured: ${site.why ?? 'the building has no outline'}`)
     else {
       if (site.coverage !== null && site.covered !== null) lines.push(`Plot coverage: ${percentText(site.coverage)}, the building's ${A(site.covered)} on the ${A(boundary.area)} plot.`)
@@ -182,7 +191,13 @@ export function siteAnswer(plan: FloorPlan, display: Display, options: { readonl
       if (boundary.edges.some((e) => e.setback !== null)) lines.push(FIGURES_HEADING)
       lines.push('From each edge of the boundary, the least distance to the building:')
       // CNT-56: on a plan that names buildings, each edge names the building nearest it.
-      for (const at of site.edges) lines.push(`  ${edgeLine(at, L, site.withOpen?.edges.find((o) => o.edge.edge === at.edge.edge))}${at.building === undefined ? '' : ` ${english(said('site.edge.nearest', { building: name(called(at.building)) }))}`}`)
+      for (const at of site.edges) {
+        // ARE-129: a frontage once, at its nearest edge.
+        const f = frontageOf.get(at.edge.edge)
+        if (f !== undefined && frontageNearest(f, site.edges) !== at) continue
+        const where = f === undefined ? undefined : english(said('site.frontage.where', { first: f.edges[0]!, last: f.edges.at(-1)!, length: L(f.length), edge: at.edge.edge }))
+        lines.push(`  ${edgeLine(at, L, site.withOpen?.edges.find((o) => o.edge.edge === at.edge.edge), where)}${at.building === undefined ? '' : ` ${english(said('site.edge.nearest', { building: name(called(at.building)) }))}`}`)
+      }
       if (summarised && site.buildings !== undefined) {
         lines.push(english(said('site.summary.heading', { count: site.buildings.length })))
         for (const b of site.buildings) lines.push(`  ${summaryLine(b, boundary.edges, nearest!.get(b.id), L, A, called)}`)
@@ -256,6 +271,8 @@ export function siteAnswer(plan: FloorPlan, display: Display, options: { readonl
             }),
           },
     setbacksAre: FIGURES_HEADING,
+    // ARE-129: the street frontages of two edges or more, each with its nearest edge.
+    ...(frontages.length === 0 ? {} : { frontages: frontages.map((f) => frontageData(f, site.edges)) }),
     footprint: site.footprint === null ? null : { area: round(site.footprint.area), floors: site.footprint.floors },
     why: site.why,
     coverage: site.coverage === null || site.covered === null || boundary === null ? null : { ratio: round(site.coverage), percent: percentText(site.coverage), covered: round(site.covered), plot: round(boundary.area), ...(site.withOpen === null ? {} : { openOutdoorLeftOut: true }) },
@@ -393,10 +410,23 @@ function buildingSiteLine(b: BuildingSite, L: (v: number) => string, A: (v: numb
   return said('site.building.near', { building, area: A(b.footprint.area), distance: L(near.distance), edge: near.edge.name })
 }
 
-/** One edge: its distance, the set-back asked for beside it, and how far short it falls. */
-function edgeLine(at: EdgeDistance, L: (v: number) => string, open?: EdgeDistance): string {
+/** ARE-129: a street frontage as data: its edges, its length and the building against its nearest edge. */
+function frontageData(f: Frontage, edges: readonly EdgeDistance[]): Record<string, unknown> {
+  const near = frontageNearest(f, edges)
+  return {
+    edges: f.edges,
+    length: round(f.length),
+    nearest: near?.edge.edge ?? null,
+    distance: near === undefined ? null : round(near.distance),
+    past: near === undefined ? null : round(near.past),
+    short: near?.short == null ? null : round(near.short),
+  }
+}
+
+/** One edge: its distance, the set-back asked for beside it, and how far short it falls. ARE-129: `named`, a frontage's words in place of the edge's. */
+function edgeLine(at: EdgeDistance, L: (v: number) => string, open?: EdgeDistance, named?: string): string {
   const { edge } = at
-  const where = `Edge ${edge.edge}${edge.street ? ', on the street' : ''}`
+  const where = named ?? `Edge ${edge.edge}${edge.street ? ', on the street' : ''}`
   const asked = edge.setback
   const figure = asked === null ? 'no set-back asked' : asked.source === 'assumed' ? `${L(asked.distance)} is assumed for you, to confirm` : `you asked for ${L(asked.distance)}`
   if (at.past > 0) return `${where}: the building reaches ${L(at.past)} over ${edge.name}, out of the plot; ${figure}.`

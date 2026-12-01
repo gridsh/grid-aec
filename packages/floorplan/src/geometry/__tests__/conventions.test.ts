@@ -93,7 +93,19 @@ describe('C4 · the origin is where the 3D rises from', () => {
 
     const warning = validatePlan(far).issues.find((i) => i.code === 'plan/far-from-origin')!
     expect(warning.severity).toBe('warning')
+    expect(warning.message).toMatch(/^The plan reaches \d+ m from the origin, and lies further from it than its own \d+ m across\./)
     expect(buildScene(far).walls).toHaveLength(5)
+  })
+
+  it('asks nothing of a plan that reaches far because it is large, drawn from the origin (ARE-129)', () => {
+    // A kilometre-long building from (0, 0): as far from the origin as it is long.
+    const long: FloorPlan = JSON.parse(JSON.stringify(plan))
+    for (const wall of long.walls) {
+      wall.start = [wall.start[0] * 200, wall.start[1]]
+      wall.end = [wall.end[0] * 200, wall.end[1]]
+    }
+    expect(Math.max(...long.walls.flatMap((w) => [w.start[0], w.end[0]]))).toBeGreaterThan(500)
+    expect(validatePlan(long).issues.map((i) => i.code)).not.toContain('plan/far-from-origin')
   })
 })
 

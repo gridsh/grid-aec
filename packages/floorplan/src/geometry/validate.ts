@@ -179,33 +179,45 @@ const followOn = (found: Issue, cause: string | null): Issue => (cause === null 
  *
  * HND-11 (lab MS-12): a plan kept at survey or map coordinates states a point near the building
  * as `site.origin`, and is measured from that point: its exports write the geometry from it.
+ *
+ * ARE-129: measured against the plan's own size. A plan that reaches far because it is large (a
+ * kilometre-long terminal drawn from the origin) is not asked about; one that lies further from
+ * its origin than it is across (a slipped coordinate, a plan at map coordinates) is. A plan typed
+ * in another unit is the units question's (`plausible.ts`).
  */
 function validateOrigin(plan: FloorPlan, issues: Issue[]): void {
   const stated = plan.site?.origin
   const origin = stated !== undefined && stated.every((v) => Number.isFinite(v) && Math.abs(v) <= tolerance('largest')) ? stated : null
   const [ox, oy] = origin ?? [0, 0]
   let farthest = 0
+  const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
   for (const wall of plan.walls) {
     for (const [x, y] of [wall.start, wall.end]) {
       // A number past `largest` is refused on its own wall (`validateWall`).
       if (Math.hypot(x, y) > tolerance('largest')) continue
       const distance = Math.hypot(x - ox, y - oy)
       if (distance > farthest) farthest = distance
+      box.minX = Math.min(box.minX, x)
+      box.minY = Math.min(box.minY, y)
+      box.maxX = Math.max(box.maxX, x)
+      box.maxY = Math.max(box.maxY, y)
     }
   }
-
-  if (farthest > tolerance('farFromOrigin')) {
-    const from = origin === null ? said('issue.part.origin') : said('issue.part.origin.site', { point: pointSaid(fixedText(ox, 2), fixedText(oy, 2)) })
-    issues.push(
-      issue(
-        'plan',
-        'plan',
-        'plan/far-from-origin',
-        said('issue.plan/far-from-origin', { distance: num(fixedText(farthest, 0)), from }),
-        'warning'
-      )
+  if (farthest <= tolerance('farFromOrigin')) return
+  // How far the plan is across, and how far its box lies from the origin (0 with the origin in it).
+  const across = Math.hypot(box.maxX - box.minX, box.maxY - box.minY)
+  const apart = Math.hypot(Math.max(box.minX - ox, 0, ox - box.maxX), Math.max(box.minY - oy, 0, oy - box.maxY))
+  if (apart <= across) return
+  const from = origin === null ? said('issue.part.origin') : said('issue.part.origin.site', { point: pointSaid(fixedText(ox, 2), fixedText(oy, 2)) })
+  issues.push(
+    issue(
+      'plan',
+      'plan',
+      'plan/far-from-origin',
+      said('issue.plan/far-from-origin', { distance: num(fixedText(farthest, 0)), from, across: num(fixedText(across, 0)) }),
+      'warning'
     )
-  }
+  )
 }
 
 /**

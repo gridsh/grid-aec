@@ -7,7 +7,7 @@
  * network.
  */
 
-import { checkPlanSanity, escapeWaitsFor, floorBuilding, floorStatesBuilding, groundLevel, planDamage, planFloors, planForFloor, planInState, roomsNamedAsNoHome, statedGround, type FloorPlan } from '@ongrid/floorplan/geometry'
+import { checkPlanSanity, escapeWaitsFor, floorBuilding, floorStatesBuilding, groundLevel, outlinedFloors, planDamage, planFloors, planForFloor, planInState, roomsNamedAsNoHome, statedGround, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { drawable } from '@ongrid/floorplan/geometry/rules/check'
 import { roomWallIds } from '@ongrid/floorplan/geometry/plan'
 import { BUILDING_TYPE_TEXT, type BuildingType } from '@ongrid/floorplan/types/floorplan'
@@ -203,16 +203,21 @@ export function checkLocalRules(stated: FloorPlan, options: CheckOptions = {}): 
     })
   }
   // A plan of walls alone: no check that looks at rooms ran, and the report says so (CH-1).
+  // ARE-129: a plan whose floors state outlines is massing, said once as massing.
   if (plan.rooms.length === 0) {
-    notChecked.push({ reason: 'no_rooms', floor: '', rooms: [], openings: [], message: messages.noRooms() })
+    const massing = outlinedFloors(plan).length > 0
+    notChecked.push({ reason: 'no_rooms', floor: '', rooms: [], openings: [], message: massing ? messages.noRoomsMassing() : messages.noRooms(), ...(massing ? { massing: true as const } : {}) })
   }
   // CNT-5: a check the plan's kind of building leaves out is said once, about the whole plan, when
   // the plan's own kind is the reason on every floor; otherwise once on each floor it left out.
   for (const rule of FIGURE_RULES) {
-    const left = notFor[rule.id]
+    const all = notFor[rule.id]
+    // ARE-129: a floor with no rooms (massing, or walls alone) holds nothing the check reads: it is
+    // not said to be left out for its kind of building.
+    const left = all.filter((f) => f.rooms.length > 0)
     if (left.length === 0) continue
     const readFor = buildingKindsText(RULE_READ_FOR[rule.id])
-    const whole = left.length === floors.length && floors.every((f) => !floorStatesBuilding(plan, f.id))
+    const whole = all.length === floors.length && floors.every((f) => !floorStatesBuilding(plan, f.id))
     if (whole) {
       notChecked.push({
         reason: 'not_for_building',

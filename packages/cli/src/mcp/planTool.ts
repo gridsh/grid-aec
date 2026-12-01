@@ -9,6 +9,7 @@
 import { english, readLanguage, said } from '@ongrid/floorplan/messages'
 import { NORTH_WAYS } from '@ongrid/floorplan/rooms'
 import { MAT_KINDS, readMat } from '@ongrid/floorplan/types/units'
+import { NORTH_BEARING_ARG, northOfArgs } from './northArg'
 import { NAME_MAX } from '../command/planText'
 import { AREA_UNITS, DECIMAL_MARKS, LENGTH_UNITS, PLAN_FIELDS, planSettings, setPlan, type PlanRequest } from '../edit/plan'
 import { PLAN_ARG, readPlan, ToolRefusal, type GridTool } from './toolkit'
@@ -38,6 +39,8 @@ export const setPlanTool: GridTool = {
     north: { type: 'number', length: false, description: 'Where north lies on the drawing, in degrees counter-clockwise from up the drawing (+y): 0 up, 90 left, -90 right, 180 down.', examples: [0, -90], minimum: -360, maximum: 360 },
     north_points: { type: 'string', enum: Object.keys(NORTH_WAYS), description: 'Where the north arrow points on the drawing, in place of north.', examples: ['right', 'up-left'] },
     language: { type: 'string', maxLength: 35, description: 'The language Grid writes in for this plan, as a language tag: en, es, de, pt-BR. Grid ships English and Spanish, and drafts in part of Chinese, German, French and Japanese; for another, grid_words lists the words to write. Pass the language the person speaks: never ask for another in its place (not es for fr).', examples: ['es', 'de'] },
+    // ARE-129: a true-north bearing, clockwise.
+    north_bearing: NORTH_BEARING_ARG,
     units: { type: 'string', enum: LENGTH_UNITS, description: 'How lengths are shown: m, cm, mm or ft-in (feet and inches).', examples: ['ft-in', 'mm'] },
     area: { type: 'string', enum: AREA_UNITS, description: 'How areas are shown: m2, ft2, tsubo, or jo (by the mat given in mat).', examples: ['ft2', 'jo'] },
     mat: { type: 'string', maxLength: 20, description: `The mat a jo is counted by, needed for area jo: ${MAT_KINDS.join(', ')} (listing is 1.62 m² a jo), or the square metres one mat covers.`, examples: ['chukyoma', '1.62'] },
@@ -50,7 +53,6 @@ export const setPlanTool: GridTool = {
   outputSchema: { ...EDIT_OUTPUT, properties: { ...(EDIT_OUTPUT['properties'] as Record<string, unknown>), settings: { type: 'object' } } },
   run(args, context) {
     const given = (key: string): boolean => args[key] !== undefined
-    if (given('north') && given('north_points')) throw new ToolRefusal('Give north or north_points, not both.')
     if (given('precision') && !Number.isInteger(args['precision'])) throw new ToolRefusal('precision takes a whole number of decimal places, 0 to 5.')
     let language: string | undefined
     if (given('language')) {
@@ -71,7 +73,7 @@ export const setPlanTool: GridTool = {
       mat = readMat(args['mat']) ?? undefined
       if (mat === undefined) throw new ToolRefusal(english(said('edit.plan.refused.mat')))
     }
-    const north = given('north_points') ? NORTH_WAYS[args['north_points'] as string]! : (args['north'] as number | undefined)
+    const north = northOfArgs(args)
     const site = {
       ...(given('site_name') ? { name: args['site_name'] as string } : {}),
       ...(given('address') ? { address: args['address'] as string } : {}),
