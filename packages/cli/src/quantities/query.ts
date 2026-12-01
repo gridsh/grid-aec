@@ -21,6 +21,7 @@ import { say } from '@ongrid/floorplan/messages'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
 import { LengthRefused, readLength, type AreaUnit } from '@ongrid/floorplan/types/units'
 import { notCountedRooms, planAreas, roomKey, type RoomNotCounted } from './areas'
+import { isoMoment } from './dates'
 import { roomHeight } from './measure'
 import { roomGroupField } from './roomGroups'
 import { planRepeats } from './repeats'
@@ -156,6 +157,8 @@ export const GRID_FIELDS: readonly FieldInfo[] = [
   { name: 'seats', type: 'number', unit: null, kinds: [...ITEMS, 'room', 'floor'], from: 'grid', about: 'The seats an item gives (a chair one, a sofa or pew one per 0.6 m of width unless its label says), or a room\'s, zone\'s or floor\'s total of them, as grid_measure what=seats counts them.' },
   { name: 'desks', type: 'number', unit: null, kinds: [...ITEMS, 'room', 'floor'], from: 'grid', about: 'A desk is one; a room\'s, zone\'s or floor\'s total of them.' },
   { name: 'covers', type: 'number', unit: null, kinds: [...ITEMS, 'room', 'floor'], from: 'grid', about: 'The seats an item gives when it stands at a table; a room\'s, zone\'s or floor\'s total of them.' },
+  // CMD-94: the people the occupancy file beside the plan seats, counted and never named.
+  { name: 'occupants', type: 'number', unit: null, kinds: ['room', 'floor'], from: 'grid', about: 'How many people the occupancy file beside the plan seats in the room, or on the floor; none without that file.' },
   // VEW-80: each part's geometry in the plan's frame (`geometry.ts`), as grid_export format=geojson writes it.
   { name: 'polygon', type: 'polygon', unit: 'm', kinds: GEOMETRY_KINDS, from: 'grid', about: 'Its outline as rings of [x, y] in metres, in the plan\'s frame: a room\'s inside outline then its holes, a wall\'s solid runs with the openings taken out, an opening\'s hole through its wall, an item\'s footprint.' },
   { name: 'centre', type: 'point', unit: 'm', kinds: GEOMETRY_KINDS, from: 'grid', about: 'A point [x, y]: on a room\'s floor where its name is drawn, halfway along a wall, an opening\'s middle on its wall\'s centre line, an item\'s middle.' },
@@ -227,7 +230,7 @@ function openingKind(type: 'door' | 'window' | 'opening'): PartKind {
  * `columns`, the columns the drawing's checks keep (`soundColumns`), after the items; a column
  * carries no facts.
  */
-export function askPlan(survey: Survey, options: { readonly items?: boolean; readonly columns?: boolean; readonly site?: boolean; readonly bays?: boolean; readonly stated?: FloorPlan; readonly houses?: ReadHouse } = {}): Asked {
+export function askPlan(survey: Survey, options: { readonly items?: boolean; readonly columns?: boolean; readonly site?: boolean; readonly bays?: boolean; readonly stated?: FloorPlan; readonly houses?: ReadHouse; readonly occupants?: ReadonlyMap<string, number> | null } = {}): Asked {
   const plan = survey.plan
   const stated = options.stated ?? plan
   const phases = phaseReading(stated)
@@ -345,6 +348,14 @@ export function askPlan(survey: Survey, options: { readonly items?: boolean; rea
     return found
   }
 
+  // CMD-94: a room's people by its id, a floor's those of its rooms; none without an occupancy file.
+  const occupantsOf = (part: Part): number | null => {
+    const counts = options.occupants
+    if (counts === undefined || counts === null) return null
+    if (part.kind === 'room') return counts.get(part.id) ?? 0
+    return parts.filter((p) => p.kind === 'room' && p.floor === part.id).reduce((sum, p) => sum + (counts.get(p.id) ?? 0), 0)
+  }
+
   // ARE-87: the way each opening in an outside wall faces, worked out once and only when asked.
   let sides: Map<string, string> | null = null
   const sideOf = (id: string): string | null => {
@@ -362,6 +373,7 @@ export function askPlan(survey: Survey, options: { readonly items?: boolean; rea
     if (name === 'clear width') return partGeometry(survey).opening(part.id)?.clearWidth ?? null
     if (name === 'glazed') return part.kind === 'wall' ? partGeometry(survey).wall(part.id)?.glazed ?? null : partGeometry(survey).opening(part.id)?.glazed ?? null
     if (name === 'door state') return doorStateOf({ properties: part.facts })
+    if (name === 'occupants') return occupantsOf(part)
     if (name === 'id') return part.id
     if (name === 'kind') return part.kind
     if (name === 'floor') return part.floor
@@ -761,7 +773,7 @@ export function fieldName(field: Field): string {
 }
 
 /** What a field holds, for a test or a sum: a number, text, yes or no, or a list. */
-function fieldType(asked: Asked, field: Field): FieldInfo['type'] {
+export function fieldType(asked: Asked, field: Field): FieldInfo['type'] {
   if (field.from === 'grid') return field.info.type
   return factInfos(asked).find((f) => factKey(f.name) === factKey(field.name))?.type ?? 'text'
 }
@@ -805,7 +817,8 @@ export function readCondition(asked: Asked, text: string, place: string): Condit
   const test = compared[2] as Test
   const type = fieldType(asked, field)
   if (isGeometryField(field)) throw new QueryRefused(geometryTests(field, place))
-  if ((test === '<' || test === '<=' || test === '>' || test === '>=') && type !== 'number' && type !== 'mixed') {
+  // CMD-94: a date written the ISO way is compared as a date, whatever the field holds.
+  if ((test === '<' || test === '<=' || test === '>' || test === '>=') && type !== 'number' && type !== 'mixed' && !(type === 'text' && isoMoment(compared[3]!) !== null)) {
     throw new QueryRefused(`${place} compares ${JSON.stringify(fieldName(field))} as a number, but it holds ${type === 'list' ? 'a list' : type === 'yes-no' ? 'yes or no' : 'text'}: use = or != instead.`)
   }
   return { field, test, value: compared[3]!.trim() }
@@ -846,6 +859,9 @@ function equal(field: Field, value: Exclude<Value, null>, wanted: string): boole
     return field.from === 'grid' && field.info.unit !== null ? Math.abs(value - n) <= tolerance('noLength') : value === n
   }
   if (typeof value === 'boolean') return yesNo(wanted) === value
+  // CMD-94: two ISO dates are one when they name one moment.
+  const [day, wantedDay] = [isoMoment(value as string), isoMoment(wanted)]
+  if (day !== null && wantedDay !== null) return day === wantedDay
   return fold(value as string) === fold(wanted)
 }
 
@@ -867,22 +883,32 @@ export function meets(asked: Asked, part: Part, condition: Condition): boolean {
       return words.some((word) => fold(word).includes(fold(wanted)))
     }
     default: {
+      // CMD-94: a date given is compared with a date stated; a value that is no date does not meet it.
+      const day = isoMoment(wanted)
+      if (day !== null && typeof value === 'string') {
+        const stated = isoMoment(value)
+        return stated !== null && ordered(condition.test, stated, day)
+      }
       if (typeof value !== 'number') return false
       const n = numberOf(condition.field, wanted)
       if (n === null) return false
-      if (condition.test === '<') return value < n
-      if (condition.test === '<=') return value <= n
-      if (condition.test === '>') return value > n
-      return value >= n
+      return ordered(condition.test, value, n)
     }
   }
+}
+
+function ordered(test: Test, value: number, wanted: number): boolean {
+  if (test === '<') return value < wanted
+  if (test === '<=') return value <= wanted
+  if (test === '>') return value > wanted
+  return value >= wanted
 }
 
 /** A number in a condition that cannot be read is refused before the parts are looked at. */
 export function checkCondition(condition: Condition, place: string): void {
   if (condition.value === null) return
   const numeric = condition.test === '<' || condition.test === '<=' || condition.test === '>' || condition.test === '>='
-  if (numeric && numberOf(condition.field, condition.value) === null) {
+  if (numeric && numberOf(condition.field, condition.value) === null && isoMoment(condition.value) === null) {
     const unit = condition.field.from === 'grid' && condition.field.info.unit === 'm' ? ', in metres or with its unit, as 0.9 or 900 mm' : ''
     throw new QueryRefused(`${place} compares with something that is not a number: give a number${unit}.`)
   }

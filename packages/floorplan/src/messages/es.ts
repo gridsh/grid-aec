@@ -584,6 +584,7 @@ export const es: Messages = {
   'issue.room/wall-listed-twice.many': 'La estancia {room} indica el muro {wall} {n} veces, en los puestos {places} de su lista de muros.',
   'issue.room/wall-listed-twice.fix': 'indíquelo una sola vez, en el puesto {place}.',
   'issue.room/wall-listed-twice.noFix': 'Si se indica una sola vez, la estancia no tiene contorno: compruebe su lista de muros.',
+  'issue.room/number-twice': 'La estancia {room} indica el número {number}, que también indica la estancia {other}',
   'issue.wall/crosses-room':
     '{part} cruza {length} m de la estancia {room} sin figurar en su lista de muros, así que la estancia se mide y se comprueba como un solo espacio.',
   'issue.wall/crosses-room.fix':
@@ -1404,6 +1405,9 @@ export const es: Messages = {
   'line.room/wall-listed-twice.says': '{label} incluye un muro más de una vez',
   'line.room/wall-listed-twice.needed': 'cada muro una vez en su lista',
   'line.room/wall-listed-twice.fix': 'grid tidy, o grid_tidy en el servidor de herramientas, muestra este fallo y puede hacer la corrección que indica. Si no, corrija los muros a mano.',
+  'line.room/number-twice.says': '{label} indica un número de estancia que indica otra estancia',
+  'line.room/number-twice.needed': 'un número propio en cada estancia',
+  'line.room/number-twice.fix': 'Dé otro número a una de las estancias (grid_set_facts number), o quítele el número.',
   'line.room/size-question.says': '{label} tiene una medida que puede no ser la que se quería',
   'line.room/size-question.needed': 'la medida de una estancia en un edificio',
   'line.room/size-question.fix': 'Si la medida es la que se quería, déjela. Si no, corríjala: todas las medidas van en metros. Revise las coordenadas y el espesor de sus muros.',

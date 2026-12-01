@@ -221,7 +221,7 @@ from where it stands: `bath-door joined bath and lounge; it now joins kitchen an
 
 Room names and ids go into every export and sheet, and travel with the plan file: never put a
 person's name in a room's name or id. Who sits where belongs in the occupancy file beside the
-plan, which no export, sheet or tool reads ([People are kept out of the plan](plan-file.md#people-are-kept-out-of-the-plan)).
+plan, which no export or sheet reads, and the query tools read only as a count of people per room, `occupants` ([People are kept out of the plan](plan-file.md#people-are-kept-out-of-the-plan)).
 `grid_write_rooms`, `grid_export`, `grid_sheet` and the server's instructions say so.
 
 A name a write or a change brings in is kept as written, and its answer adds one gentle line when
@@ -341,6 +341,20 @@ is one call for one request.
   its shaft, a void or outdoor space. `notCounted` lists each left out with `why` (`zone`,
   `shaft`, `void`, `outdoor`) and, for a shaft room, `with`, so a sum of `area` is
   `grid_areas`' net. `stairs: "per floor"` counts each floor's stair and lift rooms instead.
+- Two-way counts and ratios (CMD-94). `then_by` splits each group of `by` again, so "area per
+  department per floor" is `{ "by": "department", "then_by": "floor", "sum": ["area"] }`: each
+  group gains `split`, its cells, each counted and summed as a group is. `per` divides each sum by
+  the group's total of another field of numbers, so "m² per seat" is `{ "sum": ["area"], "per":
+  "seats" }`: each group and the `total` gain `ratios`, by summed field, null where that total is
+  0. A sum that meets text (`head count` = `"TBC"`) names it in `notNumbers`, each value with how
+  many parts give it, and in a line of the text.
+- `occupants` (CMD-94) is a room's count of the people the occupancy file beside the plan seats
+  there, and a floor's of its rooms' ([plan-file.md](plan-file.md#people-are-kept-out-of-the-plan)):
+  counted, never named. With no occupancy file, or one Grid cannot read, it is not stated.
+  "Square metres per person" is `{ "sum": ["area"], "per": "occupants" }`.
+- A date written the ISO way, `2026-05-01` or with a time after it, is compared as a date
+  (CMD-94): `moved in < 2026-06-01` finds the parts whose fact is an earlier date; a value that is
+  no date does not meet it, and `<` on text with something that is no date is still refused.
   An area groups as the answer prints it: to the hundredth of a square metre, or to the whole
   square foot on a plan read in square feet, whose groups and sums the text gives in square feet.
 
@@ -443,7 +457,10 @@ table of the work, `grid_describe state=both` the building before and then after
 
 Each answer carries a `view`, the arguments of `grid_view` that show it: `grid_find`'s picks its
 parts out in one colour (`highlight`, their ids), and `grid_count`'s colours each group of the
-floor by its value (`colour`, the field it grouped by), with a key. The `floor` is the one that
+floor by its value (`colour`, the field it grouped by), with a key. A field whose every value on
+the floor is a number is coloured on an ordered ramp instead (CMD-94), lightest for the lowest, its
+key in value order; past seven values they are put in seven bands of equal width, each keyed by
+its range. `colour: "finish"` tints each room by its floor finish, as `grid draw --colour finish`. The `floor` is the one that
 holds most of them; `floors` lists every floor they are on. `grid_view` also takes either
 argument by hand. Grid checks nothing against a fact: no answer says what a fire rating or a
 head count means for the plan.

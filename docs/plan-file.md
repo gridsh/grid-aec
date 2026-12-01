@@ -3080,6 +3080,8 @@ Ids, desk labels and names follow the plan's text rule: an id at most 64 charact
 name 120, each one line. A file that is wrong is refused naming the place (`seats[2].occupants[0]`)
 and never the text, which is a person's name. `grid occupancy` lists who sits where by room name
 and names any seat whose room the plan no longer has ([commands.md](commands.md#who-sits-where-grid-occupancy)).
+The query tools read it as a count only (CMD-94): `occupants` is how many people it seats in a room,
+or on a floor, and no tool answer carries a name from it.
 Keep the file out of what you hand over: an export or a sheet never needs it.
 
 ## How the format changes

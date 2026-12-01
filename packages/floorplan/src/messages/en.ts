@@ -568,6 +568,7 @@ export const en = {
   'issue.room/wall-listed-twice.many': 'Room {room} lists wall {wall} {n} times, at places {places} of its wall list.',
   'issue.room/wall-listed-twice.fix': 'list it once, at place {place}.',
   'issue.room/wall-listed-twice.noFix': 'Listed once, the room has no outline: check its wall list.',
+  'issue.room/number-twice': 'Room {room} states number {number}, which room {other} states too',
   'issue.wall/crosses-room':
     '{part} runs {length} m across room {room}, which does not list it, so the room is measured and checked as one space.',
   'issue.wall/crosses-room.fix':
@@ -1395,6 +1396,9 @@ export const en = {
   'line.room/wall-listed-twice.says': '{label} lists a wall more than once',
   'line.room/wall-listed-twice.needed': 'each wall once in its list',
   'line.room/wall-listed-twice.fix': 'grid tidy, or grid_tidy on the tool server, lists this fault and can make the fix it names. Otherwise correct the walls by hand.',
+  'line.room/number-twice.says': '{label} states a room number another room states',
+  'line.room/number-twice.needed': 'a number of its own on each room',
+  'line.room/number-twice.fix': 'Give one of the rooms another number (grid_set_facts number), or take the number off it.',
   'line.room/size-question.says': '{label} has a size that may not be meant',
   'line.room/size-question.needed': 'the size of a room in a building',
   'line.room/size-question.fix': 'If the size is meant, leave it. If not, correct it: every size is in metres. Check its walls\' coordinates and thickness.',

@@ -276,7 +276,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-131: three more, grid_read_back's readBack, notRead and unnamed.
   // CMD-126: one more, columns as a count (grid_compare's options) or a list.
   // CMD-129: seven more, of=homes's fields.
-  'packages/cli/src/mcp/outputFields.ts': [519, 'tools'],
+  // CMD-94: three more, grid_count's thenBy, ratios and notNumbers.
+  'packages/cli/src/mcp/outputFields.ts': [522, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -386,7 +387,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-110: eight more, grid_describe's floor and room with as=rooms, the refusal of room alone, and the flat
   // schedule's products and variants described.
   // CMD-130: one more, grid_areas' shared_coefficient.
-  'packages/cli/src/mcp/readTools.ts': [489, 'tools'],
+  // CMD-94: five more, grid_count's then_by and per, their refusals and the text a sum did not add, less the colour lines moved to quantities/colourBy.ts.
+  'packages/cli/src/mcp/readTools.ts': [494, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
@@ -592,8 +594,10 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/quantities/areas.ts': [9, 'notYet'],
   // ARE-94: six, the refusals of a boundary edge named as a measure's target.
   // ARE-102: two fewer, the new floor's rule and words now come from the message files.
+  // CMD-94: the colouring by a field grid_view and grid draw share, its ramp's line.
   'packages/cli/src/quantities/boundaryEdge.ts': [6, 'notYet'],
   'packages/cli/src/quantities/change.ts': [20, 'notYet'],
+  'packages/cli/src/quantities/colourBy.ts': [4, 'tools'],
   'packages/cli/src/quantities/compare.ts': [25, 'notYet'],
   // CNT-31: three more, the roof edges' rule and line and why a roof is left out.
   'packages/cli/src/quantities/estimate.ts': [41, 'notYet'],
@@ -620,7 +624,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-74: nine more, the from room and into room fields, a field read through a door and its refusals.
   // CMD-76: one more, the repeat type field.
   // ARE-95: twelve more, the lot fields and the lot in the kind and area fields.
-  'packages/cli/src/quantities/query.ts': [86, 'tools'],
+  // CMD-94: one more, the occupants field.
+  'packages/cli/src/quantities/query.ts': [87, 'tools'],
   'packages/cli/src/quantities/rates.ts': [36, 'notYet'],
   // ARE-67: the seat count's rule and its answer.
   // CNT-71: one more, the count of seating sets.
