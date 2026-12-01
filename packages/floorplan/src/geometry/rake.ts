@@ -16,9 +16,7 @@
  */
 
 import type { Issue } from './validate'
-import type { PlanIndex, Room, Wall } from './plan'
-import { indexPlan } from './plan'
-import type { FloorPlan } from './plan'
+import { indexPlan, type FloorPlan, type PlanIndex, type Room, type Wall } from './plan'
 import { tryRoomShape } from './room'
 import { pointInPolygon } from './innerPoint'
 import { cutOutline, multiArea, piecesAsRings, ringOf } from './polygons'
