@@ -28,6 +28,7 @@ import { OUTDOOR_KINDS, type RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { slopeText } from '@ongrid/floorplan/geometry'
 import type { Beyond, CornerGap, FloorFacts, HeightException, OpeningFacts, OpeningSide, PlanFacts, RoomFacts } from './facts'
 import type { RoomForm } from './sides'
+import { centresOnFace, centresOnWall, columnGroup, groupAlike, groupColumns, idRuns, openingKey, type ColumnLayout } from './grouped'
 
 export const DESCRIBE_LENGTHS = ['line', 'rooms', 'walls', 'walk', 'front'] as const
 export type DescribeLength = (typeof DESCRIBE_LENGTHS)[number]
@@ -507,6 +508,45 @@ function point(w: Words, x: number, y: number): string {
   return t(w, decimalFor(w.language, w.options.decimal) === 'comma' ? 'describe.point.comma' : 'describe.point', { x: fig(w, x), y: fig(w, y) })
 }
 
+type RoomOpening = { opening: OpeningFacts; here: OpeningSide; there: OpeningSide | Beyond }
+
+/** CMD-95: openings in a room are alike when their type, width, side of the room and what is beyond match. */
+const groupKey = ({ opening, here, there }: RoomOpening): string => openingKey(opening, here.face, isSide(there) ? there.room : there)
+
+/** What an opening leads to, as the person's line says it. */
+function personTo(opening: OpeningFacts, there: OpeningSide | Beyond, names: PersonNames, w: Words): string {
+  return isSide(there)
+    ? t(w, 'describe.to', { there: names.room(there.room) })
+    : opening.type === 'window' && there === 'outside' ? '' : t(w, 'describe.to', { there: beyondText(there, w) })
+}
+
+/** CMD-95: openings alike on one side of a room, in one line: how many, how wide, and their spacing when even. */
+function personOpeningGroup(floor: FloorFacts, group: readonly RoomOpening[], names: PersonNames, w: Words): string {
+  const { opening, here, there } = group[0]!
+  const spacing = centresOnFace(floor, group.map((g) => g.opening), here.face)
+  return t(w, 'describe.room.openings', {
+    count: group.length,
+    what: t(w, `describe.group.${opening.type}`),
+    width: fig(w, opening.width),
+    to: personTo(opening, there, names, w),
+    face: t(w, `describe.c.${here.face}`),
+    centres: spacing === null ? '' : t(w, 'describe.group.centres', { spacing: fig(w, spacing) }),
+  })
+}
+
+/** CMD-95: the agent's form of openings alike: `x<count> <type><width>>to <side> every <m> ids <runs>`. */
+function agentOpeningGroup(floor: FloorFacts, group: readonly RoomOpening[]): string {
+  const { opening, here, there } = group[0]!
+  const to = isSide(there) ? `>${there.room}` : opening.type === 'window' && there === 'outside' ? '' : `>${BEYOND_TOKEN[there]}`
+  const spacing = centresOnFace(floor, group.map((g) => g.opening), here.face)
+  return `x${group.length} ${TYPE_LETTER[opening.type]}${m(opening.width)}${to} ${here.face}${spacing === null ? '' : ` every ${m(spacing)}`} ids ${idsText(group.map((g) => g.opening.id))}`
+}
+
+function idsText(ids: readonly string[]): string {
+  const { shown, more } = idRuns(ids)
+  return `${shown.join(',')}${more > 0 ? ` +${more} more` : ''}`
+}
+
 function personRoom(floor: FloorFacts, room: RoomFacts, names: PersonNames, w: Words): string[] {
   const name = names.room(room.id)
   if (room.shape === null) return [t(w, 'describe.room.unmeasured', { room: name })]
@@ -521,10 +561,13 @@ function personRoom(floor: FloorFacts, room: RoomFacts, names: PersonNames, w: W
   const lines = [`${t(w, 'describe.room', { room: `${name}${of}`, size, area: area(w, shape.area), at: point(w, shape.at.x, shape.at.y) })}${level}${personSteps(room, names, w)}${next.length > 0 ? t(w, 'describe.room.next', { rooms: listed(w, next.map((id) => names.room(id))) }) : ''}`]
   const { openings, open } = roomOpenings(floor, room.id)
   for (const side of open) lines.push(`  ${t(w, 'describe.room.open', { room: names.room(side.other) })}`)
-  for (const { opening, here, there } of openings) {
-    const to = isSide(there)
-      ? t(w, 'describe.to', { there: names.room(there.room) })
-      : opening.type === 'window' && there === 'outside' ? '' : t(w, 'describe.to', { there: beyondText(there, w) })
+  for (const item of groupAlike(openings, groupKey)) {
+    if ('many' in item) {
+      lines.push(`  ${personOpeningGroup(floor, item.many, names, w)}`)
+      continue
+    }
+    const { opening, here, there } = item.one
+    const to = personTo(opening, there, names, w)
     const gaps = inOrder(here)
     const corners = gaps === null
       ? ''
@@ -592,7 +635,9 @@ function agentRoom(floor: FloorFacts, room: RoomFacts): string {
   const { openings, open } = roomOpenings(floor, room.id)
   const items = [
     ...open.map((side) => `${side.wall} v>${side.other}`),
-    ...openings.map(({ opening, here, there }) => {
+    ...groupAlike(openings, groupKey).map((item) => {
+      if ('many' in item) return agentOpeningGroup(floor, item.many)
+      const { opening, here, there } = item.one
       const to = isSide(there) ? `>${there.room}` : opening.type === 'window' && there === 'outside' ? '' : `>${BEYOND_TOKEN[there]}`
       const gaps = inOrder(here)
       const corners = gaps === null ? '' : ` ${gaps[0].toward}${m(gaps[0].distance)}/${gaps[1].toward}${m(gaps[1].distance)}`
@@ -626,6 +671,17 @@ function agentWallOpening(opening: OpeningFacts): string {
   return `${head} ${first.room}${gaps}${shown}`
 }
 
+/** CMD-95: openings in one wall are alike when their type, width and the two sides match. */
+const wallKey = (opening: OpeningFacts): string => openingKey(opening, '', opening.sides.map((side) => (isSide(side) ? side.room : side)).join('|'))
+
+/** CMD-95: alike openings under their wall: `x<count> <type> w<width> from <offset> every <m> <room>|<other> ids <runs>`. */
+function agentWallGroup(group: readonly OpeningFacts[]): string {
+  const first = group[0]!
+  const spacing = centresOnWall(group)
+  const sides = agentWallOpening(first).split(' ').slice(3).join(' ').replace(/ [\d.]+\/[\d.]+(?=\||$)/, '')
+  return `x${group.length} ${TYPE_LETTER[first.type]} w${m(first.width)} from ${m(first.offset)}${spacing === null ? '' : ` every ${m(spacing)}`} ${sides} ids ${idsText(group.map((o) => o.id))}`
+}
+
 /** Degrees as a description says them: whole, or to a tenth. */
 const degrees = (value: number): string => (Number.isInteger(value) ? String(value) : value.toFixed(1))
 
@@ -635,7 +691,7 @@ function agentWalls(floor: FloorFacts): string[] {
     // CNT-18: a curved wall says its centre and sweep after its ends.
     const arc = wall.curve === undefined ? '' : ` arc(${m(wall.curve.centre.x)},${m(wall.curve.centre.y)} ${degrees(wall.curve.sweep)}°)`
     const head = ` ${wall.id} ${m(wall.start.x)},${m(wall.start.y)}>${m(wall.end.x)},${m(wall.end.y)}${arc} ${wall.virtual ? 'v' : `${m(wall.thickness)} ${KIND_LETTER[wall.kind]}`}${height}`
-    const openings = floor.openings.filter((o) => o.wall === wall.id).map(agentWallOpening)
+    const openings = groupAlike(floor.openings.filter((o) => o.wall === wall.id), wallKey).map((item) => ('many' in item ? agentWallGroup(item.many) : agentWallOpening(item.one)))
     const open = floor.openSides.filter((side) => side.wall === wall.id)
     const joins = open.length > 0 ? ` | ${open.map((side) => `${side.rooms[0]}|${side.rooms[1]}`).join(' ')}` : ''
     return `${head}${joins}${openings.length > 0 ? ` | ${openings.join('; ')}` : ''}`
@@ -644,6 +700,20 @@ function agentWalls(floor: FloorFacts): string[] {
 
 function personSide(side: OpeningSide | Beyond, names: PersonNames, w: Words): string {
   return isSide(side) ? names.room(side.room) : beyondText(side, w)
+}
+
+/** CMD-95: openings alike in one wall, in one phrase. */
+function personWallGroup(group: readonly OpeningFacts[], names: PersonNames, w: Words): string {
+  const first = group[0]!
+  const spacing = centresOnWall(group)
+  return t(w, 'describe.wall.openingGroup', {
+    count: group.length,
+    what: t(w, `describe.group.${first.type}`),
+    width: fig(w, first.width),
+    a: personSide(first.sides[0], names, w),
+    b: personSide(first.sides[1], names, w),
+    centres: spacing === null ? '' : t(w, 'describe.group.centres', { spacing: fig(w, spacing) }),
+  })
 }
 
 function personWalls(floor: FloorFacts, names: PersonNames, w: Words): string[] {
@@ -656,15 +726,16 @@ function personWalls(floor: FloorFacts, names: PersonNames, w: Words): string[] 
       .filter((side) => side.wall === wall.id)
       .map((side) => t(w, 'describe.wall.joins', { a: names.room(side.rooms[0]), b: names.room(side.rooms[1]) }))
       .join('')
-    const openings = floor.openings
-      .filter((o) => o.wall === wall.id)
-      .map((opening) => t(w, 'describe.wall.opening', {
-        what: t(w, `describe.word.${opening.type}`),
-        width: fig(w, opening.width),
-        offset: fig(w, opening.offset),
-        a: personSide(opening.sides[0], names, w),
-        b: personSide(opening.sides[1], names, w),
-      }))
+    const openings = groupAlike(floor.openings.filter((o) => o.wall === wall.id), wallKey)
+      .map((item) => 'many' in item
+        ? personWallGroup(item.many, names, w)
+        : t(w, 'describe.wall.opening', {
+            what: t(w, `describe.word.${item.one.type}`),
+            width: fig(w, item.one.width),
+            offset: fig(w, item.one.offset),
+            a: personSide(item.one.sides[0], names, w),
+            b: personSide(item.one.sides[1], names, w),
+          }))
     const along = openings.length > 0 ? t(w, 'describe.wall.openings', { openings: openings.join(t(w, 'join.semicolon')) }) : ''
     // CNT-18: a curved wall's centre, the way it turns and how far, and its length along the curve.
     const curve = wall.curve === undefined
@@ -680,13 +751,13 @@ function personWalls(floor: FloorFacts, names: PersonNames, w: Words): string[] 
   })
 }
 
-const AGENT_KEY_ROOMS = 'KEY metres, inside, N=+y. room: id "name" use WxD(~ not a rectangle; then round:across, band:long along its middle x wide, turned:degrees anticlockwise:own WxD, sides:going round, curves:r radius/length) @lower-left m2 (floor@level hheight: a room of its own height or floor; step:room+m or -m: its floor above or below that room, a step between) | next: across a wall, no way through | opening: id d/o/w(door/opening/window) or v(virtual wall) width >other side(none=outside window, OUT=outside, NONE=nothing drawn, LEFT=left out) side of this room, gaps to its corners'
+const AGENT_KEY_ROOMS = 'KEY metres, inside, N=+y. room: id "name" use WxD(~ not a rectangle; then round:across, band:long along its middle x wide, turned:degrees anticlockwise:own WxD, sides:going round, curves:r radius/length) @lower-left m2 (floor@level hheight: a room of its own height or floor; step:room+m or -m: its floor above or below that room, a step between) | next: across a wall, no way through | opening: id d/o/w(door/opening/window) or v(virtual wall) width >other side(none=outside window, OUT=outside, NONE=nothing drawn, LEFT=left out) side of this room, gaps to its corners | xN ...: N alike in a line, every = their spacing, ids as runs'
 // VEW-112: the step token's key only when a room has a step, so a plan without one keeps its short key
 function agentKeyRooms(facts: PlanFacts): string {
   if (facts.floors.some((floor) => floor.rooms.some((room) => room.steps !== undefined))) return AGENT_KEY_ROOMS
   return AGENT_KEY_ROOMS.slice(0, AGENT_KEY_ROOMS.indexOf('; step:')) + AGENT_KEY_ROOMS.slice(AGENT_KEY_ROOMS.indexOf(') | next'))
 }
-const AGENT_KEY_WALLS = 'KEY metres, inside, N=+y. room: id "name" use WxD(~ not a rectangle; then round:across, band:long along its middle x wide, turned:degrees anticlockwise:own WxD, sides:going round, curves:r radius/length) @lower-left m2. wall: id start>end thickness x/i/p/s/v(exterior/interior/partition/separating/virtual) h=not the floor\'s usual | opening: id d/o/w offset+width room gaps to its side\'s corners(start end first)|other(none=outside, NONE=nothing drawn, LEFT=left out)'
+const AGENT_KEY_WALLS = 'KEY metres, inside, N=+y. room: id "name" use WxD(~ not a rectangle; then round:across, band:long along its middle x wide, turned:degrees anticlockwise:own WxD, sides:going round, curves:r radius/length) @lower-left m2. wall: id start>end thickness x/i/p/s/v(exterior/interior/partition/separating/virtual) h=not the floor\'s usual | opening: id d/o/w offset+width room gaps to its side\'s corners(start end first)|other(none=outside, NONE=nothing drawn, LEFT=left out) | xN ...: N alike, from the first one at its offset, every = their spacing, ids as runs'
 
 // The label leads every description (`describePlan`, MSG-3), so the close need not repeat it
 // (the person's is `describe.close`).
@@ -711,11 +782,25 @@ function agentFloorHead(floor: FloorFacts): string {
   return `FLOOR ${floor.id} ${floor.name === null ? '(no name)' : JSON.stringify(floor.name)} level ${floor.level}${below}: ${roomCount(floor)}, ${m(floor.area)} m2${left}`
 }
 
-/** CNT-16: a floor's columns, in one line, each by its size and place and the room it stands in; nothing on a floor with none. */
+/** CMD-95: where a group of columns stands, for a person. */
+function personColumnsWhere(layout: ColumnLayout, w: Words): string {
+  if (layout.kind === 'grid') return t(w, 'describe.columns.grid', { across: layout.across, down: layout.down, x: fig(w, layout.alongX), y: fig(w, layout.alongY) })
+  if (layout.kind === 'row') return t(w, 'describe.columns.row', { spacing: fig(w, layout.spacing) })
+  return t(w, 'describe.columns.span', { from: point(w, layout.from.x, layout.from.y), to: point(w, layout.to.x, layout.to.y) })
+}
+
+/** CNT-16: a floor's columns, in one line, each by its size and place and the room it stands in; CMD-95: those alike as one phrase; nothing on a floor with none. */
 function personColumns(floor: FloorFacts, names: PersonNames, w: Words): string[] {
   const columns = floor.columns ?? []
   if (columns.length === 0) return []
-  const each = columns.map((c) => {
+  const each = groupColumns(columns).map((item) => {
+    if ('many' in item) {
+      const c = item.many[0]!
+      const size = c.depth === null ? t(w, 'describe.columns.round', { width: fig(w, c.width) }) : t(w, 'describe.columns.square', { width: fig(w, c.width), depth: fig(w, c.depth) })
+      const room = c.room === null ? '' : t(w, 'describe.column.in', { room: names.room(c.room) })
+      return t(w, 'describe.columns.group', { count: item.many.length, size, room, where: personColumnsWhere(columnGroup(item.many).layout, w) })
+    }
+    const c = item.one
     const label = c.label === null ? '' : t(w, 'describe.column.label', { label: c.label })
     const room = c.room === null ? '' : t(w, 'describe.column.in', { room: names.room(c.room) })
     const at = point(w, c.at.x, c.at.y)
@@ -726,11 +811,21 @@ function personColumns(floor: FloorFacts, names: PersonNames, w: Words): string[
   return [`  ${t(w, 'describe.columns', { count: columns.length, columns: listed(w, each) })}`]
 }
 
-/** CNT-16: the agent's form of a floor's columns: `COLUMNS id sq<w>x<d>|rd<d> @x,y room`. */
+/** CNT-16: the agent's form of a floor's columns: `COLUMNS id sq<w>x<d>|rd<d> @x,y room`; CMD-95: alike ones as `x<count> <size> <room> grid|row|span ... ids <runs>`. */
 function agentColumns(floor: FloorFacts): string[] {
   const columns = floor.columns ?? []
   if (columns.length === 0) return []
-  return [`COLUMNS ${columns.map((c) => `${c.id} ${c.depth === null ? `rd${m(c.width)}` : `sq${m(c.width)}x${m(c.depth)}`} @${m(c.at.x)},${m(c.at.y)} ${c.room ?? '-'}`).join('; ')}`]
+  const size = (c: { width: number; depth: number | null }): string => (c.depth === null ? `rd${m(c.width)}` : `sq${m(c.width)}x${m(c.depth)}`)
+  const each = groupColumns(columns).map((item) => {
+    if ('one' in item) return `${item.one.id} ${size(item.one)} @${m(item.one.at.x)},${m(item.one.at.y)} ${item.one.room ?? '-'}`
+    const c = item.many[0]!
+    const { layout } = columnGroup(item.many)
+    const where = layout.kind === 'grid'
+      ? `grid ${layout.across}x${layout.down} every ${m(layout.alongX)}x${m(layout.alongY)}`
+      : layout.kind === 'row' ? `row along ${layout.axis} every ${m(layout.spacing)}` : `span @${m(layout.from.x)},${m(layout.from.y)}..@${m(layout.to.x)},${m(layout.to.y)}`
+    return `x${item.many.length} ${size(c)} ${c.room ?? '-'} ${where} ids ${idsText(item.many.map((x) => x.id))}`
+  })
+  return [`COLUMNS ${each.join('; ')}`]
 }
 
 /** CNT-19: bay numbers with each run of whole numbers one after another said as a range: 1 to 16, 20. */
@@ -755,6 +850,7 @@ function personParking(floor: FloorFacts, names: PersonNames, w: Words): string[
     const numbers = numberRuns(bays.numbers, (from, to) => t(w, 'describe.bays.range', { from, to }))
     const each = [...numbers, ...(bays.unnumbered === 0 ? [] : [t(w, 'describe.bays.unnumbered', { count: bays.unnumbered })])]
     lines.push(`  ${t(w, 'describe.bays', { count: bays.count, numbers: listed(w, each) })}`)
+    if (bays.sizes !== undefined && bays.sizes.length > 0) lines.push(`  ${t(w, 'describe.bays.sizes', { sizes: listed(w, bays.sizes.map((z) => t(w, 'describe.bays.size', { count: z.count, width: fig(w, z.width), length: fig(w, z.length) }))) })}`)
     if (bays.kinds !== undefined) lines.push(`  ${t(w, 'describe.bays.kinds', { kinds: listed(w, bays.kinds.map((k) => t(w, 'bay.kind.count', { count: k.count, kind: said(`bay.kind.${k.kind}` as MessageKey) }))) })}`)
   }
   for (const r of floor.ramps ?? []) {
@@ -774,7 +870,7 @@ function agentParking(floor: FloorFacts): string[] {
   const bays = floor.bays
   if (bays !== undefined && bays.count > 0) {
     const numbers = numberRuns(bays.numbers, (from, to) => `${from}-${to}`)
-    lines.push(`BAYS ${bays.count}${numbers.length === 0 ? '' : ` numbers ${numbers.join(',')}`}${bays.unnumbered === 0 ? '' : ` unnumbered ${bays.unnumbered}`}${bays.kinds === undefined ? '' : ` kinds ${bays.kinds.map((k) => `${k.kind} ${k.count}`).join(', ')}`}`)
+    lines.push(`BAYS ${bays.count}${numbers.length === 0 ? '' : ` numbers ${numbers.join(',')}`}${bays.unnumbered === 0 ? '' : ` unnumbered ${bays.unnumbered}`}${bays.kinds === undefined ? '' : ` kinds ${bays.kinds.map((k) => `${k.kind} ${k.count}`).join(', ')}`}${bays.sizes === undefined || bays.sizes.length === 0 ? '' : ` sizes ${bays.sizes.map((z) => `${m(z.width)}x${m(z.length)} ${z.count}`).join(', ')}`}`)
   }
   // LVL-45: a stated profile as `stretches <length>@<percent>%,...` from the lower end.
   for (const r of floor.ramps ?? []) {
