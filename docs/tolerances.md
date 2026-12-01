@@ -243,6 +243,9 @@ is not asked whether it was typed in feet.
 | `facadeHeadDepth` | limit | 0.15 m | How deep a window's head is drawn on a facade, over its hole and as wide as it, no higher than its wall (VEW-63) |
 | `roofGlazingHead` | limit | 0.05 m | The strip of wall kept between a window whose top follows the roof and the roof's underside over it: its head stands this far under its wall's top (WRT-109) |
 | `roofGlazingStep` | limit | 0.1 m | The widest piece a window whose top follows the roof is raised in, in 3D: its frame and glass are cut into pieces no wider than this, each as high as its head over it (WRT-109) |
+| `facadeHandrailDepth` | limit | 0.05 m | How deep a balustrade's handrail is drawn on a facade, along its top, and how wide its posts are (SHT-37) |
+| `facadeBalustradeBase` | limit | 0.1 m | How deep the base a balustrade's glass stands in is drawn on a facade, along its foot (SHT-37) |
+| `facadeBalustradePanel` | limit | 1.5 m | The widest panel of a balustrade drawn on a facade; a longer one is drawn as panels of one width with a post between each two (SHT-37) |
 | `columnRoundPieces` | limit | 32 count | How many straight sides a round column is drawn and exported with, and cut to its room with; its own area, and what it takes off a room it stands wholly in, is the true circle's (CNT-16) |
 | `gridLinesMost` | limit | 100 count | The most lines one set of a structural grid may have; a set with more is refused (CNT-16) |
 | `moduleOffLine` | tolerance | 0.005 m | How far a room's side, at the planning module's basis, may stand from the module grid's nearest line and still be on it (WRT-111) |

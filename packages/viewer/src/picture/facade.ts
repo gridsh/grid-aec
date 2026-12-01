@@ -38,6 +38,7 @@ import { elevationTitle, scaleBand } from './sideTitle'
 import { highestLimit, limitLineNodes, type LimitLineInput } from './limitLines'
 import { keysTogether, usesKeyBand, wallUses } from './useColour'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
+import { balustradeParts } from './facadeBalconies'
 
 export interface FacadePictureOptions {
   /** Which side of the drawing: north is the top of the drawing (+y), as `grid describe` says. */
@@ -273,13 +274,15 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
         el('path', {
           d: `M${face.outline.map(([u, z]) => `${lengthText(u)},${lengthText(-z)}`).join('L')}Z${holes.join('')}`,
           ...(holes.length === 0 ? {} : { 'fill-rule': 'evenodd' }),
-          fill: wallFill,
+          // SHT-37: a balustrade is seen through: its face unfilled, its parts over what stands behind.
+          fill: face.balustrade === undefined ? wallFill : 'none',
           stroke: ink,
           'stroke-width': width(TIER_PARTS[face.tier]!),
           'stroke-linejoin': 'miter'
         }),
         ...roofParts(face, ink),
         ...curtainWallNodes(face, ink, width('elevationOpening')),
+        ...(face.balustrade === undefined ? [] : [balustradeParts(face.balustrade, glass, newWork(face.wall) ?? look.colors.paper, ink, width('elevationOpening'))]),
         ...openings
       ],
       `face-${i}`

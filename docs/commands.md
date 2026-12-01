@@ -1551,6 +1551,16 @@ round it too: a porch's front under the porch's roof, a terrace's parapet, a sta
 standing on a roof terrace, and the front of a floor set back behind a terrace. A wall, or a door
 or window, that nearer faces hide whole is left out of the drawing and of the facade's lists.
 
+A balcony (`outdoor: balcony`) above the ground floor stands on its slab (SHT-37): each of its
+edges that faces the side shows the slab's edge, a band from the floor's level down by the slab's
+thickness, under its railing's outside face; a projecting balcony with open edges shows its slab
+alone, and a recessed one its slab across its open front, with its back wall and door behind. A
+railing round it (`railing`) is drawn as a balustrade: a handrail along its top, a base along its
+foot, posts at its ends and between panels no wider than `facadeBalustradePanel`, and glass between
+in the window tone, faint, so the door behind is seen through it and stays in the facade's
+`openings` (`facadeHandrailDepth` and `facadeBalustradeBase` are Grid's own drawing sizes,
+[tolerances.md](tolerances.md)). A solid wall round a balcony is drawn solid, at its own height.
+
 A curved wall (VEW-79) is one face, its silhouette, with no line where one of the straight
 pieces Grid traces it by meets the next, so a round drum is not drawn fluted and a bay not as
 boxes laid over each other; its windows stand where they are, narrower the further the curve
