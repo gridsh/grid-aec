@@ -31,6 +31,7 @@ import { buildUpNodes } from './sectionBuildUp'
 import { estimateTextWidth } from '../canvas2d/labelPlacement'
 import { FRAME_MARGIN, fitTo, pathOf } from '../canvas2d/viewport'
 import { labelObstacles, placeLabel } from './sectionLabels'
+import { cutOpeningNodes, faceOpeningNodes, type OpeningPens } from './sectionOpenings'
 import { chainBands, sectionChainNodes } from './sectionDimensions'
 import { levelMarksBeside, levelMarksWidth, levelSides, type BuildingSpan, type LevelMarkInput } from './levelMarks'
 import type { PictureKey } from './faults'
@@ -291,11 +292,13 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   const nodes: SvgNode[] = []
 
   // What lies beyond, farthest first: each face hides what is behind it.
-  const beyond: SvgNode[] = section.beyond.map((face) =>
+  const pens: OpeningPens = { ink: look.wallOutline ?? look.ink, paper, solid: look.colors.wall, heavy: lines.width('wallOutline'), light: lines.width('elevationBack'), mpp }
+  const beyond: SvgNode[] = section.beyond.flatMap((face) => [
     face.edge === null
       ? el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, d: piecesPath(face.pieces), fill: paper, 'fill-rule': 'evenodd', stroke: look.colors.dimension, 'stroke-width': n(lines.width('elevationBack')), 'stroke-linejoin': 'round' })
-      : el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, 'data-edge': 'true', d: lineOf(face.edge[0], face.edge[1]), fill: 'none', stroke: look.colors.dimension, 'stroke-width': n(lines.width('elevationBack')) })
-  )
+      : el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, 'data-edge': 'true', d: lineOf(face.edge[0], face.edge[1]), fill: 'none', stroke: look.colors.dimension, 'stroke-width': n(lines.width('elevationBack')) }),
+    ...faceOpeningNodes(face.openings ?? [], pens)
+  ])
   nodes.push(el('g', { 'data-part': 'section-beyond-group' }, beyond))
 
   // VEW-65: the earth, in the cut over the picture's whole width: paper, so it hides what lies beyond
@@ -379,6 +382,9 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     nodes.push(el('g', { 'data-part': 'section-glass-group' }, glassNodes))
   }
   nodes.push(...context.over)
+
+  // SHT-48: the doors and windows the line cuts, as their glass, frame, sill and head.
+  nodes.push(...cutOpeningNodes(section.openings, pens))
 
   // CNT-48: the fixtures and furniture the line cuts: paper in a light outline, over the cut, so a
   // kitchen island reads as a thing standing in the room and never as structure.
