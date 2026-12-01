@@ -6,4 +6,4 @@
 
 ## For agents
 
-- `grid_section` data: each entry of `openings` may carry `outside` (`left` or `right`, the side across the section that is outside where the line cuts its wall) and `along` (the line runs along the wall). Faces beyond may carry `openings` (id, type, from, to, sill, head). The picture draws them. No new code in the record.
+- A section's answer lists each door and window the line cuts under `section.openings`; each entry may now carry `outside` (`left` or `right`, the side across the section that is outside where the line cuts its wall) and `along` (the line runs along its wall). No new code in the record.
