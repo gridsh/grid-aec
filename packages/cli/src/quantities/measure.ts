@@ -551,8 +551,8 @@ export function stairJoins(plan: FloorPlan, lifts = false): Joins {
   return { joins: lifts ? found.joins : found.joins.filter(isWayOut), stairs: found.stairs, ramps: found.ramps }
 }
 
-/** Where each stair on a route is met in the rooms at its ends, and how long it is on plan. */
-function stairPassages(vias: readonly string[], { joins, stairs, ramps }: Joins): Map<string, StairPassage> {
+/** Where each stair on a route is met in the rooms at its ends, and how long it is on plan. ARE-127: read by the dead-end walk. */
+export function stairPassages(vias: readonly string[], { joins, stairs, ramps }: Joins): Map<string, StairPassage> {
   const passages = new Map<string, StairPassage>()
   const laid = new Map<string, { readonly line: readonly Vec2[]; readonly lower: { readonly at: Vec2 }; readonly upper: { readonly at: Vec2 } }>([
     ...stairs.map((s) => [s.id, s] as const),

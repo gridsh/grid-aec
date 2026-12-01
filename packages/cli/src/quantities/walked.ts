@@ -290,6 +290,39 @@ export function lengthAcross(room: Pick<SurveyRoom, 'polygon' | 'holes'>, from: 
   }
 }
 
+/**
+ * ARE-127: the shortest line from a to b across a room's floor as its points, a and b included,
+ * round the inside corners it turns at (the line `lengthAcross` measures), or null when there is none.
+ */
+export function pathAcross(room: Pick<SurveyRoom, 'polygon' | 'holes'>, from: Vec2, to: Vec2): Vec2[] | null {
+  const { polygon, holes } = room
+  const rings = [polygon, ...holes]
+  const onFloor = (p: Vec2): Vec2 => (pointInPolygon(p, polygon, holes) || nearEdge(p, rings) ? p : nearestOnOutline(p, rings))
+  const a = onFloor(from)
+  const b = onFloor(to)
+  if (sees(a, b, polygon, holes)) return [a, b]
+  const nodes = [a, b, ...turningCorners(polygon, holes)]
+  const best = nodes.map(() => Infinity)
+  const before = nodes.map(() => -1)
+  const done = nodes.map(() => false)
+  best[0] = 0
+  for (;;) {
+    let at = -1
+    for (let i = 0; i < nodes.length; i++) if (!done[i] && best[i]! < Infinity && (at < 0 || best[i]! < best[at]!)) at = i
+    if (at < 0) return null
+    if (at === 1) break
+    done[at] = true
+    for (let i = 0; i < nodes.length; i++) {
+      if (done[i] || !sees(nodes[at]!, nodes[i]!, polygon, holes)) continue
+      const through = best[at]! + far(nodes[at]!, nodes[i]!)
+      if (through < best[i]!) [best[i], before[i]] = [through, at]
+    }
+  }
+  const out: Vec2[] = []
+  for (let i = 1; i >= 0; i = before[i]!) out.unshift(nodes[i]!)
+  return out
+}
+
 // ---------------------------------------------------------------------------------------------
 // A route, walked
 
