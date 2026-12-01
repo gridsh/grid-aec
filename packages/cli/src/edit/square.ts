@@ -13,6 +13,12 @@
  * every wall. The marks are kept: a squared wall was still scanned, and its tolerance still says
  * how sure its place is. Openings keep their anchor or their place in the building (`seat.ts`).
  *
+ * WRT-98: squaring can also turn the plan onto the page (`toPage`, its walls along x and y) or onto
+ * a given angle (`toAngle`, degrees counter-clockwise from the page's x axis, taken to a quarter
+ * turn). The walls are still found by the plan's own main directions, so a plan turned well off
+ * the page is still squared; the whole set then turns about its centre onto the target, each
+ * wall's end meeting the others where the new lines cross, and the answer says which it did.
+ *
  * Pure: a survey in, a patch out.
  */
 import { add, cross, curveFault, dot, intersectLines, planMarks, scale, sub, tolerance, wallAxis, wallSegments, wallSureness, type Vec2, type Wall, type WallSegment } from '@ongrid/floorplan/geometry'
@@ -35,6 +41,10 @@ export interface SquareRequest {
   /** Square every wall, not only those the plan marks scanned. */
   readonly all?: boolean
   readonly floor?: string
+  /** WRT-98: turn the plan onto the page (the same as `toAngle` 0). */
+  readonly toPage?: boolean
+  /** WRT-98: turn the plan onto this angle in degrees, counter-clockwise from the page's x axis. */
+  readonly toAngle?: number
 }
 
 /** How one wall was moved, for the answer. */
@@ -78,6 +88,26 @@ function distanceToPiece(p: Vec2, piece: WallSegment): number {
   return Math.hypot(p.x - (piece.start.x + piece.dir.x * t), p.y - (piece.start.y + piece.dir.y * t))
 }
 
+/** WRT-98: the centre the squared walls turn about: the mean of their middles. */
+function spinAbout(walls: readonly Wall[]): Vec2 {
+  let x = 0
+  let y = 0
+  for (const wall of walls) {
+    const axis = wallAxis(wall)
+    x += (axis.start.x + axis.end.x) / 2
+    y += (axis.start.y + axis.end.y) / 2
+  }
+  return { x: x / walls.length, y: y / walls.length }
+}
+
+/** A point turned counter-clockwise by `angle` about `centre`. */
+function turnAbout(p: Vec2, centre: Vec2, angle: number): Vec2 {
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  const d = sub(p, centre)
+  return { x: centre.x + d.x * c - d.y * s, y: centre.y + d.x * s + d.y * c }
+}
+
 export function squarePlan(survey: Survey, request: SquareRequest): Patch {
   const plan = survey.plan
   const onFloor = (wall: Wall): boolean => request.floor === undefined || (wall.floor ?? 'ground') === request.floor
@@ -97,14 +127,21 @@ export function squarePlan(survey: Survey, request: SquareRequest): Patch {
     throw new EditRefused('No wall is marked scanned, so nothing would be squared. Mark the scanned walls in the plan\'s marks (source scanned), or pass all to square every wall.')
   }
   const within = Math.asin(tolerance('squareWithin'))
+  const target = request.toAngle !== undefined ? request.toAngle * DEGREE : request.toPage === true ? 0 : null
   const floors = [...new Set(chosen.map((w) => w.floor ?? 'ground'))]
 
   // Each wall's line after squaring: through its old middle, in its new direction.
-  const lines = new Map<string, { point: Vec2; dir: Vec2; turned: number }>()
+  const lines = new Map<string, { point: Vec2; dir: Vec2; turned: number; from: Vec2 }>()
+  // WRT-98: the walls turned onto a target turn about their common centre, as one piece.
+  const spins = new Map<string, { centre: Vec2; shift: number }>()
+  const spinOf = (wall: Wall): { centre: Vec2; shift: number } | null => spins.get(wall.floor ?? 'ground') ?? null
   const leftOff: string[] = []
   for (const floor of floors) {
     const own = chosen.filter((w) => (w.floor ?? 'ground') === floor)
     const main = mainDirection(own)
+    const shift = target === null ? 0 : offSquare(target - main)
+    const centre = spinAbout(own)
+    if (target !== null) spins.set(floor, { centre, shift })
     for (const wall of own) {
       const axis = wallAxis(wall)
       const off = offSquare(Math.atan2(axis.dir.y, axis.dir.x) - main)
@@ -112,10 +149,11 @@ export function squarePlan(survey: Survey, request: SquareRequest): Patch {
         leftOff.push(wall.id)
         continue
       }
-      if (Math.abs(off) * axis.length / 2 <= tolerance('noLength')) continue
-      const angle = Math.atan2(axis.dir.y, axis.dir.x) - off
       const middle = scale(add(axis.start, axis.end), 0.5)
-      lines.set(wall.id, { point: middle, dir: { x: Math.cos(angle), y: Math.sin(angle) }, turned: -off / DEGREE })
+      const point = target === null ? middle : turnAbout(middle, centre, shift)
+      if (Math.abs(off - shift) * axis.length / 2 <= tolerance('noLength') && Math.hypot(point.x - middle.x, point.y - middle.y) <= tolerance('noLength')) continue
+      const angle = Math.atan2(axis.dir.y, axis.dir.x) - off + shift
+      lines.set(wall.id, { point, dir: { x: Math.cos(angle), y: Math.sin(angle) }, turned: (shift - off) / DEGREE, from: middle })
     }
   }
   if (lines.size === 0 && leftOff.length > 0) {
@@ -164,13 +202,16 @@ export function squarePlan(survey: Survey, request: SquareRequest): Patch {
     for (const key of ['start', 'end'] as const) {
       const was: Vec2 = { x: wall[key][0], y: wall[key][1] }
       const other = meets(wall, was)
+      // WRT-98: when the plan turns, the end is judged against where it stands once turned.
+      const spin = squared ? spinOf(wall) : null
+      const stood = spin === null ? was : turnAbout(was, spin.centre, spin.shift)
       if (!squared && (other === null || !lines.has(other.id))) continue
       if (other !== null) refuseCurved([other], 'squareScan')
       const at = other === null ? null : intersectLines(own, lineOf(other))
       // A crossing far from the old end is not where the walls met: the end only comes onto its line.
-      const now = at !== null && Math.hypot(at.x - was.x, at.y - was.y) <= wall.thickness + other!.thickness + tolerance('gap')
+      const now = at !== null && Math.hypot(at.x - stood.x, at.y - stood.y) <= wall.thickness + other!.thickness + tolerance('gap')
         ? at
-        : add(own.point, scale(own.dir, dot(sub(was, own.point), own.dir)))
+        : add(own.point, scale(own.dir, dot(sub(stood, own.point), own.dir)))
       const distance = Math.hypot(now.x - was.x, now.y - was.y)
       if (distance <= tolerance('noLength')) continue
       change[key] = pair(now)
@@ -190,7 +231,7 @@ export function squarePlan(survey: Survey, request: SquareRequest): Patch {
     const line = lines.get(wallId)
     if (!wall || !line) return point
     const axis = wallAxis(wall)
-    return add(line.point, scale(line.dir, dot(sub(point, line.point), axis.dir)))
+    return add(line.point, scale(line.dir, dot(sub(point, line.from), axis.dir)))
   }
   const seated = seatOpenings(survey, changes, carry, { what: 'squaring the scan' })
   const openings = new Map<string, OpeningChange>()
@@ -200,8 +241,12 @@ export function squarePlan(survey: Survey, request: SquareRequest): Patch {
   }
 
   const turned = moves.filter((m) => m.turned !== 0)
+  const turns = [...spins.values()].map((v) => `${Math.abs(v.shift / DEGREE).toFixed(2)}° ${v.shift < 0 ? 'clockwise' : 'anticlockwise'}`)
+  const onto = target === null
+    ? "the plan's main directions"
+    : `${request.toAngle === undefined ? 'the page' : `${r3(request.toAngle)}° from the page's x axis`}, the plan turned ${listed(turns)} as a whole`
   const said = [
-    `Squared the scan: ${turned.length} wall${turned.length === 1 ? '' : 's'} turned onto the plan's main directions${request.all === true ? '' : ' (the walls marked scanned)'}, ${moves.length - turned.length} more with an end moved to meet ${moves.length - turned.length === 1 ? 'it' : 'them'}.`,
+    `Squared the scan: ${turned.length} wall${turned.length === 1 ? '' : 's'} turned onto ${onto}${request.all === true ? '' : ' (the walls marked scanned)'}, ${moves.length - turned.length} more with an end moved to meet ${moves.length - turned.length === 1 ? 'it' : 'them'}.`,
     ...moves.slice(0, 30).map((m) => `Wall ${quoted(m.wall)}: ${m.turned === 0 ? 'not turned' : `turned ${Math.abs(m.turned).toFixed(2)}° ${m.turned > 0 ? 'anticlockwise' : 'clockwise'}`}, an end moved ${m.moved.toFixed(3)} m.`),
     ...(moves.length > 30 ? [`And ${moves.length - 30} more walls, each under moves in the data.`] : []),
   ]

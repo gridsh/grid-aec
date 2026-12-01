@@ -204,7 +204,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/edit/annotate.ts': [7, 'notYet'],
   // CMD-99: the receipts and refusals of drawing a named flow.
   'packages/cli/src/edit/flows.ts': [23, 'notYet'],
-  'packages/cli/src/edit/square.ts': [11, 'notYet'],
+  'packages/cli/src/edit/square.ts': [13, 'notYet'],
   'packages/cli/src/edit/stretch.ts': [10, 'notYet'],
   // CMD-75: a zone marked in an open room, drawn anew or taken out, its answer and refusals.
   'packages/cli/src/edit/zones.ts': [35, 'notYet'],
@@ -309,7 +309,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-69: six more, the rename's change of use with the rooms knocked in, the ensuites and doors.
   // WRT-109: five more, grid_add_opening's count, every, margins and floors.
   // CMD-135: six more, split at a place along a curve and a room built along one.
-  'packages/cli/src/mcp/editTools.ts': [171, 'tools'],
+  'packages/cli/src/mcp/editTools.ts': [175, 'tools'],
   // WRT-74: grid_set_facts, its help and its argument checks.
   'packages/cli/src/mcp/factsTool.ts': [13, 'tools'],
   // CNT-51: grid_set_finishes, its help and its argument checks.
