@@ -58,6 +58,7 @@ import { DEFAULT_LANGUAGE, isLanguage, listenForKeys, readLanguage, say } from '
 import { checkDrawRequest, DRAW_OPTIONS, drawFormat, drawFile, drawsPng, PNG_TO_TERMINAL, undecidedNote } from './draw'
 import { ALL_FLOORS, approximatedText, checkExportRequest, dxfProfileLine, emptyFloorsText, EXPORT_OPTIONS, exportFile, exportsIntoProject, ExportWriteFailed, floorsText, leftOutText, sheetsText, writeMaterialsBeside } from './export'
 import { DxfProfileRefused } from '../export/dxfProfile'
+import { asksForSide, checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
 import type { LeftOutPart } from '@ongrid/floorplan/export'
 import { INIT_OPTIONS, initFolder, initProject, InitRefused, initText, PROJECT_FILE, PROJECT_PLAN, projectPlanFile, missingDefaultPlan } from './init'
 import { helpText, onePlanFile, parseOptions, PROJECT_OPTION, textOf, textsOf, UsageError, type OptionSpecs } from './options'
@@ -173,7 +174,7 @@ const COMMANDS = {
     options: DRAW_OPTIONS,
   },
   export: {
-    usage: 'grid export [<plan.json>] --format dxf|ifc|glb|obj|geojson|json|csv|xlsx|map [--what <table>] [--csv <table>] [--units <unit>] [--decimal point|comma] [--floor <id>] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed|open|gaps|markers] [--walls whole|rooms] [--walkable] [--image pgm|png] [--resolution <m>] [--origin <x,y>] [--obstacles walls|fixtures] [--out <file>] [--project <folder>]',
+    usage: 'grid export [<plan.json>] --format dxf|ifc|glb|obj|geojson|json|csv|xlsx|map|pdf|svg [--side <side> | --section x1,y1:x2,y2 [--toward left|right]] [--what <table>] [--csv <table>] [--units <unit>] [--decimal point|comma] [--floor <id>] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed|open|gaps|markers] [--walls whole|rooms] [--walkable] [--image pgm|png] [--resolution <m>] [--origin <x,y>] [--obstacles walls|fixtures] [--out <file>] [--project <folder>]',
     summary: 'Writes the plan as a file for another program, one of its tables as CSV or XLSX for a spreadsheet, or a robot map (an occupancy grid), into exports/ beside the plan unless --out names one.',
     options: EXPORT_OPTIONS,
   },
@@ -750,6 +751,9 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     mapCommand(io, projectOption, mapAsked)
     return EXIT_OK
   }
+  // SHT-29: a side of the building or a section, as a DXF, PDF or SVG.
+  const sideAsked = { side: textOf(parsed, '--side'), section: textOf(parsed, '--section'), toward: textOf(parsed, '--toward') }
+  if (asksForSide(sideAsked)) return sideCommand(io, projectOption, planFile, parsed, sideAsked)
   // VEW-83: a table as a CSV or XLSX file, written by grid_export's own code.
   const tableAsked = tableRequestOf(parsed)
   if (tableAsked !== null) return tableCommand(io, projectOption, planFile, tableAsked)
@@ -793,6 +797,20 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
   // VEW-73: the OBJ's materials, beside the file named.
   const materials = writeMaterialsBeside(project, written, made)
   if (materials !== null) io.stdout(`Wrote ${project.shown(materials)}\n`)
+  return EXIT_OK
+}
+
+/** SHT-29: writes a side or a section and says where, what it is and what a section took. */
+async function sideCommand(io: CommandIo, projectOption: string | undefined, planFile: string, parsed: ReturnType<typeof parseOptions>, asked: { side?: string | undefined; section?: string | undefined; toward?: string | undefined }): Promise<number> {
+  const others = ['--floor', '--no-roofs', '--arc-segments', '--doors', '--walls', '--what', '--csv', '--units', '--decimal'].filter((option) => parsed.values.has(option))
+  const checked = checkSideRequest({ ...asked, format: textOf(parsed, '--format'), scale: textOf(parsed, '--scale'), out: textOf(parsed, '--out'), date: textOf(parsed, '--date') }, others)
+  const project = openProject(projectOption, io.cwd)
+  if (checked.out !== undefined) checkWritable(project, checked.out)
+  const done = await sideIntoProject(project, planFile, checked)
+  warnLeftOut(io, done.loaded)
+  for (const line of sideLines(done.made)) io.stderr(`${line}\n`)
+  if (done.made.dxfProfile !== null) io.stderr(`${dxfProfileLine(done.made.dxfProfile)}\n`)
+  io.stdout(`Wrote ${project.shown(done.written)}\n`)
   return EXIT_OK
 }
 
