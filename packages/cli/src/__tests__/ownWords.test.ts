@@ -39,6 +39,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/brief/answer.ts': [2, 'notYet'],
   // ARE-67: six more, the seats, desks and covers targets' refusals and figures.
   // ARE-69: fifteen more, the refusals of totals, scopes, the three figures and a change by place.
+  'packages/cli/src/brief/brief.ts': [80, 'agent'],
   // CMD-72: twenty-one more, a big brief's layout in bars and its options.
   // CNT-66: four more, the bed side and bed foot figures' names and measures.
   // ARE-98: one more, the refusal of a reach wish that is no object.
@@ -297,6 +298,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-122: three more, the brief's total area and where the difference goes.
   'packages/cli/src/mcp/briefTool.ts': [120, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
+  'packages/cli/src/mcp/briefTool.ts': [106, 'tools'],
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
   // CMD-82: two more, stage's description and its refusal beside since.
@@ -811,7 +813,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-131: three more, what siteFitStep, siteFitPlaces and siteFitTurns decide.
   // ARE-132: one more, what walkingSpeed decides.
   // SHT-30: two more, what curtainMullion and curtainTransom decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [643, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [646, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1173,6 +1175,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and WRT-108 21: grid_add_extension (mcp/extensionTool.ts 21), within the ceiling (odd/tasks/WRT-108.md).
     // and ARE-132 2: the speed argument (mcp/siteRouteAnswer.ts 1) and what walkingSpeed decides
     // (geometry/tolerances.ts 1), within the ceiling (odd/tasks/ARE-132.md).
+    // and SHT-42 5: what beamWidth decides (geometry/tolerances.ts 3), the clear_height figure's rule
+    // (brief/brief.ts 1) and its value (mcp/briefTool.ts 1), within the ceiling (odd/tasks/SHT-42.md).
     expect(left).toBeLessThanOrEqual(3053)
   })
 

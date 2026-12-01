@@ -8,6 +8,8 @@
  *   - `detail`: each floor's level, the sill and head of every door and window the line cuts, and
  *     on each floor the clear height of the room nearest that side, up to the building's top;
  *     SHT-36: and that room's stated clear height and the eaves or underside it is set under;
+ *     SHT-42: and that room's lowest soffit (a beam's underside, a services zone's), where it hangs
+ *     below the ceiling, so the clear height under it and the depth it takes are read;
  *   - `levels`: floor to floor, from each floor's level to the next, then to the top;
  *   - `overall`: from the ground beside the building to its top: the highest of the roofs' tops
  *     and the parapets the line cuts, else the highest cut part;
@@ -33,7 +35,10 @@ import type { Vec2 } from './vec2'
 export type SectionChainKind = 'detail' | 'levels' | 'overall' | 'walls' | 'length'
 
 /** What one end of a section's dimension is at: a floor's level, a room's ceiling, an opening's sill or head, the building's top, the ground or a wall's face. */
-export type SectionChainEndKind = 'floor' | 'ceiling' | 'clear' | 'eaves' | 'underside' | 'sill' | 'head' | 'ridge' | 'parapet' | 'roof' | 'top' | 'ground' | 'face'
+export type SectionChainEndKind = 'floor' | 'ceiling' | 'clear' | 'eaves' | 'underside' | 'sill' | 'head' | 'ridge' | 'parapet' | 'roof' | 'top' | 'ground' | 'face' | SoffitChainEnd
+
+/** SHT-42: a room's lowest soffit, under its ceiling: its kind and id are the soffit's (`SectionSoffit`). */
+export type SoffitChainEnd = 'beam' | 'services' | 'lowered'
 
 export interface SectionChainEnd {
   readonly kind: SectionChainEndKind
@@ -59,8 +64,11 @@ interface Point {
   readonly mark: SectionChainEnd
 }
 
+/** SHT-42: a soffit gives way to a sill or a head where they are one, and is kept over a ceiling. */
+const SOFFIT_RANK: Record<SoffitChainEnd, number> = { beam: 2.5, services: 2.5, lowered: 2.5 }
+
 /** Which mark is kept where two points of a chain are one: a floor's level over the rest, a wall's face over nothing. */
-const RANK: Record<SectionChainEndKind, number> = { floor: 6, ground: 5, ridge: 4, parapet: 4, roof: 4, top: 4, eaves: 4, underside: 3, clear: 3, head: 3, sill: 3, ceiling: 2, face: 1 }
+const RANK: Record<SectionChainEndKind, number> = { floor: 6, ground: 5, ridge: 4, parapet: 4, roof: 4, top: 4, eaves: 4, underside: 3, clear: 3, head: 3, sill: 3, ceiling: 2, face: 1, ...SOFFIT_RANK }
 
 /** The points in order, those closer than `chainSliver` to the one before them made one, the better mark kept. */
 function merged(points: readonly Point[]): Point[] {
@@ -146,13 +154,18 @@ export function sectionChains(section: PlanSection): SectionChain[] {
       // SHT-36: and the clear height it has, with what that is set under.
       return room === undefined ? [] : [{ at: room.floorLevel + room.height, mark: { kind: 'ceiling' as const, id: room.room } }, ...clearPoints(room, l.floor)]
     })
+    // SHT-42: and the lowest soffit over that room, where it hangs below its ceiling.
+    const soffits: Point[] = cutFloors.flatMap((l) => {
+      const room = section.rooms.filter((r) => r.floor === l.floor && r.open !== true).sort((a, b) => a.from - b.from)[0]
+      return room?.soffit === undefined ? [] : [{ at: room.soffit.level, mark: { kind: room.soffit.kind, id: room.soffit.id } }]
+    })
     const openings: Point[] = section.openings.flatMap((o) => [
       { at: o.sill, mark: { kind: 'sill' as const, id: o.id } },
       { at: o.head, mark: { kind: 'head' as const, id: o.id } }
     ])
     const bottom = floors[0]!.at
     const within = (p: Point): boolean => p.at > bottom && p.at < top.at
-    vertical.push({ kind: 'detail', points: merged([...floors, ...openings.filter(within), ...ceilings.filter(within), top]), measure: 'opening' })
+    vertical.push({ kind: 'detail', points: merged([...floors, ...openings.filter(within), ...ceilings.filter(within), ...soffits.filter(within), top]), measure: 'opening' })
     vertical.push({ kind: 'levels', points: merged([...floors, top]), measure: 'wall' })
   }
   const ground = sectionGroundAt(section.ground, Math.max(0, Math.min(section.length, left)))

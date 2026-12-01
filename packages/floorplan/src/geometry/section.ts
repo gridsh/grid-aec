@@ -22,6 +22,10 @@
  * - VEW-90: the columns (CNT-16), each once, whole, from its own floor up to the underside of the
  *   slab or flat roof over it (`columnStanding`): cut with the walls where the line crosses one,
  *   its faces beyond the cut seen;
+ * - SHT-42: the downstand beams on a grid's lines (`planBeams`), hanging from the underside over
+ *   their floor: cut where the line crosses one, along it where the line runs along it, and seen
+ *   beyond; each room's lowest soffit (`soffit`) where a beam, a services zone or a lowered ceiling
+ *   hangs below its ceiling;
  * - the ground the site states (LVL-4), and which side of each cut wall is outside (MSG-13, CNT-3);
  *   CNT-49: on a slope the ground along the line is sloped (`ground.fall`, read with
  *   `sectionGroundAt`), and the earth, the ground line and the walls holding it back follow it;
@@ -70,6 +74,7 @@ import { floorOf, planFloors, planForFloor } from './floors'
 import { wholeWall } from './through'
 import { floorElevations, isFiniteWall, undersideOver, wallTopsUnder, type WallTopUnder } from './elevations'
 import { columnFootprint, columnStanding, soundColumns } from './columns'
+import { hasSoffits, planBeams, roomSoffit, type SoffitKind } from './beams'
 import { planEnvelope } from './envelope'
 import { slabsInStoreys } from './slabInStorey'
 import { KEPT_DRAWN, keptIn } from './kept'
@@ -118,12 +123,12 @@ export interface SectionPiece {
   readonly holes: readonly (readonly Vec2[])[]
 }
 
-export type SectionPartKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'floor' | 'plinth' | 'item' | 'column' | 'ramp'
+export type SectionPartKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'floor' | 'plinth' | 'item' | 'column' | 'ramp' | 'beam'
 
 /** One part of the model the line cuts, as rectangles (a wall, a slab) or blocks (a stair). */
 export interface SectionPart {
   readonly kind: SectionPartKind
-  /** The wall's or the stair's id, the floor's for a slab, roof, parapet or plinth (a canopy's or brise-soleil's own, LVL-29), the room's for a raised floor, the item's for an item, the column's for a column (VEW-90). */
+  /** The wall's or the stair's id, the floor's for a slab, roof, parapet or plinth (a canopy's or brise-soleil's own, LVL-29), the room's for a raised floor, the item's for an item, the column's for a column (VEW-90), the beam's for a beam (SHT-42, `planBeams`). */
   readonly id: string
   readonly floor: string
   /** The rectangles it is cut into along the line, each counter-clockwise. */
@@ -158,7 +163,7 @@ export interface SectionEarth {
   readonly open: { readonly start: boolean; readonly end: boolean }
 }
 
-export type SectionFaceKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'plinth' | 'item' | 'column' | 'ramp'
+export type SectionFaceKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'plinth' | 'item' | 'column' | 'ramp' | 'beam'
 
 /** A face beyond the cut that faces the person looking: a piece to paint over what lies behind it. */
 export interface SectionFace {
@@ -230,12 +235,23 @@ export interface SectionRoom {
    */
   readonly headroom?: readonly SectionHeadroom[]
   /**
+ * SHT-42: the lowest soffit over a room, when it hangs below the room's ceiling: a beam's underside,
+ * a services zone's lower edge or a lowered ceiling zone (`roomSoffit`). `level` is from the datum;
+ * the room's clear height under it is `level - floorLevel`.
    * LVL-40: the slab of another floor lies inside its storey, over it: `height` is then the clear
    * height left under that slab, and this the floor it belongs to and the height the room had without it.
    */
+export interface SectionSoffit {
+  readonly kind: Exclude<SoffitKind, 'ceiling'>
+  readonly id: string
+  readonly level: number
   readonly slab?: { readonly floor: string; readonly height: number }
   /** SHT-36: the clear height it has, its own or its floor's, as levels from the datum (`sectionClear`). */
   readonly clear?: SectionClear
+  /** SHT-42: the lowest soffit over the room, when something hangs below its ceiling (`SectionSoffit`). */
+  readonly soffit?: SectionSoffit
+}
+
 }
 
 /** LVL-20: a stretch of a room's floor on the line with at least `height` over it. */
@@ -321,7 +337,7 @@ export interface PlanSection {
   readonly look: Vec2
   /** The cut parts, joined: connected shapes, each the walls, slabs, roofs and stairs that touch. */
   readonly cut: readonly SectionPiece[]
-  /** Every part cut, one by one, in plan order: walls, then slabs and roofs, then stairs, then columns (VEW-90). */
+  /** Every part cut, one by one, in plan order: walls, then slabs and roofs, then stairs, then columns (VEW-90), then beams (SHT-42). */
   readonly parts: readonly SectionPart[]
   /** VEW-23: the walls of a glazed type the line cuts, apart from `cut`: glass in a frame, never solid. */
   readonly glass: readonly SectionPart[]
@@ -1365,6 +1381,25 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     const rings = inside(frame, [footprint]).map(([x0, x1]) => rect(snap, x0, x1, standing.bottom, standing.top))
     if (rings.length > 0) parts.push({ kind: 'column', id: column.id, floor: floorOf(column), rings })
     ringFaces('column', column.id, floorOf(column), footprint, standing.bottom, standing.top)
+  }
+
+  // SHT-42: each downstand beam on a grid's lines, under the slab or roof over its floor: cut where
+  // the line crosses it (along its length where the line runs along it), its faces beyond seen; and
+  // each room's lowest soffit, where something hangs below its ceiling.
+  if (hasSoffits(plan)) {
+    const beams = planBeams(plan)
+    for (const beam of beams) {
+      const rings = beam.pieces.flatMap((piece) => inside(frame, [piece]).map(([x0, x1]) => rect(snap, x0, x1, beam.bottom, beam.top)))
+      if (rings.length > 0) parts.push({ kind: 'beam', id: beam.id, floor: beam.floor, rings })
+      for (const piece of beam.pieces) ringFaces('beam', beam.id, beam.floor, piece, beam.bottom, beam.top)
+    }
+    for (const [i, cut] of rooms.entries()) {
+      const room = plan.rooms.find((r) => r.id === cut.room && floorOf(r) === cut.floor)
+      const soffit = cut.open === true || room === undefined ? null : roomSoffit(plan, room, beams)
+      if (soffit === null || soffit.lowest.kind === 'ceiling') continue
+      const level = snap(cut.floorLevel + soffit.lowest.height)
+      if (level < cut.floorLevel + cut.height - tolerance('lengthEqual')) rooms[i] = { ...cut, soffit: { kind: soffit.lowest.kind, id: soffit.lowest.id, level } }
+    }
   }
 
   // VEW-65: each floor's body along the line: from its foot (its slab's underside, a sunken room's

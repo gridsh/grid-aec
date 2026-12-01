@@ -189,6 +189,36 @@ export function planGrid(grid: StructuralGrid): PlanGrid {
   return { id: grid.id, name: grid.name ?? null, lines }
 }
 
+/**
+ * SHT-42: each line of a grid as it runs between the lines across it, with no overrun: an x line
+ * from the first y line to the last, a ray from the first ring to the last, a ring from the first
+ * ray to the last (round the whole circle when the rays go all the way round). The path a beam on
+ * the line follows; a line with no line across it at two places has none and is left out.
+ */
+export function gridLineSpans(grid: StructuralGrid): { readonly set: 'x' | 'y'; readonly name: string; readonly path: readonly Vec2[] }[] {
+  const xNames = gridLineNames(grid.x, 'x')
+  const yNames = gridLineNames(grid.y, 'y')
+  if (grid.polar !== undefined) {
+    const centre = { x: grid.origin[0], y: grid.origin[1] }
+    const { rays, rings } = polarLines(grid)
+    const inner = rings[0]!
+    const outer = rings[rings.length - 1]!
+    const first = rays[0]!
+    const sweep = polarWhole(grid) ? FULL_TURN : rays[rays.length - 1]! - first
+    return [
+      ...(outer > inner ? rays.map((angle, i) => ({ set: 'x' as const, name: xNames[i]!, path: [onRing(centre, inner, angle), onRing(centre, outer, angle)] })) : []),
+      ...(sweep > 0 ? rings.map((radius, j) => ({ set: 'y' as const, name: yNames[j]!, path: arcPoints(centre, radius, first, sweep) })) : []),
+    ]
+  }
+  const { o, ex, ey } = axesOf(grid)
+  const xs = positions(grid.x)
+  const ys = positions(grid.y)
+  return [
+    ...(ys.length > 1 ? xs.map((u, i) => ({ set: 'x' as const, name: xNames[i]!, path: [at(o, ex, u, ey, ys[0]!), at(o, ex, u, ey, ys[ys.length - 1]!)] })) : []),
+    ...(xs.length > 1 ? ys.map((v, j) => ({ set: 'y' as const, name: yNames[j]!, path: [at(o, ex, xs[0]!, ey, v), at(o, ex, xs[xs.length - 1]!, ey, v)] })) : []),
+  ]
+}
+
 /** The grids drawn on a floor: each that names it, or names no floor. On a plan that is no slice, `floor` is null: the grids that name none. */
 export function gridsOn(plan: FloorPlan, floor: string | null): StructuralGrid[] {
   return (plan.grids ?? []).filter((grid) => grid.floors === undefined || (floor !== null && grid.floors.includes(floor)))

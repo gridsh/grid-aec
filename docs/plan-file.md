@@ -1676,6 +1676,32 @@ named once in that gap. The rings are dimensioned ring to ring along the first r
 a radial grid whole with its centre, or leaves it. Rooms text writes both kinds and sets columns
 out on them ([rooms-first.md](rooms-first.md#structural-grids)).
 
+### Downstand beams and services zones
+
+A set of a grid's lines may carry downstand beams (SHT-42), one along each line, from the first
+line across it to the last (a ray from the first ring to the last, a ring from the first ray to
+the last). `beam.depth` is how far it hangs under the slab or flat roof over the floor, in metres;
+`width` is across its line (unstated, `beamWidth`, 0.3 m); `lines` names the lines of the set that
+carry one (unstated, every line; a name the set does not have is refused) and `floors` the floors
+whose ceiling it hangs under (unstated, the grid's own floors). A floor or a room may keep a
+services zone, `servicesZone`, metres under that same underside (ducts, sprinklers, a ceiling's
+void); a room's is read before its floor's.
+
+```json
+"grids": [
+  { "id": "g", "origin": [0, 0], "x": { "spacing": [7.5, 7.5, 7.5], "beam": { "depth": 0.5, "width": 0.4 } }, "y": { "spacing": [10, 10] } }
+],
+"floors": [{ "id": "p1", "name": "Deck 1", "level": 0, "height": 2.6, "servicesZone": 0.3 }]
+```
+
+A room's lowest soffit is the lowest of its ceiling, the underside of every beam over it, its
+services zone's lower edge and its lowered ceiling zones; its clear height is from its own floor
+to that soffit. A section cuts the beams on its line and sees those beyond, gives each room it
+crosses its lowest soffit (`soffit`, with `clearHeight` in the section's data) and adds the soffit
+to its detail chain beside the ceiling, so the clear height and the depth over it are read off
+the drawing. The brief's `clear_height` figure is measured to it ([brief.md](brief.md)). Beams are
+not yet in the 3D view, the elevations or the exports, and rooms text does not write them.
+
 ## Parking bays and ramps
 
 Read this when the plan holds a car park: a basement, a podium, a garage. A parking bay and a ramp

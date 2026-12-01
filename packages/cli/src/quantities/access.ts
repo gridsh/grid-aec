@@ -705,7 +705,7 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
     lines.push(`Marked as needing to be accessible: ${marked.join('; ') || 'nothing Grid can measure'}.`)
     if (scope.unknown.length > 0) lines.push(`The mark names ${scope.unknown.map(q).join(', ')}, which ${scope.unknown.length === 1 ? 'is no room' : 'are no rooms'} Grid can measure, so ${scope.unknown.length === 1 ? 'it is' : 'they are'} not measured.`)
   }
-  const yours = figures.yours.filter((w) => w.figure !== 'ceiling_height')
+  const yours = figures.yours.filter((w) => w.figure !== 'ceiling_height' && w.figure !== 'clear_height')
   const liftCar = context.liftCar
   const yourValue = (w: FigureWish): string => (w.figure === 'lift_car' && liftCar !== null ? liftCarAsked(liftCar, L) : L(w.value, true))
   const codeUsed = [ACCESS_CODE_FIGURES.entranceDoor, ACCESS_CODE_FIGURES.corridor].map((key) => codeFor(figures, key)).filter((f): f is Extract<AccessFigure, { from: 'code' }> => f !== null)

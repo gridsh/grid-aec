@@ -53,16 +53,19 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
   const columns = section.parts.filter((p) => p.kind === 'column').length
   // VEW-101: the ramps it cuts as sloping slabs.
   const ramps = section.parts.filter((p) => p.kind === 'ramp').length
+  // SHT-42: the downstand beams cut, and the clear height under each room's lowest soffit.
+  const beams = section.parts.filter((p) => p.kind === 'beam').length
+  const clear = (r: PlanSection['rooms'][number]): string => (r.soffit === undefined ? '' : `, ${say(DEFAULT_LANGUAGE, 'view.section.clearUnder', { clear: m(r.soffit.level - r.floorLevel), under: say(DEFAULT_LANGUAGE, `view.section.soffit.${r.soffit.kind}`, { id: q(r.soffit.id) }) })}`)
   const lines = [
     `Section from (${m(line.from.x)}, ${m(line.from.y)}) to (${m(line.to.x)}, ${m(line.to.y)}), looking to the ${line.toward} of the line, ${look}: ${view.width} × ${view.height} px, 1 m = ${view.pxPerMetre.toFixed(1)} px. Across the picture, x runs from its left; levels and heights are in ${display?.length ?? plan.display?.length ?? 'm'} from the ground floor's floor level (the data below is in metres). Look at the picture before you describe it.`,
     ...(paper === undefined ? [] : [say(DEFAULT_LANGUAGE, 'view.paperScale.drawn', { scale: `1:${paper}`, px: view.pxPerMetre.toFixed(1), title: sectionTitle('A', ENGLISH_WORDS, paper) })]),
     section.parts.length === 0
       ? 'The line cuts nothing of the building: draw it across the walls.'
-      : `It cuts ${count(walls, 'wall')}${stairs > 0 ? `, ${count(stairs, 'stair')}` : ''}${ramps > 0 ? `, ${count(ramps, 'ramp')}` : ''}${columns > 0 ? `, ${count(columns, 'column')}` : ''} and ${count(section.rooms.length, 'room')}; the cut parts join into ${count(section.cut.length, 'shape')}.`,
+      : `It cuts ${count(walls, 'wall')}${stairs > 0 ? `, ${count(stairs, 'stair')}` : ''}${ramps > 0 ? `, ${count(ramps, 'ramp')}` : ''}${columns > 0 ? `, ${count(columns, 'column')}` : ''}${beams > 0 ? `, ${count(beams, 'beam')}` : ''} and ${count(section.rooms.length, 'room')}; the cut parts join into ${count(section.cut.length, 'shape')}.`,
     ...(section.reach.startInside ? [say(DEFAULT_LANGUAGE, 'drawing.section.reach.startInside')] : []),
     ...(section.reach.endInside ? [say(DEFAULT_LANGUAGE, 'drawing.section.reach.endInside')] : []),
     `Levels: ${section.levels.map((l) => `${q(l.name || l.floor)} ${levelText(l.level, display)}${l.source === 'worked-out' ? ' (worked out)' : ''}`).join(', ')}${section.roofs.length === 0 ? '' : `; roof ${section.roofs.map((r) => levelText(r.level, display)).join(', ')}`}; ground ${section.ground.profile !== undefined ? profileWords(section, display) : section.ground.fall === undefined ? levelText(section.ground.level, display) : `from ${levelText(section.ground.fall.at, display)} to ${levelText(section.ground.fall.at + section.ground.fall.perMetre * section.length, display)} along the line, on the slope the site states`}${section.ground.stated ? '' : ' (not stated)'}.`,
-    ...(section.rooms.length === 0 ? [] : [`Rooms cut, floor to ceiling: ${section.rooms.map((r) => `${q(r.name || r.room)} ${m(r.height)} m${r.heightStated ? '' : ' (not stated)'}`).join(', ')}.`]),
+    ...(section.rooms.length === 0 ? [] : [`Rooms cut, floor to ceiling: ${section.rooms.map((r) => `${q(r.name || r.room)} ${m(r.height)} m${r.heightStated ? '' : ' (not stated)'}${clear(r)}`).join(', ')}.`]),
     ...chainLines(chains),
     // ARE-100: the person's height limit, drawn dashed.
     ...limitDrawnText(limits, display ?? METRES),
@@ -81,7 +84,7 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
         // VEW-65: how deep the earth is drawn, and the walls cut below the ground that hold it back.
         ground: { level: section.ground.level, stated: section.ground.stated, ...(section.ground.fall === undefined ? {} : { fall: section.ground.fall }), ...(section.ground.profile === undefined ? {} : { profile: section.ground.profile }), earthBottom: section.ground.earth.bottom, retaining: section.parts.filter((p) => p.retaining === true).map((p) => p.id) },
         // LVL-40: a room under the slab of a floor inside its storey: that floor, and the height it had without it.
-        rooms: section.rooms.map((r) => ({ room: r.room, floor: r.floor, name: r.name, floorLevel: r.floorLevel, height: r.height, heightStated: r.heightStated, ...(r.slab === undefined ? {} : { slab: r.slab }) })),
+        rooms: section.rooms.map((r) => ({ room: r.room, floor: r.floor, name: r.name, floorLevel: r.floorLevel, height: r.height, heightStated: r.heightStated, ...(r.slab === undefined ? {} : { slab: r.slab }), ...(r.soffit === undefined ? {} : { soffit: r.soffit, clearHeight: r.soffit.level - r.floorLevel }) })),
         cut: section.parts.map((p) => ({ kind: p.kind, id: p.id, floor: p.floor })),
         shapes: section.cut.length,
         reach: section.reach,

@@ -1992,6 +1992,17 @@ export const TOLERANCES = {
       'ring that is not whole stops this much short of closing at most.',
     basis: own
   },
+  // SHT-42: a downstand beam on a grid's lines that states no width.
+  beamWidth: {
+    kind: 'limit',
+    value: 0.3,
+    unit: 'm',
+    decides:
+      'How wide a downstand beam on a structural grid\'s lines is drawn and taken to be, across ' +
+      'its line, when it states no width. It decides which rooms it passes over; its depth is ' +
+      'always the plan\'s own.',
+    basis: own
+  },
 
   // ── Parking bays and ramps (CNT-19) ───────────────────────────────────────────────────────
   bayOverlap: {

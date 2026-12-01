@@ -84,6 +84,8 @@ export const FIGURES = {
   turning_circle: { what: 'turning circle', most: false, unit: 'm', least: 0, top: 100, site: false, measures: 'the widest circle each room holds (or the rooms the figure names), in the empty room' },
   step: { what: 'step at a door', most: true, unit: 'm', least: 0, top: 100, site: false, measures: 'the sill of every door and doorless opening above its floor' },
   ceiling_height: { what: 'ceiling height', most: false, unit: 'm', least: 0, top: 100, site: false, measures: 'each room\'s height, as grid_measure gives it' },
+  // SHT-42: the height free under the lowest thing over a room: a downstand beam, a services zone, a lowered ceiling or the ceiling.
+  clear_height: { what: 'clear height', most: false, unit: 'm', least: 0, top: 100, site: false, measures: 'each room\'s clear height, from its floor to the lowest soffit over it: a beam\'s underside, a services zone\'s, a lowered ceiling\'s or the ceiling' },
   // BRF-4: the person's own site limits, each set against the plan as it is drawn, massing or walls.
   plot_coverage: { what: 'plot coverage', most: true, unit: '%', least: 0, top: 100, site: true, measures: 'the building seen from above, every floor at or above the ground floor, against the plot\'s area, as grid_measure what=site gives it' },
   floor_area_ratio: { what: 'floor area ratio', most: true, unit: '', least: 0, top: 100, site: true, measures: 'the gross area of every floor at or above the ground floor, by the measure named, against the plot\'s area' },
@@ -124,7 +126,7 @@ export const COUNTED_FIGURES: readonly FigureName[] = ['homes', 'storeys', 'bays
 export const EXACT_FIGURES: readonly FigureName[] = ['storeys']
 
 /** ARE-69: the figures measured room by room or door by door, which may be scoped to some rooms, uses, a fact or routes. */
-export const SCOPED_FIGURES: readonly FigureName[] = ['door_width', 'corridor_width', 'turning_circle', 'step', 'ceiling_height', 'window_sill', 'bed_side_clear', 'bed_foot_clear']
+export const SCOPED_FIGURES: readonly FigureName[] = ['door_width', 'corridor_width', 'turning_circle', 'step', 'ceiling_height', 'window_sill', 'bed_side_clear', 'bed_foot_clear', 'clear_height']
 
 /** ARE-119: the figures a value of 0 is a wish for: no step at a door, no parking, a window down to the floor. */
 const ZERO_FIGURES: readonly FigureName[] = ['step', 'parking_per_home', 'window_sill']
