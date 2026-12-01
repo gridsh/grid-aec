@@ -488,7 +488,7 @@ export function changeSiteThing(survey: Survey, request: ThingRequest): Patch {
       ...(request.piles === undefined ? {} : { piles: request.piles }),
       ...levelFields(request),
     }
-    if (Object.keys(change).length === 0) throw new EditRefused('To resize a thing, give its width, canopy, height, bays, direction, vehicle, points, at, label levels or piles: what changes.')
+    if (Object.keys(change).length === 0) throw new EditRefused('To resize a thing, give its width, canopy, height, bays, direction, vehicle, points, at, label, levels or piles: what changes.')
     const was = (key: 'width' | 'canopy' | 'height' | 'vehicle'): string => (thing[key] === undefined ? 'none' : M(thing[key]!))
     const parts = [
       ...(request.width === undefined ? [] : [`width ${was('width')} to ${M(request.width)}`]),
