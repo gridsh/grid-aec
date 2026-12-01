@@ -45,7 +45,7 @@ import { drawingText, saidText, type DrawingWords } from './words'
 import { METRES, showLength, type Display } from '@ongrid/floorplan/types/units'
 import { scaleBarNodes, sectionTitle } from './sideTitle'
 import { highestLimit, limitLineNodes, type LimitLineInput } from './limitLines'
-import { SECTION_TINT, keysTogether, roomUses, useKeyBand } from './useColour'
+import { SECTION_TINT, keysTogether, roomUses, usesKeyBand } from './useColour'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 
 export interface SectionPictureOptions {
@@ -485,7 +485,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   // VEW-89: the dimension chains, past the level marks on the left and under the drawing.
   if (chains.length > 0) nodes.push(el('g', { 'data-part': 'section-dimensions' }, sectionChainNodes(chains, levelMarksWidth(sides.left), mpp, look, options.paperScale, units)))
 
-  const key = keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }), useKeyBand(tinted, look, tongue, width))
+  const key = keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }), usesKeyBand(tinted, look, tongue, width))
   const cutRooms = new Set(section.rooms.map((r) => `${r.floor}\u0000${r.room}`)).size
   const title = drawingText(tongue, cutRooms === 1 ? 'drawing.section.title.one' : 'drawing.section.title.many', { section: said('drawing.section.name', { label }), count: cutRooms })
   const picture: SectionPicture = { width, height, view, look, rooms: cutRooms, undecidedDoors: [], nodes, key, title, section, chains }

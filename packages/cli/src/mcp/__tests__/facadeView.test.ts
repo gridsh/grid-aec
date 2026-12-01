@@ -98,7 +98,7 @@ describe('grid_view kind=facade', () => {
     expect(plan.text).toContain('not side')
     const floor = await b.call('grid_view', { plan: 'house.json', kind: 'facade', side: 'north', floor: 'first' })
     expect(floor.isError).toBe(true)
-    expect(floor.text).toContain('kind=facade takes side, look, not floor')
+    expect(floor.text).toContain('kind=facade takes side, look, colour, not floor')
   })
 })
 

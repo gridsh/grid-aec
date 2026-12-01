@@ -536,6 +536,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   space: 'The space, as data.',
   split: `The figures split, as a count or in square metres, as the figure says.`,
   stair: 'The id of a stair.',
+  // SHT-45: grid_view kind=stack's diagram.
+  stack: 'The stacking diagram, as data: its colour, its columns of bands from the lowest floor up (levels in metres, areas in square metres), each key\'s colour, the lift banks and the totals.',
   stairs: 'Stairs: the id of one, or a list of them.',
   standard: `A standard figure. In the unit its tool names (a count, metres or square metres).`,
   standards: LIST('standards'),

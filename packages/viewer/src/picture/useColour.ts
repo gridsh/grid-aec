@@ -34,7 +34,7 @@ export function wallUses(plan: FloorPlan): ReadonlyMap<string, RoomUse> {
 }
 
 /** The key's entries for the uses drawn, in the order Grid lists uses. */
-export function useKeyEntries(shown: Iterable<RoomUse>, look: Look, words: DrawingWords): KeyEntry[] {
+export function usesKeyEntries(shown: Iterable<RoomUse>, look: Look, words: DrawingWords): KeyEntry[] {
   const drawn = new Set(shown)
   return ROOM_USES.filter((use) => drawn.has(use)).map((use) => ({ swatch: 'fill' as const, color: look.tints.uses[use], words: drawingText(words, 'drawing.key.use', { use: roomUseWord(words, use) }) }))
 }
@@ -46,7 +46,7 @@ export function keysTogether(first: PictureKey | null, second: PictureKey | null
 }
 
 /** The uses' key band under a drawing `width` pixels wide; null with no use drawn. */
-export function useKeyBand(shown: Iterable<RoomUse>, look: Look, words: DrawingWords, width: number): PictureKey | null {
-  const entries = useKeyEntries(shown, look, words)
+export function usesKeyBand(shown: Iterable<RoomUse>, look: Look, words: DrawingWords, width: number): PictureKey | null {
+  const entries = usesKeyEntries(shown, look, words)
   return entries.length === 0 ? null : writingBand(null, entries, width, look.colors, words)
 }
