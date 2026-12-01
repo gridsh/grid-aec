@@ -105,7 +105,8 @@ function direction(place: string, field: string, before: unknown, after: unknown
   }
   if (WORDING.has(field) || place === 'people') return 0
   const figure = place.startsWith('figures.') ? place.slice('figures.'.length) : null
-  const most = field.endsWith('_at_most') || field === 'at_most' ? true : field.endsWith('_at_least') || field === 'at_least' ? false : figure !== null && field === 'value' && figure in FIGURES && figure !== 'storeys' ? FIGURES[figure as FigureName].most : null
+  // ARE-122: a gross area is about its value, so a new value is changed; a wider tolerance asks for less.
+  const most = field.endsWith('_at_most') || field === 'at_most' || field === 'tolerance' ? true : field.endsWith('_at_least') || field === 'at_least' ? false : figure !== null && field === 'value' && figure in FIGURES && figure !== 'storeys' && figure !== 'plan_gross_area' ? FIGURES[figure as FigureName].most : null
   // A figure taken out of the wish asks for less; one put in asks for more.
   if (after === undefined) return before === undefined ? 0 : -1
   if (before === undefined) return 1

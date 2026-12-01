@@ -37,6 +37,7 @@ import { planSeating, type Seating } from '../quantities/seats'
 import { homeLacks, planHomes, usesInName, type UsualRoom } from '../quantities/homes'
 import { countHomes } from '../quantities/homeCount'
 import { mixMeasures } from './mix'
+import { planGrossAreaLine } from './gross'
 import { planFixtures, type Fixtures } from '../quantities/fixtures'
 import { asWrittenAreas } from '../mcp/lettableAnswer'
 import { matBasisOf, matReading } from './matBasis'
@@ -868,6 +869,8 @@ function figureLines(c: Context, wish: FigureWish): BriefLine[] {
 function figureWishLines(c: Context, wish: FigureWish): BriefLine[] {
   if (isSeatingFigure(wish.figure)) return [seatingFigureLine(c, wish as FigureWish & { readonly figure: SeatingWhat })]
   if (wish.figure === 'bays') return [baysLine(c, wish)]
+  // ARE-122: the whole plan's gross area, with where the drawn floor goes.
+  if (wish.figure === 'plan_gross_area') return [planGrossAreaLine(c.survey, c.empty, wish)]
   if (wish.figure === 'efficiency' || wish.figure === 'homes' || wish.figure === 'storeys') return [wholePlanLine(c, wish)]
   if (wish.figure === 'gross_area') return [grossAreaLine(c, wish)]
   if (wish.figure === 'lift_car') return liftCarLines(c, wish)

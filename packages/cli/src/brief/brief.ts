@@ -108,6 +108,8 @@ export const FIGURES = {
   bays: { what: 'parking bays', most: false, unit: 'bays', least: 0, top: SEATING_TOP, site: false, measures: 'the parking bays the plan draws, as grid_takeoff counts them, in all or on the floor or of the kind the figure names' },
   // LVL-41: the least car of every lift: its width (value), depth and, when given, car door clear width.
   lift_car: { what: 'lift car', most: false, unit: 'm', least: 0, top: 100, site: false, measures: 'the car each lift states on its rooms (liftCar): its inside width, its depth and its car door' },
+  // ARE-122: the whole plan's gross area, about a figure and within a tolerance, by the measure named (`grossAreaWish`).
+  plan_gross_area: { what: 'gross area of the whole plan', most: false, unit: 'm²', least: 0, top: 10_000_000, site: false, measures: 'the gross internal or gross external area of the whole plan, by the measure named, as grid_areas gives it' },
 } as const
 export type FigureName = keyof typeof FIGURES
 export const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[]
@@ -302,6 +304,8 @@ export interface HeightDatum {
   readonly from: HeightDatumFrom
   /** For `level` and `road`: the level, m from the plan's 0; null for the others. */
   readonly level: number | null
+  /** ARE-122: for a gross area, how far from it is met, a percentage; null or left out, the brief's own about (`briefAbout`). */
+  readonly tolerance?: number | null
 }
 /** ARE-100: the datums that need a level stated with them. */
 export const LEVEL_DATUMS: readonly HeightDatumFrom[] = ['level', 'road']
@@ -679,6 +683,11 @@ function figureWishes(raw: unknown): FigureWish[] {
     const figure = key as FigureName
     const where = `figures.${figure}`
     if (!isObject(value)) throw new BriefRefused(`${where} must be an object with value, level and source`)
+    // ARE-122: the whole plan's gross area is read on its own.
+    if (figure === 'plan_gross_area') {
+      out.push(grossAreaWish(value, where))
+      continue
+    }
     // MSG-33: every fault of the figure at once.
     const faults = new Faults()
     // ARE-69: a figure measured room by room or door by door may be for some rooms, uses, a fact or routes.
@@ -747,6 +756,30 @@ function heightDatum(raw: unknown, where: string): HeightDatum {
   }
   if (typeof level !== 'number' || !Number.isFinite(level) || Math.abs(level) > DATUM_LEVEL_TOP) throw new BriefRefused(`${where}.level must be a number of metres from the plan's 0 (the ground floor's floor level), within ${DATUM_LEVEL_TOP} either way`)
   return { from: from as HeightDatumFrom, level }
+}
+
+/** ARE-122: the most a gross area's tolerance may be, a percentage. */
+export const GROSS_TOLERANCE_MAX = 50
+
+/**
+ * ARE-122: the whole plan's gross area, the person's own total ("112 m² in all"): about `value`
+ * m², met within `tolerance` per cent (the brief's own about when left out), by `measure`,
+ * gross internal or gross external (the usual one for the plan's place when left out).
+ */
+function grossAreaWish(value: Record<string, unknown>, where: string): FigureWish {
+  const faults = new Faults()
+  faults.take(() => onlyKeys(value, ['value', 'measure', 'tolerance', 'level', 'source', 'quote'], where))
+  const area = faults.take(() => size(value['value'], `${where}.value`, 'm²', FIGURES.plan_gross_area.top))
+  const tolerance = faults.take(() => optional(value, 'tolerance', (t) => {
+    if (typeof t !== 'number' || !Number.isFinite(t) || t <= 0 || t > GROSS_TOLERANCE_MAX) throw new BriefRefused(`${where}.tolerance must be a percentage above 0 and at most ${GROSS_TOLERANCE_MAX}`)
+    return t
+  }))
+  const measure = faults.take(() => optional(value, 'measure', (m) => {
+    if (!RATIO_MEASURES.includes(m as RatioMeasure)) throw new BriefRefused(`${where}.measure must be ${RATIO_MEASURES.join(' or ')}`)
+    return m as RatioMeasure
+  }))
+  const saying = said(value, where, ['must', 'should'], faults)
+  return { figure: 'plan_gross_area', value: area!, rooms: [], uses: [], fact: null, routes: [], measure, door: null, tolerance, ...saying }
 }
 
 function openWish(raw: unknown, where: string): OpenWish {
@@ -936,7 +969,7 @@ export function briefJson(brief: Brief): Record<string, unknown> {
         ...some('measure', w.measure ?? w.door), ...some('floor', w.floor ?? null), ...some('kind', w.kind ?? null),
         ...(w.datum === undefined || w.datum === null ? {} : { datum: { from: w.datum.from, ...some('level', w.datum.level) } }),
         ...(w.lift === undefined ? {} : { depth: w.lift.depth, ...some('door', w.lift.door) }),
-        ...some('shared_coefficient', w.sharedCoefficient ?? null), ...s(w),
+        ...some('tolerance', w.tolerance ?? null), ...some('shared_coefficient', w.sharedCoefficient ?? null), ...s(w),
       }])),
     }
   }

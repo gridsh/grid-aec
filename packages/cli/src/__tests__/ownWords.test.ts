@@ -46,7 +46,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-119: nine more, the refusals of a room's fixtures, its door, its people and their ratios.
   // CMD-130: two more, the gross area figure's measure and its coefficient's refusal.
   // LVL-41: two more, the lift car figure's measure and its refusal with no depth.
-  'packages/cli/src/brief/brief.ts': [104, 'agent'],
+  // ARE-122: two more, the total area's refusals.
+  'packages/cli/src/brief/brief.ts': [106, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
@@ -293,7 +294,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-128: three more, a bay target's floor and kind.
   // CMD-129: four more, the target mix's arguments.
   // LVL-41: three more, the lift car figure's value, depth and door.
-  'packages/cli/src/mcp/briefTool.ts': [117, 'tools'],
+  // ARE-122: three more, the brief's total area and where the difference goes.
+  'packages/cli/src/mcp/briefTool.ts': [120, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
