@@ -78,7 +78,7 @@ describe('a balcony stands on its slab edge (SHT-37)', () => {
   })
 
   it('draws no balcony slab where the floor\'s own band runs already', () => {
-    const facade = planFacade(flats('', { slab: 0.3 }), 'south')
+    const facade = planFacade(flats('', { slab: '0.3' }), 'south')
     const atBalcony = slabs(facade.faces).filter((f) => f.u0 < 4 && f.u1 > 0 && f.depth === 0)
     expect(atBalcony.map(box)).toEqual([[0, 4, 2.7, 3]])
   })

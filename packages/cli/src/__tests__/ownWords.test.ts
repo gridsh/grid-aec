@@ -869,7 +869,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-125: fourteen more, what a ramp's checks against columns, walls, bays, openings and headroom decide.
   // SHT-62: thirteen more, what the section's build-up and footing sizes decide.
   // SHT-65: two more, what buildUpAgree decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [702, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [708, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1262,6 +1262,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and SHT-65 1: a build-up layer's refusal (types/floorplan.ts 1), within the ceiling (odd/tasks/SHT-65.md).
     // and CMD-141 44: grid_set_buildups (mcp/buildUpsTool.ts 18) and its change's receipts and refusals
     // (edit/buildUps.ts 26), within the ceiling (odd/tasks/CMD-141.md).
+    // and SHT-37 6: what a balustrade's drawing sizes decide (geometry/tolerances.ts 6), within the
+    // ceiling (odd/tasks/SHT-37.md).
     expect(left).toBeLessThanOrEqual(3058)
   })
 
