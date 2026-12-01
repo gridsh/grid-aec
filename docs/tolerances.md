@@ -306,6 +306,7 @@ is not asked whether it was typed in feet.
 | `porchPostSpacing` | limit | 3 m | The farthest apart the posts along one edge of a roofed outdoor space are drawn in a presentation still, and stood by grid_add_room along a new outdoor room's (VEW-93) |
 | `shadowSpread` | limit | 3 degree | How far the light is turned each way for the soft edge of a presentation still's shadow on the ground (VEW-93) |
 | `presentationTilt` | limit | 15 degree | How far down a presentation still looks when no tilt is asked, so the sky shows (VEW-93) |
+| `frontageTurn` | tolerance | 30 degree | The most two street edges of the plot's boundary that follow one another may turn where they meet and still be one frontage, measured and named once; a sharper turn, a corner plot's two streets, is two frontages (ARE-129) |
 | `siteThingUnder` | tolerance | 0.05 m² | How much of the building's footprint one of the site's things must share before it is said to stand under the building, or a tree's canopy to reach over it (WRT-90) |
 | `siteThingPast` | tolerance | 0.1 m | How far one of the site's things must reach past the plot's boundary before it is said to (WRT-90) |
 | `siteFitStep` | limit | 0.25 m | How far apart the places are that `grid_fit_on_site` tries a pool or an outbuilding at when the call gives no place; on a plot too large for `siteFitPlaces` at this spacing, they are spread further apart (ARE-131) |
@@ -332,7 +333,7 @@ is not asked whether it was typed in feet.
 | `rampDrawnThickness` | limit | 0.2 m | How thick a ramp between two floors is drawn under its sloping top, measured upright, in a section, the 3D view and the GLB, OBJ and IFC files: the plan states none; drawn only (VEW-101) |
 | `bayLineDrawn` | limit | 0.1 m | How wide the painted lines round a parking bay are drawn inside its footprint in the 3D view and the GLB and OBJ files; drawn only (VEW-101) |
 | `largest` | limit | 10000000 m | The largest coordinate or size Grid accepts (10,000 km); past it the part is refused |
-| `farFromOrigin` | limit | 500 m | A plan reaching further from the origin gets a warning: from `site.origin` where the plan states one, else from (0, 0) (HND-11) |
+| `farFromOrigin` | limit | 500 m | A plan reaching further from the origin gets a warning when it also lies further from it than it is across (ARE-129): from `site.origin` where the plan states one, else from (0, 0) (HND-11) |
 | `cameraTilt` | limit | 89 degree | How far a camera may look down at, or up to, what it is pointed at, from level; straight down or up a picture has no up, so a camera turned further is refused (VEW-3) |
 | `cameraClosest` | limit | 0.1 m | The least distance from a camera to what it is pointed at (VEW-3) |
 | `lensShortest` | limit | 8 mm | The shortest focal length a camera may have, on a 36 × 24 mm sensor: about 132° across (VEW-3) |

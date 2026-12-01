@@ -490,8 +490,8 @@ pen its own way, one floor or every floor ([above](#every-floor-in-one-dxf-at-a-
   set-back line at the person's own figure on `GRID-SITE-SETBACKS`, dashed; paving and a path's
   strip as closed outlines on `GRID-SITE-PAVING` and `GRID-SITE-PATHS`; fences and gates as their
   lines on `GRID-SITE-FENCES`; a pool's edge on `GRID-SITE-POOLS`; and a tree as its trunk (as
-  wide as the 3D views draw it, `treeDrawnTrunk`) and the circle of its canopy on
-  `GRID-SITE-TREES`.
+  wide as the 3D views draw it, `treeDrawnTrunk`) and the circle of its canopy, as wide across as
+  the canopy states (its diameter), on `GRID-SITE-TREES`.
 - **Massing** (CMD-56). A floor that states an outline and has no walls
   ([a floor outline before the walls](plan-file.md#a-floor-outline-before-the-walls)) is its
   outline, a closed polyline on `GRID-MASSING`, at the floor's level above the ground floor's (its
