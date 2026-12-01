@@ -554,6 +554,8 @@ export const en = {
   'issue.wall/overrun.fix': 'move the {end} of wall {wall} back to {at}.',
   'issue.wall/overrun.theirs': 'If instead wall {other} is meant to reach {at}, move its {end} there.',
   'issue.wall/overrun.opening': 'An opening on it stands past the corner, so Grid offers no change. If the wall is meant to carry on there, ignore this.',
+  'issue.wall/made-by-writer':
+    'Grid made this itself when it wrote the plan from the rooms text, so it is not an error in a survey, and walls drawn over it only add to it. Change the rooms text and write it again.',
   'issue.wall/duplicate': '{gone} lies on top {kept} for {length} m: the drawing and every export show that stretch twice.',
   'issue.wall/duplicate.remove': 'remove {gone}{relisted}{then}',
   'issue.wall/duplicate.relist.one': ', and list {kept} in its place in room {rooms}',

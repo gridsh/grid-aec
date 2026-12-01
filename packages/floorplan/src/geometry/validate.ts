@@ -42,6 +42,7 @@ import { tolerance, withTolerances } from './tolerances'
 import { fixedText, metresText } from './rounding'
 import { likelyId } from '../types/nearest'
 import { validatePlausibility } from './plausible'
+import { madeByWriter } from './writerMade'
 import { wallFaults } from './wallFaults'
 import { kindDisagreements, planWallSides } from './exposure'
 import { inOpenSky } from './openSky'
@@ -1138,6 +1139,8 @@ function validateWallFaults(plan: FloorPlan, index: PlanIndex, broken: ReadonlyS
     const cause = openedBy.get(found.id)
     if (cause !== undefined) issues[i] = followOn(found, cause)
   }
+  // MSG-45: a corner fault in a plan still as `grid write` made it is Grid's own, and says so.
+  const ownWork = madeByWriter(plan)
   for (const fault of faults) {
     const onRoom = fault.kind === 'listed-twice'
     const inRoom = fault.kind === 'crosses-room' || fault.kind === 'stands-in-room'
@@ -1148,7 +1151,9 @@ function validateWallFaults(plan: FloorPlan, index: PlanIndex, broken: ReadonlyS
           onRoom ? 'room' : 'wall',
           onRoom ? fault.rooms[0]! : fault.walls[0]!,
           onRoom ? 'room/wall-listed-twice' : `wall/${fault.kind}`,
-          fault.said,
+          ownWork && (fault.kind === 'short' || fault.kind === 'gap' || fault.kind === 'overrun')
+            ? said('issue.part.both', { first: fault.said, then: said('issue.wall/made-by-writer') })
+            : fault.said,
           'warning'
         ),
         cause
