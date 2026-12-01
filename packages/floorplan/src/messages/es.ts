@@ -331,6 +331,10 @@ export const es: Messages = {
     'La escalera {stair} gira en torno a {centre} con su línea de huella a {radius} m del centro, menos de la mitad de su anchura ({width} m), así que su borde interior cruzaría el centro; se excluye. Dé un radio mayor o una escalera más estrecha.',
   'issue.stair/going-short':
     'La escalera {stair} tiene huellas de {going} m en su línea de huella, menos de los {least} m con que Grid dibuja una escalera como mínimo; ¿es una escala o una escalera mecánica? Dele más longitud, menos contrahuellas, o diga qué es.',
+  'issue.stair/headroom-short.slab':
+    'La escalera {stair}, tramo {flight}, tiene {clear} m de altura libre en {at}, bajo el forjado de {floor}, menos de los {least} m que Grid pide sobre una persona en una escalera. Abra ese forjado sobre el tramo, o mueva el tramo.',
+  'issue.stair/headroom-short.stair':
+    'La escalera {stair}, tramo {flight}, tiene {clear} m de altura libre en {at}, bajo la escalera {other}, menos de los {least} m que Grid pide sobre una persona en una escalera. Aparte de ese tramo la escalera de arriba, o súbala.',
   'issue.stair/steps-off-stride':
     'La escalera {stair} indica {risers} contrahuellas de {riser} m con huellas de {going} m, así que el doble de la contrahuella más la huella es {stride} m, a más de {off} m de los {near} m con que Grid elige las contrahuellas; ¿es lo que se quiere? Indique menos o más contrahuellas, alargue o acorte la línea de huella, o no indique las contrahuellas y Grid las calcula.',
   'issue.stair/crosses-wall':
@@ -1480,6 +1484,9 @@ export const es: Messages = {
   'line.stair/going-short.says': '{label} tiene huellas más cortas de las que Grid dibuja en una escalera',
   'line.stair/going-short.needed': 'huellas al menos tan profundas como la huella mínima propia de Grid en la línea de huella',
   'line.stair/going-short.fix': 'Alargue la línea de huella o indique menos contrahuellas; una escala o una escalera mecánica no es una escalera.',
+  'line.stair/headroom-short.says': '{label} tiene menos altura libre sobre un tramo de la que una persona necesita',
+  'line.stair/headroom-short.needed': 'al menos la altura libre que Grid pide sobre cada borde de peldaño de un tramo, hasta el forjado o la escalera de arriba',
+  'line.stair/headroom-short.fix': 'Abra el forjado sobre el tramo, o aparte o suba la escalera de arriba.',
   'line.stair/steps-off-stride.says': '{label} indica contrahuellas y huellas lejos del paso con que Grid elige',
   'line.stair/steps-off-stride.needed': 'el doble de la contrahuella más la huella cerca del paso con que Grid elige las contrahuellas',
   'line.stair/steps-off-stride.fix': 'Indique menos o más contrahuellas, cambie la longitud de la línea de huella, o no indique las contrahuellas.',

@@ -1587,6 +1587,16 @@ export const TOLERANCES = {
       'states none. It only draws the escalator; it judges nothing.',
     basis: own
   },
+  stairHeadroomLeast: {
+    kind: 'limit',
+    value: 2,
+    unit: 'm',
+    decides:
+      "Grid's own size, not a code figure. A flight of stairs with less clear height than this over " +
+      'a nosing, up to the slab or the stair above it, is questioned (`stair/headroom-short`, LVL-49): ' +
+      "a person's head would meet it. A caller may pass a figure of its own.",
+    basis: own
+  },
   stairGoingLeast: {
     kind: 'limit',
     value: 0.15,

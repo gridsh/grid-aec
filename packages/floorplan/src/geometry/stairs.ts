@@ -152,6 +152,7 @@ export type StairProblemCode =
   | 'stair/steps-off-stride'
   | 'stair/crosses-wall'
   | 'stair/outside-rooms'
+  | 'stair/headroom-short'
 
 /** Why a stair is left out, or what is worth a look on one that is laid out. */
 export interface StairProblem {

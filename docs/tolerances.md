@@ -190,6 +190,7 @@ is not asked whether it was typed in feet.
 | `ladderRung` | limit | 0.05 m | How thick a ladder's stiles and rungs are drawn in a section and built in 3D: each rung a bar at its height, never a solid step (LVL-35) |
 | `escalatorTruss` | limit | 1 m | How deep an escalator's truss is drawn in a section and built in 3D under its steps, square to its slope (LVL-35) |
 | `stairStrideOff` | limit | 0.12 m | Grid's own size, not a code figure: a stair that states its risers is questioned (`stair/steps-off-stride`, LVL-48) when twice its riser plus its going is further than this from `stairStepLength` |
+| `stairHeadroomLeast` | limit | 2 m | Grid's own size, not a code figure: a flight with less clear height than this over a nosing, up to the slab or the stair above, is questioned (`stair/headroom-short`, LVL-49) |
 | `stairGoingLeast` | limit | 0.15 m | Grid's own size, not a code figure: a stair whose treads are shallower on its walking line is questioned (`stair/going-short`, LVL-35) |
 | `planCutHeight` | limit | 1.2 m | How high above a floor its plan is cut: a stair rising from the floor is drawn solid up to this height, with a break line there, and dashed above (SHT-11) |
 | `plinthLeast` | tolerance | 0.005 m | A floor on the ground whose slab stands higher than this above the site's stated ground is carried down to the ground on a plinth in its sections and facades (VEW-16); lower, it stands at the ground |
