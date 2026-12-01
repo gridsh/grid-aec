@@ -390,11 +390,14 @@ export function priceEstimate(estimate: Estimate, rates: Rates): Pricing {
   }
 }
 
-/** The rate card: every line's key and unit, ready to fill in and save as the rates file. */
-export function rateCard(estimate: { readonly lines: readonly Pick<EstimateLine, 'key' | 'unit'>[] }): { readonly label: string; readonly currency: string; readonly rates: Readonly<Record<string, { readonly rate: null; readonly unit: QuantityUnit }>> } {
+/**
+ * The rate card: every line's key and unit, ready to fill in and save as the rates file. MSG-44:
+ * its currency is the plan's place's when Grid knows it (`placeOf`), else left to fill in.
+ */
+export function rateCard(estimate: { readonly lines: readonly Pick<EstimateLine, 'key' | 'unit'>[] }, currency: string | null = null): { readonly label: string; readonly currency: string; readonly rates: Readonly<Record<string, { readonly rate: null; readonly unit: QuantityUnit }>> } {
   return {
     label: '',
-    currency: '',
+    currency: currency ?? '',
     rates: Object.fromEntries(estimate.lines.map((line) => [line.key, { rate: null, unit: line.unit }])),
   }
 }

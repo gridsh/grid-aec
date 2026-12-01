@@ -14,7 +14,7 @@
  * The tool server's `grid_write_rooms` does the same through `writeRoomsIntoProject`.
  */
 import { doorsThatChangedRooms, expandPatterns, floorOf, floorsWithNoStair, indexPlan, itemKindWord, itemRoom, mergeBase, planBounds, planFloors, roomShapes, validatePlan, withPatterns, type FloorPlan, type TapedRow } from '@ongrid/floorplan/geometry'
-import { english, name, num, said, type Said } from '@ongrid/floorplan/messages'
+import { english, name, num, said, type Place, type Said } from '@ongrid/floorplan/messages'
 import { baseNamedIn, carryFacts, compileRoomsText, keptTypes, everyProblem, itemsFollowWalls, languageOfText, ownParts, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
 import { FloorPlanSchema, safeParseFloorPlan, statedItem, statedOpening, statedWall, type Identity } from '@ongrid/floorplan/types/floorplan'
 import { inspectPlan } from '@ongrid/rules'
@@ -35,6 +35,7 @@ import { nameNotes, PLAN_FILE_MAX_BYTES, planTextProblem } from './planText'
 import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
 import { droppedWords, floorsDropped, type DroppedFloor } from './writeLoss'
 import { levelLines } from '../edit/levels'
+import { placedText, placeSizesLine, resultCountedBack } from './placeLines'
 
 export const WRITE_OPTIONS: OptionSpecs = {
   '--plan': {
@@ -333,6 +334,28 @@ function baseOfText(project: Project, text: string, planFile: string): BasePlan 
 }
 
 export function writeRoomsIntoProject(project: Project, text: string, planFile: string, options: { readonly replace?: boolean; readonly brief?: boolean; readonly facts?: PartFacts; readonly language?: string; readonly dryRun?: boolean; readonly decimal?: 'point' | 'comma' } = {}): WriteDone {
+/**
+ * MSG-44: the text written again with its place's lines before it, when the place has sizes of its
+ * own and the text leaves them out; null otherwise, or when the text with them is refused (it is
+ * then written as it is). The place is the text's display and site, else the plan file's.
+ */
+function textForPlace(project: Project, planFile: string, text: string, compiled: NonNullable<RoomsResult['plan']>, base: BasePlan | null): { readonly result: RoomsResult; readonly lines: readonly string[]; readonly place: Place } | null {
+  let display = compiled.display
+  let country = compiled.site?.country
+  if ((display === undefined || country === undefined) && project.exists(planFile)) {
+    try {
+      const file = loadPlan(project, planFile, { whole: true }).plan
+      display ??= file.display
+      country ??= file.site?.country
+    } catch {
+      // A plan file that cannot be read is refused below, in its own words; its place is unknown here.
+    }
+
+  const placed = placedText(text, { display, site: country === undefined ? undefined : { country } })
+  if (placed === null) return null
+  const result = compileRoomsText(placed.text, base === null ? {} : { base })
+  if (result.plan === null) return null
+  return { result: resultCountedBack(result, placed.lines.length), lines: placed.lines, place: placed.place }
   // CMD-54: a dry run works everything out as the write does and leaves out only the writing.
   const dryRun = options.dryRun === true
   if (!planFile.toLowerCase().endsWith('.json')) throw new RoomsRefused('rooms/plan-file', `The plan to write must be a .json file: got ${JSON.stringify(planFile)}.`)
@@ -348,6 +371,11 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   // WRT-103: the write's decimal mark, for a text whose display line names none.
   const compileWith = { ...(base === null ? {} : { base }), ...(options.decimal === undefined ? {} : { decimal: options.decimal }) }
   const result = compileRoomsText(spoken.text, compileWith)
+  const asWritten = compileRoomsText(spoken.text, base === null ? {} : { base })
+  // MSG-44: a place with sizes of its own (the United States, or feet) sets the walls, doors and
+  // windows the text leaves out, by lines put before it (`placeLines.ts`), kept with the text.
+  const placed = asWritten.plan === null ? null : textForPlace(project, planFile, spoken.text, asWritten.plan, base)
+  const result = placed?.result ?? asWritten
   if (result.plan === null) {
     // MSG-33: every independent problem of the text, not only the first the compiler stopped at.
     const lines = problemLines(everyProblem(spoken.text, result, compileWith))
@@ -498,7 +526,7 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   // SHT-14: the `plan` line's name stays in the plan; without one, the file's name stays.
   if (result.name !== null && result.name !== '') next['name'] = result.name
   // WRT-87: with the text it was written from, which the read-back gives again while it writes the plan as it is.
-  next['written'] = stampFor(plan, text.normalize('NFC'))
+  next['written'] = stampFor(plan, placed === null ? text.normalize('NFC') : `${placed.lines.join('\n')}\n${text.normalize('NFC')}`)
   // BRF-1: whether this is the plan's first write, before it is written.
   const first = own === null || nothingToLose(own)
   const written = project.relative(dryRun ? project.resolve(planFile) : project.writeFile(planFile, `${JSON.stringify(next, null, 2)}\n`))
@@ -533,6 +561,7 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
     ...writeOriginLines(origin),
     // MSG-37: in the plan's display units, as the drawing and its areas are.
     ...roomsAnswer(result, options.brief !== true || result.rooms.length <= ROOMS_LISTED_MAX, displayFor(undefined, undefined, nextPlan)),
+    ...(placed === null ? [] : [placeSizesLine(placed.place, placed.lines)]),
     // CMD-30: a new name that reads as an instruction or holds a person's name, said gently.
     ...nameNotes(next, before === null ? null : raw, occupancyFileOf(written)).map(english),
     ...(verdict === null ? [] : [verdict]),

@@ -40,7 +40,8 @@ plan that states its sizes keeps them.
   - `cli/src/quantities/estimate.ts` and the take-off's text in `mcp/readTools.ts`: the skirting's
     word; the estimate's rate card and its hint: the place's currency, or no example code when the
     place has none.
-  - `cli/src/brief/wings.ts`: a first layout's floors are named by the place's words.
+- A first layout from a brief (`brief/wings.ts`) keeps its metric sizes and floor names: it has
+  no plan to read a place from, and a brief's layout is a starting point to be written again.
 - Decisions: the United States is the one place with its own sizes today, and feet with no
   country count as the United States (feet are rarely a plan's unit anywhere else). Canada and
   the United Kingdom, which also read feet, keep metric sizes when they state the country. The

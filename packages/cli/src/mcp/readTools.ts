@@ -23,7 +23,7 @@ import { causeText, checkPlan, checkTitle, countsText, coverageSummary, firmHead
 import { keptFor } from '@ongrid/floorplan/geometry/kept'
 import { askedLanguage, languageFor, spokenPlan } from '../command/language'
 import { inLanguage, t, tv } from '../command/words'
-import { ENGLISH_SPEAKER, FILE_LANGUAGES, english, joined, labelOfUse, marked, name, num, said, say, speakerFor, type Language, type MessageKey, type Said, type Speaker } from '@ongrid/floorplan/messages'
+import { ENGLISH_SPEAKER, FILE_LANGUAGES, english, joined, labelOfUse, marked, name, num, placeOf, said, say, speakerFor, type Language, type MessageKey, type Said, type Speaker } from '@ongrid/floorplan/messages'
 import { toolLanguage } from './answerLanguage'
 import { readSeen, type SeenState } from '../seen/marks'
 import { firmForCheck } from '../firm/measure'
@@ -1014,7 +1014,7 @@ const money = (amount: number, currency: string, decimal: 'point' | 'comma' = 'p
 const UNIT_SHOWN: Readonly<Record<QuantityUnit, string>> = { m2: 'm²', m: 'm', nr: 'nr', m3: 'm³' }
 
 /** ARE-13: the bill of quantities, priced from the person's rates or as a rate card. */
-function estimateAnswer(estimate: Estimate, pricing: Pricing | null, units: Display, asCsv: boolean, change = false): Answer {
+function estimateAnswer(estimate: Estimate, pricing: Pricing | null, units: Display, asCsv: boolean, change = false, currency: string | null = null): Answer {
   const rules = [...new Set(estimate.lines.map((line) => line.rule))]
   const data: Record<string, unknown> = {
     label: GENERAL_GUIDANCE_LABEL,
@@ -1022,7 +1022,7 @@ function estimateAnswer(estimate: Estimate, pricing: Pricing | null, units: Disp
     notes: estimate.notes,
     rules,
     ...(pricing === null
-      ? { rateCard: rateCard(estimate) }
+      ? { rateCard: rateCard(estimate, currency) }
       : {
           cost: {
             file: pricing.file,
@@ -1071,7 +1071,7 @@ function estimateAnswer(estimate: Estimate, pricing: Pricing | null, units: Disp
   })
   if (pricing === null) {
     lines.push(
-      `To price it, save the rate card as ${RATES_FILE} beside the plan, or pass the file as rates: {"currency": "EUR", "label": "where the rates come from", "rates": {"<key>": {"rate": 40, "unit": "m2"}}}. `
+      `To price it, save the rate card as ${RATES_FILE} beside the plan, or pass the file as rates: {"currency": "${currency ?? '<three-letter code>'}", "label": "where the rates come from", "rates": {"<key>": {"rate": 40, "unit": "m2"}}}. `
         + 'A shorter key covers longer ones: "wall:exterior" prices every outside wall, "door" every door, "floor" every floor finish. '
         + `Units: ${RATE_UNITS.join(', ')}; a rate per ft2 or ft is turned into one per m² or m. The data's rateCard is the file, ready to fill.`,
     )
@@ -1307,7 +1307,7 @@ const takeoffTool: GridTool = {
       const rates = ratesForTool(project, file, args['rates'])
       const units = displayFor(args['units'], args['decimal'], loaded.plan, toolLanguage(context, loaded.plan))
       const asCsv = args['format'] === 'csv'
-      const answer = (estimate: Estimate): Answer => estimateAnswer(estimate, rates === null ? null : priceEstimate(estimate, rates), units, asCsv, change)
+      const answer = (estimate: Estimate): Answer => estimateAnswer(estimate, rates === null ? null : priceEstimate(estimate, rates), units, asCsv, change, placeOf(loaded.plan).currency)
       if (change) {
         return import('../quantities/change').then(({ planChange, planForChange }) => {
           let work = loaded.plan
@@ -1404,13 +1404,15 @@ const takeoffTool: GridTool = {
       ]
     })
     const assumed = [...new Set(t.envelope.floors.flatMap((f) => f.assumed))].map((line) => marked(line, units.decimal))
+    // MSG-44: the skirting by the plan's place's word for it (a baseboard in the United States).
+    const skirtingWord = placeOf(survey.plan).words.skirting
     const lines = [
       `Walls: ${t.walls.map((w) => `${w.kind} ${lengthText(w.gross, units)} (${w.count} wall${w.count === 1 ? '' : 's'}; ${lengthText(w.net, units)} less openings)`).join('; ')}.`,
       ...(t.columns === undefined ? [] : [columnsLine(t.columns, units)]),
       ...(t.bays === undefined && t.ramps === undefined ? [] : parkingLines(t.bays ?? [], t.ramps ?? [], units, new Map(planFloors(survey.plan).map((f) => [f.id, f.name ?? f.id])))),
-      'By room: floor and ceiling, skirting, wall face to plaster.',
-      ...t.rooms.map((r) => `  ${q(r.name)}: floor ${areaText(r.floorArea, units)}, ceiling ${areaText(r.ceiling, units)}, skirting ${lengthText(r.skirting, units)}, free wall ${lengthText(r.freeWall, units)}, wall face ${areaText(r.wallFace, units)} (${areaText(r.openingsOff, units)} of openings off, walls ${r.height === null ? 'none' : lengthText(r.height, units)} high)${r.earthFace === undefined ? '' : english(said('takeoff.room.earthFace', { face: num(areaText(r.earthFace, units)) }))}${r.void === true ? `; a void: no floor, ceiling or skirting, guard ${lengthText(r.guard ?? 0, units)} along its open edge` : ''}`),
-      `Totals: floor ${areaText(t.totals.floorArea, units)}, ceiling ${areaText(t.totals.ceiling, units)}, skirting ${lengthText(t.totals.skirting, units)}, wall face ${areaText(t.totals.wallFace, units)}${t.totals.guard === undefined ? '' : `, guard ${lengthText(t.totals.guard, units)} round voids`}.`,
+      `By room: floor and ceiling, ${skirtingWord}, wall face to plaster.`,
+      ...t.rooms.map((r) => `  ${q(r.name)}: floor ${areaText(r.floorArea, units)}, ceiling ${areaText(r.ceiling, units)}, ${skirtingWord} ${lengthText(r.skirting, units)}, free wall ${lengthText(r.freeWall, units)}, wall face ${areaText(r.wallFace, units)} (${areaText(r.openingsOff, units)} of openings off, walls ${r.height === null ? 'none' : lengthText(r.height, units)} high)${r.earthFace === undefined ? '' : english(said('takeoff.room.earthFace', { face: num(areaText(r.earthFace, units)) }))}${r.void === true ? `; a void: no floor, ceiling or skirting, guard ${lengthText(r.guard ?? 0, units)} along its open edge` : ''}`),
+      `Totals: floor ${areaText(t.totals.floorArea, units)}, ceiling ${areaText(t.totals.ceiling, units)}, ${skirtingWord} ${lengthText(t.totals.skirting, units)}, wall face ${areaText(t.totals.wallFace, units)}${t.totals.guard === undefined ? '' : `, guard ${lengthText(t.totals.guard, units)} round voids`}.`,
       'Slabs and roof, worked out from the outlines (assumed: the plan states no slab or roof):',
       ...envelopeLines,
       ...(t.envelope.roof === null ? [] : [`Roof in all: ${areaText(t.envelope.roof, units)}, assumed.`]),

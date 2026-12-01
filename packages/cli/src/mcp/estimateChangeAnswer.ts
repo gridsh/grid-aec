@@ -1,4 +1,4 @@
-import { say } from '@ongrid/floorplan/messages'
+import { placeOf, say } from '@ongrid/floorplan/messages'
 import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import type { Display } from '@ongrid/floorplan/types/units'
 import { PATH_MAX, type Project } from '../fs/projectFiles'
@@ -57,7 +57,7 @@ export function estimateChangeAnswer(
     label: GENERAL_GUIDANCE_LABEL,
     baseline, target, lines, notes,
     rules: [...new Set(lines.map((line) => line.rule))],
-    ...(cost === null ? { rateCard: rateCard({ lines }) } : { cost }),
+    ...(cost === null ? { rateCard: rateCard({ lines }, placeOf(after.plan).currency) } : { cost }),
   }
   if (asCsv) {
     const rows = lines.map((line) => [

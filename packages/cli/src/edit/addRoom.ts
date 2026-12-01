@@ -16,7 +16,7 @@
  * Pure: a survey in, a patch out.
  */
 import { add, dot, limit, planHasPhases, scale, signedArea, sub, tolerance, wallAxis, type Vec2 } from '@ongrid/floorplan/geometry'
-import { english, joined, name as idName, num, said as sentence } from '@ongrid/floorplan/messages'
+import { english, joined, name as idName, num, placeOf, said as sentence } from '@ongrid/floorplan/messages'
 import { heightStated, ROOFED_BY_KIND, type OutdoorKind } from '@ongrid/floorplan/types/floorplan'
 import { quoted } from '../fs/projectFiles'
 import type { Survey } from '../quantities/survey'
@@ -239,7 +239,7 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
     if (clash) throw new EditRefused(`The opening between the rooms would overlap what is kept there: pass in_the_way remove, or a narrower opening_width.`)
     const id = freshId(used, `pass-${request.id}`)
     used.add(id)
-    addOpenings.push({ id, wall: covered.id, type: 'opening', offset, width: openingWidth, sill: 0, height: Math.min(2.1, wall.height) })
+    addOpenings.push({ id, wall: covered.id, type: 'opening', offset, width: openingWidth, sill: 0, height: Math.min(placeOf(plan).sizes.door.height, wall.height) })
     said.push(`New opening ${quoted(id)}, ${openingWidth.toFixed(2)} m wide, centred between ${hostName} and ${quoted(request.name)}.`)
   }
   const doorWidth = request.doorWidth ?? 0
@@ -250,7 +250,7 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
     const s = farWall['start'] as [number, number]
     const e = farWall['end'] as [number, number]
     const len = Math.hypot(e[0] - s[0], e[1] - s[1])
-    addOpenings.push({ id, wall: farWall['id'], type: 'door', offset: r3(len / 2 - doorWidth / 2), width: doorWidth, sill: 0, height: Math.min(2.1, wall.height) })
+    addOpenings.push({ id, wall: farWall['id'], type: 'door', offset: r3(len / 2 - doorWidth / 2), width: doorWidth, sill: 0, height: Math.min(placeOf(plan).sizes.door.height, wall.height) })
     const farSide = facing({ from: { x: s[0], y: s[1] }, to: { x: e[0], y: e[1] }, length: len })
     said.push(`New door ${quoted(id)}, ${doorWidth.toFixed(2)} m wide, centred in the ${farSide ?? 'far'} side of ${quoted(request.name)}, to the outside.`)
     guessed.push(`Door ${quoted(id)} has no swing drawn yet: grid_change_opening with opens_into and hinged hangs it, or kind sliding, folding or another if it is not one swinging leaf.`)
