@@ -789,7 +789,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-131: five more, what readBackMoved, readBackTurn and readBackParallel decide.
   // CMD-129: four more, homeOverShare's description.
   // ARE-121: five more, what the sight figures decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [629, 'developer'],
+  // LVL-42: three more, what stackShift decides for split half-decks.
+  'packages/floorplan/src/geometry/tolerances.ts': [632, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1142,6 +1143,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // (geometry/tolerances.ts 5) (odd/tasks/ARE-121.md).
     // and LVL-41 0: the schema's car door (types/floorplan.ts 1), less the access answer's lift line
     // moved (quantities/access.ts 1) (odd/tasks/LVL-41.md).
+    // and LVL-42 3: what stackShift decides for split half-decks (geometry/tolerances.ts 3), within the
+    // ceiling (odd/tasks/LVL-42.md).
     expect(left).toBeLessThanOrEqual(3053)
   })
 
