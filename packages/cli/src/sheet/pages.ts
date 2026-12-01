@@ -36,6 +36,9 @@ import { coverFigures, roundingNote } from './coverFigures'
 import { groupRooms } from './roomGroups'
 import { typicalFloors } from './typicalFloors'
 import { sideDrawings, type PlacedDrawing } from './sideDrawings'
+import { afterFloors, drawnFromBodies, type TraceForSheet } from './drawnFrom'
+import { tapedBodies, tapedNote } from './tapedSheet'
+import type { TracePicture } from '@ongrid/viewer/src/picture'
 import { scaleText } from './drawingPapers'
 import { placeDate, titleFieldRows, type TitleRows } from './titleFields'
 import type { NamedSectionLine } from '@ongrid/floorplan/geometry/drawingMarks'
@@ -148,6 +151,8 @@ export type SheetPicture =
       readonly works?: WorksPicture
     }
   | { readonly kind: 'model' }
+  /** SHT-31: the "Drawn from" page: the trace image beside the plan drawn from it (`drawnFrom.ts`). */
+  | { readonly kind: 'trace'; readonly floor: string; readonly image: TracePicture; readonly imageLabel: string; readonly planLabel: string }
   /**
    * SHT-23: an elevations or sections page's drawings, at one scale (N in 1:N) on A3, each placed
    * in `DRAWINGS_BOX` (`sideDrawings.ts`), and the words of the page's title block.
@@ -202,6 +207,8 @@ export interface SheetOptions {
   readonly logo?: SheetLogo
   /** SHT-64: the revisions, the brief and the seen notes, when the sheet is asked for them; their pages come last. */
   readonly review?: SheetReview
+  /** SHT-31: the plan's trace image as `readTrace` read it, for the "Drawn from" page; none when it cannot be drawn. */
+  readonly trace?: TraceForSheet
 }
 
 /**
@@ -629,6 +636,8 @@ function checkBodies(loaded: LoadedPlan, name: string, w: Words, date: Date): Bo
       // COD-3: the place the figures were for, or that none was stated and no figure applied.
       inLanguage(w.language, undefined, () => placeText(whole.report, 'sheet')),
       ...(whole.report.findings.length === 0 ? [w.say('sheet.findings.none', { why })] : []),
+      // SHT-31: a taped length that differs is no finding, and is said here all the same.
+      ...tapedNote(loaded, w),
       w.say('areas.measure.net.measures'), w.say('areas.measure.grossInternal.measures'), w.say('areas.measure.grossExternal.measures'),
       ...(areas.grossWhy === null ? [] : [notKnownWhy(areas.grossWhy, (['grossInternal', 'grossExternal'] as const).filter((m) => areas[m] === null), w)]),
       // What belongs to no floor is said once, here; each floor page says the rest.
@@ -660,7 +669,7 @@ function checkBodies(loaded: LoadedPlan, name: string, w: Words, date: Date): Bo
       notes: shown,
     }
   })
-  return [summary, ...pages, ...sideBodies(sides, name, date, w, 'check', loaded.plan), ...scheduleBodies(loaded, name, w)]
+  return [summary, ...tapedBodies(loaded, name, w), ...pages, ...sideBodies(sides, name, date, w, 'check', loaded.plan), ...scheduleBodies(loaded, name, w)]
 }
 
 /**
@@ -822,7 +831,11 @@ export function sheetPages(loaded: LoadedPlan, words: SheetWords | null, layout:
       : layout === 'works'
         ? worksSheetBodies(loaded, own, w, options.date)
         : checkBodies(loaded, own, w, options.date)
+  // SHT-31: the trace image's page, after the floors it was drawn for (not on the access sheet).
+  const drawn = layout === 'access' ? [] : drawnFromBodies(loaded, options.trace, name, w)
+  const bodies = drawn.length === 0 ? built : afterFloors(built, drawn[0]!)
   if (options.review !== undefined) bodies.push(...reviewBodies(options.review, name, w, (day) => dateText(day, w)))
+  const built = layout === 'client'
   const date = dateText(options.date, w)
   const label = w.say('label')
   const pages = bodies.map((body, i): SheetPage => ({

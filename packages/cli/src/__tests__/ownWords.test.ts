@@ -717,7 +717,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-46: one fewer, the saved views are drawn on the client sheet.
   // CMD-124: a sweep's refusals of its rows and placeholders, answered to the agent.
   // VEW-139: one more, the plan's palettes not on the sheet.
-  'packages/cli/src/sheet/coverage.ts': [39, 'developer'],
+  'packages/cli/src/sheet/coverage.ts': [38, 'developer'],
   'packages/cli/src/sweep/template.ts': [12, 'agent'],
   // SHT-6: the refusal of a floor too large for the paper.
   'packages/cli/src/sheet/drawingSheet.ts': [3, 'command'],

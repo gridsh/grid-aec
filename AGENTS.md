@@ -351,6 +351,8 @@ Notes for agents and people changing this repository.
   `pdf.ts` lays it out, and the pictures come from `drawPlan` and `drawStill`. The sheet never
   draws or measures a part of its own. `coverage.ts` says what it does with each top-level part
   of `FloorPlan`; a part added to the schema fails the type check there until it is placed.
+  `tapedSheet.ts` (SHT-31) is the check sheet's "Taped lengths" page, differing lengths first, and the first
+  page's line about them; `drawnFrom.ts` is the "Drawn from" page, the trace image beside the plan.
   Its fonts, Source Serif 4 and Source Sans 3 (OFL 1.1), are in `packages/cli/fonts/`.
 - Every way Grid is installed comes from one file, `packages/cli/src/distribution/listing.ts`:
   the npm package's manifest, the registry's `server.json`, the plugin folder for Claude Code

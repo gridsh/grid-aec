@@ -28,6 +28,7 @@ import { drawWorksKey } from './worksKey'
 // another paper), the views pages and the author's branding.
 import { A3_FRAME, pageFrame, type PageFrame } from './sheetPaper'
 import { brandBar, coverLogo, drawViews, footerBrand } from './sheetDecor'
+import { drawnFromPictures } from './drawnFromDraw'
 
 export const A3 = { width: A3_FRAME.width, height: A3_FRAME.height } as const
 const INK = '#2f2f2b'
@@ -191,7 +192,7 @@ function region(ctx: Ctx, page: SheetPage, imageHeight: number, f: PageFrame = A
   if (page.kind === 'cover' && page.picture) return { x: MARGIN, width: TEXT_WIDTH, y: head + 16 + imageHeight + 100 }
   // SHT-46: on a paper whose plan stands above its table, the table starts under the plan.
   if (page.picture?.kind === 'plan' && f.plan.above && plan !== null) return { x: MARGIN, width: TEXT_WIDTH, y: plan.top + plan.height + 24 }
-  if (page.picture?.kind === 'plan') return { x: SIDE_X, width: SIDE_WIDTH, y: head + 20 }
+  if (page.picture?.kind === 'plan' || page.picture?.kind === 'trace') return { x: SIDE_X, width: SIDE_WIDTH, y: head + 20 }
   // SHT-23: under the drawings and their scale bar, beside the title block.
   if (page.picture?.kind === 'drawings') return { x: MARGIN, width: TEXT_WIDTH - BLOCK.width - 24, y: head + 10 + DRAWINGS_BOX.height + 18 }
   return { x: MARGIN, width: TEXT_WIDTH, y: head + (page.figures.length > 0 ? 90 : 20) }
@@ -390,6 +391,34 @@ async function drawFloorPicture(ctx: Ctx, plan: FloorPlan, page: SheetPage, box:
   if (page.picture.works !== undefined) drawWorksKey(ctx, page.picture.works.key, { x: MARGIN, bottom: box.top + box.height }, say(language, 'sheet.works.key.title'))
 }
 
+/** SHT-31: the "Drawn from" page: the trace image and the plan drawn from it, side by side in the plan's box. */
+async function drawDrawnFrom(ctx: Ctx, plan: FloorPlan, picture: Extract<SheetPicture, { kind: 'trace' }>, top: number, pictures: Pictures, f: PageFrame = A3_FRAME): Promise<void> {
+  const { margin: MARGIN, limit: LIMIT, plan: box } = f
+  const gap = 20
+  const width = (box.width - gap) / 2
+  const height = Math.min(box.height, LIMIT - top - 24)
+  const { image, drawn } = await drawnFromPictures(plan, picture, width, height, PLAN_SCALE)
+  const panels = [
+    { label: picture.imageLabel, name: 'trace', make: async () => image },
+    { label: picture.planLabel, name: 'drawn', make: async () => drawn },
+  ] as const
+  for (const [i, panel] of panels.entries()) {
+    const x = MARGIN + i * (width + gap)
+    font(ctx, SANS, 9); ctx.fillStyle = QUIET
+    ctx.fillText(panel.label.toUpperCase(), x, top + 8)
+    const loaded = await pictures(panel.name, panel.make)
+    // Each picture is as large as the panel lets it be, its shape kept, centred in the panel.
+    const fit = Math.min(width / loaded.width, height / loaded.height)
+    const w = loaded.width * fit
+    const h = loaded.height * fit
+    const px = x + (width - w) / 2
+    const py = top + 20 + (height - h) / 2
+    ctx.drawImage(loaded, px, py, w, h)
+    ctx.strokeStyle = RULE
+    ctx.strokeRect(px, py, w, h)
+  }
+}
+
 async function drawCover(ctx: Ctx, plan: FloorPlan, page: SheetPage, flowing: readonly Piece[], pictures: Pictures, f: PageFrame = A3_FRAME, brand: Brand | null = null): Promise<void> {
   const { margin: MARGIN, textWidth: TEXT_WIDTH, limit: LIMIT, coverImage: COVER_IMAGE } = f
   if (brand?.logo) coverLogo(ctx, brand.logo, f)
@@ -524,6 +553,7 @@ async function drawPage(ctx: Ctx, whole: FloorPlan, page: SheetPage, box: PlanBo
   if (page.picture?.kind === 'plan') await drawFloorPicture(ctx, plan, page, box, language, pictures, f)
   else if (page.picture?.kind === 'drawings') await drawSideDrawings(ctx, plan, page.picture, head + 10, language, pictures)
   else if (page.picture?.kind === 'views') await drawViews(ctx, plan, page.picture, head + 10, f, pictures)
+  else if (page.picture?.kind === 'trace') await drawDrawnFrom(ctx, plan, page.picture, head + 10, pictures, f)
   else if (page.figures.length > 0) drawSummaryFigures(ctx, page, head + 30)
   flow(ctx, flowing, at.x, at.width, at.y, brand?.colour)
 }
