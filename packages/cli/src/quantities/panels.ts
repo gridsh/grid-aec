@@ -210,8 +210,9 @@ function endOf(a: Line, side: -1 | 1, lines: readonly Line[], corner: PanelCorne
     if (distance > reachA) continue
     if (x.onB < other.min - reachB || x.onB > other.max + reachB) continue
     const atCorner = Math.min(Math.abs(x.onB - other.min), Math.abs(x.onB - other.max)) <= reachB
-    // A side it stops against wins over a corner; then the nearest crossing.
-    const better = best === null || (best.corner && !atCorner) || (best.corner === atCorner && distance < best.distance)
+    // A side it stops against wins over a corner; then the nearest crossing; then the thicker wall.
+    const same = best !== null && best.corner === atCorner && Math.abs(distance - best.distance) <= gap
+    const better = best === null || (best.corner && !atCorner) || (same ? other.walls[0]!.thickness > best.other.walls[0]!.thickness : best.corner === atCorner && distance < best.distance)
     if (better) best = { at: x.onA, other, sine: x.sine, corner: atCorner, distance }
   }
   if (best === null) return { at: drawnAt, meets: 'free' }

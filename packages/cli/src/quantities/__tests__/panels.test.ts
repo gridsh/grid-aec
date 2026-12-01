@@ -95,6 +95,15 @@ describe('wall panels at a module (ARE-124)', () => {
     expect(runOf(t, 's1')).toMatchObject({ whole: 5, cut: null, onModule: true })
   })
 
+  it('measures a corner a partition also ends at against the thicker wall', () => {
+    // A partition running on south from the south-east corner, outside the cabin.
+    const plan = cabin()
+    const stub = { ...plan, walls: [...plan.walls, wall('x', [6, 0], [6, -2])] }
+    const t = planPanels(surveyPlan(stub), 1.2, 'long')
+    expect(runOf(t, 's1').length).toBeCloseTo(6.2, 9)
+    expect(runOf(t, 'e').length).toBeCloseTo(4, 9)
+  })
+
   it('names the curved walls and lays no panels along them', () => {
     const plan = cabin()
     const curved = { ...plan, walls: plan.walls.map((w) => (w.id === 'w' ? { ...w, arc: { centre: [0, 2.1] as [number, number], sweep: 180 } } : w)) }
