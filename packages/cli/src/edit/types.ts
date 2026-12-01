@@ -20,7 +20,7 @@ export type TypeOf = (typeof TYPE_OF)[number]
 
 /** The fields of a type a change can set, by list. */
 export const TYPE_FIELDS: Readonly<Record<TypeOf, readonly string[]>> = {
-  wall: ['name', 'thickness', 'height', 'kind', 'glazed', 'material'],
+  wall: ['name', 'thickness', 'height', 'kind', 'glazed', 'mullionSpacing', 'transomSpacing', 'material'],
   door: ['name', 'width', 'height', 'kind', 'glazed', 'material'],
   window: ['name', 'width', 'height', 'sill', 'kind', 'glazed', 'material'],
 }
