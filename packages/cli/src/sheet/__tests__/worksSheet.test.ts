@@ -26,6 +26,12 @@ function loaded(plan: Record<string, unknown>, file = 'plan.json'): LoadedPlan {
 }
 const refurbishment = (): LoadedPlan => loaded(raw('refurbishment.json'), 'refurbishment.json')
 const DATE = new Date('2026-11-21T12:00:00Z')
+/** The parts of a plan that stand after the work, with no phase: a plan with no work in it. */
+const strip = (parts: unknown): Record<string, unknown>[] => (parts as Record<string, unknown>[]).filter((p) => p['phase'] !== 'demolished').map((p) => {
+  const rest = { ...p }
+  delete rest['phase']
+  return rest
+})
 
 const works = (plan: LoadedPlan, language: 'en' | 'es' = 'en') => sheetPages(plan, null, 'works', { name: 'refurbishment', date: DATE, language })
 const plansOf = (pages: readonly SheetPage[]) => pages.filter((p) => p.picture?.kind === 'plan')
@@ -141,7 +147,6 @@ describe('SHT-32 the client sheet of a plan with phases', () => {
 
   it('says nothing of work on a plan with no phases', () => {
     const plain = raw('refurbishment.json')
-    const strip = (parts: unknown) => (parts as Record<string, unknown>[]).filter((p) => p['phase'] !== 'demolished').map(({ phase: _phase, ...rest }) => rest)
     const cover = sheetPages(loaded({ ...plain, walls: strip(plain['walls']), openings: strip(plain['openings']), rooms: strip(plain['rooms']) }), null, 'client', { name: 'plain', date: DATE }).pages[0]!
     expect(cover.paragraphs).not.toContain(say('en', 'sheet.works.client'))
     expect(cover.figures.map((f) => f.label)).not.toContain('net area gained by the work')
@@ -151,7 +156,6 @@ describe('SHT-32 the client sheet of a plan with phases', () => {
 describe('SHT-32 grid_sheet layout=works', () => {
   it('writes the works sheet, and refuses a plan with no phases or words', async () => {
     const plain = raw('refurbishment.json')
-    const strip = (parts: unknown) => (parts as Record<string, unknown>[]).filter((p) => p['phase'] !== 'demolished').map(({ phase: _phase, ...rest }) => rest)
     b = bench({ 'works.json': raw('refurbishment.json'), 'plain.json': { ...plain, walls: strip(plain['walls']), openings: strip(plain['openings']), rooms: strip(plain['rooms']) } })
     const reply = await b.call('grid_sheet', { plan: 'works.json', layout: 'works', date: '2026-11-21' })
     expect(reply.isError, reply.text).toBe(false)
