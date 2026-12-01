@@ -113,3 +113,36 @@ describe('where the site\'s things stand (WRT-90)', () => {
     expect(result.lines.find((l) => l.code === 'plan/site-thing-past-boundary')!.also).toEqual(['pool'])
   })
 })
+
+describe('the building and the site\'s things against the water (ARE-130)', () => {
+  const inside = { id: 'lake', label: 'Mill pond', level: -0.3, points: [[5, 13], [9, 13], [9, 17], [5, 17]] }
+  const east = { id: 'cove', level: -0.3, points: [[12.5, 5], [15, 5], [15, 9], [12.5, 9]] }
+  const deck = { id: 'deck', kind: 'deck', points: [[12.2, 6], [14, 6], [14, 8], [12.2, 8]] }
+
+  it('notes a building standing in a lake, with how much of its footprint is in it', () => {
+    const result = inspectPlan(raw(0, { water: [inside] }))
+    const line = result.lines.find((l) => l.code === 'plan/building-in-water')!
+    expect(line.message).toBe('The building stands in the site\'s water: 16.00 m² of the footprint inside the shoreline of "Mill pond"')
+    expect(line.kind).toBe('worth-a-look')
+    expect(line.also).toEqual(['lake'])
+    expect(approvalWords([line.message, line.found, line.needed, line.fix].join(' '))).toEqual([])
+  })
+
+  it('says nothing for a building clear of the water', () => {
+    expect(said(inspectPlan(raw(0, { water: [east] })))).toEqual([])
+  })
+
+  it('notes a deck over water, and leaves it alone once it says it stands on piles', () => {
+    const bare = inspectPlan(raw(0, { water: [east], things: [deck] }))
+    const line = bare.lines.find((l) => l.code === 'plan/site-thing-over-water')!
+    expect(line.message).toBe('The site\'s deck "deck" reaches over the site\'s water: 3.00 m² of it inside the shoreline of "cove"')
+    expect(line.kind).toBe('worth-a-look')
+    expect(line.also).toEqual(['deck', 'cove'])
+    const piled = inspectPlan(raw(0, { water: [east], things: [{ ...deck, piles: true }] }))
+    expect(piled.lines.map((l) => l.code)).not.toContain('plan/site-thing-over-water')
+  })
+
+  it('refuses piles on a kind that is not ground', () => {
+    expect(() => parseFloorPlan(raw(0, { things: [{ id: 't', kind: 'tree', at: [1, 1], piles: true }] }))).toThrow(/piles/)
+  })
+})

@@ -927,6 +927,9 @@ export const CODES = {
   'plan/site-thing-under-building': {},
   'plan/site-thing-past-boundary': {},
   'plan/site-canopy-over-building': {},
+  // ARE-130: the building standing in the site's water; a ground thing over water not said to stand on piles.
+  'plan/building-in-water': {},
+  'plan/site-thing-over-water': {},
   // ARE-91: a floor whose finished floor is below the person's own flood level.
   'floor/below-flood-level': {},
   'plan/not-checked-boundary': {

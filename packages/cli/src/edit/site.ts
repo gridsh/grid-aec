@@ -334,6 +334,8 @@ export interface ThingRequest {
   readonly risers?: number
   readonly sides?: { readonly left: number; readonly right: number }
   readonly depth?: number
+  /** ARE-130: stands on piles over water. */
+  readonly piles?: boolean
 }
 
 /** ARE-90: a thing's levels as the request gives them, for the file. */
@@ -450,9 +452,10 @@ export function changeSiteThing(survey: Survey, request: ThingRequest): Patch {
       ...(request.direction === undefined ? {} : { direction: request.direction }),
       ...(request.vehicle === undefined ? {} : { vehicle: request.vehicle }),
       ...(request.label === undefined ? {} : { label: request.label }),
+      ...(request.piles === undefined ? {} : { piles: request.piles }),
       ...levelFields(request),
     })
-    const size = (thing.width !== undefined ? `, ${M(thing.width)} wide` : thing.canopy !== undefined ? `, its canopy ${M(thing.canopy)} across (its diameter)` : '') + (thing.direction === undefined ? '' : `, ${thing.direction}`)
+    const size = (thing.width !== undefined ? `, ${M(thing.width)} wide` : thing.canopy !== undefined ? `, its canopy ${M(thing.canopy)} across (its diameter)` : '') + (thing.direction === undefined ? '' : `, ${thing.direction}`) + (thing.piles === true ? ', on piles' : '')
     return { ...emptyPatch([...after(thing, `Added the ${word(thing.kind)} ${thing.id} ${placeText(thing)}${size}.`), ...levelWords(plan, thing)]), plan: withThings([...things, thing]), extra: { thing: id } }
   }
 
@@ -482,9 +485,10 @@ export function changeSiteThing(survey: Survey, request: ThingRequest): Patch {
       ...(request.direction === undefined ? {} : { direction: request.direction }),
       ...(request.vehicle === undefined ? {} : { vehicle: request.vehicle }),
       ...(request.label === undefined ? {} : { label: request.label }),
+      ...(request.piles === undefined ? {} : { piles: request.piles }),
       ...levelFields(request),
     }
-    if (Object.keys(change).length === 0) throw new EditRefused('To resize a thing, give its width, canopy, height, bays, direction, vehicle, points, at, label or levels: what changes.')
+    if (Object.keys(change).length === 0) throw new EditRefused('To resize a thing, give its width, canopy, height, bays, direction, vehicle, points, at, label levels or piles: what changes.')
     const was = (key: 'width' | 'canopy' | 'height' | 'vehicle'): string => (thing[key] === undefined ? 'none' : M(thing[key]!))
     const parts = [
       ...(request.width === undefined ? [] : [`width ${was('width')} to ${M(request.width)}`]),
@@ -494,6 +498,7 @@ export function changeSiteThing(survey: Survey, request: ThingRequest): Patch {
       ...(request.vehicle === undefined ? [] : [`vehicle ${was('vehicle')} to ${M(request.vehicle)}`]),
       ...(request.points === undefined && request.at === undefined ? [] : [placeText({ ...thing, ...change } as SiteThing)]),
       ...(request.label === undefined ? [] : ['its label']),
+      ...(request.piles === undefined ? [] : [request.piles ? 'on piles' : 'not on piles']),
       ...(Object.keys(levelFields(request)).length === 0 ? [] : ['its levels']),
     ]
     line = `Changed the ${word(thing.kind)} ${thing.id}: ${parts.join('; ')}.`

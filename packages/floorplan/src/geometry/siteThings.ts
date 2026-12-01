@@ -110,7 +110,7 @@ const ringPolygon = (ring: readonly Vec2[]): Polygon => [ringOf(ring)]
  * The ground a drawn thing covers, as pieces: its rings, and a line as wide as a fence is drawn,
  * stretch by stretch, so a fence round a closed loop covers its line and not the ground inside.
  */
-function coverOf(drawn: PlanSiteThing, thing: SiteThing): MultiPolygon {
+export function coverOf(drawn: PlanSiteThing, thing: SiteThing): MultiPolygon {
   const half = (thing.width ?? limit('fenceDrawnThickness')) / 2
   const stretches = drawn.lines.flatMap((line) =>
     line.slice(1).flatMap((b, i): Polygon[] => {

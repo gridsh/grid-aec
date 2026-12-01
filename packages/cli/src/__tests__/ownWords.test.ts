@@ -198,8 +198,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-88: eight more, the streets' names set, kept, dropped and refused.
   // VEW-91: fourteen more, a pond or lake added, moved, resized and removed, and its refusals.
   // LVL-30: five more, the breaklines' and pads' receipts and a level inside a pad not met.
-  'packages/cli/src/edit/site.ts': [71, 'notYet'],
   // ARE-95: the lots written, changed and taken out, and their refusals.
+  'packages/cli/src/edit/site.ts': [72, 'notYet'],
   'packages/cli/src/edit/lots.ts': [8, 'notYet'],
   // VEW-67: the trace image's receipts and refusals.
   'packages/cli/src/edit/trace.ts': [21, 'notYet'],
@@ -568,7 +568,10 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-90: eight more, the garden's levels in grid_change_site.
   // ARE-95: grid_lots and grid_set_lots, their arguments and refusals.
   // ARE-129: one fewer, north refused with the others in northArg.ts; the canopy's words.
-  'packages/cli/src/mcp/siteTools.ts': [85, 'tools'],
+  // ARE-129: one fewer, north refused with the others in northArg.ts.
+  // ARE-129: north as a true-north bearing, its argument and its refusal.
+  // ARE-130: a deck's piles and their refusal.
+  'packages/cli/src/mcp/siteTools.ts': [87, 'tools'],
   'packages/cli/src/mcp/lotTools.ts': [41, 'tools'],
   // ARE-131: grid_fit_on_site, its arguments, its refusals and its picture's line.
   'packages/cli/src/mcp/siteFitTool.ts': [23, 'tools'],

@@ -290,6 +290,7 @@ export const changeSiteTool: GridTool = {
     left_level: number('A retaining wall: the ground on its left, walking from its first point, with right_level.', [0.4], -LARGEST, LARGEST),
     right_level: number('A retaining wall: the ground on its right, with left_level.', [-0.6], -LARGEST, LARGEST),
     depth: number('A pool: how deep it is under its level.', [1.5], 0.05, 1000),
+    piles: { type: 'boolean', description: 'A deck, jetty, paving or other ground thing over water: true when it stands on piles, so the check leaves it alone.', examples: [true] },
     bank: number('Water: the level of the top of its bank, at or above its water.', [-0.2], -LARGEST, LARGEST),
     bottom: number('Water: the level of its bottom, below its water.', [-3.5], -LARGEST, LARGEST),
     slope: number('Water: its sides\' slope, metres across per metre up or down (3 for 3:1); upright when left out.', [3, 4], 0, 1000, false),
@@ -322,6 +323,7 @@ export const changeSiteTool: GridTool = {
         ...(args['direction'] === undefined ? {} : { direction: args['direction'] as LaneDirection }),
         ...(args['vehicle'] === undefined ? {} : { vehicle: args['vehicle'] as number }),
         ...(args['label'] === undefined ? {} : { label: args['label'] as string }),
+        ...(args['piles'] === undefined ? {} : { piles: args['piles'] as boolean }),
         ...levelArgs(args),
       })
     )
