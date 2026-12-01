@@ -41,12 +41,14 @@ or set back in its reveal) and Grid reads it as such everywhere it matters:
 
 ## Done
 
-- `geometry/__tests__/blocked.test.ts`: the reading, no glass, no way through, the drawing
+- `geometry/__tests__/blockedUp.test.ts`: the reading, no glass, no way through, the drawing
   records in plan and elevation.
-- `quantities/__tests__/change.test.ts`: a reopened window is infill removed and a new window, no
-  demolished window and no cut; a window blocked up as work is infill and no new window.
-- `edit/__tests__/phases.test.ts`: unsetting `blocked` on an existing opening keeps its old self.
-- `quantities/__tests__/schedule.test.ts`: the window schedule by type leaves it out.
-- The viewer's plan and facade pictures draw it dashed, with no glass.
+- `packages/cli/src/mcp/__tests__/blockedOpenings.test.ts`, through the tools: a window reopened
+  with `grid_set_facts` is its blocked self demolished and an open one new, and the take-off says
+  infill taken out and a new window, no demolished window, no cut and no infill put back; one
+  blocked up as work is a demolished window and its hole filled, no new window; a blocked opening
+  in a demolished wall is wall; the window schedule by type leaves blocked ones out.
+- `packages/viewer/src/picture/__tests__/blockedUp.test.ts`: the plan and facade pictures draw it
+  as wall with a dashed outline, no window lines, and a recessed one with its reveal.
 - Type check, lint, build, the folders changed, the own-words, tolerance and contract tests, and
   the scoreboard no worse.
