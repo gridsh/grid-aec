@@ -47,6 +47,7 @@ import { scaleBarNodes, sectionTitle } from './sideTitle'
 import { highestLimit, limitLineNodes, type LimitLineInput } from './limitLines'
 import { SECTION_TINT, keysTogether, roomUses, usesKeyBand } from './useColour'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
+import { sectionContextNodes } from './sectionContext'
 
 export interface SectionPictureOptions {
   /** Width in pixels. 1200 by default. */
@@ -255,6 +256,13 @@ function sectionKey(section: PlanSection, label: string, width: number, look: Lo
     nodes.push(text(y, drawingText(tongue, 'drawing.section.listed')))
     for (const a of listed) entry(saidText(tongue, a.words, a.said), null)
   }
+  // SHT-44: the neighbours cut, their footings, the underpinning and the party walls.
+  const round = section.context?.notes ?? []
+  if (round.length > 0) {
+    y += KEY_LINE_PX
+    nodes.push(el('g', { 'data-part': 'section-context-key' }, [text(y, drawingText(tongue, 'drawing.section.context.heading'))]))
+    for (const note of round) entry(saidText(tongue, note.words, note.said), null)
+  }
   return { height: Math.ceil(y + KEY_MARGIN_PX), nodes }
 }
 
@@ -325,6 +333,9 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     })
     if (fills.length > 0) nodes.push(el('g', { 'data-part': 'section-uses' }, fills))
   }
+  // SHT-44: the neighbours and their footings under the cut; the underpinning and party walls over it.
+  const context = sectionContextNodes(section, look, lines, mpp, tongue, units)
+  nodes.push(...context.under)
 
   // The cut: solid, under the heavy outline in a paper look.
   const cutPath = piecesPath(section.cut)
@@ -357,6 +368,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     })
     nodes.push(el('g', { 'data-part': 'section-glass-group' }, glassNodes))
   }
+  nodes.push(...context.over)
 
   // CNT-48: the fixtures and furniture the line cuts: paper in a light outline, over the cut, so a
   // kitchen island reads as a thing standing in the room and never as structure.

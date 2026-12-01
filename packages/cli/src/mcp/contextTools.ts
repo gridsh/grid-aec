@@ -22,7 +22,7 @@ export const setPartyWallTool: GridTool = {
   hint: 'change-plan',
   description:
     'Use this when the person says a wall is shared with the house or flat next door, or with a part of the building that is not drawn: "the hall\'s west wall is a party wall", "the kitchen backs onto next door", "the bedroom wall to the landing is the flat\'s separating wall", "that is not a party wall, it is outside". '
-    + 'It makes the walls on a room\'s side (room and side, as rooms text names a side: north, east, south, west, ne, east.2, a wall id or facing <room>), or the walls named by id, party walls: of kind separating, with beyond saying what lies past them, a neighbour (another home or property, the default) or common (a landing, a stair or a hall of the building that is not drawn). A door through a party wall into a neighbour is refused as a way out, and the 3D views and the GLB draw it as a cut. clear makes them ordinary walls again, outside or inside as their rooms give them. '
+    + 'It makes the walls on a room\'s side (room and side, as rooms text names a side: north, east, south, west, ne, east.2, a wall id or facing <room>), or the walls named by id, party walls: of kind separating, with beyond saying what lies past them, a neighbour (another home or property, the default) or common (a landing, a stair or a hall of the building that is not drawn). A door through a party wall into a neighbour is refused as a way out, and the 3D views and the GLB draw it as a cut. clear makes them ordinary walls again, outside or inside as their rooms give them. underpinning says how far below its foot each wall is carried down, as for a basement dug next to it; a section draws it as a part of its own. '
     + 'It answers with the walls changed and the receipt every change gives. Do not use for a wall\'s thickness (grid_change_wall), for the neighbour\'s own building (grid_change_neighbour) or for the plot (grid_set_site). It replaces the plan file unless out is given.',
   args: {
     plan: PLAN_ARG,
@@ -32,6 +32,7 @@ export const setPartyWallTool: GridTool = {
     walls: { type: 'array', items: { id: true }, minItems: 1, maxItems: WALLS_MAX, description: 'The walls by id, in place of room and side.', examples: [['w-west', 'w-west-2']] },
     beyond: { type: 'string', enum: [...PARTY_BEYOND], description: 'What lies past the wall: neighbour (another home or property; the default) or common (a part of the building not drawn: a landing, a stair, a hall).', examples: ['neighbour', 'common'] },
     clear: { type: 'boolean', description: 'true makes the walls ordinary walls again, of the kind their rooms give them.', examples: [true] },
+    underpinning: { type: 'number', length: true, description: 'How far below its foot each wall is carried down, in metres.', examples: [3, 1.2], minimum: 0.01, maximum: 100 },
     out: OUT_ARG,
   },
   outputSchema: { ...EDIT_OUTPUT, properties: { ...(EDIT_OUTPUT['properties'] as Record<string, unknown>), walls: listSchema(STRING) } },
@@ -45,6 +46,7 @@ export const setPartyWallTool: GridTool = {
         ...(given('walls') ? { walls: (args['walls'] as string[]).map((id) => wallArg(survey.plan, id)) } : { room: roomArg(survey.plan, args['room']), side: args['side'] as string }),
         ...(given('beyond') ? { beyond: args['beyond'] as PartyBeyond } : {}),
         ...(args['clear'] === true ? { clear: true } : {}),
+        ...(given('underpinning') ? { underpinning: args['underpinning'] as number } : {}),
       })
     )
   },
@@ -58,8 +60,8 @@ export const changeNeighbourTool: GridTool = {
   hint: 'change-plan',
   description:
     'Use this when the person gives the buildings round the plan, or any other shape drawn round it for context: "the house next door is 9 m high", "a six-storey block across the street", "the hall the stand stands in", "a 4 m high platform on the first floor", "take the old shed next door out". '
-    + 'One call is one change of one shape: action add (its outline: points round it, or a box by at, its south-west corner, width east-west and depth north-south), move (id, and by: how far, or to: where its middle goes), resize (id, and its new outline, height, floor or name) or remove (id). height is how high it stands; floor the floor it stands on (left out, the ground: a shape on an upper floor stands at that floor\'s level). '
-    + 'A neighbour is drawn only: in the 3D views and the GLB it is a mass from the ground (or its floor) to its height, and with no height its footprint. It is never a wall or a room, and is in no area, check or count. It answers with what changed. '
+    + 'One call is one change of one shape: action add (its outline: points round it, or a box by at, its south-west corner, width east-west and depth north-south), move (id, and by: how far, or to: where its middle goes), resize (id, and its new outline, height, floor or name) or remove (id). height is how high it stands; floor the floor it stands on (left out, the ground: a shape on an upper floor stands at that floor\'s level); base how far its building goes below the ground and footing how far its foundations reach, which a section cuts. '
+    + 'A neighbour is drawn only: in the 3D views and the GLB it is a mass from the ground (or its floor) to its height, and with no height its footprint; a section cuts it where its line crosses it, its footing dashed. It is never a wall or a room, and is in no area, check or count. It answers with what changed. '
     + 'Do not use for a wall shared with the neighbour (grid_set_party_wall), for the plot (grid_set_site), or for a tree, path, pool, fence or gate (grid_change_site). It replaces the plan file unless out is given. Lengths are metres, or text with their unit.',
   args: {
     plan: PLAN_ARG,
@@ -73,6 +75,8 @@ export const changeNeighbourTool: GridTool = {
     height: number('How high it stands, in metres, from the ground or from its floor.', [9, 18], 0.01, 1000),
     floor: { type: 'string', id: true, description: 'The floor it stands on, by id; left out, the ground.', examples: ['first'] },
     name: { type: 'string', maxLength: NAME_MAX, description: 'What the person calls it.', examples: ['No. 12', 'Exhibition hall'] },
+    base: number('How far its building goes below the ground, in metres: its basement.', [2.5, 3], 0, 1000),
+    footing: number('How far below the ground its foundations reach, in metres: deeper than its base.', [1.2, 3.5], 0.01, 1000),
     by: { type: 'string', maxLength: POINT_MAX, description: 'For move: how far, "dx,dy" (2,0 is 2 m east on the drawing).', examples: ['2,0'] },
     to: { type: 'string', maxLength: POINT_MAX, description: 'For move: where the middle of the box round it goes, "x,y".', examples: ['14,4.5'] },
     out: OUT_ARG,
@@ -92,6 +96,8 @@ export const changeNeighbourTool: GridTool = {
         ...(given('height') ? { height: args['height'] as number } : {}),
         ...(given('floor') ? { floor: floorArg(survey.plan, args['floor'])! } : {}),
         ...(given('name') ? { name: args['name'] as string } : {}),
+        ...(given('base') ? { base: args['base'] as number } : {}),
+        ...(given('footing') ? { footing: args['footing'] as number } : {}),
         ...(point('by') === undefined ? {} : { by: point('by')! }),
         ...(point('to') === undefined ? {} : { to: point('to')! }),
       })

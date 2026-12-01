@@ -13,9 +13,14 @@
  * floor (unstated, the ground floor) and with a height. Each is drawn only: never a wall or a room,
  * in no measure, check or count. Every change is a patch of the plan's own fields, refused with
  * nothing written when what it would leave could not be read (`ContextShapeSchema`).
+ *
+ * SHT-44: a party wall MAY be given its `underpinning`, how far below its foot it is carried down,
+ * and a neighbour its `base` and `footing`, how far below the ground its building and its
+ * foundations reach: a section cuts them. A footing no deeper than the base is refused.
  */
 import { indexPlan, metresText, planFloors, wallSides } from '@ongrid/floorplan/geometry'
 import { ContextShapeSchema, type ContextShape, type FloorPlan, type Wall } from '@ongrid/floorplan/types/floorplan'
+import { joined, name, num, say } from '@ongrid/floorplan/messages'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, type Patch } from './edits'
 import { EditRefused } from './refused'
@@ -33,6 +38,8 @@ export interface PartyWallRequest {
   readonly room?: string
   readonly side?: string
   readonly beyond?: PartyBeyond
+  /** SHT-44: how far below its foot each wall is carried down, in metres. */
+  readonly underpinning?: number
   /** Makes them ordinary walls again. */
   readonly clear?: boolean
 }
@@ -62,9 +69,10 @@ export function setPartyWall(survey: Survey, request: PartyWallRequest): Patch {
   if (virtual.length > 0) throw new EditRefused(`${virtual.map((w) => w.id).join(', ')} ${virtual.length === 1 ? 'is a dividing line' : 'are dividing lines'}, not a wall: a party wall is a solid wall.`)
   const ids = walls.map((w) => w.id).join(', ')
   const where = called === null ? '' : ` (${called})`
-  const changes = new Map<string, { kind?: Wall['kind'] | null; beyond?: Wall['beyond'] | null }>()
+  const changes = new Map<string, { kind?: Wall['kind'] | null; beyond?: Wall['beyond'] | null; underpinning?: number }>()
   if (request.clear === true) {
     if (request.beyond !== undefined) throw new EditRefused('clear makes the walls ordinary walls: give beyond to make them party walls instead.')
+    if (request.underpinning !== undefined) throw new EditRefused(say('en', 'edit.context.underpinningClear'))
     // Read with the party wall taken out, so the rooms alone say which kind each is.
     const plain: FloorPlan = { ...survey.plan, walls: survey.plan.walls.map((w) => (walls.includes(w) ? { ...w, kind: 'interior' as const, beyond: undefined } : w)) }
     const index = indexPlan(plain)
@@ -82,9 +90,11 @@ export function setPartyWall(survey: Survey, request: PartyWallRequest): Patch {
     return { ...emptyPatch([line]), walls: changes }
   }
   const beyond = request.beyond ?? 'neighbour'
-  for (const wall of walls) changes.set(wall.id, { kind: 'separating', beyond })
+  const under = request.underpinning === undefined ? {} : { underpinning: request.underpinning }
+  for (const wall of walls) changes.set(wall.id, { kind: 'separating', beyond, ...under })
   const line = `${ids}${where}: a party wall now, with ${BEYOND_WORDS[beyond]} beyond it. A door through it into a neighbour is no way out; the 3D views and the GLB draw it as a cut.`
-  return { ...emptyPatch([line]), walls: changes, extra: { walls: walls.map((w) => w.id) } }
+  const underLine = request.underpinning === undefined ? [] : [say('en', 'edit.context.underpinning', { ids: joined(walls.map((w) => name(w.id)), 'join.comma'), depth: num(metresText(request.underpinning)) })]
+  return { ...emptyPatch([line, ...underLine]), walls: changes, extra: { walls: walls.map((w) => w.id) } }
 }
 
 /** The actions `grid_change_neighbour` takes. */
@@ -101,6 +111,9 @@ export interface NeighbourRequest {
   readonly height?: number
   readonly floor?: string
   readonly name?: string
+  /** SHT-44: how far below the ground its building and its foundations reach, in metres. */
+  readonly base?: number
+  readonly footing?: number
   /** For move: how far, or where its middle goes. */
   readonly by?: Pair
   readonly to?: Pair
@@ -116,6 +129,9 @@ function middleOf(points: readonly (readonly number[])[]): Pair {
 }
 
 function checkedShape(shape: Record<string, unknown>): ContextShape {
+  // SHT-44: a footing is under the building it carries.
+  const [base, footing] = [shape['base'], shape['footing']]
+  if (typeof base === 'number' && typeof footing === 'number' && footing <= base) throw new EditRefused(say('en', 'edit.context.shallow', { footing: num(metresText(footing)), base: num(metresText(base)) }))
   const checked = ContextShapeSchema.safeParse(shape)
   if (checked.success) return checked.data
   const issue = checked.error.issues[0]!
@@ -136,7 +152,11 @@ function shapeText(shape: ContextShape): string {
   const ys = shape.points.map((p) => p[1])
   const size = `${M(Math.max(...xs) - Math.min(...xs))} by ${M(Math.max(...ys) - Math.min(...ys))}`
   const height = shape.height === undefined ? 'no height (drawn as its footprint)' : `${M(shape.height)} high`
-  return `${shape.id}${shape.name === undefined ? '' : ` (${JSON.stringify(shape.name)})`}, ${size}, ${height}${shape.floor === undefined ? '' : `, on floor ${shape.floor}`}`
+  const below = [
+    ...(shape.base === undefined ? [] : [say('en', 'edit.context.base', { depth: num(metresText(shape.base)) })]),
+    ...(shape.footing === undefined ? [] : [say('en', 'edit.context.footing', { depth: num(metresText(shape.footing)) })]),
+  ].map((words) => `, ${words}`).join('')
+  return `${shape.id}${shape.name === undefined ? '' : ` (${JSON.stringify(shape.name)})`}, ${size}, ${height}${shape.floor === undefined ? '' : `, on floor ${shape.floor}`}${below}`
 }
 
 /** One neighbour, or other shape of context, added, moved, resized or taken out. */
@@ -165,6 +185,8 @@ export function changeNeighbour(survey: Survey, request: NeighbourRequest): Patc
       ...(request.name === undefined ? {} : { name: request.name }),
       ...(request.floor === undefined ? {} : { floor: request.floor }),
       ...(request.height === undefined ? {} : { height: request.height }),
+      ...(request.base === undefined ? {} : { base: request.base }),
+      ...(request.footing === undefined ? {} : { footing: request.footing }),
     })
     return { ...emptyPatch([`Added the neighbour ${shapeText(shape)}. It is drawn only: no wall, room or area.`]), plan: withShapes([...shapes, shape]), extra: { neighbour: id } }
   }
@@ -183,13 +205,15 @@ export function changeNeighbour(survey: Survey, request: NeighbourRequest): Patc
     const [dx, dy] = request.by ?? [request.to![0] - middle[0], request.to![1] - middle[1]]
     next = { ...shape, points: shape.points.map(([x, y]) => [round(x + dx), round(y + dy)]) }
   } else {
-    if (outline === undefined && request.height === undefined && request.floor === undefined && request.name === undefined) throw new EditRefused('To resize a neighbour, give its new outline (points or a box), height, floor or name: what changes.')
+    if (outline === undefined && request.height === undefined && request.floor === undefined && request.name === undefined && request.base === undefined && request.footing === undefined) throw new EditRefused('To resize a neighbour, give its new outline (points or a box), height, floor, name, base or footing: what changes.')
     next = {
       ...shape,
       ...(outline === undefined ? {} : { points: outline }),
       ...(request.height === undefined ? {} : { height: request.height }),
       ...(request.floor === undefined ? {} : { floor: request.floor }),
       ...(request.name === undefined ? {} : { name: request.name }),
+      ...(request.base === undefined ? {} : { base: request.base }),
+      ...(request.footing === undefined ? {} : { footing: request.footing }),
     }
   }
   const changed = checkedShape(next)

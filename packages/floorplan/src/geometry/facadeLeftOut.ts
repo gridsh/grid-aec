@@ -14,9 +14,10 @@ import { floorElevations } from './elevations'
 import { planFloors } from './floors'
 import { openingTypeOf, wallTypeOf } from './partTypes'
 import { tolerance } from './tolerances'
+import { facadePartyWalls } from './sectionContext'
 import { english, joined, name, said, withSentence, type Said } from '../messages/say'
 
-export type FacadeLeftOutKind = 'material' | 'dormer' | 'below-ground' | 'site' | 'context'
+export type FacadeLeftOutKind = 'material' | 'dormer' | 'below-ground' | 'site' | 'context' | 'party-wall'
 
 /** One kind of stated part the elevation does not draw. */
 export interface FacadeLeftOut {
@@ -64,5 +65,8 @@ export function facadeLeftOut(plan: FloorPlan, facade: Facade): readonly FacadeL
   if (things.length > 0) add('site', things, said('drawing.facade.leftOut.site', { ids: list(things) }))
   const context = (plan.context ?? []).map((shape) => shape.id)
   if (context.length > 0) add('context', context, said('drawing.facade.leftOut.context', { ids: list(context) }))
+  // SHT-44: the party walls it shows are shared, not seen from outside; a side wholly of them says so.
+  const party = facadePartyWalls(plan, facade)
+  if (party !== null) add('party-wall', party.walls, party.said!)
   return found
 }

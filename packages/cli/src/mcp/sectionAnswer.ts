@@ -7,6 +7,7 @@ import type { PixelTransform } from '../draw/pictureTransform'
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { levelText, sectionGroundLine, type PlanSection, type SectionLine } from '@ongrid/floorplan/geometry/section'
 import type { SectionChain } from '@ongrid/floorplan/geometry/sectionDimensions'
+import { sectionContextLines } from '@ongrid/floorplan/geometry/sectionContext'
 import { sectionPaperPixels, sectionView, type PictureSize } from '../draw/views'
 import { sectionTitle } from '@ongrid/viewer/src/picture/sideTitle'
 import { ENGLISH_WORDS } from '@ongrid/viewer/src/picture/words'
@@ -71,6 +72,8 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
     ...limitDrawnText(limits, display ?? METRES),
     // SHT-45: its rooms filled by use, when asked.
     ...(colourBy === 'use' ? ['Each room cut is filled by its use, with the uses in the key under the drawing.'] : []),
+    // SHT-44: the neighbours cut, their footings, the underpinning and the party walls.
+    ...sectionContextLines(section),
     ...(section.assumed.length === 0 ? [] : ['Taken by Grid, not stated in the plan (dashed on the drawing where marked so, and listed under it):', ...section.assumed.map((a) => `  ${a.hatched ? 'dashed' : 'listed'}: ${a.words}${a.kind === 'ground' ? ` ${say(DEFAULT_LANGUAGE, 'site.ground.how')}` : ''}`)]),
   ]
   return {
@@ -92,6 +95,8 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
         shapes: section.cut.length,
         reach: section.reach,
         assumed: section.assumed.map((a) => ({ kind: a.kind, ids: a.ids, words: a.words, hatched: a.hatched })),
+        // SHT-44: the neighbours cut (each from its base to its top, its footing's level), the underpinning and the party walls' shared lines.
+        ...(section.context === undefined ? {} : { context: { neighbours: section.context.neighbours.map((c) => ({ id: c.id, name: c.name, from: c.from, to: c.to, bottom: c.bottom, top: c.top, footing: c.footing?.level ?? null })), underpinning: section.context.underpinning.map((u) => ({ wall: u.wall, floor: u.floor, top: u.top, bottom: u.bottom })), shared: section.context.shared, notes: section.context.notes.map((c) => ({ kind: c.kind, ids: c.ids, words: c.words })) } }),
         // VEW-89: the chains drawn, each figure from and to (a level up the side, an x along the cut) with what each end is at.
         openings: section.openings,
         // ARE-100: the person's height limit lines drawn, each its level, words and the floors it is over.
