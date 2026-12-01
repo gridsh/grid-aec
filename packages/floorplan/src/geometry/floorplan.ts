@@ -264,6 +264,8 @@ export interface PlanItem {
   readonly raised?: true
   /** CNT-55: its kind draws its label inside it (a fryer, a range), in the plan and the DXF. Left out when it does not. */
   readonly labelled?: true
+  /** CNT-74: what the work does to it, in a plan with phases; left out in one with none. */
+  readonly phase?: Phase
 }
 
 /**
@@ -282,6 +284,8 @@ export interface PlanColumn {
   readonly centre: Vec2
   /** A round column's radius; absent on a square one. */
   readonly radius?: number
+  /** CNT-74: what the work does to it, in a plan with phases; left out in one with none. */
+  readonly phase?: Phase
 }
 
 /**
@@ -411,6 +415,9 @@ export interface PlanDrawing {
   readonly rooms: readonly PlanRoom[]
   /** Before-work outlines available to the drawing when a demolished room is picked out. */
   readonly demolishedRooms?: readonly PlanRoom[]
+  /** CNT-74: the fixtures and columns to be demolished, as they stand before the work; never in `items` or `columns`, which hold what stands after it. */
+  readonly demolishedItems?: readonly PlanItem[]
+  readonly demolishedColumns?: readonly PlanColumn[]
   readonly openings: readonly PlanOpening[]
   /**
    * Where a room at one level meets a room at another (LVL-7): a line across each door or
@@ -576,7 +583,9 @@ export function buildFloorPlan(plan: FloorPlan): PlanDrawing {
   const openings = [...before.openings.filter(demolished), ...after.openings]
   const extent = [after.bounds.min, after.bounds.max, ...walls.filter(demolished).flatMap((wall) => [...wall.slices.flat(), ...wall.centerline, ...(wall.curve?.path ?? [])])]
   const demolishedRooms = before.rooms.filter(demolished)
-  return { ...after, walls, openings, ...(demolishedRooms.length === 0 ? {} : { demolishedRooms }), bounds: computeBounds(after.walls.length + after.rooms.length + after.items.length + after.stairs.length === 0 ? extent.slice(2) : extent) }
+  const demolishedItems = before.items.filter(demolished)
+  const demolishedColumns = (before.columns ?? []).filter(demolished)
+  return { ...after, walls, openings, ...(demolishedRooms.length === 0 ? {} : { demolishedRooms }), ...(demolishedItems.length === 0 ? {} : { demolishedItems }), ...(demolishedColumns.length === 0 ? {} : { demolishedColumns }), bounds: computeBounds(after.walls.length + after.rooms.length + after.items.length + after.stairs.length === 0 ? extent.slice(2) : extent) }
 }
 
 function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issues: readonly Issue[], broken: ReadonlySet<string>, phases: ReadonlyMap<string, Phase> | null): PlanDrawing {
@@ -746,7 +755,8 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
         block,
         ...assumed('item', item.id),
         ...(isRaised(item) ? { raised: true as const } : {}),
-        ...(isLabelledKind(item.kind) ? { labelled: true as const } : {})
+        ...(isLabelledKind(item.kind) ? { labelled: true as const } : {}),
+        ...phaseOf(item.id)
       })
       extent.push(...outline)
     }
@@ -781,7 +791,7 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
   })
   for (const shape of context) extent.push(...shape.points)
   // CNT-16 (C25): the columns standing here, and the structural grids drawn on this floor.
-  const columns = planColumns(plan, index)
+  const columns = planColumns(plan, index, phaseOf)
   for (const column of columns ?? []) extent.push(...column.outline)
   const grids = gridsOn(plan, drawnFloor).map(planGrid)
   for (const grid of grids) for (const line of grid.lines) extent.push(line.from, line.to, ...(line.path ?? []))
@@ -838,7 +848,7 @@ function alongLine(line: readonly Vec2[], at: number): Vec2 {
 }
 
 /** CNT-16: the columns a drawing of this plan (or floor's slice) draws; undefined when the plan states none. */
-function planColumns(plan: FloorPlan, index: ReturnType<typeof indexPlan>): PlanColumn[] | undefined {
+function planColumns(plan: FloorPlan, index: ReturnType<typeof indexPlan>, phaseOf: (id: string) => { phase?: Phase } = () => ({})): PlanColumn[] | undefined {
   if (plan.columns === undefined) return undefined
   const floors = planFloors(plan)
   const rooms = roomShapes(index)
@@ -851,7 +861,8 @@ function planColumns(plan: FloorPlan, index: ReturnType<typeof indexPlan>): Plan
       room: columnRoom(column, rooms, floor)?.id ?? null,
       outline: columnFootprint(column),
       centre: { x: column.at[0], y: column.at[1] },
-      ...(column.shape === 'round' ? { radius: column.width / 2 } : {})
+      ...(column.shape === 'round' ? { radius: column.width / 2 } : {}),
+      ...phaseOf(column.id)
     }
   })
 }

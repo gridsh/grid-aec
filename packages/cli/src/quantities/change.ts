@@ -22,6 +22,8 @@
  */
 import {
   dot,
+  floorOf,
+  itemKindWord,
   limit,
   partPhases,
   planHasPhases,
@@ -63,6 +65,11 @@ export const CHANGE_RULES = {
   lintel: `Assumed: a lintel over each new door, window and doorless opening cut through a wall that stays whose head is below the wall's top, by the wall's kind and thickness, its width and ${limit('lintelBearing')} m bearing at each end, because the plan holds no lintels.`,
   rebuiltDown: say('en', 'takeoff.rebuilt.downRule'),
   rebuiltUp: say('en', 'takeoff.rebuilt.upRule'),
+  demolishItem: 'Each fixture and piece of furniture to be removed, counted once by its kind.',
+  newItem: 'Each fixture and piece of furniture to be fitted, counted once by its kind.',
+  demolishColumn: 'Each column to be demolished, counted once by its shape and size.',
+  newColumn: 'Each new column, counted once by its shape and size.',
+  newFloor: 'The net floor area of the new rooms of this use, as grid_areas measures it after the work; the plan holds no finishes, so which finish goes down is the person\'s.',
 } as const
 
 /** A line of a change: an estimate line with the list it is in. */
@@ -222,6 +229,26 @@ export function planChange(plan: FloorPlan, options: { floors?: readonly string[
   for (const line of [...changeSlabsAndRoofs(plan, options.floors), ...changeFloors(plan, phase, options.floors)]) {
     const { key, what, unit, rule, list, order, quantity } = line
     add({ key, what, unit, rule, list, order, ...(line.assumed ? { assumed: true as const } : {}) }, quantity)
+  // CNT-74: the fixtures and columns the work removes and fits, counted by kind, or by shape and size.
+  const onFloorOf = (part: { readonly floor?: string }): boolean => options.floors === undefined || options.floors.includes(floorOf(part))
+  for (const item of plan.items ?? []) {
+    const p = phase(item.id)
+    if ((p !== 'demolished' && p !== 'new') || broken.has(column.id) || !onFloorOf(column)) continue
+    const sized = column.shape === 'round' ? `${size(column.width)}` : `${size(column.width)}x${size(column.depth ?? column.width)}`
+    const word = itemKindWord(item.kind)
+    const list: ChangeList = p === 'demolished' ? 'demolish' : 'new'
+    add({ key: `${p === 'demolished' ? 'demolish' : 'new'}:column:${column.shape}:${sized}`, what: `${p === 'demolished' ? 'Columns to be demolished' : 'New columns'}, ${column.shape} ${sized.replace('x', ' × ')} m`, unit: 'nr', rule: p === 'demolished' ? CHANGE_RULES.demolishColumn : CHANGE_RULES.newColumn, list, order: [11, column.shape, column.width] }, 1)
+  }
+
+  // The new rooms' floors, by use, measured after the work.
+  const areas = planAreas(surveyPlan(plan), options.floors === undefined ? {} : { floors: options.floors })
+  for (const floor of areas.floors) {
+    for (const room of floor.rooms) {
+      if (phase(room.id) !== 'new' || room.net === null || room.countedWith !== undefined) continue
+      const use = room.use ?? 'no-use'
+      add({ key: `new:floor:${use}`, what: `Floor finish of new rooms, ${use === 'no-use' ? 'no use stated' : use}`, unit: 'm2', rule: CHANGE_RULES.newFloor, list: 'new', order: [9, use] }, room.net)
+  for (const column of plan.columns ?? []) {
+    const p = phase(column.id)
   }
 
   const compare = (a: readonly (number | string)[], b: readonly (number | string)[]): number => {

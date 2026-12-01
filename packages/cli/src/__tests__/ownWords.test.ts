@@ -662,7 +662,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-102: two fewer, the new floor's rule and words now come from the message files.
   // CMD-94: the colouring by a field grid_view and grid draw share, its ramp's line.
   'packages/cli/src/quantities/boundaryEdge.ts': [6, 'notYet'],
-  'packages/cli/src/quantities/change.ts': [20, 'notYet'],
+  'packages/cli/src/quantities/change.ts': [25, 'notYet'],
   'packages/cli/src/quantities/colourBy.ts': [4, 'tools'],
   'packages/cli/src/quantities/compare.ts': [25, 'notYet'],
   // CNT-31: three more, the roof edges' rule and line and why a roof is left out.
@@ -724,7 +724,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-46: one fewer, the saved views are drawn on the client sheet.
   // CMD-124: a sweep's refusals of its rows and placeholders, answered to the agent.
   // VEW-139: one more, the plan's palettes not on the sheet.
-  'packages/cli/src/sheet/coverage.ts': [38, 'developer'],
+  'packages/cli/src/sheet/coverage.ts': [39, 'developer'],
   'packages/cli/src/sweep/template.ts': [12, 'agent'],
   // SHT-6: the refusal of a floor too large for the paper.
   'packages/cli/src/sheet/drawingSheet.ts': [3, 'command'],
@@ -765,7 +765,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/floorplan/src/geometry/diff/building.ts': [28, 'notYet'],
   'packages/floorplan/src/geometry/diff/churn.ts': [2, 'notYet'],
   'packages/floorplan/src/geometry/diff/scope.ts': [1, 'notYet'],
-  'packages/floorplan/src/geometry/diff/summary.ts': [4, 'notYet'],
+  'packages/floorplan/src/geometry/diff/summary.ts': [6, 'notYet'],
   'packages/floorplan/src/geometry/diff/turn.ts': [7, 'notYet'],
   'packages/floorplan/src/geometry/diff/validity.ts': [1, 'notYet'],
   'packages/floorplan/src/geometry/envelope.ts': [4, 'notYet'],

@@ -14,6 +14,7 @@ import { quoted } from '../../types/planText'
 import type { PlanChange, PropChange, WallMotion } from './types'
 import type { Phase } from '../../types/floorplan'
 import { PHASE_WORDS } from '../phases'
+import { itemNoun } from '../items'
 import { english, said } from '../../messages/say'
 import { curveChangeSaid, curveFigures } from './curves'
 import { partTypeSaid } from './typesAndFinishes'
@@ -212,8 +213,53 @@ export function makeSummarizer(base: FloorPlan, head: FloorPlan): Summarizer {
     return `${subject} ${parts.join('; ')}`
   }
 
+  // CNT-74: a fixture or a column, named by its kind and id as every other line names it.
+  const itemNouns = new Map<string, string>()
+  for (const item of [...(base.items ?? []), ...(head.items ?? [])]) itemNouns.set(item.id, itemNoun(item))
+  const noun = (id: string, fallback: string): string => itemNouns.get(id) ?? `${fallback} ${quoted(id)}`
+
+  const partSummary = (change: PlanChange, subject: string): string => {
+    if (change.kind !== 'modified') return `${subject} ${change.kind}`
+    const parts: string[] = []
+    const at = prop(change, 'at')
+    if (at) {
+      const [from, to] = [at.before as readonly number[], at.after as readonly number[]]
+      parts.push(`moved ${metres(Math.hypot(to[0]! - from[0]!, to[1]! - from[1]!))} m`)
+    }
+    const size = prop(change, 'size')
+    if (size) {
+      const sized = (value: unknown): string => (value as readonly number[]).map((figure) => metres(figure)).join(' × ')
+      parts.push(`resized ${sized(size.before)} → ${sized(size.after)} m`)
+    }
+    for (const key of ['width', 'depth'] as const) {
+      const found = prop(change, key)
+      if (found) parts.push(`${key} ${found.before === null ? 'not stated' : metres(Number(found.before))} → ${found.after === null ? 'not stated' : metres(Number(found.after))} m`)
+    }
+    const turn = prop(change, 'turn')
+    if (turn) parts.push(`turned ${degrees((((Number(turn.after) - Number(turn.before)) % 360) + 540) % 360 - 180)}°`)
+    const kind = prop(change, 'kind') ?? prop(change, 'shape')
+    if (kind) parts.push(`${kind.key} ${text(kind.before)} → ${text(kind.after)}`)
+    for (const key of ['height', 'elevation'] as const) {
+      const found = prop(change, key)
+      if (found) parts.push(`${key} ${found.before === null ? 'not stated' : `${metres(Number(found.before))} m`} → ${found.after === null ? 'not stated' : `${metres(Number(found.after))} m`}`)
+    }
+    const floor = prop(change, 'floor')
+    if (floor) parts.push(`moved to ${quoted(floorName(text(floor.after)))}`)
+    const label = prop(change, 'label')
+    if (label) parts.push(label.after === null ? 'label taken out' : `labelled ${quoted(text(label.after))}`)
+    if (prop(change, 'library')) parts.push('library entry changed')
+    if (prop(change, 'properties')) parts.push('facts changed')
+    const phase = prop(change, 'phase')
+    if (phase) parts.push(phaseWords(phase.before as Phase, phase.after as Phase))
+    return `${subject} ${parts.join('; ')}`
+  }
+
   return (change) => {
     switch (change.entity.type) {
+      case 'item':
+        return partSummary(change, noun(change.entity.id, 'Fixture'))
+      case 'column':
+        return partSummary(change, `Column ${quoted(change.entity.id)}`)
       case 'wall':
         return wallSummary(change)
       case 'opening':

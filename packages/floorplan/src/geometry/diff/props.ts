@@ -8,6 +8,7 @@
  */
 
 import type { Floor, Opening, Room, Wall } from '../plan'
+import type { Column, Item } from '../../types/floorplan'
 import type { Phase } from '../../types/floorplan'
 import { floorOf } from '../floors'
 import type { PropChange } from './types'
@@ -172,6 +173,50 @@ export function openingProps(before: Opening, after: Opening, epsilon: number): 
     // ARE-104: locked, out of use or exit only.
     optionalText('state', before.state, after.state)
   ])
+}
+
+/** CNT-74: what a fixture or a piece of furniture differs in: where it stands, its size, how it is turned, what it is, its facts. */
+export function itemProps(before: Item, after: Item, epsilon: number): PropChange[] {
+  return present([
+    point('at', before.at, after.at, epsilon),
+    point('size', before.size, after.size, epsilon),
+    // Unstated is not turned. Degrees, compared within the same figure as a length.
+    turnProp(before.turn, after.turn, epsilon),
+    exact('kind', before.kind, after.kind),
+    number('height', before.height, after.height, epsilon),
+    optionalNumber('elevation', before.elevation, after.elevation, epsilon),
+    exact('floor', floorOf(before), floorOf(after)),
+    optionalText('label', before.label, after.label),
+    optionalText('library', before.library, after.library),
+    factsProp(before.properties, after.properties)
+  ])
+}
+
+/** A turn in degrees, counter-clockwise; a whole turn more or less is the same turn, and unstated is none. */
+function turnProp(before: number | undefined, after: number | undefined, epsilon: number): PropChange | null {
+  const apart = ((((after ?? 0) - (before ?? 0)) % 360) + 540) % 360 - 180
+  return Math.abs(apart) <= epsilon ? null : { key: 'turn', before: before ?? 0, after: after ?? 0 }
+}
+
+/** CNT-74: what a column differs in. */
+export function columnProps(before: Column, after: Column, epsilon: number): PropChange[] {
+  return present([
+    point('at', before.at, after.at, epsilon),
+    exact('shape', before.shape, after.shape),
+    number('width', before.width, after.width, epsilon),
+    optionalNumber('depth', before.depth, after.depth, epsilon),
+    turnProp(before.turn, after.turn, epsilon),
+    optionalNumber('height', before.height, after.height, epsilon),
+    exact('floor', floorOf(before), floorOf(after)),
+    optionalText('label', before.label, after.label)
+  ])
+}
+
+/** A part's own facts as one property, written as JSON with the names in order; null on the side that states none. */
+function factsProp(before: Item['properties'], after: Item['properties']): PropChange | null {
+  const text = (facts: Item['properties']): string | null => (facts === undefined || Object.keys(facts).length === 0 ? null : JSON.stringify(Object.fromEntries(Object.entries(facts).sort(([a], [b]) => (a < b ? -1 : 1)))))
+  const [a, b] = [text(before), text(after)]
+  return a === b ? null : { key: 'properties', before: a, after: b }
 }
 
 /**

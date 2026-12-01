@@ -13,7 +13,7 @@ import { matchById } from './match'
 import type { Matched } from './match'
 import { ENTITY_ORDER, compareIssues, compareText } from './order'
 import { wallMotion } from './motion'
-import { floorProps, openingProps, phaseProp, roomProps, wallProps } from './props'
+import { columnProps, floorProps, itemProps, openingProps, phaseProp, roomProps, wallProps } from './props'
 import { phaseReading } from '../phases'
 import { roomAreas } from './rooms'
 import { assess, assessmentIssues, without } from './validity'
@@ -177,7 +177,20 @@ export function diffPlans(
       },
       props: (_before, after) => openingChanges.get(after.id)!
     }),
-    ...rooms
+    ...rooms,
+    // CNT-74: fixtures and columns, compared by id from the whole plans (a skipped wall leaves them in).
+    ...compare({
+      type: 'item',
+      matched: matchById(earlier.items ?? [], later.items ?? []),
+      floorOf: (item) => floorOf(item),
+      props: (before, after) => [...itemProps(before, after, epsilon), ...phaseProp(before, after, readings && [readings.base.item, readings.head.item])]
+    }),
+    ...compare({
+      type: 'column',
+      matched: matchById(earlier.columns ?? [], later.columns ?? []),
+      floorOf: (column) => floorOf(column),
+      props: (before, after) => [...columnProps(before, after, epsilon), ...phaseProp(before, after, readings && [readings.base.column, readings.head.column])]
+    })
   ]
 
   const summarize = makeSummarizer(earlier, later)

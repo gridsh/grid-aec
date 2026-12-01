@@ -20,7 +20,8 @@ export const LENGTH_TOLERANCE_M = TOLERANCES.diffLength.value
 /** Two areas closer than this are the same area (`areaReported`). */
 export const AREA_TOLERANCE_M2 = TOLERANCES.areaReported.value
 
-export type EntityType = 'floor' | 'wall' | 'opening' | 'room'
+/** CNT-74: a fixture or piece of furniture (`item`) and a column are entities too. */
+export type EntityType = 'floor' | 'wall' | 'opening' | 'room' | 'item' | 'column'
 export type ChangeKind = 'added' | 'removed' | 'modified'
 
 export interface EntityRef {

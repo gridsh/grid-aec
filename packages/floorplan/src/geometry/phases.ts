@@ -24,6 +24,7 @@ import type { WallEnds } from './wall'
 import { wallJoints } from './joints'
 import { rebuildPartners, rebuildsIn, wallsReadRebuilt, withRebuilds } from './rebuilds'
 import type { Phase } from '../types/floorplan'
+import type { Column, Item, Phase } from '../types/floorplan'
 import { english, name, said, type Said } from '../messages/say'
 import type { MessageKey } from '../messages/en'
 
@@ -36,9 +37,9 @@ export const PLAN_STATES: readonly PlanState[] = ['before', 'after']
 export const PHASE_WORDS: Readonly<Record<Phase, MessageKey>> = { existing: 'issue.part.phase.existing', demolished: 'issue.part.phase.demolished', new: 'issue.part.phase.new' }
 
 /** Whether the plan states a phase on any wall, opening or room, or names a base plan. */
-export function planHasPhases(plan: Pick<FloorPlan, 'walls' | 'openings' | 'rooms' | 'base'>): boolean {
+export function planHasPhases(plan: Pick<FloorPlan, 'walls' | 'openings' | 'rooms' | 'base'> & Partial<Pick<FloorPlan, 'items' | 'columns'>>): boolean {
   if (plan.base !== undefined) return true
-  return plan.walls.some((w) => w.phase !== undefined) || plan.openings.some((o) => o.phase !== undefined) || plan.rooms.some((r) => r.phase !== undefined)
+  return plan.walls.some((w) => w.phase !== undefined) || plan.openings.some((o) => o.phase !== undefined) || plan.rooms.some((r) => r.phase !== undefined) || (plan.items ?? []).some((i) => i.phase !== undefined) || (plan.columns ?? []).some((c) => c.phase !== undefined)
 }
 
 /** Whether a part in this phase stands in this state. */
@@ -54,6 +55,9 @@ export interface PhaseReading {
   readonly wall: (wall: Pick<Wall, 'phase'>) => Phase
   readonly opening: (opening: Pick<Opening, 'phase' | 'wall'>) => Phase
   readonly room: (room: Pick<Room, 'phase'>) => Phase
+  /** CNT-74: a fixture and a column: their own, else the plan's unstated phase. */
+  readonly item: (item: Pick<Item, 'phase'>) => Phase
+  readonly column: (column: Pick<Column, 'phase'>) => Phase
 }
 
 /** The phase each part of the plan is read in (see the header). */
@@ -65,6 +69,8 @@ export function phaseReading(plan: Pick<FloorPlan, 'walls' | 'base'>): PhaseRead
   return {
     wall,
     room: (r) => r.phase ?? unstated,
+    item: (i) => i.phase ?? unstated,
+    column: (c) => c.phase ?? unstated,
     opening: (o) => {
       if (o.phase !== undefined) return o.phase
       const on = walls.get(o.wall)
@@ -74,7 +80,7 @@ export function phaseReading(plan: Pick<FloorPlan, 'walls' | 'base'>): PhaseRead
   }
 }
 
-/** Each wall, opening and room's phase by id, for a plan that has phases; empty for one that has none. */
+/** Each wall, opening, room, fixture and column's phase by id, for a plan that has phases; empty for one that has none. */
 export function partPhases(plan: FloorPlan): Map<string, Phase> {
   const phases = new Map<string, Phase>()
   if (!planHasPhases(plan)) return phases
@@ -82,6 +88,8 @@ export function partPhases(plan: FloorPlan): Map<string, Phase> {
   for (const wall of plan.walls) if (!phases.has(wall.id)) phases.set(wall.id, read.wall(wall))
   for (const opening of plan.openings) if (!phases.has(opening.id)) phases.set(opening.id, read.opening(opening))
   for (const room of plan.rooms) if (!phases.has(room.id)) phases.set(room.id, read.room(room))
+  for (const item of plan.items ?? []) if (!phases.has(item.id)) phases.set(item.id, read.item(item))
+  for (const column of plan.columns ?? []) if (!phases.has(column.id)) phases.set(column.id, read.column(column))
   return phases
 }
 
@@ -99,8 +107,14 @@ export function planInState<P extends FloorPlan>(plan: P, state: PlanState): P {
   const walls = plan.walls.filter((w) => standsIn(read.wall(w), state) || rebuilt.has(w.id))
   const openings = plan.openings.filter((o) => standsIn(read.opening(o), state))
   const rooms = plan.rooms.filter((r) => standsIn(read.room(r), state))
-  if (walls.length === plan.walls.length && openings.length === plan.openings.length && rooms.length === plan.rooms.length) return plan
+  if (walls.length === plan.walls.length && openings.length === plan.openings.length && rooms.length === plan.rooms.length && keepsItems && keepsColumns) return plan
+  return { ...plan, walls, openings, rooms, ...(keepsItems ? {} : { items }), ...(keepsColumns ? {} : { columns }) }
   return withRebuilds({ ...plan, walls, openings, rooms }, rebuildsIn(plan, read.wall))
+  // CNT-74: the fixtures and columns that stand then; a list that loses none is left as it is.
+  const items = (plan.items ?? []).filter((i) => standsIn(read.item(i), state))
+  const columns = (plan.columns ?? []).filter((c) => standsIn(read.column(c), state))
+  const keepsItems = items.length === (plan.items ?? []).length
+  const keepsColumns = columns.length === (plan.columns ?? []).length
 }
 
 /** The ids of the parts read in this phase. */
@@ -110,14 +124,17 @@ export function idsInPhase(plan: FloorPlan, phase: Phase): Set<string> {
   return ids
 }
 
-/** How many walls, openings and rooms are read in each phase; all zero for a plan with no phases. */
-export function phaseCounts(plan: FloorPlan): Record<Phase, { walls: number; openings: number; rooms: number }> {
-  const counts = { existing: { walls: 0, openings: 0, rooms: 0 }, demolished: { walls: 0, openings: 0, rooms: 0 }, new: { walls: 0, openings: 0, rooms: 0 } }
+/** How many walls, openings, rooms, fixtures and columns are read in each phase; all zero for a plan with no phases. */
+export function phaseCounts(plan: FloorPlan): Record<Phase, { walls: number; openings: number; rooms: number; items: number; columns: number }> {
+  const none = () => ({ walls: 0, openings: 0, rooms: 0, items: 0, columns: 0 })
+  const counts = { existing: none(), demolished: none(), new: none() }
   if (!planHasPhases(plan)) return counts
   const read = phaseReading(plan)
   for (const wall of plan.walls) counts[read.wall(wall)].walls++
   for (const opening of plan.openings) counts[read.opening(opening)].openings++
   for (const room of plan.rooms) counts[read.room(room)].rooms++
+  for (const item of plan.items ?? []) counts[read.item(item)].items++
+  for (const column of plan.columns ?? []) counts[read.column(column)].columns++
   return counts
 }
 
@@ -221,7 +238,9 @@ const sharedIds = (base: readonly { readonly id: string }[] | undefined, own: re
 /** A list of the fit-out's own parts followed by the base's, or left out when both are empty. */
 function listed<K extends 'columns' | 'grids' | 'stairs' | 'items'>(key: K, plan: FloorPlan, base: FloorPlan): Partial<Pick<FloorPlan, K>> {
   const own = (plan[key] ?? []) as NonNullable<FloorPlan[K]>
-  const from = (base[key] ?? []) as NonNullable<FloorPlan[K]>
+  // CNT-74: the base's fixtures and columns stand before the fit-out, so they are read as existing.
+  const stamped = key === 'items' || key === 'columns'
+  const from = ((base[key] ?? []) as NonNullable<FloorPlan[K]>).map((part) => (stamped ? { ...part, phase: 'existing' } : part)) as NonNullable<FloorPlan[K]>
   if (from.length === 0) return {}
   return { [key]: [...own, ...from] } as Partial<Pick<FloorPlan, K>>
 }

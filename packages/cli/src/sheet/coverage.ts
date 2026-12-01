@@ -138,6 +138,8 @@ export const FACT_COVERAGE = {
 export const PHASE_COVERAGE = {
   'walls.phase': { shown: 'drawn' },
   'openings.phase': { shown: 'drawn' },
+  'items.phase': { shown: 'drawn' },
+  'columns.phase': { shown: 'not shown', why: 'The sheet draws the columns that stand after the work and does not mark them by phase; the change take-off lists the columns to be removed.' },
   'rooms.phase': { shown: 'not shown', why: 'The room table and the areas are of the building after the work, so a demolished room is not in them; the table does not mark which rooms are new.' },
 } as const satisfies Record<PhaseField, Coverage>
 

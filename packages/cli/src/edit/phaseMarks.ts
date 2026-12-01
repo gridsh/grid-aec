@@ -14,7 +14,7 @@
 import { phaseReading, planHasPhases, rebuildsInPlace, type FloorPlan, type Room } from '@ongrid/floorplan/geometry'
 import { WALL_DEFAULTS, type Phase } from '@ongrid/floorplan/types/floorplan'
 import { quoted } from '../fs/projectFiles'
-import { emptyPatch, listed, type OpeningChange, type Patch, type RoomChange } from './edits'
+import { emptyPatch, listed, type OpeningChange, type PartList, type Patch, type RoomChange } from './edits'
 import { EditRefused } from './refused'
 
 export const PHASES: readonly Phase[] = ['existing', 'demolished', 'new']
@@ -72,10 +72,15 @@ export function setPhase(plan: FloorPlan, request: PhaseSet): Patch {
   const { phase } = request
   const ids = request.parts ?? []
   const roomIds = request.rooms ?? []
-  if (ids.length + roomIds.length === 0) throw new EditRefused('Nothing to mark: give parts (ids of walls, doors, windows or rooms), or rooms.')
+  if (ids.length + roomIds.length === 0) throw new EditRefused('Nothing to mark: give parts (ids of walls, doors, windows, rooms, fixtures or columns), or rooms.')
   const walls = new Map(plan.walls.map((w) => [w.id, w] as const))
   const openings = new Map(plan.openings.map((o) => [o.id, o] as const))
   const rooms = new Map(plan.rooms.map((r) => [r.id, r] as const))
+  // CNT-74: a fixture and a column take a phase of their own, by id.
+  const items = new Map((plan.items ?? []).map((i) => [i.id, i] as const))
+  const columns = new Map((plan.columns ?? []).map((c) => [c.id, c] as const))
+  const markItems = new Set<string>()
+  const markColumns = new Set<string>()
   const markWalls = new Set<string>()
   const markOpenings = new Set<string>()
   const markRooms = new Set<string>()
@@ -86,10 +91,12 @@ export function setPhase(plan: FloorPlan, request: PhaseSet): Patch {
     if (walls.has(id)) markWalls.add(id)
     else if (openings.has(id)) markOpenings.add(id)
     else if (rooms.has(id)) markRooms.add(id)
+    else if (items.has(id)) markItems.add(id)
+    else if (columns.has(id)) markColumns.add(id)
     else unknown.push(quoted(id))
   }
   if (unknown.length > 0) {
-    throw new EditRefused(`The plan has no wall, door, window or room ${listed(unknown, 4)}: a phase is set on walls, doors, windows and rooms by id (stairs, columns and fixtures state none).`)
+    throw new EditRefused(`The plan has no wall, door, window, room, fixture or column ${listed(unknown, 4)}: a phase is set on walls, doors, windows, rooms, fixtures and columns by id (stairs state none).`)
   }
   for (const id of roomIds) {
     if (!rooms.has(id)) throw new EditRefused(`The plan has no room ${quoted(id)}.`)
@@ -119,11 +126,13 @@ export function setPhase(plan: FloorPlan, request: PhaseSet): Patch {
   const changedWalls = [...markWalls].filter((id) => walls.get(id)!.phase !== phase)
   const changedOpenings = [...markOpenings].filter((id) => openings.get(id)!.phase !== phase)
   const changedRooms = [...markRooms].filter((id) => rooms.get(id)!.phase !== phase)
+  const changedItems = [...markItems].filter((id) => items.get(id)!.phase !== phase)
+  const changedColumns = [...markColumns].filter((id) => columns.get(id)!.phase !== phase)
   const said: string[] = []
   const words: Record<Phase, string> = { existing: 'existing', demolished: 'to be demolished', new: 'new' }
-  if (changedWalls.length + changedOpenings.length + changedRooms.length === 0) said.push(`Everything named is already ${words[phase]}, so nothing changed.`)
+  if (changedWalls.length + changedOpenings.length + changedRooms.length + changedItems.length + changedColumns.length === 0) said.push(`Everything named is already ${words[phase]}, so nothing changed.`)
   else {
-    const named = [...changedWalls.map((id) => `wall ${quoted(id)}`), ...changedOpenings.map((id) => quoted(id)), ...changedRooms.map((id) => `room ${quoted(id)}`)]
+    const named = [...changedWalls.map((id) => `wall ${quoted(id)}`), ...changedOpenings.map((id) => quoted(id)), ...changedRooms.map((id) => `room ${quoted(id)}`), ...changedItems.map((id) => `fixture ${quoted(id)}`), ...changedColumns.map((id) => `column ${quoted(id)}`)]
     said.push(`Marked ${listed(named, 6)} as ${words[phase]}.`)
   }
   if (left.length > 0) said.push(`Left as they are: ${listed(left, 4)}. Name the other room too to take the shared wall with it, or give the wall in parts.`)
@@ -133,7 +142,15 @@ export function setPhase(plan: FloorPlan, request: PhaseSet): Patch {
     walls: new Map(changedWalls.map((id) => [id, { phase }])),
     openings: new Map(changedOpenings.map((id) => [id, { phase } as OpeningChange])),
     rooms: new Map(changedRooms.map((id) => [id, { phase } as RoomChange])),
-    extra: { phase: { set: phase, walls: changedWalls, openings: changedOpenings, rooms: changedRooms, left } },
+    ...(changedItems.length + changedColumns.length === 0
+      ? {}
+      : {
+          parts: new Map<PartList, ReadonlyMap<string, Readonly<Record<string, unknown>>>>([
+            ...(changedItems.length === 0 ? [] : [['items', new Map(changedItems.map((id) => [id, { phase }] as const))] as const]),
+            ...(changedColumns.length === 0 ? [] : [['columns', new Map(changedColumns.map((id) => [id, { phase }] as const))] as const]),
+          ]),
+        }),
+    extra: { phase: { set: phase, walls: changedWalls, openings: changedOpenings, rooms: changedRooms, items: changedItems, columns: changedColumns, left } },
   }
 }
 

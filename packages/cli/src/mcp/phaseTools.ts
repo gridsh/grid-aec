@@ -43,12 +43,12 @@ const SET_PHASE_TOOL: GridTool = {
   hint: 'change-plan',
   description:
     'Use this when the person says what stands, what goes and what is built: "the wall between the kitchen and the hall is coming out", "the old garage is demolished", "the conservatory is new work". '
-    + 'phase is existing (stands before and after the work), demolished (stands before, gone after) or new (built by the work). parts names walls, doors, windows and rooms by id; rooms names rooms, and each takes the walls only it uses and the doors and windows in them. A wall another room still stands against is left as it is and the answer names it. A wall named in parts and marked demolished or new takes the doors and windows on it that state a phase of their own. '
-    + 'The answer says what was marked. A mark that would leave a door standing in a wall that is gone, or a room round a wall that is not there, is refused with nothing written. Do not use to mark a whole survey existing (grid_start_works), to make a change (the edit tools make it work themselves once the plan has phases), or on stairs, columns and fixtures, which state no phase. It replaces the plan file unless out is given. Areas in the answer are in square metres.',
+    + 'phase is existing (stands before and after the work), demolished (stands before, gone after) or new (built by the work). parts names walls, doors, windows, rooms, fixtures and columns by id (CNT-74: a bath to be taken out is demolished, its replacement new); rooms names rooms, and each takes the walls only it uses and the doors and windows in them. A wall another room still stands against is left as it is and the answer names it. A wall named in parts and marked demolished or new takes the doors and windows on it that state a phase of their own. '
+    + 'The answer says what was marked. A mark that would leave a door standing in a wall that is gone, or a room round a wall that is not there, is refused with nothing written. Do not use to mark a whole survey existing (grid_start_works), to make a change (the edit tools make it work themselves once the plan has phases), or on stairs, which state no phase. It replaces the plan file unless out is given. Areas in the answer are in square metres.',
   args: {
     plan: PLAN_ARG,
     phase: { type: 'string', enum: PHASES, required: true, description: 'existing, demolished or new.', examples: ['demolished', 'new'] },
-    parts: { type: 'array', description: 'Walls, doors, windows or rooms, by id, to mark.', examples: [['w-hall-kitchen'], ['door-garage', 'garage']], items: { id: true }, minItems: 1, maxItems: 500 },
+    parts: { type: 'array', description: 'Walls, doors, windows, rooms, fixtures or columns, by id, to mark.', examples: [['w-hall-kitchen'], ['door-garage', 'garage']], items: { id: true }, minItems: 1, maxItems: 500 },
     rooms: { type: 'array', description: 'Rooms, by id, to mark with the walls only they use and the doors and windows in those walls.', examples: [['garage']], items: { id: true }, minItems: 1, maxItems: 100 },
     out: OUT_ARG,
   },

@@ -656,7 +656,7 @@ function renamesIn(plan: FloorPlan, patch: Patch): [string, string][] {
 /** The parts new or demolished in a plan: the building work it holds. */
 function workIn(plan: FloorPlan): number {
   const { new: made, demolished } = phaseCounts(plan)
-  return made.walls + made.openings + made.rooms + demolished.walls + demolished.openings + demolished.rooms
+  return made.walls + made.openings + made.rooms + made.items + made.columns + demolished.walls + demolished.openings + demolished.rooms + demolished.items + demolished.columns
 }
 
 /**
