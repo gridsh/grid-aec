@@ -1,6 +1,6 @@
 /**
  * SHT-6: one printable sheet at a true scale. One floor of the plan, in the technical look
- * (SHT-1), drawn at 1:N on a chosen paper (A4 to A0) with a scale bar, a caption (what it is,
+ * (SHT-1), drawn at 1:N on a chosen paper (A4 to A0; SHT-38: or a US paper) with a scale bar, a caption (what it is,
  * which floor, the scale), north, a title block (project, drawing, scale, date, status, and SHT-41's
  * client, architect, number, revision and phase from the sheet words) and the
  * label "General guidance, not your local rules". Text is sized in millimetres on the paper:
@@ -59,9 +59,9 @@ const FONT = "'Source Sans 3', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans
 export type MeasureText = (text: string, size: number, bold?: boolean) => number
 
 export interface DrawingRequest {
-  /** N in 1:N. 1:100 when it fits, else 1:200, else 1:500, when left out. */
+  /** N in 1:N. 1:100 when it fits, else 1:200, else 1:500, when left out; SHT-38: imperial ones for a plan in feet. */
   readonly scale?: number
-  /** The paper. The smallest that fits when left out. */
+  /** The paper. The smallest that fits when left out, of the ISO papers or (SHT-38) the US ones. */
   readonly paper?: PaperName
   /** The floor, by id; the ground floor when left out. */
   readonly floor?: string
