@@ -17,6 +17,10 @@ import { NAME_MAX, quoted, UNSAFE_TEXT } from './planText'
 export const SHEET_HEADLINE_MAX = 200
 export const SHEET_PARAGRAPH_MAX = 1200
 export const SHEET_PARAGRAPHS_MAX = 3
+/** SHT-41: the most characters of a drawing number or a revision index. */
+export const SHEET_CODE_MAX = 40
+/** SHT-41: a revision's day, as written: `2026-01-31`. */
+export const SHEET_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export interface SheetWords {
   readonly version: '1'
@@ -24,6 +28,17 @@ export interface SheetWords {
   readonly headline?: string
   /** SHT-18: the title of a drawing at a scale, in its title block; Grid's own title when left out. */
   readonly drawing?: string
+  /**
+   * SHT-41: the title block's own fields, the person's words printed as written: the client, the
+   * architect, the drawing's number, its revision index and that revision's day (`YYYY-MM-DD`,
+   * only with `revision`), and the phase of the work.
+   */
+  readonly client?: string
+  readonly architect?: string
+  readonly number?: string
+  readonly revision?: string
+  readonly revisionDate?: string
+  readonly phase?: string
   readonly intro?: readonly string[]
   readonly floors?: Readonly<Record<string, readonly string[]>>
 }
@@ -57,7 +72,19 @@ function paragraphsProblem(where: string, value: unknown): string | null {
   return null
 }
 
-const FIELDS = new Set(['version', 'name', 'headline', 'drawing', 'intro', 'floors'])
+/** SHT-41: the title block's text fields and the most characters each takes. */
+const TITLE_FIELDS: readonly (readonly [string, number])[] = [
+  ['client', NAME_MAX], ['architect', NAME_MAX], ['number', SHEET_CODE_MAX], ['revision', SHEET_CODE_MAX], ['phase', NAME_MAX],
+]
+const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors'])
+
+/** SHT-41: a revision's day: written `YYYY-MM-DD`, and a day the calendar has. */
+function dayProblem(where: string, value: unknown): string | null {
+  if (typeof value !== 'string' || !SHEET_DAY.test(value)) return `${where} must be a day written YYYY-MM-DD, such as 2026-01-31`
+  const day = new Date(`${value}T00:00:00Z`)
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) return `${where} is not a day of the calendar`
+  return null
+}
 /** A key short and plain enough to print back; anything else is named without its text. */
 const PLAIN_KEY = /^[A-Za-z0-9_.-]{1,64}$/
 
@@ -83,6 +110,16 @@ export function sheetWordsProblem(raw: unknown, floorIds: readonly string[] | nu
   if ('drawing' in given) {
     const problem = textProblem('drawing', given['drawing'], NAME_MAX)
     if (problem) return problem
+  }
+  for (const [field, max] of TITLE_FIELDS) {
+    if (!(field in given)) continue
+    const problem = textProblem(field, given[field], max)
+    if (problem) return problem
+  }
+  if ('revisionDate' in given) {
+    const problem = dayProblem('revisionDate', given['revisionDate'])
+    if (problem) return problem
+    if (!('revision' in given)) return 'revisionDate is the day of a revision: give revision, its index, with it'
   }
   if ('intro' in given) {
     const problem = paragraphsProblem('intro', given['intro'])
@@ -128,6 +165,12 @@ export const SheetWordsSchema = z
     name: sheetText(NAME_MAX).optional(),
     headline: sheetText(SHEET_HEADLINE_MAX).optional(),
     drawing: sheetText(NAME_MAX).optional(),
+    client: sheetText(NAME_MAX).optional(),
+    architect: sheetText(NAME_MAX).optional(),
+    number: sheetText(SHEET_CODE_MAX).optional(),
+    revision: sheetText(SHEET_CODE_MAX).optional(),
+    revisionDate: z.string().regex(SHEET_DAY).optional(),
+    phase: sheetText(NAME_MAX).optional(),
     intro: PARAGRAPHS.optional(),
     floors: z.record(z.string(), PARAGRAPHS).optional(),
   })
@@ -143,7 +186,7 @@ export function parseSheetWords(raw: unknown, floorIds: readonly string[]): Shee
 type Json = Record<string, unknown>
 
 /**
- * JSON Schema for the zod types the sheet schema uses: a strict object, a string with limits, a
+ * JSON Schema for the zod types the sheet schema uses: a strict object, a string with limits or a pattern, a
  * sheet text, a literal, an array with a limit, a record, and optional fields. Any other zod type throws, so a
  * new kind of field fails a test instead of being left out of the schema a tool shows.
  */
@@ -168,6 +211,8 @@ export function jsonSchemaOf(schema: z.ZodTypeAny): Json {
       for (const check of def.checks as { kind: string; value: number }[]) {
         if (check.kind === 'min') out['minLength'] = check.value
         else if (check.kind === 'max') out['maxLength'] = check.value
+        // SHT-41: a day's pattern, as a revision's day has it.
+        else if (check.kind === 'regex') out['pattern'] = (check as unknown as { regex: RegExp }).regex.source
         else throw new Error(`jsonSchemaOf: a string check "${check.kind}" is not handled`)
       }
       return out

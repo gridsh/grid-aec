@@ -7,7 +7,8 @@
  * its reviewer.
  *
  * A first slice: the words every answer is wrapped in (the label, the joins, how a finding names
- * a wall, a room or an opening, a check's title and a door's size). Every key here is an English
+ * a wall, a room or an opening, a check's title and a door's size), and (SHT-41) a drawing's
+ * title block, caption and north. Every key here is an English
  * key with exactly its placeholders (a test holds it). A key this file does not have yet is said
  * in English, as for any language Grid has no wording for; `docs/languages.md` lists what is left.
  * Names from the plan are never translated: they come in as values, quoted.
@@ -116,5 +117,30 @@ export const de: Partial<Messages> = {
   'check.title.room-reaches-exit': 'Von jedem Raum führt ein Weg zu einem Ausgang aus dem Gebäude',
   'check.title.door-leads-somewhere': 'Jede Tür führt in einen Raum oder ins Freie',
   'check.title.habitable-room-area': 'Aufenthaltsräume haben eine Mindestfläche',
-  'check.title.escape-opening': 'Schlafzimmer haben ein Fenster oder eine Tür ins Freie, durch die man sich retten kann'
+  'check.title.escape-opening': 'Schlafzimmer haben ein Fenster oder eine Tür ins Freie, durch die man sich retten kann',
+
+  // --- A drawing's title block, caption and north (SHT-41) ----------------------------------
+  'sheet.months': 'JAN FEB MÄR APR MAI JUN JUL AUG SEP OKT NOV DEZ',
+  'sheet.drawing.title': 'Grundriss {floor}',
+  'sheet.drawing.caption.one': 'Grundriss {floor}, gezeichnet im Maßstab {scale} auf {paper}.',
+  'sheet.drawing.caption.many': 'Grundriss {floor}, Geschoss {number} von {count}, gezeichnet im Maßstab {scale} auf {paper}.',
+  'sheet.block.project': 'Projekt',
+  'sheet.block.drawing': 'Plan',
+  'sheet.block.scale': 'Maßstab',
+  'sheet.block.date': 'Datum',
+  'sheet.block.status': 'Status',
+  'sheet.block.scaleOn': '{scale} auf {paper}',
+  'sheet.status.draft': 'Vorabzug',
+  'sheet.block.client': 'Bauherr',
+  'sheet.block.architect': 'Architekt',
+  'sheet.block.number': 'Plan-Nr.',
+  'sheet.block.revision': 'Index',
+  'sheet.block.phase': 'Planungsphase',
+  'sheet.block.revisionDated': '{revision} vom {date}',
+  'sheet.block.numberPage': '{number} ({page}/{pages})',
+  'sheet.north.letter': 'N',
+  'sheet.north.notStated': 'Die Nordrichtung ist im Plan nicht angegeben.',
+  'sheet.scaleBar.metres': '{length} m',
+  'sheet.elevations': 'Ansichten',
+  'sheet.sections': 'Schnitte'
 }

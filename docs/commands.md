@@ -1695,6 +1695,21 @@ drawing (the `drawing` words in `sheet.json`, else "Ground floor plan" and the l
 your local rules". The sheet's own text is 2.5 mm for notes and labels, 3 to 3.5 mm for values and
 the caption, 5 mm for the drawing's name and 6 mm for the project's.
 
+SHT-41: the title block also holds the person's own fields when `sheet.json` gives them:
+`client`, `architect`, `number` (the drawing number), `revision` with `revisionDate`
+(`YYYY-MM-DD`, only with a revision) and `phase`, printed as written in rows between the drawing
+and the scale, each labelled in the sheet's language. On a drawing of every floor the number says
+which floor's page it is (`A-101 (2/3)`). The elevations and sections pages of a client sheet
+carry the same fields. A plan that states its place (`site.country`) has the block's dates written
+as that place writes them (`22.11.2026` in Germany, `11/22/2026` in the United States, `2026-11-22`
+in Sweden); a plan that states none keeps the sheet's own form. A phase that claims an approval is
+refused, as the sheet's other words are.
+
+```json
+{ "version": "1", "name": "Haus am Teich", "client": "Familie Beispiel", "architect": "Studio Nordlicht",
+  "number": "A-101", "revision": "B", "revisionDate": "2026-03-14", "phase": "Entwurfsplanung" }
+```
+
 The three files are one layout in paper millimetres: the SVG writes it (its size in `mm`), and the
 PDF and the PNG (150 dpi, at most 4,000 pixels on its longer side) draw it with Skia through the
 canvas, every line and letter of the PDF as vector, on Linux, macOS and Windows alike.

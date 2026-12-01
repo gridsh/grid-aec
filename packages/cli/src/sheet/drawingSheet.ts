@@ -1,7 +1,8 @@
 /**
  * SHT-6: one printable sheet at a true scale. One floor of the plan, in the technical look
  * (SHT-1), drawn at 1:N on a chosen paper (A4 to A0) with a scale bar, a caption (what it is,
- * which floor, the scale), north, a title block (project, drawing, scale, date, status) and the
+ * which floor, the scale), north, a title block (project, drawing, scale, date, status, and SHT-41's
+ * client, architect, number, revision and phase from the sheet words) and the
  * label "General guidance, not your local rules". Text is sized in millimetres on the paper:
  * notes 2.5 mm, titles 5 to 6 mm.
  *
@@ -25,6 +26,8 @@ import { planFacts } from '../describe/facts'
 import { projectWithPlace } from '../describe/site'
 import { notShownNote } from './limits'
 import { SHEET_LOOK, sheetDate } from './pages'
+import { placeDate, titleFieldRows, type TitleRows } from './titleFields'
+import type { SheetWords } from '@ongrid/floorplan/types/sheet'
 import { COMMON_SCALES, PAPERS, PAPER_NAMES, SCALES_TRIED, scaleText, type PaperName } from './drawingPapers'
 
 export { PAPERS, PAPER_NAMES, SCALES_TRIED, COMMON_SCALES, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
@@ -77,6 +80,8 @@ export interface DrawingSheetOptions {
   readonly measure: MeasureText
   /** SHT-28: the person's own words for each floor (the sheet words' `floors`), by floor id. */
   readonly floorWords?: Readonly<Record<string, readonly string[]>>
+  /** SHT-41: the sheet words, for the title block's own fields (client, architect, number, revision, phase). */
+  readonly titleWords?: SheetWords | null
 }
 
 /** What the sheet says, as text, for an answer and for a test reading the PDF back. */
@@ -89,6 +94,8 @@ export interface DrawingWords {
   readonly status: string
   readonly label: string
   readonly notes: readonly string[]
+  /** SHT-41: the title block's own rows from the sheet words, between the drawing and the scale; none when left out. */
+  readonly fields?: TitleRows
 }
 
 export interface DrawingSheet {
@@ -178,22 +185,39 @@ export function titleBlock(measure: MeasureText, words: DrawingWords, width: num
   const middle = cell(measure, drawing, width)
   const row = small.map((field) => cell(measure, field, third))
   const rowHeight = Math.max(...row.map((c) => c.height))
+  // SHT-41: the person's own rows, each cell an equal share of the row.
+  const own = (words.fields ?? []).map((cells) => {
+    const fields: Field[] = cells.map((c) => ({ label: c.label, value: c.value, size: TEXT_MM.value, least: TEXT_MM.note }))
+    const laid = fields.map((field) => cell(measure, field, width / fields.length))
+    return { fields, laid, height: Math.max(...laid.map((c) => c.height)) }
+  })
+  const ownHeight = own.reduce((sum, r) => sum + r.height, 0)
   const labelLines = wrap(measure, words.label, TEXT_MM.note, width - 3)
   const labelHeight = 1.2 + labelLines.length * lead(TEXT_MM.note) + 0.6
-  const height = top.height + middle.height + rowHeight + labelHeight
+  const height = top.height + middle.height + ownHeight + rowHeight + labelHeight
   return {
     width,
     height,
     nodes: (x, y) => {
       const y1 = y + top.height
-      const y2 = y1 + middle.height
+      const ownTop = y1 + middle.height
+      const y2 = ownTop + ownHeight
       const y3 = y2 + rowHeight
+      const ownNodes: SvgNode[] = []
+      let rowTop = ownTop
+      for (const r of own) {
+        const share = width / r.fields.length
+        ownNodes.push(line(x, rowTop, x + width, rowTop), ...r.fields.slice(1).map((_, i) => line(x + (i + 1) * share, rowTop, x + (i + 1) * share, rowTop + r.height)))
+        r.fields.forEach((field, i) => ownNodes.push(...cellNodes(field, r.laid[i]!, x + i * share, rowTop)))
+        rowTop += r.height
+      }
       return [
         el('rect', { 'data-part': 'title-block', x: n(x), y: n(y), width: n(width), height: n(height), fill: 'none', stroke: INK, 'stroke-width': n(LINE.frame) }),
         line(x, y1, x + width, y1), line(x, y2, x + width, y2), line(x, y3, x + width, y3),
         line(x + third, y2, x + third, y3), line(x + 2 * third, y2, x + 2 * third, y3),
         ...cellNodes(project, top, x, y),
         ...cellNodes(drawing, middle, x, y1),
+        ...(ownNodes.length === 0 ? [] : [el('g', { 'data-part': 'title-fields' }, ownNodes)]),
         ...small.flatMap((field, i) => cellNodes(field, row[i]!, x + i * third, y2)),
         ...labelLines.map((words, i) => textNode(x + 1.5, y3 + 1.2 + (i + 1) * lead(TEXT_MM.note) - 0.75, TEXT_MM.note, words, { 'data-part': 'guidance-label' })),
       ]
@@ -390,6 +414,8 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
   const framed = pictureFrame(plan, pictureOptions)
   const north = buildFloorPlan(planForFloor(withPatterns(plan), floorId)).north
   const facts = planFacts(plan)
+  // SHT-41: the block's dates in the form of the place the plan states, else as every sheet writes them.
+  const dateOf = (day: Date): string => placeDate(day, plan) ?? sheetDate(day, language)
   const undecided = undecidedDoorsOf(plan, floorId).length > 0
   // VEW-108: a floor whose flats are drawn as footprints is a site plan.
   const drawingTitle = footprintsShown(plan, pictureOptions) ? say(language, 'drawing.site.title') : say(language, 'sheet.drawing.title', { floor: floor.name })
@@ -411,10 +437,12 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
       drawing: options.drawing ?? drawingTitle,
       caption,
       scale: scaleOn,
-      date: sheetDate(options.date, language),
+      date: dateOf(options.date),
       status: say(language, 'sheet.status.draft'),
       label: say(language, 'label'),
       notes,
+      // SHT-41: on a drawing of every floor, the number says which floor's page it is.
+      fields: titleFieldRows(options.titleWords, language, dateOf, map ? undefined : { index: floorIndex + 1, count: floors.length }),
     }
   }
   // SHT-28: the one floor asked for carries the key its picture would, in the foot.

@@ -18,8 +18,8 @@ language. Room names are never translated: they are the person's own words.
   A key it lacks is said in English. Listed in `DRAFT_LANGUAGES`, apart from `LANGUAGES`, the
   languages with every key.
 - `packages/floorplan/src/messages/de.ts`: German, MSG-42. **Status: draft translation, not
-  reviewed, and in part**: the label, the joins, how a finding names a part, the checks' titles and
-  a door's size. A key it lacks is said in English; its room-use labels, ground-floor name and
+  reviewed, and in part**: the label, the joins, how a finding names a part, the checks' titles,
+  a door's size and (SHT-41) a drawing's title block, caption and north. A key it lacks is said in English; its room-use labels, ground-floor name and
   decimal comma are whole. Listed in `DRAFT_LANGUAGES`.
 - `packages/floorplan/src/messages/fr.ts`: French, MSG-41. **Status: draft translation, not
   reviewed, and in part**: the label, the joining words, the sheet's own words and the drawing's

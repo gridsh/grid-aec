@@ -5712,6 +5712,14 @@ export const en = {
   'sheet.block.status': 'Status',
   'sheet.block.scaleOn': '{scale} on {paper}',
   'sheet.status.draft': 'Draft',
+  // SHT-41: the title block's own fields, from the sheet words.
+  'sheet.block.client': 'Client',
+  'sheet.block.architect': 'Architect',
+  'sheet.block.number': 'Drawing no.',
+  'sheet.block.revision': 'Revision',
+  'sheet.block.phase': 'Phase',
+  'sheet.block.revisionDated': '{revision} of {date}',
+  'sheet.block.numberPage': '{number} ({page}/{pages})',
   'sheet.north.letter': 'N',
   'sheet.north.notStated': 'North is not stated in the plan.',
   // SHT-23: the elevations and sections pages of a client or check sheet.
