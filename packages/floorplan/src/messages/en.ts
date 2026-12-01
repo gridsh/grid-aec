@@ -5002,6 +5002,15 @@ export const en = {
   'dxf.sheet.floor': '{floor}: scale 1:{scale} on A3',
   'dxf.floor.title': 'Floor {floor}',
   'dxf.floor.moved': 'Floor {floor}, drawn {dx} m along X from where the plan places it',
+  // SHT-29: a section or an elevation exported as a file.
+  'drawing.export.side.dxf': '{drawing}: a DXF in layers (what is cut, what is seen, the ground, the words and the dimensions) with an A3 sheet at 1:{scale}.',
+  'drawing.export.side.page': '{drawing}: one page at 1:{scale} on {paper}, with its title block, scale bar and the label.',
+  'drawing.export.side.assumed.one': 'The section takes {n} thing the plan does not state, listed in the file: {list}',
+  'drawing.export.side.assumed.many': 'The section takes {n} things the plan does not state, listed in the file: {list}',
+  'drawing.export.side.misses': 'The line from ({x1}, {y1}) to ({x2}, {y2}) cuts no part of the building: give a line across it. No file was written.',
+  'drawing.export.side.noFace': 'No part of the building faces the {side} side of the drawing. No file was written.',
+  'drawing.export.side.tooLarge': 'The drawing does not fit on {paper} at {scale}: give a smaller scale, or leave the scale out for one that fits.',
+  'sheet.side.caption': '{drawing}, every floor at its level, drawn at {scale} on {paper}.',
   // VEW-72: the one way a door's hand is said, in the schedule, the DXF and the IFC.
   'handing.convention': "A door's hand is the side its hinges are on, seen from the side it opens toward.",
   'handing.ifc': "IFC's operation type names the hinge side looking the way the door opens, so a right-hand door is SINGLE_SWING_LEFT there.",

@@ -70,6 +70,14 @@ export const DXF_CATEGORIES = [
   'pools',
   'trees',
   'massing',
+  // SHT-29: a section's or an elevation's DXF: what is cut (its outline and its fill), what is
+  // seen beyond it or on the face, the ground line, its words and what the section takes, dashed.
+  'cut',
+  'cut-fill',
+  'seen',
+  'ground',
+  'side-text',
+  'assumed',
   'dimensions',
   'notes',
   'sketch',
@@ -200,6 +208,13 @@ export const NEUTRAL_DXF_PROFILE: DxfProfile = {
     pools: pen('GRID-SITE-POOLS', 0.18),
     trees: pen('GRID-SITE-TREES', 0.13),
     massing: pen('GRID-MASSING', 0.5),
+    // SHT-29: the cut heaviest, its fill in the walls' fill colour, the ground heavier still.
+    cut: pen('GRID-CUT', 0.5),
+    'cut-fill': pen('GRID-CUT-FILL', 0, 8),
+    seen: pen('GRID-SEEN', 0.18),
+    ground: pen('GRID-GROUND', 0.7),
+    'side-text': pen('GRID-SIDE-TEXT', 0.18),
+    assumed: pen('GRID-ASSUMED', 0.18, 7, 'dashed'),
     dimensions: pen('GRID-DIMENSIONS', 0.13),
     notes: pen('GRID-NOTES', 0.18),
     sketch: pen('GRID-SKETCH', 0.18),

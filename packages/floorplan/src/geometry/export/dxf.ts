@@ -919,8 +919,13 @@ const dimensionKey = (floor: string, dim: Dimension): string[] => ['dimension', 
 
 /** The dimensions the file holds: the core's, each turned so its text reads from below or the right. */
 function placedDimensions(drawing: PlanDrawing, size: Doc['size'], unit: DxfUnit): PlacedDimension[] {
+  return placedOf(buildDimensions(drawing), size, unit)
+}
+
+/** SHT-29: any dimensions, placed as the plan's are; one that cannot be written is left out. */
+function placedOf(dims: readonly Dimension[], size: Doc['size'], unit: DxfUnit): PlacedDimension[] {
   const out: PlacedDimension[] = []
-  for (const dim of buildDimensions(drawing)) {
+  for (const dim of dims) {
     if (!writablePoints([dim.from, dim.to, dim.normal]) || !writable(dim.offset, dim.value) || !(dim.value > 0)) continue
     let along = normalize(sub(dim.to, dim.from))
     if (along.x < -NOISE || (Math.abs(along.x) <= NOISE && along.y < 0)) along = scale(along, -1)
@@ -2171,4 +2176,186 @@ function writeHeader(out: Out, doc: Doc, extent: Bounds): void {
   variable('$LWDISPLAY', 290, 1)
   variable('$TILEMODE', 70, 1)
   variable('$HANDSEED', 5, doc.handles.seed)
+}
+
+// ── SHT-29: a side of the building, a section or an elevation ────────────────────────────────
+
+/** SHT-29: the paper sizes, in metres in the model at a sheet's scale, a side drawing's things are made with. */
+export type DxfPaperSizes = Readonly<Record<keyof typeof PAPER_MM, number>>
+
+/**
+ * SHT-29: one thing a side drawing draws, in its own frame: x across, y up, in metres. `part`
+ * names what it draws in the extended data, as the plan's walls and rooms are named.
+ */
+export type DxfDrawingThing =
+  | { readonly type: 'polyline'; readonly category: DxfCategory; readonly points: readonly Vec2[]; readonly closed: boolean; readonly part?: DxfPartRef }
+  | { readonly type: 'line'; readonly category: DxfCategory; readonly from: Vec2; readonly to: Vec2; readonly part?: DxfPartRef }
+  | { readonly type: 'hatch'; readonly category: DxfCategory; readonly loops: readonly (readonly Vec2[])[]; readonly part?: DxfPartRef }
+  | { readonly type: 'text'; readonly category: DxfCategory; readonly at: Vec2; readonly words: string; readonly size: 'name' | 'text' | 'title'; readonly centred?: boolean }
+  | { readonly type: 'dimension'; readonly dimension: Dimension }
+
+/** SHT-29: a side drawing to write: what it is (its handles are keyed by it), its title, its notes and its things at a scale. */
+export interface DxfDrawing {
+  readonly key: string
+  readonly title: string
+  /** Written under the drawing, one line each, on the notes' layer. */
+  readonly notes: readonly string[]
+  readonly draw: (size: DxfPaperSizes) => readonly DxfDrawingThing[]
+}
+
+export interface DxfDrawingFile {
+  readonly data: string
+  readonly sheet: DxfSheet
+}
+
+/** The paper sizes at 1:`ratio`, in metres in the model. */
+const sizesAt = (ratio: number): DxfPaperSizes => Object.fromEntries(Object.entries(PAPER_MM).map(([key, mm]) => [key, (mm * ratio) / 1000])) as DxfPaperSizes
+
+/** The points a thing reaches, its text by a rough width, to frame the drawing. */
+function thingPoints(thing: DxfDrawingThing, size: DxfPaperSizes): Vec2[] {
+  switch (thing.type) {
+    case 'polyline':
+      return [...thing.points]
+    case 'line':
+      return [thing.from, thing.to]
+    case 'hatch':
+      return thing.loops.flat()
+    case 'text': {
+      const height = size[thing.size]
+      const wide = dxfText(thing.words).length * height * 0.6
+      const left = thing.centred === false ? thing.at.x : thing.at.x - wide / 2
+      return [{ x: left, y: thing.at.y }, { x: left + wide, y: thing.at.y + height }]
+    }
+    case 'dimension': {
+      const d = thing.dimension
+      const shift = scale(d.normal, d.offset + size.text * 2)
+      return [d.from, d.to, add(d.from, shift), add(d.to, shift)]
+    }
+  }
+}
+
+/**
+ * SHT-29: a section or an elevation as a DXF document of the plan's kind: its header, tables,
+ * the dimensions' blocks, model space with the drawing, its title, the label above it and its
+ * notes under it, and an A3 layout at the scale stated, else the largest standard scale it fits
+ * at (`dxfSheets`' rule). Pure and total, as `toDxf` is.
+ */
+export function toDxfDrawing(drawing: DxfDrawing, options: Pick<DxfOptions, 'profile' | 'scale' | 'units'> = {}): DxfDrawingFile {
+  const given = options.profile
+  const stated = options.scale ?? given?.scale
+  const frameAt = (ratio: number): Bounds => {
+    const size = sizesAt(ratio)
+    const points = drawing.draw(size).flatMap((thing) => thingPoints(thing, size)).filter((p) => writablePoints([p]))
+    return computeBounds(points.length === 0 ? [{ x: 0, y: 0 }] : points)
+  }
+  const notes = drawing.notes.flatMap(wrapped)
+  const fits = (ratio: number): boolean => fitsAt(frameAt(ratio), notes.length, true, ratio)
+  const ratio = stated ?? (DXF_SHEET_SCALES.find(fits) ?? DXF_SHEET_SCALES[DXF_SHEET_SCALES.length - 1]!)
+  const ok = fits(ratio)
+  const sheet: DxfSheet = { floor: null, scale: ratio, stated: stated !== undefined, fits: ok, fitsAt: ok ? null : (DXF_SHEET_SCALES.find(fits) ?? null) }
+
+  const profile: DxfProfile = { ...(given ?? NEUTRAL_DXF_PROFILE), scale: ratio }
+  const handles = new Handles()
+  const unit: DxfUnit = given?.units ?? options.units ?? 'm'
+  const size = sizesAt(ratio)
+  const spelling = new Map<string, string>()
+  const layerOf = Object.fromEntries(
+    DXF_CATEGORIES.map((category) => {
+      const name = profile.pens[category].layer
+      if (!spelling.has(name.toUpperCase())) spelling.set(name.toUpperCase(), name)
+      return [category, spelling.get(name.toUpperCase())!]
+    })
+  ) as Record<DxfCategory, string>
+  const doc: Doc = { unit, k: DXF_UNIT_FILE[unit].perMetre, handles, profile, layerOf, used: new Map(), size, style: STYLE.name }
+  doc.used.set('0', { name: '0', pen: { layer: '0', colour: 7, lineweight: -1, linetype: 'continuous' } })
+  const fixed = (name: string): string => handles.take('frame', name)
+  const frame: Frame = {
+    root: fixed('root'),
+    groups: fixed('groups'),
+    layouts: fixed('layouts'),
+    modelLayout: fixed('model layout'),
+    paperLayouts: [handles.take('layout', drawing.key)],
+    modelRecord: fixed('*Model_Space'),
+    paperRecords: [handles.take('paper record', drawing.key)],
+    tables: Object.fromEntries(TABLE_NAMES.map((name) => [name, handles.take('table', name)])) as Record<TableName, string>,
+    standardStyle: handles.take('record', 'STYLE', STYLE.name)
+  }
+
+  const things = drawing.draw(size)
+  const placed = placedOf(things.flatMap((thing) => (thing.type === 'dimension' ? [thing.dimension] : [])), size, unit)
+  const dimNumbers = new KeyedNumbers(1, DIMENSION_NUMBERS)
+  const blocks: BlockDef[] = placed.map((one) => {
+    const key = dimensionKey(drawing.key, one.dim)
+    return { name: `*D${dimNumbers.take(key)}`, key: JSON.stringify(key), record: handles.take('block record', JSON.stringify(key)), flags: 1, draw: (space) => drawDimensionBlock(space, one) }
+  })
+  const blocksOut = new Out()
+  writeBlocks(blocksOut, doc, frame, blocks)
+
+  const entities = new Out()
+  entities.k = doc.k
+  const space = new Space(doc, entities, frame.modelRecord, ['model', drawing.key])
+  const drawn = (part: DxfPartRef | undefined, draw: () => void, ...key: readonly string[]): void => {
+    if (part === undefined) space.keyed(key, draw)
+    else space.of(part.kind, part.ids, draw, ...key)
+  }
+  const points: Vec2[] = []
+  for (const [n, thing] of things.entries()) {
+    points.push(...thingPoints(thing, size))
+    const key = String(n)
+    switch (thing.type) {
+      case 'polyline':
+        drawn(thing.part, () => space.polyline(space.layer(thing.category), thing.points, thing.closed), thing.category, key)
+        break
+      case 'line':
+        drawn(thing.part, () => space.line(space.layer(thing.category), thing.from, thing.to), thing.category, key)
+        break
+      case 'hatch':
+        drawn(thing.part, () => space.hatch(space.layer(thing.category), thing.loops), thing.category, key)
+        break
+      case 'text':
+        space.keyed([thing.category, key], () => space.text(space.layer(thing.category), thing.at, thing.words, size[thing.size], { centred: thing.centred !== false }))
+        break
+      case 'dimension': {
+        const one = placed.find((p) => p.dim === thing.dimension)
+        const block = one === undefined ? undefined : blocks[placed.indexOf(one)]
+        if (one !== undefined && block !== undefined) space.keyed([block.key], () => writeDimension(space, space.layer('dimensions'), one, block.name))
+        break
+      }
+    }
+  }
+  const sound = points.filter((p) => writablePoints([p]))
+  const box = computeBounds(sound.length === 0 ? [{ x: 0, y: 0 }] : sound)
+  // The notes under the drawing, the label centred above it and the title over the label, as a plan's floor is titled.
+  for (const [n, line] of notes.entries()) {
+    const at = { x: box.min.x, y: box.min.y - size.text * 2 * (n + 1) }
+    space.keyed(['notes', String(n)], () => space.text(space.layer('notes'), at, line, size.text, { centred: false }))
+    points.push(at)
+  }
+  const labelAt = { x: (box.min.x + box.max.x) / 2, y: box.max.y + size.label * 2 }
+  space.keyed(['label'], () => space.text(space.layer('label'), labelAt, GENERAL_GUIDANCE_LABEL, size.label))
+  points.push({ x: labelAt.x, y: labelAt.y + size.label })
+  const titleAt = { x: box.min.x, y: box.max.y + size.label * 2 + size.title * 2 }
+  space.keyed(['title'], () => space.text(space.layer('side-text'), titleAt, drawing.title, size.title, { centred: false }))
+  points.push({ x: titleAt.x, y: titleAt.y + size.title })
+  const extentModel = computeBounds(points.filter((p) => writablePoints([p])))
+  entities.k = 1
+  const paper = new Space(doc, entities, frame.paperRecords[0]!, ['paper', drawing.key], true)
+  writePaper(paper, scaledBounds(extentModel, doc.k), english(said('dxf.sheet.floor', { floor: sayName(drawing.title), scale: ratio })), sheet)
+  const extent = scaledBounds(extentModel, doc.k)
+
+  const objects = new Out()
+  writeObjects(objects, frame, extent, [DXF_LAYOUT])
+  const tables = new Out()
+  writeTables(tables, doc, frame, blocks, extent)
+  const header = new Out()
+  writeHeader(header, doc, extent)
+  const out = new Out()
+  section(out, 'HEADER', header)
+  section(out, 'CLASSES', classes())
+  section(out, 'TABLES', tables)
+  section(out, 'BLOCKS', blocksOut)
+  section(out, 'ENTITIES', entities)
+  section(out, 'OBJECTS', objects)
+  out.pair(0, 'EOF')
+  return { data: `${out.lines.join('\r\n')}\r\n`, sheet }
 }
