@@ -104,7 +104,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-103: grid export --format map's refusals.
   'packages/cli/src/command/mapCommand.ts': [3, 'command'],
   'packages/cli/src/command/options.ts': [9, 'command'],
-  'packages/cli/src/command/plan.ts': [27, 'command'],
+  // CMD-85: one fewer, a base that names a base is read, and a chain that comes back is said from the message files.
+  'packages/cli/src/command/plan.ts': [26, 'command'],
   // CMD-30: one more, the refusal of an invisible character.
   'packages/cli/src/command/planText.ts': [20, 'command'],
   // CMD-48: the reading commands' summaries, their --fail-on conditions and refusals.

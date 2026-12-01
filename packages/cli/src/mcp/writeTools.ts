@@ -8,6 +8,7 @@
  * written, when it would leave the drawing with a problem it did not have.
  */
 import { baseRefusal, baseTouched, phasedPatch } from '../edit/phases'
+import { baseReached, fitOutFile, fitOutReading } from '../edit/baseWork'
 import { planInMetres } from '@ongrid/floorplan/types/units'
 import { DOOR_KINDS, OPENING_KINDS, WINDOW_KINDS, WallKindSchema, type OpeningKind } from '@ongrid/floorplan/types/floorplan'
 import { changeType, TYPE_FIELDS, TYPE_OF, type TypeOf } from '../edit/types'
@@ -728,13 +729,29 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
     throw new ToolRefusal(`The plan has ${unread.length === 1 ? 'a part' : `${unread.length} parts`} Grid would leave out or read otherwise (${listed(unread, 3)}), and a change of the whole plan would leave ${unread.length === 1 ? 'it' : 'them'} where ${unread.length === 1 ? 'it is' : 'they are'}. grid check names each; correct ${unread.length === 1 ? 'it' : 'them'} first. Nothing was written.`)
   }
   // CNT-10: a fit-out's base is read-only; in a plan with phases, the change is the work.
+  // CMD-85: but for its walls, openings and rooms, which a change makes the fit-out's own work on
+  // them (a correction still changes only the fit-out, and a change of the whole plan would move the
+  // whole shell, so neither may reach them).
+  const onBase = loaded.base === undefined ? [] : baseReached(patch, loaded.base)
   if (loaded.base !== undefined) {
-    const touched = baseTouched(patch, loaded.base)
-    if (touched.length > 0) throw new ToolRefusal(baseRefusal(touched, loaded.base.file))
+    const readOnly = args['correction'] === true || patch.whole === true
+    const shell = readOnly ? loaded.base : { ...loaded.base, walls: new Set<string>(), openings: new Set<string>() }
+    const touched = [...baseTouched(patch, shell), ...(readOnly ? onBase : [])]
+    if (touched.length > 0) throw new ToolRefusal(baseRefusal([...new Set(touched)], loaded.base.file))
   }
-  patch = asWork(patch)
+  patch = onBase.length > 0 ? fitOutReading(loaded.plan, patch) : asWork(patch)
   // CNT-45: an item standing against a wall the change moves moves with it.
   patch = followWalls(loaded.plan, patch, planAfter)
+  // CMD-85: what the fit-out's file takes for it: the base parts it reached, restated as its own.
+  let toFile = patch
+  if (onBase.length > 0) {
+    try {
+      toFile = fitOutFile(loaded.plan, loaded.base!, patch)
+    } catch (error) {
+      if (error instanceof EditRefused) throw new ToolRefusal(error.message, { cause: error })
+      throw error
+    }
+  }
   // MSG-38: the plan after the change is the change's own new object, never the plan as read; frozen,
   // its validation, index, floor slices and survey are worked out once for every part of the answer.
   const after = deepFreeze(planAfter(patch))
@@ -754,7 +771,7 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
   let next: unknown
   try {
     // WRT-23: the rooms keep the numbers they had when the change would move them.
-    next = keepRoomNumbers(loaded.plan, keptDerived(loaded.plan.rooms, applyPatch(raw, patch)))
+    next = keepRoomNumbers(loaded.plan, keptDerived(loaded.plan.rooms, applyPatch(raw, toFile)))
     written = project.relative(project.writeFile(out, `${JSON.stringify(next, null, 2)}\n`))
   } catch (error) {
     if (error instanceof PathRefused) throw new ToolRefusal(error.message, { cause: error })
@@ -812,7 +829,7 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
   const text = [
     ...(caused === null ? [] : [caused]),
     ...homesCaused.map((question) => say('en', 'edit.homes.through', { question })),
-    ...patch.said,
+    ...toFile.said,
     ...usesSaid,
     ...(unread.length === 0 ? [] : [`Left out of the reading, and kept in the file as written: ${listed(unread, 3)}. grid check names each.`]),
     ...(briefRenamed === null || briefRenamed.line === null ? [] : [briefRenamed.line]),
@@ -827,7 +844,7 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
     ...tapedTable(taped, { max: TAPED_ROWS_IN_AN_EDIT }),
     `Wrote ${quoted(written)}.`,
   ].join('\n')
-  return { text, data: { written, changed: [...patch.said], verdict, drawingProblems, toLookAt, doors, guessed, couldNotKeep, caused: newNotes.map((line) => ({ code: line.code, message: line.message })), leftOut: unread, homesCaused, brief: brief.data, taped, seenNew: seenNewData(seenNew), ...(patch.extra ?? {}) } }
+  return { text, data: { written, changed: [...toFile.said], verdict, drawingProblems, toLookAt, doors, guessed, couldNotKeep, caused: newNotes.map((line) => ({ code: line.code, message: line.message })), leftOut: unread, homesCaused, brief: brief.data, taped, seenNew: seenNewData(seenNew), ...(patch.extra ?? {}) } }
 }
 
 const changeOpeningTool: GridTool = {

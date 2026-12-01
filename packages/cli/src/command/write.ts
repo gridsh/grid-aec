@@ -13,9 +13,9 @@
  *
  * The tool server's `grid_write_rooms` does the same through `writeRoomsIntoProject`.
  */
-import { doorsThatChangedRooms, expandPatterns, floorOf, floorsWithNoStair, indexPlan, itemKindWord, itemRoom, mergeBase, planBounds, planFloors, roomShapes, validatePlan, withPatterns, type FloorPlan, type TapedRow } from '@ongrid/floorplan/geometry'
+import { doorsThatChangedRooms, expandPatterns, floorOf, floorsWithNoStair, indexPlan, itemKindWord, itemRoom, mergeBase, withBaseRooms, planBounds, planFloors, roomShapes, validatePlan, withPatterns, type FloorPlan, type TapedRow } from '@ongrid/floorplan/geometry'
 import { english, name, num, said, type Said } from '@ongrid/floorplan/messages'
-import { baseNamedIn, carryFacts, compileRoomsText, keptTypes, everyProblem, itemsFollowWalls, languageOfText, ownParts, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
+import { baseNamedIn, carryFacts, compileRoomsText, keptTypes, everyProblem, itemsFollowWalls, languageOfText, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
 import { FloorPlanSchema, safeParseFloorPlan, statedItem, statedOpening, statedWall, type Identity } from '@ongrid/floorplan/types/floorplan'
 import { inspectPlan } from '@ongrid/rules'
 import type { Project } from '../fs/projectFiles'
@@ -35,6 +35,7 @@ import { nameNotes, PLAN_FILE_MAX_BYTES, planTextProblem } from './planText'
 import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
 import { droppedWords, floorsDropped, type DroppedFloor } from './writeLoss'
 import { levelLines } from '../edit/levels'
+import { fitOutOwn } from '../edit/baseWork'
 
 export const WRITE_OPTIONS: OptionSpecs = {
   '--plan': {
@@ -341,7 +342,8 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   if (!dryRun) refuseReadOnly(project, planFile)
   // WRT-75: a fit-out's base is read before the text is written, and its rooms rest on its walls.
   const base = baseOfText(project, text.normalize('NFC'), planFile)
-  const withShell = (plan: FloorPlan): FloorPlan => (base === null ? plan : mergeBase(plan, base.plan).plan)
+  // CMD-85: with the base's rooms the fit-out does not replace, as every command reads it.
+  const withShell = (plan: FloorPlan): FloorPlan => (base === null ? plan : withBaseRooms(mergeBase(plan, base.plan), plan, base.plan).plan)
   // CMD-30: names in one form (NFC), so a letter typed with a combining accent is the one the plan holds.
   // WRT-87: a display line's language words are the plan's language, taken out before the text is compiled.
   const spoken = languageOfText(text.normalize('NFC'))
@@ -381,7 +383,7 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
     // Read whole: the plan is written over, and a part the reader left out would be lost unseen.
     const loaded = loadPlan(project, planFile, { whole: true })
     before = loaded.plan
-    own = loaded.base === undefined ? before : ownParts(before, loaded.base)
+    own = loaded.base === undefined ? before : fitOutOwn(before, loaded.base)
     beforeBase = loaded.base?.plan
     // CNT-10: a text that states no phase, written over a plan with phases, would lose them all.
     // WRT-81: rooms text holds phases (phase words, raw parts), so a text that states one writes them.

@@ -5137,6 +5137,12 @@ export const en = {
   'fitOut.start.room': "Started a fit-out on the base plan {file}: its room is the fit-out's own, on the base's walls, which are read in as existing and stay read-only.",
   'fitOut.start.noRooms': "Started a fit-out on the base plan {file}, which has no rooms: write the fit-out's rooms with grid_write_rooms, the line base {file} first, and they rest on its walls.",
   'fitOut.start.next': 'Split, merge and add rooms with the edit tools, or read the fit-out back with grid_describe as=rooms and write it with grid_write_rooms: the base plan is never changed.',
+  // CMD-85: a chain of bases that comes back to a plan in it.
+  'base.chain.round': "{file} can't be used: its chain of base plans comes back to {base}, which it has read already. A chain of bases must end in a plan that names no base.",
+  // CMD-85: a fit-out's change to its base's walls, openings and rooms, written as its own work.
+  'base.work.restated.one': 'The base plan {base} is not changed: {parts} is written into this fit-out under its own id, as its work on the base.',
+  'base.work.restated.many': 'The base plan {base} is not changed: {parts} are written into this fit-out under their own ids, as its work on the base.',
+  'base.work.gone': 'That change would take {parts} of the base plan {base} out of the plan altogether, and a fit-out can only demolish, change or rebuild a base part. Demolish it whole, or change the base plan itself. Nothing was written.',
   // WRT-75: grid write on a base plan.
   'write.base.self': 'The rooms text was not written, and the plan is as it was: its base plan {file} is the plan it would write. Keep the shell in a file of its own and name that on the base line.',
   'write.base.refused': 'The rooms text was not written, and the plan is as it was: {why}',

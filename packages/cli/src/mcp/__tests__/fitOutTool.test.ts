@@ -78,10 +78,11 @@ describe('grid_start_fit_out (WRT-75)', () => {
     expect(file.walls).toHaveLength(1)
     expect(file.rooms.map((r) => r.id).sort()).toEqual(['left', 'right', 'store'])
     expect(shellText()).toBe(before)
-    // A change that would cut the shell is refused.
-    const cut = await b.call('grid_add_opening', { plan: 'split.json', type: 'window', room: 'right', side: 'east' })
-    expect(cut.isError).toBe(true)
-    expect(cut.text).toContain('base plan "shell.json"')
+    // CMD-85: a window cut in the shell is the fit-out's new work, written into the fit-out only.
+    await ok('grid_add_opening', { plan: 'split.json', type: 'window', room: 'right', side: 'east' })
+    const window = (onDisk('split.json').openings as Record<string, unknown>[]).find((o) => o['type'] === 'window')
+    expect(window?.['wall']).toBe('e')
+    expect(shellText()).toBe(before)
   })
 
   it('writes a fit-out from rooms text on the same base, resting on its walls', async () => {

@@ -12,6 +12,7 @@
  */
 import { planInMetres } from '@ongrid/floorplan/types/units'
 import { mergeBase, needsExpanding, planFloors, validatePlan, withPatterns, type Issue } from '@ongrid/floorplan/geometry'
+import { mergeBase, planFloors, validatePlan, withBaseRooms, withPatterns, type Issue } from '@ongrid/floorplan/geometry'
 import { floorAsked } from '@ongrid/floorplan/geometry/floorAsked'
 import { FloorPlanSchema, quoted, type Floor, type FloorPlan, type PlanSchemaIssue } from '@ongrid/floorplan/types/floorplan'
 import { readPlanText, type UnfinishedMerge } from '@ongrid/floorplan/types/jsonText'
@@ -79,6 +80,10 @@ export interface LoadedBase {
   readonly items: ReadonlySet<string>
   /** WRT-85: each floor the plan lists that took a value from the base's, as the plan states it. */
   readonly ownFloors: ReadonlyMap<string, Floor>
+  /** CMD-85: the base's rooms read in, which the plan does not replace: read-only too. */
+  readonly rooms: ReadonlySet<string>
+  /** CMD-85: the base walls and openings the plan restates with a phase: the plan's own parts. */
+  readonly restated: ReadonlySet<string>
 }
 
 export interface LoadOptions {
@@ -92,8 +97,10 @@ export interface LoadOptions {
    * from its own text, so nothing is lost, and the caller says what was left out (`faults`).
    */
   readonly leftOutKept?: boolean
-  /** CNT-10: the plan is read as a fit-out's base: its own base, if it names one, is not read. */
+  /** CNT-10: the plan is read as a fit-out's base. CMD-85: its own base, if it names one, is read in too. */
   readonly asBase?: boolean
+  /** CMD-85: the real paths of the plans a chain of bases has read so far, the fit-out first, so a chain that comes back to one is refused. */
+  readonly chain?: readonly string[]
 }
 
 function oneLine(text: string): string {
@@ -209,19 +216,20 @@ function traceImageCheck(project: Project, plan: FloorPlan): TraceLeftOut | null
 /**
  * CNT-10 (lab CP4-4): the base plan a fit-out names. Its path, written in the plan, is resolved
  * like the trace image's, from the project folder and inside it (CMD-15); the file is read as any
- * plan is, and must name no base of its own. Its walls and openings are read into the plan as
- * existing (`mergeBase`), with its columns, grids, stairs and fixtures (WRT-85); one whose id the
- * plan uses for a part of its own refuses the plan.
+ * plan is. CMD-85: a base may name a base of its own, read in the same way, as it stands after its
+ * own work; a chain that comes back to a plan already in it is refused. Its walls and openings are
+ * read into the plan as existing (`mergeBase`), with its columns, grids, stairs and fixtures
+ * (WRT-85); one whose id the plan uses for a part of its own refuses the plan.
  */
-function readBase(project: Project, file: string, plan: FloorPlan): { plan: FloorPlan; base: LoadedBase } {
+function readBase(project: Project, file: string, plan: FloorPlan, chain: readonly string[]): { plan: FloorPlan; base: LoadedBase } {
   const named = plan.base!
-  const loaded = loadBase(project, named, file)
-  const merged = mergeBase(plan, loaded.plan)
+  const loaded = loadBase(project, named, file, chain)
+  const merged = withBaseRooms(mergeBase(plan, loaded.plan), plan, loaded.plan)
   if (merged.clashes.length > 0) {
     const ids = merged.clashes.slice(0, 5).map(quoted).join(', ')
     throw new PlanRefused(`${file} can't be used: it gives ${merged.clashes.length === 1 ? 'a part' : 'parts'} of its own the ${merged.clashes.length === 1 ? 'id' : 'ids'} ${ids}${merged.clashes.length > 5 ? ` and ${merged.clashes.length - 5} more` : ''} of the base plan ${quoted(named)}'s parts. Rename ${merged.clashes.length === 1 ? 'it' : 'them'} in this plan.`)
   }
-  return { plan: merged.plan, base: { file: named, plan: loaded.plan, walls: merged.walls, openings: merged.openings, floors: merged.floors, columns: merged.columns, grids: merged.grids, stairs: merged.stairs, items: merged.items, ownFloors: merged.ownFloors } }
+  return { plan: merged.plan, base: { file: named, plan: loaded.plan, walls: merged.walls, openings: merged.openings, floors: merged.floors, columns: merged.columns, grids: merged.grids, stairs: merged.stairs, items: merged.items, ownFloors: merged.ownFloors, rooms: merged.rooms, restated: merged.restated } }
 }
 
 /**
@@ -229,7 +237,7 @@ function readBase(project: Project, file: string, plan: FloorPlan): { plan: Floo
  * read as `readBase` reads one, for the plan `file`: for `grid write` and the tools that start a
  * fit-out, before the plan names it. Refused with `PlanRefused` in the same words.
  */
-export function loadBase(project: Project, named: string, file: string): LoadedPlan {
+export function loadBase(project: Project, named: string, file: string, chain: readonly string[] = []): LoadedPlan {
   let real: string
   try {
     real = project.resolve(named, 'project')
@@ -237,18 +245,15 @@ export function loadBase(project: Project, named: string, file: string): LoadedP
     if (!(error instanceof PathRefused)) throw error
     throw new PlanRefused(`${file} can't be used: its base plan, base, is refused. ${error.message} Name a plan inside the project folder, or take base out of the plan.`)
   }
-  let loaded: LoadedPlan
+  // CMD-85: a base read again further down its own chain would be read for ever.
+  if (chain.includes(real)) throw new PlanRefused(say('en', 'base.chain.round', { file, base: quoted(named) }))
   try {
     const { text } = readText(project, real)
-    loaded = loadPlanText(project, named, text, real, { asBase: true })
+    return loadPlanText(project, named, text, real, { asBase: true, chain: [...chain, real] })
   } catch (error) {
     if (!(error instanceof PlanRefused)) throw error
     throw new PlanRefused(`${file} can't be used: its base plan ${quoted(named)} can't be read. ${error.message}`)
   }
-  if (loaded.plan.base !== undefined) {
-    throw new PlanRefused(`${file} can't be used: its base plan ${quoted(named)} names a base of its own, and a base must be a plan that stands on its own.`)
-  }
-  return loaded
 }
 
 /** Reads a plan file inside the project. Refused with `PlanRefused`, or `PathRefused` for the path. */
@@ -315,7 +320,8 @@ export function loadPlanText(project: Project | null, file: string, text: string
   }
   const trace = project === null ? null : traceImageCheck(project, parts.plan)
   // CNT-10: a fit-out is read with its base's walls and openings in it, as existing.
-  const based = project === null || parts.plan.base === undefined || options.asBase === true ? null : readBase(project, file, parts.plan)
+  // CMD-85: so is a base's, with its own base in it.
+  const based = project === null || parts.plan.base === undefined ? null : readBase(project, file, parts.plan, options.chain ?? [real])
   const plan = based?.plan ?? parts.plan
   // LVL-8: what kept a pattern's openings from being placed is checked on the plan as stated. A
   // command that writes the plan back keeps it as stated, so its patterns stay patterns.

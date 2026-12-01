@@ -516,15 +516,19 @@ export function phasedPatch(plan: FloorPlan, patch: Patch): Patch {
     kept.push(`room ${quoted(id)}`)
   }
   // The rooms as they will stand, read from the walls and openings as the patch now leaves them.
+  // CMD-85: a new room on a wall made longer (a fit-out's room on its base's wall) takes the
+  // stretches added too, and is no more new for it.
   const roomsAfter = new Map<string, RoomChange>()
+  const newRings = new Map<string, RoomChange>()
   for (const room of plan.rooms) {
-    if (!existing(read.room(room)) || (patch.removeRooms ?? new Set()).has(room.id)) continue
+    const phase = read.room(room)
+    if (phase === 'demolished' || (patch.removeRooms ?? new Set()).has(room.id)) continue
     const change = patch.rooms.get(room.id) ?? {}
     const ring = change.boundary ?? room.boundary
     const boundary = asAfter(ring)
     const holes = holesAfter(room.holes)
     const moved = !same(boundary, room.boundary) || (holes.holes !== undefined && room.holes !== undefined && !holes.holes.every((h, i) => same(h, room.holes![i]!)))
-    if (moved) roomsAfter.set(room.id, { ...change, boundary, ...holes })
+    if (moved) (existing(phase) ? roomsAfter : newRings).set(room.id, { ...change, boundary, ...holes })
   }
   const staged: Patch = {
     ...patch,
@@ -534,7 +538,7 @@ export function phasedPatch(plan: FloorPlan, patch: Patch): Patch {
     openings: openingChanges,
     removeOpenings,
     addOpenings,
-    rooms: new Map([...roomChanges, ...roomsAfter]),
+    rooms: new Map([...roomChanges, ...roomsAfter, ...newRings]),
     removeRooms,
     addRooms,
   }
@@ -582,7 +586,7 @@ export function phasedPatch(plan: FloorPlan, patch: Patch): Patch {
   ]
   return {
     ...staged,
-    rooms: roomChanges,
+    rooms: new Map([...roomChanges, ...newRings]),
     addRooms,
     said: [...patch.said, ...said, ...work],
     notKept: [...(patch.notKept ?? []), ...notKept],
