@@ -607,6 +607,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-32: one more, grid_sheet's layout works.
   // VEW-126: one more, grid_export's usdz.
   // CMD-135: five more, a wall curved by a bulge or moved round its centre.
+  // SHT-30: two more, the spacing of a glazed wall's members on grid_change_type.
   'packages/cli/src/mcp/writeTools.ts': [222, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
@@ -809,6 +810,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-42: three more, what stackShift decides for split half-decks.
   // ARE-131: three more, what siteFitStep, siteFitPlaces and siteFitTurns decide.
   // ARE-132: one more, what walkingSpeed decides.
+  // SHT-30: two more, what curtainMullion and curtainTransom decide.
   'packages/floorplan/src/geometry/tolerances.ts': [641, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
