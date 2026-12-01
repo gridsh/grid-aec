@@ -140,8 +140,8 @@ export function sectionContext(plan: FloorPlan, input: SectionContextInput): Sec
     }
     if (first === null) continue
     note('neighbour', [shape.id], said('drawing.section.context.cut', { name: called, bottom: level(first.bottom), top: level(first.top) }))
-    const drawnFooting = neighbours.find((n) => n.id === shape.id && n.footing !== null)?.footing
-    if (shape.footing !== undefined && drawnFooting !== undefined) note('footing', [shape.id], said('drawing.section.context.footing', { name: called, depth: depth(shape.footing), level: level(drawnFooting.level) }))
+    const drawnFooting = neighbours.find((n) => n.id === shape.id && n.footing !== null)?.footing ?? null
+    if (shape.footing !== undefined && drawnFooting !== null) note('footing', [shape.id], said('drawing.section.context.footing', { name: called, depth: depth(shape.footing), level: level(drawnFooting.level) }))
     else if (shape.footing !== undefined) note('footing', [shape.id], said('drawing.section.context.shallow', { name: called, depth: depth(shape.footing) }))
     else note('footing', [shape.id], said('drawing.section.context.noFooting', { name: called, level: level(first.bottom) }))
   }
