@@ -61,10 +61,13 @@ A room without `rake` reads exactly as before.
   seats answer.
 - Messages in `en.ts` (and `es.ts`), catalogue entries in `catalogue.ts`, the plan-file page in
   `docs/plan-file.md`, the fragment `changes/LVL-43.md`.
-- Any new limit (the most rows a rake reads, the depth tolerance) goes in the tolerance table as
-  Grid's own figure; no figure is read from a building code.
-- Left out on purpose: a rooms-text line (the rooms compiler belongs to another change), sight
-  lines, a curved (fan-shaped) rake and the plan symbol of the row edges.
+- No new figure: the rows are capped by the schema's parts limit, the depth check uses the
+  tolerance table's `wallContact`, and the seats a row has room for use the seat count's own
+  `SEATING.seatWidth`. No figure is read from a building code.
+- `floorplan.ts` gives `rakeEdges` (the front edge of each row that steps up) and the viewer's
+  `scene.ts` draws them as steps are drawn.
+- Left out on purpose: a rooms-text line (the rooms compiler belongs to another change; a raked
+  room reads back as raw lines, which keep it), sight lines and a curved (fan-shaped) rake.
 
 ## Done
 
