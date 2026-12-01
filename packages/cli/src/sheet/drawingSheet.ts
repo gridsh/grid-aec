@@ -28,9 +28,10 @@ import { notShownNote } from './limits'
 import { SHEET_LOOK, sheetDate } from './pages'
 import { placeDate, titleFieldRows, type TitleRows } from './titleFields'
 import type { SheetWords } from '@ongrid/floorplan/types/sheet'
-import { COMMON_SCALES, PAPERS, PAPER_NAMES, SCALES_TRIED, scaleText, type PaperName } from './drawingPapers'
+import { COMMON_SCALES, PAPER_NAMES, paperSize, SCALES_TRIED, scaleText, type PaperName } from './drawingPapers'
+import { drawingChoices, scaleBarLength } from './usPapers'
 
-export { PAPERS, PAPER_NAMES, SCALES_TRIED, COMMON_SCALES, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
+export { PAPERS, PAPER_NAMES, EVERY_PAPER, paperSize, SCALES_TRIED, COMMON_SCALES, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
 
 /** How long one picture pixel is on the paper: a dimension's figure (`TEXT_PX.dimension`) prints at 2.5 mm. */
 export const PIXEL_MM = 2.5 / TEXT_PX.dimension
@@ -105,8 +106,11 @@ export interface DrawingSheet {
   readonly floor: string
   /** Where the floor's picture is on the paper, in millimetres, and the plan metres it shows (y down). */
   readonly drawing: { readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly view: Picture['view'] }
-  /** Where the scale bar is: its left end, and how many metres it is long and how many millimetres. */
-  readonly scaleBar: { readonly x: number; readonly y: number; readonly metres: number; readonly length: number }
+  /**
+   * Where the scale bar is: its left end, and how many metres it is long and how many millimetres.
+   * SHT-38: `figure` is its length in `unit`, feet for a plan whose lengths are in feet and inches.
+   */
+  readonly scaleBar: { readonly x: number; readonly y: number; readonly metres: number; readonly length: number; readonly figure: number; readonly unit: 'm' | 'ft' }
   /** The north arrow's middle and the turn the plan states, or null when it states none. */
   readonly north: { readonly x: number; readonly y: number; readonly turn: number } | null
   readonly words: DrawingWords
@@ -227,33 +231,37 @@ export function titleBlock(measure: MeasureText, words: DrawingWords, width: num
 
 /** The scale bar's length in metres: 1, 2 or 5 times a power of ten, about `BAR_TARGET` mm long. */
 export function scaleBarMetres(scale: number): number {
-  const target = (BAR_TARGET * scale) / 1000
-  const power = 10 ** Math.floor(Math.log10(target))
-  return [5, 2, 1].map((step) => step * power).find((metres) => metres <= target) ?? power
+  return scaleBarLength(scale, false, BAR_TARGET).metres
 }
+
+/** SHT-38: the scale bar's length in the plan's unit: metres, or feet for a plan in feet and inches. */
+export const scaleBarOf = (scale: number, feet: boolean): ReturnType<typeof scaleBarLength> => scaleBarLength(scale, feet, BAR_TARGET)
+
+/** SHT-38: whether a plan's lengths are shown in feet and inches, so its scale bar is in feet. */
+export const inFeet = (plan: FloorPlan): boolean => plan.display?.length === 'ft-in'
 
 function figure(value: number, language: Language): string {
   const text = String(Math.round(value * 1000) / 1000)
   return decimalFor(language) === 'comma' ? text.replace('.', ',') : text
 }
 
-export function scaleBarNodes(scale: number, x: number, y: number, language: Language): { nodes: SvgNode[]; metres: number; length: number } {
-  const metres = scaleBarMetres(scale)
-  const lead = Number(String(metres)[0])
+export function scaleBarNodes(scale: number, x: number, y: number, language: Language, feet = false): { nodes: SvgNode[]; metres: number; length: number; figure: number; unit: 'm' | 'ft' } {
+  const { figure: shown, metres, unit } = scaleBarOf(scale, feet)
+  const lead = Number(String(shown)[0])
   const parts = lead === 2 ? 4 : 5
   const length = (metres * 1000) / scale
   const step = length / parts
   const boxes = Array.from({ length: parts }, (_, i) =>
     el('rect', { x: n(x + i * step), y: n(y), width: n(step), height: n(BAR_HEIGHT), fill: i % 2 === 0 ? INK : PAPER_FILL, stroke: INK, 'stroke-width': n(LINE.bar) }))
   const labels = Array.from({ length: parts + 1 }, (_, i) => {
-    const value = figure((metres / parts) * i, language)
+    const value = figure((shown / parts) * i, language)
     const baseline = y + BAR_HEIGHT + 1 + TEXT_MM.note
     // The last figure carries the unit and starts a little before its tick, so it reads from it.
     return i === parts
-      ? textNode(x + length - 0.8, baseline, TEXT_MM.note, say(language, 'sheet.scaleBar.metres', { length: value }))
+      ? textNode(x + length - 0.8, baseline, TEXT_MM.note, say(language, unit === 'ft' ? 'sheet.scaleBar.feet' : 'sheet.scaleBar.metres', { length: value }))
       : textNode(x + i * step, baseline, TEXT_MM.note, value, { 'text-anchor': 'middle' })
   })
-  return { nodes: [el('g', { 'data-part': 'scale-bar' }, [...boxes, ...labels])], metres, length }
+  return { nodes: [el('g', { 'data-part': 'scale-bar' }, [...boxes, ...labels])], metres, length, figure: shown, unit }
 }
 
 /** The north arrow: an arrowhead and an N in a circle, turned to the north the plan states. */
@@ -302,7 +310,7 @@ function footOf(measure: MeasureText, words: DrawingWords, innerWidth: number, l
 }
 
 function layoutOf(name: PaperName, orientation: 'portrait' | 'landscape', foot: (innerWidth: number) => Foot): Layout & { foot: Foot } {
-  const size = PAPERS[name]
+  const size = paperSize(name)
   const width = orientation === 'portrait' ? size.width : size.height
   const height = orientation === 'portrait' ? size.height : size.width
   const innerWidth = width - 2 * MARGIN
@@ -338,23 +346,26 @@ function paperFor(framed: Bounds, scale: number, papers: readonly PaperName[], f
 /** SHT-20: what a refusal adds: the floor by its name on a plan of several, and the pages a split would take. */
 interface NotFitExtra { readonly floor?: string; readonly split: number; readonly paper: PaperName }
 
-function doesNotFit(framed: Bounds, request: DrawingRequest, foot: (innerWidth: number) => Foot, extra: NotFitExtra): DrawingDoesNotFit {
-  const scale = request.scale ?? SCALES_TRIED[0]
+/** SHT-38: the papers and scales a drawing chooses among (`drawingChoices`). */
+type Choices = ReturnType<typeof drawingChoices<PaperName>>
+
+function doesNotFit(framed: Bounds, request: DrawingRequest, foot: (innerWidth: number) => Foot, extra: NotFitExtra, choices: Choices): DrawingDoesNotFit {
+  const scale = choices.tried[0]!
   const size = drawnSize(framed, scale)
   const at = `At ${scaleText(scale)} ${extra.floor === undefined ? "the floor's drawing" : `the drawing of ${extra.floor}`} is ${Math.ceil(size.width)} x ${Math.ceil(size.height)} mm`
-  const paper = paperFor(framed, scale, PAPER_NAMES, foot)
+  const paper = paperFor(framed, scale, choices.family, foot)
   const larger = paper === null ? null : `${paper.paper.name} fits it`
   const smaller = request.paper === undefined
     ? null
     : (() => {
-        const want = COMMON_SCALES.find((s) => s > scale && paperFor(framed, s, [request.paper!], foot) !== null)
+        const want = choices.common.find((s) => s > scale && paperFor(framed, s, [request.paper!], foot) !== null)
         return want === undefined ? null : `${scaleText(want)} fits ${request.paper}`
       })()
   const split = `--split prints it at ${scaleText(scale)} over ${extra.split} pages of ${extra.paper}`
   const offers = [larger, smaller, split].filter((offer): offer is string => offer !== null)
   // The room is what the paper leaves after its margins and the title block, not its size: a
   // drawing that seems to fit the paper may not fit that.
-  const roomOn = request.paper ?? PAPER_NAMES[PAPER_NAMES.length - 1]!
+  const roomOn = request.paper ?? choices.family[choices.family.length - 1]!
   const rooms = (['portrait', 'landscape'] as const).map((orientation) => layoutOf(roomOn, orientation, foot).area)
   const room = rooms.reduce((best, area) => (area.width * area.height > best.width * best.height ? area : best))
   const where = `larger than the ${Math.floor(room.width)} x ${Math.floor(room.height)} mm ${roomOn} leaves for it after its margins and title block`
@@ -539,7 +550,7 @@ function pageOf(loaded: LoadedPlan, floor: FloorToDraw, scale: number, paperName
   const keyTop = notesTop + foot.noteLines.length * lead(TEXT_MM.note) + 1
   const key = foot.key === null ? [] : [el('g', { 'data-part': 'key', transform: `translate(${n(sideX)} ${n(keyTop)}) scale(${n(PIXEL_MM)})` }, foot.key.nodes as SvgChild[])]
   const barRowTop = keyTop + (foot.key === null ? 1 : foot.key.height + 1)
-  const bar = scaleBarNodes(scale, sideX + 2, barRowTop + NORTH_RADIUS - BAR_HEIGHT, language)
+  const bar = scaleBarNodes(scale, sideX + 2, barRowTop + NORTH_RADIUS - BAR_HEIGHT, language, inFeet(loaded.plan))
   const northAt = { x: sideX + Math.min(foot.sideWidth - NORTH_RADIUS - 1, bar.length + 22 + NORTH_RADIUS), y: barRowTop + NORTH_RADIUS + 1.5 }
   const { north } = floor
   const nodes: SvgNode[] = [
@@ -559,7 +570,7 @@ function pageOf(loaded: LoadedPlan, floor: FloorToDraw, scale: number, paperName
     scale,
     floor: floor.id,
     drawing,
-    scaleBar: { x: sideX + 2, y: barRowTop + NORTH_RADIUS - BAR_HEIGHT, metres: bar.metres, length: bar.length },
+    scaleBar: { x: sideX + 2, y: barRowTop + NORTH_RADIUS - BAR_HEIGHT, metres: bar.metres, length: bar.length, figure: bar.figure, unit: bar.unit },
     north: north === null ? null : { ...northAt, turn: north.turn },
     words,
     nodes,
@@ -597,6 +608,8 @@ export interface DrawingSet {
   readonly chosen: { readonly scale: boolean; readonly paper: boolean }
   /** The floors drawn, in order: one when a floor was asked for, else every floor. */
   readonly floors: readonly string[]
+  /** SHT-38: the scales tried, in turn: the one asked for, else Grid's for the plan's units. */
+  readonly tried: readonly number[]
 }
 
 /**
@@ -610,14 +623,17 @@ export function drawingSheets(loaded: LoadedPlan, request: DrawingRequest, optio
   const floors = (ids.length > 0 ? ids : [resolveFloor(plan, undefined)]).map((id) => floorToDraw(loaded, id, request, options))
   const several = planFloors(plan).length > 1
 
-  // The words depend on the paper's name only through the caption and the scale's cell, which
-  // wrap the same for every paper name of two characters: they are measured with the first.
-  const scales = request.scale === undefined ? SCALES_TRIED : [request.scale]
-  const papers = request.paper === undefined ? PAPER_NAMES : [request.paper]
+  // SHT-38: ISO or US papers, metric or imperial scales, by what is asked and the plan's units.
+  const choices = drawingChoices<PaperName>(request, inFeet(plan), { papers: PAPER_NAMES, tried: SCALES_TRIED, common: COMMON_SCALES })
+  const scales = choices.tried
+  const papers = choices.papers
+  // The words depend on the paper's name only through the caption and the scale's cell: they are
+  // measured with the longest name tried, so a page never takes more foot than was measured.
+  const measured = papers.reduce((longest, name) => (name.length > longest.length ? name : longest))
   /** The smallest paper every floor fits whole at a scale, each turned its own way, or null. */
   const everyFloorOn = (scale: number): { paper: PaperName; laid: Laid[] } | null => {
     for (const paper of papers) {
-      const laid = floors.map((floor) => paperFor(floor.framed, scale, [paper], footFor(floor, scale, papers[0]!, options)))
+      const laid = floors.map((floor) => paperFor(floor.framed, scale, [paper], footFor(floor, scale, measured, options)))
       if (laid.every((one) => one !== null)) return { paper, laid: laid as Laid[] }
     }
     return null
@@ -630,27 +646,28 @@ export function drawingSheets(loaded: LoadedPlan, request: DrawingRequest, optio
   const chosen = { scale: request.scale === undefined, paper: request.paper === undefined }
   if (whole !== null) {
     const sheets = floors.map((floor, i) => pageOf(loaded, floor, whole.scale, whole.paper, whole.laid[i]!.paper.orientation, options, request))
-    return { sheets, scale: whole.scale, paper: whole.paper, chosen, floors: floors.map((floor) => floor.id) }
+    return { sheets, scale: whole.scale, paper: whole.paper, chosen, floors: floors.map((floor) => floor.id), tried: scales }
   }
 
   const scale = scales[0]!
   if (request.split !== true) {
     // The first floor that fits nothing asked for is the one named.
-    const floor = floors.find((one) => paperFor(one.framed, scale, papers, footFor(one, scale, papers[0]!, options)) === null) ?? floors[0]!
-    const paper = request.paper ?? PAPER_NAMES[PAPER_NAMES.length - 1]!
-    throw doesNotFit(floor.framed, request, footFor(floor, scale, papers[0]!, options), {
+    const floor = floors.find((one) => paperFor(one.framed, scale, papers, footFor(one, scale, measured, options)) === null) ?? floors[0]!
+    const paper = request.paper ?? choices.family[choices.family.length - 1]!
+    throw doesNotFit(floor.framed, request, footFor(floor, scale, measured, options), {
       ...(several ? { floor: floor.name } : {}),
       split: splitPages(floor, scale, paper, options),
       paper,
-    })
+    }, choices)
   }
-  // Split: the scale asked, else 1:100; the paper asked, else A0, the fewest pages.
-  const paper = request.paper ?? PAPER_NAMES[PAPER_NAMES.length - 1]!
+  // Split: the scale asked, else the first tried (1:100, or 1/4" = 1'-0" for a plan in feet); the
+  // paper asked, else the largest (A0, or ARCH E), the fewest pages.
+  const paper = request.paper ?? choices.family[choices.family.length - 1]!
   const sheets = floors.flatMap((floor) => {
     const laid = paperFor(floor.framed, scale, [paper], footFor(floor, scale, paper, options))
     return laid === null ? splitPagesOf(loaded, floor, scale, paper, options, request) : [pageOf(loaded, floor, scale, paper, laid.paper.orientation, options, request)]
   })
-  return { sheets, scale, paper, chosen, floors: floors.map((floor) => floor.id) }
+  return { sheets, scale, paper, chosen, floors: floors.map((floor) => floor.id), tried: scales }
 }
 
 /** Lays out one floor's sheet (the floor asked for, else the lowest). Throws `DrawingDoesNotFit` when it fits no paper asked for. */

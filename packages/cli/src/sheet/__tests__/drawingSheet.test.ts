@@ -205,6 +205,56 @@ describe('a sheet at a true scale (SHT-6)', () => {
   })
 })
 
+describe('US paper at imperial scales (SHT-38)', () => {
+  const inFeet = (plan: FloorPlan): FloorPlan => parseFloorPlan({ ...plan, display: { length: 'ft-in' } })
+
+  it('prints a 10 m wall at 1/4" to the foot on Letter: 10 m / 48 long, on a page of Letter\'s size', async () => {
+    const sheet = sheetOf(oneWall, { scale: 48, paper: 'Letter' })
+    expect(sheet.paper).toMatchObject({ name: 'Letter', orientation: 'landscape' })
+    expect(sheet.paper.width).toBeCloseTo(279.4, 6)
+    expect(sheet.paper.height).toBeCloseTo(215.9, 6)
+    const page = readPdf(await drawingSheetPdf(sheet, 'test'))
+    expect([page.width, page.height].map((v) => Math.round(v * 10) / 10).sort((a, b) => a - b)).toEqual([215.9, 279.4])
+    const wall = extentOf(inkInside(page.paths, sheet.drawing).filter((p) => p.fill === '0.349 0.349 0.349'))
+    expect(wall.width).toBeCloseTo(10000 / 48, 2)
+  })
+
+  it('chooses a US paper, an imperial scale and a scale bar in feet for a plan in feet', async () => {
+    const sheet = sheetOf(inFeet(box(30)), {})
+    expect(sheet).toMatchObject({ scale: 48, chosen: { scale: true, paper: true } })
+    expect(['Letter', 'Tabloid', 'ARCH C', 'ARCH D', 'ARCH E']).toContain(sheet.paper.name)
+    // 5 ft is 31.75 mm at 1:48.
+    expect(sheet.scaleBar).toMatchObject({ unit: 'ft', figure: 5 })
+    expect(sheet.scaleBar.length).toBeCloseTo((5 * 304.8) / 48, 6)
+    expect(sheet.words.scale).toBe(`1/4" = 1'-0" on ${sheet.paper.name}`)
+    expect(sheet.words.caption).toBe(`Floor plan of Ground floor, drawn at 1/4" = 1'-0" on ${sheet.paper.name}.`)
+    const texts = readPdf(await drawingSheetPdf(sheet, 'test')).texts.map((t) => t.text)
+    // The bar's figures read back as one line: 0 to 4, then 5 ft.
+    expect(texts).toContain('012345 ft')
+    expect(texts.some((t) => / m$/.test(t))).toBe(false)
+  })
+
+  it('keeps a metric plan on ISO paper with its scale bar in metres', () => {
+    const sheet = sheetOf(box(), {})
+    expect(sheet).toMatchObject({ scale: 100, paper: { name: 'A4' }, scaleBar: { unit: 'm', figure: 5, metres: 5 } })
+  })
+
+  it('refuses a floor too large for a US paper with what fits, in US papers and imperial scales', () => {
+    const long = inFeet(parseFloorPlan({ ...oneWall, walls: [{ ...oneWall.walls[0]!, end: [20, 0] }] }))
+    expect(() => sheetOf(long, { scale: 24, paper: 'Letter' })).toThrow(/^At 1\/2" = 1'-0" the floor's drawing is \d+ x \d+ mm, larger than the \d+ x \d+ mm Letter leaves for it after its margins and title block: ARCH [A-E] fits it, or [^ ]+ = [^ ]+ fits Letter, or --split prints it at 1\/2" = 1'-0" over \d+ pages of Letter\.$/)
+  })
+
+  it('keeps the drawing and the foot inside the frame on every US paper', () => {
+    for (const paper of ['Letter', 'Legal', 'Tabloid', 'ARCH A', 'ARCH B', 'ARCH C', 'ARCH D', 'ARCH E'] as const) {
+      const sheet = sheetOf(inFeet(box()), { scale: 96, paper })
+      const block = [...walk(sheet.nodes)].find((n) => n.attrs['data-part'] === 'title-block')!
+      expect(sheet.drawing.y + sheet.drawing.height, paper).toBeLessThan(sheet.scaleBar.y)
+      expect(Number(block.attrs['x']) + Number(block.attrs['width']), paper).toBeCloseTo(sheet.paper.width - 10, 3)
+      expect(sheet.words.scale, paper).toBe(`1/8" = 1'-0" on ${paper}`)
+    }
+  })
+})
+
 describe('one floor on one page, with its words and its key (SHT-28)', () => {
   const worked = parseFloorPlan({ ...box(), walls: box().walls.map((wall, i) => (i === 0 ? { ...wall, phase: 'new' } : { ...wall, phase: 'existing' })) })
   const asked = (request: DrawingRequest) =>

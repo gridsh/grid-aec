@@ -5962,6 +5962,8 @@ export const es: Messages = {
   'sheet.sections.takenMany': 'Secciones {sections}, no indicado en el plano: {what}',
   'sheet.sections.takenShort': 'Algunos niveles y espesores de las secciones los toma Grid, no los indica el plano: el juego de comprobación los enumera.',
   'sheet.scaleBar.metres': '{length} m',
+  // SHT-38: a plan in feet and inches has its scale bar in feet.
+  'sheet.scaleBar.feet': '{length} ft',
   // --- Columns and structural grids (CNT-16) ---
   'read.column.roundDepth': 'Un pilar redondo tiene un ancho, su diámetro, y ninguna profundidad',
   'read.grid.blankName': 'Un eje de la retícula necesita un nombre que no esté en blanco',

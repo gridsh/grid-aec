@@ -32,7 +32,8 @@ import { NARROWEST_ACROSS, newProblems, problemsText, sideMoveThatFits, type Pro
 import { parseSheetWordsChecked } from '../sheet/claims'
 import { SheetWordsRefused, sheetWordsJsonSchema, sheetWordsProblem } from '@ongrid/floorplan/types/sheet'
 import { checkSheetRequest, drawingIntoProject, drawingLine, readSheetWords, sheetIntoProject, type SheetKind, type SheetMaking } from '../sheet/sheetFile'
-import { PAPER_NAMES, SCALE_MAX } from '../sheet/drawingPapers'
+import { EVERY_PAPER, SCALE_MAX } from '../sheet/drawingPapers'
+import { readImperialScale, ScaleRefused } from '../sheet/usPapers'
 import { askedLanguage } from '../command/language'
 import { readRoomsFile, RoomsRefused, writeRoomsIntoProject, type WriteDone } from '../command/write'
 import type { PatchMode } from '@ongrid/floorplan/rooms'
@@ -390,6 +391,20 @@ function sheetMaking(context: ToolContext, loaded: LoadedPlan): SheetMaking {
 /** SHT-6: the arguments only a drawing at a scale takes. */
 const DRAWING_ARGS = ['scale', 'paper', 'floor', 'roomSizes', 'split'] as const
 
+/** SHT-38: a drawing's scale given as text: `1:48`, `48` or an imperial scale, `1/4"=1'-0"`. */
+function sheetScaleText(text: string): number {
+  const ratio = /^\s*(?:1:)?(\d{1,4})\s*$/.exec(text)
+  if (ratio !== null) return Number(ratio[1])
+  try {
+    const scale = readImperialScale(text)
+    if (scale !== null) return scale
+  } catch (error) {
+    if (error instanceof ScaleRefused) throw new ToolRefusal(`scale ${JSON.stringify(text)} is not taken: ${error.message}.`)
+    throw error
+  }
+  throw new ToolRefusal('scale is N in 1:N, such as 100, or an imperial scale as text, such as 1/4"=1\'-0" or 1"=20\'.')
+}
+
 const sheetTool: GridTool = {
   name: SHEET_TOOL_NAME,
   title: 'Make a PDF sheet',
@@ -401,7 +416,7 @@ const sheetTool: GridTool = {
     + 'The words of a client sheet (name, headline, intro, a few paragraphs per floor) are yours to write: pass them as sheet, or Grid reads <plan>.sheet.json beside the plan. The name is the one the person gave the building, else the plan\'s; never a name from an example. A drawing reads the same words: name is the project in its title block, and drawing is its title there (Grid\'s own, such as "Ground floor plan", when left out). Its title block also prints client, architect, number (the drawing number), revision with revisionDate (YYYY-MM-DD) and phase when given, labelled in the sheet\'s language, with its dates in the form of the plan\'s site country; the elevations and sections pages of a client sheet print them too. Grid draws only what the plan holds: no furniture or landscape. Every page carries "General guidance, not your local rules". '
     + 'It writes the PDF into the exports folder beside the plan, replacing an earlier sheet of the same name and layout, and answers with the path and what is on each page. It never changes the plan. '
     + `${ROOM_NAMES_TRAVEL} `
-    + 'Layout drawing (SHT-6, SHT-20) is the building to print and measure: every floor, one page each (or the one floor asked for), all drawn at one true scale (scale, N in 1:N) on one paper (A4 to A0), in black on white with walls joined, dimensions along the walls and room sizes, each page with a scale bar, a caption, north, a title block and the label; it writes one vector PDF, an SVG and a PNG of each page, and returns the PNGs to look at. Left out, the scale is the largest of 1:100, 1:200 and 1:500 every floor fits and the paper the smallest; a floor too large for the paper asked for is refused naming it, with a paper and a scale that fit and the pages split would take. With split true, a long floor is cut over pages at the scale, each part saying which it is, with a dashed line where the next continues. '
+    + 'Layout drawing (SHT-6, SHT-20) is the building to print and measure: every floor, one page each (or the one floor asked for), all drawn at one true scale (scale, N in 1:N, or an imperial scale such as 1/4"=1\'-0") on one paper (A4 to A0, Letter, Legal, Tabloid or ARCH A to E), in black on white with walls joined, dimensions along the walls and room sizes, each page with a scale bar, a caption, north, a title block and the label; it writes one vector PDF, an SVG and a PNG of each page, and returns the PNGs to look at. Left out, the scale is the largest of 1:100, 1:200 and 1:500 every floor fits and the paper the smallest; a plan in feet and inches gets US paper, an imperial scale and a scale bar in feet; a floor too large for the paper asked for is refused naming it, with a paper and a scale that fit and the pages split would take. With split true, a long floor is cut over pages at the scale, each part saying which it is, with a dashed line where the next continues. '
     + 'Layout options (CMD-72) prints up to 4 plans of one brief side by side on one A3 page at one scale, to choose between: each option\'s floors (floors alike drawn once, as a typical floor with how many), the brief\'s lines met and missed, the person\'s own figures as measured, and a title block with the site\'s name and address. The options are the files in options, else the option files grid_write_rooms options= wrote beside the plan. '
     + 'A client or check sheet comes back with a small picture of each page, in order, to look at before you hand it over. Do not use for a single picture (grid_view) or a file for another program (grid_export).',
   args: {
@@ -424,8 +439,8 @@ const sheetTool: GridTool = {
         return value
       },
     },
-    scale: { type: 'number', description: 'Drawing only: N in 1:N, a whole number, such as 50, 100 or 200. The largest of 100, 200 and 500 the floor fits when left out.', examples: [100, 50], minimum: 1, maximum: SCALE_MAX },
-    paper: { type: 'string', enum: PAPER_NAMES, description: 'Drawing only: the paper, turned the way the floor fits. The smallest that fits when left out.', examples: ['A4', 'A3'] },
+    scale: { type: 'number', description: 'Drawing only: N in 1:N, a whole number, such as 50, 100 or 200, or an imperial scale as text, such as 1/4"=1\'-0" (1:48), 1/8"=1\'-0" (1:96) or 1"=20\' (1:240). The largest of 100, 200 and 500 the floor fits when left out; for a plan in feet and inches, of 1/4", 1/8" and 1/16" to the foot and 1"=40\'.', examples: [100, 50, 48], minimum: 1, maximum: SCALE_MAX, text: sheetScaleText },
+    paper: { type: 'string', enum: EVERY_PAPER, description: 'Drawing only: the paper, turned the way the floor fits: A4 to A0, or Letter, Legal, Tabloid and ARCH A to ARCH E. The smallest that fits when left out, of A4 to A0, or for a plan in feet and inches (or an imperial scale) of Letter, Tabloid and ARCH C to ARCH E.', examples: ['A4', 'A3', 'ARCH D'] },
     floor: { ...FLOOR_ARG, description: 'Drawing only: the one floor to draw, as one page: the floor as large as the paper allows at the scale, with your words for it (sheet floors) and its key in the foot. Every floor, one page each at one scale and paper, when left out.' },
     split: { type: 'boolean', description: 'Drawing only: true to cut a floor too large for the paper at the scale over pages at that scale (A0 when no paper is given). false when left out: such a floor is refused with what fits.', examples: [true] },
     roomSizes: { type: 'boolean', description: 'Drawing only: each room\'s width and depth along its walls. true when left out.', examples: [true, false] },
@@ -458,7 +473,7 @@ const sheetTool: GridTool = {
         const words = given !== undefined ? parseSheetWordsChecked(given, planFloors(loaded.plan).map((floor) => floor.id)) : readSheetWords(project, file, loaded, undefined)
         const asked = {
           ...(args['scale'] === undefined ? {} : { scale: args['scale'] as number }),
-          ...(args['paper'] === undefined ? {} : { paper: args['paper'] as (typeof PAPER_NAMES)[number] }),
+          ...(args['paper'] === undefined ? {} : { paper: args['paper'] as (typeof EVERY_PAPER)[number] }),
           ...(args['floor'] === undefined ? {} : { floor: floorArg(loaded.plan, args['floor']) }),
           ...(args['roomSizes'] === undefined ? {} : { roomSizes: args['roomSizes'] as boolean }),
           ...(args['split'] === true ? { split: true } : {}),

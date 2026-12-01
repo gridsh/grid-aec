@@ -211,6 +211,20 @@ describe('grid sheet --scale --paper (SHT-6)', () => {
     expect(readFileSync(join(dir, 'exports', 'wall-drawing-1-100-A4.png')).subarray(1, 4).toString('latin1')).toBe('PNG')
   })
 
+  it('prints on Letter at 1/4" to the foot, measured on the PDF, and names the scale as typed (SHT-38)', () => {
+    writeFileSync(join(dir, 'wall.json'), JSON.stringify(oneWall))
+    const run = grid(['sheet', 'wall.json', '--scale', `1/4"=1'-0"`, '--paper', 'letter'])
+    expect(run.status).toBe(0)
+    expect(run.out.split('\n')[0]).toBe(`Ground floor plan at 1/4" = 1'-0" (1:48) on Letter landscape.`)
+    const page = readPdf(readFileSync(join(dir, 'exports', 'wall-drawing-1-48-Letter.pdf')))
+    expect([page.width, page.height].map((v) => Math.round(v * 10) / 10)).toEqual([279.4, 215.9])
+    const wall = extentOf(page.paths.filter((p) => p.paint.startsWith('f') && p.fill === '0.349 0.349 0.349'))
+    expect(wall.width).toBeCloseTo(10000 / 48, 2)
+    expect(page.texts.map((t) => t.text)).toContain(`1/4" = 1'-0" on Letter`)
+    expect(grid(['sheet', 'wall.json', '--scale', `1"=20'`, '--paper', 'arch-d']).status).toBe(0)
+    expect(existsSync(join(dir, 'exports', 'wall-drawing-1-240-ARCH-D.pdf'))).toBe(true)
+  })
+
   it('carries the scale and paper in the default name, so drawings at other scales do not replace each other', () => {
     writeFileSync(join(dir, 'wall.json'), JSON.stringify(oneWall))
     expect(grid(['sheet', 'wall.json', '--scale', '1:100', '--paper', 'A3']).status).toBe(0)
@@ -255,7 +269,8 @@ describe('grid sheet --scale --paper (SHT-6)', () => {
     [['--layout', 'check', '--split'], 2, /^grid: --split is for a drawing at a scale \(--layout drawing\), not a check sheet: leave it out\.\n$/],
     [['--layout', 'check', '--paper', 'A4'], 2, /^grid: --paper is for a drawing at a scale \(--layout drawing\), not a check sheet: leave it out\.\n$/],
     [['--scale', '1:0'], 2, /^grid: --scale takes 1:N, N a whole number from 1 to 1000/],
-    [['--paper', 'letter'], 2, /^grid: --paper takes A4, A3, A2, A1 or A0\.\n$/],
+    [['--paper', 'B4'], 2, /^grid: --paper takes A4, A3, A2, A1, A0, Letter, Legal, Tabloid, ARCH A, ARCH B, ARCH C, ARCH D or ARCH E\.\n$/],
+    [['--scale', `5/16"=1'-0"`], 2, /^grid: --scale "5\/16\\"=1'-0\\"" is not taken: it is 1:38\.40, not a whole 1:N\.\n$/],
     [['--room-sizes', 'yes'], 2, /^grid: --room-sizes takes on or off\.\n$/],
     [['--scale', '100', '--out', 'x.svg'], 2, /^grid: --out must name a \.pdf file/],
     [['--scale', '100', '--floor', 'attic'], 2, /^grid: --floor "attic" is not a floor of this plan/],

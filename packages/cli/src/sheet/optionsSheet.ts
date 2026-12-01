@@ -203,7 +203,7 @@ export function optionsSheet(options: readonly OptionToPrint[], words: { readonl
     scale,
     floor: printed[0]!.drawn[0]?.floor ?? '',
     drawing: firstDrawing ?? { x: area.x, y: area.y, width: 0, height: 0, view: { x: 0, y: 0, width: 0, height: 0 } as DrawingSheet['drawing']['view'] },
-    scaleBar: { x: sideX + 2, y: barY, metres: bar.metres, length: bar.length },
+    scaleBar: { x: sideX + 2, y: barY, metres: bar.metres, length: bar.length, figure: bar.figure, unit: bar.unit },
     north: null,
     words: laidWords,
     nodes,

@@ -6008,6 +6008,8 @@ export const en = {
   'sheet.sections.takenMany': 'Sections {sections}, not stated in the plan: {what}',
   'sheet.sections.takenShort': 'Some levels and thicknesses in the sections are taken by Grid, not stated in the plan: the check sheet lists them.',
   'sheet.scaleBar.metres': '{length} m',
+  // SHT-38: a plan in feet and inches has its scale bar in feet.
+  'sheet.scaleBar.feet': '{length} ft',
   // --- Columns and structural grids (CNT-16) ---
   'read.column.roundDepth': 'A round column has a width, its diameter, and no depth',
   'read.grid.blankName': 'A grid line needs a name that is not blank',

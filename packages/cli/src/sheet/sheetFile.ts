@@ -24,7 +24,8 @@ import { sheetDay } from './sheetDay'
 import { floorOption } from '../command/plan'
 // SHT-6: the drawing's layout and files load only when one is made: a chunk of their own.
 import type { DrawingRequest, DrawingSet } from './drawingSheet'
-import { PAPER_NAMES, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
+import { EVERY_PAPER, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
+import { paperInFileName, paperKey, readImperialScale, ScaleRefused } from './usPapers'
 
 export const SHEET_FILE = 'sheet.json'
 export const SHEET_SUFFIX = '.sheet.json'
@@ -72,21 +73,32 @@ export function sheetKindOf(request: SheetRequest): SheetKind {
   return checkSheetRequest(request)
 }
 
-/** SHT-6: `--scale`, as `1:100` or `100`: N, a whole number from 1 to `SCALE_MAX`. */
+/**
+ * SHT-6: `--scale`, as `1:100` or `100`: N, a whole number from 1 to `SCALE_MAX`. SHT-38: or an
+ * imperial scale, `1/4"=1'-0"` or `1" = 20'`, read as its N (1:48, 1:240).
+ */
 export function scaleOption(text: string): number {
   const match = /^(?:1:)?(\d{1,4})$/.exec(text.trim())
-  const scale = match === null ? NaN : Number(match[1])
+  let scale = match === null ? NaN : Number(match[1])
+  if (match === null) {
+    try {
+      scale = readImperialScale(text) ?? NaN
+    } catch (error) {
+      if (error instanceof ScaleRefused) throw new UsageError(`--scale ${JSON.stringify(text)} is not taken: ${error.message}.`)
+      throw error
+    }
+  }
   if (!Number.isInteger(scale) || scale < 1 || scale > SCALE_MAX) {
-    throw new UsageError(`--scale takes 1:N, N a whole number from 1 to ${SCALE_MAX}, such as 1:50, 1:100 or 1:200.`)
+    throw new UsageError(`--scale takes 1:N, N a whole number from 1 to ${SCALE_MAX}, such as 1:50, 1:100 or 1:200, or an imperial scale such as 1/4"=1'-0" or 1"=20'.`)
   }
   return scale
 }
 
-/** SHT-6: `--paper`: A4, A3, A2, A1 or A0, in either case. */
+/** SHT-6: `--paper`: A4 to A0; SHT-38: or Letter, Legal, Tabloid and ARCH A to ARCH E, in any case, with or without the space. */
 export function paperOption(text: string): PaperName {
-  const paper = text.trim().toUpperCase()
-  if (!(PAPER_NAMES as readonly string[]).includes(paper)) throw new UsageError(`--paper takes ${PAPER_NAMES.slice(0, -1).join(', ')} or ${PAPER_NAMES.at(-1)}.`)
-  return paper as PaperName
+  const paper = EVERY_PAPER.find((name) => paperKey(name) === paperKey(text.trim()))
+  if (paper === undefined) throw new UsageError(`--paper takes ${EVERY_PAPER.slice(0, -1).join(', ')} or ${EVERY_PAPER.at(-1)}.`)
+  return paper
 }
 
 /** SHT-6: the drawing's request, read and checked. The floor is checked against the plan when it is read. */
@@ -285,7 +297,7 @@ function drawingStem(planFile: string, loaded: LoadedPlan, floors: readonly stri
   const { base, note } = exportBaseOf(planFile)
   const all = planFloors(loaded.plan)
   const place = all.length > 1 && floors.length === 1 ? `-floor-${all.findIndex((f) => f.id === floors[0]) + 1}` : ''
-  const stem = `${base}${place}-drawing${made === undefined ? '' : `-1-${made.scale}-${made.paper}`}`
+  const stem = `${base}${place}-drawing${made === undefined ? '' : `-1-${made.scale}-${paperInFileName(made.paper)}`}`
   return note === undefined ? { stem } : { stem, note: `Named the sheet ${base}: ${note}.` }
 }
 
@@ -327,16 +339,20 @@ export async function makeDrawing(project: Project, planFile: string, request: D
 
 /** SHT-6: one line on what the drawing is: its floor, scale and paper, and what Grid chose. SHT-20: its pages when it has several. */
 export function drawingLine(set: DrawingSet): string {
+  // SHT-38: the scales tried, as written: 1:100, 1:200 and 1:500, or the imperial ones for a plan in feet.
+  const tried = `${set.tried.slice(0, -1).map(scaleText).join(', ')} and ${scaleText(set.tried.at(-1)!)}`
   const chosen = set.chosen.scale && set.chosen.paper
-    ? ` (the largest of 1:100, 1:200 and 1:500 ${set.floors.length > 1 ? 'every floor fits' : 'the floor fits'}, on the smallest paper)`
-    : set.chosen.scale ? ` (the largest of 1:100, 1:200 and 1:500 ${set.floors.length > 1 ? 'every floor fits' : 'the floor fits'} on it)`
+    ? ` (the largest of ${tried} ${set.floors.length > 1 ? 'every floor fits' : 'the floor fits'}, on the smallest paper)`
+    : set.chosen.scale ? ` (the largest of ${tried} ${set.floors.length > 1 ? 'every floor fits' : 'the floor fits'} on it)`
     : set.chosen.paper ? ` (the smallest paper ${set.floors.length > 1 ? 'every floor fits' : 'the floor fits'} at that scale)` : ''
+  // SHT-38: an imperial scale also says its 1:N.
+  const scale = scaleText(set.scale) === `1:${set.scale}` ? scaleText(set.scale) : `${scaleText(set.scale)} (1:${set.scale})`
   const first = set.sheets[0]!
-  if (set.sheets.length === 1) return `${first.words.drawing} at ${scaleText(set.scale)} on ${first.paper.name} ${first.paper.orientation}${chosen}.`
-  if (set.floors.length === 1) return `${first.words.drawing} at ${scaleText(set.scale)} on ${set.paper}, over ${set.sheets.length} pages${chosen}.`
+  if (set.sheets.length === 1) return `${first.words.drawing} at ${scale} on ${first.paper.name} ${first.paper.orientation}${chosen}.`
+  if (set.floors.length === 1) return `${first.words.drawing} at ${scale} on ${set.paper}, over ${set.sheets.length} pages${chosen}.`
   const split = set.sheets.filter((sheet) => sheet.part?.index === 1)
   const parts = split.length === 0 ? '' : `; ${split.map((sheet) => `${sheet.words.drawing} over ${sheet.part!.count} pages`).join(', ')}`
-  return `${set.floors.length} floors at ${scaleText(set.scale)} on ${set.paper}, ${set.sheets.length} pages${parts}${chosen}.`
+  return `${set.floors.length} floors at ${scale} on ${set.paper}, ${set.sheets.length} pages${parts}${chosen}.`
 }
 
 export interface DrawingDone {
