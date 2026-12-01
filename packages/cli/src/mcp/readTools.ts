@@ -148,6 +148,7 @@ import { roomSideData, roomSideLines, roomSides } from '../quantities/roomSides'
 import { bedFigures } from '../brief/lines'
 import { PER_KIND_ARG } from './activityArg'
 import { FIGURES_HEADING, readBrief } from '../brief/brief'
+import { whyNoRoute } from '../quantities/routeWhy'
 import { roomCalled, roomCalledById, surveyPlan, sideNames, type Survey, type SurveyRoom } from '../quantities/survey'
 import { FREE_WALK_ARGS, freeWalkAnswer, isFreeWalkCall, ROUTE_VIEW_ARG, routeOnPlan } from './freeWalkAnswer'
 import { doorsLeftOut, doorsLeftOutLines } from '../quantities/doorStates'
@@ -3161,9 +3162,11 @@ const measureTool: GridTool = {
         const notChecked = to === 'outside' && noStair === undefined ? notCheckedOf(survey, room.facts.floor) : null
         const unchecked = notChecked === null ? [] : [say('en', 'route.notChecked.none', { floor: { name: floorNameOf(survey, notChecked.floor) } })]
         const upLines = to === 'outside' ? doorsOutAboveGround(survey, room.facts.floor) : []
+        // ARE-128: between two rooms, the answer says why no way was found, and the way out and back in.
+        const notFoundBecause = to === 'outside' ? null : whyNoRoute(survey, room.facts.id, to)
         // ARE-104: the doors left out for their state, on every floor.
         const stated = doorsLeftOut(survey, planFloors(survey.plan).map((f) => f.id), to === 'outside')
-        return { text: [...said, `There is no way from ${q(roomCalled(room.facts))} to ${to === 'outside' ? 'the outside' : q(roomCalledById(survey, to))} through the plan's doors and openings.`, ...shutLines, ...doorsLeftOutLines(survey, stated), ...why, ...upLines, ...unchecked, EMPTY_ROOM_RULE].join('\n'), data: { what, answer: { found: false, ...(noStair === undefined ? {} : { noStair }), ...(notChecked === null ? {} : { notChecked }), ...(shut.length === 0 ? {} : { blocked: shut }), ...(stated.length === 0 ? {} : { doorStates: stated }), ...zones }, rule: EMPTY_ROOM_RULE } }
+        return { text: [...said, `There is no way from ${q(roomCalled(room.facts))} to ${to === 'outside' ? 'the outside' : q(roomCalledById(survey, to))} through the plan's doors and openings.`, ...shutLines, ...doorsLeftOutLines(survey, stated), ...why, ...(notFoundBecause?.lines ?? []), ...upLines, ...unchecked, EMPTY_ROOM_RULE].join('\n'), data: { what, answer: { found: false, ...(notFoundBecause === null ? {} : { why: notFoundBecause.reason, whyDetail: { out: notFoundBecause.out, in: notFoundBecause.in, ...(notFoundBecause.buildings === undefined ? {} : { buildings: notFoundBecause.buildings }) } }), ...(noStair === undefined ? {} : { noStair }), ...(notChecked === null ? {} : { notChecked }), ...(shut.length === 0 ? {} : { blocked: shut }), ...(stated.length === 0 ? {} : { doorStates: stated }), ...zones }, rule: EMPTY_ROOM_RULE } }
       }
       const name = (id: string): string => (id === 'outside' ? 'outside' : id === COMMON_PARTS ? say('en', 'route.commonParts') : q(roomCalledById(survey, id)))
       // ARE-63: a way out from a floor the way-out check does not follow is said as such.
