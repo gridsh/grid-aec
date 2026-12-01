@@ -442,13 +442,15 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-35: four more, the kind, centre and sweep arguments and the descriptions' words for them.
   // WRT-97: grid_record_taped, its description, arguments and refusals.
   'packages/cli/src/mcp/stairTools.ts': [32, 'tools'],
+  // CMD-90: grid_write_sizes and grid_sizes, their descriptions, arguments, answers and refusals.
   'packages/cli/src/mcp/tapedTool.ts': [22, 'tools'],
   // WRT-105: grid_group_flat, rooms already written grouped into a flat.
-  'packages/cli/src/mcp/flatTool.ts': [13, 'tools'],
   // WRT-107: grid_mark_source, where values came from, its description, arguments and refusals.
-  'packages/cli/src/mcp/markTool.ts': [16, 'tools'],
   // WRT-107: grid_mark_accessible, the rooms and routes that need to be accessible.
+  'packages/cli/src/mcp/flatTool.ts': [13, 'tools'],
+  'packages/cli/src/mcp/markTool.ts': [16, 'tools'],
   'packages/cli/src/mcp/accessibleTool.ts': [16, 'tools'],
+  'packages/cli/src/mcp/sizesTool.ts': [34, 'tools'],
   // CNT-58: the sun's arguments, their help and refusals.
   'packages/cli/src/mcp/sunArgs.ts': [12, 'tools'],
   // ARE-105: what=capacity, its line in grid_measure's description, its arguments and refusals.
@@ -619,6 +621,10 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/sheet/fonts.ts': [1, 'developer'],
   // SHT-6: nine more, the drawing's refusals, its answer line and its file note.
   'packages/cli/src/sheet/sheetFile.ts': [15, 'command'],
+  // CMD-90: one design in several sizes: the design's refusals, the sizes' write and the take-off's rows.
+  'packages/cli/src/sizes/design.ts': [27, 'notYet'],
+  'packages/cli/src/sizes/table.ts': [4, 'notYet'],
+  'packages/cli/src/sizes/write.ts': [20, 'notYet'],
   // WRT-12: one more, the heading of the openings that moved with their wall or room.
   // CMD-32: one more, what a floor's change heading left out.
   // CMD-44: one fewer, the versions' names said from the message files.

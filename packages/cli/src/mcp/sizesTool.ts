@@ -92,7 +92,7 @@ export const writeSizesTool: GridTool = {
       type: 'object',
       description: 'Walls, doors and windows by id, each to the id of the type it takes in every size; null takes a part\'s type away. Merged into the design\'s.',
       examples: [{ w1: 'W1', w2: 'W1', front: 'D1' }, { w2: null }],
-      schema: { type: 'object', additionalProperties: { type: ['string', 'null'] } },
+      schema: { type: 'object', properties: {}, additionalProperties: { type: ['string', 'null'], maxLength: 64 } },
       read: (value) => {
         if (!isRecord(value)) throw new ToolRefusal('parts is an object of part ids to type ids.')
         return value

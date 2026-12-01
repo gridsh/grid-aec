@@ -423,6 +423,15 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plan', call: tool('grid_copy_plan', { plan: '@', out: 'copy.json', replace: true }), given: asIs },
     { arg: 'out', call: tool('grid_copy_plan', { plan: PLAN, out: '@.json', replace: true }), given: (p) => `${p}.json` },
   ],
+  // CMD-90: the sizes' design file, and the plans tabulated side by side.
+  grid_write_sizes: [
+    { arg: 'design', call: (p) => ({ name: 'grid_write_sizes', arguments: { design: `${p}.sizes.json`, rooms: 'room a "A" - $w x 3 at 0,0', sizes: [{ name: 's', values: { w: 3 } }] } }), given: (p) => `${p}.sizes.json` },
+  ],
+  grid_sizes: [
+    { arg: 'plans', call: tool('grid_sizes', { plans: ['@', PLAN] }), given: asIs },
+    { arg: 'plans', call: tool('grid_sizes', { plans: [PLAN, '@'] }), given: asIs },
+    { arg: 'design', call: (p) => ({ name: 'grid_sizes', arguments: { design: `${p}.sizes.json` } }), given: (p) => `${p}.sizes.json` },
+  ],
   // WRT-36: grid tidy on the tool server.
   grid_tidy: [
     { arg: 'plan', call: tool('grid_tidy', { plan: '@' }), given: asIs },
@@ -621,10 +630,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
  * The plan-reading call of every tool that reads one and would follow its trace image. CMD-13's
  * grid_report_problem never follows it: the draft leaves it out (reportProblem.test.ts holds
  * that the path is not in the draft). CMD-44's grid_undo and grid_restore read no plan: they put
- * back a text Grid kept, and a plan put back is read by the next call.
+ * back a text Grid kept, and a plan put back is read by the next call. CMD-90's grid_write_sizes
+ * reads no plan by its path: it writes the sizes from its design.
  */
 const PLAN_TOOLS: ReadonlyArray<readonly [name: string, call: (plan: string) => Call]> = Object.entries(TOOL_SLOTS)
-  .filter(([name]) => name !== 'grid_write_rooms' && name !== 'grid_report_problem' && name !== 'grid_undo' && name !== 'grid_restore')
+  .filter(([name]) => name !== 'grid_write_rooms' && name !== 'grid_report_problem' && name !== 'grid_undo' && name !== 'grid_restore' && name !== 'grid_write_sizes')
   .map(([name, slots]) => [name, slots[0]!.call] as const)
 
 // ---------------------------------------------------------------------------------------------
@@ -700,7 +710,8 @@ describe('the slots this file lists', () => {
     const PATH_ARGS = ['plan', 'plans', 'out', 'rates', 'scan', 'roomsFile', 'before', 'after', 'image', 'base']
     // CMD-43: from is a drawing's path in grid_write_rooms; elsewhere it is a part or a point.
     // CMD-86: against is a drawing's path in grid_diff_drawing; elsewhere it is a room or a side.
-    const isPath = (tool: string, arg: string): boolean => PATH_ARGS.includes(arg) || (tool === 'grid_write_rooms' && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against')
+    // CMD-90: design is the sizes' design file.
+    const isPath = (tool: string, arg: string): boolean => PATH_ARGS.includes(arg) || (tool === 'grid_write_rooms' && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design')
     const [reply] = await rpc([{ method: 'tools/list' }]) as Array<{ result: { tools: Array<{ name: string; inputSchema: { properties: Record<string, unknown> } }> } }>
     const pathArgs = reply!.result.tools.flatMap((t) => Object.keys(t.inputSchema.properties)
       .filter((arg) => isPath(t.name, arg))
