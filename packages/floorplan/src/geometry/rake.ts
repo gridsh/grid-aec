@@ -161,6 +161,13 @@ export function rakeLevelAt(rake: RoomRake, point: Vec2): number {
   return level
 }
 
+/** The row a point of a raked room is on, by its number, or null in front of the rows or behind them. */
+export function rakeRowAt(rake: RoomRake, point: Vec2): number | null {
+  const depth = dot(sub(point, rake.origin), rake.into)
+  const row = rake.rows.find((r) => depth >= r.from && depth < r.to)
+  return row === undefined ? null : row.row
+}
+
 /** Every raked room's rake, worked out, by room id. A room in `broken` is left out. */
 export function planRakes(plan: FloorPlan, index: PlanIndex = indexPlan(plan), broken: ReadonlySet<string> = new Set()): Map<string, RoomRake> {
   const rakes = new Map<string, RoomRake>()

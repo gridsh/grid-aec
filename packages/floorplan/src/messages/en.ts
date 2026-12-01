@@ -6299,6 +6299,8 @@ export const en = {
   // ARE-73: activity zones in front of fixtures, per kind (grid_measure what=activity).
   'activity.head': 'Activity zones ({count}): a box in front of each fixture on its centre line, as deep as its front figure and as wide as its width figure, measured to the nearest wall face, doorway line or fixture.',
   'activity.north.assumed': 'The plan states no north, so the sides are named with north as the top of the drawing.',
+  'seats.rake': '{room} is raked in {rows} rows from {wall}: seats on the rows {seats}; their widths have room for {roomFor} at {width} m a seat.',
+  'seats.rake.row': '  Row {row}: {level} m above its storey\'s floor, {depth} m deep and {width} m wide; seats {seats}, room for {roomFor}.',
   'activity.zone': '{what} in {room}: a zone {front} deep and {width} wide ({whose}); clear {depth} straight out to the {frontWay}, {left} to the {leftWay} and {right} to the {rightWay} of its centre line{found}.',
   'activity.run': 'the run of {names}',
   'activity.whose.person': 'your figure',

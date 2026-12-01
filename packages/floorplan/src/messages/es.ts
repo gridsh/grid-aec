@@ -6247,6 +6247,8 @@ export const es: Messages = {
   // ARE-73: zonas de uso delante de los aparatos, por tipo (grid_measure what=activity).
   'activity.head': 'Zonas de uso ({count}): una caja delante de cada aparato fijo sobre su eje, tan honda como su cifra de frente y tan ancha como su cifra de ancho, medida hasta la cara de muro, la línea de paso o el aparato más cercano.',
   'activity.north.assumed': 'El plano no indica el norte, así que los lados se nombran tomando como norte la parte de arriba del dibujo.',
+  'seats.rake': '{room} tiene el suelo escalonado en {rows} filas desde {wall}: asientos en las filas {seats}; sus anchos dan cabida a {roomFor} a {width} m por asiento.',
+  'seats.rake.row': '  Fila {row}: a {level} m sobre el suelo de su planta, {depth} m de fondo y {width} m de ancho; asientos {seats}, cabida para {roomFor}.',
   'activity.zone': '{what} en {room}: una zona de {front} de fondo y {width} de ancho ({whose}); libre {depth} hacia el frente, al {frontWay}, {left} al {leftWay} y {right} al {rightWay} de su eje{found}.',
   'activity.run': 'la fila de {names}',
   'activity.whose.person': 'tu cifra',
