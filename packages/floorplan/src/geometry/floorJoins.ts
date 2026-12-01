@@ -12,10 +12,13 @@
  *   with a stair room on both share half or more, and the 3 that do not are its planted faults.
  *
  * Neighbouring floors are neighbouring levels in the order of `level`; floors at one level are
- * set against those of the level next to it, all of them. Where both of two neighbouring levels
- * hold a stair room (or a lift) and none of them lies over one on the other, they are out of line,
- * and that is said: a stair room with none on the next floor is a loft ladder, a roof hatch or a
- * stair the plan has not drawn yet, and says nothing.
+ * set against those of the level next to it, all of them. LVL-42: a floor is set against the floors
+ * it stands over (`floorsUnder`), the nearest lower level holding a floor under it, so each of
+ * split half-decks is set against the same half below, not the other half beside it, and a floor
+ * with no floor under it is set against none. Floors of one level that stand over the same floors
+ * are taken together. Where both hold a stair room (or a lift) and none of them lies over one on
+ * the other, they are out of line, and that is said: a stair room with none on the next floor is a
+ * loft ladder, a roof hatch or a stair the plan has not drawn yet, and says nothing.
  *
  * Pure, and never throws: a pair of rooms the polygon library cannot compare is not joined.
  */
@@ -33,6 +36,7 @@ import { TOLERANCES, tolerance } from './tolerances'
 import type { BrokenOnFloor, StairLayout } from './stairs'
 import { planStairs } from './stairs'
 import { brokenOnFloor } from './validate'
+import { floorsUnder } from './halves'
 
 /** What joins two floors: a stair the plan states, rooms used as a stair, or a lift shaft. */
 export type JoinKind = 'stair' | 'stair-room' | 'lift'
@@ -205,9 +209,9 @@ export function floorJoins(plan: FloorPlan, outlines: OutlinesByFloor = roomOutl
   // By floor and id: some plans repeat a room's id from floor to floor.
   const use = new Map(plan.rooms.map((room) => [`${floorOf(room)}|${room.id}`, room.use] as const))
   const meant = new Set(plan.rooms.filter((room) => room.overhang === 'meant').map((room) => `${floorOf(room)}|${room.id}`))
-  const roomsOf = (level: number, kind: 'stair' | 'lift'): { floor: string; room: string; outline: readonly Vec2[] }[] =>
+  const roomsOf = (on: ReadonlySet<string>, kind: 'stair' | 'lift'): { floor: string; room: string; outline: readonly Vec2[] }[] =>
     floors
-      .filter((f) => (Number.isFinite(f.level) ? f.level : 0) === level)
+      .filter((f) => on.has(f.id))
       .flatMap((f) =>
         [...(outlines.get(f.id) ?? new Map<string, readonly Vec2[]>())]
           .filter(([id]) => use.get(`${f.id}|${id}`) === kind)
@@ -215,10 +219,26 @@ export function floorJoins(plan: FloorPlan, outlines: OutlinesByFloor = roomOutl
       )
       .sort((a, b) => byText(a.floor, b.floor) || byText(a.room, b.room))
 
-  for (let i = 0; i + 1 < levels.length; i++) {
+  // LVL-42: each level's floors, by the floors they stand over; a floor over none is set against none.
+  const pairs: Array<{ lower: Set<string>; upper: Set<string> }> = []
+  for (const level of levels.slice(1)) {
+    const byUnder = new Map<string, { lower: Set<string>; upper: Set<string> }>()
+    for (const f of floors) {
+      if ((Number.isFinite(f.level) ? f.level : 0) !== level) continue
+      const under = floorsUnder(plan, f.id)
+      if (under.length === 0) continue
+      const key = under.join('\u0000')
+      const pair = byUnder.get(key) ?? { lower: new Set(under), upper: new Set<string>() }
+      pair.upper.add(f.id)
+      byUnder.set(key, pair)
+    }
+    pairs.push(...byUnder.values())
+  }
+
+  for (const pair of pairs) {
     for (const kind of ['stair', 'lift'] as const) {
-      const below = roomsOf(levels[i]!, kind)
-      const above = roomsOf(levels[i + 1]!, kind)
+      const below = roomsOf(pair.lower, kind)
+      const above = roomsOf(pair.upper, kind)
       if (below.length === 0 || above.length === 0) continue
       let best = 0
       // LVL-5: each upper room against the room below it shares most with, when they join.

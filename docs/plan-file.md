@@ -380,7 +380,14 @@ order of `level`. It is one wall, shared by those floors: a room on any of them 
 one edit moves it on all of them. Its `height` is how high it stands above the `through` floor's
 level, as a wall of that floor would (left out, it takes that floor's `height`); below that it runs
 up through every floor and slab between. A stair hall's wall, a double-height shopfront and a wall
-rising past a mezzanine are written this way.
+rising past a mezzanine are written this way. Of the floors between, it stands only on those that
+stand over its own floor, floor under floor (LVL-42): of split half-decks drawn as half floors, the
+halves it serves, never the other half beside them. A floor stands over another when the boxes
+round their own walls' centre lines (and their stated outlines) overlap by more than 0.05 m
+(`stackShift`) and the thickest wall of either, each way; the two halves of a split level meet at
+the wall between them and neither is over the other. A floor with no wall or outline of its own is
+taken to stand over every floor, and two halves that interlock as an L, whose boxes overlap, are
+read as one over the other, as before.
 
 ```json
 { "id": "g-n", "start": [8, 6], "end": [0, 6], "thickness": 0.3, "kind": "exterior", "height": 2.7, "floor": "ground", "through": "first" }
@@ -542,7 +549,11 @@ checked through it down to a door. Rooms used as a stair on neighbouring floors 
 the other (sharing at least half of the smaller one) are taken as a stair too, as agents already
 draw them; where both floors have stair rooms and none lies over another, they are named as out
 of line (`stair_out_of_line`), and so are lift shafts (rooms used as a `lift`,
-`lift_out_of_line`). A lift shaft is drawn with a cross in it, corner to corner, on every floor
+`lift_out_of_line`). A floor's stair rooms and shafts are set against those on the floors it
+stands over (LVL-42, as walls through floors read it above): the nearest lower level holding a
+floor under it, so each of split half-decks is set against the same half below and never against
+the other half beside it, and a floor with no floor under it, such as the lower half of a split
+level, is set against none. A lift shaft is drawn with a cross in it, corner to corner, on every floor
 (SHT-11). A lift is never taken as a way out. A floor no stair joins to the ground floor
 is said not to be checked. A floor above the ground with nothing on it to reach it by (no room
 used as a stair or a lift, and no stair or ramp stated from or to it) is a finding,

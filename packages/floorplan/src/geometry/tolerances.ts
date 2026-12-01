@@ -1505,7 +1505,10 @@ export const TOLERANCES = {
       'that), and so is a stair room or a shaft moved by more than this from the one it lies ' +
       'over, unless the plan marks it as meant. A lower floor lies under a floor only where their ' +
       'outlines share more than this and the whole of the thickest wall along that share (LVL-11): ' +
-      'two halves of a split level overlap by the wall between them, and neither is under the other.',
+      'two halves of a split level overlap by the wall between them, and neither is under the other. ' +
+      'So for the floors a stair room, a shaft or a wall through floors is set over (LVL-42): the boxes ' +
+      'round two floors\' own walls lie one over the other only where they overlap, each way, by more ' +
+      'than this and the thickest wall of either.',
     basis: own
   },
   stairStepLength: {
