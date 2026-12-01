@@ -12,7 +12,7 @@
  * in NFC; a decomposed text may pass here and not there.
  */
 import { z } from 'zod'
-import { NAME_MAX, quoted, UNSAFE_TEXT } from './planText'
+import { IMAGE_PATH_MAX, NAME_MAX, quoted, UNSAFE_TEXT } from './planText'
 
 export const SHEET_HEADLINE_MAX = 200
 export const SHEET_PARAGRAPH_MAX = 1200
@@ -21,6 +21,23 @@ export const SHEET_PARAGRAPHS_MAX = 3
 export const SHEET_CODE_MAX = 40
 /** SHT-41: a revision's day, as written: `2026-01-31`. */
 export const SHEET_DAY = /^\d{4}-\d{2}-\d{2}$/
+/** SHT-46: the most characters of a disclaimer, a view's caption, and the most views a sheet prints. */
+export const SHEET_DISCLAIMER_MAX = 300
+export const SHEET_CAPTION_MAX = 200
+export const SHEET_VIEWS_MAX = 12
+/** SHT-46: the papers a client sheet is laid out on: A3 landscape for print, A4 portrait and square for portals and screens. */
+export const SHEET_PAPERS = ['A3 landscape', 'A4 portrait', 'square'] as const
+export type SheetPaper = (typeof SHEET_PAPERS)[number]
+/** SHT-46: how many saved views a views page holds, at least and at most. */
+export const VIEWS_PER_PAGE = { min: 2, max: 4 } as const
+const BRAND_COLOUR = /^#[0-9a-fA-F]{6}$/
+const LOGO_ENDING = /\.(?:png|jpe?g)$/i
+
+/** SHT-46: a saved view of the plan printed on the sheet, by its name, with a caption under it. */
+export interface SheetView {
+  readonly view: string
+  readonly caption?: string
+}
 
 export interface SheetWords {
   readonly version: '1'
@@ -41,6 +58,20 @@ export interface SheetWords {
   readonly phase?: string
   readonly intro?: readonly string[]
   readonly floors?: Readonly<Record<string, readonly string[]>>
+  /** SHT-46: the author or studio, on the cover and in every footer. */
+  readonly author?: string
+  /** SHT-46: a PNG or JPEG in the project folder, on the cover and in every footer. */
+  readonly logo?: string
+  /** SHT-46: the brand colour, `#rrggbb`: a bar at each page's top and the tables' headings. */
+  readonly brand?: string
+  /** SHT-46: the author's disclaimer, above every footer. */
+  readonly disclaimer?: string
+  /** SHT-46: the paper; A3 landscape when left out. */
+  readonly paper?: SheetPaper
+  /** SHT-46: the saved views to print, in order; every saved view, captioned by its name, when left out. */
+  readonly views?: readonly SheetView[]
+  /** SHT-46: views to a page, 2 to 4; 4 when left out. */
+  readonly viewsPerPage?: number
 }
 
 export class SheetWordsRefused extends Error {
@@ -76,7 +107,7 @@ function paragraphsProblem(where: string, value: unknown): string | null {
 const TITLE_FIELDS: readonly (readonly [string, number])[] = [
   ['client', NAME_MAX], ['architect', NAME_MAX], ['number', SHEET_CODE_MAX], ['revision', SHEET_CODE_MAX], ['phase', NAME_MAX],
 ]
-const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors'])
+const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors', 'author', 'logo', 'brand', 'disclaimer', 'paper', 'views', 'viewsPerPage'])
 
 /** SHT-41: a revision's day: written `YYYY-MM-DD`, and a day the calendar has. */
 function dayProblem(where: string, value: unknown): string | null {
@@ -137,6 +168,35 @@ export function sheetWordsProblem(raw: unknown, floorIds: readonly string[] | nu
       if (problem) return problem
     }
   }
+  return brandProblem(given)
+}
+
+/** SHT-46: the author, logo, brand colour, disclaimer, paper and views, or null when they are fine. */
+function brandProblem(given: Record<string, unknown>): string | null {
+  for (const [field, max] of [['author', NAME_MAX], ['logo', IMAGE_PATH_MAX], ['disclaimer', SHEET_DISCLAIMER_MAX]] as const) {
+    if (!(field in given)) continue
+    const problem = textProblem(field, given[field], max)
+    if (problem) return problem
+  }
+  if ('logo' in given && !LOGO_ENDING.test(given['logo'] as string)) return 'logo must name a .png, .jpg or .jpeg file in the project folder'
+  if ('brand' in given && (typeof given['brand'] !== 'string' || !BRAND_COLOUR.test(given['brand']))) return 'brand must be a colour written #rrggbb, such as #1f5f8b'
+  if ('paper' in given && !(SHEET_PAPERS as readonly unknown[]).includes(given['paper'])) return `paper must be one of ${SHEET_PAPERS.map((p) => `"${p}"`).join(', ')}`
+  if ('viewsPerPage' in given) {
+    const count = given['viewsPerPage']
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < VIEWS_PER_PAGE.min || count > VIEWS_PER_PAGE.max) return `viewsPerPage must be a whole number from ${VIEWS_PER_PAGE.min} to ${VIEWS_PER_PAGE.max}`
+  }
+  if ('views' in given) {
+    const views = given['views']
+    if (!Array.isArray(views)) return 'views must be a list of saved views'
+    if (views.length > SHEET_VIEWS_MAX) return `views has more than ${SHEET_VIEWS_MAX} views`
+    for (const [i, view] of views.entries()) {
+      if (typeof view !== 'object' || view === null || Array.isArray(view)) return `views[${i}] must be an object with view and caption`
+      for (const key of Object.keys(view)) if (key !== 'view' && key !== 'caption') return PLAIN_KEY.test(key) ? `${quoted(key)} is not a field of views[${i}]` : `views[${i}] holds a field a view does not have`
+      const problem = textProblem(`views[${i}].view`, (view as Record<string, unknown>)['view'], NAME_MAX)
+        ?? ('caption' in view ? textProblem(`views[${i}].caption`, (view as Record<string, unknown>)['caption'], SHEET_CAPTION_MAX) : null)
+      if (problem) return problem
+    }
+  }
   return null
 }
 
@@ -173,6 +233,13 @@ export const SheetWordsSchema = z
     phase: sheetText(NAME_MAX).optional(),
     intro: PARAGRAPHS.optional(),
     floors: z.record(z.string(), PARAGRAPHS).optional(),
+    author: sheetText(NAME_MAX).optional(),
+    logo: sheetText(IMAGE_PATH_MAX).optional(),
+    brand: z.string().regex(BRAND_COLOUR).optional(),
+    disclaimer: sheetText(SHEET_DISCLAIMER_MAX).optional(),
+    paper: z.enum(SHEET_PAPERS).optional(),
+    views: z.array(z.object({ view: sheetText(NAME_MAX), caption: sheetText(SHEET_CAPTION_MAX).optional() }).strict()).max(SHEET_VIEWS_MAX).optional(),
+    viewsPerPage: z.number().int().min(VIEWS_PER_PAGE.min).max(VIEWS_PER_PAGE.max).optional(),
   })
   .strict()
 
@@ -187,7 +254,8 @@ type Json = Record<string, unknown>
 
 /**
  * JSON Schema for the zod types the sheet schema uses: a strict object, a string with limits or a pattern, a
- * sheet text, a literal, an array with a limit, a record, and optional fields. Any other zod type throws, so a
+ * sheet text, a literal, an array with a limit, a record, optional fields and (SHT-46) a list of words and
+ * a number with limits. Any other zod type throws, so a
  * new kind of field fails a test instead of being left out of the schema a tool shows.
  */
 export function jsonSchemaOf(schema: z.ZodTypeAny): Json {
@@ -212,6 +280,7 @@ export function jsonSchemaOf(schema: z.ZodTypeAny): Json {
         if (check.kind === 'min') out['minLength'] = check.value
         else if (check.kind === 'max') out['maxLength'] = check.value
         // SHT-41: a day's pattern, as a revision's day has it.
+        // SHT-46: a pattern, such as the brand colour's.
         else if (check.kind === 'regex') out['pattern'] = (check as unknown as { regex: RegExp }).regex.source
         else throw new Error(`jsonSchemaOf: a string check "${check.kind}" is not handled`)
       }
@@ -222,6 +291,20 @@ export function jsonSchemaOf(schema: z.ZodTypeAny): Json {
       const limits = TEXT_LIMITS.get(schema)
       if (!limits) throw new Error('jsonSchemaOf: a zod effect is handled only on a sheet text')
       return { type: 'string', minLength: limits.min, maxLength: limits.max }
+    }
+    // SHT-46: one of a list of words, such as the paper.
+    case 'ZodEnum':
+      return { type: 'string', enum: [...(def.values as string[])] }
+    // SHT-46: a number, whole and within limits when it says so.
+    case 'ZodNumber': {
+      const out: Json = { type: 'number' }
+      for (const check of def.checks as { kind: string; value?: number }[]) {
+        if (check.kind === 'int') out['type'] = 'integer'
+        else if (check.kind === 'min') out['minimum'] = check.value
+        else if (check.kind === 'max') out['maximum'] = check.value
+        else throw new Error(`jsonSchemaOf: a number check "${check.kind}" is not handled`)
+      }
+      return out
     }
     case 'ZodLiteral':
       return { type: typeof def.value, const: def.value }

@@ -688,7 +688,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-59: four more, another tool's identity of a wall, an opening, a room and a floor.
   // LVL-33: two more, the module types and the modules not on the sheet yet.
   // LVL-37: two more, the typical floors and unit types not on the sheet yet.
-  'packages/cli/src/sheet/coverage.ts': [39, 'developer'],
+  // SHT-46: one fewer, the saved views are drawn on the client sheet.
+  'packages/cli/src/sheet/coverage.ts': [38, 'developer'],
   // SHT-6: the refusal of a floor too large for the paper.
   'packages/cli/src/sheet/drawingSheet.ts': [3, 'command'],
   // CMD-72: the options sheet's own lines.
@@ -897,7 +898,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],
   // CMD-30: one more, the refusal of an invisible character.
   'packages/floorplan/src/types/planText.ts': [6, 'notYet'],
-  'packages/floorplan/src/types/sheet.ts': [19, 'notYet'],
+  // SHT-46: ten more, the refusals of the author, logo, brand colour, paper and views.
+  'packages/floorplan/src/types/sheet.ts': [29, 'notYet'],
   'packages/floorplan/src/types/units.ts': [7, 'notYet'],
   'packages/rules/src/checks/figures.ts': [7, 'provenance'],
   'packages/rules/src/checks/place.ts': [1, 'command'],
@@ -1185,6 +1187,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // (geometry/tolerances.ts 1), within the ceiling (odd/tasks/ARE-132.md).
     // and SHT-42 5: what beamWidth decides (geometry/tolerances.ts 3), the clear_height figure's rule
     // (brief/brief.ts 1) and its value (mcp/briefTool.ts 1), within the ceiling (odd/tasks/SHT-42.md).
+    // and SHT-46 9: the sheet words' new refusals (types/sheet.ts 10, sheet/coverage.ts -1), within the ceiling (odd/tasks/SHT-46.md).
     expect(left).toBeLessThanOrEqual(3053)
   })
 

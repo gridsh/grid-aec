@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { NAME_MAX } from '../planText'
-import { jsonSchemaOf, parseSheetWords, sheetWordsJsonSchema, sheetWordsProblem, SHEET_CODE_MAX, SHEET_HEADLINE_MAX, SHEET_PARAGRAPH_MAX, SheetWordsRefused } from '../sheet'
+import { jsonSchemaOf, parseSheetWords, sheetWordsJsonSchema, sheetWordsProblem, SHEET_CODE_MAX, SHEET_DISCLAIMER_MAX, SHEET_HEADLINE_MAX, SHEET_PARAGRAPH_MAX, SHEET_VIEWS_MAX, SheetWordsRefused } from '../sheet'
 
 const floors = ['ground', 'first']
 const ok = { version: '1', name: 'Solace House', drawing: 'Ground floor, as built', headline: 'A retreat', intro: ['One.'], floors: { ground: ['Two.'] } }
@@ -19,7 +19,7 @@ describe('sheet.json (VEW-7)', () => {
     expect(sheetWordsProblem({ version: '2' }, floors)).toMatch(/version/)
   })
   it('refuses an unknown field by name', () => {
-    expect(sheetWordsProblem({ version: '1', logo: 'x' }, floors)).toMatch(/"logo"/)
+    expect(sheetWordsProblem({ version: '1', watermark: 'x' }, floors)).toMatch(/"watermark"/)
   })
   it('refuses a floor the plan does not have, quoting its id', () => {
     expect(sheetWordsProblem({ version: '1', floors: { roof: ['x'] } }, floors)).toMatch(/"roof"/)
@@ -69,7 +69,8 @@ describe('sheet.json (VEW-7)', () => {
     expect(() => parseSheetWords({ version: '1', logo: 1 }, floors)).toThrow(SheetWordsRefused)
   })
   it('the JSON Schema walker throws on a zod type it does not handle, instead of skipping it', () => {
-    expect(() => jsonSchemaOf(z.number())).toThrow(/ZodNumber is not handled/)
+    expect(() => jsonSchemaOf(z.date())).toThrow(/ZodDate is not handled/)
+    expect(() => jsonSchemaOf(z.number().multipleOf(2))).toThrow(/multipleOf/)
     expect(() => jsonSchemaOf(z.object({ a: z.boolean() }).strict())).toThrow(/ZodBoolean/)
     expect(() => jsonSchemaOf(z.object({ a: z.string() }))).toThrow(/strict/)
     expect(() => jsonSchemaOf(z.string().transform((t) => t.trim()))).toThrow(/effect/)
@@ -130,5 +131,51 @@ describe('the title block\'s own fields (SHT-41)', () => {
     expect(properties['number']).toEqual({ type: 'string', minLength: 1, maxLength: SHEET_CODE_MAX })
     expect(properties['revisionDate']).toEqual({ type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' })
     expect(Object.keys(properties)).toEqual(expect.arrayContaining(['architect', 'revision', 'phase']))
+  })
+})
+
+describe('the author, branding, paper and views in sheet.json (SHT-46)', () => {
+  const branded = {
+    version: '1', author: 'Studio North', logo: 'brand/logo.png', brand: '#1f5f8b', disclaimer: 'Drawn for sale particulars; measure before ordering.',
+    paper: 'A4 portrait', views: [{ view: 'Garden corner', caption: 'The garden from the kitchen door' }, { view: 'Street front' }], viewsPerPage: 2,
+  }
+  it('takes the author, a logo, a brand colour, a disclaimer, a paper and views', () => {
+    expect(sheetWordsProblem(branded, floors)).toBeNull()
+    const words = parseSheetWords(branded, floors)
+    expect(words.author).toBe('Studio North')
+    expect(words.paper).toBe('A4 portrait')
+    expect(words.views).toEqual([{ view: 'Garden corner', caption: 'The garden from the kitchen door' }, { view: 'Street front' }])
+    expect(words.viewsPerPage).toBe(2)
+  })
+  it('refuses a logo that is not a PNG or JPEG by its name', () => {
+    expect(sheetWordsProblem({ version: '1', logo: 'logo.svg' }, floors)).toMatch(/logo must name a \.png, \.jpg or \.jpeg file/)
+    expect(sheetWordsProblem({ version: '1', logo: 'logo.JPEG' }, floors)).toBeNull()
+  })
+  it('refuses a brand colour not written #rrggbb', () => {
+    for (const bad of ['blue', '#12345', '#1234567', 12]) expect(sheetWordsProblem({ version: '1', brand: bad }, floors)).toMatch(/brand must be a colour written #rrggbb/)
+  })
+  it('refuses another paper, naming the three', () => {
+    expect(sheetWordsProblem({ version: '1', paper: 'A4' }, floors)).toBe('paper must be one of "A3 landscape", "A4 portrait", "square"')
+  })
+  it('refuses views to a page other than 2, 3 or 4', () => {
+    for (const bad of [1, 5, 2.5, '3']) expect(sheetWordsProblem({ version: '1', viewsPerPage: bad }, floors)).toMatch(/viewsPerPage must be a whole number from 2 to 4/)
+  })
+  it('refuses a view without a name, with another field, or too many views', () => {
+    expect(sheetWordsProblem({ version: '1', views: [{ caption: 'x' }] }, floors)).toMatch(/views\[0\]\.view must be text/)
+    expect(sheetWordsProblem({ version: '1', views: [{ view: 'a', camera: {} }] }, floors)).toMatch(/"camera" is not a field of views\[0\]/)
+    expect(sheetWordsProblem({ version: '1', views: Array.from({ length: SHEET_VIEWS_MAX + 1 }, () => ({ view: 'a' })) }, floors)).toMatch(/more than 12 views/)
+    expect(sheetWordsProblem({ version: '1', views: 'a' }, floors)).toMatch(/views must be a list/)
+  })
+  it('refuses a long disclaimer, naming the limit and not the text', () => {
+    const problem = sheetWordsProblem({ version: '1', disclaimer: 'secret'.repeat(SHEET_DISCLAIMER_MAX) }, floors)!
+    expect(problem).toBe(`disclaimer is longer than ${SHEET_DISCLAIMER_MAX} characters`)
+  })
+  it('shows them in the JSON Schema a tool shows', () => {
+    const { properties } = sheetWordsJsonSchema() as { properties: Record<string, Record<string, unknown>> }
+    expect(properties['author']).toEqual({ type: 'string', minLength: 1, maxLength: NAME_MAX })
+    expect(properties['brand']).toEqual({ type: 'string', pattern: '^#[0-9a-fA-F]{6}$' })
+    expect(properties['paper']).toEqual({ type: 'string', enum: ['A3 landscape', 'A4 portrait', 'square'] })
+    expect(properties['viewsPerPage']).toEqual({ type: 'integer', minimum: 2, maximum: 4 })
+    expect(properties['views']).toMatchObject({ type: 'array', maxItems: SHEET_VIEWS_MAX, items: { type: 'object', required: ['view'], additionalProperties: false } })
   })
 })

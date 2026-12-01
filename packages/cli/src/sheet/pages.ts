@@ -7,7 +7,7 @@
  */
 import { planFloors, type Bounds } from '@ongrid/floorplan/geometry'
 import { areaText, metresText, sumText } from '@ongrid/floorplan/geometry/rounding'
-import type { SheetWords } from '@ongrid/floorplan/types/sheet'
+import type { SheetPaper, SheetWords } from '@ongrid/floorplan/types/sheet'
 import { decimalFor, DEFAULT_LANGUAGE, joined, name, num, say, sayValue, labelOfUse, type Language, type MessageKey, type Said, type Values } from '@ongrid/floorplan/messages'
 import { ROOM_USES, type RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { findingReadFor, readForSaid } from '@ongrid/rules'
@@ -41,6 +41,10 @@ import { placeDate, titleFieldRows, type TitleRows } from './titleFields'
 import type { NamedSectionLine } from '@ongrid/floorplan/geometry/drawingMarks'
 import { displayFor, sqFt } from '../quantities/units'
 import { areaIn, showLength, shownAreaUnit, type Display } from '@ongrid/floorplan/types/units'
+// SHT-46: the finishes and views pages, the paper and the author's branding.
+import { finishesBodies } from './finishesPages'
+import { viewsBodies, type ViewsPicture } from './viewsPages'
+import type { SheetBrand, SheetLogo } from './brand'
 
 /** SHT-27: `access` is the access sheet: the access measurements drawn on each floor, then their tables. SHT-32: `works`, the building work before and after. */
 export type SheetLayout = 'client' | 'check' | 'access' | 'works'
@@ -150,6 +154,8 @@ export type SheetPicture =
   | { readonly kind: 'drawings'; readonly scale: number; readonly drawings: readonly PlacedDrawing[]; readonly block: TitleBlockWords
       /** SHT-32: on the works sheet, the building as it stands before or after the work. */
       readonly state?: PlanState }
+  /** SHT-46: a views page's saved views, each with its caption. */
+  | ViewsPicture
 
 /** SHT-23: the cells of a page's title block, as a drawing at a scale has them (SHT-6). */
 export interface TitleBlockWords {
@@ -164,7 +170,7 @@ export interface TitleBlockWords {
   readonly fields?: TitleRows
 }
 export interface SheetPage {
-  readonly kind: 'cover' | 'floor' | 'summary' | 'elevations' | 'sections'
+  readonly kind: 'cover' | 'floor' | 'summary' | 'elevations' | 'sections' | 'finishes' | 'views'
   /** The floor a floor page, or its continuation, is about; null on the cover and the summary. */
   readonly floor: string | null
   /** SHT-21: on a typical floor's page, every floor it stands for, lowest first; `floor` is the first. */
@@ -180,7 +186,8 @@ export interface SheetPage {
   readonly footer: { readonly label: string; readonly page: number; readonly pages: number; readonly date: string }
 }
 /** MSG-11: `language` is the one the sheet's own words, and its drawings', are written in. */
-export interface Sheet { readonly layout: SheetLayout; readonly name: string; readonly pages: readonly SheetPage[]; readonly language?: Language }
+/** SHT-46: a client sheet's paper (A3 landscape when left out) and the author's branding, from the sheet words. */
+export interface Sheet { readonly layout: SheetLayout; readonly name: string; readonly pages: readonly SheetPage[]; readonly language?: Language; readonly paper?: SheetPaper; readonly brand?: SheetBrand }
 export interface SheetOptions {
   readonly name: string
   /** SHT-12: the measurements under the person's own access figures, printed on a client sheet's first page. */
@@ -190,6 +197,8 @@ export interface SheetOptions {
   readonly date: Date
   /** MSG-11: the language of the sheet's own words, with its decimal mark. English when left out. */
   readonly language?: Language
+  /** SHT-46: the logo the sheet words name, read from the project. */
+  readonly logo?: SheetLogo
 }
 
 /**
@@ -400,7 +409,10 @@ function accessLines(notes: readonly AccessNote[], units: SheetUnits, w: Words):
 
 function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string, w: Words, date: Date, accessNotes: readonly AccessNote[] = []): Body[] {
   const survey = surveyPlan(loaded.plan)
-  const sides = sidesOf(loaded, w)
+  // SHT-46: the elevations and sections are laid out at a true scale on A3, and printed only there.
+  const onA3 = (words?.paper ?? 'A3 landscape') === 'A3 landscape'
+  const drawnSides = sidesOf(loaded, w)
+  const sides = onA3 ? drawnSides : null
   const areas = planAreas(survey)
   const floors = planFloors(loaded.plan)
   const frames = floorFrames(loaded)
@@ -423,7 +435,8 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
   const limits = facts.connections.unjoined.length > 0 ? [w.say('sheet.stairLimit')] : []
   const cover: Body = {
     // CNT-50: the site's name and address under the title, or before the words' own paragraphs.
-    kind: 'cover', floor: null, topLine: title, title, subtitle: words?.headline ?? place,
+    // SHT-46: the author or studio beside the title in the top line.
+    kind: 'cover', floor: null, topLine: words?.author === undefined ? title : `${title} · ${words.author}`, title, subtitle: words?.headline ?? place,
     paragraphs: [...(words?.headline !== undefined && place !== null ? [place] : []), ...(words?.intro ?? []), ...work.lines], figures: work.figure === null ? figures : [...figures, work.figure],
     // ARE-120: a building of mixed use's areas by kind of building or zone, the core apart.
     table: coverGroupsTable(loaded.plan, areas, units, w), picture: { kind: 'model' },
@@ -434,6 +447,7 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
         : areas.grossInternal === null && areas.grossWhy !== null ? [notKnownWhy(areas.grossWhy, ['grossInternal'], w)] : []),
       ...(more === null ? [] : [more]),
       roundingNote(units, w),
+      ...(drawnSides !== null && sides === null ? [w.say('sheet.sides.otherPaper')] : []),
     ],
   }
   // Never an id here: floors that share a name are told apart by their place in the plan.
@@ -468,7 +482,8 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
     }
   })
   // When floors were folded, the area by floor and by use, so nothing a page stands for is lost.
-  return [cover, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title))]
+  return [cover, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title)),
+    ...finishesBodies(survey, title, units, w), ...viewsBodies(loaded.plan, words, title, w)]
 }
 
 /**
@@ -810,5 +825,18 @@ export function sheetPages(loaded: LoadedPlan, words: SheetWords | null, layout:
     ...body,
     footer: { label, page: i + 1, pages: bodies.length, date },
   }))
-  return { layout, name, pages, language: w.language }
+  // SHT-46: a client sheet's paper and the author's branding.
+  const client = layout === 'client' && words !== null ? clientDress(words, options.logo) : {}
+  return { layout, name, pages, language: w.language, ...client }
+}
+
+/** SHT-46: the paper and the branding the sheet words give, only the ones they give. */
+function clientDress(words: SheetWords, logo: SheetLogo | undefined): Pick<Sheet, 'paper' | 'brand'> {
+  const brand: SheetBrand = {
+    ...(words.author === undefined ? {} : { author: words.author }),
+    ...(words.brand === undefined ? {} : { colour: words.brand }),
+    ...(words.disclaimer === undefined ? {} : { disclaimer: words.disclaimer }),
+    ...(logo === undefined ? {} : { logo }),
+  }
+  return { ...(words.paper === undefined ? {} : { paper: words.paper }), ...(Object.keys(brand).length === 0 ? {} : { brand }) }
 }

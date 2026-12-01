@@ -49,6 +49,10 @@ export function sheetClaims(words: SheetWords): { field: string; found: string[]
   words.intro?.forEach((p, i) => texts.push([`intro[${i}]`, p]))
   // A floor is named by its place in the words, never by its key, which may be anything.
   Object.values(words.floors ?? {}).forEach((paragraphs, f) => paragraphs.forEach((p, i) => texts.push([`floors (key ${f + 1}) paragraph ${i + 1}`, p])))
+  // SHT-46: the author, each view's caption and the disclaimer print beside Grid's pictures and figures too.
+  if (words.author !== undefined) texts.push(['author', words.author])
+  words.views?.forEach((view, i) => { if (view.caption !== undefined) texts.push([`views[${i}].caption`, view.caption]) })
+  if (words.disclaimer !== undefined) texts.push(['disclaimer', words.disclaimer])
   return texts
     .map(([field, text]) => {
       const claim = claimText(text, field === 'headline' || field.startsWith('intro['))

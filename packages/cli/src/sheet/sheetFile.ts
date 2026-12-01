@@ -21,6 +21,7 @@ import { readAccess } from '../quantities/accessMarks'
 import { holdsWork } from './worksSheet'
 import { sheetPdf } from './pdf'
 import { sheetDay } from './sheetDay'
+import { sheetBranding } from './brand'
 import { floorOption } from '../command/plan'
 // SHT-6: the drawing's layout and files load only when one is made: a chunk of their own.
 import type { DrawingRequest, DrawingSet } from './drawingSheet'
@@ -231,7 +232,9 @@ export async function makeSheet(project: Project, planFile: string, layout: Shee
   const notes = layout === 'client' ? accessNotes(project, planFile, loaded) : []
   // SHT-27: the access sheet's measurements, against the brief beside the plan.
   const access = layout === 'access' ? { access: readAccess(project, planFile, loaded.plan) } : {}
-  const sheet = sheetPages(loaded, words, layout, { name: base, date: sheetDay(date), accessNotes: notes, language: lang, ...access })
+  // SHT-46: the logo the words name, and the views they name checked against the plan.
+  const branding = layout === 'client' ? sheetBranding(project, loaded, words, lang) : {}
+  const sheet = sheetPages(loaded, words, layout, { name: base, date: sheetDay(date), accessNotes: notes, language: lang, ...access, ...branding })
   // The laid-out sheet is the one written: text that did not fit flows onto continuation pages.
   const { pdf, sheet: laidOut, previews: small } = await sheetPdf(loaded.plan, sheet, { previews, ...(made.onPage === undefined ? {} : { onPage: made.onPage }) })
   const pages = laidOut.pages.map((page) => (page.floor === null ? { kind: page.kind, title: page.title } : { kind: page.kind, title: page.title, floor: page.floor }))

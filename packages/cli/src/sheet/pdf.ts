@@ -24,19 +24,16 @@ import { scaleBarMetres } from './drawingSheet'
 import { pictureToPng } from '../draw/drawPlan'
 import { worksPlanOf } from './worksSheet'
 import { drawWorksKey } from './worksKey'
+// SHT-46: the page each layout function takes (`PageFrame`, A3 landscape unless the sheet names
+// another paper), the views pages and the author's branding.
+import { A3_FRAME, pageFrame, type PageFrame } from './sheetPaper'
+import { brandBar, coverLogo, drawViews, footerBrand } from './sheetDecor'
 
-export const A3 = { width: 1191, height: 842 } as const
-const MARGIN = 48
+export const A3 = { width: A3_FRAME.width, height: A3_FRAME.height } as const
 const INK = '#2f2f2b'
 const QUIET = '#77746c'
 const PAPER = '#f8f7f3'
 const RULE = '#d9d6ce'
-const TEXT_WIDTH = A3.width - 2 * MARGIN
-const SIDE_X = MARGIN + PLAN_BOX.width + 40
-const SIDE_WIDTH = A3.width - SIDE_X - MARGIN
-/** Nothing is drawn below this: the footer's rule is at `A3.height - MARGIN`. */
-const LIMIT = A3.height - MARGIN - 6
-const COVER_IMAGE = { min: 220, max: 430 } as const
 const AREA_COLUMN = 64
 const PLAN_SCALE = 4
 /** SHT-23: an elevations or sections page's title block, its width and its rows' heights, and the scale bar's row, in points. */
@@ -164,7 +161,8 @@ function measurePiece(ctx: Ctx, piece: Piece, width: number): { lines: string[];
 }
 
 /** Draws (or only measures) the page's top lines and title. Returns the y below them. */
-function header(ctx: Ctx, page: SheetPage, draw: boolean): number {
+function header(ctx: Ctx, page: SheetPage, draw: boolean, f: PageFrame = A3_FRAME): number {
+  const { margin: MARGIN, textWidth: TEXT_WIDTH } = f
   font(ctx, SANS, 10)
   ctx.fillStyle = QUIET
   let y = MARGIN
@@ -187,9 +185,12 @@ function header(ctx: Ctx, page: SheetPage, draw: boolean): number {
 }
 
 /** Where the flowing blocks start, and in which column, for a page with the given head. */
-function region(ctx: Ctx, page: SheetPage, imageHeight: number): { x: number; width: number; y: number } {
-  const head = header(ctx, page, false)
+function region(ctx: Ctx, page: SheetPage, imageHeight: number, f: PageFrame = A3_FRAME, plan: PlanBox | null = null): { x: number; width: number; y: number } {
+  const { margin: MARGIN, textWidth: TEXT_WIDTH, sideX: SIDE_X, sideWidth: SIDE_WIDTH } = f
+  const head = header(ctx, page, false, f)
   if (page.kind === 'cover' && page.picture) return { x: MARGIN, width: TEXT_WIDTH, y: head + 16 + imageHeight + 100 }
+  // SHT-46: on a paper whose plan stands above its table, the table starts under the plan.
+  if (page.picture?.kind === 'plan' && f.plan.above && plan !== null) return { x: MARGIN, width: TEXT_WIDTH, y: plan.top + plan.height + 24 }
   if (page.picture?.kind === 'plan') return { x: SIDE_X, width: SIDE_WIDTH, y: head + 20 }
   // SHT-23: under the drawings and their scale bar, beside the title block.
   if (page.picture?.kind === 'drawings') return { x: MARGIN, width: TEXT_WIDTH - BLOCK.width - 24, y: head + 10 + DRAWINGS_BOX.height + 18 }
@@ -216,6 +217,10 @@ export async function layoutSheet(sheet: Sheet): Promise<Sheet> {
   const canvas = await loadCanvas()
   registerSheetFonts(canvas)
   const ctx = canvas.createCanvas(10, 10).getContext('2d')
+  const f = pageFrame(sheet)
+  const { limit: LIMIT, coverImage: COVER_IMAGE } = f
+  // SHT-46: where a plan standing above its table ends; the floor pages' heads do not change in the layout.
+  const plan = f.plan.above ? await floorPictureBox(sheet) : null
   const out: SheetPage[] = []
   for (const page of sheet.pages) {
     const all = piecesOf(page)
@@ -223,7 +228,7 @@ export async function layoutSheet(sheet: Sheet): Promise<Sheet> {
     let current = page
     let first = true
     for (;;) {
-      const area = region(ctx, current, first && page.picture ? COVER_IMAGE.min : 0)
+      const area = region(ctx, current, first && page.picture ? COVER_IMAGE.min : 0, f, plan)
       const placed: Piece[] = []
       let y = area.y
       let i = 0
@@ -284,24 +289,28 @@ export async function layoutSheet(sheet: Sheet): Promise<Sheet> {
   return { ...sheet, pages }
 }
 
-function footer(ctx: Ctx, page: SheetPage): void {
-  const y = A3.height - MARGIN + 18
-  ctx.strokeStyle = RULE
-  ctx.beginPath(); ctx.moveTo(MARGIN, y - 18); ctx.lineTo(A3.width - MARGIN, y - 18); ctx.stroke()
+function footer(ctx: Ctx, page: SheetPage, f: PageFrame = A3_FRAME, brand: Brand | null = null): void {
+  const { margin: MARGIN } = f
+  const y = f.height - MARGIN + 18
+  ctx.strokeStyle = brand?.colour ?? RULE
+  ctx.beginPath(); ctx.moveTo(MARGIN, y - 18); ctx.lineTo(f.width - MARGIN, y - 18); ctx.stroke()
   font(ctx, SANS, 9)
   ctx.fillStyle = QUIET
   ctx.textAlign = 'left'
-  ctx.fillText(page.footer.label, MARGIN, y)
+  // SHT-46: the logo, the author and the disclaimer.
+  // An elevations or sections page's title block stands where A3 always had it: the disclaimer keeps to its left.
+  const labelAt = brand === null ? MARGIN : footerBrand(ctx, brand, brand.logo, f, y, page.picture?.kind === 'drawings' ? f.textWidth - BLOCK.width - 24 : f.textWidth)
+  ctx.fillText(page.footer.label, labelAt, y)
   ctx.textAlign = 'right'
-  ctx.fillText(`${String(page.footer.page).padStart(2, '0')} / ${String(page.footer.pages).padStart(2, '0')}  ·  ${page.footer.date}`, A3.width - MARGIN, y)
+  ctx.fillText(`${String(page.footer.page).padStart(2, '0')} / ${String(page.footer.pages).padStart(2, '0')}  ·  ${page.footer.date}`, f.width - MARGIN, y)
   ctx.textAlign = 'left'
 }
 
-function flow(ctx: Ctx, pieces: readonly Piece[], x: number, width: number, top: number): void {
+function flow(ctx: Ctx, pieces: readonly Piece[], x: number, width: number, top: number, accent: string = QUIET): void {
   let y = top
   for (const piece of pieces) {
     const { lines, height } = measurePiece(ctx, piece, width)
-    ctx.fillStyle = piece.type === 'row' || piece.type === 'total' || piece.type === 'paragraph' ? INK : QUIET
+    ctx.fillStyle = piece.type === 'row' || piece.type === 'total' || piece.type === 'paragraph' ? INK : piece.type === 'heading' ? accent : QUIET
     switch (piece.type) {
       case 'heading': ctx.fillText(lines[0]!, x, y); break
       case 'row': case 'total':
@@ -323,17 +332,23 @@ function flow(ctx: Ctx, pieces: readonly Piece[], x: number, width: number, top:
  * The top is set by the tallest header of any floor page (a long title wraps), and the picture
  * shrinks, aspect kept, when what is left above the footer is less than `PLAN_BOX.height`.
  */
-export async function floorPictureBox(sheet: Sheet): Promise<{ top: number; width: number; height: number }> {
+export async function floorPictureBox(sheet: Sheet): Promise<PlanBox> {
   const canvas = await loadCanvas()
   registerSheetFonts(canvas)
   const ctx = canvas.createCanvas(10, 10).getContext('2d')
-  const heads = sheet.pages.filter((p) => p.picture?.kind === 'plan').map((p) => header(ctx, p, false))
+  const f = pageFrame(sheet)
+  const heads = sheet.pages.filter((p) => p.picture?.kind === 'plan').map((p) => header(ctx, p, false, f))
   const top = Math.max(0, ...heads) + 10
-  const scale = Math.min(1, (LIMIT - top) / PLAN_BOX.height)
+  // SHT-46: no larger than the paper's box for the plan (A3's is `PLAN_BOX`).
+  const scale = Math.min(f.plan.width / PLAN_BOX.width, (f.limit - top) / PLAN_BOX.height)
   return { top, width: PLAN_BOX.width * scale, height: PLAN_BOX.height * scale }
 }
 
 type Picture = Awaited<ReturnType<Canvas['loadImage']>>
+/** Where every floor's plan is drawn, in points. */
+type PlanBox = { top: number; width: number; height: number }
+/** SHT-46: the author's branding as drawn: the logo loaded once for the whole sheet. */
+type Brand = Omit<NonNullable<Sheet['brand']>, 'logo'> & { readonly logo: Picture | null }
 
 /**
  * SHT-25: a page's pictures, each drawn once by `make` and kept by its name, so a page drawn again
@@ -353,7 +368,8 @@ function picturesOnce(canvas: Canvas): Pictures {
   }
 }
 
-async function drawFloorPicture(ctx: Ctx, plan: FloorPlan, page: SheetPage, box: { top: number; width: number; height: number }, language: Language, pictures: Pictures): Promise<void> {
+async function drawFloorPicture(ctx: Ctx, plan: FloorPlan, page: SheetPage, box: PlanBox, language: Language, pictures: Pictures, f: PageFrame = A3_FRAME): Promise<void> {
+  const { margin: MARGIN } = f
   if (page.picture?.kind !== 'plan') return
   // The frame is in plan metres and the box has one size on every floor: one scale throughout.
   // The picture is `grow` times the box, cut to it; its PNG has `PLAN_SCALE` pixels per point.
@@ -374,8 +390,10 @@ async function drawFloorPicture(ctx: Ctx, plan: FloorPlan, page: SheetPage, box:
   if (page.picture.works !== undefined) drawWorksKey(ctx, page.picture.works.key, { x: MARGIN, bottom: box.top + box.height }, say(language, 'sheet.works.key.title'))
 }
 
-async function drawCover(ctx: Ctx, plan: FloorPlan, page: SheetPage, flowing: readonly Piece[], pictures: Pictures): Promise<void> {
-  const top = header(ctx, page, true) + 16
+async function drawCover(ctx: Ctx, plan: FloorPlan, page: SheetPage, flowing: readonly Piece[], pictures: Pictures, f: PageFrame = A3_FRAME, brand: Brand | null = null): Promise<void> {
+  const { margin: MARGIN, textWidth: TEXT_WIDTH, limit: LIMIT, coverImage: COVER_IMAGE } = f
+  if (brand?.logo) coverLogo(ctx, brand.logo, f)
+  const top = header(ctx, page, true, f) + 16
   const room = flowing.reduce((sum, p) => sum + measurePiece(ctx, p, TEXT_WIDTH).height, 0)
   const height = Math.max(COVER_IMAGE.min, Math.min(COVER_IMAGE.max, LIMIT - top - 100 - room))
   const still = await pictures(`model ${height}`, () => drawStill(plan, { width: Math.round(TEXT_WIDTH), height, scale: 2, label: false }))
@@ -383,13 +401,14 @@ async function drawCover(ctx: Ctx, plan: FloorPlan, page: SheetPage, flowing: re
   const y = top + height + 50
   const column = TEXT_WIDTH / Math.max(1, page.figures.length)
   page.figures.forEach((figure, i) => {
-    font(ctx, SERIF, 30); ctx.fillStyle = INK; ctx.fillText(figure.value, MARGIN + i * column, y)
-    font(ctx, SANS, 11); ctx.fillStyle = QUIET; ctx.fillText(figure.label, MARGIN + i * column, y + 18)
+    font(ctx, SERIF, f.figure.value); ctx.fillStyle = INK; ctx.fillText(figure.value, MARGIN + i * column, y)
+    font(ctx, SANS, f.figure.label); ctx.fillStyle = QUIET; ctx.fillText(figure.label, MARGIN + i * column, y + 18)
   })
-  flow(ctx, flowing, MARGIN, TEXT_WIDTH, y + 50)
+  flow(ctx, flowing, MARGIN, TEXT_WIDTH, y + 50, brand?.colour)
 }
 
 function drawSummaryFigures(ctx: Ctx, page: SheetPage, y: number): void {
+  const { margin: MARGIN } = A3_FRAME
   page.figures.forEach((figure, i) => {
     font(ctx, SERIF, 26); ctx.fillStyle = INK; ctx.fillText(figure.value, MARGIN + i * 200, y)
     font(ctx, SANS, 10); ctx.fillStyle = QUIET; ctx.fillText(figure.label, MARGIN + i * 200, y + 16)
@@ -402,6 +421,8 @@ function drawSummaryFigures(ctx: Ctx, page: SheetPage, y: number): void {
  * scale bar and the title block, the notes flowing beside them.
  */
 async function drawSideDrawings(ctx: Ctx, plan: FloorPlan, picture: Extract<SheetPicture, { kind: 'drawings' }>, top: number, language: Language, pictures: Pictures): Promise<void> {
+  // Only ever on A3 landscape (SHT-46).
+  const { margin: MARGIN } = A3_FRAME
   const asked = language === DEFAULT_LANGUAGE ? {} : { language }
   const pictureOf = (drawing: PlacedDrawing) => drawing.of === 'facade'
     ? keptFacadePicture(plan, { side: drawing.side, width: drawing.width, height: drawing.height, look: SHEET_LOOK, paperScale: picture.scale, ...asked })
@@ -454,6 +475,7 @@ function drawTitleBlock(ctx: Ctx, block: Extract<SheetPicture, { kind: 'drawings
   const rows: readonly number[] = fields.length === 0 ? BLOCK.rows : BLOCK_WITH_FIELDS
   const height = rows.reduce((a, b) => a + b, 0)
   const own = fields.length === 0 ? 0 : rows[2]!
+  const { margin: MARGIN, limit: LIMIT } = A3_FRAME
   const x = A3.width - MARGIN - BLOCK.width
   const y = LIMIT - height
   const [first, second] = rows as [number, number]
@@ -490,17 +512,19 @@ function drawTitleBlock(ctx: Ctx, block: Extract<SheetPicture, { kind: 'drawings
   cell(block.labels.status, block.status, x + 2 * third3, row, third3, 9)
 }
 
-async function drawPage(ctx: Ctx, whole: FloorPlan, page: SheetPage, box: { top: number; width: number; height: number }, language: Language, pictures: Pictures): Promise<void> {
+async function drawPage(ctx: Ctx, whole: FloorPlan, page: SheetPage, box: PlanBox, language: Language, pictures: Pictures, f: PageFrame = A3_FRAME, brand: Brand | null = null): Promise<void> {
   // SHT-32: a works sheet's picture is of the plan in its state.
   const plan = worksPlanOf(whole, page.picture)
   const flowing = piecesOf(page)
-  if (page.kind === 'cover' && page.picture) return drawCover(ctx, plan, page, flowing, pictures)
-  const head = header(ctx, page, true)
-  const at = region(ctx, page, 0)
-  if (page.picture?.kind === 'plan') await drawFloorPicture(ctx, plan, page, box, language, pictures)
+  if (brand?.colour !== undefined) brandBar(ctx, brand.colour, f)
+  if (page.kind === 'cover' && page.picture) return drawCover(ctx, plan, page, flowing, pictures, f, brand)
+  const head = header(ctx, page, true, f)
+  const at = region(ctx, page, 0, f, box)
+  if (page.picture?.kind === 'plan') await drawFloorPicture(ctx, plan, page, box, language, pictures, f)
   else if (page.picture?.kind === 'drawings') await drawSideDrawings(ctx, plan, page.picture, head + 10, language, pictures)
+  else if (page.picture?.kind === 'views') await drawViews(ctx, plan, page.picture, head + 10, f, pictures)
   else if (page.figures.length > 0) drawSummaryFigures(ctx, page, head + 30)
-  flow(ctx, flowing, at.x, at.width, at.y)
+  flow(ctx, flowing, at.x, at.width, at.y, brand?.colour)
 }
 
 /** VEW-62: a page's preview is this wide, in pixels. */
@@ -516,23 +540,26 @@ export async function sheetPdf(plan: FloorPlan, sheet: Sheet, options: { readonl
   const canvas = await loadCanvas()
   const doc = new canvas.PDFDocument({ title: laid.name, creator: 'Grid', producer: 'Grid' })
   const previews: Uint8Array[] = []
-  const k = PREVIEW_WIDTH / A3.width
+  // SHT-46: the sheet's paper, and its branding with the logo loaded once.
+  const f = pageFrame(laid)
+  const brand: Brand | null = laid.brand === undefined ? null : { ...laid.brand, logo: laid.brand.logo === undefined ? null : await canvas.loadImage(Buffer.from(laid.brand.logo.bytes)) }
+  const k = PREVIEW_WIDTH / f.width
   for (const [n, page] of laid.pages.entries()) {
     const pictures = picturesOnce(canvas)
-    const ctx = doc.beginPage(A3.width, A3.height) as Ctx
+    const ctx = doc.beginPage(f.width, f.height) as Ctx
     ctx.fillStyle = PAPER
-    ctx.fillRect(0, 0, A3.width, A3.height)
-    await drawPage(ctx, plan, page, box, laid.language ?? DEFAULT_LANGUAGE, pictures)
-    footer(ctx, page)
+    ctx.fillRect(0, 0, f.width, f.height)
+    await drawPage(ctx, plan, page, box, laid.language ?? DEFAULT_LANGUAGE, pictures, f, brand)
+    footer(ctx, page, f, brand)
     doc.endPage()
     if (options.previews) {
-      const small = canvas.createCanvas(PREVIEW_WIDTH, Math.round(A3.height * k))
+      const small = canvas.createCanvas(PREVIEW_WIDTH, Math.round(f.height * k))
       const pctx = small.getContext('2d') as Ctx
       pctx.scale(k, k)
       pctx.fillStyle = PAPER
-      pctx.fillRect(0, 0, A3.width, A3.height)
-      await drawPage(pctx, plan, page, box, laid.language ?? DEFAULT_LANGUAGE, pictures)
-      footer(pctx, page)
+      pctx.fillRect(0, 0, f.width, f.height)
+      await drawPage(pctx, plan, page, box, laid.language ?? DEFAULT_LANGUAGE, pictures, f, brand)
+      footer(pctx, page, f, brand)
       previews.push(new Uint8Array(await small.encode('png')))
     }
     options.onPage?.(n + 1, laid.pages.length)
