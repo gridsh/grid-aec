@@ -102,7 +102,8 @@ export interface FinishQuantities {
 }
 
 const QUANTITY: Readonly<Record<FinishSurface, (t: RoomTakeoff) => number>> = {
-  floor: (t) => t.floorArea,
+  // CNT-73: no floor finish runs under fitted units.
+  floor: (t) => t.floorArea - (t.fitted?.floor ?? 0),
   walls: (t) => t.wallFace,
   ceiling: (t) => t.ceiling,
   skirting: (t) => t.skirting,

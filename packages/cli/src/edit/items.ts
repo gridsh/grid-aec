@@ -12,7 +12,7 @@
  * Pure: a survey in, a patch out.
  */
 import { floorOf, indexPlan, isPointKind, itemCurveFault, itemKindWord, itemRoom, roomShapes, validatePlan, type FloorPlan, type Item } from '@ongrid/floorplan/geometry'
-import type { FactValue } from '@ongrid/floorplan/types/floorplan'
+import type { FactValue, Run } from '@ongrid/floorplan/types/floorplan'
 import type { Library } from '@ongrid/floorplan/library'
 import { itemsFollowWalls, ItemRefused, layRow, placeItem, rowItemId, type ClearSides, type ItemMade, type ItemSide, type ItemWords, type RowWords } from '@ongrid/floorplan/rooms'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
@@ -62,6 +62,8 @@ export interface AddItemRequest extends ItemPlace {
   readonly pass?: string
   /** CNT-68: its shelves, how many high, and its sides, 1 or 2. */
   readonly shelving?: { readonly shelves: number; readonly sides?: 1 | 2 }
+  /** CNT-73: a run of fitted units: its legs, units, worktop, plinth and cornice. */
+  readonly run?: Run
 }
 
 /** CNT-52: an item's record with the facts the call gives, when it gives any; CNT-62: and its curve, stools and pass. */
@@ -72,6 +74,7 @@ const withFacts = <T extends object>(record: T, request: AddItemRequest): T => {
     ...(request.stools === undefined ? {} : { stools: request.stools }),
     ...(request.pass === undefined ? {} : { pass: request.pass }),
     ...(request.shelving === undefined ? {} : { shelving: { ...request.shelving } }),
+    ...(request.run === undefined ? {} : { run: structuredClone(request.run) }),
   }
   return request.facts === undefined || Object.keys(request.facts).length === 0 ? shaped : { ...shaped, properties: { ...request.facts } }
 }

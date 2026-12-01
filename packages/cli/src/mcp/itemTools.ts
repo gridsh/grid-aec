@@ -7,6 +7,7 @@
  * text's own (`item tub bath in bathroom against north, at west`); the changes are `edit/items.ts`.
  */
 import { limit } from '@ongrid/floorplan/geometry'
+import { RUN_CORNERS, RUN_LEGS_MAX, RUN_UNIT_KINDS, RunSchema, type Run } from '@ongrid/floorplan/types/floorplan'
 import { ITEM_SIDES, type ItemSide, type RowWords } from '@ongrid/floorplan/rooms'
 import { NAME_MAX, PARTS_MAX } from '../command/planText'
 import { PathRefused } from '../fs/projectFiles'
@@ -69,7 +70,7 @@ function placeOf(args: Record<string, unknown>): ItemPlace {
 }
 
 /** CNT-62: its curve, stools and pass from the call's arguments, each only when given. */
-function shapeOf(args: Record<string, unknown>): { curve?: { radius: number; centre?: 'behind' | 'front' }; stools?: number; pass?: string; shelving?: { shelves: number; sides?: 1 | 2 } } {
+function shapeOf(args: Record<string, unknown>): { curve?: { radius: number; centre?: 'behind' | 'front' }; stools?: number; pass?: string; shelving?: { shelves: number; sides?: 1 | 2 }; run?: Run } {
   const radius = args['curve'] as number | undefined
   const centre = args['curve_centre'] as 'behind' | 'front' | undefined
   if (radius === undefined && centre !== undefined) throw new ToolRefusal('curve_centre says where a curve\'s centre lies: give curve, its radius, too.')
@@ -80,6 +81,7 @@ function shapeOf(args: Record<string, unknown>): { curve?: { radius: number; cen
     ...(stools === undefined ? {} : { stools }),
     ...(args['pass'] === undefined ? {} : { pass: args['pass'] as string }),
     ...shelvingOf(args),
+    ...(args['run'] === undefined ? {} : { run: runOf(args['run']) }),
   }
 }
 
@@ -93,6 +95,14 @@ function shelvingOf(args: Record<string, unknown>): { shelving?: { shelves: numb
   }
   if (!Number.isInteger(shelves)) throw new ToolRefusal(`shelves is a whole number, not ${shelves}.`)
   return { shelving: { shelves, ...(double === undefined ? {} : { sides: double ? 2 : 1 }) } }
+}
+
+/** CNT-73: a run of fitted units as the plan file holds it, or refused with the field that is wrong. */
+function runOf(value: unknown): Run {
+  const read = RunSchema.safeParse(value)
+  if (read.success) return read.data
+  const first = read.error.issues[0]!
+  throw new ToolRefusal(`run.${first.path.join('.')}: ${first.message}.`)
 }
 
 /** CNT-47: the row from the call's arguments, or undefined for one item. */
@@ -126,6 +136,7 @@ export const addItemTool: GridTool = {
     'Use this when the person asks for a fixture or a piece of furniture against a wall of a room: "a bath along the north wall of the bathroom, in the west corner", "a WC 0.3 m from the west end of the south wall", "a built-in wardrobe the full width of the bedroom\'s east wall", "a sofa against the living room\'s west wall", or for a point: "an extinguisher by the stair door", "the assembly point in the car park", "a spawn point here". '
     + 'Give name (a library entry such as bath, wc, double-bed, wardrobe, sofa-3, rack, seat, pew, fume-cupboard; grid_measure what=library lists them; or a kind: toilet, basin, shower, bath, kitchen-run, bed, table, chair, sofa, storage, armchair, stool, desk, rug, plant, and the equipment rack, generator, pump, tank, seat, pew, altar, fume-cupboard, lab-bench, safety-shower, kennel, exam-table, clinical-sink, pendant, or equipment for any other thing, given its width, depth, height and label; the bathroom\'s bidet, urinal, vanity, double-basin, towel-radiator, shower-screen; the kitchen\'s sink, hob, oven, fridge (and fridge-freezer), tall-unit, wall-unit and a commercial kitchen\'s range, fryer, prep-table, dishwasher, hood, drawn with their label; a plain word such as WC, loo or tub is read as its kind; and the points extinguisher, aed, call-point, first-aid, sensor, desk-point, spawn, camera and the fire and wayfinding set you-are-here, hose-reel, fire-door, exit, refuge, assembly-point, each placed at x and y, on a wall or outside, and drawn with its symbol and keyed), room and against: its back goes on that side\'s inside face and its turn is worked out, so it faces into the room. end puts it in a corner, from and distance that far from one, full_width makes it the length of the side; centred otherwise. Or give x and y (its middle) and turn. '
     + 'Counters and joinery: counter (bar-counter a bar), bench and joinery; curve bends one to a radius, stools sets stools along its front, pass names the opening it stands in as a serving pass. Shelving (shelving, shelving-double): width its run\'s length, shelves how many high, double_sided for both faces; grid_measure what=shelving totals the shelf metres. '
+    + 'A kitchen run that turns its corners (an L or a U), with its units, worktop, plinth and cornice: run, on the first leg placed against its wall. '
     + 'A garden\'s things: fountain, pergola (posts, beams and slats; things stand under it), planter and garden-bench, placed at x and y in a garden, a courtyard or the open, never as walls. '
     + 'width, depth, height, elevation, clearance and label are its own figures in place of the entry\'s; elevation hangs it above the floor (a wall unit, a hood, a wall-hung WC): drawn dashed above the cut from 1 m up, and in its height checked against what stands under it; a kind with no size is Grid\'s first entry of that kind. facts gives it facts of the person\'s own (an extinguisher\'s type and service date). It answers with the room it stands in and whether it fits (a wall it runs into, an item it stands in, the clear floor kept on a side of one that something blocks; a point is in no one\'s way). Rooms text writes the same: item tub bath in bathroom against north, at west. '
     + 'repeat lays out that many side by side along their backs, every metres apart (their width unstated), and rows that many rows, row_every apart, in front of the first (behind with behind, at a point): 200 racks, 1,800 seats or a bank of kennels in one call, ids <id>-<n> or <id>-<row>-<n>; rooms text writes the same with row r rack in hall against north, repeat 20, 10 rows every 2.4. '
@@ -157,6 +168,23 @@ export const addItemTool: GridTool = {
     pass: { type: 'string', id: true, description: 'The opening it stands in as a serving pass: that opening is then a pass, no way through, and it does not block it.', examples: ['o-pass'] },
     shelves: { type: 'number', description: 'How many shelves high it is, a run of shelving\'s: its shelf metres are its width times its shelves times its sides.', examples: [6], minimum: 1, maximum: PARTS_MAX },
     double_sided: { type: 'boolean', description: 'With shelves: true for shelves on its front and back, a double-sided run; one side when left out.', examples: [true] },
+    run: {
+      type: 'object',
+      description: 'A run of fitted units, a kitchen\'s: the item is its first leg (width its length along its back, depth the run\'s), legs turn a right angle at the far end of the one before (in round a room\'s inside corner, out round an outside one), units stand along its back in order by width, and it states its worktop (thickness, overhang, stock), plinth height and cornice (the wall units\' depth). grid_schedule of=units and of=worktops read it.',
+      examples: [{ legs: [{ length: 2.4 }], units: [{ width: 0.6, kind: 'drawers' }, { width: 0.8, kind: 'sink', cutout: [0.7, 0.45] }, { width: 1, kind: 'corner' }, { width: 0.6, kind: 'hob' }], worktop: { thickness: 0.04, stock: 3 }, plinth: 0.15 }],
+      schema: {
+        type: 'object',
+        properties: {
+          legs: { type: 'array', maxItems: RUN_LEGS_MAX, items: { type: 'object', properties: { length: { type: 'number' }, corner: { type: 'string', enum: [...RUN_CORNERS] } }, required: ['length'], additionalProperties: false } },
+          units: { type: 'array', maxItems: PARTS_MAX, items: { type: 'object', properties: { width: { type: 'number' }, kind: { type: 'string', enum: [...RUN_UNIT_KINDS] }, label: { type: 'string', maxLength: NAME_MAX }, cutout: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 } }, required: ['width'], additionalProperties: false } },
+          worktop: { type: 'object', properties: { thickness: { type: 'number' }, overhang: { type: 'number' }, stock: { type: 'number' } }, additionalProperties: false },
+          plinth: { type: 'number' },
+          cornice: { type: 'number' },
+        },
+        additionalProperties: false,
+      },
+      read: (value) => value,
+    },
     facts: {
       type: 'object',
       description: 'Facts of the person\'s own the item carries, by name: text, a number, or true or false (an extinguisher\'s type, a sensor\'s address). grid_find, grid_count and grid_schedule of=items read them.',
@@ -186,7 +214,7 @@ export const addItemTool: GridTool = {
       const set = args['room'] !== undefined && args['against'] === undefined && args['x'] === undefined && args['y'] === undefined ? typicalRoomOf(library, args['name'] as string) : undefined
       const roomId = args['room'] === undefined ? undefined : roomIdOr(survey.plan, args['room'] as string)
       if (set !== undefined) {
-        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided'].filter((key) => args[key] !== undefined)
+        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided', 'run'].filter((key) => args[key] !== undefined)
         if (own.length > 0) throw new ToolRefusal(`${JSON.stringify(args['name'])} is a typical room of several items, each set out where it fits, so it takes no ${own.join(', ')}: give name and room alone, or add its items one by one.`)
         return addFixtureSet(survey, library, { name: args['name'] as string, room: roomId as string })
       }
