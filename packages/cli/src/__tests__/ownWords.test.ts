@@ -296,7 +296,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
   // CMD-122: two more, a wish's document and drawn_otherwise.
-  'packages/cli/src/mcp/outputFields.ts': [542, 'tools'],
+  // CNT-73: ten more, the fields of a run's units and its worktop's cut list.
+  'packages/cli/src/mcp/outputFields.ts': [552, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -570,7 +571,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-61: eleven more, grid_furnish_rooms.
   // CNT-65: twenty-four more, grid_lay_seats.
   // CNT-68: four more, the shelves and double_sided arguments' help and refusals.
-  'packages/cli/src/mcp/itemTools.ts': [103, 'tools'],
+  // CNT-73: two more, grid_add_item's run argument and its line in the description.
+  'packages/cli/src/mcp/itemTools.ts': [105, 'tools'],
   // ARE-68: the lettable_uses, lettable_tenures and people arguments and the brief's people schema.
   'packages/cli/src/mcp/lettableArgs.ts': [7, 'tools'],
   // ARE-120: grid_areas's by argument.

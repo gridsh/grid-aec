@@ -36,7 +36,7 @@ const RUN = {
 
 /** A 3 m square kitchen, its inside faces on x = 0..3 and y = 0..3, with the items given. */
 function kitchen(items: unknown[]): FloorPlan {
-  const plan = compileRoomsText(['walls outside 0.3 inside 0.1 height 2.7', 'room k "Kitchen" kitchen 3 x 3 at 0,0'].join('\n')).plan
+  const plan = compileRoomsText(['walls outside 0.3 inside 0.1 height 2.7', 'room k "Kitchen" kitchen 3 x 3 at 0,0'].join('\n')).plan!
   const rooms = plan.rooms.map((r) => (r.id === 'k' ? { ...r, finishes: { floor: 'tiles', skirting: 'oak' } } : r))
   return { ...plan, rooms, items } as unknown as FloorPlan
 }
