@@ -617,6 +617,26 @@ another's printed text.
   describes each removal as it stood before. The schedule totals count the openings
   that will stand after the work. The CSV has `phase` and `section` columns, with
   `To be removed` in the section column on removal rows.
+- **Openings, existing against proposed** (`grid_schedule` with `of=openings` and `compare`,
+  CMD-78): every opening in either version once, paired by where it stands, as `grid_diff` pairs
+  them, never by id alone. `compare` names the existing version: `phase` for the plan before its
+  own work, a marker's name or any version `grid_diff since` takes (`git`, `last`, a revision, a
+  date), or another plan file in the project, the survey kept as its own file (a marker wins over
+  a file of the same name). Each row gives the opening's mark (an opening only in the existing
+  version keeps that version's mark after `E-`), its type, the face of the building it is in
+  (`north` to `north-west` by the plan's north, or `inside`), what lies on its two sides, its
+  existing and proposed width, height and sill, its hole area (width by height) before and
+  after, the change and its status: `kept` (same size and sill), `widened` or `narrowed` (more or
+  less hole), `altered` (the same hole in another size or sill), `new`, `reopened`, `blocked`
+  (filled in a wall that stays) or `removed` (gone with its wall). A blocked-up opening a survey
+  draws is an opening with the fact `blocked: true` (a [fact of the person's
+  own](plan-file.md)): it is listed, and its hole counts as no area, so opening it again is
+  `reopened` and filling one is `blocked`. Then the totals before, after and the change for each
+  face, each room (an opening between two rooms counts in both) and the plan, and how many rows
+  have each status. The CSV has the rows, then a row for each face, each room and the plan. The
+  plan holds no frames or glass, so this is the hole and not the glazed area. `state` is refused
+  beside `compare`: each version is read as it stands after its own work. `grid sheet --layout
+  check` on a plan with phases ends with the same table, compared by phase.
 - **The finishes schedule** (`grid_schedule` with `of=finishes`, CNT-15): the finishes plan, one
   row per room with its floor, wall, ceiling and skirting finish and the quantity of each, then
   each zone that names a finish of its own, after its room, and each finish's total. See
