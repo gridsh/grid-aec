@@ -4,14 +4,13 @@
  * `grid_sizes` reads it back with each size's state and one take-off table across the sizes, or
  * across any plans named.
  */
-import { PlanRefused, loadPlan } from '../command/plan'
+import { loadPlan, loadPlanText, PlanRefused } from '../command/plan'
 import { PATH_MAX, PathRefused, quoted } from '../fs/projectFiles'
 import { PlanBusy } from '../edit/revision'
 import { readDesign, SIZES_MAX, SizesRefused, isDesignFile, SIZES_SUFFIX } from '../sizes/design'
-import { differenceLines, sizesTable, tableDifference, tableLines, type SizesTable } from '../sizes/table'
+import { differenceLines, sizesTable, tableDifference, tableLines, type RowChange, type SizesTable } from '../sizes/table'
 import { plansOfSizes, sizeState, writeSizes } from '../sizes/write'
 import { checkpointText } from '../versions/history'
-import { loadPlanText } from '../command/plan'
 import { VIA_SERVER } from './revisions'
 import { ROOMS_TEXT_MAX } from './writeTools'
 import { listSchema, NUMBER, objectSchema, projectOf, STRING, ToolRefusal, type GridTool } from './toolkit'
@@ -40,7 +39,7 @@ const SIZE_EXAMPLE = [
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** The table, and the difference when there is one, as the answer's lines. */
-function tableAnswer(table: SizesTable, difference: ReturnType<typeof tableDifference> | null, after: string): string[] {
+function tableAnswer(table: SizesTable, difference: readonly RowChange[] | null, after: string): string[] {
   return [
     `Take-off across ${table.columns.length === 1 ? 'the one plan' : `the ${table.columns.length} plans`}, as grid_takeoff measures each (slab and roof assumed from the outlines):`,
     ...tableLines(table),
@@ -50,8 +49,7 @@ function tableAnswer(table: SizesTable, difference: ReturnType<typeof tableDiffe
 
 /** A sizes refusal, a path refusal or a busy plan as the tool's refusal. */
 function refused(error: unknown): unknown {
-  if (error instanceof SizesRefused || error instanceof PathRefused || error instanceof PlanBusy) return new ToolRefusal(error.message, { cause: error })
-  if (error instanceof PlanRefused) return new ToolRefusal(`${error.message} Nothing was written.`, { cause: error })
+  if (error instanceof SizesRefused || error instanceof PathRefused || error instanceof PlanBusy || error instanceof PlanRefused) return new ToolRefusal(error.message, { cause: error })
   return error
 }
 
