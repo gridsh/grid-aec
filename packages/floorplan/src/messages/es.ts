@@ -4719,6 +4719,7 @@ export const es: Messages = {
   'drawing.site.storeys.many': '{count} plantas',
   'drawing.site.below': '{count} bajo rasante',
   'drawing.site.height': '{height} de alto',
+  'drawing.site.floorLevel': 'nivel de suelo {level}',
   'drawing.site.setback': 'retranqueo {distance}',
   'drawing.site.street': 'Calle',
   'drawing.site.key.building': 'Edificio, visto desde arriba',

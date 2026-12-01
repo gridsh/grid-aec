@@ -23,7 +23,9 @@
 import { boundaryEdgeCount } from '../types/floorplan'
 import { contextOn, planBuildings } from './buildings'
 import { computeBounds, type Bounds } from './floorplan'
-import { wholePlan } from './floors'
+import { planFloors, wholePlan } from './floors'
+import { floorElevations } from './elevations'
+import { groundLevel } from './ground'
 import { poleOfInaccessibility } from './innerPoint'
 import type { FloorPlan } from './plan'
 import { planSite, plotBoundary, siteExtent, type BoundaryEdge, type PlanSite } from './plot'
@@ -47,6 +49,8 @@ export interface SitePlanBuilding {
   readonly storeys: { readonly above: number; readonly below: number }
   /** From its ground to the top of its highest roof, m; null when none of its floors holds anything. */
   readonly height: number | null
+  /** CNT-76: the finished floor level of its ground floor, m from the plan's datum; null when it has no floor to read it from. */
+  readonly floorLevel: number | null
   /** Where its words are written: the middle of its largest piece. Null with no footprint. */
   readonly labelAt: Vec2 | null
   /** Why it has no footprint, in English; null when it has one. */
@@ -152,6 +156,14 @@ export function sitePlan(given: FloorPlan): SitePlan {
   const named = planBuildings(plan)
   const heights = new Map(buildingHeights(plan, storeys).map((b) => [b.id, b] as const))
   const empty = { pieces: [], area: null, labelAt: null }
+  // CNT-76: the finished floor level of the ground floor of the building a floor is in.
+  const elevations = floorElevations(plan)
+  const ground = groundLevel(plan, elevations)
+  const floorLevelOf = (floor: string | undefined): number | null => {
+    if (floor === undefined) return null
+    const level = elevations.floors.get(ground.groundFloorOf(floor)?.id ?? floor)?.floorLevel
+    return level === undefined || !Number.isFinite(level) ? null : Number(level.toPrecision(12)) + 0
+  }
   const buildings: SitePlanBuilding[] = measures.buildings === undefined
     ? [{
         id: '',
@@ -159,6 +171,7 @@ export function sitePlan(given: FloorPlan): SitePlan {
         ...(measures.footprint === null ? empty : drawnFootprint(measures.footprint)),
         storeys: { above: storeys.above, below: storeys.below },
         height: buildingHeight(plan, storeys)?.height ?? null,
+        floorLevel: floorLevelOf(planFloors(plan)[0]?.id),
         why: measures.footprint === null ? measures.why : null,
       }]
     : measures.buildings.map((b): SitePlanBuilding => {
@@ -172,6 +185,7 @@ export function sitePlan(given: FloorPlan): SitePlan {
           ...(b.footprint === null ? empty : drawnFootprint(b.footprint)),
           storeys: rest ? { above: restStoreys.filter((s) => !s.below).length, below: restStoreys.filter((s) => s.below).length } : { above: own?.storeys.above ?? 0, below: own?.storeys.below ?? 0 },
           height: rest ? (buildingHeight(plan, storeys, floors)?.height ?? null) : (own?.height?.height ?? null),
+          floorLevel: floorLevelOf(rest ? storeys.storeys.find((s) => s.building === null)?.floors[0] : named.find((n) => n.id === b.id)?.floors[0]),
           why: b.why,
         }
       })

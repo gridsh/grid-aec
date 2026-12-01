@@ -322,7 +322,7 @@ is one call for one request.
   and a floor's `name`, a room's `number`, `use`, `room type` (the firm's own), `tenure`, `flat` (its id) and `flat type`, `repeat type` (the type Grid finds for a room that repeats, CMD-76), `area` (m², net, as `grid_areas` measures it,
   for rooms and floors), `height`, `width` and `sill` (m), a wall's `length` and `thickness` (m),
   `wall kind` and `virtual`, an opening's `wall`, `rooms` (the rooms beside a wall, or on an
-  opening's two sides, `outside` where there is none), a floor's `level`, and (VEW-80) each part's
+  opening's two sides, `outside` where there is none), a floor's `level` and (CNT-76) its `elevation` (the finished floor level in metres from the plan's datum), `height above ground` (over its building's ground, negative below it) and `freeboard` (over the highest flood level the site names, none when it names none), and (VEW-80) each part's
   `polygon`, `centre` and `centroid` (coordinates in the plan's frame, which only `is set` and
   `is missing` test), a door's `clear width`, `glazed` and a door's `door state` (the fact the
   person keeps) ([the plan as data](plan-data.md)). Its `facts` are the
@@ -1965,7 +1965,7 @@ own facts. The site plan draws each lot's outline with its name and status in it
 
 `grid_view kind=site` draws the site plan (VEW-85), as `grid draw --site` does
 ([commands.md](commands.md#a-site-plan-grid-draw---site)): the plot with every building of the plan
-on it in solid fill, each with its name, storeys and height, the site's things with their labels,
+on it in solid fill, each with its name, storeys, height and the finished floor level of its ground floor (CNT-76), the site's things with their labels,
 the set-back lines at the person's figures, the street edges with each street's name along it
 (the word for a street when it has none), a scale bar and the north arrow, framed to the whole site. It takes `look` only. Its text lists the buildings drawn with their
 storeys, height and area seen from above, any building that could not be drawn and why, the plot's

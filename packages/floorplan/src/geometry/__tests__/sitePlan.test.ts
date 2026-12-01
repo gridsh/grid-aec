@@ -6,6 +6,7 @@
  * person's figure.
  */
 import { describe, expect, it } from 'vitest'
+import { parseFloorPlan } from '../../types/floorplan'
 import { sitePlanFixture } from '../../test-support/sitePlan'
 import { sitePlan } from '../sitePlan'
 
@@ -26,6 +27,12 @@ describe('VEW-85 the site plan', () => {
     expect(studio.labelAt!.y).toBeGreaterThan(20)
     expect(studio.labelAt!.y).toBeLessThan(24.5)
     expect(studio.why).toBeNull()
+  })
+
+  it('gives each building the finished floor level of its ground floor (CNT-76)', () => {
+    const base = named()
+    const raised = parseFloorPlan({ ...base, buildings: (base.buildings ?? []).map((b) => (b.id === 'garage' ? { ...b, pad: 2.5 } : b)), floors: (base.floors ?? []).map((f) => (f.id === 'garage' ? { ...f, elevation: 2.5 } : f)) })
+    expect(sitePlan(raised).buildings.map((b) => [b.id, b.floorLevel])).toEqual([['house', 0], ['studio', 0], ['garage', 2.5]])
   })
 
   it('frames the plot and every building, never one building as the plot', () => {

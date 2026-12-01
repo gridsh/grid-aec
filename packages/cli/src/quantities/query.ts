@@ -16,6 +16,7 @@
  * Pure: a survey in, plain data out.
  */
 import { bayKindOf, bayRoom, columnDepth, columnFloorIds, columnRise, columnRoom, compareIds, flatOfRoom, floorOf, indexPlan, itemKindDefinition, itemRoom, phaseReading, planDoorTypes, planFacing, planFlats, planFloors, planForFloor, planWindowTypes, roomColumns, roomShapes, siteThingMeasures, soundBays, soundColumns, tolerance, wallLength } from '@ongrid/floorplan/geometry'
+import { columnDepth, columnFloorIds, floodDatum, floorElevations, groundLevel, columnRise, columnRoom, compareIds, flatOfRoom, floorOf, indexPlan, itemKindDefinition, itemRoom, phaseReading, planDoorTypes, planFacing, planFlats, planFloors, planForFloor, planWindowTypes, roomColumns, roomShapes, siteThingMeasures, soundColumns, tolerance, wallLength } from '@ongrid/floorplan/geometry'
 import { factKey, factOf, factText, type FloorPlan, type FactValue, type Phase, type Room } from '@ongrid/floorplan/types/floorplan'
 import { say } from '@ongrid/floorplan/messages'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
@@ -114,6 +115,10 @@ export const GRID_FIELDS: readonly FieldInfo[] = [
   { name: 'wall', type: 'text', unit: null, kinds: OPENINGS, from: 'grid', about: 'The id of the wall it is in.' },
   { name: 'rooms', type: 'list', unit: null, kinds: ['wall', ...OPENINGS, ...IN_A_ROOM], from: 'grid', about: 'The ids of the rooms beside it; an opening\'s two sides, "outside" where no room is; the room an item or a bay stands in; every room a column stands in, on every floor it rises through.' },
   { name: 'level', type: 'number', unit: null, kinds: ['floor'], from: 'grid', about: 'The floor\'s place in the stack: 0 the ground floor, 1 the floor above.' },
+  // CNT-76: where a floor stands, in the plan's own levels, for finding and counting floors by level.
+  { name: 'elevation', type: 'number', unit: 'm', kinds: ['floor'], from: 'grid', about: 'The floor\'s finished floor level in metres from the plan\'s datum (the ground floor\'s level 0 unless the plan states otherwise), as the plan stacks it: a floor that states no elevation stands on the one below.' },
+  { name: 'height above ground', type: 'number', unit: 'm', kinds: ['floor'], from: 'grid', about: 'How far the floor\'s finished floor level stands over the ground under it (its building\'s pad or the site\'s ground), negative below the ground.' },
+  { name: 'freeboard', type: 'number', unit: 'm', kinds: ['floor'], from: 'grid', about: 'How far the floor\'s finished floor level stands above the highest flood level the plan\'s site names (`site.datums`), negative below it; none when the plan names no flood level. The figure is the person\'s own; Grid checks nothing against it.' },
   { name: 'phase', type: 'text', unit: null, kinds: PHASE_KINDS, from: 'grid', about: say('en', 'query.field.phase') },
   { name: 'stage', type: 'text', unit: null, kinds: PHASE_KINDS, from: 'grid', about: say('en', 'query.field.stage') },
   // CNT-51: a room's or zone's finishes, as the plan states them.
@@ -354,6 +359,21 @@ export function askPlan(survey: Survey, options: { readonly items?: boolean; rea
     if (counts === undefined || counts === null) return null
     if (part.kind === 'room') return counts.get(part.id) ?? 0
     return parts.filter((p) => p.kind === 'room' && p.floor === part.id).reduce((sum, p) => sum + (counts.get(p.id) ?? 0), 0)
+  // CNT-76: each floor's finished floor level, its height over the ground and its freeboard, worked out once and only when asked.
+  let levels: Map<string, { elevation: number; 'height above ground': number; freeboard: number | null }> | null = null
+  const floorLevels = (): Map<string, { elevation: number; 'height above ground': number; freeboard: number | null }> => {
+    if (levels === null) {
+      const settle = (value: number): number => Number(value.toPrecision(12)) + 0
+      const elevations = floorElevations(plan)
+      const above = groundLevel(plan, elevations).above
+      const flood = floodDatum(plan)
+      levels = new Map()
+      for (const id of floors.keys()) {
+        const level = elevations.floors.get(id)?.floorLevel
+        if (level === undefined || !Number.isFinite(level)) continue
+        levels.set(id, { elevation: settle(level), 'height above ground': settle(above.get(id) ?? 0), freeboard: flood === null ? null : settle(level - flood.level) })
+      }
+    return levels
   }
 
   // ARE-87: the way each opening in an outside wall faces, worked out once and only when asked.
@@ -393,6 +413,7 @@ export function askPlan(survey: Survey, options: { readonly items?: boolean; rea
       if (name === 'name') return floor.name
       if (name === 'level') return floor.level
       if (name === 'height') return floor.height ?? null
+      if (name === 'elevation' || name === 'height above ground' || name === 'freeboard') return floorLevels().get(part.id)?.[name] ?? null
       if (name === 'area') return areaOf(part)
       return null
     }

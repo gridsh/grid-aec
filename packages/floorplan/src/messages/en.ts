@@ -4755,6 +4755,7 @@ export const en = {
   'drawing.site.storeys.many': '{count} storeys',
   'drawing.site.below': '{count} below ground',
   'drawing.site.height': '{height} high',
+  'drawing.site.floorLevel': 'floor level {level}',
   'drawing.site.setback': 'set-back {distance}',
   'drawing.site.street': 'Street',
   'drawing.site.key.building': 'Building, seen from above',
