@@ -1711,7 +1711,22 @@ state `shelving`, `{"shelves": 6, "sides": 2}`: `shelves`, how many shelves high
 number, one or more), and `sides`, 1 for shelves on its front only or 2 for a double-sided run
 reached from its front and its back (unstated, read as 1). Its shelf metres are its width times
 its shelves times its sides, and `grid_measure what=shelving` totals them; unstated, it has no
-shelves counted, and a run of shelving that states none is named. An item may instead name
+shelves counted, and a run of shelving that states none is named.
+CNT-73: an item, a kitchen run most often, may state `run`, a run of fitted units along walls.
+The item is the run's first leg (`size` its length along its back and the run's depth), and each
+of `legs` (`length`, and `corner`: `in`, toward the run's front round a room's inside corner,
+unstated, or `out` round an outside one) turns a right angle at the far end of the one before.
+An L or a U is one item, its corners joined: the corner square is the earlier leg's. `units`
+stand along its back in order from its start, each a `width` and a `kind` (`cupboard`, unstated,
+`drawers`, `sink`, `hob`, `corner`, `appliance` for an appliance's slot, `filler`), a `label` and,
+for a sink or a hob, its worktop `cutout` (width along the run by depth); they fill each leg from
+past an inside corner's square to its far end. `worktop` gives its `thickness`, its `overhang`
+past the units' front (none, unstated) and `stock`, the longest length a piece is cut from;
+`plinth` its plinth's height and `cornice` the depth of the wall units a cornice runs along. It is
+drawn as its outline with a line between each two units and its cut-outs, and raised in 3D a
+block a leg. `grid_schedule of=worktops` is its cut list and `of=units` its units, and the
+take-off stops skirting and floor finish at it (`grid_takeoff`).
+An item may instead name
 a library entry in `library`, which gives what it leaves out (CNT-20, C30: [library.md](library.md)).
 Every other figure is the author's.
 
