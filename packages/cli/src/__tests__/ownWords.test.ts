@@ -391,6 +391,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-130: one more, grid_areas' shared_coefficient.
   // CMD-94: five more, grid_count's then_by and per, their refusals and the text a sum did not add, less the colour lines moved to quantities/colourBy.ts.
   // CMD-132: one more, grid_areas' line on France's areas.
+  // ARE-121: one more, grid_measure's targets for sight.
   'packages/cli/src/mcp/readTools.ts': [495, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
@@ -784,7 +785,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-134: one more, what askStep decides.
   // CMD-131: five more, what readBackMoved, readBackTurn and readBackParallel decide.
   // CMD-129: four more, homeOverShare's description.
-  'packages/floorplan/src/geometry/tolerances.ts': [624, 'developer'],
+  // ARE-121: five more, what the sight figures decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [629, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1131,7 +1133,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // viewer/page/previewPage.ts 4, geometry/tolerances.ts 1), within the ceiling (odd/tasks/CMD-133.md).
     // and CMD-134 23: a drag turned into a request (personMarks/ask.ts 16, personMarks/change.ts 1,
     // mcp/marksTool.ts 3, viewer/page/previewPage.ts 2, geometry/tolerances.ts 1) (odd/tasks/CMD-134.md).
-    expect(left).toBeLessThanOrEqual(3047)
+    // and ARE-121 6: grid_measure what=sight's targets (mcp/readTools.ts 1) and what the sight figures decide
+    // (geometry/tolerances.ts 5) (odd/tasks/ARE-121.md).
+    expect(left).toBeLessThanOrEqual(3053)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
