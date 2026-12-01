@@ -95,6 +95,7 @@ import { curveFault, wallCurve } from './arc'
 import { outlineKnown, slabOutline } from './outline'
 import { buildingPlan, isOutdoor, outdoorOnlyWalls } from './outdoor'
 import { KEPT_DRAWN, keptIn } from './kept'
+import { gridMarksOf, facadeGridMarks, type GridMark } from './gridMarks'
 import { facadeDatums, type DatumReference, type PlanDatum } from './datums'
 
 /** The sides a facade is drawn for: the drawing's four (C4). */
@@ -332,6 +333,8 @@ export interface Facade {
   readonly items: readonly string[]
   /** SHT-63: the parts of the facade and the dormers it shows, by id, floor by floor; left out when it shows none. */
   readonly parts?: readonly string[]
+  /** SHT-47: the structural grid lines it shows, left to right; left out when there are none. */
+  readonly gridMarks?: readonly GridMark[]
 }
 
 type Pair = readonly [number, number]
@@ -1309,6 +1312,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     // ARE-91: the site's named datums, drawn across the facade at their levels.
     ...facadeDatums(plan),
     items: (plan.items ?? []).filter((item) => itemIds.has(item.id)).map((item) => item.id),
+    ...gridMarksOf(facadeGridMarks(plan, { across, u0, u1 }, levels.map((l) => l.floor)))
     ...(partIds.length === 0 ? {} : { parts: partIds })
   }
 }

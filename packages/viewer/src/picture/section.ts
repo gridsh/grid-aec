@@ -49,6 +49,7 @@ import { highestLimit, limitLineNodes, type LimitLineInput } from './limitLines'
 import { SECTION_TINT, keysTogether, roomUses, usesKeyBand } from './useColour'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { sectionContextNodes } from './sectionContext'
+import { gridHeadroomPx, gridMarkNodes } from './gridMarks'
 
 export interface SectionPictureOptions {
   /** Width in pixels. 1200 by default. */
@@ -188,7 +189,7 @@ function aroundSection(section: PlanSection, leftPx: number, rightPx: number, mp
   const building = buildingOf(section)
   const min = { x: Math.min(base.min.x, building.from - leftPx * mpp), y: base.min.y - Math.max(TEXT_PX.dimension * 2, bottomPx) * mpp }
   // ARE-100: up to a height limit's line and its words over it.
-  const max = { x: Math.max(base.max.x, building.to + rightPx * mpp), y: Math.max(base.max.y, top ?? -Infinity) + TEXT_PX.dimension * 2 * mpp }
+  const max = { x: Math.max(base.max.x, building.to + rightPx * mpp), y: Math.max(base.max.y, top ?? -Infinity) + Math.max(TEXT_PX.dimension * 2, gridHeadroomPx(section.gridMarks)) * mpp }
   return { min, max, width: max.x - min.x, height: max.y - min.y }
 }
 
@@ -289,6 +290,9 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   const lines = lineMetres(look, mpp, options.paperScale)
   const paper = look.colors.paper
   const nodes: SvgNode[] = []
+
+  // SHT-47: the structural grid's lines, under everything the drawing draws.
+  nodes.push(...gridMarkNodes(section.gridMarks, section.bounds.min.y, section.bounds.max.y, mpp, look, options.paperScale))
 
   // What lies beyond, farthest first: each face hides what is behind it.
   const beyond: SvgNode[] = section.beyond.map((face) =>
