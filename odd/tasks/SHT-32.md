@@ -13,7 +13,7 @@ a plan with phases, instead of drawing each state with `grid_view` and writing i
   its key drawn on it and the floor's parts of the work listed beside it;
 - the elevations before the work and after it;
 - the change take-off as its three lists (demolish, make good, new), as
-  `grid_estimate_change` gives them, each line with its quantity, unit and rule;
+  `grid_takeoff for=change` gives them, each line with its quantity, unit and rule;
 - the schedules of the work: rooms before and after with each one's change, the doors and
   windows to be demolished and the new ones, and the notes (the plan's own notes and Grid's
   notes on how the work is read and measured).

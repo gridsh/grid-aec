@@ -27,7 +27,10 @@ import { factsText, flatSchedule, openingSchedule, openingTypeSchedule, roomSche
 import type { AccessMarkLabels, ScheduleMarkLabels } from '@ongrid/floorplan/geometry/drawingMarks'
 import { accessMarkLabels, readAccess, type AccessRead } from '../quantities/accessMarks'
 import { accessBodies } from './accessSheet'
+import { clientWorkLines, worksBodies, worksLook, type WorksPicture } from './worksSheet'
+import type { PlanState } from '@ongrid/floorplan/geometry'
 import { surveyPlan } from '../quantities/survey'
+import { planAsItStands } from '../quantities/phaseState'
 import { notShownNote } from './limits'
 import { coverFigures, roundingNote } from './coverFigures'
 import { groupRooms } from './roomGroups'
@@ -38,9 +41,9 @@ import type { NamedSectionLine } from '@ongrid/floorplan/geometry/drawingMarks'
 import { displayFor, sqFt } from '../quantities/units'
 import { areaIn, showLength, shownAreaUnit, type Display } from '@ongrid/floorplan/types/units'
 
-/** SHT-27: `access` is the access sheet: the access measurements drawn on each floor, then their tables. */
-export type SheetLayout = 'client' | 'check' | 'access'
-export const SHEET_LAYOUTS: readonly SheetLayout[] = ['client', 'check', 'access']
+/** SHT-27: `access` is the access sheet: the access measurements drawn on each floor, then their tables. SHT-32: `works`, the building work before and after. */
+export type SheetLayout = 'client' | 'check' | 'access' | 'works'
+export const SHEET_LAYOUTS: readonly SheetLayout[] = ['client', 'check', 'access', 'works']
 /** The drawing box on a floor page, in PDF points: what the frames are fitted to. */
 export const PLAN_BOX = { width: 700, height: 640 } as const
 
@@ -97,7 +100,8 @@ export function planPictureOptions(picture: Extract<SheetPicture, { kind: 'plan'
       frame,
       width,
       height: steps * SHAPE.height,
-      look: SHEET_LOOK,
+      // SHT-32: a works plan in the works look of its convention.
+      look: picture.works === undefined ? SHEET_LOOK : worksLook(picture.works.convention),
       paperScale: (shown.width * 1000) / (PLAN_BOX.width * POINT_MM),
       ...(picture.ids ? { labels: { ids: true } } : {}),
       // ARE-15: the schedules' marks, tied to the rows on the schedule pages; SHT-23: the lines
@@ -134,13 +138,17 @@ export type SheetPicture =
       readonly sections?: readonly NamedSectionLine[]
       /** SHT-27: on the access sheet, the access measurements, by part id. */
       readonly access?: AccessMarkLabels
+      /** SHT-32: on the works sheet, the state of the plan drawn, its look and its key. */
+      readonly works?: WorksPicture
     }
   | { readonly kind: 'model' }
   /**
    * SHT-23: an elevations or sections page's drawings, at one scale (N in 1:N) on A3, each placed
    * in `DRAWINGS_BOX` (`sideDrawings.ts`), and the words of the page's title block.
    */
-  | { readonly kind: 'drawings'; readonly scale: number; readonly drawings: readonly PlacedDrawing[]; readonly block: TitleBlockWords }
+  | { readonly kind: 'drawings'; readonly scale: number; readonly drawings: readonly PlacedDrawing[]; readonly block: TitleBlockWords
+      /** SHT-32: on the works sheet, the building as it stands before or after the work. */
+      readonly state?: PlanState }
 
 /** SHT-23: the cells of a page's title block, as a drawing at a scale has them (SHT-6). */
 export interface TitleBlockWords {
@@ -256,14 +264,14 @@ export function floorFrames(loaded: LoadedPlan): ReadonlyMap<string, Bounds> {
 }
 
 /** A floor page's picture, with the zoom of `grid draw`'s picture of that floor. */
-function floorPicture(loaded: LoadedPlan, frames: ReadonlyMap<string, Bounds>, floor: string, ids: boolean, marks?: ScheduleMarkLabels, sections: readonly NamedSectionLine[] = [], access?: AccessMarkLabels): SheetPicture {
+function floorPicture(loaded: LoadedPlan, frames: ReadonlyMap<string, Bounds>, floor: string, ids: boolean, marks?: ScheduleMarkLabels, sections: readonly NamedSectionLine[] = [], access?: AccessMarkLabels, works?: WorksPicture): SheetPicture {
   const frame = frames.get(floor)!
   const drawn = pictureView(loaded.plan, { floor })
   // The zoom at which a room name is MIN_LABEL_PT on paper: pixels of a name, times metres per
   // pixel, times points per metre of the box. `grid draw`'s zoom stands unless it is smaller.
   const shown = fitTo(frame, PLAN_BOX.width / PLAN_BOX.height)
   const readable = (MIN_LABEL_PT * shown.width) / (TEXT_PX.roomName * PLAN_BOX.width)
-  return { kind: 'plan', floor, frame, metresPerPixel: Math.max(drawn.view.width / drawn.width, readable), ids, ...(marks === undefined ? {} : { marks }), ...(sections.length === 0 ? {} : { sections }), ...(access === undefined ? {} : { access }) }
+  return { kind: 'plan', floor, frame, metresPerPixel: Math.max(drawn.view.width / drawn.width, readable), ids, ...(marks === undefined ? {} : { marks }), ...(sections.length === 0 ? {} : { sections }), ...(access === undefined ? {} : { access }), ...(works === undefined ? {} : { works }) }
 }
 
 function undecidedNote(loaded: LoadedPlan, floor: string, w: Words): string[] {
@@ -405,13 +413,15 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
     : [areaFigure(areas.grossInternal, w.say('sheet.figure.grossInternal'), units, w)]
   // SHT-21: then the figures the building's kind is judged by, its storeys, heights and ratio.
   const { figures, more } = coverFigures(survey, areas, headline, units, w)
+  // SHT-32: a plan with phases says it holds work, and the area the work gains.
+  const work = clientWorkLines(loaded.plan, units, w)
 
   const stairsDrawn = facts.connections.stairs.length > 0
   const limits = facts.connections.unjoined.length > 0 ? [w.say('sheet.stairLimit')] : []
   const cover: Body = {
     // CNT-50: the site's name and address under the title, or before the words' own paragraphs.
     kind: 'cover', floor: null, topLine: title, title, subtitle: words?.headline ?? place,
-    paragraphs: [...(words?.headline !== undefined && place !== null ? [place] : []), ...(words?.intro ?? [])], figures,
+    paragraphs: [...(words?.headline !== undefined && place !== null ? [place] : []), ...(words?.intro ?? []), ...work.lines], figures: work.figure === null ? figures : [...figures, work.figure],
     // ARE-120: a building of mixed use's areas by kind of building or zone, the core apart.
     table: coverGroupsTable(loaded.plan, areas, units, w), picture: { kind: 'model' },
     notes: [
@@ -503,17 +513,7 @@ function areaScheduleBodies(sets: readonly string[][], setTitle: (set: readonly 
 function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date: Date, w: Words, layout: SheetLayout, plan: LoadedPlan['plan']): Body[] {
   if (sides === null) return []
   const scale = scaleText(sides.scale)
-  const block = (drawing: string): TitleBlockWords => ({
-    project: projectWithPlace(title, plan, w.language),
-    drawing,
-    scale: w.say('sheet.block.scaleOn', { scale, paper: 'A3' }),
-    date: dateText(date, w),
-    status: w.say('sheet.status.draft'),
-    labels: {
-      project: w.say('sheet.block.project'), drawing: w.say('sheet.block.drawing'), scale: w.say('sheet.block.scale'),
-      date: w.say('sheet.block.date'), status: w.say('sheet.block.status'),
-    },
-  })
+  const block = (drawing: string): TitleBlockWords => titleBlock(title, drawing, scale, date, w, plan)
   const page = (kind: 'elevations' | 'sections', pageTitle: string, subtitle: string, drawings: readonly PlacedDrawing[], notes: readonly string[]): Body => ({
     kind, floor: null, topLine: `${title} / ${pageTitle}`, title: pageTitle, subtitle,
     paragraphs: [], figures: [], table: null,
@@ -529,6 +529,21 @@ function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date:
       ...(layout === 'client' ? (sides.taken.length === 0 ? [] : [w.say('sheet.sections.takenShort')]) : sides.taken.map((t) => w.say(t.labels.length === 1 ? 'sheet.sections.taken' : 'sheet.sections.takenMany', { sections: t.labels.join(w.say('join.and')), what: w.said(t.assumed.words, t.assumed.said) }))),
     ])]),
   ]
+}
+
+/** SHT-23: a drawings page's title block. */
+function titleBlock(title: string, drawing: string, scale: string, date: Date, w: Words, plan: LoadedPlan['plan']): TitleBlockWords {
+  return {
+    project: projectWithPlace(title, plan, w.language),
+    drawing,
+    scale: w.say('sheet.block.scaleOn', { scale, paper: 'A3' }),
+    date: dateText(date, w),
+    status: w.say('sheet.status.draft'),
+    labels: {
+      project: w.say('sheet.block.project'), drawing: w.say('sheet.block.drawing'), scale: w.say('sheet.block.scale'),
+      date: w.say('sheet.block.date'), status: w.say('sheet.block.status'),
+    },
+  }
 }
 
 /** SHT-23: the sheet's elevations and sections, in its language. */
@@ -749,6 +764,26 @@ function accessSheetBodies(loaded: LoadedPlan, name: string, w: Words, read: Acc
   })
 }
 
+/** SHT-32: the works sheet's pages, with the floor pictures, units, elevations and title blocks every sheet has. */
+function worksSheetBodies(loaded: LoadedPlan, name: string, w: Words, date: Date): Body[] {
+  const frames = floorFrames(loaded)
+  return worksBodies(loaded, name, w, {
+    picture: (floor, works, marks) => floorPicture(loaded, frames, floor, false, marks, [], undefined, works),
+    units: sheetUnits(loaded.plan, w),
+    undecided: (floor) => undecidedNote(loaded, floor, w),
+    elevations: (state) => sidesOf({ ...loaded, plan: planAsItStands(loaded.plan, state) }, w),
+    elevationsPage: (sides, state, pageTitle) => {
+      const scale = scaleText(sides.scale)
+      return {
+        kind: 'elevations', floor: null, topLine: `${name} / ${pageTitle}`, title: pageTitle, subtitle: w.say('sheet.elevations.subtitle', { scale }),
+        paragraphs: [], figures: [], table: null,
+        picture: { kind: 'drawings', scale: sides.scale, drawings: sides.elevations, block: titleBlock(name, pageTitle, scale, date, w, loaded.plan), state },
+        notes: [w.say('sheet.sides.trueScale', { scale })],
+      }
+    },
+  })
+}
+
 export function sheetPages(loaded: LoadedPlan, words: SheetWords | null, layout: SheetLayout, options: SheetOptions): Sheet {
   // A check sheet takes nothing from sheet.json, not even its name.
   // CNT-50: a plan that states no name of its own is named by its site's.
@@ -759,7 +794,9 @@ export function sheetPages(loaded: LoadedPlan, words: SheetWords | null, layout:
     ? clientBodies(loaded, words, own, w, options.date, options.accessNotes)
     : layout === 'access'
       ? accessSheetBodies(loaded, own, w, options.access ?? readAccess(undefined, '', loaded.plan))
-      : checkBodies(loaded, own, w, options.date)
+      : layout === 'works'
+        ? worksSheetBodies(loaded, own, w, options.date)
+        : checkBodies(loaded, own, w, options.date)
   const date = dateText(options.date, w)
   const label = w.say('label')
   const pages = bodies.map((body, i): SheetPage => ({

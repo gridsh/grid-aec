@@ -580,6 +580,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-91: two more, grid_change_opening's openings and floor.
   // WRT-110: two more, grid_write_rooms's mode and its refusal beside layout, scan or from.
   // VEW-119: one more, grid_change_opening's set.
+  // SHT-32: one more, grid_sheet's layout works.
   'packages/cli/src/mcp/writeTools.ts': [215, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
