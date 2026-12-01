@@ -2,7 +2,8 @@
  * VEW-95: what the plan states that an elevation does not draw, as a section lists what it took.
  *
  * An elevation draws walls, openings, slabs, roofs, columns, dormers and the facade's parts
- * (SHT-63) and the ground. It draws no material, nothing below the ground, and none of the site's things or the shapes round the
+ * (SHT-63), the ground, and a wall's material (SHT-35). It draws no door's, window's or glass wall's
+ * material, nothing below the ground, and none of the site's things or the shapes round the
  * plan. A person or an agent who describes the picture must not call it complete while the plan
  * states such a part, so each answer lists them. Pure: the plan and its facade in, plain data
  * out, neither changed. Nothing is listed for a plan that states none of them.
@@ -12,7 +13,7 @@ import type { FloorPlan } from './plan'
 import type { Facade } from './facade'
 import { floorElevations } from './elevations'
 import { planFloors } from './floors'
-import { openingTypeOf, wallTypeOf } from './partTypes'
+import { openingTypeOf, wallGlazed, wallTypeOf } from './partTypes'
 import { tolerance } from './tolerances'
 import { facadePartyWalls } from './sectionContext'
 import { english, joined, name, said, withSentence, type Said } from '../messages/say'
@@ -39,10 +40,11 @@ export function facadeLeftOut(plan: FloorPlan, facade: Facade): readonly FacadeL
     found.push(withSentence({ kind, ids, words: english(sentence) }, sentence))
   }
 
-  // The materials the plan states for the walls and openings this side shows.
+  // The materials the plan states for the walls and openings this side shows. SHT-35: a wall's
+  // material is drawn on its faces, unless the wall is glass, so only a glass wall's is listed.
   const seenWalls = new Set(facade.walls)
   const seenOpenings = new Set(facade.openings)
-  const walls = plan.walls.filter((w) => seenWalls.has(w.id)).map((w) => ({ id: w.id, material: wallTypeOf(plan, w)?.material }))
+  const walls = plan.walls.filter((w) => seenWalls.has(w.id) && wallGlazed(plan, w)).map((w) => ({ id: w.id, material: wallTypeOf(plan, w)?.material }))
   const openings = plan.openings.filter((o) => seenOpenings.has(o.id)).map((o) => ({ id: o.id, material: openingTypeOf(plan, o)?.material }))
   const made = [...walls, ...openings].filter((part) => part.material !== undefined)
   if (made.length > 0) add('material', made.map((part) => part.id), said('drawing.facade.leftOut.material', { materials: list(unique(made.map((part) => part.material!))), ids: list(made.map((part) => part.id)) }))

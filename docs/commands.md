@@ -1573,6 +1573,18 @@ building above), and each plane lists its edges as seen (`roofLines`). Elevation
 follow the projected edge. Abutments stay where the roof meets the building above. The plan holds
 no overhang dimension. Sections, the 3D model and roof quantities use the plan's roof footprint.
 
+A wall whose type names a material ([wall types](plan-file.md#named-wall-door-and-window-types-and-finishes)) is drawn in it (SHT-35), as the
+plan hatches it: the material's name, in the person's own words, decides how. Brick is drawn as
+courses with staggered joints, blockwork as larger courses, stone as large coursed blocks, render
+as a stipple, cladding (timber, boards, metal panels) as close level boards and concrete as panel
+joints; a material Grid does not recognise takes the hatch the plan gives it. The finish seen
+decides: rendered brick is render, stone cladding stone. The patterns are drawn at a size on paper
+(a step of 1 mm in the technical look, 4 pixels on the screen), as a roof's courses are, so they
+read alike at any scale. In the working look each family also takes a light tone; the technical
+look stays black on white. A key under the elevation lists each material drawn with its pattern
+("Wall: Red facing brick"). A glass wall is left to the elevation's glass, and its material, a
+door's and a window's stay in what the elevation lists as left out.
+
 ## A site plan: `grid draw --site`
 
 `grid draw --site` draws the site plan instead of a floor plan (VEW-85): the plot seen from above
