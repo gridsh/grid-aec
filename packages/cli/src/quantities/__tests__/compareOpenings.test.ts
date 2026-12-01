@@ -110,3 +110,13 @@ describe('an opening that moved', () => {
     expect(compared.openingsChanged).toEqual([])
   })
 })
+
+describe('CMD-92: an opening the same to the centimetre', () => {
+  it('is not listed as changed with a size that reads the same on both sides', () => {
+    const before = plan()
+    const after: FloorPlan = { ...before, openings: before.openings.map((o) => (o.id === 'front' ? { ...o, width: o.width + 0.0004 } : o)) }
+    const c = comparePlans(surveyPlan(before), surveyPlan(after))
+    expect(c.openingsChanged).toEqual([])
+    expect(c.verdict).not.toMatch(/0\.90 → 0\.90/)
+  })
+})

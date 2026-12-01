@@ -523,7 +523,10 @@ const compareTool: GridTool = {
       const floors = surveys.map((survey) => floorArg(survey.plan, args['floor']))
       const { sheetView } = await import('../draw/views')
       // MSG-34: the sheet's words and label in the call's language, else each plan's own.
-      const sheet = await sheetView(surveys.map((survey, i) => ({ plan: survey.plan, title: labels[i]!, ...(floors[i] ? { floor: floors[i] } : {}) })), 'working', context.language)
+      // CMD-92: what differs marked on each option, captioned, with one line saying what is compared.
+      const { compareSheet } = await import('../draw/compareSheet')
+      const marked = compareSheet(surveys, labels, comparisons, surveys.map((survey, i) => ({ plan: survey.plan, title: labels[i]!, ...(floors[i] ? { floor: floors[i] } : {}) })), context.language)
+      const sheet = await sheetView(marked.entries, 'working', context.language, marked.heading)
       image = { data: sheet.png, mimeType: 'image/png' as const }
       lines.push(`The sheet: ${labels.join(', ')} side by side, all at 1 m = ${sheet.pxPerMetre.toFixed(1)} px. Look at it before you describe it.`)
     }
