@@ -348,6 +348,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   missing: 'What is missing, with why.',
   missingWalls: LIST('walls that are missing'),
   mix: LIST('the mix of homes'),
+  mixChange: 'The change in the mix of the lettable rooms by type, the rooms in all and the lettable area, each before, after and change, as data.',
   modules: LIST('the ids of the modules'),
   more: `How many more there are. ${COUNT}`,
   moved: `What moved: a count, or the parts moved.`,

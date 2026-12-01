@@ -296,6 +296,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
   // CMD-122: two more, a wish's document and drawn_otherwise.
+  // CMD-89: one more, what mixChange holds.
   'packages/cli/src/mcp/outputFields.ts': [542, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
