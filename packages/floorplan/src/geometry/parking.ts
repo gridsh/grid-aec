@@ -17,7 +17,7 @@
  * Pure: a plan in, shapes, counts, figures and issues out. Never throws on a plan the schema reads.
  */
 
-import { BAY_KINDS_STATED, type Bay, type BayKindStated, type Ramp, RampSegment } from '../types/floorplan'
+import { BAY_KINDS_STATED, type Bay, type BayKindStated, type Ramp, type RampSegment } from '../types/floorplan'
 import type { FloorPlan } from './plan'
 import { floorOf, floorsHoldingOnlyALevel, planFloors, wholePlan } from './floors'
 import { floorElevations } from './elevations'

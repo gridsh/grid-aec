@@ -3649,11 +3649,6 @@ export const RampSchema = z.preprocess(withRunFromEnds, z.object({
   toGround: z.literal(true).optional(),
   fromPoint: text('name').pipe(z.string().min(1)).optional(),
   toPoint: text('name').pipe(z.string().min(1)).optional(),
-}).superRefine((ramp, ctx) => {
-  for (const end of ['from', 'to'] as const) {
-    const stated = [`${end}Level`, `${end}Ground`, `${end}Point`].filter((key) => (ramp as Record<string, unknown>)[key] !== undefined)
-    if (stated.length > 1) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [stated[1]!], message: english(said('read.ramp.endTwice', { end: saidName(end), first: saidName(stated[0]!), second: saidName(stated[1]!) })) })
-  }
   // LVL-45 (C29): how it climbs, stretch by stretch from its edge on `from`.
   profile: z
     .array(RampSegmentSchema)
@@ -3665,6 +3660,11 @@ export const RampSchema = z.preprocess(withRunFromEnds, z.object({
       if (open.some((segment) => segment.slope === 0)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: english(said('read.ramp.profileOpenFlat')) })
     })
     .optional(),
+}).superRefine((ramp, ctx) => {
+  for (const end of ['from', 'to'] as const) {
+    const stated = [`${end}Level`, `${end}Ground`, `${end}Point`].filter((key) => (ramp as Record<string, unknown>)[key] !== undefined)
+    if (stated.length > 1) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [stated[1]!], message: english(said('read.ramp.endTwice', { end: saidName(end), first: saidName(stated[0]!), second: saidName(stated[1]!) })) })
+  }
 }))
 
 /**
