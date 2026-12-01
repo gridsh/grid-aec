@@ -13,6 +13,7 @@ import type { DoorType, FloorPlan, Opening, Room, Wall, WallType, WindowType } f
 import { FINISH_SURFACES, type FinishSurface } from '../types/floorplan'
 import { likelyId } from '../types/nearest'
 import { english, joined, name, said, type MessageKey, type Said } from '../messages/say'
+import { openingBlockedUp } from './blocked'
 import { isFloorSlice } from './floors'
 import { withSaid } from './issueWords'
 import type { Issue } from './validate'
@@ -67,8 +68,9 @@ function typeIsGlass(type: { readonly glazed?: boolean | undefined; readonly mat
  * eye view's window list count it. A window is, unless its type says it is not; a door only when
  * its type says it is (`glazed`, or a glass material). A doorless opening is a hole, not glass.
  */
-export function openingGlazed(plan: Pick<FloorPlan, 'types'>, opening: Pick<Opening, 'type' | 'doorType' | 'windowType'> & { readonly kind?: Opening['kind'] }): boolean {
-  if (opening.type === 'opening') return false
+export function openingGlazed(plan: Pick<FloorPlan, 'types'>, opening: Pick<Opening, 'type' | 'doorType' | 'windowType' | 'properties'> & { readonly kind?: Opening['kind'] }): boolean {
+  // CMD-87: a blocked-up door or window is filled in: no glass.
+  if (opening.type === 'opening' || openingBlockedUp(opening)) return false
   const stated = typeIsGlass(openingTypeOf(plan, opening))
   // WRT-109: a serving hatch is a hole with no glass, unless its type says it is glazed.
   return stated ?? (opening.type === 'window' && opening.kind !== 'hatch')

@@ -95,6 +95,7 @@ import { roomFloorOffset } from './steps'
 import { isShopfront, windowKindOf } from './openingKinds'
 import { openingHead, type HeadPoint } from './roofOpenings'
 import { facadeOpeningMarks, type FacadeOpeningMark } from './facadeOpenings'
+import { blockedInfill, type BlockedInfill } from './blocked'
 import { curveFault, wallCurve } from './arc'
 import { outlineKnown, slabOutline } from './outline'
 import { buildingPlan, isOutdoor, outdoorOnlyWalls } from './outdoor'
@@ -216,6 +217,12 @@ export interface FacadeOpening {
   readonly outline?: readonly (readonly [number, number])[]
   /** SHT-39: how it opens, as the usual marks of an elevation; none when it is fixed, doorless or undecided. */
   readonly marks?: readonly FacadeOpeningMark[]
+  /**
+   * CMD-87: blocked up (the fact `blocked: true`), and how: filled flush with the wall's face, or
+   * set back in its reveal. Drawn as the wall with a dashed outline, never with a window's parts.
+   * Left out for an open one.
+   */
+  readonly blocked?: BlockedInfill
 }
 
 /** VEW-63: a rectangle across a facade: `u0` to `u1` left to right, `bottom` to `top` up. */
@@ -648,10 +655,17 @@ function openingsIn(
       u1: fine(Math.max(...ends)),
       bottom: fine(floorLevel + opening.sill),
       top: fine(floorLevel + opening.sill + opening.height),
-      reveal: fine(wall.thickness)
+      reveal: fine(wall.thickness),
+      ...withBlocked(opening)
     })
   }
   return out
+}
+
+/** CMD-87: a blocked opening's infill, for its record; nothing for an open one. */
+function withBlocked(opening: Opening): { blocked?: BlockedInfill } {
+  const infill = blockedInfill(opening)
+  return infill === null ? {} : { blocked: infill }
 }
 
 /**
@@ -1242,7 +1256,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
         const o = marks.length === 0 ? unmarked : { ...unmarked, marks }
         // WRT-113: a shopfront is seen as a window is, by its parts, with no sill under it.
         if (opening !== undefined && owner !== undefined && isShopfront(opening) && opening.height > 0 && opening.width > 0) return { ...o, window: { ...windowSeen(o, opening, owner, direction, across, Math.min(...zs), Math.max(...zs)), sill: null } }
-        if (o.type !== 'window' || opening === undefined || owner === undefined || !(opening.height > 0) || !(opening.width > 0)) return o
+        if (o.type !== 'window' || o.blocked !== undefined || opening === undefined || owner === undefined || !(opening.height > 0) || !(opening.width > 0)) return o
         // WRT-109: a window whose top follows the roof is seen as its shape.
         const head = openingHead(plan, opening, owner)
         if (head !== null) return { ...o, outline: seenShape(o, opening, owner, head, across) }

@@ -30,6 +30,7 @@
  */
 import {
   indexPlan,
+  openingBlockedUp,
   phaseReading,
   planHasPhases,
   tolerance,
@@ -471,7 +472,9 @@ export function phasedPatch(plan: FloorPlan, patch: Patch): Patch {
       continue
     }
     openingChanges.set(id, change)
-    if (movedWalls.has(opening.wall) || !SHAPE_KEYS.some((key) => change[key] !== undefined)) continue
+    // CMD-87: an opening blocked up or opened again is another opening too: infill in, or out.
+    const blockedFlips = change.properties !== undefined && openingBlockedUp(opening) !== openingBlockedUp({ properties: change.properties ?? undefined })
+    if (movedWalls.has(opening.wall) || (!SHAPE_KEYS.some((key) => change[key] !== undefined) && !blockedFlips)) continue
     const old = freeId(taken, id)
     addOpenings.push({ ...statedOpening(opening), id: old, ...seatBefore(opening), phase: 'demolished' })
     openingChanges.set(id, { ...change, phase: 'new' })

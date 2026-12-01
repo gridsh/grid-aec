@@ -23,6 +23,7 @@
 import {
   dot,
   limit,
+  openingBlockedUp,
   partPhases,
   planHasPhases,
   sub,
@@ -57,6 +58,7 @@ export const CHANGE_RULES = {
   wallEnd: 'Where a wall to be demolished ended on a wall that stays, the face of the wall that stays to be made good: its height, once for each such end.',
   cut: 'Each new door, window and doorless opening cut through a wall that stays, by the wall\'s kind and thickness: its hole, less the part of it an opening to be demolished in the same wall leaves open already.',
   infill: 'Each opening to be demolished in a wall that stays, filled in to the wall\'s kind and thickness: its hole, less the part of it a new opening in the same wall takes.',
+  removeInfill: 'Each blocked-up opening to be opened again or taken out, its infill taken out of the wall it fills: its hole, by the wall\'s kind and thickness.',
   reveals: 'Round each new door, window and doorless opening cut in a wall that stays, its two sides and its head, and its sill when it has one, times the thickness of the wall.',
   newWall: 'Each new wall, by the kind and thickness the plan states: its centre-line length times its height, less the openings in it.',
   newOpening: 'Each new door, window and doorless opening, counted once by the size of its hole.',
@@ -160,7 +162,8 @@ export function planChange(plan: FloorPlan, options: { floors?: readonly string[
     // CNT-18: a curved wall's length is along its curve.
     const length = wallLength(wall)
     if (length < tolerance('noLength')) continue
-    const holes = inWall(wall).reduce((sum, o) => sum + hole(o, rise(wall)), 0)
+    // CMD-87: a blocked-up opening's hole is wall, demolished or built with it.
+    const holes = inWall(wall).filter((o) => !openingBlockedUp(o)).reduce((sum, o) => sum + hole(o, rise(wall)), 0)
     const p = phase(wall.id)
     const rebuiltAs = rebuiltBy.get(wall.id)
     const rebuiltLine = (list: ChangeList, prefix: string, key: 'takeoff.rebuilt.down' | 'takeoff.rebuilt.up', rule: string, quantity: number): void => {
@@ -190,10 +193,19 @@ export function planChange(plan: FloorPlan, options: { floors?: readonly string[
   for (const opening of openings) {
     const wall = byId.get(opening.wall)!
     const p = phase(opening.id)
+    // CMD-87: a blocked-up opening is wall, not a door or window. One to be demolished is its
+    // infill taken out (reopened, or gone with its wall's own demolition); a new one is the
+    // infill of the open one it replaces, counted with that one.
+    if (openingBlockedUp(opening)) {
+      if (p === 'demolished' && phase(wall.id) !== 'demolished' && wall.virtual !== true) {
+        wallLine('demolish', 'demolish:infill', wall, CHANGE_RULES.removeInfill, 'Infill taken out of blocked-up openings', hole(opening, rise(wall)))
+      }
+      continue
+    }
     if (p === 'demolished') {
       openingLine('demolish', 'demolish', opening, CHANGE_RULES.demolishOpening, 'To be demolished:')
       if (phase(wall.id) === 'existing' && wall.virtual !== true) {
-        const taken = inWall(wall).filter((o) => phase(o.id) === 'new').reduce((sum, o) => sum + overlap(opening, o), 0)
+        const taken = inWall(wall).filter((o) => phase(o.id) === 'new' && !openingBlockedUp(o)).reduce((sum, o) => sum + overlap(opening, o), 0)
         const infill = Math.max(0, hole(opening, rise(wall)) - taken)
         if (infill > tolerance('areaEqual')) wallLine('make good', 'make_good:infill', wall, CHANGE_RULES.infill, 'Openings filled in', infill)
       }

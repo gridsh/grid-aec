@@ -12,6 +12,7 @@ import type { Vec2 } from './vec2'
 import { add, centroid, dot, fromTuple, intersectLines, scale, sub } from './vec2'
 import { limit, tolerance } from './tolerances'
 import { typeMaterial, wallTypeOf } from './partTypes'
+import { openingBlockedUp } from './blocked'
 import type { SliceSide, WallAxis } from './wall'
 import { openingAxis, openingsCutting, runGuests, type AxisPoint } from './openingRun'
 import { openingChord, openingSpan, wallAxis, wallCenterline, wallParts, wallPath, wallPlanSlices, wallSegments, wallSliceShape } from './wall'
@@ -232,6 +233,11 @@ export interface PlanOpening {
    * or a high-level window (CNT-14). A drawing draws it dashed. Left out for every other opening.
    */
   readonly above?: true
+  /**
+   * CMD-87: blocked up (the fact `blocked: true`): filled in to its wall, drawn as the wall with a
+   * dashed outline where it was, never as a door or glass. Left out for an open one.
+   */
+  readonly blocked?: true
 }
 
 /** A fixture or a piece of furniture, ready to draw (CNT-12): its footprint and its symbol inside it, to scale. */
@@ -682,7 +688,8 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
         ...assumed('opening', opening.id),
         ...phaseOf(opening.id),
         // SHT-10: a window wholly above the plan's cut is drawn dashed.
-        ...(opening.type === 'window' && (kind === 'high-level' || (opening.sill !== undefined && opening.sill >= limit('planCutHeight'))) && { above: true as const })
+        ...(opening.type === 'window' && (kind === 'high-level' || (opening.sill !== undefined && opening.sill >= limit('planCutHeight'))) && { above: true as const }),
+        ...(openingBlockedUp(opening) && { blocked: true as const })
       })
     }
   }

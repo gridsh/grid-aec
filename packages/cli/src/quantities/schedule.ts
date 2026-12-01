@@ -3,7 +3,7 @@
  * listed once with the two rooms it joins. Sizes are the hole in the wall: the plan holds no
  * frame, leaf or clear width.
  */
-import { compareIds, openingTypeOf, partHeight, partWidth, phaseReading, planForFloor, roomNumbers, sideSeenFrom, statedKind, tolerance } from '@ongrid/floorplan/geometry'
+import { compareIds, openingBlockedUp, openingTypeOf, partHeight, partWidth, phaseReading, planForFloor, roomNumbers, sideSeenFrom, statedKind, tolerance } from '@ongrid/floorplan/geometry'
 import { factText, type DoorType, type Facts, type FloorPlan, type Opening, type OpeningKind, type Phase, type WindowType } from '@ongrid/floorplan/types/floorplan'
 import { DEFAULT_LANGUAGE, english, readLanguage, say, said, type Said } from '@ongrid/floorplan/messages'
 import { planFacts, type FloorFacts, type OpeningFacts, type PlanFacts } from '../describe/facts'
@@ -502,7 +502,7 @@ export interface OpeningTypeSchedule {
 }
 
 export const OPENING_TYPE_RULE =
-  "Doors and windows of a type the plan names are that type, first, in the order the plan lists its types; one that states a size of its own is a type apart. The others are grouped into types by the kind the plan states and the size of the opening in the wall, width by height, and by the part that opens when the plan states one. Each type lists the marks of its openings, as the drawing shows them (grid_view marks schedule) and the opening schedule numbers them (of=openings)."
+  "Doors and windows of a type the plan names are that type, first, in the order the plan lists its types; one that states a size of its own is a type apart. The others are grouped into types by the kind the plan states and the size of the opening in the wall, width by height, and by the part that opens when the plan states one. Each type lists the marks of its openings, as the drawing shows them (grid_view marks schedule) and the opening schedule numbers them (of=openings). A door or window blocked up (the fact blocked true) is wall, not one to supply, and is left out."
 
 /** CNT-15: the plan's named types first, in the order it lists them, then the types of kind and size. */
 function namedFirst(a: string | null, b: string | null, order: ReadonlyMap<string, number>): number {
@@ -513,7 +513,8 @@ function namedFirst(a: string | null, b: string | null, order: ReadonlyMap<strin
 /** ARE-15: the doors, or the windows, grouped by type, each type with its openings' marks. */
 export function openingTypeSchedule(survey: Survey, of: 'door' | 'window', options: OpeningScheduleOptions = {}): OpeningTypeSchedule {
   const groups = new Map<string, { rows: OpeningScheduleRow[] }>()
-  const listed = openingSchedule(survey, options).rows.filter((row) => row.type === of)
+  // CMD-87: a blocked-up door or window is wall, not one to supply.
+  const listed = openingSchedule(survey, options).rows.filter((row) => row.type === of && !openingBlockedUp(row))
   for (const row of listed) {
     const key = JSON.stringify([row.typeKey, options.stated === undefined ? null : row.phase])
     const group = groups.get(key) ?? { rows: [] }

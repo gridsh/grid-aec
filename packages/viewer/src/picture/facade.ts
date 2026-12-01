@@ -218,6 +218,21 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
     ])
   }
 
+  // CMD-87: a blocked-up opening is the wall it is filled in to, with a dashed outline where it
+  // was; one filled set back in its reveal shows the reveal's inner edge, dashed too.
+  const blockedDash = lines.dash('demolished').map(lengthText).join(' ')
+  const blockedParts = (opening: FacadeOpening, ink: string, wallFill: string): SvgNode[] => {
+    const dashed = { stroke: ink, 'stroke-width': width('elevationOpening'), 'stroke-dasharray': blockedDash }
+    const rect = (r: FacadeRect, fill: string, part: string): SvgNode =>
+      el('rect', { 'data-part': part, 'data-id': opening.id, 'data-type': opening.type, 'data-blocked': opening.blocked, x: lengthText(r.u0), y: lengthText(-r.top), width: lengthText(r.u1 - r.u0), height: lengthText(r.top - r.bottom), fill, ...dashed })
+    const parts = [rect(opening, wallFill, 'facade-blocked')]
+    if (opening.blocked === 'recessed') {
+      const inset = Math.min(opening.reveal / 2, Math.min(opening.u1 - opening.u0, opening.top - opening.bottom) / 4)
+      parts.push(rect({ u0: opening.u0 + inset, u1: opening.u1 - inset, bottom: opening.bottom + inset, top: opening.top - inset }, 'none', 'facade-blocked-reveal'))
+    }
+    return parts
+  }
+
   const faces = facade.faces.map((face, i) => {
     const ink = face.tier === 2 ? look.colors.labelSoft : look.ink
     // SHT-45: a face tinted by the use of the room behind its wall, when asked.
@@ -225,9 +240,10 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
     const wallFill = newWork(face.wall) ?? (face.wall === null ? undefined : tints?.get(face.wall)) ?? (face.curtain === undefined ? materials?.tone(i) ?? look.colors.room : glass)
     // VEW-49: a doorless opening is a void: a hole in the face's path, the wall's edges stepping
     // back to an inner edge (its reveals), and what stands behind it seen through it.
-    const voids = face.openings.filter((o) => o.type === 'opening' && o.u0 >= face.u0 && o.u1 <= face.u1 && o.bottom >= face.bottom && o.top <= face.top)
+    const voids = face.openings.filter((o) => o.type === 'opening' && o.blocked === undefined && o.u0 >= face.u0 && o.u1 <= face.u1 && o.bottom >= face.bottom && o.top <= face.top)
     const holes = voids.map((o) => `M${lengthText(o.u0)},${lengthText(-o.bottom)}L${lengthText(o.u1)},${lengthText(-o.bottom)}L${lengthText(o.u1)},${lengthText(-o.top)}L${lengthText(o.u0)},${lengthText(-o.top)}Z`)
     const openings = face.openings.flatMap((opening) => {
+      if (opening.blocked !== undefined) return blockedParts(opening, ink, wallFill)
       const isVoid = voids.includes(opening)
       const rect = el('rect', {
         'data-part': 'facade-opening',

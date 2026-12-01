@@ -27,6 +27,7 @@ import { doorwayClearance } from '../use'
 import { isOutdoor, placesOfSafety } from '../outdoor'
 import { itemFootprint, standsInPass } from '../items'
 import { isItemKind, liesUnderfoot } from '../itemKinds'
+import { openingBlockedUp } from '../blocked'
 
 /** How far past a wall's face a point is taken to be in the room beyond it, in metres (`stepPastFace`). */
 export const STEP_PAST_FACE_M = TOLERANCES.stepPastFace.value
@@ -474,8 +475,8 @@ export function floorGraph(plan: FloorPlan, leftOut: ReadonlySet<string> = new S
   // CNT-62: the openings an item stands in as a serving pass, over a counter: never a way through.
   const passes = new Set((plan.items ?? []).flatMap((item) => (item.pass !== undefined && isItemKind(item.kind) && standsInPass(item, index) ? [item.pass] : [])))
   for (const opening of plan.openings) {
-    // A window is never a way through.
-    if (opening.type === 'window' || passes.has(opening.id)) continue
+    // A window is never a way through, nor (CMD-87) a door or opening blocked up.
+    if (opening.type === 'window' || passes.has(opening.id) || openingBlockedUp(opening)) continue
     const wall = index.wallsById.get(opening.wall)
     if (wall === undefined) continue
     const sides = openingSides(opening, index, outlines)
