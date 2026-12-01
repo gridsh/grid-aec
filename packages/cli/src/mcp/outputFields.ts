@@ -567,6 +567,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   summary: 'A summary, in words.',
   sums: 'The sums of the figures, as data.',
   sureness: 'How sure Grid is, as data.',
+  grossSureness: 'How sure each gross total is, by measure, as data.',
   surface: 'The surface a finish covers.',
   surfaces: 'The surfaces and their areas in square metres.',
   svg: 'The picture as SVG text, or null.',

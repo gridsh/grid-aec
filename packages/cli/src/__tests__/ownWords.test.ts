@@ -657,6 +657,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/preview/record.ts': [4, 'command'],
   // LVL-41: one fewer, the lift's car and doors now come from the message files.
   'packages/cli/src/quantities/access.ts': [48, 'notYet'],
+  'packages/cli/src/quantities/areaRanges.ts': [1, 'notYet'],
   'packages/cli/src/quantities/areas.ts': [9, 'notYet'],
   // ARE-94: six, the refusals of a boundary edge named as a measure's target.
   // ARE-102: two fewer, the new floor's rule and words now come from the message files.
