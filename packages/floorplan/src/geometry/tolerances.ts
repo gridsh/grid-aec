@@ -1597,6 +1597,16 @@ export const TOLERANCES = {
       'or an escalator drawn as a stair, or a walking line drawn too short for its rise.',
     basis: own
   },
+  stairStrideOff: {
+    kind: 'limit',
+    value: 0.12,
+    unit: 'm',
+    decides:
+      "Grid's own size, not a code figure. A stair that states its risers is questioned " +
+      '(`stair/steps-off-stride`, LVL-48) when twice its riser plus its going is further than this ' +
+      'from `stairStepLength`, the stride Grid chooses the risers of an unstated stair by.',
+    basis: own
+  },
 
   // ── The plan as drawn (SHT-11) ────────────────────────────────────────────────────────────
   planCutHeight: {

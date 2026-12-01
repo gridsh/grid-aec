@@ -832,7 +832,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-127: two more, what loopRoundLeast and carryTurnStep decide.
   // ARE-129: four more, frontageTurn's description and farFromOrigin's, against the plan's size.
   // LVL-45: seven more, what rampGradeChange, rampProfileRiseDiffers and rampProfileLengthDiffers decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [657, 'developer'],
+  // LVL-48: three more, what stairStrideOff decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [660, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

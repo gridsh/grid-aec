@@ -155,7 +155,8 @@ describe('a stair that cannot be laid out, or joins nothing', () => {
   it('warns when an end is in no room, and then joins nothing', () => {
     const outside = withStair(stairHouse(), { run: [[0.6, -2], [0.6, 0.6]] })
     const issues = validatePlan(outside).issues.filter((i) => i.entity === 'stair')
-    expect(issues).toMatchObject([{ code: 'stair/end-in-no-room', id: 's1', severity: 'warning' }])
+    // The stretch before the room crosses the wall and is open air too (LVL-48).
+    expect(issues).toMatchObject([{ code: 'stair/end-in-no-room', id: 's1', severity: 'warning' }, { code: 'stair/crosses-wall' }, { code: 'stair/outside-rooms' }])
     expect(issues[0]!.message).toContain('starts on "Ground floor" in no room')
     expect(floorJoins(outside).joins).toEqual([])
     expect(checkPlanSanity(outside).notChecked).toMatchObject([{ reason: 'no_stairs', floor: 'first' }])

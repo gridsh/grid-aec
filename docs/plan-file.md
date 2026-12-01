@@ -12,7 +12,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [A step inside a floor](#a-step-inside-a-floor): `room/offset-question`
 - [A raked floor, in rows](#a-raked-floor-in-rows): `room/rake-front`, `room/rake-deep`
 - [Walls through floors, and floors that line up](#walls-through-floors-and-floors-that-line-up): `wall/through-floor`, `room/cross-floor`, `floor/out-of-line`, `floor/set-back`, `floor/split-level`, `floor/gap-under-slab`, `floor/walls-past-floor`, `floor/slab-in-storey`, `room/stair-shifted`, `room/lift-shifted`, `opening/floor-not-on-wall`
-- [Stairs that join two floors](#stairs-that-join-two-floors): `stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`, `stair/too-few-risers`, `stair/duplicate-id`, `stair/end-in-no-room`, `stair/arc-ends-apart`, `stair/arc-too-tight`, `stair/going-short`, `room/stair-out-of-line`, `room/lift-out-of-line`, `floor/no-stair`
+- [Stairs that join two floors](#stairs-that-join-two-floors): `stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`, `stair/too-few-risers`, `stair/duplicate-id`, `stair/end-in-no-room`, `stair/arc-ends-apart`, `stair/arc-too-tight`, `stair/going-short`, `stair/steps-off-stride`, `stair/crosses-wall`, `stair/outside-rooms`, `room/stair-out-of-line`, `room/lift-out-of-line`, `floor/no-stair`
 - [Slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground): `opening/below-ground`
 - [Sloped roofs and ceilings](#sloped-roofs-and-ceilings): `opening/above-roof`, `floor/rooflight-misplaced`, `floor/dormers-not-drawn`, `floor/dormer-misplaced`, `floor/roof-part-misplaced`, `floor/roof-over-misplaced`, `floor/roof-not-drawn`, `wall/under-roof`, `opening/missing-wall`
 - [A floor outline before the walls](#a-floor-outline-before-the-walls): `floor/past-outline`; massing, storeys, homes and parking spaces
@@ -571,6 +571,15 @@ riser, a going or a width against a code. A going on the walking line shallower 
 least drawn going, 0.15 m (`stairGoingLeast`, Grid's own size, not a code figure), is worth a look
 (`stair/going-short`, a warning): treads that short are a ladder or an escalator drawn as a stair,
 or a walking line drawn too short for its rise.
+
+A stair that states its risers is asked about them (`stair/steps-off-stride`, a warning) when
+twice its riser plus its going is further than 0.12 m (`stairStrideOff`, Grid's own size, not a
+code figure) from the stride (`stairStepLength`) Grid chooses the risers of an unstated stair by:
+13 risers of 0.12 m is a stair drawn for another rise. A ladder or an escalator is never asked.
+Its walking line is also followed on plan, every 0.05 m: a stretch inside the solid body of a
+wall of the floor it climbs from, where the wall has no opening (`stair/crosses-wall`), and a
+stretch in no room of either floor it joins and in no wall's body (`stair/outside-rooms`, open
+air) are each worth a look. Both are warnings: the stair stays in every view.
 
 The way-out check follows routes up and down the stair, so an upper floor or a basement is
 checked through it down to a door. Rooms used as a stair on neighbouring floors that lie one over

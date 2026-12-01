@@ -41,6 +41,7 @@ import { add, area, distance, fromTuple, normalize, perp, scale, sub } from './v
 import { limit, tolerance } from './tolerances'
 import { metresText } from './rounding'
 import { pointSaid } from './issueWords'
+import { stairQuestions } from './stairChecks'
 import type { Said } from '../messages/say'
 import { english, joined, name as idName, num, said } from '../messages/say'
 
@@ -148,6 +149,9 @@ export type StairProblemCode =
   | 'stair/arc-ends-apart'
   | 'stair/arc-too-tight'
   | 'stair/going-short'
+  | 'stair/steps-off-stride'
+  | 'stair/crosses-wall'
+  | 'stair/outside-rooms'
 
 /** Why a stair is left out, or what is worth a look on one that is laid out. */
 export interface StairProblem {
@@ -618,6 +622,8 @@ export function planStairs(plan: FloorPlan, broken: BrokenOnFloor): PlanStairs {
       const key = side === layout.lower ? 'issue.stair/end-in-no-room' : 'issue.stair/end-in-no-room.arrives'
       problems.push(problem(stair.id, 'stair/end-in-no-room', 'warning', said(key, { stair: idName(stair.id), floor: idName(floorName) })))
     }
+    // LVL-48: stated risers off the stride, a flight through a wall, a flight in open air.
+    for (const asked of stairQuestions(layout, whole, rooms)) problems.push(problem(stair.id, asked.code, 'warning', asked.said))
   }
   return { stairs: laidOut, problems }
 }
