@@ -170,10 +170,11 @@ export function planDrawing(plan: FloorPlan, floor: string, look: 'working' | 't
 }
 
 /** LVL-9: a section along a line through every floor, with the section it was drawn from. */
-export async function sectionView(plan: FloorPlan, line: SectionLine, look: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits?: readonly LimitLineInput[]): Promise<PlanView & { readonly section: PlanSection; readonly chains: readonly SectionChain[] }> {
+export async function sectionView(plan: FloorPlan, line: SectionLine, look: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits?: readonly LimitLineInput[], colourBy?: 'use'): Promise<PlanView & { readonly section: PlanSection; readonly chains: readonly SectionChain[] }> {
   // MSG-11: the drawing's own words in the language asked for, else the plan's own. VEW-89: its dimension chains unless turned off.
   // ARE-100: the person's height limit drawn on it, when given.
-  const own = { look: drawingLook(look), ...(language === undefined ? {} : { language }), ...(display === undefined ? {} : { display }), ...(dimensions ? {} : { dimensions: false }), ...(limits === undefined || limits.length === 0 ? {} : { limits }) }
+  // SHT-45: its rooms by use when asked.
+  const own = { look: drawingLook(look), ...(language === undefined ? {} : { language }), ...(display === undefined ? {} : { display }), ...(dimensions ? {} : { dimensions: false }), ...(limits === undefined || limits.length === 0 ? {} : { limits }), ...(colourBy === undefined ? {} : { colourBy }) }
   // VEW-92: at a paper scale, laid out at it, as the sheet lays a section out.
   const paper = size?.paperScale
   const picture = paper === undefined
@@ -204,9 +205,10 @@ export function sectionPaperPixels(plan: FloorPlan, line: SectionLine, scale: nu
  * LVL-8: one side of the building in elevation, every floor at its level. The core works out what
  * is seen (`planFacade`); the viewer draws it (`facadePicture`), in the look asked for.
  */
-export async function facadeView(plan: FloorPlan, options: { side: FacadeSide; look: LookName; language?: Language; display?: Display; size?: PictureSize; limits?: readonly LimitLineInput[] }): Promise<PlanView & { readonly facade: Facade }> {
+export async function facadeView(plan: FloorPlan, options: { side: FacadeSide; look: LookName; language?: Language; display?: Display; size?: PictureSize; limits?: readonly LimitLineInput[]; colourBy?: 'use' }): Promise<PlanView & { readonly facade: Facade }> {
   // ARE-100: the person's height limit drawn on it, when given.
-  const own = { side: options.side, look: drawingLook(options.look), ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { display: options.display }), ...(options.limits === undefined || options.limits.length === 0 ? {} : { limits: options.limits }) }
+  // SHT-45: its faces by the use behind them when asked.
+  const own = { side: options.side, look: drawingLook(options.look), ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { display: options.display }), ...(options.limits === undefined || options.limits.length === 0 ? {} : { limits: options.limits }), ...(options.colourBy === undefined ? {} : { colourBy: options.colourBy }) }
   // VEW-92: at a paper scale, laid out at it, as the sheet lays an elevation out.
   const paper = options.size?.paperScale
   const picture = paper === undefined

@@ -45,6 +45,8 @@ import { drawingText, saidText, type DrawingWords } from './words'
 import { METRES, showLength, type Display } from '@ongrid/floorplan/types/units'
 import { scaleBarNodes, sectionTitle } from './sideTitle'
 import { highestLimit, limitLineNodes, type LimitLineInput } from './limitLines'
+import { SECTION_TINT, keysTogether, roomUses, useKeyBand } from './useColour'
+import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 
 export interface SectionPictureOptions {
   /** Width in pixels. 1200 by default. */
@@ -71,6 +73,8 @@ export interface SectionPictureOptions {
   readonly heading?: { readonly scale: number }
   /** ARE-100: the person's height limit, a dashed line at each level it reaches over the floors it is for. None when left out. */
   readonly limits?: readonly LimitLineInput[]
+  /** SHT-45: `use` fills each room it cuts by its use, with the uses in a key under it. Plain when left out. */
+  readonly colourBy?: 'use'
 }
 
 /** A section's picture, with the section it was drawn from, for the words that go with it. */
@@ -306,6 +310,20 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     })))
   }
 
+  // SHT-45: each room cut filled by its use, over what lies beyond it, light enough to read its lines.
+  const tinted = new Set<RoomUse>()
+  if (options.colourBy === 'use') {
+    const uses = roomUses(plan)
+    const fills = section.rooms.flatMap((room) => {
+      const use = uses.get(`${room.floor}\u0000${room.room}`)
+      if (use === undefined || room.open === true) return []
+      tinted.add(use)
+      const ring = [{ x: room.from, y: room.floorLevel }, { x: room.to, y: room.floorLevel }, { x: room.to, y: room.floorLevel + room.height }, { x: room.from, y: room.floorLevel + room.height }]
+      return [el('path', { 'data-part': 'section-room-use', 'data-id': room.room, 'data-floor': room.floor, 'data-use': use, d: pathOf(ring), fill: look.tints.uses[use], 'fill-opacity': SECTION_TINT, stroke: 'none' })]
+    })
+    if (fills.length > 0) nodes.push(el('g', { 'data-part': 'section-uses' }, fills))
+  }
+
   // The cut: solid, under the heavy outline in a paper look.
   const cutPath = piecesPath(section.cut)
   if (cutPath !== '') {
@@ -467,7 +485,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   // VEW-89: the dimension chains, past the level marks on the left and under the drawing.
   if (chains.length > 0) nodes.push(el('g', { 'data-part': 'section-dimensions' }, sectionChainNodes(chains, levelMarksWidth(sides.left), mpp, look, options.paperScale, units)))
 
-  const key = sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp })
+  const key = keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }), useKeyBand(tinted, look, tongue, width))
   const cutRooms = new Set(section.rooms.map((r) => `${r.floor}\u0000${r.room}`)).size
   const title = drawingText(tongue, cutRooms === 1 ? 'drawing.section.title.one' : 'drawing.section.title.many', { section: said('drawing.section.name', { label }), count: cutRooms })
   const picture: SectionPicture = { width, height, view, look, rooms: cutRooms, undecidedDoors: [], nodes, key, title, section, chains }

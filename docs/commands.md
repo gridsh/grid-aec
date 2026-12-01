@@ -37,7 +37,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid write --scan <scan.json> [--plan <plan.json>] [--replace] [--json]` | Writes a plan from a phone room scan, and keeps the scan beside it as `<plan>.scan.json` (see below) |
 | `grid check [<plan>] [--floor <id>] [--country <place>] [--full] [--json] [--seen <n> --reason <text> --by <name> \| --unseen <n>]` | Prints the report, short and about this plan unless `--full`. Every report is labelled "General guidance, not your local rules". `--country` names the place for this check, in place of the plan's `site.country`. `--seen` sets a note aside as seen (see below). With `firm-standards.json` beside the plan, the firm's own standards are set against it too, under their own heading ([a firm's own standards](firm-standards.md)) |
 | `grid describe [<plan>] [--length line\|rooms\|walls\|walk] [--for person\|agent] [--as rooms] [--floor <id>] [--pictures <folder>]` | Describes the plan in a few lines: its rooms, which rooms each opening joins, with `--length walls` its walls, and with `--length walk` the plan walked room by room, with `--pictures` a picture from each doorway (see below). `--as rooms` reads it back as rooms text, each room's number and facts on its line (WRT-74) |
-| `grid draw [<plan>] [--png \| --3d [--from <side>] [--tilt <deg>] [--distance <m>] \| --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use\|finish\|<field>] [--key] [--marks <marks>] [--section <x1,y1:x2,y2> [--toward left\|right]] [--site \| --with-site] [--paper-scale 1:50\|1:100\|1:200] [--paper A4…A0] [--out <file>] [--floor <id>] [--scale <n>]` | Draws one floor as SVG, or PNG with `--png`, or the 3D model as PNG with `--3d`, or a saved view with `--view`, or one side of the building in elevation with `--facade north` (`east`, `south`, `west`), or with `--section` a section along a line through every floor, or with `--site` the site plan, and with `--with-site` the site faint under a floor ([below](#a-site-plan-grid-draw---site)); to standard output unless `--out` names a file. In the technical look (black on white, lines in millimetres on paper) unless `--look working`; a file is always on light paper, so `--look dark` is refused ([below](#how-each-look-draws-a-plan)). `--hide`, `--colour` and `--key` choose what it shows, `--marks` adds level, elevation, section, schedule, access and set-out marks to a plan (see below); `--paper-scale` and `--paper` draw a floor plan at a stated scale on a stated paper ([below](#a-floor-plan-at-a-paper-scale-grid-draw---paper-scale)) |
+| `grid draw [<plan>] [--png \| --3d [--from <side>] [--tilt <deg>] [--distance <m>] \| --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use\|finish\|kind\|zone\|<field>] [--key] [--marks <marks>] [--section <x1,y1:x2,y2> [--toward left\|right]] [--site \| --with-site] [--paper-scale 1:50\|1:100\|1:200] [--paper A4…A0] [--stack] [--out <file>] [--floor <id>] [--scale <n>]` | Draws one floor as SVG, or PNG with `--png`, or the 3D model as PNG with `--3d`, or a saved view with `--view`, or one side of the building in elevation with `--facade north` (`east`, `south`, `west`), or with `--section` a section along a line through every floor, or with `--site` the site plan, and with `--with-site` the site faint under a floor ([below](#a-site-plan-grid-draw---site)), or with `--stack` the stacking diagram ([below](#a-stacking-diagram-grid-draw---stack)); to standard output unless `--out` names a file. In the technical look (black on white, lines in millimetres on paper) unless `--look working`; a file is always on light paper, so `--look dark` is refused ([below](#how-each-look-draws-a-plan)). `--hide`, `--colour` and `--key` choose what it shows, `--marks` adds level, elevation, section, schedule, access and set-out marks to a plan (see below); `--paper-scale` and `--paper` draw a floor plan at a stated scale on a stated paper ([below](#a-floor-plan-at-a-paper-scale-grid-draw---paper-scale)) |
 | `grid export [<plan>] --format dxf\|ifc\|glb\|obj\|usdz\|geojson\|json\|csv\|xlsx\|map [--what <table>] [--csv <table>] [--units <unit>] [--decimal point\|comma] [--floor <id>\|<name>\|all] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed\|open\|gaps\|markers] [--walls whole\|rooms] [--walkable] [--origin plan\|centre\|corner\|door\|<x,y>] [--model-scale <1:n\|factor>] [--colliders] [--date <date>] [--out <file>]` | Writes an export into `exports/` beside the plan, unless `--out` names a file. `--floor all` writes one file per floor; `--scale` (DXF) sets its sheets' scale ([every floor in one DXF](#every-floor-in-one-dxf-at-a-scale-that-fits-vew-72)). A GLB or OBJ leaves its roofs out with `--no-roofs` and writes a whole circle of curved wall with `--arc-segments` pieces; an OBJ comes with `grid.mtl` beside it ([3D files](3d-files.md)). A GLB writes its doors shut on their hinges, open, as gaps or as markers with `--doors`, and its straight walls in a piece per room with `--walls rooms`, and adds collider boxes with `--colliders` ([for a game engine or a renderer](3d-files.md#for-a-game-engine-or-a-renderer)); `--walkable` adds each floor's walkable floor as a mesh ([the walkable floor](3d-files.md#the-walkable-floor-are-117)). A GLB's zero and size are set with `--origin` and `--model-scale` ([where the model's zero is](3d-files.md#where-the-models-zero-is-and-how-big-it-is-vew-97)). A USDZ, for a phone's AR view, is the GLB's model as USD and takes the GLB's options but `--sun` ([USDZ](3d-files.md#usdz-for-a-phones-ar-view-vew-126)). A GeoJSON or JSON holds the plan's geometry as data, every floor in one frame ([the plan as data](plan-data.md)). A CSV or XLSX holds one of the plan's tables, `--what` (or `--csv <table>`), for a spreadsheet ([a table for a spreadsheet](#a-table-for-a-spreadsheet-csv-and-xlsx-vew-83)). A map is a robot map, an occupancy grid: an image and its YAML per floor, every floor in one frame, at `--resolution` and `--origin` ([a robot map](#a-robot-map-an-occupancy-grid-vew-103)). An IFC is stamped with `--date` (`2026-01-31` or a time), else `SOURCE_DATE_EPOCH` (seconds), else now: name either and two runs write the same bytes |
 | `grid sheet [<plan>] [--layout client\|check\|access\|works] [--sheet <sheet.json>] [--out <file.pdf>]` | Writes the plan as an A3 PDF for people: `--layout client`, with the words of `sheet.json`, `--layout check`, with ids and findings, `--layout access`, the access measurements drawn and tabled, or `--layout works`, the building work before and after (see below) |
 | `grid sheet [<plan>] --scale 1:N --paper A4\|A3\|A2\|A1\|A0 [--floor <id>] [--split] [--room-sizes on\|off] [--out <file.pdf>]` | Writes every floor (or one) at one true scale as a vector PDF of a page each, and an SVG and a PNG of each page, with a scale bar, caption, north and title block (`--layout drawing`, see below) |
@@ -1529,6 +1529,28 @@ upper floor's evacuation map shows the assembly point outside. A street's name i
 
 ## A floor plan at a paper scale: `grid draw --paper-scale`
 
+`--colour use` also goes with `--section`, which fills each room the line cuts by its use, and
+with `--facade`, which tints each face by the use of the room behind its wall; each lists the
+uses in a key under the drawing. Any other colour is refused for them.
+It takes `--colour`, `--look`, `--png`, `--scale`, `--units`, `--decimal`, `--lang` and `--out`,
+and refuses what picks a floor or belongs to another picture by name. A plan with nothing drawn
+on any floor is refused.
+A floor's name and level stand to the left of its band; its area (gross external, else gross
+internal, else net) and its keys or units on it: keys on a hotel floor, units on any other, each
+the flats whose lowest room is on that floor, else the floor's stated `homes`, else a hotel
+floor's bedrooms. The lift banks stand to the right, each a bar from the lowest floor it serves
+to the highest, ticked at each floor, with how many lifts it holds: a bank is the lift shafts
+(rooms used as a lift, joined floor to floor) that serve the same floors. A plan that lists
+buildings draws a stack for each, side by side, under its name. The ground is a heavier line
+where a floor stands below it. Under the drawing: the title, the totals and the key.
+- `kind` (the default): the kind of building each floor is, its own `building` or the plan's;
+- `zone`: the `zone` fact on each room (any capitals), else the floor's own `zone` fact; past ten
+  zones the last colour stands for the others, and the key says how many;
+- `use`: each room's use, in the tints a floor plan coloured by use has.
+`grid draw --stack` draws the stacking diagram instead of a floor plan (SHT-45): every floor of
+the building as one band at its own level, as tall as its floor-to-floor (to the next level up,
+else its clear height), from the lowest floor up, to one scale up the page. Each band is cut
+left to right into its parts by their share of its area and coloured by `--colour`:
 `--paper-scale` (`1:50`, `1:100` or `1:200`) draws a floor plan at that scale (VEW-105): laid out
 as a sheet lays its drawings out, one picture pixel 0.6 pt on the paper, so it prints true at 120
 pixels to the inch (times `--scale` for a PNG), and in the technical look with that scale's pen
@@ -1540,12 +1562,16 @@ fits; alone, the largest of the three scales that fits is taken. What was drawn,
 the print size are written to standard error.
 
 ```bash
+grid draw plan.json --stack --colour zone --look working --png --out stack.png
+grid draw plan.json --section 6,-2:6,12 --colour use --out section-uses.svg
+grid draw plan.json --facade south --colour use --out south-uses.svg
 grid draw plan.json --paper-scale 1:100 --out ground-100.svg
 grid draw plan.json --floor first --paper A3 --png --out first-a3.png
 ```
 
 Both are for a floor plan only: `--3d`, `--view`, `--facade`, `--section` (unless `--marks
 section` draws its line on the plan) and `--site` are refused beside them by name.
+## A stacking diagram: `grid draw --stack`
 
 ## A sheet for people: `grid sheet`
 

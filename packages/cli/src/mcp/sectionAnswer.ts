@@ -41,12 +41,12 @@ function chainLines(chains: readonly SectionChain[]): string[] {
 }
 
 /** MSG-11: the picture's own words are in `language`; the answer's text stays the tool's English, as a facade's does. */
-export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits: readonly HeightLimitLine[] = []): Promise<Answer & { readonly image: NonNullable<Answer['image']>; readonly picture: { readonly svg?: () => string; readonly bounds: null; readonly pixelToMetres?: PixelTransform } }> {
+export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits: readonly HeightLimitLine[] = [], colourBy?: 'use'): Promise<Answer & { readonly image: NonNullable<Answer['image']>; readonly picture: { readonly svg?: () => string; readonly bounds: null; readonly pixelToMetres?: PixelTransform } }> {
   const look = asked === drawingLook(asked) ? asked : `${drawingLook(asked)} (asked as ${asked})`
   // VEW-92: refused before it is drawn when it would be too large at the paper scale asked.
   const paper = size?.paperScale
   if (paper !== undefined) checkPaperFits(paper, (scale) => sectionPaperPixels(plan, line, scale, { ...(language === undefined ? {} : { language }), ...(display === undefined ? {} : { display }), dimensions, limits }), size?.scale)
-  const view = await sectionView(plan, line, asked, language, display, size, dimensions, limits)
+  const view = await sectionView(plan, line, asked, language, display, size, dimensions, limits, colourBy)
   const { section, chains } = view
   const walls = section.parts.filter((p) => p.kind === 'wall').length
   const stairs = section.parts.filter((p) => p.kind === 'stair').length
@@ -66,6 +66,8 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
     ...chainLines(chains),
     // ARE-100: the person's height limit, drawn dashed.
     ...limitDrawnText(limits, display ?? METRES),
+    // SHT-45: its rooms filled by use, when asked.
+    ...(colourBy === 'use' ? ['Each room cut is filled by its use, with the uses in the key under the drawing.'] : []),
     ...(section.assumed.length === 0 ? [] : ['Taken by Grid, not stated in the plan (dashed on the drawing where marked so, and listed under it):', ...section.assumed.map((a) => `  ${a.hatched ? 'dashed' : 'listed'}: ${a.words}${a.kind === 'ground' ? ` ${say(DEFAULT_LANGUAGE, 'site.ground.how')}` : ''}`)]),
   ]
   return {
