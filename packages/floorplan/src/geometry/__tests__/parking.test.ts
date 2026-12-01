@@ -74,8 +74,9 @@ describe('a ramp states its slope as a number (EL-11)', () => {
     expect(ramp!.slope).toBeCloseTo(100 / 6, 9)
     expect(ramp!.oneIn).toBeCloseTo(6, 9)
     expect(ramp!.pieces).toHaveLength(1)
-    // It is stated within the tolerance of what the levels give: nothing to say.
-    expect(codes(plan, 'plan/ramp')).toEqual([])
+    // It is stated within the tolerance of what the levels give: nothing to say of its slope. At
+    // 1 in 6 with no gentler stretch stated, its grade changes sharply at its foot and its head (LVL-45).
+    expect(codes(plan, 'plan/ramp')).toEqual([['plan/ramp-grade-change', 'ramp', 'warning']])
   })
 
   it('reads a ramp stated from its upper floor down, and one said by its start and end', () => {
@@ -174,7 +175,7 @@ describe('what is worth a look on bays and ramps', () => {
       ramps: [{ ...BASEMENT_RAMP, run: [[1.8, 9], [1.8, 18]] }],
     })
     const sliceCodes = (floor: string) => validatePlan(planForFloor(plan, floor)).issues.filter((i) => i.code.startsWith('plan/ramp')).map((i) => i.code)
-    expect(sliceCodes('B1')).toEqual(['plan/ramp-slope-differs'])
+    expect(sliceCodes('B1')).toEqual(['plan/ramp-slope-differs', 'plan/ramp-grade-change'])
     expect(sliceCodes('first')).toEqual([])
   })
 

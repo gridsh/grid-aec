@@ -2055,6 +2055,35 @@ export const TOLERANCES = {
       'that turns more at a point is straight stretches.',
     basis: own
   },
+  // LVL-45: a ramp's gradient profile and its changes of grade.
+  rampGradeChange: {
+    kind: 'tolerance',
+    value: 8,
+    unit: '%',
+    decides:
+      'A ramp whose slope changes by more than this, in percentage points, at one place (the ' +
+      'level floor at either end included) is worth a look: a gentler stretch between eases it. ' +
+      'Grid\'s own figure for the drawing.',
+    basis: own
+  },
+  rampProfileRiseDiffers: {
+    kind: 'tolerance',
+    value: 0.02,
+    unit: 'm',
+    decides:
+      'A ramp\'s stated profile whose stretches climb further than this from the rise between ' +
+      'the two floors it joins is worth a look; the profile is kept as stated.',
+    basis: own
+  },
+  rampProfileLengthDiffers: {
+    kind: 'tolerance',
+    value: 0.05,
+    unit: 'm',
+    decides:
+      'A ramp\'s stated profile whose stretches take a length along it further than this from ' +
+      'its run on plan is worth a look: the answer gives the length the profile needs.',
+    basis: own
+  },
 
   // ── Volumetric modules (LVL-33) ─────────────────────────────────────────────────────────────
   moduleOverlap: {

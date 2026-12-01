@@ -210,6 +210,8 @@ export interface RampFacts {
   readonly length: number
   /** Percent, from the levels and the run. */
   readonly slope: number
+  /** LVL-45: its stated profile's stretches from its lower end, each its length in metres and slope in percent; left out when it states none. */
+  readonly stretches?: readonly { readonly length: number; readonly slope: number }[]
 }
 
 /** CNT-16: a column, as the description says it. */
@@ -656,7 +658,7 @@ function floorFacts(plan: FloorPlan, floor: Floor, named: boolean): FloorFacts {
     leftOut: [...leftOut.rooms, ...leftOut.openings].sort(byText),
     ...(storey.columns === undefined ? {} : { columns: columnFacts(storey, index) }),
     ...(plan.bays === undefined ? {} : { bays: bayFacts(storey, floor.id) }),
-    ...(plan.ramps === undefined ? {} : { ramps: rampsOnFloor(plan, floor.id).map((r) => ({ id: r.id, name: r.name, lower: r.lower.floor, upper: r.upper.floor, rise: r.rise, length: r.length, slope: r.slope })) }),
+    ...(plan.ramps === undefined ? {} : { ramps: rampsOnFloor(plan, floor.id).map((r) => ({ id: r.id, name: r.name, lower: r.lower.floor, upper: r.upper.floor, rise: r.rise, length: r.length, slope: r.slope, ...(r.profile === null ? {} : { stretches: r.profile.stretches.map((s) => ({ length: s.length, slope: s.slope })) }) })) }),
   }
 }
 

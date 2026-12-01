@@ -143,7 +143,7 @@ import { GitUnread } from '../versions/git'
 import { MARKER_NAME, MarkerRefused } from '../versions/markers'
 import { namedVersion, VersionRefused } from '../versions/named'
 import { estimateCsv, priceEstimate, rateCard, RATE_UNITS, RATES_FILE, type PricedLine, type Pricing } from '../quantities/rates'
-import { columnRule, earthRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, type BayCount, type ColumnRun, type EarthTakeoff, type RampFigures } from '../quantities/takeoff'
+import { columnRule, earthRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, type BayCount, type ColumnRun, type EarthTakeoff, type RampFigures, type RampProfileFigures } from '../quantities/takeoff'
 import { FINISH_RULE, FINISH_SURFACES, FINISH_UNITS, WALL_TYPE_RULE, planFinishes, wallTypeRuns, type FinishSurface } from '../quantities/finishes'
 import {
   askPlan,
@@ -1128,6 +1128,27 @@ function columnsLine(runs: readonly ColumnRun[], units: Display): string {
   return english(said('takeoff.columns', { runs: joined(parts, 'join.semicolon') }))
 }
 
+/** LVL-45: a profiled ramp's stretches from its lower end, in one line under the ramp's own. */
+function profileLine(profile: RampProfileFigures, lower: string, units: Display): string {
+  const stretches = profile.stretches.map((s) => {
+    const length = num(lengthText(s.length, units))
+    if (s.oneIn === null) return said('takeoff.ramp.stretch.level', { length })
+    return said(s.worked ? 'takeoff.ramp.stretch.worked' : 'takeoff.ramp.stretch', { length, slope: num(slopeText(s.slope)), oneIn: num(oneInText(s.oneIn)) })
+  })
+  return english(said('takeoff.ramp.profile', { lower: name(lower), stretches: joined(stretches, 'join.semicolon'), length: num(lengthText(profile.length, units)) }))
+}
+
+/** LVL-45: the output schema of a ramp's profile in the take-off, null when the plan states none. */
+const RAMP_PROFILE = {
+  type: ['object', 'null'],
+  properties: {
+    length: NUMBER,
+    climbs: NUMBER,
+    stretches: listSchema(objectSchema({ along: NUMBER, length: NUMBER, slope: NUMBER, oneIn: NULLABLE_NUMBER, rise: NUMBER, worked: BOOLEAN })),
+  },
+  required: ['length', 'climbs', 'stretches'],
+}
+
 /** CNT-19: the take-off's parking bays per floor, in a line, and one line per ramp with its levels and slope. */
 function parkingLines(bays: readonly BayCount[], ramps: readonly RampFigures[], units: Display, names: ReadonlyMap<string, string>): string[] {
   return [
@@ -1148,8 +1169,9 @@ function parkingLines(bays: readonly BayCount[], ramps: readonly RampFigures[], 
         slope: num(slopeText(r.slope)),
         oneIn: num(oneInText(r.oneIn)),
       }
-      return english(r.statedSlope === null ? said('takeoff.ramp', values) : said('takeoff.ramp.stated', { ...values, stated: num(slopeText(r.statedSlope)) }))
-    }),
+      const line = english(r.statedSlope === null ? said('takeoff.ramp', values) : said('takeoff.ramp.stated', { ...values, stated: num(slopeText(r.statedSlope)) }))
+      return r.profile === null ? [line] : [line, profileLine(r.profile, names.get(r.lower.floor) ?? r.lower.floor, units)]
+    }).flat(),
   ]
 }
 
@@ -1223,7 +1245,7 @@ const takeoffTool: GridTool = {
     columns: listSchema(objectSchema({ shape: STRING, width: NUMBER, depth: NULLABLE_NUMBER, count: NUMBER, length: NUMBER, volume: NUMBER })),
     // CNT-19: the parking bays per floor and the ramps, on a plan that states any.
     bays: listSchema(objectSchema({ floor: STRING, floorName: STRING, count: NUMBER, numbers: listSchema(STRING), unnumbered: NUMBER, kinds: listSchema(objectSchema({ kind: STRING, count: NUMBER })), grossPerBay: NUMBER })),
-    ramps: listSchema(objectSchema({ id: STRING, name: STRING, from: STRING, to: STRING, lower: objectSchema({ floor: STRING, level: NUMBER }), upper: objectSchema({ floor: STRING, level: NUMBER }), width: NUMBER, rise: NUMBER, length: NUMBER, slope: NUMBER, oneIn: NUMBER, statedSlope: NULLABLE_NUMBER })),
+    ramps: listSchema(objectSchema({ id: STRING, name: STRING, from: STRING, to: STRING, lower: objectSchema({ floor: STRING, level: NUMBER }), upper: objectSchema({ floor: STRING, level: NUMBER }), width: NUMBER, rise: NUMBER, length: NUMBER, slope: NUMBER, oneIn: NUMBER, statedSlope: NULLABLE_NUMBER, profile: RAMP_PROFILE })),
     // CNT-15, on a plan that names wall types or finishes: the walls of each named type, and each finish's total.
     wallTypes: listSchema(objectSchema({ type: STRING, name: STRING, kind: NULLABLE_STRING, material: NULLABLE_STRING, glazed: BOOLEAN, count: NUMBER, gross: NUMBER, net: NUMBER, face: NUMBER, gable: NUMBER })),
     finishes: listSchema(objectSchema({ surface: STRING, finish: NULLABLE_STRING, unit: STRING, quantity: NUMBER, rooms: listSchema(STRING) })),

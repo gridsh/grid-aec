@@ -99,6 +99,19 @@ describe('grid_add_ramp', () => {
     expect(await refused('grid_add_ramp', { plan: 'park.json', id: 'no', from: 'g', to: 'b1', width: 3, run: ['2,2', '20,2'], toPoint: 'kerb', out: 'no.json' })).toMatch(/kerb/)
   })
 
+  it('writes a ramp\'s profile, its transitions stated and its middle stretch left to Grid (LVL-45)', async () => {
+    const reply = await ok('grid_add_ramp', { plan: 'park.json', id: 'eased', from: 'b1', to: 'g', width: 3, run: ['2,2', '20,2'], profile: ['5,3.6', '10%', '5%,3.6'], out: 'eased.json' })
+    const [ramp] = field('eased.json', 'ramps') as Array<{ profile: unknown }>
+    expect(ramp!.profile).toEqual([{ slope: 5, length: 3.6 }, { slope: 10 }, { slope: 5, length: 3.6 }])
+    const data = reply.data as { rise: number; profileLength: number }
+    expect(data.profileLength).toBeCloseTo(7.2 + (data.rise - 0.36) * 10, 6)
+    expect(reply.text).toContain('Its profile takes')
+    expect(reply.text).toContain('in 3 stretches from its lower end; its run is 18.00 m.')
+    expect(await refused('grid_add_ramp', { plan: 'park.json', from: 'b1', to: 'g', width: 3, run: ['2,2', '20,2'], profile: ['steep,3'], out: 'no.json' })).toMatch(/profile takes stretches written slope,length/)
+    const takeoff = await ok('grid_takeoff', { plan: 'eased.json' })
+    expect(takeoff.text).toMatch(/Its profile, from "Basement" up: 3\.60? ?m at 5\.0 % \(1 in 20\.0\); [0-9.]+ ?m at 10\.0 % \(1 in 10\.0\), its length worked out; 3\.60? ?m at 5\.0 % \(1 in 20\.0\); [0-9.]+ ?m along it in all\./)
+  })
+
   it('refuses a ramp it cannot lay out, with nothing written', async () => {
     expect(await refused('grid_add_ramp', { plan: 'park.json', from: 'b1', to: 'b1', room: 'deck', width: 4, runs: 'east', out: 'no.json' })).toMatch(/both floor b1.*Nothing was written\./)
     expect(await refused('grid_add_ramp', { plan: 'park.json', from: 'b1', to: 'g', room: 'spiral', width: 3, shape: 'helix', radius: 9, out: 'no.json' })).toMatch(/past the walls of room/)

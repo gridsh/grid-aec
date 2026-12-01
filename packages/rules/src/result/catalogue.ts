@@ -593,6 +593,10 @@ export const CODES = {
   'plan/module-no-inside': {},
   'plan/modules-overlap': {},
   'plan/module-joint-narrow': {},
+  // LVL-45: a ramp's profile and its changes of grade.
+  'plan/ramp-profile-rise-differs': {},
+  'plan/ramp-profile-length-differs': {},
+  'plan/ramp-grade-change': {},
 
   // --- Fixtures (CNT-12) ----------------------------------------------------------------------
   'item/too-large': {},

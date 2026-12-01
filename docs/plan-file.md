@@ -27,7 +27,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [Opening patterns](#opening-patterns): `pattern/unknown-wall`, `pattern/does-not-fit`, `pattern/unknown-floor`, `pattern/no-wall-above`, `pattern/overlaps-opening`, `pattern/id-clash`
 - [Fixtures](#fixtures): `item/unknown-kind`, `item/too-large`, `item/no-size`, `item/duplicate-id`, `item/unknown-floor`, `item/outside-rooms`, `item/into-wall`, `item/too-tall`, `item/blocks-doorway`, `item/blocks-window`, `opening/door-hits-item`
 - [Columns and a structural grid](#columns-and-a-structural-grid): `plan/column-too-large`, `plan/column-duplicate-id`, `plan/column-unknown-floor`, `plan/column-through-floor`, `plan/grid-unknown-floor`
-- [Parking bays and ramps](#parking-bays-and-ramps): `plan/bay-too-large`, `plan/bay-duplicate-id`, `plan/bay-unknown-floor`, `plan/bay-number-repeated`, `plan/bays-overlap`, `plan/bay-in-wall`, `plan/bay-on-column`, `plan/bay-blocks-doorway`, `plan/bay-in-room`, `plan/bay-outside-rooms`, `plan/ramp-too-large`, `plan/ramp-duplicate-id`, `plan/ramp-unknown-floor`, `plan/ramp-same-floor`, `plan/ramp-no-rise`, `plan/ramp-no-run`, `plan/ramp-unknown-point`, `plan/ramp-level-only-floor`, `plan/ramp-slope-differs`, `plan/ramp-past-centre`
+- [Parking bays and ramps](#parking-bays-and-ramps): `plan/bay-too-large`, `plan/bay-duplicate-id`, `plan/bay-unknown-floor`, `plan/bay-number-repeated`, `plan/bays-overlap`, `plan/bay-in-wall`, `plan/bay-on-column`, `plan/bay-blocks-doorway`, `plan/bay-in-room`, `plan/bay-outside-rooms`, `plan/ramp-too-large`, `plan/ramp-duplicate-id`, `plan/ramp-unknown-floor`, `plan/ramp-same-floor`, `plan/ramp-no-rise`, `plan/ramp-no-run`, `plan/ramp-unknown-point`, `plan/ramp-level-only-floor`, `plan/ramp-slope-differs`, `plan/ramp-past-centre`, `plan/ramp-profile-rise-differs`, `plan/ramp-profile-length-differs`, `plan/ramp-grade-change`
 - [Volumetric modules](#volumetric-modules): `plan/module-too-large`, `plan/module-duplicate-id`, `plan/module-unknown-floor`, `plan/module-unknown-type`, `plan/module-no-inside`, `plan/modules-overlap`, `plan/module-joint-narrow`
 - [Writing on the drawing, and the sketch layer](#writing-on-the-drawing-and-the-sketch-layer): `floor/sketch-drawn-only`, `plan/note-no-place`
 - [Facts of your own, and room numbers](#facts-of-your-own-and-room-numbers): what a part may carry, and where it goes
@@ -1789,6 +1789,23 @@ is a number.
   (`plan/ramp-unknown-point`). A floor that states its `elevation`, holds nothing and is joined only
   by a ramp is a floor written to hold a level: Grid questions it (`plan/ramp-level-only-floor`) and
   never takes it as the ground floor, so the real floors keep their ground and their stairs.
+- A ramp MAY state `profile` (LVL-45): how it climbs, stretch by stretch from its edge on `from`
+  along its run, each `{ "slope": <percent>, "length": <m> }` (0 for a level stretch). One stretch
+  MAY leave its `length` out, and Grid works it out from the rise the others leave. A 1 in 10 ramp
+  with 1 in 20 transitions of 3.6 m at each end is
+  `"profile": [{ "slope": 5, "length": 3.6 }, { "slope": 10 }, { "slope": 5, "length": 3.6 }]`.
+  `grid_takeoff` and `grid describe` give each stretch from the lower end with its slope and
+  length, and the length the profile takes in all. Grid says when the stretches do not climb the
+  floors' rise by more than `rampProfileRiseDiffers` (0.02 m, `plan/ramp-profile-rise-differs`),
+  and when they need a run longer or shorter than the one drawn by more than
+  `rampProfileLengthDiffers` (0.05 m, `plan/ramp-profile-length-differs`), with the length they
+  need. The schema refuses two stretches left to Grid, a level one left to it, and more stretches
+  than a run may have points.
+- The floors at a ramp's two ends are level. Where its slope changes by more than
+  `rampGradeChange` (8 percentage points, Grid's own figure for the drawing) at one place, Grid
+  questions it (`plan/ramp-grade-change`), naming the sharpest place: so a ramp with no profile
+  steeper than that is questioned at its foot and its head until a gentler stretch is stated. The
+  section and the 3D view still draw a ramp as one slope from floor to floor.
 - A ramp with an id another part has, a floor the plan does not have, the same floor at both
   ends, two floors at one level, a middle line with no length, or a number too large to build is
   left out (`plan/ramp-duplicate-id`, `plan/ramp-unknown-floor`, `plan/ramp-same-floor`,

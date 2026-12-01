@@ -17,7 +17,7 @@
  * Pure: a plan in, shapes, counts, figures and issues out. Never throws on a plan the schema reads.
  */
 
-import { BAY_KINDS_STATED, type Bay, type BayKindStated, type Ramp } from '../types/floorplan'
+import { BAY_KINDS_STATED, type Bay, type BayKindStated, type Ramp, RampSegment } from '../types/floorplan'
 import type { FloorPlan } from './plan'
 import { floorOf, floorsHoldingOnlyALevel, planFloors, wholePlan } from './floors'
 import { floorElevations } from './elevations'
@@ -215,6 +215,38 @@ export interface RampLayout {
   readonly curve: RampCurve | null
 }
 
+/** LVL-45: a place along a ramp where its slope changes; the floors at its two ends are level. */
+export interface GradeChange {
+  /** In metres along the ramp from its lower end. */
+  readonly at: number
+  /** The slope below the place and above it, in percent. */
+  readonly from: number
+  readonly to: number
+  /** How much it changes, in percentage points. */
+  readonly change: number
+/** LVL-45: a ramp's stated profile laid out from its lower end. */
+export interface RampProfile {
+  readonly stretches: readonly RampStretch[]
+  /** The length its stretches take along the ramp in all, in metres. */
+/** LVL-45: one stretch of a ramp's profile, laid out from the ramp's lower end. */
+export interface RampStretch {
+  /** Where it starts, in metres along the ramp from its lower end. */
+  readonly along: number
+  /** Its length along the ramp, in metres: as stated, or worked out (`worked`). */
+  readonly length: number
+  /** How far its stretches climb in all, in metres. */
+  readonly climbs: number
+  /** The stretch left to Grid was given no length: the stated ones climb the whole rise or more. */
+  readonly noRoom: boolean
+  /** Its slope in percent: metres of rise per 100 metres along it; 0 for a level stretch. */
+  readonly slope: number
+  /** How far it climbs, in metres. */
+  readonly rise: number
+  /** Its level at its foot and its head, in metres, from the lower floor's level up. */
+  readonly fromLevel: number
+  readonly toLevel: number
+  /** Its length was left out and worked out from the rise the other stretches leave. */
+  readonly worked: boolean
 /**
  * WRT-114: the arc a curved ramp's middle line follows: round `centre` at `radius`, from the angle
  * `start` (radians, counter-clockwise from east) turning `sweep` radians, counter-clockwise
@@ -326,6 +358,8 @@ export function rampArrowLine(layout: Pick<RampLayout, 'line' | 'curve' | 'width
 export function rampMiddle(layout: Pick<RampLayout, 'curve'>): Vec2 | null {
   const curve = layout.curve
   return curve === null ? null : onCircle(curve.centre, curve.radius, curve.start + curve.sweep / 2)
+  /** LVL-45: how it climbs, stretch by stretch from its lower end, when the plan states a profile; null when it states none. */
+  readonly profile: RampProfile | null
 }
 
 type RampFault = 'too-large' | 'duplicate-id' | 'unknown-floor' | 'same-floor' | 'no-rise' | 'no-run' | 'unknown-point'
@@ -457,6 +491,7 @@ export function planRamps(plan: FloorPlan): PlanRamps {
       const dir = distance(line[i - 1]!, line[i]!) > tolerance('noLength') ? normalize(sub(line[i]!, line[i - 1]!)) : { x: 1, y: 0 }
       pieces.push(square(line[i]!, dir, half))
     }
+    const profile = ramp.profile === undefined ? null : layProfile(ramp.profile, rise, up)
     const end = (floor: string, at: Vec2, level: number, source: RampEndSource): RampEnd => ({ floor, at, level, source })
     const lower = up ? end(ramp.from, points[0]!, fromLevel, fromEnd.source) : end(ramp.to, points[points.length - 1]!, toLevel, toEnd.source)
     const upper = up ? end(ramp.to, points[points.length - 1]!, toLevel, toEnd.source) : end(ramp.from, points[0]!, fromLevel, fromEnd.source)
@@ -476,6 +511,7 @@ export function planRamps(plan: FloorPlan): PlanRamps {
       statedSlope: ramp.slope ?? null,
       pieces,
       curve,
+      profile,
     })
   }
   const result: PlanRamps = { ramps: out, faults }
@@ -490,6 +526,52 @@ function rampFault(ramp: Ramp, counts: ReadonlyMap<string, number>, others: Read
   // LVL-39: one floor at both ends is a ramp when an end states its own level.
   if (ramp.from === ramp.to && !statesEnd(ramp, 'from') && !statesEnd(ramp, 'to')) return 'same-floor'
   return null
+}
+
+/**
+ * LVL-45: a stated profile laid out from the ramp's lower end. Stated from the `from` end, so a
+ * ramp that goes down from `from` takes it in reverse. A stretch with no length takes what the
+ * rise leaves after the others, at its slope; none left, it is given no length (`noRoom`).
+ */
+function layProfile(stated: readonly RampSegment[], rise: number, up: boolean): RampProfile {
+  const ordered = up ? stated : [...stated].reverse()
+  const known = ordered.reduce((sum, s) => sum + (s.length === undefined ? 0 : (s.length * s.slope) / 100), 0)
+  const left = rise - known
+  const open = ordered.some((s) => s.length === undefined)
+  const noRoom = open && !(left > tolerance('noLength'))
+  const stretches: RampStretch[] = []
+  let along = 0
+  let level = 0
+  for (const s of ordered) {
+    const worked = s.length === undefined
+    const length = !worked ? s.length! : noRoom || s.slope === 0 ? 0 : left / (s.slope / 100)
+    const climbs = (length * s.slope) / 100
+    stretches.push({ along, length, slope: s.slope, rise: climbs, fromLevel: level, toLevel: level + climbs, worked })
+    along += length
+    level += climbs
+  }
+  return { stretches, length: along, climbs: level, noRoom }
+}
+
+/**
+ * LVL-45: every place along a laid-out ramp where its slope changes, from its foot up: the level
+ * floor onto its first stretch, between stretches, and its last stretch onto the level floor. A
+ * ramp with no profile is one stretch at its worked slope, so it changes by that slope at each end.
+ */
+export function rampGradeChanges(layout: Pick<RampLayout, 'slope' | 'length' | 'profile'>): GradeChange[] {
+  const stretches = layout.profile === null
+    ? [{ along: 0, length: layout.length, slope: layout.slope }]
+    : layout.profile.stretches.filter((s) => s.length > tolerance('noLength'))
+  if (stretches.length === 0) return []
+  const changes: GradeChange[] = []
+  const place = (at: number, from: number, to: number): void => {
+    if (from !== to) changes.push({ at, from, to, change: Math.abs(to - from) })
+  }
+  place(0, 0, stretches[0]!.slope)
+  for (let i = 1; i < stretches.length; i++) place(stretches[i]!.along, stretches[i - 1]!.slope, stretches[i]!.slope)
+  const last = stretches[stretches.length - 1]!
+  place(last.along + last.length, last.slope, 0)
+  return changes
 }
 
 /** The ramps that start or end on a floor, laid out. */
@@ -642,6 +724,53 @@ function rampIssues(plan: FloorPlan): Issue[] {
         'warning'
       )
     )
+  }
+  for (const layout of ramps) {
+    if (!here(layout.from, layout.to)) continue
+    const ramp = (plan.ramps ?? []).find((r) => r.id === layout.id)!
+    issues.push(...profileIssues(layout, rampSaid(ramp)))
+  }
+  return issues
+}
+
+/**
+ * LVL-45: a stated profile that does not climb the floors' rise, or needs another run than the
+ * one drawn, and the sharpest change of grade along the ramp past Grid's own figure.
+ */
+function profileIssues(layout: RampLayout, noun: Said): Issue[] {
+  const issues: Issue[] = []
+  const profile = layout.profile
+  if (profile !== null) {
+    const code = 'plan/ramp-profile-rise-differs'
+    if (profile.noRoom) {
+      issues.push(issueOf(layout.id, code, said(`issue.${code}.open`, { ramp: noun, climbs: num(metresText(profile.climbs)), rise: num(metresText(layout.rise)) }), 'warning'))
+    } else if (Math.abs(profile.climbs - layout.rise) > tolerance('rampProfileRiseDiffers')) {
+      issues.push(issueOf(layout.id, code, said(`issue.${code}`, { ramp: noun, climbs: num(metresText(profile.climbs)), rise: num(metresText(layout.rise)) }), 'warning'))
+    }
+    if (Math.abs(profile.length - layout.length) > tolerance('rampProfileLengthDiffers')) {
+      const key = profile.length > layout.length ? 'issue.plan/ramp-profile-length-differs' : 'issue.plan/ramp-profile-length-differs.shorter'
+      issues.push(issueOf(layout.id, 'plan/ramp-profile-length-differs', said(key, { ramp: noun, needed: num(metresText(profile.length)), length: num(metresText(layout.length)) }), 'warning'))
+    }
+  }
+  const sharp = rampGradeChanges(layout).filter((c) => c.change > tolerance('rampGradeChange'))
+  if (sharp.length > 0) {
+    const worst = sharp.reduce((a, b) => (b.change > a.change ? b : a))
+    const end = profile === null ? layout.length : profile.length
+    const where = worst.at <= tolerance('noLength')
+      ? said('ramp.place.foot')
+      : worst.at >= end - tolerance('noLength')
+        ? said('ramp.place.head')
+        : said('ramp.place.along', { at: num(metresText(worst.at)) })
+    const values = {
+      ramp: noun,
+      change: num(slopeText(worst.change)),
+      where,
+      from: num(slopeText(worst.from)),
+      to: num(slopeText(worst.to)),
+      most: num(slopeText(tolerance('rampGradeChange'))),
+      count: sharp.length,
+    }
+    issues.push(issueOf(layout.id, 'plan/ramp-grade-change', said(sharp.length === 1 ? 'issue.plan/ramp-grade-change' : 'issue.plan/ramp-grade-change.more', values), 'warning'))
   }
   return issues
 }

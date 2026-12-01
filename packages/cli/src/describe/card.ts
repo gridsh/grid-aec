@@ -756,6 +756,11 @@ function personParking(floor: FloorFacts, names: PersonNames, w: Words): string[
   }
   for (const r of floor.ramps ?? []) {
     lines.push(`  ${t(w, 'describe.ramp', { ramp: r.name, lower: names.floor(r.lower), upper: names.floor(r.upper), rise: fig(w, r.rise), length: fig(w, r.length), slope: num(slopeText(r.slope)) })}`)
+    // LVL-45: a stated profile, stretch by stretch from the lower end.
+    if (r.stretches !== undefined) {
+      const each = r.stretches.map((s) => (s.slope === 0 ? t(w, 'describe.ramp.stretch.level', { length: fig(w, s.length) }) : t(w, 'describe.ramp.stretch', { length: fig(w, s.length), slope: num(slopeText(s.slope)) })))
+      lines.push(`  ${t(w, 'describe.ramp.profile', { lower: names.floor(r.lower), count: r.stretches.length, stretches: listed(w, each) })}`)
+    }
   }
   return lines
 }
@@ -768,7 +773,11 @@ function agentParking(floor: FloorFacts): string[] {
     const numbers = numberRuns(bays.numbers, (from, to) => `${from}-${to}`)
     lines.push(`BAYS ${bays.count}${numbers.length === 0 ? '' : ` numbers ${numbers.join(',')}`}${bays.unnumbered === 0 ? '' : ` unnumbered ${bays.unnumbered}`}${bays.kinds === undefined ? '' : ` kinds ${bays.kinds.map((k) => `${k.kind} ${k.count}`).join(', ')}`}`)
   }
-  for (const r of floor.ramps ?? []) lines.push(`RAMP ${r.id} ${r.lower}->${r.upper} rise ${m(r.rise)} length ${m(r.length)} slope ${slopeText(r.slope)}%`)
+  // LVL-45: a stated profile as `stretches <length>@<percent>%,...` from the lower end.
+  for (const r of floor.ramps ?? []) {
+    const stretches = r.stretches === undefined ? '' : ` stretches ${r.stretches.map((s) => `${m(s.length)}@${slopeText(s.slope)}%`).join(',')}`
+    lines.push(`RAMP ${r.id} ${r.lower}->${r.upper} rise ${m(r.rise)} length ${m(r.length)} slope ${slopeText(r.slope)}%${stretches}`)
+  }
   return lines
 }
 

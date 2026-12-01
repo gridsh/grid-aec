@@ -194,6 +194,28 @@ export interface RampFigures {
   readonly oneIn: number
   /** The slope the plan states, in percent, or null. */
   readonly statedSlope: number | null
+  /** LVL-45: how it climbs, stretch by stretch from its lower end, when the plan states a profile; else null. */
+  readonly profile: RampProfileFigures | null
+}
+
+/** LVL-45: a ramp's stated profile: its stretches from the lower end, and the length they take in all. */
+export interface RampProfileFigures {
+  /** Metres along the ramp the stretches take in all, which its run on plan should be. */
+  readonly length: number
+  /** Metres the stretches climb in all. */
+  readonly climbs: number
+  readonly stretches: readonly {
+    /** Metres along the ramp from its lower end to the stretch's foot. */
+    readonly along: number
+    readonly length: number
+    /** Percent; 0 for a level stretch. */
+    readonly slope: number
+    /** The same slope as "1 in n"; null for a level stretch. */
+    readonly oneIn: number | null
+    readonly rise: number
+    /** Its length was left out of the plan and worked out from the rise. */
+    readonly worked: boolean
+  }[]
 }
 
 /** ARE-77: the retaining walls that hold the same height of earth, on the floors asked for. */
@@ -604,6 +626,14 @@ export function parkingFigures(plan: FloorPlan, onFloor: (floor: string) => bool
       slope: ramp.slope,
       oneIn: ramp.oneIn,
       statedSlope: ramp.statedSlope,
+      profile:
+        ramp.profile === null
+          ? null
+          : {
+              length: ramp.profile.length,
+              climbs: ramp.profile.climbs,
+              stretches: ramp.profile.stretches.map((s) => ({ along: s.along, length: s.length, slope: s.slope, oneIn: s.slope > 0 ? 100 / s.slope : null, rise: s.rise, worked: s.worked })),
+            },
     }))
   return { bays, ramps }
 }
