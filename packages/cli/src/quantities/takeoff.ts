@@ -35,6 +35,10 @@ import {
   planRamps,
   landscapeWalls,
   planEarth,
+  planHollowItems,
+  itemHollow,
+  hollowRoom,
+  roomShapes,
   type FloorEnvelope,
   type PlanEarth,
   type FloorPlan,
@@ -160,6 +164,33 @@ export interface ColumnRun {
   readonly volume: number
 }
 
+/**
+ * CNT-69: a pool, a tank or a pit set into a floor, measured on its outline: its water's area and
+ * volume, and its lining (its bottom and its sides from its bottom to its coping).
+ */
+export interface HollowFigures {
+  readonly id: string
+  readonly kind: string
+  readonly name: string
+  readonly floor: string
+  /** The room it is in, by id; null in none. */
+  readonly room: string | null
+  /** Inside its edge, in square metres: its water's area. */
+  readonly area: number
+  /** Its edge's length, in metres. */
+  readonly perimeter: number
+  /** From the room's floor down to its bottom. */
+  readonly depth: number
+  /** The water over its bottom; 0 when dry. */
+  readonly water: number
+  /** Its coping's top above the floor. */
+  readonly coping: number
+  /** Its water's volume, in cubic metres. */
+  readonly volume: number
+  /** Its bottom and its sides, from its bottom to its coping, in square metres. */
+  readonly lining: number
+}
+
 /** CNT-19: one floor's parking bays, counted. */
 export interface BayCount {
   readonly floor: string
@@ -248,6 +279,8 @@ export interface Takeoff {
   readonly earth?: EarthTakeoff
   /** CNT-16: the columns, by shape and size. Left out on a plan with none. */
   readonly columns?: readonly ColumnRun[]
+  /** CNT-69: the pools, tanks and pits set into the floors. Left out on a plan with none. */
+  readonly hollows?: readonly HollowFigures[]
   /** CNT-19: the parking bays, counted per floor. Left out on a plan with none. */
   readonly bays?: readonly BayCount[]
   /** CNT-19: the ramps, each with its levels and its slope. Left out on a plan with none. */
@@ -544,16 +577,18 @@ export function planTakeoff(survey: Survey, floors?: readonly string[], rooms?: 
   const total = (key: 'floorArea' | 'ceiling' | 'skirting' | 'wallFace'): number => list.reduce((sum, room) => sum + room[key], 0)
   const columns = columnRuns(survey.plan, onFloor)
   const { bays, ramps } = parkingFigures(survey.plan, onFloor, survey)
+  const hollows = hollowFigures(survey.plan, onFloor)
   return {
     walls: runs,
     ...(columns.length === 0 ? {} : { columns }),
+    ...(hollows.length === 0 ? {} : { hollows }),
     ...(bays.length === 0 ? {} : { bays }),
     ...(ramps.length === 0 ? {} : { ramps }),
     rooms: list,
     totals: { floorArea: total('floorArea'), ceiling: total('ceiling'), skirting: total('skirting'), wallFace: total('wallFace'), ...(list.some((room) => room.void === true) ? { guard: list.reduce((sum, room) => sum + (room.guard ?? 0), 0) } : {}) },
     envelope: envelopeTakeoff(survey, floors, earth),
     ...(earth.inEarth ? { earth: earthTakeoff(survey, earth) } : {}),
-    rules: [...Object.values(TAKEOFF_RULES), ...(earth.inEarth ? [earthRule()] : []), ...(columns.length === 0 ? [] : [columnRule()]), ...(bays.length === 0 && ramps.length === 0 ? [] : [parkingRule()])],
+    rules: [...Object.values(TAKEOFF_RULES), ...(earth.inEarth ? [earthRule()] : []), ...(columns.length === 0 ? [] : [columnRule()]), ...(hollows.length === 0 ? [] : [hollowRule()]), ...(bays.length === 0 && ramps.length === 0 ? [] : [parkingRule()])],
   }
 }
 
@@ -637,6 +672,34 @@ export function parkingFigures(plan: FloorPlan, onFloor: (floor: string) => bool
     }))
   return { bays, ramps }
 }
+
+/** CNT-69: the pools, tanks and pits set into the floors asked for, in plan order. */
+export function hollowFigures(plan: FloorPlan, onFloor: (floor: string) => boolean): HollowFigures[] {
+  const items = planHollowItems(plan.items).filter((item) => onFloor(floorOf(item)))
+  if (items.length === 0) return []
+  const rooms = roomShapes(indexPlan(plan))
+  return items.flatMap((item) => {
+    const hollow = itemHollow(item)
+    if (hollow === null) return []
+    return [{
+      id: item.id,
+      kind: item.kind,
+      name: item.label ?? item.id,
+      floor: floorOf(item),
+      room: hollowRoom(item, rooms)?.id ?? null,
+      area: hollow.area,
+      perimeter: hollow.perimeter,
+      depth: hollow.depth,
+      water: hollow.water,
+      coping: hollow.coping,
+      volume: hollow.volume,
+      lining: hollow.area + hollow.perimeter * (hollow.depth + hollow.coping),
+    }]
+  })
+}
+
+/** CNT-69: how the pools, tanks and pits are taken off, in Grid's words. */
+export const hollowRule = (): string => english(said('takeoff.rule.hollows'))
 
 /** CNT-16: how the columns are taken off, in Grid's words. */
 export const columnRule = (): string => english(said('takeoff.rule.columns'))

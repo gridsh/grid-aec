@@ -53,7 +53,7 @@ No wall, no room and no new convention number: it is an item (C6) with one more 
 - **Take-off** (`cli/src/quantities/takeoff.ts`, `grid_takeoff`): `hollows`, each with its room,
   water area, perimeter, depth, water depth, coping and volume, a line and its rule.
 - **Tool** (`grid_add_item`): `hollow` (its depth), `water` and `coping`, for a hollow at its
-  footprint; a shaped outline is set with `grid_set` or in the file. Built-in library entries
+  footprint; a shaped outline is written in the plan file (`hollow.outline`). Built-in library entries
   `pool` and `pit`.
 - Not here: rooms text lines for a hollow (the rooms compiler is another change's), a hollow that
   reaches into the storey below (checked by no one yet), and steps or a shallow end.

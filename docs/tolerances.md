@@ -150,6 +150,7 @@ is not asked whether it was typed in feet.
 | `pergolaSpan` | limit | 3 m | The farthest apart a pergola's posts are drawn along its length, a post at each corner and as many more between as keep each span within this (CNT-72) |
 | `pergolaSlats` | limit | 0.3 m | How far apart, middle to middle, a pergola's slats are drawn across it, spread evenly about its middle (CNT-72) |
 | `flowAtDoor` | tolerance | 0.05 m | How close a named flow's line must come to a door's or a doorless opening's width on its wall's axis to pass through it; the doors flows of different kinds share are named (`plan/flows-share-door`, CMD-99) |
+| `hollowLiningDrawn` | limit | 0.2 m | How thick the lining of a pool, a tank or a pit set into a floor is drawn in 3D, in section and in the exports, outside its outline; a drawing size only (CNT-69) |
 | `useOpenLeaf` | limit | 0.05 m | Grid's own size, not a code figure: what an open door leaf and its stop take of a doorway; the clear width a door leaves is its hole less this (CNT-13) |
 | `useApproachDepth` | limit | 0.3 m | Grid's own size, not a code figure: a fixture within this of a doorway's or a window's hole, across its width, stands in front of it (`item/blocks-doorway`, `item/blocks-window`) |
 | `windowGlassKept` | limit | 1.2 m | Grid's own size, not a code figure: how much of a window's height must stay clear above a fixture in front of it; a fixture higher than the sill leaving less than this blocks it (`item/blocks-window`, CNT-29) |

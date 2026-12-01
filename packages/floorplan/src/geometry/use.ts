@@ -873,8 +873,9 @@ export function itemUseIssues(plan: FloorPlan, index: PlanIndex, broken: Readonl
     const floor = floorOf(wall)
     const here = items.filter((item) => floorOf(item) === floor)
     if (here.length === 0) continue
-    // CNT-62: an item standing in the opening as its serving pass does not block it.
-    const obstacles = here.filter((item) => item.pass !== opening.id || !standsInPass(item, index)).map((item) => ({ id: item.id, outline: itemFootprint(item), height: item.height }))
+    // CNT-62: an item standing in the opening as its serving pass does not block it. CNT-69: a
+    // hollow set into the floor stands no higher than its coping.
+    const obstacles = here.filter((item) => item.pass !== opening.id || !standsInPass(item, index)).map((item) => ({ id: item.id, outline: itemFootprint(item), height: item.hollow === undefined ? item.height : (item.hollow.coping ?? 0) }))
     if (opening.type === 'window') {
       for (const by of windowCover(wall, opening, obstacles).by) {
         const item = here.find((i) => i.id === by.id)!

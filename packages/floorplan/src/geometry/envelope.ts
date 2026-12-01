@@ -79,6 +79,7 @@ import { columnRise, columnsOnFloor, soundColumn } from './columns'
 import type { OutdoorKind } from '../types/floorplan'
 import type { Vec2 } from './vec2'
 import { planRamps } from './parking'
+import { hollowOutline, hollowRoom, planHollowItems } from './hollows'
 import { groundLevel } from './ground'
 import { overItsWalls } from './partyWalls'
 import type { RoofPart, RoofShape } from './plan'
@@ -87,14 +88,16 @@ import { isLoftOver, loftOf } from './loftUnderRoof'
 import { facetPieces, floorRoofShape, regionAtLeast, roofFacets, rooflightPlace, type RoofPlane, type RooflightPlace, type RoofShapeOverFloor } from './roofs'
 
 /** What a slab is open over. */
-export type SlabOpeningKind = 'stair' | 'stair-room' | 'lift' | 'void' | 'ramp'
+/** CNT-69: `hollow`, a pool, a tank or a pit set into the floor (an item's `hollow`). */
+export type SlabOpeningKind = 'stair' | 'stair-room' | 'lift' | 'void' | 'ramp' | 'hollow'
 
 /** A hole in a floor's slab. */
 export interface SlabOpening {
   readonly kind: SlabOpeningKind
   /**
    * What makes it: a stated stair's id; for rooms one over the other, the lower room's id and the
-   * upper's, joined by "|" (as `floorJoins` says them); a void's room id; a ramp's id (CNT-19).
+   * upper's, joined by "|" (as `floorJoins` says them); a void's room id; a ramp's id (CNT-19);
+   * a hollow's item id (CNT-69).
    */
   readonly via: string
   /** The room on this floor it opens, when one holds it. */
@@ -751,6 +754,16 @@ function slabOf(
     if (ramp.upper.floor !== floor.id) continue
     const parts = ramp.pieces.map((ring): MultiPolygon => [[ringOf(ring)]])
     add('ramp', ramp.id, null, cutOutline('union', parts[0] ?? [], parts.slice(1)))
+  }
+  // CNT-69: a pool, a tank or a pit set into the floor opens it over its outline, in the room it is in.
+  const hollows = planHollowItems(plan.items).filter((item) => floorOf(item) === floor.id && !broken.has(item.id))
+  if (hollows.length > 0) {
+    const shapes = slice.rooms.flatMap((room) => {
+      if (broken.has(room.id) || isZone(floor.id, room.id)) return []
+      const shape = tryRoomShape(room, index)
+      return shape === null ? [] : [{ room, shape }]
+    })
+    for (const item of hollows) add('hollow', item.id, hollowRoom(item, shapes)?.id ?? null, [[ringOf(hollowOutline(item)!)]])
   }
   // A room marked as a void has no floor. A zone's floor is its room's (CNT-8): it is no void, and
   // it is not sunk, of its own.

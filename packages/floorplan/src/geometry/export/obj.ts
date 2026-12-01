@@ -20,7 +20,7 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, itemMesh, makeNamer, materialOf, openingPartMesh, rampMesh, rakeMesh, shellMesh, stairMesh, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rampMesh, rakeMesh, shellMesh, stairMesh, wallMesh } from './mesh'
 import { NO_SURFACES, floorMaterial, openingPartMaterial, wallMaterial, type PlanMaterial, type StoreySurfaces } from './surfaces'
 import type { Mesh } from './mesh'
 import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
@@ -94,7 +94,11 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
   // CNT-16: each column, once, whole.
   for (const column of scene.columns ?? []) write('column', column.id, columnMesh(column))
   // CNT-42: each fixture and piece of furniture, as its kind's blocks.
-  for (const item of scene.items ?? []) write('item', item.id, itemMesh(item))
+  for (const item of scene.items ?? []) {
+    write('item', item.id, itemMesh(item))
+    // CNT-69: a pool's, a tank's or a pit's water, in the water's material.
+    write('water', item.id, itemWaterMesh(item), 'water')
+  }
   // VEW-101: each ramp's sloping slab and each parking bay's painted lines.
   for (const ramp of scene.ramps ?? []) write('ramp', ramp.id, rampMesh(ramp))
   for (const bay of scene.bays ?? []) write('bay', bay.id, bayMesh(bay))

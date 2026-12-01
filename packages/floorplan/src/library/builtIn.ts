@@ -131,6 +131,9 @@ export const BUILT_IN_ITEMS: readonly LibraryItem[] = [
   entry('pergola', 'pergola', 'Pergola', [4, 3], 2.5),
   entry('planter', 'planter', 'Planter', [1.2, 0.5], 0.5),
   entry('garden-bench', 'bench', 'Garden bench', [1.5, 0.6], 0.45),
+  // CNT-69: a pool and a pit, set into the floor: their size; how deep each is, its water and its coping are the item's own `hollow`.
+  entry('pool', 'pool', 'Pool', [8, 4], 1.4),
+  entry('pit', 'pit', 'Pit', [1.2, 1.2], 1),
   // CNT-52: points, one of each kind: the size its symbol is drawn at and the height it is shown at.
   entry('extinguisher', 'extinguisher', 'Extinguisher', [0.4, 0.4], 1),
   entry('aed', 'aed', 'AED', [0.4, 0.4], 1.2),

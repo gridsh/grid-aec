@@ -205,7 +205,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-45: the items' receipts and refusals. CNT-47: two more, a row's receipt and its taken id.
   // CNT-52: one more, a point's receipt.
   // CNT-55: one more, how high an item hangs in its receipt.
-  'packages/cli/src/edit/items.ts': [27, 'notYet'],
+  'packages/cli/src/edit/items.ts': [28, 'notYet'],
   // SHT-22: the receipts and refusals of placing writing on the drawing.
   'packages/cli/src/edit/annotate.ts': [7, 'notYet'],
   // CMD-99: the receipts and refusals of drawing a named flow.
@@ -570,7 +570,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-61: eleven more, grid_furnish_rooms.
   // CNT-65: twenty-four more, grid_lay_seats.
   // CNT-68: four more, the shelves and double_sided arguments' help and refusals.
-  'packages/cli/src/mcp/itemTools.ts': [103, 'tools'],
+  'packages/cli/src/mcp/itemTools.ts': [108, 'tools'],
   // ARE-68: the lettable_uses, lettable_tenures and people arguments and the brief's people schema.
   'packages/cli/src/mcp/lettableArgs.ts': [7, 'tools'],
   // ARE-120: grid_areas's by argument.
@@ -872,7 +872,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-62: thirteen more, what the section's build-up and footing sizes decide.
   // SHT-65: two more, what buildUpAgree decides.
   // VEW-118: three more, what roofPlanSameLine decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [711, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [714, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1267,6 +1267,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // (edit/buildUps.ts 26), within the ceiling (odd/tasks/CMD-141.md).
     // and SHT-37 6: what a balustrade's drawing sizes decide (geometry/tolerances.ts 6), within the
     // ceiling (odd/tasks/SHT-37.md).
+    // and CNT-69 9: a pool, tank or pit through grid_add_item (mcp/itemTools.ts 5, edit/items.ts 1) and
+    // what its lining drawn decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/CNT-69.md).
     expect(left).toBeLessThanOrEqual(3058)
   })
 

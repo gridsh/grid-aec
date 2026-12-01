@@ -644,6 +644,10 @@ export const CODES = {
   // CNT-62: a curve an item cannot be bent to, and a serving pass it names but does not stand in.
   'item/bad-curve': {},
   'item/pass-astray': {},
+  // CNT-69: a pool, a tank or a pit set into the floor: an outline it cannot be drawn by, water over its coping, and a pool or pit with no hollow.
+  'item/hollow-outline': {},
+  'item/hollow-overflow': {},
+  'item/hollow-missing': {},
   // CNT-13: use indicators the drawing's check gives. The found is the check's own sentence:
   // what was measured, with what depth, and that it is an indicator.
   'item/blocks-doorway': {

@@ -36,6 +36,7 @@ import type { Line, Vec2 } from './vec2'
 import { add, area, centroid, cross, dot, intersectLines, scale, signedArea, sub } from './vec2'
 import { tolerance, tolerancesAsStated } from './tolerances'
 import { roomColumnArea } from './columns'
+import { roomHollowArea } from './hollows'
 import { fixedText, metresText } from './rounding'
 import { likelyId } from '../types/nearest'
 import { quotedList } from '../types/planText'
@@ -960,12 +961,15 @@ export function roomNesting(index: PlanIndex): RoomNesting {
 
 /**
  * `roomArea` for a room whose outline is already traced: the outline's area, less its holes
- * (ARE-6), the floor of the rooms that sit inside it, with their walls, and (CNT-16) the floor the
- * columns standing in it cover (`roomColumnArea`).
+ * (ARE-6), the floor of the rooms that sit inside it, with their walls, (CNT-16) the floor the
+ * columns standing in it cover (`roomColumnArea`) and (CNT-69) the floor a pool, a tank or a pit
+ * set into it opens (`roomHollowArea`).
  */
 export function roomFloorArea(room: Room, index: PlanIndex, outline: readonly Vec2[]): number {
   const whole = roomNesting(index).hosts.get(room.id)?.area ?? area(outline)
-  return (index.plan.columns ?? []).length === 0 ? whole : Math.max(0, whole - roomColumnArea(room, index))
+  const columns = (index.plan.columns ?? []).length === 0 ? whole : Math.max(0, whole - roomColumnArea(room, index))
+  // CNT-69: and the floor a pool, a tank or a pit set into it opens (`roomHollowArea`).
+  return (index.plan.items ?? []).some((item) => item.hollow !== undefined) ? Math.max(0, columns - roomHollowArea(room, index)) : columns
 }
 
 /**

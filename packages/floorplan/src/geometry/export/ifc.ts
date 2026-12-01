@@ -2079,7 +2079,7 @@ function writeSlabs(building: Context, plan: FloorPlan, storeys: readonly Storey
               ref(c.owner),
               str(`Opening over ${over}`),
               NULL,
-              str(opening.kind === 'void' ? 'Void' : opening.kind === 'lift' ? 'Lift shaft' : opening.kind === 'ramp' ? 'Ramp' : 'Stair'),
+              str(opening.kind === 'void' ? 'Void' : opening.kind === 'lift' ? 'Lift shaft' : opening.kind === 'ramp' ? 'Ramp' : opening.kind === 'hollow' ? 'Hollow' : 'Stair'),
               ref(placement(c.w, written.placement, [0, 0, -VOID_CLEARANCE])),
               ref(shape),
               NULL
@@ -2429,8 +2429,12 @@ function writeItems(building: Context, storeys: readonly Storey[]): void {
         const turn = ((item.turn ?? 0) * Math.PI) / 180
         const along: Triple = [Math.cos(turn), Math.sin(turn), 0]
         // CNT-55: lifted by its elevation, so a wall unit hangs where it is hung.
-        const itemPlacement = placement(c.w, storey.placement, [item.at[0], item.at[1], (room === null ? 0 : roomFloorOffset(room)) + itemElevation(item)], along)
-        const body = bodyRepresentation(c, extrusion(c, rectangleProfile(c, item.size[0], item.size[1], 0), item.height))
+        // CNT-69: a pool, a tank or a pit set into the floor runs from its bottom up to its coping.
+        const hollow = item.hollow
+        const base = hollow === undefined ? itemElevation(item) : -hollow.depth
+        const rise = hollow === undefined ? item.height : hollow.depth + (hollow.coping ?? 0)
+        const itemPlacement = placement(c.w, storey.placement, [item.at[0], item.at[1], (room === null ? 0 : roomFloorOffset(room)) + base], along)
+        const body = bodyRepresentation(c, extrusion(c, rectangleProfile(c, item.size[0], item.size[1], 0), rise))
         const kind = itemKindWord(item.kind)
         const ifc = itemIfcType(item.kind)
         // CNT-55: a basin, a WC or a sink is a flow terminal (IfcElement's attributes, as a furnishing element's).

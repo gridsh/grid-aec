@@ -1711,7 +1711,21 @@ state `shelving`, `{"shelves": 6, "sides": 2}`: `shelves`, how many shelves high
 number, one or more), and `sides`, 1 for shelves on its front only or 2 for a double-sided run
 reached from its front and its back (unstated, read as 1). Its shelf metres are its width times
 its shelves times its sides, and `grid_measure what=shelving` totals them; unstated, it has no
-shelves counted, and a run of shelving that states none is named. An item may instead name
+shelves counted, and a run of shelving that states none is named.
+CNT-69: a pool, a tank or a pit set into a room's floor is an item that states `hollow`, never a
+room drawn inside another: `{ "id": "pool", "kind": "pool", "at": [6, 5], "size": [8, 3],
+"hollow": { "depth": 1.4, "water": 1.3, "coping": 0 } }`. `depth` is metres from the room's floor
+down to its bottom, `water` metres of water over its bottom (unstated, it is dry), `coping` metres
+its coping's top stands above the floor (unstated, flush), and `outline` its edge, points in metres
+from `at` along its width and towards its front, turned with it (unstated, its footprint). Its
+`height` is not read and may be left out, and with an outline so may its `size`. The kinds `pool`
+and `pit` are for it; a `tank` with a `hollow` is a tank set into the floor. It opens its floor's
+slab over its outline (an opening of kind `hollow`), is drawn in plan by its edge with water marks
+(a dry one with its diagonals), in section and 3D by its lining and its water below the floor, and
+its outline comes off its rooms' net area ([areas.md](areas.md)). `item/hollow-outline` (an error)
+is an outline that crosses itself or holds no floor; `item/hollow-overflow` water above its coping;
+`item/hollow-missing` a pool or a pit with no `hollow`. Rooms text does not write a hollow yet.
+An item may instead name
 a library entry in `library`, which gives what it leaves out (CNT-20, C30: [library.md](library.md)).
 Every other figure is the author's.
 

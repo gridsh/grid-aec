@@ -398,7 +398,7 @@ export interface PlanSection {
     readonly fall?: SectionGroundFall
     readonly profile?: GroundProfile
   }
-  /** VEW-91: the stretches of the line through the site's ponds and lakes, each its water's level and its bed; none when left out. ARE-90: and its pools. */
+  /** VEW-91: the stretches of the line through the site's ponds and lakes, each its water's level and its bed; none when left out. ARE-90: and its pools. CNT-69: and through the water in a pool, a tank or a pit set into a floor, by the item's id. */
   readonly water?: readonly WaterCrossing[]
   /** ARE-90: the site's things the line runs through (paving, a lawn, a pool, steps), left to right; none when left out. */
   readonly things?: readonly SectionThing[]
@@ -605,6 +605,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
   const marks = planMarks(plan)
   const parts: SectionPart[] = []
   const itemParts: SectionPart[] = []
+  // CNT-69: the water in the hollows the line runs through.
+  const hollowWater: WaterCrossing[] = []
   const cutOpenings: SectionOpening[] = []
   const faces: SectionFace[] = []
   const rooms: SectionRoom[] = []
@@ -971,6 +973,11 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
         const lift = base + (room === null ? 0 : roomFloorAt(room, { x: item.at[0], y: item.at[1] }, raked))
         const rings: Vec2[][] = []
         for (const block of itemSolid(item)) {
+          // CNT-69: the water in a pool, a tank or a pit, drawn as the site's water is.
+          if (block.water === true) {
+            for (const [x0, x1] of inside(frame, [block.outline])) hollowWater.push({ id: item.id, x0, x1, level: lift + block.top, bed: [[x0, lift + block.bottom], [x1, lift + block.bottom]] })
+            continue
+          }
           for (const [x0, x1] of inside(frame, [block.outline])) rings.push(rect(snap, x0, x1, lift + block.bottom, lift + block.top))
           ringFaces('item', item.id, floor.id, block.outline, lift + block.bottom, lift + block.top)
         }
@@ -1698,6 +1705,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
   things.sort((a, b) => a.from - b.from)
   // SHT-44: the neighbours cut, their footings, the underpinning and the party walls.
   const context = sectionContext(plan, { parts, levels, cross: (rings) => inside(frame, rings), groundAt, snap })
+  const water = [...waterCrossings(plan, [pointAt(0).x, pointAt(0).y], [pointAt(lineLength).x, pointAt(lineLength).y]), ...hollowWater]
   const points: Vec2[] = [
     ...drawn,
     ...sectionContextPoints(context),

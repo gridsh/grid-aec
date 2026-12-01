@@ -148,7 +148,7 @@ import { GitUnread } from '../versions/git'
 import { MARKER_NAME, MarkerRefused } from '../versions/markers'
 import { namedVersion, VersionRefused } from '../versions/named'
 import { estimateCsv, priceEstimate, rateCard, RATE_UNITS, RATES_FILE, type PricedLine, type Pricing } from '../quantities/rates'
-import { columnRule, earthRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, type BayCount, type ColumnRun, type EarthTakeoff, type RampFigures, type RampProfileFigures } from '../quantities/takeoff'
+import { columnRule, earthRule, hollowRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, type BayCount, type ColumnRun, type EarthTakeoff, type RampFigures, type RampProfileFigures HollowFigures, type } from '../quantities/takeoff'
 import { buildUpLines, buildUpRows, buildUpRule, buildUpRuns } from '../quantities/buildUps'
 import { FINISH_RULE, FINISH_SURFACES, FINISH_UNITS, WALL_TYPE_RULE, planFinishes, wallTypeRuns, type FinishSurface } from '../quantities/finishes'
 import {
@@ -1121,6 +1121,20 @@ function earthRows(earth: EarthTakeoff): (string | number | null)[][] {
   ]
 }
 
+/** CNT-69: the take-off's pools, tanks and pits, in a line: each one's water area, depth and volume, or dry. */
+function hollowsLine(hollows: readonly HollowFigures[], units: Display): string {
+  const parts = hollows.map((h) =>
+    said(h.water > 0 ? 'takeoff.hollows.one' : 'takeoff.hollows.dry', {
+      name: name(h.name),
+      area: num(areaText(h.area, units)),
+      water: num(lengthText(h.water, units)),
+      volume: num(h.volume.toFixed(2)),
+      depth: num(lengthText(h.depth, units)),
+    })
+  )
+  return english(said('takeoff.hollows', { list: joined(parts, 'join.semicolon') }))
+}
+
 /** CNT-16: the take-off's columns, in a line, by shape and size. */
 function columnsLine(runs: readonly ColumnRun[], units: Display): string {
   const parts = runs.map((run) =>
@@ -1250,6 +1264,8 @@ const takeoffTool: GridTool = {
     walls: listSchema(objectSchema({ kind: STRING, count: NUMBER, gross: NUMBER, net: NUMBER })),
     // CNT-16: the columns by shape and size, on a plan that states any.
     columns: listSchema(objectSchema({ shape: STRING, width: NUMBER, depth: NULLABLE_NUMBER, count: NUMBER, length: NUMBER, volume: NUMBER })),
+    // CNT-69: the pools, tanks and pits set into the floors, on a plan that states any.
+    hollows: listSchema(objectSchema({ id: STRING, kind: STRING, name: STRING, floor: STRING, room: NULLABLE_STRING, area: NUMBER, perimeter: NUMBER, depth: NUMBER, water: NUMBER, coping: NUMBER, volume: NUMBER, lining: NUMBER })),
     // CNT-19: the parking bays per floor and the ramps, on a plan that states any.
     bays: listSchema(objectSchema({ floor: STRING, floorName: STRING, count: NUMBER, numbers: listSchema(STRING), unnumbered: NUMBER, kinds: listSchema(objectSchema({ kind: STRING, count: NUMBER })), grossPerBay: NUMBER })),
     ramps: listSchema(objectSchema({ id: STRING, name: STRING, from: STRING, to: STRING, lower: objectSchema({ floor: STRING, level: NUMBER }), upper: objectSchema({ floor: STRING, level: NUMBER }), width: NUMBER, rise: NUMBER, length: NUMBER, slope: NUMBER, oneIn: NUMBER, statedSlope: NULLABLE_NUMBER, profile: RAMP_PROFILE })),
@@ -1351,6 +1367,7 @@ const takeoffTool: GridTool = {
     const data = {
       walls: t.walls,
       ...(t.columns === undefined ? {} : { columns: t.columns }),
+      ...(t.hollows === undefined ? {} : { hollows: t.hollows }),
       ...(t.bays === undefined ? {} : { bays: t.bays }),
       ...(t.ramps === undefined ? {} : { ramps: t.ramps }),
       ...(wallTypes.length === 0 ? {} : { wallTypes }),
@@ -1370,6 +1387,8 @@ const takeoffTool: GridTool = {
         ...t.walls.map((w) => ['wall', `${w.kind} walls (${w.count})`, null, null, null, null, w.gross, w.net, null]),
         // CNT-16: the columns, their metres as the length.
         ...(t.columns ?? []).map((c) => ['column', `${c.shape} ${c.depth === null ? c.width : `${c.width} x ${c.depth}`} (${c.count})`, null, null, null, null, c.length, null, null]),
+        // CNT-69: each pool, tank or pit: its water's area, its edge's length, its volume in the what.
+        ...(t.hollows ?? []).map((h) => ['hollow', `${h.name} (${h.volume.toFixed(2)} m3)`, h.area, null, null, null, h.perimeter, null, null]),
         // CNT-19: the bays per floor, their count in the what; each ramp, its length and its slope in the what.
         ...(t.bays ?? []).map((b) => ['bays', `parking bays, ${b.floorName} (${b.count})`, null, null, null, null, null, null, null]),
         ...(t.ramps ?? []).map((r) => ['ramp', `${r.name}: ${r.lower.floor} to ${r.upper.floor}, ${slopeText(r.slope)} %`, null, null, null, null, r.length, null, null]),
@@ -1397,7 +1416,7 @@ const takeoffTool: GridTool = {
     const envelopeLines = t.envelope.floors.flatMap((f) => {
       const on = several ? ` (${q(f.floorName)})` : ''
       if (f.slab === null && f.roof === null) return [`  ${q(f.floorName)}: no slab or roof: ${f.why ?? 'none'}.`]
-      const openings = f.slab === null || f.slab.openings.length === 0 ? '' : `, open over ${f.slab.openings.map((o) => `${o.kind === 'void' ? 'a void' : o.kind === 'lift' ? 'a lift shaft' : o.kind === 'ramp' ? 'a ramp' : 'a stair'} (${areaText(o.area, units)})`).join(', ')}`
+      const openings = f.slab === null || f.slab.openings.length === 0 ? '' : `, open over ${f.slab.openings.map((o) => `${o.kind === 'void' ? 'a void' : o.kind === 'lift' ? 'a lift shaft' : o.kind === 'ramp' ? 'a ramp' : o.kind === 'hollow' ? english(said('takeoff.slab.hollow')) : 'a stair'} (${areaText(o.area, units)})`).join(', ')}`
       return [
         ...(f.slab ? [`  ${f.slab.kind === 'base' ? 'Lowest floor slab' : 'Floor slab'}${on}: ${areaText(f.slab.area, units)}${openings}; assumed.`] : []),
         ...(f.roof ? [`  Roof over${on || ' the floor'}, where nothing is above: ${areaText(f.roof.area, units)}${f.roof.parapet === null ? '' : `, parapet ${lengthText(f.roof.parapet, units)} high`}${sloped(f.roof, units)}; assumed.`] : []),
@@ -1407,6 +1426,7 @@ const takeoffTool: GridTool = {
     const lines = [
       `Walls: ${t.walls.map((w) => `${w.kind} ${lengthText(w.gross, units)} (${w.count} wall${w.count === 1 ? '' : 's'}; ${lengthText(w.net, units)} less openings)`).join('; ')}.`,
       ...(t.columns === undefined ? [] : [columnsLine(t.columns, units)]),
+      ...(t.hollows === undefined ? [] : [hollowsLine(t.hollows, units)]),
       ...(t.bays === undefined && t.ramps === undefined ? [] : parkingLines(t.bays ?? [], t.ramps ?? [], units, new Map(planFloors(survey.plan).map((f) => [f.id, f.name ?? f.id])))),
       'By room: floor and ceiling, skirting, wall face to plaster.',
       ...t.rooms.map((r) => `  ${q(r.name)}: floor ${areaText(r.floorArea, units)}, ceiling ${areaText(r.ceiling, units)}, skirting ${lengthText(r.skirting, units)}, free wall ${lengthText(r.freeWall, units)}, wall face ${areaText(r.wallFace, units)} (${areaText(r.openingsOff, units)} of openings off, walls ${r.height === null ? 'none' : lengthText(r.height, units)} high)${r.earthFace === undefined ? '' : english(said('takeoff.room.earthFace', { face: num(areaText(r.earthFace, units)) }))}${r.void === true ? `; a void: no floor, ceiling or skirting, guard ${lengthText(r.guard ?? 0, units)} along its open edge` : ''}`),
@@ -1432,6 +1452,7 @@ const takeoffTool: GridTool = {
       ...(wallTypes.length === 0 ? [] : [WALL_TYPE_RULE]),
       ...(finishes === null ? [] : [FINISH_RULE]),
       ...(t.columns === undefined ? [] : [columnRule()]),
+      ...(t.hollows === undefined ? [] : [hollowRule()]),
       ...(t.bays === undefined && t.ramps === undefined ? [] : [parkingRule()]),
       ...(t.earth === undefined ? [] : [earthRule()]),
       ...(buildUps.length === 0 ? [] : [buildUpRule()]),

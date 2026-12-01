@@ -116,6 +116,8 @@ export interface FloorAreas {
   readonly outsideRooms: number
   /** SHT-11: the stair rooms whose floor is counted with the stair room below. */
   readonly overStairs: number
+  /** CNT-69: the floor the pools, tanks and pits set into the rooms open, taken off their net area; left out when none is. */
+  readonly hollows?: number
   /** Every solid wall; null with the gross figures. */
   readonly walls: number | null
   /** Enclosed floor that no room covers, on the whole floor. */
@@ -461,6 +463,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
       underRoof: f.underRoof,
       outsideRooms: f.outsideRooms,
       overStairs: f.overStairs,
+      ...(f.hollows === undefined ? {} : { hollows: f.hollows }),
       walls: f.walls,
       unclaimed: f.unclaimed ?? 0,
       // BRF-4 (C17): only on a massing floor, an outline with no walls yet.

@@ -72,6 +72,12 @@
  *   (its front only) or 2 (a double-sided run, reached from its front and its back); its shelf
  *   metres are its width (its length along its middle line) times its shelves times its sides.
  *   `sides` unstated is read as 1. Unstated, the item has no shelves counted, as before.
+ *   CNT-69: an item MAY state `hollow`, a hollow set into its room's floor (a pool, a tank in the
+ *   floor, a pit): `depth` from the room's floor down to its bottom, `water` over its bottom,
+ *   `coping` above the floor, and `outline`, its edge in metres from `at` along its width and
+ *   towards its front, turned with it (unstated, its footprint). It opens its floor's slab and is
+ *   no floor: its outline comes off its room's area. Its `height` is not read; with `size` it may
+ *   be left out (read as its depth, and the box round its outline). Unstated, it has no hollow.
  *
  * C7 · North, front and where the building is (CNT-3)
  *   C4 names the sides of the drawing (+Y is called north, as rooms text and the edits do); the
@@ -2416,6 +2422,11 @@ export const ITEM_KIND_WORDS: Readonly<Record<string, string>> = {
   bookshelf: 'shelving',
   bookshelves: 'shelving',
   shelves: 'shelving',
+  swimmingpool: 'pool',
+  plungepool: 'pool',
+  sump: 'pit',
+  servicepit: 'pit',
+  inspectionpit: 'pit',
 }
 
 /** CNT-55: a kind as `ITEM_KIND_WORDS` holds it: lower case, letters and digits only. */
@@ -2450,6 +2461,7 @@ export const JOINERY_KINDS = ['counter', 'bench', 'joinery'] as const
  * CNT-68 (C30): a run of shelving, a library's stack or a store's racking: a fixture, its width its
  * length along the run, its shelves and sides stated in `shelving` and counted as shelf metres.
  */
+export const HOLLOW_KINDS = ['pool', 'pit'] as const
 export const SHELVING_KINDS = ['shelving'] as const
 
 /**
@@ -2461,7 +2473,10 @@ export const GARDEN_KINDS = ['fountain', 'pergola', 'planter'] as const
 
 export const POINT_KINDS = ['extinguisher', 'aed', 'call-point', 'first-aid', 'sensor', 'desk-point', 'spawn', 'camera', 'you-are-here', 'hose-reel', 'fire-door', 'exit', 'refuge', 'assembly-point'] as const
 
-export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...POINT_KINDS] as const
+export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...HOLLOW_KINDS, ...POINT_KINDS] as const
+ * CNT-69 (C6): the hollows an item may be: a `pool` (a swimming pool, a plunge pool) and a `pit`
+ * (a service pit, a sump), set into the room's floor and described by the item's `hollow`. A tank
+ * set into the floor is a `tank` with a `hollow`. Both are fixtures.
 
 export type ItemKind = (typeof ITEM_KINDS)[number]
 
@@ -2511,6 +2526,47 @@ export const LibraryItemSchema = z.object({
 })
 
 /**
+ * CNT-69 (C6): a hollow set into the floor of the room an item stands in: a pool, a tank, a pit.
+ * `depth` is metres from the room's floor down to its bottom; `water` metres of water over its
+ * bottom (unstated, it is dry); `coping` metres its coping's top stands above the room's floor
+ * (unstated, flush with it); `outline` its edge, each point metres from the item's `at` along its
+ * width (to its right, seen from its front) and towards its front, turned with it (unstated, its
+ * footprint).
+ */
+export const HollowSchema = z
+  .object({
+    depth: finite().positive(),
+    water: finite().nonnegative().optional(),
+    coping: finite().nonnegative().optional(),
+    outline: z.array(Vec2).min(3).max(PARTS_MAX).optional(),
+  })
+  .strict()
+
+/**
+ * CNT-69: an item that states a hollow may leave out its `height`, read as the hollow's depth (a
+ * hollow's height is never read), and with an outline its `size`, read as the box round the
+ * outline, its middle at `at`. What it states is kept.
+ */
+function withHollowFilled(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return raw
+  const record = raw as Record<string, unknown>
+  const hollow = record['hollow']
+  if (typeof hollow !== 'object' || hollow === null || Array.isArray(hollow)) return raw
+  const depth = (hollow as Record<string, unknown>)['depth']
+  const outline = (hollow as Record<string, unknown>)['outline']
+  const fillHeight = record['height'] === undefined && typeof depth === 'number' && depth > 0
+  let size: [number, number] | null = null
+  if (record['size'] === undefined && Array.isArray(outline) && outline.every((p) => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && Number.isFinite(v)))) {
+    const points = outline as [number, number][]
+    const across = Math.max(0, ...points.map((p) => Math.abs(p[0])))
+    const front = Math.max(0, ...points.map((p) => Math.abs(p[1])))
+    if (across > 0 && front > 0) size = [2 * across, 2 * front]
+  }
+  if (!fillHeight && size === null) return raw
+  return { ...record, ...(fillHeight ? { height: depth } : {}), ...(size === null ? {} : { size }) }
+}
+
+/**
  * CNT-12 (C6): a fixture placed on a floor. It is never a wall and never a room: it adds no
  * floor area, closes no room and takes no part in a room's outline.
  *
@@ -2522,7 +2578,7 @@ export const LibraryItemSchema = z.object({
  * a note (`item/unknown-kind`) instead of refusing the whole plan.
  */
 export const ItemSchema = z.preprocess(
-  withItemFromLibrary,
+  (raw) => withHollowFilled(withItemFromLibrary(raw)),
   z.object({
     id: text('id'),
     // CNT-55: a plain word for a kind is read as it (`readItemKind`): `WC` is a toilet.
@@ -2574,6 +2630,9 @@ export const ItemSchema = z.preprocess(
       .object({ shelves: z.number().int().positive().max(PARTS_MAX), sides: z.union([z.literal(1), z.literal(2)]).optional() })
       .strict()
       .optional(),
+    // CNT-69 (C6): a hollow set into its room's floor: a pool, a tank in the floor, a pit. Optional
+    // and never defaulted: unstated, the item stands on the floor as before.
+    hollow: HollowSchema.optional(),
     // CNT-52 (C9): facts of the person's own: an extinguisher's type, a sensor's address.
     properties: PropertiesSchema.optional(),
     // CNT-20: what its library entry filled in (`withLibrary`). Grid's reading only, never written back.
