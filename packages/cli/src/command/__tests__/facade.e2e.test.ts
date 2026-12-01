@@ -79,13 +79,29 @@ describe('grid draw --facade', () => {
     expect(png.readUInt32BE(16)).toBe(2400)
   })
 
+  // SHT-33: an elevation carries its levels, height and width; the doors' and windows' on request.
+  it('dimensions the elevation by default, adds the openings with --marks openings and leaves the chains off with --hide dimensions', () => {
+    const chains = (out: string): string[] => [...out.matchAll(/data-part="facade-chain" data-chain="([a-z]+)" data-axis="([a-z]+)"/g)].map((m) => `${m[2]} ${m[1]}`)
+    const plain = grid('draw', 'plan.json', '--facade', 'south')
+    expect(plain.status, plain.err).toBe(0)
+    expect(chains(plain.out)).toEqual(['vertical levels', 'vertical height', 'horizontal width'])
+    const openings = grid('draw', 'plan.json', '--facade', 'south', '--marks', 'openings')
+    expect(openings.status, openings.err).toBe(0)
+    expect(chains(openings.out)).toEqual(['vertical openings', 'vertical levels', 'vertical height', 'horizontal openings', 'horizontal width'])
+    const off = grid('draw', 'plan.json', '--facade', 'south', '--hide', 'dimensions')
+    expect(off.status, off.err).toBe(0)
+    expect(chains(off.out)).toEqual([])
+  })
+
   it('refuses a side Grid does not draw, and what belongs to a floor plan or the 3D model, by name', () => {
     const cases: [string[], string][] = [
       [['--facade', 'up'], '--facade "up" is not a side Grid draws: use one of north, east, south, west'],
       [['--facade', 'north', '--3d'], '--facade draws one side of the building and --3d the model'],
       [['--facade', 'north', '--floor', 'first'], 'a facade shows every floor at its level'],
       [['--facade', 'north', '--ids'], '--ids is for a floor plan, not a facade'],
-      [['--facade', 'north', '--hide', 'areas'], '--hide is for a floor plan, not a facade'],
+      [['--facade', 'north', '--hide', 'areas'], '--hide with --facade takes dimensions only'],
+      [['--facade', 'north', '--marks', 'levels'], '--marks with --facade takes openings only'],
+      [['--facade', 'north', '--marks', 'openings', '--hide', 'dimensions'], 'give one of them'],
       [['--facade', 'north', '--units', 'mm'], '--units is for a floor plan, not a facade'],
       [['--facade', 'north', '--scale', '2'], '--scale only applies to a PNG'],
       [['--facade', 'north', '--facade', 'south'], '--facade was given more than once'],

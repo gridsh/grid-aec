@@ -77,6 +77,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-111: the refusals of the camera options of grid draw --3d.
   // SHT-45: one fewer, the help of --colour now comes from the message files.
   // SHT-40: three more, the help of --state and its two refusals.
+  // SHT-33: three more, a facade's --hide and --marks refused but for dimensions and openings, and both together.
   'packages/cli/src/command/draw.ts': [56, 'command'],
   'packages/cli/src/command/drawCamera.ts': [5, 'command'],
   'packages/cli/src/command/labelsArg.ts': [2, 'command'],
@@ -286,6 +287,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-113: the corridors answer's refusals, lines and rule.
   'packages/cli/src/mcp/corridorsAnswer.ts': [7, 'tools'],
   'packages/cli/src/mcp/freeWalkAnswer.ts': [49, 'tools'],
+  // SHT-33: grid_view's facade refusals of a mark but openings and of openings with no chains, and the line before its chains.
+  'packages/cli/src/mcp/facadeChainAnswer.ts': [3, 'tools'],
   'packages/cli/src/mcp/projectTool.ts': [6, 'tools'],
   // CMD-71: nine more, the fields of the free wall and of a change of use.
   // VEW-96: one more, the preview's selection.

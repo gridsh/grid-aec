@@ -3818,12 +3818,15 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
   const asked = (args['look'] as LookName | undefined) ?? 'working'
   const look = asked === drawingLook(asked) ? asked : `${drawingLook(asked)} (asked as ${asked})`
   const { facadeView, facadePaperPixels } = await import('../draw/views')
+  // SHT-33: its dimension chains, the doors' and windows' with marks=["openings"], none with dimensions=false.
+  const { facadeChainsArg, facadeChainLines, facadeChainData } = await import('./facadeChainAnswer')
+  const dimensions = facadeChainsArg(args)
   const { elevationTitle } = await import('@ongrid/viewer/src/picture/sideTitle')
   const { ENGLISH_WORDS } = await import('@ongrid/viewer/src/picture/words')
   // VEW-92: refused before it is drawn when it would be too large at the paper scale asked.
-  if (size?.paperScale !== undefined) checkPaperFits(size.paperScale, (scale) => facadePaperPixels(plan, side, scale, limits, state), size.scale)
+  if (size?.paperScale !== undefined) checkPaperFits(size.paperScale, (scale) => facadePaperPixels(plan, side, scale, limits, state, dimensions), size.scale)
   // ARE-100: the person's height limit from the brief, drawn dashed over the buildings it is for.
-  const view = await facadeView(plan, { side, look: asked, language, ...(display ? { display } : {}), ...(size === undefined ? {} : { size }), limits, ...(args['colour'] === 'use' ? { colourBy: 'use' as const } : {}), ...(state === undefined ? {} : { state }) })
+  const view = await facadeView(plan, { side, look: asked, language, ...(display ? { display } : {}), ...(size === undefined ? {} : { size }), limits, ...(args['colour'] === 'use' ? { colourBy: 'use' as const } : {}), ...(state === undefined ? {} : { state }), ...(dimensions === undefined ? {} : { dimensions }) })
   const { facade } = view
   const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`
   const units = display ?? displayFor(undefined, undefined, plan, language)
@@ -3858,6 +3861,7 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
         // VEW-95: what the plan states and this drawing leaves out, so the picture is not called complete.
         ...leftOut.map((entry) => entry.words),
         ...limitDrawnText(limits, units),
+        ...facadeChainLines(view.chains),
         'The ground is the heaviest line, the outline against the sky the next; faces set back from the front are drawn lighter. Look at the picture before you describe it.',
         // SHT-45: its faces by use, when asked.
         ...(args['colour'] === 'use' ? ['Each face is tinted by the use of the room behind its wall, with the uses in the key under the drawing; a face with no room behind it keeps the wall\'s tone.'] : []),
@@ -3886,6 +3890,8 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
       leftOut: leftOut.map((entry) => ({ kind: entry.kind, ids: entry.ids, words: entry.words })),
       // ARE-100: the person's height limit lines drawn, each its level, words and the floors it is over.
       heightLimits: limits,
+      // SHT-33: the chains drawn.
+      dimensions: facadeChainData(view.chains),
     },
   }
   return { text: lines.join('\n'), data, image: { data: view.png, mimeType: 'image/png' }, picture: { svg: view.svg, bounds: null, pixelToMetres: view.pixelToMetres } }
@@ -4000,7 +4006,7 @@ const viewTool: GridTool = {
     // VEW-109: a map for a program, at a set scale, with rooms kept secret.
     px_per_metre: { type: 'number', description: say('en', 'view.minimap.pxArgument', { px: String(limit('minimapPxPerMetre')), margin: String(limit('minimapMargin')) }), examples: [20, 50], minimum: 0.1, maximum: limit('pictureLongestSide') },
     leave_out: { type: 'array', description: say('en', 'view.minimap.leaveOutArgument'), examples: [['secret-room']], items: { id: true }, minItems: 1, maxItems: 200 },
-    dimensions: { type: 'boolean', description: 'For plan: false to leave the sizes off, for a clean drawing. For section: false to leave its dimension chains off. true when left out.', examples: [true, false] },
+    dimensions: { type: 'boolean', description: 'For plan: false to leave the sizes off, for a clean drawing. For section and facade: false to leave its dimension chains off. true when left out.', examples: [true, false] },
     tile: { type: 'number', description: 'For plan: on a floor far longer than it is wide, which the answer says is drawn in pieces, the piece to draw, from 1 at its left (or top) end; each overlaps the next and is drawn large enough to read. The whole floor when left out. Not with crop.', examples: [1, 2], minimum: 1, maximum: 1000 },
     crop: { type: 'string', maxLength: 600, description: 'For plan: frame just these parts: a room, door, window, wall, item or site thing id, a room\'s name, a flat by its id or name, or the rooms that meet a condition on a field or fact as grid_find writes one (household = Rose); several of these joined by commas are framed together. A zone is a room, by its id. With no floor named, the first floor that holds them all is drawn. The whole floor when left out. Not with crop_box or tile.', examples: ['kitchen', 'kitchen, lounge', 'flat-2', 'household = Rose'] },
     crop_box: {
@@ -4051,7 +4057,7 @@ const viewTool: GridTool = {
     state: VIEW_STATE_ARG,
     // VEW-85: the site faint under a floor's plan.
     with_site: { type: 'boolean', description: 'For plan: true to draw the site faint under the floor, framed with it: the plot, its things and their labels, the set-back lines, the street edges and every building\'s footprint, as kind=site draws them. false when left out.', examples: [true] },
-    marks: { type: 'array', description: 'For plan: marks for the plan\'s other drawings: levels (each room\'s floor level), elevations (where each side of the building is seen from), section (the line of cut and the way toward looks), schedule (each room\'s and opening\'s mark in the schedules, tied to its row in grid_schedule), access, for what grid_measure what=access measures, drawn (each way in and route marked, each room\'s turning circle, each door\'s clear width and sill, each step, a number short of the person\'s own figure saying so), setout (each fixture\'s centre line and its dimensions from the wall faces, as grid_schedule of=setout gives them). None when left out.', examples: [['levels', 'elevations'], ['section'], ['schedule'], ['access'], ['setout']], items: { enum: MARK_WORDS }, minItems: 1, maxItems: MARK_WORDS.length },
+    marks: { type: 'array', description: 'For plan: marks for the plan\'s other drawings: levels (each room\'s floor level), elevations (where each side of the building is seen from), section (the line of cut and the way toward looks), schedule (each room\'s and opening\'s mark in the schedules, tied to its row in grid_schedule), access, for what grid_measure what=access measures, drawn (each way in and route marked, each room\'s turning circle, each door\'s clear width and sill, each step, a number short of the person\'s own figure saying so), setout (each fixture\'s centre line and its dimensions from the wall faces, as grid_schedule of=setout gives them). None when left out. For facade: openings, each door\'s and window\'s sides, sill and head added to its dimension chains.', examples: [['levels', 'elevations'], ['section'], ['schedule'], ['access'], ['setout'], ['openings']], items: { enum: [...MARK_WORDS, 'openings'] }, minItems: 1, maxItems: MARK_WORDS.length + 1 },
   },
   outputSchema: objectSchema({ kind: STRING, floor: { type: ['string', 'null'] }, floors: listSchema(STRING), camera: { ...CAMERA_SCHEMA, type: ['object', 'null'] }, view: NULLABLE_STRING, pxPerMetre: NULLABLE_NUMBER, sills: { type: 'array' }, ids: listSchema(STRING), boxes: { type: 'array' }, painted: { type: 'array' }, facade: { type: 'object' }, section: { type: 'object' }, sections: { type: 'array' }, site: { type: 'object' }, elevation: { type: 'object' }, stack: { type: 'object' }, roof: { type: 'object' }, written: NULLABLE_STRING, record: NULLABLE_STRING, worldFile: NULLABLE_STRING, pixelToMetres: { ...PIXEL_TRANSFORM, type: ['object', 'null'] }, panels: listSchema(objectSchema({ floor: NULLABLE_STRING, pixelToMetres: PIXEL_TRANSFORM })) }, ['kind', 'floor', 'camera', 'view', 'pxPerMetre', 'sills', 'ids', 'boxes', 'pixelToMetres']),
   async run(args, context) {
@@ -4112,7 +4118,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
     const kind = args['kind'] as 'plan' | 'facade' | '3d' | 'eye' | 'section' | 'site' | 'elevation' | 'stack' | 'roof'
     const allowed: Record<string, readonly string[]> = {
       plan: ['floor', 'frame', 'look', 'dimensions', 'ids', 'labels', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'toward', 'sun', 'with_site', 'px_per_metre', 'leave_out'],
-      facade: ['side', 'look', 'colour'],
+      facade: ['side', 'look', 'colour', 'dimensions', 'marks'],
       '3d': ['floor', 'from', 'bearing', 'tilt', 'distance', 'eye_height', 'lens', 'room', 'camera', 'view', 'turn', 'tilt_by', 'roof', 'fit', 'sun', 'look'],
       eye: ['room', 'toward', 'eye_height', 'stand_at', 'at', 'look_at', 'lens', 'tilt', 'perspective', 'sun'],
       section: ['cut', 'cuts', 'toward', 'look', 'dimensions', 'colour'],
