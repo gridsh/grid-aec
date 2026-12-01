@@ -19,6 +19,7 @@ import {
   itemNounSaid,
   marksWithNoPart,
   mergeBase,
+  withBaseRooms,
   phaseCounts,
   planFacing,
   planHasPhases,
@@ -844,7 +845,9 @@ function inspectRead(read: Extract<Read, { plan: FloorPlan }>, inspectOptions: I
   // and says first what kept any pattern's openings from being placed (`validatePlan`).
   // CNT-10: a fit-out is read with its base's walls and openings, as existing. The drawing check
   // reads both states of a plan with phases; every other check, the building after the work.
-  const stated = options.base === undefined ? read.plan : mergeBase(read.plan, withPatterns(options.base)).plan
+  // CMD-85: with the base's rooms it does not replace.
+  const baseRead = options.base === undefined ? undefined : withPatterns(options.base)
+  const stated = baseRead === undefined ? read.plan : withBaseRooms(mergeBase(read.plan, baseRead), read.plan, baseRead).plan
   const whole = withPatterns(stated)
   const plan = planInState(whole, 'after')
   const lines: ResultLine[] = [...read.lines]
