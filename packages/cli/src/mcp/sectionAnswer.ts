@@ -70,6 +70,7 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
     ...(section.reach.endInside ? [say(DEFAULT_LANGUAGE, 'drawing.section.reach.endInside')] : []),
     `Levels: ${section.levels.map((l) => `${q(l.name || l.floor)} ${levelText(l.level, display)}${l.source === 'worked-out' ? ' (worked out)' : ''}`).join(', ')}${section.roofs.length === 0 ? '' : `; roof ${section.roofs.map((r) => levelText(r.level, display)).join(', ')}`}; ground ${section.ground.profile !== undefined ? profileWords(section, display) : section.ground.fall === undefined ? levelText(section.ground.level, display) : `from ${levelText(section.ground.fall.at, display)} to ${levelText(section.ground.fall.at + section.ground.fall.perMetre * section.length, display)} along the line, on the slope the site states`}${section.ground.stated ? '' : ' (not stated)'}.`,
     ...(section.rooms.length === 0 ? [] : [`Rooms cut, floor to ceiling: ${section.rooms.map((r) => `${q(r.name || r.room)} ${m(r.height)} m${r.heightStated ? '' : ' (not stated)'}${clear(r)}`).join(', ')}.`]),
+    ...(section.ceilings === undefined ? [] : [say(DEFAULT_LANGUAGE, 'section.ceilings', { ceilings: section.ceilings.map((c) => `${q(c.name || c.room)} ${c.levels.map((l) => `${m(l.level)}${l.zone === null ? '' : ` (${l.zone})`}`).join(', ')}`).join('; ') })]),
     ...chainLines(chains),
     // ARE-100: the person's height limit, drawn dashed.
     ...limitDrawnText(limits, display ?? METRES),
@@ -97,6 +98,8 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
         ground: { level: section.ground.level, stated: section.ground.stated, ...(section.ground.fall === undefined ? {} : { fall: section.ground.fall }), ...(section.ground.profile === undefined ? {} : { profile: section.ground.profile }), earthBottom: section.ground.earth.bottom, retaining: section.parts.filter((p) => p.retaining === true).map((p) => p.id) },
         // LVL-40: a room under the slab of a floor inside its storey: that floor, and the height it had without it.
         rooms: section.rooms.map((r) => ({ room: r.room, floor: r.floor, name: r.name, floorLevel: r.floorLevel, height: r.height, heightStated: r.heightStated, ...(r.slab === undefined ? {} : { slab: r.slab }), ...(r.soffit === undefined ? {} : { soffit: r.soffit, clearHeight: r.soffit.level - r.floorLevel }) })),
+        // SHT-54: each stated ceiling's underside, the flat part's and each zone's, in metres from the datum.
+        ...(section.ceilings === undefined ? {} : { ceilings: section.ceilings.map((c) => ({ room: c.room, floor: c.floor, name: c.name, levels: c.levels })) }),
         cut: section.parts.map((p) => ({ kind: p.kind, id: p.id, floor: p.floor })),
         shapes: section.cut.length,
         reach: section.reach,

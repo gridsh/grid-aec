@@ -388,6 +388,20 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     nodes.push(el('g', { 'data-part': 'section-item-group' }, items.map((part) => el('path', { 'data-part': 'section-item', 'data-id': part.id, d: part.rings.map((ring) => pathOf(ring)).join(''), fill: paper, stroke: outline, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'round' }))))
   }
 
+  // SHT-54: a stated ceiling: the void over it in a light tint and a dashed outline, as what Grid
+  // took is, then its boards solid in the cut's ink, the bulkheads' sides with them.
+  const ceilings = section.ceilings ?? []
+  if (ceilings.length > 0) {
+    const pen = lines.width('hatch')
+    const ink = look.lines.unit === 'mm' ? look.ink : look.colors.label
+    nodes.push(
+      el('g', { 'data-part': 'section-ceiling-group' }, ceilings.map((c) => el('g', { 'data-part': 'section-ceiling', 'data-id': c.room, 'data-floor': c.floor }, [
+        ...(c.above.length === 0 ? [] : [el('path', { 'data-part': 'section-ceiling-void', d: piecesPath(c.above), fill: look.colors.dimension, 'fill-opacity': ASSUMED_TINT, 'fill-rule': 'evenodd', stroke: ink, 'stroke-width': n(pen), 'stroke-dasharray': `${n(pen * 6)} ${n(pen * 4)}`, 'stroke-linejoin': 'round' })]),
+        ...(c.cut.length === 0 ? [] : [el('path', { 'data-part': 'section-ceiling-cut', d: piecesPath(c.cut), fill: look.ink, 'fill-rule': 'evenodd', stroke: look.ink, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'miter' })])
+      ])))
+    )
+  }
+
   // What was taken, over the cut: a light tint and a dashed outline, which no material has.
   const marked = section.assumed.filter((a) => a.hatched && a.pieces.length > 0)
   if (marked.length > 0) {

@@ -5020,6 +5020,7 @@ export const es: Messages = {
   'drawing.section.eaves': '{level} Alero',
   'drawing.section.ridge': '{level} Cumbrera',
   'drawing.section.parapet': '{level} Peto',
+  'section.ceilings': 'Cielos rasos cortados, la cara inferior de la parte plana y de cada zona con nombre (falso techo o rehundido) entre paréntesis, en metros desde el nivel del suelo de la planta baja: {ceilings}.',
   'drawing.section.headroom': '{height} m de altura libre',
   'drawing.section.roofShape.mono-pitch': 'de una vertiente',
   'drawing.section.roofShape.gable': 'a dos aguas',

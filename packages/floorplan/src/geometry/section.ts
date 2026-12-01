@@ -78,8 +78,9 @@ import { wholeWall } from './through'
 import { floorElevations, isFiniteWall, undersideOver, wallTopsUnder, type WallTopUnder } from './elevations'
 import { columnFootprint, columnStanding, soundColumns } from './columns'
 import { hasSoffits, planBeams, roomSoffit, type SoffitKind } from './beams'
-import { planEnvelope } from './envelope'
+import { planEnvelope, roomCeiling } from './envelope'
 import { floorFacadeParts } from './facadeParts'
+import { ceilingOnSection } from './sectionCeilings'
 import { slabsInStoreys } from './slabInStorey'
 import { KEPT_DRAWN, keptIn } from './kept'
 import { groundLevel, plinthUnder } from './ground'
@@ -168,7 +169,7 @@ export interface SectionEarth {
   readonly open: { readonly start: boolean; readonly end: boolean }
 }
 
-export type SectionFaceKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'plinth' | 'item' | 'column' | 'ramp' | 'beam' | 'facade'
+export type SectionFaceKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'plinth' | 'item' | 'column' | 'ramp' | 'beam' | 'facade' | 'ceiling'
 
 /** A face beyond the cut that faces the person looking: a piece to paint over what lies behind it. */
 export interface SectionFace {
@@ -206,6 +207,22 @@ export interface SectionLevel {
 export interface SectionSpan {
   readonly from: number
   readonly to: number
+}
+
+/**
+ * SHT-54: a room's stated ceiling along the line, as the IFC writes it: the boards cut (the flat
+ * ceiling and each lowered zone, joined by a step where two meet), and the void over them up to the
+ * top of the storey, tinted and dashed on the drawing, never hatched. A bulkhead beyond the cut is
+ * a face in `beyond`, of kind `ceiling`.
+ */
+export interface SectionCeiling {
+  readonly room: string
+  readonly floor: string
+  readonly name: string
+  /** The underside of the flat ceiling and of each lowered zone, in metres from the datum, lowest first. */
+  readonly levels: readonly { readonly zone: string | null; readonly level: number }[]
+  readonly cut: readonly SectionPiece[]
+  readonly above: readonly SectionPiece[]
 }
 
 /** A room the line crosses, with its floor and its height. */
@@ -383,6 +400,8 @@ export interface PlanSection {
   readonly roofs: readonly SectionRoof[]
   /** The rooms the line crosses, floor by floor. */
   readonly rooms: readonly SectionRoom[]
+  /** SHT-54: the stated ceilings of the rooms the line crosses; none when no room states one there. */
+  readonly ceilings?: readonly SectionCeiling[]
   /**
    * VEW-38: where the line stands against the building: `missesBuilding` when it cuts no part of
    * it, `startInside` and `endInside` when its first or last point stands inside a floor's outline,
@@ -583,6 +602,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
   const cutOpenings: SectionOpening[] = []
   const faces: SectionFace[] = []
   const rooms: SectionRoom[] = []
+  const ceilings: SectionCeiling[] = []
   const notes: SectionAssumption[] = []
   const defaultHeights = new Map<string, string[]>()
   const markedWalls: string[] = []
@@ -918,6 +938,16 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
         ...(clipped === undefined ? {} : { slab: { floor: clipped.floor, height: snap(height) } }),
         ...sectionClear(room, floor, storey.clearHeight, base)
       })
+      // SHT-54: its stated ceiling, as the IFC writes it, with its bulkheads.
+      const ceilingPieces = room.void === true ? null : roomCeiling(room, index, storey.clearHeight, over)
+      const drawnCeiling =
+        ceilingPieces === null
+          ? null
+          : ceilingOnSection({ room, pieces: ceilingPieces, floorLevel: base + offset, top: sloped === null ? base + storey.clearHeight : null, stretches: (pieces) => inside(frame, ringsOf(pieces)), snap })
+      if (drawnCeiling !== null) {
+        for (const e of drawnCeiling.edges) face('ceiling', room.id, floor.id, e.a, e.b, e.outward, e.y0, e.y1)
+        ceilings.push({ room: room.id, floor: floor.id, name: room.name, levels: drawnCeiling.levels, cut: joined(drawnCeiling.cut), above: joined(drawnCeiling.above) })
+      }
     }
 
     // CNT-48: each item standing here, by the blocks the 3D view stands it as, on its room's floor:
@@ -1683,6 +1713,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     levels: levels.map((level) => withSpan(level, floorSpan(level.floor))).sort((a, b) => a.level - b.level),
     roofs,
     rooms: shownRooms,
+    ...(ceilings.length === 0 ? {} : { ceilings }),
     reach,
     assumed: notes,
     bounds: boundsOf(points),
