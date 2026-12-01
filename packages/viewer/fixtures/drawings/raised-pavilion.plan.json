@@ -1,0 +1,155 @@
+{
+ "version": "1",
+ "units": "m",
+ "walls": [
+  {
+   "id": "ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    11.75,
+    0
+   ],
+   "thickness": 0.25,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "cladding"
+  },
+  {
+   "id": "ext-east",
+   "start": [
+    11.75,
+    0
+   ],
+   "end": [
+    11.75,
+    6.75
+   ],
+   "thickness": 0.25,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "cladding"
+  },
+  {
+   "id": "ext-north",
+   "start": [
+    11.75,
+    6.75
+   ],
+   "end": [
+    0,
+    6.75
+   ],
+   "thickness": 0.25,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "cladding"
+  },
+  {
+   "id": "ext-west",
+   "start": [
+    0,
+    6.75
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.25,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "cladding"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "hall",
+   "name": "Hall",
+   "use": "assembly",
+   "boundary": [
+    "ext-south",
+    "ext-east",
+    "ext-north",
+    "ext-west"
+   ],
+   "floor": "ground"
+  }
+ ],
+ "openings": [
+  {
+   "id": "entrance",
+   "wall": "ext-south",
+   "type": "door",
+   "offset": 4.975,
+   "width": 1.8,
+   "sill": 0,
+   "height": 2.1,
+   "kind": "double",
+   "swing": "right"
+  },
+  {
+   "id": "w-s1",
+   "wall": "ext-south",
+   "type": "window",
+   "offset": 1.625,
+   "width": 2,
+   "sill": 0.9,
+   "height": 1.8
+  },
+  {
+   "id": "w-s2",
+   "wall": "ext-south",
+   "type": "window",
+   "offset": 8.125,
+   "width": 2,
+   "sill": 0.9,
+   "height": 1.8
+  },
+  {
+   "id": "w-n",
+   "wall": "ext-north",
+   "type": "window",
+   "offset": 2.875,
+   "width": 6,
+   "sill": 0.9,
+   "height": 1.8
+  },
+  {
+   "id": "w-e",
+   "wall": "ext-east",
+   "type": "window",
+   "offset": 2.375,
+   "width": 2,
+   "sill": 0.9,
+   "height": 1.8
+  }
+ ],
+ "floors": [
+  {
+   "id": "ground",
+   "name": "Pavilion",
+   "level": 0,
+   "height": 3,
+   "roof": {
+    "shape": "gable",
+    "eaves": 3,
+    "pitch": 25,
+    "overhang": 0.6
+   }
+  }
+ ],
+ "site": {
+  "ground": -0.9
+ },
+ "types": {
+  "walls": [
+   {
+    "id": "cladding",
+    "name": "Timber-clad frame wall",
+    "material": "Timber cladding"
+   }
+  ]
+ }
+}

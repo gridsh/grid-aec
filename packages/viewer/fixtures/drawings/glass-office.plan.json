@@ -1,0 +1,441 @@
+{
+ "version": "1",
+ "units": "m",
+ "walls": [
+  {
+   "id": "ground-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    19.85,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "curtain"
+  },
+  {
+   "id": "ground-w-lobby-office0",
+   "start": [
+    6.225,
+    0
+   ],
+   "end": [
+    6.225,
+    11.7
+   ],
+   "thickness": 0.15,
+   "kind": "interior",
+   "floor": "ground"
+  },
+  {
+   "id": "ground-ext-north",
+   "start": [
+    19.85,
+    11.7
+   ],
+   "end": [
+    0,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "precast"
+  },
+  {
+   "id": "ground-ext-west",
+   "start": [
+    0,
+    11.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "precast"
+  },
+  {
+   "id": "ground-ext-east",
+   "start": [
+    19.85,
+    0
+   ],
+   "end": [
+    19.85,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "precast"
+  },
+  {
+   "id": "first-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    19.85,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "curtain"
+  },
+  {
+   "id": "first-w-lobby-office0",
+   "start": [
+    6.225,
+    0
+   ],
+   "end": [
+    6.225,
+    11.7
+   ],
+   "thickness": 0.15,
+   "kind": "interior",
+   "floor": "first"
+  },
+  {
+   "id": "first-ext-north",
+   "start": [
+    19.85,
+    11.7
+   ],
+   "end": [
+    0,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "precast"
+  },
+  {
+   "id": "first-ext-west",
+   "start": [
+    0,
+    11.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "precast"
+  },
+  {
+   "id": "first-ext-east",
+   "start": [
+    19.85,
+    0
+   ],
+   "end": [
+    19.85,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "precast"
+  },
+  {
+   "id": "second-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    19.85,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "second",
+   "wallType": "curtain"
+  },
+  {
+   "id": "second-w-lobby-office0",
+   "start": [
+    6.225,
+    0
+   ],
+   "end": [
+    6.225,
+    11.7
+   ],
+   "thickness": 0.15,
+   "kind": "interior",
+   "floor": "second"
+  },
+  {
+   "id": "second-ext-north",
+   "start": [
+    19.85,
+    11.7
+   ],
+   "end": [
+    0,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "second",
+   "wallType": "precast"
+  },
+  {
+   "id": "second-ext-west",
+   "start": [
+    0,
+    11.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "second",
+   "wallType": "precast"
+  },
+  {
+   "id": "second-ext-east",
+   "start": [
+    19.85,
+    0
+   ],
+   "end": [
+    19.85,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "second",
+   "wallType": "precast"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "lobby",
+   "name": "Lobby",
+   "use": "corridor",
+   "boundary": [
+    "ground-ext-south",
+    "ground-w-lobby-office0",
+    "ground-ext-north",
+    "ground-ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "office0",
+   "name": "Office",
+   "use": "office",
+   "boundary": [
+    "ground-ext-south",
+    "ground-ext-east",
+    "ground-ext-north",
+    "ground-w-lobby-office0"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "first-lobby",
+   "name": "Lobby",
+   "use": "corridor",
+   "boundary": [
+    "first-ext-south",
+    "first-w-lobby-office0",
+    "first-ext-north",
+    "first-ext-west"
+   ],
+   "floor": "first"
+  },
+  {
+   "id": "first-office0",
+   "name": "Office",
+   "use": "office",
+   "boundary": [
+    "first-ext-south",
+    "first-ext-east",
+    "first-ext-north",
+    "first-w-lobby-office0"
+   ],
+   "floor": "first"
+  },
+  {
+   "id": "second-lobby",
+   "name": "Lobby",
+   "use": "corridor",
+   "boundary": [
+    "second-ext-south",
+    "second-w-lobby-office0",
+    "second-ext-north",
+    "second-ext-west"
+   ],
+   "floor": "second"
+  },
+  {
+   "id": "second-office0",
+   "name": "Office",
+   "use": "office",
+   "boundary": [
+    "second-ext-south",
+    "second-ext-east",
+    "second-ext-north",
+    "second-w-lobby-office0"
+   ],
+   "floor": "second"
+  }
+ ],
+ "openings": [
+  {
+   "id": "entrance",
+   "wall": "ground-ext-south",
+   "type": "door",
+   "offset": 2.25,
+   "width": 1.8,
+   "sill": 0,
+   "height": 2.1,
+   "kind": "double",
+   "swing": "left"
+  },
+  {
+   "id": "d-office0",
+   "wall": "ground-w-lobby-office0",
+   "type": "door",
+   "offset": 2.15,
+   "width": 1,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "start"
+  },
+  {
+   "id": "w-office0-n",
+   "wall": "ground-ext-north",
+   "type": "window",
+   "offset": 3.85,
+   "width": 6,
+   "sill": 0.9,
+   "height": 1.6
+  },
+  {
+   "id": "first-entrance",
+   "wall": "first-ext-south",
+   "type": "door",
+   "offset": 2.25,
+   "width": 1.8,
+   "sill": 0,
+   "height": 2.1,
+   "kind": "double",
+   "swing": "left"
+  },
+  {
+   "id": "first-d-office0",
+   "wall": "first-w-lobby-office0",
+   "type": "door",
+   "offset": 2.15,
+   "width": 1,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "start"
+  },
+  {
+   "id": "first-w-office0-n",
+   "wall": "first-ext-north",
+   "type": "window",
+   "offset": 3.85,
+   "width": 6,
+   "sill": 0.9,
+   "height": 1.6
+  },
+  {
+   "id": "second-entrance",
+   "wall": "second-ext-south",
+   "type": "door",
+   "offset": 2.25,
+   "width": 1.8,
+   "sill": 0,
+   "height": 2.1,
+   "kind": "double",
+   "swing": "left"
+  },
+  {
+   "id": "second-d-office0",
+   "wall": "second-w-lobby-office0",
+   "type": "door",
+   "offset": 2.15,
+   "width": 1,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "start"
+  },
+  {
+   "id": "second-w-office0-n",
+   "wall": "second-ext-north",
+   "type": "window",
+   "offset": 3.85,
+   "width": 6,
+   "sill": 0.9,
+   "height": 1.6
+  }
+ ],
+ "floors": [
+  {
+   "id": "ground",
+   "name": "Ground floor",
+   "level": 0,
+   "height": 3.2
+  },
+  {
+   "id": "first",
+   "name": "First floor",
+   "level": 1,
+   "height": 3,
+   "slab": 0.35
+  },
+  {
+   "id": "second",
+   "name": "Second floor",
+   "level": 2,
+   "height": 3,
+   "slab": 0.35,
+   "roof": {
+    "shape": "flat",
+    "eaves": 3
+   }
+  }
+ ],
+ "site": {
+  "ground": 0
+ },
+ "types": {
+  "walls": [
+   {
+    "id": "curtain",
+    "name": "Curtain wall",
+    "material": "Aluminium curtain wall",
+    "glazed": true
+   },
+   {
+    "id": "precast",
+    "name": "Precast panel wall",
+    "material": "Precast concrete"
+   }
+  ]
+ }
+}

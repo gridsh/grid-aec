@@ -1,0 +1,325 @@
+{
+ "version": "1",
+ "units": "m",
+ "walls": [
+  {
+   "id": "ground-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    10.3,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "stone"
+  },
+  {
+   "id": "ground-ext-east",
+   "start": [
+    10.3,
+    0
+   ],
+   "end": [
+    10.3,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "stone"
+  },
+  {
+   "id": "ground-ext-north",
+   "start": [
+    10.3,
+    11.7
+   ],
+   "end": [
+    0,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "stone"
+  },
+  {
+   "id": "ground-ext-west",
+   "start": [
+    0,
+    11.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "stone"
+  },
+  {
+   "id": "first-ext-south",
+   "start": [
+    0,
+    3.4
+   ],
+   "end": [
+    10.3,
+    3.4
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-east",
+   "start": [
+    10.3,
+    3.4
+   ],
+   "end": [
+    10.3,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-north",
+   "start": [
+    10.3,
+    11.7
+   ],
+   "end": [
+    0,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-west",
+   "start": [
+    0,
+    11.7
+   ],
+   "end": [
+    0,
+    3.4
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "second-ext-south",
+   "start": [
+    0,
+    6.8
+   ],
+   "end": [
+    10.3,
+    6.8
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "second",
+   "wallType": "brick"
+  },
+  {
+   "id": "second-ext-east",
+   "start": [
+    10.3,
+    6.8
+   ],
+   "end": [
+    10.3,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "second",
+   "wallType": "brick"
+  },
+  {
+   "id": "second-ext-north",
+   "start": [
+    10.3,
+    11.7
+   ],
+   "end": [
+    0,
+    11.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "second",
+   "wallType": "brick"
+  },
+  {
+   "id": "second-ext-west",
+   "start": [
+    0,
+    11.7
+   ],
+   "end": [
+    0,
+    6.8
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "second",
+   "wallType": "brick"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "flat0",
+   "name": "Ground flat",
+   "use": "living",
+   "boundary": [
+    "ground-ext-south",
+    "ground-ext-east",
+    "ground-ext-north",
+    "ground-ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "flat1",
+   "name": "First flat",
+   "use": "living",
+   "boundary": [
+    "first-ext-south",
+    "first-ext-east",
+    "first-ext-north",
+    "first-ext-west"
+   ],
+   "floor": "first"
+  },
+  {
+   "id": "flat2",
+   "name": "Second flat",
+   "use": "living",
+   "boundary": [
+    "second-ext-south",
+    "second-ext-east",
+    "second-ext-north",
+    "second-ext-west"
+   ],
+   "floor": "second"
+  }
+ ],
+ "openings": [
+  {
+   "id": "entrance",
+   "wall": "ground-ext-south",
+   "type": "door",
+   "offset": 1.15,
+   "width": 1,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "w0",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 4.15,
+   "width": 3,
+   "sill": 0.6,
+   "height": 1.6
+  },
+  {
+   "id": "w0e",
+   "wall": "ground-ext-east",
+   "type": "window",
+   "offset": 4.85,
+   "width": 2,
+   "sill": 0.9,
+   "height": 1.3
+  },
+  {
+   "id": "w1",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 3.65,
+   "width": 3,
+   "sill": 0.6,
+   "height": 1.6
+  },
+  {
+   "id": "w1e",
+   "wall": "first-ext-east",
+   "type": "window",
+   "offset": 3.15,
+   "width": 2,
+   "sill": 0.9,
+   "height": 1.3
+  },
+  {
+   "id": "w2",
+   "wall": "second-ext-south",
+   "type": "window",
+   "offset": 3.65,
+   "width": 3,
+   "sill": 0.6,
+   "height": 1.6
+  }
+ ],
+ "floors": [
+  {
+   "id": "ground",
+   "name": "Ground floor",
+   "level": 0,
+   "height": 2.8
+  },
+  {
+   "id": "first",
+   "name": "First floor",
+   "level": 1,
+   "height": 2.8,
+   "slab": 0.3
+  },
+  {
+   "id": "second",
+   "name": "Second floor",
+   "level": 2,
+   "height": 2.8,
+   "slab": 0.3,
+   "roof": {
+    "shape": "flat",
+    "eaves": 2.8
+   }
+  }
+ ],
+ "site": {
+  "ground": 0
+ },
+ "types": {
+  "walls": [
+   {
+    "id": "brick",
+    "name": "Brick cavity wall",
+    "material": "Brick"
+   },
+   {
+    "id": "stone",
+    "name": "Stone base wall",
+    "material": "Stone"
+   }
+  ]
+ }
+}

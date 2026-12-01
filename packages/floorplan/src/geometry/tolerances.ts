@@ -2521,6 +2521,35 @@ export const TOLERANCES = {
     decides: 'The plan kept round the outside walls of a minimap or a bare map on every side, so its outermost walls do not touch the picture\'s edge.',
     basis: own
   },
+  // SHT-43: the figures the reference set's checks read a section's or an elevation's SVG by.
+  drawnPitch: {
+    kind: 'tolerance',
+    value: 0.5,
+    unit: 'degree',
+    decides: 'How far an edge drawn in a section or an elevation may be off a roof pitch and still be drawn at that pitch, in the reference set of drawings.',
+    basis: own
+  },
+  cutWeight: {
+    kind: 'tolerance',
+    value: 2,
+    unit: 'ratio',
+    decides: 'How many times heavier than the heaviest line seen beyond it the part of a section cut line that shows past its fill is drawn at least, in the reference set of drawings.',
+    basis: own
+  },
+  drawnJoin: {
+    kind: 'tolerance',
+    value: 0.002,
+    unit: 'm',
+    decides: 'How far apart two ends of the dimensions in a drawn chain may be and still join, and two chains measuring one height may differ, in the reference set of drawings.',
+    basis: own
+  },
+  scaleBarTrue: {
+    kind: 'tolerance',
+    value: 0.01,
+    unit: 'ratio',
+    decides: 'How far, as a share of its length, a drawn scale bar may be off the length it says at the drawing scale, in the reference set of drawings.',
+    basis: own
+  },
 
   // ── Limits: plausibility questions ────────────────────────────────────────────────────────
   wallThinnest: {

@@ -1,0 +1,312 @@
+{
+ "version": "1",
+ "units": "m",
+ "walls": [
+  {
+   "id": "ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    10,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "render"
+  },
+  {
+   "id": "w-living-bed",
+   "start": [
+    5.9,
+    0
+   ],
+   "end": [
+    5.9,
+    4.4
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "ground",
+   "wallType": "stud"
+  },
+  {
+   "id": "w-hall-south",
+   "start": [
+    0,
+    4.4
+   ],
+   "end": [
+    10,
+    4.4
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "ground",
+   "wallType": "stud"
+  },
+  {
+   "id": "ext-west",
+   "start": [
+    0,
+    8.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "render"
+  },
+  {
+   "id": "ext-east",
+   "start": [
+    10,
+    0
+   ],
+   "end": [
+    10,
+    8.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "render"
+  },
+  {
+   "id": "w-hall-north",
+   "start": [
+    0,
+    5.9
+   ],
+   "end": [
+    10,
+    5.9
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "ground",
+   "wallType": "stud"
+  },
+  {
+   "id": "w-bath-study",
+   "start": [
+    3.2,
+    5.9
+   ],
+   "end": [
+    3.2,
+    8.7
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "ground",
+   "wallType": "stud"
+  },
+  {
+   "id": "ext-north",
+   "start": [
+    10,
+    8.7
+   ],
+   "end": [
+    0,
+    8.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "render"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "living",
+   "name": "Living room",
+   "use": "living",
+   "boundary": [
+    "ext-south",
+    "w-living-bed",
+    "w-hall-south",
+    "ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "bed",
+   "name": "Bedroom",
+   "use": "bedroom",
+   "boundary": [
+    "ext-south",
+    "ext-east",
+    "w-hall-south",
+    "w-living-bed"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "hall",
+   "name": "Hall",
+   "use": "corridor",
+   "boundary": [
+    "w-hall-south",
+    "ext-east",
+    "w-hall-north",
+    "ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "bath",
+   "name": "Bathroom",
+   "use": "bathroom",
+   "boundary": [
+    "w-hall-north",
+    "w-bath-study",
+    "ext-north",
+    "ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "study",
+   "name": "Study",
+   "use": "office",
+   "boundary": [
+    "w-hall-north",
+    "ext-east",
+    "ext-north",
+    "w-bath-study"
+   ],
+   "floor": "ground"
+  }
+ ],
+ "openings": [
+  {
+   "id": "front",
+   "wall": "ext-west",
+   "type": "door",
+   "offset": 3.1,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "d-living",
+   "wall": "w-hall-south",
+   "type": "door",
+   "offset": 1.15,
+   "width": 0.8,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "start"
+  },
+  {
+   "id": "d-bed",
+   "wall": "w-hall-south",
+   "type": "door",
+   "offset": 8.05,
+   "width": 0.8,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "end"
+  },
+  {
+   "id": "d-bath",
+   "wall": "w-hall-north",
+   "type": "door",
+   "offset": 1.15,
+   "width": 0.7,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "d-study",
+   "wall": "w-hall-north",
+   "type": "door",
+   "offset": 8.05,
+   "width": 0.8,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "end"
+  },
+  {
+   "id": "w-living",
+   "wall": "ext-south",
+   "type": "window",
+   "offset": 1.8,
+   "width": 2.4,
+   "sill": 0.5,
+   "height": 1.6
+  },
+  {
+   "id": "w-bed",
+   "wall": "ext-south",
+   "type": "window",
+   "offset": 7.2,
+   "width": 1.4,
+   "sill": 0.9,
+   "height": 1.2
+  },
+  {
+   "id": "w-study",
+   "wall": "ext-north",
+   "type": "window",
+   "offset": 2.55,
+   "width": 1.8,
+   "sill": 0.9,
+   "height": 1.2
+  },
+  {
+   "id": "w-bath",
+   "wall": "ext-north",
+   "type": "window",
+   "offset": 8.05,
+   "width": 0.6,
+   "sill": 1.5,
+   "height": 0.6
+  }
+ ],
+ "floors": [
+  {
+   "id": "ground",
+   "name": "Ground floor",
+   "level": 0,
+   "height": 2.7,
+   "roof": {
+    "shape": "hip",
+    "eaves": 2.7,
+    "pitch": 30,
+    "overhang": 0.5
+   }
+  }
+ ],
+ "site": {
+  "ground": 0
+ },
+ "types": {
+  "walls": [
+   {
+    "id": "render",
+    "name": "Rendered block wall",
+    "material": "Render"
+   },
+   {
+    "id": "stud",
+    "name": "Timber stud partition",
+    "material": "Timber stud"
+   }
+  ]
+ }
+}

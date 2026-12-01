@@ -1,0 +1,324 @@
+{
+ "version": "1",
+ "units": "m",
+ "walls": [
+  {
+   "id": "ground-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    8.3,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-w-living-kitchen",
+   "start": [
+    4.8,
+    0
+   ],
+   "end": [
+    4.8,
+    5.7
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "ground",
+   "wallType": "stud"
+  },
+  {
+   "id": "ground-ext-north",
+   "start": [
+    8.3,
+    5.7
+   ],
+   "end": [
+    0,
+    5.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-ext-west",
+   "start": [
+    0,
+    5.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-ext-east",
+   "start": [
+    8.3,
+    0
+   ],
+   "end": [
+    8.3,
+    5.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    8.3,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-w-bed1-bed2",
+   "start": [
+    4.8,
+    0
+   ],
+   "end": [
+    4.8,
+    5.7
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "first",
+   "wallType": "stud"
+  },
+  {
+   "id": "first-ext-north",
+   "start": [
+    8.3,
+    5.7
+   ],
+   "end": [
+    0,
+    5.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-west",
+   "start": [
+    0,
+    5.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-east",
+   "start": [
+    8.3,
+    0
+   ],
+   "end": [
+    8.3,
+    5.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "living",
+   "name": "Living room",
+   "use": "living",
+   "boundary": [
+    "ground-ext-south",
+    "ground-w-living-kitchen",
+    "ground-ext-north",
+    "ground-ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchen",
+   "use": "kitchen",
+   "boundary": [
+    "ground-ext-south",
+    "ground-ext-east",
+    "ground-ext-north",
+    "ground-w-living-kitchen"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "bed1",
+   "name": "Bedroom",
+   "use": "bedroom",
+   "boundary": [
+    "first-ext-south",
+    "first-w-bed1-bed2",
+    "first-ext-north",
+    "first-ext-west"
+   ],
+   "floor": "first"
+  },
+  {
+   "id": "bed2",
+   "name": "Small bedroom",
+   "use": "bedroom",
+   "boundary": [
+    "first-ext-south",
+    "first-ext-east",
+    "first-ext-north",
+    "first-w-bed1-bed2"
+   ],
+   "floor": "first"
+  }
+ ],
+ "openings": [
+  {
+   "id": "front",
+   "wall": "ground-ext-south",
+   "type": "door",
+   "offset": 1.15,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "end"
+  },
+  {
+   "id": "d-kitchen",
+   "wall": "ground-w-living-kitchen",
+   "type": "door",
+   "offset": 1.15,
+   "width": 0.8,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "start"
+  },
+  {
+   "id": "w-living",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 2.55,
+   "width": 1.6,
+   "sill": 0.8,
+   "height": 1.3
+  },
+  {
+   "id": "w-kitchen",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 5.9,
+   "width": 1.2,
+   "sill": 1,
+   "height": 1.1
+  },
+  {
+   "id": "w-kitchen-e",
+   "wall": "ground-ext-east",
+   "type": "window",
+   "offset": 2.35,
+   "width": 1,
+   "sill": 1,
+   "height": 1.1
+  },
+  {
+   "id": "d-bed",
+   "wall": "first-w-bed1-bed2",
+   "type": "door",
+   "offset": 1.15,
+   "width": 0.8,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "start"
+  },
+  {
+   "id": "w-bed1",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 1.75,
+   "width": 1.4,
+   "sill": 0.9,
+   "height": 1.2
+  },
+  {
+   "id": "w-bed2",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 6,
+   "width": 1,
+   "sill": 0.9,
+   "height": 1.2
+  }
+ ],
+ "floors": [
+  {
+   "id": "ground",
+   "name": "Ground floor",
+   "level": 0,
+   "height": 2.6
+  },
+  {
+   "id": "first",
+   "name": "First floor",
+   "level": 1,
+   "height": 2.4,
+   "slab": 0.25,
+   "roof": {
+    "shape": "gable",
+    "eaves": 2.4,
+    "pitch": 40,
+    "ridgeRuns": "east-west"
+   }
+  }
+ ],
+ "site": {
+  "ground": 0
+ },
+ "types": {
+  "walls": [
+   {
+    "id": "brick",
+    "name": "Brick cavity wall",
+    "material": "Brick"
+   },
+   {
+    "id": "stud",
+    "name": "Timber stud partition",
+    "material": "Timber stud"
+   }
+  ]
+ }
+}

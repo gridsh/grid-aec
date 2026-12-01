@@ -817,7 +817,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-131: three more, what siteFitStep, siteFitPlaces and siteFitTurns decide.
   // ARE-132: one more, what walkingSpeed decides.
   // SHT-30: two more, what curtainMullion and curtainTransom decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [646, 'developer'],
+  // SHT-43: four more, the reference set's drawing tolerances.
+  'packages/floorplan/src/geometry/tolerances.ts': [650, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

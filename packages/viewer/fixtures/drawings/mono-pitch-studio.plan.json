@@ -1,0 +1,174 @@
+{
+ "version": "1",
+ "units": "m",
+ "walls": [
+  {
+   "id": "ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    9.45,
+    0
+   ],
+   "thickness": 0.25,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "cladding"
+  },
+  {
+   "id": "w-studio-wc",
+   "start": [
+    7.675,
+    0
+   ],
+   "end": [
+    7.675,
+    5.25
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "ground"
+  },
+  {
+   "id": "ext-north",
+   "start": [
+    9.45,
+    5.25
+   ],
+   "end": [
+    0,
+    5.25
+   ],
+   "thickness": 0.25,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "cladding"
+  },
+  {
+   "id": "ext-west",
+   "start": [
+    0,
+    5.25
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.25,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "cladding"
+  },
+  {
+   "id": "ext-east",
+   "start": [
+    9.45,
+    0
+   ],
+   "end": [
+    9.45,
+    5.25
+   ],
+   "thickness": 0.25,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "cladding"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "studio",
+   "name": "Studio",
+   "use": "office",
+   "boundary": [
+    "ext-south",
+    "w-studio-wc",
+    "ext-north",
+    "ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "wc",
+   "name": "WC",
+   "use": "bathroom",
+   "boundary": [
+    "ext-south",
+    "ext-east",
+    "ext-north",
+    "w-studio-wc"
+   ],
+   "floor": "ground"
+  }
+ ],
+ "openings": [
+  {
+   "id": "front",
+   "wall": "ext-west",
+   "type": "door",
+   "offset": 2.125,
+   "width": 1,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "d-wc",
+   "wall": "w-studio-wc",
+   "type": "door",
+   "offset": 3.425,
+   "width": 0.7,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "end"
+  },
+  {
+   "id": "w-north",
+   "wall": "ext-north",
+   "type": "window",
+   "offset": 3.575,
+   "width": 4,
+   "sill": 1,
+   "height": 1.4
+  },
+  {
+   "id": "w-south",
+   "wall": "ext-south",
+   "type": "window",
+   "offset": 2.875,
+   "width": 2,
+   "sill": 0.9,
+   "height": 1.2
+  }
+ ],
+ "floors": [
+  {
+   "id": "ground",
+   "name": "Studio",
+   "level": 0,
+   "height": 2.6,
+   "roof": {
+    "shape": "mono-pitch",
+    "eaves": 2.6,
+    "pitch": 15,
+    "highSide": "north"
+   }
+  }
+ ],
+ "site": {
+  "ground": 0
+ },
+ "types": {
+  "walls": [
+   {
+    "id": "cladding",
+    "name": "Timber-clad frame wall",
+    "material": "Timber cladding"
+   }
+  ]
+ }
+}
