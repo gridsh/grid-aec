@@ -486,6 +486,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/linkTools.ts': [13, 'tools'],
   // CMD-65: grid_move, its description, arguments and refusals.
   'packages/cli/src/mcp/moveTool.ts': [10, 'tools'],
+  // CMD-131: grid_read_back, its description and its argument.
+  'packages/cli/src/mcp/readBackTool.ts': [5, 'tools'],
   // WRT-96: grid_respace_row, its description, arguments and refusals.
   // ARE-92: grid_shape_outline, its description and arguments.
   // ARE-104: grid_set_door_state, its description and arguments.
@@ -754,7 +756,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-115: four more, what roughWithin decides.
   // CMD-133: one more, what markReach decides.
   // CMD-134: one more, what askStep decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [614, 'developer'],
+  // CMD-131: five more, what readBackMoved, readBackTurn and readBackParallel decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [619, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

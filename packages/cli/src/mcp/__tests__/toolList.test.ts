@@ -104,6 +104,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * marks the person draws on the preview) and grid_preview_sync's mark and unmark.
  * CMD-134: every tool fits under 59,100 (measured 59,070), and view 100 more, to 11,200 (measured 11,106), for grid_preview_sync's
  * ask (a part dragged in the preview, kept as a request).
+ * CMD-131: MEASURE-ME for grid_read_back (Grid's own DXF and IFC read back into the plan).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_100, view: 11_200, areas: 7_300, write: 10_300, edit: 31_800 }
 

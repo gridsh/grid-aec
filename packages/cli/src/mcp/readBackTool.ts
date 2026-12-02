@@ -22,7 +22,7 @@ export const readBackTool: GridTool = {
   description:
     'Use this when a DXF or IFC that Grid exported (grid_export) comes back changed by a drafter or a BIM tool, and the changes should become the plan\'s: "the drafter moved the partition in plan.dxf", "bring the IFC changes back". '
     + 'Each part is matched by the id Grid wrote into the file (the DXF\'s GRID extended data, the IFC\'s GlobalIds), and the file is compared with the same file as Grid writes it from the plan now. Read back: a wall moved square to itself (the walls that end on it follow), a door, window or opening slid along its wall or given a new width, height or sill, an item moved or turned, a column moved, a room renamed or renumbered, and a door, window, opening or item deleted. Anything else the file changes, and lines drawn with no Grid id, are listed as not read, never guessed. '
-    + 'Do not use for a drawing Grid did not export (grid_write_rooms with from reads one as a new plan), or to export (grid_export). It replaces the plan file unless out is given; grid_undo takes the whole read back.',
+    + 'Do not use for a drawing Grid did not export (grid_write_rooms with from reads one as a new plan), or to export (grid_export). It replaces the plan file unless out is given; grid_undo takes the whole read back. The file\'s lengths are read in its own unit and written in metres.',
   args: {
     plan: PLAN_ARG,
     from: { type: 'string', maxLength: PATH_MAX, required: true, description: 'The DXF or IFC Grid exported from this plan and a drafter changed, as a path inside the project folder.', examples: ['plan.dxf', 'plan.ifc'] },
