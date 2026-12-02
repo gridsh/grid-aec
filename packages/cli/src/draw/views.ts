@@ -219,8 +219,8 @@ export async function facadeView(plan: FloorPlan, options: { side: FacadeSide; l
  * VEW-85: the site plan: the plot seen from above with every building on it. The core works out
  * what is drawn (`sitePlan`); the viewer draws it (`sitePlanPicture`), in the look asked for.
  */
-export async function siteView(plan: FloorPlan, options: { look: LookName; language?: Language; display?: Display; size?: PictureSize }): Promise<PlanView & { readonly sitePlan: SitePlan; readonly scaleBar: { readonly metres: number; readonly words: string } }> {
-  const picture = sizedPicture(options.size, (pixels) => sitePlanPicture(plan, { look: drawingLook(options.look), ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { display: options.display }), ...pixels }))
+export async function siteView(plan: FloorPlan, options: { look: LookName; language?: Language; display?: Display; size?: PictureSize; dimensions?: readonly { readonly from: Vec2; readonly to: Vec2 }[] }): Promise<PlanView & { readonly sitePlan: SitePlan; readonly scaleBar: { readonly metres: number; readonly words: string } }> {
+  const picture = sizedPicture(options.size, (pixels) => sitePlanPicture(plan, { look: drawingLook(options.look), ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { display: options.display }), ...(options.dimensions === undefined ? {} : { dimensions: options.dimensions }), ...pixels }))
   return { ...(await scaledView(picture, 'plan', options.size?.scale)), sitePlan: picture.sitePlan, scaleBar: picture.scaleBar,
     bounds: { minX: picture.view.x, minY: -(picture.view.y + picture.view.height), maxX: picture.view.x + picture.view.width, maxY: -picture.view.y } }
 }

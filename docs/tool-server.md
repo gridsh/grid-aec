@@ -51,6 +51,7 @@ the same facts as data; a view also returns its picture. A length argument is me
 | `grid_describe` | The plan in room terms, as `grid describe`; with `length=walk`, walked room by room from its way in, standing in each doorway, with `pictures` a picture at eye height from each ([below](#a-routes-length-and-a-walk-through)); with `as=rooms`, as rooms text to change and write again; with `as=rooms building=<id>`, one building of a site of many alone ([below](#one-building-of-a-site-of-many)); with `as=rooms floor=<id>` or `room=<id>`, one floor or one room's lines, to give back to `grid_write_rooms mode=patch` ([A line at a time](rooms-first.md#a-line-at-a-time)) |
 | `grid_check` | The check, short and about this plan unless `full`, always labelled "General guidance, not your local rules", then the place the figures were for (the plan's `site.country`, or `country`; with none, no figure is applied); the notes the person set aside are listed under Seen; with `firm-standards.json` beside the plan, the firm's own standards' notes (`firm/…`) under their own heading, apart from the code figures ([firm-standards.md](firm-standards.md)) |
 | `grid_lots` | The lots of a community (ARE-95): each lot's area, its status, type and view, and the house on it, with the house plan's storeys, bedrooms, net and gross internal area, its footprint and the share of the lot it covers, rolled up by status and by type ([below](#the-lots-of-a-community)) |
+| `grid_fit_on_site` | A pool, a shed, an annex or any outbuilding test-fitted on the plot (ARE-131): whether it fits and where, its distance to each edge of the boundary and to each building against the person's own figures, and the site plan with it drawn in place and each distance dimensioned; never changes the plan ([below](#a-pool-or-an-outbuilding-test-fitted-on-the-plot)) |
 | `grid_report_problem` | A draft issue about a failure the agent met, for the person to file or not: Grid sends nothing (see below) |
 | `grid_preview` | Shows the person a floor in 2d or 3d in Grid's preview, a room framed, parts picked out and a note, and answers with the picture the preview shows; with no argument but `plan`, reads what the person selected by clicking (see [below](#the-preview-shared-with-the-person)) |
 | `grid_preview_sync` | The preview page's own call, which a host that shows MCP Apps lists for the page only: the drawing, the shared record, and what the person did there. Not for an agent |
@@ -1993,6 +1994,39 @@ lots as `kind: lot`, by `status`, `lot type`, `view`, `label`, `area`, `house pl
 `bedrooms`, `house net`, `house gross internal`, `house footprint`, `lot coverage` and the lots'
 own facts. The site plan draws each lot's outline with its name and status in it. The geometry is
 `src/geometry/lots.ts` in `@ongrid/floorplan`; the figures are the command's `quantities/lots.ts`.
+
+### A pool or an outbuilding test-fitted on the plot
+
+`grid_fit_on_site` (ARE-131) answers "does a 14 x 28 ft pool fit on this lot" in one call. It
+reads the plan and never writes it.
+
+- **The thing.** Give its size: `width` across and `length` along its turn, in metres or with a
+  unit (`"14ft"`). `deck` adds a deck of that width all round. `cage` adds a screen cage that far
+  out past the deck. Each is a layer of its own. `what` is the person's word for it (pool, shed,
+  annex): a site thing's kind is kept as that kind, any other word as `other`. Or give `thing`,
+  the id of an area already on the site (a pool written by hand), to measure it where it stands.
+- **The place.** With `at` (its middle) and `turn` (degrees counter-clockwise from the drawing's
+  east), it is measured there. Without them, Grid tries places on an even grid over the plot
+  (`siteFitStep`, at most `siteFitPlaces` a turn). It tries each turn along and square to an edge
+  of the boundary (`siteFitTurns`). Of the places that meet every figure, it keeps the one
+  farthest from the street edges, then the one with the most room to spare. When none meets
+  them, it keeps the place that comes nearest and says what it falls short of.
+- **The figures.** `setbacks` are the person's set-backs for this thing, in `grid_set_site`'s
+  words, in place of the plot's for this fit only. Left out, the plot's are read, and the answer
+  says they were set for the building. `from_house` is their distance from each building. It is
+  measured from the outermost layer, or from the layer `measure_from` names (`edge`, a pool's
+  water). Each distance is the least distance, as a tape measures it. A place over a building,
+  past the boundary, or over a pool, pond or structure already on the site never fits. Grid
+  applies no figure of its own and never says a thing is allowed.
+
+It answers with the thing's size and layers, whether it fits and where, the distance to each edge
+(met or short of the set-back by how much, or how far past the boundary) and to each building, and
+the outline to keep it with `grid_change_site`. The picture is the site plan drawn from a copy of
+the plan with the thing in place, the set-backs it was measured against dashed, and a dimension
+from it to each edge and each building. Its data holds `fits`, `how` (`given`, `searched` or
+`drawn`), `tried`, `centre`, `turn`, `measuredFrom`, `spare`, `layers`, `points`, `setbacksFrom`,
+`edges`, `buildings` and `over`. The geometry is `src/geometry/siteFit.ts` in `@ongrid/floorplan`.
+The words are the command's `quantities/siteFit.ts`.
 
 ### The site plan: kind=site
 

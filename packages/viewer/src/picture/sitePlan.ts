@@ -25,6 +25,7 @@ import { TEXT_PX, lengthText, lineMetres } from './look'
 import type { Picture, PictureOptions } from './planSvg'
 import { DEFAULT_WIDTH, displayOfPicture, lookOf } from './planSvg'
 import { siteNodes, sitePaints } from './site'
+import { siteDimensionNodes, type SiteDimension } from './siteFitMarks'
 import type { SvgNode } from './svgNode'
 import { el } from './svgNode'
 import { drawingText, wordsOf, type DrawingWords } from './words'
@@ -43,6 +44,8 @@ export interface SitePlanPictureOptions {
   readonly language?: Language
   /** The units its heights, set-backs and scale bar are written in; the plan's own display when left out. */
   readonly display?: Display
+  /** ARE-131: dimensions a test fit carries, each drawn with its length (`siteFitMarks.ts`). */
+  readonly dimensions?: readonly SiteDimension[]
 }
 
 /** A site plan laid out as a picture, with what it draws and its scale bar. */
@@ -197,6 +200,7 @@ export function sitePlanPicture(plan: FloorPlan, options: SitePlanPictureOptions
   const words = wordsOf(shown)
   const units = { ...(shown ?? METRES), decimal: words.decimal }
   const nodes = sitePlanNodes(drawn, look, mpp, words, units, options.paperScale === undefined ? {} : { paperScale: options.paperScale })
+  if (options.dimensions !== undefined) nodes.push(...siteDimensionNodes(options.dimensions, look, mpp, units, lineMetres(look, mpp, options.paperScale).width('site')))
   const bar = scaleBar(look, view, mpp, units)
   nodes.push(bar.node)
   if (drawn.north !== null) nodes.push(northArrowNode(drawn.north, view, mpp, look.colors))

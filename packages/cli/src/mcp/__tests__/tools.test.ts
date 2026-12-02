@@ -34,6 +34,7 @@ const ORDER = [
   'grid_check',
   'grid_lots',
   'grid_stages',
+  'grid_fit_on_site',
   'grid_report_problem',
   'grid_preview',
   'grid_preview_sync',
@@ -117,7 +118,7 @@ const ORDER = [
   'grid_save_view',
 ]
 
-const READ_ONLY = new Set(['grid_project', 'grid_help', 'grid_compare', 'grid_diff', 'grid_diff_drawing', 'grid_areas', 'grid_takeoff', 'grid_schedule', 'grid_fields', 'grid_find', 'grid_count', 'grid_measure', 'grid_describe', 'grid_check', 'grid_stages', 'grid_lots', 'grid_sizes', 'grid_report_problem'])
+const READ_ONLY = new Set(['grid_project', 'grid_help', 'grid_compare', 'grid_diff', 'grid_diff_drawing', 'grid_areas', 'grid_takeoff', 'grid_schedule', 'grid_fields', 'grid_find', 'grid_count', 'grid_measure', 'grid_describe', 'grid_check', 'grid_stages', 'grid_lots', 'grid_fit_on_site', 'grid_sizes', 'grid_report_problem'])
 const CHANGES_PLAN = new Set(['grid_undo', 'grid_restore', 'grid_write_rooms', 'grid_change_opening', 'grid_change_wall', 'grid_change_type', 'grid_move_room_side', 'grid_mirror', 'grid_respace_row', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_stretch', 'grid_rename_room', 'grid_square_scan', 'grid_place_item', 'grid_fill_room', 'grid_add_opening', 'grid_set_phase', 'grid_start_works', 'grid_rebuild_wall', 'grid_tidy', 'grid_set', 'grid_set_facts', 'grid_record_taped', 'grid_group_flat', 'grid_mark_source', 'grid_mark_accessible', 'grid_set_finishes', 'grid_set_door_state', 'grid_mark_zone', 'grid_change_rooms', 'grid_add_stair', 'grid_change_stair', 'grid_set_building', 'grid_write_building', 'grid_add_storey', 'grid_remove_building', 'grid_place_building', 'grid_move', 'grid_read_back', 'grid_shape_outline', 'grid_set_levels', 'grid_link', 'grid_add_item', 'grid_move_item', 'grid_remove_item', 'grid_furnish_rooms', 'grid_lay_seats', 'grid_place_bays', 'grid_add_ramp', 'grid_place_modules', 'grid_set_site', 'grid_change_site', 'grid_set_datums', 'grid_set_lots', 'grid_set_party_wall', 'grid_change_neighbour', 'grid_set_plan', 'grid_place_trace', 'grid_annotate', 'grid_draw_flow', 'grid_save_view'])
 
 interface Listed {
@@ -288,7 +289,9 @@ describe('tools/list', () => {
     // agents could only hear of as words ("this corner"), with no place on the plan to act on.
     // 98 since CMD-131: a drafter's changes to an exported DXF or IFC read back by Grid's ids, which
     // agents rebuilt the plan from in a script of their own over dozens of calls.
-    expect((await listed()).length).toBeLessThanOrEqual(98)
+    // 99 since ARE-131: a pool or an outbuilding test-fitted on the plot, which an agent worked out
+    // by hand from the boundary.
+    expect((await listed()).length).toBeLessThanOrEqual(99)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -374,7 +377,7 @@ describe('the tools on a two-bedroom flat', () => {
   beforeAll(async () => {
     // MSG-10: noted.json has one note to mark, a field Grid does not read.
     // WRT-8: plan.markers.json holds a start marker, the plan as it is.
-    b = bench({ 'undo.json': twoBedFlat(), 'plan.json': twoBedFlat(), 'flat.json': agentFlat(), 'house.json': twoFloorHouse(), 'massing.json': { version: '1', units: 'm', floors: [{ id: 'l0', name: 'Level 0', level: 0, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }, { id: 'l1', name: 'Level 1', level: 1, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }], walls: [], rooms: [], openings: [] }, 'noted.json': { ...twoBedFlat(), colour: 'red' }, 'plan.markers.json': { version: '1', markers: [{ name: 'start', at: '2026-11-22T10:00:00.000Z', text: JSON.stringify(twoBedFlat()) }] } })
+    b = bench({ 'undo.json': twoBedFlat(), 'plan.json': twoBedFlat(), 'flat.json': agentFlat(), 'house.json': twoFloorHouse(), 'massing.json': { version: '1', units: 'm', floors: [{ id: 'l0', name: 'Level 0', level: 0, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }, { id: 'l1', name: 'Level 1', level: 1, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }], walls: [], rooms: [], openings: [] }, 'noted.json': { ...twoBedFlat(), colour: 'red' }, 'lot.json': { ...twoBedFlat(), site: { boundary: [[-20, -20], [40, -20], [40, 40], [-20, 40]] } }, 'plan.markers.json': { version: '1', markers: [{ name: 'start', at: '2026-11-22T10:00:00.000Z', text: JSON.stringify(twoBedFlat()) }] } })
     // CMD-86: the flat as Grid's own DXF, for grid_diff_drawing to compare the plan with.
     writeFileSync(join(b.folder, 'drawn.dxf'), exportPlan(parseFloorPlan(twoBedFlat()), 'dxf', { projectId: 'p', projectName: 'p', now: new Date(0) }).data as string)
     // CMD-44: one change in undo.json's log, for grid_undo to take back.
@@ -407,6 +410,8 @@ describe('the tools on a two-bedroom flat', () => {
     grid_check: {},
     grid_lots: {},
     grid_stages: {},
+    // ARE-131: on the bench's plan with a plot round it.
+    grid_fit_on_site: { plan: 'lot.json', width: 3, length: 6 },
     grid_report_problem: { tool: 'grid_measure', arguments: { what: 'room', room: 'hall' }, expected: 'The hall measured to its inside faces.' },
     grid_preview: { view: '2d' },
     grid_preview_sync: { look: 'working' },

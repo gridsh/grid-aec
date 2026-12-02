@@ -2268,6 +2268,28 @@ export const TOLERANCES = {
     decides: 'How far one of the site\'s things must reach past the plot\'s boundary before it is said to; less is a fence or a path drawn on the boundary.',
     basis: own
   },
+  // ARE-131: how a pool or an outbuilding is test-fitted on the plot.
+  siteFitStep: {
+    kind: 'limit',
+    value: 0.25,
+    unit: 'm',
+    decides: 'How far apart the places are that grid_fit_on_site tries a pool or an outbuilding at, when the call gives no place; on a plot too large for siteFitPlaces at this spacing, the places are spread further apart.',
+    basis: own
+  },
+  siteFitPlaces: {
+    kind: 'limit',
+    value: 20000,
+    unit: 'count',
+    decides: 'The most places grid_fit_on_site tries a pool or an outbuilding at for each turn, so a large plot is searched as fast as a small one.',
+    basis: own
+  },
+  siteFitTurns: {
+    kind: 'limit',
+    value: 8,
+    unit: 'count',
+    decides: 'The most turns grid_fit_on_site tries a pool or an outbuilding at, each lined up with an edge of the boundary (along it or square to it), the longest edges first.',
+    basis: own
+  },
   laneVehicleLength: {
     kind: 'limit',
     value: 5,

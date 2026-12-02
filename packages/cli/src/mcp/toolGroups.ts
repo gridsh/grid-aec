@@ -30,6 +30,8 @@ const NAMED: Readonly<Record<string, ToolGroup>> = {
   grid_find: 'areas',
   grid_count: 'areas',
   grid_measure: 'areas',
+  // ARE-131: a test fit on the plot is a measure.
+  grid_fit_on_site: 'areas',
   grid_view: 'view',
   grid_preview: 'view',
   grid_preview_sync: 'view',

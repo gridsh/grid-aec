@@ -261,6 +261,9 @@ is not asked whether it was typed in feet.
 | `presentationTilt` | limit | 15 degree | How far down a presentation still looks when no tilt is asked, so the sky shows (VEW-93) |
 | `siteThingUnder` | tolerance | 0.05 m² | How much of the building's footprint one of the site's things must share before it is said to stand under the building, or a tree's canopy to reach over it (WRT-90) |
 | `siteThingPast` | tolerance | 0.1 m | How far one of the site's things must reach past the plot's boundary before it is said to (WRT-90) |
+| `siteFitStep` | limit | 0.25 m | How far apart the places are that `grid_fit_on_site` tries a pool or an outbuilding at when the call gives no place; on a plot too large for `siteFitPlaces` at this spacing, they are spread further apart (ARE-131) |
+| `siteFitPlaces` | limit | 20000 count | The most places `grid_fit_on_site` tries for each turn (ARE-131) |
+| `siteFitTurns` | limit | 8 count | The most turns `grid_fit_on_site` tries, each lined up with an edge of the boundary, along it or square to it, the longest edges first (ARE-131) |
 | `laneVehicleLength` | limit | 5 m | The length of a vehicle a lane's capacity is counted by when neither the call nor the lane states one; Grid's own round figure for a car, said so (ARE-89) |
 | `laneVehicleGap` | limit | 1 m | The gap between queued vehicles when a lane's capacity is counted and the call states none; Grid's own, said so (ARE-89) |
 | `largeHallArea` | limit | 500 m² | How large a hall (a room used as assembly) is drawn before the ways out measure lists it of its own; Grid's own round figure, taken from no document, said so (ARE-113) |

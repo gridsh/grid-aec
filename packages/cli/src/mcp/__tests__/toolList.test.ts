@@ -121,6 +121,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * CMD-135: every tool 300 more, to 60,100 (measured 60,005), and edit 300 more, to 32,400 (measured 32,360), for the curve edits:
  * grid_change_wall's bulge, radius and offset, grid_split_room along a curve and grid_add_room built along one.
  * CMD-136: the curved outdoor space fits under the ceilings raised for the curve edits (measured all 60,005, edit 32,360).
+ * ARE-131: MEASURE-ME for grid_fit_on_site
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 60_100, view: 11_200, areas: 7_600, write: 10_300, edit: 32_400 }
 

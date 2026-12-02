@@ -122,6 +122,8 @@ export * from './finishTint'
 export * from './plot'
 export * from './site'
 export * from './siteThings'
+// ARE-131: a pool or an outbuilding test-fitted on the plot.
+export * from './siteFit'
 export * from './lanes'
 export * from './siteLevels'
 export * from './volumes'
