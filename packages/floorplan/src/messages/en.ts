@@ -3537,6 +3537,18 @@ export const en = {
   'rooms.wraps.pieces': "Line {line}: room '{room}' round '{of}' comes out in {count} pieces once the rooms written cut it: write 'from <degrees> sweep <degrees>' to keep one of them, or one room for each.",
   'rooms.wraps.none': "Line {line}: nothing is left of room '{room}' round '{of}' once the rooms written cut it.",
   'rooms.follows.form': "Line {line}: in room '{room}''s polygon, 'follows <room>' stands between two points, once an edge: the edge between them follows that room's outer edge, one wall off it.",
+  // WRT-114: a polygon's corners rounded (`rooms/corners.ts`), and a room round others (`rooms/holes.ts`).
+  'rooms.corners.form': "Line {line}: room '{room}' rounds its corners by one radius, more than 0, once: write 'corners round <m>' after the polygon's points.",
+  'rooms.corners.polygon': "Line {line}: room '{room}' rounds its corners ('corners round'), which a polygon room does, not one written with '{word}'. Write the room as 'polygon x,y x,y x,y ... corners round <m>', its points the corners before rounding.",
+  'rooms.corners.tooLarge': "Line {line}: room '{room}''s corners rounded {r} m do not fit its side from {from} to {to}: it is {length} m long, and the arcs at its two ends take {takes} m of it. The largest radius every side holds is {most} m.",
+  'rooms.around.form': "Line {line}: room '{room}' goes round other rooms by their ids, once: write 'around <room> [<room> ...]' after its outline.",
+  'rooms.around.with': "Line {line}: room '{room}' goes round other rooms ('around'), which cannot go with '{word}': write it on its floor, outside any unit, with an outline of its own (a size and place, or a polygon).",
+  'rooms.around.itself': "Line {line}: room '{room}' cannot go round itself: name the rooms it goes round.",
+  'rooms.around.unknown': "Line {line}: room '{room}' goes round '{ref}', which is no room with an outline on floor '{floor}'.{nearest}",
+  'rooms.around.nothing': "Line {line}: the rooms room '{room}' goes round, with the walls round them, take all of it: nothing is left. Give it a larger outline.",
+  'rooms.around.pieces': "Line {line}: the rooms room '{room}' goes round, with the walls round them, cut it into {count} pieces: {pieces}. A room is one piece: give each piece a room line of its own, or move the rooms so it joins up.",
+  'rooms.around.made': "Line {line}: room '{room}' goes round {rooms}: {area} m² inside its faces, with a wall round each; {holes} of them stand free inside it, each a hole in it.",
+  'rooms.overlap.hole': "{corner} If '{inner}' stands free inside '{outer}' (a core in a floor plate, a court in a hall), write 'around {inner}' at the end of the line of '{outer}': '{outer}' then goes round it, with a wall between, and '{inner}' is a hole in it.",
   // WRT-113: a shopfront on a door line (`rooms/shopfront.ts`).
   'rooms.shopfront.only': "Line {line}: door '{id}' gives 'riser', 'transom' or 'at <m> from <side>', which belong to a shopfront: write 'shopfront' on the line, or leave them out.",
   'rooms.shopfront.part': "Line {line}: shopfront '{id}' states its door leaf: write 'part <leaf width> [x <leaf height>]', and 'at <m> from <side>' unless it is centred.",
