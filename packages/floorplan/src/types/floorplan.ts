@@ -2472,7 +2472,6 @@ export const GARDEN_KINDS = ['fountain', 'pergola', 'planter'] as const
 
 export const POINT_KINDS = ['extinguisher', 'aed', 'call-point', 'first-aid', 'sensor', 'desk-point', 'spawn', 'camera', 'you-are-here', 'hose-reel', 'fire-door', 'exit', 'refuge', 'assembly-point'] as const
 
-export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...POINT_KINDS, ...LIGHT_KINDS] as const
 /**
  * CNT-70 (C30): the lights an item may be: a fitting on the ceiling, a shade hung from it on a cord
  * (`pendant-light`, its height its drop from the ceiling) and a fitting on a wall. Each is a point, as an
@@ -2481,6 +2480,7 @@ export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KI
  */
 export const LIGHT_KINDS = ['ceiling-light', 'pendant-light', 'wall-light'] as const
 
+export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...POINT_KINDS, ...LIGHT_KINDS] as const
 
 export type ItemKind = (typeof ITEM_KINDS)[number]
 
