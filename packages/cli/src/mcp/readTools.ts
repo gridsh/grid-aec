@@ -634,8 +634,7 @@ const areasTool: GridTool = {
     // CMD-76: only with by=type.
     byType: { type: 'array' },
     byTypeRule: STRING,
-  }), ['grouped', 'flats', 'notInFlats', 'notInFlatsToPartyWalls', 'stairs', 'buildings', 'fixtures', 'free', 'outdoor', 'apart', 'partial', 'byRoomType', 'byTenure', 'people', 'state', 'work', 'local', 'areaTable', 'frenchAreas', 'byType', 'byTypeRule']),
-  }), ['flats', 'notInFlats', 'notInFlatsToPartyWalls', 'stairs', 'buildings', 'fixtures', 'free', 'furniture', 'takenOff', 'outdoor', 'apart', 'partial', 'byRoomType', 'byTenure', 'people', 'state', 'work', 'local', 'areaTable', 'byType', 'byTypeRule']),
+  }), ['grouped', 'flats', 'notInFlats', 'notInFlatsToPartyWalls', 'stairs', 'buildings', 'fixtures', 'free', 'furniture', 'takenOff', 'outdoor', 'apart', 'partial', 'byRoomType', 'byTenure', 'people', 'state', 'work', 'local', 'areaTable', 'frenchAreas', 'byType', 'byTypeRule']),
   run(args, context) {
     const { survey, floor, file, stated, asRead } = load(context, args['plan'], args['floor'], args['state'])
     const outside = (args['outside_rooms'] as string[] | undefined) ?? []
@@ -943,7 +942,6 @@ function toPartyWallsText(area: { readonly grossInternal: number; readonly gross
   return s.value(said('areas.flat.toPartyWalls', { areas: joined(parts, 'join.comma') }))
 }
 
-/** CNT-27: the CSV's `counted` cell for a room of grid_areas: `inside`, or why it is in no total. */
 /** CMD-96: a room's free floor, with the floor its fixtures and its furniture stand on, apart. */
 function roomFreeText(r: RoomArea, units: Display, s: Speaker = ENGLISH_SPEAKER): string {
   if (r.free === undefined) return ''
@@ -953,6 +951,7 @@ function roomFreeText(r: RoomArea, units: Display, s: Speaker = ENGLISH_SPEAKER)
   return r.fixtures === 0 ? s.say('tool.areas.room.free.furnitureOnly', { free, furniture }) : s.say('tool.areas.room.free.furniture', { free, taken: areaText(r.fixtures!, units), furniture })
 }
 
+/** CNT-27: the CSV's `counted` cell for a room of grid_areas: `inside`, or why it is in no total. */
 function countedWord(room: RoomArea): string {
   const why = notCounted(room)
   if (why === null) return 'inside'
