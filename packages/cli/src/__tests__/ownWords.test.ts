@@ -268,7 +268,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // reading's corner and outside faces.
   // VEW-103: ten more, a robot map's fields.
   // CMD-86: eight more, what grid_diff_drawing answers.
-  'packages/cli/src/mcp/outputFields.ts': [503, 'tools'],
+  // CMD-133: three more, grid_marks' waiting, answered and cleared.
+  'packages/cli/src/mcp/outputFields.ts': [506, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -309,7 +310,13 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-14: grid_areas' outdoor_rules argument, its schema and its checks.
   // ARE-96: four more, the into and measured_to fields' descriptions and refusals.
   'packages/cli/src/mcp/outdoorRulesArg.ts': [16, 'tools'],
-  'packages/cli/src/mcp/previewTools.ts': [44, 'tools'],
+  // CMD-133: two more, the page's mark and unmark.
+  // CMD-133: grid_marks, its description, arguments, answers and refusals, and the page's mark argument.
+  // CMD-133: the marks in words for the agent, and the refusals of a mark, an id or an answer.
+  'packages/cli/src/mcp/previewTools.ts': [46, 'tools'],
+  'packages/cli/src/mcp/marksTool.ts': [19, 'tools'],
+  'packages/cli/src/personMarks/change.ts': [8, 'tools'],
+  'packages/cli/src/personMarks/record.ts': [9, 'tools'],
   // CMD-7: its instructions' paragraphs are in guide/paragraphs.ts now.
   'packages/cli/src/mcp/protocol.ts': [14, 'agent'],
   // ARE-14: one more, grid_areas' description of the party walls, free floor and outdoor_rules.
@@ -740,7 +747,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-88: three more, what rebuiltEnds decides.
   // WRT-114: four more, what rampArcStep decides.
   // WRT-115: four more, what roughWithin decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [612, 'developer'],
+  // CMD-133: one more, what markReach decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [613, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -818,7 +826,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/rules/src/store/atomicWrite.ts': [1, 'notYet'],
   'packages/rules/src/store/store.ts': [1, 'developer'],
   'packages/viewer/src/canvas2d/Canvas2D.tsx': [1, 'notWords'],
-  'packages/viewer/src/page/previewPage.ts': [5, 'notYet'],
+  // CMD-133: four more, the pens' words, a note with no words, the marks list and what the host is told.
+  'packages/viewer/src/page/previewPage.ts': [9, 'notYet'],
   // VEW-110: a WebGL shader's source, read as three words.
   'packages/viewer/src/page/live3d.ts': [1, 'notWords'],
   'packages/viewer/src/picture/facade.ts': [2, 'developer'],
@@ -1075,6 +1084,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and WRT-112 17: a first layout in an outline on a module, its refusals and answer (brief/layout.ts 3)
     // and grid_write_rooms's outline and module (mcp/writeTools.ts 3); the units along a path topic
     // (mcp/roomsGrammar.ts 9) and what repeatCurveSteps decides (geometry/tolerances.ts 2), within the ceiling (odd/tasks/WRT-112.md).
+    // and CMD-133 41: the person's marks (mcp/marksTool.ts 19, personMarks/ 17, mcp/previewTools.ts 2,
+    // viewer/page/previewPage.ts 4, geometry/tolerances.ts 1), within the ceiling (odd/tasks/CMD-133.md).
     expect(left).toBeLessThanOrEqual(3047)
   })
 

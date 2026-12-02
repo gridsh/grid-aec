@@ -33,6 +33,7 @@ const NAMED: Readonly<Record<string, ToolGroup>> = {
   grid_view: 'view',
   grid_preview: 'view',
   grid_preview_sync: 'view',
+  grid_marks: 'view',
   grid_export: 'view',
   grid_sheet: 'view',
   grid_map: 'view',

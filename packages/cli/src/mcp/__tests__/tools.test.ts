@@ -37,6 +37,7 @@ const ORDER = [
   'grid_report_problem',
   'grid_preview',
   'grid_preview_sync',
+  'grid_marks',
   'grid_export',
   'grid_sheet',
   'grid_map',
@@ -282,7 +283,9 @@ describe('tools/list', () => {
     // 95 since CMD-90: one design written in several sizes and read back with one take-off across
     // them, which agents did as one unlinked plan per size, a type change made once in each.
     // 96 since WRT-110: typical homes started from their kind and size, several in one call.
-    expect((await listed()).length).toBeLessThanOrEqual(96)
+    // 97 since CMD-133: the marks the person draws on the preview, read, answered and cleared, which
+    // agents could only hear of as words ("this corner"), with no place on the plan to act on.
+    expect((await listed()).length).toBeLessThanOrEqual(97)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -399,6 +402,7 @@ describe('the tools on a two-bedroom flat', () => {
     grid_report_problem: { tool: 'grid_measure', arguments: { what: 'room', room: 'hall' }, expected: 'The hall measured to its inside faces.' },
     grid_preview: { view: '2d' },
     grid_preview_sync: { look: 'working' },
+    grid_marks: {},
     grid_export: { plan: 'plan.json', format: 'dxf' },
     grid_sheet: { plan: 'plan.json', layout: 'check' },
     grid_map: { plan: 'plan.json' },

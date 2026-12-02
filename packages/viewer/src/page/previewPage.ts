@@ -10,6 +10,10 @@
  * picture asks the server which part it shows. Either is written to the record, where the agent
  * reads it, and in an MCP App also told to the host (`ui/update-model-context`).
  *
+ * CMD-133: the person may also draw on the 2D drawing with a pen (an area, a line, an arrow or a
+ * note, with a few words): the mark is sent as plan metres (`mark`), kept beside the plan, drawn
+ * over the plan with the agent's answer, and listed under the drawing, where it can be taken out.
+ *
  * The page reads the record and the plan again every half second as a local page and every second
  * and a half in a host, and draws again when either changed: the server answers a call that names
  * the revision the page has with nothing more when nothing changed.
@@ -69,6 +73,18 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
   const status = $('status')
   const noteLine = $('note')
   const buttons = { '2d': $('view-2d'), '3d': $('view-3d') }
+  // CMD-133: the pens, the words a mark carries and the list of marks.
+  const PENS = ['select', 'area', 'line', 'arrow', 'note'] as const
+  type Pen = (typeof PENS)[number]
+  type Shown = { id: string; shape: string; points: Array<[number, number]>; text: string | null; answer: string | null }
+  const pens = new Map<Pen, HTMLElement>(PENS.map((p) => [p, $(`pen-${p}`)]))
+  const markWords = $('mark-words') as HTMLInputElement
+  const markList = $('marks')
+  const SVG_NS = 'http://www.w3.org/2000/svg'
+  let pen: Pen = 'select'
+  let marks: Shown[] = []
+  let stroke: Array<[number, number]> | null = null
+  let kept: string | null = null
 
   let plan: string | undefined = body.getAttribute('data-grid-plan') || undefined
   let since = ''
@@ -216,6 +232,111 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
     noteLine.hidden = !record?.note
     for (const view of ['2d', '3d'] as const) buttons[view].setAttribute('aria-pressed', String(record?.view === view))
     walkButton.hidden = canvas3d.hidden
+    for (const [name, button] of pens) {
+      button.setAttribute('aria-pressed', String(pen === name))
+      const pressable = button as HTMLButtonElement
+      pressable.disabled = record?.view === '3d' && name !== 'select'
+    }
+  }
+
+  // -- the person's marks (CMD-133) --------------------------------------------------------------
+
+  /** A point on the screen in plan metres (y up), through the drawing's view box, fitted in the middle. */
+  const toPlan = (event: { clientX: number; clientY: number }): [number, number] | null => {
+    const box = svgOf()?.getAttribute('viewBox')?.split(/[\s,]+/).map(Number)
+    if (!box || box.length !== 4) return null
+    const [vx, vy, vw, vh] = box as [number, number, number, number]
+    const rect = stage2d.getBoundingClientRect()
+    const scale = Math.min(rect.width / vw, rect.height / vh)
+    if (!(scale > 0)) return null
+    const x = vx + (event.clientX - (rect.left + (rect.width - vw * scale) / 2)) / scale
+    const y = vy + (event.clientY - (rect.top + (rect.height - vh * scale) / 2)) / scale
+    return [Math.round(x * 1000) / 1000, Math.round(-y * 1000) / 1000]
+  }
+
+  const svgNode = (tag: string, attributes: Record<string, string | number>, text?: string): SVGElement => {
+    const node = doc.createElementNS(SVG_NS, tag) as SVGElement
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value))
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+
+  /** One mark over the drawing: its shape, an arrow's head, and its id, words and answer beside it. */
+  const markNodes = (shown: Shown, size: number, drawing: boolean): SVGElement => {
+    const group = svgNode('g', { class: `grid-mark${drawing ? ' grid-mark-drawing' : ''}`, 'data-mark': shown.id })
+    const at = shown.points.map(([x, y]) => [x, -y] as [number, number])
+    const line = { 'vector-effect': 'non-scaling-stroke', fill: 'none' }
+    const list = at.map(([x, y]) => `${x},${y}`).join(' ')
+    if (shown.shape === 'area') group.append(svgNode('polygon', { ...line, points: list, class: 'grid-mark-area' }))
+    else if (shown.shape !== 'note') group.append(svgNode('polyline', { ...line, points: list }))
+    if (shown.shape === 'arrow' && at.length >= 2) {
+      const [hx, hy] = at[at.length - 1]!
+      const [px, py] = at[at.length - 2]!
+      const length = Math.hypot(hx - px, hy - py) || 1
+      const ux = (hx - px) / length
+      const uy = (hy - py) / length
+      const back = size * 1.2
+      const wide = size * 0.5
+      group.append(svgNode('polygon', { points: `${hx},${hy} ${hx - ux * back - uy * wide},${hy - uy * back + ux * wide} ${hx - ux * back + uy * wide},${hy - uy * back - ux * wide}`, class: 'grid-mark-head' }))
+    }
+    if (shown.shape === 'note') group.append(svgNode('circle', { cx: at[0]![0], cy: at[0]![1], r: size * 0.4, class: 'grid-mark-pin' }))
+    if (!drawing) {
+      const [lx, ly] = at[0]!
+      group.append(svgNode('text', { x: lx + size * 0.6, y: ly - size * 0.4, 'font-size': size }, `${shown.id}${shown.text ? ` ${shown.text}` : ''}`))
+      if (shown.answer) group.append(svgNode('text', { x: lx + size * 0.6, y: ly + size * 0.8, 'font-size': size * 0.9, class: 'grid-mark-answer' }, `\u21b3 ${shown.answer}`))
+    }
+    return group
+  }
+
+  /** The marks on the floor shown, and the one being drawn, in a group of their own over the drawing. */
+  const drawMarks = (): void => {
+    const svg = svgOf()
+    if (!svg) return
+    svg.querySelector('g[data-grid-marks]')?.remove()
+    const box = (full ?? svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number)
+    const size = box.length === 4 && box[2]! > 0 ? Math.max(box[2]!, box[3]!) / 60 : 0.25
+    const layer = svgNode('g', { 'data-grid-marks': '' })
+    for (const shown of marks) layer.append(markNodes(shown, size, false))
+    if (stroke && stroke.length > 0) layer.append(markNodes({ id: '', shape: pen === 'area' && stroke.length < 3 ? 'line' : pen, points: stroke, text: null, answer: null }, size, true))
+    svg.append(layer)
+  }
+
+  /** The marks listed under the drawing, each with its words, the agent's answer and a button to take it out. */
+  const listMarks = (): void => {
+    markList.replaceChildren(...marks.map((shown) => {
+      const item = doc.createElement('li')
+      const said = doc.createElement('span')
+      said.textContent = `${shown.id} \u00b7 ${shown.shape}${shown.text ? `: ${shown.text}` : ''}`
+      item.append(said)
+      if (shown.answer) {
+        const answer = doc.createElement('span')
+        answer.className = 'answer'
+        answer.textContent = shown.answer
+        item.append(answer)
+      }
+      const remove = doc.createElement('button')
+      remove.type = 'button'
+      remove.textContent = '\u00d7'
+      remove.setAttribute('aria-label', `Take out ${shown.id}`)
+      remove.setAttribute('data-unmark', shown.id)
+      item.append(remove)
+      return item
+    }))
+    markList.hidden = marks.length === 0
+  }
+
+  /** Sends the mark drawn, with the words typed, and tells the host. */
+  const sendMark = (points: Array<[number, number]>): void => {
+    const shape = pen === 'area' && points.length < 3 ? 'line' : pen
+    const text = markWords.value.trim()
+    if (shape === 'note' && !text) {
+      status.textContent = 'Type the words of the note first, then click where it goes.'
+      return
+    }
+    markWords.value = ''
+    void change({ mark: { shape, points, ...(text ? { text } : {}) } }).then(() => {
+      if (kept) tellHost(`In Grid's preview the person drew a mark. ${kept} Read the marks with grid_marks.`, record?.selected ?? null, record?.selection ?? [])
+    })
   }
 
   let floorCount = 0
@@ -247,6 +368,8 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
     if (typeof data['planFile'] === 'string') plan = data['planFile'] as string
     if (typeof data['revision'] === 'string') since = data['revision'] as string
     if (data['record']) record = data['record'] as Shared
+    if (Array.isArray(data['marks'])) marks = data['marks'] as Shown[]
+    kept = textOf(result).split('\n').find((line) => line.startsWith('Kept the mark ')) ?? null
     if (Array.isArray(data['parts'])) parts = new Map((data['parts'] as Array<{ id: string; kind: string; name: string | null }>).map((p) => [p.id, { kind: p.kind, name: p.name }]))
     const drawing = data['drawing'] as { view: string; floor: string; svg?: string; boxes?: Box[]; camera?: Camera; model?: LiveModelData; eyeHeight?: number } | null | undefined
     if (drawing) {
@@ -316,6 +439,8 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
     }
     mark()
     words()
+    drawMarks()
+    listMarks()
   }
 
   const sync = async (change: Args = {}): Promise<void> => {
@@ -362,17 +487,43 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
 
   stage2d.addEventListener('pointerdown', (event) => {
     down = { x: event.clientX, y: event.clientY }
+    if (pen !== 'select') {
+      panFrom = null
+      const at = toPlan(event)
+      stroke = at ? [at] : null
+      return
+    }
     const svg = svgOf()
     const box = svg?.getAttribute('viewBox')?.split(/[\s,]+/).map(Number)
     panFrom = box && box.length === 4 ? { x: event.clientX, y: event.clientY, box } : null
   })
   stage2d.addEventListener('pointermove', (event) => {
+    if (stroke && pen !== 'note' && event.buttons !== 0) {
+      const at = toPlan(event)
+      if (!at) return
+      const last = stroke[stroke.length - 1]!
+      const box = (svgOf()?.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number)
+      const step = box.length === 4 ? Math.max(box[2]!, box[3]!) / 150 : 0.05
+      if (pen === 'area') { if (Math.hypot(at[0] - last[0], at[1] - last[1]) >= step) stroke.push(at) } else stroke = [stroke[0]!, at]
+      drawMarks()
+      return
+    }
     const svg = svgOf()
     if (!panFrom || !svg || event.buttons === 0) return
     const scale = panFrom.box[2]! / Math.max(1, stage2d.clientWidth)
     svg.setAttribute('viewBox', `${panFrom.box[0]! - (event.clientX - panFrom.x) * scale} ${panFrom.box[1]! - (event.clientY - panFrom.y) * scale} ${panFrom.box[2]} ${panFrom.box[3]}`)
   })
   const still = (event: { clientX: number; clientY: number }): boolean => down === null || Math.hypot(event.clientX - down.x, event.clientY - down.y) <= STILL_CLICK
+  stage2d.addEventListener('pointerup', (event) => {
+    if (!stroke) return
+    const drawn = stroke
+    stroke = null
+    const at = toPlan(event)
+    if (pen === 'note') sendMark([drawn[0]!])
+    else if (pen === 'area') sendMark(at && drawn.length > 0 ? [...drawn, at] : drawn)
+    else if (at && drawn.length > 0 && !still(event)) sendMark([drawn[0]!, at])
+    drawMarks()
+  })
   /** A click on a part, on the drawing or (VEW-110) on the model drawn in the page: shown at once, then written. */
   const selectPart = (id: string | null, add: boolean, where: string): void => {
     if (id) {
@@ -389,6 +540,7 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
   }
   stage2d.addEventListener('click', (event) => {
     panFrom = null
+    if (pen !== 'select') return
     if (!still(event)) return
     const hit = (event.target as Element | null)?.closest?.('[data-id]')
     const id = hit && hit.getAttribute('data-part') !== 'dimension' ? hit.getAttribute('data-id') : null
@@ -451,6 +603,18 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
   }, { passive: false })
 
   buttons['2d'].addEventListener('click', () => { void change({ view: '2d' }) })
+  for (const [name, button] of pens) {
+    button.addEventListener('click', () => {
+      pen = name
+      stage2d.setAttribute('data-pen', name)
+      if (name === 'note' && !markWords.value.trim()) markWords.focus()
+      words()
+    })
+  }
+  markList.addEventListener('click', (event) => {
+    const id = (event.target as Element | null)?.closest?.('[data-unmark]')?.getAttribute('data-unmark')
+    if (id) void change({ unmark: id })
+  })
   buttons['3d'].addEventListener('click', () => { void change({ view: '3d' }) })
   floorPick.addEventListener('change', () => {
     // VEW-110: every floor, uncut, is the page's own choice; a floor is cut at and written.
@@ -539,7 +703,7 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
 
 /** The page's look: the plan's paper and ink, the picked-out parts and the selection. */
 const STYLE = `
-:root { color-scheme: light dark; --paper: #fbfaf7; --ink: #1f1d1a; --soft: #6b665e; --line: #d9d5cc; --pick: #f2b705; --pick-ink: #b45309; --sel: #2563eb; }
+:root { color-scheme: light dark; --paper: #fbfaf7; --ink: #1f1d1a; --soft: #6b665e; --line: #d9d5cc; --pick: #f2b705; --pick-ink: #b45309; --sel: #2563eb; --mark: #c026d3; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper: #1c1b19; --ink: #ece9e2; --soft: #a39e94; --line: #3a3833; } }
 body[data-theme="dark"] { --paper: #1c1b19; --ink: #ece9e2; --soft: #a39e94; --line: #3a3833; }
 * { box-sizing: border-box; }
@@ -566,6 +730,20 @@ main { position: relative; flex: 1 1 auto; min-height: 360px; overflow: hidden; 
 #plan2d .grid-sel[data-part="room"] { fill: var(--sel) !important; fill-opacity: 0.22 !important; }
 #plan2d .grid-sel:not([data-part="room"]) { stroke: var(--sel) !important; stroke-width: 0.12 !important; }
 #plan2d [data-id] { cursor: pointer; }
+#plan2d[data-pen]:not([data-pen="select"]), #plan2d[data-pen]:not([data-pen="select"]) [data-id] { cursor: crosshair; }
+header input { font: inherit; padding: 3px 6px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; flex: 0 1 220px; min-width: 120px; }
+header button:disabled { opacity: 0.4; cursor: default; }
+#plan2d .grid-mark { stroke: var(--mark); stroke-width: 2.5; fill: var(--mark); pointer-events: none; }
+#plan2d .grid-mark polygon.grid-mark-area { fill: var(--mark); fill-opacity: 0.12; stroke-dasharray: 6 4; }
+#plan2d .grid-mark polyline { fill: none; }
+#plan2d .grid-mark polygon, #plan2d .grid-mark polyline, #plan2d .grid-mark circle { vector-effect: non-scaling-stroke; }
+#plan2d .grid-mark text { stroke: var(--paper); stroke-width: 0.04; paint-order: stroke; font-family: system-ui, sans-serif; }
+#plan2d .grid-mark text.grid-mark-answer { fill: var(--ink); font-style: italic; }
+#plan2d .grid-mark-drawing { opacity: 0.7; }
+#marks { margin: 0; padding: 6px 12px; border-top: 1px solid var(--line); list-style: none; max-height: 30vh; overflow-y: auto; }
+#marks li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 2px 0; }
+#marks li .answer { color: var(--soft); font-style: italic; flex: 1 1 200px; }
+#marks li button { font: inherit; margin-left: auto; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; padding: 0 8px; }
 `
 
 const BODY = `
@@ -573,6 +751,8 @@ const BODY = `
   <span class="views" role="group" aria-label="View"><button id="view-2d" type="button" aria-pressed="true">2D</button><button id="view-3d" type="button" aria-pressed="false">3D</button></span>
   <select id="floor" aria-label="Floor" hidden></select>
   <button id="walk" type="button" aria-pressed="false" hidden title="Walk at eye height: arrow keys or W, A, S, D, drag to look">Walk</button>
+  <span class="views" role="group" aria-label="Mark"><button id="pen-select" type="button" aria-pressed="true">Select</button><button id="pen-area" type="button" aria-pressed="false">Area</button><button id="pen-line" type="button" aria-pressed="false">Line</button><button id="pen-arrow" type="button" aria-pressed="false">Arrow</button><button id="pen-note" type="button" aria-pressed="false">Note</button></span>
+  <input id="mark-words" type="text" maxlength="200" aria-label="Words for a mark" placeholder="Words for a mark">
   <span id="status" role="status">Reading the plan…</span>
 </header>
 <main>
@@ -580,6 +760,7 @@ const BODY = `
   <img id="plan3d" alt="The 3D model of the plan; drag to turn it, click a part to select it" hidden>
   <canvas id="plan3dlive" tabindex="0" aria-label="The 3D model of the plan; drag to turn it, the wheel to zoom, right-drag to move it, click a part to select it" hidden></canvas>
 </main>
+<ul id="marks" aria-label="Your marks" hidden></ul>
 <p id="note" hidden></p>
 `
 

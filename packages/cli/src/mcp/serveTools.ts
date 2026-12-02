@@ -41,6 +41,7 @@ import { projectTool } from './projectTool'
 import { guardedRun, revisionLine, RevisionRefused, REVISION_DATA_NAME } from './revisions'
 import { saveViewTool } from './viewTool'
 import { previewSyncTool, previewTool } from './previewTools'
+import { marksTool } from './marksTool'
 import { tidyTool } from './tidyTool'
 import { setFactsTool } from './factsTool'
 import { recordTapedTool } from './tapedTool'
@@ -103,6 +104,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   // VEW-4: the preview the person and the agent share, then the page's own call (visibility app).
   previewTool,
   previewSyncTool,
+  // CMD-133: the marks the person drew on the preview, read, answered and cleared: the marks file, never the plan.
+  marksTool,
   ...WRITE_TOOLS.filter((tool) => tool.hint === 'write-file'),
   // VEW-103: a robot map, an occupancy grid, after the export and the sheet.
   mapTool,

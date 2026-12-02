@@ -122,6 +122,52 @@ describe('the preview page (VEW-4)', { timeout: 20_000 }, () => {
     await until('nothing picked out', () => doc().querySelectorAll('#plan2d .grid-hl').length === 0)
   })
 
+  it('keeps a note and an area drawn with the pens, shows the agent\'s answer and takes off what is cleared (CMD-133)', async () => {
+    const stage = doc().getElementById('plan2d')!
+    const box = (): number[] => svg()!.getAttribute('viewBox')!.split(/[\s,]+/).map(Number)
+    // jsdom lays nothing out: the stage is given the drawing's own size, 100 pixels a metre.
+    Object.defineProperty(stage, 'getBoundingClientRect', { configurable: true, value: () => ({ left: 0, top: 0, x: 0, y: 0, width: box()[2]! * 100, height: box()[3]! * 100, right: box()[2]! * 100, bottom: box()[3]! * 100 }) })
+    const pointer = (type: string, x: number, y: number): void => {
+      const [vx, vy] = box() as [number, number]
+      stage.dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, clientX: (x - vx) * 100, clientY: (-y - vy) * 100, buttons: type === 'pointerup' ? 0 : 1 }))
+    }
+    const marks = (): Array<Record<string, unknown>> => (existsSync(join(folder, 'plan.marks.json')) ? (JSON.parse(readFileSync(join(folder, 'plan.marks.json'), 'utf8')) as { marks: Array<Record<string, unknown>> }).marks : [])
+    const planBefore = readFileSync(join(folder, 'plan.json'), 'utf8')
+    const selectedBefore = record()['selected']
+
+    doc().getElementById('pen-note')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+    expect(doc().getElementById('pen-note')!.getAttribute('aria-pressed')).toBe('true')
+    ;(doc().getElementById('mark-words') as HTMLInputElement).value = 'door here?'
+    pointer('pointerdown', 2, 6)
+    pointer('pointerup', 2, 6)
+    await until('the note kept', () => marks().length === 1)
+    expect(marks()[0]).toMatchObject({ id: 'm1', shape: 'note', room: 'kitchen', text: 'door here?' })
+    expect((marks()[0]!['points'] as number[][])[0]![0]).toBeCloseTo(2, 1)
+    // A click with a pen selects nothing.
+    expect(record()['selected']).toEqual(selectedBefore)
+
+    doc().getElementById('pen-area')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+    pointer('pointerdown', 7, 4)
+    pointer('pointermove', 8.5, 4)
+    pointer('pointermove', 8.5, 6.5)
+    pointer('pointerup', 7, 6.5)
+    await until('the area kept', () => marks().length === 2)
+    expect(marks()[1]).toMatchObject({ id: 'm2', shape: 'area', room: 'bed2' })
+    await until('both drawn over the plan', () => doc().querySelectorAll('#plan2d g[data-grid-marks] [data-mark]').length === 2)
+    expect(doc().getElementById('marks')!.textContent).toContain('m1 \u00b7 note: door here?')
+
+    await agent('grid_marks', { mark: 'm1', answer: 'Added a door on the west wall.' })
+    await until('the answer shown', () => (doc().getElementById('marks')!.textContent ?? '').includes('Added a door on the west wall.'))
+    expect(doc().querySelector('#plan2d [data-mark="m1"] .grid-mark-answer')!.textContent).toContain('Added a door on the west wall.')
+    await agent('grid_marks', { clear: ['m2'] })
+    await until('the cleared mark taken off', () => doc().querySelector('#plan2d [data-mark="m2"]') === null)
+    doc().querySelector('#marks [data-unmark="m1"]')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+    await until('the person\'s own mark taken out', () => marks().length === 0)
+    await until('the list empty', () => (doc().getElementById('marks') as HTMLElement).hidden)
+    expect(readFileSync(join(folder, 'plan.json'), 'utf8')).toBe(planBefore)
+    doc().getElementById('pen-select')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+  })
+
   it('draws the plan again within 2 s of the plan file changing', async () => {
     const plan = twoBedFlat() as { rooms: Array<{ id: string; name: string }> }
     plan.rooms.find((r) => r.id === 'kitchen')!.name = 'Galley'

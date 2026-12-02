@@ -314,3 +314,4 @@ is not asked whether it was typed in feet.
 | `mapCellsMost` | limit | 25000000 count | The most cells one floor of a robot map holds; a larger map is refused with the resolution it fits at (VEW-103) |
 | `mapOccupiedShare` | limit | 0.65 ratio | The occupied threshold a robot map's YAML states: a cell darker than this share is read as occupied (VEW-103) |
 | `mapFreeShare` | limit | 0.196 ratio | The free threshold a robot map's YAML states: a cell lighter than this share is read as free, and the grey of an unknown cell is just darker (VEW-103) |
+| `markReach` | limit | 0.3 m | How near a line, an arrow or a note the person draws on the preview must come to a wall, a door, a window, an opening or an item for the mark to be about it (CMD-133) |

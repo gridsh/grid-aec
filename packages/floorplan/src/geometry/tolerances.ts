@@ -2650,6 +2650,13 @@ export const TOLERANCES = {
     decides: 'The free threshold a robot map\'s YAML states: a cell lighter than this share is read as free, and the grey of an unknown cell is just darker (VEW-103).',
     basis: own
   },
+  markReach: {
+    kind: 'limit',
+    value: 0.3,
+    unit: 'm',
+    decides: 'How near a line, an arrow or a note the person draws on the preview must come to a wall, a door, a window, an opening or an item for the mark to be about it (CMD-133).',
+    basis: own
+  },
 
   // ── Arithmetic: rounding noise, not adjustable ────────────────────────────────────────────
   noLength: {
