@@ -161,6 +161,10 @@
  *       WRT-92: round a circle (about 0,0 unless written), the middle of each unit's south side on
  *       it facing the centre; the first at 'from' (east 0, counter-clockwise; 90 unless written),
  *       each next 'every' on, else as far as half of each one's width and the gap take as a chord
+ *   repeat <unit> <n> along line|curve x,y x,y ... as <first label> [from <m>] [every <m>] [gap <t>] [cut to x,y x,y x,y ...] [...]
+ *       WRT-112: along a path (`repeatAlong.ts`), each unit's south side on it and turned with it,
+ *       on its left as it runs; each room cut to the outline less the outside wall, keeping its
+ *       openings and flat, and each placement's area in the result's `repeats`
  *   flat <id> ["<name>"] rooms <room> ...
  *       WRT-105: rooms written above grouped into a flat of no type (`flatLines.ts`); the walls
  *       between it and another flat are separating walls
@@ -325,6 +329,7 @@ import { readingNotes } from '../types/reading'
 import { unitVariants, VARIANT_LINE_WORD, variantOfWords, variantTwice, variantUnitName } from './variants'
 import { isZoneLine, STAND_LINE_WORDS, StandLines, type StandFigures } from './stands'
 import { moduleCrossing, moduleGridFigures, moduleRoomWords, MODULE_GRID_ID, readModuleLine, type ModuleFigures, type ModuleLine } from './moduleGrid'
+import { ALONG_PATHS, chordAlong, cutRoom, cutSide, cutSides, insetRing, pathLength, pointOnPath, tracePath, type AlongPath, type AlongRepeat } from './repeatAlong'
 
 type P = readonly [number, number]
 /** A wall as the text writes it into the file: no height when the text states none (WRT-6). */
@@ -1012,6 +1017,19 @@ export interface RoomsResult {
   readonly moduleGrid?: ModuleFigures
   /** WRT-111: the stands on each floor and each hall's floor less its zones; left out when the text stands nothing free in a hall. */
   readonly stands?: StandFigures
+  /** WRT-112: each unit repeated along a line or curve, each placement's rooms, inside area and whether it was cut; left out when none is. */
+  readonly repeats?: readonly AlongRepeat[]
+}
+
+/** WRT-112: the placements along a path with their inside areas, as the rooms are measured once written. */
+function alongRepeats(figures: Compiler['alongFigures'], facts: readonly RoomFacts[]): AlongRepeat[] {
+  return figures.map((r) => ({
+    ...r,
+    placements: r.placements.map((p) => ({
+      ...p,
+      area: Math.round(p.rooms.reduce((sum, id) => sum + (facts.find((f) => f.id === id && f.floor === r.floor && f.apart === undefined)?.area ?? 0), 0) * 10_000) / 10_000,
+    })),
+  }))
 }
 
 /** WRT-96: a row of rooms as written: how many, which way, and each room's inside size. */
@@ -1227,6 +1245,8 @@ class Compiler {
   readonly fillFound = new Map<number, { value: number; length: number; fill: number; row?: string }>()
   /** WRT-96: each row of rooms written, in the order written. */
   readonly roomRowFigures: RoomRowFigures[] = []
+  /** WRT-112: each repeat along a line or curve, its placements' rooms, before their areas are known. */
+  readonly alongFigures: Array<Omit<AlongRepeat, 'placements'> & { placements: Array<Omit<AlongRepeat['placements'][number], 'area'>> }> = []
   /** WRT-55: the rows whose overrun of their street has been said. */
   private readonly overrunSaid = new Set<number>()
   /** WRT-55: the lines whose bare `open` the answer has said the room of. */
@@ -3677,6 +3697,8 @@ class Compiler {
     if (outer !== undefined && (t[3] === 'along' || t.includes('turn'))) this.stop('rooms/syntax', at, english(said('rooms.unit.nestedTurn', { line: at, unit: t[1] ?? '', outer })))
     if (nest === null) this.nested = { count: 0, line: at }
     // WRT-92: 'repeat <unit> <n> along arc radius <r> ...': round a circle, each unit turned to face its centre.
+    // WRT-112: 'repeat <unit> <n> along line|curve <points> as <first label> ...': along a path, cut to an outline.
+    if (t[3] === 'along' && (ALONG_PATHS as readonly string[]).includes(t[4] ?? '')) return this.stRepeatAlong(t, at)
     if (t[3] === 'along') return this.stRepeatArc(t, at)
     const named = t[4] === 'of' && t[6] === 'as'
     if (t.length < (named ? 8 : 6) || !(named || t[4] === 'as') || !Object.hasOwn(DIRS, t[3]!)) {
@@ -3837,6 +3859,146 @@ class Compiler {
       first: labels[0]!, last: labels[labels.length - 1]!, from: num(metres(from)),
       step: num(metres(Number(Math.abs(step).toFixed(2)))), way: said(step >= 0 ? 'rooms.repeatFloors.ccw' : 'rooms.repeatFloors.cw'),
     })))
+  }
+
+  /**
+   * WRT-112: `repeat <unit> <n> along line|curve x,y x,y ... as <first label> [from <m>] [every <m>]
+   * [gap <t>] [cut to x,y x,y x,y ...] [mirror ...] [settings] [first ...] [last ...]`: n units
+   * along a path (`repeatAlong.ts`), each one's south side on it, its middle at its distance along
+   * it, turned with the path there; each room then cut to the outline moved in by the outside wall.
+   */
+  private stRepeatAlong(t: string[], at: number): void {
+    const form = (): never => this.stop('rooms/syntax', at, english(said('rooms.repeatAlong.form', { line: at })))
+    const path = t[4] as AlongPath
+    const n = isNumberWord(t[2]!) ? numberOf(t[2]!, at) : Number.NaN
+    if (!Number.isInteger(n) || n < 1 || n > REPEAT_MAX) this.stop('rooms/syntax', at, english(said('rooms.repeatAlong.count', { line: at, word: t[2]!, max: REPEAT_MAX })))
+    let i = 5
+    const points: P[] = []
+    while (t[i] !== undefined && isPointWord(t[i]!)) points.push(pointOf(t[i++]!, at, this.plain))
+    if (t[i] !== 'as' || t[i + 1] === undefined) form()
+    if (path === 'line' ? points.length !== 2 : points.length < 3) form()
+    this.squareStoreys(t[1]!, at)
+    const label = t[i + 1]!
+    const { words: all, ends } = this.endSettings(t.slice(i + 2), at)
+    let from: number | null = null
+    let every: number | null = null
+    let outline: P[] | null = null
+    const rest: string[] = []
+    for (let k = 0; k < all.length; ) {
+      const w = all[k]!
+      if ((w === 'from' || w === 'every') && all[k + 1] !== undefined && isNumberWord(all[k + 1]!)) {
+        const v = numberOf(all[k + 1]!, at, this.plain)
+        if (!(w === 'from' ? v >= 0 : v > 0)) form()
+        if (w === 'from') from = v
+        else every = v
+        k += 2
+      } else if (w === 'cut' && all[k + 1] === 'to') {
+        k += 2
+        outline = []
+        while (all[k] !== undefined && isPointWord(all[k]!)) outline.push(pointOf(all[k++]!, at, this.plain))
+        if (outline.length < 3) form()
+      } else {
+        rest.push(w)
+        k++
+      }
+    }
+    const { place, params, mx, my } = this.readPlace(rest, at)
+    if (place.at !== undefined || place.dir !== undefined || place.turn !== undefined || place.align !== undefined || place.shift !== undefined) form()
+    const fl = this.floor()
+    // On a line the units share a wall; round a curve each stands in its own walls, as along an arc.
+    const gap = place.gap ?? (path === 'line' ? fl.rule.inside : 2 * fl.rule.outside)
+    const ring = outline === null ? null : insetRing(outline, fl.rule.outside)
+    if (outline !== null && ring === null) this.stop('rooms/syntax', at, english(said('rooms.repeatAlong.outline', { line: at, t: num(f2(fl.rule.outside)) })))
+    const traced = tracePath(path, points)
+    const length = pathLength(traced)
+    const placements: Array<{ label: string; flat: boolean; rooms: string[]; cut: boolean }> = []
+    let s = 0
+    let width: number | null = null
+    let steps = 0
+    for (let k = 0; k < n; k++) {
+      const lab = withLevel(countedLabel(label, k, n), fl.level)
+      const settings = new Map(params)
+      if (k === 0) for (const [key, value] of ends.first) settings.set(key, value)
+      if (k === n - 1) for (const [key, value] of ends.last) settings.set(key, value)
+      const mark = this.placedMark()
+      this.placeUnit(t[1]!, lab, { at: [0, 0], ...(place.openSides === undefined ? {} : { openSides: place.openSides }) }, settings, mx, my, at, { written: label, k, count: n })
+      const rooms = (fl.inst.get(lab) ?? []).map((id) => fl.rooms.get(id)!)
+      const box = boxOf(rooms.map((r) => r.poly))
+      const w = box[2] - box[0]
+      const before = s
+      if (width === null) s = from ?? w / 2
+      else {
+        const chord = width / 2 + gap + w / 2
+        // Past the path's end, as far on as the chord takes in a straight line, for the refusal.
+        s = every !== null ? s + every : (chordAlong(traced, s, chord) ?? s + chord)
+      }
+      if (k > 0) steps += s - before
+      if (s + w / 2 > length + eps()) {
+        this.stop('rooms/size', at, english(said('rooms.repeatAlong.short', { line: at, count: n, unit: t[1]!, path, needed: num(f2(s + w / 2)), length: num(f2(length)) })))
+      }
+      width = w
+      const on = pointOnPath(traced, s)
+      this.moveRooms(rooms, on.at[0] - (box[0] + box[2]) / 2, on.at[1] - box[1])
+      const deg = (Math.atan2(on.way[1], on.way[0]) * 180) / Math.PI
+      if ((Math.abs(deg) * Math.PI) / 180 > tolerance('curveSweep')) this.turnPlaced(mark, [lab], deg, on.at, t[1]!, at, false)
+      const cut = ring === null ? false : this.cutPlaced(mark, rooms, ring, lab, at)
+      placements.push({ label: lab, flat: this.flatTypes.has(t[1]!), rooms: rooms.map((r) => r.id), cut })
+    }
+    this.alongFigures.push({ line: at, floor: fl.id, unit: t[1]!, path, placements })
+    const start = pointOnPath(traced, from ?? 0).at
+    const values = {
+      line: at, count: n, unit: t[1]!, path, first: placements[0]!.label, last: placements[placements.length - 1]!.label,
+      x: num(f2(start[0])), y: num(f2(start[1])), step: num(f2(n > 1 ? steps / (n - 1) : 0)),
+    }
+    this.guesses.push(english(said(n === 1 ? 'rooms.repeatAlong.one' : 'rooms.repeatAlong.said', values)))
+    if (ring !== null) {
+      const cut = placements.filter((p) => p.cut).map((p) => p.label)
+      this.guesses.push(english(said(cut.length === 0 ? 'rooms.repeatAlong.cutNone' : 'rooms.repeatAlong.cut', { line: at, cut: cut.length, count: n, labels: cut.join(', '), t: num(f2(fl.rule.outside)) })))
+    }
+  }
+
+  /**
+   * WRT-112: the rooms of one placement cut to the ring, and what its own lines name by a side
+   * (openings, wall lines, open sides) carried to the side as cut. True when any room was cut.
+   */
+  private cutPlaced(mark: { openings: number; extover: number; sides: ReadonlySet<string> }, rooms: readonly RoomDraft[], ring: ReadonlyArray<readonly [number, number]>, label: string, at: number): boolean {
+    const fl = this.floor()
+    const before = new Map<string, P[]>()
+    for (const r of rooms) {
+      const got = cutRoom(r.poly, ring)
+      if (got.kind === 'whole') continue
+      if (got.kind === 'away') this.stop('rooms/size', at, english(said('rooms.repeatAlong.cutAway', { line: at, room: r.id, label })))
+      if (got.kind === 'pieces') this.stop('rooms/size', at, english(said('rooms.repeatAlong.cutSplit', { line: at, room: r.id, label, count: got.count })))
+      if (got.kind !== 'cut') continue
+      if ((r.curves?.length ?? 0) > 0 || (r.holes?.length ?? 0) > 0) this.stop('rooms/size', at, english(said('rooms.repeatAlong.cutCurve', { line: at, room: r.id, label })))
+      before.set(r.id, r.poly)
+      r.poly = got.poly.map((p) => [p[0], p[1]] as P)
+      r.box = boxOf([r.poly])
+      r.drawn = undefined
+      r.off = undefined
+    }
+    if (before.size === 0) return false
+    const after = (room: string): P[] => fl.rooms.get(room)!.poly
+    for (const r of rooms) if (r.openSides !== undefined && before.has(r.id)) r.openSides = [...new Set(r.openSides.flatMap((side) => cutSides(before.get(r.id)!, r.poly, side)))]
+    fl.openings = fl.openings.map((o, k) => {
+      if (k < mark.openings || o.words[2] !== 'in' || !before.has(o.words[3]!)) return o
+      const room = o.words[3]!
+      const side = cutSide(before.get(room)!, after(room), o.words[4]!)
+      if (side === null) this.stop('rooms/no-side', at, english(said('rooms.repeatAlong.sideGone', { line: at, room, label, side: o.words[4]!, opening: o.words[1]! })))
+      return { ...o, words: o.words.map((w, j) => (j === 4 ? side : w)) }
+    })
+    fl.extover = [
+      ...fl.extover.slice(0, mark.extover),
+      ...fl.extover.slice(mark.extover).flatMap((e) => (before.has(e.room) ? cutSides(before.get(e.room)!, after(e.room), e.side).map((side) => ({ ...e, side })) : [e])),
+    ]
+    for (const [k, v] of [...fl.betweenSide]) {
+      if (mark.sides.has(k)) continue
+      const [a, b, room, side] = k.split('\u0000') as [string, string, string, string]
+      if (!before.has(room)) continue
+      fl.betweenSide.delete(k)
+      for (const word of cutSides(before.get(room)!, after(room), side)) fl.betweenSide.set([a, b, room, word].join('\u0000'), v)
+    }
+    return true
   }
 
   /** WRT-92: rooms already placed moved by dx, dy, with their curves and boxes. */
@@ -7212,6 +7374,7 @@ function compiled(text: string, options: CompileOptions): { result: RoomsResult;
     ...(c.roomRowFigures.length === 0 ? {} : { roomRows: c.roomRowFigures }),
     ...(moduleFigures === undefined ? {} : { moduleGrid: moduleFigures }),
     ...(standFigures === undefined ? {} : { stands: standFigures }),
+    ...(c.alongFigures.length === 0 ? {} : { repeats: alongRepeats(c.alongFigures, c.roomFacts) }),
   }
   return { result, c }
 }

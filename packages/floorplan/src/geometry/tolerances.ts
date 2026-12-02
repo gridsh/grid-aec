@@ -1860,6 +1860,16 @@ export const TOLERANCES = {
     decides: 'The most modules of a planning module grid counted one by one on one floor; a floor taking more is not counted.',
     basis: own
   },
+  // WRT-112: a unit repeated along a curve.
+  repeatCurveSteps: {
+    kind: 'limit',
+    value: 16,
+    unit: 'count',
+    decides:
+      'How many straight pieces a curve a unit is repeated along is traced in between each two of ' +
+      'its points; each unit is placed and turned by the piece its middle stands on.',
+    basis: own
+  },
   // MSG-34: how many room names say the person's language before a write records it.
   languageNamesLeast: {
     kind: 'limit',
