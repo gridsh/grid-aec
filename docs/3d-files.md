@@ -28,6 +28,67 @@ plan at survey coordinates is moved near zero in the GLB and moved back by one n
 the root), because a 32-bit point holds only about seven digits; `asset.extras.gridOrigin` says by
 how much. The OBJ writes its numbers as they are.
 
+## Plan coordinates in each 3D format
+
+Read this before you place something of your own in a Grid file, or write a hand-off that says
+where a fixture or a door goes. The plan's x and y are metres on the ground, y up the drawing
+(north, [C4 in the plan file](plan-file.md)); an angle is in degrees, counter-clockwise seen from
+above, 0 along +X.
+
+| | Plan | OBJ | GLB | DXF | IFC |
+|---|---|---|---|---|---|
+| East | +x | +X | +X | +X | +X |
+| North | +y | +Y | -Z | +Y | +Y |
+| Up | height h | +Z | +Y | +Z | +Z |
+| A point (x, y) at height h | | `v x y h` | `(x, h, -y)` | `x, y, h` | `(x, y, h)` |
+| Unit | metres | metres | metres | metres, or the unit asked for (`--units`) | metres |
+
+A turn that is counter-clockwise on the plan stays counter-clockwise seen from above in every
+format. Work a position out by the point rule in the table, not by the sign of an angle in the
+GLB, whose Y is up.
+
+### An item: `at`, `size` and `turn`
+
+- `at` is the middle of the item's footprint on the plan, not a corner and not the middle of its
+  back.
+- `size` is `[width, depth]`: the width runs along the item's back (left to right seen from its
+  front) and the depth from its back to its front.
+- `turn` is how far the item is turned about `at`, counter-clockwise. At turn 0 its width runs
+  along +x and its front faces +y (north); at 90 its width runs along +y and its front faces -x.
+  Its back is always on the side the front is not.
+- `elevation`, when the plan states it, is the height of its underside above its room's floor;
+  without it the item stands on the floor.
+
+A GLB or OBJ holds no `at`, `size` or `turn` for an item. Each `item_<id>` is plain blocks already
+placed and turned in the world, with no node translation or rotation, so a program that wants the
+item's place reads the plan (`grid_find`, or the GeoJSON or JSON export), or takes the middle of
+the mesh's bounding box and its extent along the plan's x and y. A DXF draws the item's symbol as
+a block inserted at `at`, turned by `turn`; an IFC places it at `at`, turned the same.
+
+### A door: `hinge` and `swing`
+
+A door's `offset` is the distance from the wall's start to the nearer edge of the opening, along
+the wall from `start` to `end`. Both words are given in the wall's terms, not a room's:
+
+- `hinge` is `start` or `end`: the jamb the leaf hangs from, the one nearer the wall's start or
+  its end.
+- `swing` is `left` or `right`: the face the leaf opens toward. `left` is the face 90 degrees
+  counter-clockwise from the wall's start to its end, which on the plan is the side you see to
+  your left walking from `start` to `end`. A door that does not say is not decided and draws no
+  swing on the plan; a GLB opens such a leaf toward `left`.
+
+In a GLB each swinging leaf is a node whose origin is its hinge, on the leaf's centre line at its
+foot, in the world, so its translation is the hinge `(x, h, -y)`. The leaf is shut along the wall.
+`gridOpens` is +1 or -1: the sign of the turn about the node's Y axis that opens the leaf toward
+its swing, so rotate by `gridOpens` times a positive angle. `hinge: start` with `swing: left` gives
++1, and so does `end` with `right`; `start` with `right` and `end` with `left` give -1. With
+`--doors open` the leaf is already turned open by `doorOpenAngle` ([the tolerances](tolerances.md)).
+The leaf's free end then lies on the swing's face of the wall, in the room the door opens into.
+
+An IFC states the same handing in the door's operation type. A sliding, pocket, folding or rolling door has no hinge to turn on: its `hinge` names
+the end it opens toward and its `swing` the face it runs on, and a GLB writes its leaf shut where
+it is.
+
 ## Nodes and objects
 
 Every part is one node (GLB) or one `o` object (OBJ), named `<kind>_<id>` from the plan's id, with
