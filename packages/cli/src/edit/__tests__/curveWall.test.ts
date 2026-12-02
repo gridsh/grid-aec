@@ -131,6 +131,7 @@ describe('a straight wall curved with a bulge (CMD-135)', () => {
       [{ wall: 'front', bulge: 1, toward: 'office' }, 'Room "office" is not along wall "front"'],
       [{ wall: 'mid', bulge: 1, toward: 'outside' }, 'Wall "mid" has rooms on both sides, so neither is the outside'],
       [{ wall: 'front', bulge: 1, thickness: 0.3, toward: 'outside' }, 'Give one of thickness, bulge, radius and offset'],
+      [{ wall: 'front' }, 'Give one of thickness, bulge, radius and offset'],
       [{ wall: 'front', radius: 4 }, 'Wall "front" is straight: radius and offset change a curved wall'],
       [{ wall: 'front', bulge: 0 }, 'Wall "front" is straight already'],
     ]

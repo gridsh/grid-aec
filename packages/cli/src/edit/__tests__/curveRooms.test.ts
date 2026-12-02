@@ -166,6 +166,15 @@ describe('a room built along a curve (CMD-135)', () => {
     expect(reply.text).toContain('"Core" is already on the other side of curved wall "inner"')
   })
 
+  it('refuses a split or a new room given neither the straight way nor the curved way', async () => {
+    const split = await b.call('grid_split_room', { plan: 'quarter.json', room: 'wedge', new_room: 'x', new_name: 'X', out: 'refused.json' })
+    expect(split.isError).toBe(true)
+    expect(split.text).toContain('give one of the two ways, whole')
+    const add = await b.call('grid_add_room', { plan: 'quarter.json', room: 'x', name: 'X', against: 'wedge', depth: 3, out: 'refused.json' })
+    expect(add.isError).toBe(true)
+    expect(add.text).toContain('give one of the two ways, whole')
+  })
+
   it('refuses a room deeper than the curve\'s centre, and side with curve', async () => {
     const drumReply = await b.call('grid_add_room', { plan: 'quarter.json', room: 'x', name: 'X', against: 'wedge', curve: 'curve', side: 'north', depth: 3, out: 'refused.json' })
     expect(drumReply.isError).toBe(true)
