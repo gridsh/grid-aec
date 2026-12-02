@@ -340,6 +340,13 @@ document. When the drawn size is further than 2% from the size named (`nameSize`
 says so: `differs: "6 tatami room" is named 6 mats; drawn 5.80 mats (9.40 m², a mat taken as
 0.90 × 1.80 m), net area.`
 
+A count of mats is read the way the room was written (CMD-127). When the room's name, or the
+brief's quote for it, says centre lines or a module, the room is counted to the middle of its
+walls (`grid_areas as_written`), and the line ends `as written, read to centre lines`. When the
+plan states its mat (`grid_set_plan mat`), that mat is counted by, and the line says `the plan's
+mat`; with none, the 0.9 × 1.8 m default is used. A 6-mat room on the 910 grid, 2.73 × 3.64 m to
+centre lines, holds 6.00 mats of the chukyoma kind.
+
 ## The rooms every home is assumed to have
 
 A home is each flat the plan lists, or, with no flats, the whole plan when a room in it is used

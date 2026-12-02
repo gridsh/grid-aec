@@ -35,6 +35,8 @@ import { isSiteFigure, siteLimits } from '../quantities/limits'
 import { planSeating, type Seating } from '../quantities/seats'
 import { homeLacks, planHomes, usesInName, type UsualRoom } from '../quantities/homes'
 import { planFixtures, type Fixtures } from '../quantities/fixtures'
+import { asWrittenAreas } from '../mcp/lettableAnswer'
+import { matBasisOf, matReading } from './matBasis'
 import { asksNeeds, roomNeeds } from './roomNeeds'
 import { EXACT_FIGURES, FIGURES, FIGURES_HEADING, isSeatingFigure, SEATING_WHATS, type Brief, type FactScope, type FigureWish, type Level, type ReachWish, type RoomWish, type SeatingTarget, type SeatingWhat, type Source } from './brief'
 import { routeTable, RouteTableRefused, type RouteTable } from '../quantities/routeTable'
@@ -78,7 +80,6 @@ export const MET_IS_NOT_ALLOWED = 'A line met says the drawing holds what the pe
 
 /** What Grid takes one mat to be, for a size in mats in a room's name: 0.9 × 1.8 m, its own reading of a mat, citing no document. */
 export const MAT = { width: 0.9, length: 1.8 } as const
-const MAT_AREA = MAT.width * MAT.length
 
 const q = (text: string): string => JSON.stringify(text)
 const n2 = (value: number): string => smallMetres(value)
@@ -1029,16 +1030,24 @@ function nameLines(c: Context, brief: Brief | null): BriefLine[] {
   }
   const out: BriefLine[] = []
   const none = { level: null, source: null, quote: null }
+  let middles: ReturnType<typeof asWrittenAreas> | null = null
   for (const room of c.plan.rooms) {
     if (sizedByBrief.has(room.id)) continue
     const size = namedSize(room.name)
     const net = areaOf(c, room)?.net ?? null
     if (size === null || net === null) continue
-    const drawn = size.unit === 'mats' ? net / MAT_AREA : size.unit === 'ft²' ? net / FT2 : net
+    // CMD-127: a mat count is read on the basis the room was written by, with the plan's stated mat.
+    const mats = size.unit === 'mats'
+    const basis = mats ? matBasisOf(room.name, ...(brief?.rooms ?? []).filter((w) => w.name !== null && wishRooms(c.plan, w).rooms.some((r) => r.id === room.id)).map((w) => w.quote)) : 'net'
+    const written = mats && basis === 'centre' ? ((middles ??= asWrittenAreas(c.survey)).get(`${floorOf(room)}\u0000${room.id}`) ?? null) : null
+    const counted = written ?? net
+    const mat = matReading(c.plan.display?.mat)
+    const drawn = mats ? counted / mat.area : size.unit === 'ft²' ? net / FT2 : net
     if (Math.abs(drawn - size.value) <= size.value * tolerance('nameSize')) continue
-    const unit = size.unit === 'mats' ? 'mats' : size.unit
-    const how = size.unit === 'mats' ? ` (${n2(net)} m², a mat taken as ${n2(MAT.width)} × ${n2(MAT.length)} m)` : size.unit === 'ft²' ? ` (${n2(net)} m²)` : ''
-    out.push(line('differs', none, 'name', `${q(room.name)} is named ${asWritten(size.value)} ${unit}; drawn ${n2(drawn)} ${unit}${how}, ${MEASURES.net.name.toLowerCase()}.`, { asked: asWritten(size.value), drawn: n2(drawn), unit, parts: [{ kind: 'room', id: room.id }] }))
+    const unit = mats ? 'mats' : size.unit
+    const how = mats ? ` (${n2(counted)} m²${written === null ? '' : ` ${say('en', 'brief.mat.middles')}`}, ${mat.said})` : size.unit === 'ft²' ? ` (${n2(net)} m²)` : ''
+    const reading = written === null ? MEASURES.net.name.toLowerCase() : say('en', 'brief.mat.asWritten')
+    out.push(line('differs', none, 'name', `${q(room.name)} is named ${asWritten(size.value)} ${unit}; drawn ${n2(drawn)} ${unit}${how}, ${reading}.`, { asked: asWritten(size.value), drawn: n2(drawn), unit, parts: [{ kind: 'room', id: room.id }] }))
   }
   return out
 }
