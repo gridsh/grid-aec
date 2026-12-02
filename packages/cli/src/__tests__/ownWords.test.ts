@@ -105,7 +105,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/scan.ts': [22, 'command'],
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
-  'packages/cli/src/command/sheet.ts': [9, 'command'],
+  'packages/cli/src/command/sheet.ts': [10, 'command'],
   'packages/cli/src/command/tidy.ts': [12, 'command'],
   // WRT-57: one less, the count of problems now said from the messages.
   // CMD-30: one more, the refusal of a read-only plan.
@@ -662,8 +662,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/sheet/optionsSheet.ts': [5, 'notYet'],
   'packages/cli/src/sheet/fonts.ts': [1, 'developer'],
   // SHT-6: nine more, the drawing's refusals, its answer line and its file note.
-  'packages/cli/src/sheet/sheetFile.ts': [15, 'command'],
   // CMD-90: one design in several sizes: the design's refusals, the sizes' write and the take-off's rows.
+  'packages/cli/src/sheet/sheetFile.ts': [17, 'command'],
   'packages/cli/src/sizes/design.ts': [27, 'notYet'],
   'packages/cli/src/sizes/table.ts': [4, 'notYet'],
   'packages/cli/src/sizes/write.ts': [20, 'notYet'],
@@ -1123,6 +1123,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // viewer/page/previewPage.ts 4, geometry/tolerances.ts 1), within the ceiling (odd/tasks/CMD-133.md).
     // and CMD-134 23: a drag turned into a request (personMarks/ask.ts 16, personMarks/change.ts 1,
     // mcp/marksTool.ts 3, viewer/page/previewPage.ts 2, geometry/tolerances.ts 1) (odd/tasks/CMD-134.md).
+    // and SHT-64 5: grid sheet's --include, its refusals and grid_sheet's include (command/sheet.ts 1,
+    // sheet/sheetFile.ts 2, mcp/writeTools.ts 2), within the ceiling (odd/tasks/SHT-64.md).
     expect(left).toBeLessThanOrEqual(3047)
   })
 

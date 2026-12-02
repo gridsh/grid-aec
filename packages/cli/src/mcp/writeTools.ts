@@ -429,7 +429,7 @@ const sheetTool: GridTool = {
     split: { type: 'boolean', description: 'Drawing only: true to cut a floor too large for the paper at the scale over pages at that scale (A0 when no paper is given). false when left out: such a floor is refused with what fits.', examples: [true] },
     roomSizes: { type: 'boolean', description: 'Drawing only: each room\'s width and depth along its walls. true when left out.', examples: [true, false] },
     // SHT-64: the record beside the plan, on pages of its own.
-    include: { type: 'array', items: { enum: REVIEW_PARTS }, minItems: 1, maxItems: REVIEW_PARTS.length, description: 'Client, check or access: pages of the record beside the plan: revisions (a revision block from the start markers: letter, day, who, note), brief (its lines met or missed), seen (notes set aside as seen, with who and why). None when left out.', examples: [['revisions', 'brief', 'seen']] },
+    include: { type: 'array', items: { enum: REVIEW_PARTS }, minItems: 1, maxItems: REVIEW_PARTS.length, description: 'Pages of the record beside the plan. Client, check or access only: revisions, a revision block from the start markers; brief, its lines met or missed; seen, the notes set aside as seen, with who and why.', examples: [['seen']] },
     date: { type: 'string', maxLength: 40, description: 'The date on the sheet: 2026-01-31 or a time such as 2026-01-31T09:00:00Z. SOURCE_DATE_EPOCH when left out, else today. The same date gives the same bytes.', examples: ['2026-01-31'] },
     language: LANGUAGE_ARG,
   },

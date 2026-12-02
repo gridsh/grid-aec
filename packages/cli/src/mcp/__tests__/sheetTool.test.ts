@@ -300,3 +300,12 @@ describe('a picture of each page (VEW-62)', () => {
     }
   }, 60_000)
 })
+
+describe('the record pages, through the server (SHT-64)', () => {
+  it.each(['drawing', 'options'])('refuses include with layout %s in one line', async (layout) => {
+    await expect(call({ plan: 'plan.json', layout, include: ['revisions'] })).rejects.toThrow(`include is for layout client, check or access, not ${layout}: leave it out.`)
+  })
+  it('refuses a part it does not know, at the toolkit', () => {
+    expect(() => readArgs(tool, { plan: 'plan.json', layout: 'check', include: ['notes'] })).toThrow(/include/)
+  })
+})
