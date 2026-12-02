@@ -364,6 +364,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plan', call: tool('grid_split_room', { plan: '@', room: 'bed1', side: 'west', size: 1, new_room: 'store', new_name: 'Store' }), given: asIs },
     { arg: 'out', call: tool('grid_split_room', { plan: PLAN, room: 'bed1', side: 'west', size: 1, new_room: 'store', new_name: 'Store', out: '@.json' }), given: (p) => `${p}.json` },
   ],
+  // WRT-108: an extension across a side of the building.
+  grid_add_extension: [
+    { arg: 'plan', call: tool('grid_add_extension', { plan: '@', side: 'north', depth: 2 }), given: asIs },
+    { arg: 'out', call: tool('grid_add_extension', { plan: PLAN, side: 'north', depth: 2, out: '@.json' }), given: (p) => `${p}.json` },
+  ],
   grid_add_room: [
     { arg: 'plan', call: tool('grid_add_room', { plan: '@', room: 'porch', name: 'Porch', against: 'lounge', side: 'north', width: 3, depth: 2, in_the_way: 'remove' }), given: asIs },
     { arg: 'out', call: tool('grid_add_room', { plan: PLAN, room: 'porch', name: 'Porch', against: 'lounge', side: 'north', width: 3, depth: 2, in_the_way: 'remove', out: '@.json' }), given: (p) => `${p}.json` },
