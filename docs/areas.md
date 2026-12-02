@@ -653,7 +653,7 @@ beside its part, so the drawing and the schedules point at each other (ARE-15):
   Grid's;
 - an opening's mark is its type's letter, `D` for a door, `W` for a window and `O` for a doorless
   opening, and its place among the openings of that type in the opening schedule of every floor:
-  `D1`, `D2`… `W1`…. Marks are codes, the same in every language.
+  `D1`, `D2`… `W1`…. In English; the letters come from the plan's language (`schedule.mark.*`, MSG-52): `P1`, `F1` in French.
 
 A mark belongs to its part's id, and is the same when one floor is asked for. An edit that keeps
 the parts' ids keeps their marks: a room grown or shrunk, a door's kind or handing changed. A
