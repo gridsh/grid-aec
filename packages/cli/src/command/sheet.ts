@@ -5,6 +5,7 @@
  */
 import { LANG_OPTION } from './language'
 import { PROJECT_OPTION, type OptionSpecs } from './options'
+import { LABELS_HELP } from './labelsArg'
 
 export const SHEET_OPTIONS: OptionSpecs = {
   '--layout': { takesValue: true, help: 'client (a presentation, with the words of <plan>.sheet.json; when left out), check (a working set with ids and findings), access, for the access measurements (drawn on each floor, then their tables against your own figures from the brief), works, for the building work of a plan with phases (each floor existing, demolition and proposed, the elevations before and after, the quantities and schedules of the work) or drawing (one floor at a true scale; --scale or --paper alone means it).' },
@@ -14,6 +15,7 @@ export const SHEET_OPTIONS: OptionSpecs = {
   '--floor': { takesValue: true, help: 'Drawing: the floor to draw (a floor id from the plan): one page with the floor as large as the paper allows, your words for it from the sheet file and its key on the same page. Every floor, one page each at one scale and paper, when left out.' },
   '--split': { takesValue: false, help: 'Drawing: a floor too large for the paper at the scale is cut over pages at that scale, each part with a dashed line where the next continues. A0 when no --paper is given.' },
   '--room-sizes': { takesValue: true, help: "Drawing: on or off, each room's width and depth along its walls. on when left out." },
+  '--labels': { takesValue: true, help: `Drawing: ${LABELS_HELP}` },
   '--out': { takesValue: true, help: 'The PDF to write, inside the project (a drawing writes its SVG and PNG beside it). exports/ beside the plan when left out.' },
   '--include': { takesValue: true, help: 'Client, check or access: pages of the record beside the plan, joined by commas: revisions (a revision block from the start markers: letter, day, who set each and its note), brief (the brief\'s lines, met or missed), seen (the notes set aside as seen, with who and why). None when left out.' },
   '--date': { takesValue: true, help: 'The date on the sheet, a date (2026-01-31) or a time (2026-01-31T09:00:00Z). SOURCE_DATE_EPOCH when left out, else today. The same date gives the same file.' },

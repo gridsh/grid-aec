@@ -72,8 +72,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-111: three more, the help of --from, --tilt and --distance.
   // VEW-111: the refusals of the camera options of grid draw --3d.
   // SHT-45: one fewer, the help of --colour now comes from the message files.
-  'packages/cli/src/command/draw.ts': [52, 'command'],
+  'packages/cli/src/command/draw.ts': [53, 'command'],
   'packages/cli/src/command/drawCamera.ts': [5, 'command'],
+  'packages/cli/src/command/labelsArg.ts': [2, 'command'],
   'packages/cli/src/command/drawShow.ts': [4, 'command'],
   'packages/cli/src/command/edit.ts': [9, 'command'],
   // VEW-72: five more, the help of --scale, its refusals, --floor all with --out and a plan with nothing on any floor.
@@ -416,7 +417,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-132: one more, grid_areas' line on France's areas.
   // ARE-121: one more, grid_measure's targets for sight.
   // SHT-45: two more, grid_view's refusal of a section's or a facade's colour and a facade's line coloured by use.
-  'packages/cli/src/mcp/readTools.ts': [498, 'tools'],
+  'packages/cli/src/mcp/readTools.ts': [499, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
@@ -640,7 +641,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-29: eight more, grid_export's side, cut and toward, its description and refusals.
   // SHT-38: two more, grid_sheet's refusals of a scale given as text.
   // SHT-64: two more, grid_sheet's include and its refusal.
-  'packages/cli/src/mcp/writeTools.ts': [236, 'tools'],
+  'packages/cli/src/mcp/writeTools.ts': [237, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.

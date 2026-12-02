@@ -13,6 +13,7 @@ import { parseSheetWordsChecked } from './claims'
 import { exportBaseOf, exportTime, writeBesidePlan } from '../command/export'
 import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
 import { UsageError } from '../command/options'
+import { labelledOf } from '../command/labelsArg'
 import { askedLanguage, languageFor, spokenPlan } from '../command/language'
 import { say, type Language } from '@ongrid/floorplan/messages'
 import { quoted, type Project } from '../fs/projectFiles'
@@ -46,6 +47,8 @@ export interface SheetRequest {
   readonly paper?: string
   readonly floor?: string
   readonly roomSizes?: string
+  /** VEW-116: `--labels`, which rooms a drawing labels, as given. */
+  readonly labels?: string
   /** SHT-20: `--split`, a drawing's floor too large for the paper cut over pages. */
   readonly split?: boolean
   /** SHT-16: the date to write on the sheet, as given (the form `grid export --date` takes). */
@@ -57,7 +60,7 @@ export type SheetKind = SheetLayout | 'drawing'
 export const SHEET_KINDS: readonly SheetKind[] = [...SHEET_LAYOUTS, 'drawing']
 
 /** The options only a drawing takes, by the name the command gives them. */
-const DRAWING_OPTIONS = [['scale', '--scale'], ['paper', '--paper'], ['floor', '--floor'], ['roomSizes', '--room-sizes'], ['split', '--split']] as const
+const DRAWING_OPTIONS = [['scale', '--scale'], ['paper', '--paper'], ['floor', '--floor'], ['roomSizes', '--room-sizes'], ['labels', '--labels'], ['split', '--split']] as const
 
 /**
  * SHT-6: the sheet a request asks for. `--layout drawing`, or no layout with a drawing's own
@@ -111,12 +114,14 @@ export function checkDrawingRequest(request: SheetRequest): DrawingRequest {
   if (request.roomSizes !== undefined && request.roomSizes !== 'on' && request.roomSizes !== 'off') {
     throw new UsageError('--room-sizes takes on or off.')
   }
+  const labels = labelledOf(request.labels)
   exportTime(request.date)
   return {
     ...(request.scale === undefined ? {} : { scale: scaleOption(request.scale) }),
     ...(request.paper === undefined ? {} : { paper: paperOption(request.paper) }),
     ...(request.floor === undefined ? {} : { floor: request.floor }),
     ...(request.roomSizes === undefined ? {} : { roomSizes: request.roomSizes === 'on' }),
+    ...(labels === undefined ? {} : { labels }),
     ...(request.split === true ? { split: true } : {}),
   }
 }

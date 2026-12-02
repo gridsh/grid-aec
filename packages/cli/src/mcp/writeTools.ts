@@ -20,6 +20,8 @@ import { ALL_FLOORS, approximatedText, checkExportRequest, GRID_EXPORT_FORMATS, 
 import { DXF_PROFILE_FILE, DxfProfileRefused } from '../export/dxfProfile'
 import { checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
 import { UsageError } from '../command/options'
+import type { LabelledAs } from '@ongrid/viewer/src/canvas2d/labelPlacement'
+import { LABELLED } from '../command/labelsArg'
 import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
 import { nameNotes, PLAN_FILE_MAX_BYTES } from '../command/planText'
 import { occupancyFileOf } from '../occupancy/occupancy'
@@ -452,7 +454,7 @@ function sheetMaking(context: ToolContext, loaded: LoadedPlan): SheetMaking {
 }
 
 /** SHT-6: the arguments only a drawing at a scale takes. */
-const DRAWING_ARGS = ['scale', 'paper', 'floor', 'roomSizes', 'split'] as const
+const DRAWING_ARGS = ['scale', 'paper', 'floor', 'roomSizes', 'labels', 'split'] as const
 
 /** SHT-38: a drawing's scale given as text: `1:48`, `48` or an imperial scale, `1/4"=1'-0"`. */
 function sheetScaleText(text: string): number {
@@ -509,6 +511,7 @@ const sheetTool: GridTool = {
     roomSizes: { type: 'boolean', description: 'Drawing only: each room\'s width and depth along its walls. true when left out.', examples: [true, false] },
     // SHT-64: the record beside the plan, on pages of its own.
     include: { type: 'array', items: { enum: REVIEW_PARTS }, minItems: 1, maxItems: REVIEW_PARTS.length, description: 'Pages of the record beside the plan. Client, check or access only: revisions, a revision block from the start markers; brief, its lines met or missed; seen, the notes set aside as seen, with who and why.', examples: [['seen']] },
+    labels: { type: 'string', enum: [...LABELLED], description: 'Drawing only: which rooms get a label: every room, each unit once, or none.', examples: ['units'] },
     date: { type: 'string', maxLength: 40, description: 'The date on the sheet: 2026-01-31 or a time such as 2026-01-31T09:00:00Z. SOURCE_DATE_EPOCH when left out, else today. The same date gives the same bytes.', examples: ['2026-01-31'] },
     language: LANGUAGE_ARG,
   },
@@ -542,6 +545,7 @@ const sheetTool: GridTool = {
           ...(args['paper'] === undefined ? {} : { paper: args['paper'] as (typeof EVERY_PAPER)[number] }),
           ...(args['floor'] === undefined ? {} : { floor: floorArg(loaded.plan, args['floor']) }),
           ...(args['roomSizes'] === undefined ? {} : { roomSizes: args['roomSizes'] as boolean }),
+          ...(args['labels'] === undefined ? {} : { labels: args['labels'] as LabelledAs }),
           ...(args['split'] === true ? { split: true } : {}),
         }
         const done = await drawingIntoProject(project, file, asked, words, askedLanguage(args['language']), args['date'] as string | undefined, sheetMaking(context, loaded))

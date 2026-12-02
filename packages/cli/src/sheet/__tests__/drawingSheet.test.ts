@@ -184,6 +184,13 @@ describe('a sheet at a true scale (SHT-6)', () => {
     expect(kinds(false)).toContain('overall')
   })
 
+  it('leaves every room label off with labels none, and keeps them with rooms', () => {
+    const labels = (request: DrawingRequest) => [...walk(sheetOf(flat, { scale: 100, paper: 'A4', ...request }).nodes)].filter((n) => n.attrs['data-part'] === 'label')
+    expect(labels({}).length).toBeGreaterThan(0)
+    expect(labels({ labels: 'rooms' })).toHaveLength(labels({}).length)
+    expect(labels({ labels: 'none' })).toHaveLength(0)
+  })
+
   it('writes its words in Spanish when asked', async () => {
     await loadLanguage('es')
     const texts = readPdf(await drawingSheetPdf(sheetOf(box(), { scale: 50, paper: 'A3' }, 'es'), 'test')).texts.map((t) => t.text)

@@ -179,7 +179,7 @@ const COMMANDS = {
     options: EXPORT_OPTIONS,
   },
   sheet: {
-    usage: 'grid sheet [<plan.json>] [--layout client|check|access|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E] [--floor <id>] [--room-sizes on|off] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
+    usage: 'grid sheet [<plan.json>] [--layout client|check|access|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E] [--floor <id>] [--room-sizes on|off] [--labels rooms|units|none] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
     summary: 'Writes the plan as an A3 PDF for people (client, with the words of <plan>.sheet.json, or check, with ids and findings), or one floor at a true scale as a PDF, SVG and PNG (drawing).',
     options: SHEET_OPTIONS,
   },
@@ -612,6 +612,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
       frame: textOf(parsed, '--frame'),
       scale: textOf(parsed, '--scale'),
       ids: parsed.values.has('--ids'),
+      labels: textOf(parsed, '--labels'),
       units: textOf(parsed, '--units'),
       decimal: textOf(parsed, '--decimal'),
       look: textOf(parsed, '--look'),
@@ -721,7 +722,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
   if (name === 'sheet') {
     const request = {
       layout: textOf(parsed, '--layout'), sheet: textOf(parsed, '--sheet'), out: textOf(parsed, '--out'), lang: textOf(parsed, '--lang'),
-      scale: textOf(parsed, '--scale'), paper: textOf(parsed, '--paper'), floor: textOf(parsed, '--floor'), roomSizes: textOf(parsed, '--room-sizes'), date: textOf(parsed, '--date'),
+      scale: textOf(parsed, '--scale'), paper: textOf(parsed, '--paper'), floor: textOf(parsed, '--floor'), roomSizes: textOf(parsed, '--room-sizes'), labels: textOf(parsed, '--labels'), date: textOf(parsed, '--date'),
       ...(parsed.values.has('--split') ? { split: true } : {}),
     }
     const kind = sheetKindOf(request)

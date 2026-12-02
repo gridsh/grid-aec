@@ -18,6 +18,7 @@ import type { LimitLineInput } from '@ongrid/viewer/src/picture/limitLines'
 import { interiorElevationPicture } from '@ongrid/viewer/src/picture/interiorElevation'
 import type { InteriorElevation } from '@ongrid/floorplan/geometry/interiorElevation'
 import { facadeFraming } from '@ongrid/viewer/src/picture/facade'
+import type { LabelledAs } from '@ongrid/viewer/src/canvas2d/labelPlacement'
 import { FRAME_MARGIN } from '@ongrid/viewer/src/canvas2d/viewport'
 import { DRAWING_PIXEL_PT, drawnPixels, pointsPerMetre } from '../sheet/sideDrawings'
 import type { PlanSection, SectionLine } from '@ongrid/floorplan/geometry/section'
@@ -125,12 +126,12 @@ function scaledBox(box: PartBox, scale: number): PartBox {
 
 export async function planView(
   plan: FloorPlan,
-  options: { floor?: string; look: LookName; dimensions: boolean; ids?: boolean; display?: Display; frame?: Bounds; faults?: readonly FaultLine[]; show?: PictureShow; language?: Language; marks?: DrawingMarksAsked; trace?: TracePicture; site?: boolean; size?: PictureSize },
+  options: { floor?: string; look: LookName; dimensions: boolean; ids?: boolean; labelled?: LabelledAs; display?: Display; frame?: Bounds; faults?: readonly FaultLine[]; show?: PictureShow; language?: Language; marks?: DrawingMarksAsked; trace?: TracePicture; site?: boolean; size?: PictureSize },
 ): Promise<PlanView> {
   // VEW-2's check view: every room, door and window carries its id. VEW-6: a frame crops.
   // MSG-8: the result record's lines, marked on the drawing and listed under it.
   const extra = {
-    ...(options.ids || options.display ? { labels: { ...(options.ids ? { ids: true } : {}), ...(options.display ? { display: options.display } : {}) } } : {}),
+    ...(options.ids || options.display || options.labelled ? { labels: { ...(options.ids ? { ids: true } : {}), ...(options.display ? { display: options.display } : {}), ...(options.labelled ? { labelled: options.labelled } : {}) } } : {}),
     ...(options.frame ? { frame: options.frame } : {}),
     ...(options.faults ? { faults: options.faults } : {}),
     // SHT-7: what the picture shows.

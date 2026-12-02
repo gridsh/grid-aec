@@ -33,6 +33,7 @@ import { EditRefused } from '../edit/refused'
 import { walkPictures } from '../describe/walkPictures'
 import { WALK_EYE_HEIGHT, WALK_PICTURES_MAX } from '../describe/walk'
 import { drawShowOf } from '../command/drawShow'
+import { LABELLED, labelledOf } from '../command/labelsArg'
 import { UsageError } from '../command/options'
 import { faultText, loadPlan, loadPlanText, type LoadedPlan } from '../command/plan'
 import { nothingToDraw } from '../command/planFile'
@@ -3680,6 +3681,7 @@ const viewTool: GridTool = {
       read: (value) => cropBoxArg(value),
     },
     margin: { type: 'number', length: true, description: 'For plan, with crop or crop_box: metres of the plan kept round what is framed, on every side. 0.5 round a crop and none round a box when left out.', examples: [0.5, 2], minimum: 0, maximum: 100 },
+    labels: { type: 'string', enum: [...LABELLED], description: 'For plan: which rooms get a label: every room, each unit once, or none.', examples: ['units'] },
     ids: { type: 'boolean', description: 'For plan: true to draw the id of every room, door and window on the picture, as the plan file holds them, and to list them in the text with the areas, what each door joins, the counts and the drawing\'s problems. false when left out.', examples: [true] },
     hide: { type: 'string', maxLength: 120, description: 'For plan: parts to leave off, joined by commas: title, key, notes, sketch, dimensions, areas, swings, warnings, above (the dashed outline of the floor above). Everything is drawn when left out.', examples: ['areas,swings', 'sketch'] },
     colours: COLOURS_ARG,
@@ -3779,7 +3781,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
     const floor = allFloors ? undefined : floorArg(loaded.plan, args['floor'])
     const kind = args['kind'] as 'plan' | 'facade' | '3d' | 'eye' | 'section' | 'site' | 'elevation' | 'stack'
     const allowed: Record<string, readonly string[]> = {
-      plan: ['floor', 'frame', 'look', 'dimensions', 'ids', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'toward', 'sun', 'with_site', 'px_per_metre', 'leave_out'],
+      plan: ['floor', 'frame', 'look', 'dimensions', 'ids', 'labels', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'toward', 'sun', 'with_site', 'px_per_metre', 'leave_out'],
       facade: ['side', 'look', 'colour'],
       '3d': ['floor', 'from', 'bearing', 'tilt', 'distance', 'eye_height', 'lens', 'room', 'camera', 'view', 'turn', 'tilt_by', 'roof', 'fit', 'sun', 'look'],
       eye: ['room', 'toward', 'eye_height', 'stand_at', 'at', 'look_at', 'lens', 'tilt', 'perspective', 'sun'],
@@ -3789,7 +3791,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
       // SHT-45: the stacking diagram.
       stack: ['look', 'colour'],
     }
-    const stray = ['floor', 'frame', 'from', 'side', 'bearing', 'tilt', 'distance', 'lens', 'camera', 'view', 'turn', 'tilt_by', 'roof', 'room', 'toward', 'eye_height', 'stand_at', 'at', 'look_at', 'perspective', 'look', 'dimensions', 'ids', 'crop', 'crop_box', 'margin', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'fit', 'tile', 'sun', 'with_site', 'px_per_metre', 'leave_out', 'wall'].filter((key) => args[key] !== undefined && !allowed[kind]!.includes(key))
+    const stray = ['floor', 'frame', 'from', 'side', 'bearing', 'tilt', 'distance', 'lens', 'camera', 'view', 'turn', 'tilt_by', 'roof', 'room', 'toward', 'eye_height', 'stand_at', 'at', 'look_at', 'perspective', 'look', 'dimensions', 'ids', 'labels', 'crop', 'crop_box', 'margin', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'fit', 'tile', 'sun', 'with_site', 'px_per_metre', 'leave_out', 'wall'].filter((key) => args[key] !== undefined && !allowed[kind]!.includes(key))
     if (kind === 'eye' && args['from'] !== undefined) throw new ToolRefusal('For kind=eye, at says where to stand (a door or opening of the room, an item, or a corner such as south-west) and stand_at a point; from is for kind=3d.')
     if (stray.length > 0) throw new ToolRefusal(`kind=${kind} takes ${allowed[kind]!.join(', ')}, not ${stray.join(', ')}.`)
     // VEW-93: a 3d view's one look is presentation, and no other kind has it.
@@ -3804,7 +3806,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
     if (args['px_per_metre'] !== undefined || args['leave_out'] !== undefined) throw new ToolRefusal(say('en', 'view.minimap.lookOnly'))
     // VEW-74: every floor side by side, for a plan only, with its look and sizes.
     if (allFloors && kind !== 'plan') throw new ToolRefusal(`floor=all draws every floor's plan side by side: it is for kind=plan. kind=${kind} takes one floor's id.`)
-    const besideAll = allFloors ? ['frame', 'ids', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'toward', 'sun', 'with_site', 'format', 'width', 'scale', 'aspect', 'paper_scale', 'paper'].filter((key) => args[key] !== undefined) : []
+    const besideAll = allFloors ? ['frame', 'ids', 'labels', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'toward', 'sun', 'with_site', 'format', 'width', 'scale', 'aspect', 'paper_scale', 'paper'].filter((key) => args[key] !== undefined) : []
     if (besideAll.length > 0) throw new ToolRefusal(`floor=all takes look and dimensions, not ${besideAll.join(', ')}: name one floor for those.`)
     const plan = survey.plan
     // MSG-34: always the language worked out, so English asked on a plan in another language is English.
@@ -3869,6 +3871,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
       const { planView } = await import('../draw/views')
       const { planPaperPixels, PaperDoesNotFit } = await import('../draw/planPaper')
       const withIds = args['ids'] === true
+      const labelled = labelledOf(args['labels'] as string | undefined)
       // ARE-99: a route walked on the free floor, drawn on its floor as a route line.
       const routed = args['route'] === undefined ? null : routeOnPlan(loaded.plan, survey, args['route'] as string[])
       const lowest = floor ?? routed?.floor ?? survey.facts.floors[0]?.id ?? 'ground'
@@ -3931,7 +3934,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
       const frame = crop ? cropFrame(crop.parts, 2, margin ?? CROP_MARGIN) : box ? cropBoxFrame(box, margin ?? 0) : tiling.frame ?? buildingFrame
       const framedWords = crop ? `, cropped to ${crop.words}` : box ? `, cropped to x ${box.minX.toFixed(2)} to ${box.maxX.toFixed(2)} and y ${box.minY.toFixed(2)} to ${box.maxY.toFixed(2)} m` : ''
       const marginWords = crop || box ? (margin ?? (crop ? CROP_MARGIN : 0)) > 0 ? ` with ${metres(margin ?? CROP_MARGIN)} m round it` : '' : ''
-      const viewAsked = { floor: shown, look: asked, dimensions, ids: withIds, faults, show: shownParts.show, ...inTongue, ...(display ? { display } : {}), ...(frame ? { frame } : {}), ...(marksOnPlan ? { marks: marksOnPlan } : {}), ...(trace.picture ? { trace: trace.picture } : {}), ...(withSite ? { site: true } : {}), ...(size === undefined ? {} : { size }) }
+      const viewAsked = { floor: shown, look: asked, dimensions, ids: withIds, ...(labelled ? { labelled } : {}), faults, show: shownParts.show, ...inTongue, ...(display ? { display } : {}), ...(frame ? { frame } : {}), ...(marksOnPlan ? { marks: marksOnPlan } : {}), ...(trace.picture ? { trace: trace.picture } : {}), ...(withSite ? { site: true } : {}), ...(size === undefined ? {} : { size }) }
       // VEW-105: at a paper scale, a floor too large for a picture is refused before it is drawn; one too large for its paper names what fits.
       if (size?.paperScale !== undefined) checkPaperFits(size.paperScale, (paperScale) => planPaperPixels(stated, { floor: shown, look: pictureLook(asked), showDimensions: dimensions, ...(frame ? { frame } : {}), ...(marksOnPlan ? { marks: marksOnPlan } : {}) }, paperScale, size.paper), size.scale)
       const view = await planView(stated, viewAsked).catch((error: unknown) => { throw error instanceof PaperDoesNotFit ? new ToolRefusal(error.message) : error })

@@ -22,12 +22,12 @@
  *
  * Pure: no DOM, no React.
  */
-import type { Dimension, Ghosts, OpeningSymbol, PlanAbove, PlanDrawing, PlanOpening, PlanRamp, PlanRoom, PlanWall, ScheduleMark, SymbolPart, Vec2, WallDrawnKind } from '@ongrid/floorplan/geometry'
+import type { Dimension, Ghosts, OpeningSymbol, PlanAbove, PlanDrawing, PlanFlatOutline, PlanOpening, PlanRamp, PlanRoom, PlanWall, ScheduleMark, SymbolPart, Vec2, WallDrawnKind } from '@ongrid/floorplan/geometry'
 import { BAY_KIND_SYMBOLS, boundsWithDimensions, clearedRooms, guessedDoorKind, hatchLines, isPointKind, openingDetail, openingSymbol, roomDimensions, slopeText, traceWall, wallDrawnKind } from '@ongrid/floorplan/geometry'
 import type { DoorHanding } from '../canvas2d/doorHanding'
 import { doorSymbolOf } from '../canvas2d/doorSymbol'
 import { openingAt, openingStrip, stripAcross } from '../canvas2d/strip'
-import type { Box, LabelStyle, PlacedLabel } from '../canvas2d/labelPlacement'
+import type { Box, LabelStyle, LabelledAs, PlacedLabel } from '../canvas2d/labelPlacement'
 import {
   DIMENSION_DY,
   ROOM_AREA_DY,
@@ -857,6 +857,32 @@ function labelNode(label: PlacedLabel, name: string, area: string[] | null, opac
 }
 
 /**
+ * VEW-116: the rooms that get a label and the unit names written in place of a room's. `rooms`
+ * labels every room; `none` none; `units` each flat once, by its name, in its largest room on this
+ * floor (the first when two are as large), and no other room, or every room when the plan lists no
+ * flats here.
+ */
+function roomsLabelled(
+  rooms: readonly PlanRoom[],
+  flats: readonly PlanFlatOutline[],
+  as: LabelledAs | undefined
+): { shown: ReadonlySet<string>; unitName: ReadonlyMap<string, string> } {
+  const unitName = new Map<string, string>()
+  if (as === 'none') return { shown: new Set(), unitName }
+  if (as !== 'units' || flats.length === 0) return { shown: new Set(rooms.map((room) => room.id)), unitName }
+  const byId = new Map(rooms.map((room) => [room.id, room] as const))
+  for (const flat of flats) {
+    let main: PlanRoom | undefined
+    for (const id of flat.roomIds) {
+      const room = byId.get(id)
+      if (room !== undefined && (main === undefined || room.area > main.area)) main = room
+    }
+    if (main !== undefined) unitName.set(main.id, flat.name)
+  }
+  return { shown: new Set(unitName.keys()), unitName }
+}
+
+/**
  * VEW-13: the rooms whose labels are their numbers in this scene, in the scene's order: each
  * number with the room's name as drawn, for the room key under the drawing.
  */
@@ -1620,24 +1646,28 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     dimensions: dimensionBlocks
   }
   const labelView = shown === undefined ? undefined : reach
-  const labels = placeRoomLabels(
-    drawing.rooms.map((room, index) => ({
+  // VEW-116: which rooms are labelled, and the unit's name in its main room under `units`.
+  const labelling = roomsLabelled(drawing.rooms, drawing.flats, style.labelled)
+  const placed = placeRoomLabels(
+    drawing.rooms.flatMap((room, index) => !labelling.shown.has(room.id) ? [] : [{
       id: room.id,
       polygon: room.polygon,
       holes: room.holes,
       labelRegions: room.labelRegions,
-      name: !style.numbered && nameKeys[index] !== '' && (nameCounts.get(nameKeys[index]!) ?? 0) > 1
+      name: labelling.unitName.get(room.id) ?? (!style.numbered && nameKeys[index] !== '' && (nameCounts.get(nameKeys[index]!) ?? 0) > 1
         ? `${numbers[index]} ${names[index]}`
-        : names[index]!,
-      areaText: areaText(room),
+        : names[index]!),
+      areaText: labelling.unitName.has(room.id) ? '' : areaText(room),
       number: numbers[index]!,
-      ...(style.sizes ? { more: sizeLines(room) } : {}),
+      ...(style.sizes && !labelling.unitName.has(room.id) ? { more: sizeLines(room) } : {}),
       ...(style.large ? { large: true } : {})
-    })),
+    }]),
     labelObstacles,
     mpp,
     labelView
   )
+  const placedIn = [...placed]
+  const labels = drawing.rooms.map((room) => (labelling.shown.has(room.id) ? placedIn.shift() ?? null : null))
   const labelBlocks = labels.flatMap((label) => (label ? [label.box] : []))
   // VEW-51: and those a room's label could not keep off.
   const shownDimensions = clearOfFixed.filter((dim) => dim.kind !== 'room' || !crossesAny(dim, labelBlocks))
@@ -1673,7 +1703,8 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     // No clear spot at this zoom: the label waits for the user to zoom in.
     if (!label) return
     const opacity = live.labelOpacity(room.id)
-    out.push(labelNode(label, names[index]!, show.areas ? areaPieces(room) : null, opacity, mpp, paint, `label:${room.id}`))
+    const unit = labelling.unitName.get(room.id)
+    out.push(labelNode(label, unit ?? names[index]!, show.areas && unit === undefined ? areaPieces(room) : null, opacity, mpp, paint, `label:${room.id}`))
   })
 
   // The name of each room that could not be drawn, and why, in the middle of its box.
