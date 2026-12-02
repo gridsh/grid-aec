@@ -570,6 +570,12 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
 | `pools` | `GRID-SITE-POOLS` | pools |
 | `trees` | `GRID-SITE-TREES` | trees |
 | `massing` | `GRID-MASSING` | a massing floor's outline with its height |
+| `cut` | `GRID-CUT` | an elevation's or a section's cut parts, each a closed outline (SHT-29) |
+| `cut-fill` | `GRID-CUT-FILL` | the fill of each cut part |
+| `seen` | `GRID-SEEN` | what is seen beyond the cut, or on an elevation's faces |
+| `ground` | `GRID-GROUND` | the ground line |
+| `side-text` | `GRID-SIDE-TEXT` | the level marks, the rooms' names and the drawing's title |
+| `assumed` | `GRID-ASSUMED` | what a section takes that the plan does not state, dashed |
 | `dimensions` | `GRID-DIMENSIONS` | the dimensions |
 | `notes` | `GRID-NOTES` | notes |
 | `sketch` | `GRID-SKETCH` | the sketch; a prefix: each of its categories goes on it, a dash and its name |
@@ -578,17 +584,6 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
 | `label` | `GRID-LABELS` | the label "General guidance, not your local rules" |
 | `sheet` | `GRID-SHEET` | the paper layout's frame |
 | `viewport` | `GRID-VIEWPORT` | the layout's viewport, which does not plot |
-- The categories: `walls-outside`, `walls-inside`, `dividing-lines`, `wall-fill`, `rooms`,
-  `room-tags`, `doors`, `door-swings`, `windows`, `openings`, `openings-above`, `walls-existing`,
-  `walls-new`, `walls-demolished`, `wall-fill-new`, `openings-demolished`, `doors-new`,
-  `windows-new`, `openings-new` (CNT-10, VEW-104: a plan with phases), `fixtures`,
-  `fixtures-above` (CNT-55: an item hung above the cut, dashed), `stairs`, `stair-treads`,
-  `stair-walking-line`, `stair-arrows`, `stair-cut`, `stairs-above`, `stair-treads-above`,
-  `stair-walking-line-above`, `lift-shafts`, `voids` (VEW-100), `site-boundary`, `setbacks`,
-  `paving`, `paths`, `fences`, `pools`, `trees`, `massing` (CMD-56), `cut`, `cut-fill`, `seen`,
-  `ground`, `side-text`, `assumed` (SHT-29: an elevation's or a section's), `dimensions`, `notes`,
-  `sketch` (a prefix: each category goes on it, a dash and its name), `facts`, `left-out`,
-  `label`, `sheet` and `viewport`.
 - Each takes `layer` (1 to 255 characters, none of `< > / \ " : ; ? * | = ,` or a backtick),
   `colour` (a drawing colour number, 1 to 255), `lineweight` (in millimetres, one of those the
   format holds: 0, 0.05, 0.09, 0.13, 0.15, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.53, 0.6, 0.7,
