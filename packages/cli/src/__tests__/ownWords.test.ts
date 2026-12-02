@@ -421,7 +421,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-96: four more, the topic of rows of rooms.
   // WRT-97: nine more, the survey topic: taped lengths and walls placed by their face.
   // WRT-107: five more, the survey topic's mark, accessible and taped example lines.
-  'packages/cli/src/mcp/roomsGrammar.ts': [183, 'tools'],
+  'packages/cli/src/mcp/roomsGrammar.ts': [190, 'tools'],
   // CNT-46: grid_place_bays and grid_add_ramp, their descriptions, arguments and refusals.
   // LVL-33: grid_place_modules's description, its arguments and the refusal of a count that is not whole.
   // LVL-35: one more, a ramp people walk up in grid_add_ramp's description.
@@ -738,7 +738,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-109: two more, what a map's pixels per metre and margin decide.
   // VEW-113: two more, what interiorElevationReach decides.
   // CMD-88: three more, what rebuiltEnds decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [598, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [602, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

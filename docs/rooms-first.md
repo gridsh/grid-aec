@@ -793,6 +793,63 @@ merged says at which of its lines the lines given stand.
 back with `mode=patch`. The rooms text is the answer's text, line by line; its data holds the
 floors with their rooms and lines, never the text again as one escaped string.
 
+## A planning module grid
+
+A modular building is planned on a grid of modules (WRT-111). `module 3.6 x 12` declares one:
+3.6 m along the grid's x and 12 m along its y, its lines from 0,0 unless `at x,y` says where, turned
+counter-clockwise by `turn <degrees>` (or `clockwise`). The rooms on it measure to the walls'
+centre lines, or with `outside` to the outer envelope: the outside faces of the exterior walls and
+the centre lines of the walls between rooms. `module <length>` alone still only sets the length
+`5mod` is five of; under a module of two sizes `5mod` is refused, as no one length.
+
+A room is sized in modules, `2 x 1 modules`, and placed on a crossing, `at module 2,0` (two modules
+along x from the grid's origin). Either measures the room to the grid's basis unless its line says
+`inside`, `centre` or `outside`, and Grid works out the inside size from the walls round it, so a
+room is never placed a hand-worked tenth of a metre inside the grid. In a unit, `at module` counts
+from the unit's own 0,0, and `place <unit> as <label> at module <i>,<j>` puts the corner its
+rooms measure to on that crossing, turned with the grid. On a turned grid a room line's `at
+module` is refused: write the rooms in a unit and place it.
+
+```
+walls outside 0.3 inside 0.15 height 3
+module 3.6 x 12
+room c1 "Class 1" classroom 2 x 1 modules at module 0,0
+room c2 "Class 2" classroom 2 x 1 modules at module 2,0
+room hall "Hall" assembly 4 x 2 modules at module 0,1
+```
+
+The write answers the module, each room's modules (its floor at the grid's basis over one
+module's, so a corridor a quarter of a module deep is 0.5 of two modules) and, per floor, the
+modules used and empty in the box its rooms take on the grid: a module is used when its middle
+lies in a room that is no zone. A room with a side off the grid's lines is said once,
+`rooms/off-module`, with how far each side is off. The grid is kept in the plan as the structural
+grid `module`, its x lines named by their module from the origin (0, 1, 2) and its y lines
+lettered (A, B), so it is drawn; a text that writes a grid `module` of its own is refused.
+
+## Rooms and stands standing free in a hall
+
+A room can stand inside another away from its walls (WRT-111): `room b "Booth A1" - 3 x 3 in
+hall at 4,3` is a zone of the hall (as `grid_mark_zone` marks one), its south-west corner at 4,3
+from the drawing's origin, bounded by dividing lines of its own and by the hall's walls where it
+runs along them. The hall stays one room: it is reached, labelled, measured and counted whole, and
+the zone is named and measured inside it, in no total. `number "<n>"` and `type "<t>"` give the
+zone its number and room type.
+
+`stands 3x3 row A 6 east at 4,3 aisle 3 rows 2` lays out numbered stands (`booths` for booths):
+six 3 by 3 m stands from 4,3, the first one's south-west corner, each next one east of the one
+before (`gap <g>` apart), and a second row, B, 3 m north of the first; a row running north or
+south takes its next row east of it. Each stand is a zone of its hall (the room named after `in`,
+else the room on its floor that holds the row), numbered A1 to A6 and B1 to B6, with ids `stand-a1`
+and on and the room type `stand`. Stands back to back share their dividing line.
+
+The write answers the stands on each floor by number and, for each hall, its floor, the floor
+of its zones and the circulation left: the hall less its zones. A stand or room standing in a
+row's aisle, or an aisle that runs out of the hall, is said (`rooms/aisle-blocked`). Refused
+(`rooms/zone`): a hall not on the floor, a zone that reaches out of its hall, zones that overlap
+and an id already used. A zone is added once the walls are worked out, so no later line names it:
+a door is written in the hall's walls. The read-back gives each zone standing free back as its own
+room line.
+
 ## The whole grammar
 
 Every line rooms text takes, by topic, each with one example Grid writes with no problem. The tool server serves this section as `grid://guide/rooms` and carries it in the `rooms` argument of `grid_write_rooms`; it is written once, and a test holds the two equal.
@@ -993,6 +1050,18 @@ grid P polar at 15,10.5 rings 4.5 rays 0 to 315 every 45
 columns pier ring 8 radius 4.5 round 0.4
 ```
 
+### Planning module
+
+module <width> x <depth> [at x,y] [turn <degrees> [clockwise]] [centre|outside] declares the planning module's grid (a module of one length, module 3.6 at 0,0, is square): a room sized <a> x <b> modules and placed at module <i>,<j> (a crossing, counted from at) measures to the walls' centre lines, or with outside to the outer envelope, and Grid works out its inside from the walls. In a unit, at module counts from the unit's 0,0, and place <unit> as <label> at module <i>,<j> puts the unit on the grid, turned with it. The write answers each room's modules and each floor's modules used and empty, says a side off the grid (rooms/off-module) and draws the grid as grid module.
+
+```rooms
+walls outside 0.3 inside 0.15 height 3
+module 3.6 x 12
+room c1 "Class 1" classroom 2 x 1 modules at module 0,0
+room c2 "Class 2" classroom 2 x 1 modules at module 2,0
+room hall "Hall" assembly 4 x 1 modules at module 0,1
+```
+
 ### Repeats
 
 unit <name> [setting=default ...] ... end writes rooms and openings once, $setting in its lines; unit <name> flat "<type>" ["Flat {n}"] makes each placement a flat, and the walls between two flats separating walls, as thick as separating <t> on the walls line gives (walls outside 365mm separating 240mm inside 115mm). flat <id> ["<name>"] rooms <room> ... groups rooms written one by one into a flat; on a plan already written, grid_group_flat does. place <unit> as <label> <where> [mirror east-west|north-south] [gap <t>] [setting=value ...] places it once; repeat <unit> <n> <east|west|north|south> as <first label> <where> [mirror ...] [first setting=value ...] [last setting=value ...] places it n times in a row. {n} in a name is the label; a label ending in digits counts up (301, 302). <setting>=* fill <length> makes the row that long. One house type in several layouts is one flat type with variants: variant <name> lines in the unit, the lines before the first every variant's, and place <unit>.<variant> as <label> places one; the flat schedule counts the type with its variants. Write a row of units this way, and a row of single rooms as one rooms line (Rows of rooms); never line by line or by a script.
@@ -1159,6 +1228,18 @@ opening o-g between deck and spiral, centred, 6 wide
 door way-in in deck south, centred, 1 wide, opens out
 bays b1 in deck fill, 2.5 x 5, aisle 6, numbered B1-01, on b1
 ramp h "Helix" from b1 to g in spiral, 3.5 wide, helix, turns 1
+```
+
+### Stands
+
+room <id> "<name>" <use|-> <w> x <d> in <room> at x,y [number "<n>"] [type "<t>"] stands a room free in a hall, away from its walls: a zone of the hall with dividing lines of its own, never a room cut out of it. stands|booths <w>x<d> row <letter> <n> <east|west|north|south> at x,y [gap <g>] [rows <k>] [aisle <a>] [in <room>] lays out numbered stands (A1, A2; ids stand-a1), each a zone of its hall, from x,y, the first one's south-west corner; each next row is lettered on, the aisle north (or east) of the one before. The write counts the stands per floor and gives each hall's circulation, its floor less its zones; a zone in an aisle is said (rooms/aisle-blocked). No later line names a zone.
+
+```rooms
+walls outside 0.3 inside 0.15 height 4
+room hall "Exhibition hall" - 30 x 20 at 0,0
+door d1 in hall south, centred, 2 wide, opens in
+stands 3x3 row A 6 east at 4,3 aisle 3 rows 2
+room info "Information" - 4 x 2 in hall at 22,15
 ```
 
 ### Site

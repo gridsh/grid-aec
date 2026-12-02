@@ -206,6 +206,17 @@ export const ROOMS_GRAMMAR: readonly GrammarTopic[] = [
     ],
   },
   {
+    topic: 'planning module',
+    says: 'module <width> x <depth> [at x,y] [turn <degrees> [clockwise]] [centre|outside] declares the planning module\'s grid (a module of one length, module 3.6 at 0,0, is square): a room sized <a> x <b> modules and placed at module <i>,<j> (a crossing, counted from at) measures to the walls\' centre lines, or with outside to the outer envelope, and Grid works out its inside from the walls. In a unit, at module counts from the unit\'s 0,0, and place <unit> as <label> at module <i>,<j> puts the unit on the grid, turned with it. The write answers each room\'s modules and each floor\'s modules used and empty, says a side off the grid (rooms/off-module) and draws the grid as grid module.',
+    example: [
+      'walls outside 0.3 inside 0.15 height 3',
+      'module 3.6 x 12',
+      'room c1 "Class 1" classroom 2 x 1 modules at module 0,0',
+      'room c2 "Class 2" classroom 2 x 1 modules at module 2,0',
+      'room hall "Hall" assembly 4 x 1 modules at module 0,1',
+    ],
+  },
+  {
     topic: 'repeats',
     says: 'unit <name> [setting=default ...] ... end writes rooms and openings once, $setting in its lines; unit <name> flat "<type>" ["Flat {n}"] makes each placement a flat, and the walls between two flats separating walls, as thick as separating <t> on the walls line gives (walls outside 365mm separating 240mm inside 115mm). flat <id> ["<name>"] rooms <room> ... groups rooms written one by one into a flat; on a plan already written, grid_group_flat does. place <unit> as <label> <where> [mirror east-west|north-south] [gap <t>] [setting=value ...] places it once; repeat <unit> <n> <east|west|north|south> as <first label> <where> [mirror ...] [first setting=value ...] [last setting=value ...] places it n times in a row. {n} in a name is the label; a label ending in digits counts up (301, 302). <setting>=* fill <length> makes the row that long. One house type in several layouts is one flat type with variants: variant <name> lines in the unit, the lines before the first every variant\'s, and place <unit>.<variant> as <label> places one; the flat schedule counts the type with its variants. Write a row of units this way, and a row of single rooms as one rooms line (Rows of rooms); never line by line or by a script.',
     example: [
@@ -364,6 +375,17 @@ export const ROOMS_GRAMMAR: readonly GrammarTopic[] = [
       'door way-in in deck south, centred, 1 wide, opens out',
       'bays b1 in deck fill, 2.5 x 5, aisle 6, numbered B1-01, on b1',
       'ramp h "Helix" from b1 to g in spiral, 3.5 wide, helix, turns 1',
+    ],
+  },
+  {
+    topic: 'stands',
+    says: 'room <id> "<name>" <use|-> <w> x <d> in <room> at x,y [number "<n>"] [type "<t>"] stands a room free in a hall, away from its walls: a zone of the hall with dividing lines of its own, never a room cut out of it. stands|booths <w>x<d> row <letter> <n> <east|west|north|south> at x,y [gap <g>] [rows <k>] [aisle <a>] [in <room>] lays out numbered stands (A1, A2; ids stand-a1), each a zone of its hall, from x,y, the first one\'s south-west corner; each next row is lettered on, the aisle north (or east) of the one before. The write counts the stands per floor and gives each hall\'s circulation, its floor less its zones; a zone in an aisle is said (rooms/aisle-blocked). No later line names a zone.',
+    example: [
+      'walls outside 0.3 inside 0.15 height 4',
+      'room hall "Exhibition hall" - 30 x 20 at 0,0',
+      'door d1 in hall south, centred, 2 wide, opens in',
+      'stands 3x3 row A 6 east at 4,3 aisle 3 rows 2',
+      'room info "Information" - 4 x 2 in hall at 22,15',
     ],
   },
   {

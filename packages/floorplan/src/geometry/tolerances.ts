@@ -1842,6 +1842,24 @@ export const TOLERANCES = {
     decides: 'The most lines one set of a structural grid may have; a set with more is refused.',
     basis: own
   },
+  // WRT-111: rooms on a planning module grid.
+  moduleOffLine: {
+    kind: 'tolerance',
+    value: 0.005,
+    unit: 'm',
+    decides:
+      'How far a room\'s side, measured to the walls\' centre lines or the outer envelope as the ' +
+      'planning module says, may stand from the module grid\'s nearest line and still be on it; ' +
+      'a side further off is said.',
+    basis: own
+  },
+  moduleCellsMost: {
+    kind: 'limit',
+    value: 20000,
+    unit: 'count',
+    decides: 'The most modules of a planning module grid counted one by one on one floor; a floor taking more is not counted.',
+    basis: own
+  },
   // MSG-34: how many room names say the person's language before a write records it.
   languageNamesLeast: {
     kind: 'limit',

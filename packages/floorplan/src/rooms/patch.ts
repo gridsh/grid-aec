@@ -113,6 +113,11 @@ export function statementKey(words: readonly string[]): string | null {
   if (first === 'bay' && second === 'in') return words[2] === undefined || words[3] === undefined ? null : `bay in ${words[2]} ${words[3]}`
   if (first === 'site') return second !== undefined && SITE_SETTINGS.includes(second) ? `site ${second}` : null
   if (first === 'building' && words.length === 2) return 'building'
+  // WRT-111: a row of stands or booths by its row's label.
+  if (first === 'stands' || first === 'booths') {
+    const row = words.indexOf('row')
+    return row < 0 || words[row + 1] === undefined ? null : `${first} row ${words[row + 1]}`
+  }
   if (ID_WORDS.includes(first)) return second === undefined ? null : `${first} ${second}`
   if (SETTING_WORDS.includes(first)) return first
   const id = words.indexOf('id')

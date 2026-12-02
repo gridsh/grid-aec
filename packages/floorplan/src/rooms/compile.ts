@@ -200,6 +200,11 @@
  *   grid <id> polar [at x,y] rings <r> ... rays <deg> ...   raw grid { ... }
  *                                                      the plan's structural grids (WRT-83): `grids.ts`
  *   module <length>                                     a planning module: a length `5mod` is five of it (WRT-83)
+ *   module <w> [x <d>] [at x,y] [turn <deg> [clockwise]] [centre|outside]
+ *                                                      WRT-111: the planning module's grid (`moduleGrid.ts`): a room
+ *                                                      sized '<a> x <b> modules' and placed 'at module <i>,<j>' measures
+ *                                                      to its centre lines or outer envelope; the write counts the
+ *                                                      modules of each room and floor, and says a side off the grid
  *   stair <id> ["<name>"] from <floor|room> to <floor|room> in <room>, <w> wide, straight|L|U, runs <side>
  *         [then <side>] [along <side>] [risers <n>]   or   ..., <w> wide, run x,y x,y ...
  *   raw stair { ...Grid's own JSON for a stair... }     the plan's stairs (LVL-21): `stairs.ts`
@@ -215,6 +220,11 @@
  *   route [<category>] x,y x,y ...   sketch line|shape|rect|arc|text <category> ...   [on <floor>] [id <id>]
  *   raw note|sketch { ...Grid's own JSON... }           writing on the drawing and the sketch (SHT-22): `notes.ts`
  *   base <plan file>                   a fit-out on that base plan (WRT-75): the rooms rest on its walls, `base.ts`
+ *   room <id> "<name>" <use|-> <w> x <d> in <room> at x,y [number "<n>"] [type "<t>"]
+ *   stands|booths <w>x<d> row <letter> <n> <east|west|north|south> at x,y [gap <g>] [rows <k>] [aisle <a>] [in <room>] [use <use>]
+ *                                                      WRT-111: rooms and numbered stands standing free in a hall, zones
+ *                                                      of it with dividing lines of their own (`stands.ts`), added once
+ *                                                      the walls are worked out; no later line names them
  *   bay <id> at x,y, <w> x <l> [turn <deg>] [number <n>] [on <floor>]
  *   bays <group> in <room> along <side> | fill, <w> x <l> ...   or   bays <group> at x,y, <w> x <l>, count <n>, runs <way> ...
  *   ramp <id> ["<name>"] from <floor|room> to <floor|room> [in <room>], <w> wide, straight, runs <way> | helix ... | run x,y ...
@@ -313,6 +323,8 @@ import { wallClearRuns } from '../geometry/openingPlaces'
 import { bandShape, bowedSide, circleShape, rawWallEnds, cornerCount, curvedArea, curveOfPiece, curveWalls, facingAngle, frameAt, ovalShape, segmentShape, stationAt, type CurveCircle, type CurvedShape, type CurvedWall } from './curves'
 import { readingNotes } from '../types/reading'
 import { unitVariants, VARIANT_LINE_WORD, variantOfWords, variantTwice, variantUnitName } from './variants'
+import { isZoneLine, STAND_LINE_WORDS, StandLines, type StandFigures } from './stands'
+import { moduleCrossing, moduleGridFigures, moduleRoomWords, MODULE_GRID_ID, readModuleLine, type ModuleFigures, type ModuleLine } from './moduleGrid'
 
 type P = readonly [number, number]
 /** A wall as the text writes it into the file: no height when the text states none (WRT-6). */
@@ -996,6 +1008,10 @@ export interface RoomsResult {
   readonly base?: { readonly file: string; readonly restsOn: readonly string[] }
   /** WRT-96: each row of rooms a `rooms` line wrote; left out when none did. */
   readonly roomRows?: readonly RoomRowFigures[]
+  /** WRT-111: the planning module's grid and the modules each room and floor takes on it; left out when the text declares no grid. */
+  readonly moduleGrid?: ModuleFigures
+  /** WRT-111: the stands on each floor and each hall's floor less its zones; left out when the text stands nothing free in a hall. */
+  readonly stands?: StandFigures
 }
 
 /** WRT-96: a row of rooms as written: how many, which way, and each room's inside size. */
@@ -1287,6 +1303,10 @@ class Compiler {
   private readonly projectionLines = new ProjectionLines()
   /** WRT-83: the structural grids, from their own lines and `raw grid` (`grids.ts`). */
   private readonly gridLines = new GridLines()
+  /** WRT-111: the rooms and stands standing free in a hall, added as its zones (`stands.ts`). */
+  readonly standLines = new StandLines()
+  /** WRT-83 and WRT-111: the planning module its line sets, and its grid (`moduleGrid.ts`). */
+  module: ModuleLine | null = null
 
   private stop(code: string, at: number | null, message: string): never {
     throw new RoomsStop(code, message, at)
@@ -1606,20 +1626,19 @@ class Compiler {
     })
     // WRT-103: the write's decimal mark, when the display line names none.
     if (plain.decimal === undefined && this.typedDecimal !== undefined) plain = { ...plain, decimal: this.typedDecimal }
-    // WRT-83: the planning module, so every length written `5mod` on any line is five of it.
+    // WRT-83: the planning module, so every length written `5mod` on any line is five of it;
+    // WRT-111: and its grid, when the line declares one (`moduleGrid.ts`).
     let moduleLine: number | null = null
-    let module: number | undefined
     this.lines.forEach((text, i) => {
       if (!/^\s*module\b/.test(text)) return
       const at = i + 1
-      const t = wordsOf(text, at)
       if (moduleLine !== null) throw new RoomsStop('rooms/module', english(said('rooms.module.twice', { line: at, first: moduleLine })), at)
-      if (t.length !== 2 || /mod/.test(t[1]!)) throw new RoomsStop('rooms/module', english(said('rooms.module.usage', { line: at })), at)
-      module = numberOf(t[1]!, at, plain)
-      if (!(module > 0)) throw new RoomsStop('rooms/module', english(said('rooms.module.usage', { line: at })), at)
+      this.module = readModuleLine(wordsOf(text, at), at, plain)
       moduleLine = at
     })
-    return module === undefined ? plain : { ...plain, module }
+    const module = this.module
+    if (module === null) return plain
+    return module.module !== undefined ? { ...plain, module: module.module } : { ...plain, moduleSizes: module.sizes! }
   }
 
   /** WRT-27: a raw wall or room that names a floor the text does not write is refused with its line. */
@@ -1659,6 +1678,8 @@ class Compiler {
     if (BASE_LINE_WORDS.includes(kw)) return this.baseLine.read(this.lines[at - 1] ?? '', at)
     // WRT-88: a bay window on a room's side (`bayWindows.ts`); a parking bay line never has 'in' after 'bay'.
     if (kw === 'bay' && t[1] === 'in') return this.stBay(t, at)
+    // WRT-111: a row of stands or booths, zones of their hall (`stands.ts`), added once the walls are worked out.
+    if (STAND_LINE_WORDS.includes(kw)) return this.standLines.stands(t, at, this.plain, this.floor().id)
     // CNT-46: a bay, a row of bays or a ramp (`parking.ts`), laid out once the rooms are drawn.
     if (PARKING_LINE_WORDS.includes(kw)) return this.parkingLines.read(t, quotedWordsOf(this.lines[at - 1] ?? '', at), at, this.plain, this.cur?.id ?? null)
     // WRT-79: the floor's roof and its roof lights (`roofs.ts`), and the columns (`columns.ts`).
@@ -1724,6 +1745,8 @@ class Compiler {
         this.stFloor(t, at)
         return
       case 'room': {
+        // WRT-111: a room standing in another, away from its walls, is a zone of it (`stands.ts`).
+        if (isZoneLine(t)) return this.standLines.room(t, at, this.plain, this.floor().id)
         const own = this.marked(t, at, 'room')
         const room = this.readRoom(own.words, at, null)
         own.keep(room.id)
@@ -2174,7 +2197,9 @@ class Compiler {
     return room
   }
 
-  private readRoomLine(t: string[], at: number, ctx: PlaceCtx | null): RoomDraft {
+  private readRoomLine(written: string[], at: number, ctx: PlaceCtx | null): RoomDraft {
+    // WRT-111: a size in modules and a place on the planning module's grid, as lengths (`moduleGrid.ts`).
+    const t = moduleRoomWords(written, at, this.module, ctx !== null)
     if (t.length < 4) this.stop('rooms/syntax', at, `line ${at}: write 'room <id> "<name>" <use> <width> x <depth> <where>'.`)
     const [, id, name, useWord] = t as [string, string, string, string]
     let use: RoomUse | undefined
@@ -3351,7 +3376,9 @@ class Compiler {
       // WRT-95: inside a mirrored unit, its corner is mirrored in that unit's frame, as a room's is.
       const x = nest?.ctx.mx === true ? -place.at[0] - W : place.at[0]
       const y = nest?.ctx.my === true ? -place.at[1] - D : place.at[1]
-      box = [x, y, x + W, y + D]
+      // WRT-111: on the planning module's grid by the corner its rooms' sizes measure to.
+      const margins = place.onModule === true ? marginsOf(rooms, ub) : null
+      box = [x + (margins?.west ?? 0), y + (margins?.south ?? 0), x + (margins?.west ?? 0) + W, y + (margins?.south ?? 0) + D]
     } else if (place.dir !== undefined) {
       const { box: rbox, rooms: rrooms } = this.lookup(place.ref!, at, nest?.ctx ?? null)
       const dir = place.dir
@@ -3486,7 +3513,12 @@ class Compiler {
     let i = 0
     while (i < t.length) {
       const w = t[i]!
-      if (w === 'at' && i + 1 < t.length) {
+      if (w === 'at' && t[i + 1] === 'module') {
+        // WRT-111: on a crossing of the planning module's grid, by the corner the unit's sizes measure to.
+        place.at = moduleCrossing(t[i + 2], at, this.module, false) as P
+        place.onModule = true
+        i += 3
+      } else if (w === 'at' && i + 1 < t.length) {
         place.at = pointOf(t[i + 1]!, at, this.plain)
         i += 2
       } else if (Object.hasOwn(DIRS, w) && i + 2 < t.length && t[i + 1] === 'of') {
@@ -3529,6 +3561,9 @@ class Compiler {
       }
     }
     if (about !== null && turn === null) this.stop('rooms/syntax', at, english(said('rooms.place.about', { line: at })))
+    // WRT-111: a unit on the planning module's grid turns with it, unless its line says how far.
+    const gridTurn = this.module?.grid?.turn ?? 0
+    if (turn === null && place.onModule === true && gridTurn !== 0) turn = gridTurn
     if (turn !== null) place.turn = { deg: turn, about }
     return { place, params, mx, my }
   }
@@ -6863,6 +6898,8 @@ interface UnitPlace {
   openSides?: string[]
   /** WRT-92: the unit turned once placed, counter-clockwise, about the point given or else its south-west corner as placed. */
   turn?: { deg: number; about: P | null }
+  /** WRT-111: `at` is a crossing of the planning module's grid, which the corner its sizes measure to goes on. */
+  onModule?: boolean
 }
 
 /**
@@ -7114,6 +7151,32 @@ function compiled(text: string, options: CompileOptions): { result: RoomsResult;
     }
     if (problems.length > 0) plan = null
   }
+  // WRT-111: rooms and stands standing free in their halls, added as zones once the walls are worked out (`stands.ts`).
+  let standFigures: StandFigures | undefined
+  if (stopped === null && plan !== null && problems.length === 0 && c.standLines.written) {
+    const made = c.standLines.finish(plan)
+    problems = [...problems, ...made.problems]
+    warnings = [...warnings, ...made.warnings]
+    plan = made.problems.length > 0 ? null : made.plan
+    if (made.figures !== null) standFigures = made.figures
+  }
+  // WRT-111: the planning module's grid drawn and its modules counted on the plan as written (`moduleGrid.ts`).
+  let moduleFigures: ModuleFigures | undefined
+  const moduleGrid = c.module?.grid ?? null
+  if (stopped === null && plan !== null && problems.length === 0 && moduleGrid !== null) {
+    const own = text.split(/\r\n|\r|\n/).findIndex((line) => new RegExp(`^\\s*grid\\s+${MODULE_GRID_ID}\\b`).test(line))
+    const read = safeParseFloorPlan(plan)
+    if (own >= 0) {
+      problems = [...problems, { code: 'rooms/module', line: own + 1, message: english(said('rooms.module.gridTaken', { line: own + 1, first: moduleGrid.line })) }]
+      plan = null
+    } else if (read !== null) {
+      const lines = new Map(c.floors.flatMap((f) => [...f.rooms.values()].map((r) => [r.id, r.line] as const)))
+      const made = moduleGridFigures(read, moduleGrid, lines)
+      moduleFigures = made.figures
+      warnings = [...warnings, ...made.notes]
+      if (made.drawn !== null) plan = { ...plan, grids: [...(plan.grids ?? []), made.drawn] }
+    }
+  }
   // WRT-75: a fit-out's rooms rest on its base's walls, and it is checked with its base read in.
   const fit = stopped === null && plan !== null && problems.length === 0 ? restOnBase(text, plan, c.baseLine.file === null ? null : { file: c.baseLine.file, line: c.baseLine.line! }, options.base, c.rawIds) : null
   if (fit !== null) [plan, problems, warnings] = [fit.problems.length > 0 ? null : fit.plan, [...problems, ...fit.problems], [...warnings, ...fit.warnings]]
@@ -7147,6 +7210,8 @@ function compiled(text: string, options: CompileOptions): { result: RoomsResult;
     sizes: c.sizes,
     ...(c.rawCounts() === null ? {} : { raw: c.rawCounts()! }),
     ...(c.roomRowFigures.length === 0 ? {} : { roomRows: c.roomRowFigures }),
+    ...(moduleFigures === undefined ? {} : { moduleGrid: moduleFigures }),
+    ...(standFigures === undefined ? {} : { stands: standFigures }),
   }
   return { result, c }
 }

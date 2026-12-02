@@ -43,6 +43,7 @@ import { accessibleLines } from './accessible'
 import { roofHasLines, roofLines } from './roofs'
 import { columnLines } from './columns'
 import { gridLines } from './grids'
+import { freeZones, withoutZonesAgain, withZoneLines } from './stands'
 import { fitOutReading, type BasePlan } from './base'
 import { GLAZED_WALL_TYPE, typesLeft, writtenGlazed } from './glazedWalls'
 import { patternSideLine } from './sidePatterns'
@@ -120,6 +121,8 @@ export interface ReadOptions {
   readonly name?: string
   /** WRT-75: a fit-out's base plan, as the command read it: the text names it and its rooms rest on its walls. */
   readonly base?: BasePlan
+  /** WRT-111: zones standing free in their hall given in Grid's own terms, when their own lines do not give them back. */
+  readonly zonesRaw?: boolean
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1082,9 +1085,27 @@ export function readRoomsText(file: FloorPlan, options: ReadOptions = {}): Rooms
   // WRT-75: a fit-out is read with the base walls its rooms rest on, and written again on its base.
   const fit = options.base === undefined || file.base === undefined ? null : fitOutReading(file, options.base)
   // WRT-44: a wall with no length is read back as the check reads it: left out, and said so.
-  const { plan, leftOut } = buildable(fit?.plan ?? file)
+  const { plan: whole, leftOut } = buildable(fit?.plan ?? file)
+  // WRT-111: zones standing free in their hall are read as their own lines (`stands.ts`), the rest as before.
+  const free = options.zonesRaw === true ? null : freeZones(whole)
+  const plan = free?.rest ?? whole
+  let zonesBack = true
+  const zoned = (text: string): { text: string; lineBefore: (line: number) => number | null } => (free === null ? { text, lineBefore: (line) => line } : withZoneLines(text, free))
+  /** A writing of the text, its zones set apart and its problems on the lines of the text without them. */
+  const apart = (compiled: RoomsResult | null, lineBefore: (line: number) => number | null): RoomsResult | null => {
+    if (free === null || compiled === null) return compiled
+    if (compiled.problems.some((p) => p.line !== null && lineBefore(p.line) === null)) zonesBack = false
+    const problems = compiled.problems.map((p) => (p.line === null ? p : { ...p, line: lineBefore(p.line) }))
+    if (compiled.plan === null) return { ...compiled, problems }
+    const back = withoutZonesAgain(compiled.plan, free)
+    if (!back.same) zonesBack = false
+    return { ...compiled, problems, plan: back.plan }
+  }
   const rule: Rule = { ...ruleOf(plan), basedOn: planRevision(file), ...(fit === null ? {} : { base: fit.line }) }
-  const writtenAgain = (text: string): RoomsResult | null => compiledAgain(text, options.base)
+  const writtenAgain = (text: string): RoomsResult | null => {
+    const withZones = zoned(text)
+    return apart(compiledAgain(withZones.text, options.base), withZones.lineBefore)
+  }
   const floors = planFloors(plan).map((f) => f.id)
   if (floors.length === 0) floors.push('ground')
   const multi = floors.length > 1 || (plan.floors?.length ?? 0) > 0
@@ -1098,7 +1119,7 @@ export function readRoomsText(file: FloorPlan, options: ReadOptions = {}): Rooms
     return { text: textOf(plan, rule, options.name, drafts, raw, why, local), rawFloors: [], rawOpenings: [], changes: [], leftOut, kept: false, notHeld: [] }
   }
   // WRT-87: the text the plan was written from, while it still writes the plan the file holds.
-  const kept = fit === null && options.base === undefined && leftOut.length === 0 && options.prefer !== 'rooms' ? keptReading(file.written?.text, plan, rule.basedOn, options.name) : null
+  const kept = fit === null && options.base === undefined && leftOut.length === 0 && options.prefer !== 'rooms' ? keptReading(file.written?.text, whole, rule.basedOn, options.name) : null
   if (kept !== null) return { text: withNotHeld(kept.text, kept.notHeld), rawFloors: [], rawOpenings: [], changes: [], leftOut, kept: true, notHeld: kept.notHeld }
   // WRT-44: an id is written short on a later floor only while the floor that first holds it is
   // rooms text; once that floor is given raw, the later floors write it whole, as the plan has it.
@@ -1225,9 +1246,13 @@ export function readRoomsText(file: FloorPlan, options: ReadOptions = {}): Rooms
   // or every floor still in rooms text when its writing is refused, is given in Grid's own terms.
   // Asked for rooms, the reading stays rooms first.
   if (!decided && options.prefer !== 'rooms') unsettled(plan, rule, options.name, drafts, raw, why, fitted(), options.base, fit?.again)
-  let text = textOf(plan, rule, options.name, drafts, raw, why, local)
+  // WRT-111: zone lines a writing does not give back as they were are given in Grid's own terms.
+  if (free !== null && !zonesBack) return readRoomsText(file, { ...options, zonesRaw: true })
+  const withZones = zoned(textOf(plan, rule, options.name, drafts, raw, why, local))
+  let text = withZones.text
   // WRT-87: what the text does not hold, named, so a text written to another plan file loses nothing unseen.
-  const compiled = compiledAgain(text, options.base)
+  const compiled = apart(compiledAgain(text, options.base), withZones.lineBefore)
+  if (free !== null && !zonesBack) return readRoomsText(file, { ...options, zonesRaw: true })
   const held = heldBy(plan, compiled === null ? null : asFile(compiled, fit?.again))
   const notHeld = held === null ? [] : [...held.notHeld, ...held.missing.keys()]
   text = withNotHeld(text, notHeld)
