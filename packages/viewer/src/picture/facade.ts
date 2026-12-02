@@ -27,6 +27,7 @@ import type { Picture, PictureOptions } from './planSvg'
 import { DEFAULT_WIDTH, displayOfPicture, lookOf, pictureToSvg } from './planSvg'
 import type { SvgNode } from './svgNode'
 import { el } from './svgNode'
+import { guardNodes } from './guardShapes'
 import type { Language, MessageKey } from '@ongrid/floorplan/messages'
 import { levelMarksBeside, levelSides, type LevelMarkInput } from './levelMarks'
 import { datumLevels, datumLineNodes, datumMarkInputs } from './datumLines'
@@ -301,6 +302,11 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
       })
     )
     nodes.push(el('g', { 'data-part': 'facade-party-walls' }, party))
+  }
+  // SHT-60: the guards on the floors' outside edges, over the faces: seen through, hiding nothing.
+  if (facade.guards.length > 0) {
+    const rects = facade.guards.map((g) => ({ id: g.id, kind: g.kind, stated: g.stated, cut: false, x0: g.u0, x1: g.u1, bottom: g.bottom, top: g.top }))
+    nodes.push(el('g', { 'data-part': 'facade-guards' }, guardNodes('facade-guard', rects, { ink: look.ink, paper: look.colors.paper, cutFill: look.colors.room, width: width('elevationOpening'), text: lengthText })))
   }
 
   // Under the ground nothing is seen: the paper covers it, under the ground line. CNT-49: on a

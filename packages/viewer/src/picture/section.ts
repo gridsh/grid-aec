@@ -43,6 +43,7 @@ import { DEFAULT_WIDTH, displayOfPicture, lookOf } from './planSvg'
 import type { Attrs, SvgNode } from './svgNode'
 import { el } from './svgNode'
 import { DEFAULT_LANGUAGE, languageDecimal, num, said, type Language, type MessageKey, type Said } from '@ongrid/floorplan/messages'
+import { guardNodes, type GuardRect } from './guardShapes'
 import { drawingText, saidText, type DrawingWords } from './words'
 import { METRES, showLength, type Display } from '@ongrid/floorplan/types/units'
 import { scaleBarNodes, sectionTitle } from './sideTitle'
@@ -300,6 +301,10 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     ...faceOpeningNodes(face.openings ?? [], pens)
   ])
   nodes.push(el('g', { 'data-part': 'section-beyond-group' }, beyond))
+  // SHT-60: the guards: those seen beyond the cut here, over the faces; those cut over the cut, below.
+  const guardRects = (cut: boolean): GuardRect[] => section.guards.filter((g) => g.cut === cut).map((g) => ({ id: g.id, kind: g.kind, stated: g.stated, cut, x0: g.from, x1: g.to, bottom: g.bottom, top: g.top }))
+  const seenGuards = guardRects(false)
+  if (seenGuards.length > 0) nodes.push(el('g', { 'data-part': 'section-guard-group', 'data-cut': 'false' }, guardNodes('section-guard', seenGuards, { ink: look.colors.dimension, paper, cutFill: look.colors.wall, width: n(lines.width('elevationBack')), text: n })))
 
   // VEW-65: the earth, in the cut over the picture's whole width: paper, so it hides what lies beyond
   // it, hatched at 45 degrees as a material is, the building's part below the ground left out.
@@ -393,6 +398,9 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     const outline = look.lines.unit === 'mm' ? look.ink : look.colors.dimension
     nodes.push(el('g', { 'data-part': 'section-item-group' }, items.map((part) => el('path', { 'data-part': 'section-item', 'data-id': part.id, d: part.rings.map((ring) => pathOf(ring)).join(''), fill: paper, stroke: outline, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'round' }))))
   }
+
+  const cutGuards = guardRects(true)
+  if (cutGuards.length > 0) nodes.push(el('g', { 'data-part': 'section-guard-group', 'data-cut': 'true' }, guardNodes('section-guard', cutGuards, { ink: look.wallOutline ?? look.ink, paper, cutFill: look.colors.wall, width: n(Math.max(lines.width('wallOutline'), lines.width('elevationBack'))), text: n })))
 
   // What was taken, over the cut: a light tint and a dashed outline, which no material has.
   const marked = section.assumed.filter((a) => a.hatched && a.pieces.length > 0)

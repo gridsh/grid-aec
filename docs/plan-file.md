@@ -1429,6 +1429,23 @@ An exposed edge can be a wall with `"virtual": true` for an open side, `"railing
 on a solid wall for a railing drawn as a line, or a solid wall with a stated `height`
 for a parapet. In rooms text, outdoor sides that face no room default to virtual edges.
 
+### Guards in sections and facades
+
+A railing may say what kind of guard it is with `"guard"`: `"rail"` (a top rail on posts, the
+kind when it says none), `"glass"` (a glass balustrade) or `"solid"` (a solid upstand). A wall
+stating `guard` is a railing. Sections and facades draw every railing as its guard, as high as
+the wall and of its kind, and never as a short wall: a section cuts the ones its line crosses
+and shows the ones beyond facing you; a facade shows the ones on a floor's outside edge that
+turn toward its side.
+
+Where the plan states no railing but a floor stands open to a drop, Grid draws a rail of its own,
+`guardHeight` high (1 m, a drawing size, not a code figure), and a section lists it under what it
+took: along an open edge with a room on one side and a void on the other (a gallery), along an
+open edge with nothing beyond it on a floor above the ground (a balcony's open side, a
+mezzanine's edge), and round a stated stair's opening in the floor it arrives at, except over the
+edge the stair arrives at and where a wall already stands. An open edge between two rooms is no
+drop and gets none. The plan file is never changed: state a railing to set its height and kind.
+
 ## Rooms with holes
 
 A ring gallery round a courtyard, or a car park round a core, is one room with a hole in it. Its
