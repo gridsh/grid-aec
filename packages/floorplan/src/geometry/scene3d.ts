@@ -866,8 +866,7 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
   const massing = options.massing !== undefined ? options.massing : massingBlock(stated)
 
   return {
-    walls, openings, slabs, dividers, stairs, columns, items, shell, ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues,
+    walls, openings, slabs, dividers, stairs, rakes, columns, items, shell, ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues,
     ...(parking === null ? {} : { ramps: parking.ramps, bays: parking.bays })
   }
-  return { walls, openings, slabs, dividers, stairs, rakes, columns, items, shell, ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues }
 }
