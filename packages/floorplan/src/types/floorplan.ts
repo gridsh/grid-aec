@@ -2461,8 +2461,14 @@ export const JOINERY_KINDS = ['counter', 'bench', 'joinery'] as const
  * CNT-68 (C30): a run of shelving, a library's stack or a store's racking: a fixture, its width its
  * length along the run, its shelves and sides stated in `shelving` and counted as shelf metres.
  */
-export const HOLLOW_KINDS = ['pool', 'pit'] as const
 export const SHELVING_KINDS = ['shelving'] as const
+
+/**
+ * CNT-69 (C6): the hollows an item may be: a `pool` (a swimming pool, a plunge pool) and a `pit`
+ * (a service pit, a sump), set into the room's floor and described by the item's `hollow`. A tank
+ * set into the floor is a `tank` with a `hollow`. Both are fixtures.
+ */
+export const HOLLOW_KINDS = ['pool', 'pit'] as const
 
 /**
  * CNT-72 (C30): the garden's things an item may be: a `fountain` (a basin with its jet), a
@@ -2474,9 +2480,6 @@ export const GARDEN_KINDS = ['fountain', 'pergola', 'planter'] as const
 export const POINT_KINDS = ['extinguisher', 'aed', 'call-point', 'first-aid', 'sensor', 'desk-point', 'spawn', 'camera', 'you-are-here', 'hose-reel', 'fire-door', 'exit', 'refuge', 'assembly-point'] as const
 
 export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...HOLLOW_KINDS, ...POINT_KINDS] as const
- * CNT-69 (C6): the hollows an item may be: a `pool` (a swimming pool, a plunge pool) and a `pit`
- * (a service pit, a sump), set into the room's floor and described by the item's `hollow`. A tank
- * set into the floor is a `tank` with a `hollow`. Both are fixtures.
 
 export type ItemKind = (typeof ITEM_KINDS)[number]
 
