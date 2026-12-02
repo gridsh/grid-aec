@@ -266,7 +266,8 @@ export function unknownPieces(rooms: ReadonlyArray<{ readonly poly: readonly P[]
   const xs = rooms.flatMap((r) => r.poly.map((p) => p[0]))
   const ys = rooms.flatMap((r) => r.poly.map((p) => p[1]))
   const outer: Box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
-  const subject: Polygon = [[[outer[0], outer[1]], [outer[2], outer[1]], [outer[2], outer[3]], [outer[0], outer[3]]].map((p) => pair(p as P))]
+  const corners: P[] = [[outer[0], outer[1]], [outer[2], outer[1]], [outer[2], outer[3]], [outer[0], outer[3]]]
+  const subject: Polygon = [corners.map(pair)]
   const left = polygonClipping.difference(subject, ...rooms.map((r) => grownOutline(r.poly, r.grow)))
   const smallest = tolerance('areaReported')
   const pieces: UnknownPiece[] = []
