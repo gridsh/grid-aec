@@ -214,12 +214,18 @@ export const OCCUPANTS_MAX = 100_000
 export const FOOTPRINT_MEASURES = ['outside', 'inside'] as const
 export type FootprintMeasure = (typeof FOOTPRINT_MEASURES)[number]
 
+/** CMD-110: the footprint's figures are about, at most or at least what is said. */
+export const FOOTPRINT_BOUNDS = ['about', 'at_most', 'at_least'] as const
+export type FootprintBound = (typeof FOOTPRINT_BOUNDS)[number]
+
 export interface FootprintWish extends Said {
   readonly width: number | null
   readonly depth: number | null
   readonly area: number | null
   /** ARE-69: outside unless the brief says inside. */
   readonly measure: FootprintMeasure | null
+  /** CMD-110: about unless the brief says at_most or at_least; null when it says nothing. */
+  readonly bound: FootprintBound | null
 }
 
 /** Two rooms that must touch (`must`, `should`) or must not (`avoid`). */
@@ -562,7 +568,7 @@ function footprintWish(raw: unknown): FootprintWish {
   if (!isObject(raw)) throw new BriefRefused(`${where} must be an object`)
   // MSG-33: every fault of the footprint at once.
   const faults = new Faults()
-  faults.take(() => onlyKeys(raw, ['width', 'depth', 'area', 'measure', 'level', 'source', 'quote'], where))
+  faults.take(() => onlyKeys(raw, ['width', 'depth', 'area', 'measure', 'bound', 'level', 'source', 'quote'], where))
   const width = faults.take(() => optional(raw, 'width', (value) => size(value, `${where}.width`, 'm', 10_000)))
   const depth = faults.take(() => optional(raw, 'depth', (value) => size(value, `${where}.depth`, 'm', 10_000)))
   const area = faults.take(() => optional(raw, 'area', (value) => size(value, `${where}.area`, 'm²', 1_000_000)))
@@ -576,7 +582,11 @@ function footprintWish(raw: unknown): FootprintWish {
     if (!FOOTPRINT_MEASURES.includes(m as FootprintMeasure)) throw new BriefRefused(`${where}.measure must be ${FOOTPRINT_MEASURES.join(' or ')}`)
     return m as FootprintMeasure
   }))
-  return { width, depth, area, measure, ...said(raw, where, ['must', 'should'], faults) }
+  const bound = faults.take(() => optional(raw, 'bound', (b) => {
+    if (!FOOTPRINT_BOUNDS.includes(b as FootprintBound)) throw new BriefRefused(`${where}.bound must be ${FOOTPRINT_BOUNDS.join(', ')}`)
+    return b as FootprintBound
+  }))
+  return { width, depth, area, measure, bound, ...said(raw, where, ['must', 'should'], faults) }
 }
 
 function touchWish(raw: unknown, where: string): TouchWish {
@@ -862,7 +872,7 @@ export function briefJson(brief: Brief): Record<string, unknown> {
   }
   if (brief.footprint !== null) {
     const f = brief.footprint
-    out['footprint'] = { ...some('width', f.width), ...some('depth', f.depth), ...some('area', f.area), ...some('measure', f.measure), ...s(f) }
+    out['footprint'] = { ...some('width', f.width), ...some('depth', f.depth), ...some('area', f.area), ...some('measure', f.measure), ...some('bound', f.bound), ...s(f) }
   }
   if (brief.touch.length > 0) out['touch'] = brief.touch.map((w) => ({ rooms: [...w.rooms], ...s(w) }))
   if ((brief.inLine?.length ?? 0) > 0) out['in_line'] = brief.inLine!.map((w) => ({ openings: [...w.openings], ...s(w) }))

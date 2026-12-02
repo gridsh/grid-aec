@@ -458,6 +458,16 @@ function seatingFigureLine(c: Context, wish: FigureWish & { readonly figure: Sea
 // ---------------------------------------------------------------------------------------------
 // The footprint
 
+/** CMD-110: "at most " or "at least " before a footprint figure; nothing for about. */
+const boundWord = (bound: FootprintWish['bound']): string => (bound === 'at_most' ? 'at most ' : bound === 'at_least' ? 'at least ' : '')
+
+/** CMD-110: a drawn footprint figure against the asked one: about within `briefAbout`, at most and at least at the figure. */
+function boundHolds(drawn: number, asked: number, bound: FootprintWish['bound'], slack: 'lengthEqual' | 'areaEqual'): boolean {
+  if (bound === 'at_most') return drawn <= asked + tolerance(slack)
+  if (bound === 'at_least') return drawn >= asked - tolerance(slack)
+  return within(drawn, asked)
+}
+
 function footprintLines(c: Context, brief: Brief): BriefLine[] {
   const wish = brief.footprint
   if (wish === null) return []
@@ -486,17 +496,18 @@ function footprintLines(c: Context, brief: Brief): BriefLine[] {
     const box = computeBounds(points)
     const [a, b] = [wish.width, wish.depth].sort((x, y) => x - y)
     const [x, y] = [box.width, box.height].sort((s, t) => s - t)
-    const asked = `${asWritten(wish.width)} x ${asWritten(wish.depth)}`
+    const asked = `${boundWord(wish.bound)}${asWritten(wish.width)} x ${asWritten(wish.depth)}`
     const drawn = `${n2(box.width)} x ${n2(box.height)}`
-    out.push(line(stateOf(within(x!, a!) && within(y!, b!), wish.level), wish, 'footprint', `footprint ${side} ${word} ${asked}, drawn ${drawn} m.`, { asked, drawn, unit: 'm' }))
+    const holds = boundHolds(x!, a!, wish.bound, 'lengthEqual') && boundHolds(y!, b!, wish.bound, 'lengthEqual')
+    out.push(line(stateOf(holds, wish.level), wish, 'footprint', `footprint ${side} ${word} ${asked}, drawn ${drawn} m.`, { asked, drawn, unit: 'm' }))
   }
   if (wish.area !== null) {
     const floor = planAreas(c.survey, { floors: [lowest.id] }).floors[0]
     const gross = (inside ? floor?.grossInternal : floor?.grossExternal) ?? null
     const measure = inside ? MEASURES.grossInternal.name.toLowerCase() : MEASURES.grossExternal.name.toLowerCase()
-    const asked = asWritten(wish.area)
+    const asked = `${boundWord(wish.bound)}${asWritten(wish.area)}`
     if (gross === null) out.push(line('open', wish, 'footprint', say('en', 'brief.footprint.unmeasured', { word, asked, measure }), { asked, unit: 'm²' }))
-    else out.push(line(stateOf(within(gross, wish.area), wish.level), wish, 'footprint', `footprint area ${word} ${asked}, drawn ${n2(gross)} m² (${measure}).`, { asked, drawn: n2(gross), unit: 'm²' }))
+    else out.push(line(stateOf(boundHolds(gross, wish.area, wish.bound, 'areaEqual'), wish.level), wish, 'footprint', `footprint area ${word} ${asked}, drawn ${n2(gross)} m² (${measure}).`, { asked, drawn: n2(gross), unit: 'm²' }))
   }
   return out.map((l) => ({ ...l, where: 'footprint' }))
 }

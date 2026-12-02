@@ -8,7 +8,7 @@
  * or one wish at a time, says what it replaced, weakened and removed, and gives the old brief back.
  */
 import { ROOM_USES } from '@ongrid/floorplan/types/floorplan'
-import { BriefRefused, ITEMS_MAX, OCCUPANTS_MAX, REACH_MAX, SEATING_MAX, SEATING_WHATS, FIGURE_NAMES, FIGURES, FIGURES_HEADING, FOOTPRINT_MEASURES, HEIGHT_DATUMS, DATUM_LEVEL_TOP, RATIO_MEASURES, SCOPED_FIGURES, type FigureName, LEVELS, changeBrief, briefJson, parseBriefLines, QUOTE_MAX, briefFileOf, readBrief, SOURCES, writeBrief, type Brief, type BriefChange, type BriefParts, type RefusedLine } from '../brief/brief'
+import { BriefRefused, ITEMS_MAX, OCCUPANTS_MAX, REACH_MAX, SEATING_MAX, SEATING_WHATS, FIGURE_NAMES, FIGURES, FIGURES_HEADING, FOOTPRINT_BOUNDS, FOOTPRINT_MEASURES, HEIGHT_DATUMS, DATUM_LEVEL_TOP, RATIO_MEASURES, SCOPED_FIGURES, type FigureName, LEVELS, changeBrief, briefJson, parseBriefLines, QUOTE_MAX, briefFileOf, readBrief, SOURCES, writeBrief, type Brief, type BriefChange, type BriefParts, type RefusedLine } from '../brief/brief'
 import { briefLines, briefText, MAT } from '../brief/lines'
 import { DOOR_MEASURES } from '../quantities/doorWidth'
 import { PEOPLE_SCHEMA } from './lettableArgs'
@@ -136,6 +136,7 @@ const BRIEF_SCHEMA = {
         depth: { ...SIZE, description: 'Outside size the other way, metres.' },
         area: { ...SIZE, description: 'The ground floor\'s gross external area, m², or with measure inside its gross internal area.' },
         measure: { type: 'string', enum: FOOTPRINT_MEASURES, description: 'outside (to the outside face of the walls) or inside (inside the outside walls). Left out, outside.' },
+        bound: { type: 'string', enum: FOOTPRINT_BOUNDS, description: 'Whether the figures are about (the default), at_most or at_least what is given; a plan within an at_most is met.' },
         level: { type: 'string', enum: ['must', 'should'] },
         source: SAID.source,
         quote: SAID.quote,

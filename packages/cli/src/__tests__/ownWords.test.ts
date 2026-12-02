@@ -258,7 +258,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-98: three more, the reach wish's fields.
   // ARE-106: one more, the in-line wish's openings.
   // ARE-119: ten more, the schema of a room's fixtures, door to a room, people and the window sill.
-  'packages/cli/src/mcp/briefTool.ts': [105, 'tools'],
+  'packages/cli/src/mcp/briefTool.ts': [106, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
   'packages/cli/src/mcp/diffTools.ts': [25, 'tools'],
   // ARE-60: two more, grid_rename_room's conditioned.
