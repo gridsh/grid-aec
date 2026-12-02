@@ -5043,6 +5043,14 @@ export const en = {
   // CMD-56: the site's things a format does not write, in the file's note and on the export's line.
   'drawing.leftOut.site.one': 'This file holds no site things: {n} is left out. A DXF draws them, and so does a GLB of the whole building.',
   'drawing.leftOut.site.many': 'This file holds no site things: {n} are left out. A DXF draws them, and so does a GLB of the whole building.',
+  // VEW-123: a redacted copy, safe to publish.
+  'drawing.export.redacted': 'A copy to share: it leaves out {what}. The plan file is unchanged.',
+  'drawing.export.redacted.names': 'the names ({n} names, labels, notes and place details left out or made plain; rooms renamed Room 1 and on, and every part\'s id a plain word and a number, such as room-1)',
+  'drawing.export.redacted.openings': 'the doors, windows and openings ({n})',
+  'drawing.export.redacted.doors': 'the doors ({n})',
+  'drawing.export.redacted.windows': 'the windows ({n})',
+  'drawing.export.redacted.facts': 'the facts of your own and the room numbers ({n})',
+  'drawing.export.redacted.dimensions': 'the dimension lines, the rooms\' areas and the taped lengths, though the drawing keeps its true sizes',
   'drawing.export.leftOut.site': 'This format holds no site things: {things} left out ({names}). A DXF draws them, and so does a GLB of the whole building.',
   'drawing.ifc.approximated': 'Curves of the plan Grid wrote as straight pieces in this file',
   'drawing.ifc.massingArea': 'Inside the floor\'s stated outline.',

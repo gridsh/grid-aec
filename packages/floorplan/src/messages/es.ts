@@ -5311,6 +5311,14 @@ export const es: Messages = {
   // CMD-56: las cosas del solar que un formato no escribe, en la nota del archivo y en la línea de la exportación.
   'drawing.leftOut.site.one': 'Este archivo no guarda cosas del solar: queda fuera {n}. Un DXF las dibuja, y también un GLB de todo el edificio.',
   'drawing.leftOut.site.many': 'Este archivo no guarda cosas del solar: quedan fuera {n}. Un DXF las dibuja, y también un GLB de todo el edificio.',
+  // VEW-123: a redacted copy, safe to publish.
+  'drawing.export.redacted': 'Una copia para compartir: deja fuera {what}. El archivo del plano no cambia.',
+  'drawing.export.redacted.names': 'los nombres ({n} nombres, etiquetas, notas y datos del lugar fuera o hechos neutros; las estancias se llaman Room 1 en adelante, y el id de cada parte es una palabra neutra y un número, como room-1)',
+  'drawing.export.redacted.openings': 'las puertas, ventanas y huecos ({n})',
+  'drawing.export.redacted.doors': 'las puertas ({n})',
+  'drawing.export.redacted.windows': 'las ventanas ({n})',
+  'drawing.export.redacted.facts': 'los datos propios y los números de estancia ({n})',
+  'drawing.export.redacted.dimensions': 'las cotas, las superficies de las estancias y las medidas tomadas en obra, aunque el dibujo conserva sus tamaños reales',
   'drawing.export.leftOut.site': 'Este formato no guarda cosas del solar: {things} fuera ({names}). Un DXF las dibuja, y también un GLB de todo el edificio.',
   'drawing.ifc.approximated': 'Curvas del plano que Grid escribió como tramos rectos en este archivo',
   'drawing.ifc.massingArea': 'Dentro del contorno que declara la planta.',

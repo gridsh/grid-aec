@@ -85,6 +85,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-103: three more, the help of --format map and the map's own options.
   // VEW-107: two more, the help of --colliders and its refusal.
   // SHT-29: four more, the help of --side, --section and --toward and the refusal of a PDF of the plan.
+  // VEW-123: four more, the help of --redact and its refusals.
   'packages/cli/src/command/export.ts': [52, 'command'],
   'packages/cli/src/command/init.ts': [18, 'command'],
   // MSG-39: one fewer, a word that is no language tag is answered, not refused.
@@ -637,6 +638,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-29: eight more, grid_export's side, cut and toward, its description and refusals.
   // SHT-38: two more, grid_sheet's refusals of a scale given as text.
   // SHT-64: two more, grid_sheet's include and its refusal.
+  // VEW-123: one more, grid_export's redact.
   'packages/cli/src/mcp/writeTools.ts': [236, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
