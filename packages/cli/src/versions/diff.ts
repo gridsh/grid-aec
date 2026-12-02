@@ -355,7 +355,8 @@ export function diffText(run: PlanDiffRun, show: DiffShow, floor?: string): stri
   }
   const summary = (): void => {
     lines.push(`Verdict: ${c.verdict}`)
-    const shown = c.rooms.filter((r) => r.status !== 'unchanged')
+    // CMD-116: a room that went with its floor is said by the floor's line.
+    const shown = c.rooms.filter((r) => r.status !== 'unchanged' && r.withFloor === undefined)
     if (shown.length > 0) {
       lines.push('Rooms:')
       for (const room of shown) lines.push(`  ${room.text}`)
@@ -463,10 +464,12 @@ export function diffData(run: PlanDiffRun, show: DiffShow, floor?: string): Reco
     renamed: { count: c.renamed.count, walls: c.renamed.walls, openings: c.renamed.openings, rooms: c.renamed.rooms },
     // WRT-25: the floors that moved up or down or changed their figures, old and new.
     floors: c.floors.map((f) => ({ floor: f.floor, name: f.name, renamedFrom: f.renamedFrom, level: f.level, elevation: f.elevation, height: f.height, slab: f.slab, stands: f.stands })),
+    // CMD-116: the floors turned or moved whole, with their turns and moves.
+    floorMotions: c.floorMotions.map((m) => ({ floor: m.floor, name: m.name, degrees: m.degrees, by: [...m.by], about: [...m.about], walls: [...m.walls], openings: [...m.openings] })),
     // MSG-27: the massing and the site, line by line, and the figures side by side.
     massing: { lines: c.massing.lines.map((l) => english(l.said)), figures: c.massing.figures, sideBySide: c.massing.sideBySide === null ? null : english(c.massing.sideBySide) },
     issues: c.issues.map((i) => ({ code: i.code, message: i.message, entities: i.entities })),
-    rooms: show === 'issues' ? [] : c.rooms.map((r) => ({ room: r.room, name: r.name, status: r.status, before: r.before, after: r.after, moved: r.moved, by: r.by === null ? null : [...r.by], idBefore: r.idBefore, mergedWith: [...r.mergedWith], wallsTakenOut: [...r.wallsTakenOut], mergedInto: r.mergedInto, walls: [...r.walls], text: r.text })),
+    rooms: show === 'issues' ? [] : c.rooms.map((r) => ({ room: r.room, name: r.name, status: r.status, before: r.before, after: r.after, moved: r.moved, by: r.by === null ? null : [...r.by], idBefore: r.idBefore, mergedWith: [...r.mergedWith], wallsTakenOut: [...r.wallsTakenOut], mergedInto: r.mergedInto, walls: [...r.walls], withFloor: r.withFloor ?? null, text: r.text })),
     changes: show === 'issues' || show === 'summary' ? [] : c.changes.map((l) => ({ text: l.text, entities: l.entities, rooms: l.rooms })),
     stayed: show === 'issues' || show === 'summary' ? [] : c.stayed.map((s) => ({ opening: s.opening, text: s.text })),
     movedWith: show === 'issues' || show === 'summary' ? [] : c.movedWith.map((m) => ({ opening: m.opening, with: m.with, by: [...m.by], text: m.text })),

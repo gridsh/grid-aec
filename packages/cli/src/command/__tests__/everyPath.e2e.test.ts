@@ -147,6 +147,8 @@ const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
   mark: [{ label: '--plan', args: (p) => ['mark', 'start', '--plan', p], given: asIs }],
   diff: [
     { label: 'the plan', args: (p) => ['diff', p], given: asIs },
+    // CMD-116: the plan named with --plan, as grid mark names it.
+    { label: '--plan', args: (p) => ['diff', '--plan', p], given: asIs },
     { label: '--picture', args: (p) => ['diff', PLAN, '--since', 'start', '--picture', `${p}.png`], given: (p) => `${p}.png` },
     { label: '--out', args: (p) => ['diff', PLAN, '--since', 'start', '--out', `${p}.png`], given: (p) => `${p}.png` },
   ],

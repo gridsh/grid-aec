@@ -8,6 +8,7 @@ export { findTurn, planTurn, turnPlan, PLAN_TURNS, type PlanTurn, type PlanTurnI
 export { sameRing } from './props'
 export { compareMassing, type MassingComparison, type MassingFigure, type MassingFigures, type MassingLine } from './massing'
 export { floorChanges, type FloorChange, type FloorChangeOptions, type FloorFigure } from './floors'
+export { floorMotions, floorMotionLines, type FloorMotion, type FloorMotionGroup } from './floorMotion'
 export {
   compareBuildings,
   BUILDING_COMPARISON_VERSION,

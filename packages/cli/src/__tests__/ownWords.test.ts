@@ -58,7 +58,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/describe.ts': [10, 'command'],
   // CMD-32: one fewer, --floor no longer needs --picture.
   // CMD-44: three more, the help of --to, --who and --note.
-  'packages/cli/src/command/diff.ts': [16, 'command'],
+  'packages/cli/src/command/diff.ts': [17, 'command'],
   // SHT-10: one more, the refusal of --look dark for a file.
   // VEW-85: four more, the help of --site and --with-site and their refusals.
   'packages/cli/src/command/draw.ts': [50, 'command'],
@@ -80,7 +80,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-54: one more, the refusal of --dry-run beside --layout, --scan or --from.
   // CMD-60: one more, grid copy's summary.
   // CMD-68: ten more, the help of --http, --port, --host, --open-to-network and --projects and their refusals.
-  'packages/cli/src/command/main.ts': [78, 'command'],
+  'packages/cli/src/command/main.ts': [79, 'command'],
   'packages/cli/src/command/options.ts': [9, 'command'],
   'packages/cli/src/command/plan.ts': [27, 'command'],
   // CMD-30: one more, the refusal of an invisible character.

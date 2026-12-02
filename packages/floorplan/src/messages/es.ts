@@ -3932,6 +3932,20 @@ export const es: Messages = {
   'diff.note.group.added': 'ahora también {parts}',
   'diff.note.group.gone': 'ya no {parts}',
 
+  // --- CMD-116: una planta girada o movida entera (`diff/floorMotion.ts`)
+  'diff.floorMotion.one': 'Planta {floor} {how}, superficies sin cambios',
+  'diff.floorMotion.many': 'Plantas {first} a {last} {how}, superficies sin cambios',
+  'diff.floorMotion.turned': 'girada {degrees}° {way}',
+  'diff.floorMotion.turned.range': 'giradas de {from}° a {to}° {way}',
+  'diff.floorMotion.turned.more': 'giradas de {from}° a {to}° {way}, {step}° más cada planta hacia arriba',
+  'diff.floorMotion.turned.less': 'giradas de {from}° a {to}° {way}, {step}° menos cada planta hacia arriba',
+  'diff.floorMotion.turnedMoved': '{turn} y movida {by}',
+  'diff.floorMotion.moved': 'movida {by}',
+  'diff.floorMotion.counterClockwise': 'en sentido antihorario',
+  'diff.floorMotion.clockwise': 'en sentido horario',
+  'diff.floorMotion.room.turned': '{room} girada con la planta {floor}, como era ({area})',
+  'diff.floorMotion.room.moved': '{room} movida con la planta {floor}, como era ({area})',
+
   // --- MSG-27: la volumetría y el solar comparados (`diff/massing.ts`)
   'diff.massing.east': '{distance} m al este',
   'diff.massing.west': '{distance} m al oeste',

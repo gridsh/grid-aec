@@ -21,6 +21,8 @@ import { floorOption, loadPlan } from './plan'
 import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
 
 export const DIFF_OPTIONS: OptionSpecs = {
+  // CMD-116: the plan named as grid mark names it.
+  '--plan': { takesValue: true, help: 'The plan file to compare, the same as naming it: grid diff <plan.json>. The project\'s plan.json when left out, in a folder grid init made.' },
   '--since': { takesValue: true, help: `What to compare with: a marker's name, git for the version last committed in the project's .git, or phase for the plan before its work (CNT-10). The marker ${DEFAULT_MARKER} when the plan has one, else git.` },
   // CMD-44: the later version, named as --since is.
   '--to': { takesValue: true, help: 'The later version, named as --since is (a marker, git~1, last, a revision or a date): compares two earlier versions. The plan as it is now when left out.' },

@@ -139,7 +139,7 @@ const COMMANDS = {
     options: MARK_OPTIONS,
   },
   diff: {
-    usage: 'grid diff [<plan.json>] [--since <name>|git] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--json] [--project <folder>]',
+    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--json] [--project <folder>]',
     summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it.',
     options: DIFF_OPTIONS,
   },
@@ -497,7 +497,12 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
 
   // A plan file named on the command line, or else the plan of the Grid project it runs in.
   let planFile: string
-  if (parsed.positionals.length > 0) {
+  // CMD-116: grid diff takes the plan with --plan too, as grid mark does.
+  const planOption = name === 'diff' ? textOf(parsed, '--plan') : undefined
+  if (planOption !== undefined && parsed.positionals.length > 0) throw new UsageError('diff takes one plan: name it once, as grid diff <plan.json> or with --plan.')
+  if (planOption !== undefined) {
+    planFile = onePlanFile(name, [planOption])
+  } else if (parsed.positionals.length > 0) {
     planFile = onePlanFile(name, parsed.positionals)
   } else {
     const project = openProject(projectOption, io.cwd)

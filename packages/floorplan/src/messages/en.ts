@@ -3958,6 +3958,20 @@ export const en = {
   'diff.note.group.added': 'now also {parts}',
   'diff.note.group.gone': '{parts} no longer',
 
+  // --- CMD-116: a floor turned or moved whole (`diff/floorMotion.ts`)
+  'diff.floorMotion.one': 'Floor {floor} {how}, areas unchanged',
+  'diff.floorMotion.many': 'Floors {first} to {last} {how}, areas unchanged',
+  'diff.floorMotion.turned': 'turned {degrees}° {way}',
+  'diff.floorMotion.turned.range': 'turned {from}° to {to}° {way}',
+  'diff.floorMotion.turned.more': 'turned {from}° to {to}° {way}, {step}° more each floor up',
+  'diff.floorMotion.turned.less': 'turned {from}° to {to}° {way}, {step}° less each floor up',
+  'diff.floorMotion.turnedMoved': '{turn} and moved {by}',
+  'diff.floorMotion.moved': 'moved {by}',
+  'diff.floorMotion.counterClockwise': 'counter-clockwise',
+  'diff.floorMotion.clockwise': 'clockwise',
+  'diff.floorMotion.room.turned': '{room} turned with floor {floor}, as it was ({area})',
+  'diff.floorMotion.room.moved': '{room} moved with floor {floor}, as it was ({area})',
+
   // --- MSG-27: the massing and the site compared (`diff/massing.ts`)
   'diff.massing.east': '{distance} m east',
   'diff.massing.west': '{distance} m west',

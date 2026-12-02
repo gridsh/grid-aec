@@ -44,7 +44,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid edit <verb> [<plan>] [options]` | Changes the plan, one sentence of request a command: `opening`, `wall` (one wall's thickness), `type` (one named wall, door or window type, which every part of it takes; a list option such as `--parts` takes its items split at commas), `move-side`, `merge`, `split`, `add-room`, `stretch`, `rename`, `mirror` (`--how left-right`, or `--turn 90` to turn the plan a quarter, counter-clockwise as Grid draws it), `square` (squares a scanned plan and says how far each wall moved), `place` (a fixture, furniture or a typical room from the library by name, [library.md](library.md)), `add-opening` (a door, window or doorless opening in a side of a room or the wall between two rooms), `phase` (walls, doors, windows and rooms marked existing, demolished or new), `start-works` (the plan as it stands marked existing), `phase-from` (one plan with phases from `--before` and `--after`), `trace` (the trace image under the plan set, placed, scaled and turned) `fit-out` (a fit-out started on `--base`, the base's rooms as its own), `copy` (the plan copied to `--out`, as `grid copy`) and `move` (buildings, flats or rooms moved by `--dx` and `--dy` or with a side on a line, `--ids` split at commas), each the tool of that name in [the tool server](tool-server.md) with the same options (`grid edit <verb> --help`), and the same lines of [the brief](brief.md) |
 | `grid copy [<plan>] --out <file.json> [--name <name>] [--replace] [--json]` | Copies the plan file, as written, to `--out` to start another option from it, and leaves the plan as it is: `grid edit <verb> <file.json>` then changes the copy. `--name` gives the copy a plan name of its own; the brief beside the plan is copied beside it. A plan already at `--out` is refused unless `--replace`. The tool `grid_copy_plan` (CMD-60) |
 | `grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--remove] [--who <name>] [--note <text>]` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside it, for `grid diff` to compare with: no git needed. The latest 20, the oldest rolling off (see below) |
-| `grid diff [<plan>] [--since <version>] [--to <version>] [--rooms <ids>] [--show all\|summary\|changes\|issues\|facts\|history] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Says what changed since a marker or the last commit, by what stands where, not by ids: issues first, then the verdict room by room, then each change (see below) |
+| `grid diff [<plan>] [--plan <plan.json>] [--since <version>] [--to <version>] [--rooms <ids>] [--show all\|summary\|changes\|issues\|facts\|history] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Says what changed since a marker or the last commit, by what stands where, not by ids: issues first, then the verdict room by room, then each change (see below) |
 | `grid occupancy [<plan>]` | Lists who sits where, by room, from the occupancy file beside the plan; no export carries it (see below) |
 | `grid preview [<plan>] [--port <n>]` | Serves the preview as a page on this computer only: the plan in 2D and 3D, the part you click shared with the agent, the room it frames and the parts it picks out; it draws again within 2 s of the plan changing (see below) |
 | `grid serve` | Starts the tool server on standard input and output, with the 69 tools in [the tool server](tool-server.md); `--tools view,areas,write,edit` lists only the groups named, with `grid_project` and `grid_help` ([tool groups](tool-server.md#a-short-tool-list-grid_help-and-tool-groups)) |
@@ -795,6 +795,19 @@ A room that grew or shrank names the walls on its outline whose face on its side
 thinner or thicker, or, in a plan drawn wall by wall, one that moved (`"Kitchen" 13.20 m² →
 13.29 m² (…), because wall "ext-north" went from 0.34 to 0.30 m thick`). In the data, each room's
 `walls` lists them by id.
+
+A floor turned or moved whole is one change (CMD-116): when every wall of a floor in both
+versions, and its outline, stands where one turn about the floor's middle and one move take it,
+each end within `diffPlace`, and nothing on it changed but where its walls stand (no wall or room
+added or removed, no thickness, name or use changed), the floor is said once, and floors next to
+each other turned the same way and moved alike are one line: a tower written again at another
+twist is `Floors "f01" to "f09" turned 1° to 9° counter-clockwise, 1° more each floor up, areas
+unchanged`, and a floor that only moved is `Floor "f02" moved 2.00 m south, areas unchanged`. Its
+walls, rooms and outline are then no lines of their own: each room is `"East flat" turned with
+floor "f03", as it was (192.00 m²)` in the data (`withFloor`), left out of the room list and the
+verdict, and `floorMotions` in the data gives each floor's turn in degrees, its move and the doors
+and windows that went with it. A door or window that moved along its wall besides, or changed, is
+still a change of its own. `--plan` names the plan, as `grid mark` takes it.
 
 A door or window with no change of its own is said by where it went in the building. One that
 moved with its wall, or with a room that moved as it was, is said to have moved with it, how far

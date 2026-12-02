@@ -83,6 +83,8 @@ export const diffTool: GridTool = {
     stayed: { type: 'array' },
     movedWith: { type: 'array' },
     massing: objectSchema({ lines: listSchema(STRING), figures: { type: 'object' }, sideBySide: NULLABLE_STRING }),
+    // CMD-116: the floors turned or moved whole, each with its turn in degrees and its move.
+    floorMotions: { type: 'array' },
     // WRT-86: the types added, removed or changed and the parts that take them, the rooms' finishes, the curves before and after.
     types: listSchema(objectSchema({ list: STRING, type: STRING, name: STRING, status: STRING, fields: { type: 'array' }, parts: { type: 'array' }, text: STRING })),
     finishes: listSchema(objectSchema({ room: STRING, name: STRING, changes: { type: 'array' } })),
