@@ -644,9 +644,9 @@ export const es: Messages = {
   'issue.floor/rooflight-misplaced.outside': 'queda fuera de la cubierta',
   'issue.floor/rooflight-misplaced.acrossSlopes': 'cruza una línea donde se encuentran dos faldones de la cubierta, así que quedaría en los dos',
   'issue.floor/dormers-not-drawn.one':
-    'La cubierta sobre la planta {floor} incluye una buharda: las secciones la dibujan y la altura libre cuenta el suelo bajo ella, pero el modelo 3D, los alzados, las exportaciones y las mediciones aún no la muestran',
+    'La cubierta sobre la planta {floor} incluye una buharda: las secciones, los alzados, el modelo 3D y los archivos GLB y OBJ la dibujan y la altura libre cuenta el suelo bajo ella, pero los archivos IFC y DXF y las mediciones aún no la muestran',
   'issue.floor/dormers-not-drawn.many':
-    'La cubierta sobre la planta {floor} incluye {n} buhardas: las secciones las dibujan y la altura libre cuenta el suelo bajo ellas, pero el modelo 3D, los alzados, las exportaciones y las mediciones aún no las muestran',
+    'La cubierta sobre la planta {floor} incluye {n} buhardas: las secciones, los alzados, el modelo 3D y los archivos GLB y OBJ las dibujan y la altura libre cuenta el suelo bajo ellas, pero los archivos IFC y DXF y las mediciones aún no las muestran',
   'issue.floor/dormer-misplaced': 'La buharda {dormer} de la cubierta sobre la planta {floor} {problem}: se excluye',
   'issue.floor/dormer-misplaced.outside': 'no queda entera dentro de la cubierta',
   'issue.floor/dormer-misplaced.acrossSlopes': 'no está en un solo faldón de la cubierta: cruza una línea donde se encuentran dos faldones',
@@ -661,6 +661,9 @@ export const es: Messages = {
   'issue.floor/tower-misplaced.low': 'no sobresale de la cubierta, con su coronación a {top} m y la cubierta sobre ella a {roof} m',
   'vault.dome': 'La cúpula',
   'vault.barrel': 'La bóveda de cañón',
+  'issue.floor/facade-part-misplaced': '{kind} {part} de la planta {floor} {problem}: se deja fuera',
+  'issue.floor/facade-part-misplaced.nowhere': 'no encuentra un muro exterior en el lado {side}, dentro de su ancho, en el que apoyarse',
+  'issue.floor/facade-part-misplaced.low': 'no tiene la coronación más alta que su base, que es la cubierta donde se levanta',
   'issue.floor/roof-over-misplaced': 'La cubierta sobre la planta {floor} {problem}',
   'issue.floor/roof-over-misplaced.room': 'está sobre el local {room}, que no es un local de esta planta: se excluye de lo que cubre la cubierta',
   'issue.floor/roof-over-misplaced.nothing': 'no cubre ninguna parte de la planta, así que no se coloca',
@@ -2162,10 +2165,12 @@ export const es: Messages = {
   'line.floor/rooflight-misplaced.needed': 'un lucernario entero dentro de la cubierta y en uno de sus faldones, lejos de la cumbrera y de las limatesas',
   'line.floor/rooflight-misplaced.fix':
     'Mueva el centro del lucernario (at) a un faldón, o hágalo más pequeño, para que no salga de la cubierta ni cruce donde se encuentran dos faldones. Hasta entonces se excluye.',
-  'line.floor/dormers-not-drawn.says': '{label} incluye buhardas que por ahora solo muestran las secciones y la altura libre',
-  'line.floor/dormers-not-drawn.needed': 'buhardas en todas las vistas: el modelo 3D, los alzados, las exportaciones y las mediciones aún no las muestran',
+  'line.floor/dormers-not-drawn.says':
+    '{label} incluye buhardas que los archivos IFC y DXF y las mediciones aún no muestran',
+  'line.floor/dormers-not-drawn.needed':
+    'buhardas en todos los archivos: los archivos IFC y DXF y las mediciones aún no las muestran',
   'line.floor/dormers-not-drawn.fix':
-    'Las secciones y la altura libre leen las buhardas. Hasta que las demás vistas lo hagan, una ventana en el frente de una buharda se puede dibujar en un muro exterior elevado hasta ella; una ventana en el faldón es un lucernario.',
+    'Las secciones, los alzados, el modelo 3D, los archivos GLB y OBJ y la altura libre leen las buhardas. Hasta que los archivos IFC y DXF y las mediciones lo hagan, mida a mano los laterales, el frente y la cubierta de una buharda.',
   'line.floor/dormer-misplaced.says': '{label} tiene una buharda que no está en un solo faldón de su cubierta',
   'line.floor/dormer-misplaced.needed': 'una buharda cuyo frente esté en un faldón de la cubierta, más alta que la cubierta allí, y que suba por ese faldón dentro de la cubierta',
   'line.floor/dormer-misplaced.fix':
@@ -2179,6 +2184,9 @@ export const es: Messages = {
   'line.floor/tower-misplaced.says': '{label} tiene una torre que no sobresale de su cubierta',
   'line.floor/tower-misplaced.needed': 'una torre cuya coronación esté más alta que la cubierta donde se levanta',
   'line.floor/tower-misplaced.fix': 'Dé a la torre una coronación más alta que la cubierta, o sáquela de la cubierta. Hasta entonces se excluye.',
+  'line.floor/facade-part-misplaced.says': '{label} tiene un elemento de fachada sin sitio donde levantarse',
+  'line.floor/facade-part-misplaced.needed': 'una imposta, banda de rótulo, pilastra, zócalo de escaparate o celosía cuyo ancho, en torno a su punto at, abarque los muros exteriores del lado que nombra, y una chimenea cuya coronación quede por encima de su base',
+  'line.floor/facade-part-misplaced.fix': 'Nombre el lado en que se apoya, mueva su punto at a lo largo de ese lado o hágalo más ancho; dé a una chimenea una altura por encima de la cubierta donde se levanta. Hasta entonces se excluye.',
   'line.floor/roof-over-misplaced.says': '{label} tiene una cubierta sobre una parte de la planta que no existe',
   'line.floor/roof-over-misplaced.needed': 'una cubierta cuyo over nombre locales de su propia planta, o un contorno sobre algunos de los muros de la planta',
   'line.floor/roof-not-drawn.says': '{label} tiene una cubierta que no se dibuja',
@@ -5013,7 +5021,6 @@ export const es: Messages = {
   'drawing.section.taken.marked.one': 'El plano marca como supuesto un muro cortado aquí: {ids}.',
   'drawing.section.taken.marked.many': 'El plano marca como supuestos {count} muros cortados aquí: {ids}.',
   'drawing.facade.leftOut.material': 'El plano indica {materials} para {ids}: no se dibuja ningún material.',
-  'drawing.facade.leftOut.dormer': 'El plano indica buhardillas ({ids}): no se dibujan.',
   'drawing.facade.leftOut.belowGround': 'El plano indica plantas bajo el terreno ({floors}): no se dibuja nada bajo el terreno.',
   'drawing.facade.leftOut.site': 'El emplazamiento indica elementos ({ids}): las vallas, los árboles, los caminos y el resto del terreno no se dibujan.',
   'drawing.facade.leftOut.context': 'El plano indica formas a su alrededor ({ids}): los vecinos y demás contexto no se dibujan.',

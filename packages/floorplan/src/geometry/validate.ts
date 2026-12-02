@@ -35,6 +35,7 @@ import type { FloorPiece, FloorSpaces, RoomMismatch } from './spaces'
 import { floorOutline, floorSpaces, planSpaces, spacesKnown } from './spaces'
 import { roofPartPlace } from './roofParts'
 import { floorVaults } from './vaults'
+import { floorFacadeParts } from './facadeParts'
 import { ringOf } from './polygons'
 import type { RoomOverlap } from './overlaps'
 import { MAX_CUTS, roomOverlaps } from './overlaps'
@@ -1303,6 +1304,19 @@ function validateDerived(plan: FloorPlan, issues: Issue[], broken: Set<string>):
  * on the outside that stops under the roof is named. Each floor once, and only where its walls are:
  * a floor's slice keeps the whole floor list.
  */
+/** SHT-63: a part of a floor's facade with no place is left out: no outside wall on its side, a chimney no higher than its foot. */
+function validateFacadeParts(plan: FloorPlan, issues: Issue[]): void {
+  const seen = new Set<string>()
+  for (const floor of plan.floors ?? []) {
+    if (seen.has(floor.id) || (floor.facadeParts ?? []).length === 0) continue
+    seen.add(floor.id)
+    const floorName = name(floor.name || floor.id)
+    for (const { part, problem } of floorFacadeParts(plan, floor.id).problems) {
+      issues.push(issue('floor', floor.id, 'floor/facade-part-misplaced', said('issue.floor/facade-part-misplaced', { kind: part.kind, part: name(part.id), floor: floorName, problem }), 'warning'))
+    }
+  }
+}
+
 function validateRoofs(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<string>, issues: Issue[]): void {
   const seen = new Set<string>()
   for (const floor of plan.floors ?? []) {
@@ -1333,8 +1347,8 @@ function validateRoofs(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<st
         issue('floor', floor.id, 'floor/rooflight-misplaced', said('issue.floor/rooflight-misplaced', { rooflight: name(rooflight.id), floor: floorName, problem: place.problem }))
       )
     }
-    // LVL-20: a dormer with no place on one slope is left out, and the ones drawn are drawn only
-    // in sections and the headroom.
+    // LVL-20: a dormer with no place on one slope is left out, and the ones drawn are not yet in
+    // the IFC and DXF files or the take-off (SHT-63 draws them in elevations and 3D).
     for (const dormer of floor.roof.dormers ?? []) {
       const place = dormerPlace(shape, dormer)
       if (!('problem' in place)) continue
@@ -1497,6 +1511,7 @@ function validated(plan: FloorPlan, index: PlanIndex, options: ValidateOptions):
 
   validateOverlaps(index, broken, issues)
   validateRoofs(plan, index, broken, issues)
+  validateFacadeParts(plan, issues)
 
   for (const room of plan.rooms) {
     // Already faulted (e.g. it reaches across floors) — one fault, one issue.

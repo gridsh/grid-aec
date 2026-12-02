@@ -225,6 +225,8 @@ is not asked whether it was typed in feet.
 | `vaultPiecesRound` | limit | 48 count | How many straight pieces a dome, its drum and a round tower are drawn with round a whole circle (LVL-47) |
 | `vaultPiecesUp` | limit | 16 count | How many straight pieces the curve of a dome or a barrel vault is drawn with from its springing to its crown (LVL-47) |
 | `towerWallThickness` | limit | 0.3 m | How thick the walls of a tower rising past the roof are drawn (LVL-47) |
+| `louvreBladeSpacing` | limit | 0.15 m | How far apart a louvre on a facade that states no number of blades has its blades, up its height (SHT-63) |
+| `louvreBladeThickness` | limit | 0.04 m | How thick each blade of a louvre on a facade is drawn (SHT-63) |
 | `facadeSameDepth` | tolerance | 0.05 m | Faces of a facade within this of each other, front to back, are one plane, drawn with one line weight; a face set back further is drawn lighter (LVL-8) |
 | `facadeSillDepth` | limit | 0.05 m | How deep a window's sill is drawn on a facade, under its hole and running past each side as far as a sill stands out on a plan drawn in detail (VEW-63) |
 | `facadeHeadDepth` | limit | 0.15 m | How deep a window's head is drawn on a facade, over its hole and as wide as it, no higher than its wall (VEW-63) |

@@ -60,6 +60,7 @@ import { openingGlazed, wallGlazed } from './partTypes'
 import { massingBlock } from './massingScene'
 import { followsRoof, headAlong, openingShape, underHead } from './roofOpenings'
 import { floorVaults, roofLessVaults, type VaultKind, type VaultMesh } from './vaults'
+import { sceneFacadeParts, type FacadePartKind, type PartSolid } from './facadeParts'
 
 /** A point in model space: XY is the plan, Z is height. */
 export interface Vec3 {
@@ -496,10 +497,18 @@ export interface SceneItem {
  * LVL-43: a raked room's rows, as blocks standing on its floor, each as high as its row: drawn as
  * a stair's treads are.
  */
+export interface SceneFacadePart {
+  readonly id: string
+  readonly kind: FacadePartKind
+  readonly onRoof: boolean
+  readonly solids: readonly PartSolid[]
 export interface SceneRake {
   readonly roomId: string
   readonly name: string
   readonly blocks: readonly SceneStairBlock[]
+ * SHT-63: a part of the facade on this floor (a chimney, a dormer, a fascia, a sign band, a
+ * pilaster, a stall riser or a louvre's blades), as convex solids, heights above its storey's
+ * z = 0. `onRoof` on a chimney and a dormer, which stand on or through the roof.
 }
 
 export interface Scene3D {
@@ -522,6 +531,8 @@ export interface Scene3D {
   readonly bays?: readonly SceneBay[]
   /** The slab under this floor and the roof over its parts with nothing above (LVL-4), or null. */
   readonly shell: SceneShell | null
+  /** SHT-63: the parts of its facade and its roof's dormers; `buildScene` gives the list only when there are some. */
+  readonly facadeParts?: readonly SceneFacadePart[]
   /**
    * ARE-92: a massing floor (C17, an outline and no walls) as one solid block from its floor to
    * its ceiling (`massingBlock`); absent on any other floor.
@@ -881,9 +892,12 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
   for (const ramp of parking?.ramps ?? []) for (const piece of ramp.solid.pieces) extent.push(...piece.outline)
 
   const massing = options.massing !== undefined ? options.massing : massingBlock(stated)
+  // SHT-63: the facade's parts and the roof's dormers.
+  const facadeParts: SceneFacadePart[] = sceneFacadeParts(plan).map((p) => ({ id: p.id, kind: p.kind, onRoof: p.onRoof, solids: p.solids }))
 
   return {
     walls, openings, slabs, dividers, stairs, rakes, columns, items, shell, ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues,
     ...(parking === null ? {} : { ramps: parking.ramps, bays: parking.bays })
   }
+  return { walls, openings, slabs, dividers, stairs, columns, items, shell, ...(facadeParts.length === 0 ? {} : { facadeParts }), ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues }
 }

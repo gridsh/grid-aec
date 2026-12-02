@@ -677,6 +677,8 @@ export const CODES = {
   // LVL-47: a dome or barrel vault with no place over its room, and a tower lower than the roof.
   'floor/vault-misplaced': {},
   'floor/tower-misplaced': {},
+  // SHT-63: a part of a floor's facade with no place: no outside wall on its side, a chimney no higher than the roof.
+  'floor/facade-part-misplaced': {},
   // LVL-31: a roof over part of its floor that names a room not on it, or covers none of it.
   'floor/roof-over-misplaced': {},
   // LVL-36: a stated roof that is not drawn, and why.

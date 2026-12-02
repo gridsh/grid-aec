@@ -79,6 +79,7 @@ import { floorElevations, isFiniteWall, undersideOver, wallTopsUnder, type WallT
 import { columnFootprint, columnStanding, soundColumns } from './columns'
 import { hasSoffits, planBeams, roomSoffit, type SoffitKind } from './beams'
 import { planEnvelope } from './envelope'
+import { floorFacadeParts } from './facadeParts'
 import { slabsInStoreys } from './slabInStorey'
 import { KEPT_DRAWN, keptIn } from './kept'
 import { groundLevel, plinthUnder } from './ground'
@@ -127,7 +128,7 @@ export interface SectionPiece {
   readonly holes: readonly (readonly Vec2[])[]
 }
 
-export type SectionPartKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'floor' | 'plinth' | 'item' | 'column' | 'ramp' | 'beam'
+export type SectionPartKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'floor' | 'plinth' | 'item' | 'column' | 'ramp' | 'beam' | 'facade'
 
 /** One part of the model the line cuts, as rectangles (a wall, a slab) or blocks (a stair). */
 export interface SectionPart {
@@ -167,7 +168,7 @@ export interface SectionEarth {
   readonly open: { readonly start: boolean; readonly end: boolean }
 }
 
-export type SectionFaceKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'plinth' | 'item' | 'column' | 'ramp' | 'beam'
+export type SectionFaceKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'stair' | 'plinth' | 'item' | 'column' | 'ramp' | 'beam' | 'facade'
 
 /** A face beyond the cut that faces the person looking: a piece to paint over what lies behind it. */
 export interface SectionFace {
@@ -1126,6 +1127,17 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
       const cut = vaultSection(plan, floor.id, elevations.floors.get(floor.id)?.floorLevel ?? 0, frame, snap)
       parts.push(...cut.parts)
       faces.push(...cut.faces)
+    // SHT-63: each part of the facade standing straight up (a dormer is cut with the roof), cut
+    // where the line crosses it and seen beyond it.
+    const storey = elevations.floors.get(floor.id)
+    for (const place of floorFacadeParts(plan, floor.id, storey?.clearHeight).places) {
+      const level = storey?.floorLevel ?? 0
+      const rings: Vec2[][] = []
+      for (const block of place.blocks) {
+        for (const [x0, x1] of inside(frame, [block.outline])) rings.push(rect(snap, x0, x1, level + block.bottom, level + block.top))
+        ringFaces('facade', place.id, floor.id, block.outline, level + block.bottom, level + block.top)
+      }
+      if (rings.length > 0) parts.push({ kind: 'facade', id: place.id, floor: floor.id, rings })
     }
   }
 
@@ -1647,7 +1659,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
   // VEW-84: where each floor stands across the section.
   const floorSpan = (floor: string): SectionSpan | null => {
     const at: Vec2[] = [
-      ...parts.filter((p) => p.floor === floor && p.kind !== 'roof' && p.kind !== 'parapet' && p.kind !== 'item').flatMap((p) => p.rings.flat()),
+      ...parts.filter((p) => p.floor === floor && p.kind !== 'roof' && p.kind !== 'parapet' && p.kind !== 'item' && p.kind !== 'facade').flatMap((p) => p.rings.flat()),
       ...shownRooms.filter((r) => r.floor === floor).flatMap((r) => [{ x: r.from, y: r.floorLevel }, { x: r.to, y: r.floorLevel }])
     ]
     return at.length === 0 ? null : spanOf(at)

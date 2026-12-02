@@ -288,7 +288,7 @@ describe('the roof itself', () => {
     expect(issues.map((i) => [i.code, i.severity, i.message])).toEqual([
       ['floor/rooflight-misplaced', 'error', 'Rooflight "ridge" in the roof over floor "Ground" crosses a line where two slopes of the roof meet, so it would lie in both: it is left out'],
       ['floor/rooflight-misplaced', 'error', 'Rooflight "off" in the roof over floor "Ground" lies outside the roof: it is left out'],
-      ['floor/dormers-not-drawn', 'warning', 'The roof over floor "Ground" lists a dormer: sections draw it and the headroom counts the floor under it, but the 3D model, elevations, exports and take-off do not show it yet']
+      ['floor/dormers-not-drawn', 'warning', 'The roof over floor "Ground" lists a dormer: sections, elevations, the 3D model and the GLB and OBJ files draw it and the headroom counts the floor under it, but the IFC and DXF files and the take-off do not show it yet']
     ])
     expect(planEnvelope(plan).floors[0]!.roof!.rooflights).toEqual([])
   })

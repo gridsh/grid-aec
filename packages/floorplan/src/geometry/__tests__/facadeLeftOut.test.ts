@@ -36,15 +36,15 @@ describe('what an elevation leaves out', () => {
     expect(found[0]!.words).toContain('no material is drawn')
   })
 
-  it('lists dormers, the site\'s things and the shapes round the plan', () => {
+  it('lists the site\'s things and the shapes round the plan, and no dormer, which it draws', () => {
     const plan = house({
       floors: [{ id: 'ground', name: 'Ground floor', level: 0, roof: { shape: 'gable', eaves: 2.7, pitch: 30, dormers: [{ id: 'd1', shape: 'box', at: [4, 1], width: 1.5, height: 2.4 }] } }],
       site: { things: [{ id: 'oak-tree', kind: 'tree', at: [12, 3] }] },
       context: [{ id: 'next-door', name: 'Next door', points: [[10, 0], [16, 0], [16, 6], [10, 6]], height: 6 }],
     })
     const found = facadeLeftOut(plan, planFacade(plan, 'north'))
-    expect(found.map((f) => f.kind)).toEqual(['dormer', 'site', 'context'])
-    expect(found.find((f) => f.kind === 'dormer')!.ids).toEqual(['d1'])
+    // SHT-63: a dormer is drawn now, so it is not listed.
+    expect(found.map((f) => f.kind)).toEqual(['site', 'context'])
     expect(found.find((f) => f.kind === 'site')!.ids).toEqual(['oak-tree'])
     expect(found.find((f) => f.kind === 'context')!.ids).toEqual(['next-door'])
   })
