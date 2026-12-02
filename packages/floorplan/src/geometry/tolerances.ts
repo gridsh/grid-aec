@@ -1635,9 +1635,9 @@ export const TOLERANCES = {
     value: 1,
     unit: 'm',
     decides:
-      "How high Grid draws a guard the plan does not state, along an open edge over a drop (a " +
-      "gallery's, a stair opening's, a balcony's), in its sections and facades, listed as taken. " +
-      'Grid\'s own drawing size, not a code figure: it only draws; it judges nothing.',
+      "Grid's own size, not a code figure. How high Grid draws a guard the plan does not state, along " +
+      "an open edge over a drop (a gallery's, a stair opening's, a balcony's), in its sections and " +
+      'facades, listed as taken. It only draws; it judges nothing.',
     basis: own
   },
   guardThickness: {

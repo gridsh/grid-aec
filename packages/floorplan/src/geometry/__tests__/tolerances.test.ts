@@ -118,6 +118,8 @@ describe('the tolerance table', () => {
       stairStrideOff: 0.12,
       // LVL-49: the least clear height over a stair's nosings, up to a slab or a stair above.
       stairHeadroomLeast: 2,
+      // SHT-60: the height of a guard Grid draws where the plan states none.
+      guardHeight: 1,
       homeRoomNarrowest: 1.8,
       homeWetRoomNarrowest: 0.6,
       // ARE-118: the floor kept clear of bays in front of a doorway.
