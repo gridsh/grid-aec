@@ -48,6 +48,7 @@ import { english, name as sayName, num, said, type Said } from '../messages/say'
 import { ROOMS_WALLS } from './compile'
 import { bestOrder, LayoutRefused, quote, slug, WEIGHT, type Layout, type LayoutRequest, type LayoutRoom, type PlacedRoom } from './layout'
 import { f2 } from './words'
+import { hallNameIn, mainSpace, spareNameIn, widened } from './layoutMain'
 
 /** What an outline is measured to: the outside faces of its outside walls, or inside them. */
 export const OUTLINE_MEASURES = ['outside', 'inside'] as const
@@ -72,7 +73,7 @@ export interface OutlineRequest extends LayoutRequest {
   readonly module: number | null
 }
 
-export const OUTLINE_ARRANGEMENTS = ['one-row', 'row-along-hall', 'two-rows'] as const
+export const OUTLINE_ARRANGEMENTS = ['one-row', 'row-along-hall', 'two-rows', 'off-main'] as const
 export type OutlineArrangement = (typeof OUTLINE_ARRANGEMENTS)[number]
 export type OutlineRuns = 'east-west' | 'north-south'
 
@@ -101,6 +102,8 @@ export interface OutlineLayout extends Layout {
   readonly areas: readonly OutlineArea[]
   /** The spare rooms `sizes` added, in `rooms` too. */
   readonly spare: readonly PlacedRoom[]
+  /** WRT-113: the main space every other room opens off (`off-main`), or null. */
+  readonly main: PlacedRoom | null
 }
 
 const r4 = (v: number): number => Math.round(v * 10_000) / 10_000
@@ -196,12 +199,12 @@ function piecesOf(cuts: readonly number[], end: number, wall: number): Array<[nu
   return out
 }
 
-/** Whether a room of these sides is of a poor shape: a side too short for its area, or too long for its width. */
-function poor(a: number, b: number): boolean {
+/** Whether a room of these sides is of a poor shape: a side too short for its area, or for the circle it must hold (WRT-113), or too long for its width. */
+function poor(a: number, b: number, least: number | null | undefined = null): boolean {
   const short = Math.min(a, b)
   const long = Math.max(a, b)
   if (short <= eps()) return true
-  return short < Math.min(limit('layoutNarrowest'), Math.sqrt(a * b)) - eps() || long / short > limit('layoutLongest') + eps()
+  return short < Math.max(Math.min(limit('layoutNarrowest'), Math.sqrt(a * b)), least ?? 0) - eps() || long / short > limit('layoutLongest') + eps()
 }
 
 /** Whether one key comes before another, figure by figure. */
@@ -211,8 +214,14 @@ function before(a: readonly number[], b: readonly number[]): boolean {
 }
 
 /** The bands of each arrangement, every way of sharing two rows tried. */
-function* arrangements(n: number, hallAsked: boolean): Generator<{ arrangement: OutlineArrangement; bands: Band[] }> {
+function* arrangements(n: number, hallAsked: boolean, main: number | null): Generator<{ arrangement: OutlineArrangement; bands: Band[] }> {
   const all = Array.from({ length: n }, (_, i) => i)
+  // WRT-113: the main space the whole length, the other rooms in one row along it, opening off it; both ways round.
+  if (main !== null) {
+    const others = all.filter((i) => i !== main)
+    yield { arrangement: 'off-main', bands: [{ hall: false, members: [main] }, { hall: false, members: others }] }
+    yield { arrangement: 'off-main', bands: [{ hall: false, members: others }, { hall: false, members: [main] }] }
+  }
   if (!hallAsked) yield { arrangement: 'one-row', bands: [{ hall: false, members: all }] }
   yield { arrangement: 'row-along-hall', bands: [{ hall: false, members: all }, { hall: true }] }
   if (n < 2) return
@@ -225,9 +234,18 @@ function* arrangements(n: number, hallAsked: boolean): Generator<{ arrangement: 
   }
 }
 
-/** The outlines an area alone is tried as, to the outside faces or inside as it is measured: from a square to `layoutLongest` long. */
-function outlinesOf(outline: OutlineAsked): Array<{ width: number; depth: number }> {
+/**
+ * The outlines an area alone is tried as, to the outside faces or inside as it is measured: from a
+ * square to `layoutLongest` long. WRT-113: one side with an area gives the other; one side alone
+ * takes the other from the rooms' areas (`rooms`, m²) over its inside length, with a hall and none.
+ */
+function outlinesOf(outline: OutlineAsked, rooms: number, thick: number, hall: number): Array<{ width: number; depth: number }> {
   if (outline.width !== null && outline.depth !== null) return [{ width: outline.width, depth: outline.depth }]
+  const one = outline.width ?? outline.depth
+  if (one !== null) {
+    const others = outline.area !== null ? [outline.area / one] : [0, hall + ROOMS_WALLS.inside].map((more) => rooms / Math.max(one - thick, eps()) + more + thick)
+    return others.map((other) => (outline.width !== null ? { width: one, depth: r4(other) } : { width: r4(other), depth: one }))
+  }
   const area = outline.area!
   const longest = limit('layoutLongest')
   return [1, Math.sqrt(longest), longest].map((ratio) => {
@@ -263,23 +281,25 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
   }
 
   const thick = request.outline.measure === 'outside' ? 2 * out : 0
+  const main = mainSpace(rooms, request.hall)
   let best: Tried | null = null
   let tight = true
-  for (const size of outlinesOf(request.outline)) {
+  const tried = outlinesOf(request.outline, rooms.reduce((s, r) => s + asked(r), 0), thick, hallDepth)
+  for (const size of tried) {
     const inside = [r4(size.width - thick), r4(size.depth - thick)] as const
     if (inside[0] <= eps() || inside[1] <= eps()) continue
     tight = false
     for (const runs of ['east-west', 'north-south'] as const) {
       const [U, V] = runs === 'east-west' ? inside : [inside[1], inside[0]]
-      for (const { arrangement, bands } of arrangements(rooms.length, request.hall !== null)) {
+      for (const { arrangement, bands } of arrangements(rooms.length, request.hall !== null, main)) {
         const laid = layBands(bands, U, V)
         if (laid === null) continue
-        const key = scoreOf(laid)
+        const key = scoreOf(laid, arrangement)
         if (best === null || before(key, best.key)) best = { key, laid, arrangement, runs, inside, orders: new Map(bands.flatMap((b, i) => (b.hall ? [] : [[i, orderOf(b.members)] as const]))) }
       }
     }
   }
-  const asWords = (): Said => said('rooms.outlineLayout.size', { width: num(f2(request.outline.width ?? Math.sqrt(request.outline.area!))), depth: num(f2(request.outline.depth ?? Math.sqrt(request.outline.area!))) })
+  const asWords = (): Said => said('rooms.outlineLayout.size', { width: num(f2(tried[0]!.width)), depth: num(f2(tried[0]!.depth)) })
   if (tight) throw new LayoutRefused(english(said(request.outline.area !== null && request.outline.width === null ? 'rooms.outlineLayout.tightArea' : 'rooms.outlineLayout.tight', { size: asWords(), area: num(f2(request.outline.area ?? 0)) })))
   if (best === null) throw new LayoutRefused(english(said(m === null ? 'rooms.outlineLayout.noWay' : 'rooms.outlineLayout.noWayModule', { size: asWords(), module: num(String(m ?? 0)) })))
 
@@ -323,6 +343,8 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
           } else lengths = [...kept.slice(0, -1), kept[kept.length - 1]! + U - used]
         }
       }
+      // WRT-113: a room that must hold a turning circle is widened to it, the others giving way.
+      lengths = widened(lengths, lengths.map((_, k) => (k < order.length ? rooms[order[k]!]!.narrowest ?? 0 : 0)))
       let ucuts = cutsOf(lengths, wall)
       if (m !== null) {
         const snapped = snapCuts(ucuts, -out / 2, U + out / 2, m, lengths.map((_, k) => (k === lengths.length - 1 ? m / 2 : m)))
@@ -340,9 +362,12 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
   }
 
   /** Poor shapes, then wishes held (less is better, so taken away), then the areas missed, then how far from square. */
-  function scoreOf(laid: readonly Laid[]): number[] {
+  function scoreOf(laid: readonly Laid[], arrangement: OutlineArrangement): number[] {
     const placed = laid.filter((l) => l.index !== null)
-    const poorShapes = placed.filter((l) => poor(l.u1 - l.u0, l.v1 - l.v0)).length
+    const poorShapes = placed.filter((l) => poor(l.u1 - l.u0, l.v1 - l.v0, rooms[l.index!]!.narrowest)).length
+    // WRT-113: with a main space, a layout that adds a hall comes after one that does not.
+    const needless = main !== null && laid.some((l) => l.hall) ? 1 : 0
+    const offMain = (l: Laid): boolean => arrangement === 'off-main' && l.index === main
     let wishes = 0
     for (let a = 0; a < placed.length; a++) {
       for (let b = a + 1; b < placed.length; b++) {
@@ -350,14 +375,14 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
         const y = placed[b]!
         const w = weight(x.index!, y.index!)
         if (w === 0) continue
-        const side = x.band === y.band && (Math.abs(x.u1 + wall - y.u0) < eps() || Math.abs(y.u1 + wall - x.u0) < eps())
+        const side = offMain(x) || offMain(y) || (x.band === y.band && (Math.abs(x.u1 + wall - y.u0) < eps() || Math.abs(y.u1 + wall - x.u0) < eps()))
         // A wish to touch holds by a shared wall in a row; one to avoid unless they share one.
         if (side === (w > 0)) wishes += Math.abs(w)
       }
     }
     const miss = placed.reduce((s, l) => s + Math.abs((l.u1 - l.u0) * (l.v1 - l.v0) - asked(rooms[l.index!]!)) / asked(rooms[l.index!]!), 0)
     const square = placed.reduce((s, l) => s + Math.max(l.u1 - l.u0, l.v1 - l.v0) / Math.min(l.u1 - l.u0, l.v1 - l.v0), 0)
-    return [poorShapes, -wishes, Math.round(miss * 1000), Math.round(square * 1000)]
+    return [poorShapes, needless, -wishes, Math.round(miss * 1000), Math.round(square * 1000)]
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -389,7 +414,7 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
     const { x, y, w, d } = xy(l)
     const area = w * d
     if (l.hall) {
-      const named = request.hall ?? { name: english(said('rooms.outlineLayout.hallName')), use: 'corridor', inside: null, area: null }
+      const named = request.hall ?? { name: hallNameIn(request.language), use: 'corridor', inside: null, area: null }
       const id = slug(named.name, used)
       const wanted = request.hall === null || (named.inside === null && named.area === null) ? null : asked(named)
       const room: PlacedRoom = { id, name: named.name, index: null, row: 'hall', width: r4(w), depth: r4(d), kept: wanted === null || kept(area, wanted) }
@@ -401,7 +426,7 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
     }
     if (l.spare) {
       spareCount++
-      const name = english(said('rooms.outlineLayout.spareName', { n: spareCount }))
+      const name = spareNameIn(request.language, spareCount)
       const id = slug(name, used)
       const room: PlacedRoom = { id, name, index: null, row: rowOf(l), width: r4(w), depth: r4(d), kept: true }
       placed.push(room)
@@ -421,9 +446,10 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
   // A wish holds when its two rooms share a wall in a row, or one of them is the hall.
   const named = (name: string): PlacedRoom[] => placed.filter((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase())
   const laidOf = new Map(ordered.map((l, k) => [placed[k]!, l] as const))
+  const mainRoom = best.arrangement === 'off-main' ? (placed.find((p) => p.index === main) ?? null) : null
   const touches = (x: PlacedRoom, y: PlacedRoom): boolean => {
     if (x === y) return false
-    if (x.row === 'hall' || y.row === 'hall') return true
+    if (x.row === 'hall' || y.row === 'hall' || x === mainRoom || y === mainRoom) return true
     const a = laidOf.get(x)!
     const b = laidOf.get(y)!
     return a.band === b.band && (Math.abs(a.u1 + wall - b.u0) < eps() || Math.abs(b.u1 + wall - a.u0) < eps())
@@ -446,6 +472,7 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
     onModule: m === null ? null : { width: lineOn(W), depth: lineOn(D) },
     areas,
     spare,
+    main: mainRoom,
   }
 }
 
@@ -453,7 +480,9 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
 export function outlineLayoutLines(layout: OutlineLayout, from: Said): string[] {
   const count = layout.rooms.filter((p) => p.index !== null).length
   const hall = layout.rooms.find((p) => p.row === 'hall')
-  const how = layout.arrangement === 'one-row'
+  const how = layout.arrangement === 'off-main'
+    ? said('rooms.outlineLayout.offMain', { main: sayName(layout.main!.name) })
+    : layout.arrangement === 'one-row'
     ? said('rooms.outlineLayout.oneRow')
     : layout.arrangement === 'row-along-hall' ? said('rooms.outlineLayout.rowAlongHall', { hall: sayName(hall!.name) }) : said('rooms.outlineLayout.twoRows', { hall: sayName(hall!.name) })
   const lines = [english(said('rooms.outlineLayout.head', {
@@ -462,6 +491,7 @@ export function outlineLayoutLines(layout: OutlineLayout, from: Said): string[] 
     insideWidth: num(f2(layout.outline[0])), insideDepth: num(f2(layout.outline[1])),
     area: num(f2(layout.outline[0] * layout.outline[1])),
   }))]
+  if (layout.main !== null) lines.push(english(said('rooms.outlineLayout.main', { main: sayName(layout.main.name) })))
   if (layout.chosen) lines.push(english(said('rooms.outlineLayout.chosen', { width: num(f2(layout.outside[0])), depth: num(f2(layout.outside[1])) })))
   if (layout.module !== null) {
     lines.push(english(said('rooms.outlineLayout.module', { module: num(String(layout.module)), x: num(f2(layout.at[0] - ROOMS_WALLS.outside / 2)), y: num(f2(layout.at[1] - ROOMS_WALLS.outside / 2)) })))

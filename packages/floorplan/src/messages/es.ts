@@ -3457,6 +3457,8 @@ export const es: Messages = {
   'rooms.outlineLayout.hallName': 'Pasillo',
   'rooms.outlineLayout.spareName': 'Libre {n}',
   'rooms.outlineLayout.oneRow': 'en una fila a lo largo de su fondo, sin pasillo',
+  'rooms.outlineLayout.offMain': 'en una fila a lo largo de {main}, cada una abierta a ella, sin pasillo',
+  'rooms.outlineLayout.main': 'No se añade pasillo: {main} es el espacio principal, al menos tan grande como las demás estancias juntas, y todas se abren a él.',
   'rooms.outlineLayout.rowAlongHall': 'en una fila a lo largo de {hall}',
   'rooms.outlineLayout.twoRows': 'en dos filas a cada lado de {hall}',
   'rooms.outlineLayout.head': 'Primera distribución de {from} en un contorno de {width} x {depth} m a las caras exteriores ({insideWidth} x {insideDepth} m, {area} m², dentro de los muros exteriores): {count} estancias {how}, con las filas en dirección {runs}. No coloca puertas ni ventanas: añádalas al texto de estancias.',

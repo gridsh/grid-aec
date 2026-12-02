@@ -3528,6 +3528,9 @@ export const en = {
   'rooms.outlineLayout.hallName': 'Hall',
   'rooms.outlineLayout.spareName': 'Spare {n}',
   'rooms.outlineLayout.oneRow': 'in one row through its depth, with no hall',
+  // WRT-113: a main space the other rooms open off, with no hall added (`rooms/layoutMain.ts`).
+  'rooms.outlineLayout.offMain': 'in one row along {main}, each opening off it, with no hall',
+  'rooms.outlineLayout.main': 'No hall is added: {main} is the main space, at least as large as the other rooms together, and every room opens off it.',
   'rooms.outlineLayout.rowAlongHall': 'in one row along {hall}',
   'rooms.outlineLayout.twoRows': 'in two rows either side of {hall}',
   'rooms.outlineLayout.head': 'First layout from {from} in an outline of {width} x {depth} m to the outside faces ({insideWidth} x {insideDepth} m, {area} m², inside the outside walls): {count} rooms {how}, the rows running {runs}. It places no door or window: add them to the rooms text.',

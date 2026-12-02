@@ -3,7 +3,8 @@
  * the source of truth; the rooms text is a way of writing and reading it.
  */
 export { compileRoomsText, REPEAT_MAX, SIZE_BASES, type CompileOptions, type DerivedWallFacts, type RoomFacts, type RoomRowFigures, type RoomsFix, type RoomsProblem, type RoomsResult, type SizeBasis } from './compile'
-export { layOut, LAYOUT_SHAPES, LayoutRefused, type Layout, type LayoutRequest, type LayoutRoom, type LayoutShape, type LayoutTouch, type PlacedRoom } from './layout'
+export { layOut, LAYOUT_SHAPES, LayoutRefused, slug, type Layout, type LayoutRequest, type LayoutRoom, type LayoutShape, type LayoutTouch, type PlacedRoom } from './layout'
+export { hallNameIn, mainSpace, namedAccessible, narrowestOf, spareNameIn } from './layoutMain'
 export { readRoomsText, type ReadOptions, type RoomsReading } from './read'
 export { problemLines, roomsAnswer } from './answer'
 export { everyProblem, EVERY_PROBLEM_ROUNDS } from './everyProblem'

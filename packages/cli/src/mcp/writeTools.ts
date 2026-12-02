@@ -1266,7 +1266,7 @@ const writeRoomsTool: GridTool = {
         }
       }
       const options = { replace: args['replace'] === true, brief: true, dryRun: args['dry_run'] === true }
-      const asked = { ...options, ...(args['arrangement'] === undefined ? {} : { arrangement: args['arrangement'] as Arrangement }), ...(args['floors'] === undefined ? {} : { floors: args['floors'] as number }), ...outlineAsked(args) }
+      const asked = { ...options, ...(args['arrangement'] === undefined ? {} : { arrangement: args['arrangement'] as Arrangement }), ...(args['floors'] === undefined ? {} : { floors: args['floors'] as number }), ...outlineAsked(args), ...(context.language === undefined ? {} : { language: context.language }) }
       // CMD-72: options are written into their own files; the answer is the first option's, with every option listed.
       const several = shape === undefined || args['options'] === undefined ? null : writeOptions(project, file, shape, args['options'] as number, { ...asked, made: { tool: 'grid_write_rooms', via: VIA_SERVER } })
       const laid = several !== null ? { ...several.first, layout: { ...several.first.layout, options: several.options }, lines: several.lines } : shape === undefined ? null : writeLayout(project, file, shape, asked)

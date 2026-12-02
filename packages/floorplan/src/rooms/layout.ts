@@ -31,6 +31,8 @@
  */
 import { limit, tolerance } from '../geometry/tolerances'
 import { ROOMS_WALLS } from './compile'
+import { hallNameIn, mainSpace } from './layoutMain'
+import type { Language } from '../messages/languages'
 
 export const LAYOUT_SHAPES = ['tidy', 'sizes'] as const
 export type LayoutShape = (typeof LAYOUT_SHAPES)[number]
@@ -43,6 +45,8 @@ export interface LayoutRoom {
   readonly inside: readonly [number, number] | null
   /** The net area in m², for a room given no inside size. */
   readonly area: number | null
+  /** WRT-113: its least side, m (a turning circle it must hold), or none. */
+  readonly narrowest?: number | null
 }
 
 /** Two rooms, by name, that should share a wall (`must`, `should`) or not (`avoid`). */
@@ -57,6 +61,8 @@ export interface LayoutRequest {
   /** The corridor of the list the rooms stand along, or null for Grid to add one when it needs one. */
   readonly hall: LayoutRoom | null
   readonly shape: LayoutShape
+  /** WRT-113: the language the rooms Grid adds are named in; English when none. */
+  readonly language?: Language | null
 }
 
 /** A room as the layout drew it: inside faces, east-west by north-south. */
@@ -81,6 +87,8 @@ export interface Layout {
   readonly outline: readonly [number, number]
   /** Wishes to touch, between rooms that were placed: how many there are, and how many hold. */
   readonly touch: { readonly wished: number; readonly held: number }
+  /** WRT-113: the main space every other room opens off, with no hall added, or null. */
+  readonly main?: PlacedRoom | null
 }
 
 /** Why a list cannot be laid out. */
@@ -96,7 +104,8 @@ const fmt = (v: number): string => String(r4(v))
 const close = (a: number, b: number): boolean => Math.abs(a - b) <= tolerance('lengthEqual')
 
 export function slug(name: string, used: Set<string>): string {
-  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'room'
+  // WRT-113: an accent is dropped, not made a break: `Almacén` is `almacen`.
+  const base = name.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'room'
   let id = base
   for (let n = 2; used.has(id); n++) id = `${base}-${n}`
   used.add(id)
@@ -112,19 +121,21 @@ export function quote(name: string): string {
  * square's side when it is smaller than that, and never so short that, keeping its area, the room
  * runs longer than `layoutLongest` times it.
  */
-function shortest(area: number): number {
-  return r4(Math.max(Math.min(limit('layoutNarrowest'), Math.sqrt(area)), Math.sqrt(area / limit('layoutLongest'))))
+function shortest(area: number, narrowest: number | null = null): number {
+  return r4(Math.max(Math.min(limit('layoutNarrowest'), Math.sqrt(area)), Math.sqrt(area / limit('layoutLongest')), narrowest ?? 0))
 }
 
 /** One room's width and depth in a row of a given depth, or null when it is deeper both ways. */
 function fit(room: LayoutRoom, depth: number): { w: number; d: number } | null {
   if (room.inside === null) {
-    const short = shortest(room.area!)
+    // WRT-113: a room that must hold a turning circle is never narrower than it, either way.
+    const least = room.narrowest ?? 0
+    const short = shortest(room.area!, room.narrowest)
     if (depth < short - tolerance('lengthEqual')) return null
     // In a row deeper than its longest side, it is as narrow as it may be and as deep as its area needs.
-    const long = r4(room.area! / short)
+    const long = r4(Math.max(room.area! / short, least))
     if (depth + tolerance('lengthEqual') >= long) return { w: short, d: long }
-    return { w: r4(room.area! / depth), d: depth }
+    return { w: r4(Math.max(room.area! / depth, least)), d: depth }
   }
   const [a, b] = [...room.inside].sort((x, y) => x - y) as [number, number]
   if (b <= depth + tolerance('lengthEqual')) return { w: a, d: b }
@@ -145,7 +156,7 @@ interface Row {
  * shortest (WRT-61).
  */
 function depthsOf(rooms: readonly LayoutRoom[], members: readonly number[]): number[] {
-  const need = Math.max(0, ...members.map((i) => (rooms[i]!.inside === null ? shortest(rooms[i]!.area!) : Math.min(...rooms[i]!.inside!))))
+  const need = Math.max(0, ...members.map((i) => (rooms[i]!.inside === null ? shortest(rooms[i]!.area!, rooms[i]!.narrowest) : Math.min(...rooms[i]!.inside!))))
   // A row of rooms given only their areas is as deep as the square of its largest.
   const sized = members.filter((i) => rooms[i]!.inside !== null)
   const all = [need, ...(sized.length > 0 ? sized.flatMap((i) => rooms[i]!.inside!) : [cm(Math.sqrt(Math.max(...members.map((i) => rooms[i]!.area!)))) / 100])]
@@ -197,7 +208,9 @@ export function layOut(request: LayoutRequest): Layout {
   if (rooms.length === 0) throw new LayoutRefused('there is no room with a size to place')
   if (rooms.length > limit('layoutRooms')) throw new LayoutRefused(`it holds ${rooms.length} rooms to place, and a first layout places at most ${limit('layoutRooms')}`)
   const wall = ROOMS_WALLS.inside
-  const hallWanted = request.hall !== null || rooms.length >= 3
+  // WRT-113: a main space the other rooms open off takes the hall's place: it is the north row alone.
+  const main = mainSpace(rooms, request.hall)
+  const hallWanted = main === null && (request.hall !== null || rooms.length >= 3)
   const hallDepth = request.hall?.inside !== null && request.hall?.inside !== undefined ? Math.min(...request.hall.inside) : limit('layoutHall')
 
   const byName = new Map<string, number[]>()
@@ -219,7 +232,8 @@ export function layOut(request: LayoutRequest): Layout {
   }
   const members = (mask: number, north: boolean): number[] => rooms.map((_, i) => i).filter((i) => ((mask >> i) & 1) === (north ? 1 : 0))
   let best: { key: readonly number[]; south: Row; north: Row | null } | null = null
-  for (let mask = 0; mask < (hallWanted ? 1 << n : 1); mask++) {
+  const masks = main !== null ? [1 << main] : Array.from({ length: hallWanted ? 1 << n : 1 }, (_, mask) => mask)
+  for (const mask of masks) {
     const south = members(mask, false)
     const north = members(mask, true)
     if (south.length === 0 || (n >= 2 && hallWanted && north.length === 0)) continue
@@ -259,7 +273,7 @@ export function layOut(request: LayoutRequest): Layout {
   let hall: PlacedRoom | null = null
   let added: PlacedRoom | null = null
   if (hallWanted) {
-    const named = request.hall ?? { name: 'Hall', use: 'corridor', inside: null, area: null }
+    const named = request.hall ?? { name: hallNameIn(request.language), use: 'corridor', inside: null, area: null }
     const id = slug(named.name, used)
     hall = { id, name: named.name, index: null, row: 'hall', width, depth: hallDepth, kept: request.hall === null || (named.inside === null && named.area === null) || kept(named, width, hallDepth) }
     if (request.hall === null) added = hall
@@ -277,6 +291,8 @@ export function layOut(request: LayoutRequest): Layout {
       sizes[k] = { w: r4(sizes[k]!.w + width - row.width), d: sizes[k]!.d }
     }
     let last: string | null = hall?.id ?? null
+    // WRT-113: with no hall, the north row stands on the south row's first room.
+    if (hall === null && side === 'north') last = placed.find((p) => p.row === 'south')?.id ?? null
     row.order.forEach((i, k) => {
       const room = rooms[i]!
       const id = slug(room.name, used)
@@ -293,7 +309,9 @@ export function layOut(request: LayoutRequest): Layout {
   // A wish holds when its two rooms stand side by side in a row, or one of them is the hall.
   const all = hall === null ? placed : [hall, ...placed]
   const named = (name: string): PlacedRoom[] => all.filter((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase())
-  const touches = (x: PlacedRoom, y: PlacedRoom): boolean => x !== y && (x.row === 'hall' || y.row === 'hall' || (x.row === y.row && Math.abs(placed.indexOf(x) - placed.indexOf(y)) === 1))
+  // WRT-113: every room opens off the main space.
+  const offMain = (p: PlacedRoom): boolean => main !== null && p.index === main
+  const touches = (x: PlacedRoom, y: PlacedRoom): boolean => x !== y && (x.row === 'hall' || y.row === 'hall' || offMain(x) || offMain(y) || (x.row === y.row && Math.abs(placed.indexOf(x) - placed.indexOf(y)) === 1))
   const wishes = request.touch.filter((wish) => named(wish.rooms[0]).length > 0 && named(wish.rooms[1]).length > 0)
   const held = wishes.filter((wish) => named(wish.rooms[0]).some((x) => named(wish.rooms[1]).some((y) => touches(x, y))) === (wish.level !== 'avoid')).length
   return {
@@ -302,5 +320,6 @@ export function layOut(request: LayoutRequest): Layout {
     added,
     outline: [r4(width), r4(rowsDepth)],
     touch: { wished: wishes.length, held },
+    main: placed.find(offMain) ?? null,
   }
 }
