@@ -264,8 +264,8 @@ function floorsDiffer(original: FloorPlan, written: FloorPlan): boolean {
   if (a.length !== b.length) return true
   return a.some((f, i) => {
     const g = b[i]!
-    // LVL-4's parapet and LVL-6's roof are not rooms text: a floor that states one is given in Grid's own terms.
-    return f.id !== g.id || f.name !== g.name || f.level !== g.level || !sameNumber(f.elevation, g.elevation) || !sameNumber(f.height, g.height) || !sameNumber(f.slab, g.slab) || f.building !== g.building || !sameNumber(f.parapet, g.parapet) || JSON.stringify(f.roof) !== JSON.stringify(g.roof)
+    // LVL-4's parapet and LVL-6's roof are not rooms text: a floor that states one is given in Grid's own terms. SHT-36: nor its clear height.
+    return f.id !== g.id || f.name !== g.name || f.level !== g.level || !sameNumber(f.elevation, g.elevation) || !sameNumber(f.height, g.height) || !sameNumber(f.slab, g.slab) || f.building !== g.building || !sameNumber(f.parapet, g.parapet) || JSON.stringify(f.roof) !== JSON.stringify(g.roof) || !sameNumber(f.clearHeight, g.clearHeight)
   })
 }
 
