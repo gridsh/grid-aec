@@ -2473,6 +2473,11 @@ export const es: Messages = {
   'tool.schedule.flats.all': "Todas las viviendas: {flats}, {area}{beds}. En ninguna vivienda: {notInFlats}.",
   'tool.schedule.flats.mix': "Mezcla por tipo:",
   'tool.schedule.flats.mixLine': "{type}: {flats}{mirrored}{bedrooms}, {share} de las viviendas, {area}{each}{beds}",
+  // WRT-110: the products with variants, each counted with its variants.
+  'tool.schedule.flats.products': 'Por producto, con sus variantes juntas:',
+  'tool.schedule.flats.productLine': '{product}: {flats} en {variants} variantes ({each})',
+  'tool.schedule.flats.variantCount': '{variant} {flats}',
+  'tool.schedule.flats.variantOf': '{type}, variante {variant}',
   'tool.schedule.flats.mirrored': " ({count} en simetría)",
   'tool.schedule.flats.bedroomsEach': ", {bedrooms} cada una",
   'tool.schedule.flats.each': ", {area} cada una de media",
@@ -3376,6 +3381,11 @@ export const es: Messages = {
   'rooms.patch.part.room': "Las líneas del texto de habitaciones del plano que nombran la habitación {room}, con su línea de planta: cambia una y devuélvelas con mode=patch, que guarda todas las demás.",
   'rooms.patch.index': 'Plantas: {floors}. floor=<id> lee una planta, room=<id> una habitación; grid_write_rooms mode=patch recibe solo las líneas cambiadas o nuevas.',
   'rooms.patch.indexFloor': '{floor} ({rooms} habitaciones, {lines} líneas)',
+  // WRT-110: the variants of one house type, written in one unit (`rooms/variants.ts`).
+  'rooms.variant.name': "Línea {line}: una variante de la unidad '{unit}' se escribe 'variant <nombre>', con un nombre de una sola palabra simple sin punto (2bed, tipo-b), no '{word}'.",
+  'rooms.variant.notFlat': "Línea {line}: la unidad '{unit}' tiene variantes, y una variante es de un tipo de vivienda: escribe su línea 'unit {unit} flat \"<nombre del tipo>\" ...', para que cada variante sea un tipo de ese producto.",
+  'rooms.variant.empty': "Línea {line}: la variante '{variant}' de la unidad '{unit}' no tiene ninguna línea propia: dale sus habitaciones o quita la línea de la variante.",
+  'rooms.variant.twice': "Línea {line}: la variante '{variant}' de la unidad '{unit}' está escrita dos veces, la primera en la línea {first}: escribe cada variante una vez, con todas sus líneas.",
   // WRT-92: una unidad girada una vez colocada, y unidades repetidas en un círculo.
   'rooms.place.turn': "Línea {line}: 'turn' lleva los grados que gira la unidad una vez colocada, en sentido antihorario, u horario con la palabra detrás (turn 30, turn 15 clockwise), una vez por línea.",
   'rooms.place.about': "Línea {line}: 'about x,y' es el punto sobre el que gira una unidad, una vez por línea y con 'turn <grados>' (si se omite, la esquina suroeste de la unidad colocada).",

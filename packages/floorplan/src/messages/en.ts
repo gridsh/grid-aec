@@ -2468,6 +2468,11 @@ export const en = {
   'tool.schedule.flats.all': "All flats: {flats}, {area}{beds}. In no flat: {notInFlats}.",
   'tool.schedule.flats.mix': "Mix by type:",
   'tool.schedule.flats.mixLine': "{type}: {flats}{mirrored}{bedrooms}, {share} of the flats, {area}{each}{beds}",
+  // WRT-110: the products with variants, each counted with its variants.
+  'tool.schedule.flats.products': 'By product, its variants together:',
+  'tool.schedule.flats.productLine': '{product}: {flats} in {variants} variants ({each})',
+  'tool.schedule.flats.variantCount': '{variant} {flats}',
+  'tool.schedule.flats.variantOf': '{type}, variant {variant}',
   'tool.schedule.flats.mirrored': " ({count} mirrored)",
   'tool.schedule.flats.bedroomsEach': ", {bedrooms} each",
   'tool.schedule.flats.each': ", {area} each on average",
@@ -3447,6 +3452,11 @@ export const en = {
   'rooms.patch.part.room': "The lines of the plan's rooms text that name room {room}, with its floor line: change one, and give them back with mode=patch, which keeps every other line.",
   'rooms.patch.index': 'Floors: {floors}. floor=<id> reads one floor, room=<id> one room; grid_write_rooms mode=patch takes changed or new lines back alone.',
   'rooms.patch.indexFloor': '{floor} ({rooms} rooms, {lines} lines)',
+  // WRT-110: the variants of one house type, written in one unit (`rooms/variants.ts`).
+  'rooms.variant.name': "Line {line}: a variant of unit '{unit}' is written 'variant <name>', its name one plain word with no dot (2bed, type-b), not '{word}'.",
+  'rooms.variant.notFlat': "Line {line}: unit '{unit}' has variants, and a variant is of a flat type: write its line 'unit {unit} flat \"<type name>\" ...', so each variant is a type of that product.",
+  'rooms.variant.empty': "Line {line}: variant '{variant}' of unit '{unit}' has no line of its own: give it its rooms, or take the variant line out.",
+  'rooms.variant.twice': "Line {line}: variant '{variant}' of unit '{unit}' is written twice, first on line {first}: write each variant once, with all its lines.",
   // WRT-92: a unit turned once placed, and units repeated round a circle.
   'rooms.place.turn': "Line {line}: 'turn' takes the degrees the unit turns once placed, counter-clockwise, or clockwise with the word after them (turn 30, turn 15 clockwise), once a line.",
   'rooms.place.about': "Line {line}: 'about x,y' is the point a unit turns about, once a line and with 'turn <deg>' (left out, the unit's south-west corner as placed).",

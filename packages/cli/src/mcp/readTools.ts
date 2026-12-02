@@ -1445,7 +1445,7 @@ function listSchedule(survey: Survey, stated: FloorPlan, of: ScheduleOf, floor: 
     const k = planKeys(survey, floors === undefined ? {} : { floors })
     const showKeys = keysShown(survey.plan)
     const rules = showKeys ? [...f.rules, english(said('keys.rule'))] : f.rules
-    const data = { rows: f.rows, mix: f.mix, total: f.total, keys: k, notInFlats: f.notInFlats, rules }
+    const data = { rows: f.rows, mix: f.mix, products: f.products, total: f.total, keys: k, notInFlats: f.notInFlats, rules }
     if (asCsv) return { text: flatScheduleCsv(f), data }
     if ((survey.plan.flats ?? []).length === 0) {
       return { text: [s.say('tool.schedule.flats.none'), ...f.rules.map((rule) => s.text(rule))].join('\n'), data }
@@ -1457,7 +1457,10 @@ function listSchedule(survey: Survey, stated: FloorPlan, of: ScheduleOf, floor: 
     const bedsText = (beds: number, perBed: number | null): string => (perBed === null ? '' : s.say('tool.schedule.flats.beds', { beds: count(beds, 'bed'), area: areaText(perBed, units) }))
     lines.push(s.say('tool.schedule.flats.all', { flats: count(f.total.flats, 'flat'), area: `${areaText(f.total.area, units)}${stateText(f.total.state, several, s)}`, beds: bedsText(f.total.beds, f.total.perBed), notInFlats: areaText(f.notInFlats, units) }))
     lines.push(s.say('tool.schedule.flats.mix'))
-    for (const m of f.mix) lines.push(`  ${s.say('tool.schedule.flats.mixLine', { type: name(m.name), flats: count(m.flats, 'flat'), mirrored: m.mirrored === 0 ? '' : s.say('tool.schedule.flats.mirrored', { count: m.mirrored }), bedrooms: m.bedrooms === null ? '' : s.say('tool.schedule.flats.bedroomsEach', { bedrooms: count(m.bedrooms, 'bedroom') }), share: percent(m.share, s), area: areaText(m.area, units), each: m.each === null ? '' : s.say('tool.schedule.flats.each', { area: areaText(m.each, units) }), beds: bedsText(m.beds, m.perBed) })}`)
+    for (const m of f.mix) lines.push(`  ${s.say('tool.schedule.flats.mixLine', { type: m.variant === null ? name(m.name) : s.say('tool.schedule.flats.variantOf', { type: name(m.name), variant: m.variant }), flats: count(m.flats, 'flat'), mirrored: m.mirrored === 0 ? '' : s.say('tool.schedule.flats.mirrored', { count: m.mirrored }), bedrooms: m.bedrooms === null ? '' : s.say('tool.schedule.flats.bedroomsEach', { bedrooms: count(m.bedrooms, 'bedroom') }), share: percent(m.share, s), area: areaText(m.area, units), each: m.each === null ? '' : s.say('tool.schedule.flats.each', { area: areaText(m.each, units) }), beds: bedsText(m.beds, m.perBed) })}`)
+    // WRT-110: a product with variants, counted with its variants together.
+    if (f.products.length > 0) lines.push(s.say('tool.schedule.flats.products'))
+    for (const p of f.products) lines.push(`  ${s.say('tool.schedule.flats.productLine', { product: name(p.name), flats: count(p.flats, 'flat'), variants: p.variants.length, each: p.variants.map((v) => s.say('tool.schedule.flats.variantCount', { variant: v.variant, flats: v.flats })).join(s.say('join.comma')) })}`)
     if (showKeys) {
       const keysOf = (n: number): string => s.say(n === 1 ? 'tool.schedule.count.key.one' : 'tool.schedule.count.key', { count: n })
       lines.push(s.say('tool.schedule.flats.keys', { keys: keysOf(k.total), flats: count(k.flats, 'flat') }))
@@ -1672,7 +1675,9 @@ const SCHEDULE_OUTPUT: Record<string, unknown> = {
     // of=flats (CNT-4): the flats and the mix by type.
     objectSchema({
       rows: listSchema(objectSchema({ number: NUMBER, id: STRING, name: STRING, type: NULLABLE_STRING, typeName: NULLABLE_STRING, mirrored: BOOLEAN, floors: listSchema(STRING), rooms: NUMBER, bedrooms: NUMBER, beds: NUMBER, area: NUMBER, state: STATE_OUTPUT }, ['number', 'id', 'name', 'type', 'typeName', 'mirrored', 'floors', 'rooms', 'bedrooms', 'beds', 'area'])),
-      mix: listSchema(objectSchema({ type: NULLABLE_STRING, name: STRING, flats: NUMBER, mirrored: NUMBER, bedrooms: NULLABLE_NUMBER, beds: NUMBER, share: NUMBER, area: NUMBER, each: NULLABLE_NUMBER, perBed: NULLABLE_NUMBER })),
+      mix: listSchema(objectSchema({ type: NULLABLE_STRING, name: STRING, flats: NUMBER, mirrored: NUMBER, bedrooms: NULLABLE_NUMBER, beds: NUMBER, share: NUMBER, area: NUMBER, each: NULLABLE_NUMBER, perBed: NULLABLE_NUMBER, product: NULLABLE_STRING, variant: NULLABLE_STRING })),
+      // WRT-110: the products whose types are variants, each with its variants' flats.
+      products: listSchema(objectSchema({ product: STRING, name: STRING, flats: NUMBER, share: NUMBER, area: NUMBER, variants: listSchema(objectSchema({ type: STRING, variant: STRING, flats: NUMBER, area: NUMBER })) })),
       total: objectSchema({ flats: NUMBER, area: NUMBER, beds: NUMBER, perBed: NULLABLE_NUMBER, state: STATE_OUTPUT }, ['flats', 'area', 'beds']),
       // ARE-108: the keys, in all and per type, and the bedrooms left out as staff rooms.
       keys: objectSchema({

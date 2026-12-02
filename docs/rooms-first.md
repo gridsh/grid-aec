@@ -973,6 +973,33 @@ rooms cub 14 "Cubicle {n}" - * x 3 north of corridor fill corridor door to corri
 rooms bed 10 "Bedroom {n}" bedroom 3.4 x 3.6 south of corridor runs west door to corridor 0.9 wide, 0.2 from east, opens into bed
 ```
 
+### Variants of one house type
+
+One house type sold in several layouts (a villa with two, three or four bedrooms) is one flat type
+with variants (WRT-110): `variant <name>` lines inside the unit, the lines before the first being
+every variant's, each variant's own rooms after its line. `place <unit>.<variant> as <label>`
+places one. Each variant is a flat type of its own (`villa.3bed`) that states its product
+(`villa`) and its variant (`3bed`), so `grid_schedule of=flats` counts the product with its
+variants as well as each type. A variant of a unit that is no flat type, one written twice and one
+with no line of its own are refused (`rooms/syntax`).
+
+```
+unit villa flat "Villa" "Villa {n}"
+  room living "Living" living 5 x 4
+  room kitchen "Kitchen" kitchen 3 x 4 east of living
+  door front in living south, centred, 0.9 wide
+variant 2bed
+  room bed1 "Bedroom 1" bedroom 5 x 3.5 north of living
+  room bed2 "Bedroom 2" bedroom 3 x 3.5 north of kitchen
+variant 3bed
+  room bed1 "Bedroom 1" bedroom 3 x 3.5 north of living
+  room bed2 "Bedroom 2" bedroom 2.45 x 3.5 east of bed1
+  room bed3 "Bedroom 3" bedroom 2.45 x 3.5 east of bed2
+end
+place villa.2bed as V1 at 0,0
+place villa.3bed as V2 east of V1 gap 2
+```
+
 ### Homes on several floors
 
 unit <name> [flat "<type>" ["House {n}"]] floors <n> holds a home on n storeys: its lines up to storey 2 are its lowest storey, and storey <k> starts the next, each written in the unit's own frame (at 0,0 on storey 2 stands over at 0,0 below). through <k>|top on a room of it stands the room on its storeys up to that one, in the same place: the house's stair, which the storeys above name as their own room. Place or repeat it on the lowest floor: each next storey stands on the next floor written, moved as the storey below, so a row keeps one pitch and the same party walls on every storey, and a flat type's home holds the rooms of all its storeys. Write a townhouse or a maisonette this way, never as one unit per floor.

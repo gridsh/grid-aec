@@ -754,12 +754,28 @@ export interface FlatMixRow {
   readonly each: number | null
   /** ARE-83: the type's area over its beds; null with no bed. */
   readonly perBed: number | null
+  /** WRT-110: the product the type is a variant of, by id, and its variant's name; null for a type of no product. */
+  readonly product: string | null
+  readonly variant: string | null
+}
+
+/** WRT-110: a product whose types are its variants: its flats in all, and each variant's. */
+export interface FlatProductRow {
+  readonly product: string
+  /** The name its variants share, else the product's id. */
+  readonly name: string
+  readonly flats: number
+  readonly share: number
+  readonly area: number
+  readonly variants: readonly { readonly type: string; readonly variant: string; readonly flats: number; readonly area: number }[]
 }
 
 export interface FlatSchedule {
   readonly rows: readonly FlatScheduleRow[]
   /** By type: the plan's flat types in their order, then any type it names but does not state, then the flats with none. */
   readonly mix: readonly FlatMixRow[]
+  /** WRT-110: the products the types are variants of, in the order their first type is stated; empty with none. */
+  readonly products: readonly FlatProductRow[]
   /** ARE-83: with the beds of all flats and their area per bed (null with no bed). */
   readonly total: { readonly flats: number; readonly area: number; readonly beds: number; readonly perBed: number | null; readonly state: AreaState }
   /** The net area of the rooms in no flat: the common parts. */
@@ -795,17 +811,30 @@ export function flatSchedule(survey: Survey, options: { floors?: readonly string
     }))
   const stated = planFlatTypes(survey.plan)
   const named = [...new Set(rows.map((row) => row.type).filter((type): type is string => type !== null && !stated.some((t) => t.id === type)))]
-  const kinds: { type: string | null; name: string }[] = [
-    ...stated.map((t) => ({ type: t.id, name: t.name })),
-    ...named.map((type) => ({ type, name: type })),
-    ...(rows.some((row) => row.type === null) ? [{ type: null, name: 'no type' }] : []),
+  const kinds: { type: string | null; name: string; product: string | null; variant: string | null }[] = [
+    ...stated.map((t) => ({ type: t.id, name: t.name, product: t.product, variant: t.variant })),
+    ...named.map((type) => ({ type, name: type, product: null, variant: null })),
+    ...(rows.some((row) => row.type === null) ? [{ type: null, name: 'no type', product: null, variant: null }] : []),
   ]
-  const mix = kinds.map(({ type, name }): FlatMixRow => {
+  const mix = kinds.map(({ type, name, product, variant }): FlatMixRow => {
     const of = rows.filter((row) => row.type === type)
     const area = of.reduce((sum, row) => sum + row.area, 0)
     const bedrooms = [...new Set(of.map((row) => row.bedrooms))]
     const beds = of.reduce((sum, row) => sum + row.beds, 0)
-    return { type, name, flats: of.length, mirrored: of.filter((row) => row.mirrored).length, bedrooms: bedrooms.length === 1 ? bedrooms[0]! : null, beds, share: rows.length === 0 ? 0 : of.length / rows.length, area, each: of.length === 0 ? null : area / of.length, perBed: beds === 0 ? null : area / beds }
+    return { type, name, flats: of.length, mirrored: of.filter((row) => row.mirrored).length, bedrooms: bedrooms.length === 1 ? bedrooms[0]! : null, beds, share: rows.length === 0 ? 0 : of.length / rows.length, area, each: of.length === 0 ? null : area / of.length, perBed: beds === 0 ? null : area / beds, product, variant }
+  })
+  // WRT-110: each product counted with its variants, which are its types.
+  const products = [...new Set(mix.flatMap((m) => (m.product === null ? [] : [m.product])))].map((product): FlatProductRow => {
+    const variants = mix.filter((m) => m.product === product)
+    const flats = variants.reduce((sum, m) => sum + m.flats, 0)
+    return {
+      product,
+      name: variants[0]!.name,
+      flats,
+      share: rows.length === 0 ? 0 : flats / rows.length,
+      area: variants.reduce((sum, m) => sum + m.area, 0),
+      variants: variants.map((m) => ({ type: m.type!, variant: m.variant ?? m.type!, flats: m.flats, area: m.area })),
+    }
   })
   const state = joinStates(areas.flats.map((flat) => flat.state))
   const area = rows.reduce((sum, row) => sum + row.area, 0)
@@ -813,6 +842,7 @@ export function flatSchedule(survey: Survey, options: { floors?: readonly string
   return {
     rows,
     mix,
+    products,
     total: { flats: rows.length, area, beds, perBed: beds === 0 ? null : area / beds, state },
     notInFlats: areas.notInFlats ?? areas.net,
     rules: [FLAT_SCHEDULE_RULE, FLAT_RULE, ...(beds === 0 ? [] : [english(said('beds.rule'))])],

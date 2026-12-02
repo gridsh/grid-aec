@@ -224,7 +224,10 @@
  *   out from the list (`geometry/flats.ts`), never from the rooms' names. Ids a flat names that
  *   are no room or no type are named and left out of its figures, never refused. Both optional
  *   and never defaulted (version 1). ARE-108: a type MAY state its `keys`, how many keys a flat
- *   of it is for a hotel's count; unstated, one.
+ *   of it is for a hotel's count; unstated, one. WRT-110: a type MAY be a variant of a product (one
+ *   house type in several layouts): it states the product's id, `product`, which every variant of
+ *   it states, and its own name as a variant, `variant`; the mix counts the product with its
+ *   variants. A product is no type of its own and is never placed.
  *
  * C19 · Walls through floors, and floors that line up (LVL-5, lab VE-9, WR-9)
  *   C5 put every wall on one floor. Reopened: a wall MAY state `through`, the highest floor it rises
@@ -3012,6 +3015,10 @@ export const FlatTypeSchema = z.object({
   // ARE-108: how many keys a flat of the type is (a suite with a lock-off room is two), for a
   // hotel's or serviced flats' key count; unstated, one. Optional and never defaulted (version 1).
   keys: z.number().int().min(1).optional(),
+  // WRT-110: a variant of a product (a house type in 2, 3 and 4 bedroom layouts): the product's id,
+  // which every type of it names, and the variant's name. Optional and never defaulted (version 1).
+  product: text('id').pipe(z.string().min(1)).optional(),
+  variant: text('name').optional(),
 })
 
 /**
