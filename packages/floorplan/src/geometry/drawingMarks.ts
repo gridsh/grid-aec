@@ -48,6 +48,8 @@ import { groundSurface, statesSlope } from './groundSurface'
 import { siteFloors } from './site'
 import { outdoorRoofed } from './outdoor'
 import { itemSetOut } from './setOut'
+import type { DoorLevelMark } from './doorLevels'
+import { doorLevelMarks } from './doorLevels'
 
 export interface SectionMark {
   /** The cut line as given. */
@@ -164,6 +166,8 @@ export interface DrawingMarks {
   readonly access: AccessMarks | null
   /** CNT-67: one per fixture on the floor drawn; empty when the set-out is not asked for. */
   readonly setOut: readonly SetOutMark[]
+  /** VEW-117: the ground at each outside door of the floor that has a known ground; left out or empty when not asked for. */
+  readonly doorLevels?: readonly DoorLevelMark[]
 }
 
 /** SHT-23: a section line with the name the section is drawn under. */
@@ -184,6 +188,8 @@ export interface DrawingMarksAsked {
   readonly access?: AccessMarkLabels | null
   /** CNT-67: each fixture's set-out from the wall faces. */
   readonly setOut?: boolean
+  /** VEW-117: the level of the ground at each outside door. */
+  readonly doorLevels?: boolean
 }
 
 /**
@@ -234,6 +240,7 @@ export function drawingMarks(plan: FloorPlan, floor: string, drawing: PlanDrawin
     schedule: asked.schedule == null ? [] : scheduleMarks(drawing, asked.schedule),
     access: asked.access == null ? null : accessMarks(drawing, asked.access),
     setOut: asked.setOut === true ? setOutMarks(plan, floor) : [],
+    doorLevels: asked.doorLevels === true ? doorLevelMarks(plan, floor, drawing) : [],
   }
 }
 

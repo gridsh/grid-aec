@@ -37,6 +37,8 @@ const SPOT_PX = 4
 const ROOM_MARK_DY_PX = 24
 /** ARE-15: how far out from its wall's face an opening's mark's middle stands, in pixels. */
 const OPENING_MARK_PX = 14
+/** VEW-117: how far out from an outside door's face the ground's mark stands, in pixels. */
+const DOOR_LEVEL_PX = 12
 /** SHT-7's tag: its height, and the room either side of its words, in pixels. */
 const TAG_HEIGHT_PX = 17
 const TAG_PAD_PX = 10
@@ -152,6 +154,18 @@ export function drawingMarkNodes(marks: DrawingMarks, look: Look, mpp: number, p
       el('g', { 'data-part': 'spot-level', ...(spot.thing === null ? {} : { 'data-id': spot.thing }), 'data-level': n(spot.level), transform: pixelGroup(spot.at, mpp) }, [
         el('path', { d: `M-${SPOT_PX},0L${SPOT_PX},0M0,-${SPOT_PX}L0,${SPOT_PX}`, fill: 'none', stroke: look.colors.labelSoft, 'stroke-width': n(lines.width('mark') / mpp) }),
         el('text', { x: SPOT_PX + 2, y: -SPOT_PX, ...level }, [levelText(spot.level)])
+      ])
+    )
+  }
+
+  // VEW-117: the ground at an outside door: a small triangle and the level, out from the door's outside face.
+  for (const mark of marks.doorLevels ?? []) {
+    const away = { x: mark.out.x, y: mark.out.y }
+    const side = away.x < -0.1 ? 'end' : Math.abs(away.x) <= 0.1 ? 'middle' : 'start'
+    nodes.push(
+      el('g', { 'data-part': 'door-level-mark', 'data-id': mark.opening, 'data-level': n(mark.level), transform: pixelGroup(mark.at, mpp) }, [
+        el('path', { d: `M${n(away.x * DOOR_LEVEL_PX - 4)},${n(-away.y * DOOR_LEVEL_PX + 7)}L${n(away.x * DOOR_LEVEL_PX + 4)},${n(-away.y * DOOR_LEVEL_PX + 7)}L${n(away.x * DOOR_LEVEL_PX)},${n(-away.y * DOOR_LEVEL_PX + 1)}Z`, fill: look.colors.labelSoft }),
+        el('text', { x: n(away.x * (DOOR_LEVEL_PX + 8)), y: n(-away.y * (DOOR_LEVEL_PX + 8) + 3), 'text-anchor': side, ...level }, [drawingText(words, 'drawing.door.ground', { level: levelText(mark.level) })])
       ])
     )
   }

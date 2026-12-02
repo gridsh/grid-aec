@@ -4998,6 +4998,8 @@ export const es: Messages = {
   'drawing.section.note.reach.inside.many': 'termina dentro del edificio por ambos extremos',
   'drawing.section.roof': '{level} Cubierta',
   'drawing.section.ground': '{level} Terreno',
+  'drawing.door.ground': '{level} Terreno',
+  'drawing.floor.level': '{floor}, nivel de piso {level}',
   'drawing.section.height': '{height} m',
   // VEW-113: an interior elevation's title: the room, and the way its wall looks out of it.
   'drawing.interior.title': '{room}, pared {way}: alzado interior',
@@ -6105,6 +6107,7 @@ export const es: Messages = {
   'sheet.handing.side.right': 'derecha',
   // --- One printable sheet at true scale (SHT-6) ---
   'sheet.drawing.title': 'Planta: {floor}',
+  'sheet.drawing.title.level': 'Planta: {floor}, nivel de piso {level}',
   'sheet.drawing.caption.one': 'Planta de {floor}, dibujada a {scale} en {paper}.',
   'sheet.drawing.caption.many': 'Planta de {floor}, planta {number} de {count}, dibujada a {scale} en {paper}.',
   'sheet.drawing.part': 'Parte {part} de {parts} de esta planta, a la misma escala: una línea discontinua marca dónde sigue la parte siguiente.',

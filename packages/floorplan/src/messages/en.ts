@@ -5437,6 +5437,8 @@ export const en = {
   'edit.stretch.turns': 'Stretching the plan {asked} would turn {walls}, which cross the line at an angle, so the rooms they bound would lose their shape. Stretch through a room whose walls cross the line square, or move one side of a room (grid_move_room_side).',
   'edit.stretch.turned': 'wall {wall} by {degrees}°',
   'drawing.section.ground': '{level} Ground',
+  'drawing.door.ground': '{level} Ground',
+  'drawing.floor.level': '{floor}, floor level {level}',
   'drawing.section.height': '{height} m',
   // VEW-113: an interior elevation's title: the room, and the way its wall looks out of it.
   'drawing.interior.title': '{room}, {way} wall: interior elevation',
@@ -6156,6 +6158,7 @@ export const en = {
   'sheet.handing.side.right': 'right',
   // --- One printable sheet at true scale (SHT-6) ---
   'sheet.drawing.title': '{floor} plan',
+  'sheet.drawing.title.level': '{floor} plan, floor level {level}',
   'sheet.drawing.caption.one': 'Floor plan of {floor}, drawn at {scale} on {paper}.',
   'sheet.drawing.caption.many': 'Floor plan of {floor}, floor {number} of {count}, drawn at {scale} on {paper}.',
   'sheet.drawing.part': 'Part {part} of {parts} of this floor, at the same scale: a dashed line is where the next part continues.',

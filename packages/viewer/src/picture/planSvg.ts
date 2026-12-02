@@ -18,7 +18,10 @@ import {
   buildFloorPlan,
   computeBounds,
   drawingMarks,
+  floorLevelOf,
+  levelText,
   limit,
+  titlesNameLevels,
   marksExtent,
   floorAbove,
   flowKindOf,
@@ -404,8 +407,17 @@ function traceNode(trace: { placement: TracePlacement; picture: TracePicture; op
   })
 }
 
-function marksOf(plan: FloorPlan, floor: string, drawing: PlanDrawing, around: Bounds, asked: DrawingMarksAsked | undefined): DrawingMarks | null {
-  if (asked === undefined || (asked.section == null && (asked.sections ?? []).length === 0 && asked.elevations !== true && asked.levels !== true && asked.schedule == null && asked.access == null && asked.setOut !== true)) return null
+function marksOf(plan: FloorPlan, floor: string, drawing: PlanDrawing, around: Bounds, given: DrawingMarksAsked | undefined): DrawingMarks | null {
+  // VEW-117: the ground at each outside door, unless the picture says otherwise, on a plan of more than one floor.
+  const doorLevels = given?.doorLevels ?? titlesNameLevels(plan)
+  const asked = given === undefined ? (doorLevels ? { doorLevels } : undefined) : { ...given, doorLevels }
+  if (asked === undefined || (asked.section == null && (asked.sections ?? []).length === 0 && asked.elevations !== true && asked.levels !== true && asked.schedule == null && asked.access == null && asked.setOut !== true)) {
+    if (asked !== undefined && asked.doorLevels === true) {
+      const doors = drawingMarks(plan, floor, drawing, around, asked)
+      return (doors.doorLevels ?? []).length > 0 ? doors : null
+    }
+    return null
+  }
   return drawingMarks(plan, floor, drawing, around, asked)
 }
 
@@ -605,10 +617,13 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
   const nodes = site === null ? traced : [...sitePlanNodes(site, look, mpp, words, units, { faint: true, plot: drawing.site === null, ...(options.paperScale === undefined ? {} : { paperScale: options.paperScale }) }), ...traced]
   // SHT-7: the title and the key in a band under the drawing, then what went wrong (MSG-8).
   // CNT-50: with the site's name (when the plan has no title) and its address after it, as stated.
-  const titled = [plan.title ?? plan.site?.name, plan.site?.address].filter((part): part is string => part !== undefined)
+  const titled = [plan.title ?? plan.site?.name, plan.site?.address, levelWords].filter((part): part is string => part !== undefined)
   // VEW-108: a floor drawn as footprints is titled a site plan.
   const titles = footprints ? [drawingText(words, 'drawing.site.title'), ...titled] : titled
   const title = on('title') && titles.length > 0 ? titles.join(drawingText(words, 'join.comma')) : null
+  // VEW-117: with the floor's finished floor level after them, on a plan of more than one floor.
+  const floorLevel = titlesNameLevels(plan) ? floorLevelOf(plan, floor) : null
+  const levelWords = floorLevel === null ? undefined : drawingText(words, 'drawing.floor.level', { floor: planFloors(plan).find((f) => f.id === floor)?.name ?? floor, level: levelText(floorLevel, units) })
   const painted = show.paintKey ?? []
   // CNT-10: a drawing of work keys its phases unless the key is turned off.
   const shownUses = show.colourBy === 'use' ? ROOM_USES.filter((use) => drawing.rooms.some((room) => uses.get(room.id) === use)) : []
