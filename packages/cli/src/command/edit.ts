@@ -55,6 +55,8 @@ export const EDIT_VERBS = {
   copy: 'grid_copy_plan',
   // CMD-65: buildings, flats or rooms moved by an offset or to a line.
   move: 'grid_move',
+  // CMD-131: a drafter's changes to an exported DXF or IFC read back into the plan.
+  'read-back': 'grid_read_back',
 } as const
 
 type Verb = keyof typeof EDIT_VERBS
