@@ -185,7 +185,7 @@ describe('ARE-8 the measures table', () => {
 
   it('names no measuring standard in the code, the messages or the docs, except through a figure record', () => {
     // Built from parts, so that this file does not name them either.
-    const names = [['RI', 'CS'], ['IP', 'MS'], ['Z7', '65'], ['BO', 'MA'], ['DIN ', '277'], ['WoF', 'lV'], ['N', 'RM\\b'], ['Code of Measuring', ' Practice'], ['Wohnfl', 'äche']]
+    const names = [['RI', 'CS'], ['IP', 'MS'], ['Z7', '65'], ['BO', 'MA'], ['DIN ', '277'], ['WoF', 'lV'], ['N', 'RM\\b'], ['Code of Measuring', ' Practice'], ['Wohnfl', 'äche'], ['GB/T 1', '7986']]
     const pattern = new RegExp(`\\b(?:${names.map((n) => n.join('')).join('|')})`)
     const files: string[] = []
     const walk = (dir: string): void => {

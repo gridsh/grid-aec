@@ -39,6 +39,7 @@ import { asksNeeds, roomNeeds } from './roomNeeds'
 import { EXACT_FIGURES, FIGURES, FIGURES_HEADING, isSeatingFigure, SEATING_WHATS, type Brief, type FactScope, type FigureWish, type Level, type ReachWish, type RoomWish, type SeatingTarget, type SeatingWhat, type Source } from './brief'
 import { routeTable, RouteTableRefused, type RouteTable } from '../quantities/routeTable'
 import { readUse } from '@ongrid/floorplan/types/floorplan'
+import { quotedGross } from '../quantities/chinaAreas'
 
 /** How a line stands: `met`, `missed`, `open` (nothing to measure yet), or `differs` (a size in a room's name). */
 export type BriefState = 'met' | 'missed' | 'open' | 'differs'
@@ -790,6 +791,29 @@ function wholePlanLine(c: Context, wish: FigureWish): BriefLine {
   return line(holds ? 'met' : 'missed', wish, wish.figure, `${figure.what} ${asked}, drawn ${shown} (${figure.measures}).`, { asked: limit, drawn: unit === '%' ? drawn.toFixed(1) : String(drawn), unit })
 }
 
+/** CMD-130: the least gross area of each flat as quoted where the plan will be built, one line. */
+function grossAreaLine(c: Context, wish: FigureWish): BriefLine {
+  const figure = FIGURES[wish.figure]
+  const limit = `at least ${asWritten(wish.value)}`
+  const asked = `${askedWord(wish.source)} ${limit}`
+  const unit = figure.unit
+  if (c.empty) return line('open', wish, wish.figure, say('en', 'brief.grossArea.open', { what: figure.what, asked }), { asked: limit, unit })
+  const quoted = quotedGross(planAreas(c.survey), wish.sharedCoefficient ?? null)
+  const unmeasured = (): BriefLine => line('open', wish, wish.figure, say('en', 'brief.figure.unmeasured', { what: figure.what, asked, measures: figure.measures }), { asked: limit, unit })
+  const shown = (v: number): string => v.toFixed(2)
+  if ('whole' in quoted) {
+    if (quoted.whole === null) return unmeasured()
+    return line(quoted.whole >= wish.value ? 'met' : 'missed', wish, wish.figure, say('en', 'brief.grossArea.whole', { what: figure.what, asked, drawn: shown(quoted.whole), measures: figure.measures }), { asked: limit, drawn: shown(quoted.whole), unit })
+  }
+  if (quoted.flats.some((f) => f.area === null)) return unmeasured()
+  const flats = quoted.flats as readonly { readonly name: string; readonly area: number }[]
+  const smallest = flats.reduce((a, b) => (b.area < a.area ? b : a))
+  const short = flats.filter((f) => f.area < wish.value)
+  if (short.length === 0) return line('met', wish, wish.figure, say('en', 'brief.grossArea.each', { what: figure.what, asked, flat: name(smallest.name), drawn: shown(smallest.area), measures: figure.measures }), { asked: limit, drawn: shown(smallest.area), unit })
+  const list = short.slice(0, 12).map((f) => `${q(f.name)} ${shown(f.area)} m²`).join(', ')
+  return line('missed', wish, wish.figure, say('en', 'brief.grossArea.short', { what: figure.what, asked, count: short.length, of: flats.length, flats: `${list}${short.length > 12 ? ', …' : ''}`, measures: figure.measures }), { asked: limit, drawn: shown(smallest.area), unit })
+}
+
 /**
  * CNT-66: the person's own figures for the sides and the foot of the beds, as grid_measure
  * what=beds sets each bed against them: a figure holds for a bed standing in a room it is for
@@ -814,6 +838,7 @@ function figureLines(c: Context, wish: FigureWish): BriefLine[] {
 function figureWishLines(c: Context, wish: FigureWish): BriefLine[] {
   if (isSeatingFigure(wish.figure)) return [seatingFigureLine(c, wish as FigureWish & { readonly figure: SeatingWhat })]
   if (wish.figure === 'efficiency' || wish.figure === 'homes' || wish.figure === 'storeys') return [wholePlanLine(c, wish)]
+  if (wish.figure === 'gross_area') return [grossAreaLine(c, wish)]
   const figure = FIGURES[wish.figure]
   const limit = `${figure.most ? 'at most' : 'at least'} ${asWritten(wish.value)}`
   const asked = `${askedWord(wish.source)} ${limit}`

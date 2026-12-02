@@ -27,9 +27,10 @@ export {
   CONFIRMED_STATUSES,
   isConfirmed,
   confirmedFigure,
-  MEASURING_DOCUMENTS
+  MEASURING_DOCUMENTS,
+  HOME_AREA_DOCUMENTS
 } from './figures'
-export type { ConfirmedFigure, MeasuringDocument, TableNames } from './figures'
+export type { ConfirmedFigure, HomeAreaDocument, HomeAreaNames, MeasuringDocument, TableNames } from './figures'
 export type { BuildingKind, FigureKey, FigureSpec, FigureUnit, Provenance, SourceCitation, Verification, VerificationStatus } from './figures'
 export { figuresFromSheet } from './fromSheet'
 export {

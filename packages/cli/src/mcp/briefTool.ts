@@ -36,6 +36,8 @@ const VALUE_SAYS: Readonly<Record<FigureName, string>> = {
   bed_foot_clear: 'The least clear floor at the foot of every bed, metres, square out over its whole width.',
   // ARE-119
   window_sill: 'The highest window sill above its floor, metres: 0 for windows down to the floor.',
+  // CMD-130
+  gross_area: 'The least gross area of each flat, m², as quoted where the plan will be built (in China its building area).',
 }
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { loadPlan } from '../command/plan'
@@ -186,6 +188,7 @@ const BRIEF_SCHEMA = {
             required: ['from'],
             additionalProperties: false,
           } } : {}),
+          ...(figure === 'gross_area' ? { shared_coefficient: { type: 'number', minimum: 0, maximum: 1, description: 'The person\'s shared-area coefficient, each flat\'s share of the common parts over its unit floor area (0.25). Left out, the common parts as drawn.' } } : {}),
           ...(figure === 'floor_area_ratio' ? { measure: { type: 'string', enum: RATIO_MEASURES, description: 'The gross measure the ratio is set by. Left out, the usual one for the plan\'s place, else gross external, said as assumed.' } } : {}),
           level: { type: 'string', enum: ['must', 'should'] },
           source: SAID.source,

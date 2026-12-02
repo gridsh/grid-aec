@@ -414,8 +414,37 @@ counts.
   on its own line.
 - The US (`US`): the living area under air of the floors at or above the ground floor, so a
   heated basement is not in the headline, beside the area under air with it.
+- China (`CN`): each flat's unit floor area and building area, [below](#a-flat-in-china).
 
 Elsewhere there is none.
+
+#### A flat in China
+
+For a plan built in China (CMD-130) `grid_areas` gives, under `local` and before the net line,
+the figures a buyer there asks for first, by the names people there give them. The names come
+from the record of the document people quote them by (`HOME_AREA_DOCUMENTS` in `packages/rules`),
+named only: its text was not read, an AI found it and no person has checked it (`ai-found`). The
+figures are Grid's own, made from the flats' figures above and nothing measured again:
+
+- **inside floor**: the flat's net area;
+- **walls**: its area to the party walls in the outside-face kind less its net, so its walls to
+  the outside face of its outer walls and the middle of each wall it shares with another flat,
+  the common parts or a neighbour;
+- **balconies**: the floor of the outdoor spaces it holds, counted only by the share the person
+  states in `outdoor_rules`; with none, none of it, and the answer gives the floor apart;
+- **unit floor area**: the three together;
+- **share of the common parts**: the unit floor area times the person's shared-area coefficient
+  (`shared_coefficient` in the call, else the one the brief's `gross_area` carries,
+  [brief.md](brief.md#the-persons-own-figures)), said as theirs, beside what the common parts this
+  plan draws come to; with none stated, the rooms in no flat, measured as a flat's walls are,
+  shared out by the flats' unit floor areas, and the coefficient that comes to, said as worked out
+  from this drawing and not the person's, since a developer's may hold common parts the plan does
+  not draw;
+- **building area**: the unit floor area with its share. A plan that lists no flats gets its gross
+  external area as its building area, and nothing else.
+
+A local rule may count otherwise, such as part of each outer wall or of a balcony; Grid applies
+none. In the library: `chinaAreas(areas, coefficient)` in `packages/cli/src/quantities/chinaAreas.ts`.
 
 ### The area table by use group
 

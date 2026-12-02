@@ -181,7 +181,7 @@ the plan with the marker, and `grid_diff` since that marker lists the brief's ch
 
 The figures under `figures` are the person's, not a code's or a standard's. The file holds them
 under the heading "The person's own figures: theirs, not from any code or standard.", and every
-answer lists them under it. Grid knows five sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), and the clear floor round the beds (CNT-66):
+answer lists them under it. Grid knows five sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), and the clear floor round the beds (CNT-66), and each flat's gross area (CMD-130):
 
 | Figure | Measured as | Short of it |
 |---|---|---|
@@ -200,6 +200,7 @@ answer lists them under it. Grid knows five sizes, all in metres, four site limi
 | `storeys` | ARE-69: a whole number, exactly: the floors at or above the ground floor | other than asked |
 | `bed_side_clear`, `bed_foot_clear` | CNT-66: metres, the clear floor square out from each side (left and right) or the foot of every bed, over its whole length, to the nearest wall face, room edge, column or standing item, as `grid_measure what=beds` gives it; a line for each side short of it, naming the bed, its room and what bounds it | less |
 | `window_sill` | ARE-119: the sill of every window above its floor; 0 for windows down to the floor | higher |
+| `gross_area` | CMD-130: m², each flat's gross area as it is quoted where the plan will be built: in China its building area, with its share of the common parts by the `shared_coefficient` the figure carries, else the common parts as drawn ([areas.md](areas.md#a-flat-in-china)); elsewhere its area to the middle of its party walls and the outside face of its outer walls; with no flats listed, the whole plan's gross external area. One line, the flats short of it named | less |
 
 **A figure for some rooms, uses, a fact or a way** (ARE-69): `door_width`, `corridor_width`,
 `turning_circle`, `step`, `ceiling_height`, `bed_side_clear`, `bed_foot_clear` and `window_sill` (ARE-119, a window counted for the rooms it opens from) take `rooms` (by name), `uses`, `fact` (as on a room
@@ -271,6 +272,15 @@ each says which width it measured. `door_width` takes `measure`: `clear` (left o
 `grid check` and `grid_check` list the figures of the brief beside the plan that the drawing
 misses, after the report and under their own heading: the person's, not from any code or
 standard. They carry no code in the record.
+
+**A target gross area with the person's coefficient** (CMD-130): `gross_area` takes
+`shared_coefficient`, 0 to 1, the person's share of the common parts over a flat's unit floor
+area. `grid_areas` reads it too when the call gives none, and says it as the person's, stated in
+the brief:
+
+```json
+"gross_area": { "value": 90, "shared_coefficient": 0.25, "level": "must", "source": "given", "quote": "about 90 square metres built, with the shared part" }
+```
 
 A figure Grid does not know is refused with the ones it knows. Each door, room or opening short
 of a figure is one line; a figure nothing is short of is one line met.

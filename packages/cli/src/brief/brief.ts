@@ -101,6 +101,8 @@ export const FIGURES = {
   bed_foot_clear: { what: 'bed foot clear', most: false, unit: 'm', least: 0, top: 100, site: false, measures: 'the clear floor square out from the foot of each bed, over its whole width, as grid_measure what=beds gives it' },
   // ARE-119: the highest window sill, room by room.
   window_sill: { what: 'window sill', most: true, unit: 'm', least: 0, top: 100, site: false, measures: 'the sill of every window above its floor' },
+  // CMD-130: the least gross area of each flat, as it is quoted where the plan will be built (`quantities/chinaAreas.ts`).
+  gross_area: { what: 'gross area', most: false, unit: 'm²', least: 0, top: 1_000_000, site: false, measures: 'each flat\'s gross area as quoted where the plan will be built: in China its building area, its share of the common parts by the brief\'s shared_coefficient or else as drawn; elsewhere its area to the middle of its party walls and the outside face of its outer walls; with no flats listed, the whole plan\'s gross external area' },
 } as const
 export type FigureName = keyof typeof FIGURES
 export const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[]
@@ -267,6 +269,8 @@ export interface FigureWish extends Said {
   readonly door: DoorMeasure | null
   /** ARE-100: for a building height, what it is measured from; left out or null, each building's own ground. */
   readonly datum?: HeightDatum | null
+  /** CMD-130: for a gross area, the person's shared-area coefficient (0 to 1); left out or null, none stated. */
+  readonly sharedCoefficient?: number | null
 }
 
 /**
@@ -641,7 +645,7 @@ function figureWishes(raw: unknown): FigureWish[] {
     const faults = new Faults()
     // ARE-69: a figure measured room by room or door by door may be for some rooms, uses, a fact or routes.
     const scoped = SCOPED_FIGURES.includes(figure) ? ['rooms', 'uses', 'fact', 'routes'] : []
-    const extra = [...scoped, ...(figure === 'floor_area_ratio' || figure === 'door_width' ? ['measure'] : []), ...(figure === 'building_height' ? ['datum'] : [])]
+    const extra = [...scoped, ...(figure === 'floor_area_ratio' || figure === 'door_width' ? ['measure'] : []), ...(figure === 'building_height' ? ['datum'] : []), ...(figure === 'gross_area' ? ['shared_coefficient'] : [])]
     faults.take(() => onlyKeys(value, ['value', ...extra, 'level', 'source', 'quote'], where))
     const v = value['value']
     const { unit, least, top } = FIGURES[figure]
@@ -669,8 +673,13 @@ function figureWishes(raw: unknown): FigureWish[] {
     }))
     // ARE-100: a height limit may say what it is measured from.
     const datum = figure !== 'building_height' ? null : faults.take(() => optional(value, 'datum', (d) => heightDatum(d, `${where}.datum`)))
+    // CMD-130: a gross area may carry the person's shared-area coefficient.
+    const sharedCoefficient = figure !== 'gross_area' ? null : faults.take(() => optional(value, 'shared_coefficient', (k) => {
+      if (typeof k !== 'number' || !Number.isFinite(k) || k < 0 || k > 1) throw new BriefRefused(`${where}.shared_coefficient must be a number from 0 to 1`)
+      return k
+    }))
     const saying = said(value, where, ['must', 'should'], faults)
-    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(datum === null ? {} : { datum }), ...saying })
+    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...saying })
   }
   return out
 }
@@ -873,7 +882,8 @@ export function briefJson(brief: Brief): Record<string, unknown> {
         value: w.value, ...(w.rooms.length > 0 ? { rooms: [...w.rooms] } : {}), ...(w.uses.length > 0 ? { uses: [...w.uses] } : {}),
         ...some('fact', w.fact === null ? null : factJson(w.fact)), ...(w.routes.length > 0 ? { routes: w.routes.map((r) => ({ ...some('from', r.from), to: r.to })) } : {}),
         ...some('measure', w.measure ?? w.door),
-        ...(w.datum === undefined || w.datum === null ? {} : { datum: { from: w.datum.from, ...some('level', w.datum.level) } }), ...s(w),
+        ...(w.datum === undefined || w.datum === null ? {} : { datum: { from: w.datum.from, ...some('level', w.datum.level) } }),
+        ...some('shared_coefficient', w.sharedCoefficient ?? null), ...s(w),
       }])),
     }
   }
