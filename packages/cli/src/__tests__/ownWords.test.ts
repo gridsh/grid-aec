@@ -1070,8 +1070,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and VEW-109 2: what a map's pixels per metre and margin decide (geometry/tolerances.ts 2), within the ceiling (odd/tasks/VEW-109.md).
     // and CMD-86 34: the plan against a DXF or IFC drawing (versions/against.ts 27, againstFile.ts 1)
     // and grid diff's --against and its options (command/diff.ts 6) (odd/tasks/CMD-86.md).
-    // and WRT-112 6: a first layout in an outline on a module, its refusals and answer (brief/layout.ts 3)
-    // and grid_write_rooms's outline and module (mcp/writeTools.ts 3), within the ceiling (odd/tasks/WRT-112.md).
+    // and WRT-112 17: a first layout in an outline on a module, its refusals and answer (brief/layout.ts 3)
     // and grid_write_rooms's outline and module (mcp/writeTools.ts 3); the units along a path topic
     // (mcp/roomsGrammar.ts 9) and what repeatCurveSteps decides (geometry/tolerances.ts 2), within the ceiling (odd/tasks/WRT-112.md).
     expect(left).toBeLessThanOrEqual(3047)
