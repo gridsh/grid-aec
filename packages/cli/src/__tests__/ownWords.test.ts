@@ -442,14 +442,14 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-35: four more, the kind, centre and sweep arguments and the descriptions' words for them.
   // WRT-97: grid_record_taped, its description, arguments and refusals.
   'packages/cli/src/mcp/stairTools.ts': [32, 'tools'],
-  // CMD-90: grid_write_sizes and grid_sizes, their descriptions, arguments, answers and refusals.
   'packages/cli/src/mcp/tapedTool.ts': [22, 'tools'],
   // WRT-105: grid_group_flat, rooms already written grouped into a flat.
-  // WRT-107: grid_mark_source, where values came from, its description, arguments and refusals.
-  // WRT-107: grid_mark_accessible, the rooms and routes that need to be accessible.
   'packages/cli/src/mcp/flatTool.ts': [13, 'tools'],
+  // WRT-107: grid_mark_source, where values came from, its description, arguments and refusals.
   'packages/cli/src/mcp/markTool.ts': [16, 'tools'],
+  // WRT-107: grid_mark_accessible, the rooms and routes that need to be accessible.
   'packages/cli/src/mcp/accessibleTool.ts': [16, 'tools'],
+  // CMD-90: grid_write_sizes and grid_sizes, their descriptions, arguments, answers and refusals.
   'packages/cli/src/mcp/sizesTool.ts': [43, 'tools'],
   // CNT-58: the sun's arguments, their help and refusals.
   'packages/cli/src/mcp/sunArgs.ts': [12, 'tools'],
