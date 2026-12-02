@@ -44,7 +44,7 @@ import { limit, tolerance } from '../geometry/tolerances'
 import type { FloorPlan } from '../types/floorplan'
 import { english, name as sayName, num, said, type Said } from '../messages/say'
 import { ROOMS_WALLS } from './compile'
-import { bestOrder, LayoutRefused, quote, shortest, slug, WEIGHT, type Layout, type LayoutRequest, type LayoutRoom, type PlacedRoom } from './layout'
+import { bestOrder, LayoutRefused, quote, slug, WEIGHT, type Layout, type LayoutRequest, type LayoutRoom, type PlacedRoom } from './layout'
 import { f2 } from './words'
 
 /** What an outline is measured to: the outside faces of its outside walls, or inside them. */

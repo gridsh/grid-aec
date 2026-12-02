@@ -112,7 +112,7 @@ export function quote(name: string): string {
  * square's side when it is smaller than that, and never so short that, keeping its area, the room
  * runs longer than `layoutLongest` times it.
  */
-export function shortest(area: number): number {
+function shortest(area: number): number {
   return r4(Math.max(Math.min(limit('layoutNarrowest'), Math.sqrt(area)), Math.sqrt(area / limit('layoutLongest'))))
 }
 
