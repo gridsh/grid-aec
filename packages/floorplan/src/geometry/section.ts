@@ -890,7 +890,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
         ...(room.void === true || outdoorRoofed(room) === false ? { open: true as const } : {}),
         ...(under === null ? {} : { through: under.through.map((t) => t.room) }),
         ...(sloped === null || headroom === null ? {} : { headroom: bands }),
-        ...(clipped === undefined ? {} : { slab: { floor: clipped.floor, height: snap(height) } })
+        ...(clipped === undefined ? {} : { slab: { floor: clipped.floor, height: snap(height) } }),
         ...sectionClear(room, floor, storey.clearHeight, base)
       })
     }
