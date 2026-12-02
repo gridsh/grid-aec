@@ -5097,11 +5097,11 @@ class Compiler {
 
   /** WRT-114: a polygon room's corners rounded (`corners.ts`), each corner's circle kept so its walls are curved. */
   private roundCorners(room: RoomDraft, r: number, at: number): void {
-    const mm = (v: number): number => Math.round(v * 1000) / 1000
+    const mm = (v: number): string => String(Math.round(v * 1000) / 1000)
     const done = roundedCorners(room.poly, r)
     if ('tooLarge' in done) {
       const [p, q] = done.tooLarge.side
-      this.stop('rooms/size', at, english(said('rooms.corners.tooLarge', { line: at, room: room.id, r: num(mm(r)), from: `${metres(p[0])},${metres(p[1])}`, to: `${metres(q[0])},${metres(q[1])}`, length: num(mm(done.tooLarge.length)), takes: num(mm(done.tooLarge.takes)), most: num(mm(done.tooLarge.most)) })))
+      this.stop('rooms/size', at, english(said('rooms.corners.tooLarge', { line: at, room: room.id, r: num(mm(r)), from: `${mm(p[0])},${mm(p[1])}`, to: `${mm(q[0])},${mm(q[1])}`, length: num(mm(done.tooLarge.length)), takes: num(mm(done.tooLarge.takes)), most: num(mm(done.tooLarge.most)) })))
     }
     const { shape } = done as { shape: CurvedShape }
     room.poly = shape.poly

@@ -206,8 +206,126 @@ export interface RampLayout {
   readonly oneIn: number
   /** The slope the plan states, in percent; null when it states none. */
   readonly statedSlope: number | null
-  /** On plan: a band as wide as the ramp along each stretch of its line, then a square at each turn, counter-clockwise. */
+  /**
+   * On plan: a band as wide as the ramp along each stretch of its line, then a square at each turn,
+   * counter-clockwise; WRT-114: for a curved ramp, the floor between its two arcs, half a turn a piece.
+   */
   readonly pieces: readonly (readonly Vec2[])[]
+  /** WRT-114: the arc its middle line follows, lower end first, when its points stand on one circle (`rampCircle`); else null. */
+  readonly curve: RampCurve | null
+}
+
+/**
+ * WRT-114: the arc a curved ramp's middle line follows: round `centre` at `radius`, from the angle
+ * `start` (radians, counter-clockwise from east) turning `sweep` radians, counter-clockwise
+ * positive, more than a whole turn for a helix of more than one.
+ */
+export interface RampCurve {
+  readonly centre: Vec2
+  readonly radius: number
+  readonly start: number
+  readonly sweep: number
+}
+
+/** WRT-114: a stretch of a curved ramp as one floor draws it: at most half a turn, solid or dashed. */
+export interface RampArc {
+  readonly start: number
+  readonly sweep: number
+  /** A turn other than the one nearest the floor drawn, which lies over or under it: dashed. */
+  readonly dashed: boolean
+}
+
+const TURN = 2 * Math.PI
+/** The turn between two points a curved ramp's outline is traced by on plan: a drawing size, as a curved wall's stations. */
+const RAMP_TRACE_STEP = TURN / 144
+
+/** The circle through three points, or null when they stand on one line. */
+function circleThrough(a: Vec2, b: Vec2, c: Vec2): { centre: Vec2; radius: number } | null {
+  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y))
+  const scaleOf = Math.max(distance(a, b), distance(b, c), distance(a, c))
+  if (!(Math.abs(d) > tolerance('parallel') * scaleOf * scaleOf)) return null
+  const a2 = a.x * a.x + a.y * a.y
+  const b2 = b.x * b.x + b.y * b.y
+  const c2 = c.x * c.x + c.y * c.y
+  const centre = { x: (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d, y: (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d }
+  return { centre, radius: distance(centre, a) }
+}
+
+/**
+ * WRT-114: the arc a ramp's middle line follows, when it has four points or more standing on one
+ * circle at equal steps of at most `rampArcStep`, all the same way round (as a helix's are);
+ * null for any other line, which is read as the straight stretches between its points.
+ */
+export function rampCircle(points: readonly Vec2[]): RampCurve | null {
+  if (points.length < 4) return null
+  const circle = circleThrough(points[0]!, points[1]!, points[2]!)
+  if (circle === null) return null
+  const { centre, radius } = circle
+  const near = tolerance('joint') * Math.max(1, radius)
+  if (points.some((p) => Math.abs(distance(centre, p) - radius) > near)) return null
+  const angle = (p: Vec2): number => Math.atan2(p.y - centre.y, p.x - centre.x)
+  const steps = points.slice(1).map((p, i) => Math.atan2(Math.sin(angle(p) - angle(points[i]!)), Math.cos(angle(p) - angle(points[i]!))))
+  const first = steps[0]!
+  if (!(Math.abs(first) > tolerance('parallel')) || Math.abs(first) > (tolerance('rampArcStep') * Math.PI) / 180) return null
+  if (steps.some((step) => Math.abs(step - first) * radius > near)) return null
+  return { centre, radius, start: angle(points[0]!), sweep: steps.reduce((sum, step) => sum + step, 0) }
+}
+
+/** The point at `angle` on a circle. */
+const onCircle = (centre: Vec2, radius: number, angle: number): Vec2 => ({ x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) })
+
+/** The floor between radii `inner` (0 for none) and `outer` from `start` turning `sweep`, counter-clockwise. */
+function sector(centre: Vec2, inner: number, outer: number, start: number, sweep: number): Vec2[] {
+  const n = Math.max(1, Math.ceil(Math.abs(sweep) / RAMP_TRACE_STEP))
+  const at = (k: number): number => start + (sweep * k) / n
+  const outside = Array.from({ length: n + 1 }, (_, k) => onCircle(centre, outer, at(k)))
+  const inside = inner > tolerance('noLength') ? Array.from({ length: n + 1 }, (_, k) => onCircle(centre, inner, at(n - k))) : [centre]
+  const ring = [...outside, ...inside]
+  return sweep < 0 ? ring.reverse() : ring
+}
+
+/** A sweep cut into stretches of at most half a turn, in order. */
+function halves(start: number, sweep: number): Array<{ start: number; sweep: number }> {
+  const n = Math.max(1, Math.ceil(Math.abs(sweep) / Math.PI - tolerance('parallel')))
+  return Array.from({ length: n }, (_, k) => ({ start: start + (sweep * k) / n, sweep: sweep / n }))
+}
+
+/**
+ * WRT-114: a curved ramp's arcs as the floor at its `end` draws them: the turn nearest that floor
+ * solid and the rest dashed (all solid when no floor is said), in stretches of half a turn at most.
+ */
+export function rampArcsOn(curve: RampCurve, end: 'lower' | 'upper' | null): RampArc[] {
+  const total = Math.abs(curve.sweep)
+  const way = Math.sign(curve.sweep)
+  const near = Math.min(total, TURN)
+  // The solid stretch, as the share of the sweep from the lower end: the first turn, or the last.
+  const solid: [number, number] = end === null ? [0, total] : end === 'lower' ? [0, near] : [total - near, total]
+  const out: RampArc[] = []
+  const add = (from: number, to: number, dashed: boolean): void => {
+    if (!(to - from > tolerance('noLength'))) return
+    for (const piece of halves(curve.start + way * from, way * (to - from))) out.push({ ...piece, dashed })
+  }
+  add(0, solid[0], true)
+  add(solid[0], solid[1], false)
+  add(solid[1], total, true)
+  return out
+}
+
+/** WRT-114: the stretch an up arrow is drawn on: the middle line's last stretch, or for a curved ramp its tangent at the upper end, the width long. */
+export function rampArrowLine(layout: Pick<RampLayout, 'line' | 'curve' | 'width'>): readonly Vec2[] {
+  const curve = layout.curve
+  if (curve === null) return layout.line
+  const end = curve.start + curve.sweep
+  const tip = onCircle(curve.centre, curve.radius, end)
+  const way = Math.sign(curve.sweep)
+  const tangent = { x: -Math.sin(end) * way, y: Math.cos(end) * way }
+  return [sub(tip, scale(tangent, layout.width)), tip]
+}
+
+/** WRT-114: the point halfway along a ramp's middle line, on its arc for a curved one; null to leave it to the line. */
+export function rampMiddle(layout: Pick<RampLayout, 'curve'>): Vec2 | null {
+  const curve = layout.curve
+  return curve === null ? null : onCircle(curve.centre, curve.radius, curve.start + curve.sweep / 2)
 }
 
 type RampFault = 'too-large' | 'duplicate-id' | 'unknown-floor' | 'same-floor' | 'no-rise' | 'no-run' | 'unknown-point'
@@ -312,7 +430,9 @@ export function planRamps(plan: FloorPlan): PlanRamps {
     }
     const fromLevel = fromEnd.level
     const toLevel = toEnd.level
-    const length = points.slice(1).reduce((sum, p, i) => sum + distance(points[i]!, p), 0)
+    // WRT-114: a middle line on one circle is the arc through its points, measured along the arc.
+    const circle = rampCircle(points)
+    const length = circle !== null ? circle.radius * Math.abs(circle.sweep) : points.slice(1).reduce((sum, p, i) => sum + distance(points[i]!, p), 0)
     const rise = Math.abs(toLevel - fromLevel)
     if (!(rise > tolerance('noLength'))) {
       faults.set(ramp, 'no-rise')
@@ -326,10 +446,14 @@ export function planRamps(plan: FloorPlan): PlanRamps {
     const line = up ? points : [...points].reverse()
     const half = ramp.width / 2
     const pieces: Vec2[][] = []
-    for (let i = 1; i < line.length; i++) {
+    const curve: RampCurve | null = circle === null ? null : up ? circle : { ...circle, start: circle.start + circle.sweep, sweep: -circle.sweep }
+    if (curve !== null) {
+      for (const piece of halves(curve.start, curve.sweep)) pieces.push(sector(curve.centre, Math.max(0, curve.radius - half), curve.radius + half, piece.start, piece.sweep))
+    }
+    for (let i = 1; i < line.length && curve === null; i++) {
       if (distance(line[i - 1]!, line[i]!) > tolerance('noLength')) pieces.push(band(line[i - 1]!, line[i]!, half))
     }
-    for (let i = 1; i < line.length - 1; i++) {
+    for (let i = 1; i < line.length - 1 && curve === null; i++) {
       const dir = distance(line[i - 1]!, line[i]!) > tolerance('noLength') ? normalize(sub(line[i]!, line[i - 1]!)) : { x: 1, y: 0 }
       pieces.push(square(line[i]!, dir, half))
     }
@@ -351,6 +475,7 @@ export function planRamps(plan: FloorPlan): PlanRamps {
       oneIn: length / rise,
       statedSlope: ramp.slope ?? null,
       pieces,
+      curve,
     })
   }
   const result: PlanRamps = { ramps: out, faults }
@@ -491,6 +616,13 @@ function rampIssues(plan: FloorPlan): Issue[] {
     for (const floor of new Set([ramp.from, ramp.to])) {
       if (bare.has(floor)) issues.push(issueOf(ramp.id, 'plan/ramp-level-only-floor', said('issue.plan/ramp-level-only-floor', { ramp: rampSaid(ramp), floor: name(floor) }), 'warning'))
     }
+  }
+  // WRT-114: a curved ramp wider than twice its middle line's radius crosses its own centre.
+  for (const layout of ramps) {
+    if (layout.curve === null || !here(layout.from, layout.to)) continue
+    if (layout.curve.radius - layout.width / 2 > tolerance('sameFace')) continue
+    const ramp = (plan.ramps ?? []).find((r) => r.id === layout.id)!
+    issues.push(issueOf(layout.id, 'plan/ramp-past-centre', said('issue.plan/ramp-past-centre', { ramp: rampSaid(ramp), width: num(metresText(layout.width)), radius: num(metresText(layout.curve.radius)) }), 'warning'))
   }
   for (const layout of ramps) {
     if (layout.statedSlope === null || !here(layout.from, layout.to)) continue

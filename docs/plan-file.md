@@ -25,7 +25,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [Opening patterns](#opening-patterns): `pattern/unknown-wall`, `pattern/does-not-fit`, `pattern/unknown-floor`, `pattern/no-wall-above`, `pattern/overlaps-opening`, `pattern/id-clash`
 - [Fixtures](#fixtures): `item/unknown-kind`, `item/too-large`, `item/no-size`, `item/duplicate-id`, `item/unknown-floor`, `item/outside-rooms`, `item/into-wall`, `item/too-tall`, `item/blocks-doorway`, `item/blocks-window`, `opening/door-hits-item`
 - [Columns and a structural grid](#columns-and-a-structural-grid): `plan/column-too-large`, `plan/column-duplicate-id`, `plan/column-unknown-floor`, `plan/column-through-floor`, `plan/grid-unknown-floor`
-- [Parking bays and ramps](#parking-bays-and-ramps): `plan/bay-too-large`, `plan/bay-duplicate-id`, `plan/bay-unknown-floor`, `plan/bay-number-repeated`, `plan/bays-overlap`, `plan/bay-in-wall`, `plan/bay-on-column`, `plan/bay-blocks-doorway`, `plan/bay-in-room`, `plan/bay-outside-rooms`, `plan/ramp-too-large`, `plan/ramp-duplicate-id`, `plan/ramp-unknown-floor`, `plan/ramp-same-floor`, `plan/ramp-no-rise`, `plan/ramp-no-run`, `plan/ramp-unknown-point`, `plan/ramp-level-only-floor`, `plan/ramp-slope-differs`
+- [Parking bays and ramps](#parking-bays-and-ramps): `plan/bay-too-large`, `plan/bay-duplicate-id`, `plan/bay-unknown-floor`, `plan/bay-number-repeated`, `plan/bays-overlap`, `plan/bay-in-wall`, `plan/bay-on-column`, `plan/bay-blocks-doorway`, `plan/bay-in-room`, `plan/bay-outside-rooms`, `plan/ramp-too-large`, `plan/ramp-duplicate-id`, `plan/ramp-unknown-floor`, `plan/ramp-same-floor`, `plan/ramp-no-rise`, `plan/ramp-no-run`, `plan/ramp-unknown-point`, `plan/ramp-level-only-floor`, `plan/ramp-slope-differs`, `plan/ramp-past-centre`
 - [Volumetric modules](#volumetric-modules): `plan/module-too-large`, `plan/module-duplicate-id`, `plan/module-unknown-floor`, `plan/module-unknown-type`, `plan/module-no-inside`, `plan/modules-overlap`, `plan/module-joint-narrow`
 - [Writing on the drawing, and the sketch layer](#writing-on-the-drawing-and-the-sketch-layer): `floor/sketch-drawn-only`, `plan/note-no-place`
 - [Facts of your own, and room numbers](#facts-of-your-own-and-room-numbers): what a part may carry, and where it goes
@@ -1646,6 +1646,14 @@ is a number.
   Grid keeps it beside the worked one and never puts one in place of the other; when the two are
   more than `rampSlopeDiffers` (0.5 percentage points) apart, it says so
   (`plan/ramp-slope-differs`), with the rise and the length.
+- A curved ramp (WRT-114): a middle line of four points or more standing on one circle at equal
+  steps of at most `rampArcStep` (30 degrees), all the same way round, as a helix's are, is read
+  as the arc through them. Its length is measured along the arc, its slab opening follows it, and
+  the drawing gives its two edges and its middle line as true arcs with the up arrow at its upper
+  end; on a floor it starts or ends on, the turn nearest that floor is drawn solid and its other
+  turns dashed. One whose width is twice its middle line's radius or more would cross its own
+  centre (`plan/ramp-past-centre`, a warning): it is drawn to the centre. The file holds only the
+  points, so nothing new is written.
 - An end of a ramp may state its own level instead of its floor's (LVL-39), so a ramp from a
   footway or the street needs no floor written to hold that level: `fromLevel` and `toLevel` (metres,
   from the ground floor's floor level, as a floor's `elevation`), `fromGround` and `toGround` (`true`:

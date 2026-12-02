@@ -43,7 +43,7 @@ import type { LiftSymbol } from './liftSymbol'
 import { liftSymbol } from './liftSymbol'
 import { floorOf, planFloors, wholePlan } from './floors'
 import { columnFootprint, columnRoom, columnStandsOn, soundColumns } from './columns'
-import { bayFootprint, planRamps, rampsOnFloor, soundBays } from './parking'
+import { bayFootprint, planRamps, rampArcsOn, rampArrowLine, rampMiddle, rampsOnFloor, soundBays, type RampArc } from './parking'
 import { gridsOn, planGrid, type PlanGrid } from './structuralGrid'
 import type { BayKindStated, ColumnShape } from '../types/floorplan'
 import { statedOutline } from './massing'
@@ -281,6 +281,18 @@ export interface PlanRamp {
   readonly arrow: readonly Vec2[] | null
   /** Where its slope is written: halfway along its middle line. */
   readonly labelAt: Vec2
+  /**
+   * WRT-114: a curved ramp, drawn as arcs round `centre` (its edges at `inner` and `outer`, its
+   * middle line at `middle`; `inner` 0 when its width crosses its centre) in place of `pieces`,
+   * each arc solid or, for a turn other than this floor's, dashed. Left out for a straight ramp.
+   */
+  readonly curve?: {
+    readonly centre: Vec2
+    readonly inner: number
+    readonly outer: number
+    readonly middle: number
+    readonly arcs: readonly RampArc[]
+  }
 }
 
 /**
@@ -727,17 +739,25 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
   // CNT-19 (C29): the parking bays on this floor, and the ramps that start or end on it.
   const bays = plan.bays === undefined ? undefined : soundBays(plan).map((bay): PlanBay => ({ id: bay.id, number: bay.number ?? null, kind: bay.kind ?? null, outline: bayFootprint(bay), centre: { x: bay.at[0], y: bay.at[1] } }))
   for (const bay of bays ?? []) extent.push(...bay.outline)
-  const ramps = plan.ramps === undefined ? undefined : (drawnFloor === null ? planRamps(plan).ramps : rampsOnFloor(plan, drawnFloor)).map((ramp): PlanRamp => ({
-    id: ramp.id,
-    name: ramp.name,
-    end: drawnFloor !== null && drawnFloor === ramp.upper.floor ? 'upper' : 'lower',
-    pieces: ramp.pieces,
-    line: ramp.line,
-    slope: ramp.slope,
-    statedSlope: ramp.statedSlope,
-    arrow: arrowHead(ramp.line, ramp.width),
-    labelAt: alongLine(ramp.line, ramp.length / 2)
-  }))
+  const ramps = plan.ramps === undefined ? undefined : (drawnFloor === null ? planRamps(plan).ramps : rampsOnFloor(plan, drawnFloor)).map((ramp): PlanRamp => {
+    const end = drawnFloor !== null && drawnFloor === ramp.upper.floor ? 'upper' : 'lower'
+    // WRT-114: a curved ramp's turns: this floor's solid, the others dashed; both ends on one floor, all solid.
+    const own = drawnFloor === null || ramp.lower.floor === ramp.upper.floor ? null : end
+    return {
+      id: ramp.id,
+      name: ramp.name,
+      end,
+      pieces: ramp.pieces,
+      line: ramp.line,
+      slope: ramp.slope,
+      statedSlope: ramp.statedSlope,
+      arrow: arrowHead(rampArrowLine(ramp), ramp.width),
+      labelAt: rampMiddle(ramp) ?? alongLine(ramp.line, ramp.length / 2),
+      ...(ramp.curve === null
+        ? {}
+        : { curve: { centre: ramp.curve.centre, inner: Math.max(0, ramp.curve.radius - ramp.width / 2), outer: ramp.curve.radius + ramp.width / 2, middle: ramp.curve.radius, arcs: rampArcsOn(ramp.curve, own) } })
+    }
+  })
   for (const ramp of ramps ?? []) for (const piece of ramp.pieces) extent.push(...piece)
   const steps = planSteps(plan, index, broken)
   const stepMarks = stepLevelMarks(plan, steps)

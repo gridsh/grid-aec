@@ -738,7 +738,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-109: two more, what a map's pixels per metre and margin decide.
   // VEW-113: two more, what interiorElevationReach decides.
   // CMD-88: three more, what rebuiltEnds decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [604, 'developer'],
+  // WRT-114: four more, what rampArcStep decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [608, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

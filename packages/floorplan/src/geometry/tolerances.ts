@@ -1940,6 +1940,17 @@ export const TOLERANCES = {
       'levels and its run give is worth a look; both are kept and returned.',
     basis: own
   },
+  rampArcStep: {
+    kind: 'tolerance',
+    value: 30,
+    unit: 'degree',
+    decides:
+      'The most a ramp\'s middle line may turn between two of its points and still be read as one ' +
+      'arc (WRT-114): four points or more on one circle, at equal steps of no more than this, all ' +
+      'the same way round, are a curved ramp, measured along the arc and drawn as arcs; a line ' +
+      'that turns more at a point is straight stretches.',
+    basis: own
+  },
 
   // ── Volumetric modules (LVL-33) ─────────────────────────────────────────────────────────────
   moduleOverlap: {
