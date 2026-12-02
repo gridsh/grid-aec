@@ -23,7 +23,6 @@ import type { Floor, FloorPlan, Opening, Room, Wall } from './plan'
 import type { WallEnds } from './wall'
 import { wallJoints } from './joints'
 import { rebuildPartners, rebuildsIn, wallsReadRebuilt, withRebuilds } from './rebuilds'
-import type { Phase } from '../types/floorplan'
 import type { Column, Item, Phase } from '../types/floorplan'
 import { english, name, said, type Said } from '../messages/say'
 import type { MessageKey } from '../messages/en'
@@ -107,14 +106,13 @@ export function planInState<P extends FloorPlan>(plan: P, state: PlanState): P {
   const walls = plan.walls.filter((w) => standsIn(read.wall(w), state) || rebuilt.has(w.id))
   const openings = plan.openings.filter((o) => standsIn(read.opening(o), state))
   const rooms = plan.rooms.filter((r) => standsIn(read.room(r), state))
-  if (walls.length === plan.walls.length && openings.length === plan.openings.length && rooms.length === plan.rooms.length && keepsItems && keepsColumns) return plan
-  return { ...plan, walls, openings, rooms, ...(keepsItems ? {} : { items }), ...(keepsColumns ? {} : { columns }) }
-  return withRebuilds({ ...plan, walls, openings, rooms }, rebuildsIn(plan, read.wall))
   // CNT-74: the fixtures and columns that stand then; a list that loses none is left as it is.
   const items = (plan.items ?? []).filter((i) => standsIn(read.item(i), state))
   const columns = (plan.columns ?? []).filter((c) => standsIn(read.column(c), state))
   const keepsItems = items.length === (plan.items ?? []).length
   const keepsColumns = columns.length === (plan.columns ?? []).length
+  if (walls.length === plan.walls.length && openings.length === plan.openings.length && rooms.length === plan.rooms.length && keepsItems && keepsColumns) return plan
+  return withRebuilds({ ...plan, walls, openings, rooms, ...(keepsItems ? {} : { items }), ...(keepsColumns ? {} : { columns }) }, rebuildsIn(plan, read.wall))
 }
 
 /** The ids of the parts read in this phase. */
