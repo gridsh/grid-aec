@@ -96,6 +96,8 @@ import { outlineKnown, slabOutline } from './outline'
 import { buildingPlan, isOutdoor, outdoorOnlyWalls } from './outdoor'
 import { KEPT_DRAWN, keptIn } from './kept'
 import { facadeDatums, type DatumReference, type PlanDatum } from './datums'
+import { facadePartyWalls, withUpstands, type FacadePartyWall, type FloorFront } from './facadePartyWalls'
+export type { FacadePartyWall } from './facadePartyWalls'
 
 /** The sides a facade is drawn for: the drawing's four (C4). */
 export const FACADE_SIDES = COMPASS_SIDES
@@ -332,6 +334,8 @@ export interface Facade {
   readonly items: readonly string[]
   /** SHT-63: the parts of the facade and the dormers it shows, by id, floor by floor; left out when it shows none. */
   readonly parts?: readonly string[]
+  /** SHT-59: the party walls it draws up the facade and through the roof, left to right; left out when there is none. */
+  readonly partyWalls?: readonly FacadePartyWall[]
 }
 
 type Pair = readonly [number, number]
@@ -987,6 +991,8 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
   // VEW-33: under another floor a storey's top is that floor's slab: full-height walls rise to it.
   const topUnder = wallTopsUnder(plan, envelope, elevations)
   const seen: Seen[] = []
+  // SHT-59: each floor's edges facing the side and its walls, for the party walls.
+  const fronts: FloorFront[] = []
   const add = (face: Omit<Seen, 'order'>): void => {
     seen.push({ ...face, order: seen.length })
   }
@@ -1018,6 +1024,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
       openingsOf.set(opening.wall, [...(openingsOf.get(opening.wall) ?? []), opening])
     }
     const edges = edgesFacing(env.outline, direction)
+    fronts.push({ floor: floor.id, edges, walls, thickest })
     // VEW-29: a slab's edge is a band of its own only where its thickness is stated; unstated, the
     // wall above it stands down over the edge, as brick and render do, with no string course.
     const bandStated = env.slab !== null && env.slab.thicknessStated
@@ -1264,10 +1271,13 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     const behind = [...tiers.keys()].filter((d) => d >= depth - tolerance('facadeSameDepth')).sort((x, y) => x - y)[0]
     return behind === undefined ? 2 : tiers.get(behind)!
   }
-  const faces: FacadeFace[] = drawn.flatMap(({ depth }, i) => {
+  const seenFaces: FacadeFace[] = drawn.flatMap(({ depth }, i) => {
     const face = kept[i]
     return face === null || face === undefined ? [] : [{ ...face, tier: tierOf(face, depth) }]
   })
+  // SHT-59: the party walls up the facade and through the roof, and their upstands where stated.
+  const party = facadePartyWalls(plan, fronts, seenFaces, direction, across)
+  const faces = withUpstands(seenFaces, party.upstands)
 
   const levels: FacadeLevel[] = floors
     .filter((f) => faces.some((face) => face.floor === f.id))
@@ -1310,6 +1320,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     ...facadeDatums(plan),
     items: (plan.items ?? []).filter((item) => itemIds.has(item.id)).map((item) => item.id),
     ...(partIds.length === 0 ? {} : { parts: partIds })
+    ...(party.lines.length === 0 ? {} : { partyWalls: party.lines })
   }
 }
 
