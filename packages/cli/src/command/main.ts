@@ -26,7 +26,7 @@ import { openProject, PathRefused, type Project } from '../fs/projectFiles'
 import { TextNotDecoded } from '../fs/textEncoding'
 import { FontsMissing } from '../sheet/fonts'
 import { linkSeats, occupancyFileOf, occupancyText, OccupancyRefused, readOccupancy } from '../occupancy/occupancy'
-import { checkDrawingRequest, drawingIntoProject, drawingLine, drawingOutFiles, makeDrawing, makeSheet, readSheetWords, sheetIntoProject, sheetKindOf, sheetLanguage, type SheetRequest } from '../sheet/sheetFile'
+import { checkDrawingRequest, drawingIntoProject, drawingLine, drawingOutFiles, includeOption, makeDrawing, makeSheet, readSheetWords, sheetIntoProject, sheetKindOf, sheetLanguage, type SheetRequest } from '../sheet/sheetFile'
 import { askedLanguage, languageFor, spokenPlan, unknownLanguage } from './language'
 import { closingLine, unknownLanguageLine } from '../mcp/closingLine'
 import { inLanguage } from './words'
@@ -178,7 +178,7 @@ const COMMANDS = {
     options: EXPORT_OPTIONS,
   },
   sheet: {
-    usage: 'grid sheet [<plan.json>] [--layout client|check|drawing] [--sheet <sheet.json>] [--scale 1:N] [--paper A4|A3|A2|A1|A0] [--floor <id>] [--room-sizes on|off] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
+    usage: 'grid sheet [<plan.json>] [--layout client|check|access|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--scale 1:N] [--paper A4|A3|A2|A1|A0] [--floor <id>] [--room-sizes on|off] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
     summary: 'Writes the plan as an A3 PDF for people (client, with the words of <plan>.sheet.json, or check, with ids and findings), or one floor at a true scale as a PDF, SVG and PNG (drawing).',
     options: SHEET_OPTIONS,
   },
@@ -722,12 +722,14 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
       ...(parsed.values.has('--split') ? { split: true } : {}),
     }
     const kind = sheetKindOf(request)
+    // SHT-64: the record's pages, asked for by name.
+    const include = includeOption(textOf(parsed, '--include'), kind)
     if (kind === 'drawing') return drawingCommand(io, projectOption, planFile, request)
     const layout = kind
     const project = openProject(projectOption, io.cwd)
     const words = layout === 'client' ? readSheetWords(project, planFile, loadPlan(project, planFile), request.sheet) : null
     if (request.out === undefined) {
-      const done = await sheetIntoProject(project, planFile, layout, words, sheetLanguage(request), request.date)
+      const done = await sheetIntoProject(project, planFile, layout, words, sheetLanguage(request), request.date, false, { include })
       warnLeftOut(io, done.loaded)
       if (done.note) io.stderr(`${done.note}\n`)
       io.stdout(`Wrote ${project.shown(done.written)}\n`)
@@ -735,7 +737,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     }
     // Drawing a large plan takes seconds: a file that can't be written is refused first.
     checkWritable(project, request.out)
-    const made = await makeSheet(project, planFile, layout, words, sheetLanguage(request), request.date)
+    const made = await makeSheet(project, planFile, layout, words, sheetLanguage(request), request.date, false, { include })
     warnLeftOut(io, made.loaded)
     if (made.note) io.stderr(`${made.note}\n`)
     io.stdout(`Wrote ${project.shown(write(project, request.out, made.pdf))}\n`)

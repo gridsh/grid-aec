@@ -40,6 +40,7 @@ import { scaleText } from './drawingPapers'
 import type { NamedSectionLine } from '@ongrid/floorplan/geometry/drawingMarks'
 import { displayFor, sqFt } from '../quantities/units'
 import { areaIn, showLength, shownAreaUnit, type Display } from '@ongrid/floorplan/types/units'
+import { reviewBodies, type SheetReview } from './reviewPages'
 
 /** SHT-27: `access` is the access sheet: the access measurements drawn on each floor, then their tables. SHT-32: `works`, the building work before and after. */
 export type SheetLayout = 'client' | 'check' | 'access' | 'works'
@@ -187,6 +188,8 @@ export interface SheetOptions {
   readonly date: Date
   /** MSG-11: the language of the sheet's own words, with its decimal mark. English when left out. */
   readonly language?: Language
+  /** SHT-64: the revisions, the brief and the seen notes, when the sheet is asked for them; their pages come last. */
+  readonly review?: SheetReview
 }
 
 /**
@@ -790,13 +793,14 @@ export function sheetPages(loaded: LoadedPlan, words: SheetWords | null, layout:
   const own = loaded.plan.name ?? loaded.plan.site?.name ?? options.name
   const name = layout === 'client' ? words?.name ?? own : own
   const w = wordsIn(options.language ?? DEFAULT_LANGUAGE)
-  const bodies = layout === 'client'
+  const bodies: Body[] = layout === 'client'
     ? clientBodies(loaded, words, own, w, options.date, options.accessNotes)
     : layout === 'access'
       ? accessSheetBodies(loaded, own, w, options.access ?? readAccess(undefined, '', loaded.plan))
       : layout === 'works'
         ? worksSheetBodies(loaded, own, w, options.date)
         : checkBodies(loaded, own, w, options.date)
+  if (options.review !== undefined) bodies.push(...reviewBodies(options.review, name, w, (day) => dateText(day, w)))
   const date = dateText(options.date, w)
   const label = w.say('label')
   const pages = bodies.map((body, i): SheetPage => ({
