@@ -71,7 +71,7 @@ describe('the path a unit is repeated along', () => {
     const cut = cutRoom([[9, 1], [11, 1], [11, 2], [9, 2]], ring)
     expect(cut.kind).toBe('cut')
     // The east side cut shorter keeps its word; a side cut away goes to the side the cut made facing its way.
-    expect(cutSide([[9, 1], [11, 1], [11, 2], [9, 2]], (cut as { poly: Array<[number, number]> }).poly, 'east')).toBe('east')
+    expect(cutSide([[9, 1], [11, 1], [11, 2], [9, 2]], cut.kind === 'cut' ? cut.poly : [], 'east')).toBe('east')
   })
 })
 
