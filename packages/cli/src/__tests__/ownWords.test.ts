@@ -45,7 +45,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-106: three more, the in-line wish's refusals.
   // ARE-119: nine more, the refusals of a room's fixtures, its door, its people and their ratios.
   'packages/cli/src/brief/brief.ts': [99, 'agent'],
-  'packages/cli/src/brief/layout.ts': [33, 'notYet'],
+  'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
   // ARE-66: the corridor width wording now comes from the message files.
@@ -553,7 +553,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-107: one more, grid_export's colliders.
   // CMD-91: two more, grid_change_opening's openings and floor.
   // WRT-110: two more, grid_write_rooms's mode and its refusal beside layout, scan or from.
-  'packages/cli/src/mcp/writeTools.ts': [211, 'tools'],
+  'packages/cli/src/mcp/writeTools.ts': [214, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
@@ -1070,6 +1070,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and VEW-109 2: what a map's pixels per metre and margin decide (geometry/tolerances.ts 2), within the ceiling (odd/tasks/VEW-109.md).
     // and CMD-86 34: the plan against a DXF or IFC drawing (versions/against.ts 27, againstFile.ts 1)
     // and grid diff's --against and its options (command/diff.ts 6) (odd/tasks/CMD-86.md).
+    // and WRT-112 6: a first layout in an outline on a module, its refusals and answer (brief/layout.ts 3)
+    // and grid_write_rooms's outline and module (mcp/writeTools.ts 3), within the ceiling (odd/tasks/WRT-112.md).
     expect(left).toBeLessThanOrEqual(3047)
   })
 

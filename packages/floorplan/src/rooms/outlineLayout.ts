@@ -29,8 +29,10 @@
  *
  * With a planning module, each wall between two rooms, the hall's too, stands on the nearest
  * module line, counted from the outside walls' centre lines, and no room is narrower than one
- * module between centre lines; the hall is the whole number of modules nearest its width, at least
- * one, between its walls' centre lines. The outline's own sides stay where it says: an outline that is not
+ * module between centre lines. The hall is the fewest whole modules, between its walls' centre lines,
+ * whose clear width (wall face to wall face) is at least the hall's width (the brief's corridor, or
+ * `layoutHall`); a hall against the outside wall also takes what the outline leaves past the
+ * module's last line. The outline's own sides stay where it says: an outline that is not
  * a whole number of modules leaves its last room off the module, which WRT-111 says. The text
  * starts with the module's grid line, so the grid is drawn and its modules counted.
  *
@@ -134,10 +136,12 @@ interface Tried {
  * The walls between bands or rooms moved to the module's lines: `cuts` are their centre lines,
  * from `lo` (the outside wall's centre line, the grid's first line) to `hi` (the other outside
  * wall's). `least` is how far apart, centre line to centre line, the walls round each band must
- * stand at the least (a whole number of modules but for the last band, which ends at `hi`). Null
- * when the bands cannot each have it.
+ * stand at the least (a whole number of modules but for the last band, which ends at `hi`). A band
+ * marked `exact` (the hall) takes its least and no more: the wall after it stands that far from
+ * the one before, or, when it is the last band, the wall before it stands as far up as it can.
+ * Null when the bands cannot each have it.
  */
-function snapCuts(cuts: readonly number[], lo: number, hi: number, m: number, least: readonly number[]): number[] | null {
+function snapCuts(cuts: readonly number[], lo: number, hi: number, m: number, least: readonly number[], exact: readonly boolean[] = []): number[] | null {
   const up = (v: number): number => Math.max(1, Math.ceil(v / m - eps())) * m
   const out: number[] = []
   const n = cuts.length
@@ -145,16 +149,25 @@ function snapCuts(cuts: readonly number[], lo: number, hi: number, m: number, le
     const prev = i === 0 ? lo : out[i - 1]!
     let c = lo + Math.round((cuts[i]! - lo) / m) * m
     const min = prev + up(least[i]!)
+    if (exact[i] === true) c = min
     if (c < min - eps()) c = min
     // The bands after this one each take their least, the last up to the far wall.
     let after = least[n]!
     for (let j = i + 1; j < n; j++) after += up(least[j]!)
     const most = lo + Math.floor((hi - after - lo) / m + eps()) * m
-    if (c > most + eps()) c = most
+    if (c > most + eps() || (i === n - 1 && exact[n] === true)) c = most
     if (c < min - eps()) return null
     out.push(r4(c))
   }
   return out
+}
+
+/**
+ * How many modules a hall is between its walls' centre lines: the fewest whose clear width, less
+ * `walls` (the halves of the two walls either side of it), is at least `width`, and at least one.
+ */
+export function hallModules(width: number, m: number, walls: number): number {
+  return Math.max(1, Math.ceil((width + walls) / m - eps()))
 }
 
 /** Lengths shared in proportion to weights, with a wall between each two, over `length`. */
@@ -280,9 +293,10 @@ export function layOutInOutline(request: OutlineRequest): OutlineLayout {
     const depths = bands.map((b) => (b.hall ? hallDepth : (free * rowsArea(b)) / total))
     let vcuts = cutsOf(depths, wall)
     if (m !== null) {
-      // The hall the whole modules nearest its width, at least one; a row a module deep, the last at least half one.
-      const least = bands.map((b, i) => (b.hall ? Math.max(1, Math.round((hallDepth + wall) / m)) * m : i === bands.length - 1 ? m / 2 : m))
-      const snapped = snapCuts(vcuts, -out / 2, V + out / 2, m, least)
+      // The hall the fewest whole modules whose clear width is the hall's width; a row a module deep, the last at least half one.
+      const last = (i: number): boolean => i === bands.length - 1
+      const least = bands.map((b, i) => (b.hall ? hallModules(hallDepth, m, last(i) ? wall / 2 + out / 2 : wall) * m : last(i) ? m / 2 : m))
+      const snapped = snapCuts(vcuts, -out / 2, V + out / 2, m, least, bands.map((b) => b.hall))
       if (snapped === null) return null
       vcuts = snapped
     }
@@ -472,6 +486,30 @@ export function areaLine(layout: OutlineLayout, a: OutlineArea): string {
   const by = a.drawn - a.asked
   if (a.kept) return english(said('rooms.outlineLayout.areaKept', { ...values, asked: num(f2(a.asked)) }))
   return english(said(by >= 0 ? 'rooms.outlineLayout.areaMore' : 'rooms.outlineLayout.areaLess', { ...values, asked: num(f2(a.asked)), by: num(f2(Math.abs(by))) }))
+}
+
+/**
+ * The outline a tool's words ask for: `<width> x <depth>`, `<area> m2` (or m²), either with
+ * `inside` or `outside` after it (outside when left out), or `plot` for the plot less its
+ * set-backs. Lengths in metres. Refused, in words, when it is none of them.
+ */
+export function readOutline(text: string): OutlineAsked | 'plot' {
+  const words = text.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (words === 'plot') return 'plot'
+  const value = '(\\d+(?:\\.\\d+)?|\\.\\d+)'
+  const measure = '(?: (inside|outside))?'
+  const sides = new RegExp(`^${value} ?x ?${value}${measure}$`).exec(words)
+  const area = sides === null ? new RegExp(`^${value} ?(?:m2|m²)${measure}$`).exec(words) : null
+  const refuse = (): never => {
+    throw new LayoutRefused(english(said('rooms.outlineLayout.form', { word: text.trim() })))
+  }
+  if (sides !== null) {
+    const [width, depth] = [Number(sides[1]), Number(sides[2])]
+    if (!(width > 0) || !(depth > 0)) refuse()
+    return { width, depth, area: null, measure: (sides[3] as OutlineMeasure | undefined) ?? 'outside', at: null }
+  }
+  if (area !== null && Number(area[1]) > 0) return { width: null, depth: null, area: Number(area[1]), measure: (area[2] as OutlineMeasure | undefined) ?? 'outside', at: null }
+  return refuse()
 }
 
 /** Why the plot gives no outline: it states none, it is no rectangle square to the drawing, or its set-backs leave nothing. */

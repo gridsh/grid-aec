@@ -13,7 +13,9 @@
  */
 import path from 'node:path'
 import { limit } from '@ongrid/floorplan/geometry/tolerances'
-import { layOut, LayoutRefused, type Layout, type LayoutRoom, type LayoutShape, type PlacedRoom } from '@ongrid/floorplan/rooms'
+import { areaLine, layOut, LayoutRefused, layOutInOutline, outlineLayoutLines, plotOutline, type Layout, type LayoutRoom, type LayoutShape, type OutlineAsked, type PlacedRoom } from '@ongrid/floorplan/rooms'
+import { english, name, said } from '@ongrid/floorplan/messages'
+import { loadPlan } from '../command/plan'
 import { PLAN_FILE_MAX_BYTES } from '../command/planText'
 import { refusePlanTarget } from '../command/planFile'
 import type { Project } from '../fs/projectFiles'
@@ -57,6 +59,10 @@ export interface LayoutAsked {
   readonly brief?: boolean
   readonly arrangement?: Arrangement
   readonly floors?: number
+  /** WRT-112: the outline to lay the rooms out in, or `plot` for the plot less its set-backs; the brief's footprint when left out. */
+  readonly outline?: OutlineAsked | 'plot'
+  /** WRT-112: the planning module the walls between the rooms stand on, in metres. */
+  readonly module?: number
 }
 
 const q = (text: string): string => JSON.stringify(text)
@@ -105,8 +111,16 @@ export function writeLayout(project: Project, planFile: string, shape: LayoutSha
   project.resolve(planFile)
   const read = briefOf(project, planFile)
   const { rooms, hall, notPlaced } = roomsOf(read.brief)
+  const wings = options.arrangement !== undefined || (options.floors ?? 1) > 1 || rooms.length > limit('layoutRooms')
+  // WRT-112: in an outline asked for, or the brief's footprint, on a module or none.
+  const footprint = read.brief.footprint
+  const fromBrief: OutlineAsked | null = footprint === null ? null : { width: footprint.width, depth: footprint.depth, area: footprint.width === null ? footprint.area : null, measure: footprint.measure ?? 'outside', at: null }
+  if (options.outline !== undefined || options.module !== undefined || (fromBrief !== null && !wings)) {
+    if (wings) throw new RoomsRefused('rooms/layout', english(said('rooms.outlineLayout.wings', { most: limit('layoutRooms') })))
+    return writeInOutline(project, planFile, shape, options, read, { rooms, hall, notPlaced }, fromBrief)
+  }
   // CMD-72: past the rooms every way of sharing is tried for, or asked for bars or floors, in bars.
-  if (options.arrangement !== undefined || (options.floors ?? 1) > 1 || rooms.length > limit('layoutRooms')) {
+  if (wings) {
     return writeWings(project, planFile, shape, options, read, { rooms, hall, notPlaced })
   }
   let layout: Layout
@@ -140,6 +154,55 @@ export function writeLayout(project: Project, planFile: string, shape: LayoutSha
   const data: LayoutData = {
     shape, rooms: layout.text, outline: layout.outline, added: layout.added?.name ?? null, notKept, notPlaced, touch: layout.touch,
     arrangement: null, floors: 1, addedRooms: layout.added === null ? [] : [{ id: layout.added.id, name: layout.added.name, kind: 'corridor' }],
+  }
+  return { done, layout: data, lines: [...done.lines, ...lines] }
+}
+
+/**
+ * WRT-112: a first layout in an outline: the one asked, the plot less its set-backs, or the
+ * brief's footprint, on the module asked or none, written and said room by room, asked and drawn.
+ */
+function writeInOutline(
+  project: Project,
+  planFile: string,
+  shape: LayoutShape,
+  options: LayoutAsked,
+  read: { readonly file: string; readonly brief: Brief },
+  { rooms, hall, notPlaced }: { rooms: LayoutRoom[]; hall: LayoutRoom | null; notPlaced: string[] },
+  fromBrief: OutlineAsked | null,
+): { readonly done: WriteDone; readonly layout: LayoutData; readonly lines: readonly string[] } {
+  let outline: OutlineAsked
+  let from = said('rooms.outlineLayout.fromAsked', { file: name(read.file) })
+  if (options.outline === 'plot') {
+    const plot = project.exists(planFile) ? plotOutline(loadPlan(project, planFile, { whole: true }).plan) : 'none'
+    if (plot === 'none') throw new RoomsRefused('rooms/layout', english(said('rooms.outlineLayout.noPlot')))
+    if (plot === 'shape') throw new RoomsRefused('rooms/layout', english(said('rooms.outlineLayout.plotShape')))
+    if (plot === 'tight') throw new RoomsRefused('rooms/layout', `No first layout was written: ${english(said('rooms.outlineLayout.plotTight'))}.`)
+    outline = plot
+    from = said('rooms.outlineLayout.fromPlot', { file: name(read.file) })
+  } else if (options.outline !== undefined) outline = options.outline
+  else if (fromBrief !== null) {
+    outline = fromBrief
+    from = said('rooms.outlineLayout.fromBrief', { file: name(read.file) })
+  } else throw new RoomsRefused('rooms/layout', english(said('rooms.outlineLayout.moduleAlone')))
+  let laid
+  try {
+    laid = layOutInOutline({ rooms, hall, touch: read.brief.touch.map((wish) => ({ rooms: wish.rooms, level: wish.level })), shape, outline, module: options.module ?? null })
+  } catch (error) {
+    if (error instanceof LayoutRefused) throw new RoomsRefused('rooms/layout', `No first layout was written: ${error.message}.${notPlaced.length > 0 ? ` Not placed: ${notPlaced.join(' ')}` : ''}`)
+    throw error
+  }
+  const done = writeRoomsIntoProject(project, laid.text, planFile, options)
+  const notKept: NotKept[] = laid.areas.filter((a) => a.asked !== null && !a.kept).map((a) => ({ room: a.id, name: a.name, by: Math.round((a.drawn - a.asked!) * 100) / 100, text: areaLine(laid, a) }))
+  const lines = [
+    ...outlineLayoutLines(laid, from),
+    ...(notPlaced.length === 0 ? [] : [`Not placed (${notPlaced.length}):`, ...notPlaced.map((x) => `  ${x}`)]),
+    'The rooms text written, to change and write again:',
+    ...laid.text.trimEnd().split('\n').map((line) => `  ${line}`),
+  ]
+  const data: LayoutData = {
+    shape, rooms: laid.text, outline: laid.outline, added: laid.added?.name ?? null, notKept, notPlaced, touch: laid.touch,
+    arrangement: null, floors: 1, addedRooms: [...(laid.added === null ? [] : [{ id: laid.added.id, name: laid.added.name, kind: 'corridor' }]), ...laid.spare.map((p) => ({ id: p.id, name: p.name, kind: 'spare' }))],
   }
   return { done, layout: data, lines: [...done.lines, ...lines] }
 }

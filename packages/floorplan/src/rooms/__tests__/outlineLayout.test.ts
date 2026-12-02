@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { compileRoomsText } from '../compile'
 import { LayoutRefused, type LayoutRoom } from '../layout'
-import { layOutInOutline, outlineLayoutLines, type OutlineAsked, type OutlineRequest } from '../outlineLayout'
+import { hallModules, layOutInOutline, outlineLayoutLines, type OutlineAsked, type OutlineRequest } from '../outlineLayout'
 import { said } from '../../messages/say'
 
 const room = (name: string, area: number, use: string | null = null): LayoutRoom => ({ name, use, inside: null, area })
@@ -93,6 +93,20 @@ describe('a first layout in an outline', () => {
     // WRT-111 counts the modules and finds no room off them.
     expect(result.moduleGrid).toBeDefined()
     expect(result.warnings.filter((p) => p.code === 'rooms/off-module')).toEqual([])
+  })
+
+  it('makes the hall the fewest whole modules whose clear width is the hall a first layout adds', () => {
+    // One 910 mm module less a 0.1 m wall is 0.81 m clear, under the 1.1 m hall: two modules, 1.72 m clear.
+    expect(hallModules(1.1, 0.91, 0.1)).toBe(2)
+    expect(hallModules(0.7, 0.91, 0.1)).toBe(1)
+    const layout = layOutInOutline(ask(FLAT, outline(9.4, 7.58), { module: 0.91 }))
+    expect(layout.arrangement).toBe('two-rows')
+    const hall = layout.rooms.find((r) => r.row === 'hall')!
+    expect(Math.min(hall.width, hall.depth)).toBeCloseTo(2 * 0.91 - 0.1, 4)
+    // A hall the brief names keeps its own width as the least.
+    const wide = layOutInOutline(ask(FLAT, outline(9.4, 7.58), { module: 0.91, hall: { name: 'Corridor', use: 'corridor', inside: [9, 1.8], area: null } }))
+    const corridor = wide.rooms.find((r) => r.row === 'hall')!
+    expect(Math.min(corridor.width, corridor.depth)).toBeCloseTo(3 * 0.91 - 0.1, 4)
   })
 
   it('says an outline that is not a whole number of modules, and leaves only its last room off the module', () => {

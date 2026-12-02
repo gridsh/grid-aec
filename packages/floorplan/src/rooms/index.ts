@@ -37,4 +37,4 @@ export { RoomsStop } from './words'
 // WRT-110: a typical home started from its kind and size, as rooms text.
 export { GARAGE_PLACES, HOME_KINDS, STARTER_MOST, starterRoomsText, StarterRefused, type GaragePlace, type HomeKind, type HomeStarter, type StarterMade } from './starters'
 // WRT-112: a first layout from the brief inside a stated outline, on a planning module or none.
-export { areaLine, layOutInOutline, OUTLINE_ARRANGEMENTS, OUTLINE_MEASURES, outlineLayoutLines, plotOutline, type OutlineArea, type OutlineArrangement, type OutlineAsked, type OutlineLayout, type OutlineMeasure, type OutlineRequest, type OutlineRuns, type PlotOutlineFault } from './outlineLayout'
+export { areaLine, hallModules, layOutInOutline, OUTLINE_ARRANGEMENTS, OUTLINE_MEASURES, outlineLayoutLines, plotOutline, readOutline, type OutlineArea, type OutlineArrangement, type OutlineAsked, type OutlineLayout, type OutlineMeasure, type OutlineRequest, type OutlineRuns, type PlotOutlineFault } from './outlineLayout'
