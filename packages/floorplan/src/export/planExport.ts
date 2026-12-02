@@ -369,7 +369,7 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
     data = format === 'obj' ? toBuildingObj(storeys, note) : format === 'usdz' ? glbToUsdz(glb()) : glb()
     // VEW-125: an OBJ grouped by surface class, for acoustic and render tools, when asked for.
     const acoustic = format === 'obj' && options.profile === 'acoustic'
-    data = acoustic ? toAcousticObj(storeys, { ...note, ...(options.seats === undefined ? {} : { seats: options.seats }) }) : format === 'obj' ? toBuildingObj(storeys, note) : toBuildingGlb(storeys, { ...note, materials, origin, root: whole ? 'building' : 'floor', ...withNorthAndSun(plan, options), ...glbAsk(plan, options), ...(site === undefined ? {} : { site }) })
+    data = acoustic ? toAcousticObj(storeys, { ...note, ...(options.seats === undefined ? {} : { seats: options.seats }) }) : format === 'obj' ? toBuildingObj(storeys, note) : toBuildingGlb(storeys, { ...note, materials, origin, root: whole ? 'building' : 'floor', ...withNorthAndSun(plan, options), ...glbAsk(plan, options), ...(options.placement === undefined || format !== 'glb' ? {} : { placement: options.placement }), ...(site === undefined ? {} : { site }) })
     floors = storeys.map(({ id, elevation }) => ({ id, elevation }))
   }
   const heldIds = new Set(held)
