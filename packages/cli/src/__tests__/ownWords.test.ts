@@ -365,7 +365,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-110: three more, grid_describe's floor and room with as=rooms, and the refusal of room alone.
   // WRT-110: eight more, grid_describe's floor and room with as=rooms, the refusal of room alone, and the flat
   // schedule's products and variants described.
-  'packages/cli/src/mcp/readTools.ts': [483, 'tools'],
+  'packages/cli/src/mcp/readTools.ts': [488, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
