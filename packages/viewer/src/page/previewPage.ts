@@ -237,56 +237,30 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
       const pressable = button as HTMLButtonElement
       pressable.disabled = record?.view === '3d' && name !== 'select'
     }
-    markWords.value = ''
-    void change({ mark: { shape, points, ...(text ? { text } : {}) } }).then(() => {
-      if (kept) tellHost(`In Grid's preview the person drew a mark. ${kept} Read the marks with grid_marks.`, record?.selected ?? null, record?.selection ?? [])
-    })
-      const remove = doc.createElement('button')
-      remove.type = 'button'
-      remove.textContent = '\u00d7'
-      remove.setAttribute('aria-label', `Take out ${shown.id}`)
-      remove.setAttribute('data-unmark', shown.id)
-      item.append(remove)
-      return item
-    }))
-    markList.hidden = marks.length === 0
-    return group
-    if (shown.shape === 'note') group.append(svgNode('circle', { cx: at[0]![0], cy: at[0]![1], r: size * 0.4, class: 'grid-mark-pin' }))
-    if (!drawing) {
-      const [lx, ly] = at[0]!
-      group.append(svgNode('text', { x: lx + size * 0.6, y: ly - size * 0.4, 'font-size': size }, `${shown.id}${shown.text ? ` ${shown.text}` : ''}`))
-      if (shown.answer) group.append(svgNode('text', { x: lx + size * 0.6, y: ly + size * 0.8, 'font-size': size * 0.9, class: 'grid-mark-answer' }, `\u21b3 ${shown.answer}`))
+  }
 
-  /** Sends the mark drawn, with the words typed, and tells the host. */
-  const sendMark = (points: Array<[number, number]>): void => {
-    const shape = pen === 'area' && points.length < 3 ? 'line' : pen
-    const text = markWords.value.trim()
-    if (shape === 'note' && !text) {
-      status.textContent = 'Type the words of the note first, then click where it goes.'
-      return
-  /** The marks listed under the drawing, each with its words, the agent's answer and a button to take it out. */
-  const listMarks = (): void => {
-    markList.replaceChildren(...marks.map((shown) => {
-      const item = doc.createElement('li')
-      const said = doc.createElement('span')
-      said.textContent = `${shown.id} \u00b7 ${shown.shape}${shown.text ? `: ${shown.text}` : ''}`
-      item.append(said)
-      if (shown.answer) {
-        const answer = doc.createElement('span')
-        answer.className = 'answer'
-        answer.textContent = shown.answer
-        item.append(answer)
-  /** The marks on the floor shown, and the one being drawn, in a group of their own over the drawing. */
-  const drawMarks = (): void => {
-    const svg = svgOf()
-    if (!svg) return
-    svg.querySelector('g[data-grid-marks]')?.remove()
-    const box = (full ?? svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number)
-    const size = box.length === 4 && box[2]! > 0 ? Math.max(box[2]!, box[3]!) / 60 : 0.25
-    const layer = svgNode('g', { 'data-grid-marks': '' })
-    for (const shown of marks) layer.append(markNodes(shown, size, false))
-    if (stroke && stroke.length > 0) layer.append(markNodes({ id: '', shape: pen === 'area' && stroke.length < 3 ? 'line' : pen, points: stroke, text: null, answer: null }, size, true))
-    svg.append(layer)
+  // -- the person's marks (CMD-133) --------------------------------------------------------------
+
+  /** A point on the screen in plan metres (y up), through the drawing's view box, fitted in the middle. */
+  const toPlan = (event: { clientX: number; clientY: number }): [number, number] | null => {
+    const box = svgOf()?.getAttribute('viewBox')?.split(/[\s,]+/).map(Number)
+    if (!box || box.length !== 4) return null
+    const [vx, vy, vw, vh] = box as [number, number, number, number]
+    const rect = stage2d.getBoundingClientRect()
+    const scale = Math.min(rect.width / vw, rect.height / vh)
+    if (!(scale > 0)) return null
+    const x = vx + (event.clientX - (rect.left + (rect.width - vw * scale) / 2)) / scale
+    const y = vy + (event.clientY - (rect.top + (rect.height - vh * scale) / 2)) / scale
+    return [Math.round(x * 1000) / 1000, Math.round(-y * 1000) / 1000]
+  }
+
+  const svgNode = (tag: string, attributes: Record<string, string | number>, text?: string): SVGElement => {
+    const node = doc.createElementNS(SVG_NS, tag) as SVGElement
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value))
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+
   /** One mark over the drawing: its shape, an arrow's head, and its id, words and answer beside it. */
   const markNodes = (shown: Shown, size: number, drawing: boolean): SVGElement => {
     const group = svgNode('g', { class: `grid-mark${drawing ? ' grid-mark-drawing' : ''}`, 'data-mark': shown.id })
@@ -304,23 +278,65 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
       const back = size * 1.2
       const wide = size * 0.5
       group.append(svgNode('polygon', { points: `${hx},${hy} ${hx - ux * back - uy * wide},${hy - uy * back + ux * wide} ${hx - ux * back + uy * wide},${hy - uy * back - ux * wide}`, class: 'grid-mark-head' }))
-  const svgNode = (tag: string, attributes: Record<string, string | number>, text?: string): SVGElement => {
-    const node = doc.createElementNS(SVG_NS, tag) as SVGElement
-    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value))
-    if (text !== undefined) node.textContent = text
-    return node
-  /** A point on the screen in plan metres (y up), through the drawing's view box, fitted in the middle. */
-  const toPlan = (event: { clientX: number; clientY: number }): [number, number] | null => {
-    const box = svgOf()?.getAttribute('viewBox')?.split(/[\s,]+/).map(Number)
-    if (!box || box.length !== 4) return null
-    const [vx, vy, vw, vh] = box as [number, number, number, number]
-    const rect = stage2d.getBoundingClientRect()
-    const scale = Math.min(rect.width / vw, rect.height / vh)
-    if (!(scale > 0)) return null
-    const x = vx + (event.clientX - (rect.left + (rect.width - vw * scale) / 2)) / scale
-    const y = vy + (event.clientY - (rect.top + (rect.height - vh * scale) / 2)) / scale
-    return [Math.round(x * 1000) / 1000, Math.round(-y * 1000) / 1000]
-  // -- the person's marks (CMD-133) --------------------------------------------------------------
+    }
+    if (shown.shape === 'note') group.append(svgNode('circle', { cx: at[0]![0], cy: at[0]![1], r: size * 0.4, class: 'grid-mark-pin' }))
+    if (!drawing) {
+      const [lx, ly] = at[0]!
+      group.append(svgNode('text', { x: lx + size * 0.6, y: ly - size * 0.4, 'font-size': size }, `${shown.id}${shown.text ? ` ${shown.text}` : ''}`))
+      if (shown.answer) group.append(svgNode('text', { x: lx + size * 0.6, y: ly + size * 0.8, 'font-size': size * 0.9, class: 'grid-mark-answer' }, `\u21b3 ${shown.answer}`))
+    }
+    return group
+  }
+
+  /** The marks on the floor shown, and the one being drawn, in a group of their own over the drawing. */
+  const drawMarks = (): void => {
+    const svg = svgOf()
+    if (!svg) return
+    svg.querySelector('g[data-grid-marks]')?.remove()
+    const box = (full ?? svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number)
+    const size = box.length === 4 && box[2]! > 0 ? Math.max(box[2]!, box[3]!) / 60 : 0.25
+    const layer = svgNode('g', { 'data-grid-marks': '' })
+    for (const shown of marks) layer.append(markNodes(shown, size, false))
+    if (stroke && stroke.length > 0) layer.append(markNodes({ id: '', shape: pen === 'area' && stroke.length < 3 ? 'line' : pen, points: stroke, text: null, answer: null }, size, true))
+    svg.append(layer)
+  }
+
+  /** The marks listed under the drawing, each with its words, the agent's answer and a button to take it out. */
+  const listMarks = (): void => {
+    markList.replaceChildren(...marks.map((shown) => {
+      const item = doc.createElement('li')
+      const said = doc.createElement('span')
+      said.textContent = `${shown.id} \u00b7 ${shown.shape}${shown.text ? `: ${shown.text}` : ''}`
+      item.append(said)
+      if (shown.answer) {
+        const answer = doc.createElement('span')
+        answer.className = 'answer'
+        answer.textContent = shown.answer
+        item.append(answer)
+      }
+      const remove = doc.createElement('button')
+      remove.type = 'button'
+      remove.textContent = '\u00d7'
+      remove.setAttribute('aria-label', `Take out ${shown.id}`)
+      remove.setAttribute('data-unmark', shown.id)
+      item.append(remove)
+      return item
+    }))
+    markList.hidden = marks.length === 0
+  }
+
+  /** Sends the mark drawn, with the words typed, and tells the host. */
+  const sendMark = (points: Array<[number, number]>): void => {
+    const shape = pen === 'area' && points.length < 3 ? 'line' : pen
+    const text = markWords.value.trim()
+    if (shape === 'note' && !text) {
+      status.textContent = 'Type the words of the note first, then click where it goes.'
+      return
+    }
+    markWords.value = ''
+    void change({ mark: { shape, points, ...(text ? { text } : {}) } }).then(() => {
+      if (kept) tellHost(`In Grid's preview the person drew a mark. ${kept} Read the marks with grid_marks.`, record?.selected ?? null, record?.selection ?? [])
+    })
   }
 
   let floorCount = 0
@@ -498,14 +514,7 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
     svg.setAttribute('viewBox', `${panFrom.box[0]! - (event.clientX - panFrom.x) * scale} ${panFrom.box[1]! - (event.clientY - panFrom.y) * scale} ${panFrom.box[2]} ${panFrom.box[3]}`)
   })
   const still = (event: { clientX: number; clientY: number }): boolean => down === null || Math.hypot(event.clientX - down.x, event.clientY - down.y) <= STILL_CLICK
-  /** A click on a part, on the drawing or (VEW-110) on the model drawn in the page: shown at once, then written. */
-  const selectPart = (id: string | null, add: boolean, where: string): void => {
   stage2d.addEventListener('pointerup', (event) => {
-    panFrom = null
-    if (pen !== 'select') return
-    if (!still(event)) return
-    const hit = (event.target as Element | null)?.closest?.('[data-id]')
-    const id = hit && hit.getAttribute('data-part') !== 'dimension' ? hit.getAttribute('data-id') : null
     if (!stroke) return
     const drawn = stroke
     stroke = null
@@ -515,6 +524,8 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
     else if (at && drawn.length > 0 && !still(event)) sendMark([drawn[0]!, at])
     drawMarks()
   })
+  /** A click on a part, on the drawing or (VEW-110) on the model drawn in the page: shown at once, then written. */
+  const selectPart = (id: string | null, add: boolean, where: string): void => {
     if (id) {
       if (record) {
         const one = { id, kind: parts.get(id)?.kind ?? 'room', floor: record.floor ?? '' }
@@ -529,6 +540,7 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
   }
   stage2d.addEventListener('click', (event) => {
     panFrom = null
+    if (pen !== 'select') return
     if (!still(event)) return
     const hit = (event.target as Element | null)?.closest?.('[data-id]')
     const id = hit && hit.getAttribute('data-part') !== 'dimension' ? hit.getAttribute('data-id') : null

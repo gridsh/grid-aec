@@ -284,6 +284,9 @@ describe('tools/list', () => {
     // them, which agents did as one unlinked plan per size, a type change made once in each.
     // 96 since WRT-110: typical homes started from their kind and size, several in one call.
     // 97 since CMD-133: the marks the person draws on the preview, read, answered and cleared, which
+    // 93 since CMD-133: the marks the person draws on the preview, read, answered and cleared, which
+    // 90 since CMD-133: the marks the person draws on the preview, read, answered and cleared, which
+    // 89 since CMD-133: the marks the person draws on the preview, read, answered and cleared, which
     // agents could only hear of as words ("this corner"), with no place on the plan to act on.
     expect((await listed()).length).toBeLessThanOrEqual(96)
   })
