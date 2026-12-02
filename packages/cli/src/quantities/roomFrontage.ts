@@ -29,7 +29,7 @@ const dot = (a: Vec2, b: Vec2): number => a.x * b.x + a.y * b.y
 const cross = (a: Vec2, b: Vec2): number => a.x * b.y - a.y * b.x
 
 /** Where `other` lies against `edge` on the far side of its wall, as an interval along `edge`, or null. */
-function against(edge: RoomEdge, other: RoomEdge): readonly [number, number] | null {
+export function against(edge: RoomEdge, other: RoomEdge): readonly [number, number] | null {
   if (edge.length < tolerance('noLength') || other.length < tolerance('noLength')) return null
   const u = { x: (edge.to.x - edge.from.x) / edge.length, y: (edge.to.y - edge.from.y) / edge.length }
   const v = { x: (other.to.x - other.from.x) / other.length, y: (other.to.y - other.from.y) / other.length }
