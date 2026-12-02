@@ -114,5 +114,13 @@ export function foreignFileKind(bytes: Uint8Array): ForeignKind | null {
 /** Refuses a plan file that is a CAD file, a PDF or a picture, saying what it is and what to do. */
 export function refuseForeignFile(shown: string, bytes: Uint8Array): void {
   const kind = foreignFileKind(bytes)
+  // CMD-131: a DXF or IFC Grid exported is read back into the plan, not written as a new one.
+  if ((kind === 'dxf' || kind === 'ifc') && gridWrote(kind, bytes)) throw new PlanRefused(say('en', kind === 'dxf' ? 'plan.foreign.gridDxf' : 'plan.foreign.gridIfc', { file: shown }))
   if (kind !== null) throw new PlanRefused(say('en', `plan.foreign.${kind}`, { file: shown }))
+}
+
+/** CMD-131: whether Grid wrote a DXF (its parts' `GRID` extended data) or an IFC (Grid its application). */
+function gridWrote(kind: 'dxf' | 'ifc', bytes: Uint8Array): boolean {
+  const text = Buffer.from(bytes).toString('latin1')
+  return kind === 'dxf' ? /(?:^|\n)\s*1001\s*\r?\n\s*GRID\s*\r?\n/.test(text) : /IFCAPPLICATION\([^;]*'Grid'\s*,\s*'Grid'\s*\)/.test(text)
 }

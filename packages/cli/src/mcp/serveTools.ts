@@ -62,6 +62,7 @@ import { STAIR_TOOLS } from './stairTools'
 import { BUILDING_TOOLS } from './buildingTools'
 import { startHomesTool } from './startHomesTool'
 import { moveTool } from './moveTool'
+import { readBackTool } from './readBackTool'
 import { shapeOutlineTool } from './outlineTool'
 import { setLevelsTool } from './levelsTool'
 import { linkTool } from './linkTools'
@@ -163,6 +164,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   ...BUILDING_TOOLS,
   // CMD-65: buildings, flats or rooms moved by an offset or to a line, after placing a copy of one.
   moveTool,
+  // CMD-131: a drafter's changes to an exported DXF or IFC read back by the ids Grid wrote, after the moves.
+  readBackTool,
   // ARE-92: massing floors' outlines moved, turned and resized on every floor, after a building moved.
   shapeOutlineTool,
   // LVL-24: the floors' floor-to-floor, stacked as their levels.
