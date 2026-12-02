@@ -34,6 +34,7 @@ import { wallPath } from './wall'
 import { curveFault } from './arc'
 import { SLAB_THICKNESS, floorElevations, tallestDrawnWall, type BuildingElevations } from './elevations'
 import { buildingOfFloor } from './buildings'
+import { loftOf } from './loftUnderRoof'
 
 const levelOf = (floor: Floor): number => (Number.isFinite(floor.level) ? floor.level : 0)
 
@@ -329,11 +330,16 @@ export function stackingIssues(plan: FloorPlan, spaces: readonly FloorSpaces[]):
       }
     }
     if (!cut) continue
+    // LVL-56: a loft under the roof of a floor below is not set against that floor: its walls are
+    // the loft's gable ends, and the loft sits back from them under the roof (`loftIssues` says so).
+    const loft = loftOf(plan, floor.id)
+    const tops = loft === null ? beneath : beneath.filter((f) => f.id !== loft.under)
     // VEW-33: the walls of each floor under it set against its slab. `overhang` is about outlines, not heights.
-    if (beneath.length > 0) {
+    if (tops.length > 0) {
       elevations ??= floorElevations(plan)
-      issues.push(...storeyTops(plan, floor, beneath, elevations, floors))
+      issues.push(...storeyTops(plan, floor, tops, elevations, floors))
     }
+    if (loft !== null) continue
     if (floor.overhang === 'meant') continue
     if (beneath.length > 0) {
       // CNT-40: a floor below ground (a negative `level`) is dug into the earth: it is not said to

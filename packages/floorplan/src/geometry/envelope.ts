@@ -83,6 +83,7 @@ import { groundLevel } from './ground'
 import { overItsWalls } from './partyWalls'
 import type { RoofPart, RoofShape } from './plan'
 import { grownByOverhang, overhangSides, roofPartPlace } from './roofParts'
+import { isLoftOver, loftOf } from './loftUnderRoof'
 import { facetPieces, floorRoofShape, regionAtLeast, roofFacets, rooflightPlace, type RoofPlane, type RooflightPlace, type RoofShapeOverFloor } from './roofs'
 
 /** What a slab is open over. */
@@ -210,6 +211,11 @@ export interface FloorEnvelope {
    * level of its top. Left out when there is none.
    */
   readonly buried?: { readonly pieces: MultiPolygon; readonly area: number; readonly top: number }
+  /**
+   * LVL-56: the floor whose roof this floor is a loft under (`loftUnderRoof.ts`): that roof covers
+   * it, so it has none of its own. Left out on any other floor.
+   */
+  readonly loft?: string
 }
 
 export interface PlanEnvelope {
@@ -361,6 +367,9 @@ function workOutEnvelope(stated: FloorPlan, options: EnvelopeOptions): PlanEnvel
     if (floor.above !== undefined && floor.above !== 'outside') {
       return { floor: floor.id, outline: own.pieces, outlineArea: own.area, slab, roof: null, roofKnown: true, why: null, above: floor.above }
     }
+    // LVL-56: a loft under the roof of a floor below lays no roof of its own: that roof covers it.
+    const loft = loftOf(plan, floor.id)
+    if (loft !== null) return { floor: floor.id, outline: own.pieces, outlineArea: own.area, slab, roof: null, roofKnown: true, why: null, loft: loft.under }
 
     // LVL-15: the roof is the outline less every floor whose floor stands higher, at any height,
     // the lowest first, until nothing is left: a half level's slab is a floor, not a roof.
@@ -369,7 +378,7 @@ function workOutEnvelope(stated: FloorPlan, options: EnvelopeOptions): PlanEnvel
     const unknown: Floor[] = []
     const reach = boxOfRings(pieces.flatMap((polygon) => polygon))
     const higher = floors
-      .filter((f) => f.id !== floor.id && floorLevelOf(f) > storey.floorLevel + tolerance('sameFloorLevel'))
+      .filter((f) => f.id !== floor.id && floorLevelOf(f) > storey.floorLevel + tolerance('sameFloorLevel') && !isLoftOver(plan, f.id, floor.id))
       .sort((a, b) => floorLevelOf(a) - floorLevelOf(b))
     for (const f of higher) {
       if (pieces.length === 0) break

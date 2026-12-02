@@ -59,6 +59,7 @@ import type { Vec2 } from './vec2'
 import { inRoofFrame, roofFrame, roofRun, roofSlope, roofTop, ridgeRunsOf, type RoofFrame } from '../types/roofFrame'
 import { eavesLines, eavesRings, isConvexRing, isFrameRectangle, roofWings } from './roofOutline'
 import { inCover, roofCover } from './roofCover'
+import { loftOf } from './loftUnderRoof'
 import type { MultiPolygon } from 'polygon-clipping'
 import { said, type Said } from '../messages/say'
 
@@ -207,7 +208,8 @@ export function floorRoofShape(plan: FloorPlan, floor: string): RoofShapeOverFlo
 
 function shapeOf(plan: FloorPlan, floor: string): RoofShapeOverFloor | null {
   const roof = (plan.floors ?? []).find((f) => f.id === floor)?.roof
-  if (roof === undefined) return null
+  // LVL-56: a floor stating no roof, inside the sloped roof of a floor below it, is a loft under it.
+  if (roof === undefined) return loftOf(plan, floor)?.shape ?? null
   // LVL-31: a roof over part of its floor stands on that part's rectangle, and covers it alone.
   const over = roof.over === undefined ? null : roofCover(plan, floor, roof.over)
   if (over !== null && over.pieces.length === 0) return null
