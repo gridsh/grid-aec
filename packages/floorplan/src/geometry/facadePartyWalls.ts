@@ -162,7 +162,7 @@ export function facadePartyWalls(
       const walls = ordered.flatMap((floor) => group.filter((m) => m.floor === floor).map((m) => m.wall)).filter((id, i, all) => all.indexOf(id) === i)
       // An upstand where the top floor of the group states its parapet, over that floor's roof.
       const topFloor = ordered[ordered.length - 1]!
-      const parapet = plan.floors.find((f) => f.id === topFloor)?.parapet
+      const parapet = (plan.floors ?? []).find((f) => f.id === topFloor)?.parapet
       let upstand: number | null = null
       if (parapet !== undefined && Number.isFinite(parapet) && parapet > 0) {
         const roofs = own.map((f, i) => ({ f, i: faces.indexOf(f), s: spans[i] })).filter(({ f, s }) => f.floor === topFloor && ROOF_KINDS.has(f.kind) && s !== null && s !== undefined)
