@@ -489,6 +489,19 @@ the ids it had.
   chord, so their front corners stand the gap apart: `gap`, else twice the outside wall, each
   unit's own (a smaller gap lays their outside walls over each other). A circle too small for two
   units side by side, or units that would go more than once round it, are refused.
+- `repeat cabin 12 along line 0,0 40,0 as 1 [from <m>] [every <m>] [gap <t>] [cut to x,y x,y
+  x,y ...]`, or `along curve x,y x,y x,y ...` (a smooth curve through every point, WRT-112),
+  places the units along the path, each one's south side on it and turned with it, on its left
+  as it runs (written west to east, north of it). The first one's middle stands `from` along the
+  path (half its width unless written), each next `every` on, else as far on as half of each
+  unit's width and the gap take: `gap`, else on a line the inside wall, so the units share a wall,
+  and round a curve twice the outside wall, so each stands in its own. `cut to` cuts every room to
+  an outline (a hull, a plot line) moved in by the outside wall, so the wall's outside face stands
+  on it: each placement keeps its rooms, doors, windows and flat, and a door or window on a side
+  cut away goes to the side the cut made that faces its way. A path too short for its units, a
+  room cut away whole or in two, a curved room cut, an opening whose side is cut away with none
+  facing its way, and an outline that is no ring are refused. The answer lists each placement's
+  rooms, inside area and whether it was cut; `compileRoomsText` carries them as `repeats`.
 - Polygon rooms written at an angle by a script, their corners rounded to the centimetre or the
   millimetre, get the thickness the text states between them (the inside or outside walls, a
   wall line's, a `walltype`'s) when the gap the rounding leaves is within 2 cm of it
@@ -1157,6 +1170,24 @@ unit hut
   door d in r south, centred, 0.9 wide
 end
 repeat hut 5 along arc radius 20 as h1 about 0,40 from 300
+```
+
+### Units along a path
+
+repeat <unit> <n> along line x,y x,y as <first label>, or along curve x,y x,y x,y ... (a smooth curve through every point), places n units along the path, each one's south side on it and turned with it, on its left as it runs (written west to east, north of it): the first one's middle from <m> along it (half its width unless written), each next every <m> on (left out, as far as half of each one's width and the gap take; gap, else on a line the inside wall, so the units share a wall, and round a curve twice the outside wall). cut to x,y x,y x,y ... cuts every room to an outline (a hull, a plot line) so its outside wall's face stands on it: each placement keeps its rooms, doors, windows and flat, and a door or window on a side cut away goes to the side the cut made that faces its way. The write lists each placement's rooms, inside area and whether it was cut. Never work out cut or turned corners by hand.
+
+```rooms
+walls outside 0.3 inside 0.1 height 2.6
+unit cabin flat "Cabin" "Cabin {n}"
+  room bath "Bath {n}" bathroom 1.4 x 1.6 at 0,0
+  room lobby "Lobby {n}" corridor 1.5 x 1.6 east of bath
+  room sleep "Cabin {n}" bedroom 3 x 3.5 north of bath align west
+  door d-in in lobby south, centred, 0.8 wide
+  door d-bath between lobby and bath, centred, 0.7 wide
+  door d-sleep between lobby and sleep, centred, 0.8 wide
+  window w in sleep north, centred, 1.2 wide
+end
+repeat cabin 6 along line 0,0 20,0 as 1 cut to -1,-2 20,-2 20,4.5 -1,7
 ```
 
 ### Turned floors

@@ -413,9 +413,9 @@ Sizes not kept (3):
 - **What it places**: a room wish by name, `count` times; a wish for the rooms of a use, as many
   more as its `count` asks, named after the use ("Bedroom 3"). A wish to avoid a room, or a count
   of 0, places nothing. A room with no size is not placed, and the answer says so.
-- **What it does not do**: doors and windows, the footprint (its line is said, not packed to),
-  the plot, the orientation and rooms that are not rectangles. More than `layoutRooms` rooms,
-  or floors, are laid out in bars (below).
+- **What it does not do**: doors and windows, the orientation and rooms that are not
+  rectangles. A brief with a footprint, or a call with `outline`, is laid out in that outline
+  (below). More than `layoutRooms` rooms, or floors, are laid out in bars (below).
 - With no brief beside the plan, or one that can't be read, nothing is written. Over a plan
   written some other way it is refused as rooms text is, and `replace` writes over it.
 - `layout` is one of three ways in, with `rooms` and `scan` (a phone room scan,
@@ -427,6 +427,36 @@ The answer's data adds `layout`: `shape`, `rooms` (the rooms text written), `out
 (the hall Grid added, by name, or null), `notKept` (each `room`, `name`, `text` and `by`, the
 change of its area in m²), `notPlaced` and `touch` (`wished`, `held`). Every answer of
 `grid_write_rooms` carries `layout`, null unless a layout was written, as it carries `scan`.
+
+### In a stated outline, on a module
+
+A first layout fills a stated outline (WRT-112) when the brief has a footprint, or the call gives
+`outline`: `<width> x <depth>` (east-west by north-south), `<area> m2` for an area alone, either
+to the outside faces of the outside walls or with `inside` after it, or `plot`, the plan's plot
+less its set-backs (a plot that is a rectangle square to the drawing; any other is refused). A
+narrow house of a fixed outside width, or a flat whose area is all there is, is asked for so.
+
+- **How it fills**: the rooms go in one row through the outline's depth with no hall, in one row
+  along a hall, or in two rows either side of it, the rows running east-west or north-south,
+  whichever fits best: fewest rooms of a poor shape (as above), then the most wishes to touch,
+  then the areas missed by least. In a row each room takes the length in proportion to its area
+  asked, and the rows take the depth in proportion to their rooms' areas, so the outline is filled
+  to its faces. With `sizes` each room keeps its area where its row has room for it, and the rest
+  of the row is a spare room. An area alone is tried as rectangles from a square to
+  `layoutLongest` times as long as wide, and the best kept.
+- **`module`** (with an outline, such as `0.91`): every wall between two rooms stands on a line of
+  the module, counted from the outside walls' centre lines, and the rooms text starts with the
+  module's grid line, so the grid is drawn and its modules counted
+  ([rooms-first.md](rooms-first.md)). The hall is the fewest whole modules whose clear width is
+  at least the hall Grid adds (`layoutHall`) or the corridor the brief names: on 0.91 m, two
+  modules, 1.72 m clear. An outline that is not a whole number of modules leaves its last room
+  off the module, and the answer says which way.
+- The answer says the outline, the arrangement and which way the rows run, then each room's area
+  asked and drawn, and the total; the rooms text follows it.
+
+```text
+First layout from the brief ("plan.brief.json"), in its footprint in an outline of 3.00 x 14.00 m to the outside faces (2.40 x 13.40 m, 32.16 m², inside the outside walls): 4 rooms in one row through its depth, with no hall, the rows running north-south. It places no door or window: add them to the rooms text.
+```
 
 ### Big briefs: rows, wings and courts, and options side by side
 

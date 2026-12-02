@@ -312,6 +312,23 @@ export const ROOMS_GRAMMAR: readonly GrammarTopic[] = [
     ],
   },
   {
+    topic: 'units along a path',
+    says: 'repeat <unit> <n> along line x,y x,y as <first label>, or along curve x,y x,y x,y ... (a smooth curve through every point), places n units along the path, each one\'s south side on it and turned with it, on its left as it runs (written west to east, north of it): the first one\'s middle from <m> along it (half its width unless written), each next every <m> on (left out, as far as half of each one\'s width and the gap take; gap, else on a line the inside wall, so the units share a wall, and round a curve twice the outside wall). cut to x,y x,y x,y ... cuts every room to an outline (a hull, a plot line) so its outside wall\'s face stands on it: each placement keeps its rooms, doors, windows and flat, and a door or window on a side cut away goes to the side the cut made that faces its way. The write lists each placement\'s rooms, inside area and whether it was cut. Never work out cut or turned corners by hand.',
+    example: [
+      'walls outside 0.3 inside 0.1 height 2.6',
+      'unit cabin flat "Cabin" "Cabin {n}"',
+      '  room bath "Bath {n}" bathroom 1.4 x 1.6 at 0,0',
+      '  room lobby "Lobby {n}" corridor 1.5 x 1.6 east of bath',
+      '  room sleep "Cabin {n}" bedroom 3 x 3.5 north of bath align west',
+      '  door d-in in lobby south, centred, 0.8 wide',
+      '  door d-bath between lobby and bath, centred, 0.7 wide',
+      '  door d-sleep between lobby and sleep, centred, 0.8 wide',
+      '  window w in sleep north, centred, 1.2 wide',
+      'end',
+      'repeat cabin 6 along line 0,0 20,0 as 1 cut to -1,-2 20,-2 20,4.5 -1,7',
+    ],
+  },
+  {
     topic: 'turned floors',
     says: 'copy <floor> [with openings] [turn <deg> [clockwise]] [about x,y] [move dx,dy] [scale <s>] copies a floor turned (degrees counter-clockwise, or clockwise with the word), about a point (left out, the middle of its rooms), scaled about it (rooms smaller or larger, walls as thick) and then moved; on its own line or at the end of a floor line. repeat floors <n> from <floor> [as <first id>] [with openings] [turn <deg>] [about x,y] [move dx,dy] [scale <s>] [rise <m>] writes n floors after it, each a copy turned, moved and scaled once more than the one below and rise metres higher: a twisting, stepping or tapering tower in one line, never corner points worked out by hand. The ids count up from the floor\'s digits (f00: f01, f02 ...) or from as. A room written with through stays where it is on every floor. Doors and windows keep their sizes and the sides of their rooms.',
     example: [
