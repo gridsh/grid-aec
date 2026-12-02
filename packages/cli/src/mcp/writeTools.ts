@@ -13,7 +13,7 @@ import { DOOR_KINDS, OPENING_KINDS, WINDOW_KINDS, WallKindSchema, type OpeningKi
 import { changeType, TYPE_FIELDS, TYPE_OF, type TypeOf } from '../edit/types'
 import { ARC_SEGMENTS_RANGE, GLB_DOOR_MODES, GLB_WALL_MODES, limit, planFloors, phaseCounts, planHasPhases, planInState, polygonsOnCircles, validatePlan, type FloorPlan, type PlanState } from '@ongrid/floorplan/geometry'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
-import { keptDerived, LAYOUT_SHAPES, type LayoutShape } from '@ongrid/floorplan/rooms'
+import { keptDerived, LAYOUT_SHAPES, LayoutRefused, readOutline, type LayoutShape } from '@ongrid/floorplan/rooms'
 import { doorsThatChangedRooms } from '@ongrid/floorplan/geometry/rules/doors'
 import { inspectPlan } from '@ongrid/rules'
 import { ALL_FLOORS, approximatedText, checkExportRequest, GRID_EXPORT_FORMATS, isGridExportFormat, dxfProfileLine, emptyFloorsText, exportFile, exportFloorId, ExportWriteFailed, exportsIntoProject, floorsText, leftOutText, sheetsText, writeMaterialsBeside, type ExportDone } from '../command/export'
@@ -1029,13 +1029,28 @@ function refuseWaysIn(args: Readonly<Record<string, unknown>>): void {
   }
   for (const name of ['layers', 'units'] as const) if (args[name] !== undefined && args['from'] === undefined) throw new ToolRefusal(`${name} goes with from: it says how to read a DXF drawing.`)
   // CMD-72: how a first layout stands goes with layout.
-  for (const name of ['arrangement', 'floors', 'options'] as const) if (args[name] !== undefined && args['layout'] === undefined) throw new ToolRefusal(`${name} goes with layout: it says how a first layout from the brief is laid out.`)
+  for (const name of ['arrangement', 'floors', 'options', 'outline', 'module'] as const) if (args[name] !== undefined && args['layout'] === undefined) throw new ToolRefusal(`${name} goes with layout: it says how a first layout from the brief is laid out.`)
   for (const name of ['floors', 'options'] as const) if (args[name] !== undefined && !Number.isInteger(args[name])) throw new ToolRefusal(`${name} is a whole number.`)
   // CMD-54: a dry run tries rooms text only; layout, scan and from write files beside the plan.
   const other = (['layout', 'scan', 'from'] as const).find((name) => args[name] !== undefined)
   // WRT-110: mode merges rooms text into the plan's; the others write the plan in place of it.
   if (args['mode'] !== undefined && other !== undefined) throw new ToolRefusal(`mode goes with rooms or roomsFile, not ${other}: it merges the lines given into the plan's rooms text.`)
   if (args['dry_run'] === true && other !== undefined) throw new ToolRefusal(`dry_run goes with rooms or roomsFile, not ${other}: it tries rooms text and writes nothing.`)
+}
+
+/** WRT-112: the outline and module a first layout is asked to fill and stand on, read from the call. */
+function outlineAsked(args: Readonly<Record<string, unknown>>): { outline?: ReturnType<typeof readOutline>; module?: number } {
+  const module = args['module'] as number | undefined
+  if (module !== undefined && !(Number.isFinite(module) && module > 0)) throw new ToolRefusal(english(sentence('rooms.outlineLayout.moduleSize')))
+  for (const name of ['outline', 'module'] as const) if (args[name] !== undefined && args['options'] !== undefined) throw new ToolRefusal(`${name} goes with one first layout, not with options: each option is its own arrangement in bars.`)
+  let outline: ReturnType<typeof readOutline> | undefined
+  try {
+    outline = args['outline'] === undefined ? undefined : readOutline(args['outline'] as string)
+  } catch (error) {
+    if (error instanceof LayoutRefused) throw new ToolRefusal(error.message)
+    throw error
+  }
+  return { ...(outline === undefined ? {} : { outline }), ...(module === undefined ? {} : { module }) }
 }
 
 const writeRoomsTool: GridTool = {
@@ -1090,6 +1105,9 @@ const writeRoomsTool: GridTool = {
     arrangement: { type: 'string', enum: [...ARRANGEMENTS], description: 'With layout: bars along corridors, as rows, wings or a court. rows when a brief of more than 10 rooms names none.', examples: ['court'] },
     floors: { type: 'number', minimum: 1, maximum: 50, description: 'With layout: the floors the rooms are dealt over, in the brief\'s order, each on the same frame. 1 when left out.', examples: [4] },
     options: { type: 'number', minimum: 2, maximum: 4, description: 'With layout: write this many options into their own files beside the plan, each its own arrangement; the plan is not changed.', examples: [3] },
+    // WRT-112: a first layout inside a stated outline, on a planning module.
+    outline: { type: 'string', maxLength: 200, description: 'With layout: the outline to fill with the brief\'s rooms, in metres: <width> x <depth> (east-west by north-south), <area> m2 for an area alone, either to the outside faces of the outside walls or with inside after it; or plot, the plot less its set-backs. The brief\'s footprint when left out and it states one. The rooms go in one row through the depth, one row along a hall or two rows either side of it, each its share of the floor, and the answer lists each room\'s area asked and drawn.', examples: ['3 x 12', '70 m2', '9 x 7 inside', 'plot'] },
+    module: { type: 'number', minimum: 0, maximum: 30, description: 'With layout and an outline (or the brief\'s footprint): the planning module in metres, such as 0.91: every wall between two rooms stands on its lines, counted from the outside walls\' centre lines, the hall the fewest whole modules wide that leaves it as wide as a hall Grid adds, and the module grid is written with the rooms.', examples: [0.91] },
   },
   outputSchema: objectSchema({
     written: STRING,
@@ -1248,7 +1266,7 @@ const writeRoomsTool: GridTool = {
         }
       }
       const options = { replace: args['replace'] === true, brief: true, dryRun: args['dry_run'] === true }
-      const asked = { ...options, ...(args['arrangement'] === undefined ? {} : { arrangement: args['arrangement'] as Arrangement }), ...(args['floors'] === undefined ? {} : { floors: args['floors'] as number }) }
+      const asked = { ...options, ...(args['arrangement'] === undefined ? {} : { arrangement: args['arrangement'] as Arrangement }), ...(args['floors'] === undefined ? {} : { floors: args['floors'] as number }), ...outlineAsked(args) }
       // CMD-72: options are written into their own files; the answer is the first option's, with every option listed.
       const several = shape === undefined || args['options'] === undefined ? null : writeOptions(project, file, shape, args['options'] as number, { ...asked, made: { tool: 'grid_write_rooms', via: VIA_SERVER } })
       const laid = several !== null ? { ...several.first, layout: { ...several.first.layout, options: several.options }, lines: several.lines } : shape === undefined ? null : writeLayout(project, file, shape, asked)

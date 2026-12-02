@@ -15,6 +15,7 @@ import { f2 } from './words'
 import { baseAnswer } from './base'
 import { moduleAnswer } from './moduleGrid'
 import { standsAnswer } from './stands'
+import { repeatsAnswer } from './repeatAlong'
 
 const TO: Readonly<Record<SizeBasis, string>> = {
   inside: 'inside faces',
@@ -138,6 +139,8 @@ export function roomsAnswer(result: RoomsResult, full = true, display: Display =
   if (result.moduleGrid !== undefined) lines.push(...moduleAnswer(result.moduleGrid))
   // WRT-111: the stands on each floor and each hall's circulation, its floor less its zones.
   if (result.stands !== undefined) lines.push(...standsAnswer(result.stands))
+  // WRT-112: each unit repeated along a line or curve, each placement's area and whether it was cut.
+  if (result.repeats !== undefined) lines.push(...repeatsAnswer(result.repeats))
   lines.push(`Guessed (${result.guesses.length}):`)
   for (const g of result.guesses) lines.push(`  ${g}`)
   lines.push(`Warnings (${result.warnings.length}):`)

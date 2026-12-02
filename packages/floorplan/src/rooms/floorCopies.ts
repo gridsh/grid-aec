@@ -31,7 +31,7 @@ export const FLOORS_REPEAT_MAX = 200
 
 /** The sides of the drawing and their half-way ways, as the compiler names a room's sides. */
 const S2 = Math.SQRT1_2
-const COMPASS: Readonly<Record<string, P>> = { north: [0, 1], south: [0, -1], east: [1, 0], west: [-1, 0], ne: [S2, S2], nw: [-S2, S2], se: [S2, -S2], sw: [-S2, -S2] }
+export const COMPASS: Readonly<Record<string, P>> = { north: [0, 1], south: [0, -1], east: [1, 0], west: [-1, 0], ne: [S2, S2], nw: [-S2, S2], se: [S2, -S2], sw: [-S2, -S2] }
 /** How near a side's outward way is to a compass word for the side to face it, as the compiler reads one (`facing`). */
 const FACES = 0.9
 
@@ -199,7 +199,7 @@ export function turnPoint(p: P, tr: FloorTransform): P {
 }
 
 /** A room's sides as the compiler reads them: each from a corner to the next, with its outward way. */
-interface Side {
+export interface Side {
   readonly p: P
   readonly q: P
   readonly u: P
@@ -207,7 +207,7 @@ interface Side {
   readonly L: number
 }
 
-function sidesOf(poly: readonly P[]): Side[] {
+export function sidesOf(poly: readonly P[]): Side[] {
   return poly.map((p, i) => {
     const q = poly[(i + 1) % poly.length]!
     const L = Math.hypot(q[0] - p[0], q[1] - p[1])
@@ -273,12 +273,12 @@ export function turnedRooms(rooms: ReadonlyArray<{ readonly id: string; readonly
 }
 
 /** The compass word nearest a way, of the eight (`table` narrows it). */
-function compassOf(v: P, table: Readonly<Record<string, P>> = COMPASS): string {
+export function compassOf(v: P, table: Readonly<Record<string, P>> = COMPASS): string {
   return Object.keys(table).reduce((best, k) => (dot(v, table[k]!) > dot(v, table[best]!) ? k : best))
 }
 
 /** A room's sides facing a compass word, in the compiler's order: from the west, then the south. */
-function facing(sides: readonly Side[], word: string): number[] {
+export function facing(sides: readonly Side[], word: string): number[] {
   const way = COMPASS[word]!
   return sides
     .map((s, i) => ({ s, i }))
@@ -288,7 +288,7 @@ function facing(sides: readonly Side[], word: string): number[] {
 }
 
 /** The word a line picks side `i` by: `east`, or `east.2` when more than one side faces east. */
-function sideWord(sides: readonly Side[], i: number): string {
+export function sideWord(sides: readonly Side[], i: number): string {
   const word = compassOf(sides[i]!.n)
   const hits = facing(sides, word)
   return hits.length > 1 ? `${word}.${hits.indexOf(i) + 1}` : word

@@ -88,13 +88,14 @@ export class LayoutRefused extends Error {
   override readonly name = 'LayoutRefused'
 }
 
-const WEIGHT = { must: 3, should: 1, avoid: -3 } as const
+/** WRT-112: what a wish to touch weighs, for the layout in an outline too. */
+export const WEIGHT = { must: 3, should: 1, avoid: -3 } as const
 const cm = (v: number): number => Math.round(v * 100)
 const r4 = (v: number): number => Math.round(v * 10_000) / 10_000
 const fmt = (v: number): string => String(r4(v))
 const close = (a: number, b: number): boolean => Math.abs(a - b) <= tolerance('lengthEqual')
 
-function slug(name: string, used: Set<string>): string {
+export function slug(name: string, used: Set<string>): string {
   const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'room'
   let id = base
   for (let n = 2; used.has(id); n++) id = `${base}-${n}`
@@ -102,7 +103,7 @@ function slug(name: string, used: Set<string>): string {
   return id
 }
 
-function quote(name: string): string {
+export function quote(name: string): string {
   return name.includes('"') ? `'${name}'` : `"${name}"`
 }
 
@@ -173,7 +174,7 @@ function* orders(items: readonly number[]): Generator<number[]> {
 }
 
 /** The order of a row's rooms that holds the most wishes to touch, the list's order first on a tie. */
-function bestOrder(members: readonly number[], weight: (a: number, b: number) => number): { order: number[]; score: number } {
+export function bestOrder(members: readonly number[], weight: (a: number, b: number) => number): { order: number[]; score: number } {
   const score = (order: readonly number[]): number => order.slice(1).reduce((sum, b, k) => sum + weight(order[k]!, b), 0)
   let best = { order: [...members], score: score(members) }
   if (members.length > limit('layoutRowOrders')) return best

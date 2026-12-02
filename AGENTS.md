@@ -68,6 +68,10 @@ Notes for agents and people changing this repository.
   and placed `at module <i>,<j>`, and the modules each room and floor takes, worked out on the plan
   as written) and `stands.ts` (rooms and rows of numbered stands standing free in a hall, added as
   its zones once the walls are worked out, and read back as their own room lines).
+  WRT-112: `outlineLayout.ts` (a first layout from the brief filling a stated outline, the brief's
+  footprint or the plot less its set-backs, on a planning module or none; `cli/src/brief/layout.ts`
+  calls it) and `repeatAlong.ts` (a unit repeated along a line or curve, each room cut to an
+  outline less its outside wall, its openings carried to the side as cut).
 - `packages/floorplan/src/geometry/patterns.ts` (LVL-8): opening patterns (`patterns`, C12 in
   `types/floorplan.ts`) expanded into plain openings (`expandPatterns`, `withPatterns`). Every
   reader expands first (`loadPlan` unless read whole, `inspectPlan`, `exportPlan`, the pictures),
