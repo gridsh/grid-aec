@@ -488,7 +488,7 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
       ],
     }
   })
-  // SHT-55: a plan with a site opens on it; sheet.json's `pages` sets any other order.
+  // SHT-55: a plan with a site shows it after the cover; sheet.json's `pages` sets any other order.
   const site: Body[] = hasSitePage(loaded.plan) ? [{
     kind: 'site', floor: null, topLine: `${title} / ${w.say('sheet.site')}`, title: w.say('sheet.site'), subtitle: place,
     paragraphs: [], figures: [], table: null, picture: { kind: 'site' }, notes: [],

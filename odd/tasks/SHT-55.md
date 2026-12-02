@@ -5,8 +5,8 @@
 An agent or person can put the pages of a client sheet in the order they want with `pages` in the
 sheet words (`<plan>.sheet.json` or the `sheet` argument of `grid_sheet`). A plan with a site
 (a plot, or things on it) or with several buildings gets a site page, the plot seen from above with
-every building on it, and the client sheet opens on it unless `pages` says otherwise. An investor
-sheet opens on the site plan, not on a small 3D picture.
+every building on it, and the client sheet shows it straight after the cover, ahead of the floors, unless `pages` says
+otherwise.
 
 ## Design
 
@@ -16,8 +16,8 @@ sheet opens on the site plan, not on a small 3D picture.
   is not an error: there is nothing to place. Pages not named follow the named ones in the default
   order, so no page is lost by leaving it out.
 - `sheet/pageOrder.ts` (new, pure): `siteLeads` says when a plan has a site page, and `inOrder`
-  puts a client sheet's bodies in the order asked, else the default: the site first when there is
-  one, then the pages as before.
+  puts a client sheet's bodies in the order asked, else the default: the cover, then the site when
+  there is one, then the pages as before.
 - `sheet/pages.ts`: a `site` page kind with a `site` picture, made from `siteBody` for a client
   sheet only; one small hook in `clientBodies` and `sheetPages`. A check sheet takes nothing from
   sheet.json and keeps its pages.
@@ -30,6 +30,6 @@ sheet opens on the site plan, not on a small 3D picture.
 ## Done
 
 - Tests: `sheet/__tests__/pageOrder.test.ts` (the order, the default, names left out) and
-  `types` words tests (a name twice, an unknown name); a plan with a site opens on the site page, a
+  `types` words tests (a name twice, an unknown name); a plan with a site shows the site page after the cover, a
   plan without keeps its pages, a sheet with `pages` puts the cover first.
 - ownWords, tolerances, messages contract; typecheck, lint, build, scoreboard.

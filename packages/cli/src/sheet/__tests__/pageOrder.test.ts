@@ -16,10 +16,11 @@ const plot = { site: { boundary: [[-5, -5], [25, -5], [25, 25], [-5, 25]] } }
 const kinds = (loaded: LoadedPlan, words: Parameters<typeof sheetPages>[1] = null) => sheetPages(loaded, words, 'client', { name: 'x', date }).pages.map((p) => p.kind)
 
 describe('the order of a client sheet (SHT-55)', () => {
-  it('opens on the site page when the plan has a site', () => {
+  it('puts the site page straight after the cover when the plan has a site', () => {
     const k = kinds(loadedOf(plot))
-    expect(k[0]).toBe('site')
-    expect(k[1]).toBe('cover')
+    expect(k[0]).toBe('cover')
+    expect(k[1]).toBe('site')
+    expect(k[2]).toBe('floor')
   })
 
   it('keeps its pages when the plan has no site', () => {
@@ -36,6 +37,7 @@ describe('the order of a client sheet (SHT-55)', () => {
 
   it('ignores a page the sheet has none of, and never touches the check sheet', () => {
     expect(kinds(loadedOf({}), { version: '1', pages: ['site', 'cover'] })[0]).toBe('cover')
+    expect(kinds(loadedOf(plot), { version: '1', pages: ['site', 'cover'] }).slice(0, 2)).toEqual(['site', 'cover'])
     const check = sheetPages(loadedOf(plot), { version: '1', pages: ['floors'] }, 'check', { name: 'x', date }).pages.map((p) => p.kind)
     expect(check[0]).toBe('summary')
   })

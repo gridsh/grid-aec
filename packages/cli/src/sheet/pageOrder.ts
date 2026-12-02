@@ -1,6 +1,6 @@
 /**
  * SHT-55: the order of a client sheet's pages. Pure. A plan with a site, or with several
- * buildings, has a site page; the sheet opens on it unless the sheet words' `pages` say another
+ * buildings, has a site page; the sheet shows it straight after the cover unless the sheet words' `pages` say another
  * order. A page the words do not name follows the named ones in Grid's own order.
  */
 import { planBuildings, planSite } from '@ongrid/floorplan/geometry'
@@ -25,8 +25,8 @@ export function pageNameOf(body: Pick<Body, 'kind'>): SheetPageName {
   }
 }
 
-/** Grid's own order: the site first when there is one, then the cover, floors, elevations, sections and areas. */
-const DEFAULT_ORDER: readonly SheetPageName[] = ['site', 'cover', 'floors', 'elevations', 'sections', 'areas']
+/** Grid's own order: the cover, then the site when there is one, floors, elevations, sections and areas. */
+const DEFAULT_ORDER: readonly SheetPageName[] = ['cover', 'site', 'floors', 'elevations', 'sections', 'areas']
 
 /** The bodies in the order asked, else Grid's; the pages of one name keep their own order. */
 export function inOrder<T extends Pick<Body, 'kind'>>(bodies: readonly T[], asked: readonly SheetPageName[] | undefined): T[] {
