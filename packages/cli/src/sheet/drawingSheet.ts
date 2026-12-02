@@ -17,7 +17,7 @@
 import { buildFloorPlan, computeBounds, floorLevelOf, levelText, planFloors, planForFloor, resolveFloor, titlesNameLevels, withPatterns, type Bounds } from '@ongrid/floorplan/geometry'
 import { decimalFor, DEFAULT_LANGUAGE, say, type Language } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { METRES } from '@ongrid/floorplan/types/units'
+import { statedDisplay } from '@ongrid/floorplan/types/units'
 import { FRAME_MARGIN, viewBoxOf } from '@ongrid/viewer/src/canvas2d/viewport'
 import { footprintsShown, pictureFrame, planPicture, undecidedDoorsOf, type Picture, type PictureOptions } from '@ongrid/viewer/src/picture'
 import { el, toSvg, type SvgChild, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
@@ -432,7 +432,7 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
   const floorLevel = titlesNameLevels(plan) ? floorLevelOf(plan, floorId) : null
   // VEW-108: a floor whose flats are drawn as footprints is a site plan.
   // VEW-117: on a plan of more than one floor, the title carries the floor's finished floor level.
-  const drawingTitle = footprintsShown(plan, pictureOptions) ? say(language, 'drawing.site.title') : floorLevel === null ? say(language, 'sheet.drawing.title', { floor: floor.name }) : say(language, 'sheet.drawing.title.level', { floor: floor.name, level: levelText(floorLevel, { ...(plan.display ?? METRES), decimal: decimalFor(language, plan.display?.decimal) }) })
+  const drawingTitle = footprintsShown(plan, pictureOptions) ? say(language, 'drawing.site.title') : floorLevel === null ? say(language, 'sheet.drawing.title', { floor: floor.name }) : say(language, 'sheet.drawing.title.level', { floor: floor.name, level: levelText(floorLevel, statedDisplay({ ...(plan.display ?? {}), language })) })
   const wordsAt = (scale: number, paper: PaperName, part?: SheetPart): DrawingWords => {
     const scaleOn = say(language, 'sheet.block.scaleOn', { scale: scaleText(scale), paper })
     const caption = floors.length > 1
