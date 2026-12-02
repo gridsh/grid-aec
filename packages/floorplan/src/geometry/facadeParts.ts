@@ -287,7 +287,7 @@ export function partSeen(solid: PartSolid, direction: Vec2, across: Vec2, lift: 
       const nearer = cutOutline('intersection', cover.pieces, [ahead]) ?? []
       for (const polygon of nearer) {
         const ring = (polygon[0] ?? []).map(([x, y]): [number, number] => [dot({ x, y }, across), lift + planeAt(cover.plane, { x, y }) + thickness])
-        if (ring.length >= 4) hidden.push([ring])
+        if (ring.length >= 4) hidden.push([[ring]])
       }
     }
   }
