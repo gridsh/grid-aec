@@ -61,13 +61,13 @@ describe('the wall materials\' hatches (VEW-120)', () => {
 
   it('hatches only a cut wall of a listed material that stands', () => {
     const materials = ['Brick']
-    expect(materialHatched({ material: 'Brick' }, materials)).toBe(true)
-    expect(materialHatched({ material: 'Glass' }, materials)).toBe(false)
-    expect(materialHatched({}, materials)).toBe(false)
-    expect(materialHatched({ material: 'Brick', low: true }, materials)).toBe(false)
-    expect(materialHatched({ material: 'Brick', railing: true }, materials)).toBe(false)
-    expect(materialHatched({ material: 'Brick', phase: 'demolished' }, materials)).toBe(false)
-    expect(materialHatched({ material: 'Brick', phase: 'new' }, materials)).toBe(true)
+    expect(materialHatched({ virtual: false, material: 'Brick' }, materials)).toBe(true)
+    expect(materialHatched({ virtual: false, material: 'Glass' }, materials)).toBe(false)
+    expect(materialHatched({ virtual: false }, materials)).toBe(false)
+    expect(materialHatched({ virtual: false, material: 'Brick', low: true }, materials)).toBe(false)
+    expect(materialHatched({ virtual: false, material: 'Brick', railing: true }, materials)).toBe(false)
+    expect(materialHatched({ virtual: false, material: 'Brick', phase: 'demolished' }, materials)).toBe(false)
+    expect(materialHatched({ virtual: false, material: 'Brick', phase: 'new' }, materials)).toBe(true)
   })
 })
 
@@ -139,7 +139,9 @@ describe('the wall materials\' hatches in the DXF (VEW-120)', () => {
   })
 
   it('writes no pattern hatch for a plan with no materials', () => {
-    const bare = { ...plan(), types: undefined, walls: plan().walls.map(({ wallType: _, ...rest }) => rest) } as FloorPlan
-    expect(modelEntities(toDxf(buildFloorPlan(bare)), 'HATCH').some((e) => e.layer === 'GRID-WALLS-HATCH')).toBe(false)
+    const bare = structuredClone(plan()) as { types?: unknown; walls: { wallType?: string }[] }
+    delete bare.types
+    for (const one of bare.walls) delete one.wallType
+    expect(modelEntities(toDxf(buildFloorPlan(bare as unknown as FloorPlan)), 'HATCH').some((e) => e.layer === 'GRID-WALLS-HATCH')).toBe(false)
   })
 })
