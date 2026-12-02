@@ -124,7 +124,7 @@ const listed = (words: readonly string[]): string => `${words.slice(0, 20).join(
 const VALUE_WORDS = new Set(['within', 'id'])
 
 /** WRT-107: the unit a length word was read in: the one it carries, else the plain numbers'; none for plain metres. */
-function unitOf(word: string, plain: PlainNumbers): TapedUnit | undefined {
+export function tapedUnitOf(word: string, plain: PlainNumbers): TapedUnit | undefined {
   if (hasUnit(word)) {
     const unit = /(mm|cm|km|m|ft|in|'|")$/.exec(word.trim())?.[1]
     return unit === 'mm' || unit === 'cm' ? unit : unit === 'm' || unit === 'km' ? 'm' : 'ft-in'
@@ -178,7 +178,7 @@ export function tapedOfWords(t: readonly string[], at = 0, plain: PlainNumbers =
     if (lengthWord === undefined || VALUE_WORDS.has(lengthWord)) return stop(at, 'rooms.taped.length')
     const length = numberOf(lengthWord, at, plain)
     if (!(length > 0)) return stop(at, 'rooms.taped.length')
-    const unit = unitOf(lengthWord, plain)
+    const unit = tapedUnitOf(lengthWord, plain)
     head = { ...head, length, ...(unit === undefined ? {} : { unit }) }
     i++
   }
@@ -430,6 +430,50 @@ export function tapedWhat(entry: Taped): Said {
   const [a, b] = entry.from ?? ['', '']
   const [c, d] = entry.to ?? ['', '']
   return said('line.part.taped.corners', { a, b, c, d })
+}
+
+/**
+ * WRT-115: a survey's reading as the plan's taped length, set by the corners' points once its
+ * room is drawn: a side by the two corners it runs between, a diagonal by its two corners, an
+ * angle by its corner. Null when the drawing has no side or corner of the room there.
+ */
+export function tapedAtCorners(
+  place: TapedPlace,
+  roomId: string,
+  what: { readonly kind: 'length'; readonly a: P; readonly b: P } | { readonly kind: 'angle'; readonly at: P },
+  length: number,
+  extra: { readonly id?: string; readonly within?: number; readonly unit?: TapedUnit } = {}
+): Taped | null {
+  const room = place.plan.rooms.find((r) => r.id === roomId)
+  const runs = room === undefined ? null : sidesOf(room, place)
+  if (runs === null || runs.some((r) => r.word === null)) return null
+  const near = (p: P, q: P): boolean => norm(sub(p, q)) <= tolerance('chainPoint')
+  const cornerAt = (p: P): readonly [string, string] | null => {
+    const k = runs.findIndex((r) => near(r.p, p))
+    if (k < 0) return null
+    const before = runs[(k + runs.length - 1) % runs.length]!
+    return [before.walls.at(-1)!, runs[k]!.walls[0]!]
+  }
+  const record: Record<string, unknown> = { ...(extra.id === undefined ? {} : { id: extra.id }), room: roomId }
+  if (what.kind === 'angle') {
+    const corner = cornerAt(what.at)
+    if (corner === null) return null
+    Object.assign(record, { kind: 'angle', corner: [...corner] })
+  } else {
+    const side = runs.find((r) => (near(r.p, what.a) && near(r.q, what.b)) || (near(r.p, what.b) && near(r.q, what.a)))
+    if (side !== undefined) record['wall'] = side.walls[0]
+    else {
+      const from = cornerAt(what.a)
+      const to = cornerAt(what.b)
+      if (from === null || to === null) return null
+      Object.assign(record, { from: [...from], to: [...to] })
+    }
+  }
+  record['length'] = length
+  if (extra.within !== undefined) record['tolerance'] = extra.within
+  if (extra.unit !== undefined) record['unit'] = extra.unit
+  const read = TapedSchema.safeParse(record)
+  return read.success ? read.data : null
 }
 
 // ---------------------------------------------------------------------------------------------

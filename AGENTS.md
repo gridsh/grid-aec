@@ -81,6 +81,10 @@ Notes for agents and people changing this repository.
   `holes.ts` (a room `around` others, a hole with its wall for each) and curved ramps in
   `parking.ts` (`curved`, `radius <inner> to <outer>`, `sweep`); `geometry/parking.ts`'s
   `rampCircle` reads a middle line on one circle as an arc, which the drawing gives as true arcs.
+  WRT-115: `survey.ts` (a `survey ... end` block, a room placed by a least-squares fit of its
+  sides, diagonals and angles, kept as its taped lengths with where they fail to close) and
+  `rough.ts` (the `rough` line's reconciling of a floor's rectangles, halls stretched and unknown
+  areas, run at the top of `emit`, and the `front|back of`, `between` and `off` placing).
 - `packages/floorplan/src/geometry/patterns.ts` (LVL-8): opening patterns (`patterns`, C12 in
   `types/floorplan.ts`) expanded into plain openings (`expandPatterns`, `withPatterns`). Every
   reader expands first (`loadPlan` unless read whole, `inspectPlan`, `exportPlan`, the pictures),

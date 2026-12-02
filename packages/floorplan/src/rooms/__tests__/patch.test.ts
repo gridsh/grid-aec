@@ -84,6 +84,14 @@ describe('a patch of rooms text', () => {
     expect(statementKey(['wall', 'between', 'b', 'and', 'a', '0.2'])).toBe('wall between a b')
     expect(statementKey(['note', '"x"', 'at', '1,1'])).toBeNull()
   })
+
+  it('keys a survey as the one room it writes, from its line to its end (WRT-115)', () => {
+    const survey = 'survey kitchen "Kitchen" kitchen at 4.1,0\n  sides 3 4 3 4\n  A-C 5\nend'
+    const done = patchRoomsText(HOUSE, survey, 'patch')
+    expect(done.replaced.map((s) => s.key)).toEqual(['room kitchen'])
+    expect(done.text).toBe(HOUSE.replace('room kitchen "Kitchen" kitchen 3 x 4 east of living', survey))
+    expect(compileRoomsText(done.text.replace(/^based on .*\n/, '')).problems).toEqual([])
+  })
 })
 
 describe('part of a plan\'s rooms text', () => {
