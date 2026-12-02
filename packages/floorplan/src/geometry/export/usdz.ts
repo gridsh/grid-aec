@@ -90,7 +90,7 @@ function readGlb(glb: Uint8Array): { doc: GltfDocument; bin: Uint8Array } {
   const view = new DataView(glb.buffer, glb.byteOffset, glb.byteLength)
   if (glb.byteLength < 20 || view.getUint32(0, true) !== GLB_MAGIC) throw new Error('not a GLB')
   let doc: GltfDocument | null = null
-  let bin = new Uint8Array(0)
+  let bin: Uint8Array = new Uint8Array(0)
   for (let at = 12; at + 8 <= glb.byteLength; ) {
     const length = view.getUint32(at, true)
     const type = view.getUint32(at + 4, true)
