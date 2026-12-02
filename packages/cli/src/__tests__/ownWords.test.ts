@@ -470,6 +470,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/stackAnswer.ts': [15, 'tools'],
   // ARE-75: the state argument the reading tools share, and grid_view's demolition and proposed plans.
   'packages/cli/src/mcp/stateArg.ts': [2, 'tools'],
+  // CMD-114: plan_json, the plan given as data to the reading tools, and its refusals.
+  'packages/cli/src/mcp/planDataArg.ts': [9, 'tools'],
   // ARE-75: the head of the area table of the work as CSV.
   'packages/cli/src/mcp/phaseAreasAnswer.ts': [1, 'tools'],
   // WRT-110: grid_write_rooms's mode and its patch output, described.

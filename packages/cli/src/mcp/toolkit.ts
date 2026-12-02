@@ -381,6 +381,8 @@ function checkOne(name: string, spec: ArgSpec, value: unknown, earlier: Readonly
         if (!Array.isArray(value)) throw new ToolRefusal(`${name} takes a list.`)
         return spec.read(value, earlier)
       }
+      // CMD-114: an argument whose schema also takes text, such as a plan given as JSON text.
+      if (typeof value === 'string' && Array.isArray(spec.schema['type']) && spec.schema['type'].includes('string')) return spec.read(value, earlier)
       if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new ToolRefusal(`${name} takes an object.`)
       return spec.read(value, earlier)
     }

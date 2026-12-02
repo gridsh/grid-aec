@@ -87,11 +87,12 @@ import { addExtensionTool } from './extensionTool'
 import { commonArgDescriptions, listedDefinition } from './toolList'
 import { REFUSAL_DATA_NAME, refusalRecord } from '../refusal/record'
 import { inGroups, type ToolGroup } from './toolGroups'
+import { withPlanData } from './planDataArg'
 
 export { EXPORT_TOOL_NAME } from './writeTools'
 export { PREVIEW_TOOL_NAME } from './previewTools'
 
-/** Every tool, in its fixed order. */
+/** Every tool, in its fixed order; CMD-114: the reading tools take the plan as data too. */
 export const GRID_TOOLS: readonly GridTool[] = [
   // CMD-18: what the folder holds, the first call of a session.
   projectTool,
@@ -217,7 +218,7 @@ export const GRID_TOOLS: readonly GridTool[] = [
   drawFlowTool,
   // VEW-3: changes the plan's saved views only, never the building: the last of the changes.
   saveViewTool,
-]
+].map(withPlanData)
 
 /** MSG-39: the tools that write the language they are given into the plan, which holds only language tags. */
 const WRITES_THE_LANGUAGE: ReadonlySet<string> = new Set([setPlanTool.name, WORDS_TOOL_NAME])
