@@ -31,8 +31,8 @@ const SWEEP_OUTPUT = objectSchema({
   folder: STRING,
   csv: STRING,
   placeholders: listSchema(STRING),
-  written: NUMBER,
-  refused: NUMBER,
+  written: { ...NUMBER, description: 'How many variants were written as plans. A count.' },
+  refused: { ...NUMBER, description: 'How many variants were refused, with nothing written for them. A count.' },
   variants: listSchema(objectSchema({ variant: STRING, file: NULLABLE_STRING, values: { type: 'object' }, figures: { ...FIGURES_OUTPUT, type: ['object', 'null'] }, problem: NULLABLE_STRING })),
 })
 

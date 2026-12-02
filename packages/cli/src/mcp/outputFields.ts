@@ -613,6 +613,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   uses: LIST('uses'),
   value: `The value: text, or a figure in the unit its tool names (a count, metres or square metres).`,
   values: 'The values, as data.',
+  variant: "The variant's name: the row's own variant, or v and its number when it names none.",
+  variants: LIST('the variants, one per row, each with its file, its values, and its figures or why it was refused'),
   verdict: 'What the change did to the checks: better, same or worse, in words.',
   version: 'The version, as text or data.',
   view: 'The view taken, as data or by name.',

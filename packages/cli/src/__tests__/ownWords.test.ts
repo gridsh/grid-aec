@@ -291,7 +291,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-124: five more, the wall panels' corner, module, runs, sizes and runs off the module.
   // ARE-125: one more, an option's homes.
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
-  'packages/cli/src/mcp/outputFields.ts': [533, 'tools'],
+  // CMD-124: two more, grid_sweep_rooms' variant and variants.
+  'packages/cli/src/mcp/outputFields.ts': [535, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -332,7 +333,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-60: grid_copy_plan, its help, its arguments, its answer and its refusals.
   'packages/cli/src/mcp/copyTool.ts': [14, 'tools'],
   // CMD-124: grid_sweep_rooms, its description, arguments, refusals and answer lines.
-  'packages/cli/src/mcp/sweepTool.ts': [20, 'tools'],
+  'packages/cli/src/mcp/sweepTool.ts': [22, 'tools'],
   // CMD-42: grid_set, its help and its argument checks.
   // WRT-79: two more, the roof argument and its refusal.
   // LVL-29: six more, the roofPart argument, its refusals and the overhang in the roof argument.
