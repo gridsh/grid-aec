@@ -59,6 +59,7 @@ import { LOT_TOOLS, lotsTool } from './lotTools'
 import { setPlanTool } from './planTool'
 import { STAIR_TOOLS } from './stairTools'
 import { BUILDING_TOOLS } from './buildingTools'
+import { startHomesTool } from './startHomesTool'
 import { moveTool } from './moveTool'
 import { shapeOutlineTool } from './outlineTool'
 import { setLevelsTool } from './levelsTool'
@@ -120,6 +121,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   ...WRITE_TOOLS.filter((tool) => tool.hint === 'change-plan'),
   // WRT-96: a row of rooms written with a rooms line given a new count, written as rooms text is.
   respaceRowTool,
+  // WRT-110: typical homes started from their kind and size, each written as rooms text is.
+  startHomesTool,
   ...EDIT_TOOLS,
   // WRT-73: phases set without hand-editing: the plan as it stands as existing, parts by id or room, one plan from two.
   ...PHASE_TOOLS,

@@ -720,6 +720,25 @@ corner of the wall centre-line bounds relative to it. A `site origin x,y` line r
 a reference point for exports at survey coordinates. Use the rooms' placement and
 outline coordinates to place the drawing relative to `(0, 0)`.
 
+## A home started from its kind and size
+
+`grid_start_homes` writes typical homes from their kind and size, one or several in a call
+(WRT-110): a townhouse 20 ft wide on two storeys with two bedrooms, two and a half bathrooms and
+a garage for one car at the front is one entry, `{"plan": "a.json", "kind": "townhouse",
+"storeys": 2, "width": "20ft", "beds": 2, "baths": 2.5, "garage": 1}`. Each home is laid out one
+way: the front to the south, rooms in a column west of a hall or landing the whole depth, the
+stair at the front of a column east of it (a straight flight beside the bathrooms in a narrow
+home, a U in a wider one where that column holds rooms too), every room off the hall, an en-suite
+off the main bedroom when there are two bathrooms or more, the kitchen open to the living room in
+a narrow home, and windows at the front and back only for a home joined at its sides (a
+townhouse, a flat). The columns are made equally deep by the room in each that may grow and a
+store. Lengths are whole centimetres, or whole inches when the frontage is written in feet, so
+the text is written in feet and inches under `display ft-in`. Its rooms text is written beside
+the plan as `<plan>.rooms`: change a line and write it again with `grid_write_rooms
+roomsFile=<plan>.rooms`. The storeys, the frontage, the bedrooms and the bathrooms, when not
+asked, are assumed and said; a frontage too narrow for what is asked is refused with the least it
+needs, as are too many bedrooms for the storeys and a flat with a garage.
+
 ## A line at a time
 
 A large plan's rooms text need not be sent whole to add a room or change one (WRT-110).

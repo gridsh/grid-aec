@@ -34,3 +34,5 @@ export { patternOnStretch, patternPlaced, type SideStretch, type StretchPattern 
 // WRT-110: rooms text added to or changed a line at a time, and read a floor or a room at a time.
 export { patchRoomsText, PATCH_MODES, roomsTextFloors, roomsTextPart, statementKey, type PatchedText, type PatchMode, type PatchStep, type RoomsTextFloor, type RoomsTextPart } from './patch'
 export { RoomsStop } from './words'
+// WRT-110: a typical home started from its kind and size, as rooms text.
+export { GARAGE_PLACES, HOME_KINDS, STARTER_MOST, starterRoomsText, StarterRefused, type GaragePlace, type HomeKind, type HomeStarter, type StarterMade } from './starters'

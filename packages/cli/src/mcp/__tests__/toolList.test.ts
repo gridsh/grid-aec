@@ -98,6 +98,8 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * CMD-90: every tool 700 more, to 58,200 (measured 58,154), view 200 more, to 10,600 (measured 10,593), and write 400 more, to
  * 9,900 (measured 9,886), for grid_write_sizes and grid_sizes, one design written in several sizes.
  * WRT-110: MEASURE-ME for grid_write_rooms' mode, house type variants and grid_start_homes.
+ * and grid_describe's floor and room with as=rooms; every tool 600 more, to 54,500, and edit 600 more, to
+ * 30,600, for grid_start_homes (typical homes started from their kind and size).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 58_200, view: 10_600, areas: 7_300, write: 9_900, edit: 31_800 }
 

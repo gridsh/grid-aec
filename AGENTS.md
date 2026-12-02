@@ -60,6 +60,10 @@ Notes for agents and people changing this repository.
   patterns on a room's side, read back and placed by `grid_add_opening`'s `count` and `every`,
   `cli/src/edit/patternOpening.ts`) and `roofWindows.ts` (`height to roof`, the window's top on the
   roof, its shape in `geometry/roofOpenings.ts`).
+  WRT-110: `patch.ts` (rooms text merged a line at a time, `grid_write_rooms mode=`, and read a
+  floor or a room at a time, `cli/src/mcp/patchRooms.ts`), `variants.ts` (a unit's `variant` lines,
+  flat types of one product) and `starters.ts` (a typical home from its kind and size,
+  `grid_start_homes` in `cli/src/mcp/startHomesTool.ts`).
 - `packages/floorplan/src/geometry/patterns.ts` (LVL-8): opening patterns (`patterns`, C12 in
   `types/floorplan.ts`) expanded into plain openings (`expandPatterns`, `withPatterns`). Every
   reader expands first (`loadPlan` unless read whole, `inspectPlan`, `exportPlan`, the pictures),

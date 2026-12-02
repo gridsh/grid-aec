@@ -54,6 +54,7 @@ const ORDER = [
   'grid_move_room_side',
   'grid_mirror',
   'grid_respace_row',
+  'grid_start_homes',
   'grid_merge_rooms',
   'grid_split_room',
   'grid_add_room',
@@ -115,7 +116,7 @@ const ORDER = [
 ]
 
 const READ_ONLY = new Set(['grid_project', 'grid_help', 'grid_compare', 'grid_diff', 'grid_diff_drawing', 'grid_areas', 'grid_takeoff', 'grid_schedule', 'grid_fields', 'grid_find', 'grid_count', 'grid_measure', 'grid_describe', 'grid_check', 'grid_stages', 'grid_lots', 'grid_sizes', 'grid_report_problem'])
-const CHANGES_PLAN = new Set(['grid_undo', 'grid_restore', 'grid_write_rooms', 'grid_change_opening', 'grid_change_wall', 'grid_change_type', 'grid_move_room_side', 'grid_mirror', 'grid_respace_row', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_stretch', 'grid_rename_room', 'grid_square_scan', 'grid_place_item', 'grid_fill_room', 'grid_add_opening', 'grid_set_phase', 'grid_start_works', 'grid_rebuild_wall', 'grid_tidy', 'grid_set', 'grid_set_facts', 'grid_record_taped', 'grid_group_flat', 'grid_mark_source', 'grid_mark_accessible', 'grid_set_finishes', 'grid_set_door_state', 'grid_mark_zone', 'grid_change_rooms', 'grid_add_stair', 'grid_change_stair', 'grid_set_building', 'grid_write_building', 'grid_add_storey', 'grid_remove_building', 'grid_place_building', 'grid_move', 'grid_shape_outline', 'grid_set_levels', 'grid_link', 'grid_add_item', 'grid_move_item', 'grid_remove_item', 'grid_furnish_rooms', 'grid_lay_seats', 'grid_place_bays', 'grid_add_ramp', 'grid_place_modules', 'grid_set_site', 'grid_change_site', 'grid_set_datums', 'grid_set_lots', 'grid_set_party_wall', 'grid_change_neighbour', 'grid_set_plan', 'grid_place_trace', 'grid_annotate', 'grid_draw_flow', 'grid_save_view'])
+const CHANGES_PLAN = new Set(['grid_undo', 'grid_restore', 'grid_write_rooms', 'grid_change_opening', 'grid_change_wall', 'grid_change_type', 'grid_move_room_side', 'grid_mirror', 'grid_respace_row', 'grid_start_homes', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_stretch', 'grid_rename_room', 'grid_square_scan', 'grid_place_item', 'grid_fill_room', 'grid_add_opening', 'grid_set_phase', 'grid_start_works', 'grid_rebuild_wall', 'grid_tidy', 'grid_set', 'grid_set_facts', 'grid_record_taped', 'grid_group_flat', 'grid_mark_source', 'grid_mark_accessible', 'grid_set_finishes', 'grid_set_door_state', 'grid_mark_zone', 'grid_change_rooms', 'grid_add_stair', 'grid_change_stair', 'grid_set_building', 'grid_write_building', 'grid_add_storey', 'grid_remove_building', 'grid_place_building', 'grid_move', 'grid_shape_outline', 'grid_set_levels', 'grid_link', 'grid_add_item', 'grid_move_item', 'grid_remove_item', 'grid_furnish_rooms', 'grid_lay_seats', 'grid_place_bays', 'grid_add_ramp', 'grid_place_modules', 'grid_set_site', 'grid_change_site', 'grid_set_datums', 'grid_set_lots', 'grid_set_party_wall', 'grid_change_neighbour', 'grid_set_plan', 'grid_place_trace', 'grid_annotate', 'grid_draw_flow', 'grid_save_view'])
 
 interface Listed {
   name: string
@@ -280,7 +281,8 @@ describe('tools/list', () => {
     // their own, or entity by entity, after writing a survey or receiving a drafter's changes.
     // 95 since CMD-90: one design written in several sizes and read back with one take-off across
     // them, which agents did as one unlinked plan per size, a type change made once in each.
-    expect((await listed()).length).toBeLessThanOrEqual(95)
+    // 96 since WRT-110: typical homes started from their kind and size, several in one call.
+    expect((await listed()).length).toBeLessThanOrEqual(96)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -416,6 +418,8 @@ describe('the tools on a two-bedroom flat', () => {
     grid_mirror: { how: 'left-right', out: 'mirrored.json' },
     // WRT-96: the row the rooms text above wrote, measured with a third room.
     grid_respace_row: { plan: 'written.json', row: 'store', count: 3, dry_run: true },
+    // WRT-110: a townhouse started from its kind and size, laid out and not written.
+    grid_start_homes: { homes: [{ plan: 'started.json', kind: 'townhouse', width: '20ft', beds: 2, baths: 2.5, garage: 1 }], dry_run: true },
     grid_merge_rooms: { room: 'living', with: 'kitchen', zones: true, out: 'merged.json' },
     grid_split_room: { room: 'bed2', side: 'east', size: 1.4, new_room: 'bath2', new_name: 'Bathroom 2', new_use: 'bathroom', out: 'split.json' },
     grid_add_room: { room: 'extension', name: 'Garden room', use: 'living', against: 'living', side: 'south', width: 3, depth: 3, in_the_way: 'remove', opening_width: 2, out: 'extended.json' },

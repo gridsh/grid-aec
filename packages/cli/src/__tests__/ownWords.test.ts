@@ -377,6 +377,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/phaseAreasAnswer.ts': [1, 'tools'],
   // WRT-110: grid_write_rooms's mode and its patch output, described.
   'packages/cli/src/mcp/patchRooms.ts': [2, 'tools'],
+  // WRT-110: grid_start_homes, its arguments, refusals and answer.
+  'packages/cli/src/mcp/startHomesTool.ts': [25, 'tools'],
   // ARE-73: grid_measure what=activity's per_kind argument and its refusals.
   'packages/cli/src/mcp/activityArg.ts': [7, 'tools'],
   // CNT-27: thirteen more, grid_count's rooms left out and its stairs argument, the schedule's rows in no total.
@@ -758,6 +760,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-109: one fewer, a pattern line's refusal moved into the message files.
   'packages/floorplan/src/rooms/compile.ts': [100, 'notYet'],
   'packages/floorplan/src/rooms/layout.ts': [4, 'notYet'],
+  // WRT-110: a home started from its kind and size: rooms text lines it writes, read as words.
+  'packages/floorplan/src/rooms/starters.ts': [2, 'notYet'],
   // WRT-42: one fewer, the raw floor's comment line, now in the messages.
   // WRT-81: one more, a part read back in another phase.
   // WRT-109: one more, a window read back with its top on the roof.
