@@ -315,6 +315,17 @@ describe('grid_export: a glb for a game engine or a renderer (VEW-82)', () => {
     const reply = await b.call('grid_export', { plan: 'plan.json', format: 'dxf', walkable: true })
     expect(reply).toMatchObject({ isError: true, text: 'walkable applies to GLB and USDZ only: leave it out for this format.' })
   })
+
+  it('writes each floor\'s collider boxes with colliders, and refuses them for another format (VEW-107)', async () => {
+    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'glb', colliders: true, out: 'solid.glb' })
+    expect(reply.isError).toBe(false)
+    const nodes = nodesOf('solid.glb')
+    expect(nodes.some((node) => node.name.startsWith('colliders_') && node.extras?.['gridKind'] === 'collider')).toBe(true)
+    expect(nodes.some((node) => node.mesh === undefined && node.extras?.['gridCollider'] === 'box' && node.extras?.['gridKind'] === 'wall')).toBe(true)
+    expect(nodesOf('game.glb').some((node) => node.extras?.['gridCollider'] !== undefined)).toBe(false)
+    const obj = await b.call('grid_export', { plan: 'plan.json', format: 'obj', colliders: true })
+    expect(obj).toMatchObject({ isError: true, text: 'colliders applies to GLB only: leave it out for this format.' })
+  })
 })
 
 describe('grid_export: a usdz for a phone\'s AR view (VEW-126)', () => {
@@ -342,16 +353,5 @@ describe('grid_export: a usdz for a phone\'s AR view (VEW-126)', () => {
     expect(text).toContain('xformOp:translate')
     const sun = await b.call('grid_export', { plan: 'plan.json', format: 'usdz', sun: '2026-06-21 12:00' })
     expect(sun).toMatchObject({ isError: true, text: 'sun lights a glb only: leave it out for this format.' })
-  })
-
-  it('writes each floor\'s collider boxes with colliders, and refuses them for another format (VEW-107)', async () => {
-    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'glb', colliders: true, out: 'solid.glb' })
-    expect(reply.isError).toBe(false)
-    const nodes = nodesOf('solid.glb')
-    expect(nodes.some((node) => node.name.startsWith('colliders_') && node.extras?.['gridKind'] === 'collider')).toBe(true)
-    expect(nodes.some((node) => node.mesh === undefined && node.extras?.['gridCollider'] === 'box' && node.extras?.['gridKind'] === 'wall')).toBe(true)
-    expect(nodesOf('game.glb').some((node) => node.extras?.['gridCollider'] !== undefined)).toBe(false)
-    const obj = await b.call('grid_export', { plan: 'plan.json', format: 'obj', colliders: true })
-    expect(obj).toMatchObject({ isError: true, text: 'colliders applies to GLB only: leave it out for this format.' })
   })
 })
