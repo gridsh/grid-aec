@@ -362,6 +362,15 @@ export const TOLERANCES = {
       'shorter piece goes with the stretch beside it. Two rooms share a wall only along more than this.',
     basis: own
   },
+  stretchShortest: {
+    kind: 'tolerance',
+    value: 0.05,
+    unit: 'm',
+    decides:
+      'The shortest stretch of a wall between the walls that meet it, and the shortest piece a ' +
+      'stretch given its own type cuts off the wall; two junctions this close are one (CNT-78).',
+    basis: own
+  },
 
   // ── Dimensions (SHT-4) ────────────────────────────────────────────────────────────────────
   squareCorner: {
