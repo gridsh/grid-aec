@@ -164,7 +164,7 @@ const CIRCULATION = new Set(['corridor', 'stair', 'lift', 'foyer'])
 const roomCalled = (room: { readonly id: string; readonly name: string }): string => (room.name.trim() === '' ? room.id : room.name.trim())
 
 /** A room's use: the one stated, else the one its whole name reads as. */
-function useOf(room: FloorPlan['rooms'][number]): string | null {
+function roomUseOf(room: FloorPlan['rooms'][number]): string | null {
   if (room.use !== undefined) return room.use
   const read = readUse(room.name.trim())
   return typeof read === 'string' && read !== room.name.trim() ? read : null
@@ -272,7 +272,7 @@ const listed = (rooms: readonly { readonly id: string; readonly name: string }[]
 /** Whether a room is ranked against the others: not the way itself. */
 const ranked = (room: SurveyRoom, plan: FloorPlan): boolean => {
   const r = plan.rooms.find((x) => x.id === room.facts.id)
-  const use = r === undefined ? null : useOf(r)
+  const use = r === undefined ? null : roomUseOf(r)
   return use === null || !CIRCULATION.has(use)
 }
 
@@ -377,7 +377,7 @@ function sizeOrderLine(c: RelativeContext, wish: SizeOrderWish, where: string): 
   } else {
     const named = c.roomsNamed(among)
     const use = readUse(among)
-    const ofUse = typeof use === 'string' ? c.plan.rooms.filter((r) => useOf(r) === use) : []
+    const ofUse = typeof use === 'string' ? c.plan.rooms.filter((r) => roomUseOf(r) === use) : []
     set = [...new Map([...named, ...ofUse, room].map((r) => [r.id, r])).values()]
   }
   if (!set.some((r) => r.id === room.id)) set = [...set, room]
