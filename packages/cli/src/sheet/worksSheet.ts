@@ -18,13 +18,13 @@
  * (`worksPlanOf`) and the key (`worksKey.ts`).
  */
 import { phaseReading, planFloors, planHasPhases, planInState, wallLength, wallStandsOn, floorOf, type FloorPlan, type PlanState } from '@ongrid/floorplan/geometry'
-import type { MessageKey } from '@ongrid/floorplan/messages'
+import { english, said, type MessageKey } from '@ongrid/floorplan/messages'
 import type { ScheduleMarkLabels } from '@ongrid/floorplan/geometry/drawingMarks'
 import { countryOf } from '@ongrid/floorplan/types/places'
 import type { Phase } from '@ongrid/floorplan/types/floorplan'
 import { TECHNICAL_LOOK, type Look, type PhaseLook } from '@ongrid/viewer/src/picture/look'
 import type { LoadedPlan } from '../command/plan'
-import { CHANGE_LISTS, CHANGE_RULES, planChange, type ChangeList } from '../quantities/change'
+import { CHANGE_LISTS, planChange, type ChangeList } from '../quantities/change'
 import { phaseAreas, planAsItStands, type Change } from '../quantities/phaseState'
 import { openingSchedule } from '../quantities/schedule'
 import { surveyPlan } from '../quantities/survey'
@@ -44,8 +44,8 @@ export type WorksConvention = 'plain' | 'es'
  * work red and demolition dashed yellow, as Spanish works drawings do.
  */
 export const WORKS_COLOURS: Readonly<Record<WorksConvention, PhaseLook>> = {
-  plain: { existing: '#a6a6a6', new: '#000000', demolished: '#000000' },
-  es: { existing: '#a6a6a6', new: '#d0021b', demolished: '#e0a800' },
+  plain: { existing: '#a6a6a6', new: '#000000', demolished: '#000000', newOpening: '#000000' },
+  es: { existing: '#a6a6a6', new: '#d0021b', demolished: '#e0a800', newOpening: '#d0021b' },
 }
 
 /** One entry of a plan page's key: a filled swatch, a dashed one, or a mark's tag. */
@@ -286,7 +286,13 @@ export function worksBodies(loaded: LoadedPlan, name: string, w: Words, parts: W
   const change = planChange(plan)
   const listKey: Readonly<Record<ChangeList, MessageKey>> = { demolish: 'sheet.works.takeoff.demolish', 'make good': 'sheet.works.takeoff.makeGood', new: 'sheet.works.takeoff.new' }
   const quantity = (value: number): string => units.mark(value.toFixed(2))
-  const ruleOf = (rule: string): string => (rule === CHANGE_RULES.newFloor ? w.say('sheet.works.rule.newFloor') : rule)
+  // The take-off's rules that name a tool, in the sheet's own words: a sheet is for people.
+  const ownRule = new Map<string, MessageKey>([
+    [english(said('change.rule.floor')), 'sheet.works.rule.newFloor'],
+    [english(said('change.rule.slab')), 'sheet.works.rule.slab'],
+    [english(said('change.rule.roof')), 'sheet.works.rule.roof'],
+  ])
+  const ruleOf = (rule: string): string => { const key = ownRule.get(rule); return key === undefined ? rule : w.say(key) }
   const takeoff = CHANGE_LISTS.flatMap((list, i): Body[] => {
     const lines = change.lines.filter((l) => l.list === list)
     if (lines.length === 0) return []
