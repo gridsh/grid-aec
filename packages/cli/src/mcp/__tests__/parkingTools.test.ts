@@ -89,6 +89,13 @@ describe('grid_add_ramp', () => {
     expect(field('free.json', 'ramps')).toEqual([{ id: 'free', from: 'b1', to: 'g', width: 3, run: [[2, 2], [20, 2]] }])
   })
 
+  it('marks a ramp for people or for both, and leaves a vehicle ramp unmarked (CMD-107)', async () => {
+    await ok('grid_add_ramp', { plan: 'park.json', id: 'walk', from: 'b1', to: 'g', width: 3, run: ['2,2', '20,2'], use: 'pedestrian', out: 'use.json' })
+    expect(field('use.json', 'ramps')).toEqual([{ id: 'walk', from: 'b1', to: 'g', width: 3, run: [[2, 2], [20, 2]], use: 'pedestrian' }])
+    await ok('grid_add_ramp', { plan: 'park.json', id: 'car', from: 'b1', to: 'g', width: 3, run: ['2,2', '20,2'], use: 'vehicle', out: 'car.json' })
+    expect(field('car.json', 'ramps')).toEqual([{ id: 'car', from: 'b1', to: 'g', width: 3, run: [[2, 2], [20, 2]] }])
+  })
+
   it('states an end\'s own level or the ground instead of its floor\'s (LVL-39)', async () => {
     const level = await ok('grid_add_ramp', { plan: 'park.json', id: 'in', from: 'g', to: 'b1', width: 3, run: ['2,2', '20,2'], fromLevel: 0.3, out: 'level.json' })
     expect(field('level.json', 'ramps')).toEqual([{ id: 'in', from: 'g', to: 'b1', width: 3, run: [[2, 2], [20, 2]], fromLevel: 0.3 }])

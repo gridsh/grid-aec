@@ -12,7 +12,7 @@
 import { baysSummary, layBays, layRamp, numberAfter, ParkingRefused, rampSummary, type BayKind, type BayRows, type BaysMade, type ParkingWay, type RampMade, type RampWords } from '@ongrid/floorplan/rooms'
 import { floorOf } from '@ongrid/floorplan/geometry/floors'
 import { parkingIssues, planRamps, type RampLayout } from '@ongrid/floorplan/geometry/parking'
-import { RampSchema, type Bay, type FloorPlan, type Ramp, type RampSegment } from '@ongrid/floorplan/types/floorplan'
+import { RampSchema, type Bay, type FloorPlan, type Ramp, type RampSegment, type RampUse } from '@ongrid/floorplan/types/floorplan'
 import { metresText } from '@ongrid/floorplan/geometry/rounding'
 import { english, num, said } from '@ongrid/floorplan/messages'
 import type { Survey } from '../quantities/survey'
@@ -48,6 +48,8 @@ export interface RampRequest extends Omit<RampWords, 'id'> {
   readonly toPoint?: string
   /** LVL-45: how it climbs, stretch by stretch from its `from` end; one stretch may leave its length to Grid. */
   readonly profile?: readonly RampSegment[]
+  /** CMD-107: who it is for; a ramp for vehicles when left out. */
+  readonly use?: RampUse
 }
 
 const M = (v: number): string => `${Math.round(v * 1000) / 1000 + 0} m`
@@ -150,7 +152,7 @@ export function addRamp(survey: Survey, request: RampRequest): Patch {
     id = `ramp-${n}`
   } else if (ramps.some((r) => r.id === id)) throw new EditRefused(`The plan has a ramp with the id ${id} already: give the new one its own.`)
   else if (otherIds(plan).has(id) || (plan.bays ?? []).some((b) => b.id === id)) throw new EditRefused(`The id ${id} is another part's already: give the ramp its own.`)
-  const { fromLevel, toLevel, fromPoint, toPoint, profile, ...laid } = request
+  const { fromLevel, toLevel, fromPoint, toPoint, profile, use, ...laid } = request
   const states = (level: number | undefined, point: string | undefined): boolean => level !== undefined || point !== undefined
   if (twice(fromLevel, fromPoint) || twice(toLevel, toPoint)) throw new EditRefused('Give an end its level or its point (a spot level\'s label, or ground), not both.')
   const words: RampWords = { ...laid, id }
@@ -163,7 +165,8 @@ export function addRamp(survey: Survey, request: RampRequest): Patch {
     ...(toPoint === 'ground' ? { toGround: true as const } : toPoint === undefined ? {} : { toPoint }),
   }
   const stated = states(fromLevel, fromPoint) || states(toLevel, toPoint)
-  const ended: Ramp = stated ? { ...made.ramp, ...ends } : made.ramp
+  const marked: Ramp = use === undefined || use === 'vehicle' ? made.ramp : { ...made.ramp, use }
+  const ended: Ramp = stated ? { ...marked, ...ends } : marked
   const layout = stated ? refusedAs(() => ownEnds(plan, ended)) : made.layout
   // LVL-45: how it climbs, stretch by stretch, as the request states it, and the length that needs.
   const ramp: Ramp = profile === undefined ? ended : { ...ended, profile: profile.map((s) => ({ ...s })) }

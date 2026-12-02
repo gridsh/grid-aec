@@ -1972,6 +1972,13 @@ is a number.
   questions it (`plan/ramp-grade-change`), naming the sharpest place: so a ramp with no profile
   steeper than that is questioned at its foot and its head until a gentler stretch is stated. The
   section and the 3D view still draw a ramp as one slope from floor to floor.
+- A ramp may state `use` (CMD-107): `vehicle` (what a ramp that states none is), `pedestrian` or
+  `shared`. A pedestrian or shared ramp is a way through for people, as a stair is: it joins the room
+  each end of its middle line stands in (or the room a step past the end, away from the ramp), and
+  routes between rooms and the way out go up and down it. The route names it as a step of type
+  `ramp` with its slope in percent, and walks its length along its middle line. A ramp with an end in
+  no room joins nothing. The access measures count it as no step and do not judge its slope. Rooms
+  text does not write `use`; `grid_add_ramp` does.
 - A ramp with an id another part has, a floor the plan does not have, the same floor at both
   ends, two floors at one level, a middle line with no length, or a number too large to build is
   left out (`plan/ramp-duplicate-id`, `plan/ramp-unknown-floor`, `plan/ramp-same-floor`,

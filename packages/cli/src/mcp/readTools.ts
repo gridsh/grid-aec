@@ -2983,7 +2983,7 @@ const measureTool: GridTool = {
       const name = (id: string): string => (id === 'outside' ? 'outside' : id === COMMON_PARTS ? say('en', 'route.commonParts') : q(roomCalledById(survey, id)))
       // ARE-63: a way out from a floor the way-out check does not follow is said as such.
       const notChecked = to === 'outside' ? notCheckedOf(survey, room.facts.floor) : null
-      const steps = route.steps.map((s) => `${s.type} ${q(s.via)}${s.width === null ? '' : ` ${L(s.width)}`} into ${name(s.into)}`).join(', then ')
+      const steps = route.steps.map((s) => `${s.type} ${q(s.via)}${s.width === null ? '' : ` ${L(s.width)}`}${s.slope === undefined ? '' : ` at ${Math.round(s.slope * 10) / 10} %`} into ${name(s.into)}`).join(', then ')
       const widths = route.rooms.map((id) => {
         const r = survey.byId.get(id)!
         return `${name(id)} ${L(measureRoom(r).widestCircle)}`
@@ -3026,7 +3026,7 @@ const measureTool: GridTool = {
         ...(notChecked === null ? [] : [say('en', 'route.notChecked.found', { floor: { name: floorNameOf(survey, notChecked.floor) } })]),
         ...(route.startPoint === null || route.endPoint === null ? [] : [`Walked from ${L(route.startPoint.point.x)}, ${L(route.startPoint.point.y)} (${route.startPoint.at}) to ${L(route.endPoint.point.x)}, ${L(route.endPoint.point.y)} (${route.endPoint.at}).`]),
         // ARE-78: a way that is only a stair or a lift passes no door and no open side.
-        ...(route.narrowestPassage ? [`Narrowest door or opening on the way: ${q(route.narrowestPassage.via)}, ${L(route.narrowestPassage.width)}.`] : route.steps.every((s) => s.type === 'stair' || s.type === 'lift') ? [] : ['No door or opening on the way, only open sides.']),
+        ...(route.narrowestPassage ? [`Narrowest door or opening on the way: ${q(route.narrowestPassage.via)}, ${L(route.narrowestPassage.width)}.`] : route.steps.every((s) => s.type === 'stair' || s.type === 'lift' || s.type === 'ramp') ? [] : ['No door or opening on the way, only open sides.']),
         `Widest circle in each room on the way: ${widths}.`,
         // VEW-9: the length, and each room's share of it.
         ...(route.length === null

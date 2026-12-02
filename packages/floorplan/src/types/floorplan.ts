@@ -407,7 +407,9 @@
  *   on `from` along the run, each with its `slope` in percent and its `length` in metres along the
  *   run; one stretch MAY leave its length out, and Grid works it out from the rise the others
  *   leave. The floors at its ends are level, so its grade changes there by its first and last
- *   stretch's slope. A ramp opens the slab of its upper floor over it. Whether a car can turn
+ *   stretch's slope. A ramp MAY state `use` (CMD-107): `vehicle` (as one that states none),
+ *   `pedestrian` or `shared`; a pedestrian or shared ramp is a way through for people, as a stair is,
+ *   joining the rooms its two ends stand in. A ramp opens the slab of its upper floor over it. Whether a car can turn
  *   into a bay or up a ramp is a swept-path check these make possible and Grid does not make. All
  *   optional and never defaulted (version 1): a plan that states none reads exactly as before.
  *
@@ -3818,6 +3820,10 @@ export const BaySchema = z.object({
 /** CNT-19: the most points a ramp's middle line may have, as a stair's walking line. */
 export const RAMP_RUN_MAX = STAIR_RUN_MAX
 
+/** CMD-107 (C29): who a ramp is for: vehicles (as a ramp that states none), people on foot, or both. */
+export const RAMP_USES = ['vehicle', 'pedestrian', 'shared'] as const
+export type RampUse = (typeof RAMP_USES)[number]
+
 /**
  * LVL-45 (C29): one stretch of a ramp's profile: its slope in percent (0 for a level stretch) and
  * its length along the ramp's run in metres, which one stretch of a profile may leave to Grid.
@@ -3853,6 +3859,8 @@ export const RampSchema = z.preprocess(withRunFromEnds, z.object({
       })
     }),
   slope: finite().positive().optional(),
+  // CMD-107: who it is for; a ramp that states none is for vehicles.
+  use: z.enum(RAMP_USES).optional(),
   // LVL-39: an end that is not its floor's level. `fromLevel` and `toLevel` are in metres from the
   // ground floor's floor level (as a floor's `elevation`); `fromGround` and `toGround` are the
   // ground's level at that end of the middle line; `fromPoint` and `toPoint` name a spot level of

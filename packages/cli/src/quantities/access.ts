@@ -435,6 +435,12 @@ function wayTo(c: WayContext, route: AccessRoute): AccessWay {
     const join = path![li]
     if (join === undefined) return
     if (join.kind === 'lift') return
+    // CMD-107: a ramp people walk has no step; its slope is not judged here.
+    if (join.kind === 'ramp') {
+      const ramp = c.joins.ramps.find((r) => r.id === join.via)
+      cannotTell.push(`whether ramp ${q(join.via)} is gentle enough to use${ramp === undefined ? '' : ` (it climbs ${Math.round(ramp.slope * 10) / 10} %)`}: the slope is not judged here`)
+      return
+    }
     const goingUp = join.lower.floor === leg.floor
     if (join.kind === 'stair') {
       const stair = c.joins.stairs.find((s) => s.id === join.via)
@@ -773,6 +779,7 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
     const joinText = (j: AccessWay['joins'][number]): string => {
       const floors = `between ${q(floorName(survey, j.from))} and ${q(floorName(survey, j.to))}`
       if (j.kind === 'stair') return `the stair ${q(j.via)} ${floors}`
+      if (j.kind === 'ramp') return `the ramp ${q(j.via)} ${floors}`
       const [lower, upper] = j.via.split('|')
       return `${j.kind === 'lift' ? 'the lift' : 'the stair'} drawn as rooms ${q(lower ?? j.via)} and ${q(upper ?? j.via)}, ${floors}`
     }

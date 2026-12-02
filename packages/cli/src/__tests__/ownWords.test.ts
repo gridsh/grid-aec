@@ -529,7 +529,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-33: grid_place_modules's description, its arguments and the refusal of a count that is not whole.
   // LVL-35: one more, a ramp people walk up in grid_add_ramp's description.
   // LVL-45: two more, grid_add_ramp's profile and its refusal.
-  'packages/cli/src/mcp/parkingTools.ts': [54, 'tools'],
+  // CMD-107: one more, use in grid_add_ramp.
+  'packages/cli/src/mcp/parkingTools.ts': [55, 'tools'],
   'packages/cli/src/mcp/moduleTools.ts': [24, 'tools'],
   // VEW-103: grid_map, a robot map: its description, arguments, refusals and answer.
   'packages/cli/src/mcp/mapTool.ts': [32, 'tools'],
@@ -701,7 +702,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/preview/localServer.ts': [6, 'agent'],
   'packages/cli/src/preview/record.ts': [4, 'command'],
   // LVL-41: one fewer, the lift's car and doors now come from the message files.
-  'packages/cli/src/quantities/access.ts': [48, 'notYet'],
+  // CMD-107: two more, a ramp's note in the access answer.
+  'packages/cli/src/quantities/access.ts': [50, 'notYet'],
   'packages/cli/src/quantities/areas.ts': [9, 'notYet'],
   // ARE-94: six, the refusals of a boundary edge named as a measure's target.
   // ARE-102: two fewer, the new floor's rule and words now come from the message files.

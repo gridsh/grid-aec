@@ -158,9 +158,11 @@ export function fitInRoom(room: SurveyRoom, shape: { width: number; depth: numbe
 export interface RouteStep {
   /** The opening or dividing line passed, and its width; a dividing line has none. ARE-18: or the stair taken, and its width when the plan states the stair. */
   readonly via: string
-  readonly type: 'door' | 'window' | 'opening' | 'open side' | 'stair' | 'lift'
+  readonly type: 'door' | 'window' | 'opening' | 'open side' | 'stair' | 'lift' | 'ramp'
   readonly width: number | null
   readonly into: string
+  /** CMD-107: a ramp's slope on the way, in percent, as it climbs or falls along the step. */
+  readonly slope?: number
 }
 
 export interface Route {
@@ -371,7 +373,10 @@ function waysAcrossFloors(survey: Survey, from: string, to: string, ends: { read
   for (const lifts of [false, true]) {
     const found = stairJoins(survey.plan, lifts)
     const off = [...new Set(found.joins.filter((j) => j.lower.floor === fromFloor || j.upper.floor === fromFloor).map((j) => j.via))].sort()
-    const kindOf = (via: string): RouteStep['type'] => (found.joins.find((j) => j.via === via)?.kind === 'lift' ? 'lift' : 'stair')
+    const kindOf = (via: string): RouteStep['type'] => {
+      const kind = found.joins.find((j) => j.via === via)?.kind
+      return kind === 'lift' ? 'lift' : kind === 'ramp' ? 'ramp' : 'stair'
+    }
     const leaves = new Map<Route, { via: string; type: RouteStep['type'] }>()
     for (const via of off) {
       const r = routeSearch(survey, from, to, true, null, ends, false, { found, onlyJoin: via, lifts })
@@ -416,7 +421,7 @@ function routeSearch(survey: Survey, from: string, to: string, acrossFloors: boo
     const door = graphOf(floor).openings.get(via)
     return door === undefined ? !site.aboveGround(floor) : site.wayOutBy(floor, door)
   }
-  const found: Joins = across !== null ? across.found : floorsToo ? stairJoins(survey.plan) : { joins: [], stairs: [] }
+  const found: Joins = across !== null ? across.found : floorsToo ? stairJoins(survey.plan) : { joins: [], stairs: [], ramps: [] }
   const joins = found.joins
   const key = (n: RouteNode): string => `${n.floor}\u0000${n.room}`
   const OUT_KEY = OUTSIDE
@@ -466,16 +471,20 @@ function routeSearch(survey: Survey, from: string, to: string, acrossFloors: boo
   const floors: string[] = []
   const steps: RouteStep[] = []
   const stairWidth = new Map(found.stairs.map((s) => [s.id, s.width] as const))
+  const rampWidth = new Map(found.ramps.map((r) => [r.id, r.width] as const))
   const lift = new Set(found.joins.filter((j) => j.kind === 'lift').map((j) => j.via))
+  const rampSlope = new Map(found.ramps.map((r) => [r.id, r.slope] as const))
   for (let at = goalKey; at !== key({ floor: fromFloor, room: from });) {
     const prev = back.get(at)!
     const node = nodes.get(at)
     const opening = prev.stair ? undefined : graphOf(prev.node.floor).openings.get(prev.via)
+    const slope = prev.stair ? rampSlope.get(prev.via) : undefined
     steps.unshift({
       via: prev.via,
-      type: prev.stair ? (lift.has(prev.via) ? 'lift' : 'stair') : (opening?.type ?? 'open side'),
-      width: prev.stair ? (stairWidth.get(prev.via) ?? null) : (opening?.width ?? null),
+      type: prev.stair ? (lift.has(prev.via) ? 'lift' : slope !== undefined ? 'ramp' : 'stair') : (opening?.type ?? 'open side'),
+      width: prev.stair ? (stairWidth.get(prev.via) ?? rampWidth.get(prev.via) ?? null) : (opening?.width ?? null),
       into: node === undefined ? (common ? COMMON_PARTS : 'outside') : node.room,
+      ...(slope === undefined ? {} : { slope }),
     })
     if (node !== undefined) {
       rooms.unshift(node.room)
@@ -488,7 +497,7 @@ function routeSearch(survey: Survey, from: string, to: string, acrossFloors: boo
 
   let narrowestPassage: Route['narrowestPassage'] = null
   for (const step of steps) {
-    if (step.type === 'stair' || step.type === 'lift') continue
+    if (step.type === 'stair' || step.type === 'lift' || step.type === 'ramp') continue
     if (step.width !== null && (narrowestPassage === null || step.width < narrowestPassage.width)) narrowestPassage = { via: step.via, width: step.width }
   }
   let narrowestRoom: Route['narrowestRoom'] = null
@@ -498,7 +507,7 @@ function routeSearch(survey: Survey, from: string, to: string, acrossFloors: boo
     const circle = 2 * poleOfInaccessibility(room.polygon, undefined, room.holes).distance
     if (narrowestRoom === null || circle < narrowestRoom.widestCircle) narrowestRoom = { room: id, widestCircle: circle }
   }
-  const passages = stairPassages(steps.filter((s) => s.type === 'stair' || s.type === 'lift').map((s) => s.via), found)
+  const passages = stairPassages(steps.filter((s) => s.type === 'stair' || s.type === 'lift' || s.type === 'ramp').map((s) => s.via), found)
   const doorEnds = new Set(survey.plan.rooms.filter((r) => r.use === 'stair' || r.use === 'lift').map((r) => r.id))
   const walked = walkRoute(survey, rooms, steps.map((s) => s.via), out, passages, { ...ends, doorEnds })
   return {
@@ -520,7 +529,7 @@ function routeSearch(survey: Survey, from: string, to: string, acrossFloors: boo
   }
 }
 
-export type Joins = Pick<ReturnType<typeof floorJoins>, 'joins' | 'stairs'>
+export type Joins = Pick<ReturnType<typeof floorJoins>, 'joins' | 'stairs' | 'ramps'>
 
 /**
  * The stairs between floors as the way-out check reads them: its outlines, a lift left out. ARE-63:
@@ -534,19 +543,23 @@ export function stairJoins(plan: FloorPlan, lifts = false): Joins {
     outlines.set(floor.id, new Map([...roomOutlines(storey, indexPlan(storey), leftOut.rooms)].map(([id, o]) => [id, o.polygon] as const)))
     leftOutOn.set(floor.id, leftOut.rooms)
   }
-  if (outlines.size < 2) return { joins: [], stairs: [] }
+  if (outlines.size < 2) return { joins: [], stairs: [], ramps: [] }
   const found = floorJoins(plan, outlines, (slice) => leftOutOn.get(wholePlan(slice).floor ?? '') ?? new Set())
-  return { joins: lifts ? found.joins : found.joins.filter((j) => j.kind !== 'lift'), stairs: found.stairs }
+  return { joins: lifts ? found.joins : found.joins.filter((j) => j.kind !== 'lift'), stairs: found.stairs, ramps: found.ramps }
 }
 
 /** Where each stair on a route is met in the rooms at its ends, and how long it is on plan. */
-function stairPassages(vias: readonly string[], { joins, stairs }: Joins): Map<string, StairPassage> {
+function stairPassages(vias: readonly string[], { joins, stairs, ramps }: Joins): Map<string, StairPassage> {
   const passages = new Map<string, StairPassage>()
-  const laid = new Map(stairs.map((s) => [s.id, s] as const))
+  const laid = new Map<string, { readonly line: readonly Vec2[]; readonly lower: { readonly at: Vec2 }; readonly upper: { readonly at: Vec2 } }>([
+    ...stairs.map((s) => [s.id, s] as const),
+    // CMD-107: a ramp is walked along its middle line, as a stair along its walking line.
+    ...ramps.map((r) => [r.id, r] as const),
+  ])
   for (const via of vias) {
     const join = joins.find((j) => j.via === via)
     if (join === undefined) continue
-    const stair = join.kind === 'stair' ? laid.get(via) : undefined
+    const stair = join.kind === 'stair' || join.kind === 'ramp' ? laid.get(via) : undefined
     if (stair === undefined) {
       passages.set(via, { at: new Map([[join.lower.room, null], [join.upper.room, null]]), length: 0 })
       continue
