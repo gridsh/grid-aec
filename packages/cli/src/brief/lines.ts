@@ -459,10 +459,10 @@ function seatingFigureLine(c: Context, wish: FigureWish & { readonly figure: Sea
 // The footprint
 
 /** CMD-110: "at most " or "at least " before a footprint figure; nothing for about. */
-const boundWord = (bound: FootprintWish['bound']): string => (bound === 'at_most' ? 'at most ' : bound === 'at_least' ? 'at least ' : '')
+const boundWord = (bound: NonNullable<Brief['footprint']>['bound']): string => (bound === 'at_most' ? 'at most ' : bound === 'at_least' ? 'at least ' : '')
 
 /** CMD-110: a drawn footprint figure against the asked one: about within `briefAbout`, at most and at least at the figure. */
-function boundHolds(drawn: number, asked: number, bound: FootprintWish['bound'], slack: 'lengthEqual' | 'areaEqual'): boolean {
+function boundHolds(drawn: number, asked: number, bound: NonNullable<Brief['footprint']>['bound'], slack: 'lengthEqual' | 'areaEqual'): boolean {
   if (bound === 'at_most') return drawn <= asked + tolerance(slack)
   if (bound === 'at_least') return drawn >= asked - tolerance(slack)
   return within(drawn, asked)
