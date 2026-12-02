@@ -3939,10 +3939,11 @@ const describeTool: GridTool = {
     + 'length=line is one line, rooms (the default) each room, walls also every wall. for=person never shows an id; for=agent is terse and gives the ids to edit with. '
     + 'With a brief beside the plan (plan.brief.json), the reading ends with what the brief still leaves open and the lines assumed, for the person to confirm, so "what is unsure" is answered here too. '
     + 'length=walk is the long form, for "walk me through it" or "what do I see when I come in": the plan walked room by room from its way in, standing in the doorway of each room, with what is ahead, on the left, on the right and in the wall you stand in, and how far; floor walks one floor, and pictures=true adds a picture at eye height from each doorway, looking ahead (at most ' + String(WALK_PICTURES_MAX) + '). '
+    + 'length=front is for a person who knows the home from its front door and reads no drawing (an older person, someone told it over the phone): each room by where it is, at the front or the back, on the left or the right as you stand at the front door facing in, its size from left to right and front to back, how you reach it and what is in each of its walls, with no compass point and no coordinate; always in a person\'s words, whatever for says. '
     + 'as=rooms reads the plan back as rooms text instead (building=<id>: one building of a plan of many, which grid_write_building writes back), the way plans are written: change it and pass it to grid_write_rooms, which writes it back losing nothing, lengths taped on site (taped lines) and walls placed by their face (face on a wall line) included. Do not use for an area table (grid_areas) or a picture (grid_view). Units are metres.',
   args: {
     plan: PLAN_ARG,
-    length: { type: 'string', enum: DESCRIBE_LENGTHS, description: 'line, rooms, walls or walk. rooms when left out.', examples: ['rooms', 'line', 'walk'] },
+    length: { type: 'string', enum: DESCRIBE_LENGTHS, description: 'line, rooms, walls, walk or front. rooms when left out.', examples: ['rooms', 'line', 'walk', 'front'] },
     for: { type: 'string', enum: DESCRIBE_AUDIENCES, description: 'person (names only, no ids) or agent (terse, with ids). agent when left out.', examples: ['agent', 'person'] },
     as: { type: 'string', enum: ['rooms'], description: 'rooms: the plan as rooms text, to change and write again with grid_write_rooms. Takes no length or for.', examples: ['rooms'] },
     // CMD-47: one building of a plan of many, as rooms text of its own.
@@ -4005,7 +4006,7 @@ const describeTool: GridTool = {
     }
     const described = describePlan(loaded, length, audience, { language })
     // CMD-63: an agent's reading by room or by wall ends with what the take-off counts; a person's names no tool.
-    const pointer = audience === 'agent' && length !== 'line' ? takeoffPointer(read.plan, undefined, args['state'], s) : []
+    const pointer = audience === 'agent' && length !== 'line' && length !== 'front' ? takeoffPointer(read.plan, undefined, args['state'], s) : []
     // ARE-110: the brief kept beside the plan, what it leaves open and the lines assumed.
     const open = briefOpenText(briefProject, briefPlanFile, read.plan)
     const withPointer = pointer.length === 0 ? described : `${described.trimEnd()}\n${pointer.join('\n')}\n`

@@ -25,6 +25,7 @@ import { facingDescription } from '../quantities/facing'
 import { fixtureCountText, planFixtures, type Fixtures } from '../quantities/fixtures'
 import { siteDescription } from '../quantities/site'
 import { askedLanguage, LANG_OPTION } from './language'
+import { frontText } from '../describe/fromFront'
 import { planWalk, walkText, type PlanWalk, type WalkStop } from '../describe/walk'
 import { surveyPlan, type Survey } from '../quantities/survey'
 import type { LoadedPlan } from './plan'
@@ -33,7 +34,7 @@ import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
 export const DESCRIBE_OPTIONS: OptionSpecs = {
   '--length': {
     takesValue: true,
-    help: 'line (one line), rooms (each room, its openings and neighbours), walls (the rooms, then every wall and its openings) or walk (the plan walked room by room from its way in: in each doorway, what is ahead, left, right and in the wall you stand in). rooms when left out.',
+    help: 'line (one line), rooms (each room, its openings and neighbours), walls (the rooms, then every wall and its openings) or walk (the plan walked room by room from its way in: in each doorway, what is ahead, left, right and in the wall you stand in) or front (the home said from its front door, for a person: where each room is, front, back, left or right as you face in, and what is in each of its walls, with no compass point or coordinate). rooms when left out.',
   },
   '--floor': {
     takesValue: true,
@@ -125,6 +126,11 @@ export function describePlan(loaded: LoadedPlan, length: DescribeLength, audienc
   if (length === 'walk') {
     const { survey, walk } = walkOf(loaded)
     return describeWalk(survey, walk, audience, new Map(), options)
+  }
+  // MSG-49: the home from its front door, always in a person's words.
+  if (length === 'front') {
+    const { survey, walk } = walkOf(loaded)
+    return `${say(w.language, 'label')}\n${frontText(survey, walk, w)}`
   }
   return `${say(w.language, 'label')}\n${describeBody(loaded, length, audience, w)}`
 }

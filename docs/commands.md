@@ -35,7 +35,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid write <plan.rooms> \| --layout tidy\|sizes [--plan <plan.json>] [--replace] [--dry-run] [--json]` | Writes a plan from rooms text, the main way to write one: Grid works out the walls (see [Writing a plan rooms first](rooms-first.md)). `--dry-run` tries the rooms text and answers as the write would, writing nothing (CMD-54). With a brief beside the plan, it says each line met or missed ([the brief](brief.md)). `--layout`, in place of the rooms file, writes a first layout from the brief, in a rectangle (`tidy`) or keeping every size (`sizes`), with each size not kept and by how much ([A first layout from the brief](brief.md#a-first-layout-from-the-brief)) |
 | `grid write --scan <scan.json> [--plan <plan.json>] [--replace] [--json]` | Writes a plan from a phone room scan, and keeps the scan beside it as `<plan>.scan.json` (see below) |
 | `grid check [<plan>] [--floor <id>] [--country <place>] [--full] [--json] [--seen <n> --reason <text> --by <name> \| --unseen <n>]` | Prints the report, short and about this plan unless `--full`. Every report is labelled "General guidance, not your local rules". `--country` names the place for this check, in place of the plan's `site.country`. `--seen` sets a note aside as seen (see below). With `firm-standards.json` beside the plan, the firm's own standards are set against it too, under their own heading ([a firm's own standards](firm-standards.md)) |
-| `grid describe [<plan>] [--length line\|rooms\|walls\|walk] [--for person\|agent] [--as rooms] [--floor <id>] [--pictures <folder>]` | Describes the plan in a few lines: its rooms, which rooms each opening joins, with `--length walls` its walls, and with `--length walk` the plan walked room by room, with `--pictures` a picture from each doorway (see below). `--as rooms` reads it back as rooms text, each room's number and facts on its line (WRT-74) |
+| `grid describe [<plan>] [--length line\|rooms\|walls\|walk\|front] [--for person\|agent] [--as rooms] [--floor <id>] [--pictures <folder>]` | Describes the plan in a few lines: its rooms, which rooms each opening joins, with `--length walls` its walls, and with `--length walk` the plan walked room by room, with `--pictures` a picture from each doorway (see below). `--as rooms` reads it back as rooms text, each room's number and facts on its line (WRT-74) |
 | `grid draw [<plan>] [--png \| --3d \| --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use\|finish] [--key] [--marks <marks>] [--section <x1,y1:x2,y2> [--toward left\|right]] [--site \| --with-site] [--out <file>] [--floor <id>] [--scale <n>]` | Draws one floor as SVG, or PNG with `--png`, or the 3D model as PNG with `--3d`, or a saved view with `--view`, or one side of the building in elevation with `--facade north` (`east`, `south`, `west`), or with `--section` a section along a line through every floor, or with `--site` the site plan, and with `--with-site` the site faint under a floor ([below](#a-site-plan-grid-draw---site)); to standard output unless `--out` names a file. In the technical look (black on white, lines in millimetres on paper) unless `--look working`; a file is always on light paper, so `--look dark` is refused ([below](#how-each-look-draws-a-plan)). `--hide`, `--colour` and `--key` choose what it shows, `--marks` adds level, elevation, section, schedule, access and set-out marks to a plan (see below) |
 | `grid export [<plan>] --format dxf\|ifc\|glb\|obj\|geojson\|json\|csv\|xlsx\|map [--what <table>] [--csv <table>] [--units <unit>] [--decimal point\|comma] [--floor <id>\|<name>\|all] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed\|open\|gaps\|markers] [--walls whole\|rooms] [--walkable] [--origin plan\|centre\|corner\|door\|<x,y>] [--model-scale <1:n\|factor>] [--date <date>] [--out <file>]` | Writes an export into `exports/` beside the plan, unless `--out` names a file. `--floor all` writes one file per floor; `--scale` (DXF) sets its sheets' scale ([every floor in one DXF](#every-floor-in-one-dxf-at-a-scale-that-fits-vew-72)). A GLB or OBJ leaves its roofs out with `--no-roofs` and writes a whole circle of curved wall with `--arc-segments` pieces; an OBJ comes with `grid.mtl` beside it ([3D files](3d-files.md)). A GLB writes its doors shut on their hinges, open, as gaps or as markers with `--doors`, and its straight walls in a piece per room with `--walls rooms` ([for a game engine or a renderer](3d-files.md#for-a-game-engine-or-a-renderer)); `--walkable` adds each floor's walkable floor as a mesh ([the walkable floor](3d-files.md#the-walkable-floor-are-117)). A GLB's zero and size are set with `--origin` and `--model-scale` ([where the model's zero is](3d-files.md#where-the-models-zero-is-and-how-big-it-is-vew-97)). A GeoJSON or JSON holds the plan's geometry as data, every floor in one frame ([the plan as data](plan-data.md)). A CSV or XLSX holds one of the plan's tables, `--what` (or `--csv <table>`), for a spreadsheet ([a table for a spreadsheet](#a-table-for-a-spreadsheet-csv-and-xlsx-vew-83)). A map is a robot map, an occupancy grid: an image and its YAML per floor, every floor in one frame, at `--resolution` and `--origin` ([a robot map](#a-robot-map-an-occupancy-grid-vew-103)). An IFC is stamped with `--date` (`2026-01-31` or a time), else `SOURCE_DATE_EPOCH` (seconds), else now: name either and two runs write the same bytes |
 | `grid sheet [<plan>] [--layout client\|check\|access] [--sheet <sheet.json>] [--out <file.pdf>]` | Writes the plan as an A3 PDF for people: `--layout client`, with the words of `sheet.json`, `--layout check`, with ids and findings, or `--layout access`, the access measurements drawn and tabled (see below) |
@@ -638,7 +638,7 @@ of its parts changed.
 
 `grid describe` is a short account of the plan, for an agent to check its own work without
 reading the file: a front door that opens into a bedroom, or a bathroom reached only through
-the study, shows on the first read. It answers in four lengths:
+the study, shows on the first read. It answers in five lengths:
 
 | `--length` | What it holds |
 |---|---|
@@ -646,6 +646,7 @@ the study, shows on the first read. It answers in four lengths:
 | `rooms` (the default) | The line, then each room's inside size, position and the rooms next to it, and every opening in it with the room on its other side and its distance to the two inside corners of that side |
 | `walls` | The rooms, then every wall with its openings, each with the rooms on its two sides |
 | `walk` | The plan walked room by room from its way in: in each room, standing in the doorway you came in by, what is ahead, on your left, on your right and in the wall you stand in, and how far |
+| `front` | The home said from its front door, for a person: each room at the front or the back, on the left or the right as you stand at the front door facing in, its size from left to right and front to back, how you reach it and what is in each of its walls; no compass point and no coordinate (MSG-49) |
 
 `--for person` (the default) names rooms and floors by their names and never prints an id.
 `--for agent` is terse and carries every id, the offsets along each wall and a key line, so an
@@ -677,6 +678,17 @@ picture from each doorway into the folder, which must be there: at eye height (1
 into the room, looking ahead, as `walk-01.png`, `walk-02.png` and on, each named under its room.
 `--floor` and `--pictures` go with `--length walk` only. How a route's length is walked is in
 [tool-server.md](tool-server.md#a-routes-length-and-a-walk-through).
+
+`--length front` (MSG-49) says the home from its front door, for a person who knows it that way
+and reads no drawing. Front, back, left and right are as you stand at the front door the plan
+names facing in (the front wall it names, else the door the walk comes in by from outside, and
+it says so); they stay the same on every floor, and a plan whose y runs down the page is read
+the right way round. The rooms come in the walk's order. Each is placed by its middle in thirds
+of its floor, from front to back and from left to right ("at the front, on the left"), or said to
+run from the front to the back or across the whole width when it takes over two thirds of it;
+then its width from left to right, its depth from front to back, its area, how you reach it, and
+what is in its front, left, right and back walls, the front door by that name. It is always in a
+person's words, whatever `--for` says.
 
 A room that is not a rectangle square to the drawing is said by its shape (CMD-49), with the unit
 on every length: `round, 35.4 m across`; a curved band (a room between two curves on one centre)

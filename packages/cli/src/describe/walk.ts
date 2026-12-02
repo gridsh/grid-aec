@@ -148,12 +148,12 @@ function wallFor(out: Vec2, f: Vec2): WalkWall {
   return l > 0 ? 'left' : 'right'
 }
 
-interface Ways {
+export interface Ways {
   readonly next: Map<string, Array<{ room: string; via: string }>>
 }
 
 /** The things in a room, by wall, as seen from `stand` facing `f`; `skip` is the doorway you stand in. */
-function thingsIn(survey: Survey, ways: Ways, room: SurveyRoom, stand: Vec2, f: Vec2, skip: string | null, mirror: number, fixtures: ReadonlyMap<string, FixtureSpot[]>): Record<WalkGroup, WalkThing[]> {
+export function thingsIn(survey: Survey, ways: Ways, room: SurveyRoom, stand: Vec2, f: Vec2, skip: string | null, mirror: number, fixtures: ReadonlyMap<string, FixtureSpot[]>): Record<WalkGroup, WalkThing[]> {
   const out: Record<WalkGroup, WalkThing[]> = { ahead: [], left: [], right: [], behind: [], inRoom: [] }
   const place = (middle: Vec2): { ahead: number; across: number } => ({ ahead: dot(sub(middle, stand), f), across: mirror * dot(sub(middle, stand), leftOf(f)) })
   const put = (wall: WalkWall, thing: WalkThing): void => {
@@ -285,7 +285,7 @@ function squareFacing(room: SurveyRoom, toward: Vec2 | null): Vec2 {
   return ways.reduce((best, d) => (dot(d, want) > dot(best, want) ? d : best))
 }
 
-interface FixtureSpot {
+export interface FixtureSpot {
   readonly id: string
   readonly label: string
   readonly width: number
@@ -305,7 +305,7 @@ function cornersOf(at: Vec2, size: readonly [number, number], turn: number): Vec
   }))
 }
 
-function fixtureSpots(survey: Survey): Map<string, FixtureSpot[]> {
+export function fixtureSpots(survey: Survey): Map<string, FixtureSpot[]> {
   const byRoom = new Map<string, FixtureSpot[]>()
   if ((survey.plan.items ?? []).length === 0) return byRoom
   for (const row of planFixtures(survey.plan).rows) {
@@ -504,7 +504,7 @@ const t = (w: Words, key: MessageKey, values?: Values): string => say(w.language
 /** A length in metres, with the language's decimal mark. */
 const fig = (value: number): Value => num(m(value))
 
-function personThing(thing: WalkThing, names: PersonNames, w: Words): string {
+export function personThing(thing: WalkThing, names: PersonNames, w: Words): string {
   if (thing.kind === 'fixture') return thing.label === undefined ? t(w, 'describe.walk.thing.fixture.unnamed') : t(w, 'describe.walk.thing.fixture', { label: thing.label })
   const to =
     thing.to === null ? '' : thing.to === 'outside' ? t(w, 'describe.walk.to.outside') : thing.to === 'nothing drawn' ? t(w, 'describe.walk.to.nothing') : thing.to === 'a room left out' ? t(w, 'describe.walk.to.leftOut') : t(w, 'describe.walk.to.room', { room: names.room(thing.to) })

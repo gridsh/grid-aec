@@ -34,7 +34,7 @@
 - `DESCRIBE_LENGTHS` gains `front`; `describePlan` sends it to the new module, as it does
   `walk`. `front` is in a person's words whatever `for` says, because that is what it is for.
   The tool's `length` argument and description, and the command's `--length` help, say it.
-- The words are message keys `describe.front.*` in `en.ts` and a draft in `es.ts`; the things in
+- The words are message keys `describe.home.*` (`describe.front` is taken by the facing lines) in `en.ts` and a draft in `es.ts`; the things in
   a wall reuse the walk's keys.
 
 ## Done
