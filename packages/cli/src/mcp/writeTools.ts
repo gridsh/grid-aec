@@ -21,7 +21,7 @@ import { DXF_PROFILE_FILE, DxfProfileRefused } from '../export/dxfProfile'
 import { checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
 import { UsageError } from '../command/options'
 import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
-import { nameNotes, PLAN_FILE_MAX_BYTES } from '../command/planText'
+import { NAME_MAX, nameNotes, PLAN_FILE_MAX_BYTES } from '../command/planText'
 import { occupancyFileOf } from '../occupancy/occupancy'
 import { keepRoomNumbers } from '../edit/numbers'
 import { PlanBusy, withPlanLock } from '../edit/revision'
@@ -452,7 +452,7 @@ function sheetMaking(context: ToolContext, loaded: LoadedPlan): SheetMaking {
 }
 
 /** SHT-6: the arguments only a drawing at a scale takes. */
-const DRAWING_ARGS = ['scale', 'paper', 'floor', 'roomSizes', 'split'] as const
+const DRAWING_ARGS = ['scale', 'paper', 'floor', 'roomSizes', 'split', 'view'] as const
 
 /** SHT-38: a drawing's scale given as text: `1:48`, `48` or an imperial scale, `1/4"=1'-0"`. */
 function sheetScaleText(text: string): number {
@@ -505,6 +505,8 @@ const sheetTool: GridTool = {
     scale: { type: 'number', description: 'Drawing only: N in 1:N, a whole number, such as 50, 100 or 200, or an imperial scale as text, such as 1/4"=1\'-0" (1:48), 1/8"=1\'-0" (1:96) or 1"=20\' (1:240). The largest of 100, 200 and 500 the floor fits when left out; for a plan in feet and inches, of 1/4", 1/8" and 1/16" to the foot and 1"=40\'.', examples: [100, 50, 48], minimum: 1, maximum: SCALE_MAX, text: sheetScaleText },
     paper: { type: 'string', enum: EVERY_PAPER, description: 'Drawing only: the paper, turned the way the floor fits: A4 to A0, or Letter, Legal, Tabloid and ARCH A to ARCH E. The smallest that fits when left out, of A4 to A0, or for a plan in feet and inches (or an imperial scale) of Letter, Tabloid and ARCH C to ARCH E.', examples: ['A4', 'A3', 'ARCH D'] },
     floor: { ...FLOOR_ARG, description: 'Drawing only: the one floor to draw, as one page: the floor as large as the paper allows at the scale, with your words for it (sheet floors) and its key in the foot. Every floor, one page each at one scale and paper, when left out.' },
+    // VEW-122: a floor view saved beside the plan.
+    view: { type: 'string', maxLength: NAME_MAX, description: 'Drawing only: a floor view saved with grid_save_view floor=, by name: its floor, only its annotations, turned as saved. Not with floor.', examples: ['Stair A'] },
     split: { type: 'boolean', description: 'Drawing only: true to cut a floor too large for the paper at the scale over pages at that scale (A0 when no paper is given). false when left out: such a floor is refused with what fits.', examples: [true] },
     roomSizes: { type: 'boolean', description: 'Drawing only: each room\'s width and depth along its walls. true when left out.', examples: [true, false] },
     // SHT-64: the record beside the plan, on pages of its own.
@@ -543,7 +545,9 @@ const sheetTool: GridTool = {
           ...(args['floor'] === undefined ? {} : { floor: floorArg(loaded.plan, args['floor']) }),
           ...(args['roomSizes'] === undefined ? {} : { roomSizes: args['roomSizes'] as boolean }),
           ...(args['split'] === true ? { split: true } : {}),
+          ...(args['view'] === undefined ? {} : { viewName: args['view'] as string }),
         }
+        if (args['view'] !== undefined && args['floor'] !== undefined) throw new ToolRefusal('view prints a floor view, which names its own floor: leave floor or view out.')
         const done = await drawingIntoProject(project, file, asked, words, askedLanguage(args['language']), args['date'] as string | undefined, sheetMaking(context, loaded))
         const written = { pdf: project.relative(done.written.pdf), svgs: done.written.svgs.map((file) => project.relative(file)), pngs: done.written.pngs.map((file) => project.relative(file)) }
         const files = [written.pdf, ...written.svgs.flatMap((svg, i) => [svg, written.pngs[i]!])].map(quoted)
