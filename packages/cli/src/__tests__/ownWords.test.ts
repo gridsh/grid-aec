@@ -188,6 +188,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-92: massing outlines reshaped, its receipt and refusals.
   'packages/cli/src/edit/outline.ts': [10, 'notYet'],
   'packages/cli/src/edit/types.ts': [18, 'notYet'],
+  // CNT-78: a wall type on one stretch of a wall or one room's side: its receipts and refusals.
+  'packages/cli/src/edit/wallStretch.ts': [16, 'notYet'],
   'packages/cli/src/edit/phases.ts': [8, 'notYet'],
   'packages/cli/src/edit/rename.ts': [9, 'notYet'],
   'packages/cli/src/edit/seat.ts': [5, 'notYet'],
@@ -713,7 +715,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-100: one more, the dry run's closing line.
   // VEW-122: two more, grid_sheet's view and its refusal beside floor.
   // CMD-93: one more, grid_move_room_side's only.
-  'packages/cli/src/mcp/writeTools.ts': [245, 'tools'],
+  // CNT-78: nine more, grid_change_type's room, side, wall and stretch, their line in its description and their refusals.
+  'packages/cli/src/mcp/writeTools.ts': [254, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   // WRT-100: dry_run's one description.
   'packages/cli/src/mcp/dryRun.ts': [1, 'tools'],
@@ -958,7 +961,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-93: two more, what cutPieceShortest decides.
   // LVL-57: one more, what ceilingSlopeSpread decides.
   // LVL-54: three more, what inclinedLiftTrack decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [753, 'developer'],
+  // CNT-78: two more, what stretchShortest decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [755, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1396,6 +1400,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     expect(left).toBeLessThanOrEqual(3168)
     // and CNT-69 9: a pool, tank or pit through grid_add_item (mcp/itemTools.ts 5, edit/items.ts 1) and
     // what its lining drawn decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/CNT-69.md).
+    // and CNT-78 16: a wall type on one stretch of a wall, its receipts and refusals (edit/wallStretch.ts 16),
+    // within the ceiling (odd/tasks/CNT-78.md).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
