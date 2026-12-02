@@ -362,7 +362,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-99: one more, grid_view's colours refused without a fact to colour by.
   // VEW-105: two more, grid_view's paper and the longer paper_scale description.
   // VEW-113: two more, grid_view's wall argument and the refusal of an elevation with no room or wall.
-  // WRT-110: three more, grid_describe's floor and room with as=rooms, and the refusal of room alone.
   // WRT-110: eight more, grid_describe's floor and room with as=rooms, the refusal of room alone, and the flat
   // schedule's products and variants described.
   'packages/cli/src/mcp/readTools.ts': [488, 'tools'],
@@ -554,7 +553,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-107: one more, grid_export's colliders.
   // CMD-91: two more, grid_change_opening's openings and floor.
   // WRT-110: two more, grid_write_rooms's mode and its refusal beside layout, scan or from.
-  'packages/cli/src/mcp/writeTools.ts': [209, 'tools'],
+  'packages/cli/src/mcp/writeTools.ts': [211, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
