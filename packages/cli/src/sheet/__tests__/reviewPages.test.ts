@@ -15,7 +15,7 @@ import { setMarker } from '../../versions/markers'
 import { loadLanguage } from '@ongrid/floorplan/messages'
 import { sheetDate, sheetPages } from '../pages'
 import { includeOption } from '../sheetFile'
-import { readReview, revisionLetter, REVIEW_PARTS, reviewPartsOf } from '../reviewPages'
+import { readReview, revisionLetter, REVIEW_PARTS, reviewPartsOf, type ReviewPart } from '../reviewPages'
 
 const FLAT = readFileSync(resolve(__dirname, '../../../../floorplan/fixtures/two-bed-flat.json'), 'utf8')
 const date = new Date('2026-11-21T12:00:00Z')
@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
-function sheetWith(parts = REVIEW_PARTS, layout: 'client' | 'check' = 'check') {
+function sheetWith(parts: readonly ReviewPart[] = REVIEW_PARTS, layout: 'client' | 'check' = 'check') {
   const loaded = loadPlan(project, 'plan.json')
   return sheetPages(loaded, null, layout, { name: 'plan', date, review: readReview(project, 'plan.json', loaded, parts) })
 }
