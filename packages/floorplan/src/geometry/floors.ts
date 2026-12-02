@@ -15,15 +15,17 @@ import type { FloorPlan, Opening, Wall } from './plan'
 import { hasWallsThrough, storeyWalls, throughFloorParts, wallStandsOn } from './through'
 import { sliceColumns } from './columns'
 import { keptIn, KEPT_SLICES } from './kept'
-import { DEFAULT_LANGUAGE, GROUND_FLOOR_NAME, type Language } from '../messages/languages'
+import { DECK_FLOOR_NAME, DEFAULT_LANGUAGE, GROUND_FLOOR_NAME, type Language } from '../messages/languages'
 import { groundFloorName } from '../messages/words'
 
 /** The floor every entity belongs to until it says otherwise, named in English. */
 export const DEFAULT_FLOOR: Floor = { id: DEFAULT_FLOOR_ID, name: GROUND_FLOOR_NAME.en, level: 0 }
 
 /** MSG-22: the floor every entity belongs to, named in the plan's language (`display.language`). */
-export function groundFloor(plan: Pick<FloorPlan, 'display'>): Floor {
+export function groundFloor(plan: Pick<FloorPlan, 'display'> & { readonly building?: BuildingType }): Floor {
   const language = plan.display?.language ?? DEFAULT_LANGUAGE
+  // CMD-137: a vessel's one floor is its deck.
+  if (plan.building === 'vessel') return { ...DEFAULT_FLOOR, name: ofLanguage(DECK_FLOOR_NAME, language) ?? DECK_FLOOR_NAME.en }
   return language === DEFAULT_LANGUAGE ? DEFAULT_FLOOR : { ...DEFAULT_FLOOR, name: groundFloorName(language) }
 }
 

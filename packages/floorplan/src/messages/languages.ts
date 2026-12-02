@@ -115,3 +115,11 @@ export const GROUND_FLOOR_NAME: ByLanguage<string> = {
   de: 'Erdgeschoss',
   fr: 'Rez-de-chaussée'
 }
+
+/** CMD-137: the name of the floor a vessel with no floor list stands on: a ship's floor is a deck, never "Ground floor". */
+export const DECK_FLOOR_NAME: ByLanguage<string> = {
+  en: 'Deck',
+  es: 'Cubierta',
+  de: 'Deck',
+  fr: 'Pont'
+}

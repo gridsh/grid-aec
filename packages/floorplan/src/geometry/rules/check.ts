@@ -710,9 +710,18 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
   findings.push(...frontDoorFindings(plan, floors, routes, stairLinks, leftOutOn, (id) => routes.get(id)?.exitsCount !== true))
   // CMD-121: a floor drawn alone (no other floor holds a room) is left by its stair rooms when no
   // stair or stair room joins them to a floor: they lead to floors the plan does not draw.
+  // CMD-137: on any floor, not only a lone one: a floor with no stair joined to it, whose
+  // neighbour floors (the next one up and the next one down by level) hold no rooms. A neighbour
+  // that is drawn is where a stair should lead, so a stair that joins nothing there is a fault
+  // reported elsewhere, and the floor is read as before.
   const floorsWithRooms = new Set(plan.rooms.filter((r) => r.void !== true).map(floorOf))
+  const byLevel = [...floors].sort((a, b) => a.level - b.level)
+  const hasNeighbourDrawn = (id: string): boolean => {
+    const i = byLevel.findIndex((f) => f.id === id)
+    return [byLevel[i - 1], byLevel[i + 1]].some((f) => f !== undefined && floorsWithRooms.has(f.id))
+  }
   const stairsOf = (floor: FloorRoutes): readonly string[] =>
-    floorsWithRooms.size !== 1 || !floorsWithRooms.has(floor.id)
+    !floorsWithRooms.has(floor.id) || hasNeighbourDrawn(floor.id)
       ? []
       : plan.rooms
           .filter((r) => floorOf(r) === floor.id && r.use === 'stair' && r.void !== true && floor.graph.rooms.includes(r.id) && !joined.has(at(floor.id, r.id)))
