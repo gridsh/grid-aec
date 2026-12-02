@@ -85,7 +85,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-103: three more, the help of --format map and the map's own options.
   // VEW-107: two more, the help of --colliders and its refusal.
   // SHT-29: four more, the help of --side, --section and --toward and the refusal of a PDF of the plan.
-  'packages/cli/src/command/export.ts': [52, 'command'],
+  'packages/cli/src/command/export.ts': [57, 'command'],
   'packages/cli/src/command/init.ts': [18, 'command'],
   // MSG-39: one fewer, a word that is no language tag is answered, not refused.
   'packages/cli/src/command/language.ts': [1, 'command'],
@@ -637,7 +637,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-29: eight more, grid_export's side, cut and toward, its description and refusals.
   // SHT-38: two more, grid_sheet's refusals of a scale given as text.
   // SHT-64: two more, grid_sheet's include and its refusal.
-  'packages/cli/src/mcp/writeTools.ts': [236, 'tools'],
+  'packages/cli/src/mcp/writeTools.ts': [238, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
@@ -1243,6 +1243,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // within the ceiling (odd/tasks/SHT-63.md).
     // and SHT-64 5: grid sheet's --include, its refusals and grid_sheet's include (command/sheet.ts 1,
     // sheet/sheetFile.ts 2, mcp/writeTools.ts 2), within the ceiling (odd/tasks/SHT-64.md).
+    // and VEW-125 10: grid export's and grid_export's profile and seats (command/export.ts 5, mcp/writeTools.ts 2)
+    // and what seatBlockGap decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/VEW-125.md).
     expect(left).toBeLessThanOrEqual(3058)
   })
 

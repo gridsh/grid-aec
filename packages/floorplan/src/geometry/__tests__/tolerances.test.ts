@@ -128,6 +128,8 @@ describe('the tolerance table', () => {
       seatRowSpacing: 0.9,
       seatAisle: 1.2,
       seatFrontClear: 2,
+      // VEW-125: seats nearer than this are one block in an OBJ by surface class.
+      seatBlockGap: 0.6,
       // CNT-66: the clear zones of Grid's clinical library entries.
       clinicalBedSideClear: 1.2,
       clinicalBedFootClear: 1.2,
