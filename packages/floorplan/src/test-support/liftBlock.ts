@@ -39,11 +39,11 @@ export function liftBlock(name: (floor: string, shaft: 'A' | 'B') => string = (_
     )
   })
   return {
-    version: 1,
+    version: '1',
     units: 'm',
     floors: LIFT_BLOCK_FLOORS.map((id, level) => ({ id, name: `Level ${level}`, level })),
     walls,
     rooms,
     openings: []
-  } as FloorPlan
+  }
 }

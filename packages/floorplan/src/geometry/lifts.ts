@@ -29,7 +29,7 @@ export function isLiftKind(kind: StairKind | undefined): boolean {
   return kind === 'inclined-lift'
 }
 
-export interface PlanLift {
+export interface LiftOfPlan {
   readonly id: string
   readonly name: string
   /** `shaft`: rooms used as a lift, one over the other; `inclined`: a stated inclined lift. */
@@ -43,7 +43,7 @@ export interface PlanLift {
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
 /** Every lift of the plan: each stack of lift rooms once, then each inclined lift, lowest first. */
-export function planLifts(plan: FloorPlan, found: FloorJoins = floorJoins(plan)): PlanLift[] {
+export function planLifts(plan: FloorPlan, found: FloorJoins = floorJoins(plan)): LiftOfPlan[] {
   const floors = planFloors(plan)
   const order = new Map(floors.map((floor, i) => [floor.id, i] as const))
   const rank = (floor: string): number => order.get(floor) ?? floors.length
@@ -81,7 +81,7 @@ export function planLifts(plan: FloorPlan, found: FloorJoins = floorJoins(plan))
     sets.set(top, list)
   }
 
-  const lifts: PlanLift[] = []
+  const lifts: LiftOfPlan[] = []
   for (const list of sets.values()) {
     list.sort((a, b) => rank(a.floor) - rank(b.floor) || byText(a.floor, b.floor) || byText(a.room, b.room))
     const lowest = list[0]!
