@@ -23,7 +23,7 @@
   vault `crown`) and `towers` (each `{ id, outline? | at? + radius?, base?, top, spire? }`).
   Heights are metres above the floor's level. Set them with `grid_set` (`set: { roof: { ... } }`)
   or rooms text's `raw floor`; changing the roof's words with `grid_set` keeps them. Rooms text has
-  no words for them, and its read-back does not give them back yet.
+  no words for them, and its read-back keeps such a roof whole on its `raw floor` line.
 - The 3D scene's shell (`sceneShell`) gives `vaults`, each a closed triangle mesh, and its roof
   open under each dome and vault; the GLB writes each as a `roof` part with `gridVault` (`dome`,
   `barrel` or `tower`) in its extras, the OBJ as a `roof` object. A section's `parts` and `beyond`

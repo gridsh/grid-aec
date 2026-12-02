@@ -868,7 +868,7 @@ What it cuts:
   higher than its springing is left out (`floor/vault-misplaced`), and so is a tower that does
   not rise past the roof (`floor/tower-misplaced`). Rooms text has no words for them: write them
   on a `raw floor` line, or with `grid_set` (`"set": { "roof": { ... } }`). Reading a plan back as
-  rooms text does not give them back yet.
+  rooms text keeps such a roof whole on its `raw floor` line.
 
 The roof is drawn in the 3D view and the OBJ and glTF files on its slopes, open at its rooflights;
 in the IFC it is an `IfcRoof` of its type (`FLAT_ROOF`, `SHED_ROOF`, `GABLE_ROOF`, `HIP_ROOF`) over

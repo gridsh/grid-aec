@@ -120,4 +120,15 @@ describe('reading a roof back', () => {
       expect(plan(back.text).floors![0]!.roof).toEqual(first.floors![0]!.roof)
     }
   })
+
+  it('keeps a roof with a dome or a tower in raw floor (LVL-47)', () => {
+    for (const more of [{ vaults: [{ id: 'dome', shape: 'dome', room: 'house', rise: 2 }] }, { towers: [{ id: 'tower', at: [2, 2], radius: 1, top: 9 }] }]) {
+      const roof = { shape: 'flat', eaves: 2.7, ...more }
+      const first = plan([...HOUSE, `raw floor ${JSON.stringify({ roof })}`].join('\n'))
+      const back = readRoomsText(first)
+      expect(back.text).toContain('raw floor {"roof":')
+      expect(back.text).not.toMatch(/^roof /m)
+      expect(plan(back.text).floors![0]!.roof).toEqual(first.floors![0]!.roof)
+    }
+  })
 })
