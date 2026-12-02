@@ -247,6 +247,14 @@
  *   taped <room> <side> <length> [within <m>] [id <id>]
  *   taped <room> <corner> to <corner> <length> [within <m>] [id <id>]   raw taped { ... }
  *                                                      lengths taped on site, kept as checks (WRT-97): `taped.ts`
+ *   survey <room> "<name>" <use|-> at x,y [heading <deg>] [clockwise] [square] [within <m>] [...]
+ *     sides <l> <l> ...   <corner>-<corner> <l>   angle <corner> <deg>
+ *   end                                                WRT-115: a room placed by a fit of its survey's readings,
+ *                                                      kept as its taped lengths: `survey.ts`
+ *   rough [within <m>] [front <side>] [unknown "<name>"]
+ *                                                      WRT-115: sizes taken as near, gaps and overlaps reconciled,
+ *                                                      a hall stretched to the rooms off it, unknown areas: `rough.ts`
+ *       and on a room line, in any mode: front|back of <room>, between <room> and <room>, off <room>
  *   taped <room> height <h>   taped <room> angle <corner> <deg>   taped <room> <side> outside <length>
  *   taped overall <room> <side> [outside] to <room> <side> [outside] <length>
  *                                                      a height, an angle, an outside face and an
@@ -311,7 +319,9 @@ import { ITEM_LINE_WORDS, ItemLines, RAW_ITEM_KINDS } from './items'
 import { readRowLine, ROW_LINE_WORDS } from './rows'
 import { foldRowGuesses, ROOM_ROW_LINE_WORDS, roomRowLines, roomRowOfWords } from './roomRows'
 import { NOTE_LINE_WORDS, NoteLines } from './notes'
-import { TAPED_LINE_WORDS, TapedLines } from './taped'
+import { TAPED_LINE_WORDS, TapedLines, tapedAtCorners, tapedPlaceOf } from './taped'
+import { fitSurvey, readSurvey, surveyNotes, surveyRoomWords, SURVEY_LINE_WORD, type SurveyBlock, type SurveyFit } from './survey'
+import { betweenBox, isHallRoom, offBox, readRoughLine, reconcileRooms, relativeSide, RELATIVE_SIDE_WORDS, ROUGH_LINE_WORD, unknownPieces, type RoughWords } from './rough'
 import { OVERALL_LINE_WORDS, OverallLines } from './overall'
 import { MARK_LINE_WORDS, MarkLines, takeMarkWords } from './marks'
 import { AccessibleLines, isAccessibleLine, takeAccessibleWord } from './accessible'
@@ -1317,6 +1327,10 @@ class Compiler {
   private readonly noteLines = new NoteLines()
   /** WRT-97: the lengths taped on site, from their own lines and `raw taped`. */
   private readonly tapedLines = new TapedLines()
+  /** WRT-115: the rough line, and each survey with its fit and the floor it is on. */
+  private rough: RoughWords | null = null
+  private frontSaid = false
+  private readonly surveys: Array<{ block: SurveyBlock; fit: SurveyFit; floor: string }> = []
   /** WRT-109: the opening patterns, written on rooms' sides. */
   private readonly patternLines = new PatternLines()
   /** WRT-103: the rows of rooms checked against their overall. */
@@ -1469,6 +1483,23 @@ class Compiler {
           if (name !== null && type !== undefined) this.flatTypes.set(unit, { ...type, product: t[1]!, variant: name })
           this.units.set(unit, { openSides, params, body: lines.map((b) => ({ line: b.line, text: b.text, storey: b.storey })), floors })
         }
+      } else if (t[0] === SURVEY_LINE_WORD) {
+        // WRT-115: a survey block, its readings up to 'end', written as the room its fit places.
+        const body: Array<{ line: number; words: string[] }> = []
+        while (i < this.lines.length && wordsOf(this.lines[i]!, i + 1)[0] !== 'end') {
+          const words = wordsOf(this.lines[i]!, i + 1)
+          if (words.length > 0) body.push({ line: i + 1, words })
+          i++
+        }
+        if (i >= this.lines.length) this.stop('rooms/survey', at, english(said('rooms.survey.noEnd', { line: at, room: t[1] ?? '' })))
+        i++
+        const block = readSurvey(t, body, at, this.plain)
+        const fit = fitSurvey(block)
+        const notes = surveyNotes(block, fit)
+        this.guesses.push(...notes.guesses)
+        for (const w of notes.warnings) this.warn(w.code, w.line, w.message)
+        this.surveys.push({ block, fit, floor: this.floor().id })
+        this.statement(surveyRoomWords(block, fit), at)
       } else {
         this.statement(t, at)
       }
@@ -1710,6 +1741,13 @@ class Compiler {
     if (NOTE_LINE_WORDS.includes(kw)) return this.noteLines.read(quotedWordsOf(this.lines[at - 1] ?? '', at), at, this.plain, this.cur?.id ?? null)
     // WRT-97: a length taped on site (`taped.ts`), set on the rooms once they are drawn.
     if (TAPED_LINE_WORDS.includes(kw)) return this.tapedLines.read(t, at, this.plain, this.cur?.id ?? null)
+    // WRT-115: a survey block is read whole by the run (a unit's lines reach here), and the rough line.
+    if (kw === SURVEY_LINE_WORD) this.stop('rooms/survey', at, english(said('rooms.survey.inUnit', { line: at })))
+    if (kw === ROUGH_LINE_WORD) {
+      if (this.rough !== null) this.stop('rooms/rough', at, english(said('rooms.rough.twice', { line: at, first: this.rough.line })))
+      this.rough = readRoughLine(t, at, this.plain)
+      return
+    }
     // WRT-103: a row of rooms and its overall (`overall.ts`), checked once the rooms are drawn.
     if (OVERALL_LINE_WORDS.includes(kw)) return this.overallLines.read(t, at, this.plain, this.cur?.id ?? null)
     // WRT-107: where a part's values came from (`marks.ts`), set on the plan's ids once it is written.
@@ -1834,7 +1872,7 @@ class Compiler {
         this.stop(
           'rooms/syntax',
           at,
-          `line ${at}: '${kw}' is not a word this way of writing knows. A line starts with one of: plan, building, based, walls, walltype, sizes, doors, windows, floor, room, rooms, wall, door, window, opening, hatch, pattern, unit, flat, place, repeat, copy, rename, remove, raw, plot, site, street, setback, north, stair, item, row, base, bay, bays, ramp, note, tag, symbol, key, route, sketch, column, projection, taped, overall, mark, accessible.`
+          `line ${at}: '${kw}' is not a word this way of writing knows. A line starts with one of: plan, building, based, walls, walltype, sizes, doors, windows, floor, room, rooms, wall, door, window, opening, hatch, pattern, unit, flat, place, repeat, copy, rename, remove, raw, plot, site, street, setback, north, stair, item, row, base, bay, bays, ramp, note, tag, symbol, key, route, sketch, column, projection, taped, overall, mark, accessible, survey, rough.`
         )
     }
   }
@@ -2270,7 +2308,7 @@ class Compiler {
     const follows: Array<{ after: number; ref: string }> = []
     // WRT-114: a polygon's corners rounded to this radius (`corners round <r>`).
     let cornersRound: number | null = null
-    const place: { at?: P; dir?: string; ref?: string; align?: string; shift?: number; until?: string; untilNear?: boolean; inside?: string; corner?: string; open?: boolean; openTo?: string; wallT?: number; wallKind?: WallKind | null } = {}
+    const place: { at?: P; dir?: string; ref?: string; align?: string; shift?: number; until?: string; untilNear?: boolean; inside?: string; corner?: string; open?: boolean; openTo?: string; wallT?: number; wallKind?: WallKind | null; between?: readonly [string, string]; off?: string } = {}
     // WRT-55: a room goes in one place and has one size: a second is refused by name, never read over the first.
     const placedBy: string[] = []
     const sizedBy: string[] = []
@@ -2345,6 +2383,24 @@ class Compiler {
         place.dir = w
         place.ref = t[i + 2]!
         i += 3
+      } else if (RELATIVE_SIDE_WORDS.includes(w) && i + 2 < t.length && t[i + 1] === 'of') {
+        // WRT-115: `front of` and `back of`, by the way the front faces (`rough.ts`).
+        once(placedBy, t.slice(i, i + 3).join(' '), 'rooms.room.placedTwice')
+        place.dir = this.relativeDir(w, t[i + 2]!, at, ctx)
+        place.ref = t[i + 2]!
+        i += 3
+      } else if (w === 'between' && i + 3 < t.length && t[i + 2] === 'and') {
+        // WRT-115: in the space between two rooms (`rough.ts`).
+        once(placedBy, t.slice(i, i + 4).join(' '), 'rooms.room.placedTwice')
+        if (ctx !== null) this.stop('rooms/syntax', at, english(said('rooms.relative.inUnit', { line: at, word: w })))
+        place.between = [t[i + 1]!, t[i + 3]!]
+        i += 4
+      } else if (w === 'off' && i + 1 < t.length) {
+        // WRT-115: beside a room on its long sides, in the first place free (`rough.ts`).
+        once(placedBy, t.slice(i, i + 2).join(' '), 'rooms.room.placedTwice')
+        if (ctx !== null) this.stop('rooms/syntax', at, english(said('rooms.relative.inUnit', { line: at, word: w })))
+        place.off = t[i + 1]!
+        i += 2
       } else if (w === 'align' && i + 1 < t.length) {
         place.align = t[i + 1]!
         i += 2
@@ -2520,6 +2576,8 @@ class Compiler {
       room.rest = { bare: false }
     }
     if (wraps !== null) return this.wrapRoom(room, wraps, place, at, ctx)
+    // WRT-115: a room between two others or off one is placed by its width and depth.
+    if ((place.between !== undefined || place.off !== undefined) && curve !== null) this.stop('rooms/syntax', at, english(said('rooms.between.curved', { line: at, room: id })))
     if (curve !== null) {
       const shaped = this.curvedRoom(room, curve, place, basis, placedBy, at, ctx)
       if (shaped !== null) return shaped
@@ -2636,6 +2694,10 @@ class Compiler {
         if (row !== undefined) this.rowOverrun(row, { ...room, box }, dir === 'north' ? 'south' : dir === 'south' ? 'north' : dir === 'east' ? 'west' : 'east', at)
       }
       if (extent) this.guesses.push(english(said('rooms.room.starExtent', { line: at, room: id, ref: place.ref!, side: said(Wn === null ? 'rooms.size.width' : 'rooms.size.depth'), length: num(f2(Wn === null ? box[2] - box[0] : box[3] - box[1])) })))
+    } else if (place.between !== undefined) {
+      box = this.placeBetween(room, Wn, Dn, place.between, place.align ?? null, at)
+    } else if (place.off !== undefined) {
+      box = this.placeOff(room, Wn, Dn, place.off, at)
     } else {
       const pool = ctx !== null ? ctx.local : fl.rooms
       if (pool.size > 0) {
@@ -5137,6 +5199,110 @@ class Compiler {
     }
   }
 
+  /** WRT-115: the compass side `front` or `back` names, said once when the front's way was not written. */
+  private relativeDir(word: string, ref: string, at: number, ctx: PlaceCtx | null): string {
+    if (ctx !== null) this.stop('rooms/syntax', at, english(said('rooms.relative.inUnit', { line: at, word: `${word} of` })))
+    const front = this.rough?.front ?? 'south'
+    const side = relativeSide(word, front)
+    if (this.rough?.frontStated !== true && !this.frontSaid) {
+      this.frontSaid = true
+      this.guesses.push(english(said('rooms.rough.front', { line: at, word, ref, side, front })))
+    }
+    return side
+  }
+
+  /**
+   * WRT-115: a room in the space between two rooms (`between <a> and <b>`), along the way they
+   * stand apart: that space, less their walls, is its size that way, written '*' or near it; a
+   * size that differs is taken under a rough line and said, else refused with the space.
+   */
+  private placeBetween(room: RoomDraft, Wn: number | null, Dn: number | null, refs: readonly [string, string], align: string | null, at: number): Box {
+    const [a, b] = refs.map((ref) => this.lookup(ref, at, null)) as [{ box: Box; rooms: RoomDraft[] }, { box: Box; rooms: RoomDraft[] }]
+    const fl = this.floor()
+    const placed = betweenBox(a.box, b.box, this.gapBetween(room, a.rooms, fl), this.gapBetween(room, b.rooms, fl), Wn, Dn, align)
+    const values = { line: at, room: room.id, a: refs[0], b: refs[1] }
+    if ('refused' in placed) {
+      if (placed.refused === 'apart') this.stop('rooms/syntax', at, english(said('rooms.between.apart', values)))
+      this.stop('rooms/size', at, english(said('rooms.between.none', { ...values, space: num(f2(placed.space ?? 0)) })))
+    }
+    const { box, axis, space } = placed as { box: Box; axis: 0 | 1; space: number }
+    const written = axis === 0 ? Wn : Dn
+    const axisWord = axis === 0 ? 'east-west' : 'north-south'
+    if (written !== null && Math.abs(written - space) > tolerance('diffLength')) {
+      if (this.rough === null) this.stop('rooms/size', at, english(said('rooms.between.size', { ...values, written: num(f2(written)), axis: axisWord, space: num(f2(space)) })))
+      this.guesses.push(english(said('rooms.rough.changed', { line: at, room: room.id, drawn: num(f2(space)), axis: axisWord, said: num(f2(written)), why: said('rooms.rough.why.between', { a: refs[0], b: refs[1] }) })))
+    } else this.guesses.push(english(said('rooms.between.made', { ...values, space: num(f2(space)), axis: axisWord })))
+    room.beside = [...a.rooms, ...b.rooms].map((r) => r.id)
+    return box
+  }
+
+  /**
+   * WRT-115: a room off another (`off <room>`): beside it on its long sides, in the first place
+   * free along it, within its length unless a rough line lets the room run past it (the hall then
+   * stretches to reach it).
+   */
+  private placeOff(room: RoomDraft, Wn: number | null, Dn: number | null, ref: string, at: number): Box {
+    if (Wn === null || Dn === null) this.stop('rooms/size', at, english(said('rooms.off.star', { line: at, room: room.id, ref })))
+    const host = this.lookup(ref, at, null)
+    const fl = this.floor()
+    const others = [...fl.rooms.values()].filter((r) => r.poly.length >= 3).map((r) => ({ id: r.id, box: r.box }))
+    const gapOf = (id: string): number => this.gapBetween(room, [fl.rooms.get(id) ?? host.rooms[0]!], fl)
+    const hostBox = { id: host.rooms.length === 1 ? host.rooms[0]!.id : ref, box: host.box }
+    const found = offBox(hostBox, Wn!, Dn!, others, gapOf, this.rough !== null)
+    if (found === null) this.stop('rooms/size', at, english(said('rooms.off.none', { line: at, room: room.id, w: num(f2(Wn!)), d: num(f2(Dn!)), ref })))
+    const { box, side, from } = found!
+    const end = side === 'north' || side === 'south' ? 'west' : 'south'
+    this.guesses.push(english(said('rooms.off.placed', { line: at, room: room.id, side, ref, from: num(f2(from)), end })))
+    room.beside = host.rooms.map((r) => r.id)
+    return box
+  }
+
+  /**
+   * WRT-115: a floor's rooms reconciled under the rough line (`rough.ts`): its written rectangles
+   * moved to meet, lined up and stretched, each change said, then the spaces no room fills
+   * written as unknown areas. Run before the ids are settled, so an unknown area's is its own.
+   */
+  private roughOn(fl: FloorDraft): void {
+    const rough = this.rough!
+    const rooms = [...fl.rooms.values()].filter((r) => r.poly.length >= 3)
+    const square = (r: RoomDraft): boolean => r.poly.length === 4 && r.poly.every((p, k) => p[0] === boxPoly(r.box)[k]![0] && p[1] === boxPoly(r.box)[k]![1])
+    const input = rooms.map((r) => ({
+      id: r.id,
+      line: r.line,
+      box: r.box,
+      movable: r.size !== null && square(r) && r.curves === undefined && r.holes === undefined && r.through === null && r.risenFrom === null && r.rest === undefined && r.around === undefined,
+      hall: isHallRoom(r.use, r.name),
+    }))
+    const made = reconcileRooms(input, (a, b) => this.gapBetween(fl.rooms.get(a)!, [fl.rooms.get(b)!], fl), rough.within)
+    for (const r of rooms) {
+      const box = made.boxes.get(r.id)!
+      if (box.every((v, k) => v === r.box[k])) continue
+      r.box = box
+      r.poly = boxPoly(box)
+    }
+    for (const c of made.changes) {
+      const by = num(f2(c.by))
+      const why =
+        c.why === 'gap' ? said('rooms.rough.why.gap', { by, other: c.other }) : c.why === 'overlap' ? said('rooms.rough.why.overlap', { by, other: c.other }) : c.why === 'flush' ? said('rooms.rough.why.flush', { by, other: c.other, side: c.side }) : said('rooms.rough.why.hall', { by, other: c.other })
+      this.guesses.push(english(said('rooms.rough.changed', { line: c.line, room: c.room, drawn: num(f2(c.drawn)), axis: c.axis, said: num(f2(c.said)), why })))
+    }
+    // The spaces no room fills, when no room on the floor is what its other rooms leave.
+    if ([...fl.rooms.values()].some((r) => r.rest !== undefined || r.under !== undefined)) return
+    const probe: RoomDraft = { ...rooms[0]!, id: '', use: undefined, outdoor: null, wallsT: null, flat: undefined } as RoomDraft
+    const pieces = unknownPieces(rooms.map((r) => ({ poly: r.poly, grow: this.gapBetween(probe, [r], fl) })), rough.within)
+    const name = rough.unknown ?? english(said('rooms.rough.unknownName'))
+    pieces.forEach((piece, k) => {
+      let id = k === 0 ? 'unknown' : `unknown-${k + 1}`
+      while (fl.rooms.has(id)) id = `${id}-${fl.id}`
+      const own = pieces.length === 1 ? name : `${name} ${k + 1}`
+      const room: RoomDraft = { ...probe, id, name: own, line: rough.line, poly: [...piece.poly], box: piece.box, size: null, number: null, facts: null, height: null, floorOffset: null, firstWall: null, tenure: null, roomType: null, roofed: null, conditioned: null, through: null, risenFrom: null, wallsKind: null }
+      for (const key of ['void', 'edge', 'openSides', 'drawn', 'off', 'curves', 'rest', 'holes', 'around', 'under', 'wallsH', 'beside', 'flat'] as const) delete room[key]
+      fl.rooms.set(id, room)
+      const at = `${f2(piece.box[0])},${f2(piece.box[1])}`
+      this.guesses.push(english(said('rooms.rough.unknown', { line: rough.line, area: num(f2(piece.area)), w: num(f2(piece.box[2] - piece.box[0])), d: num(f2(piece.box[3] - piece.box[1])), at, room: id, name: own })))
+    })
+  }
+
   /**
    * WRT-106: the room a floor's other rooms leave (`rest`, `rest.ts`), worked out once they are all
    * placed: its outline (the box round them, or its own) less each of them and the wall between.
@@ -6419,6 +6585,8 @@ class Compiler {
     }
     if (this.building !== null) plan.building = this.building
     if (this.display !== null) plan.display = this.display
+    // WRT-115: rough sizes reconciled on each floor before its ids are settled.
+    if (this.rough !== null) for (const fl of this.floors) this.roughOn(fl)
     const multi = this.floors.length > 1
     for (const fl of this.floors) fl.openings = carriedKept(fl)
     this.warnCopiesWithoutOpenings()
@@ -6891,11 +7059,29 @@ class Compiler {
   }
 
   private emitTaped(plan: { -readonly [K in keyof WrittenPlan]: WrittenPlan[K] }): void {
-    if (!this.tapedLines.written) return
-    const made = this.tapedLines.finish(this.problems.length > 0 ? null : safeParseFloorPlan(plan))
-    this.problems.push(...made.problems)
-    this.guesses.push(...made.guesses)
-    if (made.taped !== undefined) plan.taped = made.taped
+    if (this.tapedLines.written) {
+      const made = this.tapedLines.finish(this.problems.length > 0 ? null : safeParseFloorPlan(plan))
+      this.problems.push(...made.problems)
+      this.guesses.push(...made.guesses)
+      if (made.taped !== undefined) plan.taped = made.taped
+    }
+    // WRT-115: each survey's readings kept as the plan's taped lengths, set by its corners on the room drawn.
+    const read = this.surveys.length === 0 || this.problems.length > 0 ? null : safeParseFloorPlan(plan)
+    if (read === null) return
+    const place = tapedPlaceOf(read)
+    const kept = this.surveys.flatMap(({ block, fit, floor }) => {
+      const room = read.rooms.find((r) => r.id === block.room && floorOf(r) === floor) ?? read.rooms.find((r) => r.id === `${floor}-${block.room}`)
+      if (room === undefined) return []
+      return block.readings.flatMap((r) => {
+        const id = `${room.id}-${r.kind === 'length' ? `${String.fromCharCode(97 + r.a)}${String.fromCharCode(97 + r.b)}` : `angle-${String.fromCharCode(97 + r.at)}`}`
+        const what = r.kind === 'length' ? { kind: 'length' as const, a: fit.corners[r.a]!, b: fit.corners[r.b]! } : { kind: 'angle' as const, at: fit.corners[r.at]! }
+        const entry = tapedAtCorners(place, room.id, what, r.value, { id, ...(block.within === undefined || r.kind === 'angle' ? {} : { within: block.within }), ...(r.kind === 'length' && r.unit !== undefined ? { unit: r.unit } : {}) })
+        return entry === null ? [] : [entry]
+      })
+    })
+    const ids = new Set((plan.taped ?? []).map((e) => e.id))
+    const fresh = kept.filter((e, k) => !ids.has(e.id) && kept.findIndex((x) => x.id === e.id) === k)
+    if (fresh.length > 0) plan.taped = [...(plan.taped ?? []), ...fresh]
   }
 
   /**

@@ -68,7 +68,7 @@ const OPENING_WORDS: readonly string[] = ['door', 'window', 'opening', 'hatch']
 const ID_WORDS: readonly string[] = ['room', 'rooms', 'stair', 'ramp', 'rooflight', 'projection', 'pattern', 'column', 'columns', 'bay', 'bays', 'item', 'row', 'flat', 'grid', 'canopy', 'brise-soleil', 'unit', 'rename', 'remove', 'walltype', 'building']
 
 /** The setting lines: one of each on a floor (or before the first), keyed by their word. */
-const SETTING_WORDS: readonly string[] = ['plan', 'display', 'walls', 'sizes', 'doors', 'windows', 'module', 'plinth', 'ground', 'north', 'plot', 'roof', 'base', 'copy', 'street']
+const SETTING_WORDS: readonly string[] = ['plan', 'display', 'walls', 'sizes', 'doors', 'windows', 'module', 'plinth', 'ground', 'north', 'plot', 'roof', 'base', 'copy', 'street', 'rough']
 
 /** The site lines that set one thing of the site, keyed by their second word. */
 const SITE_SETTINGS: readonly string[] = ['name', 'address', 'origin', 'location', 'elevation', 'ground', 'country', 'boundary']
@@ -147,14 +147,14 @@ function statementsOf(text: string, keepBlank: boolean): Statement[] {
       out.push({ lines: [line], key: 'based on', floor, based: true })
       continue
     }
-    if (first === 'unit') {
-      // A unit is one statement, from its line to its `end`.
+    if (first === 'unit' || first === 'survey') {
+      // A unit is one statement, from its line to its `end`; WRT-115: so is a survey, the room it writes.
       const body = [line]
       let j = i + 1
       while (j < lines.length && wordsOfLine(lines[j]!)[0]?.toLowerCase() !== 'end') body.push(lines[j++]!)
       if (j < lines.length) body.push(lines[j]!)
       i = j
-      out.push({ lines: body, key: statementKey(words), floor })
+      out.push({ lines: body, key: first === 'survey' && words[1] !== undefined ? `room ${words[1]}` : statementKey(words), floor })
       continue
     }
     out.push({ lines: [line], key: statementKey(words), floor })

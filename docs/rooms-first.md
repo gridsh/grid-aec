@@ -890,13 +890,66 @@ and an id already used. A zone is added once the walls are worked out, so no lat
 a door is written in the hall's walls. The read-back gives each zone standing free back as its own
 room line.
 
+## Rough sizes and a room from its survey
+
+Sizes from a viewing never add up (WRT-115). A `rough` line takes them as near, not exact, on
+every floor: `rough [within <m>] [front <north|south|east|west>] [unknown "<name>"]`. Once a
+floor's rooms are placed, each written rectangle is moved to the rooms written before it, never
+the other way: a gap or an overlap up to `within` (Grid's own `roughWithin`, 0.3 m) between it
+and the nearest room it faces is taken into it, so the two meet on their wall; a side no room
+faces, that near the same side of a room it meets, is lined up with it; a hall, landing or
+corridor is stretched along its length to reach every room off its long sides, up to the next
+room in its way; and a space between the rooms that no room fills, wider than `within`, is
+written as an unknown area (a room with no use, `unknown`, named after `unknown "<name>"` or
+"Unknown area"), never a room made up. Each change is said with the size written:
+"'hall' drawn 7.40 m north-south, you said 5.50 m: stretched 1.90 m to reach 'kitchen', the
+furthest room off it." A room that rises through floors, a polygon, a curved room and a room
+left over are never moved. An overlap past `within` is still refused (`rooms/overlap`).
+
+A room line places a room as a listing does, in any mode: `front of <room>` and `back of <room>`
+(the front faces south unless the rough line says `front <side>`; the answer says which way it
+took it), `between <room> and <room>` (the space between two rooms standing apart, less their
+walls, its size that way `*` or that space; another size is refused, or taken and said under a
+rough line) and `off <room>` (beside the room on its long sides, north then south or east then
+west, in the first place free from its west or south end; past its end only under a rough line,
+which then stretches it). None of them is taken inside a unit.
+
+A survey block places a room from its readings: corners lettered A, B, C ... round the room
+(counter-clockwise unless `clockwise`), corner A at the point and side A-B along the heading
+(east 0, counter-clockwise):
+
+```rooms
+walls outside 0.3 inside 0.1 height 2.6
+survey kitchen "Kitchen" kitchen at 0,0 heading 0 within 0.01
+  sides 4.21 3.08 4.19 3.1
+  A-C 5.22
+  B-D 5.19
+  angle B 90.4
+end
+```
+
+Every side is read, in `sides` or as `<corner>-<corner> <length>`; any other pair of corners is a
+diagonal; `angle <corner> <degrees>` is the inside angle there. A room of n corners needs 2n - 3
+readings (five for four corners): fewer are refused with how many more, unless `square` takes each
+corner with no angle read as a right angle, at a tenth of a reading's weight. Grid fits the
+corners to every reading by least squares (an angle counted in metres by the mean of its two
+sides) and writes the room as the polygon they make, with the room line's own words written after
+the survey's (`height`, `walls`). The answer says how many readings are spare, how far each is
+from the fit, and where they fail to close: a reading further from the fit than a taped length
+agrees (`tapedAgree`, `tapedAngleAgree`, or `within`) is a warning, `rooms/survey`, with both
+figures; with every side and all but one angle read, the gap the walk round the room by them
+leaves where it started; with every angle read, how far their sum is from a closed room's. The
+readings are kept as the room's taped lengths (`kitchen-ab`, `kitchen-ac`, `kitchen-angle-b`), so
+every check and change goes on setting them against the drawing. A survey is written on its floor,
+never in a unit.
+
 ## The whole grammar
 
 Every line rooms text takes, by topic, each with one example Grid writes with no problem. The tool server serves this section as `grid://guide/rooms` and carries it in the `rooms` argument of `grid_write_rooms`; it is written once, and a test holds the two equal.
 
 ### Rooms
 
-room <id> "<name>" <use|-> <width> x <depth> [inside|centre|outside] <where>. Width runs east-west, depth north-south. <where>: at x,y (the first room's south-west corner) or <north|south|east|west> of <room> [align <side|centre>] [shift <m>] [until [near] <room>]. A size may be * to stretch until a room. walls <t> [kind] after the place sets the thickness between this room and other indoor rooms. Use edge wall to set the exposed sides to this thickness. number "<text>", dept <text> and facts <name>=<value> ... give it its room number, its department and facts of the person's own.
+room <id> "<name>" <use|-> <width> x <depth> [inside|centre|outside] <where>. Width runs east-west, depth north-south. <where>: at x,y (the first room's south-west corner) or <north|south|east|west> of <room> [align <side|centre>] [shift <m>] [until [near] <room>]. A size may be * to stretch until a room. front|back of <room> (the front faces south unless rough front <side> says), between <room> and <room> (the space between them, its size there * or near it) and off <room> (the first place free along its long sides) place a room as a listing does. rough [within <m>] [front <side>] [unknown "<name>"] takes sizes as near, from a viewing: a gap or overlap up to within (0.3 m) is taken into the later room, a hall stretched to reach the rooms off it, a space no room fills written as an unknown area, each change said; never make rooms up to fill a gap. walls <t> [kind] after the place sets the thickness between this room and other indoor rooms. Use edge wall to set the exposed sides to this thickness. number "<text>", dept <text> and facts <name>=<value> ... give it its room number, its department and facts of the person's own.
 
 ```rooms
 walls outside 0.3 inside 0.1 height 2.7
@@ -1364,7 +1417,7 @@ door d1 between front and back, centred, 0.9 wide, opens into back
 
 ### Survey
 
-taped <room> <side> <length> keeps a length taped on site along a room's side, its whole inside face corner to corner; taped <room> <corner> to <corner> <length> one between two corners, a diagonal or any corner to any corner. A side is north, south, east or west (ne and the like for an angled side), <side>.<k> when more than one of the room's sides faces that way, counted from the west, then the south; a corner is ne, nw, se or sw, or the two sides that meet there with a slash (north.2/east). within <m> is how far the drawing may be from it and agree, id <id> its own name. A taped length is a check, never geometry: nothing is drawn or placed from it, and every write, every change and grid_check give each one taped against drawn. raw taped {...} takes Grid's own JSON for one, its walls by id. face [<room>] on a wall line places that wall by its face toward the room (on wall <room> <side> the room's own; on wall between, the room named first unless one is named): that face stays where the tape put it, so a thickness written or changed later grows away from the room. grid_record_taped records taped lengths in a plan already written; grid_describe as=rooms writes both back. overall <room> <room> ... <east-west|north-south> <length> [inside|outside] [within <m>] checks a row of rooms, written in the order they stand, and the walls between them against the overall taped across it, to the end rooms' inside faces or with outside to the outside faces of the walls beyond them: a row that does not add up is refused with its chain written out, and nothing is kept from the line. Where a size or place came from goes at the end of a room, door or window line: given, measured, scanned or assumed, then the values it is about when it is not the whole part (a door's width or offset, a room's height), then within <m>, how sure it is; mark <room|door|window|opening|wall|floor|item> <id> <source> [<value> ...] [within <m>] marks any part by id. What is assumed is drawn dashed and listed by grid_check to confirm; grid_mark_source marks a plan already written. accessible at the end of a room line, accessible <room> [<room> ...] and route accessible [from <room>] to <room> (from the entrance when no room is named) mark what needs to be accessible, so grid_measure what=access measures those rooms and the ways to them; it is a mark of what is needed, never a finding. grid_mark_accessible marks a plan already written. taped <room> height <length> keeps the room's height, floor to ceiling; taped <room> angle <corner> <degrees> its inside angle at that corner; taped <room> <side> outside <length> the wall's outside face along that side, past every room on it; taped overall <room> <side> [outside] to <room> <side> [outside] <length> the distance across two faces, of one room or two, toward their rooms or the walls' outside faces. A length written with its unit (4215mm, 13ft9in) keeps it, and is written back in it.
+taped <room> <side> <length> keeps a length taped on site along a room's side, its whole inside face corner to corner; taped <room> <corner> to <corner> <length> one between two corners, a diagonal or any corner to any corner. A side is north, south, east or west (ne and the like for an angled side), <side>.<k> when more than one of the room's sides faces that way, counted from the west, then the south; a corner is ne, nw, se or sw, or the two sides that meet there with a slash (north.2/east). within <m> is how far the drawing may be from it and agree, id <id> its own name. A taped length is a check, never geometry: nothing is drawn or placed from it, and every write, every change and grid_check give each one taped against drawn. raw taped {...} takes Grid's own JSON for one, its walls by id. face [<room>] on a wall line places that wall by its face toward the room (on wall <room> <side> the room's own; on wall between, the room named first unless one is named): that face stays where the tape put it, so a thickness written or changed later grows away from the room. grid_record_taped records taped lengths in a plan already written; grid_describe as=rooms writes both back. overall <room> <room> ... <east-west|north-south> <length> [inside|outside] [within <m>] checks a row of rooms, written in the order they stand, and the walls between them against the overall taped across it, to the end rooms' inside faces or with outside to the outside faces of the walls beyond them: a row that does not add up is refused with its chain written out, and nothing is kept from the line. Where a size or place came from goes at the end of a room, door or window line: given, measured, scanned or assumed, then the values it is about when it is not the whole part (a door's width or offset, a room's height), then within <m>, how sure it is; mark <room|door|window|opening|wall|floor|item> <id> <source> [<value> ...] [within <m>] marks any part by id. What is assumed is drawn dashed and listed by grid_check to confirm; grid_mark_source marks a plan already written. accessible at the end of a room line, accessible <room> [<room> ...] and route accessible [from <room>] to <room> (from the entrance when no room is named) mark what needs to be accessible, so grid_measure what=access measures those rooms and the ways to them; it is a mark of what is needed, never a finding. grid_mark_accessible marks a plan already written. taped <room> height <length> keeps the room's height, floor to ceiling; taped <room> angle <corner> <degrees> its inside angle at that corner; taped <room> <side> outside <length> the wall's outside face along that side, past every room on it; taped overall <room> <side> [outside] to <room> <side> [outside] <length> the distance across two faces, of one room or two, toward their rooms or the walls' outside faces. A length written with its unit (4215mm, 13ft9in) keeps it, and is written back in it. survey <room> "<name>" <use|-> at x,y [heading <deg>] [clockwise] [square] [within <m>], then sides <l> <l> ... round the room from corner A (at x,y, side A-B along the heading), <corner>-<corner> <l> for a diagonal, angle <corner> <deg>, then end: Grid places the corners by a least-squares fit of every reading, says how far each is from the fit and where they fail to close, and keeps them as the room's taped lengths. A room of n corners needs 2n-3 readings; square takes the corners with no angle as square. Never solve a survey by hand.
 
 ```rooms
 walls outside 0.3 inside 0.1 height 2.7
@@ -1383,6 +1436,10 @@ route accessible to hall
 taped kitchen height 2.6
 taped kitchen angle sw 90
 taped overall kitchen west to hall east 5.5
+survey store "Store" storage at 12,0
+  sides 2.4 1.8 2.4 1.8
+  A-C 3
+end
 ```
 
 ### Other lines

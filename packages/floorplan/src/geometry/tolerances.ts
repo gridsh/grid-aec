@@ -831,6 +831,17 @@ export const TOLERANCES = {
       'no further apart than this, unless the taped angle states its own (WRT-107).',
     basis: own
   },
+  roughWithin: {
+    kind: 'tolerance',
+    value: 0.3,
+    unit: 'm',
+    decides:
+      "Grid's own figure for sizes taken as near (WRT-115): under a `rough` line with no " +
+      '`within`, a gap or an overlap up to this between two rooms is taken into the later room so ' +
+      'they meet on their wall, a side no room faces this near a neighbour\'s is lined up with it, ' +
+      'and a space between the rooms wider than this is written as an unknown area.',
+    basis: own
+  },
 
   // ── The plot (BRF-3) ──────────────────────────────────────────────────────────────────────
   setbackShort: {

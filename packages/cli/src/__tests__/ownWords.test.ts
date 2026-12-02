@@ -739,7 +739,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-113: two more, what interiorElevationReach decides.
   // CMD-88: three more, what rebuiltEnds decides.
   // WRT-114: four more, what rampArcStep decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [608, 'developer'],
+  // WRT-115: four more, what roughWithin decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [612, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
