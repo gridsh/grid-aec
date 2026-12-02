@@ -300,7 +300,8 @@ describe('tools/list', () => {
     // 102 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
     // agents wrote out row by row as separate plans.
     // 103 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
-    expect((await listed()).length).toBeLessThanOrEqual(102)
+    // 103 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
+    expect((await listed()).length).toBeLessThanOrEqual(101)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
