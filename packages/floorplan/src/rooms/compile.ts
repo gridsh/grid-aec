@@ -200,6 +200,11 @@
  *   grid <id> polar [at x,y] rings <r> ... rays <deg> ...   raw grid { ... }
  *                                                      the plan's structural grids (WRT-83): `grids.ts`
  *   module <length>                                     a planning module: a length `5mod` is five of it (WRT-83)
+ *   module <w> [x <d>] [at x,y] [turn <deg> [clockwise]] [centre|outside]
+ *                                                      WRT-111: the planning module's grid (`moduleGrid.ts`): a room
+ *                                                      sized '<a> x <b> modules' and placed 'at module <i>,<j>' measures
+ *                                                      to its centre lines or outer envelope; the write counts the
+ *                                                      modules of each room and floor, and says a side off the grid
  *   stair <id> ["<name>"] from <floor|room> to <floor|room> in <room>, <w> wide, straight|L|U, runs <side>
  *         [then <side>] [along <side>] [risers <n>]   or   ..., <w> wide, run x,y x,y ...
  *   raw stair { ...Grid's own JSON for a stair... }     the plan's stairs (LVL-21): `stairs.ts`
