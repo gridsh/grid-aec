@@ -23,7 +23,7 @@ import { floorOf, floorsHoldingOnlyALevel, planFloors, wholePlan } from './floor
 import { floorElevations } from './elevations'
 import { groundSurface } from './groundSurface'
 import { intersectionArea, ringOf } from './polygons'
-import { tolerance } from './tolerances'
+import { limit, tolerance } from './tolerances'
 import type { Vec2 } from './vec2'
 import { add, distance, fromTuple, normalize, perp, scale, sub } from './vec2'
 import { areaText, fixedText, metresText } from './rounding'
@@ -183,6 +183,18 @@ export interface RampEnd {
   readonly source: RampEndSource
 }
 
+/** One edge of a ramp that turns: its length along it on plan and its slope in percent. */
+export interface RampEdge {
+  readonly length: number
+  readonly slope: number
+}
+
+/** CMD-120: the edge on the inside of the turns (the shorter, the steeper) and the one outside. */
+export interface RampEdges {
+  readonly inner: RampEdge
+  readonly outer: RampEdge
+}
+
 export interface RampLayout {
   readonly id: string
   /** Its name, else its id. */
@@ -212,6 +224,9 @@ export interface RampLayout {
    * On plan: a band as wide as the ramp along each stretch of its line, then a square at each turn,
    * counter-clockwise; WRT-114: for a curved ramp, the floor between its two arcs, half a turn a piece.
    */
+  /** CMD-120: where its middle line turns, the length and slope of its inner and outer edge; null for a straight ramp. */
+  readonly edges: RampEdges | null
+  /** On plan: a band as wide as the ramp along each stretch of its line, then a square at each turn, counter-clockwise. */
   readonly pieces: readonly (readonly Vec2[])[]
   /** WRT-114: the arc its middle line follows, lower end first, when its points stand on one circle (`rampCircle`); else null. */
   readonly curve: RampCurve | null
@@ -519,6 +534,7 @@ export function planRamps(plan: FloorPlan): PlanRamps {
       slope: (rise / length) * 100,
       oneIn: length / rise,
       statedSlope: ramp.slope ?? null,
+      edges: rampEdges(line, half, rise),
       pieces,
       curve,
       profile,
@@ -543,6 +559,17 @@ function rampFault(ramp: Ramp, counts: ReadonlyMap<string, number>, others: Read
  * ramp that goes down from `from` takes it in reverse. A stretch with no length takes what the
  * rise leaves after the others, at its slope; none left, it is given no length (`noRoom`).
  */
+function rampEdges(line: readonly Vec2[], half: number, rise: number): RampEdges | null {
+  let left = 0
+  let right = 0
+  let turned = false
+  const dirs: Vec2[] = []
+  for (let i = 1; i < line.length; i++) {
+    if (distance(line[i - 1]!, line[i]!) <= tolerance('noLength')) continue
+    dirs.push(normalize(sub(line[i]!, line[i - 1]!)))
+    const length = distance(line[i - 1]!, line[i]!)
+    left += length
+    right += length
 function layProfile(stated: readonly RampSegment[], rise: number, up: boolean): RampProfile {
   const ordered = up ? stated : [...stated].reverse()
   const known = ordered.reduce((sum, s) => sum + (s.length === undefined ? 0 : (s.length * s.slope) / 100), 0)
@@ -560,6 +587,19 @@ function layProfile(stated: readonly RampSegment[], rise: number, up: boolean): 
     along += length
     level += climbs
   }
+  if (!turned || !(left > tolerance('noLength')) || !(right > tolerance('noLength'))) return null
+  const edge = (length: number): RampEdge => ({ length, slope: (rise / length) * 100 })
+  return left <= right ? { inner: edge(left), outer: edge(right) } : { inner: edge(right), outer: edge(left) }
+  for (let i = 1; i < dirs.length; i++) {
+    const a = dirs[i - 1]!
+    const b = dirs[i]!
+    const turn = Math.atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y)
+    if (Math.abs(turn) < Math.PI / 180 * 0.5) continue
+    if (Math.abs(turn) > Math.PI * 0.95) return null
+    turned = true
+    const cut = 2 * half * Math.tan(turn / 2)
+    left -= cut
+    right += cut
   return { stretches, length: along, climbs: level, noRoom }
 }
 
@@ -587,6 +627,9 @@ export function rampGradeChanges(layout: Pick<RampLayout, 'slope' | 'length' | '
 /** CMD-107: whether people walk a ramp: one marked pedestrian or shared. */
 export function rampWalkable(ramp: Pick<RampLayout, 'use'>): boolean {
   return ramp.use !== 'vehicle'
+ * CMD-120: the two edges of a ramp whose middle line turns, each offset half the width with mitred
+ * corners: a turn of angle t shortens the edge on its inside by 2·half·tan(t/2) and lengthens the
+ * other. Null for a straight ramp, or one too wide for its bends to leave an edge any length.
 }
 
 /** The ramps that start or end on a floor, laid out. */
@@ -716,10 +759,14 @@ function rampIssues(plan: FloorPlan): Issue[] {
   }
   // WRT-114: a curved ramp wider than twice its middle line's radius crosses its own centre.
   for (const layout of ramps) {
+    if (!here(layout.from, layout.to)) continue
+    const steepest = Math.max(layout.slope, layout.edges?.inner.slope ?? 0)
+    if (!(steepest > limit('rampVerySteep'))) continue
     if (layout.curve === null || !here(layout.from, layout.to)) continue
     if (layout.curve.radius - layout.width / 2 > tolerance('sameFace')) continue
     const ramp = (plan.ramps ?? []).find((r) => r.id === layout.id)!
-    issues.push(issueOf(layout.id, 'plan/ramp-past-centre', said('issue.plan/ramp-past-centre', { ramp: rampSaid(ramp), width: num(metresText(layout.width)), radius: num(metresText(layout.curve.radius)) }), 'warning'))
+    issues.push(issueOf(layout.id, 'plan/ramp-very-steep', said('issue.plan/ramp-very-steep', { ramp: rampSaid(ramp), slope: num(slopeText(steepest)), most: num(slopeText(limit('rampVerySteep'))) }), 'warning'))
+  // CMD-120: a very steep ramp, by its steepest edge, stated slope or none.
   }
   for (const layout of ramps) {
     if (layout.statedSlope === null || !here(layout.from, layout.to)) continue

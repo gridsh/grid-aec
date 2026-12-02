@@ -108,6 +108,43 @@ describe('a ramp states its slope as a number (EL-11)', () => {
     expect(ramp!.pieces).toHaveLength(3)
   })
 
+  it('questions a very steep ramp even when it states no slope, and keeps it', () => {
+    // 3 m up over 4 m is 75 %.
+    const steep = { id: 'r', from: 'B1', to: 'ground', width: 3, run: [[1.8, 9], [1.8, 13]] as [number, number][] }
+    const plan = basementCarPark({ ramps: [steep] })
+    const issue = validatePlan(plan).issues.find((i) => i.code === 'plan/ramp-very-steep')!
+    expect(issue).toMatchObject({ id: 'r', severity: 'warning' })
+    expect(issue.message).toBe('Ramp "r" climbs 75.0 %, steeper than the 40.0 % Grid questions in a ramp, whatever slope it states. It is kept.')
+    expect(planRamps(plan).ramps).toHaveLength(1)
+    // Stating a slope does not silence it.
+    const stated = basementCarPark({ ramps: [{ ...steep, slope: 75 }] })
+    expect(validatePlan(stated).issues.some((i) => i.code === 'plan/ramp-very-steep')).toBe(true)
+    // 3 m up over 9 m is 33.3 %: not questioned.
+    expect(validatePlan(basementCarPark({ ramps: [{ ...steep, run: [[1.8, 9], [1.8, 18]] }] })).issues.some((i) => i.code === 'plan/ramp-very-steep')).toBe(false)
+  })
+
+  it('gives a curved ramp the length and slope of its inner and outer edge', () => {
+    // A quarter turn, 4 m wide: each edge is 2 * 2 * tan(45 degrees) = 4 m off the middle line's 18 m.
+    const plan = basementCarPark({ ramps: [{ id: 'r', from: 'B1', to: 'ground', width: 4, run: [[1.8, 9], [1.8, 18], [10.8, 18]] }] })
+    const [ramp] = planRamps(plan).ramps
+    expect(ramp!.length).toBeCloseTo(18, 9)
+    expect(ramp!.edges!.inner.length).toBeCloseTo(14, 9)
+    expect(ramp!.edges!.outer.length).toBeCloseTo(22, 9)
+    expect(ramp!.edges!.inner.slope).toBeCloseTo((3 / 14) * 100, 9)
+    expect(ramp!.edges!.outer.slope).toBeCloseTo((3 / 22) * 100, 9)
+  })
+
+  it('questions a ramp whose inner edge is very steep though its middle line is not', () => {
+    // 3 m up the middle over 18 m is 17 %; the inner edge of an 11 m wide turn is 7 m long, 42.9 %.
+    const plan = basementCarPark({ ramps: [{ id: 'r', from: 'B1', to: 'ground', width: 11, run: [[1.8, 9], [1.8, 18], [10.8, 18]] }] })
+    expect(planRamps(plan).ramps[0]!.edges!.inner.length).toBeCloseTo(7, 9)
+    expect(validatePlan(plan).issues.some((i) => i.code === 'plan/ramp-very-steep')).toBe(true)
+  })
+
+  it('has no edges for a straight ramp', () => {
+    expect(planRamps(basementCarPark()).ramps[0]!.edges).toBeNull()
+  })
+
   it('is on both floors it joins, and only those', () => {
     const plan = basementCarPark()
     expect(rampsOnFloor(plan, 'B1').map((r) => r.id)).toEqual(['ramp'])
