@@ -54,6 +54,7 @@ import { stateText } from '../quantities/state'
 import { loadedFor, stateArg, stateLine, viewLoadedFor, VIEW_STATE_ARG, withStateLine } from './stateArg'
 import { staged } from './stageArg'
 import { phaseAreasAnswer } from './phaseAreasAnswer'
+import { kindCounts } from '../quantities/compareParts'
 import { comparePlans, optionRow, type Comparison, type OptionRow } from '../quantities/compare'
 import {
   distanceBetween,
@@ -328,7 +329,14 @@ function optionLine(row: OptionRow, units: Display): string {
   // ARE-68: the lettable area and efficiency beside net to gross, and the area per person where a figure is given.
   const letting = english(said('compare.lettable', { area: areaText(row.lettable, units), efficiency: percent(row.efficiency), core: row.core > 0 ? said('compare.core', { core: areaText(row.core, units), coreShare: percent(row.coreShare) }) : '' }))
   const people = (row.people ?? []).map((ratio) => ` ${peopleLines([ratio], units)[0]}`).join('')
-  return `${row.label}: ${air}net ${areaText(row.net, units)}, ${gross}; circulation ${row.circulation.toFixed(2)} m² (${percent(row.circulationShare)} of gross internal); net to gross ${percent(row.netToGross)}; ${letting}; ${row.rooms} rooms, ${row.bedrooms} bedrooms, ${row.beds} beds. By use, m²: ${uses || 'no uses said'}.${groupLine('room type', row.byRoomType)}${groupLine('tenure', row.byTenure)}${people}`
+  return `${row.label}: ${air}net ${areaText(row.net, units)}, ${gross}; circulation ${row.circulation.toFixed(2)} m² (${percent(row.circulationShare)} of gross internal); net to gross ${percent(row.netToGross)}; ${letting}; ${row.rooms} rooms, ${row.bedrooms === undefined ? '' : `${row.bedrooms} bedrooms, `}${row.beds} beds; ${optionPartsText(row)}. By use, m²: ${uses || 'no uses said'}.${groupLine('room type', row.byRoomType)}${groupLine('tenure', row.byTenure)}${people}`
+}
+
+/** CMD-126: an option's openings by kind and by side, its bays and its columns. */
+function optionPartsText(row: OptionRow): string {
+  const sides = Object.entries(row.openings.bySide).map(([side, kinds]) => `${side}: ${kindCounts(kinds)}`).join('; ')
+  const openings = row.openings.total === 0 ? 'no openings' : `${row.openings.total} openings (${kindCounts(row.openings.byKind)}) by side: ${sides}`
+  return `${openings}; ${row.bays} parking bays; ${row.columns} columns`
 }
 
 /** ARE-61: an option's net floor by the firm's room type or by tenure, largest first; nothing when the plan states none. */
@@ -383,7 +391,7 @@ const compareTool: GridTool = {
   hint: 'read',
   description:
     'Use this when the person asks how two or more plans differ, which option is bigger, to see options side by side, or what a change did: "compare A, B and C", "what differs between A and B", "how much bigger than now", "what comes out and what is new". '
-    + 'It gives one table of the options (net, gross internal and gross external areas, the living area under air and the total under roof, which lead a US plan\'s row, circulation, net to gross, the lettable area, the core and efficiency, area by use, and with people or each plan\'s brief the area per pupil, key or cover) and, for each later plan against the first, what differs by room name, walls out and new with their lengths and face areas, and openings out, new or changed. '
+    + 'It gives one table of the options (net, gross internal and gross external areas, the living area under air and the total under roof, which lead a US plan\'s row, circulation, net to gross, the lettable area, the core and efficiency, area by use, the openings by kind and by side, parking bays and columns, bedrooms for a home only, and with people or each plan\'s brief the area per pupil, key or cover) and, for each later plan against the first, what differs by room name, walls out and new with their lengths and face areas, and openings out, new or changed. '
     + say('en', 'tool.estimateChange.compareTool') + ' '
     + 'A plan that is the first one moved, mirrored or turned is said to be so, not listed as moved walls. With picture true it also returns one sheet of the plans side by side at the same scale. '
     + 'Do not use for the areas of one plan (grid_areas) or a picture of one plan (grid_view). Units are metres.',
@@ -414,7 +422,7 @@ const compareTool: GridTool = {
     people: { ...PEOPLE_ARG, description: `${PEOPLE_ARG.description} The same for every option; left out, each plan's own brief.` },
   },
   outputSchema: objectSchema({
-    options: listSchema(objectSchema({ label: STRING, net: NUMBER, grossInternal: NULLABLE_NUMBER, grossExternal: NULLABLE_NUMBER, conditioned: NULLABLE_NUMBER, underRoof: NULLABLE_NUMBER, underAirFirst: { type: 'boolean' }, circulation: NUMBER, circulationShare: NULLABLE_NUMBER, netToGross: NULLABLE_NUMBER, rooms: NUMBER, bedrooms: NUMBER, beds: NUMBER, byUse: { type: 'object' }, byRoomType: { type: 'object' }, byTenure: { type: 'object' }, lettable: NUMBER, core: NUMBER, efficiency: NULLABLE_NUMBER, coreShare: NULLABLE_NUMBER, people: { type: 'array' } }, ['label', 'net', 'grossInternal', 'grossExternal', 'conditioned', 'underRoof', 'underAirFirst', 'circulation', 'circulationShare', 'netToGross', 'rooms', 'bedrooms', 'beds', 'byUse'])),
+    options: listSchema(objectSchema({ label: STRING, net: NUMBER, grossInternal: NULLABLE_NUMBER, grossExternal: NULLABLE_NUMBER, conditioned: NULLABLE_NUMBER, underRoof: NULLABLE_NUMBER, underAirFirst: { type: 'boolean' }, circulation: NUMBER, circulationShare: NULLABLE_NUMBER, netToGross: NULLABLE_NUMBER, rooms: NUMBER, bedrooms: NUMBER, openings: { type: 'object' }, bays: NUMBER, columns: NUMBER, beds: NUMBER, byUse: { type: 'object' }, byRoomType: { type: 'object' }, byTenure: { type: 'object' }, lettable: NUMBER, core: NUMBER, efficiency: NULLABLE_NUMBER, coreShare: NULLABLE_NUMBER, people: { type: 'array' } }, ['label', 'net', 'grossInternal', 'grossExternal', 'conditioned', 'underRoof', 'underAirFirst', 'circulation', 'circulationShare', 'netToGross', 'rooms', 'openings', 'bays', 'columns', 'beds', 'byUse'])),
     comparisons: listSchema(objectSchema({ before: STRING, after: STRING, likeness: { type: ['string', 'null'] }, verdict: STRING, rooms: { type: 'array' }, wallsOut: { type: 'array' }, wallsNew: { type: 'array' }, wallsChanged: { type: 'array' }, openingsOut: { type: 'array' }, openingsNew: { type: 'array' }, openingsChanged: { type: 'array' }, massing: { type: 'object' }, estimateChange: ESTIMATE_CHANGE_SCHEMA }, ['before', 'after', 'likeness', 'verdict', 'rooms', 'wallsOut', 'wallsNew', 'wallsChanged', 'openingsOut', 'openingsNew', 'openingsChanged', 'massing'])),
     rules: listSchema(STRING),
   }),
