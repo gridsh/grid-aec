@@ -162,6 +162,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Opening.swing': 'Doors only: left or right, the face the door opens toward. left is the face the wall\'s normal points at, 90 degrees counter-clockwise from start to end. Left out, no swing is drawn.',
   'Opening.kind': KIND_OF_OPENING,
   'Opening.opens': OPENS,
+  'Opening.toRoof': 'A window only: true when its top follows the roof over its wall (the wall\'s top, less a small head), its height then its highest reach above its sill. Left out, its top is level at its sill plus its height.',
   'Opening.anchor': 'What its place is kept from when an edit changes its wall. offset stays the one place it is drawn from. Left out, an edit keeps the opening where it is in the building.',
   'Opening.floor': 'On a wall through floors, the floor its sill is measured from: one the wall stands on. Left out, the wall\'s own floor.',
   'Opening.ontoGround': 'The level of the ground a door opens onto, in metres from the plan\'s datum (0, the ground floor\'s floor level): a street door on the top floor of a hillside house. Left out, the site\'s ground.',
