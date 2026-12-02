@@ -421,7 +421,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-96: four more, the topic of rows of rooms.
   // WRT-97: nine more, the survey topic: taped lengths and walls placed by their face.
   // WRT-107: five more, the survey topic's mark, accessible and taped example lines.
-  'packages/cli/src/mcp/roomsGrammar.ts': [190, 'tools'],
+  'packages/cli/src/mcp/roomsGrammar.ts': [199, 'tools'],
   // CNT-46: grid_place_bays and grid_add_ramp, their descriptions, arguments and refusals.
   // LVL-33: grid_place_modules's description, its arguments and the refusal of a count that is not whole.
   // LVL-35: one more, a ramp people walk up in grid_add_ramp's description.
@@ -738,7 +738,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-109: two more, what a map's pixels per metre and margin decide.
   // VEW-113: two more, what interiorElevationReach decides.
   // CMD-88: three more, what rebuiltEnds decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [602, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [604, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1072,6 +1072,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and grid diff's --against and its options (command/diff.ts 6) (odd/tasks/CMD-86.md).
     // and WRT-112 6: a first layout in an outline on a module, its refusals and answer (brief/layout.ts 3)
     // and grid_write_rooms's outline and module (mcp/writeTools.ts 3), within the ceiling (odd/tasks/WRT-112.md).
+    // and grid_write_rooms's outline and module (mcp/writeTools.ts 3); the units along a path topic
+    // (mcp/roomsGrammar.ts 9) and what repeatCurveSteps decides (geometry/tolerances.ts 2), within the ceiling (odd/tasks/WRT-112.md).
     expect(left).toBeLessThanOrEqual(3047)
   })
 
