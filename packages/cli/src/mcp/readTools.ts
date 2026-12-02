@@ -78,6 +78,7 @@ import {
   type RoomHeight,
   type Thing,
 } from '../quantities/measure'
+import { onlyThroughStairs } from '../quantities/stairOnly'
 import { boundaryEdgeThing, EdgeTargetError, isEdgeTarget } from '../quantities/boundaryEdge'
 import { WALKED_RULE, type WalkGap } from '../quantities/walked'
 import { moduleScheduleAnswer } from './moduleAnswer'
@@ -2773,6 +2774,8 @@ const measureTool: GridTool = {
         // ARE-78: between rooms on different floors, the other stairs or lifts off its floor, and a way by a lift.
         ...(route.otherWays === undefined || route.otherWays.length === 0 ? [] : [say('en', 'route.otherWays', { ways: route.otherWays.map((w) => `${w.type} ${q(w.via)} ${w.length === null ? 'not measured' : L(w.length)}`).join(', ') })]),
         ...(route.steps.some((s) => s.type === 'lift') ? [say('en', 'route.byLift')] : []),
+        // CMD-111: the only way to the end of a stretch is through a stair or lift room.
+        ...onlyStairs.map((o) => say('en', 'route.onlyThroughStair', { from: o.from === 'outside' ? 'outside' : name(roomCalledById(survey, o.from)), to: o.to === 'outside' ? 'outside' : name(roomCalledById(survey, o.to)), room: name(roomCalledById(survey, o.room)) })),
         // ARE-104: the doors on its floors it left out for their state.
         ...doorsLeftOutLines(survey, stated),
         ...(notChecked === null ? [] : [say('en', 'route.notChecked.found', { floor: { name: floorNameOf(survey, notChecked.floor) } })]),
