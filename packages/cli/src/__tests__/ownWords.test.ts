@@ -858,7 +858,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-47: three more, what vaultPiecesRound, vaultPiecesUp and towerWallThickness decide.
   // SHT-63: two more, what a louvre's blade spacing and thickness decide.
   // CMD-125: fourteen more, what a ramp's checks against columns, walls, bays, openings and headroom decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [682, 'developer'],
+  // SHT-62: thirteen more, what the section's build-up and footing sizes decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [695, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1243,6 +1244,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // within the ceiling (odd/tasks/SHT-63.md).
     // and SHT-64 5: grid sheet's --include, its refusals and grid_sheet's include (command/sheet.ts 1,
     // sheet/sheetFile.ts 2, mcp/writeTools.ts 2), within the ceiling (odd/tasks/SHT-64.md).
+    // and SHT-62 13: what the section's build-up and footing sizes decide (geometry/tolerances.ts 13), within the ceiling (odd/tasks/SHT-62.md).
     expect(left).toBeLessThanOrEqual(3058)
   })
 

@@ -5454,6 +5454,13 @@ export const en = {
   'drawing.section.roofShape.gable': 'gable',
   'drawing.section.roofShape.hip': 'hip',
   'drawing.section.taken.wallHeight.one': "A wall cut on {floor} states no height, nor does the floor: Grid's default is taken ({ids}).",
+  // SHT-62: the build-ups and foundations a section draws, Grid's typical take.
+  'drawing.section.taken.buildUp': "The layers in the walls, slabs and roofs cut are Grid's typical build-up for each kind of part, in shares of its own thickness: the plan states no build-ups.",
+  'drawing.section.taken.footings.strip': 'Strip footings are drawn {depth} m below the ground under the outside and separating walls on the ground: the plan states no foundations.',
+  'drawing.section.taken.footings.beam': 'Ground beams are drawn {beam} m under the slab under the inside walls on the ground: the plan states no foundations.',
+  'drawing.section.taken.footings.both': 'Strip footings are drawn {depth} m below the ground under the outside and separating walls on the ground, and ground beams {beam} m under the slab under the inside walls: the plan states no foundations.',
+  'drawing.section.taken.falls': 'Flat roofs are drawn with falls of 1 in {run} to the edges of the cut, in tapered insulation: the plan states no falls.',
+  'view.section.buildUp': 'Drawn inside and under the cut: {layers} layers and {membranes} membranes, {footings} footings and ground beams, {ceilings} ceiling voids under rooms stated lower than their storey, {falls} roof falls.',
   'drawing.section.taken.wallHeight.many': "{count} walls cut on {floor} state no height, nor does the floor: Grid's default is taken ({ids}).",
   'drawing.section.taken.wallTop.slab.one': 'A wall cut on {floor} stops short of the slab of {over} over it, by {rise} m: it is drawn up to the slab ({ids}).',
   'drawing.section.taken.wallTop.slab.many': '{count} walls cut on {floor} stop short of the slab of {over} over them, by up to {rise} m: they are drawn up to the slab ({ids}).',

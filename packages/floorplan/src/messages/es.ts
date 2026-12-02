@@ -5015,6 +5015,13 @@ export const es: Messages = {
   'drawing.section.roofShape.gable': 'a dos aguas',
   'drawing.section.roofShape.hip': 'a cuatro aguas',
   'drawing.section.taken.wallHeight.one': 'Un muro cortado en {floor} no indica altura, ni tampoco la planta: se toma la altura por defecto de Grid ({ids}).',
+  // SHT-62: las capas y cimentaciones que dibuja una sección, lo típico de Grid.
+  'drawing.section.taken.buildUp': 'Las capas de los muros, forjados y cubiertas cortados son la composición típica de Grid para cada tipo de elemento, en partes de su propio espesor: el plano no indica composiciones.',
+  'drawing.section.taken.footings.strip': 'Se dibujan zapatas corridas a {depth} m bajo el terreno bajo los muros exteriores y de separación sobre el terreno: el plano no indica cimentación.',
+  'drawing.section.taken.footings.beam': 'Se dibujan vigas de cimentación de {beam} m bajo la losa bajo los muros interiores sobre el terreno: el plano no indica cimentación.',
+  'drawing.section.taken.footings.both': 'Se dibujan zapatas corridas a {depth} m bajo el terreno bajo los muros exteriores y de separación sobre el terreno, y vigas de cimentación de {beam} m bajo la losa bajo los muros interiores: el plano no indica cimentación.',
+  'drawing.section.taken.falls': 'Las cubiertas planas se dibujan con pendientes de 1 en {run} hacia los bordes del corte, en aislamiento en cuña: el plano no indica pendientes.',
+  'view.section.buildUp': 'Dibujado dentro y bajo el corte: {layers} capas y {membranes} láminas, {footings} zapatas y vigas de cimentación, {ceilings} plenums bajo estancias más bajas que su planta, {falls} pendientes de cubierta.',
   'drawing.section.taken.wallHeight.many': '{count} muros cortados en {floor} no indican altura, ni tampoco la planta: se toma la altura por defecto de Grid ({ids}).',
   'drawing.section.taken.wallTop.slab.one': 'Un muro cortado en {floor} no llega al forjado de {over}, que tiene encima, por {rise} m: se dibuja hasta el forjado ({ids}).',
   'drawing.section.taken.wallTop.slab.many': '{count} muros cortados en {floor} no llegan al forjado de {over}, que tienen encima, por hasta {rise} m: se dibujan hasta el forjado ({ids}).',

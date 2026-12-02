@@ -196,6 +196,14 @@ is not asked whether it was typed in feet.
 | `plinthLeast` | tolerance | 0.005 m | A floor on the ground whose slab stands higher than this above the site's stated ground is carried down to the ground on a plinth in its sections and facades (VEW-16); lower, it stands at the ground |
 | `buriedSlabAboveGround` | tolerance | 0.3 m | A flat roof over a floor whose floor stands below the ground, with its top no higher than this above the ground, is a buried slab with the soil over it in the take-off, not a roof (ARE-77) |
 | `sectionEarthBelow` | limit | 1 m | How far below the lowest thing a section cuts under the ground, or below the ground where it cuts nothing there, the earth is drawn (VEW-65) |
+| `buildUpCavityWall` | limit | 0.25 m | An outside wall at least this thick is drawn in section as a cavity wall (outer leaf, cavity, insulation, inner leaf); a thinner one with its insulation outside (SHT-62) |
+| `footingDepth` | limit | 0.8 m | How far below the ground beside it a strip footing under a wall on the ground is drawn in section (SHT-62) |
+| `footingThickness` | limit | 0.3 m | How thick the pad of a strip footing is drawn in section (SHT-62) |
+| `footingProjection` | limit | 0.15 m | How far a strip footing's pad is drawn past each face of the wall it carries, in section (SHT-62) |
+| `groundBeamDepth` | limit | 0.45 m | How deep under the slab's underside a ground beam under an inside wall on the ground is drawn in section (SHT-62) |
+| `groundBeamProjection` | limit | 0.1 m | How far a ground beam is drawn past each face of the inside wall over it, in section (SHT-62) |
+| `roofFall` | limit | 0.0125 ratio | The fall a flat roof is drawn with in section, rise over run (1 in 80), its tapered insulation falling to the edges of the cut (SHT-62) |
+| `ceilingVoidLeast` | tolerance | 0.1 m | A room whose stated height is at least this much less than its storey's is drawn in section with its ceiling at that height and the void over it (SHT-62); a smaller gap is the room reaching the slab |
 | `elevationMarkOffset` | limit | 1.2 m | How far outside the drawing and its dimensions an elevation mark stands on a plan (LVL-9) |
 | `aboveSameEdge` | tolerance | 0.02 m | A stretch of the outline of the floor above this close to the outline of the floor drawn, along it, is the same wall face, and is not drawn dashed (SHT-11) |
 | `wideSingleLeaf` | limit | 1.5 m | A door at least this wide that states no kind is taken as one swinging leaf and asked about (`opening/wide-single-leaf`, CNT-14) |
