@@ -25,9 +25,10 @@ function refusal(name: string, raw: unknown): string {
 
 describe('every fault of a call in one refusal (MSG-33)', () => {
   it('names each required argument left out', () => {
+    // CMD-135: side and size are needed unless at splits along a curve, so the tool checks them itself.
     const text = refusal('grid_split_room', {})
-    for (const name of ['room', 'side', 'size', 'new_room', 'new_name']) expect(text).toMatch(new RegExp(`^- Pass ${name}:`, 'm'))
-    expect(text.split('\n')[0]).toMatch(/^grid_split_room was not run: put these 5 right/)
+    for (const name of ['room', 'new_room', 'new_name']) expect(text).toMatch(new RegExp(`^- Pass ${name}:`, 'm'))
+    expect(text.split('\n')[0]).toMatch(/^grid_split_room was not run: put these 3 right/)
   })
 
   it('names an argument it does not take with a value it cannot read and one left out', () => {
