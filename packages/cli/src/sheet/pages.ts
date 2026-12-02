@@ -5,7 +5,7 @@
  * heights from `floorElevations`, stairs from `planFacts`, findings from `checkPlan`. The
  * pictures are named, not drawn: a floor and its frame, or the model.
  */
-import { planFloors, type Bounds } from '@ongrid/floorplan/geometry'
+import { planFlats, planFloors, type Bounds } from '@ongrid/floorplan/geometry'
 import { areaText, metresText, sumText } from '@ongrid/floorplan/geometry/rounding'
 import type { SheetPaper, SheetWords } from '@ongrid/floorplan/types/sheet'
 import { decimalFor, DEFAULT_LANGUAGE, joined, name, num, say, sayValue, labelOfUse, type Language, type MessageKey, type Said, type Values } from '@ongrid/floorplan/messages'
@@ -34,6 +34,7 @@ import { planAsItStands } from '../quantities/phaseState'
 import { notShownNote } from './limits'
 import { coverFigures, roundingNote } from './coverFigures'
 import { groupRooms } from './roomGroups'
+import { floorFlatTable, flatsTable } from './flatTables'
 import { typicalFloors } from './typicalFloors'
 import { sideDrawings, type PlacedDrawing } from './sideDrawings'
 import { scaleText } from './drawingPapers'
@@ -459,7 +460,10 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
   const leftOut = new Set(floors.filter((floor) => floorIssues(loaded, floor.id).some((issue) => loaded.broken.has(issue.id))).map((floor) => floor.id))
   // SHT-21: alike floors are printed once, as a typical floor; a floor with its own words, or with
   // a part left out, is never folded into another.
-  const apart = new Set([...leftOut, ...floors.filter((floor) => (words?.floors?.[floor.id] ?? []).length > 0).map((floor) => floor.id)])
+  // SHT-58: nor a floor with a flat's room: each flat's area is told on its own floor's page.
+  const flatRooms = new Map(planFlats(loaded.plan).flatMap((flat) => flat.rooms.map((room) => [`${room.floor}|${room.id}`, flat.id] as const)))
+  const inFlats = new Set([...flatRooms.keys()].map((key) => key.slice(0, key.indexOf('|'))))
+  const apart = new Set([...leftOut, ...inFlats, ...floors.filter((floor) => (words?.floors?.[floor.id] ?? []).length > 0).map((floor) => floor.id)])
   const sets = typicalFloors(loaded.plan, areas, apart)
   const typical = sets.filter((set) => set.length > 1)
   const setTitle = (set: readonly string[]): string => {
@@ -476,7 +480,7 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
       subtitle: set.length === 1 ? null : w.say('sheet.typicalFloor.stands', { count: set.length, floors: set.map((floor) => floorTitle.get(floor)!).join(w.say('join.comma')) }),
       ...(set.length === 1 ? {} : { stands: set }),
       paragraphs: words?.floors?.[id] ?? [], figures: [],
-      table: floorAreas ? areaTable(floorAreas, false, units, w) : null,
+      table: floorAreas ? (set.length === 1 ? floorFlatTable(floorAreas, areas, (room) => flatRooms.get(`${id}|${room}`) ?? null, (slice) => areaTable(slice, false, units, w), w, units) : null) ?? areaTable(floorAreas, false, units, w) : null,
       picture: floorPicture(loaded, frames, id, false, undefined, sides?.cuts),
       notes: [
         ...(set.length === 1 ? [] : [w.say('sheet.typicalFloor.each', { count: set.length, area: units.sum(nets, nets.reduce((a, b) => a + b, 0)).total, unit: units.areaUnit })]),
@@ -487,6 +491,9 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
   // When floors were folded, the area by floor and by use, so nothing a page stands for is lost.
   return [cover, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title)),
     ...finishesBodies(survey, title, units, w), ...viewsBodies(loaded.plan, words, title, w)]
+  // SHT-58: on a plan that lists flats, the cover tells each flat's area, the common parts apart.
+  const flatsOnCover = flatsTable(areas, (id) => floorTitle.get(id) ?? id, units, w)
+  return [flatsOnCover === null ? cover : { ...cover, table: flatsOnCover }, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title))]
 }
 
 /**
