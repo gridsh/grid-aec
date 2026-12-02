@@ -1388,6 +1388,18 @@ export const GUARD_KINDS = ['rail', 'glass', 'solid'] as const
 export const GuardKindSchema = z.enum(GUARD_KINDS)
 export type GuardKind = z.infer<typeof GuardKindSchema>
 
+/**
+ * SHT-61: the wall a dividing line carries above it (an arcade open below, a clerestory wall
+ * above), in metres from the line's floor: from `from` up to `to`, `thickness` thick. `to` and
+ * `thickness` left out are worked out (`carriedWall` in `geometry/carriedWall.ts`).
+ */
+export const WallAboveSchema = z.object({
+  from: finite().positive(),
+  to: finite().positive().optional(),
+  thickness: finite().positive().optional(),
+})
+export type WallAbove = z.infer<typeof WallAboveSchema>
+
 export const WallSchema = z.preprocess(
   withWallDefaults,
   z
@@ -1446,6 +1458,9 @@ export const WallSchema = z.preprocess(
       // WRT-89: its height at its end: `height` is then its height at its start, and its top runs
       // straight between (`wallTopProfile`). Optional and never defaulted (version 1).
       heightEnd: finite().positive().optional(),
+      // SHT-61: on a dividing line only, the wall it carries above a height. Optional and never
+      // defaulted (version 1): unstated, the line carries nothing.
+      above: WallAboveSchema.optional(),
       // HND-11 (C1, reopened): start→end is this face of the wall, not its centre line. The
       // reading moves the wall to its centre line (`withWallDefaults`), so a wall Grid read has
       // `placedBy` in its place. Optional and never defaulted (version 1).
@@ -1478,6 +1493,13 @@ export const WallSchema = z.preprocess(
       if (curves.length > 1) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [curves[1]!], message: english(said('read.wall.oneCurve', { fields: curves.join(', ') })) })
       if ((wall.placedBy !== undefined || wall.face !== undefined) && curves.some((key) => key !== 'arc')) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['face'], message: english(said('read.wall.curveFace')) })
+      }
+      // SHT-61: a wall carried above is a dividing line's; its top, when stated, is above its foot.
+      const above = wall.above
+      if (above === undefined) return
+      if (!virtual) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['above'], message: english(said('read.above.virtual')) })
+      if (above.to !== undefined && above.to <= above.from) {
+        ctx.addIssue({ code: z.ZodIssueCode.too_small, type: 'number', minimum: above.from, inclusive: false, exact: false, path: ['above', 'to'] })
       }
     }),
 )

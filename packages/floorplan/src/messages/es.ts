@@ -1043,6 +1043,7 @@ export const es: Messages = {
   'read.unit.ft': 'pies',
   'read.unit.in': 'pulgadas',
   'read.arc.sweep': 'El ángulo de giro es lo que el muro gira en torno a su centro, en grados: más de 0 y como mucho 360 en cualquier sentido',
+  'read.above.virtual': 'Solo una línea divisoria (`virtual`) lleva un muro encima: un muro sólido es sólido desde su suelo',
   'read.stair.arcSweep': 'El giro de una escalera es el ángulo que su línea de huella gira en torno a su centro, en grados: más de 0 y como mucho {most} en cualquier sentido',
   'read.serves.blank': 'está en blanco: déjalo fuera en su lugar',
   'read.stair.arcRun': 'El run de una escalera curva tiene dos puntos, su arranque y su llegada, unidos por su arco',

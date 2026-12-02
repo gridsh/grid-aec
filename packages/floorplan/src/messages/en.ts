@@ -1035,6 +1035,7 @@ export const en = {
   'read.unit.ft': 'feet',
   'read.unit.in': 'inches',
   'read.arc.sweep': 'A sweep is the angle the wall turns through round its centre, in degrees: more than 0 and at most 360 either way',
+  'read.above.virtual': 'Only a dividing line (`virtual`) carries a wall above it: a solid wall is solid from its floor',
   'read.stair.arcSweep': 'A stair\'s sweep is the angle its walking line turns through round its centre, in degrees: more than 0 and at most {most} either way',
   'read.serves.blank': 'is blank: leave it out instead',
   'read.stair.arcRun': 'A curved stair\'s run has two points, its foot and its head, joined by its arc',
