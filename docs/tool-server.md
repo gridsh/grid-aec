@@ -165,6 +165,7 @@ a party wall is measured to its centre line, any other wall to its outer face.
 
 A floor that states its outline, a side with no straight outside wall, a room already standing
 where it would go, and an opening a cut would run through are refused, with nothing written.
+`dry_run: true` (WRT-100) is on the tools that change a plan by one call: placing and moving fixtures, furniture, bays and modules, and the room, wall and opening edits. The change is worked out and refused as the real call would be, and answered with its verdict, drawing problems and brief lines, with `dryRun: true` in the data. No plan file, `out` copy, brief edit or change log entry is written.
 
 ### Outdoor space with grid_add_room
 
