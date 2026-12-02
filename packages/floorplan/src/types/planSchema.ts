@@ -16,6 +16,7 @@
  */
 import { z } from 'zod'
 import * as plan from './floorplan'
+import { PROPERTY_DESCRIPTIONS } from './planDescriptions'
 
 /** The plan file's format version, the one `version` in a plan file holds. */
 export const PLAN_FORMAT_VERSION: string = plan.FloorPlanFieldsSchema.shape.version.removeDefault().value
@@ -231,18 +232,45 @@ class Writer {
 }
 
 /**
+ * MSG-46: gives every property its description (`planDescriptions.ts`), walking the schema as
+ * written. `path` is the part's name in `definitions` (`(root)` for the file's top) and, inside
+ * a property, the properties above it. A property that is a reference keeps its description
+ * beside the reference; a property with no entry gets none, and the test names it.
+ */
+function described(path: string, node: unknown): unknown {
+  if (Array.isArray(node)) return node.map((item) => described(path, item))
+  if (typeof node !== 'object' || node === null) return node
+  const out: Mutable = {}
+  for (const [key, value] of Object.entries(node as Mutable)) {
+    if (key === 'properties' && typeof value === 'object' && value !== null) {
+      out[key] = Object.fromEntries(
+        Object.entries(value as Mutable).map(([name, property]) => {
+          const inner = `${path}.${name}`
+          const read = described(inner, property) as Mutable
+          const words = PROPERTY_DESCRIPTIONS[inner]
+          return [name, words === undefined ? read : { ...read, description: words }]
+        }),
+      )
+    } else if (key === 'definitions' || key === 'default' || key === 'const' || key === 'enum') out[key] = value
+    else out[key] = described(path, value)
+  }
+  return out
+}
+
+/**
  * The plan file's structure as a draft-07 JSON Schema, with its format version in `$id` and in
  * `version`. The same object every time for the same code.
  */
 export function planJsonSchema(): JsonSchema {
   const writer = new Writer()
-  const root = writer.node(plan.FloorPlanSchema)
+  const root = described('(root)', writer.node(plan.FloorPlanSchema)) as Mutable
+  const definitions = Object.fromEntries(Object.entries(writer.definitions).map(([name, part]) => [name, described(name, part) as JsonSchema]))
   return {
     $schema: 'http://json-schema.org/draft-07/schema#',
     $id: `urn:ongrid:plan:${PLAN_FORMAT_VERSION}`,
     title: `Grid plan file, format version ${PLAN_FORMAT_VERSION}`,
     description: 'A floor plan as Grid stores it: floors, walls, rooms and openings in metres. Generated from the schema Grid reads plans with. A field Grid does not know is allowed and named in a note; what this schema cannot say is checked by grid check.',
     ...root,
-    definitions: Object.fromEntries(Object.entries(writer.definitions).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
+    definitions: Object.fromEntries(Object.entries(definitions).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
   }
 }

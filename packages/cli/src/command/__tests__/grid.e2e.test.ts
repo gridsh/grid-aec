@@ -678,6 +678,9 @@ describe('the built file', () => {
     // 1,600 kB since CMD-82: the merged tools since (grid_change_rooms, grid_rebuild_wall, the stages
     // of the work) took it to 1,511,634 bytes, again with no new dependency, and the cards still to
     // merge add more. Set once with room for them; raised on purpose, as CMD-58 says.
-    expect(statSync(bundle).size).toBeLessThan(1_600_000)
+    // 1,700 kB since MSG-46: a description of every plan-file property in the plan's JSON Schema
+    // took it to 1,634,980 bytes, again with no new dependency, and the cards still to merge add
+    // more. Set once with room for them; raised on purpose, as CMD-58 says.
+    expect(statSync(bundle).size).toBeLessThan(1_700_000)
   })
 })
