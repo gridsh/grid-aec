@@ -720,6 +720,33 @@ corner of the wall centre-line bounds relative to it. A `site origin x,y` line r
 a reference point for exports at survey coordinates. Use the rooms' placement and
 outline coordinates to place the drawing relative to `(0, 0)`.
 
+## A line at a time
+
+A large plan's rooms text need not be sent whole to add a room or change one (WRT-110).
+`grid_write_rooms mode=append` adds the lines given to the plan's rooms text, and `mode=patch`
+also puts each line that names a part already there in place of that part's line: a room by its
+id, a door, window, opening or hatch by its id, a `place` or `repeat` by its label, a wall
+between two rooms by the two, a unit whole from its `unit` line to its `end`, a setting line
+(`walls`, `display`) by its word. Every line not given stays where it stands, and the text merged
+is checked and written whole, as any rooms text is.
+
+```
+floor first
+room study "Study" office 3 x 3 east of bath
+door d9 between landing and study, centred, 0.8 wide
+```
+
+A new line goes at the end of the floor its `floor <id>` line names (a floor the text has not is
+added after the last), else of the one floor whose rooms it names, else of the plan's one floor;
+a line that could go on several is refused, asking for its floor line. `append` refuses a line
+that names a part already there, so nothing is written over by mistake. A refusal of the text
+merged says at which of its lines the lines given stand.
+
+`grid_describe as=rooms floor=<id>` reads one floor (after the lines before the first floor), and
+`room=<id>` one room: its floor line and every line that names it. Change a line and give them
+back with `mode=patch`. The rooms text is the answer's text, line by line; its data holds the
+floors with their rooms and lines, never the text again as one escaped string.
+
 ## The whole grammar
 
 Every line rooms text takes, by topic, each with one example Grid writes with no problem. The tool server serves this section as `grid://guide/rooms` and carries it in the `rooms` argument of `grid_write_rooms`; it is written once, and a test holds the two equal.
