@@ -286,7 +286,7 @@ function sideOffsets(room: Room, polygon: readonly Pt[], index: PlanIndex, basis
     let best: { offset: number; miss: number } | null = null
     for (const wall of walls) {
       const axis = axisOf(wall)
-      if (axis === null || Math.abs(cross(u, axis.u)) > tolerance('nearlyParallel')) continue
+      if (axis === null || Math.abs(cross(u, axis.u)) > tolerance('writtenParallel')) continue
       const half = wall.virtual === true ? 0 : wall.thickness / 2
       const offset = dot(minus(axis.p, mid), out)
       if (offset < -reach || offset > 2 * half + reach) continue
@@ -314,7 +314,7 @@ function grown(polygon: readonly Pt[], offsets: readonly number[]): Pt[] {
     const before = lines[(i + n - 1) % n]!
     const after = lines[i]!
     const det = cross(before.u, after.u)
-    if (Math.abs(det) <= tolerance('nearlyParallel')) return after.p
+    if (Math.abs(det) <= tolerance('writtenParallel')) return after.p
     const t = cross(minus(after.p, before.p), after.u) / det
     return { x: before.p.x + before.u.x * t, y: before.p.y + before.u.y * t }
   })
