@@ -1772,7 +1772,12 @@ The words of a client sheet are the author's, in `<plan>.sheet.json` beside the 
 }
 ```
 
-Every field but `version` is optional. `floors` is keyed by the plan's floor ids. A name holds
+Every field but `version` is optional. `floors` is keyed by the plan's floor ids. `pages` sets the
+order of a client sheet's pages (SHT-55), by name: `site`, `cover`, `floors`, `elevations`,
+`sections` and `areas`, each at most once; a page left out follows the named ones in Grid's order,
+and a name for a page the sheet has none of is ignored. A plan with a site (a plot or things on it)
+or several buildings has a site page, the plot seen from above with every building on it, and the
+sheet opens on it unless `pages` says otherwise. A name holds
 120 characters, a drawing title 120 (only a drawing at a scale reads it), a headline 200, a paragraph 1,200, and `intro` and each floor at most 3
 paragraphs. Each string follows the plan's text rule. Without the file, the sheet carries the
 plan's name and no words: Grid writes none in the author's place. A check sheet takes no words.

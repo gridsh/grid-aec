@@ -39,6 +39,10 @@ export interface SheetView {
   readonly caption?: string
 }
 
+/** SHT-55: the pages of a client sheet the author can place, by name. */
+export const SHEET_PAGE_NAMES = ['site', 'cover', 'floors', 'elevations', 'sections', 'areas'] as const
+export type SheetPageName = (typeof SHEET_PAGE_NAMES)[number]
+
 export interface SheetWords {
   readonly version: '1'
   readonly name?: string
@@ -72,6 +76,8 @@ export interface SheetWords {
   readonly views?: readonly SheetView[]
   /** SHT-46: views to a page, 2 to 4; 4 when left out. */
   readonly viewsPerPage?: number
+  /** SHT-55: the order of the client sheet's pages; pages left out follow in Grid's order. */
+  readonly pages?: readonly SheetPageName[]
 }
 
 export class SheetWordsRefused extends Error {
@@ -107,7 +113,7 @@ function paragraphsProblem(where: string, value: unknown): string | null {
 const TITLE_FIELDS: readonly (readonly [string, number])[] = [
   ['client', NAME_MAX], ['architect', NAME_MAX], ['number', SHEET_CODE_MAX], ['revision', SHEET_CODE_MAX], ['phase', NAME_MAX],
 ]
-const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors', 'author', 'logo', 'brand', 'disclaimer', 'paper', 'views', 'viewsPerPage'])
+const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors', 'author', 'logo', 'brand', 'disclaimer', 'paper', 'views', 'viewsPerPage', 'pages'])
 
 /** SHT-41: a revision's day: written `YYYY-MM-DD`, and a day the calendar has. */
 function dayProblem(where: string, value: unknown): string | null {
@@ -155,6 +161,16 @@ export function sheetWordsProblem(raw: unknown, floorIds: readonly string[] | nu
   if ('intro' in given) {
     const problem = paragraphsProblem('intro', given['intro'])
     if (problem) return problem
+  }
+  if ('pages' in given) {
+    const pages = given['pages']
+    if (!Array.isArray(pages)) return 'pages must be a list of page names'
+    const seen = new Set<string>()
+    for (const [i, page] of pages.entries()) {
+      if (typeof page !== 'string' || !(SHEET_PAGE_NAMES as readonly string[]).includes(page)) return `pages[${i}] must be one of ${SHEET_PAGE_NAMES.join(', ')}`
+      if (seen.has(page)) return `pages names ${quoted(page)} twice`
+      seen.add(page)
+    }
   }
   if ('floors' in given) {
     const floors = given['floors']
@@ -240,6 +256,7 @@ export const SheetWordsSchema = z
     paper: z.enum(SHEET_PAPERS).optional(),
     views: z.array(z.object({ view: sheetText(NAME_MAX), caption: sheetText(SHEET_CAPTION_MAX).optional() }).strict()).max(SHEET_VIEWS_MAX).optional(),
     viewsPerPage: z.number().int().min(VIEWS_PER_PAGE.min).max(VIEWS_PER_PAGE.max).optional(),
+    pages: z.array(z.enum(SHEET_PAGE_NAMES)).max(SHEET_PAGE_NAMES.length).optional(),
   })
   .strict()
 

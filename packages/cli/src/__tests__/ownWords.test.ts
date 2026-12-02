@@ -955,7 +955,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-30: one more, the refusal of an invisible character.
   'packages/floorplan/src/types/planText.ts': [6, 'notYet'],
   // SHT-46: ten more, the refusals of the author, logo, brand colour, paper and views.
-  'packages/floorplan/src/types/sheet.ts': [29, 'notYet'],
+  'packages/floorplan/src/types/sheet.ts': [31, 'notYet'],
   'packages/floorplan/src/types/units.ts': [7, 'notYet'],
   'packages/rules/src/checks/figures.ts': [7, 'provenance'],
   'packages/rules/src/checks/place.ts': [1, 'command'],
