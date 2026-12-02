@@ -12,7 +12,7 @@ import { exportPlan } from '../../../export/planExport'
 import { toIfc, type IfcOptions } from '../ifc'
 import { IFC_MEASURES, IFC_NO_MEASURES, ifcUnitsOf } from '../ifcFile'
 import { NEUTRAL_DXF_PROFILE, type DxfCategory, type DxfPen } from '../dxfProfile'
-import { entity, en, items, num, nums, ofType, only, parseDoc, ref, refs, str, walk, type Doc, type Entity } from './step-reader'
+import { entity, en, items, num, nums, ofType, only, parseDoc, ref, refs, str, walk, type Doc, type Entity, type Value } from './step-reader'
 
 const FIXTURES = resolve(__dirname, '../../../../fixtures')
 const read = (name: string): FloorPlan => parseFloorPlan(JSON.parse(readFileSync(join(FIXTURES, name), 'utf8')))
@@ -30,6 +30,9 @@ function expectResolved(d: Doc): void {
 
 const pens = (changes: Partial<Record<DxfCategory, Partial<DxfPen>>>): Readonly<Record<DxfCategory, DxfPen>> =>
   Object.fromEntries(Object.entries(NEUTRAL_DXF_PROFILE.pens).map(([category, pen]) => [category, { ...pen, ...changes[category as DxfCategory] }])) as Record<DxfCategory, DxfPen>
+
+/** The number in a typed value, `IFCLENGTHMEASURE(2.4)`. */
+const typedNum = (v: Value | undefined): number => (v?.t === 'typed' ? num(v.v) : Number.NaN)
 
 /** The first text of a header line: the schema, the view definition. */
 const headerText = (d: Doc, line: string): string => str(items(d.header.get(line)![0])[0])
@@ -69,7 +72,7 @@ describe('the file units (VEW-121)', () => {
     const typed = mm.order.flatMap((e) => e.args).filter((v) => v.t === 'typed' && v.name === 'IFCPOSITIVELENGTHMEASURE')
     const typedMetres = metres.order.flatMap((e) => e.args).filter((v) => v.t === 'typed' && v.name === 'IFCPOSITIVELENGTHMEASURE')
     expect(typed.length).toBe(typedMetres.length)
-    typed.forEach((v, i) => expect(num((v as { v: never }).v)).toBeCloseTo(num((typedMetres[i] as { v: never }).v) * 1000, 6))
+    typed.forEach((v, i) => expect(typedNum(v)).toBeCloseTo(typedNum(typedMetres[i]) * 1000, 6))
     expectResolved(mm)
   })
 
@@ -81,7 +84,7 @@ describe('the file units (VEW-121)', () => {
     expect(converted.map((e) => str(e.args[2]))).toEqual(['FOOT', 'SQUARE FOOT', 'CUBIC FOOT'])
     const foot = entity(feet, ref(converted[0]!.args[3]))
     expect(foot.args[0]).toMatchObject({ t: 'typed', name: 'IFCLENGTHMEASURE' })
-    expect(num((foot.args[0] as { v: never }).v)).toBeCloseTo(0.3048, 10)
+    expect(typedNum(foot.args[0])).toBeCloseTo(0.3048, 10)
     expect(entity(feet, ref(foot.args[1])).type).toBe('IFCSIUNIT')
     const assignment = only(feet, 'IFCUNITASSIGNMENT')
     expect(refs(assignment.args[0]).slice(0, 3)).toEqual(converted.map((e) => e.id))

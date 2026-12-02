@@ -170,7 +170,7 @@ const exportTool: GridTool = {
     // VEW-107: simple collider boxes for a game engine or a walk-through.
     colliders: { type: 'boolean', description: 'glb only: true adds a simple box collider for each stretch of wall between its openings and over and under each, each item and each closed door leaf, grouped on each floor as colliders_<floor>, each box an empty node scaled to its size with gridCollider in its extras. Left out, none.', examples: [true] },
     // VEW-121: an IFC4 file for a model in IFC4.
-    schema: { type: 'string', enum: IFC_SCHEMAS, description: 'ifc only: IFC2X3 or IFC4. Either is written in the plan\'s display length unit (mm, cm, m, or feet for feet and inches), each element\'s shapes on a presentation layer named as the dxf\'s layers. Left out, IFC2X3.', examples: ['IFC4'] },
+    schema: { type: 'string', enum: IFC_SCHEMAS, description: 'ifc only: IFC2X3 or IFC4. Either is in the plan\'s display length unit, its shapes on the dxf\'s layers. Left out, IFC2X3.', examples: ['IFC4'] },
     state: stateArg('is every part with its phase, as each format writes phases', 'as both'),
   },
   outputSchema: objectSchema({
