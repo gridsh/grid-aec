@@ -46,6 +46,7 @@ import { curveFault, wallCurve } from './arc'
 import { english, name, num, said, type Said, type Value } from '../messages/say'
 import { groupedNum, withSaid } from './issueWords'
 import { floorRise, hasOpeningFloors, withOpeningFloors } from './openingFloors'
+import { expandFreeCurves, hasFreeCurves } from './freeCurves'
 
 /** What expanding a plan's patterns gives. */
 export interface PatternExpansion {
@@ -251,14 +252,16 @@ function placementsOf(plan: FloorPlan, pattern: OpeningPattern, floorIds: readon
  * A plan with no patterns is given back as it is. See the module's header for the rules.
  */
 export function expandPatterns(stated: FloorPlan): PatternExpansion {
+  // ARE-133 (C37): ellipse and free-curve walls, followed by their arcs before anything else.
+  const curved = expandFreeCurves(stated)
   // LVL-38: the openings that name a floor, read first into plain openings.
-  const floored = withOpeningFloors(stated)
+  const floored = withOpeningFloors(curved.plan)
   const plan = floored.plan
   const patterns = plan.patterns
-  if (patterns === undefined) return { plan, issues: [...floored.issues], placed: new Map() }
+  if (patterns === undefined) return { plan, issues: [...curved.issues, ...floored.issues], placed: new Map() }
   const { patterns: _taken, ...rest } = plan
   void _taken
-  const issues: Issue[] = [...floored.issues]
+  const issues: Issue[] = [...curved.issues, ...floored.issues]
   const placed = new Map<string, string[]>()
   if (patterns.length === 0) return { plan: rest as FloorPlan, issues, placed }
 
@@ -315,13 +318,13 @@ export function expandPatterns(stated: FloorPlan): PatternExpansion {
 
 /** The plan with its patterns expanded, and nothing else: `expandPatterns(plan).plan`. */
 export function withPatterns(plan: FloorPlan): FloorPlan {
-  return plan.patterns === undefined && !hasOpeningFloors(plan) ? plan : expandPatterns(plan).plan
+  return !needsExpanding(plan) ? plan : expandPatterns(plan).plan
 }
 
 /**
  * LVL-38: whether a plan has anything `expandPatterns` reads into plain openings: its patterns, or
- * an opening that names a floor. A reader that skips the expansion for a plan with none asks this.
+ * an opening that names a floor; ARE-133: or a wall it follows by arcs (C37). A reader that skips the expansion for a plan with none asks this.
  */
 export function needsExpanding(plan: FloorPlan): boolean {
-  return plan.patterns !== undefined || hasOpeningFloors(plan)
+  return plan.patterns !== undefined || hasOpeningFloors(plan) || hasFreeCurves(plan)
 }

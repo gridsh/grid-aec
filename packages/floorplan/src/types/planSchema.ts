@@ -27,7 +27,7 @@ export type JsonSchema = { readonly [key: string]: unknown }
 type Mutable = Record<string, unknown>
 
 /** Fields only the reading records, never a file (`statedWall`, `statedOpening`). */
-const READING_ONLY: ReadonlySet<string> = new Set(['placedBy', 'unstated', 'typed'])
+const READING_ONLY: ReadonlySet<string> = new Set(['placedBy', 'unstated', 'typed', 'curveOf'])
 
 /**
  * Fields the reading fills in when a file leaves them out, by the part's schema: a wall's

@@ -454,6 +454,23 @@
  *   has no copies, so a copy may differ on purpose, and a copy changed apart is no copy any more.
  *   Ids a type names that are no floor, room or part are left out, never refused. Optional and
  *   never defaulted: a plan with none reads and changes exactly as before (version 1).
+ *
+ * C37 · Ellipse and free-curve walls (ARE-133)
+ *   A wall MAY be part of an ellipse, `ellipse`: its `centre`, its two `radii` (the first along
+ *   the direction `turn` degrees counter-clockwise from +X, the second across it), and the angles
+ *   `from` and `to` it starts and ends at, in degrees, the ellipse's own parameter: a point is the
+ *   centre plus `cos t` of the first radius and `sin t` of the second, as a CAD ellipse is written.
+ *   It runs counter-clockwise when `to` is more than `from`; 360 apart is a whole ellipse. `start`
+ *   and `end` must be where the angles put them (`wall/curve-ends-apart`). A wall MAY instead be
+ *   a smooth curve, `spline`, from `start` `through` its points to `end` (smooth all round when
+ *   `start` and `end` are one point), or a CAD polyline, `polyline`, from `start` `through` its
+ *   points to `end`, one `bulges` value per piece (0 straight, 1 a half circle, the tangent of a
+ *   quarter of the piece's turn, negative clockwise). At most one of `arc`, `ellipse`, `spline`
+ *   and `polyline` on a wall, and none with `face`. The reading (`geometry/freeCurves.ts`) follows
+ *   each with tangent arcs (C21) within `freeCurveFit` of the true curve, as walls `<id>.1`,
+ *   `<id>.2`, ... from its start, and the rooms, openings and finishes that name the wall name
+ *   those; the file keeps the wall as stated. C1 and C2 hold along the curve. Optional and never
+ *   defaulted, so a plan with none reads exactly as before (version 1).
  */
 import { z } from 'zod'
 import { limit, tolerance } from '../geometry/tolerances'
@@ -1158,6 +1175,36 @@ export const WallArcSchema = z.object({
   }),
 })
 
+/**
+ * ARE-133 (C37): a wall that is part of an ellipse. `from` and `to` are degrees of the ellipse's
+ * own parameter, never equal and at most a whole turn apart.
+ */
+export const WallEllipseSchema = z
+  .object({
+    centre: Vec2,
+    radii: z.tuple([finite().positive(), finite().positive()]),
+    turn: finite().optional(),
+    from: finite(),
+    to: finite(),
+  })
+  .refine((e) => e.from !== e.to && Math.abs(e.to - e.from) <= 360, { message: english(said('read.ellipse.angles')), path: ['to'] })
+
+/** ARE-133 (C37): a smooth curve from the wall's start through these points to its end. */
+export const WallSplineSchema = z.object({
+  through: z.array(Vec2).min(1).max(limit('freeCurvePointsMost')),
+})
+
+/** ARE-133 (C37): a CAD polyline from the wall's start through these points to its end, one bulge per piece. */
+export const WallPolylineSchema = z
+  .object({
+    through: z.array(Vec2).max(limit('freeCurvePointsMost')),
+    bulges: z.array(finite()),
+  })
+  .refine((p) => p.bulges.length === p.through.length + 1, { message: english(said('read.polyline.bulges')), path: ['bulges'] })
+
+/** ARE-133: the fields that make a wall a curve; a wall states one at most. */
+const WALL_CURVE_FIELDS = ['arc', 'ellipse', 'spline', 'polyline'] as const
+
 export const WallSchema = z.preprocess(
   withWallDefaults,
   z
@@ -1185,6 +1232,14 @@ export const WallSchema = z.preprocess(
       // CNT-18 (C21): the wall is an arc round `centre`, turning `sweep` degrees from start to end.
       // Optional and never defaulted: unstated, the wall is straight (version 1).
       arc: WallArcSchema.optional(),
+      // ARE-133 (C37): the wall is part of an ellipse, a smooth curve or a CAD polyline, followed in
+      // the reading by tangent arcs. Optional and never defaulted (version 1).
+      ellipse: WallEllipseSchema.optional(),
+      spline: WallSplineSchema.optional(),
+      polyline: WallPolylineSchema.optional(),
+      // ARE-133: the ellipse or free-curve wall this one is a piece of (`expandFreeCurves`). Grid's
+      // reading only, never in a file.
+      curveOf: text('id').optional(),
       // CNT-9 (C9): facts of the person's own. Optional and never defaulted (version 1).
       properties: PropertiesSchema.optional(),
       // CNT-59 (C9): what another tool calls it (IdentitySchema). Optional and never defaulted (version 1).
@@ -1223,6 +1278,12 @@ export const WallSchema = z.preprocess(
         if (virtual ? value >= 0 : value > 0) continue
         // The same issue `.positive()` gave before, so its message and path do not change.
         ctx.addIssue({ code: z.ZodIssueCode.too_small, type: 'number', minimum: 0, inclusive: virtual, exact: false, path: [key] })
+      }
+      // ARE-133 (C37): one curve at most, and a free curve is placed by its centre line.
+      const curves = WALL_CURVE_FIELDS.filter((key) => wall[key] !== undefined)
+      if (curves.length > 1) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [curves[1]!], message: english(said('read.wall.oneCurve', { fields: curves.join(', ') })) })
+      if ((wall.placedBy !== undefined || wall.face !== undefined) && curves.some((key) => key !== 'arc')) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['face'], message: english(said('read.wall.curveFace')) })
       }
     }),
 )

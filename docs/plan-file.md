@@ -23,6 +23,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [A way out that leads somewhere, and rooms to let](#a-way-out-that-leads-somewhere-and-rooms-to-let): `opening/into-closed-court`, `room/through-another-let`, `opening/door-out-above-ground`, `opening/between-levels`
 - [Rooms with holes](#rooms-with-holes): `room/hole-outside`, `room/holes-overlap`, `room/unclosed`, `room/out-of-order`, `room/inside-out`
 - [A curved wall](#a-curved-wall): `wall/arc-ends-apart`, `wall/arc-too-tight`
+- [Ellipse and free-curve walls](#ellipse-and-free-curve-walls): `wall/curve-ends-apart`, `wall/curve-too-tight`, `wall/curve-not-drawn`
 - [Opening patterns](#opening-patterns): `pattern/unknown-wall`, `pattern/does-not-fit`, `pattern/unknown-floor`, `pattern/no-wall-above`, `pattern/overlaps-opening`, `pattern/id-clash`
 - [Fixtures](#fixtures): `item/unknown-kind`, `item/too-large`, `item/no-size`, `item/duplicate-id`, `item/unknown-floor`, `item/outside-rooms`, `item/into-wall`, `item/too-tall`, `item/blocks-doorway`, `item/blocks-window`, `opening/door-hits-item`
 - [Columns and a structural grid](#columns-and-a-structural-grid): `plan/column-too-large`, `plan/column-duplicate-id`, `plan/column-unknown-floor`, `plan/column-through-floor`, `plan/grid-unknown-floor`
@@ -1385,6 +1386,48 @@ The wall faults leave a curved wall out: none of them is about one, and `grid ti
 |---|---|
 | `wall/arc-ends-apart` | The wall's end is not on its circle where the sweep takes its start, by more than `arcEnds` (5 mm): the line says where the end should be. The wall is not drawn |
 | `wall/arc-too-tight` | The radius, from the centre to the start, is no more than half the wall's thickness, so its inside face has no curve. The wall is not drawn |
+
+## Ellipse and free-curve walls
+
+A wall may be part of an ellipse, a smooth curve through points, or a CAD polyline of straight
+and arc pieces (ARE-133, C37). It states one of these, never with `arc` or `face`:
+
+| Field | What it holds |
+|---|---|
+| `ellipse` | `centre`; `radii`, the first along the direction `turn` degrees counter-clockwise from +x (0 when left out), the second across it; `from` and `to`, the angles it starts and ends at, in degrees of the ellipse's own parameter: a point is the centre plus `cos t` of the first radius and `sin t` of the second, as a CAD ellipse is written. It runs counter-clockwise when `to` is more than `from`; 360 apart is a whole ellipse, whose `start` and `end` are one point. `start` and `end` must be where the angles put them |
+| `spline` | `through`: the points a smooth curve passes through between `start` and `end`, at most `freeCurvePointsMost` (200). When `start` and `end` are one point, the curve closes on itself smooth all round, through two points at least |
+| `polyline` | `through`: the points between `start` and `end`, and `bulges`: one per piece, one more than the points. A bulge is what a CAD polyline gives: 0 for a straight piece, 1 for a half circle, the tangent of a quarter of the piece's turn, positive counter-clockwise |
+
+```json
+{ "id": "oval", "start": [8, 0], "end": [8, 0], "thickness": 0.3, "height": 4, "kind": "exterior", "ellipse": { "centre": [0, 0], "radii": [8, 5], "from": 0, "to": 360 } }
+{ "id": "pod", "start": [20, 0], "end": [20, 0], "thickness": 0.2, "height": 3, "spline": { "through": [[24, 1], [25, 5], [22, 8], [18, 7], [16, 3]] } }
+{ "id": "bay", "start": [0, 0], "end": [8, 0], "thickness": 0.2, "height": 3, "polyline": { "through": [[3, 0], [5, 0]], "bulges": [0, 1, 0] } }
+```
+
+The smooth curve passes through every point and never loops or turns back between two of them
+(a centripetal Catmull-Rom curve). When the plan is read, Grid follows each such wall with
+curved walls of its own (C21): a polyline with its own pieces, an ellipse or a smooth curve with
+pairs of tangent arcs that stand no more than `freeCurveFit` (1 mm) off the true curve, at most
+`freeCurvePiecesMost` (400) of them. They are the walls `<id>.1`, `<id>.2`, ... from the wall's
+start, each with the wall's thickness, height, kind and other fields (a sloping top shared out
+along them, another tool's identity on the first only), and they meet without a kink, so a door
+or window may run across a joint. A room that lists the wall lists them in its place, in the order
+it goes round; an opening on the wall stands on the piece its `offset`, measured along the
+curve, falls in; a finished face of the wall is a finished face of each. So every measure,
+check, drawing and file reads the curve: an oval hall of 8 m by 5 m measures within a few
+hundredths of a percent of its true area, and a free-form room is one wall. The drawings give
+these arcs no radius dimensions of their own.
+
+The plan file keeps the wall as written: the commands that change a plan read it whole, and the
+pieces are the reading's (`curveOf` names the wall each piece follows). An edit that moves a
+free-curve wall's ends, or a pattern on one, takes its straight line from `start` to `end`; move
+it by writing its curve again. Rooms text does not write these walls yet.
+
+| Code | What it says |
+|---|---|
+| `wall/curve-ends-apart` | An ellipse wall's `start` or `end` is more than `arcEnds` (5 mm) from where its angles put it: the line says where they should be. The wall is drawn straight from its start to its end |
+| `wall/curve-too-tight` | Somewhere the curve bends round a radius no more than half the wall's thickness, so its inside face has no curve to follow: the line says the radius and where. The wall is drawn straight |
+| `wall/curve-not-drawn` | Two points one after the other in one place, a closed curve through one point only, more than `freeCurvePiecesMost` arcs, or a piece's id (`<id>.<n>`) another part already has. The wall is drawn straight |
 
 ## Opening patterns
 
