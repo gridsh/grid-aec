@@ -2761,6 +2761,7 @@ const measureTool: GridTool = {
           ? { floor: floorFarthest.floor, farthest: floorFarthest.found.rooms.map((f) => ({ room: f.room, point: f.point, length: f.route.length })), ...(floorFarthest.found.unreached.length === 0 ? {} : { unreached: floorFarthest.found.unreached }) }
           : { farthest: [{ room: farthest.room, point: farthest.point, length: farthest.route.length }] }
       const stated = doorsLeftOut(survey, route.floors, to === 'outside')
+      const onlyStairs = onlyThroughStairs(survey, route)
       const lines = [
         ...said,
         ...farthestLines,
@@ -2775,7 +2776,7 @@ const measureTool: GridTool = {
         ...(route.otherWays === undefined || route.otherWays.length === 0 ? [] : [say('en', 'route.otherWays', { ways: route.otherWays.map((w) => `${w.type} ${q(w.via)} ${w.length === null ? 'not measured' : L(w.length)}`).join(', ') })]),
         ...(route.steps.some((s) => s.type === 'lift') ? [say('en', 'route.byLift')] : []),
         // CMD-111: the only way to the end of a stretch is through a stair or lift room.
-        ...onlyStairs.map((o) => say('en', 'route.onlyThroughStair', { from: o.from === 'outside' ? 'outside' : name(roomCalledById(survey, o.from)), to: o.to === 'outside' ? 'outside' : name(roomCalledById(survey, o.to)), room: name(roomCalledById(survey, o.room)) })),
+        ...onlyStairs.map((o) => say('en', 'route.onlyThroughStair', { from: name(o.from), to: name(o.to), room: name(o.room) })),
         // ARE-104: the doors on its floors it left out for their state.
         ...doorsLeftOutLines(survey, stated),
         ...(notChecked === null ? [] : [say('en', 'route.notChecked.found', { floor: { name: floorNameOf(survey, notChecked.floor) } })]),
@@ -2799,7 +2800,7 @@ const measureTool: GridTool = {
         ? { code: 'use/passage-width', figure, width: figure.value, through: null, way: null, shortest: null, narrower: [] }
         : { code: 'use/passage-width', figure, ...wide }
       const bodyLines = wide === null ? [`A body or trolley ${L(figure.value)} wide (${figure.from === 'person' ? 'the width you gave' : 'Grid\'s own indicator'}) is not set against this way: it goes up or down ${route.steps.some((s) => s.type === 'lift') ? 'by a lift, and its width is' : 'stairs, and their widths are'} not measured here.`] : [...wideRouteLines(survey, wide, figure, L), USE_RULE]
-      return { text: [...lines, ...bodyLines].join('\n'), data: { what, answer: { found: true, ...route, ...farthestData, ...(notChecked === null ? {} : { notChecked }), ...(stated.length === 0 ? {} : { doorStates: stated }), ...body, ...zones }, rule: EMPTY_ROOM_RULE } }
+      return { text: [...lines, ...bodyLines].join('\n'), data: { what, answer: { found: true, ...route, ...farthestData, ...(notChecked === null ? {} : { notChecked }), ...(stated.length === 0 ? {} : { doorStates: stated }), ...(onlyStairs.length === 0 ? {} : { onlyThroughStair: onlyStairs }), ...body, ...zones }, rule: EMPTY_ROOM_RULE } }
     }
     if (args['under'] === undefined) throw new ToolRefusal('what=narrow needs under: the person\'s figure in metres.')
     const under = args['under'] as number
