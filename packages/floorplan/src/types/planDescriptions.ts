@@ -107,6 +107,17 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Wall.wallType': 'The id of its wall type in types.walls. The type fills thickness, height and kind that the wall leaves out.',
   'WallArc.centre': 'The centre of the circle the wall follows, as [x, y] in metres.',
   'WallArc.sweep': 'Degrees the wall turns round the centre from its start to its end: counter-clockwise positive, never 0, at most a whole turn (360).',
+  'Wall.ellipse': 'Makes the wall part of an ellipse: its centre, its two radii, its turn and the angles it runs from and to. Not with arc, spline, polyline or face.',
+  'Wall.spline': 'Makes the wall a smooth curve from its start through these points to its end. Not with arc, ellipse, polyline or face.',
+  'Wall.polyline': 'Makes the wall a CAD polyline from its start through these points to its end, with one bulge per piece. Not with arc, ellipse, spline or face.',
+  'WallEllipse.centre': 'The centre of the ellipse, as [x, y] in metres.',
+  'WallEllipse.radii': 'Its two radii in metres: the first along the direction of turn, the second across it.',
+  'WallEllipse.turn': 'Degrees counter-clockwise from +X that its first radius points along. Left out, 0.',
+  'WallEllipse.from': 'The ellipse\'s own angle in degrees where the wall starts: a point is the centre plus cos of it times the first radius and sin of it times the second.',
+  'WallEllipse.to': 'The ellipse\'s own angle in degrees where the wall ends. The wall runs counter-clockwise when to is more than from; never equal to from, at most 360 apart.',
+  'WallSpline.through': 'The points the curve passes through between the wall\'s start and end, each as [x, y] in metres.',
+  'WallPolyline.through': 'The points between the wall\'s start and end, each as [x, y] in metres.',
+  'WallPolyline.bulges': 'One per piece, one more than through: 0 straight, 1 a half circle, the tangent of a quarter of the piece\'s turn, negative clockwise.',
 
   // A room.
   'Room.id': ID,
