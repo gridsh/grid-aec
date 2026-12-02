@@ -451,6 +451,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   pxPerMetre: `How many picture pixels one metre is. Pixels per metre.`,
   quantity: `A quantity taken off. In the unit named beside it (a count, metres or square metres).`,
   quote: 'The words quoted, as written.',
+  document: 'The name of the document the person handed over that gave this wish; null when none did.',
+  drawnOtherwise: 'Why the drawing differs from what the wish was given as; null when it does not.',
   ramp: 'The id of a ramp.',
   ramps: LIST('ramps'),
   rate: `A rate, in the currency per the unit named beside it.`,

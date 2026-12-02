@@ -1635,6 +1635,8 @@ export const en = {
   'brief.reach.met': "every {from} within {within} walk of {to} {asked}, your figure: all {count} are, the longest drawn {drawn} m from {room}.",
   'brief.reach.missed': "every {from} within {within} walk of {to} {asked}, your figure: {over} of {count} are not, the longest drawn {drawn} m from {room}; not within it: {rooms}.",
   'brief.scope.floor': "on floor {floor}",
+  'brief.document': "from {document}",
+  'brief.drawnOtherwise': "Drawn otherwise: {why}.",
   'brief.scope.fact': "with {fact}",
   'brief.scope.rooms': "the rooms {rooms}",
   'brief.scope.uses': "the rooms used as {uses}",

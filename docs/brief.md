@@ -91,6 +91,10 @@ here too, as by every tool, and no brief is written.
 - **Every wish says where it came from**, in the words a plan's own marks use: `given` by the
   person, with their words in `quote` (a given wish without them is refused), or `assumed` by the
   agent, for the person to confirm. An assumed figure is written "assumed 4.5", not "asked 4.5".
+- **A wish may come from a document** the person handed over (a listing, a brochure): `document`
+  names it and stands in for `quote`, on a given wish only (an assumed wish came from no document).
+  `drawn_otherwise` records why the drawing differs from what was given. The line says
+  "(must, from "Listing")" and "Drawn otherwise: ...".
 - **What is still open**: the person's words for something with no figure yet go in `open`, with
   what is still to ask in `about`.
 

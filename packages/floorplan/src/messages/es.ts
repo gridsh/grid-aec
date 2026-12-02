@@ -1644,6 +1644,8 @@ export const es: Messages = {
   'brief.reach.met': "cada {from} a menos de {within} de recorrido de {to} {asked}, su cifra: lo están las {count}, el más largo dibujado {drawn} m desde {room}.",
   'brief.reach.missed': "cada {from} a menos de {within} de recorrido de {to} {asked}, su cifra: {over} de {count} no lo están, el más largo dibujado {drawn} m desde {room}; fuera de ella: {rooms}.",
   'brief.scope.floor': "en la planta {floor}",
+  'brief.document': "de {document}",
+  'brief.drawnOtherwise': "Dibujado de otro modo: {why}.",
   'brief.scope.fact': "con {fact}",
   'brief.scope.rooms': "las estancias {rooms}",
   'brief.scope.uses': "las estancias de uso {uses}",

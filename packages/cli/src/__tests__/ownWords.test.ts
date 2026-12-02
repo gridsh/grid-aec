@@ -45,7 +45,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-106: three more, the in-line wish's refusals.
   // ARE-119: nine more, the refusals of a room's fixtures, its door, its people and their ratios.
   // CMD-130: two more, the gross area figure's measure and its coefficient's refusal.
-  'packages/cli/src/brief/brief.ts': [102, 'agent'],
+  'packages/cli/src/brief/brief.ts': [103, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
@@ -277,7 +277,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-126: one more, columns as a count (grid_compare's options) or a list.
   // CMD-129: seven more, of=homes's fields.
   // CMD-94: three more, grid_count's thenBy, ratios and notNumbers.
-  'packages/cli/src/mcp/outputFields.ts': [522, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [524, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -289,6 +289,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-129: four more, the target mix's arguments.
   'packages/cli/src/mcp/briefTool.ts': [114, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
+  'packages/cli/src/mcp/briefTool.ts': [112, 'tools'],
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
   // CMD-82: two more, stage's description and its refusal beside since.

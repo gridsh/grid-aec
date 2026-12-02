@@ -48,6 +48,11 @@ import { mixFields, mixJson, MixRefused, type MixWish } from './mix'
 export const BRIEF_SUFFIX = '.brief.json'
 /** The largest brief Grid reads. */
 export const BRIEF_FILE_MAX_BYTES = 1024 * 1024
+/** CMD-122: the longest name a wish may give its document. */
+const DOCUMENT_MAX = 120
+/** The keys every wish takes to say where it came from. */
+const SAID_KEYS = ['level', 'source', 'quote', 'document', 'drawn_otherwise'] as const
+
 /** The longest quote a wish may keep: the person's words, a sentence or two. */
 export const QUOTE_MAX = 300
 /** The most wishes of one kind a brief may hold. */
@@ -158,6 +163,10 @@ export interface Said {
   readonly source: Source
   /** The person's words for it; needed when it is given. */
   readonly quote: string | null
+  /** CMD-122: the document the person handed over that gave it (a listing, a brochure), by name; only on a given wish. */
+  readonly document?: string
+  /** CMD-122: why the drawing differs from what the document or the person gave. */
+  readonly drawnOtherwise?: string
 }
 
 /** A wish about one room (by name) or the rooms of a use. */
@@ -397,11 +406,17 @@ function said(raw: Record<string, unknown>, where: string, levels: readonly Leve
   })
   const quoteFaults = faults.found.length
   const quote = faults.take(() => optional(raw, 'quote', (value) => words(value, `${where}.quote`, QUOTE_MAX)))
+  // CMD-122: a document the person handed over, and why the drawing differs from it.
+  const document = faults.take(() => optional(raw, 'document', (value) => words(value, `${where}.document`, DOCUMENT_MAX)))
+  const drawnOtherwise = faults.take(() => optional(raw, 'drawn_otherwise', (value) => words(value, `${where}.drawn_otherwise`, QUOTE_MAX)))
   faults.take(() => {
-    if (source === 'given' && quote === null && faults.found.length === quoteFaults) throw new BriefRefused(`${where} is given, so it keeps the person's words in quote`)
+    if (document !== null && source !== 'given') throw new BriefRefused(`${where}.document is for a given wish: a wish you assumed came from no document`)
+  })
+  faults.take(() => {
+    if (source === 'given' && quote === null && document === null && faults.found.length === quoteFaults) throw new BriefRefused(`${where} is given, so it keeps the person's words in quote`)
   })
   faults.done()
-  return { level: level as Level, source: source as Source, quote }
+  return { level: level as Level, source: source as Source, quote, ...(document === null ? {} : { document }), ...(drawnOtherwise === null ? {} : { drawnOtherwise }) }
 }
 
 function list(raw: unknown, where: string): unknown[] {
@@ -421,7 +436,7 @@ const ROOM_KEYS = [
   ...SEATING_WHATS.flatMap((what) => [what, `${what}_at_least`, `${what}_at_most`]),
   'total_area', 'total_at_least', 'total_at_most', 'floor', 'fact', 'with_inner', 'diameter',
   'items', 'door_to', 'occupants', 'area_per_occupant',
-  'level', 'source', 'quote',
+  ...SAID_KEYS,
 ] as const
 
 /** ARE-69: a fact a wish or a figure is for, `{ "name": "department", "value": "Surgery" }`; the value left out means any. */
@@ -575,7 +590,7 @@ function footprintWish(raw: unknown): FootprintWish {
   if (!isObject(raw)) throw new BriefRefused(`${where} must be an object`)
   // MSG-33: every fault of the footprint at once.
   const faults = new Faults()
-  faults.take(() => onlyKeys(raw, ['width', 'depth', 'area', 'measure', 'level', 'source', 'quote'], where))
+  faults.take(() => onlyKeys(raw, ['width', 'depth', 'area', 'measure', ...SAID_KEYS], where))
   const width = faults.take(() => optional(raw, 'width', (value) => size(value, `${where}.width`, 'm', 10_000)))
   const depth = faults.take(() => optional(raw, 'depth', (value) => size(value, `${where}.depth`, 'm', 10_000)))
   const area = faults.take(() => optional(raw, 'area', (value) => size(value, `${where}.area`, 'm²', 1_000_000)))
@@ -596,7 +611,7 @@ function touchWish(raw: unknown, where: string): TouchWish {
   if (!isObject(raw)) throw new BriefRefused(`${where} must be an object`)
   // MSG-33: every fault of the wish at once.
   const faults = new Faults()
-  faults.take(() => onlyKeys(raw, ['rooms', 'level', 'source', 'quote'], where))
+  faults.take(() => onlyKeys(raw, ['rooms', ...SAID_KEYS], where))
   const pair = faults.take(() => {
     const rooms = raw['rooms']
     if (!Array.isArray(rooms) || rooms.length !== 2) throw new BriefRefused(`${where}.rooms must be two rooms' names`)
@@ -611,7 +626,7 @@ function reachWish(raw: unknown, where: string): ReachWish {
   if (!isObject(raw)) throw new BriefRefused(`${where} must be an object with from, to and within`)
   // MSG-33: every fault of the wish at once.
   const faults = new Faults()
-  faults.take(() => onlyKeys(raw, ['from', 'to', 'within', 'level', 'source', 'quote'], where))
+  faults.take(() => onlyKeys(raw, ['from', 'to', 'within', ...SAID_KEYS], where))
   const from = faults.take(() => words(raw['from'], `${where}.from`, NAME_MAX))
   const to = faults.take(() => words(raw['to'], `${where}.to`, NAME_MAX))
   const within = faults.take(() => size(raw['within'], `${where}.within`, 'm', REACH_MAX))
@@ -641,7 +656,7 @@ const mixOf = (mix: readonly (MixWish & Said)[]): Pick<Brief, 'mix'> => (mix.len
 function inLineWish(raw: unknown, where: string): InLineWish {
   if (!isObject(raw)) throw new BriefRefused(`${where} must be an object`)
   const faults = new Faults()
-  faults.take(() => onlyKeys(raw, ['openings', 'level', 'source', 'quote'], where))
+  faults.take(() => onlyKeys(raw, ['openings', ...SAID_KEYS], where))
   const pair = faults.take(() => {
     const openings = raw['openings']
     if (!Array.isArray(openings) || openings.length !== 2) throw new BriefRefused(`${where}.openings must be two openings' ids`)
@@ -674,7 +689,7 @@ function figureWishes(raw: unknown): FigureWish[] {
     // ARE-69: a figure measured room by room or door by door may be for some rooms, uses, a fact or routes.
     const scoped = SCOPED_FIGURES.includes(figure) ? ['rooms', 'uses', 'fact', 'routes'] : []
     const extra = [...scoped, ...(figure === 'floor_area_ratio' || figure === 'door_width' ? ['measure'] : []), ...(figure === 'building_height' ? ['datum'] : []), ...(figure === 'gross_area' ? ['shared_coefficient'] : []), ...(figure === 'bays' ? ['floor', 'kind'] : [])]
-    faults.take(() => onlyKeys(value, ['value', ...extra, 'level', 'source', 'quote'], where))
+    faults.take(() => onlyKeys(value, ['value', ...extra, ...SAID_KEYS], where))
     const v = value['value']
     const { unit, least, top } = FIGURES[figure]
     faults.take(() => {
@@ -887,7 +902,7 @@ const factJson = (f: FactScope): Record<string, unknown> => (f.value === null ? 
 
 /** The brief as its file holds it: the keys the file takes, the person's figures under their heading. */
 export function briefJson(brief: Brief): Record<string, unknown> {
-  const s = (wish: Said): Record<string, unknown> => ({ level: wish.level, source: wish.source, ...(wish.quote === null ? {} : { quote: wish.quote }) })
+  const s = (wish: Said): Record<string, unknown> => ({ level: wish.level, source: wish.source, ...(wish.quote === null ? {} : { quote: wish.quote }), ...(wish.document === undefined ? {} : { document: wish.document }), ...(wish.drawnOtherwise === undefined ? {} : { drawn_otherwise: wish.drawnOtherwise }) })
   const some = <T>(key: string, value: T | null): Record<string, T> => (value === null ? {} : { [key]: value })
   const out: Record<string, unknown> = { version: '1' }
   if (brief.rooms.length > 0) {
