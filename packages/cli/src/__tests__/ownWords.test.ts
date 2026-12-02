@@ -58,8 +58,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/describe.ts': [10, 'command'],
   // CMD-32: one fewer, --floor no longer needs --picture.
   // CMD-44: three more, the help of --to, --who and --note.
-  // CMD-86: six more, the help of --against, --within, --layers and --units and their refusals.
-  'packages/cli/src/command/diff.ts': [23, 'command'],
+  // CMD-86: five more, the help of --against, --within, --layers and --units and their refusals.
+  'packages/cli/src/command/diff.ts': [22, 'command'],
   // SHT-10: one more, the refusal of --look dark for a file.
   // VEW-85: four more, the help of --site and --with-site and their refusals.
   // VEW-111: three more, the help of --from, --tilt and --distance.
@@ -266,7 +266,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-107: five more, grid_mark_source's marks set, grid_mark_accessible's mark and its routes, and a taped
   // reading's corner and outside faces.
   // VEW-103: ten more, a robot map's fields.
-  'packages/cli/src/mcp/outputFields.ts': [495, 'tools'],
+  // CMD-86: eight more, what grid_diff_drawing answers.
+  'packages/cli/src/mcp/outputFields.ts': [503, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.

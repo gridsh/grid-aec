@@ -186,7 +186,8 @@ describe('grid diff --against and grid_diff_drawing, on a survey written from it
     expect((await grid(dir, 'init')).status).toBe(0)
     writeFileSync(join(dir, 'survey.dxf'), surveyFlat())
     expect((await grid(dir, 'write', '--from', 'survey.dxf')).status).toBe(0)
-    expect((await grid(dir, 'diff', '--against', 'plan.json')).err).toContain('against reads a DXF or IFC drawing')
+    // CMD-84: a file that is no .dxf or .ifc is another plan file, compared as a marker is.
+    expect((await grid(dir, 'diff', '--against', 'plan.json')).status).toBe(0)
     expect((await grid(dir, 'diff', '--against', 'survey.dxf', '--since', 'start')).err).toContain('--since names an earlier version of the plan')
     expect((await grid(dir, 'diff', '--against', 'survey.dxf', '--within', 'far')).err).toContain('--within is a distance in metres')
     expect((await grid(dir, 'diff', '--within', '0.1')).err).toContain('--within goes with --against')
