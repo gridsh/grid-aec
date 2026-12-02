@@ -793,7 +793,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/floorplan/src/rooms/notes.ts': [33, 'notYet'],
   'packages/floorplan/src/rooms/words.ts': [4, 'notYet'],
   // MSG-46: what every plan-file property means, for the plan's JSON Schema, written for the agent that reads it.
-  'packages/floorplan/src/types/planDescriptions.ts': [472, 'agent'],
+  // and five more: a window's toRoof, and the shopfront riser and leaf place and a flat type's product and variant merged since.
+  'packages/floorplan/src/types/planDescriptions.ts': [477, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

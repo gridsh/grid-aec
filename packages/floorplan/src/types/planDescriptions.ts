@@ -163,6 +163,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Opening.kind': KIND_OF_OPENING,
   'Opening.opens': OPENS,
   'Opening.toRoof': 'A window only: true when its top follows the roof over its wall (the wall\'s top, less a small head), its height then its highest reach above its sill. Left out, its top is level at its sill plus its height.',
+  'Opening.riser': 'A shopfront only: metres from the opening\'s foot to the top of the solid panel under its fixed glazing. Left out, glass to the foot.',
   'Opening.anchor': 'What its place is kept from when an edit changes its wall. offset stays the one place it is drawn from. Left out, an edit keeps the opening where it is in the building.',
   'Opening.floor': 'On a wall through floors, the floor its sill is measured from: one the wall stands on. Left out, the wall\'s own floor.',
   'Opening.ontoGround': 'The level of the ground a door opens onto, in metres from the plan\'s datum (0, the ground floor\'s floor level): a street door on the top floor of a hillside house. Left out, the site\'s ground.',
@@ -176,6 +177,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'OpeningAnchor.room': 'The id of a room: the opening keeps its distance from that room\'s inside face on the side from names.',
   'OpeningPart.width': 'Metres along the wall of the part that opens.',
   'OpeningPart.height': 'Metres from its foot of the part that opens. Left out, the opening\'s height.',
+  'OpeningPart.at': 'Metres along the wall from the opening\'s edge nearer the wall\'s start to the near edge of the part that opens, as a shopfront\'s leaf. Left out, the part is at an end.',
 
   // Opening patterns.
   'OpeningPattern.id': ID,
@@ -537,6 +539,8 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'FlatType.id': ID,
   'FlatType.name': NAME,
   'FlatType.keys': 'How many keys a flat of the type is (a suite with a lock-off room is two), for a hotel\'s or serviced flats\' key count. Left out, one.',
+  'FlatType.product': 'The id of the product it is a variant of (a house type in 2, 3 and 4 bedroom layouts); every variant of the product names it. Left out, it is a type of its own.',
+  'FlatType.variant': 'The name of the variant, as people read it beside its product. Left out, it has none.',
   'Flat.id': ID,
   'Flat.name': NAME,
   'Flat.type': 'The id of its type in flatTypes.',
