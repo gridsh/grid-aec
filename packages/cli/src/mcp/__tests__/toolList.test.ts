@@ -169,6 +169,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * grid_view state: every tool 100 more, to 65,100 (measured 65,010, view 11,950).
  * CMD-108: MEASURE-ME
  * CMD-79: MEASURE-ME
+ * CMD-107: MEASURE-ME
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 65_100, view: 12_000, areas: 8_300, write: 10_700, edit: 35_500 }
 
