@@ -2397,6 +2397,7 @@ export const en = {
   'tool.schedule.kind.fixed': "fixed",
   'tool.schedule.kind.high-level': "high-level",
   'tool.schedule.kind.hatch': "hatch",
+  'tool.schedule.kind.shopfront': "shopfront",
   // CMD-76: the rooms and blocks of rooms that repeat, as types (grid_schedule of=types, grid_areas by=type).
   'tool.schedule.types.heading': "Types: {types} types, {members} rooms or blocks in all.",
   'tool.schedule.types.none': "No room can be typed: the plan has no room counted in its net area.",
@@ -3536,6 +3537,13 @@ export const en = {
   'rooms.wraps.pieces': "Line {line}: room '{room}' round '{of}' comes out in {count} pieces once the rooms written cut it: write 'from <degrees> sweep <degrees>' to keep one of them, or one room for each.",
   'rooms.wraps.none': "Line {line}: nothing is left of room '{room}' round '{of}' once the rooms written cut it.",
   'rooms.follows.form': "Line {line}: in room '{room}''s polygon, 'follows <room>' stands between two points, once an edge: the edge between them follows that room's outer edge, one wall off it.",
+  // WRT-113: a shopfront on a door line (`rooms/shopfront.ts`).
+  'rooms.shopfront.only': "Line {line}: door '{id}' gives 'riser', 'transom' or 'at <m> from <side>', which belong to a shopfront: write 'shopfront' on the line, or leave them out.",
+  'rooms.shopfront.part': "Line {line}: shopfront '{id}' states its door leaf: write 'part <leaf width> [x <leaf height>]', and 'at <m> from <side>' unless it is centred.",
+  'rooms.shopfront.transomTwice': "Line {line}: shopfront '{id}' gives its leaf's height twice, in 'part ... x <h>' and in 'transom': write one.",
+  'rooms.shopfront.tooHigh': "Line {line}: shopfront '{id}' has a {what} of {value} m, which must be above 0 and under its height, {height} m.",
+  'rooms.shopfront.leafWide': "Line {line}: shopfront '{id}' has a leaf {leaf} m wide in a screen {width} m wide: the leaf is narrower than the screen, or the door is a plain door.",
+  'rooms.shopfront.leafOutside': "Line {line}: shopfront '{id}''s leaf, {leaf} m wide at {at} m from its edge, does not stand inside its {width} m.",
   'rooms.outlineLayout.oneRow': 'in one row through its depth, with no hall',
   // WRT-113: a main space the other rooms open off, with no hall added (`rooms/layoutMain.ts`).
   'rooms.outlineLayout.offMain': 'in one row along {main}, each opening off it, with no hall',

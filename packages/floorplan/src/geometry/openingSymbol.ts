@@ -19,7 +19,9 @@
  *   the line where its casements meet; a sliding window's two panes overlapping; a high-level
  *   window all dashed, since it lies above the plan's cut;
  * - a serving hatch (WRT-109): its jambs across the wall and its counter board on both faces, no
- *   glass, so it never reads as a window.
+ *   glass, so it never reads as a window;
+ * - a shopfront (WRT-113): its leaf and swing where it stands along the screen, a mullion either
+ *   side of it and the fixed glazing along the wall's middle.
  *
  * A line marked `above` lies above the plan's cut or hidden in the wall, and is drawn dashed.
  */
@@ -29,7 +31,7 @@ import type { DoorValues } from './door'
 import { doorSweeps, doorSwing } from './door'
 import type { Vec2 } from './vec2'
 import { add, distance, lerp, scale } from './vec2'
-import { doorKindOf, foldingPanels, pairLeaves, partWidth, windowKindOf } from './openingKinds'
+import { doorKindOf, foldingPanels, leafRange, pairLeaves, partWidth, windowKindOf } from './openingKinds'
 import { limit } from './tolerances'
 import type { OpeningKind } from '../types/floorplan'
 
@@ -152,6 +154,18 @@ function doorSymbol(opening: PlanOpening, values: DoorValues): OpeningSymbol | n
   // Along the opening from the end it hangs from (or opens toward): 0 there, 1 at the other end.
   const t = (s: number): number => (startHung ? s : 1 - s)
 
+  if (kind === 'shopfront') {
+    // WRT-113: one glazed screen: its jambs, the leaf and its swing where it stands, a mullion each
+    // side of it and the fixed glazing along the wall's middle either side.
+    const sweeps = doorSweeps(opening, values)
+    if (sweeps === null || sweeps.length === 0) return null
+    const [l0, l1] = leafRange(width, values.opens).map((v) => v / width) as [number, number]
+    const pieces: SymbolPiece[] = [...jambs(opening)]
+    for (const sweep of sweeps) if (sweep.shape === 'arc') pieces.push(...leafAndArc(sweep.swing))
+    if (l0 > 0) pieces.push(across(opening, 'glass', 0, 0, l0), line('jamb', at(opening, l0, half), at(opening, l0, -half)))
+    if (l1 < 1) pieces.push(across(opening, 'glass', 0, l1, 1), line('jamb', at(opening, l1, half), at(opening, l1, -half)))
+    return { kind, pieces }
+  }
   if (kind === 'single' || kind === 'double' || kind === 'double-acting') {
     const sweeps = doorSweeps(opening, values)
     if (sweeps === null || sweeps.length === 0) return null

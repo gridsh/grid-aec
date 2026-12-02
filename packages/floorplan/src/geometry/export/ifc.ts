@@ -1294,6 +1294,8 @@ function doorOperation(opening: Opening): DoorOperation | null {
   const toLeft = (opening.hinge === 'start') === (opening.swing !== 'right')
   switch (kind) {
     case 'single':
+    // WRT-113: a shopfront's leaf is one swinging leaf; its glazed screen is the door's own frame.
+    case 'shopfront':
       if (opening.hinge === undefined || opening.swing === undefined) return null
       return toLeft ? 'SINGLE_SWING_LEFT' : 'SINGLE_SWING_RIGHT'
     case 'double':

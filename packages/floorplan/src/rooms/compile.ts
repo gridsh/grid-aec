@@ -330,6 +330,7 @@ import { soffitAt, underStair, type UnderWords } from './underStair'
 import { planStairs } from '../geometry/stairs'
 import { wallClearRuns } from '../geometry/openingPlaces'
 import { followEdge, wrapShape } from './wraps'
+import { leafAtFromWords, noShopfrontWords, readShopfrontWord, shopfrontRefused, type ShopfrontWords } from './shopfront'
 import { bandShape, bowedSide, circleShape, rawWallEnds, cornerCount, curvedArea, curveOfPiece, curveWalls, facingAngle, frameAt, ovalShape, segmentShape, stationAt, type CurveCircle, type CurvedShape, type CurvedWall } from './curves'
 import { readingNotes } from '../types/reading'
 import { unitVariants, VARIANT_LINE_WORD, variantOfWords, variantTwice, variantUnitName } from './variants'
@@ -1103,6 +1104,8 @@ interface OpeningWords {
   readonly part: { width: number; height?: number } | null
   /** WRT-109: `height to roof`: its top follows the roof over its wall. */
   readonly toRoof: boolean
+  /** WRT-113: a shopfront's leaf place, transom and stall riser (`shopfront.ts`). */
+  readonly shop: ShopfrontWords
 }
 
 interface RawWall {
@@ -5648,6 +5651,7 @@ class Compiler {
     let openingKind: OpeningKind | null = null
     let seenFrom: string | null = null
     let part: { width: number; height?: number } | null = null
+    const shop = noShopfrontWords()
     while (i < t.length) {
       const w = t[i]!
       if (w === 'centred' || w === 'centered') {
@@ -5719,6 +5723,9 @@ class Compiler {
           part = { ...part, height: numberOf(t[i + 1]!, at, this.plain) }
           i += 2
         }
+      } else if (readShopfrontWord(t, i, shop, (word) => numberOf(word, at, this.plain)) !== null) {
+        // WRT-113: `riser <m>`, `transom <m>` and `at <m> from <side>`, a shopfront's own words.
+        i = readShopfrontWord(t, i, shop, (word) => numberOf(word, at, this.plain))!
       } else {
         this.stop(
           'rooms/syntax',
@@ -5746,7 +5753,20 @@ class Compiler {
       this.warn('rooms/swings-both-ways', at, swingsBothWaysSaid(at, oid))
       opens = null
     }
-    return { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof }
+    // WRT-113: a shopfront's transom is its leaf's height.
+    if (shop.transom !== null && part !== null && part.height === undefined) part = { ...part, height: shop.transom }
+    return { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop }
+  }
+
+  /** WRT-113: a shopfront's leaf place and stall riser set on the door, or its line refused; `wallDir` runs from the wall's start to its end. */
+  private shopfrontOn(item: { -readonly [K in keyof Opening]: Opening[K] }, shop: ShopfrontWords, part: { width: number; height?: number } | null, wallDir: P, at: number): void {
+    const refused = shopfrontRefused(at, item.id, item.kind ?? null, shop, part, item.width, item.height)
+    if (refused !== null) this.stop('rooms/syntax', at, refused)
+    if (item.kind !== 'shopfront' || part === null || item.opens === undefined) return
+    const endward = shop.partAt !== null && Object.hasOwn(COMPASS, shop.partAt.comp) && dot(wallDir, COMPASS[shop.partAt.comp]!) > 0
+    const leafAt = leafAtFromWords(shop.partAt, endward, item.width, Math.min(part.width, item.width))
+    if (leafAt !== null) item.opens = { ...item.opens, at: r4(Math.max(0, leafAt)) }
+    if (shop.riser !== null) item.riser = r4(shop.riser)
   }
 
   /** A distance along a wall running `u` is measured from one of the two ways it runs, or the line is refused. */
@@ -5907,7 +5927,7 @@ class Compiler {
     } else {
       this.stop('rooms/syntax', at, `line ${at}: after the id write 'between <room> and <room>' or 'in <room> <side>'.`)
     }
-    const { pos, width: wordsWidth, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof } = this.openingWords(t, i, at, kind, oid)
+    const { pos, width: wordsWidth, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop } = this.openingWords(t, i, at, kind, oid)
     let width = wordsWidth
     let u: P
     let s = 0
@@ -6038,6 +6058,7 @@ class Compiler {
     if (openingKind !== null) item.kind = openingKind
     if (toRoof) item.toRoof = true
     if (part !== null) item.opens = { width: r4(part.width), ...(part.height !== undefined ? { height: r4(part.height) } : {}) }
+    this.shopfrontOn(item, shop, part, unit(sub([w.json.end[0], w.json.end[1]], [w.json.start[0], w.json.start[1]])), at)
     // CNT-14: a door that slides, rolls or lifts needs no swing: nothing is guessed for it.
     const swingless = kind === 'door' && !sweepsFloor(doorKindOf(openingKind))
     // WRT-104: a double-acting door swings, from the jamb it hangs from, to no one face.
@@ -6148,7 +6169,7 @@ class Compiler {
     for (const x of named) {
       if (!rawIds.has(x) && !fl.rooms.has(x)) this.stop('rooms/unknown-room', at, english(said('rooms.rawRoom.unknown', { line: at, room: x, floor: fl.id, rooms: [...fl.rooms.keys(), ...rawIds].join(', ') })))
     }
-    const { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof } = this.openingWords(t, between ? 6 : 5, at, kind, oid)
+    const { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop } = this.openingWords(t, between ? 6 : 5, at, kind, oid)
     const openingSill = kind === 'window' ? r4(sill ?? this.dflt.winSill) : r4(sill ?? 0)
     const openingHeight = r4(height ?? (kind === 'window' ? this.dflt.winH : this.dflt.doorH))
     const rawName = named.find((x) => rawIds.has(x))!
@@ -6229,6 +6250,7 @@ class Compiler {
     if (openingKind !== null) item.kind = openingKind
     if (toRoof) item.toRoof = true
     if (part !== null) item.opens = { width: r4(part.width), ...(part.height !== undefined ? { height: r4(part.height) } : {}) }
+    this.shopfrontOn(item, shop, part, chord, at)
     // The rooms on the wall's two faces, by the plan's ids, as the plan's rooms name it.
     const onWall = plan.rooms.filter((r) => (!this.explicitFloors || r.floor === fl.id) && wallsOf(r).includes(wall.id))
     const first = pid(named[0]!)

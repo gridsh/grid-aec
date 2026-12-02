@@ -63,6 +63,25 @@ export function isHatch(opening: Pick<Opening, 'type'> & { readonly kind?: Openi
   return opening.type === 'window' && opening.kind === 'hatch'
 }
 
+/**
+ * WRT-113: whether an opening is a shopfront: a door of the `shopfront` kind, one glazed screen
+ * holding one swinging leaf, a stall riser under its fixed glazing and a transom over the leaf.
+ */
+export function isShopfront(opening: Pick<Opening, 'type'> & { readonly kind?: OpeningKind | null | undefined }): boolean {
+  return opening.type === 'door' && opening.kind === 'shopfront'
+}
+
+/**
+ * WRT-113: a shopfront's leaf along the opening, from its edge nearer the wall's start: at the
+ * part's `at` when stated, else centred; the whole opening when no part is stated. Kept inside it.
+ */
+export function leafRange(width: number, opens: OpeningPart | null | undefined): readonly [number, number] {
+  const w = partWidth(width, opens)
+  const at = opens?.at ?? (width - w) / 2
+  const a = Math.max(0, Math.min(at, width - w))
+  return [a, a + w]
+}
+
 /** The kind a window is drawn as: the kind it states, else one casement, drawn as before. */
 export function windowKindOf(kind: OpeningKind | null | undefined): WindowKind {
   return kind !== undefined && kind !== null && WINDOWS.has(kind) ? (kind as WindowKind) : 'single'
@@ -79,7 +98,9 @@ export const DOOR_MOTION: Readonly<Record<DoorKind, DoorMotion>> = {
   pocket: 'slide',
   roller: 'lift',
   garage: 'lift',
-  'double-acting': 'swing'
+  'double-acting': 'swing',
+  // WRT-113: a shopfront's leaf swings as a single leaf does.
+  shopfront: 'swing'
 }
 
 /** Whether a door of this kind sweeps the floor as it opens: one that swings or folds. A sliding, roller or garage door sweeps nothing. */
@@ -95,7 +116,7 @@ export function sweepsFloor(kind: DoorKind): boolean {
  * needs only the end it hangs from. A door that sweeps nothing needs neither.
  */
 export function swingNeeds(kind: DoorKind): { readonly hinge: boolean; readonly swing: boolean } {
-  if (kind === 'single' || kind === 'folding') return { hinge: true, swing: true }
+  if (kind === 'single' || kind === 'folding' || kind === 'shopfront') return { hinge: true, swing: true }
   if (kind === 'double-acting') return { hinge: true, swing: false }
   if (kind === 'double') return { hinge: false, swing: true }
   return { hinge: false, swing: false }

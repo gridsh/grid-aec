@@ -1668,11 +1668,13 @@ export const OpeningAnchorSchema = z
  * `double` (one or two hinged casements), `sliding`, `fixed` (nothing opens) or `high-level` (set
  * high in its wall, above the plan's cut), or `hatch` (WRT-109): a serving hatch, a lined hole
  * with its sill and head and no glass, between two rooms by design. A window with no kind is drawn
- * and measured as before.
+ * and measured as before. WRT-113: a door may be a `shopfront`, one glazed screen the opening's
+ * width and height holding one swinging leaf (its `opens`, at `opens.at` along it), with a solid
+ * stall riser under the fixed glazing (`riser`) and a transom light over the leaf.
  */
-export const DOOR_KINDS = ['single', 'double', 'sliding', 'pocket', 'folding', 'roller', 'garage', 'double-acting'] as const
+export const DOOR_KINDS = ['single', 'double', 'sliding', 'pocket', 'folding', 'roller', 'garage', 'double-acting', 'shopfront'] as const
 export const WINDOW_KINDS = ['single', 'double', 'sliding', 'fixed', 'high-level', 'hatch'] as const
-export const OPENING_KINDS = ['single', 'double', 'sliding', 'pocket', 'folding', 'roller', 'garage', 'double-acting', 'fixed', 'high-level', 'hatch'] as const
+export const OPENING_KINDS = ['single', 'double', 'sliding', 'pocket', 'folding', 'roller', 'garage', 'double-acting', 'fixed', 'high-level', 'hatch', 'shopfront'] as const
 export type DoorKind = (typeof DOOR_KINDS)[number]
 export type WindowKind = (typeof WINDOW_KINDS)[number]
 export type OpeningKind = (typeof OPENING_KINDS)[number]
@@ -1686,6 +1688,9 @@ export type OpeningKind = (typeof OPENING_KINDS)[number]
 export const OpeningPartSchema = z.object({
   width: finite().positive(),
   height: finite().positive().optional(),
+  // WRT-113 (C20): a shopfront's leaf, from the opening's edge nearer its wall's start (C2) to the
+  // leaf's nearer edge. Optional and never defaulted (version 1): unstated, the part is at an end.
+  at: finite().nonnegative().optional(),
 })
 
 /**
@@ -1737,6 +1742,9 @@ export const OpeningFieldsSchema = z.object({
   // `roofGlazingHead`), its `height` then its highest reach above its sill. Optional and never
   // defaulted (version 1): unstated, its top is level at its sill plus its height.
   toRoof: z.literal(true).optional(),
+  // WRT-113 (C20): a shopfront's stall riser, the solid panel under its fixed glazing, its height
+  // from the opening's foot. Optional and never defaulted (version 1): unstated, glass to the foot.
+  riser: finite().positive().optional(),
   // WRT-3: what its place is kept from when an edit changes its wall (OpeningAnchorSchema).
   anchor: OpeningAnchorSchema.optional(),
   // LVL-38 (C19): on a wall through floors, the floor its sill is measured from: one the wall
