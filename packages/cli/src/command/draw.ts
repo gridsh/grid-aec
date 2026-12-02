@@ -209,9 +209,8 @@ export function checkDrawRequest(request: DrawRequest): { scale: number; look: L
   for (const [given, flag] of [[request.hide, '--hide'], [request.colour, '--colour'], [request.key || undefined, '--key']] as const) {
     if (request.threeD && given !== undefined) throw new UsageError(`${flag} is for a floor plan, not the 3D model: leave ${flag} or --3d out.`)
   }
-  drawShowOf(request)
-  paperAskOf(request)
   drawShowOf(ownColour(request))
+  paperAskOf(request)
   const { section } = sectionAsked(request)
   if (request.frame !== undefined && ((request.frame !== 'building' && request.frame !== 'floor') || request.threeD || request.facade !== undefined || section !== null)) {
     throw new UsageError(say('en', 'view.frame.refusal'))

@@ -3784,7 +3784,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
       // SHT-7: what the picture shows, read as grid draw reads --hide, --colour and --key.
       let shownParts
       const colour = args['colour'] as string | undefined
-      if (args['colours'] !== undefined && (colour === undefined || colour === 'use')) throw new ToolRefusal('colours goes with colour set to a fact or field (department, status): name it there, and the colours say how each of its values is drawn.')
+      if (args['colours'] !== undefined && (colour === undefined || colour === 'use' || colour === 'finish')) throw new ToolRefusal('colours goes with colour set to a fact or field (department, status): name it there, and the colours say how each of its values is drawn.')
       try {
         shownParts = drawShowOf({ hide: args['hide'] as string | undefined, colour: colour === 'use' || colour === 'finish' ? colour : undefined, key: args['key'] === true })
       } catch (error) {
