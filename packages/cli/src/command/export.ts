@@ -107,6 +107,8 @@ export interface ExportRequest {
   readonly origin?: string
   /** VEW-97: a GLB's scale as given: `1:50` or a factor. */
   readonly modelScale?: string
+  /** VEW-121: an IFC's schema, as given. */
+  readonly schema?: string
 }
 
 /**
@@ -134,8 +136,6 @@ function exportPlacement(plan: FloorPlan, request: ExportRequest, format: Export
     if (error instanceof PlacementRefused) throw new UsageError(error.message)
     throw error
   }
-  /** VEW-121: an IFC's schema, as given. */
-  readonly schema?: string
 }
 
 /** CNT-58: the sun a GLB is lit by, read from the request; nothing for no sun. */
