@@ -138,6 +138,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * sections (cuts).
  * SHT-44: every tool 100 more, to 61,900 (measured 61,845), and edit 100 more, to 33,500 (measured 33,481), for grid_set_party_wall's
  * underpinning and grid_change_neighbour's base and footing.
+ * SHT-46: MEASURE-ME
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 61_900, view: 11_300, areas: 8_200, write: 10_300, edit: 33_500 }
 
