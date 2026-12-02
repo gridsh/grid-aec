@@ -653,7 +653,8 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
  * reads no plan by its path: it writes the sizes from its design.
  */
 const PLAN_TOOLS: ReadonlyArray<readonly [name: string, call: (plan: string) => Call]> = Object.entries(TOOL_SLOTS)
-  .filter(([name]) => name !== 'grid_write_rooms' && name !== 'grid_report_problem' && name !== 'grid_undo' && name !== 'grid_restore' && name !== 'grid_write_sizes')
+  .filter(([name]) => name !== 'grid_write_rooms' && name !== 'grid_sweep_rooms' && name !== 'grid_report_problem' && name !== 'grid_undo' && name !== 'grid_restore' && name !== 'grid_write_sizes')
+  // CMD-124: grid_sweep_rooms reads no plan, only its template and its folder.
   .map(([name, slots]) => [name, slots[0]!.call] as const)
 
 // ---------------------------------------------------------------------------------------------

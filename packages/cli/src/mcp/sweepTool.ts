@@ -36,9 +36,10 @@ const SWEEP_OUTPUT = objectSchema({
   variants: listSchema(objectSchema({ variant: STRING, file: NULLABLE_STRING, values: { type: 'object' }, figures: { ...FIGURES_OUTPUT, type: ['object', 'null'] }, problem: NULLABLE_STRING })),
 })
 
-/** The folder as given, with `/` between names and no `/` at its end. */
+/** The folder as given, with no `/` at its end. */
 function folderOf(given: unknown): string {
-  const folder = typeof given === 'string' ? given.replace(/\\/g, '/').replace(/\/+$/, '') : SWEEP_FOLDER
+  // As given, so a refusal names the path the call sent; only a / at its end is taken off.
+  const folder = typeof given === 'string' ? given.replace(/\/+$/, '') : SWEEP_FOLDER
   if (folder === '' || folder === '.') throw new ToolRefusal('out names the folder the variants are written into, inside the project: name one, such as sweep or options/widths.')
   return folder
 }
