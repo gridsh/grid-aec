@@ -11,8 +11,7 @@
  * reads them as the plain openings they expand into.
  */
 import { planInMetres } from '@ongrid/floorplan/types/units'
-import { mergeBase, needsExpanding, planFloors, validatePlan, withPatterns, type Issue } from '@ongrid/floorplan/geometry'
-import { mergeBase, planFloors, validatePlan, withBaseRooms, withPatterns, type Issue } from '@ongrid/floorplan/geometry'
+import { mergeBase, needsExpanding, planFloors, validatePlan, withBaseRooms, withPatterns, type Issue } from '@ongrid/floorplan/geometry'
 import { floorAsked } from '@ongrid/floorplan/geometry/floorAsked'
 import { FloorPlanSchema, quoted, type Floor, type FloorPlan, type PlanSchemaIssue } from '@ongrid/floorplan/types/floorplan'
 import { readPlanText, type UnfinishedMerge } from '@ongrid/floorplan/types/jsonText'
