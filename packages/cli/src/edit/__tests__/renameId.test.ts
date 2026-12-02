@@ -72,7 +72,7 @@ describe('renameIdIn (WRT-102)', () => {
   })
 
   it('names only the kind asked: a wall and a room with one id are two parts', () => {
-    const both = { ...plan(), rooms: [{ id: 'wl-zz', name: 'Odd', boundary: ['wl-zz', 'wl-b', 'wl-c', 'wl-d'] }] }
+    const both: Record<string, unknown> = { ...plan(), rooms: [{ id: 'wl-zz', name: 'Odd', boundary: ['wl-zz', 'wl-b', 'wl-c', 'wl-d'] }] }
     const { plan: next } = renameIdIn(both, { kind: 'room', from: 'wl-zz', to: 'odd' })
     expect((next['rooms'] as { id: string; boundary: string[] }[])[0]).toMatchObject({ id: 'odd', boundary: ['wl-zz', 'wl-b', 'wl-c', 'wl-d'] })
     expect((next['walls'] as { id: string }[])[0]!.id).toBe('wl-zz')
