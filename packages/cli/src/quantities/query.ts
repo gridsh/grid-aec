@@ -15,8 +15,7 @@
  *
  * Pure: a survey in, plain data out.
  */
-import { bayKindOf, bayRoom, columnDepth, columnFloorIds, columnRise, columnRoom, compareIds, flatOfRoom, floorOf, indexPlan, itemKindDefinition, itemRoom, phaseReading, planDoorTypes, planFacing, planFlats, planFloors, planForFloor, planWindowTypes, roomColumns, roomShapes, siteThingMeasures, soundBays, soundColumns, tolerance, wallLength } from '@ongrid/floorplan/geometry'
-import { columnDepth, columnFloorIds, floodDatum, floorElevations, groundLevel, columnRise, columnRoom, compareIds, flatOfRoom, floorOf, indexPlan, itemKindDefinition, itemRoom, phaseReading, planDoorTypes, planFacing, planFlats, planFloors, planForFloor, planWindowTypes, roomColumns, roomShapes, siteThingMeasures, soundColumns, tolerance, wallLength } from '@ongrid/floorplan/geometry'
+import { bayKindOf, bayRoom, columnDepth, columnFloorIds, floodDatum, floorElevations, groundLevel, columnRise, columnRoom, compareIds, flatOfRoom, floorOf, indexPlan, itemKindDefinition, itemRoom, phaseReading, planDoorTypes, planFacing, planFlats, planFloors, planForFloor, planWindowTypes, roomColumns, roomShapes, siteThingMeasures, soundBays, soundColumns, tolerance, wallLength } from '@ongrid/floorplan/geometry'
 import { factKey, factOf, factText, type FloorPlan, type FactValue, type Phase, type Room } from '@ongrid/floorplan/types/floorplan'
 import { say } from '@ongrid/floorplan/messages'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
