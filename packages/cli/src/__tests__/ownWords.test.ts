@@ -268,7 +268,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // reading's corner and outside faces.
   // VEW-103: ten more, a robot map's fields.
   // CMD-86: eight more, what grid_diff_drawing answers.
-  'packages/cli/src/mcp/outputFields.ts': [503, 'tools'],
+  // CMD-133: three more, grid_marks' waiting, answered and cleared.
+  'packages/cli/src/mcp/outputFields.ts': [506, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -825,9 +826,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/rules/src/store/atomicWrite.ts': [1, 'notYet'],
   'packages/rules/src/store/store.ts': [1, 'developer'],
   'packages/viewer/src/canvas2d/Canvas2D.tsx': [1, 'notWords'],
-  // VEW-110: a WebGL shader's source, read as three words.
   // CMD-133: four more, the pens' words, a note with no words, the marks list and what the host is told.
   'packages/viewer/src/page/previewPage.ts': [9, 'notYet'],
+  // VEW-110: a WebGL shader's source, read as three words.
   'packages/viewer/src/page/live3d.ts': [1, 'notWords'],
   'packages/viewer/src/picture/facade.ts': [2, 'developer'],
   // HND-10: one more, the refusal of a trace image given as anything but a data: address.

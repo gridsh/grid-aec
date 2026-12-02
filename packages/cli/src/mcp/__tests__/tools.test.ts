@@ -286,9 +286,9 @@ describe('tools/list', () => {
     // 97 since CMD-133: the marks the person draws on the preview, read, answered and cleared, which
     // 93 since CMD-133: the marks the person draws on the preview, read, answered and cleared, which
     // 90 since CMD-133: the marks the person draws on the preview, read, answered and cleared, which
-    // 89 since CMD-133: the marks the person draws on the preview, read, answered and cleared, which
     // agents could only hear of as words ("this corner"), with no place on the plan to act on.
-    expect((await listed()).length).toBeLessThanOrEqual(96)
+
+    expect((await listed()).length).toBeLessThanOrEqual(97)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
