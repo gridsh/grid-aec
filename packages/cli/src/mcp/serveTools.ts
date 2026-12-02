@@ -18,6 +18,7 @@ import { PREVIEW_RESOURCE_MIME, PREVIEW_RESOURCE_URI } from '@ongrid/viewer/src/
 import { READ_TOOLS } from './readTools'
 import { reportProblemTool } from './reportTool'
 import { markSeenTool } from './seenTool'
+import { reviewNotesTool } from './reviewTool'
 import { writeBriefTool } from './briefTool'
 import { wordsTool, WORDS_TOOL_NAME } from './wordsTool'
 import { DEFAULT_LANGUAGE, listenForKeys, setPlanWords, type Language } from '@ongrid/floorplan/messages'
@@ -124,6 +125,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   markStartTool,
   // MSG-10: writes the marks file beside the plan, never the plan: the last of the files it writes.
   markSeenTool,
+  // CMD-118: numbered review notes beside the plan, never the plan: who said what, about which parts.
+  reviewNotesTool,
   // BRF-1: writes the brief beside the plan, never the plan: written before the first room.
   writeBriefTool,
   // CMD-82: writes the stages of the work beside the plan, never the plan.

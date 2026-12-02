@@ -315,6 +315,11 @@ Notes for agents and people changing this repository.
   `grid_undo` and `grid_restore` (`src/mcp/versionTools.ts`) put back. The comparison is the core's
   `compareBuildings` (`packages/floorplan/src/geometry/diff/building.ts`), which pairs by place
   first (`place.ts`); a floor turned or moved whole is one line (CMD-116, `floorMotion.ts`); the picture is the viewer's `comparisonPicture`.
+  first (`place.ts`); the picture is the viewer's `comparisonPicture`.
+- Review notes (CMD-118, `packages/cli/src/review/notes.ts`, tool `grid_review_notes` in
+  `src/mcp/reviewTool.ts`): numbered notes in `<plan>.review.json` beside the plan, each with who
+  raised it, its status and thread, the parts it is about (hashed as the seen marks hash theirs)
+  and the revision, marker and logged change it was raised at. Never in the plan or an export.
 - The preview (VEW-4): one viewer page, `packages/viewer/src/page/previewPage.ts`, that shows the
   plan in 2D (the viewer's SVG) and 3D (a still through the camera record) and draws only what the
   page's tool, `grid_preview_sync`, gives it. The tool server serves it as an MCP App resource

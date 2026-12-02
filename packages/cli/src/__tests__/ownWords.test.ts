@@ -505,6 +505,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/sectionSetAnswer.ts': [1, 'tools'],
   'packages/cli/src/mcp/sectionSetArg.ts': [10, 'tools'],
   'packages/cli/src/mcp/seenTool.ts': [16, 'tools'],
+  // CMD-118: the review notes tool's description, arguments and answers.
+  'packages/cli/src/mcp/reviewTool.ts': [29, 'tools'],
   // CMD-38: two more, the rooms grammar resource's title and description.
   // MSG-34: one more, the refusal of a language that is no language tag.
   // MSG-39: one fewer, that refusal is gone.
@@ -765,6 +767,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/report/draft.ts': [16, 'notYet'],
   // MSG-19: three more, the refusals of a seen file with a mark Grid could not read.
   'packages/cli/src/seen/marks.ts': [24, 'notYet'],
+  // CMD-118: the review file's refusals and the refusals of a note or an answer.
+  'packages/cli/src/review/notes.ts': [32, 'notYet'],
   // CNT-16: +1, the columns' place on the sheet ("drawn and tabled").
   // CNT-52: one more, an item's facts.
   // CNT-59: four more, another tool's identity of a wall, an opening, a room and a floor.

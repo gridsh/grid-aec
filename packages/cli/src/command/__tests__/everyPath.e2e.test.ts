@@ -322,6 +322,8 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
   grid_mark_start: [{ arg: 'plan', call: tool('grid_mark_start', { plan: '@' }), given: asIs }],
   // MSG-10: its marks file is the plan's name beside the plan, never a path of its own.
   grid_mark_seen: [{ arg: 'plan', call: tool('grid_mark_seen', { plan: '@', line: 1, code: 'room/too-small', reason: 'Seen', by: 'Owner' }), given: asIs }],
+  // CMD-118: its review file is the plan's name beside the plan, never a path of its own.
+  grid_review_notes: [{ arg: 'plan', call: tool('grid_review_notes', { plan: '@' }), given: asIs }],
   // BRF-1: its brief is the plan's name beside the plan, never a path of its own.
   grid_write_brief: [{ arg: 'plan', call: tool('grid_write_brief', { plan: '@', brief: { rooms: [{ name: 'Lounge', area: 20, level: 'must', source: 'assumed' }] } }), given: asIs }],
   // MSG-24: its words go into the plan's own display, never a file of their own.
