@@ -32,7 +32,7 @@ export const IN_THE_WAY = ['remove', 'keep'] as const
 export const OUTDOOR_EDGES = ['open', 'railing', 'posts'] as const
 
 /** CMD-67: a railing is as thick as rooms text's inside walls, which is what it draws one as. */
-const RAILING_THICKNESS = 0.1
+export const RAILING_THICKNESS = 0.1
 
 export interface AddRoomRequest {
   readonly id: string
@@ -61,7 +61,7 @@ export interface AddRoomRequest {
 }
 
 /** CMD-67: the outdoor arguments agree with each other and with a door in the far side. */
-function checkOutdoor(request: AddRoomRequest): void {
+export function checkOutdoor(request: Pick<AddRoomRequest, 'outdoor' | 'roofed' | 'edge' | 'railingHeight' | 'doorWidth'>): void {
   if (request.outdoor === undefined) {
     const given = request.roofed !== undefined ? 'roofed' : request.edge !== undefined ? 'edge' : request.railingHeight !== undefined ? 'railing_height' : null
     if (given !== null) throw new EditRefused(english(sentence('edit.addRoom.needsOutdoor', { arg: given })))

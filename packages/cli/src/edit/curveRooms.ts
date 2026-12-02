@@ -14,13 +14,14 @@
 import { curveFault, curvePointAt, pointInPolygon, tolerance, wallCurve, wallLength, withPatterns, type Opening, type Vec2, type Wall, type WallCurve } from '@ongrid/floorplan/geometry'
 import { alongCurve, curvePieces, rayMeetsWall, type CurvePiece } from '@ongrid/floorplan/geometry/curveEdits'
 import { english, joined, name, num, said as sentence, type Value } from '@ongrid/floorplan/messages'
-import { heightStated, placeFacts, statedWall, wallWithEnds } from '@ongrid/floorplan/types/floorplan'
+import { heightStated, placeFacts, ROOFED_BY_KIND, statedWall, wallWithEnds, type OutdoorKind } from '@ongrid/floorplan/types/floorplan'
 import { surveyPlan, type Survey } from '../quantities/survey'
 import { planAfter, roomNets } from './after'
 import { roomSides } from './curveWall'
 import type { OpeningChange, Patch, RoomChange } from './edits'
 import { idHolder } from './holder'
 import { ccwBoundary, freshId, pieceIds, usedIds } from './merge'
+import { checkOutdoor, RAILING_THICKNESS } from './addRoom'
 import { EditRefused } from './refused'
 import { r3 } from './seat'
 
@@ -350,6 +351,11 @@ export interface AddAlongCurveRequest {
   readonly inTheWay?: 'remove' | 'keep'
   readonly openingWidth?: number
   readonly doorWidth?: number
+  /** CMD-136 (C26): the new room is outdoor space of this kind, its far sides `edge` (open when left out). */
+  readonly outdoor?: OutdoorKind
+  readonly roofed?: boolean
+  readonly edge?: 'open' | 'railing' | 'posts'
+  readonly railingHeight?: number
 }
 
 /**
@@ -371,24 +377,31 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   for (const [other, side] of sides) {
     if (other !== request.against && side !== hostSide) refuse('edit.curveRoom.refused.taken', { room: name(plan.rooms.find((r) => r.id === other)!.name), wall: name(wall.id) })
   }
+  checkOutdoor(request)
+  if (request.edge === 'posts') refuse('edit.curveRoom.refused.posts')
+  const outdoor = request.outdoor
+  const edge = outdoor === undefined ? undefined : (request.edge ?? 'open')
   const width = request.width ?? curve.length
   const at = request.at ?? (curve.length - width) / 2
   const lo = at
   const hi = at + width
   const t = wall.virtual === true ? 0.1 : wall.thickness
+  // The new room's own sides: walls like the curved one, a railing, or dividing lines with no thickness.
+  const tn = edge === undefined ? t : edge === 'railing' ? RAILING_THICKNESS : 0
   if (lo < -tolerance('touch') || hi > curve.length + tolerance('touch') || (curve.closed && width >= curve.length - t)) {
     refuse('edit.curveRoom.refused.pastEnd', { wall: name(wall.id), length: m2(curve.length) })
   }
-  if (width - t < 0.5) refuse('edit.curveRoom.refused.narrow', { width: m2(width), thickness: m2(t) })
+  if (width - tn < 0.5) refuse('edit.curveRoom.refused.narrow', { width: m2(width), thickness: m2(tn) })
   const sLo = Math.max(0, lo)
   const sHi = Math.min(curve.length, hi)
   // The new room lies on the centre's side when the host is on the other.
   const towardCentre = (hostSide === 'left') !== (curve.sweep > 0)
-  const far = request.size === 'centre' ? request.depth : (wall.virtual === true ? 0 : wall.thickness / 2) + request.depth + t / 2
-  const inside = request.size === 'centre' ? request.depth - t : request.depth
+  const tw = wall.virtual === true ? 0 : wall.thickness
+  const far = request.size === 'centre' ? request.depth : tw / 2 + request.depth + tn / 2
+  const inside = request.size === 'centre' ? request.depth - tw / 2 - tn / 2 : request.depth
   if (inside < 0.5) refuse('edit.curveRoom.refused.shallow', { depth: m2(request.depth) })
   const radius = curve.radius + (towardCentre ? -far : far)
-  if (radius <= t) refuse('edit.curveRoom.refused.tooDeep', { wall: name(wall.id), depth: m2(request.depth), radius: m2(curve.radius) })
+  if (radius <= tn) refuse('edit.curveRoom.refused.tooDeep', { wall: name(wall.id), depth: m2(request.depth), radius: m2(curve.radius) })
 
   const point = (s: number, r: number): Vec2 => {
     const angle = curve.startAngle + (Math.sign(curve.sweep) * s) / curve.radius
@@ -400,7 +413,14 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   used.add(ids.hi)
   ids.outer = freshId(used, `${request.id}-curve`)
   used.add(ids.outer)
-  const made = { thickness: t, ...(heightStated(wall) ? { height: wall.height } : {}), kind: 'exterior', ...(wall.floor !== undefined ? { floor: wall.floor } : {}) }
+  const made = {
+    ...(edge === undefined
+      ? { thickness: t, ...(heightStated(wall) ? { height: wall.height } : {}), kind: 'exterior' }
+      : edge === 'railing'
+        ? { thickness: tn, height: request.railingHeight!, kind: 'exterior', railing: true }
+        : { thickness: 0, height: 0, kind: 'exterior', virtual: true }),
+    ...(wall.floor !== undefined ? { floor: wall.floor } : {}),
+  }
   const sweep = r6((Math.sign(curve.sweep) * (sHi - sLo) * 180) / Math.PI / curve.radius)
   const outerWall = { id: ids.outer, start: pairOf(point(sLo, radius)), end: pairOf(point(sHi, radius)), ...made, arc: { centre: [r6(curve.centre.x), r6(curve.centre.y)], sweep } }
   const newWalls = [
@@ -417,7 +437,8 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   const middle = (sLo + sHi) / 2
   const covered = pieces.find((p) => p.lo <= middle && middle <= p.hi) ?? pieces.find((p) => p.lo <= middle + curve.length && middle + curve.length <= p.hi)!
   const hostOutdoor = host.outdoor !== undefined
-  const between = hostOutdoor ? 'exterior' : 'interior'
+  // LVL-12: an outside wall where one of the two rooms is outdoor space; between two it stays what it was.
+  const between = hostOutdoor && outdoor !== undefined ? wall.kind : hostOutdoor || outdoor !== undefined ? ('exterior' as const) : ('interior' as const)
   const walls = new Map<string, WallChange>()
   const addWalls: Record<string, unknown>[] = []
   if (pieces.length > 1) {
@@ -435,7 +456,7 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   const said: string[] = []
   const openings = new Map<string, OpeningChange>()
   const removeOpenings = new Set<string>()
-  const inWay = plan.openings.filter((o) => o.wall === wall.id && o.offset + o.width > sLo - t / 2 + tolerance('touch') && o.offset < sHi + t / 2 - tolerance('touch'))
+  const inWay = plan.openings.filter((o) => o.wall === wall.id && o.offset + o.width > sLo - tn / 2 + tolerance('touch') && o.offset < sHi + tn / 2 - tolerance('touch'))
   if (inWay.length > 0 && request.inTheWay === undefined) refuse('edit.curveRoom.refused.inTheWay', { openings: joined(inWay.map((o) => name(o.id)), 'join.comma', 'join.and') })
   const others = plan.openings.filter((o) => o.wall === wall.id && !inWay.includes(o))
   if (pieces.length > 1) rehome(wall, curve, pieces, [], 0, openings, { ...plan, openings: others })
@@ -445,7 +466,7 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
       said.push(english(sentence('edit.curveRoom.removed', { opening: name(o.id) })))
       continue
     }
-    if (o.offset < sLo + t / 2 - tolerance('touch') || o.offset + o.width > sHi - t / 2 + tolerance('touch')) refuse('edit.curveRoom.refused.landsIn', { opening: name(o.id), wall: name(wall.id) })
+    if (o.offset < sLo + tn / 2 - tolerance('touch') || o.offset + o.width > sHi - tn / 2 + tolerance('touch')) refuse('edit.curveRoom.refused.landsIn', { opening: name(o.id), wall: name(wall.id) })
     const offset = r3(o.offset - covered.lo)
     openings.set(o.id, { ...(covered.id !== wall.id ? { wall: covered.id } : {}), ...(offset !== o.offset ? { offset } : {}) })
     said.push(english(sentence('edit.curveRoom.kept', { opening: name(o.id), room: hostName, new: name(request.name) })))
@@ -455,7 +476,7 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   const guessed: string[] = []
   const openingWidth = request.openingWidth ?? 0
   if (openingWidth > 0) {
-    if (openingWidth > sHi - sLo - t + tolerance('touch')) refuse('edit.curveRoom.refused.doorWide', { width: m2(openingWidth), length: m2(sHi - sLo - t) })
+    if (openingWidth > sHi - sLo - tn + tolerance('touch')) refuse('edit.curveRoom.refused.doorWide', { width: m2(openingWidth), length: m2(sHi - sLo - tn) })
     const id = freshId(used, `pass-${request.id}`)
     used.add(id)
     const offset = r3(middle - openingWidth / 2 - covered.lo)
@@ -478,7 +499,17 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
     english(sentence('edit.curveRoom.added', { new: name(request.name), depth: m2(inside), wall: name(wall.id), room: hostName, width: m2(sHi - sLo), side: sentence(towardCentre ? 'edit.curveRoom.side.in' : 'edit.curveRoom.side.out'), walls: joined(newWalls.map((w) => name(w.id)), 'join.comma', 'join.and'), thickness: m2(t) })),
     ...(pieces.length > 1 ? [english(sentence('edit.curveRoom.cut', { wall: name(wall.id), pieces: joined(pieces.map((p) => name(p.id)), 'join.comma', 'join.and') }))] : []),
   )
-  const addRooms = [{ id: request.id, name: request.name, ...(request.use !== undefined ? { use: request.use } : {}), boundary, ...(wall.floor !== undefined ? { floor: wall.floor } : host.floor !== undefined ? { floor: host.floor } : {}) }]
+  if (outdoor !== undefined) {
+    const wallsSaid = joined(newWalls.map((w) => name(w.id)), 'join.comma', 'join.and')
+    const edgeSaid = edge === 'railing'
+      ? sentence('edit.addRoom.edge.railing', { walls: wallsSaid, height: m2(request.railingHeight!), thickness: m2(tn) })
+      : sentence('edit.addRoom.edge.open', { walls: wallsSaid })
+    const roofed = request.roofed ?? ROOFED_BY_KIND.has(outdoor)
+    said.splice(1, 0, english(sentence(roofed ? 'edit.addRoom.outdoor.roofed' : 'edit.addRoom.outdoor.unroofed', { room: name(request.name), kind: outdoor })), english(edgeSaid))
+    if (request.roofed === undefined) guessed.push(english(sentence(roofed ? 'edit.addRoom.guessed.roofed' : 'edit.addRoom.guessed.unroofed', { room: name(request.name), kind: outdoor })))
+    if (request.edge === undefined) guessed.push(english(sentence('edit.addRoom.guessed.edge', { room: name(request.name) })))
+  }
+  const addRooms = [{ id: request.id, name: request.name, ...(request.use !== undefined ? { use: request.use } : {}), ...(outdoor !== undefined ? { outdoor } : {}), ...(request.roofed !== undefined ? { roofed: request.roofed } : {}), boundary, ...(wall.floor !== undefined ? { floor: wall.floor } : host.floor !== undefined ? { floor: host.floor } : {}) }]
   const patch: Patch = { walls, openings, removeOpenings, rooms, said, guessed, addWalls: [...addWalls, ...newWalls], addRooms, addOpenings }
   const names = new Map([[request.against, host.name], [request.id, request.name]])
   return { ...patch, said: [...said, ...areaLines(survey, patch, [request.against, request.id], names)] }

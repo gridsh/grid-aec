@@ -183,7 +183,7 @@ const addRoomTool: GridTool = {
   description:
     'Use this when the person asks for an extension or a new room outside the walls, against one side of a room: "a 3 x 4 m extension at the back of the living room, with an opening into it and a door to the garden". '
     + 'It builds the room\'s three walls, as thick as the wall it stands against, cuts that wall where they meet it, and makes the stretch between the rooms an inside wall. A door or window in that stretch is in the way: pass in_the_way remove or keep (kept, it joins the two rooms); left out, the call is refused naming them. opening_width puts a doorless opening between the rooms and door_width a door in the far side, both centred. '
-    + 'With curve instead of side, the room is built along a curved wall of that room, on its far side: two side walls toward or away from the curve\'s centre and a new curve depth metres off, along width metres of it from at (the whole curve when left out). '
+    + 'With curve instead of side, the room is built along a curved wall of that room, on its far side: two side walls toward or away from the curve\'s centre and a new curve depth metres off, along width metres of it from at (the whole curve when left out); outdoor, roofed, edge open or railing work there as on a straight side. '
     + 'For a lanai, porch, deck or terrace pass outdoor: the room is then outdoor space, listed apart from the net and gross areas, roofed or not, its other sides open, railed or on posts, with no door in them. '
     + 'Sizes are inside sizes unless size is centre (to the walls\' centre lines). The door is drawn with no swing until grid_change_opening gives it one, or a kind such as sliding or folding. Do not use to make an existing room bigger (grid_move_room_side) or to divide one (grid_split_room). In a plan with phases the change is building work; pass correction to fix the survey instead. It replaces the plan file unless out is given. Lengths are metres, or text with their unit (12\'6", 360 cm).',
   args: {
@@ -214,7 +214,7 @@ const addRoomTool: GridTool = {
   outputSchema: EDIT_OUTPUT,
   run(args, context) {
     if (args['curve'] !== undefined) {
-      const straightOnly = ['side', 'from', 'distance', 'outdoor', 'roofed', 'edge', 'railing_height'].find((arg) => args[arg] !== undefined)
+      const straightOnly = ['side', 'from', 'distance'].find((arg) => args[arg] !== undefined)
       if (straightOnly !== undefined) throw new ToolRefusal(say('en', 'edit.curveRoom.refused.curveOnly', { arg: straightOnly }))
       return writeCorrectable(context, args, (survey) => addRoomAlongCurve(survey, {
         id: args['room'] as string,
@@ -229,6 +229,10 @@ const addRoomTool: GridTool = {
         ...(args['in_the_way'] !== undefined ? { inTheWay: args['in_the_way'] as (typeof IN_THE_WAY)[number] } : {}),
         ...(args['opening_width'] !== undefined ? { openingWidth: args['opening_width'] as number } : {}),
         ...(args['door_width'] !== undefined ? { doorWidth: args['door_width'] as number } : {}),
+        ...(args['outdoor'] !== undefined ? { outdoor: args['outdoor'] as OutdoorKind } : {}),
+        ...(args['roofed'] !== undefined ? { roofed: args['roofed'] === 'yes' } : {}),
+        ...(args['edge'] !== undefined ? { edge: args['edge'] as (typeof OUTDOOR_EDGES)[number] } : {}),
+        ...(args['railing_height'] !== undefined ? { railingHeight: args['railing_height'] as number } : {}),
       }))
     }
     if (args['side'] === undefined || args['width'] === undefined || args['at'] !== undefined) throw new ToolRefusal(say('en', 'edit.curveRoom.refused.addArgs'))
