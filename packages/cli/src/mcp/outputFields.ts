@@ -310,6 +310,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   mark: 'The mark made, in words.',
   markers: LIST('markers'),
   // WRT-107: grid_mark_accessible's rooms and routes marked.
+  notRead: LIST('the changes in the drawing Grid could not read back, each in words with why'),
+  readBack: 'What Grid read back from its own DXF or IFC: the file, its format, what it could not read and the parts it found with no Grid id.',
   routes: LIST('routes, each to a room and from a room or the entrance'),
   accessible: 'The rooms and routes marked as needing to be accessible, by id.',
   // WRT-107: grid_mark_source's marks set, each as the plan keeps it.
@@ -577,6 +579,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   unit: 'The unit the figure is in: m, m2 or a count.',
   units: 'The units: lengths in metres and areas in square metres, in the data.',
   unmarked: 'True when no mark was made.',
+  unnamed: 'The parts the drawing holds with no Grid id, counted by layer: each value is a count.',
   unnumbered: `Rooms with no number. ${COUNT}`,
   unset: LIST('the fields unset'),
   unused: LIST('the things unused'),
