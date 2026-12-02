@@ -221,7 +221,7 @@ gives those their own.
 so an engine need not put a mesh collider on the whole model, which blocks every doorway with its
 closed leaf. Each floor gets one more group, `colliders_<floor>` (`gridKind: collider`), holding a
 box for:
-Each light item (CNT-70: a `ceiling-light`, a `pendant` or a `wall-light`) is a point light of
+Each light item (CNT-70: a `ceiling-light`, a `pendant-light` or a `wall-light`) is a point light of
 `KHR_lights_punctual` on its own node, `item_<item id>`: the node stands at the light's point (the
 middle of its footprint, at its underside, or halfway up a wall light) and its mesh is written
 from there. The light is a warm white, its intensity in candela its output spread all round, and

@@ -1,6 +1,6 @@
 /**
  * CNT-70: the light kinds of the kinds registry (`itemKinds.ts`): a fitting on the ceiling
- * (`ceiling-light`), a shade hung from the ceiling on a cord (`pendant`) and a fitting on a wall
+ * (`ceiling-light`), a shade hung from the ceiling on a cord (`pendant-light`) and a fitting on a wall
  * (`wall-light`). Each is of the group `point`, as an extinguisher is: it takes no floor and the
  * checks on where an item stands do not apply to it, so a wall light on its wall is said nothing
  * of. Its mounting height is the item's `elevation`, metres from its room's floor to its
@@ -70,7 +70,7 @@ const light = (kind: LightKind, word: string, symbol: (p: SymbolPen) => ItemSymb
  */
 export const LIGHT_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   light('ceiling-light', 'ceiling light', (p) => ({ rings: [disc(p)], lines: cross(p, 0.35) }), (p, h) => [block(disc(p), 0, h)]),
-  light('pendant', 'pendant light', (p) => ({ rings: [disc(p), p.ellipse(0, 0, 0.2, 0.2)], lines: cross(p, 0.35) }), pendantSolid),
+  light('pendant-light', 'pendant light', (p) => ({ rings: [disc(p), p.ellipse(0, 0, 0.2, 0.2)], lines: cross(p, 0.35) }), pendantSolid),
   light('wall-light', 'wall light', (p) => ({ rings: [halfDisc(p)], lines: cross(p, 0.25, -0.15) })),
 ]
 
@@ -81,7 +81,7 @@ export function isLightKind(kind: string): kind is LightKind {
 
 /** Whether a light of this kind is hung from its room's ceiling when it is placed: a ceiling light and a pendant. */
 export function hangsFromCeiling(kind: string): boolean {
-  return kind === 'ceiling-light' || kind === 'pendant'
+  return kind === 'ceiling-light' || kind === 'pendant-light'
 }
 
 /**
@@ -90,7 +90,7 @@ export function hangsFromCeiling(kind: string): boolean {
  */
 export const LIGHT_LUMENS: Readonly<Record<LightKind, number>> = {
   'ceiling-light': 800,
-  pendant: 800,
+  'pendant-light': 800,
   'wall-light': 400,
 }
 

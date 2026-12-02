@@ -1687,7 +1687,7 @@ fire door; the door is an opening of its wall), `exit`, `refuge` and `assembly-p
 takes no floor and is in no item's way: Grid says nothing of a point on a wall, outside or on
 another item. Its `size` is the size its symbol is drawn at and its `height` the height it is
 shown at; its library entry, by its kind's name, gives both. A drawing that shows a point keys
-each kind by its symbol. Or a light (CNT-70), a point too: a `ceiling-light`, a `pendant`
+each kind by its symbol. Or a light (CNT-70), a point too: a `ceiling-light`, a `pendant-light`
 (a shade hung on a cord, its `height` its drop from the ceiling) and a `wall-light`; `light`,
 `lamp`, `downlight` and `spotlight` are read as a ceiling light, `chandelier` as a pendant and
 `sconce` as a wall light. A light's mounting height is its `elevation`, metres from its room's

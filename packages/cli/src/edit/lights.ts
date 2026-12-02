@@ -22,7 +22,7 @@ import { EditRefused } from './refused'
 
 /** What a call says about the lights to put in rooms. */
 export interface LightsRequest {
-  /** A library entry or a kind of light: `ceiling-light`, `pendant`, `wall-light`, or a plain word for one (`lamp`). */
+  /** A library entry or a kind of light: `ceiling-light`, `pendant-light`, `wall-light`, or a plain word for one (`lamp`). */
   readonly name: string
   /** The rooms to light, by id. Left out, every room (of `floor`, when given) but the outdoor spaces. */
   readonly rooms?: readonly string[]
@@ -110,7 +110,7 @@ export function addLights(survey: Survey, library: Library, request: LightsReque
     ...(request.label === undefined ? {} : { label: request.label }),
   }
   const kind = placed(plan, { id: 'light', name: request.name, at: [0, 0], ...sized }, library).item.kind
-  if (!isLightKind(kind)) throw new EditRefused(`every_room and rooms put one light in each room: ${quoted(request.name)} is a ${itemKindWord(kind)}, not a light. Give ceiling-light, pendant or wall-light, or place it room by room.`)
+  if (!isLightKind(kind)) throw new EditRefused(`every_room and rooms put one light in each room: ${quoted(request.name)} is a ${itemKindWord(kind)}, not a light. Give ceiling-light, pendant-light or wall-light, or place it room by room.`)
   const hung = hangsFromCeiling(kind)
   if (!hung && request.against === undefined) throw new EditRefused('A wall light goes against a side of each room: give against (north, east, south or west).')
   if (hung && request.against !== undefined) throw new EditRefused(`A ${itemKindWord(kind)} hangs at each room's middle: leave against out, or give wall-light.`)

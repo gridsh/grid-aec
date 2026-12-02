@@ -2422,9 +2422,9 @@ export const ITEM_KIND_WORDS: Readonly<Record<string, string>> = {
   ceilinglamp: 'ceiling-light',
   downlight: 'ceiling-light',
   spotlight: 'ceiling-light',
-  pendantlight: 'pendant',
-  pendantlamp: 'pendant',
-  chandelier: 'pendant',
+  pendantlight: 'pendant-light',
+  pendantlamp: 'pendant-light',
+  chandelier: 'pendant-light',
   walllamp: 'wall-light',
   sconce: 'wall-light',
 }
@@ -2475,11 +2475,11 @@ export const POINT_KINDS = ['extinguisher', 'aed', 'call-point', 'first-aid', 's
 export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...POINT_KINDS, ...LIGHT_KINDS] as const
 /**
  * CNT-70 (C30): the lights an item may be: a fitting on the ceiling, a shade hung from it on a cord
- * (`pendant`, its height its drop from the ceiling) and a fitting on a wall. Each is a point, as an
+ * (`pendant-light`, its height its drop from the ceiling) and a fitting on a wall. Each is a point, as an
  * extinguisher is: it takes no floor and is in no one's way; its `elevation` is its mounting
  * height, metres from its room's floor to its underside.
  */
-export const LIGHT_KINDS = ['ceiling-light', 'pendant', 'wall-light'] as const
+export const LIGHT_KINDS = ['ceiling-light', 'pendant-light', 'wall-light'] as const
 
 
 export type ItemKind = (typeof ITEM_KINDS)[number]

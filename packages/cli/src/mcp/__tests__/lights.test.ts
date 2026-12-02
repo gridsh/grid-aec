@@ -52,10 +52,10 @@ describe('lights in every room (grid_add_item every_room)', () => {
   })
 
   it('leaves out a room that holds that light already, and reads a lamp as a ceiling light', async () => {
-    await ok({ name: 'pendant', room: 'bed', out: 'one.json' })
-    expect(items('one.json')).toEqual([{ id: 'pendant-bed', library: 'pendant', at: [4.25, 2], elevation: 1.9 }])
-    await ok({ plan: 'one.json', name: 'pendant', every_room: true, out: 'two.json' })
-    expect(items('two.json').map((i) => i['id'])).toEqual(['pendant-bed', 'pendant-bath'])
+    await ok({ name: 'pendant-light', room: 'bed', out: 'one.json' })
+    expect(items('one.json')).toEqual([{ id: 'pendant-light-bed', library: 'pendant-light', at: [4.25, 2], elevation: 1.9 }])
+    await ok({ plan: 'one.json', name: 'pendant-light', every_room: true, out: 'two.json' })
+    expect(items('two.json').map((i) => i['id'])).toEqual(['pendant-light-bed', 'pendant-light-bath'])
     const lamp = await ok({ name: 'lamp', rooms: ['bath'], out: 'lamp.json' })
     expect(items('lamp.json')).toEqual([expect.objectContaining({ id: 'ceiling-light-bath', library: 'ceiling-light', elevation: 2.5 })])
     expect(lamp.text).toContain('ceiling light')
@@ -79,8 +79,8 @@ describe('lights in every room (grid_add_item every_room)', () => {
 
   it('refuses a thing that is no light, and a room list beside every_room, with nothing written', async () => {
     expect(await refused({ name: 'bath', every_room: true })).toMatch(/is a bath, not a light/)
-    expect(await refused({ name: 'pendant', every_room: true, rooms: ['bath'] })).toMatch(/every_room lights every room/)
-    expect(await refused({ name: 'pendant', every_room: true, x: 1, y: 1 })).toMatch(/takes no x, y/)
+    expect(await refused({ name: 'pendant-light', every_room: true, rooms: ['bath'] })).toMatch(/every_room lights every room/)
+    expect(await refused({ name: 'pendant-light', every_room: true, x: 1, y: 1 })).toMatch(/takes no x, y/)
     expect(items('house.json')).toEqual([])
   })
 

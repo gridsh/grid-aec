@@ -19,7 +19,7 @@ import { toGlb } from '../export/gltf'
 import { parseGlb } from '../export/__tests__/glb-reader'
 
 const ceiling: Item = { id: 'l-hall', kind: 'ceiling-light', at: [2, 2], size: [0.3, 0.3], height: 0.1, elevation: 2.6 }
-const pendant: Item = { id: 'l-kitchen', kind: 'pendant', at: [7, 2], size: [0.4, 0.4], height: 0.7, elevation: 2 }
+const pendant: Item = { id: 'l-kitchen', kind: 'pendant-light', at: [7, 2], size: [0.4, 0.4], height: 0.7, elevation: 2 }
 const wall: Item = { id: 'l-bed', kind: 'wall-light', at: [0.15, 6], size: [0.25, 0.15], height: 0.25, elevation: 1.8, turn: -90 }
 
 type Doc = {
@@ -49,12 +49,12 @@ describe('the light kinds (CNT-70)', () => {
     }
     expect(shapes.size).toBe(LIGHT_KINDS.length)
     expect(itemKinds('point')).toEqual([...POINT_KINDS, ...LIGHT_KINDS])
-    expect(LIGHT_KINDS.filter(hangsFromCeiling)).toEqual(['ceiling-light', 'pendant'])
+    expect(LIGHT_KINDS.filter(hangsFromCeiling)).toEqual(['ceiling-light', 'pendant-light'])
     expect(say('en', 'line.item/unknown-kind.needed')).toContain('"wall-light"')
   })
 
   it('reads a lamp, a light, a downlight, a chandelier and a sconce as lights', () => {
-    expect(['light', 'Lamp', 'downlight', 'chandelier', 'Sconce', 'pendant light'].map(readItemKind)).toEqual(['ceiling-light', 'ceiling-light', 'ceiling-light', 'pendant', 'wall-light', 'pendant'])
+    expect(['light', 'Lamp', 'downlight', 'chandelier', 'Sconce', 'pendant light'].map(readItemKind)).toEqual(['ceiling-light', 'ceiling-light', 'ceiling-light', 'pendant-light', 'wall-light', 'pendant-light'])
     const plan = parseFloorPlan({ ...flat(), items: [{ id: 'l1', kind: 'lamp', at: [2, 2], size: [0.3, 0.3], height: 0.1, elevation: 2.6 }] })
     expect(plan.items![0]!.kind).toBe('ceiling-light')
     expect(validatePlan(plan).issues.filter((issue) => issue.code === 'item/unknown-kind')).toEqual([])

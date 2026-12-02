@@ -99,7 +99,7 @@ symbol is drawn at and the height it is shown at: `extinguisher` 0.40 × 0.40 (1
 0.60 (2.00).
 
 Lights (CNT-70), points too, each hung where it is mounted: `ceiling-light` 0.30 × 0.30 (0.10
-high, its depth below the ceiling), `pendant` 0.40 × 0.40 (0.70, its drop from the ceiling, cord
+high, its depth below the ceiling), `pendant-light` 0.40 × 0.40 (0.70, its drop from the ceiling, cord
 and shade) and `wall-light` 0.25 × 0.15 (0.25 high, 1.80 above the floor). A ceiling light or a
 pendant placed with no elevation of its own is hung from its room's ceiling.
 
