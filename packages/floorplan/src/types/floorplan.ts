@@ -1189,6 +1189,18 @@ export const WallEllipseSchema = z
   })
   .refine((e) => e.from !== e.to && Math.abs(e.to - e.from) <= 360, { message: english(said('read.ellipse.angles')), path: ['to'] })
 
+/**
+ * ARE-134: what a piece of a followed free curve says of the whole wall (`curveShape`, reading
+ * only): the kind, the ellipse as stated, the two ends and the length along the curve.
+ */
+export const WallCurveShapeSchema = z.object({
+  kind: z.enum(['ellipse', 'spline', 'polyline']),
+  ellipse: WallEllipseSchema.optional(),
+  from: Vec2,
+  to: Vec2,
+  length: finite(),
+})
+
 /** ARE-133 (C37): a smooth curve from the wall's start through these points to its end. */
 export const WallSplineSchema = z.object({
   through: z.array(Vec2).min(1).max(limit('freeCurvePointsMost')),
@@ -1240,6 +1252,8 @@ export const WallSchema = z.preprocess(
       // ARE-133: the ellipse or free-curve wall this one is a piece of (`expandFreeCurves`). Grid's
       // reading only, never in a file.
       curveOf: text('id').optional(),
+      // ARE-134: the whole curve each piece belongs to, for the drawing's dimensions. Reading only.
+      curveShape: WallCurveShapeSchema.optional(),
       // CNT-9 (C9): facts of the person's own. Optional and never defaulted (version 1).
       properties: PropertiesSchema.optional(),
       // CNT-59 (C9): what another tool calls it (IdentitySchema). Optional and never defaulted (version 1).

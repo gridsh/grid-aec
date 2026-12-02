@@ -6,7 +6,7 @@
  * a `<path>` per polygon and the CSS decides how it looks.
  */
 
-import type { FloorPlan, Opening } from './plan'
+import type { FloorPlan, Opening, Wall } from './plan'
 import { indexPlan, openingsOf } from './plan'
 import type { Vec2 } from './vec2'
 import { add, centroid, dot, fromTuple, intersectLines, scale, sub } from './vec2'
@@ -98,6 +98,12 @@ export interface PlanWall {
    */
   readonly curve?: PlanCurve
   /**
+   * ARE-134: the wall is a piece of an ellipse or free curve (`id` is `<wall>.<n>`): the whole
+   * wall's id, kind, ellipse as stated, its two ends and its length along the curve, so the
+   * dimensions treat the pieces as one wall. Left out for every other wall.
+   */
+  readonly freeCurve?: PlanFreeCurve
+  /**
    * SHT-10: the plan states the wall a partition and it stands inside, so a drawing can draw it
    * lighter than an inside wall (`wallDrawnKind`). Left out for every other wall.
    */
@@ -115,6 +121,31 @@ export interface PlanWall {
    * drawing draws it lighter than an outside wall and keys it apart. Left out for every other wall.
    */
   readonly landscape?: true
+}
+
+/** ARE-134: a piece's `curveShape` as the drawing keeps it. */
+function freeCurveOf(of: string, shape: NonNullable<Wall['curveShape']>): PlanFreeCurve {
+  const at = (p: readonly number[]): Vec2 => ({ x: p[0]!, y: p[1]! })
+  const e = shape.ellipse
+  return {
+    of,
+    kind: shape.kind,
+    ...(e !== undefined && { ellipse: { centre: at(e.centre), radii: e.radii, turn: e.turn ?? 0, from: e.from, to: e.to } }),
+    from: at(shape.from),
+    to: at(shape.to),
+    length: shape.length
+  }
+}
+
+/** ARE-134: the whole free-curve wall one drawn piece belongs to (`PlanWall.freeCurve`). */
+export interface PlanFreeCurve {
+  readonly of: string
+  readonly kind: 'ellipse' | 'spline' | 'polyline'
+  readonly ellipse?: { readonly centre: Vec2; readonly radii: readonly [number, number]; readonly turn: number; readonly from: number; readonly to: number }
+  readonly from: Vec2
+  readonly to: Vec2
+  /** Along the curve, in metres. */
+  readonly length: number
 }
 
 /** CNT-18: a curved wall's arc in a drawing (`PlanWall.curve`). */
@@ -593,6 +624,7 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
       slices,
       centerline: wallCenterline(wall),
       thickness: wall.virtual ? 0 : wall.thickness,
+      ...(wall.curveOf !== undefined && wall.curveShape !== undefined && { freeCurve: freeCurveOf(wall.curveOf, wall.curveShape) }),
       ...(curve !== null && {
         curve: {
           centre: curve.centre,

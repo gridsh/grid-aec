@@ -36,6 +36,11 @@
  *   never one dimension per straight piece it is traced or written by (`curveDimensions`). A
  *   room's sides along a curve get no room dimension, and straight outside walls written as the
  *   pieces of a curve are not chained one way each.
+ * - ARE-134: an ellipse wall gets its two semi-axes as radii from its centre (`<wall>-radius-a`,
+ *   `-radius-b`, to the face that looks at the centre), and, unless it is a whole ellipse, its chord.
+ *   A smooth-curve or polyline wall gets its chord and its length along the curve (`length`, whose
+ *   figure is longer than the line it is drawn on). The pieces `<wall>.<n>` a free curve is
+ *   followed by are never chained or dimensioned one by one: one entry per wall.
  *
  * Everything here is derived: nothing about dimensions is stored in the plan
  * file, because a stored measurement is a measurement that drifts from the
@@ -56,7 +61,7 @@ import { add, cross, distance, dot, length, normalize, perp, scale, signedArea, 
  * spacing of a structural grid's lines (`gridDimensions`), or (VEW-79) a curve's radius or its
  * chord (`curveDimensions`).
  */
-export type DimensionKind = 'overall' | 'wall' | 'opening' | 'room' | 'grid' | 'radius' | 'chord'
+export type DimensionKind = 'overall' | 'wall' | 'opening' | 'room' | 'grid' | 'radius' | 'chord' | 'length'
 
 /** What one end of a dimension measures to. */
 export type MeasuredTo = 'centre-line' | 'face' | 'finish'
@@ -190,7 +195,7 @@ export function planAxes(walls: readonly PlanWall[]): PlanAxes {
   const noLength = tolerance('noLength')
   // A curved wall runs no one way (CNT-18).
   const runs = (outside.length > 0 ? outside : solid).flatMap((wall) => {
-    if (wall.curve !== undefined) return []
+    if (wall.curve !== undefined || wall.freeCurve !== undefined) return []
     const d = sub(wall.centerline[1], wall.centerline[0])
     const len = length(d)
     return len <= noLength ? [] : [{ dir: folded(scale(d, 1 / len)), len }]
@@ -450,7 +455,8 @@ const PROBES = [0.5, 0.3, 0.7, 0.1, 0.9]
 
 /** A straight wall's way and length; null for a curved wall (CNT-18), which is not chained along a side. */
 const directionOf = (wall: PlanWall): { dir: Vec2; len: number } | null => {
-  if (wall.curve !== undefined) return null
+  // ARE-134: a piece of an ellipse or free curve is no wall of its own, straight or not.
+  if (wall.curve !== undefined || wall.freeCurve !== undefined) return null
   const d = sub(wall.centerline[1], wall.centerline[0])
   const len = length(d)
   return len <= tolerance('noLength') ? null : { dir: scale(d, 1 / len), len }
@@ -934,7 +940,7 @@ export function curveDimensions(drawing: PlanDrawing): Dimension[] {
     if (circle) circle.push(curve)
     else circles.push([curve])
   }
-  const result: Dimension[] = []
+  const result: Dimension[] = freeCurveDimensions(drawing)
   const longest = tolerance('radiusLineLongest')
   const drawnAt: { centre: Vec2; angle: number }[] = []
   for (const group of circles) {
@@ -985,6 +991,65 @@ export function curveDimensions(drawing: PlanDrawing): Dimension[] {
     }
   }
   return result
+}
+
+/**
+ * ARE-134: the dimensions of the ellipse and free-curve walls, one set per wall however many pieces
+ * it is followed by. An ellipse: its two semi-axes from the centre (each to the face that looks at
+ * the centre, along the ellipse's own axes) and, unless whole, its chord. A smooth curve or a
+ * polyline: its chord and its length along the curve.
+ */
+function freeCurveDimensions(drawing: PlanDrawing): Dimension[] {
+  const out: Dimension[] = []
+  const seen = new Set<string>()
+  const noLength = tolerance('noLength')
+  for (const wall of drawing.walls) {
+    const free = wall.freeCurve
+    if (free === undefined || seen.has(free.of)) continue
+    seen.add(free.of)
+    const inner = wall.virtual ? 0 : wall.thickness / 2
+    const to: MeasuredTo = wall.virtual ? 'centre-line' : 'face'
+    const pieces = drawing.walls.filter((w) => w.freeCurve?.of === free.of)
+    const e = free.ellipse
+    const whole = e !== undefined && Math.abs(e.to - e.from) >= 360 - tolerance('sameAngle')
+    if (e !== undefined) {
+      const phi = (e.turn * Math.PI) / 180
+      const axes: [string, number, Vec2][] = [
+        ['a', e.radii[0], { x: Math.cos(phi), y: Math.sin(phi) }],
+        ['b', e.radii[1], { x: -Math.sin(phi), y: Math.cos(phi) }]
+      ]
+      for (const [name, radius, dir] of axes) {
+        const r = radius - inner
+        if (r <= noLength) continue
+        const end = add(e.centre, scale(dir, r))
+        const start = r > tolerance('radiusLineLongest') ? add(e.centre, scale(dir, r - tolerance('radiusLineLongest'))) : e.centre
+        out.push({
+          id: `${free.of}-radius-${name}`,
+          kind: 'radius',
+          from: start,
+          to: end,
+          value: r,
+          normal: perp(dir),
+          offset: 0,
+          labelAt: scale(add(start, end), 0.5),
+          measuredTo: ['centre-line', to],
+          centre: e.centre
+        })
+      }
+    }
+    if (whole || distance(free.from, free.to) < MIN_ROOM_SIDE) continue
+    const across = perp(normalize(sub(free.to, free.from)))
+    const bulge = Math.max(0, ...pieces.flatMap((w) => w.slices.flat()).map((p) => Math.abs(dot(sub(p, free.from), across))))
+    // Pushed out to the side the curve bulges to, past it.
+    const side = pieces.flatMap((w) => w.slices.flat()).reduce((sum, p) => sum + dot(sub(p, free.from), across), 0) >= 0 ? across : scale(across, -1)
+    const [p, q] = (Math.abs(free.to.x - free.from.x) <= tolerance('chainPoint') ? free.to.y >= free.from.y : free.to.x > free.from.x) ? [free.from, free.to] : [free.to, free.from]
+    out.push(makeDimension(`${free.of}-chord`, 'chord', p, q, side, bulge + inner + BASE_OFFSET, [to, to]))
+    if (e === undefined) {
+      const line = makeDimension(`${free.of}-length`, 'length', p, q, side, bulge + inner + BASE_OFFSET + CHAIN_SPACING, [to, to])
+      out.push({ ...line, value: free.length })
+    }
+  }
+  return out
 }
 
 /**
