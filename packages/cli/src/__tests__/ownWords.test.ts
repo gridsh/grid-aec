@@ -58,7 +58,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/describe.ts': [10, 'command'],
   // CMD-32: one fewer, --floor no longer needs --picture.
   // CMD-44: three more, the help of --to, --who and --note.
-  'packages/cli/src/command/diff.ts': [17, 'command'],
+  // CMD-86: five more, the help of --against, --within, --layers and --units and their refusals.
+  'packages/cli/src/command/diff.ts': [22, 'command'],
   // SHT-10: one more, the refusal of --look dark for a file.
   // VEW-85: four more, the help of --site and --with-site and their refusals.
   // VEW-111: three more, the help of --from, --tilt and --distance.
@@ -265,7 +266,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-107: five more, grid_mark_source's marks set, grid_mark_accessible's mark and its routes, and a taped
   // reading's corner and outside faces.
   // VEW-103: ten more, a robot map's fields.
-  'packages/cli/src/mcp/outputFields.ts': [495, 'tools'],
+  // CMD-86: eight more, what grid_diff_drawing answers.
+  'packages/cli/src/mcp/outputFields.ts': [503, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -277,7 +279,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
   // CMD-82: two more, stage's description and its refusal beside since.
+  // CMD-86: grid_diff_drawing, the plan against a DXF or IFC drawing.
   'packages/cli/src/mcp/diffTools.ts': [28, 'tools'],
+  'packages/cli/src/mcp/drawingDiffTool.ts': [12, 'tools'],
   // ARE-60: two more, grid_rename_room's conditioned.
   // CNT-43: +7, grid_place_item's own figures and the width-and-depth refusal.
   // CNT-44: 23 more, grid_fill_room's help.
@@ -619,9 +623,12 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-32: one more, what a floor's change heading left out.
   // CMD-44: one fewer, the versions' names said from the message files.
   // CMD-82: the stage file's refusals and a stage's refusals against the plan.
+  // CMD-86: the plan against a drawing, its lines and notes, and the refusal of within.
   'packages/cli/src/stages/file.ts': [18, 'agent'],
   'packages/cli/src/stages/model.ts': [4, 'agent'],
   'packages/cli/src/stages/read.ts': [4, 'agent'],
+  'packages/cli/src/versions/against.ts': [27, 'notYet'],
+  'packages/cli/src/versions/againstFile.ts': [1, 'notYet'],
   'packages/cli/src/versions/diff.ts': [11, 'notYet'],
   // CMD-44: three more, the refusals of an earlier commit not found and of git~N past the first.
   'packages/cli/src/versions/git.ts': [22, 'notYet'],
@@ -717,7 +724,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-109: two more, what a map's pixels per metre and margin decide.
   // VEW-113: two more, what interiorElevationReach decides.
   // CMD-88: three more, what rebuiltEnds decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [592, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [598, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1045,7 +1052,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // words (export/robotMap.ts 4) and what its figures decide (geometry/tolerances.ts 7) (odd/tasks/VEW-103.md).
     // and VEW-108 1: what footprintShare decides (geometry/tolerances.ts 1), within the ceiling (odd/tasks/VEW-108.md).
     // and VEW-109 2: what a map's pixels per metre and margin decide (geometry/tolerances.ts 2), within the ceiling (odd/tasks/VEW-109.md).
-    expect(left).toBeLessThanOrEqual(3013)
+    // and CMD-86 34: the plan against a DXF or IFC drawing (versions/against.ts 27, againstFile.ts 1)
+    // and grid diff's --against and its options (command/diff.ts 6) (odd/tasks/CMD-86.md).
+    expect(left).toBeLessThanOrEqual(3047)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

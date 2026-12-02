@@ -47,6 +47,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--remove] [--who <name>] [--note <text>]` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside it, for `grid diff` to compare with: no git needed. The latest 20, the oldest rolling off (see below) |
 | `grid diff [<plan>] [--since <version>] [--to <version>] [--against <other.json>] [--rooms <ids>] [--show all\|summary\|changes\|issues\|facts\|history] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Says what changed since a marker or the last commit, by what stands where, not by ids: issues first, then the verdict room by room, then each change (see below) |
 | `grid seats [<plan>]` | Lists who sits where, by room, from the occupancy file beside the plan; no export carries it (see below). `grid occupancy` is its earlier name and does the same; for a robot's occupancy grid, see [a robot map](#a-robot-map-an-occupancy-grid-vew-103) |
+| `grid diff [<plan>] --against <drawing.dxf\|.ifc> [--within <m>] [--layers <spec>] [--units <unit>] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Lists the rooms, walls and openings that differ from a DXF or IFC drawing by more than `--within`, in room words, and draws both (see below) |
 | `grid preview [<plan>] [--port <n>]` | Serves the preview as a page on this computer only: the plan in 2D and 3D, the part you click shared with the agent, the room it frames and the parts it picks out; it draws again within 2 s of the plan changing (see below) |
 | `grid serve` | Starts the tool server on standard input and output, with the 69 tools in [the tool server](tool-server.md); `--tools view,areas,write,edit` lists only the groups named, with `grid_project` and `grid_help` ([tool groups](tool-server.md#a-short-tool-list-grid_help-and-tool-groups)) |
 | `grid batch [--tools <groups>]` | Reads one JSON tool call per line on standard input, `{"tool": "grid_check", "arguments": {}, "id": 1}` (`arguments` and `id` optional), and writes one JSON answer per line, `{"line", "id", "tool", "ok", "text", "data"}`: the tool server without the handshake, one process for many calls, for shells and CI. A refused call or a line that is no call is answered and the batch goes on; the exit code is 1 when any failed. Each call sees the files the one before changed |
@@ -846,6 +847,30 @@ with a marker: a survey kept as one file and a proposal as another. The file is 
 (removed is what only it has, added what only the plan has), rooms pair by place and the answer is
 the marker's: issues, verdict, changes, the numbered picture, the brief beside each file. Give it
 instead of `--since` and `--to`; the file must be inside the project folder (CMD-84).
+
+### The plan against a drawing: `--against` (CMD-86)
+
+`grid diff --against <drawing>` with a `.dxf` or `.ifc` file compares the plan with a DXF or IFC drawing in the project
+instead of an earlier version: a survey the plan was written from, or the drawing a drafter
+changed. The drawing is read as `grid write --from` reads it (`--layers` and `--units` the same),
+through the project folder's rules, and nothing in it is run. Each room, wall and opening that
+differs by more than `--within` (0.02 m, `drawingApart` in [tolerances.md](tolerances.md), unless
+given) is listed once, numbered, by its rooms and its id:
+
+- a room whose outline is further from the drawing's, with both areas, or that the drawing
+  names otherwise; one only the plan or only the drawing has;
+- a wall standing apart from the drawn one (how far and which way), a stretch of a wall's face
+  with no drawn line along it, a wall or wall line of the drawing on no wall of the plan;
+- a door, window or opening moved along its wall, on another wall, of another width or kind, or
+  only on one side.
+
+Parts are paired by the `handle` or `guid` a plan written from the drawing keeps, else by where
+they stand. Nothing is moved or turned to fit: a drawing at another origin is said to lie
+elsewhere. A DXF is one floor, compared with `--floor` or the plan's default floor; an IFC is
+compared storey by storey, each with the floor of its name, else its elevation, else its place.
+`--picture` draws the floor with the first difference: the plan pale, the drawing in blue, each
+difference ringed in red by its number. `--since`, `--to`, `--rooms` and `--show` are refused
+beside it. The tool is `grid_diff_drawing`.
 
 ### The change log and the versions it keeps (CMD-44)
 
