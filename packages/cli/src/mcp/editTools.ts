@@ -8,7 +8,7 @@
  */
 import { OPENING_KINDS, OUTDOOR_KINDS, ROOM_USES, type OutdoorKind } from '@ongrid/floorplan/types/floorplan'
 import { NAME_MAX } from '../command/planText'
-import { english, said } from '@ongrid/floorplan/messages'
+import { english, said, say } from '@ongrid/floorplan/messages'
 import { addOpening } from '../edit/addOpening'
 import { addPatternOpening } from '../edit/patternOpening'
 import { addRoom, IN_THE_WAY, OUTDOOR_EDGES, SIZE_BASES } from '../edit/addRoom'
@@ -18,6 +18,7 @@ import { convertRoom, DOOR_CHOICES, ENSUITE_CHOICES, type DoorChoice, type Ensui
 import type { UseOrNone } from '../edit/rename'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { splitRoom } from '../edit/split'
+import { addRoomAlongCurve, splitAlongCurve } from '../edit/curveRooms'
 import { squarePlan } from '../edit/square'
 import type { StandingChoice, StandingRequest } from '../edit/standing'
 import { stretchPlan } from '../edit/stretch'
@@ -114,13 +115,16 @@ const splitTool: GridTool = {
   description:
     'Use this when the person asks to divide a room, or take part of one for another room: "bedroom 2 into a study and a second bathroom", "a 1.4 m bathroom off the east end". '
     + 'A new wall goes across the room; the new room takes its side, size metres inside from that side\'s face, and the room keeps its id and the rest, with name and use for its own if they change. A door goes in the new wall, centred unless door_from and door_distance place it (door_width 0 for none). It answers with both areas, what it guessed and a room left with no window, and names the fixtures and furniture standing in each part and any the new wall runs through: items remove takes them out, items move sets each one in the way of the wall on the side its middle is on, and standing lists them. '
-    + 'Rectangles square to the drawing only. Do not use to add a room outside the walls (grid_add_room). In a plan with phases the change is building work; pass correction to fix the survey instead. It replaces the plan file unless out is given. Lengths are metres, or text with their unit (12\'6", 360 cm).',
+    + 'With at instead of side and size, a room with a curved side (a drum, a band, a wedge) is split radially: the new wall runs from at metres along the curve toward its centre to the room\'s other side, cutting any curve it meets, and the new room takes the stretch from the curve\'s start (its end if at is negative). '
+    + 'Otherwise rectangles square to the drawing only. Do not use to add a room outside the walls (grid_add_room). In a plan with phases the change is building work; pass correction to fix the survey instead. It replaces the plan file unless out is given. Lengths are metres, or text with their unit (12\'6", 360 cm).',
   args: {
     plan: PLAN_ARG,
     decimal: DECIMAL_IN_ARG,
     room: { type: 'string', id: true, required: true, description: 'The room to split.', examples: ['bed2'] },
-    side: { type: 'string', enum: DIRECTIONS, required: true, description: 'The side of the room the new room takes.', examples: ['east'] },
-    size: { type: 'number', length: true, required: true, description: 'The new room\'s inside size across from that side, in metres.', examples: [1.4], minimum: 0.3, maximum: 100 },
+    side: { type: 'string', enum: DIRECTIONS, description: 'The side of the room the new room takes. With size, unless at is given.', examples: ['east'] },
+    size: { type: 'number', length: true, description: 'The new room\'s inside size across from that side, in metres.', examples: [1.4], minimum: 0.3, maximum: 100 },
+    at: { type: 'number', length: true, description: 'Instead of side and size: metres along the room\'s curved wall from its start (negative: from its end) where a new wall runs toward its centre.', examples: [6, -2.5], minimum: -1000, maximum: 1000 },
+    curve: { type: 'string', id: true, description: 'With at: which curved wall, when the room has more than one.', examples: ['drum'] },
     new_room: { type: 'string', id: true, required: true, description: 'The new room\'s id.', examples: ['bath2'] },
     new_name: NAME('The new room\'s name.', 'Bathroom 2', true),
     new_use: USE('The new room\'s use.'),
@@ -138,6 +142,21 @@ const splitTool: GridTool = {
   },
   outputSchema: WITH_STANDING,
   run(args, context) {
+    if (args['at'] !== undefined) {
+      const straightOnly = ['side', 'size', 'door_from', 'door_distance', 'items', 'item_kinds'].find((arg) => args[arg] !== undefined)
+      if (straightOnly !== undefined) throw new ToolRefusal(say('en', 'edit.curveRoom.refused.curveOnly', { arg: straightOnly }))
+      return writeCorrectable(context, args, (survey) => splitAlongCurve(survey, roomArg(survey.plan, args['room']), {
+        at: args['at'] as number,
+        ...(args['curve'] !== undefined ? { curve: args['curve'] as string } : {}),
+        newRoom: { id: args['new_room'] as string, name: args['new_name'] as string, ...(args['new_use'] !== undefined ? { use: args['new_use'] as string } : {}) },
+        ...(args['name'] !== undefined ? { name: args['name'] as string } : {}),
+        ...(args['use'] !== undefined ? { use: args['use'] as string } : {}),
+        ...(args['wall'] !== undefined ? { wallId: args['wall'] as string } : {}),
+        ...(args['thickness'] !== undefined ? { thickness: args['thickness'] as number } : {}),
+        ...(args['door_width'] !== undefined ? { doorWidth: args['door_width'] as number } : {}),
+      }))
+    }
+    if (args['side'] === undefined || args['size'] === undefined || args['curve'] !== undefined) throw new ToolRefusal(say('en', 'edit.curveRoom.refused.splitArgs'))
     return writeCorrectable(context, args, (survey) => {
       const id = roomArg(survey.plan, args['room'])
       return splitRoom(survey, id, {
@@ -164,6 +183,7 @@ const addRoomTool: GridTool = {
   description:
     'Use this when the person asks for an extension or a new room outside the walls, against one side of a room: "a 3 x 4 m extension at the back of the living room, with an opening into it and a door to the garden". '
     + 'It builds the room\'s three walls, as thick as the wall it stands against, cuts that wall where they meet it, and makes the stretch between the rooms an inside wall. A door or window in that stretch is in the way: pass in_the_way remove or keep (kept, it joins the two rooms); left out, the call is refused naming them. opening_width puts a doorless opening between the rooms and door_width a door in the far side, both centred. '
+    + 'With curve instead of side, the room is built along a curved wall of that room, on its far side: two side walls toward or away from the curve\'s centre and a new curve depth metres off, along width metres of it from at (the whole curve when left out). '
     + 'For a lanai, porch, deck or terrace pass outdoor: the room is then outdoor space, listed apart from the net and gross areas, roofed or not, its other sides open, railed or on posts, with no door in them. '
     + 'Sizes are inside sizes unless size is centre (to the walls\' centre lines). The door is drawn with no swing until grid_change_opening gives it one, or a kind such as sliding or folding. Do not use to make an existing room bigger (grid_move_room_side) or to divide one (grid_split_room). In a plan with phases the change is building work; pass correction to fix the survey instead. It replaces the plan file unless out is given. Lengths are metres, or text with their unit (12\'6", 360 cm).',
   args: {
@@ -173,8 +193,10 @@ const addRoomTool: GridTool = {
     name: NAME('The new room\'s name.', 'Garden room', true),
     use: USE('The new room\'s use.'),
     against: { type: 'string', id: true, required: true, description: 'The room it is built against.', examples: ['living'] },
-    side: { type: 'string', enum: DIRECTIONS, required: true, description: 'Which side of that room: north is the top of the drawing.', examples: ['south'] },
-    width: { type: 'number', length: true, required: true, description: 'Its size along that side, in metres.', examples: [3], minimum: 0.5, maximum: 100 },
+    side: { type: 'string', enum: DIRECTIONS, description: 'Which side of that room: north is the top of the drawing. Unless curve is given.', examples: ['south'] },
+    width: { type: 'number', length: true, description: 'Its size along that side, in metres. With curve: along the curve between its side walls\' centre lines.', examples: [3], minimum: 0.5, maximum: 1000 },
+    curve: { type: 'string', id: true, description: 'Instead of side: a curved wall of that room to build along.', examples: ['front'] },
+    at: { type: 'number', length: true, description: 'With curve: metres along it from its start to the first side wall\'s centre line. Centred when left out.', examples: [2], minimum: 0, maximum: 1000 },
     depth: { type: 'number', length: true, required: true, description: 'Its size out from that side, in metres.', examples: [4], minimum: 0.5, maximum: 100 },
     size: { type: 'string', enum: SIZE_BASES, description: 'inside (the default) or centre: what width and depth measure to.', examples: ['inside', 'centre'] },
     from: { type: 'string', enum: DIRECTIONS, description: 'Its place along the side: which side of the room it is built against it is measured from. Centred when left out.', examples: ['west'] },
@@ -191,6 +213,25 @@ const addRoomTool: GridTool = {
   },
   outputSchema: EDIT_OUTPUT,
   run(args, context) {
+    if (args['curve'] !== undefined) {
+      const straightOnly = ['side', 'from', 'distance', 'outdoor', 'roofed', 'edge', 'railing_height'].find((arg) => args[arg] !== undefined)
+      if (straightOnly !== undefined) throw new ToolRefusal(say('en', 'edit.curveRoom.refused.curveOnly', { arg: straightOnly }))
+      return writeCorrectable(context, args, (survey) => addRoomAlongCurve(survey, {
+        id: args['room'] as string,
+        name: args['name'] as string,
+        ...(args['use'] !== undefined ? { use: args['use'] as string } : {}),
+        against: roomArg(survey.plan, args['against'], 'against room'),
+        curve: args['curve'] as string,
+        ...(args['at'] !== undefined ? { at: args['at'] as number } : {}),
+        ...(args['width'] !== undefined ? { width: args['width'] as number } : {}),
+        depth: args['depth'] as number,
+        ...(args['size'] !== undefined ? { size: args['size'] as (typeof SIZE_BASES)[number] } : {}),
+        ...(args['in_the_way'] !== undefined ? { inTheWay: args['in_the_way'] as (typeof IN_THE_WAY)[number] } : {}),
+        ...(args['opening_width'] !== undefined ? { openingWidth: args['opening_width'] as number } : {}),
+        ...(args['door_width'] !== undefined ? { doorWidth: args['door_width'] as number } : {}),
+      }))
+    }
+    if (args['side'] === undefined || args['width'] === undefined || args['at'] !== undefined) throw new ToolRefusal(say('en', 'edit.curveRoom.refused.addArgs'))
     return writeCorrectable(context, args, (survey) => {
       const against = roomArg(survey.plan, args['against'], 'against room')
       return addRoom(survey, {
