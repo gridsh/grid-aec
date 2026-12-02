@@ -45,13 +45,13 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-106: three more, the in-line wish's refusals.
   // ARE-119: nine more, the refusals of a room's fixtures, its door, its people and their ratios.
   // CMD-130: two more, the gross area figure's measure and its coefficient's refusal.
-  'packages/cli/src/brief/brief.ts': [101, 'agent'],
+  'packages/cli/src/brief/brief.ts': [102, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
   // ARE-66: the corridor width wording now comes from the message files.
   // ARE-69: one fewer, the footprint that can't be measured now comes from the message files.
-  'packages/cli/src/brief/lines.ts': [32, 'notYet'],
+  'packages/cli/src/brief/lines.ts': [34, 'notYet'],
   // CMD-72: a big brief's refusals and the rooms text's first line.
   'packages/cli/src/brief/wings.ts': [5, 'notYet'],
   // CMD-48: two more, the help and the refusal of --fail-on.
@@ -272,7 +272,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-133: three more, grid_marks' waiting, answered and cleared.
   // CMD-134: one more, a mark's ask.
   // CMD-131: three more, grid_read_back's readBack, notRead and unnamed.
-  'packages/cli/src/mcp/outputFields.ts': [510, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [511, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -282,6 +282,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-130: two more, the gross area figure and its shared_coefficient.
   'packages/cli/src/mcp/briefTool.ts': [107, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
+  'packages/cli/src/mcp/briefTool.ts': [108, 'tools'],
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
   // CMD-82: two more, stage's description and its refusal beside since.

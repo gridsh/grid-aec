@@ -581,6 +581,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   unmarked: 'True when no mark was made.',
   unnamed: 'The parts the drawing holds with no Grid id, counted by layer: each value is a count.',
   unnumbered: `Rooms with no number. ${COUNT}`,
+  grossPerBay: `The floor's gross internal area (else gross external) over its bays. ${M2}`,
   unset: LIST('the fields unset'),
   unused: LIST('the things unused'),
   up: LIST('the up direction, as x, y, z without unit'),
