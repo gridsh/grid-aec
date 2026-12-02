@@ -944,6 +944,13 @@ false. The text and `elevation` give the same: the face's ends on the plan, its 
 (`heightStated`) and walls, each opening, item and finish with its span across (`u0`, `u1`, from
 the face's left end) and up (`bottom`, `top`, from the room's floor), and each chain's figures.
 A sloped roof over the room is not followed, and a curved wall's face is not drawn.
+A room under a void, a void itself, or a room under rooflights is not cut away at all (VEW-124):
+the floors over it and the roof are drawn, so an atrium reads its whole height, and `tilt` below
+0 looks up it. The room's ceiling is open where the voids over it are and under its rooflights,
+and the still is lit from the rooflights over the top of the space. The answer names the voids
+the room rises through, how high above its floor the space reaches and the rooflights it is lit
+from. A `kind=3d` view named by such a room cuts the building at the top floor of the space, not
+at the room's own floor, and draws the floors the space rises through solid.
 
 ## The preview, shared with the person
 

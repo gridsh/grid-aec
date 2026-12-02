@@ -102,7 +102,9 @@ export function buildingLayout(
   elevations: BuildingElevations = floorElevations(plan),
   roofAsked?: boolean,
   /** VEW-78: a camera stands in a room of the focused floor: its walls are drawn whole, not cut. */
-  inside = false
+  inside = false,
+  /** VEW-124: floors below the focused one drawn solid, not muted: those an open space over a room rises through. */
+  solid: readonly string[] = []
 ): BuildingLayout {
   const floors = floorsOf(plan)
   const single = floors.length <= 1
@@ -115,7 +117,7 @@ export function buildingLayout(
   const storeys = floors.map((floor): StoreyLayout => {
     const storey = elevations.floors.get(floor.id)
     const look: StoreyLook =
-      resolved === null || floor.id === resolved
+      resolved === null || floor.id === resolved || solid.includes(floor.id)
         ? 'solid'
         : floor.level < focusLevel!
           ? 'muted'
