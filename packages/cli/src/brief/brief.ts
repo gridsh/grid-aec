@@ -273,9 +273,10 @@ export interface FigureWish extends Said {
   readonly datum?: HeightDatum | null
   /** CMD-130: for a gross area, the person's shared-area coefficient (0 to 1); left out or null, none stated. */
   readonly sharedCoefficient?: number | null
+  /** CMD-128: for bays, only the bays on this floor, by id or name. */
+  readonly floor?: string | null
   /** CMD-128: for bays, only the bays of this kind. */
   readonly kind?: string | null
-  readonly floor?: string | null
 }
 
 /**
@@ -683,13 +684,14 @@ function figureWishes(raw: unknown): FigureWish[] {
       if (typeof k !== 'number' || !Number.isFinite(k) || k < 0 || k > 1) throw new BriefRefused(`${where}.shared_coefficient must be a number from 0 to 1`)
       return k
     }))
-    const saying = said(value, where, ['must', 'should'], faults)
-    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...(bayFloor == null ? {} : { floor: bayFloor }), ...(bayKind == null ? {} : { kind: bayKind }), ...saying })
     // CMD-128: a bay target may be for one floor or one kind of bay.
     const bayFloor = figure !== 'bays' ? null : faults.take(() => optional(value, 'floor', (f) => words(f, `${where}.floor`, NAME_MAX)))
     const bayKind = figure !== 'bays' ? null : faults.take(() => optional(value, 'kind', (k) => {
       if (!(BAY_KINDS_STATED as readonly string[]).includes(k as string)) throw new BriefRefused(`${where}.kind must be ${listOf([...BAY_KINDS_STATED]).replace(/ and ([^ ]+)$/, ' or $1')}`)
       return k as string
+    }))
+    const saying = said(value, where, ['must', 'should'], faults)
+    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...(bayFloor == null ? {} : { floor: bayFloor }), ...(bayKind == null ? {} : { kind: bayKind }), ...saying })
   }
   return out
 }
