@@ -1265,7 +1265,7 @@ const takeoffTool: GridTool = {
     // CNT-16: the columns by shape and size, on a plan that states any.
     columns: listSchema(objectSchema({ shape: STRING, width: NUMBER, depth: NULLABLE_NUMBER, count: NUMBER, length: NUMBER, volume: NUMBER })),
     // CNT-69: the pools, tanks and pits set into the floors, on a plan that states any.
-    hollows: listSchema(objectSchema({ id: STRING, kind: STRING, name: STRING, floor: STRING, room: NULLABLE_STRING, area: NUMBER, perimeter: NUMBER, depth: NUMBER, water: NUMBER, coping: NUMBER, volume: NUMBER, lining: NUMBER })),
+    hollows: listSchema(objectSchema({ id: STRING, kind: STRING, name: STRING, floor: STRING, room: NULLABLE_STRING, area: NUMBER, perimeter: NUMBER, depth: NUMBER, water: { type: 'number', description: 'The depth of water over its bottom, 0 when dry. In metres.' }, coping: NUMBER, volume: NUMBER, lining: NUMBER })),
     // CNT-19: the parking bays per floor and the ramps, on a plan that states any.
     bays: listSchema(objectSchema({ floor: STRING, floorName: STRING, count: NUMBER, numbers: listSchema(STRING), unnumbered: NUMBER, kinds: listSchema(objectSchema({ kind: STRING, count: NUMBER })), grossPerBay: NUMBER })),
     ramps: listSchema(objectSchema({ id: STRING, name: STRING, from: STRING, to: STRING, lower: objectSchema({ floor: STRING, level: NUMBER }), upper: objectSchema({ floor: STRING, level: NUMBER }), width: NUMBER, rise: NUMBER, length: NUMBER, slope: NUMBER, oneIn: NUMBER, statedSlope: NULLABLE_NUMBER, profile: RAMP_PROFILE })),

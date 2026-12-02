@@ -296,7 +296,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
   // CMD-122: two more, a wish's document and drawn_otherwise.
-  'packages/cli/src/mcp/outputFields.ts': [542, 'tools'],
+  // CNT-69: three more, the descriptions of grid_takeoff's hollows, coping and lining.
+  'packages/cli/src/mcp/outputFields.ts': [545, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -422,7 +423,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-45: two more, grid_view's refusal of a section's or a facade's colour and a facade's line coloured by use.
   // MSG-49: one more, grid_describe's length=front.
   // VEW-116: one more, the labels switch on grid_view.
-  'packages/cli/src/mcp/readTools.ts': [500, 'tools'],
+  // CNT-69: one more, the description of a hollow's water in grid_takeoff.
+  'packages/cli/src/mcp/readTools.ts': [501, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
