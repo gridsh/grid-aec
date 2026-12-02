@@ -547,7 +547,7 @@ says what is meant and Grid works out the rest. Rooms text writes it in a line o
 | `run` | The walking line, down the middle of the flight: from the stair's edge on `from` to its edge on `to`. Each point between is a turn, with a square landing as wide as the flight. A straight stair may give its two ends as `start` and `end` instead |
 | `risers` | Optional: how many risers, when the design has chosen. Unstated, Grid takes the number that brings twice the riser plus the going nearest 0.63 m |
 | `arc` | Optional (LVL-35): a curved or spiral stair. `centre` is the middle of its circle and `sweep` the angle its walking line turns through round it from `run`'s first point to its second, in degrees, counter-clockwise positive, never 0 and at most 1080 (three whole turns) either way. Its `run` has two points, one place twice for a whole turn; the radius of its walking line is the distance from the centre to the first |
-| `kind` | Optional (LVL-35): `stair` (unstated), `ladder` or `escalator`. Each is laid out as a stair is and joins its floors for the way-out check and routes. A ladder is drawn as its stiles and rungs with no walking line, each rung a bar 0.05 m deep in a section and in 3D (`ladderRung`); an escalator as its steps between two handrails, on a truss 1 m deep (`escalatorTruss`). Only a stair is asked about its going |
+| `kind` | Optional (LVL-35): `stair` (unstated), `ladder` or `escalator`; LVL-54: `inclined-lift` or `stair-lift`. Each is laid out as a stair is and joins its floors for the way-out check and routes. A ladder is drawn as its stiles and rungs with no walking line, each rung a bar 0.05 m deep in a section and in 3D (`ladderRung`); an escalator as its steps between two handrails, on a truss 1 m deep (`escalatorTruss`). Only a stair is asked about its going. An inclined lift is a car on a track up a slope between its two floors: a lift, so never a way out and never asked about its going, drawn as its outline, two rails and its car at its foot, cut in a section as a smooth track 0.3 m deep under its slope (`inclinedLiftTrack`); Grid counts it among the plan's lifts. A stair-lift is a stair of treads with a chair on a rail along one side, drawn with its rail, and a stair in every other way |
 | `name` | Optional |
 
 A curved stair is one flight round its centre, with no landing: its riser lines run square to the
@@ -606,7 +606,11 @@ stands over (LVL-42, as walls through floors read it above): the nearest lower l
 floor under it, so each of split half-decks is set against the same half below and never against
 the other half beside it, and a floor with no floor under it, such as the lower half of a split
 level, is set against none. A lift shaft is drawn with a cross in it, corner to corner, on every floor
-(SHT-11). A lift is never taken as a way out. A floor no stair joins to the ground floor
+(SHT-11). A lift is never taken as a way out. LVL-54: lift rooms joined floor to floor this way
+are one lift, however many floors it serves, named by the name its rooms share (else its lowest
+room's name or id): `grid describe` says each lift once with its floors, and a brief's count of
+lifts counts lifts, not lift rooms, an inclined lift among them. A floor no stair joins to the ground floor
+`lift_out_of_line`). A lift shaft is drawn with a cross in it, corner to corner, on every floor
 is said not to be checked. A floor above the ground with nothing on it to reach it by (no room
 used as a stair or a lift, and no stair or ramp stated from or to it) is a finding,
 `floor/no-stair`, when the plan draws a ground floor; its fix is the rooms-text line that adds a

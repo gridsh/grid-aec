@@ -146,6 +146,7 @@ export function accessBodies(loaded: LoadedPlan, name: string, w: Words, read: A
     const lifts = way.lifts.map((ride) => ride.car === null
       ? w.say('sheet.access.step.lift', { id: ride.board.room })
       : w.say('sheet.access.step.liftCar', { id: ride.board.room, width: units.length(ride.car.width), depth: units.length(ride.car.depth), door: ride.car.door === undefined ? '' : w.say('sheet.access.step.liftDoor', { door: units.length(ride.car.door) }) }))
+    const lifts = way.joins.filter((j) => j.kind === 'lift' || j.lift === true).map((j) => w.say('sheet.access.step.lift', { id: j.via }))
     const stepText = way.steps.length === 0
       ? w.say('sheet.access.way.noStep')
       : w.say(way.steps.length === 1 ? 'sheet.access.way.steps.one' : 'sheet.access.way.steps.many', { count: way.steps.length, steps: join(way.steps.map(stepWords)) })

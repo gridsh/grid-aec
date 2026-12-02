@@ -24,6 +24,7 @@
     "./scan": "./src/scan/index.ts",
     "./test-support/plans": "./src/test-support/plans.ts",
     "./test-support/atrium": "./src/test-support/atrium.ts",
+    "./test-support/liftBlock": "./src/test-support/liftBlock.ts",
     "./test-support/facts": "./src/test-support/facts.ts",
     "./test-support/phases": "./src/test-support/phases.ts",
     "./test-support/lab": "./src/test-support/lab.ts",

@@ -15,6 +15,7 @@ import {
   cross,
   dot,
   floorJoins,
+  isWayOut,
   floorOf,
   groundLevel,
   indexPlan,
@@ -371,7 +372,7 @@ function waysAcrossFloors(survey: Survey, from: string, to: string, ends: { read
   for (const lifts of [false, true]) {
     const found = stairJoins(survey.plan, lifts)
     const off = [...new Set(found.joins.filter((j) => j.lower.floor === fromFloor || j.upper.floor === fromFloor).map((j) => j.via))].sort()
-    const kindOf = (via: string): RouteStep['type'] => (found.joins.find((j) => j.via === via)?.kind === 'lift' ? 'lift' : 'stair')
+    const kindOf = (via: string): RouteStep['type'] => { const j = found.joins.find((j) => j.via === via); return j !== undefined && !isWayOut(j) ? 'lift' : 'stair' }
     const leaves = new Map<Route, { via: string; type: RouteStep['type'] }>()
     for (const via of off) {
       const r = routeSearch(survey, from, to, true, null, ends, false, { found, onlyJoin: via, lifts })
@@ -466,7 +467,7 @@ function routeSearch(survey: Survey, from: string, to: string, acrossFloors: boo
   const floors: string[] = []
   const steps: RouteStep[] = []
   const stairWidth = new Map(found.stairs.map((s) => [s.id, s.width] as const))
-  const lift = new Set(found.joins.filter((j) => j.kind === 'lift').map((j) => j.via))
+  const lift = new Set(found.joins.filter((j) => !isWayOut(j)).map((j) => j.via))
   for (let at = goalKey; at !== key({ floor: fromFloor, room: from });) {
     const prev = back.get(at)!
     const node = nodes.get(at)
@@ -536,7 +537,8 @@ export function stairJoins(plan: FloorPlan, lifts = false): Joins {
   }
   if (outlines.size < 2) return { joins: [], stairs: [] }
   const found = floorJoins(plan, outlines, (slice) => leftOutOn.get(wholePlan(slice).floor ?? '') ?? new Set())
-  return { joins: lifts ? found.joins : found.joins.filter((j) => j.kind !== 'lift'), stairs: found.stairs }
+  // LVL-54: an inclined lift is a lift: taken only with the lifts.
+  return { joins: lifts ? found.joins : found.joins.filter(isWayOut), stairs: found.stairs }
 }
 
 /** Where each stair on a route is met in the rooms at its ends, and how long it is on plan. */

@@ -51,6 +51,11 @@ export interface FlightProfile {
   /** The level of the floor or landing the flight rises from, and of the one it rises to. */
   readonly lower: number
   readonly upper: number
+  /**
+   * LVL-54: an inclined lift's track: its top runs on the slope from `lower` to `upper`, with no
+   * steps, so a cut follows the slope. Absent on a flight of steps.
+   */
+  readonly smooth?: true
 }
 
 /** The waist of every flight and the thickness of every landing, in metres. */
@@ -65,6 +70,7 @@ export function stairWaist(): number {
 export function flightWaist(stair: Pick<StairLayout, 'kind'>): number {
   if (stair.kind === 'ladder') return limit('ladderRung')
   if (stair.kind === 'escalator') return limit('escalatorTruss')
+  if (stair.kind === 'inclined-lift') return limit('inclinedLiftTrack')
   return stairWaist()
 }
 
@@ -93,17 +99,28 @@ export function flightProfile(stair: StairLayout, flight: StairFlight): FlightPr
   const slope = going > 0 ? riser / going : 0
   const drop = flightWaist(stair) * Math.sqrt(1 + slope * slope)
   const soffit = (s: number): number => lower + s * slope - drop
+  // LVL-54: an inclined lift's track runs on the line from the foot of its flight to its head.
+  const smooth = stair.kind === 'inclined-lift'
   const topAt = (s: number): number => {
+    if (smooth) return length > 0 ? lower + (Math.min(length, Math.max(0, s)) / length) * (upper - lower) : upper
     const k = going > 0 ? Math.min(treads - 1, Math.max(0, Math.floor(s / going))) : 0
     return lower + (k + 1) * riser
   }
   const breaks: number[] = []
-  for (let k = 1; k < treads; k++) breaks.push(k * going)
+  if (!smooth) for (let k = 1; k < treads; k++) breaks.push(k * going)
   if (slope > 0) {
     const kink = (foot - lower + drop) / slope
     if (kink > 0 && kink < length) breaks.push(kink)
   }
   breaks.sort((a, b) => a - b)
+  if (smooth) {
+    // Its track lies under the slope line, as deep as `inclinedLiftTrack` square to it.
+    const pitch = length > 0 ? (upper - lower) / length : 0
+    const under = flightWaist(stair) * Math.sqrt(1 + pitch * pitch)
+    const kink = pitch > 0 ? (foot - lower + under) / pitch : 0
+    if (kink > 0 && kink < length) breaks.push(kink)
+    return { length, topAt, bottomAt: (s) => Math.max(foot, lower + s * pitch - under), breaks, lower, upper, smooth: true }
+  }
   return { length, topAt, bottomAt: (s) => Math.max(foot, soffit(s)), breaks, lower, upper }
 }
 
@@ -132,7 +149,9 @@ export function profileRing(profile: FlightProfile, x0: number, s0: number, x1: 
     if (last === undefined || last.x !== p.x || last.y !== p.y) ring.push(p)
   }
   for (const x of xs) put(x, profile.bottomAt(sAt(x)))
-  for (let i = xs.length - 1; i > 0; i--) {
+  // LVL-54: a smooth track's top follows its slope from point to point.
+  if (profile.smooth === true) for (let i = xs.length - 1; i >= 0; i--) put(xs[i]!, profile.topAt(sAt(xs[i]!)))
+  else for (let i = xs.length - 1; i > 0; i--) {
     const top = profile.topAt(sAt((xs[i]! + xs[i - 1]!) / 2))
     put(xs[i]!, top)
     put(xs[i - 1]!, top)

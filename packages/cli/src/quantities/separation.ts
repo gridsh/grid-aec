@@ -118,7 +118,7 @@ function edgesOf(survey: Survey): { edges: Edge[]; oneWay: Separation['oneWay'];
     }
   }
   for (const join of stairJoins(survey.plan, true).joins) {
-    const type: StepType = join.kind === 'lift' ? 'lift' : 'stair'
+    const type: StepType = join.kind === 'lift' || join.lift === true ? 'lift' : 'stair'
     raw.push({ from: join.lower.room, to: join.upper.room, via: join.via, type }, { from: join.upper.room, to: join.lower.room, via: join.via, type })
   }
   const oneWay = new Map<string, string>()

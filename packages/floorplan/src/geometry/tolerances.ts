@@ -1597,6 +1597,16 @@ export const TOLERANCES = {
       "a person's head would meet it. A caller may pass a figure of its own.",
     basis: own
   },
+  inclinedLiftTrack: {
+    kind: 'limit',
+    value: 0.3,
+    unit: 'm',
+    decides:
+      'How deep an inclined lift\'s track is drawn in a section and built in 3D under the line it ' +
+      'runs on (LVL-54), square to its slope, never below the floor it starts on. The plan states ' +
+      'none. It only draws the track; it judges nothing.',
+    basis: own
+  },
   stairGoingLeast: {
     kind: 'limit',
     value: 0.15,

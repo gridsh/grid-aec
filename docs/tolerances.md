@@ -191,6 +191,7 @@ is not asked whether it was typed in feet.
 | `escalatorTruss` | limit | 1 m | How deep an escalator's truss is drawn in a section and built in 3D under its steps, square to its slope (LVL-35) |
 | `stairStrideOff` | limit | 0.12 m | Grid's own size, not a code figure: a stair that states its risers is questioned (`stair/steps-off-stride`, LVL-48) when twice its riser plus its going is further than this from `stairStepLength` |
 | `stairHeadroomLeast` | limit | 2 m | Grid's own size, not a code figure: a flight with less clear height than this over a nosing, up to the slab or the stair above, is questioned (`stair/headroom-short`, LVL-49) |
+| `inclinedLiftTrack` | limit | 0.3 m | How deep an inclined lift's track is drawn in a section and built in 3D under the line it runs on, square to its slope (LVL-54) |
 | `stairGoingLeast` | limit | 0.15 m | Grid's own size, not a code figure: a stair whose treads are shallower on its walking line is questioned (`stair/going-short`, LVL-35) |
 | `planCutHeight` | limit | 1.2 m | How high above a floor its plan is cut: a stair rising from the floor is drawn solid up to this height, with a break line there, and dashed above (SHT-11) |
 | `guardHeight` | limit | 1 m | Grid's own drawing size, not a code figure: how high a guard the plan does not state is drawn along an open edge over a drop, in sections and facades, listed as taken (SHT-60) |
