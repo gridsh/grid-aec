@@ -20,6 +20,7 @@ import { readTrace } from '../trace/traceImage'
 import { WALK_EYE_HEIGHT } from '../describe/walk'
 import { HIGHLIGHT_MAX, planParts, PREVIEW_NOTE_MAX, readPreview, writePreview, type PreviewRead, type PreviewRecord, type PreviewSelection, type PreviewView } from '../preview/record'
 import { CAMERA_ARG, CAMERA_SCHEMA, READ_TOOLS } from './readTools'
+import { MARK_ARG, marksWaitingLine, pageMarks } from './marksTool'
 import {
   BOOLEAN,
   FLOOR_ARG,
@@ -246,6 +247,9 @@ export const previewTool: GridTool = {
         `The preview shows floor ${q(shownFloor(record))} in ${record.view}${record.frame ? `, room ${q(record.frame)} framed` : ''}${record.highlight.length > 0 ? `, ${record.highlight.length} part${record.highlight.length === 1 ? '' : 's'} picked out` : ''}${record.changedBy === 'person' ? ', as the person last set it' : ''}.`,
       ]
       if (read.problem !== null) lines.push(`${read.problem}; it is taken as empty, and written afresh on the next change.`)
+      // CMD-133: the marks the person drew, waiting for grid_marks.
+      const waiting = marksWaitingLine(project, file)
+      if (waiting !== null) lines.push(waiting)
       return { text: lines.join('\n'), data: dataOf(record, record.view === '3d' ? cameraOf(plan, survey, record) : null, false) }
     }
 
@@ -324,7 +328,7 @@ export const previewSyncTool: GridTool = {
   hint: 'write-file',
   ui: { resourceUri: PREVIEW_RESOURCE_URI, visibility: ['app'] },
   description:
-    'Use this when you are Grid\'s preview page: it reads the plan\'s drawing and the record the page shares with the agent, and writes what the person did there (the floor and view chosen, a 3D camera turned, a part clicked: select, clear, or pick on the 3D picture, with add for a shift-click that adds to the selection). '
+    'Use this when you are Grid\'s preview page: it reads the plan\'s drawing and the record the page shares with the agent, and writes what the person did there (the floor and view chosen, a 3D camera turned, a part clicked: select, clear, or pick on the 3D picture, with add for a shift-click that adds to the selection; a mark drawn on the 2D drawing or taken out: mark, unmark), and answers with the marks on the floor shown. '
     + 'Pass since, the revision of the last answer, to be told only that nothing changed when nothing did; a drawing comes back when the plan, the view or the 3D camera changed, as the viewer\'s SVG with each part\'s box for 2d and as a PNG picture, but with model in 3d as the model the page draws itself and no picture. '
     + 'Do not use as an agent: grid_preview shows the person something and reads what they selected, and grid_view gives you a picture.',
   args: {
@@ -339,6 +343,9 @@ export const previewSyncTool: GridTool = {
     pick: PICK_ARG,
     camera: { ...CAMERA_ARG, description: 'The camera the person turned the 3D view to, as the last answer gave it with bearing, tilt or distance changed.' },
     model: { type: 'boolean', description: 'true when the page draws the 3D model itself (VEW-110): in 3d the drawing carries the model, each part by its plan id, and no picture, and turning the camera draws nothing again.', examples: [true] },
+    // CMD-133: the person's marks, kept beside the plan in <plan>.marks.json.
+    mark: MARK_ARG,
+    unmark: { type: 'string', id: true, description: 'The id of a mark the person took out.', examples: ['m2'] },
   },
   outputSchema: objectSchema({
     changed: BOOLEAN,
@@ -352,6 +359,7 @@ export const previewSyncTool: GridTool = {
     floors: { type: 'array' },
     parts: { type: 'array' },
     drawing: { type: ['object', 'null'] },
+    marks: { type: 'array' },
   }, ['changed', 'revision', 'planFile', 'record', 'selected']),
   async run(args, context) {
     const { project, file, plan, read } = previewOf(context, args['plan'])
@@ -391,13 +399,16 @@ export const previewSyncTool: GridTool = {
     const record = changed ? writeOf(project, file, read, { ...change, changedBy: 'person' }) : read.record
 
     const shown = resolveFloor(plan, record.floor ?? null)
+    // CMD-133: a mark drawn on the floor shown, or taken out, and the marks there; a mark is no change to the drawing.
+    const marked = pageMarks(project, file, plan, shown, args['mark'], args['unmark'] as string | undefined)
     const camera = record.view === '3d' ? cameraOf(plan, survey, record) : null
     // VEW-110: a page that draws the model itself is sent it once; a turn, a floor or a look draws nothing again.
     const live = args['model'] === true && record.view === '3d'
     const key = live ? hashOf(JSON.stringify(plan), record.view, 'model') : hashOf(JSON.stringify(plan), record.view, shown, look, camera === null ? '' : JSON.stringify(camera))
-    const revision = `${key}.${record.revision}`
-    const base = { revision, planFile: file, record: { ...record, highlight: [...record.highlight] }, selected: selectionData(plan, record.selected), selection: selectionList(plan, record), picked, ...(live ? { camera } : {}) }
+    const revision = `${key}.${record.revision}.${marked.revision}`
+    const base = { revision, planFile: file, record: { ...record, highlight: [...record.highlight] }, selected: selectionData(plan, record.selected), selection: selectionList(plan, record), picked, marks: marked.marks, ...(live ? { camera } : {}) }
     const said = [selectionWords(plan, record)]
+    if (marked.drawn !== null) said.unshift(`Kept the mark ${marked.drawn}`)
     if (picked === null && args['pick'] !== undefined) said.unshift('The click on the 3D picture met no part of the model.')
     if (args['since'] === revision) return { text: ['Nothing changed.', ...said].join('\n'), data: { changed: false, ...base } }
     if (typeof args['since'] === 'string' && args['since'].startsWith(`${key}.`)) {

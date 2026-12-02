@@ -321,6 +321,11 @@ Notes for agents and people changing this repository.
   Three) from the core's `liveModel` (`geometry/export/live.ts`, the export meshes by plan id),
   sent once by `grid_preview_sync` with `model: true`; the library's `planViewer`
   (`packages/cli/src/api/viewer.ts`) writes the same page whole for a developer to embed.
+- The person's marks (CMD-133, `packages/cli/src/personMarks/`): areas, lines, arrows and notes
+  drawn with the preview page's pens, kept in `<plan>.marks.json` beside the plan (`record.ts`),
+  never in it, each with the room and parts it touches (`touches.ts`, by `markReach`). The page
+  draws them through `grid_preview_sync`'s `mark` and `unmark`; the agent reads, answers and
+  clears them with `grid_marks` (`src/mcp/marksTool.ts`).
 - The library (CMD-73, `packages/cli/src/api/`): `import { compileRooms, checkPlan } from 'ongrid'`,
   each call in memory with no project folder (`loadPlanText` given no project) and a refusal
   returned as its error record. A change runs `writeChange`'s steps without the file

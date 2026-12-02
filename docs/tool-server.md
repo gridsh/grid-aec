@@ -55,6 +55,7 @@ the same facts as data; a view also returns its picture. A length argument is me
 | `grid_preview` | Shows the person a floor in 2d or 3d in Grid's preview, a room framed, parts picked out and a note, and answers with the picture the preview shows; with no argument but `plan`, reads what the person selected by clicking (see [below](#the-preview-shared-with-the-person)) |
 | `grid_preview_sync` | The preview page's own call, which a host that shows MCP Apps lists for the page only: the drawing, the shared record, and what the person did there. Not for an agent |
 | `grid_export` | Writes DXF, IFC, GLB, OBJ, GeoJSON or JSON into `exports/`, and says what the file leaves out of the plan (the file says it too); a file that would hold nothing of the plan is refused. A GLB or OBJ with no `floor` holds every floor at its elevation ([every floor in one 3D file](commands.md#every-floor-in-one-3d-file-vew-64)); `floors` lists the floors a file holds with their elevations and `floorsLeftOut` the plan's floors it does not hold. A DXF with no `floor` holds every floor, each on a layout of its own, at the largest standard scale it fits on A3 or at `scale`; `floor` takes a floor's id or name, or `all` for one file per floor (`files`), `out` names the file to write, and `sheets` says each sheet's scale and whether its floor fits ([every floor in one DXF](commands.md#every-floor-in-one-dxf-at-a-scale-that-fits-vew-72)). A DXF takes its layers and pens from `dxf-layers.json` in the project folder when there is one, and answers with it as `dxfProfile` ([what the DXF holds](commands.md#what-the-dxf-holds-hnd-1)). A GLB or OBJ takes `roofs: false` to leave the roofs out and `arcSegments`, the pieces a whole circle of curved wall is written with; an OBJ's `grid.mtl` is written beside it and answered as `materials` ([3D files](3d-files.md)). A GeoJSON or JSON is the plan's geometry as data, every floor in one frame: rooms, doors, walls and items as coordinates, clear widths, swing areas, glass, door states and keep-out zones ([the plan as data](plan-data.md)). A CSV or XLSX is one table, `what` (`estimate`, `takeoff`, `areas`, `doors`, `windows`, `rooms` or `finishes`), in `units` and the dialect of `decimal`, its header on line 1 and the label last, with the CSV text in the answer as `csv` ([a table for a spreadsheet](commands.md#a-table-for-a-spreadsheet-csv-and-xlsx-vew-83)). A `map` is `grid_map`'s robot map with its defaults, `doors` `open` or `closed`, its frame and files in `map` |
+| `grid_marks` | Reads the marks the person drew on the preview (areas, lines, arrows and notes), each with the room and parts it touches; answers one, and clears the ones acted on. Writes `<plan>.marks.json`, never the plan (see [below](#marks-the-person-draws-on-the-preview)) |
 | `grid_sheet` | Writes the plan as an A3 PDF into `exports/`, a client or check sheet answering with a small picture of each page (VEW-62): layout `client` (cover, a page per floor, the words as `sheet`) or `check` (every id, use and finding) or `access` (SHT-27: the access measurements drawn on each floor, then tabled against the person's figures, with what was not looked at); or layout `drawing`, every floor (or the `floor` asked for) at one true scale (`scale`, `paper`, `split`, `roomSizes`) as a vector PDF of a page each and an SVG and a PNG of each page, with the PNGs in the answer |
 | `grid_map` | Writes a robot map, an occupancy grid, into `exports/` (VEW-103): per floor a PGM or PNG (`format`) and the YAML a navigation stack reads (ROS `map_server`, Nav2), every floor in one frame, at `resolution` (0.05 m) and `origin` (the building's corner less 0.5 m), walls, windows, columns and kept-out rooms occupied, fixtures and furniture too unless `obstacles` is `walls`, doors by their `door state` fact or `doors` `open` or `closed`; `floor` and `out` (a `.yaml`) for one floor ([a robot map](commands.md#a-robot-map-an-occupancy-grid-vew-103)) |
 | `grid_mark_start` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside the plan, for `grid_diff` to compare with, with `who` set it and a `note`; or takes one off. The latest 20, the oldest rolling off |
@@ -942,7 +943,7 @@ stills as before.
 `grid_preview_sync` is the page's call (`_meta.ui.visibility` `app`). It takes `plan`, `since`
 (the revision the page has), `look` (`working` or `dark`), and what the person did: `floor`,
 `view`, `select` (an id), `clear`, `pick` (`x` and `y` on the 3D picture, 0 to 1 from its
-top-left corner) and `camera`. It answers `changed`, `revision` (the drawing's key and the
+top-left corner) and `camera`, and the person's marks, `mark` and `unmark` ([below](#marks-the-person-draws-on-the-preview)). It answers `changed`, `revision` (the drawing's key and the
 record's revision), `planFile`, `record`, `selected` and `picked`; when the drawing changed,
 `floors`, `parts` and `drawing` (2d: `svg` and each part's `box` in the SVG's frame; 3d: its
 `camera`) with the picture as a PNG; when only the record changed, `drawing` is null; when
@@ -998,6 +999,41 @@ agent. With no host at all, `grid preview` serves the same page on 127.0.0.1, an
 
 Which hosts show an MCP App from a local tool server is not settled here: Grid follows the
 MCP Apps standard of 2026-01-26 and has been tried against a stand-in host, not a real one.
+
+### Marks the person draws on the preview
+
+Read this when the person says "what I marked", "this corner" or "here" after drawing on the
+preview, or `grid_preview` says marks are waiting (CMD-133). Some wishes are about a place, not a
+part ("open this corner up"), so the page has pens beside the 2D/3D buttons: Area (drag round
+it), Line and Arrow (drag from one end to the other; the arrow points at the end) and Note (type
+its words, then click where it goes). Words typed in the box beside the pens go with any mark.
+The pens draw on the 2D drawing only. Each mark is drawn over the plan with its id and words,
+and listed under the drawing, where the person can take it out again.
+
+A mark is never part of the plan: it is kept beside it in `<plan>.marks.json`
+(`plan.marks.json` beside `plan.json`), which no export, sheet, drawing or check reads, so you
+stay the plan's only writer. Each mark holds its `id` (`m1`, `m2`, ..., never given again), its
+`shape` (`area`, `line`, `arrow` or `note`), its `floor`, its `points` in plan metres with y up
+(an area's outline, a line's or an arrow's run with the head last, a note's one point), the
+person's `text`, `at` (when it was drawn), and what it touches, worked out when it was drawn:
+`room` (the room holding the note, the arrow's head, or the middle of the line or area; else the
+first it touches), `rooms` (every room it covers or crosses), `parts` (walls, doors, windows,
+openings, items and site things it covers, or comes within `markReach`, 0.3 m, of; nearest
+first, at most 60, with `more` for the rest) and `answer`, yours.
+
+`grid_marks` with no argument but `plan` lists every mark in a line: its shape, floor, where it
+lies, its room, its words, what else it touches (a part the plan no longer has is said to be
+gone) and your answer. `mark` alone reads one. Act on a mark with the tools that change the
+plan, then answer it, `mark` and `answer` (one short sentence of your own, which the page shows
+under the mark), and clear it, `clear` with its id or `["all"]`, which takes it off the page. Its
+data: `marks` (each as in the file), `waiting`, `answered`, `cleared`, `revision`, `planFile`
+and `marksFile`. `grid_preview` read with no argument but `plan` ends with a line saying how
+many marks are waiting, and in an MCP App the page tells the host when a mark is drawn.
+
+The page draws a mark through `grid_preview_sync`'s `mark` (`shape`, `points`, `text`) on the
+floor it shows, and takes one out with `unmark` (its id); every answer carries `marks`, those on
+the floor shown, and its `revision` takes the marks file's, so an answer or a clear reaches the
+page within a read.
 
 ## Measuring from faces, and a room's height
 
