@@ -80,7 +80,6 @@ export const MET_IS_NOT_ALLOWED = 'A line met says the drawing holds what the pe
 
 /** What Grid takes one mat to be, for a size in mats in a room's name: 0.9 × 1.8 m, its own reading of a mat, citing no document. */
 export const MAT = { width: 0.9, length: 1.8 } as const
-const MAT_AREA = MAT.width * MAT.length
 
 const q = (text: string): string => JSON.stringify(text)
 const n2 = (value: number): string => smallMetres(value)
