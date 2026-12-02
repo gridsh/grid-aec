@@ -46,13 +46,14 @@ function building(country: string | null, options: { stated?: boolean } = {}): R
   return { ...raw, rooms, ...(country === null ? {} : { site: { country } }) }
 }
 
-interface Row { habitable: number; carrez: number; floorArea: number | null }
+interface Row { habitable: number | null; carrez: number | null; floorArea: number | null }
 interface LeftOut { floor: string; room: string | null; why: string; area: number }
-interface Record_ { name: string; document: string; clause: string; status: string; read: boolean; verifiedBy: unknown[]; figures: Record<string, { value: number; unit: string }>; leftOut: LeftOut[] }
 interface French {
   country: string
-  measures: { habitable: Record_; carrez: Record_; floor: Record_ }
-  homes: { id: string | null; name: string | null; habitable: number; carrez: number; smallLot: boolean }[]
+  figures: Record<string, unknown> | null
+  needs: Record<'habitable' | 'carrez' | 'floor', string[]>
+  leftOut: Record<'habitable' | 'carrez' | 'floor', LeftOut[]>
+  homes: { id: string | null; name: string | null; habitable: number | null; carrez: number | null; smallLot: boolean }[]
   floors: (Row & { floor: string })[]
   total: Row
   collective: boolean
@@ -60,21 +61,23 @@ interface French {
 }
 interface Areas { frenchAreas?: French; floors: { floor: string; grossInternal: number | null }[] }
 
+/** Invented figures, as a person would give them from the document they measure by: none is Grid's. */
+const FIGURES = { lowest_height: 2, smallest_lot: 43, common_share: 0.05, source: 'invented for this test' }
+
 const sum = (values: readonly number[]): number => values.reduce((a, c) => a + c, 0)
 const of = (list: readonly LeftOut[], why: string, room?: string): number => sum(list.filter((o) => o.why === why && (room === undefined || o.room === room)).map((o) => o.area))
 
 describe('grid_areas in France (CMD-132)', () => {
   it('gives each flat its habitable and lot area, each by its own measure, and lists what each leaves out', async () => {
-    const reply = await open({ 'fr.json': building('FR') }).call('grid_areas', { plan: 'fr.json', whole: true })
+    const reply = await open({ 'fr.json': building('FR') }).call('grid_areas', { plan: 'fr.json', whole: true, french_figures: FIGURES })
     expect(reply.isError, reply.text).not.toBe(true)
     const data = reply.data as unknown as Areas
     const french = data.frenchAreas!
     expect(french.country).toBe('FR')
-    for (const m of ['habitable', 'carrez', 'floor'] as const) {
-      expect(french.measures[m]).toMatchObject({ status: 'ai-found', read: false, verifiedBy: [] })
-      expect(french.measures[m].figures['lowestHeight']).toEqual({ value: 1.8, unit: 'm' })
-    }
-    const { habitable, carrez } = french.measures
+    expect(french.figures).toEqual({ source: 'invented for this test', lowestHeight: 2, smallestLot: 43, commonShare: 0.05 })
+    expect(french.needs).toEqual({ habitable: [], carrez: [], floor: [] })
+    const habitable = { leftOut: french.leftOut.habitable }
+    const carrez = { leftOut: french.leftOut.carrez }
     // The stated stair: its flights on the living room it rises from, its opening in the bedroom over it.
     const flights = of(habitable.leftOut, 'stair', 'living-b')
     const opening = of(habitable.leftOut, 'stair', 'bed-b')
@@ -84,14 +87,15 @@ describe('grid_areas in France (CMD-132)', () => {
     expect(of(habitable.leftOut, 'lowHeadroom', 'bed-a')).toBeCloseTo(6, 6)
     const [a, bFlat] = french.homes
     // Flat A: the cellar is below the ground floor and a cellar; the balcony is outdoor space.
-    expect(a).toMatchObject({ id: 'A', name: 'Flat A', smallLot: false })
+    // Its lot, 42 m², is under the person's smallest lot, so it has no lot area.
+    expect(a).toMatchObject({ id: 'A', name: 'Flat A', smallLot: true, carrez: null })
     expect(a!.habitable).toBeCloseTo(24 + 24 - 6, 6)
-    expect(a!.carrez).toBeCloseTo(24 + 24 - 6, 6)
     expect(of(habitable.leftOut, 'belowGround', 'cellar-a')).toBeCloseTo(24, 6)
     expect(of(carrez.leftOut, 'cellar', 'cellar-a')).toBeCloseTo(24, 6)
     expect(of(habitable.leftOut, 'outdoor', 'balcony-a')).toBeCloseTo(9, 6)
     // Flat B: the garage is out of both; the plant room is out of the habitable area, in the lot's.
     expect(bFlat!.habitable).toBeCloseTo(16 + 24 - flights - opening, 6)
+    expect(bFlat!.smallLot).toBe(false)
     expect(bFlat!.carrez).toBeCloseTo(16 + 7.6 + 24 - flights - opening, 6)
     expect(of(habitable.leftOut, 'plant', 'plant-b')).toBeCloseTo(7.6, 6)
     expect(of(carrez.leftOut, 'plant')).toBe(0)
@@ -100,15 +104,16 @@ describe('grid_areas in France (CMD-132)', () => {
     expect(of(habitable.leftOut, 'commonParts')).toBeCloseTo(3 * 8, 6)
 
     // Per level and in all: the habitable and lot areas add up the flats'.
-    expect(sum(french.floors.map((f) => f.habitable))).toBeCloseTo(french.total.habitable, 6)
-    expect(french.total.habitable).toBeCloseTo(a!.habitable + bFlat!.habitable, 6)
-    expect(french.total.carrez).toBeCloseTo(a!.carrez + bFlat!.carrez, 6)
+    expect(sum(french.floors.map((f) => f.habitable!))).toBeCloseTo(french.total.habitable!, 6)
+    expect(french.total.habitable).toBeCloseTo(a!.habitable! + bFlat!.habitable!, 6)
+    // A level's lot area holds every lot's rooms, the small lot's too.
+    expect(french.total.carrez).toBeCloseTo(42 + bFlat!.carrez!, 6)
     expect(french.floors.find((f) => f.floor === 'basement')).toMatchObject({ habitable: 0, carrez: 0 })
 
     // The floor area: the gross internal area less the openings, parking, plant, cellars and low
     // floor, then less the common share, two flats being reached through the common stair.
     expect(french).toMatchObject({ collective: true, commonServed: true })
-    const floorOut = french.measures.floor.leftOut
+    const floorOut = french.leftOut.floor
     expect(of(floorOut, 'stair', 'stair-1')).toBeCloseTo(8, 6)
     expect(of(floorOut, 'stair', 'stair-2')).toBeCloseTo(8, 6)
     expect(of(floorOut, 'stair', 'bed-b')).toBeCloseTo(opening, 6)
@@ -116,7 +121,7 @@ describe('grid_areas in France (CMD-132)', () => {
     expect(of(floorOut, 'cellar', 'cellar-a')).toBeCloseTo(24, 6)
     expect(of(floorOut, 'plant', 'plant-b')).toBeCloseTo(7.6, 6)
     expect(of(floorOut, 'lowHeadroom', 'bed-a')).toBeCloseTo(6, 6)
-    const share = french.measures.floor.figures['commonShare']!.value
+    const share = FIGURES.common_share
     for (const f of french.floors) {
       const gross = data.floors.find((g) => g.floor === f.floor)!.grossInternal!
       const off = sum(floorOut.filter((o) => o.floor === f.floor && o.why !== 'commonShare').map((o) => o.area))
@@ -127,10 +132,10 @@ describe('grid_areas in France (CMD-132)', () => {
 
     // The words: each measure by its own name, its record named, what it leaves out, no verdict.
     expect(reply.text).toContain('each by its own measure and never one for another')
-    expect(reply.text).toMatch(/"Flat A": surface habitable 42\.00 m², surface Carrez 42\.00 m²\./)
-    expect(reply.text).toContain("surface habitable (Code de la construction et de l'habitation, R156-1)")
+    expect(reply.text).toMatch(/"Flat A": surface habitable 42\.00 m², surface Carrez not given \(under your smallest lot, so no surface Carrez\)\./)
+    expect(reply.text).toContain('Measured by your figures (lowest height 2 m, smallest lot 43 m², common share 5 %), from "invented for this test".')
     expect(reply.text).toContain('Left out of surface Carrez: ')
-    expect(reply.text).toContain('found by an AI and checked by no person')
+    expect(reply.text).not.toMatch(/R156|R111|1\.80|67-223/)
     expect(reply.text).not.toMatch(/complies|approved/i)
   })
 
@@ -138,7 +143,7 @@ describe('grid_areas in France (CMD-132)', () => {
     const raw = building('FR', { stated: false })
     const house = { ...raw }
     delete house['flats']
-    const reply = await open({ 'house.json': house }).call('grid_areas', { plan: 'house.json', floor: 'ground', whole: true })
+    const reply = await open({ 'house.json': house }).call('grid_areas', { plan: 'house.json', floor: 'ground', whole: true, french_figures: { lowest_height: 2, smallest_lot: 5, source: 'invented' } })
     expect(reply.isError, reply.text).not.toBe(true)
     const french = (reply.data as unknown as Areas).frenchAreas!
     expect(french).toMatchObject({ collective: false, commonServed: false })
@@ -147,8 +152,31 @@ describe('grid_areas in France (CMD-132)', () => {
     // The living rooms count; the stair and the plant room are out of the habitable area.
     expect(french.homes[0]!.habitable).toBeCloseTo(24 + 16, 6)
     expect(french.homes[0]!.carrez).toBeCloseTo(24 + 16 + 7.6, 6)
-    expect(french.measures.floor.leftOut.some((o) => o.why === 'commonShare' || o.why === 'plant')).toBe(false)
+    expect(french.needs.floor).toEqual([])
+    expect(french.leftOut.floor.some((o) => o.why === 'commonShare' || o.why === 'plant')).toBe(false)
     expect(reply.text).toContain("The plan's rooms, as one home: ")
+  })
+
+  it('gives no figure a measure needs a figure for, and names the figures it needs', async () => {
+    const none = await open({ 'fr.json': building('FR') }).call('grid_areas', { plan: 'fr.json', whole: true })
+    expect(none.isError, none.text).not.toBe(true)
+    const french = (none.data as unknown as Areas).frenchAreas!
+    expect(french.figures).toBeNull()
+    expect(french.needs).toEqual({ habitable: ['lowest_height'], carrez: ['lowest_height', 'smallest_lot'], floor: ['lowest_height', 'common_share'] })
+    for (const home of french.homes) expect(home).toMatchObject({ habitable: null, carrez: null, smallLot: false })
+    expect(french.total).toEqual({ habitable: null, carrez: null, floorArea: null })
+    expect(french.leftOut).toEqual({ habitable: [], carrez: [], floor: [] })
+    expect(none.text).toContain('No surface habitable: it needs your "lowest_height" in french_figures')
+    expect(none.text).toContain('No surface Carrez: it needs your "lowest_height" and "smallest_lot"')
+    // With the height only: the habitable area, and neither the lot area nor, the flats being reached through common parts, the floor area.
+    const height = await open({ 'fr.json': building('FR') }).call('grid_areas', { plan: 'fr.json', whole: true, french_figures: { lowest_height: 2, source: 'invented' } })
+    const some = (height.data as unknown as Areas).frenchAreas!
+    expect(some.needs).toEqual({ habitable: [], carrez: ['smallest_lot'], floor: ['common_share'] })
+    expect(some.total.habitable).toBeGreaterThan(0)
+    expect(some.total).toMatchObject({ carrez: null, floorArea: null })
+    // A figure with no source, or out of range, is refused.
+    expect((await b!.call('grid_areas', { plan: 'fr.json', french_figures: { lowest_height: 2 } })).isError).toBe(true)
+    expect((await b!.call('grid_areas', { plan: 'fr.json', french_figures: { lowest_height: 180, source: 'cm by mistake' } })).isError).toBe(true)
   })
 
   it('gives none elsewhere, and the country on the call wins', async () => {

@@ -322,16 +322,17 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-96: four more, the into and measured_to fields' descriptions and refusals.
   'packages/cli/src/mcp/outdoorRulesArg.ts': [16, 'tools'],
   // CMD-133: two more, the page's mark and unmark.
-  'packages/cli/src/mcp/previewTools.ts': [46, 'tools'],
   // CMD-133: grid_marks, its description, arguments, answers and refusals, and the page's mark argument.
   // CMD-134: three more, the page's ask argument and a request in grid_marks' description.
-  'packages/cli/src/mcp/marksTool.ts': [22, 'tools'],
   // CMD-133: the marks in words for the agent, and the refusals of a mark, an id or an answer.
   // CMD-134: one more, what a request asks the agent to do.
-  'packages/cli/src/personMarks/change.ts': [9, 'tools'],
   // CMD-134: a drag turned into a request, its words and refusals.
+  'packages/cli/src/mcp/previewTools.ts': [46, 'tools'],
+  'packages/cli/src/mcp/marksTool.ts': [22, 'tools'],
+  'packages/cli/src/personMarks/change.ts': [9, 'tools'],
   'packages/cli/src/personMarks/ask.ts': [16, 'tools'],
   'packages/cli/src/personMarks/record.ts': [9, 'tools'],
+  'packages/cli/src/mcp/frenchFiguresArg.ts': [11, 'tools'],
   // CMD-7: its instructions' paragraphs are in guide/paragraphs.ts now.
   'packages/cli/src/mcp/protocol.ts': [14, 'agent'],
   // ARE-14: one more, grid_areas' description of the party walls, free floor and outdoor_rules.
@@ -853,7 +854,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/floorplan/src/types/planText.ts': [6, 'notYet'],
   'packages/floorplan/src/types/sheet.ts': [19, 'notYet'],
   'packages/floorplan/src/types/units.ts': [7, 'notYet'],
-  'packages/rules/src/checks/figures.ts': [13, 'provenance'],
+  'packages/rules/src/checks/figures.ts': [7, 'provenance'],
   'packages/rules/src/checks/place.ts': [1, 'command'],
   'packages/rules/src/lookup/prompt.ts': [18, 'agent'],
   'packages/rules/src/notes/notes.ts': [6, 'notYet'],
@@ -1107,6 +1108,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // (mcp/areasByAnswer.ts 2, mcp/readTools.ts 1, mcp/outputFields.ts 1), within the ceiling (odd/tasks/ARE-120.md).
     // and CMD-101 68: the figure packs' answer, a pack file's refusals and the packs folder's problems
     // (figurePacks/answer.ts 15, figurePacks/pack.ts 48, figurePacks/read.ts 5), within the ceiling (odd/tasks/CMD-101.md).
+    // and CMD-132 13: grid_areas's french_figures (mcp/frenchFiguresArg.ts 11), its line in the description and its
+    // output field (mcp/readTools.ts 1, mcp/outputFields.ts 1), within the ceiling (odd/tasks/CMD-132.md).
     // and WRT-107 48: grid_mark_source (mcp/markTool.ts 16), grid_mark_accessible (mcp/accessibleTool.ts 16),
     // their output fields and a taped reading's (mcp/outputFields.ts 5), the survey topic (mcp/roomsGrammar.ts 5),
     // a taped reading's refusals (types/floorplan.ts 7) and what tapedAngleAgree decides (geometry/tolerances.ts 2)
