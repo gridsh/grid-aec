@@ -78,6 +78,7 @@ import { helpTool } from './helpTool'
 import { respaceRowTool } from './roomRowTool'
 import { mapTool } from './mapTool'
 import { setStagesTool, stagesTool } from './stagesTools'
+import { addExtensionTool } from './extensionTool'
 import { commonArgDescriptions, listedDefinition } from './toolList'
 import { REFUSAL_DATA_NAME, refusalRecord } from '../refusal/record'
 import { inGroups, type ToolGroup } from './toolGroups'
@@ -129,6 +130,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   // WRT-96: a row of rooms written with a rooms line given a new count, written as rooms text is.
   respaceRowTool,
   ...EDIT_TOOLS,
+  // WRT-108: an extension across a side of the building, after the room edits.
+  addExtensionTool,
   // WRT-73: phases set without hand-editing: the plan as it stands as existing, parts by id or room, one plan from two.
   ...PHASE_TOOLS,
   // WRT-75: a fit-out started on a base plan, which stays read-only.

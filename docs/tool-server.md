@@ -76,6 +76,7 @@ the same facts as data; a view also returns its picture. A length argument is me
 | `grid_merge_rooms` | Knocks two rooms into one, taking out the stretch of wall they share. Two rooms of different uses need `use`, or `zones` to keep both as zones of one open-plan room ([Zones inside one room](plan-file.md#zones-inside-one-room)); left out, the call is refused and asks. The verdict names any use the plan no longer has |
 | `grid_split_room` | Splits a room with a new wall, the new room taking one side, with a door in it. It gives both measured areas and checks the remaining room for windows, including ones placed by a pattern. With `at` instead of `side` and `size` (CMD-135), a room with a curved side is split radially: the new wall runs from `at` metres along the curve's centre line (negative: from its end), toward the curve's centre, to the room's other side, a straight wall, a corner, a curve (cut there, the rooms on its other side listing its pieces) or, in a round room, the far side of the same curve; the new room takes the stretch from the end `at` is measured from, and `curve` names the curved wall of a room with more than one |
 | `grid_add_room` | Builds a room, or outdoor space such as a porch or deck, against the outside of a side of a room, saying what happens to openings in the wall it covers ([outdoor space](#outdoor-space-with-grid_add_room)). With `curve` instead of `side` (CMD-135), it builds along a curved wall of that room, on its far side: two radial side walls and a new curve round the same centre `depth` metres off, along `width` metres of the curve from `at` (its side walls' centre lines; the whole curve, or centred, when left out); the curve is cut where the side walls meet it and the stretch between is an inside wall. With `curve`, `outdoor`, `roofed`, `edge` (`open` or `railing` with `railing_height`) and the other outdoor arguments work as on a straight side (CMD-136): the new room is outdoor space, left out of the gross internal area, its curved far side and two radial sides open or railed; `edge posts` and `door_width` are refused there |
+| `grid_add_extension` | Builds an extension across a side of the building in one call: a `depth` (old wall's outside face to the new end wall's), the full width between the party walls unless `width` (with `from` and `distance`) is given, the party walls or the house's own side walls carried out to the new end wall (a wall through floors carried on that floor by a new piece), its own side wall where it stops short of one, the old wall knocked through (`old_wall open`, its doors and windows taken out) or kept (`keep`, its doors kept, its windows taken out, `opening_width` for a new opening), its walls `thickness` thick (else the old wall's) and its own roof over it ([an extension across a side](#an-extension-across-a-side-with-grid_add_extension)) |
 | `grid_stretch` | Makes the whole building wider or longer, at its outside wall or through a room, to any of the eight compass ways. A building turned on the drawing, with no wall facing the way asked, is stretched along its own axis nearest it (said in `guessed`); one turned 45 degrees, with two axes as near, is refused naming both. A stretch that would turn a wall crossing its line at an angle is refused, naming each wall and its turn |
 | `grid_rename_room` | Renames a room or changes its use, saying which checks now look at it, names its floor, wall, ceiling and skirting finishes (for many rooms, a wall face, a band or no skirting, `grid_set_finishes`), or says whether it is heated or cooled (`conditioned`, ARE-60). It gives a room another use with what serves it in one call ([below](#a-room-given-another-use-with-what-serves-it)) |
 | `grid_square_scan` | Squares a scanned plan: turns each wall marked scanned (every wall with `all`) within about 3 degrees of the plan's main directions onto them, and says how far each wall turned and moved ([Where a value came from](plan-file.md#where-a-value-came-from)) |
@@ -136,6 +137,32 @@ the same facts as data; a view also returns its picture. A length argument is me
 | `grid_save_view` | Saves a camera record `grid_view` returned under a name, with the plan, in its `views`, as Grid's setting and as BCF's camera; with `replace` over a view of that name, with `remove` takes one out ([below](#a-camera-you-can-set-and-saved-views)) |
 
 In a plan that states a phase, an edit is building work. `correction` on `grid_change_opening`, `grid_change_wall`, `grid_move_room_side`, `grid_mirror`, `grid_merge_rooms`, `grid_split_room`, `grid_add_room`, `grid_stretch`, `grid_square_scan`, `grid_fill_room`, `grid_add_opening` and `grid_change_rooms` makes the change a correction of the survey instead: it is made in place and no part's phase changes ("the hall is on the right, actually"; [plan-file.md](plan-file.md#existing-demolished-and-new)). The first change on one of them that makes building work in a plan with none yet, made without `correction` (a surveyed door moved just after `grid_start_works`), says in `guessed` that it was taken as the work, and that `grid_undo` and the same change with `correction` make it a fix of the survey.
+
+### An extension across a side with grid_add_extension
+
+`grid_add_extension` (`grid edit extend`) builds a rear, side or front extension across a whole side
+of a floor, where `grid_add_room` builds against one room. The side is the run of straight outside
+walls whose rooms face that way, on the outermost line; its ends are the walls square to it there:
+a party wall is measured to its centre line, any other wall to its outer face.
+
+- Width: the full width between those ends when `width` is left out. A narrower one stands against
+  the one party wall (else centred), or `from` an end at `distance`; a width that runs past an end
+  is refused, naming that end and by how much.
+- Walls: a wall the extension ends on is carried out to its new end wall, so the party walls are as
+  long as the extension; a party wall that rises through floors is carried on the extension's floor
+  only, by a new piece. Its other walls are new, `thickness` thick, else as thick as the old wall.
+- The old wall: cut where the extension starts and ends, the stretch it covers knocked through
+  (`open`, a dividing line, the rooms behind opening into it) or kept (`keep`, an inside wall: its
+  doors stay, its windows go, as they would look into the extension; with no door there,
+  `opening_width` gives it an opening, else the call is refused).
+- The roof: on a floor that states none, its own roof `over` the new room (flat, or `mono-pitch`,
+  `gable` or `hip` at `pitch`, a mono-pitch rising towards the house), its eaves at its walls'
+  height. A floor holds one roof: where the floor's roof stands over all of it, that roof is set
+  over the rooms it stood over and the extension takes a flat roof beside it; a sloped one is
+  refused there. The floors above are marked `overhang: meant`, as they now stand back from it.
+
+A floor that states its outline, a side with no straight outside wall, a room already standing
+where it would go, and an opening a cut would run through are refused, with nothing written.
 
 ### Outdoor space with grid_add_room
 
