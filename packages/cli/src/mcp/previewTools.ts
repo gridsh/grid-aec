@@ -20,7 +20,7 @@ import { readTrace } from '../trace/traceImage'
 import { WALK_EYE_HEIGHT } from '../describe/walk'
 import { HIGHLIGHT_MAX, planParts, PREVIEW_NOTE_MAX, readPreview, writePreview, type PreviewRead, type PreviewRecord, type PreviewSelection, type PreviewView } from '../preview/record'
 import { CAMERA_ARG, CAMERA_SCHEMA, READ_TOOLS } from './readTools'
-import { MARK_ARG, marksWaitingLine, pageMarks } from './marksTool'
+import { ASK_ARG, MARK_ARG, marksWaitingLine, pageMarks } from './marksTool'
 import {
   BOOLEAN,
   FLOOR_ARG,
@@ -328,7 +328,7 @@ export const previewSyncTool: GridTool = {
   hint: 'write-file',
   ui: { resourceUri: PREVIEW_RESOURCE_URI, visibility: ['app'] },
   description:
-    'Use this when you are Grid\'s preview page: it reads the plan\'s drawing and the record the page shares with the agent, and writes what the person did there (the floor and view chosen, a 3D camera turned, a part clicked: select, clear, or pick on the 3D picture, with add for a shift-click that adds to the selection; a mark drawn on the 2D drawing or taken out: mark, unmark), and answers with the marks on the floor shown. '
+    'Use this when you are Grid\'s preview page: it reads the plan\'s drawing and the record the page shares with the agent, and writes what the person did there (the floor and view chosen, a 3D camera turned, a part clicked: select, clear, or pick on the 3D picture, with add for a shift-click that adds to the selection; a mark drawn on the 2D drawing or taken out: mark, unmark; a part dragged with the Move pen: ask), and answers with the marks on the floor shown. '
     + 'Pass since, the revision of the last answer, to be told only that nothing changed when nothing did; a drawing comes back when the plan, the view or the 3D camera changed, as the viewer\'s SVG with each part\'s box for 2d and as a PNG picture, but with model in 3d as the model the page draws itself and no picture. '
     + 'Do not use as an agent: grid_preview shows the person something and reads what they selected, and grid_view gives you a picture.',
   args: {
@@ -346,6 +346,8 @@ export const previewSyncTool: GridTool = {
     // CMD-133: the person's marks, kept beside the plan in <plan>.marks.json.
     mark: MARK_ARG,
     unmark: { type: 'string', id: true, description: 'The id of a mark the person took out.', examples: ['m2'] },
+    // CMD-134: a part dragged with the Move pen, kept as a request on a mark.
+    ask: ASK_ARG,
   },
   outputSchema: objectSchema({
     changed: BOOLEAN,
@@ -400,7 +402,7 @@ export const previewSyncTool: GridTool = {
 
     const shown = resolveFloor(plan, record.floor ?? null)
     // CMD-133: a mark drawn on the floor shown, or taken out, and the marks there; a mark is no change to the drawing.
-    const marked = pageMarks(project, file, plan, shown, args['mark'], args['unmark'] as string | undefined)
+    const marked = pageMarks(project, file, plan, shown, args['mark'], args['unmark'] as string | undefined, args['ask'])
     const camera = record.view === '3d' ? cameraOf(plan, survey, record) : null
     // VEW-110: a page that draws the model itself is sent it once; a turn, a floor or a look draws nothing again.
     const live = args['model'] === true && record.view === '3d'

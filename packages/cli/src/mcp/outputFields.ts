@@ -54,6 +54,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   arguments: 'The arguments the call took, as given.',
   arrangement: 'How the bars of a layout are laid out along corridors: rows, wings or a court.',
   as: 'The form the answer is written in.',
+  ask: 'A request the person made by dragging a part in the preview: the part, the way, about how far in metres, and the call that makes it; null on a mark that is no request.',
   asked: `What was asked for, as given: text, or a figure in the unit its tool names (a count, metres or square metres).`,
   aspectRatio: `Width divided by height of the picture. A ratio, no unit.`,
   assumed: 'What Grid assumed because the plan did not say: true or false, or a list of the assumptions in words.',

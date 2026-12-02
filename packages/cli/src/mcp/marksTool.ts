@@ -5,8 +5,9 @@
  */
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { PathRefused, type Project } from '../fs/projectFiles'
-import { answeredMarks, drawMark, markData, markLine, waitingLine, withoutMarks, type MarkInput } from '../personMarks/change'
+import { answeredMarks, drawAsk, drawMark, markData, markLine, waitingLine, withoutMarks, type MarkInput } from '../personMarks/change'
 import { MarkRefused, MARK_POINTS_MAX, MARKS_MAX, MARK_TEXT_MAX, readMarks, shapeOf, writeMarks, type MarksRead, type PersonMark } from '../personMarks/record'
+import type { AskInput } from '../personMarks/ask'
 import { listSchema, NUMBER, objectSchema, PLAN_ARG, readPlan, STRING, ToolRefusal, type GridTool } from './toolkit'
 
 export const MARKS_TOOL_NAME = 'grid_marks'
@@ -27,6 +28,7 @@ const MARK_SCHEMA = {
     parts: { type: 'array' },
     more: NUMBER,
     answer: { type: ['string', 'null'] },
+    ask: { type: ['object', 'null'] },
   },
 }
 
@@ -36,6 +38,7 @@ export const marksTool: GridTool = {
   hint: 'write-file',
   description:
     'Use this when the person has drawn on Grid\'s preview (an area, a line, an arrow or a note such as "bigger here" or "door here?"), or says "what I marked", to read their marks: each by id with its shape, floor, words, the room it is about and the rooms, walls, doors, windows and items it touches, and its points in metres (y up). '
+    + 'A mark with ask is a request the person made by dragging a wall, a room\'s side, a door or a window: the part, the way, about how far, and the call that makes it; make it with that tool (its checks may refuse it), or decide not to, then answer with what changed or why it did not. '
     + 'Act on a mark with the tools that change the plan, then answer it (mark and answer, one short sentence the person sees under the mark) and clear it (clear, by id, or ["all"]) once you have acted on it. '
     + `The marks are kept beside the plan in <plan>.marks.json, at most ${MARKS_MAX}; they are never part of the plan, and this tool changes nothing in it. `
     + 'Do not use to show the person something (grid_preview), to put a note on the drawing itself (grid_annotate), or to read what they clicked (grid_preview).',
@@ -142,6 +145,29 @@ export const MARK_ARG = {
   },
 } as const
 
+/** CMD-134: the argument the preview page sends a drag with the Move pen in. */
+export const ASK_ARG = {
+  type: 'object',
+  description: 'A part the person dragged with the Move pen on the 2D drawing of the floor shown: its id (a wall, a door, a window, an opening, or a room for its nearest side), where the drag began and ended in plan metres (y up), and their words. Kept as a request on an arrow mark; the plan is not changed.',
+  examples: [{ part: 'spine', from: [4.6, 2], to: [5.02, 2] }],
+  schema: {
+    type: 'object',
+    properties: {
+      part: { type: 'string', maxLength: 200 },
+      from: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 },
+      to: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 },
+      text: { type: 'string', maxLength: 500 },
+    },
+    required: ['part', 'from', 'to'],
+    additionalProperties: false,
+  },
+  read(value: unknown) {
+    const ask = value as Record<string, unknown>
+    if (Object.keys(ask).some((key) => !['part', 'from', 'to', 'text'].includes(key))) throw new ToolRefusal('ask takes part, from, to and text.')
+    return ask
+  },
+} as const
+
 /** What the page's call did with the marks, and the marks on the floor it shows. */
 export interface PageMarks {
   readonly revision: number
@@ -155,7 +181,7 @@ export interface PageMarks {
  * CMD-133: the page's side, for `grid_preview_sync`: a mark the person drew on `floor`, or one
  * they took out (`unmark`), written to the marks file; and the marks on that floor for the page.
  */
-export function pageMarks(project: Project, file: string, plan: FloorPlan, floor: string, mark: unknown, unmark: string | undefined): PageMarks {
+export function pageMarks(project: Project, file: string, plan: FloorPlan, floor: string, mark: unknown, unmark: string | undefined, ask?: unknown): PageMarks {
   try {
     let read = readMarks(project, file)
     let drawn: string | null = null
@@ -167,6 +193,12 @@ export function pageMarks(project: Project, file: string, plan: FloorPlan, floor
       if (mark !== undefined) {
         const input = mark as MarkInput
         const made = drawMark(read, plan, floor, input)
+        read = { ...read, record: writeMarks(project, file, read, made.marks, made.next) }
+        drawn = markLine(plan, made.mark)
+      }
+      // CMD-134: a drag with the Move pen, kept as a request on an arrow.
+      if (ask !== undefined) {
+        const made = drawAsk(read, plan, floor, ask as AskInput)
         read = { ...read, record: writeMarks(project, file, read, made.marks, made.next) }
         drawn = markLine(plan, made.mark)
       }

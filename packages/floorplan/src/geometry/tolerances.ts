@@ -2657,6 +2657,13 @@ export const TOLERANCES = {
     decides: 'How near a line, an arrow or a note the person draws on the preview must come to a wall, a door, a window, an opening or an item for the mark to be about it (CMD-133).',
     basis: own
   },
+  askStep: {
+    kind: 'limit',
+    value: 0.1,
+    unit: 'm',
+    decides: 'The step a move the person asks for by dragging a part in the preview is rounded to; a drag that rounds to nothing asks for nothing (CMD-134).',
+    basis: own
+  },
 
   // ── Arithmetic: rounding noise, not adjustable ────────────────────────────────────────────
   noLength: {

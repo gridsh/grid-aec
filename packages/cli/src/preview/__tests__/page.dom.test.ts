@@ -168,6 +168,38 @@ describe('the preview page (VEW-4)', { timeout: 20_000 }, () => {
     doc().getElementById('pen-select')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
   })
 
+  it('turns a wall dragged with the Move pen into a request, with a ghost while dragging, and never writes the plan (CMD-134)', async () => {
+    const stage = doc().getElementById('plan2d')!
+    const box = (): number[] => svg()!.getAttribute('viewBox')!.split(/[\s,]+/).map(Number)
+    Object.defineProperty(stage, 'getBoundingClientRect', { configurable: true, value: () => ({ left: 0, top: 0, x: 0, y: 0, width: box()[2]! * 100, height: box()[3]! * 100, right: box()[2]! * 100, bottom: box()[3]! * 100 }) })
+    const pointer = (target: Element, type: string, x: number, y: number): void => {
+      const [vx, vy] = box() as [number, number]
+      target.dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, clientX: (x - vx) * 100, clientY: (-y - vy) * 100, buttons: type === 'pointerup' ? 0 : 1 }))
+    }
+    const marks = (): Array<Record<string, unknown>> => (existsSync(join(folder, 'plan.marks.json')) ? (JSON.parse(readFileSync(join(folder, 'plan.marks.json'), 'utf8')) as { marks: Array<Record<string, unknown>> }).marks : [])
+    const planBefore = readFileSync(join(folder, 'plan.json'), 'utf8')
+    const before = marks().length
+
+    doc().getElementById('pen-move')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+    expect(doc().getElementById('pen-move')!.getAttribute('aria-pressed')).toBe('true')
+    const wall = doc().querySelector('#plan2d [data-id="spine"]:not([data-part="dimension"])')!
+    pointer(wall, 'pointerdown', 4.6, 2)
+    pointer(stage, 'pointermove', 5.02, 2)
+    expect(doc().querySelector('#plan2d g[data-grid-marks] .grid-ghost')).not.toBeNull()
+    pointer(stage, 'pointerup', 5.02, 2)
+    expect(doc().querySelector('#plan2d .grid-ghost')).toBeNull()
+    await until('the request kept', () => marks().length === before + 1)
+    expect(marks()[before]).toMatchObject({ shape: 'arrow', ask: { part: 'spine', kind: 'wall', way: 'east', about: 0.4 } })
+    await until('the request listed', () => (doc().getElementById('marks')!.textContent ?? '').includes('move wall spine about 0.4 m east'))
+    expect(readFileSync(join(folder, 'plan.json'), 'utf8')).toBe(planBefore)
+
+    // A drag that starts on nothing that can be dragged sends nothing.
+    pointer(stage, 'pointerdown', -50, -50)
+    expect(doc().getElementById('status')!.textContent).toBe('Drag a wall, a door, a window, or a room by one of its sides.')
+    await agent('grid_marks', { clear: ['all'] })
+    doc().getElementById('pen-select')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+  })
+
   it('draws the plan again within 2 s of the plan file changing', async () => {
     const plan = twoBedFlat() as { rooms: Array<{ id: string; name: string }> }
     plan.rooms.find((r) => r.id === 'kitchen')!.name = 'Galley'

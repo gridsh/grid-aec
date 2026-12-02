@@ -1035,6 +1035,33 @@ floor it shows, and takes one out with `unmark` (its id); every answer carries `
 the floor shown, and its `revision` takes the marks file's, so an answer or a clear reaches the
 page within a read.
 
+### A drag that asks for a change
+
+Read this when `grid_marks` lists a mark with `ask` (CMD-134). Dragging is how a person steers by
+hand, but a drag is rough and the page is not a second writer on the plan, so the page's Move pen
+turns it into a request. The person drags a wall, a door, a window, an opening, or a room by one
+of its sides; a ghost of the part follows the pointer, and letting go keeps an arrow mark from
+where the drag began to where it ended, carrying `ask`. The plan is not changed.
+
+`ask` says what the drag asks for, the way the part can move: `part` (the wall or opening, or the
+room whose side it is), `kind` (`wall`, `room side`, `door`, `window` or `opening`), `wall` (the
+wall that moves, or the one the door or window lies on), `way` (one of the eight compass words
+rooms text uses, north the top of the drawing), `about` (the drag along that way rounded to
+`askStep`, 0.1 m), `dragged` (as measured), `grows` (the room that grows, when one does), `onto`
+(another wall a door or window was dropped on) and `call`, the tool and arguments that would make
+it: `grid_move_room_side` for a wall or a room's side, `grid_change_opening` with `from: "start"`
+and the new `distance` for a door or window along its wall, and none when it was dropped on
+another wall, which is yours to place. In words: `m4: a request to move wall "spine" about 0.4 m
+east (dragged 0.42 m). Room "living" grows. The call that makes it: grid_move_room_side with room
+"living", side "spine", by 0.4.`
+
+Make it with that tool, so its checks run; a refusal is the answer ("Not moved: the bedroom door
+would leave its wall; 0.25 m is the most that fits"). Then answer the mark with what changed or
+why it did not, and clear it. A drag the way the part cannot move (a door dragged across its
+wall), one that rounds to nothing, a curved wall, and any other part are refused by the page's
+call, and nothing is kept. The page sends `grid_preview_sync`'s `ask`: `part`, `from` and `to`
+in plan metres, and `text`.
+
 ## Measuring from faces, and a room's height
 
 `grid_measure` measures as a person with a tape does, so an agent does no arithmetic of its own.

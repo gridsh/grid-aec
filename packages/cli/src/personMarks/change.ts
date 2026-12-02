@@ -7,6 +7,7 @@ import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { planParts } from '../preview/record'
 import { markWords, MarkRefused, MARKS_MAX, shapeOf, type MarksRead, type PersonMark } from './record'
 import { markTouches } from './touches'
+import { askData, askLine, askPoints, moveAsk, type AskInput } from './ask'
 
 const q = (text: string): string => JSON.stringify(text)
 
@@ -35,6 +36,14 @@ export function drawMark(read: MarksRead, plan: FloorPlan, floor: string, input:
     answer: null,
   }
   return { marks: [...marks, mark], next: read.record.next + 1, mark }
+}
+
+/** CMD-134: the marks after the person dragged a part on `floor` with the Move pen: an arrow carrying the request. Throws `MarkRefused`. */
+export function drawAsk(read: MarksRead, plan: FloorPlan, floor: string, input: AskInput, now: Date = new Date()): { marks: PersonMark[]; next: number; mark: PersonMark } {
+  const ask = moveAsk(plan, floor, input)
+  const made = drawMark(read, plan, floor, { shape: 'arrow', points: askPoints(input), ...(input.text !== undefined ? { text: input.text } : {}) }, now)
+  const mark: PersonMark = { ...made.mark, ask }
+  return { marks: [...made.marks.slice(0, -1), mark], next: made.next, mark }
 }
 
 /** The marks without the ones named. Throws `MarkRefused` naming any the file has not. */
@@ -79,6 +88,13 @@ export function markLine(plan: FloorPlan, mark: PersonMark): string {
     ...(others.length > 0 ? [`room${others.length === 1 ? '' : 's'} ${others.map(name).join(', ')}`] : []),
     ...mark.parts.map((p) => (parts.has(p.id) || p.kind === 'site thing' ? `${p.kind} ${q(p.id)}` : `${p.kind} ${name(p.id)}`)),
   ]
+  // CMD-134: a request says what to move and the call that makes it, then the words and what it touches.
+  if (mark.ask !== undefined) {
+    return [
+      `${mark.id}: ${askLine(mark.ask, name)}${mark.text === null ? '' : ` The person wrote: ${q(mark.text)}.`}`,
+      mark.answer === null ? ' Make it with that tool, or decide not to, then answer with what changed or why it did not.' : ` You answered: ${q(mark.answer)}`,
+    ].join('')
+  }
   const words = [
     `${mark.id}: ${SHAPE_WORDS[mark.shape]} on floor ${q(mark.floor)} ${whereWords(mark)}, ${room}${mark.text === null ? '' : `: ${q(mark.text)}`}.`,
     touched.length > 0 ? ` Touches ${touched.join(', ')}${mark.more > 0 ? ` and ${mark.more} more` : ''}.` : '',
@@ -101,6 +117,7 @@ export function markData(mark: PersonMark): Record<string, unknown> {
     parts: mark.parts.map((p) => ({ id: p.id, kind: p.kind })),
     more: mark.more,
     answer: mark.answer,
+    ask: mark.ask === undefined ? null : askData(mark.ask),
   }
 }
 
