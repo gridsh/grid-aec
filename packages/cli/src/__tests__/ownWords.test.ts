@@ -228,6 +228,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-58: two more, toward by the compass once north is stated, or the drawing's top with none.
   'packages/cli/src/mcp/eyeAnswer.ts': [27, 'tools'],
   // ARE-99: the free-floor route's, the walk along the walls' and the map of the ways' arguments and answers.
+  // CMD-113: the corridors answer's refusals, lines and rule.
+  'packages/cli/src/mcp/corridorsAnswer.ts': [7, 'tools'],
   'packages/cli/src/mcp/freeWalkAnswer.ts': [49, 'tools'],
   'packages/cli/src/mcp/projectTool.ts': [6, 'tools'],
   // CMD-71: nine more, the fields of the free wall and of a change of use.
