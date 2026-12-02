@@ -15,7 +15,7 @@
  *
  * Pure: a plan and a brief in, lines out. Nothing here reads a file.
  */
-import { defaultFloor, floorElevations, floorOf, groundLevel, MEASURES, planBayCounts, planFlats, planFloors, planForFloor, planSteps, roomFloorOffset, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { defaultFloor, floorElevations, floorOf, groundLevel, MEASURES, planBayCounts, planFloors, planForFloor, planSteps, roomFloorOffset, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import { lettableFigures } from '../quantities/lettable'
 import { roomGroupValue } from '../quantities/roomGroups'
 import { smallMetres } from '../quantities/units'
@@ -34,6 +34,8 @@ import { inLineOf } from '../quantities/sightline'
 import { isSiteFigure, siteLimits } from '../quantities/limits'
 import { planSeating, type Seating } from '../quantities/seats'
 import { homeLacks, planHomes, usesInName, type UsualRoom } from '../quantities/homes'
+import { countHomes } from '../quantities/homeCount'
+import { mixMeasures } from './mix'
 import { planFixtures, type Fixtures } from '../quantities/fixtures'
 import { asWrittenAreas } from '../mcp/lettableAnswer'
 import { matBasisOf, matReading } from './matBasis'
@@ -764,6 +766,12 @@ function figureScope(c: Context, wish: FigureWish): FigureScope | null {
   return { rooms, routeRooms, routeDoors, said: parts.join(', '), open }
 }
 
+/** CMD-129: each target mix wish against the homes counted. */
+function mixLines(c: Context, brief: Brief): BriefLine[] {
+  const wishes = brief.mix ?? []
+  return mixMeasures(c.survey, wishes, c.empty).map((m, i) => ({ ...line(m.state, wishes[i]!, 'mix', m.body, { asked: m.asked, drawn: m.drawn, unit: 'homes' }), where: `mix[${i}]` }))
+}
+
 /** ARE-69: the whole plan's efficiency, homes and storeys, each one line. */
 function wholePlanLine(c: Context, wish: FigureWish): BriefLine {
   const figure = FIGURES[wish.figure]
@@ -777,8 +785,9 @@ function wholePlanLine(c: Context, wish: FigureWish): BriefLine {
     const share = lettableFigures(planAreas(c.survey)).efficiency
     drawn = share === null ? null : share * 100
   } else if (wish.figure === 'homes') {
-    const flats = planFlats(c.plan).length
-    drawn = flats > 0 ? flats : (c.plan.floors ?? []).reduce((sum, f) => sum + (f.homes ?? 0), 0)
+    // CMD-129: the homes counted, flats and the houses no flat holds, with the massing floors' stated homes.
+    const counted = countHomes(c.survey)
+    drawn = counted.total.homes + counted.stated
   } else {
     const floors = planFloors(c.plan)
     const ground = floors.find((f) => f.id === defaultFloor(c.plan))?.level ?? 0
@@ -1109,7 +1118,7 @@ export function briefLines(plan: FloorPlan | null, brief: Brief | null): BriefLi
   const c = contextOf(plan ?? { version: '1', units: 'm', walls: [], rooms: [], openings: [] } as unknown as FloorPlan)
   const lines: BriefLine[] = []
   if (brief !== null) {
-    lines.push(...roomLines(c, brief), ...footprintLines(c, brief), ...touchLines(c, brief), ...inLineLines(c, brief), ...reachLines(c, brief))
+    lines.push(...roomLines(c, brief), ...footprintLines(c, brief), ...touchLines(c, brief), ...inLineLines(c, brief), ...reachLines(c, brief), ...mixLines(c, brief))
     for (const wish of brief.figures) if (!isSiteFigure(wish.figure)) lines.push(...figureLines(c, wish))
     // BRF-4: the person's site limits, measured on the plan as drawn, massing or walls.
     const site = brief.figures.filter((wish) => isSiteFigure(wish.figure))

@@ -534,6 +534,22 @@ another's printed text.
   On such a plan the room schedule
   gives each room's flat, and its CSV a `flat` column. `grid sheet --layout check` ends with the
   flat schedule and the mix.
+- **Homes of every kind** (`grid_schedule` with `of=homes`, CMD-129): every home counted once,
+  whether the plan lists it as a flat or not. A flat the plan lists is a home, with any rooms in
+  no flat that stand over or under that one flat on floors it does not reach (a townhouse whose
+  upper floors the list left out), named as counted with it by where they stand so the flat can
+  be mended with `grid_group_flat`. On a plan of homes, each other group of rooms in no flat,
+  joined by doors and by standing one over another (`homeOverShare` in the tolerances), that
+  holds a bedroom or a living room and a kitchen or a living room is a home too: a villa, a
+  house. Its kind comes from the drawing, never a name: a flat when another home stands over or
+  under it or its only way in is through rooms of no home; else a townhouse when it shares a
+  wall with another home; else a house. Each home gives its layout (bedrooms, 0 a studio), its
+  type, its building, its floors, its net area (a flat's as above, plus the rooms counted with
+  it) and its living area (the net of its bedrooms, living and dining rooms, kitchens and
+  studies). The answer groups them by kind, layout, type and building, with each group's count
+  and areas, counts each kind and each layout with its share, adds apart the homes massing
+  floors state, and names the rooms used as a home's that are in no home counted. The brief's
+  `homes` figure and its target `mix` read this count.
 - **The opening schedule** (`grid_schedule` with `of=openings`): every door, window and doorless
   opening once, numbered by floor, then doors, doorless openings and windows, each by id, with
   its size (the hole in the wall) and what lies on its two sides: a room's name, `outside`,

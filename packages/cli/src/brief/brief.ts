@@ -42,6 +42,7 @@ import { NAME_MAX } from '../command/planText'
 import { reasonProblem } from '../seen/marks'
 import { DOOR_MEASURES, type DoorMeasure } from '../quantities/doorWidth'
 import { readPeople, type PeopleFigures } from '../quantities/lettable'
+import { mixFields, mixJson, MixRefused, type MixWish } from './mix'
 
 /** What the file name adds to the plan's name. */
 export const BRIEF_SUFFIX = '.brief.json'
@@ -94,7 +95,7 @@ export const FIGURES = {
   covers: { what: 'covers', most: false, unit: 'covers', least: 0, top: SEATING_TOP, site: false, measures: 'the seats at a table in the whole plan, as grid_measure what=seats counts them' },
   // ARE-69: the whole plan's efficiency, homes and storeys.
   efficiency: { what: 'efficiency', most: false, unit: '%', least: 0, top: 100, site: false, measures: 'the lettable area over the gross internal area of the whole plan, as grid_areas gives it' },
-  homes: { what: 'homes', most: false, unit: 'homes', least: 0, top: SEATING_TOP, site: false, measures: 'the flats the plan lists, else the homes its floors state' },
+  homes: { what: 'homes', most: false, unit: 'homes', least: 0, top: SEATING_TOP, site: false, measures: 'the homes grid_schedule of=homes counts, flats and the houses no flat holds, with the homes massing floors state' },
   storeys: { what: 'storeys', most: false, unit: 'storeys', least: 0, top: 500, site: false, measures: 'the floors at or above the ground floor, exactly' },
   // CNT-66: the clear floor the person wants at each side and at the foot of every bed (`quantities/bedClear.ts`).
   bed_side_clear: { what: 'bed side clear', most: false, unit: 'm', least: 0, top: 100, site: false, measures: 'the clear floor square out from each side of each bed, over its whole length, as grid_measure what=beds gives it' },
@@ -317,6 +318,8 @@ export interface Brief {
   readonly reach?: readonly ReachWish[]
   /** ARE-68: who the building, or some of its rooms, is for (pupils, covers, keys…): a fact for the area per person, not a wish. */
   readonly people?: PeopleFigures
+  /** CMD-129: the target mix of homes by layout and kind. Left out when the brief has none. */
+  readonly mix?: readonly (MixWish & Said)[]
 }
 
 /** The brief file of a plan file: beside it, its name without `.json` and `.brief.json` after. */
@@ -615,6 +618,25 @@ function reachWish(raw: unknown, where: string): ReachWish {
   return { from: from!, to: to!, within: within!, ...said(raw, where, ['must', 'should'], faults) }
 }
 
+/** CMD-129: a target mix wish: homes of a layout and kind, by count or share (`mix.ts`). */
+function mixWish(raw: unknown, where: string): MixWish & Said {
+  const faults = new Faults()
+  const fields = faults.take(() => {
+    try {
+      return mixFields(raw, where)
+    } catch (error) {
+      if (error instanceof MixRefused) throw new BriefRefused(error.message)
+      throw error
+    }
+  })
+  if (fields === null) faults.done()
+  for (const fault of fields!.faults) faults.take(() => { throw new BriefRefused(fault) })
+  return { ...fields!.wish, ...said(raw as Record<string, unknown>, where, ['must', 'should'], faults) }
+}
+
+/** CMD-129: the mix wishes, left out of the brief when there are none. */
+const mixOf = (mix: readonly (MixWish & Said)[]): Pick<Brief, 'mix'> => (mix.length === 0 ? {} : { mix })
+
 /** ARE-106: two openings in line, or kept out of line, by their ids. */
 function inLineWish(raw: unknown, where: string): InLineWish {
   if (!isObject(raw)) throw new BriefRefused(`${where} must be an object`)
@@ -733,7 +755,7 @@ function briefPeople(raw: unknown): Pick<Brief, 'people'> {
 /** The brief's contents, checked. Refused with the first place that is wrong. A file's `version` must be "1"; a tool call's may be left out. */
 export function parseBrief(raw: unknown, options: { readonly versionNeeded?: boolean } = {}): Brief {
   if (!isObject(raw)) throw new BriefRefused('it must be a JSON object with rooms, footprint, touch, figures or open')
-  onlyKeys(raw, ['version', 'rooms', 'footprint', 'touch', 'in_line', 'figures', 'open', 'people', 'reach'], 'the brief')
+  onlyKeys(raw, ['version', 'rooms', 'footprint', 'touch', 'in_line', 'figures', 'open', 'people', 'reach', 'mix'], 'the brief')
   if ((options.versionNeeded !== false || raw['version'] !== undefined) && raw['version'] !== '1') throw new BriefRefused('version must be "1"')
   const brief: Brief = {
     version: '1',
@@ -745,8 +767,9 @@ export function parseBrief(raw: unknown, options: { readonly versionNeeded?: boo
     open: list(raw['open'], 'open').map((wish, i) => openWish(wish, `open[${i}]`)),
     ...briefPeople(raw['people']),
     ...reachOf(list(raw['reach'], 'reach').map((wish, i) => reachWish(wish, `reach[${i}]`))),
+    ...mixOf(list(raw['mix'], 'mix').map((wish, i) => mixWish(wish, `mix[${i}]`))),
   }
-  if (brief.rooms.length + brief.touch.length + (brief.inLine?.length ?? 0) + brief.figures.length + brief.open.length + (brief.reach?.length ?? 0) === 0 && brief.footprint === null && brief.people === undefined) {
+  if (brief.rooms.length + brief.touch.length + (brief.inLine?.length ?? 0) + brief.figures.length + brief.open.length + (brief.reach?.length ?? 0) + (brief.mix?.length ?? 0) === 0 && brief.footprint === null && brief.people === undefined) {
     throw new BriefRefused('it holds no wish: give rooms, footprint, touch, figures or open')
   }
   return brief
@@ -786,7 +809,7 @@ export function parseBriefLines(raw: unknown, options: { readonly versionNeeded?
   if (!isObject(raw)) throw new BriefRefused('it must be a JSON object with rooms, footprint, touch, figures or open')
   if ((options.versionNeeded !== false || raw['version'] !== undefined) && raw['version'] !== '1') throw new BriefRefused('version must be "1"')
   const refused: RefusedLine[] = []
-  const top = ['version', 'rooms', 'footprint', 'touch', 'in_line', 'figures', 'open', 'people', 'reach']
+  const top = ['version', 'rooms', 'footprint', 'touch', 'in_line', 'figures', 'open', 'people', 'reach', 'mix']
   for (const key of Object.keys(raw).filter((k) => !top.includes(k))) {
     try {
       onlyKeys({ [key]: raw[key] }, top, 'the brief')
@@ -821,6 +844,7 @@ export function parseBriefLines(raw: unknown, options: { readonly versionNeeded?
   const inLine = each('in_line', inLineWish)
   const open = each('open', openWish)
   const reach = each('reach', reachWish)
+  const mix = each('mix', mixWish)
   let footprint: FootprintWish | null = null
   if (raw['footprint'] !== undefined && raw['footprint'] !== null) {
     try {
@@ -851,8 +875,8 @@ export function parseBriefLines(raw: unknown, options: { readonly versionNeeded?
     if (!(error instanceof BriefRefused)) throw error
     refused.push({ where: 'people', problem: error.message, line: lineText(raw['people']) })
   }
-  const brief: Brief = { version: '1', rooms, footprint, touch, ...withInLine(inLine), figures, open, ...people, ...reachOf(reach) }
-  if (rooms.length + touch.length + inLine.length + figures.length + open.length + reach.length === 0 && footprint === null && people.people === undefined) {
+  const brief: Brief = { version: '1', rooms, footprint, touch, ...withInLine(inLine), figures, open, ...people, ...reachOf(reach), ...mixOf(mix) }
+  if (rooms.length + touch.length + inLine.length + figures.length + open.length + reach.length + mix.length === 0 && footprint === null && people.people === undefined) {
     if (refused.length === 0) throw new BriefRefused('it holds no wish: give rooms, footprint, touch, figures or open')
     throw new BriefRefused(refused.map((r) => r.problem).join('; and '))
   }
@@ -901,6 +925,7 @@ export function briefJson(brief: Brief): Record<string, unknown> {
   }
   if (brief.open.length > 0) out['open'] = brief.open.map((w) => ({ quote: w.quote, ...some('about', w.about) }))
   if (brief.reach !== undefined && brief.reach.length > 0) out['reach'] = brief.reach.map((w) => ({ from: w.from, to: w.to, within: w.within, ...s(w) }))
+  if (brief.mix !== undefined && brief.mix.length > 0) out['mix'] = brief.mix.map((w) => ({ ...mixJson(w), ...s(w) }))
   if (brief.people !== undefined) out['people'] = Object.fromEntries(Object.entries(brief.people).map(([kind, f]) => [kind, f.rooms === undefined ? f.count : { count: f.count, rooms: [...f.rooms] }]))
   return out
 }
@@ -918,7 +943,7 @@ export interface BriefChange {
   readonly update?: { readonly where: string; readonly with: Readonly<Record<string, unknown>> }
 }
 
-const PLACE = /^(rooms|touch|in_line|open|reach)\[(\d{1,4})\]$|^(footprint|people)$|^figures\.([a-z_]{1,64})$/
+const PLACE = /^(rooms|touch|in_line|open|reach|mix)\[(\d{1,4})\]$|^(footprint|people)$|^figures\.([a-z_]{1,64})$/
 
 /** Where a place points in the brief's JSON: a list and an index, or a key of an object. */
 function placeIn(json: Record<string, unknown>, place: string): { readonly holder: Record<string, unknown> | unknown[]; readonly key: string | number } {
@@ -970,7 +995,7 @@ export function changeBrief(kept: Brief, change: BriefChange): BriefParts {
   if (change.add !== undefined && change.add !== null) {
     if (!isObject(change.add)) throw new BriefRefused('add must be an object, the wishes to add as a brief holds them')
     for (const [key, value] of Object.entries(change.add)) {
-      if (key === 'rooms' || key === 'touch' || key === 'in_line' || key === 'open' || key === 'reach') {
+      if (key === 'rooms' || key === 'touch' || key === 'in_line' || key === 'open' || key === 'reach' || key === 'mix') {
         json[key] = [...(Array.isArray(json[key]) ? json[key] as unknown[] : []), ...(Array.isArray(value) ? value : [value])]
       } else if (key === 'figures' && isObject(value)) {
         json['figures'] = { ...(isObject(json['figures']) ? json['figures'] : {}), ...value }
