@@ -101,6 +101,7 @@ import { roomZones } from './zones'
 import { planWallSides, stretchAt } from './exposure'
 import { openingCutDetail } from './sectionOpenings'
 import { planMarks } from './marks'
+import { isGuardWall, planGuards, sectionGuards, type SectionGuard } from './guards'
 import { cutOutline, inPieces, piecesAsRings, ringOf, union } from './polygons'
 import { limit, tolerance } from './tolerances'
 import { metresText } from './rounding'
@@ -328,7 +329,7 @@ export interface SectionThing {
   readonly stated: boolean
 }
 
-export type SectionAssumptionKind = 'slab' | 'roof' | 'wall-height' | 'wall-top' | 'wall-roof' | 'marked' | 'ground' | 'level' | 'room-height' | 'no-stair' | 'risers' | 'waist' | 'ramp'
+export type SectionAssumptionKind = 'slab' | 'roof' | 'wall-height' | 'wall-top' | 'wall-roof' | 'marked' | 'ground' | 'level' | 'room-height' | 'no-stair' | 'risers' | 'waist' | 'ramp' | 'guard'
 
 /** Something the section takes that the plan does not state. */
 export interface SectionAssumption {
@@ -373,6 +374,12 @@ export interface PlanSection {
   readonly items: readonly SectionPart[]
   /** VEW-89: the doors and windows the line cuts through, floor by floor, in plan order. */
   readonly openings: readonly SectionOpening[]
+  /**
+   * SHT-60: the guards (`planGuards`) the line cuts and those beyond the cut, farthest first, apart
+   * from `cut` and `parts`: a railing is drawn as its guard, never as a wall. A guard Grid took is
+   * listed in `assumed` (`guard`).
+   */
+  readonly guards: readonly SectionGuard[]
   /** What lies beyond the cut, farthest first. */
   readonly beyond: readonly SectionFace[]
   /**
@@ -826,7 +833,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     )
 
     for (const part of usable) {
-      if (part.virtual) continue
+      // SHT-60: a railing is drawn as a guard (`guards`), never as a wall.
+      if (part.virtual || isGuardWall(part)) continue
       // LVL-5 (C19): a wall through floors is cut once, whole, from its own floor; its openings
       // are open through every slab between, as the window through two storeys is.
       const whole = wholeWall(part, openingsOf(index, part.id).filter((o) => !broken.has(o.id)))
@@ -1642,6 +1650,13 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     taken({ kind: 'ramp', ids: ramps.drawn, hatched: false, pieces: [] }, said('drawing.section.taken.ramp', { ids: ids(ramps.drawn), thickness: num(metresText(rampThickness())) }))
   }
 
+  // SHT-60: the guards the line cuts and sees beyond it; those Grid took are listed.
+  const guards = sectionGuards(frame, planGuards(plan, { elevations, envelope }), snap)
+  const takenGuards = [...new Set(guards.filter((g) => !g.stated).map((g) => g.id))]
+  if (takenGuards.length > 0) {
+    taken({ kind: 'guard', ids: takenGuards, hatched: false, pieces: [] }, said(`drawing.section.taken.guard.${many(takenGuards.length)}`, { count: takenGuards.length, height: num(metresText(limit('guardHeight'))), ids: ids(takenGuards) }))
+  }
+
   const outlines = envelope.floors.flatMap((f) => (f.outline == null ? [] : [f.outline]))
   const endIn = (x: number): boolean => outlines.some((o) => inPieces(o, pointAt(x)))
   const reach: SectionReach = { missesBuilding: parts.length === 0, startInside: lineLength > none && endIn(0), endInside: lineLength > none && endIn(lineLength) }
@@ -1653,7 +1668,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     ...cut.flatMap((p) => p.outline),
     ...glass.flatMap((p) => p.rings.flat()),
     ...itemParts.flatMap((p) => p.rings.flat()),
-    ...faces.flatMap((f) => (f.edge === null ? f.pieces.flatMap((p) => p.outline) : [...f.edge]))
+    ...faces.flatMap((f) => (f.edge === null ? f.pieces.flatMap((p) => p.outline) : [...f.edge])),
+    ...guards.flatMap((g) => [{ x: g.from, y: g.bottom }, { x: g.to, y: g.top }])
   ]
   // VEW-91: the site's water the line runs through.
   // ARE-90: and its pools, each a hollow under its level.
@@ -1700,6 +1716,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     glass,
     items: itemParts,
     openings: cutOpenings,
+    guards,
     beyond: faces,
     ground: { level: ground.level, stated: ground.stated, segments, earth, ...(fall === undefined ? {} : { fall }), ...(profile === undefined ? {} : { profile }) },
     ...(water.length === 0 ? {} : { water }),

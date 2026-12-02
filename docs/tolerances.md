@@ -193,6 +193,8 @@ is not asked whether it was typed in feet.
 | `stairHeadroomLeast` | limit | 2 m | Grid's own size, not a code figure: a flight with less clear height than this over a nosing, up to the slab or the stair above, is questioned (`stair/headroom-short`, LVL-49) |
 | `stairGoingLeast` | limit | 0.15 m | Grid's own size, not a code figure: a stair whose treads are shallower on its walking line is questioned (`stair/going-short`, LVL-35) |
 | `planCutHeight` | limit | 1.2 m | How high above a floor its plan is cut: a stair rising from the floor is drawn solid up to this height, with a break line there, and dashed above (SHT-11) |
+| `guardHeight` | limit | 1 m | Grid's own drawing size, not a code figure: how high a guard the plan does not state is drawn along an open edge over a drop, in sections and facades, listed as taken (SHT-60) |
+| `guardThickness` | limit | 0.05 m | How thick a guard the plan does not state is drawn where a section cuts it (SHT-60) |
 | `plinthLeast` | tolerance | 0.005 m | A floor on the ground whose slab stands higher than this above the site's stated ground is carried down to the ground on a plinth in its sections and facades (VEW-16); lower, it stands at the ground |
 | `buriedSlabAboveGround` | tolerance | 0.3 m | A flat roof over a floor whose floor stands below the ground, with its top no higher than this above the ground, is a buried slab with the soil over it in the take-off, not a roof (ARE-77) |
 | `sectionEarthBelow` | limit | 1 m | How far below the lowest thing a section cuts under the ground, or below the ground where it cuts nothing there, the earth is drawn (VEW-65) |

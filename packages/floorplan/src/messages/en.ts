@@ -5514,6 +5514,8 @@ export const en = {
   'drawing.section.taken.noStair.many': 'No stair is stated in {count} stair rooms cut ({ids}): no flight is drawn, only the room and the opening over it.',
   'drawing.section.taken.risers': 'The risers of {ids} are worked out by Grid: the plan states no number of risers.',
   'drawing.section.taken.waist': 'The flights of {ids} are drawn {waist} m thick under their steps, and their landings as slabs: the plan states no waist.',
+  'drawing.section.taken.guard.one': 'A guard {height} m high is drawn along an open edge over a drop here: the plan states no railing there ({ids}).',
+  'drawing.section.taken.guard.many': '{count} guards {height} m high are drawn along open edges over a drop here: the plan states no railing there ({ids}).',
   'drawing.section.taken.ramp': 'The ramps {ids} are drawn as slabs {thickness} m thick under their sloping tops: the plan states no thickness for a ramp.',
   'drawing.section.note': 'The section {what} that the plan does not state: each is listed under the drawing.',
   'drawing.section.note.hatched.one': 'marked one part with a dashed outline',

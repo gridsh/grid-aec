@@ -1629,6 +1629,26 @@ export const TOLERANCES = {
       'above. It only draws the plan; it judges nothing.',
     basis: own
   },
+  // ── Guards in sections and facades (SHT-60) ───────────────────────────────────────────────
+  guardHeight: {
+    kind: 'limit',
+    value: 1,
+    unit: 'm',
+    decides:
+      "How high Grid draws a guard the plan does not state, along an open edge over a drop (a " +
+      "gallery's, a stair opening's, a balcony's), in its sections and facades, listed as taken. " +
+      'Grid\'s own drawing size, not a code figure: it only draws; it judges nothing.',
+    basis: own
+  },
+  guardThickness: {
+    kind: 'limit',
+    value: 0.05,
+    unit: 'm',
+    decides:
+      'How thick Grid draws a guard the plan does not state where a section cuts it. It only draws; ' +
+      'it judges nothing.',
+    basis: own
+  },
   plinthLeast: {
     kind: 'tolerance',
     value: 0.005,

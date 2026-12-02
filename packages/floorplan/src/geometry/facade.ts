@@ -75,9 +75,12 @@ import { groundLevel, plinthUnder } from './ground'
 import { profileAt, profileBetween, profileRange, type GroundProfile } from './groundSpots'
 import { bearingOf, compassPoint, planOrientation, type CompassPoint } from './orientation'
 import { withPatterns } from './patterns'
-import { cutOutline, ringOf } from './polygons'
+import { cutOutline, inPieces, ringOf } from './polygons'
+import { pointInPolygon } from './innerPoint'
+import { tryRoomShape } from './room'
 import { limit, tolerance } from './tolerances'
 import { brokenOnFloor } from './validate'
+import { facadeGuards, isGuardWall, planGuards, type FacadeGuard } from './guards'
 import { floorRoofShape, planeAt, topAt, wallTopProfile, type RoofPlane } from './roofs'
 import { overhangSides } from './roofParts'
 import { floorFacadeParts, partSeen, type FacadePartKind } from './facadeParts'
@@ -336,6 +339,12 @@ export interface Facade {
   readonly parts?: readonly string[]
   /** SHT-59: the party walls it draws up the facade and through the roof, left to right; left out when there is none. */
   readonly partyWalls?: readonly FacadePartyWall[]
+  /**
+   * SHT-60: the guards (`planGuards`) on a floor's outside edge that turn toward the side, farthest
+   * first, drawn over the faces: a balcony's railing, stated or taken. A guard is seen through and
+   * hides nothing; a railing is seen as its guard, never as a wall face.
+   */
+  readonly guards: readonly FacadeGuard[]
 }
 
 type Pair = readonly [number, number]
@@ -979,7 +988,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
       return { level: 0, stated: false }
     }
   })()
-  const empty: Facade = { side, direction, across, compass, faces: [], outline: [], ground, levels: [], marks: [], extent: null, walls: [], openings: [], columns: [], items: [] }
+  const empty: Facade = { side, direction, across, compass, faces: [], outline: [], ground, levels: [], marks: [], extent: null, walls: [], openings: [], columns: [], items: [], guards: [] }
 
   let floors: ReturnType<typeof planFloors>
   try {
@@ -1004,7 +1013,8 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     const slice = planForFloor(plan, floor.id)
     const broken = brokenOnFloor(slice)
     const walls = slice.walls.filter(
-      (w) => w.virtual !== true && !broken.has(w.id) && isFiniteWall(w) && w.thickness > 0 && (w.arc !== undefined ? curveFault(w) === null : w.start[0] !== w.end[0] || w.start[1] !== w.end[1])
+      // SHT-60: a railing is seen as a guard (`guards`), never as a wall.
+      (w) => w.virtual !== true && !isGuardWall(w) && !broken.has(w.id) && isFiniteWall(w) && w.thickness > 0 && (w.arc !== undefined ? curveFault(w) === null : w.start[0] !== w.end[0] || w.start[1] !== w.end[1])
     )
     // CNT-18: a curved wall's face is found along the outline by its straight pieces, each standing for it.
     const owners = new Map<Wall, Wall>()
@@ -1292,6 +1302,22 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
   const wallIds = new Set(faces.flatMap((f) => (f.wall === null ? [] : [f.wall])))
   const openingIds = new Set(faces.flatMap((f) => f.openings.map((o) => o.id)))
   const columnIds = new Set(faces.flatMap((f) => (f.column === undefined ? [] : [f.column])))
+  // SHT-60: the guards on the floors' outside edges, turned toward the side.
+  const floorShapes = new Map<string, { outline: MultiPolygon | null; rooms: { polygon: Vec2[]; holes: Vec2[][] }[] }>()
+  const shapesOf = (floor: string): { outline: MultiPolygon | null; rooms: { polygon: Vec2[]; holes: Vec2[][] }[] } => {
+    const known = floorShapes.get(floor)
+    if (known !== undefined) return known
+    const slice = planForFloor(plan, floor)
+    const index = indexPlan(slice)
+    const found = { outline: envelope.floors.find((f) => f.floor === floor)?.outline ?? null, rooms: slice.rooms.filter((r) => floorOf(r) === floor).flatMap((r) => tryRoomShape(r, index) ?? []) }
+    floorShapes.set(floor, found)
+    return found
+  }
+  const insideFloor = (floor: string, p: Vec2): boolean => {
+    const shapes = shapesOf(floor)
+    return (shapes.outline !== null && inPieces(shapes.outline, p)) || shapes.rooms.some((r) => pointInPolygon(p, r.polygon, r.holes))
+  }
+  const guards = facadeGuards(planGuards(plan, { elevations, envelope }), direction, across, front, insideFloor)
   const itemIds = new Set(faces.flatMap((f) => (f.item === undefined ? [] : [f.item])))
   // SHT-63: in the plan's order, floor by floor, each floor's parts and then its roof's dormers.
   const partShown = new Set(faces.flatMap((f) => (f.part === undefined ? [] : [f.part])))
@@ -1320,7 +1346,8 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     ...facadeDatums(plan),
     items: (plan.items ?? []).filter((item) => itemIds.has(item.id)).map((item) => item.id),
     ...(partIds.length === 0 ? {} : { parts: partIds }),
-    ...(party.lines.length === 0 ? {} : { partyWalls: party.lines })
+    ...(party.lines.length === 0 ? {} : { partyWalls: party.lines }),
+    guards
   }
 }
 
