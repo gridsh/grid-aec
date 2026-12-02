@@ -190,7 +190,9 @@ function routeFindings(
   ground: readonly FloorRoutes[],
   roomName: (id: string) => string,
   /** ARE-50: the doors in an outside wall of a floor that nobody can pass (too small, blocked, or closed by their state, ARE-104). */
-  cannotPass: (floor: FloorRoutes) => string[]
+  cannotPass: (floor: FloorRoutes) => string[],
+  /** CMD-121: the stair rooms of a floor drawn alone, whose stairs lead to floors not drawn. */
+  stairsOut: (floor: FloorRoutes) => readonly string[] = () => []
 ): { findings: RuleFinding[]; wayOutNotDrawn: boolean } {
   const findings: RuleFinding[] = []
   const starts = (pick: (f: FloorRoutes) => readonly { readonly room: string }[]): string[] =>
@@ -198,7 +200,7 @@ function routeFindings(
   const exits = starts((f) => (f.exitsCount ? f.graph.exits : []))
   // CNT-6: every way on the plan does not draw: a door into a space not drawn, a door onto the
   // common parts, an open edge onto them or into floor no room claims.
-  const undrawn = starts(onward)
+  const undrawn = [...starts(onward), ...floors.flatMap((f) => stairsOut(f).map((room) => at(f.id, room)))]
   if (floors.every((f) => f.graph.rooms.length === 0)) return { findings, wayOutNotDrawn: false }
   // A flat drawn on its own leaves through its entrance, into a landing nobody drew. That door
   // is already reported, and whether it is a way out cannot be told. The rooms that reach no
@@ -706,6 +708,15 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
     for (const room of own.doorless) doorless.add(at(floor.id, room))
   }
   findings.push(...frontDoorFindings(plan, floors, routes, stairLinks, leftOutOn, (id) => routes.get(id)?.exitsCount !== true))
+  // CMD-121: a floor drawn alone (no other floor holds a room) is left by its stair rooms when no
+  // stair or stair room joins them to a floor: they lead to floors the plan does not draw.
+  const floorsWithRooms = new Set(plan.rooms.filter((r) => r.void !== true).map(floorOf))
+  const stairsOf = (floor: FloorRoutes): readonly string[] =>
+    floorsWithRooms.size !== 1 || !floorsWithRooms.has(floor.id)
+      ? []
+      : plan.rooms
+          .filter((r) => floorOf(r) === floor.id && r.use === 'stair' && r.void !== true && floor.graph.rooms.includes(r.id) && !joined.has(at(floor.id, r.id)))
+          .map((r) => r.id)
   const lets = planLets(plan)
   for (const root of checkedGroups) {
     const members = floors.filter((f) => find(f.id) === root).map((f) => routes.get(f.id)!)
@@ -722,7 +733,8 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
           .filter((id) => {
             const wall = plan.walls.find((w) => w.id === plan.openings.find((o) => o.id === id)?.wall)
             return wall?.kind === 'exterior'
-          })
+          }),
+      stairsOf
     )
     findings.push(...found.findings)
     // MSG-17 (lab CH-6): a door onto a courtyard closed in on every side leads to no open air. It
@@ -738,19 +750,22 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
     if (found.wayOutNotDrawn) {
       for (const member of members) {
         const ways = onward(member)
-        if (!startsHere(member.id) || ways.length === 0) continue
+        const byStairs = ways.length === 0 && stairsOf(member).length > 0
+        if (!startsHere(member.id) || (ways.length === 0 && !byStairs)) continue
         // CNT-6 (lab R-10): a floor whose ways on are all onto the common parts, as a flat entered
         // from a landing is, says so, and never that its door leads to a space not drawn.
         const common = throughCommonParts(member)
         // LVL-32 (C33): when every way on is marked as the host building's circulation, the answer says so.
         const hosted = common && ways.every((u) => member.graph.host.includes(u.opening))
         notChecked.push({
-          reason: common ? 'way_out_through_common_parts' : 'way_out_not_drawn',
+          reason: common && !byStairs ? 'way_out_through_common_parts' : 'way_out_not_drawn',
           floor: member.id,
           rooms: [],
           openings: [...new Set(ways.map((u) => u.opening))].sort(byText),
           ...(hosted ? { host: true as const } : {}),
-          message: hosted ? messages.wayOutThroughHost(member.name) : common ? messages.wayOutThroughCommonParts(member.name) : messages.wayOutNotDrawn(member.name)
+          message: byStairs
+            ? messages.wayOutByStairs(member.name)
+            : hosted ? messages.wayOutThroughHost(member.name) : common ? messages.wayOutThroughCommonParts(member.name) : messages.wayOutNotDrawn(member.name)
         })
       }
     }

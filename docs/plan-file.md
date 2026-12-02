@@ -144,6 +144,7 @@ checked as before.
 | `industry` | a workshop or factory |
 | `warehouse` | a warehouse |
 | `parking` | a car park |
+| `vessel` | a ship or boat |
 | `other` | another kind of building |
 
 A check that applies a figure runs only in the kinds of building its figures were read for, or

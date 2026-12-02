@@ -582,6 +582,8 @@ export const BUILDING_TYPES = [
   'industry',
   'warehouse',
   'parking',
+  // CMD-121: a ship, a boat or another vessel.
+  'vessel',
   // CNT-40: a block of flats (the home figures cover it), stations and terminals, museums, galleries,
   // libraries and theatres, labs and cleanrooms, and prisons and police custody.
   'flats',
@@ -621,6 +623,7 @@ export const BUILDING_WORDS: Readonly<Record<string, BuildingType>> = {
   nursery: 'school', kindergarten: 'school', college: 'school', university: 'school',
   gym: 'sport', stadium: 'sport', church: 'assembly', cathedral: 'assembly', factory: 'industry', workshop: 'industry',
   garage: 'parking', carpark: 'parking',
+  ship: 'vessel', boat: 'vessel', ferry: 'vessel', yacht: 'vessel', liner: 'vessel', cruiseship: 'vessel',
 }
 
 /**

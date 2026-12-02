@@ -49,6 +49,7 @@ const KIND_FIGURES: Readonly<Record<BuildingType, readonly KindFigure[]>> = {
   industry: ['docks', 'tallest'],
   custody: ['cells'],
   parking: ['spaces'],
+  vessel: [],
   office: [],
   shop: [],
   lab: [],

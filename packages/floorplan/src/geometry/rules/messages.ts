@@ -93,6 +93,7 @@ export const saids = {
   shifted: (kind: 'stair' | 'lift', upper: string, upperFloor: string, lower: string, lowerFloor: string, how: Said, upperAt: Value, lowerAt: Value): Said =>
     said(`check.shifted.${kind}`, { upper: name(upper), upperFloor: name(upperFloor), how, lower: name(lower), lowerFloor: name(lowerFloor), upperAt, lowerAt }),
   wayOutNotDrawn: (floor: string): Said => said('check.wayOutNotDrawn', { floor: name(floor) }),
+  wayOutByStairs: (floor: string): Said => said('check.wayOutByStairs', { floor: name(floor) }),
   /**
    * `rooms` holds at least one name. One wording for one room or many (MSG-1). MSG-5: what rests
    * on them (a door beside them, the floor's way out) was not checked either.
@@ -173,6 +174,7 @@ export const wordings = {
   outOfLine: (...args: Parameters<typeof saids.outOfLine>): WordingPart[] => parts(saids.outOfLine(...args)),
   shifted: (...args: Parameters<typeof saids.shifted>): WordingPart[] => parts(saids.shifted(...args)),
   wayOutNotDrawn: (floor: string): WordingPart[] => parts(saids.wayOutNotDrawn(floor)),
+  wayOutByStairs: (floor: string): WordingPart[] => parts(saids.wayOutByStairs(floor)),
   roomsNotDrawn: (floor: string, rooms: readonly string[]): WordingPart[] => parts(saids.roomsNotDrawn(floor, rooms)),
   doorsNotDrawn: (floor: string, openings: readonly string[], kinds?: readonly OpeningKind[]): WordingPart[] => parts(saids.doorsNotDrawn(floor, openings, kinds)),
   doorToUndrawnSpace: (room: string): WordingPart[] => parts(saids.doorToUndrawnSpace(room)),
@@ -263,6 +265,7 @@ export const messages = {
   outOfLine: (...args: Parameters<typeof saids.outOfLine>): string => english(saids.outOfLine(...args)),
   shifted: (...args: Parameters<typeof saids.shifted>): string => english(saids.shifted(...args)),
   wayOutNotDrawn: (floor: string): string => english(saids.wayOutNotDrawn(floor)),
+  wayOutByStairs: (floor: string): string => english(saids.wayOutByStairs(floor)),
   cannotBeDrawn: (floor: string, rooms: readonly string[], openings: readonly string[], kinds?: readonly OpeningKind[]): string =>
     english(rooms.length > 0 ? saids.roomsNotDrawn(floor, rooms) : saids.doorsNotDrawn(floor, openings, kinds)),
   doorToUndrawnSpace: (room: string): string => english(saids.doorToUndrawnSpace(room)),
