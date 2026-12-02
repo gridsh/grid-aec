@@ -5769,6 +5769,8 @@ export const es: Messages = {
   'estimate.rule.excavation': 'Supuesto: para cada planta bajo el terreno, el área de su solera por la profundidad desde el terreno en su centro hasta la cara inferior de la losa, de modo que cada parte de la excavación se cuenta una vez; sin espacio de trabajo, taludes ni esponjamiento, porque el plano no indica excavación.',
   'takeoff.rule.parking': 'Una plaza de aparcamiento se cuenta en su propia planta, con número o sin él. La longitud de una rampa va por su línea media en planta, su subida es la diferencia entre los niveles de las dos plantas que une, y su pendiente es esa subida por cada 100 m de esa longitud; la pendiente que indica el plano se da al lado.',
   'takeoff.bays': 'Plazas de aparcamiento: {floors}.',
+  'takeoff.bays.area': 'Superficie bruta por plaza: {floors}.',
+  'takeoff.bays.area.floor': '{area} en {floor}',
   'takeoff.bays.floor': '{count} en {floor}',
   'takeoff.bays.floor.kinds': '{count} en {floor} ({kinds})',
   'bay.kind.count': '{count} {kind}',

@@ -15,7 +15,7 @@
  *
  * Pure: a plan and a brief in, lines out. Nothing here reads a file.
  */
-import { defaultFloor, floorElevations, floorOf, groundLevel, MEASURES, planFlats, planFloors, planForFloor, planSteps, roomFloorOffset, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { defaultFloor, floorElevations, floorOf, groundLevel, MEASURES, planBayCounts, planFlats, planFloors, planForFloor, planSteps, roomFloorOffset, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import { lettableFigures } from '../quantities/lettable'
 import { roomGroupValue } from '../quantities/roomGroups'
 import { smallMetres } from '../quantities/units'
@@ -814,6 +814,25 @@ function grossAreaLine(c: Context, wish: FigureWish): BriefLine {
   return line('missed', wish, wish.figure, say('en', 'brief.grossArea.short', { what: figure.what, asked, count: short.length, of: flats.length, flats: `${list}${short.length > 12 ? ', …' : ''}`, measures: figure.measures }), { asked: limit, drawn: shown(smallest.area), unit })
 }
 
+/** CMD-128: the parking bays the plan draws, in all, on one floor or of one kind, against the fewest the person wants. */
+function baysLine(c: Context, wish: FigureWish): BriefLine {
+  const figure = FIGURES[wish.figure]
+  const limit = `at least ${asWritten(wish.value)}`
+  const asked = `${askedWord(wish.source)} ${limit}`
+  const unit = figure.unit
+  const scope = [wish.floor == null ? '' : ` on ${q(wish.floor)}`, wish.kind == null ? '' : ` of kind ${wish.kind}`].join('')
+  if (c.empty) return line('open', wish, wish.figure, `${figure.what}${scope} ${asked}: nothing drawn yet.`, { asked: limit, unit })
+  let floors = planBayCounts(c.plan)
+  if (wish.floor != null) {
+    const want = wish.floor.trim().toLowerCase()
+    const floor = planFloors(c.plan).find((f) => f.id.toLowerCase() === want || (f.name ?? '').toLowerCase() === want)
+    if (floor === undefined) return line('open', wish, wish.figure, `${figure.what}${scope} ${asked}: the plan has no floor ${q(wish.floor)}.`, { asked: limit, unit })
+    floors = floors.filter((f) => f.floor === floor.id)
+  }
+  const drawn = floors.reduce((sum, f) => sum + (wish.kind == null ? f.count : (f.kinds === undefined ? (wish.kind === 'standard' ? f.count : 0) : (f.kinds.find((k) => k.kind === wish.kind)?.count ?? 0))), 0)
+  return line(drawn >= wish.value ? 'met' : 'missed', wish, wish.figure, `${figure.what}${scope} ${asked}, drawn ${drawn} ${unit} (${figure.measures}).`, { asked: limit, drawn: String(drawn), unit })
+}
+
 /**
  * CNT-66: the person's own figures for the sides and the foot of the beds, as grid_measure
  * what=beds sets each bed against them: a figure holds for a bed standing in a room it is for
@@ -837,6 +856,7 @@ function figureLines(c: Context, wish: FigureWish): BriefLine[] {
 
 function figureWishLines(c: Context, wish: FigureWish): BriefLine[] {
   if (isSeatingFigure(wish.figure)) return [seatingFigureLine(c, wish as FigureWish & { readonly figure: SeatingWhat })]
+  if (wish.figure === 'bays') return [baysLine(c, wish)]
   if (wish.figure === 'efficiency' || wish.figure === 'homes' || wish.figure === 'storeys') return [wholePlanLine(c, wish)]
   if (wish.figure === 'gross_area') return [grossAreaLine(c, wish)]
   const figure = FIGURES[wish.figure]
