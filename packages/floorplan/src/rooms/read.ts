@@ -31,6 +31,7 @@ import { compileRoomsText, RAW_FLOOR_KEYS, type RoomsResult } from './compile'
 import { canonical, planRevision } from './stamp'
 import { languageOfText, languageWords } from './language'
 import { factValueOf, metres, quotedWordsOf } from './words'
+import { shopfrontLine } from './shopfront'
 import { siteLines } from './site'
 import { stairLines } from './stairs'
 import { buildingLines } from './buildings'
@@ -197,7 +198,7 @@ function openingDiffers(a: Opening, b: Opening, fitted = false): string | null {
   if (!sameNumber(a.sill, b.sill) || !sameNumber(a.height, b.height)) return 'has another sill or height'
   if (a.hinge !== b.hinge || a.swing !== b.swing) return 'hangs or swings another way'
   if (a.kind !== b.kind) return 'is of another kind'
-  if (!sameNumber(a.opens?.width ?? 0, b.opens?.width ?? 0) || !sameNumber(a.opens?.height ?? 0, b.opens?.height ?? 0)) return 'opens in another part'
+  if (!sameNumber(a.opens?.width ?? 0, b.opens?.width ?? 0) || !sameNumber(a.opens?.height ?? 0, b.opens?.height ?? 0) || !sameNumber(a.opens?.at ?? -1, b.opens?.at ?? -1)) return 'opens in another part'
   return otherKeys(a, b, ['id', 'wall', 'type', 'offset', 'width', 'sill', 'height', 'hinge', 'swing', 'kind', 'opens', 'phase', ...FACTS_CARRIED])
 }
 
@@ -552,6 +553,8 @@ function openingLine(o: Opening, wall: Wall, plan: FloorPlan, polys: Map<string,
     line += `, ${o.kind}`
   }
   if (o.opens !== undefined) line += `, part ${metres(o.opens.width)}${o.opens.height !== undefined ? ` x ${metres(o.opens.height)}` : ''}`
+  // WRT-113: a shopfront's leaf, measured from the side its place is, and its stall riser.
+  if (o.opens !== undefined || o.riser !== undefined) line += shopfrontLine(o.opens?.at, o.riser, from, dot(dir, COMPASS[from]!) > 0, o.width, Math.min(o.opens?.width ?? 0, o.width), metres)
   if (o.type === 'door') {
     const kind = doorKindOf(o.kind)
     // A pair needs only the face it opens to; a door that slides, rolls or lifts, neither.

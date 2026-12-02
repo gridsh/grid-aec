@@ -36,6 +36,11 @@
  *       lengths may carry their unit, as a size's do: 10ft,0ft (WRT-62). The points are the room's
  *       place, from the drawing's origin (the unit's, in a unit): 'at', a side or a corner on the
  *       same line is refused, never read as a move (WRT-63)
+ *   room <id> "<name>" <use|-> polygon x,y follows <room> x,y ...     WRT-113 (`wraps.ts`): the edge
+ *       between the two points follows that room's outer edge, one wall off it, the shorter way
+ *   room <id> "<name>" <use|-> wraps <room> depth <d> [from <deg>] [sweep <deg>]   WRT-113: a band
+ *       round that room's outer edge, one wall off it and <d> deep, kept to the sector written and
+ *       cut by the rooms above it, each with its wall between; a ring wholly round it is refused
  *   room <id> "<name>" <use|-> circle <across> | circle radius <r> | oval <w> x <d> at x,y
  *   room <id> "<name>" <use|-> band <r1> to <r2> [from <deg>] [sweep <deg>] at x,y
  *   room <id> "<name>" <use|-> arc <deg> [<chord>] <north|south|east|west> of <room> [align ...] [shift <m>]
@@ -324,6 +329,8 @@ import { grownOutline, leftOver } from './rest'
 import { soffitAt, underStair, type UnderWords } from './underStair'
 import { planStairs } from '../geometry/stairs'
 import { wallClearRuns } from '../geometry/openingPlaces'
+import { followEdge, wrapShape } from './wraps'
+import { leafAtFromWords, noShopfrontWords, readShopfrontWord, shopfrontRefused, type ShopfrontWords } from './shopfront'
 import { bandShape, bowedSide, circleShape, rawWallEnds, cornerCount, curvedArea, curveOfPiece, curveWalls, facingAngle, frameAt, ovalShape, segmentShape, stationAt, type CurveCircle, type CurvedShape, type CurvedWall } from './curves'
 import { readingNotes } from '../types/reading'
 import { unitVariants, VARIANT_LINE_WORD, variantOfWords, variantTwice, variantUnitName } from './variants'
@@ -471,6 +478,7 @@ const ROOM_LINE_WORDS: Readonly<Record<string, readonly string[]>> = {
   oval: ['<m>', 'x', '<m>'],
   arc: ['<degrees>'],
   band: ['<m>', 'to', '<m>'],
+  wraps: ['<room>', 'depth', '<m>'],
   walls: ['<t>'],
   wall: ['<t>'],
   height: ['<m>'],
@@ -1096,6 +1104,8 @@ interface OpeningWords {
   readonly part: { width: number; height?: number } | null
   /** WRT-109: `height to roof`: its top follows the roof over its wall. */
   readonly toRoof: boolean
+  /** WRT-113: a shopfront's leaf place, transom and stall riser (`shopfront.ts`). */
+  readonly shop: ShopfrontWords
 }
 
 interface RawWall {
@@ -2245,6 +2255,9 @@ class Compiler {
     let curveSize: { w: number | null; d: number | null } | null = null
     // WRT-62: a polygon with a unit in its points is taken as meant, as a size with its unit is.
     let polyMeant = false
+    // WRT-113: a band round a neighbour (`wraps`), and the polygon's edges that follow one (`follows`), after the point they start at.
+    let wraps: { ref: string; depth: number; from: number | null; sweep: number | null } | null = null
+    const follows: Array<{ after: number; ref: string }> = []
     const place: { at?: P; dir?: string; ref?: string; align?: string; shift?: number; until?: string; untilNear?: boolean; inside?: string; corner?: string; open?: boolean; openTo?: string; wallT?: number; wallKind?: WallKind | null } = {}
     // WRT-55: a room goes in one place and has one size: a second is refused by name, never read over the first.
     const placedBy: string[] = []
@@ -2277,12 +2290,35 @@ class Compiler {
         poly = []
         i++
         // WRT-62: a point's lengths may carry their unit, as a size's do; one Grid cannot read is refused by its word.
-        while (i < t.length && isPointWord(t[i]!)) {
+        while (i < t.length && (isPointWord(t[i]!) || t[i] === 'follows')) {
+          if (t[i] === 'follows') {
+            // WRT-113: the edge from the point before to the next follows a room's outer edge.
+            if (poly.length === 0 || i + 1 >= t.length || follows.some((f) => f.after === poly!.length - 1)) this.stop('rooms/syntax', at, english(said('rooms.follows.form', { line: at, room: id })))
+            follows.push({ after: poly.length - 1, ref: t[i + 1]! })
+            i += 2
+            continue
+          }
           if (pointHasUnit(t[i]!)) polyMeant = true
           poly.push(pointOf(t[i]!, at, this.plain))
           i++
         }
         if (poly.length < 3) this.stop('rooms/syntax', at, `line ${at}: a polygon needs at least three points written x,y with no space, in metres or with a unit, such as 3.2,0 or 10ft,0ft.`)
+      } else if (w === 'wraps') {
+        // WRT-113: `wraps <room> depth <d> [from <deg>] [sweep <deg>]`, its size and its place at once.
+        if (i + 3 >= t.length || t[i + 2] !== 'depth' || !isNumberWord(t[i + 3]!)) this.stop('rooms/syntax', at, english(said('rooms.wraps.form', { line: at, room: id })))
+        const start = i
+        wraps = { ref: t[i + 1]!, depth: numberOf(t[i + 3]!, at, this.plain), from: null, sweep: null }
+        i += 4
+        for (;;) {
+          const word = t[i + 1]
+          if ((t[i] === 'from' || t[i] === 'sweep') && word !== undefined && /^[-+]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)$/.test(word)) {
+            if (t[i] === 'from') wraps.from = Number(word)
+            else wraps.sweep = Number(word)
+            i += 2
+          } else break
+        }
+        once(sizedBy, t.slice(start, i).join(' '), 'rooms.room.sizedTwice')
+        once(placedBy, t.slice(start, i).join(' '), 'rooms.room.placedTwice')
       } else if (CURVE_ROOM_WORDS.includes(w)) {
         const read = this.readCurveWords(t, i, at)
         once(sizedBy, t.slice(i, read.next).join(' '), 'rooms.room.sizedTwice')
@@ -2450,6 +2486,7 @@ class Compiler {
       }
       room.rest = { bare: false }
     }
+    if (wraps !== null) return this.wrapRoom(room, wraps, place, at, ctx)
     if (curve !== null) {
       const shaped = this.curvedRoom(room, curve, place, basis, placedBy, at, ctx)
       if (shaped !== null) return shaped
@@ -2473,7 +2510,7 @@ class Compiler {
       let pts = poly
       if (mx) pts = pts.map((p) => [-p[0], p[1]] as P)
       if (my) pts = pts.map((p) => [p[0], -p[1]] as P)
-      room.poly = cleanPoly(pts)
+      room.poly = follows.length > 0 ? this.followedPoly(room, pts, follows, at, ctx) : cleanPoly(pts)
       room.box = boxOf([room.poly])
       if (!polyMeant) {
         this.side(at, id, 'width', room.box[2] - room.box[0], 'polygon')
@@ -2583,6 +2620,63 @@ class Compiler {
     if (D === '*') this.side(at, id, 'depth', box[3] - box[1], 'stretched')
     if (curve !== null) this.shapeInBox(room, curve, place.dir!)
     return room
+  }
+
+  /**
+   * WRT-113: a room that wraps its neighbour (`wraps.ts`): a band round the neighbour's outer edge,
+   * one wall off it and `depth` deep, kept to a sector when one is written, less the rooms already
+   * on the floor, each with its wall between. Refused in a unit, beside a place, round a room with
+   * no outline, and when what is left is a ring, pieces or nothing.
+   */
+  private wrapRoom(room: RoomDraft, wraps: { ref: string; depth: number; from: number | null; sweep: number | null }, place: { open?: boolean; openTo?: string }, at: number, ctx: PlaceCtx | null): RoomDraft {
+    if (ctx !== null) this.stop('rooms/syntax', at, english(said('rooms.wraps.unit', { line: at, room: room.id })))
+    if (!(wraps.depth > 0)) this.stop('rooms/size', at, english(said('rooms.wraps.form', { line: at, room: room.id })))
+    const found = this.lookup(wraps.ref, at, null)
+    const neighbour = found.rooms.length === 1 ? found.rooms[0]! : null
+    if (neighbour === null || neighbour.poly.length < 3) this.stop('rooms/syntax', at, english(said('rooms.wraps.noOutline', { line: at, room: room.id, of: wraps.ref })))
+    const fl = this.floor()
+    const others = [...fl.rooms.values()].filter((other) => other !== neighbour && other.id !== room.id && other.poly.length >= 3)
+    const sector = wraps.from === null && wraps.sweep === null ? null : { from: ((wraps.from ?? 0) * Math.PI) / 180, sweep: ((wraps.sweep ?? 180) * Math.PI) / 180 }
+    if (sector !== null && !(Math.abs(sector.sweep) > 0 && Math.abs(sector.sweep) < 2 * Math.PI)) this.stop('rooms/size', at, english(said('rooms.wraps.sweep', { line: at, room: room.id })))
+    const shape = wrapShape(
+      { poly: neighbour!.poly, curves: neighbour!.curves },
+      this.gapBetween(room, [neighbour!], fl),
+      wraps.depth,
+      sector,
+      others.map((other) => ({ outline: { poly: other.poly, curves: other.curves }, gap: this.gapBetween(room, [other], fl) })),
+    )
+    if ('fault' in shape) {
+      const key = shape.fault === 'ring' ? 'rooms.wraps.ring' : shape.fault === 'pieces' ? 'rooms.wraps.pieces' : 'rooms.wraps.none'
+      this.stop('rooms/size', at, english(said(key, { line: at, room: room.id, of: wraps.ref, count: shape.fault === 'pieces' ? shape.count : 0 })))
+    }
+    room.poly = shape.poly
+    if (shape.curves.length > 0) room.curves = shape.curves
+    room.box = boxOf([room.poly])
+    if (place.open) this.openNamed(room, place.openTo, at, ctx)
+    return room
+  }
+
+  /** WRT-113: a polygon whose edges follow rooms written (`followEdge`): each such edge's points put in, and the curves they lie on kept. */
+  private followedPoly(room: RoomDraft, pts: readonly P[], follows: ReadonlyArray<{ after: number; ref: string }>, at: number, ctx: PlaceCtx | null): P[] {
+    if (ctx !== null) this.stop('rooms/syntax', at, english(said('rooms.wraps.unit', { line: at, room: room.id })))
+    const fl = this.floor()
+    const out: P[] = []
+    const curves: CurveCircle[] = []
+    pts.forEach((p, k) => {
+      out.push(p)
+      const follow = follows.find((f) => f.after === k)
+      if (follow === undefined) return
+      const found = this.lookup(follow.ref, at, null)
+      const neighbour = found.rooms.length === 1 ? found.rooms[0]! : null
+      if (neighbour === null || neighbour.poly.length < 3) this.stop('rooms/syntax', at, english(said('rooms.wraps.noOutline', { line: at, room: room.id, of: follow.ref })))
+      const edge = followEdge({ poly: neighbour!.poly, curves: neighbour!.curves }, this.gapBetween(room, [neighbour!], fl), p, pts[(k + 1) % pts.length]!)
+      out.push(...edge.points)
+      curves.push(...edge.curves)
+    })
+    const kept = out.filter((p, k) => norm(sub(p, out[(k + 1) % out.length]!)) > eps())
+    if (kept.length < 3) this.stop('rooms/size', at, english(said('rooms.follows.form', { line: at, room: room.id })))
+    if (curves.length > 0) room.curves = curves
+    return signedArea(kept) < 0 ? kept.reverse() : kept
   }
 
   /**
@@ -5557,6 +5651,7 @@ class Compiler {
     let openingKind: OpeningKind | null = null
     let seenFrom: string | null = null
     let part: { width: number; height?: number } | null = null
+    const shop = noShopfrontWords()
     while (i < t.length) {
       const w = t[i]!
       if (w === 'centred' || w === 'centered') {
@@ -5628,6 +5723,9 @@ class Compiler {
           part = { ...part, height: numberOf(t[i + 1]!, at, this.plain) }
           i += 2
         }
+      } else if (readShopfrontWord(t, i, shop, (word) => numberOf(word, at, this.plain)) !== null) {
+        // WRT-113: `riser <m>`, `transom <m>` and `at <m> from <side>`, a shopfront's own words.
+        i = readShopfrontWord(t, i, shop, (word) => numberOf(word, at, this.plain))!
       } else {
         this.stop(
           'rooms/syntax',
@@ -5655,7 +5753,20 @@ class Compiler {
       this.warn('rooms/swings-both-ways', at, swingsBothWaysSaid(at, oid))
       opens = null
     }
-    return { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof }
+    // WRT-113: a shopfront's transom is its leaf's height.
+    if (shop.transom !== null && part !== null && part.height === undefined) part = { ...part, height: shop.transom }
+    return { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop }
+  }
+
+  /** WRT-113: a shopfront's leaf place and stall riser set on the door, or its line refused; `wallDir` runs from the wall's start to its end. */
+  private shopfrontOn(item: { -readonly [K in keyof Opening]: Opening[K] }, shop: ShopfrontWords, part: { width: number; height?: number } | null, wallDir: P, at: number): void {
+    const refused = shopfrontRefused(at, item.id, item.kind ?? null, shop, part, item.width, item.height)
+    if (refused !== null) this.stop('rooms/syntax', at, refused)
+    if (item.kind !== 'shopfront' || part === null || item.opens === undefined) return
+    const endward = shop.partAt !== null && Object.hasOwn(COMPASS, shop.partAt.comp) && dot(wallDir, COMPASS[shop.partAt.comp]!) > 0
+    const leafAt = leafAtFromWords(shop.partAt, endward, item.width, Math.min(part.width, item.width))
+    if (leafAt !== null) item.opens = { ...item.opens, at: r4(Math.max(0, leafAt)) }
+    if (shop.riser !== null) item.riser = r4(shop.riser)
   }
 
   /** A distance along a wall running `u` is measured from one of the two ways it runs, or the line is refused. */
@@ -5816,7 +5927,7 @@ class Compiler {
     } else {
       this.stop('rooms/syntax', at, `line ${at}: after the id write 'between <room> and <room>' or 'in <room> <side>'.`)
     }
-    const { pos, width: wordsWidth, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof } = this.openingWords(t, i, at, kind, oid)
+    const { pos, width: wordsWidth, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop } = this.openingWords(t, i, at, kind, oid)
     let width = wordsWidth
     let u: P
     let s = 0
@@ -5947,6 +6058,7 @@ class Compiler {
     if (openingKind !== null) item.kind = openingKind
     if (toRoof) item.toRoof = true
     if (part !== null) item.opens = { width: r4(part.width), ...(part.height !== undefined ? { height: r4(part.height) } : {}) }
+    this.shopfrontOn(item, shop, part, unit(sub([w.json.end[0], w.json.end[1]], [w.json.start[0], w.json.start[1]])), at)
     // CNT-14: a door that slides, rolls or lifts needs no swing: nothing is guessed for it.
     const swingless = kind === 'door' && !sweepsFloor(doorKindOf(openingKind))
     // WRT-104: a double-acting door swings, from the jamb it hangs from, to no one face.
@@ -6057,7 +6169,7 @@ class Compiler {
     for (const x of named) {
       if (!rawIds.has(x) && !fl.rooms.has(x)) this.stop('rooms/unknown-room', at, english(said('rooms.rawRoom.unknown', { line: at, room: x, floor: fl.id, rooms: [...fl.rooms.keys(), ...rawIds].join(', ') })))
     }
-    const { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof } = this.openingWords(t, between ? 6 : 5, at, kind, oid)
+    const { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop } = this.openingWords(t, between ? 6 : 5, at, kind, oid)
     const openingSill = kind === 'window' ? r4(sill ?? this.dflt.winSill) : r4(sill ?? 0)
     const openingHeight = r4(height ?? (kind === 'window' ? this.dflt.winH : this.dflt.doorH))
     const rawName = named.find((x) => rawIds.has(x))!
@@ -6138,6 +6250,7 @@ class Compiler {
     if (openingKind !== null) item.kind = openingKind
     if (toRoof) item.toRoof = true
     if (part !== null) item.opens = { width: r4(part.width), ...(part.height !== undefined ? { height: r4(part.height) } : {}) }
+    this.shopfrontOn(item, shop, part, chord, at)
     // The rooms on the wall's two faces, by the plan's ids, as the plan's rooms name it.
     const onWall = plan.rooms.filter((r) => (!this.explicitFloors || r.floor === fl.id) && wallsOf(r).includes(wall.id))
     const first = pid(named[0]!)

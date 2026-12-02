@@ -246,6 +246,16 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   on average (`rooms/wall-from-gap`). The rooms keep their corners, and the answer says once a
   floor which rooms' sides are out of parallel, by how much and how far a wall's face is off them
   (`rooms/faces-turned`).
+  A room may wrap a neighbour (WRT-113): `room foyer "Foyer" reception wraps hall depth 12 [from
+  <degrees>] [sweep <degrees>]` is a band round that room's outer edge, its inside face one wall
+  off it (the wall the two have between them) and 12 m deep, so they share the curved walls.
+  `from` and `sweep` keep the part of the way round seen from the room's middle (sweep 180 when
+  only `from` is written), and the rooms written above it on the floor cut it, each with its own
+  wall between. What is left is one piece with no hole: a ring wholly round the room, pieces and
+  nothing left are refused. In a polygon, `follows <room>` between two points runs that edge along
+  the room's outer edge, one wall off it, the shorter way round, so a side that wraps a curve or
+  several facets needs no hand-offset points (`polygon 2.55,-4.42 9,-6 9,6 2.55,4.42 follows
+  drum`). Neither is written inside a unit.
   A bare `open` opens the room to the room it is placed beside, and the answer says which (WRT-55);
   `open <room>` names it, also for a room placed `at x,y`, where a bare `open` is refused. On a
   room cut out of a corner (`inside living corner ne open`), `open` opens it to the room it is cut
@@ -269,6 +279,13 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   be a window between rooms. `head <m>` on any door or window line is the height of its top above
   the floor, its height then what that leaves over its sill (`hatch h1 between reception and
   office, 2 from south, 1.2 wide, sill 0.9, head 1.5`).
+  A shopfront (WRT-113) is the door kind `shopfront`: one glazed screen holding one leaf,
+  `door sf in shop south, centred, 6 wide, height 2.8, shopfront, part 1 x 2.2 at 1.5 from west,
+  riser 0.5, opens into shop, hinged west`. `part` is the leaf, `at <m> from <side>` how far its
+  edge stands from the screen's edge on that side (centred when left out), `transom <m>` the
+  leaf's height (the same as `part <w> x <h>`), `riser <m>` the stall riser under the fixed
+  glazing. It is one opening, drawn as one frame in plan, elevation and 3D; the words on a door of
+  another kind, a shopfront with no leaf, or a leaf outside the screen are refused.
   `height to roof` on a window line (WRT-109) makes its top follow the roof over its wall, a hand
   (`roofGlazingHead`) under its underside: gable glazing from the floor to the ridge is one window,
   a trapezoid under one slope or a pentagon under the ridge, its height its highest reach. A door,

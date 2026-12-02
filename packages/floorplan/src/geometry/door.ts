@@ -14,7 +14,7 @@ import type { PlanOpening } from './floorplan'
 import type { Vec2 } from './vec2'
 import { add, cross, distance, lerp, normalize, scale, sub } from './vec2'
 import { limit, tolerance } from './tolerances'
-import { doorKindOf, foldingPanels, pairLeaves, partWidth } from './openingKinds'
+import { doorKindOf, foldingPanels, leafRange, pairLeaves, partWidth } from './openingKinds'
 
 /**
  * Which jamb the leaf hangs from, named by the ends of the opening along the
@@ -149,6 +149,16 @@ export function doorSweeps(opening: PlanOpening, values: DoorValues): readonly D
   const width = distance(opening.from, opening.to)
   if (kind === 'single') {
     const swing = doorSwing(opening, hinge, side, values.opens ? partWidth(width, values.opens) : undefined)
+    return swing === null ? null : [{ shape: 'arc', swing }]
+  }
+  if (kind === 'shopfront') {
+    // WRT-113: a shopfront's one leaf, where it stands along the screen, swings as a single leaf.
+    if (!(width > 0)) return null
+    const [l0, l1] = leafRange(width, values.opens)
+    const leaf: PlanOpening = { ...opening, from: lerp(opening.from, opening.to, l0 / width), to: lerp(opening.from, opening.to, l1 / width) }
+    // Its path, along a curve or a joint, is the whole screen's, not the leaf's.
+    delete (leaf as { path?: unknown }).path
+    const swing = doorSwing(leaf, hinge, side)
     return swing === null ? null : [{ shape: 'arc', swing }]
   }
   if (kind === 'double-acting') {

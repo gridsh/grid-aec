@@ -13,8 +13,8 @@
  */
 import path from 'node:path'
 import { limit } from '@ongrid/floorplan/geometry/tolerances'
-import { areaLine, layOut, LayoutRefused, layOutInOutline, outlineLayoutLines, plotOutline, type Layout, type LayoutRoom, type LayoutShape, type OutlineAsked, type PlacedRoom } from '@ongrid/floorplan/rooms'
-import { english, name, said } from '@ongrid/floorplan/messages'
+import { areaLine, layOut, LayoutRefused, layOutInOutline, narrowestOf, outlineLayoutLines, plotOutline, type Layout, type LayoutRoom, type LayoutShape, type OutlineAsked, type PlacedRoom } from '@ongrid/floorplan/rooms'
+import { english, languageOfNames, name, said, type Language } from '@ongrid/floorplan/messages'
 import { loadPlan } from '../command/plan'
 import { PLAN_FILE_MAX_BYTES } from '../command/planText'
 import { refusePlanTarget } from '../command/planFile'
@@ -63,6 +63,8 @@ export interface LayoutAsked {
   readonly outline?: OutlineAsked | 'plot'
   /** WRT-112: the planning module the walls between the rooms stand on, in metres. */
   readonly module?: number
+  /** WRT-113: the call's language, which names the rooms Grid adds when the plan states none. */
+  readonly language?: Language
 }
 
 const q = (text: string): string => JSON.stringify(text)
@@ -80,10 +82,19 @@ function roomsOf(brief: Brief): { rooms: LayoutRoom[]; hall: LayoutRoom | null; 
     else rooms.push(room)
   }
   const wishes = brief.rooms.filter((wish) => wish.level !== 'avoid' && wish.count !== 0 && wish.countAtMost !== 0)
-  const sized = (wish: Brief['rooms'][number]): Pick<LayoutRoom, 'inside' | 'area'> => ({ inside: wish.inside, area: wish.inside !== null ? null : (wish.area ?? wish.atLeast ?? wish.atMost) })
+  // WRT-113: a room's least side, the circle it must hold: its own, the brief's figure that covers it, or one its name asks for.
+  const circles = brief.figures.filter((f) => f.figure === 'turning_circle')
+  const circleOf = (wish: Brief['rooms'][number], roomName: string): number | null => {
+    const covering = circles.filter((f) => {
+      if (f.rooms.length === 0 && f.uses.length === 0 && f.fact === null && f.routes.length === 0) return true
+      return f.rooms.some((r) => r.trim().toLowerCase() === roomName.trim().toLowerCase()) || (wish.use !== null && f.uses.includes(wish.use))
+    })
+    return narrowestOf(roomName, wish.diameter ?? (covering.length === 0 ? null : Math.max(...covering.map((f) => f.value))))
+  }
+  const sized = (wish: Brief['rooms'][number], roomName: string): Pick<LayoutRoom, 'inside' | 'area' | 'narrowest'> => ({ inside: wish.inside, area: wish.inside !== null ? null : (wish.area ?? wish.atLeast ?? wish.atMost), narrowest: circleOf(wish, roomName) })
   for (const wish of wishes) {
     if (wish.name === null) continue
-    for (let k = 0; k < (wish.count ?? wish.countAtLeast ?? 1); k++) add({ name: wish.name, use: wish.use, ...sized(wish) })
+    for (let k = 0; k < (wish.count ?? wish.countAtLeast ?? 1); k++) add({ name: wish.name, use: wish.use, ...sized(wish, wish.name) })
   }
   for (const wish of wishes) {
     if (wish.name !== null || wish.use === null) continue
@@ -93,7 +104,7 @@ function roomsOf(brief: Brief): { rooms: LayoutRoom[]; hall: LayoutRoom | null; 
     for (let k = [...rooms].filter((r) => r.use === wish.use).length; k < (wish.count ?? wish.countAtLeast ?? 1); k++) {
       while (names.has(`${label} ${n}`.toLowerCase())) n++
       names.add(`${label} ${n}`.toLowerCase())
-      add({ name: `${label} ${n}`, use: wish.use, ...sized(wish) })
+      add({ name: `${label} ${n}`, use: wish.use, ...sized(wish, `${label} ${n}`) })
     }
   }
   return { rooms, hall, notPlaced }
@@ -111,10 +122,14 @@ export function writeLayout(project: Project, planFile: string, shape: LayoutSha
   project.resolve(planFile)
   const read = briefOf(project, planFile)
   const { rooms, hall, notPlaced } = roomsOf(read.brief)
+  // WRT-113: the rooms Grid adds are named in the plan's language, else the call's, else the one the brief's names are in.
+  const spoken = layoutLanguage(project, planFile, options.language, [...rooms, ...(hall === null ? [] : [hall])].map((r) => r.name))
+  options = { ...options, ...(spoken.language === null ? {} : { language: spoken.language }) }
   const wings = options.arrangement !== undefined || (options.floors ?? 1) > 1 || rooms.length > limit('layoutRooms')
   // WRT-112: in an outline asked for, or the brief's footprint, on a module or none.
   const footprint = read.brief.footprint
-  const fromBrief: OutlineAsked | null = footprint === null ? null : { width: footprint.width, depth: footprint.depth, area: footprint.width === null ? footprint.area : null, measure: footprint.measure ?? 'outside', at: null }
+  // WRT-113: a footprint by one side and its area keeps both, its width east-west.
+  const fromBrief: OutlineAsked | null = footprint === null ? null : { width: footprint.width, depth: footprint.depth, area: footprint.width !== null && footprint.depth !== null ? null : footprint.area, measure: footprint.measure ?? 'outside', at: null }
   if (options.outline !== undefined || options.module !== undefined || (fromBrief !== null && !wings)) {
     if (wings) throw new RoomsRefused('rooms/layout', english(said('rooms.outlineLayout.wings', { most: limit('layoutRooms') })))
     return writeInOutline(project, planFile, shape, options, read, { rooms, hall, notPlaced }, fromBrief)
@@ -125,12 +140,12 @@ export function writeLayout(project: Project, planFile: string, shape: LayoutSha
   }
   let layout: Layout
   try {
-    layout = layOut({ rooms, hall, touch: read.brief.touch.map((wish) => ({ rooms: wish.rooms, level: wish.level })), shape })
+    layout = layOut({ rooms, hall, touch: read.brief.touch.map((wish) => ({ rooms: wish.rooms, level: wish.level })), shape, language: options.language ?? null })
   } catch (error) {
     if (error instanceof LayoutRefused) throw new RoomsRefused('rooms/layout', `No first layout was written: ${error.message}.${notPlaced.length > 0 ? ` Not placed: ${notPlaced.join(' ')}` : ''}`)
     throw error
   }
-  const done = writeRoomsIntoProject(project, layout.text, planFile, options)
+  const done = writeRoomsIntoProject(project, layout.text, planFile, recording(options, spoken))
 
   // Each size not kept, in the brief's line for it, and by how much.
   const notKept: NotKept[] = layout.rooms.filter((p) => !p.kept).flatMap((p: PlacedRoom) => {
@@ -144,6 +159,7 @@ export function writeLayout(project: Project, planFile: string, shape: LayoutSha
   const hallName = layout.rooms.find((p) => p.row === 'hall')
   const lines = [
     `First layout from the brief (${q(read.file)}): ${placed} room${placed === 1 ? '' : 's'} in ${rows}${hallName === undefined ? '' : ` along ${q(hallName.name)}`}, ${n2(layout.outline[0])} x ${n2(layout.outline[1])} m inside the outside walls, ${shape === 'tidy' ? 'in a rectangle' : 'every size kept, the outline stepping'}. It places no door or window: add them to the rooms text.`,
+    ...(layout.main === null || layout.main === undefined ? [] : [english(said('rooms.outlineLayout.main', { main: name(layout.main.name) }))]),
     ...(layout.added === null ? [] : [`Added ${q(layout.added.name)}, ${n2(layout.added.depth)} m wide (Grid's own size, not a code figure): the brief names no corridor for the rooms to stand along.`]),
     ...(layout.touch.wished === 0 ? [] : [`Rooms the brief wants to touch or not: ${layout.touch.held} of ${layout.touch.wished} wishes hold.`]),
     ...(notKept.length === 0 ? ['Every size asked for is kept.'] : [`Sizes not kept (${notKept.length}):`, ...notKept.map((x) => `  ${x.text}`)]),
@@ -187,12 +203,12 @@ function writeInOutline(
   } else throw new RoomsRefused('rooms/layout', english(said('rooms.outlineLayout.moduleAlone')))
   let laid
   try {
-    laid = layOutInOutline({ rooms, hall, touch: read.brief.touch.map((wish) => ({ rooms: wish.rooms, level: wish.level })), shape, outline, module: options.module ?? null })
+    laid = layOutInOutline({ rooms, hall, touch: read.brief.touch.map((wish) => ({ rooms: wish.rooms, level: wish.level })), shape, outline, module: options.module ?? null, language: options.language ?? null })
   } catch (error) {
     if (error instanceof LayoutRefused) throw new RoomsRefused('rooms/layout', `No first layout was written: ${error.message}.${notPlaced.length > 0 ? ` Not placed: ${notPlaced.join(' ')}` : ''}`)
     throw error
   }
-  const done = writeRoomsIntoProject(project, laid.text, planFile, options)
+  const done = writeRoomsIntoProject(project, laid.text, planFile, recording(options, layoutLanguage(project, planFile, options.language, [])))
   const notKept: NotKept[] = laid.areas.filter((a) => a.asked !== null && !a.kept).map((a) => ({ room: a.id, name: a.name, by: Math.round((a.drawn - a.asked!) * 100) / 100, text: areaLine(laid, a) }))
   const lines = [
     ...outlineLayoutLines(laid, from),
@@ -205,6 +221,31 @@ function writeInOutline(
     arrangement: null, floors: 1, addedRooms: [...(laid.added === null ? [] : [{ id: laid.added.id, name: laid.added.name, kind: 'corridor' }]), ...laid.spare.map((p) => ({ id: p.id, name: p.name, kind: 'spare' }))],
   }
   return { done, layout: data, lines: [...done.lines, ...lines] }
+}
+
+/**
+ * WRT-113: the language a first layout names the rooms it adds in: the plan's own
+ * (`display.language`), else the call's, else the one the room names are plainly in; and whether
+ * the plan states none, so the write records it.
+ */
+function layoutLanguage(project: Project, planFile: string, asked: Language | undefined, names: readonly string[]): { readonly language: Language | null; readonly record: boolean } {
+  if (project.exists(planFile)) {
+    try {
+      const display = (JSON.parse(project.readText(planFile, PLAN_FILE_MAX_BYTES).text) as { display?: { language?: unknown } }).display
+      if (typeof display?.language === 'string') return { language: display.language, record: false }
+    } catch {
+      return { language: asked ?? null, record: false }
+    }
+  }
+  const language = asked ?? languageOfNames(names)
+  return { language, record: language !== null && language !== 'en' }
+}
+
+/** The write's options, with the language to record when the plan states none. */
+function recording(options: LayoutAsked, spoken: { readonly language: Language | null; readonly record: boolean }): LayoutAsked {
+  const rest: LayoutAsked = { ...options }
+  delete (rest as { language?: Language }).language
+  return spoken.record && spoken.language !== null ? { ...rest, language: spoken.language } : rest
 }
 
 /** The brief beside the plan, or the refusal that there is none to lay out. */

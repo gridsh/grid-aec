@@ -24,7 +24,7 @@
  * text, byte for byte. Nothing here reads or writes a file.
  */
 import { limit, tolerance } from '@ongrid/floorplan/geometry/tolerances'
-import type { LayoutRoom, LayoutShape, LayoutTouch } from '@ongrid/floorplan/rooms'
+import { slug, type LayoutRoom, type LayoutShape, type LayoutTouch } from '@ongrid/floorplan/rooms'
 
 export const ARRANGEMENTS = ['rows', 'wings', 'court'] as const
 export type Arrangement = (typeof ARRANGEMENTS)[number]
@@ -82,13 +82,6 @@ const r4 = (v: number): number => Math.round(v * 10_000) / 10_000
 const fmt = (v: number): string => String(r4(v))
 const eps = (): number => tolerance('lengthEqual')
 
-function slug(name: string, used: Set<string>): string {
-  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'room'
-  let id = base
-  for (let n = 2; used.has(id); n++) id = `${base}-${n}`
-  used.add(id)
-  return id
-}
 
 const quote = (name: string): string => (name.includes('"') ? `'${name}'` : `"${name}"`)
 

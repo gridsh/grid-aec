@@ -85,7 +85,7 @@ import { openingParts } from './openingParts'
 import { itemRoom, itemSolid, roomShapes } from './items'
 import { standsOutdoor } from './itemKinds'
 import { roomFloorOffset } from './steps'
-import { windowKindOf } from './openingKinds'
+import { isShopfront, windowKindOf } from './openingKinds'
 import { openingHead, type HeadPoint } from './roofOpenings'
 import { curveFault, wallCurve } from './arc'
 import { outlineKnown, slabOutline } from './outline'
@@ -217,7 +217,8 @@ export interface FacadeRect {
  * plan holds no frame, sill or head.
  */
 export interface FacadeWindow {
-  readonly kind: WindowKind
+  /** WRT-113: or `shopfront`, a door that is one glazed screen, seen as a window's parts are. */
+  readonly kind: WindowKind | 'shopfront'
   readonly members: readonly FacadeRect[]
   readonly lights: readonly FacadeRect[]
   readonly sill: FacadeRect | null
@@ -805,7 +806,7 @@ function windowSeen(seen: FacadeOpening, opening: Opening, wall: Wall, direction
   const headTop = Math.min(top, seen.top + limit('facadeHeadDepth'))
   const room = tolerance('noLength')
   return {
-    kind: windowKindOf(opening.kind),
+    kind: isShopfront(opening) ? 'shopfront' : windowKindOf(opening.kind),
     members,
     lights,
     sill: sillTop - sillBottom > room ? { u0: fine(seen.u0 - past), u1: fine(seen.u1 + past), bottom: fine(sillBottom), top: fine(sillTop) } : null,
@@ -1145,6 +1146,8 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
       const openings = s.openings.map((o) => {
         const opening = openingById.get(o.id)
         const owner = wallById.get(o.wall)
+        // WRT-113: a shopfront is seen as a window is, by its parts, with no sill under it.
+        if (opening !== undefined && owner !== undefined && isShopfront(opening) && opening.height > 0 && opening.width > 0) return { ...o, window: { ...windowSeen(o, opening, owner, direction, across, Math.min(...zs), Math.max(...zs)), sill: null } }
         if (o.type !== 'window' || opening === undefined || owner === undefined || !(opening.height > 0) || !(opening.width > 0)) return o
         // WRT-109: a window whose top follows the roof is seen as its shape.
         const head = openingHead(plan, opening, owner)

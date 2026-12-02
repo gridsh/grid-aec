@@ -21,11 +21,14 @@
  *   its sash.
  * - A serving hatch (WRT-109): a frame lining its wall's whole depth round its jambs, head and sill,
  *   and nothing in it: no sash and no glass.
+ * - A shopfront (WRT-113): one frame in the middle of the wall round the whole screen, a mullion
+ *   either side of its leaf and a transom over it, the leaf where it stands, a transom light, and
+ *   in each fixed panel its stall riser (a solid panel, drawn as frame) under its glass.
  * - A doorless opening, and anything in a dividing line (no wall to hang from), has none.
  */
 
 import type { Opening, Wall } from '../types/floorplan'
-import { doorKindOf, foldingPanels, pairLeaves, partHeight, partWidth, windowKindOf } from './openingKinds'
+import { doorKindOf, foldingPanels, leafRange, pairLeaves, partHeight, partWidth, windowKindOf } from './openingKinds'
 import { limit, tolerance } from './tolerances'
 import { openingSpan } from './wall'
 
@@ -85,6 +88,7 @@ export function openingParts(opening: Opening, wall: Wall): readonly OpeningBox[
   // Along the opening from the end it hangs from: `s` metres in from that end, as a range.
   const fromHinge = (s0: number, s1: number): Range => (startHung ? [a0 + s0, a0 + s1] : [a1 - s1, a1 - s0])
 
+  if (opening.type === 'door' && opening.kind === 'shopfront') return shopfrontParts(opening, [a0, a1], [bottom, top], wall, face, leaf, glass)
   if (opening.type === 'door') {
     const kind = doorKindOf(opening.kind)
     parts.push(...frameRound([a0, a1], [bottom, top], [-half, half], face, false))
@@ -153,6 +157,46 @@ export function openingParts(opening: Opening, wall: Wall): readonly OpeningBox[
     parts.push(...sash(along, up, frameAcross, face, glass))
     const sideRest: Range = startHung ? [along[1], inside[1]] : [inside[0], along[0]]
     parts.push(pane(sideRest, rise), pane(along, [up[1], rise[1]]))
+  }
+  return parts.filter((p): p is OpeningBox => p !== null)
+}
+
+/**
+ * WRT-113: a shopfront's boxes: the frame round the whole screen in the middle of the wall, with
+ * no sill member; a mullion either side of the leaf and a transom over it; the leaf, closed, on the
+ * face it opens to; the transom light; and in each fixed panel the stall riser and its glass.
+ */
+function shopfrontParts(opening: Opening, along: Range, up: Range, wall: Wall, face: number, leafT: number, glassT: number): readonly OpeningBox[] {
+  const [a0, a1] = along
+  const [bottom, top] = up
+  const width = a1 - a0
+  const depth = Math.min(limit('frameDepth'), wall.thickness)
+  const frame: Range = [-depth / 2, depth / 2]
+  const pane: Range = [-glassT / 2, glassT / 2]
+  const half = wall.thickness / 2
+  const onFace: Range = opening.swing === 'left' ? [half - leafT, half] : opening.swing === 'right' ? [-half, -half + leafT] : [-leafT / 2, leafT / 2]
+  const [l0, l1] = leafRange(width, opening.opens).map((v) => a0 + v) as [number, number]
+  const leafTop = Math.min(bottom + partHeight(opening.height, opening.opens), top - face)
+  const riserTop = Math.min(bottom + (opening.riser ?? 0), top - face)
+  const room = tolerance('noLength')
+  const parts: (OpeningBox | null)[] = [...frameRound(along, up, frame, face, false)]
+  // A mullion each side of the leaf, unless the leaf stands against a jamb.
+  const left = l0 - face > a0 + face + room
+  const right = l1 + face < a1 - face - room
+  if (left) parts.push(box('frame', [l0 - face, l0], frame, [bottom, top - face]))
+  if (right) parts.push(box('frame', [l1, l1 + face], frame, [bottom, top - face]))
+  const leafAlong: Range = [left ? l0 : a0 + face, right ? l1 : a1 - face]
+  const transom = leafTop + face < top - face - room
+  if (transom) {
+    parts.push(box('frame', leafAlong, frame, [leafTop, leafTop + face]))
+    parts.push(box('glass', leafAlong, pane, [leafTop + face, top - face]))
+  }
+  parts.push(box('leaf', leafAlong, onFace, [bottom, transom ? leafTop : top - face]))
+  // Each fixed panel: its stall riser, then its glass up to the head.
+  const panels: Range[] = [...(left ? [[a0 + face, l0 - face] as const] : []), ...(right ? [[l1 + face, a1 - face] as const] : [])]
+  for (const [p0, p1] of panels) {
+    if (riserTop > bottom + room) parts.push(box('frame', [p0, p1], frame, [bottom, riserTop]))
+    parts.push(box('glass', [p0, p1], pane, [riserTop > bottom + room ? riserTop : bottom, top - face]))
   }
   return parts.filter((p): p is OpeningBox => p !== null)
 }
