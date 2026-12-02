@@ -775,7 +775,7 @@ const changeOpeningTool: GridTool = {
     distance: { type: 'number', length: true, description: 'Metres from that side or end to the opening\'s nearer edge. Left out with from, the distance it has now is kept.', examples: [0.25, 0.1], minimum: 0, maximum: 100 },
     onto_ground: { type: 'number', length: true, description: 'Doors: the level of the ground it opens onto, in metres from the plan\'s datum (the ground floor\'s floor at 0, as floor elevations are). A door out of an upper floor onto ground at its floor is a way out.', examples: [5.6, -0.15], minimum: -1000, maximum: 1000 },
     front: { type: 'boolean', description: 'Doors: true names it the plan\'s front door; false takes that name off it.', examples: [true] },
-    set: { type: 'string', description: 'Doors and windows: where the frame stands in the wall\'s depth: inside, middle, outside, metres in from the outside face (0.35), or none.', examples: ['0.35', 'inside'] },
+    set: { type: 'string', maxLength: 12, description: 'Frame\'s place in the wall: inside, middle, outside, metres in from outside, or none.', examples: ['0.35'] },
     correction: CORRECTION_ARG,
     out: OUT_ARG,
   },
