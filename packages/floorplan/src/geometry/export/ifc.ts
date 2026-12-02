@@ -29,6 +29,9 @@
  * door and window styles by size. What the plan does not hold (flats, slabs,
  * materials, opening types) is not made up: slabs Grid works out say so.
  *
+ * VEW-121: asked for, the file is IFC4, in the plan's display units, with the DXF profile's layers
+ * as presentation layers (`ifcFile.ts`); the entities are written as above and put in that form last.
+ *
  * CMD-56: the site carries the plot's boundary as its footprint, and a massing floor (an outline
  * with no walls) is a proxy on its storey, swept up its height. The site's things are not written;
  * the caller names them in `leftOut`.
@@ -95,6 +98,8 @@ import { approximationLines, leftOutByKind, leftOutSummary, partNames, type Appr
 import { factOf, factText, ROOM_NUMBER_FACT, type Facts } from '../../types/facts'
 import { IDENTITY_FACTS, ifcGlobalId, type Identity } from '../../types/identity'
 import { directionOfTurn, planOrientation } from '../orientation'
+import { adaptEntity, IFC_METRES, ifcViewDefinition, presentationLayers, writeIfcUnits, type IfcEntity, type IfcForm, type IfcSchema, type IfcUnits } from './ifcFile'
+import type { DxfCategory, DxfPen } from './dxfProfile'
 
 export interface IfcOptions {
   /**
@@ -127,6 +132,15 @@ export interface IfcOptions {
    * its Tag, as the DXF's MARK attribute writes it. An opening not here is tagged by its id.
    */
   readonly marks?: ReadonlyMap<string, string>
+  /** VEW-121: the schema the file is written in; IFC2X3 when left out. */
+  readonly schema?: IfcSchema
+  /** VEW-121: the units the file is written in (`ifcUnitsOf`, the plan's display); metres when left out. */
+  readonly units?: IfcUnits
+  /**
+   * VEW-121: the DXF profile's layers: each element's shapes on a presentation layer named as the
+   * DXF's layer for its category. None when left out.
+   */
+  readonly layers?: Readonly<Record<DxfCategory, DxfPen>>
 }
 
 /** The project identity used when the caller supplies none. */
@@ -302,22 +316,25 @@ export function createGuidIssuer(projectId: string, reserved: Iterable<string> =
 }
 
 class StepWriter {
-  private readonly rows: string[] = []
+  // VEW-121: each entity kept as written until the end, when it is put in the file's schema and units.
+  readonly entities: IfcEntity[] = []
 
   add(type: string, ...attributes: readonly string[]): number {
-    const id = this.rows.length + 1
-    this.rows.push(`#${id}=${type}(${attributes.join(',')});`)
-    return id
+    this.entities.push({ type, attributes })
+    return this.entities.length
   }
 
-  toString(header: readonly string[]): string {
+  toString(header: readonly string[], form: IfcForm): string {
     return [
       'ISO-10303-21;',
       'HEADER;',
       ...header,
       'ENDSEC;',
       'DATA;',
-      ...this.rows,
+      ...this.entities.map((entity, i) => {
+        const [type, attributes] = adaptEntity(entity.type, entity.attributes, form)
+        return `#${i + 1}=${type}(${attributes.join(',')});`
+      }),
       'ENDSEC;',
       'END-ISO-10303-21;',
       ''
@@ -406,6 +423,8 @@ interface Context {
    * id, each handed out once (`keptGuid`): a part written twice takes Grid's own the second time.
    */
   readonly kept: Map<string, string>
+  /** VEW-121: the walls written as outside walls, for their presentation layer. */
+  readonly outside: Set<number>
 }
 
 /** CNT-59: the list a part's kept GlobalId is filed under. */
@@ -531,21 +550,6 @@ function writeOwnerHistory(w: StepWriter, timestamp: Date): number {
     NULL,
     NULL,
     int(Math.floor(timestamp.getTime() / 1000))
-  )
-}
-
-function writeUnits(w: StepWriter): number {
-  const unit = (type: string, name: string): number =>
-    w.add('IFCSIUNIT', DERIVED, en(type), NULL, en(name))
-
-  return w.add(
-    'IFCUNITASSIGNMENT',
-    refs([
-      unit('LENGTHUNIT', 'METRE'),
-      unit('AREAUNIT', 'SQUARE_METRE'),
-      unit('VOLUMEUNIT', 'CUBIC_METRE'),
-      unit('PLANEANGLEUNIT', 'RADIAN')
-    ])
   )
 }
 
@@ -1236,6 +1240,7 @@ function writeWallTypes(c: Context): void {
  * outside for part of its length is external. Thickness decides nothing.
  */
 function writeWallProperties(c: Context, wall: Wall, element: number, outside: boolean): void {
+  if (outside) c.outside.add(element)
   const external = c.w.add(
     'IFCPROPERTYSINGLEVALUE',
     str('IsExternal'),
@@ -2969,7 +2974,9 @@ function buildDocument(given: FloorPlan, options: IfcOptions): string {
   const kept = keptGuids(plan)
   const issuer = createGuidIssuer(projectIdOf(plan, options), kept.values())
   const owner = writeOwnerHistory(w, timestamp)
-  const units = writeUnits(w)
+  // VEW-121: the plan's display length, else metres; the numbers are put in it as the file is written.
+  const form: IfcForm = { schema: options.schema ?? 'IFC2X3', units: options.units ?? IFC_METRES }
+  const units = writeIfcUnits((type, ...attributes) => w.add(type, ...attributes), form.units)
   const { model: context, shared } = writeModelContext(w, planOrientation(plan).north)
   const c: Context = {
     w,
@@ -2986,7 +2993,8 @@ function buildDocument(given: FloorPlan, options: IfcOptions): string {
     phaseOf: partPhases(plan),
     phases: [],
     marks: options.marks ?? new Map(),
-    kept
+    kept,
+    outside: new Set()
   }
 
   // The fixed entities (project, site, building) use their own kind as the id.
@@ -3091,20 +3099,25 @@ function buildDocument(given: FloorPlan, options: IfcOptions): string {
   writePhases(c)
   writeLeftOut(c, building, options.leftOut ?? [])
   writeApproximations(c, building, options.approximations ?? { parts: [], off: 0 })
+  if (options.layers !== undefined) {
+    // VEW-121: the DXF profile's layers, with the shapes of the elements in their categories.
+    const phases = new Map(c.phases.map((on) => [on.element, on.phase] as const))
+    for (const layer of presentationLayers(w.entities, options.layers, c.outside, phases)) w.add('IFCPRESENTATIONLAYERASSIGNMENT', str(layer.name), NULL, refs(layer.items), NULL)
+  }
 
   return w.toString([
     // MSG-3: the label beside the view definition, in the header every reader parses first.
-    `FILE_DESCRIPTION((${str('ViewDefinition [CoordinationView_V2.0]')},${str(GENERAL_GUIDANCE_LABEL)}),${str('2;1')});`,
+    `FILE_DESCRIPTION((${str(ifcViewDefinition(form.schema))},${str(GENERAL_GUIDANCE_LABEL)}),${str('2;1')});`,
     // FILE_NAME(name, time_stamp, author, organization, preprocessor, system, authorization)
     // Author and organisation stay empty: no personal data goes into the file.
     `FILE_NAME(${str(projectName)},${str(isoSeconds(timestamp))},(${str('')}),(${str('')}),` +
       `${str('Grid')},${str('Grid')},${str('')});`,
-    `FILE_SCHEMA((${str('IFC2X3')}));`
-  ])
+    `FILE_SCHEMA((${str(form.schema)}));`
+  ], form)
 }
 
 /**
- * The plan as an IFC2x3 document.
+ * The plan as an IFC2x3 document, or IFC4 when asked (VEW-121).
  *
  * Pure and total: it never throws, never reads the clock or the filesystem, and
  * the same plan, project identity and timestamp give byte-identical output,

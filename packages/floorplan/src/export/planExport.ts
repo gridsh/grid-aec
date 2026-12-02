@@ -37,7 +37,9 @@ import type { SceneGround } from '../geometry/groundPlane'
 import { planOrientation } from '../geometry/orientation'
 import { planPlace, type PlanSun } from '../geometry/sunShade'
 import type { Scene3D } from '../geometry/scene3d'
-import type { DxfProfile } from '../geometry/export/dxfProfile'
+import { NEUTRAL_DXF_PROFILE, type DxfProfile } from '../geometry/export/dxfProfile'
+import { ifcUnitsOf, type IfcSchema } from '../geometry/export/ifcFile'
+import { statedDisplay } from '../types/units'
 import type { DxfFloor, DxfOpeningFacts, DxfSheet } from '../geometry/export/dxf'
 import type { ApproximatedPart, Approximations, LeftOutPart } from '../geometry/export/leftOut'
 import { curveDeviation } from '../geometry/arc'
@@ -111,6 +113,8 @@ export interface PlanExportOptions {
   readonly placement?: Placement
   /** VEW-107: GLB: true writes simple collider boxes for the walls between their openings, the items and the closed doors' leaves. */
   readonly colliders?: boolean
+  /** VEW-121: IFC: the schema, IFC2X3 or IFC4; IFC2X3 when left out. */
+  readonly ifcSchema?: IfcSchema
 }
 
 /** CNT-58: the north and place a GLB carries, when the plan states either. */
@@ -297,7 +301,9 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
     const leftOut = [...contents.leftOut, ...siteLeftOut(ordered, ids)]
     const approximations = approximationsOf(ordered, format, contents)
     const marks = options.openingMarks === undefined ? {} : { marks: new Map([...options.openingMarks].map(([id, own]) => [id, own.mark] as const)) }
-    const data = toIfc(plan, { projectId: options.projectId, projectName: plan.name ?? plan.title ?? options.projectName, timestamp: options.now, leftOut, approximations, ...marks })
+    // VEW-121: in the plan's display units, with the DXF profile's layers, in the schema asked for.
+    const form = { units: ifcUnitsOf(statedDisplay(ordered.display ?? {})), layers: (options.dxfProfile ?? NEUTRAL_DXF_PROFILE).pens, ...(options.ifcSchema === undefined ? {} : { schema: options.ifcSchema }) }
+    const data = toIfc(plan, { projectId: options.projectId, projectName: plan.name ?? plan.title ?? options.projectName, timestamp: options.now, leftOut, approximations, ...marks, ...form })
     const levels = floorElevations(ordered).floors
     const floors = floorsUp(ordered).map((id) => ({ id, elevation: levels.get(id)?.floorLevel ?? 0 }))
     return { data, fileName: exportFileName(options.projectName, format, null), filter, leftOut, empty: contents.empty, approximated: approximations.parts, floors, floorsLeftOut: [], sheets: [], materials: null }

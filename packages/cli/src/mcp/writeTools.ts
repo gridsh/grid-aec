@@ -19,6 +19,7 @@ import { inspectPlan } from '@ongrid/rules'
 import { ALL_FLOORS, approximatedText, checkExportRequest, GRID_EXPORT_FORMATS, isGridExportFormat, dxfProfileLine, emptyFloorsText, exportFile, exportFloorId, ExportWriteFailed, exportsIntoProject, floorsText, leftOutText, sheetsText, writeMaterialsBeside, type ExportDone } from '../command/export'
 import { DXF_PROFILE_FILE, DxfProfileRefused } from '../export/dxfProfile'
 import { checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
+import { IFC_SCHEMAS } from '@ongrid/floorplan/geometry/export/ifcFile'
 import { UsageError } from '../command/options'
 import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
 import { nameNotes, PLAN_FILE_MAX_BYTES } from '../command/planText'
@@ -168,6 +169,8 @@ const exportTool: GridTool = {
     modelScale: { type: 'string', maxLength: 12, description: 'glb and usdz only: the size the model is written at, "1:50" or a factor such as "0.02": one root node scales it and the parts keep their true sizes (scale is the dxf sheets\' scale, not this). Written into gridExport. Left out, 1:1.', examples: ['1:50', '0.02'] },
     // VEW-107: simple collider boxes for a game engine or a walk-through.
     colliders: { type: 'boolean', description: 'glb only: true adds a simple box collider for each stretch of wall between its openings and over and under each, each item and each closed door leaf, grouped on each floor as colliders_<floor>, each box an empty node scaled to its size with gridCollider in its extras. Left out, none.', examples: [true] },
+    // VEW-121: an IFC4 file for a model in IFC4.
+    schema: { type: 'string', enum: IFC_SCHEMAS, description: 'ifc only: IFC2X3 or IFC4. Either is written in the plan\'s display length unit (mm, cm, m, or feet for feet and inches), each element\'s shapes on a presentation layer named as the dxf\'s layers. Left out, IFC2X3.', examples: ['IFC4'] },
     state: stateArg('is every part with its phase, as each format writes phases', 'as both'),
   },
   outputSchema: objectSchema({
@@ -222,6 +225,7 @@ const exportTool: GridTool = {
     const origin = args['origin'] as string | undefined
     const modelScale = args['modelScale'] as string | undefined
     const colliders = args['colliders'] as boolean | undefined
+    const schema = args['schema'] as string | undefined
     // ARE-75: before or after the work, the building as it stands then; both, as left out, every part with its phase.
     const state = args['state'] === 'before' || args['state'] === 'after' ? (args['state'] as PlanState) : undefined
     // VEW-83: a table as a csv or xlsx file.
@@ -245,7 +249,7 @@ const exportTool: GridTool = {
       sunOfArg(readPlan(context, plan).loaded.plan, sun)
     }
     try {
-      const request = { format, floor, ...(scale === undefined ? {} : { scale: String(scale) }), ...(out === undefined ? {} : { out }), ...(roofs === false ? { roofs } : {}), ...(sun === undefined ? {} : { sun }), ...(arcSegments === undefined ? {} : { arcSegments: String(arcSegments) }), ...(doors === undefined ? {} : { doors }), ...(walls === undefined ? {} : { walls }), ...(walkable === true ? { walkable } : {}), ...(origin === undefined ? {} : { origin }), ...(modelScale === undefined ? {} : { modelScale }), ...(colliders === true ? { colliders } : {}) }
+      const request = { format, floor, ...(scale === undefined ? {} : { scale: String(scale) }), ...(out === undefined ? {} : { out }), ...(roofs === false ? { roofs } : {}), ...(sun === undefined ? {} : { sun }), ...(arcSegments === undefined ? {} : { arcSegments: String(arcSegments) }), ...(doors === undefined ? {} : { doors }), ...(walls === undefined ? {} : { walls }), ...(walkable === true ? { walkable } : {}), ...(origin === undefined ? {} : { origin }), ...(modelScale === undefined ? {} : { modelScale }), ...(colliders === true ? { colliders } : {}) }), ...(schema === undefined ? {} : { schema }
       checkExportRequest(request)
       let files: readonly ExportDone[]
       let empty: readonly string[] = []

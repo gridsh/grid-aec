@@ -31,6 +31,7 @@ import { projectDxfProfile } from '../export/dxfProfile'
 import { PathRefused, type Project } from '../fs/projectFiles'
 import { floorOption, loadPlan, PlanRefused, type LoadedPlan } from './plan'
 import { floorAsked } from '@ongrid/floorplan/geometry/floorAsked'
+import { IFC_SCHEMAS, type IfcSchema } from '@ongrid/floorplan/geometry/export/ifcFile'
 import { openingSchedule } from '../quantities/schedule'
 import { surveyPlan } from '../quantities/survey'
 import { placeOf, readMoment, SunAskRefused } from '../quantities/sunPath'
@@ -69,6 +70,7 @@ export const EXPORT_OPTIONS: OptionSpecs = {
   '--origin': { takesValue: true, help: `GLB and USDZ: where the model's zero is: ${EXPORT_ORIGINS.join(', ')}, or a point as x,y in plan metres. plan is the plan's own (0, 0); centre and corner are the middle and the lowest x and y of the ground floor's walls; door is the middle of its widest outside door. Height 0 is the ground floor's level. Left out, plan. A map: the image's lower-left corner as x,y in the plan's metres. Left out, the building's corner less a margin.` },
   '--model-scale': { takesValue: true, help: 'GLB and USDZ: the size the model is written at, 1:50 or a factor such as 0.02. One root node carries it; the parts keep their true sizes. Left out, 1:1. (--scale is the DXF sheets\' scale.)' },
   '--colliders': { takesValue: false, help: 'GLB: add a simple box collider for each stretch of wall between its openings and over and under each, each item and each closed door leaf, grouped on each floor as colliders_<floor>.' },
+  '--schema': { takesValue: true, help: 'IFC: the schema, IFC2X3 or IFC4. Left out, IFC2X3. Either is in the plan\'s display length unit, its shapes on the layers of dxf-layers.json, else Grid\'s own.' },
   '--date': { takesValue: true, help: 'IFC: the time stamp to write, a date (2026-01-31) or a time (2026-01-31T09:00:00Z). SOURCE_DATE_EPOCH when left out, else now. The same date gives the same file.' },
   '--out': { takesValue: true, help: 'The file to write, inside the project, ending in the format\'s extension. exports/ beside the plan when left out.' },
   // VEW-83: a table as a CSV or XLSX file.
@@ -132,6 +134,8 @@ function exportPlacement(plan: FloorPlan, request: ExportRequest, format: Export
     if (error instanceof PlacementRefused) throw new UsageError(error.message)
     throw error
   }
+  /** VEW-121: an IFC's schema, as given. */
+  readonly schema?: string
 }
 
 /** CNT-58: the sun a GLB is lit by, read from the request; nothing for no sun. */
@@ -183,6 +187,7 @@ export function checkExportRequest(request: ExportRequest): ExportFormat {
   exportShape(request, format)
   exportGame(request, format)
   exportPlacementAsk(request, format)
+  exportSchema(request, format)
   if (request.floor === ALL_FLOORS && request.out !== undefined) {
     throw new UsageError('--floor all writes one file per floor into exports/ beside the plan: leave --out out, or name one floor.')
   }
@@ -242,6 +247,18 @@ export function exportGame(request: Pick<ExportRequest, 'doors' | 'walls' | 'wal
   // VEW-107: the collider boxes, refused as the doors and walls are for another format.
   if (request.colliders === true && format !== 'glb') throw new UsageError('--colliders applies to GLB only: leave it out for this format.')
   return { ...(doors === undefined ? {} : { doors }), ...(walls === undefined ? {} : { walls }), ...(request.walkable === true ? { walkable: true as const } : {}), ...(request.colliders === true ? { colliders: true as const } : {}) }
+}
+
+/**
+ * VEW-121: the schema an IFC is asked for, in any case. Refused for any other format, and a word
+ * that is not one of IFC's schemas is refused with the ones it may be.
+ */
+export function exportSchema(request: Pick<ExportRequest, 'schema'>, format: ExportFormat): { ifcSchema?: IfcSchema } {
+  if (request.schema === undefined) return {}
+  if (format !== 'ifc') throw new UsageError('--schema applies to IFC only: leave it out for this format.')
+  const schema = IFC_SCHEMAS.find((one) => one === request.schema!.trim().toUpperCase())
+  if (schema === undefined) throw new UsageError(`--schema ${JSON.stringify(request.schema)} is not one Grid writes: use one of ${IFC_SCHEMAS.join(', ')}.`)
+  return { ifcSchema: schema }
 }
 
 /**
@@ -467,12 +484,13 @@ export function exportFile(project: Project, loaded: LoadedPlan, planFile: strin
   const floorId = request.floor === undefined ? undefined : (exportFloorId(loaded.plan, request.floor) ?? floorOption(loaded.plan, request.floor))
   if (isDataFormat(format)) return dataExport(loaded, planFile, format, floorId)
   const name = projectNameOf(planFile)
-  const dxf = format === 'dxf' ? projectDxfProfile(project) : null
+  // VEW-121: an IFC's presentation layers are the profile's too.
+  const dxf = format === 'dxf' || format === 'ifc' ? projectDxfProfile(project) : null
   // VEW-72: the scale asked for, else the one the profile states; the largest that fits when neither.
-  const scale = exportScale(request, format) ?? (dxf?.scaleStated === true ? dxf.profile.scale : undefined)
+  const scale = exportScale(request, format) ?? (format === 'dxf' && dxf?.scaleStated === true ? dxf.profile.scale : undefined)
   // VEW-72: the schedules' marks and types, for the DXF's attributes and the IFC's tags.
   const marks = format === 'dxf' || format === 'ifc' ? { openingMarks: new Map(openingSchedule(surveyPlan(loaded.plan)).rows.map((row) => [row.id, { mark: row.mark, type: row.typeKey }] as const)) } : {}
-  const options = { projectId: name, projectName: name, floorId, now: exportTime(request.date), ...marks, ...exportShape(request, format), ...exportGame(request, format), ...exportSun(loaded.plan, request, format), ...exportPlacement(loaded.plan, request, format), ...(scale === undefined ? {} : { dxfScale: scale }), ...(dxf === null ? {} : { dxfProfile: dxf.profile }) }
+  const options = { projectId: name, projectName: name, floorId, now: exportTime(request.date), ...marks, ...exportShape(request, format), ...exportGame(request, format), ...exportSun(loaded.plan, request, format), ...exportPlacement(loaded.plan, request, format), ...exportSchema(request, format), ...(scale === undefined ? {} : { dxfScale: scale }), ...(dxf === null ? {} : { dxfProfile: dxf.profile }) }
   const made = exportPlan(loaded.plan, format, loaded.faults === undefined ? options : { ...options, faults: loaded.faults })
   if (made.empty) throw new PlanRefused(nothingToExport(loaded, planFile, format, made, floorId))
   return { ...made, name: exportNameOf(planFile, format, floorPartOf(loaded, format, floorId)), dxfProfile: dxf?.file ?? null }
