@@ -107,7 +107,7 @@ describe('grid describe', () => {
   })
 
   it('refuses a length or an audience it does not know, by name', () => {
-    expectRefusal(grid(['describe', 'two-bed-flat.json', '--length', 'short']), 2, '--length takes one of line, rooms, walls, walk: got "short".')
+    expectRefusal(grid(['describe', 'two-bed-flat.json', '--length', 'short']), 2, '--length takes one of line, rooms, walls, walk, front: got "short".')
     expectRefusal(grid(['describe', 'two-bed-flat.json', '--for', 'client']), 2, '--for takes one of person, agent: got "client".')
   })
 
