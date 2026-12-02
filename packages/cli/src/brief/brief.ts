@@ -284,6 +284,8 @@ export interface FigureWish extends Said {
   readonly kind?: string | null
   /** LVL-41: for a lift car, its least depth and car door clear width (`depth`, `door` in the file); `value` is its width. */
   readonly lift?: LiftCarAsked
+  /** ARE-122: for the whole plan's gross area, how far from it is met, a percentage; null or left out, the brief's own about (`briefAbout`). */
+  readonly tolerance?: number | null
 }
 
 /** LVL-41: what a lift car figure asks beside its width. */
@@ -304,8 +306,6 @@ export interface HeightDatum {
   readonly from: HeightDatumFrom
   /** For `level` and `road`: the level, m from the plan's 0; null for the others. */
   readonly level: number | null
-  /** ARE-122: for a gross area, how far from it is met, a percentage; null or left out, the brief's own about (`briefAbout`). */
-  readonly tolerance?: number | null
 }
 /** ARE-100: the datums that need a level stated with them. */
 export const LEVEL_DATUMS: readonly HeightDatumFrom[] = ['level', 'road']
