@@ -235,16 +235,9 @@ export interface SectionRoom {
    */
   readonly headroom?: readonly SectionHeadroom[]
   /**
- * SHT-42: the lowest soffit over a room, when it hangs below the room's ceiling: a beam's underside,
- * a services zone's lower edge or a lowered ceiling zone (`roomSoffit`). `level` is from the datum;
- * the room's clear height under it is `level - floorLevel`.
    * LVL-40: the slab of another floor lies inside its storey, over it: `height` is then the clear
    * height left under that slab, and this the floor it belongs to and the height the room had without it.
    */
-export interface SectionSoffit {
-  readonly kind: Exclude<SoffitKind, 'ceiling'>
-  readonly id: string
-  readonly level: number
   readonly slab?: { readonly floor: string; readonly height: number }
   /** SHT-36: the clear height it has, its own or its floor's, as levels from the datum (`sectionClear`). */
   readonly clear?: SectionClear
@@ -252,6 +245,15 @@ export interface SectionSoffit {
   readonly soffit?: SectionSoffit
 }
 
+/**
+ * SHT-42: the lowest soffit over a room, when it hangs below the room's ceiling: a beam's underside,
+ * a services zone's lower edge or a lowered ceiling zone (`roomSoffit`). `level` is from the datum;
+ * the room's clear height under it is `level - floorLevel`.
+ */
+export interface SectionSoffit {
+  readonly kind: Exclude<SoffitKind, 'ceiling'>
+  readonly id: string
+  readonly level: number
 }
 
 /** LVL-20: a stretch of a room's floor on the line with at least `height` over it. */

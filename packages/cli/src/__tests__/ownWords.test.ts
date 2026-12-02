@@ -39,7 +39,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/brief/answer.ts': [2, 'notYet'],
   // ARE-67: six more, the seats, desks and covers targets' refusals and figures.
   // ARE-69: fifteen more, the refusals of totals, scopes, the three figures and a change by place.
-  'packages/cli/src/brief/brief.ts': [80, 'agent'],
   // CMD-72: twenty-one more, a big brief's layout in bars and its options.
   // CNT-66: four more, the bed side and bed foot figures' names and measures.
   // ARE-98: one more, the refusal of a reach wish that is no object.
@@ -48,7 +47,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-130: two more, the gross area figure's measure and its coefficient's refusal.
   // LVL-41: two more, the lift car figure's measure and its refusal with no depth.
   // ARE-122: three more, the whole plan's gross area figure's name and measure, and its tolerance's refusal.
-  'packages/cli/src/brief/brief.ts': [107, 'agent'],
+  // SHT-42: one more, the clear_height figure's rule.
+  'packages/cli/src/brief/brief.ts': [146, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
