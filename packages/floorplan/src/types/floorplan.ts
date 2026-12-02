@@ -1924,6 +1924,16 @@ export const RoomSchema = z.object({
   // SHT-42: the room's own services zone, metres under the slab or roof over it, read before its
   // floor's `servicesZone`. Optional and never defaulted (version 1).
   servicesZone: finite().positive().optional(),
+  // LVL-53: spot levels on the room's floor, two or more, each a point of the plan (C4) and its
+  // level in metres above (+) or below (-) the room's own floor level (its storey's floor and its
+  // `floorOffset`). The floor is the one even plane that fits them (`geometry/floorFall.ts`): it
+  // falls to a drain or along an old floor, its level at each door is read from the plane, and its
+  // ceiling stays level. Optional and never defaulted (version 1).
+  spotLevels: z
+    .array(z.object({ at: Vec2, level: finite(), label: text('name').optional() }))
+    .min(2)
+    .max(BOUNDARY_MAX)
+    .optional(),
   // LVL-4: the room is a void, open to the floor below: it has no floor, so its storey's slab is
   // open over it and the room below rises through it. It adds no floor area and needs no door.
   // Optional and never defaulted (version 1).

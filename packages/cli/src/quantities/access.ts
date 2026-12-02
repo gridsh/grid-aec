@@ -31,6 +31,7 @@ import {
   groundLevel,
   planLifts,
   limit,
+  openingFloorLevel,
   passageWidth,
   planForFloor,
   planSteps,
@@ -40,6 +41,7 @@ import {
   type FloorJoin,
   type JoinKind,
   type LiftShaft,
+  type Opening,
   type Passage,
   type PlanStep,
   type Segment,
@@ -406,9 +408,10 @@ function wayTo(c: WayContext, route: AccessRoute): AccessWay {
   const steps: WayStep[] = []
   const cannotTell: string[] = []
   const same = tolerance('sameFloorLevel')
-  const offsetOf = (id: string): number => {
+  // LVL-53: a sloping floor's level at the door, its offset on a flat one.
+  const offsetOf = (id: string, door: Opening | undefined): number => {
     const room = survey.plan.rooms.find((r) => r.id === id)
-    return room === undefined ? 0 : roomFloorOffset(room)
+    return room === undefined ? 0 : door === undefined ? roomFloorOffset(room) : openingFloorLevel(survey.plan, room, door)
   }
   legs.forEach((leg, li) => {
     leg.vias.forEach((v, vi) => {
@@ -417,7 +420,7 @@ function wayTo(c: WayContext, route: AccessRoute): AccessWay {
         // CNT-49: on a slope, the ground at the door. ARE-93: the ground the door states first.
         const door = survey.plan.openings.find((o) => o.id === v.via)
         const own = door === undefined ? null : c.ground.doorGround(leg.floor, door)
-        const above = (own !== null && own.from !== 'front' ? own.height : (c.ground.above.get(leg.floor) ?? 0)) + offsetOf(v.into)
+        const above = (own !== null && own.from !== 'front' ? own.height : (c.ground.above.get(leg.floor) ?? 0)) + offsetOf(v.into, door)
         if (!c.ground.stated && own?.from !== 'stated') cannotTell.push(`whether there is a step between the ground outside and the floor inside ${facts?.type ?? 'door'} ${q(v.via)}: the plan states no ground level for the site (a 'ground <m>' line in rooms text, or grid_set_site ground, states it)`)
         else if (Math.abs(above) > same) steps.push({ kind: 'ground', at: v.via, height: Math.abs(above), count: 1, up: above > 0 })
       }

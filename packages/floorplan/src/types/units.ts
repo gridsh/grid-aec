@@ -295,7 +295,8 @@ const LENGTH_FIELDS: Readonly<Record<string, readonly string[]>> = {
   walls: ['start', 'end', 'thickness', 'height'],
   // CNT-14: the part of a door or window that opens is a length too.
   openings: ['offset', 'width', 'sill', 'height', 'opens.width', 'opens.height'],
-  rooms: ['height', 'floorOffset'],
+  // LVL-53: a room's spot levels, each point and level.
+  rooms: ['height', 'floorOffset', 'spotLevels.at', 'spotLevels.level'],
   floors: ['elevation', 'height', 'slab'],
   items: ['at', 'size', 'height'],
   // LVL-8: an opening pattern's spacing, and the lengths of the opening and the margins in it.
@@ -315,7 +316,11 @@ function scaledAt(part: Record<string, unknown>, path: readonly string[], scaled
   if (!(head in part)) return part
   if (rest.length === 0) return { ...part, [head]: scaled(part[head]) }
   const nested = part[head]
-  if (typeof nested !== 'object' || nested === null || Array.isArray(nested)) return part
+  // LVL-53: a list of parts, each scaled at the rest of the path.
+  if (Array.isArray(nested)) {
+    return { ...part, [head]: nested.map((each) => (typeof each === 'object' && each !== null && !Array.isArray(each) ? scaledAt(each as Record<string, unknown>, rest, scaled) : each)) }
+  }
+  if (typeof nested !== 'object' || nested === null) return part
   return { ...part, [head]: scaledAt(nested as Record<string, unknown>, rest, scaled) }
 }
 

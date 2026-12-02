@@ -13,6 +13,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [A raked floor, in rows](#a-raked-floor-in-rows): `room/rake-front`, `room/rake-deep`
 - [Walls through floors, and floors that line up](#walls-through-floors-and-floors-that-line-up): `wall/through-floor`, `room/cross-floor`, `floor/out-of-line`, `floor/set-back`, `floor/split-level`, `floor/gap-under-slab`, `floor/walls-past-floor`, `floor/slab-in-storey`, `room/stair-shifted`, `room/lift-shifted`, `room/shaft-out-of-line`, `opening/floor-not-on-wall`
 - [Stairs that join two floors](#stairs-that-join-two-floors): `stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`, `stair/too-few-risers`, `stair/duplicate-id`, `stair/end-in-no-room`, `stair/arc-ends-apart`, `stair/arc-too-tight`, `stair/going-short`, `stair/headroom-short`, `stair/steps-off-stride`, `stair/crosses-wall`, `stair/outside-rooms`, `room/stair-out-of-line`, `room/lift-out-of-line`, `floor/no-stair`
+- [A sloping floor](#a-sloping-floor): `room/spot-off-plane`, `room/spot-outside`
 - [Slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground): `opening/below-ground`
 - [Sloped roofs and ceilings](#sloped-roofs-and-ceilings): `opening/above-roof`, `floor/rooflight-misplaced`, `floor/dormers-not-drawn`, `floor/dormer-misplaced`, `floor/roof-part-misplaced`, `floor/vault-misplaced`, `floor/tower-misplaced`, `floor/roof-over-misplaced`, `floor/roof-not-drawn`, `wall/under-roof`, `opening/missing-wall`, `floor/loft-in-roof`, `floor/in-roof-below`
 - [Chimneys, fascias and the facade's other parts](#chimneys-fascias-and-the-facades-other-parts): `floor/facade-part-misplaced`
@@ -378,10 +379,29 @@ states, is asked about (`room/offset-question`): so far off, it is more likely a
 
 ## A raked floor, in rows
 
+Grid takes the one even plane that fits the spots best; spots along one line leave the floor
+level across that line. The floor's level at each door or doorless opening is the plane's at the
+middle of the way through, so a floor that falls away from a door at its neighbour's level has no
+step there, and the access measure counts none; where the two floors do differ at the door, the
+step is drawn and counted as in [A step inside a floor](#a-step-inside-a-floor). The ceiling is
+not moved: it stays level at the room's floor level and its height, so the room is lower over the
+highest part of its floor, and `grid describe` says the fall and the height under the ceiling at
+both ends ("Its floor falls 40 mm across it, under a level ceiling 2.36 to 2.4 m above it.";
+`fall:0.04` for an agent). Spots that lie on no one plane by more than 5 mm (`sameFloorLevel`)
+are said with the furthest one (`room/spot-off-plane`); a spot outside the room's outline is said
+too (`room/spot-outside`), and one on its edge, at a door, is inside. The 2D and 3D pictures draw
+the floor at the room's own level; rooms text does not write spot levels yet, so they are set on
+the plan file (`grid_set`).
+A room's floor may slope a little: a wet room falling to its drain, an old floor that has
+settled, a fall to a door onto a terrace. The room states spot levels on its floor,
+`spotLevels`, two or more, each a point of the plan and its level in metres above (positive) or
+below (negative) the room's own floor level, its storey's floor and any `floorOffset`.
 A room's floor may rise in rows: a lecture hall, a small cinema, tiered seating. The room says so
 with `rake`, and stays one room, measured, named and checked as one, instead of a room a row.
 
 ```json
+{ "id": "shower", "name": "Shower room", "boundary": ["s", "x", "n", "w"],
+  "spotLevels": [{ "at": [1.45, 1.45], "level": 0, "label": "door" }, { "at": [0.5, 1], "level": -0.04 }, { "at": [0.5, 2], "level": -0.04 }] }
 { "id": "hall", "name": "Lecture hall", "boundary": ["hall-s", "hall-e", "hall-n", "hall-w"],
   "rake": { "front": "hall-s", "rows": 8, "rowDepth": 0.9, "rise": 0.15, "start": 2 } }
 ```
@@ -401,6 +421,7 @@ row stands at its level; and `grid_measure what=seats` gives each row's level, d
 the seats on it and the seats its width has room for. A front that is not one of the room's walls
 is named (`room/rake-front`) and its rows are not drawn; rows that reach past the room's back wall
 are named (`room/rake-deep`) and drawn only as far as the room goes.
+## A sloping floor
 
 ## Walls through floors, and floors that line up
 

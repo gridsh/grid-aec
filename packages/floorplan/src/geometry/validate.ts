@@ -50,6 +50,7 @@ import { wallFaults } from './wallFaults'
 import { kindDisagreements, planWallSides } from './exposure'
 import { inOpenSky } from './openSky'
 import { levelIssues, unknownFloorIssues } from './levels'
+import { floorFallIssues } from './floorFall'
 import { buildingKind } from './plausible'
 import { planStairs } from './stairs'
 import { stairHeadroomIssues } from './stairHeadroom'
@@ -1600,6 +1601,8 @@ function validated(plan: FloorPlan, index: PlanIndex, options: ValidateOptions):
   if (options.spaces !== false) issues.push(...levelIssues(plan, broken, buildingKind(plan)))
   // LVL-43: a raked floor's front and depth.
   if (options.spaces !== false) issues.push(...rakeIssues(plan, index, broken))
+  // LVL-53: a room's spot levels that lie on no one plane, or outside the room.
+  issues.push(...floorFallIssues(plan, index, broken))
   if (options.spaces !== false) validateStairs(plan, broken, issues)
 
   if (options.spaces !== false) {
