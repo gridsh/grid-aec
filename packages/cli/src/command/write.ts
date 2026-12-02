@@ -333,13 +333,12 @@ function baseOfText(project: Project, text: string, planFile: string): BasePlan 
   }
 }
 
-export function writeRoomsIntoProject(project: Project, text: string, planFile: string, options: { readonly replace?: boolean; readonly brief?: boolean; readonly facts?: PartFacts; readonly language?: string; readonly dryRun?: boolean; readonly decimal?: 'point' | 'comma' } = {}): WriteDone {
 /**
  * MSG-44: the text written again with its place's lines before it, when the place has sizes of its
  * own and the text leaves them out; null otherwise, or when the text with them is refused (it is
  * then written as it is). The place is the text's display and site, else the plan file's.
  */
-function textForPlace(project: Project, planFile: string, text: string, compiled: NonNullable<RoomsResult['plan']>, base: BasePlan | null): { readonly result: RoomsResult; readonly lines: readonly string[]; readonly place: Place } | null {
+function textForPlace(project: Project, planFile: string, text: string, compiled: NonNullable<RoomsResult['plan']>, compileWith: Parameters<typeof compileRoomsText>[1]): { readonly result: RoomsResult; readonly lines: readonly string[]; readonly place: Place } | null {
   let display = compiled.display
   let country = compiled.site?.country
   if ((display === undefined || country === undefined) && project.exists(planFile)) {
@@ -350,12 +349,15 @@ function textForPlace(project: Project, planFile: string, text: string, compiled
     } catch {
       // A plan file that cannot be read is refused below, in its own words; its place is unknown here.
     }
-
+  }
   const placed = placedText(text, { display, site: country === undefined ? undefined : { country } })
   if (placed === null) return null
-  const result = compileRoomsText(placed.text, base === null ? {} : { base })
+  const result = compileRoomsText(placed.text, compileWith)
   if (result.plan === null) return null
   return { result: resultCountedBack(result, placed.lines.length), lines: placed.lines, place: placed.place }
+}
+
+export function writeRoomsIntoProject(project: Project, text: string, planFile: string, options: { readonly replace?: boolean; readonly brief?: boolean; readonly facts?: PartFacts; readonly language?: string; readonly dryRun?: boolean; readonly decimal?: 'point' | 'comma' } = {}): WriteDone {
   // CMD-54: a dry run works everything out as the write does and leaves out only the writing.
   const dryRun = options.dryRun === true
   if (!planFile.toLowerCase().endsWith('.json')) throw new RoomsRefused('rooms/plan-file', `The plan to write must be a .json file: got ${JSON.stringify(planFile)}.`)
@@ -370,11 +372,10 @@ function textForPlace(project: Project, planFile: string, text: string, compiled
   const spoken = languageOfText(text.normalize('NFC'))
   // WRT-103: the write's decimal mark, for a text whose display line names none.
   const compileWith = { ...(base === null ? {} : { base }), ...(options.decimal === undefined ? {} : { decimal: options.decimal }) }
-  const result = compileRoomsText(spoken.text, compileWith)
-  const asWritten = compileRoomsText(spoken.text, base === null ? {} : { base })
+  const asWritten = compileRoomsText(spoken.text, compileWith)
   // MSG-44: a place with sizes of its own (the United States, or feet) sets the walls, doors and
   // windows the text leaves out, by lines put before it (`placeLines.ts`), kept with the text.
-  const placed = asWritten.plan === null ? null : textForPlace(project, planFile, spoken.text, asWritten.plan, base)
+  const placed = asWritten.plan === null ? null : textForPlace(project, planFile, spoken.text, asWritten.plan, compileWith)
   const result = placed?.result ?? asWritten
   if (result.plan === null) {
     // MSG-33: every independent problem of the text, not only the first the compiler stopped at.
