@@ -269,6 +269,7 @@ is not asked whether it was typed in feet.
 | `siteFitTurns` | limit | 8 count | The most turns `grid_fit_on_site` tries, each lined up with an edge of the boundary, along it or square to it, the longest edges first (ARE-131) |
 | `laneVehicleLength` | limit | 5 m | The length of a vehicle a lane's capacity is counted by when neither the call nor the lane states one; Grid's own round figure for a car, said so (ARE-89) |
 | `laneVehicleGap` | limit | 1 m | The gap between queued vehicles when a lane's capacity is counted and the call states none; Grid's own, said so (ARE-89) |
+| `walkingSpeed` | limit | 1.2 m/s | The walking speed a walk across the site is timed at when the call states none; Grid's own round figure for an unhurried walk, taken from no document, said so (ARE-132) |
 | `largeHallArea` | limit | 500 m² | How large a hall (a room used as assembly) is drawn before the ways out measure lists it of its own; Grid's own round figure, taken from no document, said so (ARE-113) |
 | `largeHallSeats` | limit | 100 count | How many seats a hall holds, as the furniture is drawn, before the ways out measure lists it of its own; Grid's own round figure, taken from no document, said so (ARE-113) |
 | `sightStep` | limit | 0.5 m | How far apart the points a room, zone or item is looked from are set when what it sees is measured (ARE-121) |

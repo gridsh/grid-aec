@@ -426,6 +426,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/revisions.ts': [3, 'tools'],
   // ARE-107: the arguments and refusals of a route kept out of rooms and of compared routes.
   'packages/cli/src/mcp/routeAround.ts': [10, 'tools'],
+  // ARE-132: the speed argument of a route across the site.
+  'packages/cli/src/mcp/siteRouteAnswer.ts': [1, 'tools'],
   // VEW-89: one more, the line before a section's dimension chains.
   'packages/cli/src/mcp/sectionAnswer.ts': [7, 'tools'],
   // ARE-98: the table of routes' arguments on grid_measure.
@@ -1156,6 +1158,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and LVL-42 3: what stackShift decides for split half-decks (geometry/tolerances.ts 3), within the
     // ceiling (odd/tasks/LVL-42.md).
     // and WRT-108 21: grid_add_extension (mcp/extensionTool.ts 21), within the ceiling (odd/tasks/WRT-108.md).
+    // and ARE-132 2: the speed argument (mcp/siteRouteAnswer.ts 1) and what walkingSpeed decides
+    // (geometry/tolerances.ts 1), within the ceiling (odd/tasks/ARE-132.md).
     expect(left).toBeLessThanOrEqual(3053)
   })
 

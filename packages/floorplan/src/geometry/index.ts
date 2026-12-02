@@ -126,6 +126,7 @@ export * from './siteThings'
 // ARE-131: a pool or an outbuilding test-fitted on the plot.
 export * from './siteFit'
 export * from './lanes'
+export * from './siteWalk'
 export * from './siteLevels'
 export * from './volumes'
 export * from './workMeasures'
