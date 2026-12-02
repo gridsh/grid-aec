@@ -722,8 +722,6 @@ function figureWishes(raw: unknown): FigureWish[] {
       if (!(BAY_KINDS_STATED as readonly string[]).includes(k as string)) throw new BriefRefused(`${where}.kind must be ${listOf([...BAY_KINDS_STATED]).replace(/ and ([^ ]+)$/, ' or $1')}`)
       return k as string
     }))
-    const saying = said(value, where, ['must', 'should'], faults)
-    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...(bayFloor == null ? {} : { floor: bayFloor }), ...(bayKind == null ? {} : { kind: bayKind }), ...saying })
     // LVL-41: a lift car gives its depth beside its width, and may give its car door.
     const lift = figure !== 'lift_car' ? null : faults.take((): LiftCarAsked => {
       const depth = optional(value, 'depth', (d) => size(d, `${where}.depth`, 'm', FIGURES.lift_car.top))
@@ -731,7 +729,7 @@ function figureWishes(raw: unknown): FigureWish[] {
       return { depth, door: optional(value, 'door', (d) => size(d, `${where}.door`, 'm', FIGURES.lift_car.top)) }
     })
     const saying = said(value, where, ['must', 'should'], faults)
-    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(lift === null ? {} : { lift }), ...(datum === null ? {} : { datum }), ...saying })
+    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(lift === null ? {} : { lift }), ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...(bayFloor == null ? {} : { floor: bayFloor }), ...(bayKind == null ? {} : { kind: bayKind }), ...saying })
   }
   return out
 }
@@ -937,9 +935,8 @@ export function briefJson(brief: Brief): Record<string, unknown> {
         ...some('fact', w.fact === null ? null : factJson(w.fact)), ...(w.routes.length > 0 ? { routes: w.routes.map((r) => ({ ...some('from', r.from), to: r.to })) } : {}),
         ...some('measure', w.measure ?? w.door), ...some('floor', w.floor ?? null), ...some('kind', w.kind ?? null),
         ...(w.datum === undefined || w.datum === null ? {} : { datum: { from: w.datum.from, ...some('level', w.datum.level) } }),
+        ...(w.lift === undefined ? {} : { depth: w.lift.depth, ...some('door', w.lift.door) }),
         ...some('shared_coefficient', w.sharedCoefficient ?? null), ...s(w),
-        ...some('measure', w.measure ?? w.door), ...(w.lift === undefined ? {} : { depth: w.lift.depth, ...some('door', w.lift.door) }),
-        ...(w.datum === undefined || w.datum === null ? {} : { datum: { from: w.datum.from, ...some('level', w.datum.level) } }), ...s(w),
       }])),
     }
   }
