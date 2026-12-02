@@ -9,7 +9,7 @@ only says the loft sits back from the floor below all round.
 
 When this is done:
 
-- A floor whose level lies inside the sloped roof of a floor below it (above that floor's level,
+- A floor that states its elevation at a level inside the sloped roof of a floor below it (above that floor's level,
   under its ridge), in the same building, stating no roof of its own, with every solid wall under
   that roof, is read as a loft under it. Its walls and its rooms' ceilings are cut to the roof
   below, as that floor's own are: the walls stop under the slopes, the rooms' headroom is measured

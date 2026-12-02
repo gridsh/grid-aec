@@ -790,8 +790,9 @@ A parapet stands on a flat roof only. Rooms text writes the roof as it is, on a 
 
 ### A loft inside the roof below
 
-A floor whose level lies inside the sloped roof of a floor below it (above that floor's level and
-under its ridge), in the same building, is read as a loft under that roof (LVL-56): a cabin's
+A floor that states its `elevation` at a level inside the sloped roof of a floor below it (above
+that floor's level and under its ridge), in the same building, with the middle of its walls under
+that roof, is read as a loft under it (LVL-56): a cabin's
 sleeping loft written as a floor of its own at 2.6 m inside a gable over the ground floor. The
 nearest such roof below is taken, the levels as the floors under the loft stack them. The loft's
 walls and its rooms' ceilings are cut to that roof as the lower floor's are, so a 2.7 m wall under
@@ -807,7 +808,8 @@ It is read so only when the loft states no roof of its own and every solid wall 
 the roof below (inside its eaves, and inside what it covers when it states `over`). Otherwise the
 check says why, with the floor's level and the roof's eaves and ridge (`floor/in-roof-below`), and
 the floor stands through the roof as a storey of its own, as before. A floor at or over the ridge,
-or over a flat roof, is a storey on top of it.
+or over a flat roof, is a storey on top of it, and so is a floor that states no elevation: Grid
+stacks it on the storey below, and a lean-to under it meets it at an abutment.
 
 ## A floor outline before the walls
 

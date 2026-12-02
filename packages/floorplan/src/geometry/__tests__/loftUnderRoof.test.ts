@@ -131,6 +131,27 @@ describe('a floor inside the roof below it that is not read as a loft (LVL-56)',
     expect(line).toContain('its ridge at 5.00 m')
   })
 
+  it('leaves a first floor over a lean-to alone: one Grid stacks, and one beside the part the roof covers', () => {
+    // The lean-to rises from 2.4 m on the south to 4.54 m on the north; the first floor stands over its north 5 m.
+    const house = (first: Raw, roof: Raw): FloorPlan =>
+      parseFloorPlan({
+        floors: [{ id: 'g', name: 'Ground', level: 0, roof: { shape: 'mono-pitch', eaves: 2.4, pitch: 15, highSide: 'north', ...roof } }, { id: 'f', name: 'First', level: 1, ...first }],
+        walls: [
+          wall('gs', 'g', [0, 0], [10, 0], 2.4, 'interior'), wall('ge', 'g', [10, 0], [10, 8], 2.4, 'interior'), wall('gn', 'g', [10, 8], [0, 8], 2.4, 'interior'), wall('gw', 'g', [0, 8], [0, 0], 2.4, 'interior'),
+          wall('fs', 'f', [0, 3], [10, 3], 2.6, 'interior'), wall('fe', 'f', [10, 3], [10, 8], 2.6, 'interior'), wall('fn', 'f', [10, 8], [0, 8], 2.6, 'interior'), wall('fw', 'f', [0, 8], [0, 3], 2.6, 'interior')
+        ],
+        rooms: [
+          { id: 'a', name: 'Living', boundary: ['gs', 'ge', 'gn', 'gw'], use: 'living', floor: 'g' },
+          { id: 'b', name: 'Bedroom', boundary: ['fs', 'fe', 'fn', 'fw'], use: 'bedroom', floor: 'f' }
+        ]
+      })
+    for (const plan of [house({}, {}), house({ elevation: 2.65 }, { over: 'open' })]) {
+      expect(loftUnderRoof(plan, 'f')).toBeNull()
+      expect(codes(plan).filter((c) => c === 'floor/loft-in-roof' || c === 'floor/in-roof-below')).toEqual([])
+      expect(peak(plan, 'fe')).toBeCloseTo(2.6, 6)
+    }
+  })
+
   it('leaves a floor at or over the ridge alone, and a plan with no sloped roof', () => {
     expect(loftUnderRoof(cabin({ elevation: 5.25 }), 'l')).toBeNull()
     expect(codes(cabin({ elevation: 5.25 })).filter((c) => c === 'floor/loft-in-roof' || c === 'floor/in-roof-below')).toEqual([])

@@ -13,7 +13,8 @@
 
 ## For agents
 
-- New code `floor/loft-in-roof` (`worth-a-look`, on the upper floor): the floor's level lies inside
+- New code `floor/loft-in-roof` (`worth-a-look`, on the upper floor): the floor states its
+  `elevation`, the middle of the box round its walls lies under the roof, and its level lies inside
   the sloped roof of a floor below it in its building (over that floor's level and under its ridge
   by more than `sameFloorLevel`, the levels as the floors under it stack them), it states no roof
   of its own and every solid wall of it stands under that roof. It is read as a loft under that

@@ -7,6 +7,10 @@
  * stood out of the gable as a storey of its own, its walls at their full height and Grid's flat roof
  * on them, and the gable had a hole where the loft stood.
  *
+ * Only a floor that states its `elevation` is asked about, and only when the middle of the box
+ * round its walls lies under the roof: a floor Grid stacks stands on the storey below, over its
+ * roof, as a first floor over a lean-to does (the lean-to meets it at an abutment).
+ *
  * Here such a floor is read as a loft under the roof below (`loftUnderRoof`) when it states no roof
  * of its own and every solid wall of it stands under that roof (inside its eaves, and inside what it
  * covers when it states `over`). Its roof shape (`floorRoofShape`) is then the roof below, lowered
@@ -89,6 +93,9 @@ const tallest = new WeakMap<FloorPlan, Map<string, number>>()
  */
 export function loftUnderRoof(stated: FloorPlan, floorId: string): LoftReading | LoftRefused | null {
   try {
+    // A slice keeps the whole floor list: a floor with no sloped roof under it never reads the whole plan (MSG-38).
+    const asked = (stated.floors ?? []).find((f) => f.id === floorId)
+    if (asked === undefined || asked.elevation === undefined || !(stated.floors ?? []).some((f) => f.id !== floorId && f.roof !== undefined && f.roof.shape !== 'flat' && levelOf(f) < levelOf(asked))) return null
     const plan = wholePlan(stated).whole
     const kept = tolerancesAsStated()
     let byFloor = kept ? readings.get(plan) : undefined
@@ -149,7 +156,9 @@ function readingOf(plan: FloorPlan, floorId: string): LoftReading | LoftRefused 
 function roofAround(plan: FloorPlan, floorId: string): InRoof | null {
   const floors = planFloors(plan)
   const floor = floors.find((f) => f.id === floorId)
-  if (floor === undefined || levelOf(floor) <= 0 || (floor.below !== undefined && floor.below !== 'outside')) return null
+  // Only a floor that states its elevation is set inside a roof on purpose: one Grid stacks stands
+  // on the storey below, over its roof (a first floor over a lean-to keeps the lean-to's abutment).
+  if (floor === undefined || floor.elevation === undefined || levelOf(floor) <= 0 || (floor.below !== undefined && floor.below !== 'outside')) return null
   const building = buildingsByFloor(plan)
   const mine = building.get(floorId) ?? ''
   const roofed = floors.filter(
@@ -164,6 +173,10 @@ function roofAround(plan: FloorPlan, floorId: string): InRoof | null {
   if (roofed.length === 0) return null
   const walls = wallsOnFloor(plan, floorId).filter((w) => w.virtual !== true)
   if (walls.length === 0) return null
+  // The middle of the box round its walls: a floor beside the roof, over what it does not cover, is no loft in it.
+  const xs = walls.flatMap((w) => [w.start[0], w.end[0]])
+  const ys = walls.flatMap((w) => [w.start[1], w.end[1]])
+  const middle = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
   const levels = levelsUnder(plan, floor, floors)
   const level = levels.get(floorId)
   if (level === undefined || !Number.isFinite(level)) return null
@@ -174,8 +187,7 @@ function roofAround(plan: FloorPlan, floorId: string): InRoof | null {
     if (lowerLevel === undefined || !Number.isFinite(lowerLevel) || !(level > lowerLevel + same)) continue
     const shape = floorRoofShape(plan, under.id)
     if (shape === null || shape.planes.length === 0 || !(lowerLevel + shape.top > level + same)) continue
-    const over = walls.some((w) => [w.start, w.end].some(([x, y]) => inRoofFrame(shape.frame, { x, y }, tolerance('gap'))))
-    if (!over) continue
+    if (!underRoof(shape, middle, 0)) continue
     if (best === null || lowerLevel > best.lowerLevel) best = { under, shape, lowerLevel, level }
   }
   return best
