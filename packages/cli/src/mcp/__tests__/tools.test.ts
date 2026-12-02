@@ -278,8 +278,7 @@ describe('tools/list', () => {
     // stage and summed by hand, or rolled into the existing building with a script of their own.
     // 93 since CMD-86: the plan against a DXF or IFC drawing, which agents checked with a script of
     // their own, or entity by entity, after writing a survey or receiving a drafter's changes.
-    // 94 since CMD-90: one design written in several sizes and read back with one take-off across
-    // 90 since CMD-90: one design written in several sizes and read back with one take-off across
+    // 95 since CMD-90: one design written in several sizes and read back with one take-off across
     // them, which agents did as one unlinked plan per size, a type change made once in each.
     expect((await listed()).length).toBeLessThanOrEqual(95)
   })

@@ -232,7 +232,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-80: two more, the plan-as-data page's.
   // CNT-64: two more, the page on using Grid from code's.
   // CMD-101: one more, the figure packs page's line.
-  'packages/cli/src/guide/docPages.ts': [27, 'agent'],
+  // CMD-90: two more, the sizes page's title and line.
+  'packages/cli/src/guide/docPages.ts': [29, 'agent'],
   // CNT-46: ten more, the car park's question.
   // CMD-63: eight more, the guide's section on structure and the site.
   'packages/cli/src/guide/guide.ts': [98, 'agent'],
