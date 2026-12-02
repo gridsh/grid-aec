@@ -26,6 +26,8 @@ import {
   floorAbove,
   flowKindOf,
   isPointKind,
+  materialHatch,
+  materialHatched,
   openingSymbol,
   planAreaFigures,
   planFlats,
@@ -631,10 +633,16 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
   const tinted = look.tints.finishes
   const shownFinishes = show.colourBy === 'finish' && tinted.length > 0 ? finishOrder.filter((finish) => drawing.rooms.some((room) => finishes.rooms.get(room.id) === finish)).map((finish) => ({ finish, colour: tinted[finishOrder.indexOf(finish) % tinted.length]! })) : []
   const detail = detailShown(look, mpp, options.paperScale) ? look.detail : null
+  // VEW-120: only the walls the scene hatches (`materialHatched`), so the key lists a material only
+  // when a wall of it is hatched, and no kind's fill a hatched wall is not drawn in.
+  const hatchedWalls = detail === null || detail.hatches.length === 0 ? new Set<string>() : new Set(drawing.walls.filter((wall) => materialHatched(wall, materials)).map((wall) => wall.id))
   const shownMaterials =
-    detail === null || detail.hatches.length === 0
+    detail === null
       ? []
-      : materials.filter((material) => drawing.walls.some((wall) => !wall.virtual && wall.phase !== 'demolished' && wall.material === material)).map((material) => ({ material, angles: detail.hatches[materials.indexOf(material) % detail.hatches.length]!, ink: look.ink }))
+      : materials.flatMap((material) => {
+          const hatch = materialHatch(materials, material, detail.hatches)
+          return hatch !== null && drawing.walls.some((wall) => hatchedWalls.has(wall.id) && wall.material === material) ? [{ material, angles: hatch.angles, spacing: hatch.spacing, ink: look.ink }] : []
+        })
   // CNT-10: a drawing of work keys its phases unless the key is turned off. SHT-10: so does one
   // whose colours or hatches carry a meaning of the plan's own: its rooms tinted, its walls hatched.
   // VEW-17: a note's words are in the band, numbered; its mark on the plan carries the number.
@@ -646,7 +654,7 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
   const keyed = show.key === true || (show.key !== false && (footprints || keyedItems || flows || painted.length > 0 || drawing.notes.some((note) => note.kind === 'key') || drawing.walls.some((wall) => wall.phase !== undefined) || shownUses.length > 0 || shownFinishes.length > 0 || shownMaterials.length > 0))
   const marked = on('warnings') && faults.length > 0
   const tags = keyed ? tagKeyEntries(numbered, words) : []
-  const entries = keyed ? [...footprintKey(types), ...keyEntries(drawing, look.colors, { swings: on('swings'), sketch: on('sketch'), uses: shownUses, marks: marked, above: (above?.lines.length ?? 0) > 0, painted, phases: look.phases, walls: look.walls.fill, useFills: look.tints.uses, finishes: shownFinishes, materials: shownMaterials, tags }, words)] : []
+  const entries = keyed ? [...footprintKey(types), ...keyEntries(drawing, look.colors, { swings: on('swings'), sketch: on('sketch'), uses: shownUses, marks: marked, above: (above?.lines.length ?? 0) > 0, painted, phases: look.phases, walls: look.walls.fill, useFills: look.tints.uses, finishes: shownFinishes, materials: shownMaterials, hatched: hatchedWalls, tags }, words)] : []
   // CNT-52: a tag the key lists is not listed again under the notes; the others keep their numbers.
   const bandNotes = numbered.flatMap((note, index) => (keyed && note.kind === 'tag' ? [] : [{ text: note.text ?? '', number: index + 1 }]))
   const totals = people === undefined || !on('areas') ? [] : floorTotals(plan, floor, display, words)

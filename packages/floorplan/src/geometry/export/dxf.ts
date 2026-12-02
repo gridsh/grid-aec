@@ -78,6 +78,7 @@ import { factOf, factText, ROOM_NUMBER_FACT } from '../../types/facts'
 import { hasIdentity, IDENTITY_FACTS, type Identity } from '../../types/identity'
 import { indexPlan } from '../plan'
 import { roomZones } from '../zones'
+import { materialHatch, materialHatched, type MaterialHatch } from '../materialHatch'
 import { DXF_APP, DXF_XDATA_BYTES, Handles, KeyedNumbers, wallsOfRings, type DxfPartKind, type DxfPartRef } from './dxfIds'
 import { DXF_CATEGORIES, DXF_LINETYPES, NEUTRAL_DXF_BLOCKS, NEUTRAL_DXF_PROFILE, type DxfBlockNames, type DxfCategory, type DxfLinetype, type DxfPen, type DxfProfile, type DxfUnit } from './dxfProfile'
 import { displayOf, showLength } from '../../types/units'
@@ -97,6 +98,7 @@ export const DXF_LAYERS = {
   wallInterior: neutral('walls-inside'),
   wallVirtual: neutral('dividing-lines'),
   wallFill: neutral('wall-fill'),
+  wallHatch: neutral('wall-hatch'),
   wallExisting: neutral('walls-existing'),
   wallNew: neutral('walls-new'),
   wallDemolished: neutral('walls-demolished'),
@@ -199,7 +201,7 @@ export const DXF_LAYOUT = 'Sheet'
  * Text and dimension sizes in millimetres on paper: Grid's own choice. The file holds them in
  * metres, times the profile's scale, so they print at these sizes from the layout.
  */
-const PAPER_MM = { name: 2.5, text: 2, fact: 1.5, label: 2.5, tick: 1.5, gap: 0.6, extensionGap: 1, extensionPast: 1.25, title: 3.5, dash: 2, gap2: 1.2, dot: 1 } as const
+const PAPER_MM = { name: 2.5, text: 2, fact: 1.5, label: 2.5, tick: 1.5, gap: 0.6, extensionGap: 1, extensionPast: 1.25, title: 3.5, dash: 2, gap2: 1.2, dot: 1, hatch: 1.5 } as const
 
 /** The sheet: A3 across, in millimetres, its border and the viewport inside it. */
 const SHEET = { width: 420, height: 297, border: 10, title: 15 } as const
@@ -471,9 +473,11 @@ class Space {
 
   /**
    * A solid fill bounded by closed outlines, each one a loop of its own. CNT-18: a loop with
-   * `turns` (one per stretch) has its curved stretches as true arcs, by their bulges.
+   * `turns` (one per stretch) has its curved stretches as true arcs, by their bulges. VEW-120:
+   * with `pattern`, a pattern of lines instead (a wall material's hatch): each family at its angle,
+   * `spacing` metres apart, set out from the plan's origin as the pictures draw it.
    */
-  hatch(layer: string, loops: readonly (readonly Vec2[])[], turns: readonly (readonly number[])[] = []): void {
+  hatch(layer: string, loops: readonly (readonly Vec2[])[], turns: readonly (readonly number[])[] = [], pattern?: { readonly angles: readonly number[]; readonly spacing: number }): void {
     const kept = loops.map((loop, i) => ({ loop, turns: turns[i] ?? [] })).filter(({ loop, turns: t }) => loop.length >= 2 && writablePoints(loop) && t.every(Number.isFinite) && (loop.length >= 3 || t.some((v) => v !== 0)))
     if (kept.length === 0) return
     this.start('HATCH', layer, 'AcDbHatch')
@@ -482,8 +486,8 @@ class Space {
     this.out.pair(210, num(0))
     this.out.pair(220, num(0))
     this.out.pair(230, num(1))
-    this.out.pair(2, 'SOLID')
-    this.out.pair(70, 1)
+    this.out.pair(2, pattern === undefined ? 'SOLID' : '_USER')
+    this.out.pair(70, pattern === undefined ? 1 : 0)
     this.out.pair(71, 0)
     this.out.pair(91, kept.length)
     for (const { loop, turns: bulged } of kept) {
@@ -500,9 +504,33 @@ class Space {
       this.out.pair(97, 0)
     }
     this.out.pair(75, 0)
-    this.out.pair(76, 1)
+    this.out.pair(76, pattern === undefined ? 1 : 0)
+    if (pattern !== undefined) this.pattern(pattern.angles, pattern.spacing)
     this.out.pair(98, 0)
     this.named()
+  }
+
+  /**
+   * VEW-120: a user-defined pattern's data: its first family's angle, its spacing and whether it
+   * is crossed by a second family square to the first (the fields most readers draw it from), then
+   * each family as a pattern line, unbroken, through the plan's origin.
+   */
+  private pattern(angles: readonly number[], spacing: number): void {
+    const [first = 0, second] = angles
+    const crossed = angles.length === 2 && second !== undefined && ((((second - first) % 180) + 180) % 180) * 2 === 180
+    this.out.pair(52, num(first))
+    this.out.pair(41, this.out.len(spacing))
+    this.out.pair(77, crossed ? 1 : 0)
+    this.out.pair(78, angles.length)
+    for (const angle of angles) {
+      const turn = (angle * Math.PI) / 180
+      this.out.pair(53, num(angle))
+      this.out.pair(43, num(this.out.shift.x * this.out.k))
+      this.out.pair(44, num(this.out.shift.y * this.out.k))
+      this.out.pair(45, this.out.len(-Math.sin(turn) * spacing))
+      this.out.pair(46, this.out.len(Math.cos(turn) * spacing))
+      this.out.pair(79, 0)
+    }
   }
 
   /** A block inserted at `at`, turned `rotation` degrees, with its attributes' values. */
@@ -1037,6 +1065,27 @@ function curvedRun(run: PlanCurve['runs'][number]): { points: Vec2[]; turns: num
   return { points: [...run.left.points, ...run.right.points], turns: [...run.left.turns, 0, ...run.right.turns, 0] }
 }
 
+/** VEW-120: the wall materials in the order the drawing's walls first name them. */
+function drawingMaterials(drawing: PlanDrawing): string[] {
+  return [...new Set(drawing.walls.flatMap((wall) => (wall.material === undefined ? [] : [wall.material])))]
+}
+
+/**
+ * VEW-120: each wall of a material hatched over its fill, as a detailed drawing hatches it
+ * (`materialHatched`): its material's hatch (`materialHatch`) as a pattern, its lines the sheet's
+ * hatch spacing apart on paper times the hatch's own share, one hatch per wall, named after it.
+ */
+function writeMaterialHatches(space: Space, drawing: PlanDrawing, materials: readonly string[]): void {
+  for (const wall of drawing.walls) {
+    if (wall.slices.length === 0 || !materialHatched(wall, materials)) continue
+    const hatch: MaterialHatch | null = materialHatch(materials, wall.material!)
+    if (hatch === null) continue
+    const pattern = { angles: hatch.angles, spacing: space.doc.size.hatch * hatch.spacing }
+    const runs = wall.curve === undefined ? wall.slices.map((points) => ({ points, turns: [] as number[] })) : wall.curve.runs.map(curvedRun)
+    space.of('wall', [wall.id], () => space.hatch(space.layer('wall-hatch'), runs.map((run) => run.points), runs.map((run) => run.turns), pattern), 'material')
+  }
+}
+
 /** CNT-18: a curved dividing line, as an ARC, or a CIRCLE when it goes all the way round. */
 function writeCurveLine(space: Space, layer: string, curve: PlanCurve): void {
   if (Math.abs(Math.abs(curve.sweep) - 2 * Math.PI) <= TOLERANCES.sameAngle.value) {
@@ -1154,6 +1203,12 @@ export interface DxfOptions {
   readonly openings?: ReadonlyMap<string, DxfOpeningFacts>
   /** CMD-56: the plot's set-back lines, on the floor the site is drawn on; none when left out. */
   readonly setbacks?: readonly { readonly from: Vec2; readonly to: Vec2 }[]
+  /**
+   * VEW-120: the plan's wall materials in order (`planWallMaterials`), which give each its hatch
+   * (`materialHatch`), so a material has the hatch the pictures draw it with. Left out, the
+   * materials in the order the drawing's walls first name them.
+   */
+  readonly materials?: readonly string[]
   /**
    * CMD-56: a massing floor's level above the ground floor's and its storey's height: its outline
    * (`PlanDrawing.outline`) is written on the massing layer, rising that high. None for a floor
@@ -1400,7 +1455,7 @@ function writeDxf(floors: readonly DxfFloor[], given: DxfProfile | undefined, sc
     entities.shift = shift
     entities.k = doc.k
     const model = new Space(doc, entities, frame.modelRecord, ['model', floor.id])
-    const extent = writeModel(model, floor.drawing, { floor: floor.id, leftOut: floor.leftOut ?? [], approximations: floor.approximations ?? NO_APPROXIMATIONS, facts, setbacks: floor.setbacks ?? [], massing: floor.massing ?? null, frame: planFrames[k]!, places: openings.places[k]!, names, items: { places: items.places[k]!, names: items.names }, dims: dims[k]!, dimBlocks: dimBlocks[k]!, tag, numbers: floor.roomNumbers, title, voids: floor.voids ?? [], areas: floor.dimensions !== false })
+    const extent = writeModel(model, floor.drawing, { floor: floor.id, leftOut: floor.leftOut ?? [], approximations: floor.approximations ?? NO_APPROXIMATIONS, facts, setbacks: floor.setbacks ?? [], massing: floor.massing ?? null, frame: planFrames[k]!, places: openings.places[k]!, names, items: { places: items.places[k]!, names: items.names }, dims: dims[k]!, dimBlocks: dimBlocks[k]!, tag, numbers: floor.roomNumbers, title, voids: floor.voids ?? [], areas: floor.dimensions !== false, materials: floor.materials ?? drawingMaterials(floor.drawing) })
     entities.shift = { x: 0, y: 0 }
     entities.k = 1
     extents.push(computeBounds([add(extent.min, shift), add(extent.max, shift)]))
@@ -1481,6 +1536,8 @@ interface ModelParts {
   readonly voids: readonly string[]
   /** VEW-123: false leaves each room tag's area empty. */
   readonly areas: boolean
+  /** VEW-120: the plan's wall materials in order, for their hatches. */
+  readonly materials: readonly string[]
 }
 
 /** Model space, back to front, as the 2D plan draws it. Returns the box round what it drew. */
@@ -1579,6 +1636,8 @@ function writeModel(space: Space, drawing: PlanDrawing, parts: ModelParts): Boun
       for (const { ring, ids } of own) space.of('wall', ids, () => space.polyline(layer, ring, true))
     }
   }
+
+  writeMaterialHatches(space, drawing, parts.materials)
 
   // CNT-16: each column, cut through as a wall is: filled, then its outline; a round one a true
   // circle, as two half-circle turns.

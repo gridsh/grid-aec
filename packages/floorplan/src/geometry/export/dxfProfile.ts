@@ -19,6 +19,8 @@ export const DXF_CATEGORIES = [
   'walls-inside',
   'dividing-lines',
   'wall-fill',
+  // VEW-120: each wall material's pattern hatch, over the walls' fill.
+  'wall-hatch',
   // CNT-10: a plan with phases puts each wall on its phase's layer, and a new wall's fill apart.
   'walls-existing',
   'walls-new',
@@ -159,6 +161,8 @@ export const NEUTRAL_DXF_PROFILE: DxfProfile = {
     'walls-inside': pen('GRID-WALLS-INTERIOR', 0.35),
     'dividing-lines': pen('GRID-WALLS-VIRTUAL', 0.18, 7, 'dashed'),
     'wall-fill': pen('GRID-WALLS-FILL', 0, 8),
+    // VEW-120: a material's hatch in the finest pen, as the technical look draws it.
+    'wall-hatch': pen('GRID-WALLS-HATCH', 0.13),
     'walls-existing': pen('GRID-WALLS-EXISTING', 0.35),
     'walls-new': pen('GRID-WALLS-NEW', 0.5),
     'walls-demolished': pen('GRID-WALLS-DEMOLISHED', 0.25, 7, 'dashed'),

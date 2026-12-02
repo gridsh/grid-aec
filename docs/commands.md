@@ -431,7 +431,10 @@ pen its own way, one floor or every floor ([above](#every-floor-in-one-dxf-at-a-
   gives the same bytes.
 - **Walls** are closed outlines, one per solid piece between openings, with their corners joined
   as the drawing joins them, on `GRID-WALLS-EXTERIOR` or `GRID-WALLS-INTERIOR`. Each wall is
-  filled by a solid hatch on `GRID-WALLS-FILL`. A dividing line is one dashed line on
+  filled by a solid hatch on `GRID-WALLS-FILL`. A wall whose wall type names a material (VEW-120)
+  also gets its material's hatch over the fill, as a pattern on `GRID-WALLS-HATCH`, the same hatch
+  the detailed drawing draws it with, its lines 1.5 mm apart on the sheet at its scale (or the
+  hatch's own share of that). A dividing line is one dashed line on
   `GRID-WALLS-VIRTUAL`. In a plan with phases (CNT-10) each wall goes on its phase's layer
   instead: `GRID-WALLS-EXISTING`, `GRID-WALLS-NEW` (filled on `GRID-WALLS-FILL-NEW`) or
   `GRID-WALLS-DEMOLISHED` (dashed, unfilled), and each opening to be demolished is its dashed
@@ -599,6 +602,17 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
 | `label` | `GRID-LABELS` | the label "General guidance, not your local rules" |
 | `sheet` | `GRID-SHEET` | the paper layout's frame |
 | `viewport` | `GRID-VIEWPORT` | the layout's viewport, which does not plot |
+- The categories: `walls-outside`, `walls-inside`, `dividing-lines`, `wall-fill`, `wall-hatch`
+  (VEW-120: a wall material's pattern hatch), `rooms`,
+  `room-tags`, `doors`, `door-swings`, `windows`, `openings`, `openings-above`, `walls-existing`,
+  `walls-new`, `walls-demolished`, `wall-fill-new`, `openings-demolished`, `doors-new`,
+  `windows-new`, `openings-new` (CNT-10, VEW-104: a plan with phases), `fixtures`,
+  `fixtures-above` (CNT-55: an item hung above the cut, dashed), `stairs`, `stair-treads`,
+  `stair-walking-line`, `stair-arrows`, `stair-cut`, `stairs-above`, `stair-treads-above`,
+  `stair-walking-line-above`, `lift-shafts`, `voids` (VEW-100), `site-boundary`, `setbacks`,
+  `paving`, `paths`, `fences`, `pools`, `trees`, `massing` (CMD-56), `dimensions`, `notes`,
+  `sketch` (a prefix: each category goes on it, a dash and its name), `facts`, `left-out`,
+  `label`, `sheet` and `viewport`.
 - Each takes `layer` (1 to 255 characters, none of `< > / \ " : ; ? * | = ,` or a backtick),
   `colour` (a drawing colour number, 1 to 255), `lineweight` (in millimetres, one of those the
   format holds: 0, 0.05, 0.09, 0.13, 0.15, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.53, 0.6, 0.7,
@@ -1206,8 +1220,10 @@ dark theme only). Each look draws the same geometry; what follows is what each d
   the floor above already are.
 - Detail at 1:50 and larger. In the technical look, a drawing whose scale takes the 1:50 pens (up to
   about 1:70) also draws: each wall whose wall type names a material hatched across, on the paper,
-  one hatch per material in the order the plan's wall types list them (diagonal, the other way,
-  crossed, level, upright, squared, then again), with each material in the key; a frame at each
+  one hatch per material in the order the plan's wall types list them (VEW-120: diagonal, crossed,
+  squared, then the diagonal closer, the crossed wider and the squared closer, then again; no
+  hatch is another's mirror image, so two materials read apart even on a thin wall), with each
+  material hatched on the drawing in the key and no fill a hatched wall is not drawn in; a frame at each
   side of every door and window (`frameFace`, `frameDepth`); a window's glass as two panes
   (`glassThickness` apart); and a window's sill along each face of its wall (`sillProjection`).
   The plan holds one material per wall type, not a wall's layers, so a wall is hatched as one

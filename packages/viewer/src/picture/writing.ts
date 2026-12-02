@@ -171,6 +171,8 @@ export interface KeyEntry {
   readonly words: string
   /** SHT-10: a hatch swatch's line angles, in degrees counter-clockwise. */
   readonly angles?: readonly number[]
+  /** VEW-120: a hatch swatch's spacing, as a share of the key's own (`MaterialHatch.spacing`); 1 when left out. */
+  readonly spacing?: number
   /** CNT-52: a symbol swatch's drawing, an item's own block in metres round its middle, and its width and depth. */
   readonly symbol?: { readonly rings: readonly (readonly Vec2[])[]; readonly lines: readonly (readonly Vec2[])[]; readonly size: readonly [number, number] }
   /** CNT-52: a number swatch's number, as its mark on the plan carries it. */
@@ -224,8 +226,10 @@ export function keyEntries(
     readonly useFills?: Readonly<Record<RoomUse, string>>
     /** SHT-10: the floor finishes the drawing tints its rooms by, each with its fill. */
     readonly finishes?: readonly { readonly finish: string; readonly colour: string }[]
-    /** SHT-10: the wall materials the drawing hatches, each with its hatch's angles, in the ink. */
-    readonly materials?: readonly { readonly material: string; readonly angles: readonly number[]; readonly ink: string }[]
+    /** SHT-10: the wall materials the drawing hatches, each with its hatch's angles and spacing (VEW-120), in the ink. */
+    readonly materials?: readonly { readonly material: string; readonly angles: readonly number[]; readonly spacing?: number; readonly ink: string }[]
+    /** VEW-120: the walls drawn on the paper under their material's hatch: keyed by their material, not their kind's fill. */
+    readonly hatched?: ReadonlySet<string>
     /** CNT-52: the tags with words, numbered as their marks are, listed by their numbers. */
     readonly tags?: readonly KeyEntry[]
   },
@@ -234,8 +238,11 @@ export function keyEntries(
   const say = (key: Parameters<typeof drawingText>[1], values?: Parameters<typeof drawingText>[2]): string => drawingText(words, key, values)
   const entries: KeyEntry[] = []
   // CNT-26: a garden or boundary wall has its own entry, in the fill it is drawn in.
-  const garden = drawing.walls.some((wall) => !wall.virtual && wall.phase === undefined && wall.landscape === true)
-  const solid = drawing.walls.filter((wall) => !wall.virtual && wall.phase === undefined && wall.landscape !== true)
+  // VEW-120: only the walls drawn in their kind's fill: not one hatched by its material (on the
+  // paper), nor a railing or a low wall (drawn as lines).
+  const filled = drawing.walls.filter((wall) => !wall.virtual && wall.railing !== true && wall.low !== true && wall.phase === undefined && shown.hatched?.has(wall.id) !== true)
+  const garden = filled.some((wall) => wall.landscape === true)
+  const solid = filled.filter((wall) => wall.landscape !== true)
   // SHT-10: each kind of wall in the fill the look draws it with.
   const fill = shown.walls ?? { outside: look.wallExterior, inside: look.wallInside ?? look.wall, partition: look.wallPartition ?? look.wallInside ?? look.wall }
   if (solid.some((wall) => wall.exposure === 'exterior')) entries.push({ swatch: 'fill', color: fill.outside, words: say('drawing.key.outsideWall') })
@@ -244,7 +251,7 @@ export function keyEntries(
   if (solid.some((wall) => wallDrawnKind(wall) === 'inside')) entries.push({ swatch: 'fill', color: fill.inside, words: say('drawing.key.insideWall') })
   if (solid.some((wall) => wallDrawnKind(wall) === 'partition')) entries.push({ swatch: 'fill', color: fill.partition, words: say('drawing.key.partition') })
   if (garden) entries.push({ swatch: 'fill', color: fill.partition, words: say('drawing.key.gardenWall') })
-  for (const entry of shown.materials ?? []) entries.push({ swatch: 'hatch', color: entry.ink, angles: entry.angles, words: say('drawing.key.material', { material: entry.material }) })
+  for (const entry of shown.materials ?? []) entries.push({ swatch: 'hatch', color: entry.ink, angles: entry.angles, ...(entry.spacing === undefined ? {} : { spacing: entry.spacing }), words: say('drawing.key.material', { material: entry.material }) })
   // CNT-10: a plan with phases keys its walls by what the work does to them.
   const phased = drawing.walls.filter((wall) => !wall.virtual && wall.phase !== undefined)
   const phases = shown.phases
@@ -413,7 +420,7 @@ function swatchOf(entry: KeyEntry, look: PlanLook): SvgNode {
       // SHT-10: the hatch across a box of paper, by the core's own lines. The key is drawn y down,
       // so an angle counter-clockwise on the plan turns the other way here.
       const ring = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }]
-      const lines = (entry.angles ?? []).flatMap((angle) => hatchLines(ring, HATCH_SWATCH_PX, (-angle * Math.PI) / 180))
+      const lines = (entry.angles ?? []).flatMap((angle) => hatchLines(ring, HATCH_SWATCH_PX * (entry.spacing ?? 1), (-angle * Math.PI) / 180))
       const d = lines.map(([a, b]) => `M${n(a.x)},${n(a.y)}L${n(b.x)},${n(b.y)}`).join('')
       return el('g', { 'data-part': 'key-swatch' }, [
         el('rect', { x: 0, y: 0, width: w, height: h, fill: look.paper, stroke: look.labelSoft, 'stroke-width': 0.5 }),
