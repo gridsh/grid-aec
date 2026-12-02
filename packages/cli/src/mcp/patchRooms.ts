@@ -26,7 +26,7 @@ const STEP = objectSchema({ line: STRING, key: NULLABLE_STRING, floor: NULLABLE_
 export const PATCH_OUTPUT = {
   type: ['object', 'null'],
   description: 'WRT-110: with mode, what the lines given did: each line that changed a line of the plan\'s rooms text, each added (with its floor), and how many were given as they were. Null without mode.',
-  properties: { mode: STRING, replaced: listSchema(STEP), added: listSchema(STEP), same: { type: 'number' } },
+  properties: { mode: { type: 'string', description: 'append or patch, as the call gave it.' }, replaced: listSchema(STEP), added: listSchema(STEP), same: { type: 'number', description: 'The lines given that were the same as the plan\'s, word for word. A count.' } },
   required: ['mode', 'replaced', 'added', 'same'],
 } as const
 

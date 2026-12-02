@@ -1675,9 +1675,9 @@ const SCHEDULE_OUTPUT: Record<string, unknown> = {
     // of=flats (CNT-4): the flats and the mix by type.
     objectSchema({
       rows: listSchema(objectSchema({ number: NUMBER, id: STRING, name: STRING, type: NULLABLE_STRING, typeName: NULLABLE_STRING, mirrored: BOOLEAN, floors: listSchema(STRING), rooms: NUMBER, bedrooms: NUMBER, beds: NUMBER, area: NUMBER, state: STATE_OUTPUT }, ['number', 'id', 'name', 'type', 'typeName', 'mirrored', 'floors', 'rooms', 'bedrooms', 'beds', 'area'])),
-      mix: listSchema(objectSchema({ type: NULLABLE_STRING, name: STRING, flats: NUMBER, mirrored: NUMBER, bedrooms: NULLABLE_NUMBER, beds: NUMBER, share: NUMBER, area: NUMBER, each: NULLABLE_NUMBER, perBed: NULLABLE_NUMBER, product: NULLABLE_STRING, variant: NULLABLE_STRING })),
+      mix: listSchema(objectSchema({ type: NULLABLE_STRING, name: STRING, flats: NUMBER, mirrored: NUMBER, bedrooms: NULLABLE_NUMBER, beds: NUMBER, share: NUMBER, area: NUMBER, each: NULLABLE_NUMBER, perBed: NULLABLE_NUMBER, product: { type: ['string', 'null'], description: 'The product the type is a variant of, by id; null for a type of no product.' }, variant: { type: ['string', 'null'], description: 'The type\'s name as a variant of its product; null for a type of no product.' } })),
       // WRT-110: the products whose types are variants, each with its variants' flats.
-      products: listSchema(objectSchema({ product: STRING, name: STRING, flats: NUMBER, share: NUMBER, area: NUMBER, variants: listSchema(objectSchema({ type: STRING, variant: STRING, flats: NUMBER, area: NUMBER })) })),
+      products: { ...listSchema(objectSchema({ product: { type: 'string', description: 'The product\'s id, which each of its variants names.' }, name: STRING, flats: NUMBER, share: NUMBER, area: NUMBER, variants: { ...listSchema(objectSchema({ type: STRING, variant: { type: 'string', description: 'The variant\'s name.' }, flats: NUMBER, area: NUMBER })), description: 'The product\'s variants, each a flat type, with its flats and their area.' } })), description: 'The products whose flat types are variants of one house type, each counted with its variants.' },
       total: objectSchema({ flats: NUMBER, area: NUMBER, beds: NUMBER, perBed: NULLABLE_NUMBER, state: STATE_OUTPUT }, ['flats', 'area', 'beds']),
       // ARE-108: the keys, in all and per type, and the bedrooms left out as staff rooms.
       keys: objectSchema({
@@ -4025,7 +4025,9 @@ const describeTool: GridTool = {
       // WRT-110: one floor or one room of it; the text once, as the answer's text, never repeated as one escaped string in the data.
       const part = args['floor'] === undefined && args['room'] === undefined ? null : { ...(args['floor'] === undefined ? {} : { floor: args['floor'] as string }), ...(args['room'] === undefined ? {} : { room: args['room'] as string }) }
       const text = part === null ? roomsWithIndex(whole, language) : roomsPart(whole, part, language)
-      return told({ text, data: { length: null, for: null, as: 'rooms', floors: roomsIndex(whole), lines: text.split('\n').length } })
+      // A text that fits one answer twice over is in the data too, as it always was; a longer one only as the answer's text.
+      const fits = new TextEncoder().encode(text).length * 2 <= ANSWER_BUDGET_BYTES
+      return told({ text, data: { length: null, for: null, as: 'rooms', ...(fits ? { text } : {}), floors: roomsIndex(whole), lines: text.split('\n').length } })
     }
     const length = (args['length'] as (typeof DESCRIBE_LENGTHS)[number] | undefined) ?? 'rooms'
     const audience = (args['for'] as (typeof DESCRIBE_AUDIENCES)[number] | undefined) ?? 'agent'

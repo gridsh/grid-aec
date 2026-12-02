@@ -39,7 +39,7 @@ const HOME_DONE = objectSchema({
 export const startHomesTool: GridTool = {
   name: 'grid_start_homes',
   title: 'Start typical homes from their kind and size',
-  hint: 'change-plan',
+  hint: 'write-file',
   description:
     'Use this when the person asks for a typical home by its kind and size ("a two-storey townhouse 20 ft wide, 2 bed 2.5 bath, a one-car garage at the front"), or for several such layouts at once (the house types of a brochure): one entry of homes each. '
     + 'Grid lays each out its one way (rooms west of a hall the whole depth, the stair and the bathrooms east of it, the front to the south, every room off the hall, windows front and back for a home joined at its sides), writes its rooms text beside the plan as <plan>.rooms and writes the plan from it, so the person changes a line and writes it again with grid_write_rooms roomsFile=<plan>.rooms. '
@@ -60,7 +60,7 @@ export const startHomesTool: GridTool = {
     replace: { type: 'boolean', description: 'true to write over plan files and rooms files already there. Refused naming them when left out.', examples: [true] },
     dry_run: { type: 'boolean', description: 'true to lay each home out and answer with its rooms text, writing nothing.', examples: [true] },
   },
-  outputSchema: objectSchema({ homes: listSchema(HOME_DONE), texts: { type: ['array', 'null'], items: STRING } }),
+  outputSchema: objectSchema({ homes: { ...listSchema(HOME_DONE), description: 'Each home started, in the order given: its plan and rooms files, kind, storeys, rooms, outside width and depth in metres, what was assumed and whether it was written.' }, texts: { type: ['array', 'null'], items: STRING, description: 'On a dry run, each home\'s rooms text, in the order given; null otherwise.' } }),
   run(args, context) {
     const project = projectOf(context)
     const homes = args['homes'] as readonly Record<string, unknown>[]

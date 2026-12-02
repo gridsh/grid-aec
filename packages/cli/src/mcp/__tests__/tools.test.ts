@@ -54,7 +54,6 @@ const ORDER = [
   'grid_move_room_side',
   'grid_mirror',
   'grid_respace_row',
-  'grid_start_homes',
   'grid_merge_rooms',
   'grid_split_room',
   'grid_add_room',
@@ -72,6 +71,7 @@ const ORDER = [
   'grid_copy_plan',
   'grid_write_sizes',
   'grid_sizes',
+  'grid_start_homes',
   'grid_tidy',
   'grid_set',
   'grid_set_facts',
@@ -418,8 +418,6 @@ describe('the tools on a two-bedroom flat', () => {
     grid_mirror: { how: 'left-right', out: 'mirrored.json' },
     // WRT-96: the row the rooms text above wrote, measured with a third room.
     grid_respace_row: { plan: 'written.json', row: 'store', count: 3, dry_run: true },
-    // WRT-110: a townhouse started from its kind and size, laid out and not written.
-    grid_start_homes: { homes: [{ plan: 'started.json', kind: 'townhouse', width: '20ft', beds: 2, baths: 2.5, garage: 1 }], dry_run: true },
     grid_merge_rooms: { room: 'living', with: 'kitchen', zones: true, out: 'merged.json' },
     grid_split_room: { room: 'bed2', side: 'east', size: 1.4, new_room: 'bath2', new_name: 'Bathroom 2', new_use: 'bathroom', out: 'split.json' },
     grid_add_room: { room: 'extension', name: 'Garden room', use: 'living', against: 'living', side: 'south', width: 3, depth: 3, in_the_way: 'remove', opening_width: 2, out: 'extended.json' },
@@ -438,6 +436,8 @@ describe('the tools on a two-bedroom flat', () => {
     // CMD-90: two sizes of one room, the window type shared, then read back.
     grid_write_sizes: { design: 'cabin.sizes.json', rooms: 'walls outside 0.2 inside 0.1 height 2.6\nroom living "Living" living $width x 4 at 0,0\nwindow w1 in living south, centred, 1.2 wide, sill 0.9, height 1.2\n', sizes: [{ name: 'small', values: { width: 4 } }, { name: 'large', values: { width: 6 } }], types: { windows: [{ id: 'W1', name: 'Cabin window', width: 1.4 }] }, parts: { w1: 'W1' } },
     grid_sizes: { design: 'cabin.sizes.json' },
+    // WRT-110: a townhouse started from its kind and size, laid out and not written.
+    grid_start_homes: { homes: [{ plan: 'started.json', kind: 'townhouse', width: '20ft', beds: 2, baths: 2.5, garage: 1 }], dry_run: true },
     grid_tidy: { all: true, out: 'tidied.json' },
     grid_set: { parts: ['bed2'], set: { floorOffset: 0.02 }, out: 'set.json' },
     grid_set_facts: { parts: ['bed2'], set: { department: 'Sales' }, out: 'facts.json' },

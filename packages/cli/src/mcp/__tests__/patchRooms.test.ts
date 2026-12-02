@@ -64,7 +64,8 @@ describe('adding to and changing a plan rooms text a line at a time', () => {
   it('reads one floor and one room back as plain text, which patch takes back unchanged', async () => {
     const whole = await b.call('grid_describe', { plan: 'house.json', as: 'rooms' })
     expect(whole.data).toMatchObject({ as: 'rooms', floors: [{ floor: null }, { floor: 'ground', rooms: 3 }, { floor: 'first', rooms: 2 }] })
-    expect(whole.data!['text']).toBeUndefined()
+    // A text this short is in the data too; a long one only as the answer's text.
+    expect(whole.data!['text']).toBe(whole.text)
     const first = await b.call('grid_describe', { plan: 'house.json', as: 'rooms', floor: 'first' })
     expect(first.isError, first.text).toBe(false)
     expect(first.text).toContain('floor first "First floor" level 1')

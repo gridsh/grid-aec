@@ -720,6 +720,33 @@ corner of the wall centre-line bounds relative to it. A `site origin x,y` line r
 a reference point for exports at survey coordinates. Use the rooms' placement and
 outline coordinates to place the drawing relative to `(0, 0)`.
 
+## Variants of one house type
+
+One house type sold in several layouts (a villa with two, three or four bedrooms) is one flat type
+with variants (WRT-110): `variant <name>` lines inside the unit, the lines before the first being
+every variant's, each variant's own rooms after its line. `place <unit>.<variant> as <label>`
+places one. Each variant is a flat type of its own (`villa.3bed`) that states its product
+(`villa`) and its variant (`3bed`), so `grid_schedule of=flats` counts the product with its
+variants as well as each type. A variant of a unit that is no flat type, one written twice and one
+with no line of its own are refused (`rooms/syntax`).
+
+```
+unit villa flat "Villa" "Villa {n}"
+  room living "Living" living 5 x 4
+  room kitchen "Kitchen" kitchen 3 x 4 east of living
+  door front in living south, centred, 0.9 wide
+variant 2bed
+  room bed1 "Bedroom 1" bedroom 5 x 3.5 north of living
+  room bed2 "Bedroom 2" bedroom 3 x 3.5 north of kitchen
+variant 3bed
+  room bed1 "Bedroom 1" bedroom 3 x 3.5 north of living
+  room bed2 "Bedroom 2" bedroom 2.45 x 3.5 east of bed1
+  room bed3 "Bedroom 3" bedroom 2.45 x 3.5 east of bed2
+end
+place villa.2bed as V1 at 0,0
+place villa.3bed as V2 east of V1 gap 2
+```
+
 ## A home started from its kind and size
 
 `grid_start_homes` writes typical homes from their kind and size, one or several in a call
@@ -968,7 +995,7 @@ columns pier ring 8 radius 4.5 round 0.4
 
 ### Repeats
 
-unit <name> [setting=default ...] ... end writes rooms and openings once, $setting in its lines; unit <name> flat "<type>" ["Flat {n}"] makes each placement a flat, and the walls between two flats separating walls, as thick as separating <t> on the walls line gives (walls outside 365mm separating 240mm inside 115mm). flat <id> ["<name>"] rooms <room> ... groups rooms written one by one into a flat; on a plan already written, grid_group_flat does. place <unit> as <label> <where> [mirror east-west|north-south] [gap <t>] [setting=value ...] places it once; repeat <unit> <n> <east|west|north|south> as <first label> <where> [mirror ...] [first setting=value ...] [last setting=value ...] places it n times in a row. {n} in a name is the label; a label ending in digits counts up (301, 302). <setting>=* fill <length> makes the row that long. Write a row of units this way, and a row of single rooms as one rooms line (Rows of rooms); never line by line or by a script.
+unit <name> [setting=default ...] ... end writes rooms and openings once, $setting in its lines; unit <name> flat "<type>" ["Flat {n}"] makes each placement a flat, and the walls between two flats separating walls, as thick as separating <t> on the walls line gives (walls outside 365mm separating 240mm inside 115mm). flat <id> ["<name>"] rooms <room> ... groups rooms written one by one into a flat; on a plan already written, grid_group_flat does. place <unit> as <label> <where> [mirror east-west|north-south] [gap <t>] [setting=value ...] places it once; repeat <unit> <n> <east|west|north|south> as <first label> <where> [mirror ...] [first setting=value ...] [last setting=value ...] places it n times in a row. {n} in a name is the label; a label ending in digits counts up (301, 302). <setting>=* fill <length> makes the row that long. One house type in several layouts is one flat type with variants: variant <name> lines in the unit, the lines before the first every variant's, and place <unit>.<variant> as <label> places one; the flat schedule counts the type with its variants. Write a row of units this way, and a row of single rooms as one rooms line (Rows of rooms); never line by line or by a script.
 
 ```rooms
 unit cell w=3.0
@@ -990,33 +1017,6 @@ walls outside 0.3 inside 0.1 height 2.7
 room corridor "Corridor" corridor 40 x 2 at 0,0
 rooms cub 14 "Cubicle {n}" - * x 3 north of corridor fill corridor door to corridor 1.2 wide
 rooms bed 10 "Bedroom {n}" bedroom 3.4 x 3.6 south of corridor runs west door to corridor 0.9 wide, 0.2 from east, opens into bed
-```
-
-### Variants of one house type
-
-One house type sold in several layouts (a villa with two, three or four bedrooms) is one flat type
-with variants (WRT-110): `variant <name>` lines inside the unit, the lines before the first being
-every variant's, each variant's own rooms after its line. `place <unit>.<variant> as <label>`
-places one. Each variant is a flat type of its own (`villa.3bed`) that states its product
-(`villa`) and its variant (`3bed`), so `grid_schedule of=flats` counts the product with its
-variants as well as each type. A variant of a unit that is no flat type, one written twice and one
-with no line of its own are refused (`rooms/syntax`).
-
-```
-unit villa flat "Villa" "Villa {n}"
-  room living "Living" living 5 x 4
-  room kitchen "Kitchen" kitchen 3 x 4 east of living
-  door front in living south, centred, 0.9 wide
-variant 2bed
-  room bed1 "Bedroom 1" bedroom 5 x 3.5 north of living
-  room bed2 "Bedroom 2" bedroom 3 x 3.5 north of kitchen
-variant 3bed
-  room bed1 "Bedroom 1" bedroom 3 x 3.5 north of living
-  room bed2 "Bedroom 2" bedroom 2.45 x 3.5 east of bed1
-  room bed3 "Bedroom 3" bedroom 2.45 x 3.5 east of bed2
-end
-place villa.2bed as V1 at 0,0
-place villa.3bed as V2 east of V1 gap 2
 ```
 
 ### Homes on several floors

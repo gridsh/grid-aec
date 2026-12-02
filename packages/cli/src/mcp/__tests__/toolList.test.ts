@@ -100,6 +100,8 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * WRT-110: MEASURE-ME for grid_write_rooms' mode, house type variants and grid_start_homes.
  * and grid_describe's floor and room with as=rooms; every tool 600 more, to 54,500, and edit 600 more, to
  * 30,600, for grid_start_homes (typical homes started from their kind and size).
+ * and grid_describe's floor and room with as=rooms; every tool 600 more, to 54,500, and write 600 more, to
+ * 9,900, for grid_start_homes (typical homes started from their kind and size).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 58_200, view: 10_600, areas: 7_300, write: 9_900, edit: 31_800 }
 

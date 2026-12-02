@@ -363,6 +363,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-105: two more, grid_view's paper and the longer paper_scale description.
   // VEW-113: two more, grid_view's wall argument and the refusal of an elevation with no room or wall.
   // WRT-110: three more, grid_describe's floor and room with as=rooms, and the refusal of room alone.
+  // WRT-110: eight more, grid_describe's floor and room with as=rooms, the refusal of room alone, and the flat
+  // schedule's products and variants described.
   'packages/cli/src/mcp/readTools.ts': [483, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
@@ -376,9 +378,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-75: the head of the area table of the work as CSV.
   'packages/cli/src/mcp/phaseAreasAnswer.ts': [1, 'tools'],
   // WRT-110: grid_write_rooms's mode and its patch output, described.
-  'packages/cli/src/mcp/patchRooms.ts': [2, 'tools'],
+  'packages/cli/src/mcp/patchRooms.ts': [4, 'tools'],
   // WRT-110: grid_start_homes, its arguments, refusals and answer.
-  'packages/cli/src/mcp/startHomesTool.ts': [25, 'tools'],
+  'packages/cli/src/mcp/startHomesTool.ts': [27, 'tools'],
   // ARE-73: grid_measure what=activity's per_kind argument and its refusals.
   'packages/cli/src/mcp/activityArg.ts': [7, 'tools'],
   // CNT-27: thirteen more, grid_count's rooms left out and its stairs argument, the schedule's rows in no total.
