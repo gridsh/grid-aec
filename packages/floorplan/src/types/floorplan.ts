@@ -3672,6 +3672,8 @@ export const FloorPlanFieldsSchema = z.object({
       // WRT-87: the rooms text Grid last wrote the plan from, as it was written. The read-back
       // gives it again while it still writes the plan as the file holds it. Optional (version 1).
       text: z.string().optional(),
+      // CMD-106: the version of Grid that wrote the plan. Optional (version 1); not in `revision`.
+      gridVersion: z.string().max(64).optional(),
     })
     .optional()
     .catch(undefined),

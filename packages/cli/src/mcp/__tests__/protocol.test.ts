@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BRIEF_FIRST, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, ROOM_NAMES_TRAVEL, TOOLS_WORK_ON_PLANS } from '../../guide/paragraphs'
+import { GRID_VERSION } from '../../gridVersion'
 import { handleLine, INSTRUCTIONS, INSTRUCTIONS_SHOWN, LINE_MAX_BYTES, REQUEST_ID_MAX, type ServerTool } from '../protocol'
 
 const echo: ServerTool = {
@@ -66,7 +67,7 @@ describe('the tool server protocol', () => {
 
   it('answers a call with text and the same facts as structured content', async () => {
     const res = await call({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'grid_echo', arguments: { a: 1 } } })
-    expect(res).toEqual({ jsonrpc: '2.0', id: 7, result: { content: [{ type: 'text', text: 'got {"a":1}' }], structuredContent: { ok: true } } })
+    expect(res).toEqual({ jsonrpc: '2.0', id: 7, result: { content: [{ type: 'text', text: 'got {"a":1}' }], structuredContent: { ok: true, gridVersion: GRID_VERSION } } })
   })
 
   it('sends a picture as image content after the text', async () => {

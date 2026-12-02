@@ -17,6 +17,7 @@
  * lines. A version Grid does not speak is refused with the ones it does (-32022), and so is a
  * method it does not know: a client of neither era learns what to send.
  */
+import { GRID_VERSION } from '../gridVersion'
 import {
   BRIEF_FIRST,
   FIRST_QUESTIONS,
@@ -235,8 +236,10 @@ function toolResult(answer: ToolAnswer): Record<string, unknown> {
   if (answer.footnote !== undefined) content.push({ type: 'text', text: answer.footnote })
   for (const link of answer.links ?? []) content.push({ type: 'resource_link', ...link })
   // MSG-40: a refusal's record goes beside its text, as `structuredContent.error`.
-  if (answer.isError === true) return answer.data === undefined ? { content, isError: true } : { content, structuredContent: answer.data, isError: true }
-  return answer.data === undefined ? { content } : { content, structuredContent: answer.data }
+  // CMD-106: every structured answer says which Grid made it (a tool's own `gridVersion` stands).
+  const data = answer.data === undefined ? undefined : { gridVersion: GRID_VERSION, ...answer.data }
+  if (answer.isError === true) return data === undefined ? { content, isError: true } : { content, structuredContent: data, isError: true }
+  return data === undefined ? { content } : { content, structuredContent: data }
 }
 
 function oneLine(text: string): string {
