@@ -44,7 +44,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-98: one more, the refusal of a reach wish that is no object.
   // ARE-106: three more, the in-line wish's refusals.
   // ARE-119: nine more, the refusals of a room's fixtures, its door, its people and their ratios.
-  'packages/cli/src/brief/brief.ts': [99, 'agent'],
+  // CMD-130: two more, the gross area figure's measure and its coefficient's refusal.
+  'packages/cli/src/brief/brief.ts': [101, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
@@ -278,7 +279,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-98: three more, the reach wish's fields.
   // ARE-106: one more, the in-line wish's openings.
   // ARE-119: ten more, the schema of a room's fixtures, door to a room, people and the window sill.
-  'packages/cli/src/mcp/briefTool.ts': [105, 'tools'],
+  // CMD-130: two more, the gross area figure and its shared_coefficient.
+  'packages/cli/src/mcp/briefTool.ts': [107, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
@@ -377,7 +379,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-113: two more, grid_view's wall argument and the refusal of an elevation with no room or wall.
   // WRT-110: eight more, grid_describe's floor and room with as=rooms, the refusal of room alone, and the flat
   // schedule's products and variants described.
-  'packages/cli/src/mcp/readTools.ts': [488, 'tools'],
+  // CMD-130: one more, grid_areas' shared_coefficient.
+  'packages/cli/src/mcp/readTools.ts': [489, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.

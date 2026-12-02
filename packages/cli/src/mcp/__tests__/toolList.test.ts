@@ -106,8 +106,10 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * ask (a part dragged in the preview, kept as a request).
  * CMD-131: every tool 300 more, to 59,400 (measured 59,376), and edit 300 more, to 32,100 (measured 32,031), for grid_read_back
  * (Grid's own DXF and IFC read back into the plan).
+ * CMD-130: every tool 100 more, to 59,500 (measured 59,417), and areas 100 more, to 7,400 (measured 7,329), for grid_areas'
+ * shared_coefficient (a flat's share of the common parts in China).
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_400, view: 11_200, areas: 7_300, write: 10_300, edit: 32_100 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_500, view: 11_200, areas: 7_400, write: 10_300, edit: 32_100 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {

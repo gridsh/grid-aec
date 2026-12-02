@@ -111,6 +111,7 @@ import { SEPARATION_RULE, SeparationRefusal, separationAnswer } from '../quantit
 import { SIGHTLINE_RULE, SightlineRefused, sightlineAnswer } from '../quantities/sightline'
 import { DEPTH_RULE, depthAnswer } from '../quantities/depth'
 import { localAreaData, localAreaLines, localAreas } from '../quantities/localAreas'
+import { chinaAreaData, chinaAreaLines, chinaAreas, statedCoefficient } from '../quantities/chinaAreas'
 import { areaTableData, areaTableLines, areaTableOf } from '../quantities/useGroups'
 import { AREAS_BY_ARG, areasByAnswer, areasByLines } from './areasByAnswer'
 import { AREAS_BY, type AreasBy } from '../quantities/areasBy'
@@ -290,6 +291,15 @@ function briefPeopleOf(context: ToolContext, file: string): { brief?: PeopleFigu
     return people === undefined ? {} : { brief: people }
   } catch {
     return {}
+  }
+}
+
+/** CMD-130: the shared-area coefficient the brief beside the plan states with its gross area; none when it states none or cannot be read. */
+function briefCoefficientOf(context: ToolContext, file: string): number | null {
+  try {
+    return readBrief(projectOf(context), file).brief?.figures.find((w) => w.figure === 'gross_area')?.sharedCoefficient ?? null
+  } catch {
+    return null
   }
 }
 
@@ -474,7 +484,7 @@ const areasTool: GridTool = {
     + 'It lists every room with its inside size and net area, the totals by floor and by use, the area of each flat the plan lists (and of the rooms in no flat), and the gross areas, each with a sentence saying what it measures, what it does not take off and what the plan cannot say. '
     + 'The plan\'s own site.country is read as grid_check reads it; pass country to override it for the gross measure the reader there usually means (the inside face of the outer walls in the UK and most of Europe, the outside face for US homes), or gross to ask for one or both. '
     + 'For a plan built in Germany, Austria or Switzerland it gives the outside face first and leads with the area table there: gross, construction, net room floor and its usable, technical and circulation parts by room use (areaTable). '
-    + 'It gives the living area under air (conditioned: the rooms heated or cooled, to the outside face of their walls, a garage out) and the total under roof (underRoof: the gross external area, garage in, plus roofed outdoor space) on every floor and in all; for a US plan they lead the answer. Mark a room heated or not with grid_rename_room conditioned. For a plan built in Spain it also gives the useful area and the built area without and with the shared parts, per flat; for a US plan, the area under air above the ground, a heated basement out (local). '
+    + 'It gives the living area under air (conditioned: the rooms heated or cooled, to the outside face of their walls, a garage out) and the total under roof (underRoof: the gross external area, garage in, plus roofed outdoor space) on every floor and in all; for a US plan they lead the answer. Mark a room heated or not with grid_rename_room conditioned. For a plan built in Spain it also gives the useful area and the built area without and with the shared parts, per flat; for a US plan, the area under air above the ground, a heated basement out; for China each flat\'s unit floor area and building area (local). '
     + 'It gives the lettable area (the net of the rooms a tenant or buyer has the use of: by a room\'s stated tenure, else every use but stair, lift, plant, corridor and parking, or the uses and tenures you choose), the core (stair, lift and plant rooms) with its share of each floor plate, and efficiency, lettable over gross internal, per floor, per floor type and in all: quote it, not net to gross, which holds the core and corridors. With people (pupils, covers, keys, beds, capacity), or the brief\'s, it gives the area per one: gross internal per pupil, net per key, per cover. as_written gives each room\'s area to its walls\' centre lines beside its net, for stands and modules sold by nominal size. by=type adds the net by the types of room and block that repeat (module types, studios by size), as grid_schedule of=types finds them. '
     + 'On a plan that lists flats it gives each flat\'s area to the middle of its party walls too, and where fixtures stand the free floor beside the floor area, per room, zone, flat, floor and in all. Outdoor space is left out of every total unless outdoor_rules states a rule that counts part of it, and the answer says which. '
     + 'For a building of mixed use, by=kind (each floor\'s stated kind: shop, hotel, flats) or by=zone (each room\'s zone fact) gives net by use, gross internal and gross external per group, the shared core and plant apart as its own group, and each group with its share of the core by the stated rule. '
@@ -493,6 +503,8 @@ const areasTool: GridTool = {
     country: { type: 'string', maxLength: 2, description: 'Where it will be built, as a two-letter country code, in place of the plan\'s site.country: the gross measure usual there is given first. Both when neither is given or when Grid has none for that place.', examples: ['GB', 'US'] },
     gross: { type: 'string', enum: ['internal', 'external', 'both'], description: 'The gross measure to give: internal (to the inside face of the outer walls), external (to the outside face) or both. The usual one for country when left out.', examples: ['both', 'external'] },
     outdoor_rules: OUTDOOR_RULES_ARG,
+    // CMD-130: the person's coefficient for a flat's share of the common parts, in China.
+    shared_coefficient: { type: 'number', minimum: 0, maximum: 1, description: 'China: your shared-area coefficient, a flat\'s share of the common parts over its unit floor area. Left out, the brief\'s, else as drawn.', examples: [0.25] },
     // ARE-97: the bands under a sloped ceiling, as the person counts them.
     headroom: {
       type: 'object',
@@ -582,7 +594,7 @@ const areasTool: GridTool = {
     // ARE-75: the state asked, and with both the area table of the work.
     state: STRING,
     work: objectSchema({ rooms: { type: 'array' }, byUse: { type: 'object' }, floors: { type: 'array' }, net: { type: 'object' }, grossInternal: { type: 'object' }, grossExternal: { type: 'object' }, rule: STRING }),
-    // ARE-79: the figures quoted where the plan will be built (ES, US); only there.
+    // ARE-79: the figures quoted where the plan will be built (ES, US; CMD-130 CN); only there.
     local: { type: 'object' },
     // ARE-120, only with by: the groups, the shared core and plant, and the share rule.
     grouped: objectSchema({ by: STRING, groups: { type: 'array' }, core: { type: 'object' }, rule: STRING }),
@@ -631,6 +643,8 @@ const areasTool: GridTool = {
     const byType = args['by'] === 'type' ? areasByType(survey, stated, floor, units, speakerFor(language, units.decimal)) : null
     // ARE-79: the figures quoted where the plan will be built.
     const local = localAreas(survey.plan, areas)
+    // CMD-130: the figures quoted for a flat in China, the person's coefficient from the call or the brief.
+    const china = chinaAreas(areas, statedCoefficient(args['shared_coefficient'], briefCoefficientOf(context, file)))
     // ARE-116: the area table by use group, where the outside face comes first.
     const table = areaTableOf(areas)
     // ARE-120: by kind of building or zone, in the call's language.
@@ -682,6 +696,7 @@ const areasTool: GridTool = {
       ...(letting.people.length === 0 ? {} : { people: letting.people }),
       ...(args['state'] === undefined ? {} : { state: args['state'] as string }),
       ...(local === null ? {} : { local: localAreaData(local) }),
+      ...(china === null ? {} : { local: chinaAreaData(china) }),
       ...(byType === null ? {} : byType.data),
       ...(table === null ? {} : { areaTable: areaTableData(table) }),
       ...(grouped === null ? {} : { grouped }),
@@ -815,6 +830,7 @@ const areasTool: GridTool = {
       return `${measureName(m, s)}: ${value === null ? s.say('tool.areas.notKnownWhy', { why: s.text(areas.underAirWhy[m] ?? '') }) : `${areaText(value, units)}${stateText(areas.states[m], several, s)}.`} ${s.text(MEASURES[m].measures)}`
     })
     if (local !== null) lines.push(...localAreaLines(local, units, s))
+    if (china !== null) lines.push(...chinaAreaLines(china, units, s))
     if (table !== null) lines.push(...areaTableLines(table, units, s))
     if (areas.underAir.first) lines.push(...airLines)
     // Each figure with the rule it follows, in Grid's words: never a bare number (AR-16).
