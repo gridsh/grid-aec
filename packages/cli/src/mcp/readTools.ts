@@ -3524,6 +3524,9 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
     ? `The ground falls along this face, from ${levelText(ends[0]!, units)} at its left to ${levelText(ends[1]!, units)} at its right, the slope the site states.`
     : facade.ground.stated ? `The ground line is at ${levelText(facade.ground.level, units)}, the level the site states.` : "The site states no ground level: the ground line is drawn at the ground floor's floor level. " + english(said('site.ground.how'))
   const leftOut = facade.extent === null ? [] : facadeLeftOut(plan, facade)
+  // SHT-57: each opening seen, with its box, size, sill, head and phase.
+  const { facadeOpeningFigures, facadeOpeningBoxes } = await import('./facadeOpenings')
+  const figures = facadeOpeningFigures(plan, facade, view.pixelToMetres)
   const lines = facade.extent === null
     ? [`Nothing of the plan faces ${side}: no outside face of any floor turns that way. ${facing}`]
     : [
@@ -3533,6 +3536,7 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
           ? say('en', 'view.paperScale.title', { title: elevationTitle(plan, facade, ENGLISH_WORDS) })
           : say('en', 'view.paperScale.drawn', { scale: `1:${size.paperScale}`, px: view.pxPerMetre.toFixed(1), title: elevationTitle(plan, facade, ENGLISH_WORDS, size.paperScale) }),
         `It shows ${count(facade.walls.length, 'wall')} and ${count(facade.openings.length, 'opening')} (doors and windows), and ${count(facade.levels.length, 'floor')}: ${levels}. ${ground}`,
+        ...(figures.length === 0 ? [] : ['Each opening seen is in boxes (id, kind and x, y, width, height in pixels from the picture\'s top-left corner) and, with its width and height, its sill and head above the ground at its middle and its phase, in facade.openingFigures.']),
         facadeRoofLine(plan),
         // VEW-95: what the plan states and this drawing leaves out, so the picture is not called complete.
         ...leftOut.map((entry) => entry.words),
@@ -3549,7 +3553,7 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
     pxPerMetre: view.pxPerMetre,
     sills: [],
     ids: [...facade.openings],
-    boxes: [],
+    boxes: facadeOpeningBoxes(figures),
     facade: {
       side,
       compass: facade.compass,
@@ -3557,6 +3561,7 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
       levels: facade.levels,
       walls: facade.walls,
       openings: facade.openings,
+      openingFigures: figures,
       // VEW-90: the columns seen, standing clear of the walls.
       columns: facade.columns,
       extent: facade.extent,
