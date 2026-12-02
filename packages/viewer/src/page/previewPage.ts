@@ -14,6 +14,10 @@
  * note, with a few words): the mark is sent as plan metres (`mark`), kept beside the plan, drawn
  * over the plan with the agent's answer, and listed under the drawing, where it can be taken out.
  *
+ * CMD-134: with the Move pen the person drags a wall, a door, a window, an opening or a room near
+ * one of its sides. A ghost of the part follows the pointer; letting go sends the part and the
+ * drag (`ask`), never a change to the plan: the server keeps it as a request the agent carries out.
+ *
  * The page reads the record and the plan again every half second as a local page and every second
  * and a half in a host, and draws again when either changed: the server answers a call that names
  * the revision the page has with nothing more when nothing changed.
@@ -74,9 +78,13 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
   const noteLine = $('note')
   const buttons = { '2d': $('view-2d'), '3d': $('view-3d') }
   // CMD-133: the pens, the words a mark carries and the list of marks.
-  const PENS = ['select', 'area', 'line', 'arrow', 'note'] as const
+  const PENS = ['select', 'area', 'line', 'arrow', 'note', 'move'] as const
   type Pen = (typeof PENS)[number]
-  type Shown = { id: string; shape: string; points: Array<[number, number]>; text: string | null; answer: string | null }
+  type Asked = { part: string; kind: string; way: string; about: number }
+  type Shown = { id: string; shape: string; points: Array<[number, number]>; text: string | null; answer: string | null; ask?: Asked | null }
+  // CMD-134: the part being dragged with the Move pen, its drawing and where the drag began.
+  const DRAGGABLE = ['wall', 'door', 'window', 'opening', 'room']
+  let dragging: { id: string; node: Element; from: [number, number]; to: [number, number] } | null = null
   const pens = new Map<Pen, HTMLElement>(PENS.map((p) => [p, $(`pen-${p}`)]))
   const markWords = $('mark-words') as HTMLInputElement
   const markList = $('marks')
@@ -298,6 +306,15 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
     const layer = svgNode('g', { 'data-grid-marks': '' })
     for (const shown of marks) layer.append(markNodes(shown, size, false))
     if (stroke && stroke.length > 0) layer.append(markNodes({ id: '', shape: pen === 'area' && stroke.length < 3 ? 'line' : pen, points: stroke, text: null, answer: null }, size, true))
+    if (dragging) {
+      // The ghost: the part's own drawing, moved with the pointer, and the arrow of the drag.
+      const ghost = dragging.node.cloneNode(true) as Element
+      ghost.removeAttribute('data-id')
+      ghost.querySelectorAll('[data-id]').forEach((node) => node.removeAttribute('data-id'))
+      ghost.setAttribute('class', 'grid-ghost')
+      ghost.setAttribute('transform', `translate(${dragging.to[0] - dragging.from[0]} ${dragging.from[1] - dragging.to[1]})`)
+      layer.append(ghost, markNodes({ id: '', shape: 'arrow', points: [dragging.from, dragging.to], text: null, answer: null }, size, true))
+    }
     svg.append(layer)
   }
 
@@ -306,7 +323,8 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
     markList.replaceChildren(...marks.map((shown) => {
       const item = doc.createElement('li')
       const said = doc.createElement('span')
-      said.textContent = `${shown.id} \u00b7 ${shown.shape}${shown.text ? `: ${shown.text}` : ''}`
+      const asked = shown.ask ? `move ${shown.ask.kind} ${shown.ask.part} about ${shown.ask.about} m ${shown.ask.way}` : shown.shape
+      said.textContent = `${shown.id} \u00b7 ${asked}${shown.text ? `: ${shown.text}` : ''}`
       item.append(said)
       if (shown.answer) {
         const answer = doc.createElement('span')
@@ -487,6 +505,18 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
 
   stage2d.addEventListener('pointerdown', (event) => {
     down = { x: event.clientX, y: event.clientY }
+    if (pen === 'move') {
+      panFrom = null
+      const hit = (event.target as Element | null)?.closest?.('[data-id]')
+      const id = hit && hit.getAttribute('data-part') !== 'dimension' ? hit.getAttribute('data-id') : null
+      const at = toPlan(event)
+      if (!hit || !id || !at || !DRAGGABLE.includes(parts.get(id)?.kind ?? '')) {
+        status.textContent = 'Drag a wall, a door, a window, or a room by one of its sides.'
+        return
+      }
+      dragging = { id, node: hit, from: at, to: at }
+      return
+    }
     if (pen !== 'select') {
       panFrom = null
       const at = toPlan(event)
@@ -498,6 +528,12 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
     panFrom = box && box.length === 4 ? { x: event.clientX, y: event.clientY, box } : null
   })
   stage2d.addEventListener('pointermove', (event) => {
+    if (dragging && event.buttons !== 0) {
+      const at = toPlan(event)
+      if (at) dragging.to = at
+      drawMarks()
+      return
+    }
     if (stroke && pen !== 'note' && event.buttons !== 0) {
       const at = toPlan(event)
       if (!at) return
@@ -515,6 +551,19 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
   })
   const still = (event: { clientX: number; clientY: number }): boolean => down === null || Math.hypot(event.clientX - down.x, event.clientY - down.y) <= STILL_CLICK
   stage2d.addEventListener('pointerup', (event) => {
+    if (dragging) {
+      const drag = dragging
+      dragging = null
+      const at = toPlan(event) ?? drag.to
+      drawMarks()
+      if (still(event)) return
+      const text = markWords.value.trim()
+      markWords.value = ''
+      void change({ ask: { part: drag.id, from: drag.from, to: at, ...(text ? { text } : {}) } }).then(() => {
+        if (kept) tellHost(`In Grid's preview the person dragged a part to ask for a change; the plan is unchanged. ${kept} Read it with grid_marks, make it or not, and answer it.`, record?.selected ?? null, record?.selection ?? [])
+      })
+      return
+    }
     if (!stroke) return
     const drawn = stroke
     stroke = null
@@ -740,6 +789,7 @@ header button:disabled { opacity: 0.4; cursor: default; }
 #plan2d .grid-mark text { stroke: var(--paper); stroke-width: 0.04; paint-order: stroke; font-family: system-ui, sans-serif; }
 #plan2d .grid-mark text.grid-mark-answer { fill: var(--ink); font-style: italic; }
 #plan2d .grid-mark-drawing { opacity: 0.7; }
+#plan2d .grid-ghost, #plan2d .grid-ghost * { opacity: 0.5; stroke: var(--mark) !important; pointer-events: none; }
 #marks { margin: 0; padding: 6px 12px; border-top: 1px solid var(--line); list-style: none; max-height: 30vh; overflow-y: auto; }
 #marks li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 2px 0; }
 #marks li .answer { color: var(--soft); font-style: italic; flex: 1 1 200px; }
@@ -751,7 +801,7 @@ const BODY = `
   <span class="views" role="group" aria-label="View"><button id="view-2d" type="button" aria-pressed="true">2D</button><button id="view-3d" type="button" aria-pressed="false">3D</button></span>
   <select id="floor" aria-label="Floor" hidden></select>
   <button id="walk" type="button" aria-pressed="false" hidden title="Walk at eye height: arrow keys or W, A, S, D, drag to look">Walk</button>
-  <span class="views" role="group" aria-label="Mark"><button id="pen-select" type="button" aria-pressed="true">Select</button><button id="pen-area" type="button" aria-pressed="false">Area</button><button id="pen-line" type="button" aria-pressed="false">Line</button><button id="pen-arrow" type="button" aria-pressed="false">Arrow</button><button id="pen-note" type="button" aria-pressed="false">Note</button></span>
+  <span class="views" role="group" aria-label="Mark"><button id="pen-select" type="button" aria-pressed="true">Select</button><button id="pen-area" type="button" aria-pressed="false">Area</button><button id="pen-line" type="button" aria-pressed="false">Line</button><button id="pen-arrow" type="button" aria-pressed="false">Arrow</button><button id="pen-note" type="button" aria-pressed="false">Note</button><button id="pen-move" type="button" aria-pressed="false" title="Drag a part to ask the agent to move it">Move</button></span>
   <input id="mark-words" type="text" maxlength="200" aria-label="Words for a mark" placeholder="Words for a mark">
   <span id="status" role="status">Reading the plan…</span>
 </header>

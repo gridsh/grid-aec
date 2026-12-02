@@ -27,6 +27,7 @@ import path from 'path'
 import { planIdText } from '@ongrid/floorplan/types/floorplan'
 import { PathRefused, type Project } from '../fs/projectFiles'
 import { TextNotDecoded } from '../fs/textEncoding'
+import { askOf, type MoveAsk } from './ask'
 
 export const MARKS_SUFFIX = '.marks.json'
 /** The largest marks file Grid reads. */
@@ -67,6 +68,8 @@ export interface PersonMark {
   readonly more: number
   /** The agent's answer, shown under the mark on the page. */
   readonly answer: string | null
+  /** CMD-134: a drag with the Move pen, an arrow carrying a request to move a part; absent on any other mark. */
+  readonly ask?: MoveAsk
 }
 
 export interface MarksRecord {
@@ -150,6 +153,8 @@ function markOf(raw: unknown): PersonMark | null {
   const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id): id is string => planIdText(id)) : [])
   const parts = Array.isArray(raw['parts']) ? raw['parts'].filter((p): p is TouchedPart => isObject(p) && planIdText(p['id']) && typeof p['kind'] === 'string').map((p) => ({ id: p.id, kind: p.kind })) : []
   const more = raw['more']
+  // CMD-134: a request read only on an arrow, and dropped when it has not the shape it should.
+  const ask = shaped.shape === 'arrow' ? askOf(raw['ask']) : null
   return {
     id: raw['id'],
     ...shaped,
@@ -161,6 +166,7 @@ function markOf(raw: unknown): PersonMark | null {
     parts: parts.slice(0, MARK_PARTS_MAX),
     more: typeof more === 'number' && Number.isSafeInteger(more) && more > 0 ? more : 0,
     answer: markWords(raw['answer']),
+    ...(ask !== null ? { ask } : {}),
   }
 }
 

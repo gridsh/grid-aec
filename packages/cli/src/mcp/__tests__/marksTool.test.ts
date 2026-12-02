@@ -80,6 +80,41 @@ describe('the person\'s marks (CMD-133)', () => {
     expect(text(await call('grid_marks'))).toContain('The person has no marks waiting on the plan.')
   })
 
+  it('keeps a drag with the Move pen as a request the agent makes with its usual tools, then answers (CMD-134)', async () => {
+    const asked = await call('grid_preview_sync', { ask: { part: 'spine', from: [4.6, 2], to: [5.02, 2], text: 'more living room' } })
+    expect(asked.isError).toBeUndefined()
+    expect(text(asked)).toContain('Kept the mark m1: a request to move wall "spine" about 0.4 m east (dragged 0.42 m).')
+    expect(asked.structuredContent!['marks']).toEqual([expect.objectContaining({ id: 'm1', shape: 'arrow', ask: expect.objectContaining({ part: 'spine', kind: 'wall', way: 'east', about: 0.4 }) })])
+    expect(readFileSync(join(folder, 'plan.json'), 'utf8')).toBe(planText)
+
+    const read = await call('grid_marks')
+    expect(text(read)).toContain('The call that makes it: grid_move_room_side with room "living", side "spine", by 0.4.')
+    const callOf = (result: Result, at: number): { tool: string; args: Record<string, unknown> } => (result.structuredContent!['marks'] as Array<{ ask: { call: { tool: string; args: Record<string, unknown> } } }>)[at]!.ask.call
+    // The usual tool's checks refuse this one: the agent answers why, and the plan stays as it was.
+    const refused = await call(callOf(read, 0).tool, callOf(read, 0).args)
+    expect(refused.isError).toBe(true)
+    expect(text(refused)).toContain('The largest move that fits is by 0.25 m')
+    expect(readFileSync(join(folder, 'plan.json'), 'utf8')).toBe(planText)
+    await call('grid_marks', { mark: 'm1', answer: 'Not moved: door-bed1 would leave its wall; 0.25 m is the most that fits.' })
+
+    // A room's side dragged out: the call the request carries makes it.
+    await call('grid_preview_sync', { ask: { part: 'kitchen', from: [0.3, 6], to: [-0.2, 6] } })
+    const second = await call('grid_marks', { mark: 'm2' })
+    expect(text(second)).toContain('m2: a request to move the side of room "kitchen" ("Kitchen") on wall "ext-west" about 0.5 m west (dragged 0.5 m). The room grows.')
+    const made = await call(callOf(second, 0).tool, callOf(second, 0).args)
+    expect(made.isError, text(made)).toBeUndefined()
+    expect(readFileSync(join(folder, 'plan.json'), 'utf8')).not.toBe(planText)
+    await call('grid_marks', { mark: 'm2', answer: 'Moved the kitchen\'s west wall out 0.5 m.' })
+    expect((await call('grid_marks', { clear: ['all'] })).structuredContent).toMatchObject({ waiting: 0, cleared: ['m1', 'm2'] })
+  })
+
+  it('refuses a drag on a part that cannot be dragged, and keeps nothing (CMD-134)', async () => {
+    const refused = await call('grid_preview_sync', { ask: { part: 'spine', from: [4.6, 2], to: [4.62, 5] } })
+    expect(refused.isError).toBe(true)
+    expect(text(refused)).toContain('less than 0.05 m the way it can move')
+    expect(existsSync(join(folder, 'plan.marks.json'))).toBe(false)
+  })
+
   it('refuses a mark with too few points, an answer with no mark, and an id it has not', async () => {
     const few = await call('grid_preview_sync', { mark: { shape: 'area', points: [[1, 1], [2, 2]] } })
     expect(few.isError).toBe(true)

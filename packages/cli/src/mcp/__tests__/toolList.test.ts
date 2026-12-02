@@ -102,6 +102,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * grid_start_homes.
  * CMD-133: every tool 500 more, to 59,100 (measured 59,010), and view 400 more, to 11,100 (measured 11,046), for grid_marks (the
  * marks the person draws on the preview) and grid_preview_sync's mark and unmark.
+ * CMD-134: MEASURE-ME for grid_preview_sync's ask (a part dragged in the preview, kept as a request).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_100, view: 11_100, areas: 7_300, write: 10_300, edit: 31_800 }
 

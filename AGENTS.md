@@ -325,7 +325,10 @@ Notes for agents and people changing this repository.
   drawn with the preview page's pens, kept in `<plan>.marks.json` beside the plan (`record.ts`),
   never in it, each with the room and parts it touches (`touches.ts`, by `markReach`). The page
   draws them through `grid_preview_sync`'s `mark` and `unmark`; the agent reads, answers and
-  clears them with `grid_marks` (`src/mcp/marksTool.ts`).
+  clears them with `grid_marks` (`src/mcp/marksTool.ts`). CMD-134: the page's Move pen turns a
+  drag of a wall, a room's side, a door or a window into a request on an arrow mark (`ask.ts`):
+  the way the part can move, the distance rounded to `askStep` and the usual tool's call that
+  would make it. The page never writes the plan.
 - The library (CMD-73, `packages/cli/src/api/`): `import { compileRooms, checkPlan } from 'ongrid'`,
   each call in memory with no project folder (`loadPlanText` given no project) and a refusal
   returned as its error record. A change runs `writeChange`'s steps without the file
