@@ -830,6 +830,8 @@ function seenShape(seen: FacadeOpening, opening: Opening, wall: Wall, head: read
   const floor = seen.bottom - opening.sill
   const points = head.map((p) => [uAt(p.u), fine(floor + p.z)] as const).sort((a, b) => a[0] - b[0])
   return [[points[0]![0], seen.bottom], ...points, [points[points.length - 1]![0], seen.bottom]]
+}
+
 /**
  * VEW-119: how deep a set door's or window's reveal is seen on a facade: from the face of its wall
  * the facade looks at to the near face of its frame.

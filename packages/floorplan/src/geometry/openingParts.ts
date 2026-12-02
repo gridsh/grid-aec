@@ -102,8 +102,7 @@ export function openingParts(opening: Opening, wall: Wall, setAt: OpeningSetAt |
     parts.push(...frameRound([a0, a1], [bottom, top], [lo, hi], face, false))
     const clear: Range = [bottom, top - face]
     // Closed, a leaf hangs from the face of its frame it opens toward, or sits in the middle of it.
-    const onFace: Range = opening.swing === 'left' ? [hi - leaf, hi] : opening.swing === 'right' ? [lo, lo + leaf] : [c - leaf / 2, c + leaf / 2]
-    const onFace: Range = kind === 'double-acting' ? [-leaf / 2, leaf / 2] : opening.swing === 'left' ? [half - leaf, half] : opening.swing === 'right' ? [-half, -half + leaf] : [-leaf / 2, leaf / 2]
+    const onFace: Range = kind === 'double-acting' ? [c - leaf / 2, c + leaf / 2] : opening.swing === 'left' ? [hi - leaf, hi] : opening.swing === 'right' ? [lo, lo + leaf] : [c - leaf / 2, c + leaf / 2]
     const inner = width - 2 * face
     if (kind === 'single' || kind === 'double-acting' || kind === 'folding') {
       const opens = Math.min(partWidth(width, opening.opens), width - face) - face
