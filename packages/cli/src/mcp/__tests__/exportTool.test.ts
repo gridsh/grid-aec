@@ -355,3 +355,27 @@ describe('grid_export: a usdz for a phone\'s AR view (VEW-126)', () => {
     expect(sun).toMatchObject({ isError: true, text: 'sun lights a glb only: leave it out for this format.' })
   })
 })
+
+describe('grid_export: an obj grouped by surface class (VEW-125)', () => {
+  const b = bench({ 'plan.json': sample })
+  afterAll(() => b.close())
+
+  it('groups every part by its class with profile acoustic, and writes seating into grid.mtl', async () => {
+    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'obj', profile: 'acoustic', seats: 'volumes', out: 'acoustic.obj' })
+    expect(reply.isError).toBe(false)
+    const obj = readFileSync(join(b.folder, 'acoustic.obj'), 'utf8')
+    expect(obj).toMatch(/^# grid-profile acoustic seats=volumes$/m)
+    expect(obj).toMatch(/^o wall_\S+\ng wall\nusemtl \S+$/m)
+    expect(obj).toMatch(/^o floor_\S+\ng floor\nusemtl \S+$/m)
+    expect(readFileSync(join(b.folder, 'grid.mtl'), 'utf8')).toMatch(/^newmtl seating$/m)
+  })
+
+  it('refuses profile for another format, seats without profile acoustic, and a word it does not know', async () => {
+    const glb = await b.call('grid_export', { plan: 'plan.json', format: 'glb', profile: 'acoustic' })
+    expect(glb).toMatchObject({ isError: true, text: 'profile applies to OBJ only: leave it out for this format.' })
+    const seats = await b.call('grid_export', { plan: 'plan.json', format: 'obj', seats: 'volumes' })
+    expect(seats).toMatchObject({ isError: true, text: 'seats applies to an OBJ with profile acoustic only: add profile acoustic or leave seats out.' })
+    const table = await b.call('grid_export', { plan: 'plan.json', format: 'csv', what: 'areas', profile: 'acoustic' })
+    expect(table.isError).toBe(true)
+  })
+})

@@ -35,7 +35,7 @@ export const OBJ_MATERIALS_FILE = 'grid.mtl'
  * same colours as the GLB's, glass seen through. CMD-55: then each of the plan's own materials
  * (`planMaterials`), in their order. The same plan gives the same text every time.
  */
-export function toMtl(own: readonly PlanMaterial[] = []): string {
+export function toMtl(own: readonly Pick<PlanMaterial, 'name' | 'colour' | 'opacity'>[] = []): string {
   const lines = [`# ${GENERAL_GUIDANCE_LABEL}`]
   for (const material of [...MESH_MATERIALS, ...own]) {
     const [r, g, b] = material.colour.map((c) => c.toFixed(3))
@@ -44,8 +44,8 @@ export function toMtl(own: readonly PlanMaterial[] = []): string {
   return `${lines.join('\n')}\n`
 }
 
-/** Avoids `-0.000000`, which readers parse and nobody wants to read. */
-function num(value: number): string {
+/** Avoids `-0.000000`, which readers parse and nobody wants to read. VEW-125: the acoustic OBJ's too. */
+export function num(value: number): string {
   const fixed = value.toFixed(6)
   return fixed === '-0.000000' ? '0.000000' : fixed
 }
@@ -61,7 +61,7 @@ export interface ObjOptions {
  * A comment line. OBJ has no escape: a line break would end the comment and start a command, so
  * every character a line could break at is dropped. Ids are JSON strings already (`partName`).
  */
-function objComment(text: string): string {
+export function objComment(text: string): string {
   return `# ${text.replace(/[\p{Cc}\u2028\u2029]/gu, '')}`
 }
 
@@ -114,8 +114,8 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
   return offset
 }
 
-/** The header, and what the file leaves out and writes as pieces, as comments. */
-function headerOf(options: ObjOptions): string[] {
+/** The header, and what the file leaves out and writes as pieces, as comments. VEW-125: the acoustic OBJ's too. */
+export function headerOf(options: ObjOptions): string[] {
   const lines = [`# ${GENERAL_GUIDANCE_LABEL}`, '# Grid floor plan', '# Units: metres. X and Y are the plan, Z is up.', `mtllib ${OBJ_MATERIALS_FILE}`]
   // HND-6: what the file leaves out, as comments after the header. Only when something is.
   const leftOut = options.leftOut ?? []

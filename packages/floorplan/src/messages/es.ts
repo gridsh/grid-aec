@@ -5321,6 +5321,7 @@ export const es: Messages = {
   'drawing.export.approximated.room.many': '{n} estancias junto a muros curvos ({names})',
   // VEW-64: which floors an export holds, and the OBJ's note on its heights.
   'drawing.obj.stacked': 'Cada planta se escribe a su cota: Z es la altura sobre el nivel del suelo de la planta baja.',
+  'drawing.obj.classes': 'Cada parte se agrupa por su clase de superficie (g), clase a clase, y conserva su material del plano: para programas de acústica y de render.',
   'drawing.export.floors.building.glb': 'Contiene las {n} plantas del plano, cada una un nodo con el nombre de su id y elevado a su cota, bajo un único nodo raíz, {root}.',
   'drawing.export.floors.building.obj': 'Contiene las {n} plantas del plano, cada una escrita a su cota: Z es la altura sobre el nivel del suelo de la planta baja.',
   'drawing.export.floors.building.data': 'Contiene las {n} plantas del plano en un mismo sistema, la x y la y del plano en metros, cada parte con su planta y su cota.',

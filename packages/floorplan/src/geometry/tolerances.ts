@@ -1756,6 +1756,17 @@ export const TOLERANCES = {
       'the two never share a plane and flicker in a viewer. It only draws the model.',
     basis: own
   },
+  // VEW-125: seats wrapped into one seating volume per block in an OBJ by surface class.
+  seatBlockGap: {
+    kind: 'limit',
+    value: 0.6,
+    unit: 'm',
+    decides:
+      'Grid\'s own size, not a code figure. How near two seats at one level stand, footprint to ' +
+      'footprint, to be one block of seats in an OBJ written for acoustic and render tools; an aisle ' +
+      'wider than this parts two blocks. It only groups the model.',
+    basis: own
+  },
   // VEW-82: a GLB made for a game engine or a renderer.
   wallPieceShortest: {
     kind: 'limit',

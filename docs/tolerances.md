@@ -206,6 +206,7 @@ is not asked whether it was typed in feet.
 | `glassThickness` | limit | 0.02 m | How thick a window's glass is drawn in 3D, in the middle of its frame (CNT-14), and how far apart its two panes are on a plan drawn in detail (SHT-10) |
 | `floorLift` | limit | 0.005 m | How far a room's floor is raised above the slab it stands on in an OBJ or GLB, so the two never share a plane and flicker in a viewer (VEW-73) |
 | `walkableLift` | limit | 0.01 m | How far the walkable floor a GLB is asked for is raised above the room floor under it, so the two never share a plane and flicker in a viewer (ARE-117) |
+| `seatBlockGap` | limit | 0.6 m | Grid's own size, not a code figure: how near two seats at one level stand, footprint to footprint, to be one block of seats in an OBJ written for acoustic and render tools; an aisle wider than this parts two blocks (VEW-125) |
 | `wallPieceShortest` | limit | 0.05 m | The shortest piece a GLB writes a wall split at the rooms beside it as; a shorter stretch joins the piece before it (VEW-82) |
 | `doorOpenAngle` | limit | 90 degree | How far a GLB written with its doors open turns each swinging leaf on its hinge (VEW-82) |
 | `cameraNear` | limit | 0.05 m | How near a GLB's camera, made from a saved view, starts to see: its near plane (VEW-82) |

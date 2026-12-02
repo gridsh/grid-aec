@@ -212,7 +212,7 @@ export function walkableMesh(patches: readonly WalkablePatch[]): Mesh | null {
   return storable({ points, faces })
 }
 
-export function floorMesh(floor: SceneSlab): Mesh | null {
+export function floorMesh(floor: SceneSlab, part: 'both' | 'top' | 'sides' = 'both'): Mesh | null {
   const pieces = floor.pieces ?? [{ outline: floor.polygon, holes: floor.holes }]
   // VEW-73: lifted off the slab under it, so the two never share a plane and flicker.
   const top = (floor.offset ?? 0) + tolerance('floorLift')
@@ -221,10 +221,13 @@ export function floorMesh(floor: SceneSlab): Mesh | null {
   for (const piece of pieces) {
     const { vertices, triangles } = triangulate(piece.outline, piece.holes)
     if (triangles.length === 0) continue
-    const first = points.length
-    points.push(...vertices.map((v) => ({ x: v.x, y: v.y, z: top })))
-    faces.push(...triangles.map(([a, b, c]): Face => [a + first, b + first, c + first]))
-    if (floor.offset !== undefined && floor.offset !== 0) {
+    // VEW-125: the top alone is the floor and the band round it the risers, in an OBJ by class.
+    if (part !== 'sides') {
+      const first = points.length
+      points.push(...vertices.map((v) => ({ x: v.x, y: v.y, z: top })))
+      faces.push(...triangles.map(([a, b, c]): Face => [a + first, b + first, c + first]))
+    }
+    if (part !== 'top' && floor.offset !== undefined && floor.offset !== 0) {
       // The polygon winds counter-clockwise and each hole clockwise, so outside the floor lies to
       // the right of every edge. With the top above the base these faces point out of the platform,
       // with it below into the room.
