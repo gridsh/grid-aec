@@ -197,12 +197,18 @@ describe('the author\'s branding through grid_sheet (SHT-46)', () => {
     expect(svg.text).toContain('logo must name a .png, .jpg or .jpeg file')
   }, 60_000)
 
-  it('refuses a claim in a caption, the author or the disclaimer', async () => {
+  it('refuses a claim in a caption or the author', async () => {
     b = bench({ 'house.json': dressed() })
-    for (const extra of [{ views: [{ view: 'Garden corner', caption: 'A fully accessible garden' }] }, { author: 'Approved Homes' }, { disclaimer: 'This home complies with every rule.' }]) {
+    for (const extra of [{ views: [{ view: 'Garden corner', caption: 'A fully accessible garden' }] }, { author: 'Approved Homes' }]) {
       const reply = await b.call('grid_sheet', { plan: 'house.json', layout: 'client', sheet: words(extra) })
       expect(reply.isError, JSON.stringify(extra)).toBe(true)
       expect(reply.text).toContain('which Grid does not print as a claim')
     }
   })
+
+  it('leaves the disclaimer out of the claims check, where it says what the sheet is not', async () => {
+    b = bench({ 'house.json': dressed() })
+    const reply = await b.call('grid_sheet', { plan: 'house.json', layout: 'client', sheet: words({ disclaimer: 'Not certified or approved: no promise that this home complies with any rule or is accessible.' }) })
+    expect(reply.isError, reply.text).toBe(false)
+  }, 60_000)
 })

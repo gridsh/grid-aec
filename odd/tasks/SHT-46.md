@@ -40,7 +40,7 @@ edits the PDF afterwards:
   `sheetFile.ts` (the logo and views read when the sheet is made). The elevations and sections are
   laid out at a true scale for A3 and stay on A3 sheets; on another paper the cover says so.
 - The author's new words are checked for claims as the headline and paragraphs are (SHT-12): the
-  author, each caption and the disclaimer.
+  author and each caption. The disclaimer is left out: it says what the sheet is not.
 - Decided: the finishes pages come whenever the plan names a finish; the views pages whenever the
   plan saves a view, unless `views` is an empty list. The file name stays `<name>-client.pdf`.
 

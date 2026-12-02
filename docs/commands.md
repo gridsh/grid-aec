@@ -1707,7 +1707,8 @@ SHT-46: the client sheet's branding and paper, all optional:
   Without `views`, every saved view is printed, captioned by its name; `"views": []` prints
   none. A name the plan does not save is refused, with the names it does.
 
-The author, the captions and the disclaimer are checked for claims as the headline is.
+The author and the captions are checked for claims as the headline is. The disclaimer is not: it
+is where the author says what the sheet is not ("not certified"), in the words a claim is made of.
 
 Grid refuses sheet text that calls the building accessible, wheelchair-friendly, barrier-free
 or approved, or says it complies or passes (in English and Spanish). The refusal names the field
