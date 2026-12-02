@@ -720,6 +720,79 @@ corner of the wall centre-line bounds relative to it. A `site origin x,y` line r
 a reference point for exports at survey coordinates. Use the rooms' placement and
 outline coordinates to place the drawing relative to `(0, 0)`.
 
+## Variants of one house type
+
+One house type sold in several layouts (a villa with two, three or four bedrooms) is one flat type
+with variants (WRT-110): `variant <name>` lines inside the unit, the lines before the first being
+every variant's, each variant's own rooms after its line. `place <unit>.<variant> as <label>`
+places one. Each variant is a flat type of its own (`villa.3bed`) that states its product
+(`villa`) and its variant (`3bed`), so `grid_schedule of=flats` counts the product with its
+variants as well as each type. A variant of a unit that is no flat type, one written twice and one
+with no line of its own are refused (`rooms/syntax`).
+
+```
+unit villa flat "Villa" "Villa {n}"
+  room living "Living" living 5 x 4
+  room kitchen "Kitchen" kitchen 3 x 4 east of living
+  door front in living south, centred, 0.9 wide
+variant 2bed
+  room bed1 "Bedroom 1" bedroom 5 x 3.5 north of living
+  room bed2 "Bedroom 2" bedroom 3 x 3.5 north of kitchen
+variant 3bed
+  room bed1 "Bedroom 1" bedroom 3 x 3.5 north of living
+  room bed2 "Bedroom 2" bedroom 2.45 x 3.5 east of bed1
+  room bed3 "Bedroom 3" bedroom 2.45 x 3.5 east of bed2
+end
+place villa.2bed as V1 at 0,0
+place villa.3bed as V2 east of V1 gap 2
+```
+
+## A home started from its kind and size
+
+`grid_start_homes` writes typical homes from their kind and size, one or several in a call
+(WRT-110): a townhouse 20 ft wide on two storeys with two bedrooms, two and a half bathrooms and
+a garage for one car at the front is one entry, `{"plan": "a.json", "kind": "townhouse",
+"storeys": 2, "width": "20ft", "beds": 2, "baths": 2.5, "garage": 1}`. Each home is laid out one
+way: the front to the south, rooms in a column west of a hall or landing the whole depth, the
+stair at the front of a column east of it (a straight flight beside the bathrooms in a narrow
+home, a U in a wider one where that column holds rooms too), every room off the hall, an en-suite
+off the main bedroom when there are two bathrooms or more, the kitchen open to the living room in
+a narrow home, and windows at the front and back only for a home joined at its sides (a
+townhouse, a flat). The columns are made equally deep by the room in each that may grow and a
+store. Lengths are whole centimetres, or whole inches when the frontage is written in feet, so
+the text is written in feet and inches under `display ft-in`. Its rooms text is written beside
+the plan as `<plan>.rooms`: change a line and write it again with `grid_write_rooms
+roomsFile=<plan>.rooms`. The storeys, the frontage, the bedrooms and the bathrooms, when not
+asked, are assumed and said; a frontage too narrow for what is asked is refused with the least it
+needs, as are too many bedrooms for the storeys and a flat with a garage.
+
+## A line at a time
+
+A large plan's rooms text need not be sent whole to add a room or change one (WRT-110).
+`grid_write_rooms mode=append` adds the lines given to the plan's rooms text, and `mode=patch`
+also puts each line that names a part already there in place of that part's line: a room by its
+id, a door, window, opening or hatch by its id, a `place` or `repeat` by its label, a wall
+between two rooms by the two, a unit whole from its `unit` line to its `end`, a setting line
+(`walls`, `display`) by its word. Every line not given stays where it stands, and the text merged
+is checked and written whole, as any rooms text is.
+
+```
+floor first
+room study "Study" office 3 x 3 east of bath
+door d9 between landing and study, centred, 0.8 wide
+```
+
+A new line goes at the end of the floor its `floor <id>` line names (a floor the text has not is
+added after the last), else of the one floor whose rooms it names, else of the plan's one floor;
+a line that could go on several is refused, asking for its floor line. `append` refuses a line
+that names a part already there, so nothing is written over by mistake. A refusal of the text
+merged says at which of its lines the lines given stand.
+
+`grid_describe as=rooms floor=<id>` reads one floor (after the lines before the first floor), and
+`room=<id>` one room: its floor line and every line that names it. Change a line and give them
+back with `mode=patch`. The rooms text is the answer's text, line by line; its data holds the
+floors with their rooms and lines, never the text again as one escaped string.
+
 ## The whole grammar
 
 Every line rooms text takes, by topic, each with one example Grid writes with no problem. The tool server serves this section as `grid://guide/rooms` and carries it in the `rooms` argument of `grid_write_rooms`; it is written once, and a test holds the two equal.
@@ -922,7 +995,7 @@ columns pier ring 8 radius 4.5 round 0.4
 
 ### Repeats
 
-unit <name> [setting=default ...] ... end writes rooms and openings once, $setting in its lines; unit <name> flat "<type>" ["Flat {n}"] makes each placement a flat, and the walls between two flats separating walls, as thick as separating <t> on the walls line gives (walls outside 365mm separating 240mm inside 115mm). flat <id> ["<name>"] rooms <room> ... groups rooms written one by one into a flat; on a plan already written, grid_group_flat does. place <unit> as <label> <where> [mirror east-west|north-south] [gap <t>] [setting=value ...] places it once; repeat <unit> <n> <east|west|north|south> as <first label> <where> [mirror ...] [first setting=value ...] [last setting=value ...] places it n times in a row. {n} in a name is the label; a label ending in digits counts up (301, 302). <setting>=* fill <length> makes the row that long. Write a row of units this way, and a row of single rooms as one rooms line (Rows of rooms); never line by line or by a script.
+unit <name> [setting=default ...] ... end writes rooms and openings once, $setting in its lines; unit <name> flat "<type>" ["Flat {n}"] makes each placement a flat, and the walls between two flats separating walls, as thick as separating <t> on the walls line gives (walls outside 365mm separating 240mm inside 115mm). flat <id> ["<name>"] rooms <room> ... groups rooms written one by one into a flat; on a plan already written, grid_group_flat does. place <unit> as <label> <where> [mirror east-west|north-south] [gap <t>] [setting=value ...] places it once; repeat <unit> <n> <east|west|north|south> as <first label> <where> [mirror ...] [first setting=value ...] [last setting=value ...] places it n times in a row. {n} in a name is the label; a label ending in digits counts up (301, 302). <setting>=* fill <length> makes the row that long. One house type in several layouts is one flat type with variants: variant <name> lines in the unit, the lines before the first every variant's, and place <unit>.<variant> as <label> places one; the flat schedule counts the type with its variants. Write a row of units this way, and a row of single rooms as one rooms line (Rows of rooms); never line by line or by a script.
 
 ```rooms
 unit cell w=3.0

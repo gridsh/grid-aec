@@ -943,6 +943,7 @@ state each kind of flat once, in `flatTypes`:
 |---|---|
 | `flatTypes[].id`, `name` | A kind of flat, stated once and placed many times |
 | `flatTypes[].keys` | How many keys a flat of the type is, 1 or more (a suite with a lock-off room is 2); unstated, one (ARE-108) |
+| `flatTypes[].product`, `variant` | A variant of a product, one house type in several layouts: the product's id, which each of its variants states, and the variant's name (`villa`, `3bed`). The flat schedule counts the product with its variants; rooms text writes them as a unit's `variant` lines (WRT-110) |
 | `flats[].id`, `name` | The flat; its name is read as its id when it states none |
 | `flats[].type` | The flat type it is, by id |
 | `flats[].rooms` | Its rooms, by id, at least one; on one floor or on several, for a duplex |

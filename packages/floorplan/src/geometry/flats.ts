@@ -60,12 +60,15 @@ export interface PlanFlatType {
   readonly name: string
   /** ARE-108: the keys a flat of it is, as the plan states them; null unstated (one). */
   readonly keys: number | null
+  /** WRT-110: the product it is a variant of, by id, and its name as a variant; null for a type of no product. */
+  readonly product: string | null
+  readonly variant: string | null
 }
 
 /** The plan's flat types, the first with an id winning, in plan order. */
 export function planFlatTypes(plan: FloorPlan): PlanFlatType[] {
   const seen = new Map<string, PlanFlatType>()
-  for (const type of plan.flatTypes ?? []) if (!seen.has(type.id)) seen.set(type.id, { id: type.id, name: type.name ?? type.id, keys: type.keys ?? null })
+  for (const type of plan.flatTypes ?? []) if (!seen.has(type.id)) seen.set(type.id, { id: type.id, name: type.name ?? type.id, keys: type.keys ?? null, product: type.product ?? null, variant: type.product === undefined ? null : (type.variant ?? type.id) })
   return [...seen.values()]
 }
 

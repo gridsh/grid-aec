@@ -71,6 +71,7 @@ const ORDER = [
   'grid_copy_plan',
   'grid_write_sizes',
   'grid_sizes',
+  'grid_start_homes',
   'grid_tidy',
   'grid_set',
   'grid_set_facts',
@@ -280,7 +281,8 @@ describe('tools/list', () => {
     // their own, or entity by entity, after writing a survey or receiving a drafter's changes.
     // 95 since CMD-90: one design written in several sizes and read back with one take-off across
     // them, which agents did as one unlinked plan per size, a type change made once in each.
-    expect((await listed()).length).toBeLessThanOrEqual(95)
+    // 96 since WRT-110: typical homes started from their kind and size, several in one call.
+    expect((await listed()).length).toBeLessThanOrEqual(96)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -434,6 +436,8 @@ describe('the tools on a two-bedroom flat', () => {
     // CMD-90: two sizes of one room, the window type shared, then read back.
     grid_write_sizes: { design: 'cabin.sizes.json', rooms: 'walls outside 0.2 inside 0.1 height 2.6\nroom living "Living" living $width x 4 at 0,0\nwindow w1 in living south, centred, 1.2 wide, sill 0.9, height 1.2\n', sizes: [{ name: 'small', values: { width: 4 } }, { name: 'large', values: { width: 6 } }], types: { windows: [{ id: 'W1', name: 'Cabin window', width: 1.4 }] }, parts: { w1: 'W1' } },
     grid_sizes: { design: 'cabin.sizes.json' },
+    // WRT-110: a townhouse started from its kind and size, laid out and not written.
+    grid_start_homes: { homes: [{ plan: 'started.json', kind: 'townhouse', width: '20ft', beds: 2, baths: 2.5, garage: 1 }], dry_run: true },
     grid_tidy: { all: true, out: 'tidied.json' },
     grid_set: { parts: ['bed2'], set: { floorOffset: 0.02 }, out: 'set.json' },
     grid_set_facts: { parts: ['bed2'], set: { department: 'Sales' }, out: 'facts.json' },

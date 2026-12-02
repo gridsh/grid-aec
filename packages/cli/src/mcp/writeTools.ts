@@ -32,8 +32,10 @@ import { SheetWordsRefused, sheetWordsJsonSchema, sheetWordsProblem } from '@ong
 import { checkSheetRequest, drawingIntoProject, drawingLine, readSheetWords, sheetIntoProject, type SheetKind, type SheetMaking } from '../sheet/sheetFile'
 import { PAPER_NAMES, SCALE_MAX } from '../sheet/drawingPapers'
 import { askedLanguage } from '../command/language'
-import { readRoomsFile, RoomsRefused, writeRoomsIntoProject } from '../command/write'
+import { readRoomsFile, RoomsRefused, writeRoomsIntoProject, type WriteDone } from '../command/write'
+import type { PatchMode } from '@ongrid/floorplan/rooms'
 import { roomsGrammarText } from './roomsGrammar'
+import { PATCH_MODE_ARG, PATCH_OUTPUT, patchData, patchedRooms, patchLines, patchWhere } from './patchRooms'
 import { stepLines } from '../describe/stepLines'
 import { SUN_VIEW_ARG, sunOfArg } from './sunArgs'
 import { writeScanIntoProject } from '../command/scan'
@@ -1031,6 +1033,8 @@ function refuseWaysIn(args: Readonly<Record<string, unknown>>): void {
   for (const name of ['floors', 'options'] as const) if (args[name] !== undefined && !Number.isInteger(args[name])) throw new ToolRefusal(`${name} is a whole number.`)
   // CMD-54: a dry run tries rooms text only; layout, scan and from write files beside the plan.
   const other = (['layout', 'scan', 'from'] as const).find((name) => args[name] !== undefined)
+  // WRT-110: mode merges rooms text into the plan's; the others write the plan in place of it.
+  if (args['mode'] !== undefined && other !== undefined) throw new ToolRefusal(`mode goes with rooms or roomsFile, not ${other}: it merges the lines given into the plan's rooms text.`)
   if (args['dry_run'] === true && other !== undefined) throw new ToolRefusal(`dry_run goes with rooms or roomsFile, not ${other}: it tries rooms text and writes nothing.`)
 }
 
@@ -1041,6 +1045,7 @@ const writeRoomsTool: GridTool = {
   description:
     'Use this when you write a plan, or change more than one door or wall of it: the main way to write a plan. Name each room with its inside size, east-west by north-south, and where it goes (at x,y for the first, then "north of living"; * x 1.6 with until <room> stretches it); name each door and window by the two rooms it joins or the room side it is in, with its distance from a corner. '
     + 'Grid works out the walls, their kinds, each room\'s boundary and each opening\'s place, and writes them into the plan file, which stays the source of truth: its walls stay there and stay editable. '
+    + 'To add a room or change a few lines of a large plan, pass only those lines with mode=append or mode=patch (WRT-110): every other line of the plan\'s rooms text is kept. '
     + 'To change a plan, read it back with grid_describe as=rooms, change that text and pass it here: rooms text read from an older plan, or written over a plan changed some other way, is refused with the difference, and nothing is written (replace=true writes over it). Overlapping rooms and gaps that are neither wall nor room are refused, naming both rooms. '
     + 'A size may say centre or outside (8 x 10 outside: to the outside faces); inside is the default. What rooms cannot say (a free-standing wall, a room with a hole) is written raw, as one line of Grid\'s own JSON: raw wall {...}. '
     + `${ROOM_NAMES_TRAVEL} `
@@ -1076,6 +1081,8 @@ const writeRoomsTool: GridTool = {
     dry_run: { type: 'boolean', description: 'true to try rooms or roomsFile against the plan and answer as the write would, writing nothing: no plan file, no change log entry. false when left out.', examples: [true] },
     // WRT-103: the decimal mark of the rooms text's lengths, as the edit tools take it.
     decimal: DECIMAL_IN_ARG,
+    // WRT-110: the lines given added to the plan's rooms text, or put in place of the lines they name.
+    mode: PATCH_MODE_ARG,
     replace: { type: 'boolean', description: 'true to write over a plan that was not written from this text, scan or drawing, or was changed since. Refused with the difference when left out.', examples: [true] },
     // BRF-6: a first layout from the brief, in place of rooms text.
     layout: { type: 'string', enum: [...LAYOUT_SHAPES], description: 'In place of rooms: a first layout from the brief beside the plan. tidy: a rectangle; sizes: every size kept.', examples: ['tidy'] },
@@ -1146,6 +1153,8 @@ const writeRoomsTool: GridTool = {
     language: NULLABLE_STRING,
     // CMD-54: true when the rooms text was only tried, and nothing was written.
     dryRun: { type: 'boolean' },
+    // WRT-110: what the lines given with mode did, else null.
+    patch: PATCH_OUTPUT,
   }),
   run(args, context) {
     const project = projectOf(context)
@@ -1178,6 +1187,7 @@ const writeRoomsTool: GridTool = {
             itemsKept: [],
             language: null,
             dryRun: false,
+            patch: null,
             scan: {
               evidence: done.evidence,
               paired: c.paired,
@@ -1233,6 +1243,7 @@ const writeRoomsTool: GridTool = {
             itemsKept: done.itemsKept,
             language: null,
             dryRun: false,
+            patch: null,
           },
         }
       }
@@ -1241,14 +1252,26 @@ const writeRoomsTool: GridTool = {
       // CMD-72: options are written into their own files; the answer is the first option's, with every option listed.
       const several = shape === undefined || args['options'] === undefined ? null : writeOptions(project, file, shape, args['options'] as number, { ...asked, made: { tool: 'grid_write_rooms', via: VIA_SERVER } })
       const laid = several !== null ? { ...several.first, layout: { ...several.first.layout, options: several.options }, lines: several.lines } : shape === undefined ? null : writeLayout(project, file, shape, asked)
-      const text = args['roomsFile'] === undefined ? (args['rooms'] as string) : readRoomsFile(project, args['roomsFile'] as string)
+      const given = args['roomsFile'] === undefined ? (args['rooms'] as string) : readRoomsFile(project, args['roomsFile'] as string)
+      // WRT-110: with mode, the lines given merged into the plan's rooms text, which is then written whole.
+      const mode = args['mode'] as PatchMode | undefined
+      const patched = mode === undefined ? null : patchedRooms(project.exists(file) ? readPlan(context, args['plan']).loaded : null, given, mode)
+      const text = patched?.text ?? given
       // MSG-34: the person's language, recorded when the plan states none: the one the call asks, else the one the rooms are named in.
       const recorded = laid === null ? languageToRecord(project, file, context.language, text) : null
-      const done = laid?.done ?? writeRoomsIntoProject(project, text, file, { ...options, ...(recorded === null ? {} : { language: recorded.language }), ...(args['decimal'] === undefined ? {} : { decimal: args['decimal'] as 'point' | 'comma' }) })
+      let written: WriteDone | undefined
+      try {
+        written = laid?.done ?? writeRoomsIntoProject(project, text, file, { ...options, ...(recorded === null ? {} : { language: recorded.language }), ...(args['decimal'] === undefined ? {} : { decimal: args['decimal'] as 'point' | 'comma' }) })
+      } catch (error) {
+        // WRT-110: a refusal of the text merged says where the lines given stand in it.
+        if (patched !== null && error instanceof RoomsRefused) throw new RoomsRefused(error.code, patchWhere(patched, error.message, context.language ?? 'en'), error.problems.length > 1 ? [...error.problems, patchWhere(patched, '', context.language ?? 'en').trim()] : error.problems, error.line)
+        throw error
+      }
+      const done = written
       const r = done.result
       const languageLine = recorded === null ? [] : [say(context.language ?? 'en', recorded.from === 'asked' ? 'write.language.asked' : 'write.language.names', { language: recorded.language })]
       return {
-        text: [...(laid?.lines ?? done.lines), ...onCircleLines(done.plan, context.language ?? 'en'), ...stepLines(done.plan, context.language ?? 'en'), ...languageLine].join('\n'),
+        text: [...(patched === null || mode === undefined ? [] : patchLines(patched, mode, context.language ?? 'en')), ...(laid?.lines ?? done.lines), ...onCircleLines(done.plan, context.language ?? 'en'), ...stepLines(done.plan, context.language ?? 'en'), ...languageLine].join('\n'),
         data: {
           written: done.written,
           origin: done.origin,
@@ -1270,6 +1293,7 @@ const writeRoomsTool: GridTool = {
           itemsKept: done.itemsKept,
           language: recorded?.language ?? null,
           dryRun: done.dryRun,
+          patch: patched === null || mode === undefined ? null : patchData(patched, mode),
         },
       }
     } catch (error) {

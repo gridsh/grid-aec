@@ -209,6 +209,9 @@ import {
   nearestList,
 } from './toolkit'
 import { houseReader } from './houseReader'
+// WRT-110: a floor or a room of the rooms text, and the floors it holds.
+import { roomsIndex, roomsIndexLine, roomsPart } from './patchRooms'
+import { ANSWER_BUDGET_BYTES } from './budget'
 
 const q = (text: string): string => JSON.stringify(text)
 
@@ -1442,7 +1445,7 @@ function listSchedule(survey: Survey, stated: FloorPlan, of: ScheduleOf, floor: 
     const k = planKeys(survey, floors === undefined ? {} : { floors })
     const showKeys = keysShown(survey.plan)
     const rules = showKeys ? [...f.rules, english(said('keys.rule'))] : f.rules
-    const data = { rows: f.rows, mix: f.mix, total: f.total, keys: k, notInFlats: f.notInFlats, rules }
+    const data = { rows: f.rows, mix: f.mix, products: f.products, total: f.total, keys: k, notInFlats: f.notInFlats, rules }
     if (asCsv) return { text: flatScheduleCsv(f), data }
     if ((survey.plan.flats ?? []).length === 0) {
       return { text: [s.say('tool.schedule.flats.none'), ...f.rules.map((rule) => s.text(rule))].join('\n'), data }
@@ -1454,7 +1457,10 @@ function listSchedule(survey: Survey, stated: FloorPlan, of: ScheduleOf, floor: 
     const bedsText = (beds: number, perBed: number | null): string => (perBed === null ? '' : s.say('tool.schedule.flats.beds', { beds: count(beds, 'bed'), area: areaText(perBed, units) }))
     lines.push(s.say('tool.schedule.flats.all', { flats: count(f.total.flats, 'flat'), area: `${areaText(f.total.area, units)}${stateText(f.total.state, several, s)}`, beds: bedsText(f.total.beds, f.total.perBed), notInFlats: areaText(f.notInFlats, units) }))
     lines.push(s.say('tool.schedule.flats.mix'))
-    for (const m of f.mix) lines.push(`  ${s.say('tool.schedule.flats.mixLine', { type: name(m.name), flats: count(m.flats, 'flat'), mirrored: m.mirrored === 0 ? '' : s.say('tool.schedule.flats.mirrored', { count: m.mirrored }), bedrooms: m.bedrooms === null ? '' : s.say('tool.schedule.flats.bedroomsEach', { bedrooms: count(m.bedrooms, 'bedroom') }), share: percent(m.share, s), area: areaText(m.area, units), each: m.each === null ? '' : s.say('tool.schedule.flats.each', { area: areaText(m.each, units) }), beds: bedsText(m.beds, m.perBed) })}`)
+    for (const m of f.mix) lines.push(`  ${s.say('tool.schedule.flats.mixLine', { type: m.variant === null ? name(m.name) : s.say('tool.schedule.flats.variantOf', { type: name(m.name), variant: m.variant }), flats: count(m.flats, 'flat'), mirrored: m.mirrored === 0 ? '' : s.say('tool.schedule.flats.mirrored', { count: m.mirrored }), bedrooms: m.bedrooms === null ? '' : s.say('tool.schedule.flats.bedroomsEach', { bedrooms: count(m.bedrooms, 'bedroom') }), share: percent(m.share, s), area: areaText(m.area, units), each: m.each === null ? '' : s.say('tool.schedule.flats.each', { area: areaText(m.each, units) }), beds: bedsText(m.beds, m.perBed) })}`)
+    // WRT-110: a product with variants, counted with its variants together.
+    if (f.products.length > 0) lines.push(s.say('tool.schedule.flats.products'))
+    for (const p of f.products) lines.push(`  ${s.say('tool.schedule.flats.productLine', { product: name(p.name), flats: count(p.flats, 'flat'), variants: p.variants.length, each: p.variants.map((v) => s.say('tool.schedule.flats.variantCount', { variant: v.variant, flats: v.flats })).join(s.say('join.comma')) })}`)
     if (showKeys) {
       const keysOf = (n: number): string => s.say(n === 1 ? 'tool.schedule.count.key.one' : 'tool.schedule.count.key', { count: n })
       lines.push(s.say('tool.schedule.flats.keys', { keys: keysOf(k.total), flats: count(k.flats, 'flat') }))
@@ -1669,7 +1675,9 @@ const SCHEDULE_OUTPUT: Record<string, unknown> = {
     // of=flats (CNT-4): the flats and the mix by type.
     objectSchema({
       rows: listSchema(objectSchema({ number: NUMBER, id: STRING, name: STRING, type: NULLABLE_STRING, typeName: NULLABLE_STRING, mirrored: BOOLEAN, floors: listSchema(STRING), rooms: NUMBER, bedrooms: NUMBER, beds: NUMBER, area: NUMBER, state: STATE_OUTPUT }, ['number', 'id', 'name', 'type', 'typeName', 'mirrored', 'floors', 'rooms', 'bedrooms', 'beds', 'area'])),
-      mix: listSchema(objectSchema({ type: NULLABLE_STRING, name: STRING, flats: NUMBER, mirrored: NUMBER, bedrooms: NULLABLE_NUMBER, beds: NUMBER, share: NUMBER, area: NUMBER, each: NULLABLE_NUMBER, perBed: NULLABLE_NUMBER })),
+      mix: listSchema(objectSchema({ type: NULLABLE_STRING, name: STRING, flats: NUMBER, mirrored: NUMBER, bedrooms: NULLABLE_NUMBER, beds: NUMBER, share: NUMBER, area: NUMBER, each: NULLABLE_NUMBER, perBed: NULLABLE_NUMBER, product: { type: ['string', 'null'], description: 'The product the type is a variant of, by id; null for a type of no product.' }, variant: { type: ['string', 'null'], description: 'The type\'s name as a variant of its product; null for a type of no product.' } })),
+      // WRT-110: the products whose types are variants, each with its variants' flats.
+      products: { ...listSchema(objectSchema({ product: { type: 'string', description: 'The product\'s id, which each of its variants names.' }, name: STRING, flats: NUMBER, share: NUMBER, area: NUMBER, variants: { ...listSchema(objectSchema({ type: STRING, variant: { type: 'string', description: 'The variant\'s name.' }, flats: NUMBER, area: NUMBER })), description: 'The product\'s variants, each a flat type, with its flats and their area.' } })), description: 'The products whose flat types are variants of one house type, each counted with its variants.' },
       total: objectSchema({ flats: NUMBER, area: NUMBER, beds: NUMBER, perBed: NULLABLE_NUMBER, state: STATE_OUTPUT }, ['flats', 'area', 'beds']),
       // ARE-108: the keys, in all and per type, and the bedrooms left out as staff rooms.
       keys: objectSchema({
@@ -3948,6 +3956,13 @@ function litLine(sun: PlanSun, plan: FloorPlan): string {
 // ---------------------------------------------------------------------------------------------
 // grid_describe
 
+/** WRT-110: a rooms text longer than one answer, with its floors on a comment line after the label, so a floor can be asked for. */
+function roomsWithIndex(text: string, language: DescribeOptions['language']): string {
+  if (new TextEncoder().encode(text).length <= ANSWER_BUDGET_BYTES) return text
+  const [label, ...rest] = text.split('\n')
+  return [label, roomsIndexLine(text, language ?? 'en'), ...rest].join('\n')
+}
+
 /** CMD-47: one building of the plan read back as rooms text of its own, based on that building's fingerprint. */
 function describeBuilding(loaded: LoadedPlan, id: string, language: DescribeOptions['language']): string {
   if (loaded.base !== undefined) throw new ToolRefusal('A fit-out is read back whole: leave building out.')
@@ -3970,7 +3985,8 @@ const describeTool: GridTool = {
     + 'length=line is one line, rooms (the default) each room, walls also every wall. for=person never shows an id; for=agent is terse and gives the ids to edit with. '
     + 'With a brief beside the plan (plan.brief.json), the reading ends with what the brief still leaves open and the lines assumed, for the person to confirm, so "what is unsure" is answered here too. '
     + 'length=walk is the long form, for "walk me through it" or "what do I see when I come in": the plan walked room by room from its way in, standing in the doorway of each room, with what is ahead, on the left, on the right and in the wall you stand in, and how far; floor walks one floor, and pictures=true adds a picture at eye height from each doorway, looking ahead (at most ' + String(WALK_PICTURES_MAX) + '). '
-    + 'as=rooms reads the plan back as rooms text instead (building=<id>: one building of a plan of many, which grid_write_building writes back), the way plans are written: change it and pass it to grid_write_rooms, which writes it back losing nothing, lengths taped on site (taped lines) and walls placed by their face (face on a wall line) included. Do not use for an area table (grid_areas) or a picture (grid_view). Units are metres.',
+    + 'as=rooms reads the plan back as rooms text instead (building=<id>: one building of a plan of many, which grid_write_building writes back), the way plans are written: change it and pass it to grid_write_rooms, which writes it back losing nothing, lengths taped on site (taped lines) and walls placed by their face (face on a wall line) included. '
+    + 'On a large plan, as=rooms floor=<id> reads one floor and as=rooms room=<id> one room and the lines that name it: change a line and pass the lines back to grid_write_rooms with mode=patch, which keeps every other line. The text is the answer\'s text, line by line; its data gives the floors with their rooms and lines. Do not use for an area table (grid_areas) or a picture (grid_view). Units are metres.',
   args: {
     plan: PLAN_ARG,
     length: { type: 'string', enum: DESCRIBE_LENGTHS, description: 'line, rooms, walls or walk. rooms when left out.', examples: ['rooms', 'line', 'walk'] },
@@ -3978,16 +3994,20 @@ const describeTool: GridTool = {
     as: { type: 'string', enum: ['rooms'], description: 'rooms: the plan as rooms text, to change and write again with grid_write_rooms. Takes no length or for.', examples: ['rooms'] },
     // CMD-47: one building of a plan of many, as rooms text of its own.
     building: { type: 'string', id: true, description: 'With as=rooms: one building of the plan, by id: its floors and parts only, as rooms text to change and write again with grid_write_building. The whole plan when left out.', examples: ['villa-3'] },
-    floor: { ...FLOOR_ARG, description: 'For length=walk: the floor to walk. Every floor when left out, a floor laid out like an earlier one said once.' },
+    floor: { ...FLOOR_ARG, description: 'For length=walk: the floor to walk. Every floor when left out, a floor laid out like an earlier one said once. With as=rooms: that floor\'s rooms text only, after the lines before the first floor.' },
+    // WRT-110: one room's lines of the rooms text, to change and give back with mode=patch.
+    room: { type: 'string', id: true, description: 'With as=rooms: the lines of the rooms text that name this room (its room line, the doors and windows in it, the walls between), with its floor line, to change and give back to grid_write_rooms with mode=patch.', examples: ['kitchen'] },
     pictures: { type: 'boolean', description: 'For length=walk: true to add a picture at eye height from each doorway, looking ahead, in the order of the walk. false when left out.', examples: [true, false] },
     language: LANGUAGE_ARG,
     state: stateArg('describes the building before the work and then after it, each headed; with as=rooms or length=walk, as left out', 'the building after the work, with its work counted (as=rooms writes every part with its phase)'),
   },
-  outputSchema: objectSchema({ length: { type: ['string', 'null'] }, for: { type: ['string', 'null'] }, as: { type: ['string', 'null'] }, text: STRING, pictures: { type: 'array' }, brief: { type: 'object' } }, ['length', 'for', 'as', 'text']),
+  // WRT-110: as=rooms gives its text as the answer's text only, and the floors it holds as data.
+  outputSchema: objectSchema({ length: { type: ['string', 'null'] }, for: { type: ['string', 'null'] }, as: { type: ['string', 'null'] }, text: STRING, pictures: { type: 'array' }, brief: { type: 'object' }, floors: listSchema(objectSchema({ floor: NULLABLE_STRING, rooms: NUMBER, lines: NUMBER })), lines: NUMBER }, ['length', 'for', 'as']),
   async run(args, context) {
-    if (args['as'] !== undefined && (args['length'] !== undefined || args['for'] !== undefined || args['floor'] !== undefined || args['pictures'] !== undefined)) {
+    if (args['as'] !== undefined && (args['length'] !== undefined || args['for'] !== undefined || args['pictures'] !== undefined)) {
       throw new ToolRefusal('as=rooms reads the plan back as rooms text, which has no length or for: leave them out.')
     }
+    if (args['room'] !== undefined && args['as'] !== 'rooms') throw new ToolRefusal('room goes with as=rooms: it reads the lines of the rooms text that name one room.')
     const { loaded: asRead, project: briefProject, file: briefPlanFile } = readPlan(context, args['plan'])
     // ARE-75: before or after the work, the plan as it stands then.
     const read = loadedFor(asRead, args['state'])
@@ -4001,8 +4021,13 @@ const describeTool: GridTool = {
     const briefField = briefOpenData === null ? {} : { brief: briefOpenData }
     if (args['building'] !== undefined && args['as'] !== 'rooms') throw new ToolRefusal('building goes with as=rooms: it reads one building back as rooms text.')
     if (args['as'] === 'rooms') {
-      const text = args['building'] === undefined ? describeRooms(loaded, { language }) : describeBuilding(loaded, args['building'] as string, language)
-      return told({ text, data: { length: null, for: null, as: 'rooms', text } })
+      const whole = args['building'] === undefined ? describeRooms(loaded, { language }) : describeBuilding(loaded, args['building'] as string, language)
+      // WRT-110: one floor or one room of it; the text once, as the answer's text, never repeated as one escaped string in the data.
+      const part = args['floor'] === undefined && args['room'] === undefined ? null : { ...(args['floor'] === undefined ? {} : { floor: args['floor'] as string }), ...(args['room'] === undefined ? {} : { room: args['room'] as string }) }
+      const text = part === null ? roomsWithIndex(whole, language) : roomsPart(whole, part, language)
+      // A text that fits one answer twice over is in the data too, as it always was; a longer one only as the answer's text.
+      const fits = new TextEncoder().encode(text).length * 2 <= ANSWER_BUDGET_BYTES
+      return told({ text, data: { length: null, for: null, as: 'rooms', ...(fits ? { text } : {}), floors: roomsIndex(whole), lines: text.split('\n').length } })
     }
     const length = (args['length'] as (typeof DESCRIBE_LENGTHS)[number] | undefined) ?? 'rooms'
     const audience = (args['for'] as (typeof DESCRIBE_AUDIENCES)[number] | undefined) ?? 'agent'

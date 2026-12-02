@@ -59,6 +59,7 @@ import { LOT_TOOLS, lotsTool } from './lotTools'
 import { setPlanTool } from './planTool'
 import { STAIR_TOOLS } from './stairTools'
 import { BUILDING_TOOLS } from './buildingTools'
+import { startHomesTool } from './startHomesTool'
 import { moveTool } from './moveTool'
 import { shapeOutlineTool } from './outlineTool'
 import { setLevelsTool } from './levelsTool'
@@ -129,6 +130,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   COPY_PLAN_TOOL,
   // CMD-90: one design written in several sizes from one file, and read back with one take-off across them.
   ...SIZES_TOOLS,
+  // WRT-110: typical homes started from their kind and size into new plan files, each written as rooms text is.
+  startHomesTool,
   // WRT-36: grid tidy's fixes where walls meet, the last of the changes to the building.
   tidyTool,
   // CMD-42: any other field of a part set by id, checked by the plan schema.

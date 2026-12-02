@@ -31,3 +31,8 @@ export { markedIds, markLines, MarkLines, markOfLine, markOfWords, markRecords, 
 export { accessibleLines, AccessibleLines, accessibleOfLine, accessibleOfWords, ACCESSIBLE_LINE_FORM, ACCESSIBLE_ROUTE_FORM, isAccessibleLine, takeAccessibleWord, type AccessibleWords } from './accessible'
 // WRT-109: opening patterns on a room's side, for rooms text and grid_add_opening.
 export { patternOnStretch, patternPlaced, type SideStretch, type StretchPattern } from './sidePatterns'
+// WRT-110: rooms text added to or changed a line at a time, and read a floor or a room at a time.
+export { patchRoomsText, PATCH_MODES, roomsTextFloors, roomsTextPart, statementKey, type PatchedText, type PatchMode, type PatchStep, type RoomsTextFloor, type RoomsTextPart } from './patch'
+export { RoomsStop } from './words'
+// WRT-110: a typical home started from its kind and size, as rooms text.
+export { GARAGE_PLACES, HOME_KINDS, STARTER_MOST, starterRoomsText, StarterRefused, type GaragePlace, type HomeKind, type HomeStarter, type StarterMade } from './starters'

@@ -126,6 +126,10 @@
  *       a flat type (CNT-4): every placement of it is a flat of that type in the plan's flats,
  *       with its label as id, the flat name with {n} as the label, its rooms, and mirrored
  *       when it is placed mirrored; the type is in the plan's flat types, by the unit's name
+ *   unit <name> flat "<type name>" ... variant <v> ... [variant <w> ...] end
+ *       WRT-110: one house type in several layouts (`variants.ts`): the lines before the first
+ *       variant are every variant's; each variant is the unit and flat type `<name>.<v>`, which
+ *       states its product (<name>) and its variant (<v>); `place <name>.<v> as <label>` places it
  *   unit <name> [flat ...] floors <n> ... storey 2 ... [storey <k> ...] end
  *       WRT-94: a home on n storeys, each written in the unit's own frame; `through <k>|top` on a
  *       room of it stands the room on its storeys up to that one (the house's stair). Placed on a
@@ -308,6 +312,7 @@ import { planStairs } from '../geometry/stairs'
 import { wallClearRuns } from '../geometry/openingPlaces'
 import { bandShape, bowedSide, circleShape, rawWallEnds, cornerCount, curvedArea, curveOfPiece, curveWalls, facingAngle, frameAt, ovalShape, segmentShape, stationAt, type CurveCircle, type CurvedShape, type CurvedWall } from './curves'
 import { readingNotes } from '../types/reading'
+import { unitVariants, VARIANT_LINE_WORD, variantOfWords, variantTwice, variantUnitName } from './variants'
 
 type P = readonly [number, number]
 /** A wall as the text writes it into the file: no height when the text states none (WRT-6). */
@@ -1151,7 +1156,7 @@ class Compiler {
   split = false
   private units = new Map<string, Unit>()
   /** CNT-4: the units that are flat types, in the order written: the type's name and the flats' name. */
-  private flatTypes = new Map<string, { name: string; flatName: string | null }>()
+  private flatTypes = new Map<string, { name: string; flatName: string | null; product?: string; variant?: string }>()
   /** WRT-4: rooms that rise through the floors written after their own, up to `through`. */
   private risers: Array<{ room: string; from: string; through: string; line: number; done?: boolean }> = []
   /** WRT-94: the storeys of units with floors waiting for the next floor written, and the floors that took one. */
@@ -1371,23 +1376,39 @@ class Compiler {
           if (eq < 0) this.stop('rooms/syntax', at, `line ${at}: a unit's settings are written name=value, found '${p}'.`)
           params.set(p.slice(0, eq), p.slice(eq + 1))
         }
-        const body: Unit['body'] = []
+        const body: Array<Unit['body'][number] & { variant: string | null }> = []
         let storey = 1
+        // WRT-110: the variant the lines are in, each variant's first line, null before the first.
+        let variant: string | null = null
+        const starts = new Map<string, number>()
         while (i < this.lines.length && wordsOf(this.lines[i]!, i + 1)[0] !== 'end') {
           const line = this.lines[i]!
           const words = wordsOf(line, i + 1)
           if (words[0] === 'storey' || words[0] === 'story') storey = this.storeyLine(words, i + 1, t[1]!, floors, storey)
-          else if (line.trim() !== '' && !line.trim().startsWith('#')) body.push({ line: i + 1, text: line, storey })
+          else if (words[0] === VARIANT_LINE_WORD) {
+            variant = variantOfWords(words, i + 1, t[1]!)
+            if (starts.has(variant)) variantTwice(variant, starts.get(variant)!, i + 1, t[1]!)
+            starts.set(variant, i + 1)
+            storey = 1
+          } else if (line.trim() !== '' && !line.trim().startsWith('#')) body.push({ line: i + 1, text: line, storey, variant })
           i++
         }
         if (i >= this.lines.length) this.stop('rooms/syntax', at, `line ${at}: unit '${t[1]}' has no closing 'end' line.`)
         i++
-        // WRT-94: every storey above the lowest holds a room of its own (the lowest is held to it when placed).
-        for (let k = 2; k <= floors; k++) {
-          const own = body.some((b) => b.storey === k && wordsOf(b.text, b.line)[0] === 'room')
-          if (!own) this.stop('rooms/syntax', at, english(said('rooms.unit.storeyEmpty', { line: at, unit: t[1]!, k })))
+        // WRT-110: a unit with variants is placed as each variant, a flat type of its own of that product.
+        const variants = unitVariants(body, t[1]!, at, this.flatTypes.has(t[1]!), starts)
+        const type = this.flatTypes.get(t[1]!)
+        if (variants !== null) this.flatTypes.delete(t[1]!)
+        for (const [name, lines] of variants ?? [[null, body] as const]) {
+          const unit = name === null ? t[1]! : variantUnitName(t[1]!, name)
+          // WRT-94: every storey above the lowest holds a room of its own (the lowest is held to it when placed).
+          for (let k = 2; k <= floors; k++) {
+            const own = lines.some((b) => b.storey === k && wordsOf(b.text, b.line)[0] === 'room')
+            if (!own) this.stop('rooms/syntax', at, english(said('rooms.unit.storeyEmpty', { line: at, unit, k })))
+          }
+          if (name !== null && type !== undefined) this.flatTypes.set(unit, { ...type, product: t[1]!, variant: name })
+          this.units.set(unit, { openSides, params, body: lines.map((b) => ({ line: b.line, text: b.text, storey: b.storey })), floors })
         }
-        this.units.set(t[1]!, { openSides, params, body, floors })
       } else {
         this.statement(t, at)
       }
@@ -6751,7 +6772,8 @@ class Compiler {
     // WRT-105: the walls between homes written with no thickness of their own, said once.
     if (this.homesUnstated.size > 0) this.guesses.push(separatingUnstated([...this.homesUnstated].sort(), this.floors[0]?.rule.inside ?? ROOMS_WALLS.inside))
     if (this.flatTypes.size === 0 && this.floors.every((fl) => fl.flats.length === 0)) return
-    if (this.flatTypes.size > 0) plan.flatTypes = [...this.flatTypes].map(([id, type]) => ({ id, name: type.name }))
+    // WRT-110: a variant's type names its product and its variant.
+    if (this.flatTypes.size > 0) plan.flatTypes = [...this.flatTypes].map(([id, type]) => ({ id, name: type.name, ...(type.product === undefined ? {} : { product: type.product, variant: type.variant! }) }))
     // LVL-16: a label on several floors stays as written on the first that places it.
     const labels = new Map<string, string>()
     for (const fl of this.floors) for (const f of fl.flats) if (!labels.has(f.label)) labels.set(f.label, fl.id)
