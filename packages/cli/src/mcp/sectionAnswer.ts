@@ -6,6 +6,7 @@
 import type { PixelTransform } from '../draw/pictureTransform'
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { levelText, sectionGroundLine, type PlanSection, type SectionLine } from '@ongrid/floorplan/geometry/section'
+import { sectionBuildUp } from '@ongrid/floorplan/geometry/sectionBuildUp'
 import type { SectionChain } from '@ongrid/floorplan/geometry/sectionDimensions'
 import { sectionContextLines } from '@ongrid/floorplan/geometry/sectionContext'
 import { sectionPaperPixels, sectionView, type PictureSize } from '../draw/views'
@@ -57,6 +58,8 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
   // SHT-42: the downstand beams cut, and the clear height under each room's lowest soffit.
   const beams = section.parts.filter((p) => p.kind === 'beam').length
   const clear = (r: PlanSection['rooms'][number]): string => (r.soffit === undefined ? '' : `, ${say(DEFAULT_LANGUAGE, 'view.section.clearUnder', { clear: m(r.soffit.level - r.floorLevel), under: say(DEFAULT_LANGUAGE, `view.section.soffit.${r.soffit.kind}`, { id: q(r.soffit.id) }) })}`)
+  // SHT-62: the build-ups and foundations drawn beside the cut, unless the picture leaves them out.
+  const built = sectionBuildUp(plan, section)
   const lines = [
     `${named === undefined ? 'Section' : `${sectionTitle(named.label, ENGLISH_WORDS, undefined, named.title)}, cut`} from (${m(line.from.x)}, ${m(line.from.y)}) to (${m(line.to.x)}, ${m(line.to.y)}), looking to the ${line.toward} of the line, ${look}: ${view.width} × ${view.height} px, 1 m = ${view.pxPerMetre.toFixed(1)} px. Across the picture, x runs from its left; levels and heights are in ${display?.length ?? plan.display?.length ?? 'm'} from the ground floor's floor level (the data below is in metres). Look at the picture before you describe it.`,
     ...(paper === undefined ? [] : [say(DEFAULT_LANGUAGE, 'view.paperScale.drawn', { scale: `1:${paper}`, px: view.pxPerMetre.toFixed(1), title: sectionTitle(named?.label ?? 'A', ENGLISH_WORDS, paper, named?.title) })]),
@@ -75,6 +78,9 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
     // SHT-44: the neighbours cut, their footings, the underpinning and the party walls.
     ...sectionContextLines(section),
     ...(section.assumed.length === 0 ? [] : ['Taken by Grid, not stated in the plan (dashed on the drawing where marked so, and listed under it):', ...section.assumed.map((a) => `  ${a.hatched ? 'dashed' : 'listed'}: ${a.words}${a.kind === 'ground' ? ` ${say(DEFAULT_LANGUAGE, 'site.ground.how')}` : ''}`)]),
+    ...(built.layers.length + built.footings.length + built.ceilings.length + built.falls.length === 0
+      ? []
+      : [say(DEFAULT_LANGUAGE, 'view.section.buildUp', { layers: built.layers.length, membranes: built.membranes.length, footings: built.footings.length, ceilings: built.ceilings.length, falls: built.falls.length }), ...built.notes.map((n) => `  listed: ${n.words}`)]),
   ]
   return {
     text: lines.join('\n'),
@@ -101,6 +107,18 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
         openings: section.openings,
         // ARE-100: the person's height limit lines drawn, each its level, words and the floors it is over.
         heightLimits: limits,
+        // SHT-62: the build-ups and foundations drawn: each part's layers in order, footings, ceiling voids and falls.
+        buildUp: {
+          parts: [...new Set(built.layers.map((l) => `${l.part}\u0000${l.id}`))].map((key) => {
+            const [part, id] = key.split('\u0000') as [string, string]
+            const own = built.layers.filter((l) => l.part === part && l.id === id)
+            return { part, id, floor: own[0]!.floor, layers: own.map((l) => ({ kind: l.kind, thickness: l.thickness })) }
+          }),
+          footings: built.footings.map((f) => ({ kind: f.kind, under: f.under, id: f.id, floor: f.floor, bottom: f.bottom })),
+          ceilings: built.ceilings,
+          falls: built.falls.map((f) => ({ floor: f.floor, fall: f.fall, from: f.top[0]!.x, to: f.top.at(-1)!.x })),
+          notes: built.notes.map((n) => ({ kind: n.kind, ids: n.ids, words: n.words })),
+        },
         dimensions: chains.map((c) => ({ kind: c.kind, axis: c.axis, figures: c.dimensions.map((d) => (c.axis === 'vertical' ? { value: d.value, from: d.from.y, to: d.to.y, ends: d.ends } : { value: d.value, from: d.from.x, to: d.to.x, ends: d.ends })) })),
       },
     },

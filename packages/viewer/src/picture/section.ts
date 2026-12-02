@@ -26,7 +26,8 @@
  */
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { Bounds, PlanSection, SectionChain, SectionLine, SectionPiece, Vec2 } from '@ongrid/floorplan/geometry'
-import { hatchRings, levelText, limit, metresText, planSection, sectionChains, sectionEarth, sectionGroundLine } from '@ongrid/floorplan/geometry'
+import { hatchRings, levelText, limit, metresText, planSection, sectionBuildUp, sectionChains, sectionEarth, sectionGroundLine } from '@ongrid/floorplan/geometry'
+import { buildUpNodes } from './sectionBuildUp'
 import { estimateTextWidth } from '../canvas2d/labelPlacement'
 import { FRAME_MARGIN, fitTo, pathOf } from '../canvas2d/viewport'
 import { labelObstacles, placeLabel } from './sectionLabels'
@@ -40,7 +41,7 @@ import type { Picture, PictureOptions } from './planSvg'
 import { DEFAULT_WIDTH, displayOfPicture, lookOf } from './planSvg'
 import type { Attrs, SvgNode } from './svgNode'
 import { el } from './svgNode'
-import { DEFAULT_LANGUAGE, languageDecimal, num, said, type Language, type MessageKey } from '@ongrid/floorplan/messages'
+import { DEFAULT_LANGUAGE, languageDecimal, num, said, type Language, type MessageKey, type Said } from '@ongrid/floorplan/messages'
 import { drawingText, saidText, type DrawingWords } from './words'
 import { METRES, showLength, type Display } from '@ongrid/floorplan/types/units'
 import { scaleBarNodes, sectionTitle } from './sideTitle'
@@ -78,6 +79,8 @@ export interface SectionPictureOptions {
   readonly limits?: readonly LimitLineInput[]
   /** SHT-45: `use` fills each room it cuts by its use, with the uses in a key under it. Plain when left out. */
   readonly colourBy?: 'use'
+  /** SHT-62: the layers in the cut walls, slabs and roofs, the footings, ceiling voids and roof falls. On by default. */
+  readonly buildUps?: boolean
 }
 
 /** A section's picture, with the section it was drawn from, for the words that go with it. */
@@ -207,7 +210,7 @@ function words(at: Vec2, text: string, mpp: number, attrs: Attrs, dy = 0): SvgNo
 }
 
 /** The band under the drawing: the section's name and line, then what was taken, marked first. */
-function sectionKey(section: PlanSection, label: string, width: number, look: Look, tongue: DrawingWords, heading?: { readonly scale: number; readonly metresPerPixel: number }, name?: string): PictureKey {
+function sectionKey(section: PlanSection, label: string, width: number, look: Look, tongue: DrawingWords, heading?: { readonly scale: number; readonly metresPerPixel: number }, name?: string, more: readonly { readonly words: string; readonly said?: Said }[] = []): PictureKey {
   const nodes: SvgNode[] = []
   const text = (y: number, words: string, x = KEY_MARGIN_PX, size: number = TEXT_PX.warning): SvgNode => el('text', { x, y: n(y), fill: look.colors.label, 'font-family': look.colors.font, 'font-size': size }, [words])
   const { from, to, toward } = section.line
@@ -223,7 +226,8 @@ function sectionKey(section: PlanSection, label: string, width: number, look: Lo
   y += KEY_LINE_PX
   nodes.push(el('g', { 'data-part': 'section-line' }, [text(y, drawingText(tongue, `drawing.section.line.${toward}`, { from: point(from), to: point(to) }))]))
   const marked = section.assumed.filter((a) => a.hatched)
-  const listed = section.assumed.filter((a) => !a.hatched)
+  // SHT-62: and the build-ups and foundations drawn, which the plan does not state either.
+  const listed: readonly { readonly words: string; readonly said?: Said }[] = [...section.assumed.filter((a) => !a.hatched), ...more]
   const inner = Math.max(width - 2 * KEY_MARGIN_PX - 30, 80)
   const entry = (words: string, swatch: SvgNode | null): void => {
     const lines = wrapText(words, TEXT_PX.warning, inner)
@@ -336,6 +340,10 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   // SHT-44: the neighbours and their footings under the cut; the underpinning and party walls over it.
   const context = sectionContextNodes(section, look, lines, mpp, tongue, units)
   nodes.push(...context.under)
+  // SHT-62: the build-ups and foundations, worked out beside the section; the footings go under the cut.
+  const built = options.buildUps === false ? null : sectionBuildUp(plan, section)
+  const buildUp = built === null ? null : buildUpNodes(built, look, lines, mpp, options.paperScale)
+  if (buildUp?.under != null) nodes.push(buildUp.under)
 
   // The cut: solid, under the heavy outline in a paper look.
   const cutPath = piecesPath(section.cut)
@@ -347,6 +355,8 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     cut.push(el('path', { 'data-part': 'section-cut', d: cutPath, fill: look.colors.wall, 'fill-rule': 'evenodd' }))
     nodes.push(el('g', { 'data-part': 'section-cut-group' }, cut))
   }
+
+  if (buildUp?.over != null) nodes.push(buildUp.over)
 
   // VEW-23: a glazed wall is cut as glass in a frame, never solid: paper inside a frame, a glass
   // line along its long way, and a mullion where the cut ends (the frame's short sides).
@@ -478,6 +488,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     const attrs = { 'text-anchor': 'middle', fill: look.colors.labelSoft, 'font-family': look.colors.font, 'font-size': TEXT_PX.dimension }
     thingNodes.push(el('g', { 'data-part': 'section-thing', 'data-id': thing.id, 'data-kind': thing.kind, 'data-level': n(thing.level), 'data-stated': String(thing.stated) }, halo(text, { x: (thing.from + thing.to) / 2, y: thing.level }, -4, attrs)))
   }
+  if (buildUp?.ceilings != null) nodes.push(buildUp.ceilings)
   nodes.push(el('g', { 'data-part': 'section-room-halos' }, haloNodes))
   nodes.push(el('g', { 'data-part': 'section-rooms' }, roomNodes))
   if (thingNodes.length > 0) nodes.push(el('g', { 'data-part': 'section-things' }, thingNodes))
@@ -499,7 +510,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   // VEW-89: the dimension chains, past the level marks on the left and under the drawing.
   if (chains.length > 0) nodes.push(el('g', { 'data-part': 'section-dimensions' }, sectionChainNodes(chains, levelMarksWidth(sides.left), mpp, look, options.paperScale, units)))
 
-  const key = keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }, options.title), usesKeyBand(tinted, look, tongue, width))
+  const key = keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }, options.title, buildUp?.notes ?? []), usesKeyBand(tinted, look, tongue, width))
   const cutRooms = new Set(section.rooms.map((r) => `${r.floor}\u0000${r.room}`)).size
   const title = drawingText(tongue, cutRooms === 1 ? 'drawing.section.title.one' : 'drawing.section.title.many', { section: said('drawing.section.name', { label }), count: cutRooms })
   const picture: SectionPicture = { width, height, view, look, rooms: cutRooms, undecidedDoors: [], nodes, key, title, section, chains }
