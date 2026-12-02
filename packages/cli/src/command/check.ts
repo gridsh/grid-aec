@@ -6,6 +6,7 @@
  * Every report starts with the label "General guidance, not your local rules". No line says a
  * plan complies, passes or is approved: no findings only means these checks found nothing.
  */
+import { firmPlaceLine } from '../firm/pointer'
 import { floorOf, LIMITS as PLAN_LIMITS, PLAN_LIMIT_KEYS, spokenIn, type FloorPlan, type Issue } from '@ongrid/floorplan/geometry'
 import {
   buildingKindsSaid,
@@ -539,6 +540,8 @@ function reportText(result: CheckResult, floorCount: number, options: TextOption
   const { report } = result
   // COD-3: right after the label, the place and the figures applied, or that none was.
   const lines: string[] = [result.label, placeText(report)]
+  const firmLine = firmPlaceLine(report)
+  if (firmLine !== null) lines.push(firmLine)
   if (report.lookupNotice) lines.push(t('check.lookupNotice'))
   if (result.floor !== undefined) lines.push(t('report.floorOnly', { floor: result.floor }))
 

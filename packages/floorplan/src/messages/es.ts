@@ -2589,6 +2589,8 @@ export const es: Messages = {
 
   // ── Tras fusionar main: la línea del lugar (COD-3), causas y notas en espera (MSG-5) ──────
   'report.place.none': '{noPlace}. Indíquelo en el plano como site.country, o {give}.',
+  'report.place.firm': 'Los tamaños mínimos propios de un estudio no necesitan lugar: los guarda firm-standards.json.',
+  'brief.firmFile': "Los mínimos propios de la persona pueden ir en firm-standards.json junto al plano.",
   'report.place.give.command': 'indique --country',
   'report.place.give.tool': 'indique country',
   'report.place.give.sheet': 'indique el país del plano cuando se compruebe',

@@ -2585,6 +2585,8 @@ export const en = {
 
   // ── After merging main: COD-3's place line, MSG-5's causes and held notes ─────────────────
   'report.place.none': '{noPlace}. State it in the plan as site.country, or {give}.',
+  'report.place.firm': "A firm's own minimum sizes need no place: firm-standards.json holds them.",
+  'brief.firmFile': "The person's own minimums can live in firm-standards.json beside the plan.",
   'report.place.give.command': 'give --country',
   'report.place.give.tool': 'give country',
   'report.place.give.sheet': 'name the country the plan is for when it is checked',
