@@ -88,7 +88,7 @@ const SIZES = {
 type Sizes = (typeof SIZES)['metric'] | (typeof SIZES)['imperial']
 
 /** How many units a metre is: centimetres, or inches. */
-const PER_METRE = { metric: 100, imperial: 1 / 0.0254 } as const
+const PER_METRE = { metric: 100, imperial: 10_000 / 254 } as const
 
 const FLOOR_IDS = ['ground', 'first', 'second'] as const
 const FLOOR_NAMES = ['Ground floor', 'First floor', 'Second floor'] as const
