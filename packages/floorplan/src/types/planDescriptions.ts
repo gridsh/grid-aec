@@ -130,6 +130,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Room.partOf': 'The id of the room this one is a zone of: where you sleep, cook or sit in an open-plan room. The zone is drawn and measured but counted in no total; the room is measured, counted and checked as a whole.',
   'Room.height': 'Metres from the floor to the ceiling. Left out, as high as the lowest solid wall round the room.',
   'Room.clearHeight': 'Metres from the room\'s floor up to the underside of the structure over it (beams, trusses or frame): the height free to use. Read before its floor\'s clearHeight; Grid keeps it and dimensions it in section.',
+  'Room.servicesZone': 'Metres under the slab or roof over the room kept for services (ducts, sprinklers, a ceiling\'s void). Read before its floor\'s servicesZone; its lower edge is a soffit the clear height is measured to.',
   'Room.floorOffset': 'Metres its floor stands above (positive) or below (negative) its floor\'s level: a genkan, a sunken wet area, a stage. Left out, it stands on its floor\'s level.',
   'Room.rake': 'The room\'s floor rises in rows from one of its walls: a lecture hall, a small cinema, tiered seating. The room stays one room. Left out, its floor is flat.',
   'Rake.front': 'The id of one of the room\'s walls. The rows run along it, the first nearest it.',
@@ -233,6 +234,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Floor.slab': 'Metres thick: the slab this floor stands on.',
   'Floor.parapet': 'Metres the outside walls of this floor rise above the roof over it, where it has one. Left out, no parapet.',
   'Floor.clearHeight': 'Metres from this floor\'s level up to the underside of the structure over it (the roof\'s beams, trusses or frame): the height free to use. Grid keeps it and dimensions it in section.',
+  'Floor.servicesZone': 'Metres under the slab or roof over this floor kept for services (ducts, sprinklers, a ceiling\'s void); its lower edge is a soffit the clear height is measured to. Left out, none.',
   'Floor.roof': 'The roof over this floor, which its walls and rooms are cut to. Left out, a flat roof on the floor\'s walls.',
   'Floor.building': 'What kind of building this floor is, when it is not the plan\'s: the shop on the ground floor of a block of flats.',
   'Floor.overhang': 'The word "meant": the floor\'s outline overhangs or sits back from the floor below on purpose, so Grid does not say it does not line up.',
@@ -645,6 +647,11 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'StructuralGrid.polar.radius': 'Metres from the centre to the first ring.',
   'GridLines.spacing': 'Metres from each line to the next (degrees for a radial grid\'s rays). A set with no spacing is one line.',
   'GridLines.names': 'The lines\' names, one per line, in order. No two lines of a grid share a name.',
+  'GridLines.beam': 'Downstand beams along the set\'s lines, drawn in section and the soffit a room\'s clear height is measured to. Left out, none.',
+  'GridBeam.depth': 'Metres the beam goes down from the underside of the slab or flat roof over the floor.',
+  'GridBeam.width': 'Metres across. Left out, the beamWidth tolerance.',
+  'GridBeam.lines': 'The names of the set\'s lines that carry a beam. Left out, every line of the set.',
+  'GridBeam.floors': 'Ids of the floors whose ceiling the beams hang under. Left out, the floors the grid is drawn on.',
 
   // Facts and identity.
   'Identity.guid': 'IFC\'s 22-character GlobalId form, or a UUID.',

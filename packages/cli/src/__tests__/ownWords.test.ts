@@ -48,7 +48,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-41: two more, the lift car figure's measure and its refusal with no depth.
   // ARE-122: three more, the whole plan's gross area figure's name and measure, and its tolerance's refusal.
   // SHT-42: one more, the clear_height figure's rule.
-  'packages/cli/src/brief/brief.ts': [146, 'agent'],
+  'packages/cli/src/brief/brief.ts': [127, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
@@ -865,7 +865,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-133: eleven more, a wall's ellipse, spline and polyline and their fields.
   // SHT-30: two more, a glazed wall type's mullion and transom spacing.
   // SHT-36: two more, a floor's and a room's clear height.
-  'packages/floorplan/src/types/planDescriptions.ts': [504, 'agent'],
+  // SHT-42: seven more, a floor's and a room's services zone and a grid set's beams.
+  'packages/floorplan/src/types/planDescriptions.ts': [511, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
