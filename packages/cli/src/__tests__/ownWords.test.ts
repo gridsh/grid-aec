@@ -232,7 +232,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-80: two more, the plan-as-data page's.
   // CNT-64: two more, the page on using Grid from code's.
   // CMD-101: one more, the figure packs page's line.
-  'packages/cli/src/guide/docPages.ts': [27, 'agent'],
+  // CMD-90: two more, the sizes page's title and line.
+  'packages/cli/src/guide/docPages.ts': [29, 'agent'],
   // CNT-46: ten more, the car park's question.
   // CMD-63: eight more, the guide's section on structure and the site.
   'packages/cli/src/guide/guide.ts': [98, 'agent'],
@@ -449,6 +450,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/markTool.ts': [16, 'tools'],
   // WRT-107: grid_mark_accessible, the rooms and routes that need to be accessible.
   'packages/cli/src/mcp/accessibleTool.ts': [16, 'tools'],
+  // CMD-90: grid_write_sizes and grid_sizes, their descriptions, arguments, answers and refusals.
+  'packages/cli/src/mcp/sizesTool.ts': [43, 'tools'],
   // CNT-58: the sun's arguments, their help and refusals.
   'packages/cli/src/mcp/sunArgs.ts': [12, 'tools'],
   // ARE-105: what=capacity, its line in grid_measure's description, its arguments and refusals.
@@ -619,6 +622,10 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/sheet/fonts.ts': [1, 'developer'],
   // SHT-6: nine more, the drawing's refusals, its answer line and its file note.
   'packages/cli/src/sheet/sheetFile.ts': [15, 'command'],
+  // CMD-90: one design in several sizes: the design's refusals, the sizes' write and the take-off's rows.
+  'packages/cli/src/sizes/design.ts': [27, 'notYet'],
+  'packages/cli/src/sizes/table.ts': [4, 'notYet'],
+  'packages/cli/src/sizes/write.ts': [20, 'notYet'],
   // WRT-12: one more, the heading of the openings that moved with their wall or room.
   // CMD-32: one more, what a floor's change heading left out.
   // CMD-44: one fewer, the versions' names said from the message files.

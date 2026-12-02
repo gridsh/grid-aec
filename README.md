@@ -120,6 +120,7 @@ Each page answers one kind of question, so read only the one you need.
 | Use Grid from a program: importing it in Node, the tool server from Python or Node, the commands that answer in JSON, exit codes, what a failure looks like, many calls quickly and the licence | [docs/from-code.md](docs/from-code.md) |
 | Know what a plan file may hold and what each drawing check's code means: floors, steps, overlapping rooms, holes, fixtures, facts of your own and room numbers, wall faults, inside and outside walls, and where people's names go instead | [docs/plan-file.md](docs/plan-file.md) |
 | Keep what the person asked for beside the plan, and read each line met or missed after a change | [docs/brief.md](docs/brief.md) |
+| Hold one design in several sizes: one text with its figures, the types every size shares, one take-off table across the sizes | [docs/sizes.md](docs/sizes.md) |
 | Set a firm's own standards, such as corridors at least 1.5 m, against its plans, apart from the code figures; the skills a firm can own | [docs/firm-standards.md](docs/firm-standards.md) |
 | Set a document's access or small-home figures, with their clauses, against a plan, each not yet checked until a named person checks it | [docs/figure-packs.md](docs/figure-packs.md) |
 | Place a fixture, furniture or a typical room by name; keep an office's own library; add a kind of thing | [docs/library.md](docs/library.md) |

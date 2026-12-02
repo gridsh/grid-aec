@@ -208,13 +208,13 @@ Notes for agents and people changing this repository.
   `bin/grid.mjs`, a committed launcher that runs it, because npm links bins at install time. Its end-to-end tests run that file as a
   child process; `npm test` builds it first. Every option is strict: an unknown, repeated or
   meaningless one is refused by name.
-- `grid serve` (CMD-5, `packages/cli/src/mcp/`) is the tool server an agent uses: 76 tools named
+- `grid serve` (CMD-5, `packages/cli/src/mcp/`) is the tool server an agent uses: 78 tools named
   `grid_…`, in a fixed order (`grid_project` first, `projectTool.ts` (CMD-18); `grid_help` second (CMD-52, `helpTool.ts`); then reading tools by the requests they answer, the problem report
   last of them (CMD-13, `src/report/`, which sends nothing), then the preview and the preview
   page's own call (VEW-4, `previewTools.ts`), the
   export, the sheet, the start marker (WRT-8), the seen mark (MSG-10, `seenTool.ts`), the brief (BRF-1,
   `briefTool.ts`), Grid's words in the person's language (MSG-24, `wordsTool.ts`), the last change undone and an earlier version restored (CMD-44, `versionTools.ts`), and the tools that change the plan, tidy's fixes where walls meet (WRT-36,
-  `tidyTool.ts`), a fit-out started on a base plan (WRT-75, `fitOutTool.ts`, its plan `edit/fitOut.ts`), a plan copied to a new option file (CMD-60, `copyTool.ts`, and `grid copy`), any other field of a part set by id (CMD-42, `setTool.ts`, its change `edit/set.ts`), facts of the person's own and a room's number (WRT-74, `factsTool.ts`, its change
+  `tidyTool.ts`), a fit-out started on a base plan (WRT-75, `fitOutTool.ts`, its plan `edit/fitOut.ts`), a plan copied to a new option file (CMD-60, `copyTool.ts`, and `grid copy`), one design written in several sizes and read back with one take-off across them (CMD-90, `sizesTool.ts`, its design and writing in `src/sizes/`, see below), any other field of a part set by id (CMD-42, `setTool.ts`, its change `edit/set.ts`), facts of the person's own and a room's number (WRT-74, `factsTool.ts`, its change
   `edit/facts.ts`), lengths taped on site recorded (WRT-97, `tapedTool.ts`, its change `edit/taped.ts`), the finishes of many rooms, per wall face and in height bands (CNT-51, `finishesTool.ts`, its change `edit/finishes.ts`), zones marked inside one open room by an outline or a strip, no wall drawn (CMD-75, `zoneTool.ts`, its change `edit/zones.ts`), a stair between two floors (LVL-21, `stairTools.ts`, its changes `edit/stairs.ts`,
   its rooms text line `packages/floorplan/src/rooms/stairs.ts`), the buildings of a site (LVL-23, `buildingTools.ts`, its change `edit/buildings.ts`) and one of them read back, written, added to, taken out and placed again (CMD-47, the changes in `edit/buildingEdits.ts`, its parts found by `edit/buildingParts.ts`), buildings, flats or rooms moved by an offset or to a line (CMD-65, `moveTool.ts`, its change `edit/move.ts`), massing floors' outlines moved, turned and resized on all a building's floors (ARE-92, `outlineTool.ts`, its change `edit/outline.ts`), the floors' floor-to-floor, written as their levels (LVL-24, `levelsTool.ts`, its change `edit/levels.ts`, the levels read in `packages/floorplan/src/geometry/floorToFloor.ts`), fixtures and furniture added against a wall,
   moved and taken out, and rooms furnished with their usual sets, and seat rows laid out along an edge (CNT-45, `itemTools.ts`, its changes `edit/items.ts`, CNT-61's `edit/furnish.ts`, CNT-65's `edit/seatRows.ts`, its rooms text line
@@ -248,6 +248,12 @@ Notes for agents and people changing this repository.
   `batch.ts` (CMD-91) gives many rooms or openings, picked as `grid_find` picks, the same change
   in one patch, step by step through `thenPatch` (`grid_change_rooms`, `src/mcp/batchTool.ts`;
   `grid_change_opening` with `openings` or `where`).
+- One design in several sizes (CMD-90, `packages/cli/src/sizes/`): `<name>.sizes.json` beside
+  the plans holds one rooms text with `$name` for each figure that changes with the size, the
+  sizes, the types they share and the parts that take them. `design.ts` reads and checks it,
+  `write.ts` writes every size through `writeRoomsIntoProject` and gives it the design's types,
+  refusing a size changed since the design wrote it, and `table.ts` is the take-off across plans
+  and its difference. The sizes are ordinary plans: no plan names its design. See `docs/sizes.md`.
 - The brief (BRF-1, `packages/cli/src/brief/`): what the person asked for, in `<plan>.brief.json`
   beside the plan. `brief.ts` reads and writes it (each wish with a level, a quote and `given` or
   `assumed`; the person's own figures under their heading, an unknown one refused with the known

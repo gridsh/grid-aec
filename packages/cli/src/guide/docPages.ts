@@ -102,6 +102,11 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
     description: 'What grid_check and grid check return: the record, refusals, receipts and every message code.',
     load: () => import('../../../../docs/result-contract.md'),
   },
+  sizes: {
+    title: 'One design in several sizes',
+    description: 'When one design is wanted in several sizes, or a change must reach every size of it at once: the design file, its sizes and the take-off across them.',
+    load: () => import('../../../../docs/sizes.md'),
+  },
   languages: {
     title: 'Languages',
     description: 'How Grid writes in a language: the message files, the language option, and room uses by language.',
