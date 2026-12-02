@@ -46,6 +46,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-119: nine more, the refusals of a room's fixtures, its door, its people and their ratios.
   'packages/cli/src/brief/brief.ts': [99, 'agent'],
   'packages/cli/src/brief/layout.ts': [33, 'notYet'],
+  // CMD-119: the place and size-order wishes' refusals.
+  'packages/cli/src/brief/relative.ts': [9, 'agent'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
   // ARE-66: the corridor width wording now comes from the message files.
@@ -256,7 +258,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-98: three more, the reach wish's fields.
   // ARE-106: one more, the in-line wish's openings.
   // ARE-119: ten more, the schema of a room's fixtures, door to a room, people and the window sill.
-  'packages/cli/src/mcp/briefTool.ts': [105, 'tools'],
+  // CMD-119: three more, the place and size-order wishes' fields.
+  'packages/cli/src/mcp/briefTool.ts': [108, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
   'packages/cli/src/mcp/diffTools.ts': [25, 'tools'],
   // ARE-60: two more, grid_rename_room's conditioned.
