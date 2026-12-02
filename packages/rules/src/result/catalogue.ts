@@ -578,6 +578,17 @@ export const CODES = {
   'plan/ramp-unknown-point': {},
   'plan/ramp-level-only-floor': {},
   'plan/ramp-slope-differs': {},
+  // CMD-125: a ramp against the columns, walls, bays and openings round it, and the headroom under it.
+  'plan/ramp-on-column': {},
+  'plan/ramp-through-wall': {},
+  'plan/ramp-under-bay': {},
+  'plan/ramp-headroom': {},
+  'plan/ramp-end-wall': {},
+  'plan/ramp-end-short': {},
+  'plan/ramp-end-overshoots': {},
+  'plan/ramp-end-off-centre': {},
+  'plan/ramp-wider-than-opening': {},
+  'plan/ramp-end-no-floor': {},
   // --- Named flows between rooms (CMD-99) ---------------------------------------------------
   // A door that flows of different kinds pass through, worth a look. The found is the check's own sentence.
   'plan/flows-share-door': {},

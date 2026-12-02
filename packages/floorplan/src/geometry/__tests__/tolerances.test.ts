@@ -118,6 +118,8 @@ describe('the tolerance table', () => {
       homeWetRoomNarrowest: 0.6,
       // ARE-118: the floor kept clear of bays in front of a doorway.
       bayDoorwayDepth: 1,
+      // CMD-125: the clear height kept between a ramp and the floors round it.
+      rampHeadroom: 2.2,
       // CNT-65: the seat rows' defaults.
       seatRowSpacing: 0.9,
       seatAisle: 1.2,

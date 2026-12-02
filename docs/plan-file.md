@@ -27,7 +27,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [Opening patterns](#opening-patterns): `pattern/unknown-wall`, `pattern/does-not-fit`, `pattern/unknown-floor`, `pattern/no-wall-above`, `pattern/overlaps-opening`, `pattern/id-clash`
 - [Fixtures](#fixtures): `item/unknown-kind`, `item/too-large`, `item/no-size`, `item/duplicate-id`, `item/unknown-floor`, `item/outside-rooms`, `item/into-wall`, `item/too-tall`, `item/blocks-doorway`, `item/blocks-window`, `opening/door-hits-item`
 - [Columns and a structural grid](#columns-and-a-structural-grid): `plan/column-too-large`, `plan/column-duplicate-id`, `plan/column-unknown-floor`, `plan/column-through-floor`, `plan/grid-unknown-floor`
-- [Parking bays and ramps](#parking-bays-and-ramps): `plan/bay-too-large`, `plan/bay-duplicate-id`, `plan/bay-unknown-floor`, `plan/bay-number-repeated`, `plan/bays-overlap`, `plan/bay-in-wall`, `plan/bay-on-column`, `plan/bay-blocks-doorway`, `plan/bay-in-room`, `plan/bay-outside-rooms`, `plan/ramp-too-large`, `plan/ramp-duplicate-id`, `plan/ramp-unknown-floor`, `plan/ramp-same-floor`, `plan/ramp-no-rise`, `plan/ramp-no-run`, `plan/ramp-unknown-point`, `plan/ramp-level-only-floor`, `plan/ramp-slope-differs`, `plan/ramp-past-centre`
+- [Parking bays and ramps](#parking-bays-and-ramps): `plan/bay-too-large`, `plan/bay-duplicate-id`, `plan/bay-unknown-floor`, `plan/bay-number-repeated`, `plan/bays-overlap`, `plan/bay-in-wall`, `plan/bay-on-column`, `plan/bay-blocks-doorway`, `plan/bay-in-room`, `plan/bay-outside-rooms`, `plan/ramp-too-large`, `plan/ramp-duplicate-id`, `plan/ramp-unknown-floor`, `plan/ramp-same-floor`, `plan/ramp-no-rise`, `plan/ramp-no-run`, `plan/ramp-unknown-point`, `plan/ramp-level-only-floor`, `plan/ramp-slope-differs`, `plan/ramp-past-centre`, `plan/ramp-on-column`, `plan/ramp-through-wall`, `plan/ramp-under-bay`, `plan/ramp-headroom`, `plan/ramp-end-wall`, `plan/ramp-end-short`, `plan/ramp-end-overshoots`, `plan/ramp-end-off-centre`, `plan/ramp-wider-than-opening`, `plan/ramp-end-no-floor`
 - [Volumetric modules](#volumetric-modules): `plan/module-too-large`, `plan/module-duplicate-id`, `plan/module-unknown-floor`, `plan/module-unknown-type`, `plan/module-no-inside`, `plan/modules-overlap`, `plan/module-joint-narrow`
 - [Writing on the drawing, and the sketch layer](#writing-on-the-drawing-and-the-sketch-layer): `floor/sketch-drawn-only`, `plan/note-no-place`
 - [Facts of your own, and room numbers](#facts-of-your-own-and-room-numbers): what a part may carry, and where it goes
@@ -1808,6 +1808,24 @@ is a number.
   `Grid_ParkingBay` set (its number and kind), never a space; the DXF puts the bays (outline,
   number, kind's mark) on `GRID-PARKING-BAYS` and the ramps (outline, middle line, arrow, slope)
   on `GRID-RAMPS`, the categories `parking-bays` and `ramps` of a layer profile.
+- CMD-125: a ramp is held to what stands round it, each a warning on the ramp naming the other
+  part in `hits`; the ramp is still drawn and measured. Its top rises evenly along its middle line
+  and its underside lies its upper floor's slab below. A column or the solid of a straight wall
+  reaching past `rampClash` (0.02 m) into its footprint is in its way (`plan/ramp-on-column`,
+  `plan/ramp-through-wall`): on its lower floor where its top is below the upper floor's
+  underside, on its upper floor where the ramp passes under with less than `rampHeadroom` (2.2 m,
+  Grid's own size) between them. A bay of the lower floor under it with less than `rampHeadroom`
+  between its underside and the deck (`plan/ramp-headroom`, the headroom given) and a bay of the
+  upper floor over it with less than that (`plan/ramp-under-bay`) are named. A door or doorless
+  opening its middle line crosses is one it passes through: its middle further than
+  `rampEndOffCentre` (0.15 m) from the opening's (`plan/ramp-end-off-centre`), or its width across
+  the wall more than the hole (`plan/ramp-wider-than-opening`), is named. Within `rampEndReach`
+  (1 m) of an end, on that end's floor, a wall with no opening where the line meets it
+  (`plan/ramp-end-wall`), or an end before the near face or past the far face of the wall whose
+  opening it meets (`plan/ramp-end-short`, `plan/ramp-end-overshoots`), is named. An end that
+  meets no wall must land in a room of its floor, unless that floor is the one at the ground or
+  the end states its own level (`plan/ramp-end-no-floor`). Curved walls and dividing lines are not
+  looked at, and a floor's own check leaves these to the whole plan's.
 - Each bay is drawn as its marking, its number in its middle; each ramp on both floors it joins,
   its outline, its middle line ending in an arrow head pointing up, and its slope written halfway
   along. Both looks draw them, so they are on the screen, in every picture, on the sheet and in
