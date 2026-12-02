@@ -193,6 +193,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   flats: `Flats. ${COUNT}, or a list of them.`,
   floor: 'The name of a floor.',
   floorArea: `The floor's area. ${M2}`,
+  floorMotions: LIST('the floors turned or moved whole, each with its turn in degrees counter-clockwise and its move in metres east and north'),
   floorName: 'The name of a floor.',
   floorThickness: `The thickness of its own floor. ${M}`,
   floorToFloor: `Height from one floor level to the next. ${M}`,

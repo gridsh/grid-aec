@@ -249,7 +249,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-116: one more, the description of the area table.
   // ARE-120: one more, grid_areas's grouped.
   // CMD-99: two more, the named flows and the doors they share.
-  'packages/cli/src/mcp/outputFields.ts': [480, 'tools'],
+  // CMD-116: one more, grid_diff's floorMotions.
+  'packages/cli/src/mcp/outputFields.ts': [481, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
