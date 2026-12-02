@@ -108,13 +108,13 @@ export interface ExportRequest {
   readonly origin?: string
   /** VEW-97: a GLB's scale as given: `1:50` or a factor. */
   readonly modelScale?: string
+  /** VEW-123: what a copy to share leaves out (`REDACT_WHATS`), as given. */
+  readonly redact?: readonly string[]
 }
 
 /**
  * VEW-123: what a copy is asked to leave out, each once; an unknown word is refused with the ones
  * it may be, and dimensions for any format but DXF, the one that writes dimension lines.
- * VEW-97: what a GLB is asked about its zero and its size, read before the plan is. Either is
- * refused for any other format, and what cannot be read is refused with how to write it.
  */
 export function exportRedact(request: Pick<ExportRequest, 'redact'>, format: ExportFormat): readonly RedactWhat[] {
   if (request.redact === undefined) return []
@@ -123,6 +123,12 @@ export function exportRedact(request: Pick<ExportRequest, 'redact'>, format: Exp
   if (read.length === 0) throw new UsageError(`--redact needs what to leave out: ${REDACT_WHATS.join(', ')}.`)
   if (read.includes('dimensions') && format !== 'dxf') throw new UsageError('--redact dimensions applies to DXF only, the one format that writes dimension lines: leave it out. Every copy keeps its true sizes, which a reader can measure.')
   return read
+}
+
+/**
+ * VEW-97: what a GLB is asked about its zero and its size, read before the plan is. Either is
+ * refused for any other format, and what cannot be read is refused with how to write it.
+ */
 export function exportPlacementAsk(request: Pick<ExportRequest, 'origin' | 'modelScale'>, format: ExportFormat): { origin?: ReturnType<typeof readOrigin>; scale?: number } {
   if (request.origin === undefined && request.modelScale === undefined) return {}
   if (!glbModel(format)) throw new UsageError(`${request.origin === undefined ? '--model-scale' : '--origin'} applies to GLB and USDZ only: leave it out for this format.`)
@@ -144,8 +150,6 @@ function exportPlacement(plan: FloorPlan, request: ExportRequest, format: Export
     if (error instanceof PlacementRefused) throw new UsageError(error.message)
     throw error
   }
-  /** VEW-123: what a copy to share leaves out (`REDACT_WHATS`), as given. */
-  readonly redact?: readonly string[]
 }
 
 /** CNT-58: the sun a GLB is lit by, read from the request; nothing for no sun. */
