@@ -665,7 +665,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-99: two more, what flowAtDoor decides.
   // WRT-106: five more, what underStairStrip and underStairShare decide.
   // VEW-101: two more, what rampDrawnThickness and bayLineDrawn decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [571, 'developer'],
+  // CMD-115: four more, what the aisle tolerances decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [575, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -978,6 +979,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // (mcp/areasByAnswer.ts 2, mcp/readTools.ts 1, mcp/outputFields.ts 1), within the ceiling (odd/tasks/ARE-120.md).
     // and CMD-101 68: the figure packs' answer, a pack file's refusals and the packs folder's problems
     // (figurePacks/answer.ts 15, figurePacks/pack.ts 48, figurePacks/read.ts 5), within the ceiling (odd/tasks/CMD-101.md).
+    // and CMD-115 4: what the aisle tolerances decide (geometry/tolerances.ts 4), within the ceiling
+    // (odd/tasks/CMD-115.md).
     expect(left).toBeLessThanOrEqual(2950)
   })
 

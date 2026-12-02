@@ -246,6 +246,10 @@ is not asked whether it was typed in feet.
 | `siteThingPast` | tolerance | 0.1 m | How far one of the site's things must reach past the plot's boundary before it is said to (WRT-90) |
 | `laneVehicleLength` | limit | 5 m | The length of a vehicle a lane's capacity is counted by when neither the call nor the lane states one; Grid's own round figure for a car, said so (ARE-89) |
 | `laneVehicleGap` | limit | 1 m | The gap between queued vehicles when a lane's capacity is counted and the call states none; Grid's own, said so (ARE-89) |
+| `aisleRowJoin` | tolerance | 0.1 m | How far apart the ends of two items facing the same way, side by side, may stand and still be one row when `grid_measure what=aisles` measures the aisles between rows (CMD-115) |
+| `aisleRowLeast` | limit | 2 m | How long one item standing alone must be to be a row of its own (a run of shelving); two or more items side by side are a row whatever their length (CMD-115) |
+| `aisleWidest` | limit | 6 m | The widest gap, where two parallel rows come nearest, still measured as an aisle between them; Grid's own figure for reading the drawing, not a size an aisle should be (CMD-115) |
+| `aisleSkew` | tolerance | 0.0175 sine | Two items within about 1 degree face the same way, and two rows run parallel, when the aisles between rows are measured (CMD-115) |
 | `largeHallArea` | limit | 500 m² | How large a hall (a room used as assembly) is drawn before the ways out measure lists it of its own; Grid's own round figure, taken from no document, said so (ARE-113) |
 | `largeHallSeats` | limit | 100 count | How many seats a hall holds, as the furniture is drawn, before the ways out measure lists it of its own; Grid's own round figure, taken from no document, said so (ARE-113) |
 | `groundSplitsMost` | limit | 2000 count | How many points the ground's triangles may add on the middles of the breaklines and pad edges they miss, so each is an edge of a triangle (LVL-30) |
