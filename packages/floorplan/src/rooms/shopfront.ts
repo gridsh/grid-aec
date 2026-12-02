@@ -15,6 +15,7 @@
 import type { OpeningKind } from '../types/floorplan'
 import { english, num, said } from '../messages/say'
 import { f2 } from './words'
+import { tolerance } from '../geometry/tolerances'
 
 /** What the shopfront's own words on a line say. */
 export interface ShopfrontWords {
@@ -62,13 +63,13 @@ export function shopfrontRefused(
   const written = words.partAt !== null || words.riser !== null || words.transom !== null
   if (kind !== 'shopfront') return written ? english(said('rooms.shopfront.only', { line, id })) : null
   if (part === null) return english(said('rooms.shopfront.part', { line, id }))
-  if (words.transom !== null && part.height !== undefined && Math.abs(part.height - words.transom) > 1e-9) return english(said('rooms.shopfront.transomTwice', { line, id }))
+  if (words.transom !== null && part.height !== undefined && Math.abs(part.height - words.transom) > tolerance('lengthEqual')) return english(said('rooms.shopfront.transomTwice', { line, id }))
   const leafHigh = words.transom ?? part.height ?? null
   for (const [what, value] of [['transom', leafHigh], ['riser', words.riser]] as const) {
     if (value !== null && !(value > 0 && value < height)) return english(said('rooms.shopfront.tooHigh', { line, id, what, value: num(f2(value)), height: num(f2(height)) }))
   }
   if (part.width >= width) return english(said('rooms.shopfront.leafWide', { line, id, leaf: num(f2(part.width)), width: num(f2(width)) }))
-  if (words.partAt !== null && (words.partAt.dist < 0 || words.partAt.dist + part.width > width + 1e-9)) {
+  if (words.partAt !== null && (words.partAt.dist < 0 || words.partAt.dist + part.width > width + tolerance('lengthEqual'))) {
     return english(said('rooms.shopfront.leafOutside', { line, id, at: num(f2(words.partAt.dist)), leaf: num(f2(part.width)), width: num(f2(width)) }))
   }
   return null

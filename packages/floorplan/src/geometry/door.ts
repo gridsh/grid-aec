@@ -155,8 +155,9 @@ export function doorSweeps(opening: PlanOpening, values: DoorValues): readonly D
     // WRT-113: a shopfront's one leaf, where it stands along the screen, swings as a single leaf.
     if (!(width > 0)) return null
     const [l0, l1] = leafRange(width, values.opens)
-    const { path: _path, ...rest } = opening
-    const leaf: PlanOpening = { ...rest, from: lerp(opening.from, opening.to, l0 / width), to: lerp(opening.from, opening.to, l1 / width) }
+    const leaf: PlanOpening = { ...opening, from: lerp(opening.from, opening.to, l0 / width), to: lerp(opening.from, opening.to, l1 / width) }
+    // Its path, along a curve or a joint, is the whole screen's, not the leaf's.
+    delete (leaf as { path?: unknown }).path
     const swing = doorSwing(leaf, hinge, side)
     return swing === null ? null : [{ shape: 'arc', swing }]
   }

@@ -243,7 +243,8 @@ function layoutLanguage(project: Project, planFile: string, asked: Language | un
 
 /** The write's options, with the language to record when the plan states none. */
 function recording(options: LayoutAsked, spoken: { readonly language: Language | null; readonly record: boolean }): LayoutAsked {
-  const { language: _language, ...rest } = options
+  const rest: LayoutAsked = { ...options }
+  delete (rest as { language?: Language }).language
   return spoken.record && spoken.language !== null ? { ...rest, language: spoken.language } : rest
 }
 

@@ -189,7 +189,7 @@ describe('the drawing\'s questions on a kind', () => {
 
   it('names a kind its type does not take, and draws it as one with no kind', () => {
     expect(issues({ ...door('d1', 'w0', 1), kind: 'fixed' })).toEqual([
-      'opening/kind-not-for-type: Opening "d1" is a door of kind "fixed", which a door cannot be, so it is drawn as one with no kind. The kinds a door takes: single, double, sliding, pocket, folding, roller, garage, double-acting'
+      'opening/kind-not-for-type: Opening "d1" is a door of kind "fixed", which a door cannot be, so it is drawn as one with no kind. The kinds a door takes: single, double, sliding, pocket, folding, roller, garage, double-acting, shopfront'
     ])
     expect(issues({ ...door('w1', 'w0', 1, { type: 'window', sill: 0.9, height: 1.2 }), kind: 'garage' })).toHaveLength(1)
     expect(buildFloorPlan(bare([wall('w0', [0, 0], [4, 0])], [{ ...door('d1', 'w0', 1), kind: 'fixed' }])).openings[0]!.kind).toBeUndefined()

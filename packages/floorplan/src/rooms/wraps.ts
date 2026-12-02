@@ -64,7 +64,7 @@ type Moved = { readonly line: true; readonly p: P; readonly d: P } | { readonly 
 function meet(a: Moved, b: Moved, near: P): P | null {
   if (a.line && b.line) {
     const den = cross(a.d, b.d)
-    if (Math.abs(den) < 1e-12) return null
+    if (Math.abs(den) < tolerance('parallel')) return null
     const s = cross(sub(b.p, a.p), b.d) / den
     return add(a.p, mul(a.d, s))
   }
@@ -181,11 +181,11 @@ function crossing(ring: readonly P[], c: P, a: number): { i: number; t: number; 
     const p = ring[i]!
     const e = sub(ring[(i + 1) % ring.length]!, p)
     const den = cross(u, e)
-    if (Math.abs(den) < 1e-15) continue
+    if (Math.abs(den) < tolerance('noArea')) continue
     const w = sub(p, c)
     const s = cross(w, e) / den
     const t = cross(w, u) / den
-    if (s > 0 && t >= -1e-12 && t < 1 - 1e-12 && (best === null || s < best.s)) best = { i, t: Math.max(0, t), at: add(p, mul(e, Math.max(0, t))), s }
+    if (s > 0 && t >= -tolerance('relativeNoise') && t < 1 - tolerance('relativeNoise') && (best === null || s < best.s)) best = { i, t: Math.max(0, t), at: add(p, mul(e, Math.max(0, t))), s }
   }
   return best
 }
