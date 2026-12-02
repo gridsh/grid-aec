@@ -858,7 +858,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-47: three more, what vaultPiecesRound, vaultPiecesUp and towerWallThickness decide.
   // SHT-63: two more, what a louvre's blade spacing and thickness decide.
   // CMD-125: fourteen more, what a ramp's checks against columns, walls, bays, openings and headroom decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [682, 'developer'],
+  // VEW-125: three more, what seatBlockGap decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [685, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
