@@ -111,6 +111,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * VEW-119: grid_change_opening's set fits under these ceilings (measured all 59,468, edit 32,067).
  * SHT-32: grid_sheet's works layout fits under these ceilings (measured all 56,956).
  * SHT-32: grid_sheet's works layout fits under these ceilings (measured all 59,072).
+ * SHT-32: MEASURE-ME
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_500, view: 11_200, areas: 7_400, write: 10_300, edit: 32_100 }
 
