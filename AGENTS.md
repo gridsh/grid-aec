@@ -72,6 +72,11 @@ Notes for agents and people changing this repository.
   footprint or the plot less its set-backs, on a planning module or none; `cli/src/brief/layout.ts`
   calls it) and `repeatAlong.ts` (a unit repeated along a line or curve, each room cut to an
   outline less its outside wall, its openings carried to the side as cut).
+  WRT-113: `layoutMain.ts` (a first layout's main space, which every room opens off with no hall,
+  the names of the rooms it adds in the plan's language, and a room's least side for a turning
+  circle), `wraps.ts` (a room that `wraps` a neighbour, a band one wall off its outer edge, and a
+  polygon edge that `follows` a room) and `shopfront.ts` (the door kind `shopfront` on a door line:
+  its leaf's place, transom and stall riser; its parts in `geometry/openingParts.ts`).
 - `packages/floorplan/src/geometry/patterns.ts` (LVL-8): opening patterns (`patterns`, C12 in
   `types/floorplan.ts`) expanded into plain openings (`expandPatterns`, `withPatterns`). Every
   reader expands first (`loadPlan` unless read whole, `inspectPlan`, `exportPlan`, the pictures),

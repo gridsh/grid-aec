@@ -1948,6 +1948,7 @@ drawn and measured as before.
 | `fixed` | | glass that does not open | | |
 | `high-level` | | a window set high in its wall, above the plan's cut, drawn dashed | | |
 | `hatch` | | a serving hatch (WRT-109): a lined hole with its sill and head and no glass, drawn with its jambs and its board; never counted as glass, never said to be a window between rooms | | |
+| `shopfront` | one glazed screen as wide and high as the opening, holding one swinging leaf (WRT-113): `opens` is the leaf (`at`, from the opening's edge nearer the wall's start, centred when left out; its `height` the transom's), `riser` the stall riser's height under the fixed glazing either side. Drawn as one frame in plan, elevation and 3D, one opening in every schedule, its clear width its leaf's | | the leaf's quarter disc | `hinge` and `swing` |
 
 `hinge` and `swing` stay in the wall's terms (`start` is the end nearer the wall's start, `left`
 the face its normal points at). An agent need not work them out: `grid_change_opening` takes

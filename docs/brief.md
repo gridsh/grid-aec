@@ -444,6 +444,22 @@ narrow house of a fixed outside width, or a flat whose area is all there is, is 
   to its faces. With `sizes` each room keeps its area where its row has room for it, and the rest
   of the row is a spare room. An area alone is tried as rectangles from a square to
   `layoutLongest` times as long as wide, and the best kept.
+- **A main space** (WRT-113): with no corridor in the brief and three rooms or more, a room whose
+  area is at least that of all the others together (a shop's sales floor, a studio's main room) is
+  the main space. It runs the outline's whole length and the other rooms stand in one row along
+  it, each opening off it, and no hall is added; the answer says so. Without an outline the main
+  space is the north row alone, the others the south row, no hall between.
+- **What Grid adds is named in the plan's language** (WRT-113): the hall and a spare room take
+  the plan's language, else the call's, else the one the brief's room names are plainly in
+  (`Pasillo` in Spanish), and a plan with no language records it.
+- **A room that must hold a turning circle** (WRT-113) is never drawn narrower than it: its
+  wish's `diameter`, the largest `turning_circle` figure that covers it (by name, by use, or
+  unscoped), else, for a room whose name says it is accessible (`Aseo accesible`, `Accessible
+  WC`, `PMR`), Grid's own `useTurningCircle`. In a row the room is widened to it and the others
+  give way in proportion. Ids drop accents: `Almacén` is `almacen`.
+- **A footprint by one side** (WRT-113): a width or depth with the footprint's area gives the
+  other side, the width east-west as stated; one side alone takes the other from the rooms'
+  areas.
 - **`module`** (with an outline, such as `0.91`): every wall between two rooms stands on a line of
   the module, counted from the outside walls' centre lines, and the rooms text starts with the
   module's grid line, so the grid is drawn and its modules counted
