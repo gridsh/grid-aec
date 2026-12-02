@@ -32,7 +32,7 @@
 import polygonClipping, { type Pair } from 'polygon-clipping'
 import { readUse, safeParseFloorPlan, type FloorPlan, type Room, type RoomUse, type Wall } from '../types/floorplan'
 import { english, joined, num, said, type MessageKey, type Values } from '../messages/say'
-import { indexPlan, type PlanIndex } from '../geometry/plan'
+import { indexPlan } from '../geometry/plan'
 import { roomFloorArea, tryRoomPolygon } from '../geometry/room'
 import { floorOf } from '../geometry/floors'
 import { tolerance } from '../geometry/tolerances'
