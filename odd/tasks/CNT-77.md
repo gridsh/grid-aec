@@ -30,7 +30,8 @@ room, and gets its quantities and its picture from Grid instead of working them 
   CNT-68's `shelving` was. No new convention number: C6 holds it.
 - `packages/floorplan/src/geometry/deck.ts` (new): the layout of a deck from its size, height
   and `deck` (`deckLayout`: board rows, joists, post rows and posts, steps' risers and treads),
-  and the takeoff against the plan (`deckTakeoff`: each edge and how much of it lies along a
+  and, in `deckTakeoff.ts` (kept apart so the kinds registry reads nothing of the walls), the
+  takeoff against the plan (`deckTakeoff`: each edge and how much of it lies along a
   wall's outside face on its floor). Pure.
 - `packages/floorplan/src/geometry/deckKinds.ts` (new): the kind's registry entry, its symbol
   and its solid, read from `deckLayout`. Furniture, `underfoot` and `outdoor`, like CNT-72's
