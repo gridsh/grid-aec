@@ -220,6 +220,11 @@
  *   route [<category>] x,y x,y ...   sketch line|shape|rect|arc|text <category> ...   [on <floor>] [id <id>]
  *   raw note|sketch { ...Grid's own JSON... }           writing on the drawing and the sketch (SHT-22): `notes.ts`
  *   base <plan file>                   a fit-out on that base plan (WRT-75): the rooms rest on its walls, `base.ts`
+ *   room <id> "<name>" <use|-> <w> x <d> in <room> at x,y [number "<n>"] [type "<t>"]
+ *   stands|booths <w>x<d> row <letter> <n> <east|west|north|south> at x,y [gap <g>] [rows <k>] [aisle <a>] [in <room>] [use <use>]
+ *                                                      WRT-111: rooms and numbered stands standing free in a hall, zones
+ *                                                      of it with dividing lines of their own (`stands.ts`), added once
+ *                                                      the walls are worked out; no later line names them
  *   bay <id> at x,y, <w> x <l> [turn <deg>] [number <n>] [on <floor>]
  *   bays <group> in <room> along <side> | fill, <w> x <l> ...   or   bays <group> at x,y, <w> x <l>, count <n>, runs <way> ...
  *   ramp <id> ["<name>"] from <floor|room> to <floor|room> [in <room>], <w> wide, straight, runs <way> | helix ... | run x,y ...
@@ -318,6 +323,7 @@ import { wallClearRuns } from '../geometry/openingPlaces'
 import { bandShape, bowedSide, circleShape, rawWallEnds, cornerCount, curvedArea, curveOfPiece, curveWalls, facingAngle, frameAt, ovalShape, segmentShape, stationAt, type CurveCircle, type CurvedShape, type CurvedWall } from './curves'
 import { readingNotes } from '../types/reading'
 import { unitVariants, VARIANT_LINE_WORD, variantOfWords, variantTwice, variantUnitName } from './variants'
+import { isZoneLine, STAND_LINE_WORDS, StandLines, type StandFigures } from './stands'
 import { moduleCrossing, moduleGridFigures, moduleRoomWords, MODULE_GRID_ID, readModuleLine, type ModuleFigures, type ModuleLine } from './moduleGrid'
 
 type P = readonly [number, number]
@@ -1004,6 +1010,8 @@ export interface RoomsResult {
   readonly roomRows?: readonly RoomRowFigures[]
   /** WRT-111: the planning module's grid and the modules each room and floor takes on it; left out when the text declares no grid. */
   readonly moduleGrid?: ModuleFigures
+  /** WRT-111: the stands on each floor and each hall's floor less its zones; left out when the text stands nothing free in a hall. */
+  readonly stands?: StandFigures
 }
 
 /** WRT-96: a row of rooms as written: how many, which way, and each room's inside size. */
@@ -1295,6 +1303,8 @@ class Compiler {
   private readonly projectionLines = new ProjectionLines()
   /** WRT-83: the structural grids, from their own lines and `raw grid` (`grids.ts`). */
   private readonly gridLines = new GridLines()
+  /** WRT-111: the rooms and stands standing free in a hall, added as its zones (`stands.ts`). */
+  readonly standLines = new StandLines()
   /** WRT-83 and WRT-111: the planning module its line sets, and its grid (`moduleGrid.ts`). */
   module: ModuleLine | null = null
 
@@ -1668,6 +1678,8 @@ class Compiler {
     if (BASE_LINE_WORDS.includes(kw)) return this.baseLine.read(this.lines[at - 1] ?? '', at)
     // WRT-88: a bay window on a room's side (`bayWindows.ts`); a parking bay line never has 'in' after 'bay'.
     if (kw === 'bay' && t[1] === 'in') return this.stBay(t, at)
+    // WRT-111: a row of stands or booths, zones of their hall (`stands.ts`), added once the walls are worked out.
+    if (STAND_LINE_WORDS.includes(kw)) return this.standLines.stands(t, at, this.plain, this.floor().id)
     // CNT-46: a bay, a row of bays or a ramp (`parking.ts`), laid out once the rooms are drawn.
     if (PARKING_LINE_WORDS.includes(kw)) return this.parkingLines.read(t, quotedWordsOf(this.lines[at - 1] ?? '', at), at, this.plain, this.cur?.id ?? null)
     // WRT-79: the floor's roof and its roof lights (`roofs.ts`), and the columns (`columns.ts`).
@@ -1733,6 +1745,8 @@ class Compiler {
         this.stFloor(t, at)
         return
       case 'room': {
+        // WRT-111: a room standing in another, away from its walls, is a zone of it (`stands.ts`).
+        if (isZoneLine(t)) return this.standLines.room(t, at, this.plain, this.floor().id)
         const own = this.marked(t, at, 'room')
         const room = this.readRoom(own.words, at, null)
         own.keep(room.id)
@@ -7137,6 +7151,15 @@ function compiled(text: string, options: CompileOptions): { result: RoomsResult;
     }
     if (problems.length > 0) plan = null
   }
+  // WRT-111: rooms and stands standing free in their halls, added as zones once the walls are worked out (`stands.ts`).
+  let standFigures: StandFigures | undefined
+  if (stopped === null && plan !== null && problems.length === 0 && c.standLines.written) {
+    const made = c.standLines.finish(plan)
+    problems = [...problems, ...made.problems]
+    warnings = [...warnings, ...made.warnings]
+    plan = made.problems.length > 0 ? null : made.plan
+    if (made.figures !== null) standFigures = made.figures
+  }
   // WRT-111: the planning module's grid drawn and its modules counted on the plan as written (`moduleGrid.ts`).
   let moduleFigures: ModuleFigures | undefined
   const moduleGrid = c.module?.grid ?? null
@@ -7188,6 +7211,7 @@ function compiled(text: string, options: CompileOptions): { result: RoomsResult;
     ...(c.rawCounts() === null ? {} : { raw: c.rawCounts()! }),
     ...(c.roomRowFigures.length === 0 ? {} : { roomRows: c.roomRowFigures }),
     ...(moduleFigures === undefined ? {} : { moduleGrid: moduleFigures }),
+    ...(standFigures === undefined ? {} : { stands: standFigures }),
   }
   return { result, c }
 }
