@@ -82,6 +82,8 @@ import { overhangSides } from './roofParts'
 import type { Vec2 } from './vec2'
 import { straightPieces, wallFrameAt, wallPointAt } from './wall'
 import { openingParts } from './openingParts'
+import type { OpeningSetAt } from './openingSet'
+import { planOpeningSetAt } from './openingSet'
 import { itemRoom, itemSolid, roomShapes } from './items'
 import { standsOutdoor } from './itemKinds'
 import { roomFloorOffset } from './steps'
@@ -188,7 +190,10 @@ export interface FacadeOpening {
   /** Its sill and its head, from the ground floor's floor level. */
   readonly bottom: number
   readonly top: number
-  /** The thickness of the wall it is cut in, in metres: how deep its reveals are (VEW-49). */
+  /**
+   * The thickness of the wall it is cut in, in metres: how deep its reveals are (VEW-49). VEW-119:
+   * for a door or window set in its wall, the depth from the face seen to its frame.
+   */
   readonly reveal: number
   /** VEW-63: for a window, its parts as seen; a door and a doorless opening have none. */
   readonly window?: FacadeWindow
@@ -777,7 +782,7 @@ function seenWalls(faces: readonly FacadeFace[]): (FacadeFace | null)[] {
  * head as seen (so a window through floors, VEW-47, is worked out whole), and its sill and head,
  * kept inside the face it is in (`bottom` to `top`).
  */
-function windowSeen(seen: FacadeOpening, opening: Opening, wall: Wall, direction: Vec2, across: Vec2, bottom: number, top: number): FacadeWindow {
+function windowSeen(seen: FacadeOpening, opening: Opening, wall: Wall, direction: Vec2, across: Vec2, bottom: number, top: number, setAt: OpeningSetAt | null = null): FacadeWindow {
   const from = opening.offset
   const to = opening.offset + opening.width
   // Which end of the opening is seen on the left: its start end where the wall runs the facade's way.
@@ -793,7 +798,7 @@ function windowSeen(seen: FacadeOpening, opening: Opening, wall: Wall, direction
     const [a, b] = [uAt(along[0]), uAt(along[1])]
     return { u0: fine(Math.min(a, b)), u1: fine(Math.max(a, b)), bottom: fine(zAt(up[0])), top: fine(zAt(up[1])) }
   }
-  const parts = openingParts(opening, wall)
+  const parts = openingParts(opening, wall, setAt)
   const members = parts
     .map((part, order) => ({ part, order, near: ((part.across[0] + part.across[1]) / 2) * outside }))
     .filter(({ part }) => part.part !== 'glass')
@@ -825,6 +830,13 @@ function seenShape(seen: FacadeOpening, opening: Opening, wall: Wall, head: read
   const floor = seen.bottom - opening.sill
   const points = head.map((p) => [uAt(p.u), fine(floor + p.z)] as const).sort((a, b) => a[0] - b[0])
   return [[points[0]![0], seen.bottom], ...points, [points[points.length - 1]![0], seen.bottom]]
+/**
+ * VEW-119: how deep a set door's or window's reveal is seen on a facade: from the face of its wall
+ * the facade looks at to the near face of its frame.
+ */
+function setRevealSeen(setAt: OpeningSetAt, opening: Opening, wall: Wall, direction: Vec2): number {
+  const side = dot(wallFrameAt(wall, opening.offset + opening.width / 2).normal, direction) >= 0 ? 1 : -1
+  return Math.max(0, wall.thickness / 2 - side * setAt.centre - setAt.depth / 2)
 }
 
 /** A face as it is drawn, with what it was found from and its depth. */
@@ -1143,16 +1155,19 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
       const outline = s.points.map(({ p, z }) => [fine(dot(p, across)), fine(z)] as const)
       const us = outline.map(([u]) => u)
       const zs = outline.map(([, z]) => z)
-      const openings = s.openings.map((o) => {
-        const opening = openingById.get(o.id)
-        const owner = wallById.get(o.wall)
+      const openings = s.openings.map((plain) => {
+        const opening = openingById.get(plain.id)
+        const owner = wallById.get(plain.wall)
+        // VEW-119: a door or window set in its wall shows a reveal as deep as its frame is from the face seen.
+        const setAt = opening === undefined || owner === undefined ? null : planOpeningSetAt(plan, opening, owner)
+        const o = setAt === null || owner === undefined || opening === undefined ? plain : { ...plain, reveal: fine(setRevealSeen(setAt, opening, owner, direction)) }
         // WRT-113: a shopfront is seen as a window is, by its parts, with no sill under it.
         if (opening !== undefined && owner !== undefined && isShopfront(opening) && opening.height > 0 && opening.width > 0) return { ...o, window: { ...windowSeen(o, opening, owner, direction, across, Math.min(...zs), Math.max(...zs)), sill: null } }
         if (o.type !== 'window' || opening === undefined || owner === undefined || !(opening.height > 0) || !(opening.width > 0)) return o
         // WRT-109: a window whose top follows the roof is seen as its shape.
         const head = openingHead(plan, opening, owner)
         if (head !== null) return { ...o, outline: seenShape(o, opening, owner, head, across) }
-        return { ...o, window: windowSeen(o, opening, owner, direction, across, Math.min(...zs), Math.max(...zs)) }
+        return { ...o, window: windowSeen(o, opening, owner, direction, across, Math.min(...zs), Math.max(...zs), setAt) }
       })
       const depth = depthOf(s)
       const seenAt = ({ p, z }: { readonly p: Vec2; readonly z: number }): Pair => [fine(dot(p, across)), fine(z)]

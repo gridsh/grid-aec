@@ -22,6 +22,10 @@
  *   Reopened by WRT-3 (lab WR-4): an opening MAY state an `anchor`, what Grid's edits keep its
  *   place from when its wall changes: an end of the wall, or a named room's inside face.
  *   `offset` is still where it is drawn from. Optional, never defaulted (version 1).
+
+  Reopened by VEW-119: a door or window MAY state `set`, where its frame stands in the depth of
+  its wall: `inside` or `outside` (flush with that face), `middle`, or a depth in metres from the
+  outside face to the frame. Unstated, it stands as before. Optional, never defaulted (version 1).
  *
  * C3 · Room boundary
  *   Area is measured from INNER FACES (usable area — what the user walks on).
@@ -1703,6 +1707,14 @@ export const OpeningPartSchema = z.object({
  * rooms. A window's state is read as nothing.
  */
 export const DOOR_STATES = ['locked', 'out-of-use', 'exit-only'] as const
+
+/**
+ * VEW-119 (C2): the words for where a door's or window's frame stands in the depth of its wall:
+ * flush with its inside face, in its middle, or flush with its outside face. A number in their
+ * place is a depth in metres from the outside face to the frame.
+ */
+export const OPENING_SET_PLACES = ['inside', 'middle', 'outside'] as const
+export type OpeningSetPlace = (typeof OPENING_SET_PLACES)[number]
 export type DoorState = (typeof DOOR_STATES)[number]
 
 /** CNT-15 (C24): an opening's own `typed` from what `withTypes` marked; a file's own is not read. */
@@ -1768,6 +1780,9 @@ export const OpeningFieldsSchema = z.object({
   // each fills what the opening leaves out. Optional and never defaulted (version 1).
   doorType: text('id').pipe(z.string().min(1)).optional(),
   windowType: text('id').pipe(z.string().min(1)).optional(),
+  // VEW-119 (C2): where its frame stands in the depth of its wall (OPENING_SET_PLACES, or metres
+  // in from the outside face; `geometry/openingSet.ts`). Optional and never defaulted (version 1).
+  set: z.union([z.enum(OPENING_SET_PLACES), finite().nonnegative()]).optional(),
   // ARE-104: whether a door or doorless opening can be passed (DOOR_STATES). Read by the route
   // graph alone (`floorGraph`). Optional and never defaulted (version 1): unstated, it is in use.
   state: z.enum(DOOR_STATES).optional(),

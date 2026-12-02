@@ -464,6 +464,8 @@ export const CODES = {
     values: (): Values => ({ wide: num(figureText(tolerance('wideSingleLeaf'))) })
   },
   'opening/kind-not-for-type': {},
+  // VEW-119: a door or window set deeper than its wall leaves room for.
+  'opening/set-too-deep': {},
   'opening/part-too-large': {},
   'opening/crosses-wall': {},
   'opening/fills-wall': {},

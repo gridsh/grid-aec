@@ -770,7 +770,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-134: one more, what askStep decides.
   // CMD-131: five more, what readBackMoved, readBackTurn and readBackParallel decide.
   // CMD-129: four more, homeOverShare's description.
-  'packages/floorplan/src/geometry/tolerances.ts': [623, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [624, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

@@ -53,6 +53,7 @@ import { planMarks } from './marks'
 import type { MarkedPart, OpeningKind, OpeningPart, Phase } from '../types/floorplan'
 import { statedKind } from './openingKinds'
 import { glassLines } from './glassWalls'
+import { planOpeningSetAt } from './openingSet'
 import { planSite, siteExtent, type PlanSite } from './plot'
 import { siteFloors } from './site'
 import { flatOutlines, type PlanFlatOutline } from './flats'
@@ -181,6 +182,11 @@ export interface PlanOpening {
   readonly kind?: OpeningKind
   /** CNT-14: the part of it that opens, when the plan states one. */
   readonly opens?: OpeningPart
+  /**
+   * VEW-119: a door or window set in its wall (`set`): the middle of its frame, in metres from the
+   * axis along `normal`. Its glass, its tracks and its frame are drawn there. Left out when unset.
+   */
+  readonly setAt?: number
   /** CNT-14: how high it is, from its sill, for a symbol that shows what lies overhead (a garage door). */
   readonly height?: number
   /** WRT-6: the plan marks the opening, or a value of it, assumed. Left out when it does not. */
@@ -612,6 +618,7 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
       const axis = openingAxis(sound, opening, wall)
       const hole = axis?.bends === true ? axis.chord : openingChord(wall, span.from, span.to)
       const kind = statedKind(opening.type, opening.kind)
+      const setAt = planOpeningSetAt(plan, opening, wall)
       openings.push({
         id: opening.id,
         wallId: wall.id,
@@ -630,6 +637,7 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
         ...(kind !== null && { kind }),
         ...(opening.opens !== undefined && { opens: opening.opens }),
         height: opening.height,
+        ...(setAt !== null && { setAt: setAt.centre }),
         ...assumed('opening', opening.id),
         ...phaseOf(opening.id),
         // SHT-10: a window wholly above the plan's cut is drawn dashed.

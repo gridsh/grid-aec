@@ -51,6 +51,8 @@ import type { MultiPolygon } from 'polygon-clipping'
 import type { OpeningKind } from '../types/floorplan'
 import type { OpeningBox, OpeningPartKind } from './openingParts'
 import { openingParts } from './openingParts'
+import type { OpeningSetAt } from './openingSet'
+import { planOpeningSetAt } from './openingSet'
 import { openingAxis, openingsCutting, runGuests, type AxisPoint } from './openingRun'
 import { statedKind } from './openingKinds'
 import { openingGlazed, wallGlazed } from './partTypes'
@@ -359,10 +361,11 @@ export interface SceneOpening {
  * `walls` are the walls about it, for an opening that runs on past its wall's end along a smooth
  * run (`openingRun.ts`).
  */
-export function sceneOpening(opening: Opening, wall: Wall, walls: readonly Wall[] = [wall], top: readonly WallTopPoint[] | null = null): SceneOpening | null {
+export function sceneOpening(opening: Opening, wall: Wall, walls: readonly Wall[] = [wall], top: readonly WallTopPoint[] | null = null, setAt: OpeningSetAt | null = null): SceneOpening | null {
   if (opening.type === 'opening') return null
+  // VEW-119: a door or window set in its wall stands where its set puts it (`openingSet.ts`).
   // WRT-109: a window whose top follows the roof, its frame and glass cut to its head.
-  const boxes = openingParts(opening, wall)
+  const boxes = openingParts(opening, wall, setAt)
   const parts = followsRoof(opening) ? underHead(boxes, opening, headAlong(opening, wall, top)) : boxes
   if (parts.length === 0) return null
   const span = openingSpan(opening)
@@ -767,7 +770,7 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
     for (const opening of usable) {
       // A copy cut from another wall's opening is drawn there, once.
       if (opening.wall !== wall.id) continue
-      const parts = sceneOpening(opening, wall, sound, top)
+      const parts = sceneOpening(opening, wall, sound, top, planOpeningSetAt(plan, opening, wall))
       if (parts !== null) openings.push(parts.type === 'door' && openingGlazed(plan, opening) ? { ...parts, glazed: true } : parts)
     }
   }

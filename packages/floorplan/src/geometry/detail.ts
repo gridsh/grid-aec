@@ -114,6 +114,8 @@ const NO_DETAIL: OpeningDetail = { frames: [], glass: [], sills: [] }
  * than the wall), as the 3D model draws them. A window's glass is two panes `glassThickness` apart
  * in the middle of the wall, and its sills a line along each face, `sillProjection` out from it and
  * as far past each side of the hole. A doorless opening, and an opening in a dividing line, have none.
+ * VEW-119: a door or window set in its wall has its frame, `frameDepth` deep, and its glass where
+ * the set puts them (`setAt`).
  */
 export function openingDetail(opening: PlanOpening): OpeningDetail {
   if (opening.type === 'opening' || !(opening.thickness > 0)) return NO_DETAIL
@@ -124,14 +126,15 @@ export function openingDetail(opening: PlanOpening): OpeningDetail {
   const at = (t: number, by: number): Vec2 => ({ x: opening.from.x + along.x * t + n.x * by, y: opening.from.y + along.y * t + n.y * by })
   const face = Math.min(limit('frameFace'), span / 2)
   const window = opening.type === 'window'
-  const half = window ? Math.min(limit('frameDepth'), opening.thickness) / 2 : opening.thickness / 2
-  const frame = (t0: number, t1: number): Vec2[] => [at(t0, -half), at(t1, -half), at(t1, half), at(t0, half)]
+  const c = opening.setAt ?? 0
+  const half = window || opening.setAt !== undefined ? Math.min(limit('frameDepth'), opening.thickness) / 2 : opening.thickness / 2
+  const frame = (t0: number, t1: number): Vec2[] => [at(t0, c - half), at(t1, c - half), at(t1, c + half), at(t0, c + half)]
   const frames = [frame(0, face), frame(span - face, span)]
   if (!window) return { frames, glass: [], sills: [] }
   const pane = Math.min(limit('glassThickness'), half) / 2
   const glass: Segment[] = [
-    [at(face, -pane), at(span - face, -pane)],
-    [at(face, pane), at(span - face, pane)]
+    [at(face, c - pane), at(span - face, c - pane)],
+    [at(face, c + pane), at(span - face, c + pane)]
   ]
   const out = limit('sillProjection')
   const wall = opening.thickness / 2

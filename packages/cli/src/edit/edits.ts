@@ -49,6 +49,8 @@ export type OpeningChange = Partial<{ [K in 'offset' | 'type' | 'hinge' | 'swing
   ontoGround?: number | null
   /** ARE-104: locked, out of use or exit only; null takes it out, so it is in use. */
   state?: Opening['state'] | null
+  /** VEW-119: where its frame stands in the depth of its wall; null takes it out. */
+  set?: Opening['set'] | null
 }
 
 /** A change to one room. `null` takes a key out. `partOf` makes it a zone of that room (CNT-8). */
@@ -430,6 +432,8 @@ export interface OpeningChangeRequest {
   readonly ontoGround?: number | null
   /** ARE-93: true names it the plan's front door; false takes that name off it. */
   readonly front?: boolean
+  /** VEW-119: where its frame stands in the depth of its wall (`set`), or null to take it out. */
+  readonly set?: Opening['set'] | null
 }
 
 const sideName = (side: unknown): string | null => (typeof side === 'object' && side !== null && 'room' in side ? (side as { room: string }).room : side === 'outside' ? 'outside' : null)
@@ -643,6 +647,12 @@ export function changeOpening(survey: Survey, id: string, request: OpeningChange
   if (request.ontoGround !== undefined && request.ontoGround !== (opening.ontoGround ?? null)) {
     change.ontoGround = request.ontoGround
     said.push(english(request.ontoGround === null ? sentence('edit.opening.ontoGroundCleared', { opening: doorName }) : sentence('edit.opening.ontoGround', { opening: doorName, level: num(String(r3(request.ontoGround))) })))
+  }
+  // VEW-119: where a door's or window's frame stands in the depth of its wall.
+  if (request.set !== undefined && request.set !== (opening.set ?? null)) {
+    if (request.set !== null && type === 'opening') throw new EditRefused(english(sentence('edit.opening.setDoorless')))
+    change.set = request.set
+    said.push(english(request.set === null ? sentence('edit.opening.setCleared', { opening: name(opening.id) }) : typeof request.set === 'number' ? sentence('edit.opening.setDepth', { opening: name(opening.id), depth: num(String(r3(request.set))) }) : sentence(`edit.opening.set.${request.set}`, { opening: name(opening.id) })))
   }
   const isFront = plan.front?.opening === id
   if (request.front === true && !isFront) {

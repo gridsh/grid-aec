@@ -1988,6 +1988,28 @@ the kind, the part and the handing.
 | `opening/part-too-large` | A part that opens wider or higher than the opening, or on a fixed window or a doorless opening. It is taken as the whole opening |
 | `floor/not-checked-door-swings` | Not checked: the doors on a floor whose kind swings or folds and that state neither `hinge` nor `swing`. Each is drawn with a "?" on a sheet and its sweep is not checked |
 
+### A door or window set in its wall
+
+A door or window may say where its frame stands in the depth of its wall (VEW-119), `set`:
+`"outside"` or `"inside"` (flush with that face), `"middle"`, or a depth in metres from the
+outside face to the frame, `{ "id": "w-1", …, "set": 0.35 }` for a deep reveal in a 0.5 m wall.
+The outside face is the face of the wall with no room on it, or only outdoor space, at the
+opening's middle; on a wall with rooms on both faces, or on neither, it is the wall's right face as
+walked from start to end. Unstated, a window's frame stands in the middle of its wall and a door's
+lines its whole depth, as before; a doorless opening has no frame and its set is not read.
+
+The 3D views, the OBJ, the GLB and the IFC put the frame (`frameDepth` deep), the sashes, the
+glass and a door's leaves at the set; the plan puts the glass, a sliding or pocket opening's
+tracks and, drawn in detail, the frame there, while the wall's faces and a swinging leaf stay
+where they were (the DXF's blocks draw it as before); a facade draws the reveal as deep as the face it looks at is from the frame. The
+estimate (`grid_measure what=estimate`) adds `reveals:outside` and `reveals:inside` beside the
+total once any opening states a set. `grid_change_opening` takes `set` (`none` takes it out).
+Rooms text writes it with a `raw opening` line for now.
+
+| Code | What it says |
+|---|---|
+| `opening/set-too-deep` | A set deeper than its wall leaves room for its frame. It is drawn set flush with the inside face |
+
 ## Named wall, door and window types, and finishes
 
 A plan may hold a short list of named types in `types`, and a wall, a door or a window may name

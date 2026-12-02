@@ -40,6 +40,7 @@ import { en as englishWords } from '../../messages/en'
 import { openingGlazed, openingTypeOf, roomFinishes, roomHasNoSkirting, typeMaterial, wallGlazed, wallTypeOf } from '../partTypes'
 import { doorKindOf, statedKind } from '../openingKinds'
 import { openingParts } from '../openingParts'
+import { planOpeningSetAt } from '../openingSet'
 import { planFloors, planForFloor } from '../floors'
 import { planBuildings } from '../buildings'
 import { isMassing, statedOutline } from '../massing'
@@ -933,6 +934,8 @@ interface WallElement {
   readonly curved: boolean
   /** CMD-26: whether it faces outside (`wallExposure`), which its doors and windows share. */
   readonly outside: boolean
+  /** VEW-119: its floor's index, where a set door's or window's outside face is found. */
+  readonly index: PlanIndex
   /** LVL-6: its body's height, the highest point of the top a roof leaves it, else its own. */
   readonly height: number
   /** LVL-6: its side along the axis under its top, and its body's volume, cut by the roof. */
@@ -1039,7 +1042,7 @@ function writeWall(c: Context, storey: Storey, wall: Wall, ends: WallEnds | unde
   const ring = outline ?? [{ x: 0, y: -half }, { x: axis.length, y: -half }, { x: axis.length, y: half }, { x: 0, y: half }]
   const side = top === null ? axis.length * peak : faceUnderTop(top, 0, axis.length)
   const volume = cuts.length === 0 ? footprint * peak : volumeUnder([...planes, { z0: peak, gx: 0, gy: 0 }], [[ringOf(ring)]])
-  return { id, placement: wallPlacement, wall, length: axis.length, footprint, height: peak, side, volume, cut: cuts.length > 0, curved: false, outside: wallExposure(storey.model.index, wall.id) === 'exterior' }
+  return { id, placement: wallPlacement, wall, length: axis.length, footprint, height: peak, side, volume, cut: cuts.length > 0, curved: false, outside: wallExposure(storey.model.index, wall.id) === 'exterior', index: storey.model.index }
 }
 
 /**
@@ -1089,7 +1092,7 @@ function writeCurvedWall(c: Context, storey: Storey, wall: Wall, curve: WallCurv
   notePhase(c, id, 'wall', wall.id)
   // The roof does not cut a curved wall (LVL-6's wall tops follow straight walls): it is measured at its own height.
   const bodyArea = footprintArea(footprint)
-  return { id, placement: wallPlacement, wall, length: curve.length, footprint: bodyArea, height: wall.height, side: curve.length * wall.height, volume: bodyArea * wall.height, cut: false, curved: true, outside: wallExposure(storey.model.index, wall.id) === 'exterior' }
+  return { id, placement: wallPlacement, wall, length: curve.length, footprint: bodyArea, height: wall.height, side: curve.length * wall.height, volume: bodyArea * wall.height, cut: false, curved: true, outside: wallExposure(storey.model.index, wall.id) === 'exterior', index: storey.model.index }
 }
 
 /** A ring of points counter-clockwise, as a profile's outline runs. */
@@ -1561,7 +1564,8 @@ function writeOpening(c: Context, element: WallElement, opening: Opening): numbe
   const along = width / opening.width
   // CMD-55: a glazed door's leaves are glass, as the 3D view draws them.
   const glassLeaves = opening.type === 'door' && openingGlazed(c.plan, opening)
-  const solids = openingParts(opening, wall).map((part) => {
+  // VEW-119: a door or window set in its wall has its parts where the set puts them.
+  const solids = openingParts(opening, wall, planOpeningSetAt(element.index.plan, opening, wall)).map((part) => {
     const x0 = (part.along[0] - opening.offset) * along
     const x1 = (part.along[1] - opening.offset) * along
     const [cx, cy] = turned ? [width - (x0 + x1) / 2, -(part.across[0] + part.across[1]) / 2] : [(x0 + x1) / 2, (part.across[0] + part.across[1]) / 2]
