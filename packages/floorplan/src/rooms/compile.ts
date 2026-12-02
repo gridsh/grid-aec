@@ -38,6 +38,10 @@
  *       same line is refused, never read as a move (WRT-63)
  *   room <id> "<name>" <use|-> polygon x,y follows <room> x,y ...     WRT-113 (`wraps.ts`): the edge
  *       between the two points follows that room's outer edge, one wall off it, the shorter way
+ *   room <id> "<name>" <use|-> polygon x,y x,y x,y ... corners round <r>   WRT-114 (`corners.ts`): every
+ *       corner an arc of that radius tangent to its two sides, its walls curved
+ *   room <id> "<name>" <use|-> <outline> around <room> [<room> ...]   WRT-114 (`holes.ts`): the room
+ *       is its outline less those rooms and the wall round each, a hole in it for each standing free
  *   room <id> "<name>" <use|-> wraps <room> depth <d> [from <deg>] [sweep <deg>]   WRT-113: a band
  *       round that room's outer edge, one wall off it and <d> deep, kept to the sector written and
  *       cut by the rooms above it, each with its wall between; a ring wholly round it is refused
@@ -330,6 +334,8 @@ import { soffitAt, underStair, type UnderWords } from './underStair'
 import { planStairs } from '../geometry/stairs'
 import { wallClearRuns } from '../geometry/openingPlaces'
 import { followEdge, wrapShape } from './wraps'
+import { roundedCorners } from './corners'
+import { aroundShape } from './holes'
 import { leafAtFromWords, noShopfrontWords, readShopfrontWord, shopfrontRefused, type ShopfrontWords } from './shopfront'
 import { bandShape, bowedSide, circleShape, rawWallEnds, cornerCount, curvedArea, curveOfPiece, curveWalls, facingAngle, frameAt, ovalShape, segmentShape, stationAt, type CurveCircle, type CurvedShape, type CurvedWall } from './curves'
 import { readingNotes } from '../types/reading'
@@ -479,6 +485,8 @@ const ROOM_LINE_WORDS: Readonly<Record<string, readonly string[]>> = {
   arc: ['<degrees>'],
   band: ['<m>', 'to', '<m>'],
   wraps: ['<room>', 'depth', '<m>'],
+  corners: ['round', '<m>'],
+  around: ['<room>'],
   walls: ['<t>'],
   wall: ['<t>'],
   height: ['<m>'],
@@ -764,6 +772,8 @@ interface RoomDraft {
   rest?: { bare: boolean }
   /** WRT-106: the holes in it, clockwise: the rooms standing free in a room left over (ARE-6). */
   holes?: P[][]
+  /** WRT-114: the rooms it goes round (`around <room> ...`), cut out of its outline once its floor's rooms are placed. */
+  around?: string[]
   /** WRT-106: the stair it stands under (`under <stair> [<length>]`), placed with its floor's walls. */
   under?: UnderWords
 }
@@ -2258,6 +2268,8 @@ class Compiler {
     // WRT-113: a band round a neighbour (`wraps`), and the polygon's edges that follow one (`follows`), after the point they start at.
     let wraps: { ref: string; depth: number; from: number | null; sweep: number | null } | null = null
     const follows: Array<{ after: number; ref: string }> = []
+    // WRT-114: a polygon's corners rounded to this radius (`corners round <r>`).
+    let cornersRound: number | null = null
     const place: { at?: P; dir?: string; ref?: string; align?: string; shift?: number; until?: string; untilNear?: boolean; inside?: string; corner?: string; open?: boolean; openTo?: string; wallT?: number; wallKind?: WallKind | null } = {}
     // WRT-55: a room goes in one place and has one size: a second is refused by name, never read over the first.
     const placedBy: string[] = []
@@ -2446,6 +2458,20 @@ class Compiler {
         // WRT-106: the room stands under a stair's flight (`underStair.ts`), with how far back it runs.
         room.under = { stair: t[i + 1]!, length: i + 2 < t.length && isNumberWord(t[i + 2]!) ? numberOf(t[i + 2]!, at, this.plain) : null }
         i += room.under.length === null ? 2 : 3
+      } else if (w === 'corners') {
+        // WRT-114: `corners round <r>`, a polygon's corners rounded (`corners.ts`).
+        if (t[i + 1] !== 'round' || i + 2 >= t.length || !isNumberWord(t[i + 2]!) || cornersRound !== null) this.stop('rooms/syntax', at, english(said('rooms.corners.form', { line: at, room: id })))
+        cornersRound = numberOf(t[i + 2]!, at, this.plain)
+        if (!(cornersRound > 0)) this.stop('rooms/size', at, english(said('rooms.corners.form', { line: at, room: id })))
+        i += 3
+      } else if (w === 'around') {
+        // WRT-114: `around <room> [<room> ...]`, the rooms it goes round, each a hole in it (`holes.ts`).
+        if (i + 1 >= t.length || room.around !== undefined) this.stop('rooms/syntax', at, english(said('rooms.around.form', { line: at, room: id })))
+        const named: string[] = []
+        i++
+        while (i < t.length && !Object.hasOwn(ROOM_LINE_WORDS, t[i]!) && !isNumberWord(t[i]!)) named.push(t[i++]!)
+        if (named.length === 0) this.stop('rooms/syntax', at, english(said('rooms.around.form', { line: at, room: id })))
+        room.around = named
       } else if (w === 'rest') {
         // WRT-106: the room is what the floor's other rooms leave (`rest.ts`).
         room.rest = { bare: true }
@@ -2468,6 +2494,13 @@ class Compiler {
     if (room.conditioned !== null && room.outdoor !== null) {
       this.warn('rooms/conditioned-outdoor', at, english(said('rooms.room.conditionedNever', { line: at, room: sayName(id), word: room.conditioned ? 'conditioned' : 'unconditioned' })))
       room.conditioned = null
+    }
+    // WRT-114: rounded corners are a polygon's, and a room goes round others from its own outline, on its floor.
+    if (cornersRound !== null && (poly === null || follows.length > 0)) this.stop('rooms/syntax', at, english(said('rooms.corners.polygon', { line: at, room: id, word: poly === null ? (sizedBy[0] ?? placedBy[0] ?? 'rest') : 'follows' })))
+    if (room.around !== undefined) {
+      const word = ctx !== null ? 'unit' : room.rest !== undefined ? 'rest' : room.under !== undefined ? 'under' : wraps !== null ? 'wraps' : room.through !== null ? 'through' : place.inside !== undefined ? 'inside' : null
+      if (word !== null) this.stop('rooms/syntax', at, english(said('rooms.around.with', { line: at, room: id, word })))
+      if (room.around.includes(id)) this.stop('rooms/syntax', at, english(said('rooms.around.itself', { line: at, room: id })))
     }
     if (room.under !== undefined) {
       // WRT-106: a room under a stair is placed by the stair, once its floor's rooms are placed.
@@ -2511,6 +2544,7 @@ class Compiler {
       if (mx) pts = pts.map((p) => [-p[0], p[1]] as P)
       if (my) pts = pts.map((p) => [p[0], -p[1]] as P)
       room.poly = follows.length > 0 ? this.followedPoly(room, pts, follows, at, ctx) : cleanPoly(pts)
+      if (cornersRound !== null) this.roundCorners(room, cornersRound, at)
       room.box = boxOf([room.poly])
       if (!polyMeant) {
         this.side(at, id, 'width', room.box[2] - room.box[0], 'polygon')
@@ -4412,6 +4446,7 @@ class Compiler {
   private derive(fl: FloorDraft): { edges: Edge[]; raws: RawWall[] } {
     this.underOn(fl)
     this.restOn(fl)
+    this.aroundOn(fl)
     const rooms = [...fl.rooms.values()]
     const order = new Map(rooms.map((r, i) => [r.id, i]))
     const edges: Edge[] = []
@@ -5060,6 +5095,48 @@ class Compiler {
     }
   }
 
+  /** WRT-114: a polygon room's corners rounded (`corners.ts`), each corner's circle kept so its walls are curved. */
+  private roundCorners(room: RoomDraft, r: number, at: number): void {
+    const mm = (v: number): string => String(Math.round(v * 1000) / 1000)
+    const done = roundedCorners(room.poly, r)
+    if ('tooLarge' in done) {
+      const [p, q] = done.tooLarge.side
+      this.stop('rooms/size', at, english(said('rooms.corners.tooLarge', { line: at, room: room.id, r: num(mm(r)), from: `${mm(p[0])},${mm(p[1])}`, to: `${mm(q[0])},${mm(q[1])}`, length: num(mm(done.tooLarge.length)), takes: num(mm(done.tooLarge.takes)), most: num(mm(done.tooLarge.most)) })))
+    }
+    const { shape } = done as { shape: CurvedShape }
+    room.poly = shape.poly
+    if (shape.curves.length > 0) room.curves = [...(room.curves ?? []), ...shape.curves]
+  }
+
+  /**
+   * WRT-114: the rooms that go round others (`around`, `holes.ts`), worked out once the floor's
+   * rooms are placed: each its outline less the rooms it names, each grown by the wall between.
+   */
+  private aroundOn(fl: FloorDraft): void {
+    for (const room of [...fl.rooms.values()].filter((r) => r.around !== undefined)) {
+      const inner = room.around!.map((ref) => {
+        const found = fl.rooms.get(ref)
+        if (found === undefined || found.poly.length < 3) {
+          const meant = likelyMeant(ref, [...fl.rooms.keys()])
+          this.stop('rooms/unknown-room', room.line, english(said('rooms.around.unknown', { line: room.line, room: room.id, ref, floor: fl.id, nearest: meant === null ? '' : said('rooms.wall.unknownRoom.nearest', { nearest: meant }) })))
+        }
+        return found!
+      })
+      const shape = aroundShape(room.poly, inner.map((r) => grownOutline(r.poly, this.gapBetween(room, [r], fl))))
+      if ('pieces' in shape) {
+        if (shape.pieces.length === 0) this.stop('rooms/size', room.line, english(said('rooms.around.nothing', { line: room.line, room: room.id })))
+        const pieces = joined(shape.pieces.map((piece) => said('rooms.rest.piece', { area: num(f2(piece.area)), at: `${f2(piece.at[0])},${f2(piece.at[1])}` })), 'join.comma', 'join.and')
+        this.stop('rooms/size', room.line, english(said('rooms.around.pieces', { line: room.line, room: room.id, count: shape.pieces.length, pieces })))
+      }
+      const { outline, holes, area } = (shape as { shape: { outline: P[]; holes: P[][]; area: number } }).shape
+      room.poly = cleanPoly(outline)
+      room.holes = holes.map((h) => cleanPoly(h).reverse())
+      if (room.holes.length === 0) delete room.holes
+      room.box = boxOf([room.poly])
+      this.guesses.push(english(said('rooms.around.made', { line: room.line, room: room.id, area: num(f2(area)), rooms: joined(inner.map((r) => `'${r.id}'`), 'join.comma', 'join.and'), holes: holes.length })))
+    }
+  }
+
   /**
    * WRT-106: the room a floor's other rooms leave (`rest`, `rest.ts`), worked out once they are all
    * placed: its outline (the box round them, or its own) less each of them and the wall between.
@@ -5124,7 +5201,10 @@ class Compiler {
           const fitsY = bb[3] - bb[1] < ab[3] - ab[1] + eps()
           const fits = fitsX && fitsY && (bb[2] - bb[0] < ab[2] - ab[0] - eps() || bb[3] - bb[1] < ab[3] - ab[1] - eps())
           const corner = fits ? said('rooms.overlap.corner', { a: a.id, b: b.id }) : ''
-          this.problem('rooms/overlap', b.line, english(said('rooms.overlap', { a: a.id, aLine: a.line, b: b.id, bLine: b.line, ox: num(f2(ox)), oy: num(f2(oy)), move, corner })))
+          // WRT-114: a room standing free inside another is a hole in it, written 'around' on the outer one's line.
+          const freeIn = (outer: Box, inside: Box): boolean => inside[0] > outer[0] + eps() && inside[1] > outer[1] + eps() && inside[2] < outer[2] - eps() && inside[3] < outer[3] - eps()
+          const hole = freeIn(ab, bb) ? said('rooms.overlap.hole', { outer: a.id, inner: b.id, corner }) : freeIn(bb, ab) ? said('rooms.overlap.hole', { outer: b.id, inner: a.id, corner }) : corner
+          this.problem('rooms/overlap', b.line, english(said('rooms.overlap', { a: a.id, aLine: a.line, b: b.id, bLine: b.line, ox: num(f2(ox)), oy: num(f2(oy)), move, corner: hole })))
         }
       }
     }

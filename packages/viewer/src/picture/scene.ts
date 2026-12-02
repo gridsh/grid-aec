@@ -22,7 +22,7 @@
  *
  * Pure: no DOM, no React.
  */
-import type { Dimension, Ghosts, OpeningSymbol, PlanAbove, PlanDrawing, PlanOpening, PlanRoom, PlanWall, ScheduleMark, SymbolPart, Vec2, WallDrawnKind } from '@ongrid/floorplan/geometry'
+import type { Dimension, Ghosts, OpeningSymbol, PlanAbove, PlanDrawing, PlanOpening, PlanRamp, PlanRoom, PlanWall, ScheduleMark, SymbolPart, Vec2, WallDrawnKind } from '@ongrid/floorplan/geometry'
 import { BAY_KIND_SYMBOLS, boundsWithDimensions, clearedRooms, guessedDoorKind, hatchLines, isPointKind, openingDetail, openingSymbol, roomDimensions, slopeText, traceWall, wallDrawnKind } from '@ongrid/floorplan/geometry'
 import type { DoorHanding } from '../canvas2d/doorHanding'
 import { doorSymbolOf } from '../canvas2d/doorSymbol'
@@ -341,6 +341,8 @@ export function paints(named: Look, mpp: number, paperScale: number | undefined)
     // the bay's number and the ramp's slope in the dimensions' text colour.
     bay: { fill: 'none', stroke: ink, 'stroke-width': width('stair'), 'stroke-linejoin': 'miter' } as Attrs,
     ramp: { fill: 'none', stroke: ink, 'stroke-width': width('stair') } as Attrs,
+    // WRT-114: a curved ramp's turns over or under this floor's, dashed.
+    rampOther: { fill: 'none', stroke: ink, 'stroke-width': width('stair'), 'stroke-dasharray': dashes('above') } as Attrs,
     rampArrow: { fill: ink, stroke: 'none' } as Attrs,
     bayNumber: text(look.dimensionText, TEXT_PX.bayNumber),
     /** CNT-55: a labelled item's label (a fryer, a range), inside it, at a bay number's size. */
@@ -420,6 +422,31 @@ export function paints(named: Look, mpp: number, paperScale: number | undefined)
 export type Paints = ReturnType<typeof paints>
 
 const virtualPath = (points: readonly Vec2[]): string => `M${points.map((p) => `${p.x},${-p.y}`).join('L')}`
+
+/** WRT-114: an arc round `c` at radius `r` from angle `start` turning `sweep` (radians, counter-clockwise, at most half a turn), as a path. */
+function arcPath(c: Vec2, r: number, start: number, sweep: number): string {
+  const at = (a: number): string => `${(c.x + r * Math.cos(a)).toFixed(4)},${(-(c.y + r * Math.sin(a))).toFixed(4)}`
+  // The plan's y runs up and the picture's down, so a counter-clockwise turn on plan is the SVG's positive sweep.
+  return `M${at(start)}A${r.toFixed(4)},${r.toFixed(4)} 0 0,${sweep > 0 ? 1 : 0} ${at(start + sweep)}`
+}
+
+/** WRT-114: a curved ramp's two edges and middle line as arcs, its turns over or under this floor's dashed, and a line across each end. */
+function curvedRampNodes(curve: NonNullable<PlanRamp['curve']>, solid: Attrs, dashed: Attrs): SvgNode[] {
+  const nodes: SvgNode[] = []
+  curve.arcs.forEach((arc, index) => {
+    const paint = arc.dashed ? dashed : solid
+    const d = [curve.outer, ...(curve.inner > 0 ? [curve.inner] : [])].map((r) => arcPath(curve.centre, r, arc.start, arc.sweep)).join('')
+    nodes.push(el('path', { 'data-part': 'ramp-outline', 'data-dashed': arc.dashed ? 'true' : undefined, d, ...paint }, [], `arc:${index}`))
+    nodes.push(el('path', { 'data-part': 'ramp-line', 'data-dashed': arc.dashed ? 'true' : undefined, d: arcPath(curve.centre, curve.middle, arc.start, arc.sweep), ...paint }, [], `line:${index}`))
+  })
+  const first = curve.arcs[0]
+  const last = curve.arcs[curve.arcs.length - 1]
+  if (first !== undefined && last !== undefined) {
+    const across = (a: number): Vec2[] => [curve.inner, curve.outer].map((r) => ({ x: curve.centre.x + r * Math.cos(a), y: curve.centre.y + r * Math.sin(a) }))
+    nodes.push(el('path', { 'data-part': 'ramp-end', d: virtualPath(across(first.start)) + virtualPath(across(last.start + last.sweep)), ...solid }))
+  }
+  return nodes
+}
 
 /** A dividing line's points: its two ends, or a curved one's stations (CNT-18). */
 const linePoints = (wall: PlanWall): readonly Vec2[] => wall.curve?.path ?? wall.centerline
@@ -1429,8 +1456,11 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     .filter((label) => label.bay === null)
     .forEach((label, index) => out.push(el('g', { 'data-part': 'bay-range', 'pointer-events': 'none', 'aria-hidden': 'true', transform: labelTransform(label.at, mpp) }, [el('text', { dy: String(DIMENSION_DY), ...paint.bayNumber }, [label.text])], `bay-range:${index}`)))
   for (const ramp of drawing.ramps ?? []) {
-    const children: SvgNode[] = ramp.pieces.map((piece, index) => el('path', { 'data-part': 'ramp-outline', d: pathOf(piece), ...paint.ramp }, [], String(index)))
-    children.push(el('path', { 'data-part': 'ramp-line', d: virtualPath(ramp.line), ...paint.ramp }))
+    // WRT-114: a curved ramp is drawn as true arcs, its other turns dashed.
+    const children: SvgNode[] =
+      ramp.curve !== undefined
+        ? curvedRampNodes(ramp.curve, paint.ramp, paint.rampOther)
+        : [...ramp.pieces.map((piece, index) => el('path', { 'data-part': 'ramp-outline', d: pathOf(piece), ...paint.ramp }, [], String(index))), el('path', { 'data-part': 'ramp-line', d: virtualPath(ramp.line), ...paint.ramp })]
     if (ramp.arrow !== null) children.push(el('path', { 'data-part': 'ramp-arrow', d: pathOf(ramp.arrow), ...paint.rampArrow }))
     children.push(
       el('g', { transform: labelTransform(ramp.labelAt, mpp) }, [

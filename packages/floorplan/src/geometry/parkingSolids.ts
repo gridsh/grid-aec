@@ -56,8 +56,41 @@ export interface RampBody {
   readonly turns: readonly RampTurn[]
 }
 
+/**
+ * WRT-114: a curved ramp's body: one stretch per step of its middle line, the band between its two
+ * edges across that step, its levels by the length walked along the arc, and no level turns.
+ */
+function curvedRampBody(ramp: RampLayout, curve: NonNullable<RampLayout['curve']>): RampBody {
+  const none = tolerance('noLength')
+  const line = ramp.line
+  const inner = Math.max(0, curve.radius - ramp.width / 2)
+  const outer = curve.radius + ramp.width / 2
+  const angleOf = (p: Vec2): number => Math.atan2(p.y - curve.centre.y, p.x - curve.centre.x)
+  const at = (r: number, a: number): Vec2 => ({ x: curve.centre.x + r * Math.cos(a), y: curve.centre.y + r * Math.sin(a) })
+  const levelAt = (walked: number): number => ramp.lower.level + (ramp.length > 0 ? (ramp.rise * walked) / ramp.length : 0)
+  const stretches: RampStretch[] = []
+  let walked = 0
+  for (let i = 1; i < line.length; i++) {
+    const from = line[i - 1]!
+    const to = line[i]!
+    const length = distance(from, to)
+    if (length <= none) continue
+    const a = angleOf(from)
+    let turn = angleOf(to) - a
+    if (turn > Math.PI) turn -= 2 * Math.PI
+    if (turn < -Math.PI) turn += 2 * Math.PI
+    const arc = curve.radius * Math.abs(turn)
+    const band = [at(inner, a), at(outer, a), at(outer, a + turn), at(inner, a + turn)]
+    const outline = signedArea(band) < 0 ? [...band].reverse() : band
+    stretches.push({ from, to, along: normalize(sub(to, from)), length, outline, bottomLevel: levelAt(walked), topLevel: levelAt(walked + arc) })
+    walked += arc
+  }
+  return { stretches, turns: [] }
+}
+
 /** A ramp's stretches and turns, with the level of its top along them. */
 export function rampBody(ramp: RampLayout): RampBody {
+  if (ramp.curve !== null) return curvedRampBody(ramp, ramp.curve)
   const none = tolerance('noLength')
   const line = ramp.line
   const levelAt = (walked: number): number => ramp.lower.level + (ramp.length > 0 ? (ramp.rise * walked) / ramp.length : 0)

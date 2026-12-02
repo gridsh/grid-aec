@@ -42,4 +42,19 @@ describe('parking bays and ramps in the 2D picture', () => {
     expect(texts(svg, 'bay-kind')).toEqual(['EV', 'A'])
     expect(parts(svg, 'bay').filter((p) => p.includes('data-kind="ev"'))).toHaveLength(1)
   })
+
+  it('draws a helix of two turns as true arcs, its other turn dashed, with no sawtooth of pieces (WRT-114)', () => {
+    // Two turns at 24 points a turn, round 10,10 at a radius of 6 to its middle line.
+    const run = Array.from({ length: 49 }, (_, k) => [10 + 6 * Math.cos(-Math.PI / 2 + (k * Math.PI) / 12), 10 + 6 * Math.sin(-Math.PI / 2 + (k * Math.PI) / 12)])
+    const svg = planToSvg(basementCarPark({ ramps: [{ id: 'h', from: 'B1', to: 'ground', width: 3.5, run }] }), { floor: 'B1' })
+    const outlines = parts(svg, 'ramp-outline')
+    // Four half turns, each its two edges as arc commands, not 48 bands and 47 squares.
+    expect(outlines).toHaveLength(4)
+    for (const outline of outlines) expect(outline).toMatch(/d="M[-0-9.,]+A/)
+    expect(outlines.filter((o) => o.includes('data-dashed="true"'))).toHaveLength(2)
+    expect(outlines.filter((o) => o.includes('stroke-dasharray'))).toHaveLength(2)
+    expect(parts(svg, 'ramp-line').filter((o) => o.includes('data-dashed="true"'))).toHaveLength(2)
+    expect(parts(svg, 'ramp-end')).toHaveLength(1)
+    expect(parts(svg, 'ramp-arrow')).toHaveLength(1)
+  })
 })

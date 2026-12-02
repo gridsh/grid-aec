@@ -10,6 +10,7 @@
  *   ramp <id> ["<name>"] from <floor|room> to <floor|room> [in <room>], <w> wide, straight, runs <way> [along <side>] [slope <%>]
  *   ramp <id> ["<name>"] from <floor|room> to <floor|room>, <w> wide, run x,y x,y ... [slope <%>]
  *   ramp <id> ["<name>"] from <floor|room> to <floor|room> [in <room>], <w> wide, helix [at x,y] [radius <m>] [turns <n>] [starts <side|deg>] [clockwise] [slope <%>]
+ *   ramp <id> ["<name>"] from <floor|room> to <floor|room> [in <room>], curved [centre x,y] radius <inner> to <outer> [sweep <deg> | turns <n>] [starts <side|deg>] [clockwise|counter-clockwise] [slope <%>]
  *   raw bay { ... }   raw ramp { ... }
  *
  * A size may be a kind word instead, `car`, `small`, `accessible` or `motorcycle`: Grid's own size
@@ -38,6 +39,10 @@
  *   full turns (1 unless said), counter-clockwise unless `clockwise`, starting at the side or the
  *   angle `starts` names (south unless said; degrees counter-clockwise from east). `planRamps`
  *   works out its levels, rise, length and slope, and a ramp it would leave out is refused.
+ *   WRT-114: `curved` is `helix`, `centre x,y` is `at`, `radius <inner> to <outer>` gives the middle
+ *   line's radius and the width (a `<w> wide` beside it must agree) and `sweep <deg>` the turns, a
+ *   part of one or more. The geometry reads the points it writes as one arc (`rampCircle`), and the
+ *   drawing gives it as arcs.
  *
  * The read-back (`parkingLines`) writes bays as rows where laying the row out again gives the very
  * same bays, else one line each, and raw when Grid leaves the bay out; ramps as a helix or in their
@@ -57,6 +62,7 @@ import { tolerance } from '../geometry/tolerances'
 import type { Vec2 } from '../geometry/vec2'
 import { plainId } from '../types/planText'
 import { isPointWord, numberOf, pointOf, RoomsStop, type LineWord, type PlainNumbers, PLAIN_METRES } from './words'
+import { english, num, said } from '../messages/say'
 
 type P = readonly [number, number]
 type Room = FloorPlan['rooms'][number]
@@ -186,6 +192,8 @@ export interface RampWords {
   readonly at?: P
   readonly radius?: number
   readonly turns?: number
+  /** WRT-114: how far a helix turns, in degrees, in place of `turns`. */
+  readonly sweep?: number
   /** Degrees counter-clockwise from east. */
   readonly starts?: number
   readonly clockwise?: boolean
@@ -456,7 +464,8 @@ function helixSteps(turns: number): number {
   const want = turns * HELIX_STEPS
   const near = Math.round(want)
   const n = Math.abs(want - near) <= tolerance('noLength') ? near : Math.ceil(want)
-  return Math.max(2, Math.min(n, RAMP_RUN_MAX - 1))
+  // WRT-114: three stretches at least, so a short curve has the four points it is read as an arc by.
+  return Math.max(3, Math.min(n, RAMP_RUN_MAX - 1))
 }
 
 /** A helix's middle line: points on its circle, from the angle it starts at. */
@@ -497,7 +506,7 @@ export function layRamp(plan: FloorPlan, words: RampWords): RampMade {
   const to = endOf(plan, words.to, 'to', floors)
   if (from.floor === to.floor) throw new ParkingRefused(`a ramp joins two floors, and from and to are both floor ${from.floor}.`)
   const guesses: string[] = []
-  const shapeWords = words.room !== undefined || words.shape !== undefined || words.runs !== undefined || words.along !== undefined || words.at !== undefined || words.radius !== undefined || words.turns !== undefined || words.starts !== undefined || words.clockwise !== undefined
+  const shapeWords = words.room !== undefined || words.shape !== undefined || words.runs !== undefined || words.along !== undefined || words.at !== undefined || words.radius !== undefined || words.turns !== undefined || words.sweep !== undefined || words.starts !== undefined || words.clockwise !== undefined
   let line: P[]
   let room: string | null = null
   const fallback = from.room ?? to.room
@@ -507,7 +516,8 @@ export function layRamp(plan: FloorPlan, words: RampWords): RampMade {
     line = words.run.map((p) => [settled(p[0]), settled(p[1])] as P)
   } else if (words.shape === 'helix') {
     if (words.runs !== undefined || words.along !== undefined) throw new ParkingRefused("a helix turns round its middle: 'runs' and 'along' are for a straight ramp.")
-    const turns = words.turns ?? 1
+    if (words.turns !== undefined && words.sweep !== undefined) throw new ParkingRefused(english(said('rooms.ramp.turnsAndSweep', {})))
+    const turns = words.turns ?? (words.sweep === undefined ? 1 : words.sweep / 360)
     if (!(turns > 0) || turns > (RAMP_RUN_MAX - 1) / HELIX_FEWEST) throw new ParkingRefused(`turns is how many full turns the helix makes between its two floors, more than 0 and at most ${m((RAMP_RUN_MAX - 1) / HELIX_FEWEST)}; a taller helix is one ramp a floor.`)
     const named = words.room ?? (words.at === undefined ? fallback ?? undefined : undefined)
     const shape = named === undefined ? null : roomShape(plan, named, words.room === undefined ? null : from.floor)
@@ -534,7 +544,7 @@ export function layRamp(plan: FloorPlan, words: RampWords): RampMade {
     if (words.starts === undefined) guesses.push(`the helix ${words.id} starts at the south of its circle and turns ${words.clockwise === true ? 'clockwise' : 'counter-clockwise'} going from floor ${from.floor}.`)
     line = helixRun(at, radius, turns, starts, words.clockwise === true)
   } else {
-    if (words.at !== undefined || words.radius !== undefined || words.turns !== undefined || words.starts !== undefined || words.clockwise !== undefined) throw new ParkingRefused("'at', 'radius', 'turns', 'starts' and 'clockwise' are for a helix: write 'helix'.")
+    if (words.at !== undefined || words.radius !== undefined || words.turns !== undefined || words.sweep !== undefined || words.starts !== undefined || words.clockwise !== undefined) throw new ParkingRefused("'at', 'radius', 'turns', 'starts' and 'clockwise' are for a helix: write 'helix'.")
     const named = words.room ?? fallback ?? undefined
     if (named === undefined) throw new ParkingRefused("say the room the ramp goes in ('in <room>'), or give its middle line ('run x,y x,y ...') or a helix.")
     if (words.runs === undefined) throw new ParkingRefused(`say the way a straight ramp runs from ${words.from} ('runs north', 'runs east' and so on).`)
@@ -688,6 +698,9 @@ export function rampWordsOf(plan: FloorPlan, ramp: Ramp): RampWords | null {
       const turns = nice((Math.abs(step) * (run.length - 1)) / 360)
       const clockwise = step < 0
       if (turns > 0 && same(helixRun(at, radius, turns, starts, clockwise))) return { ...own, shape: 'helix', at, radius, turns, starts, ...(clockwise ? { clockwise } : {}) }
+      // WRT-114: a part of a turn its turns cannot say exactly, by its sweep in degrees.
+      const sweep = nice(Math.abs(step) * (run.length - 1))
+      if (sweep > 0 && same(helixRun(at, radius, sweep / 360, starts, clockwise))) return { ...own, shape: 'helix', at, radius, sweep, starts, ...(clockwise ? { clockwise } : {}) }
     }
   }
   if (run.length !== 2) return null
@@ -727,6 +740,7 @@ export function rampLine(words: RampWords): string {
     if (words.at !== undefined) helix.push(`at ${exact(words.at[0])},${exact(words.at[1])}`)
     if (words.radius !== undefined) helix.push(`radius ${exact(words.radius)}`)
     if (words.turns !== undefined) helix.push(`turns ${exact(words.turns)}`)
+    if (words.sweep !== undefined) helix.push(`sweep ${exact(words.sweep)}`)
     if (words.starts !== undefined) helix.push(`starts ${startsText(words.starts)}`)
     if (words.clockwise === true) helix.push('clockwise')
     parts.push(helix.join(' '))
@@ -968,7 +982,7 @@ export function baysOfWords(t: readonly string[], quoted: readonly LineWord[], a
   return { group, ...(words as Omit<BaysWords, 'group'>), how: words.how }
 }
 
-const SHAPE_WORDS = ['straight', 'helix', 'spiral']
+const SHAPE_WORDS = ['straight', 'helix', 'spiral', 'curved']
 
 /** The words of a `ramp` line, after `ramp`; `at` its line, or 0 from a tool. */
 export function rampOfWords(t: readonly string[], quoted: readonly LineWord[], at: number, plain: PlainNumbers = PLAIN_METRES): RampWords {
@@ -982,6 +996,8 @@ export function rampOfWords(t: readonly string[], quoted: readonly LineWord[], a
   }
   const words: { -readonly [K in keyof RampWords]?: RampWords[K] } = {}
   const set = once<typeof words>(r).set
+  // WRT-114: the width `radius <inner> to <outer>` gives.
+  let across: number | undefined
   while (r.word !== undefined) {
     const word = r.word
     const next = r.next
@@ -994,9 +1010,23 @@ export function rampOfWords(t: readonly string[], quoted: readonly LineWord[], a
       set(words, 'shape', word === 'straight' ? 'straight' : 'helix', word)
       r.i += 1
     } else if (word === 'runs' || word === 'along') set(words, word, r.way(word), word)
-    else if (word === 'at') set(words, 'at', r.point('at'), 'at')
-    else if (word === 'radius') set(words, 'radius', r.length('radius'), 'radius')
-    else if (word === 'turns') {
+    else if (word === 'at' || word === 'centre' || word === 'center') set(words, 'at', r.point(word), word)
+    else if (word === 'radius') {
+      const inner = r.length('radius')
+      if (r.word !== 'to') set(words, 'radius', inner, 'radius')
+      else {
+        // WRT-114: `radius <inner> to <outer>`, the ramp's two edges round its centre.
+        const outer = r.length('to')
+        if (!(inner >= 0 && outer > inner)) r.stop(english(said('rooms.ramp.radii', { inner: num(String(inner)), outer: num(String(outer)) })))
+        set(words, 'radius', (inner + outer) / 2, 'radius')
+        across = outer - inner
+      }
+    } else if (word === 'sweep') {
+      // WRT-114: a part of a turn, or more than one, in degrees.
+      const sweep = r.plainNumber('sweep')
+      if (!(sweep > 0)) r.stop(english(said('rooms.ramp.sweep', { sweep: num(String(sweep)) })))
+      set(words, 'sweep', sweep, 'sweep')
+    } else if (word === 'turns') {
       const n = r.plainNumber('turns')
       if (!(n > 0)) r.stop("'turns' takes how many full turns, more than 0.")
       set(words, 'turns', n, 'turns')
@@ -1018,6 +1048,10 @@ export function rampOfWords(t: readonly string[], quoted: readonly LineWord[], a
     } else return r.stop(`'${word}' is not a word a ramp line knows; ${RAMP_USAGE}`)
   }
   if (words.from === undefined || words.to === undefined) return r.stop(`a ramp says the floors it joins, 'from <floor|room> to <floor|room>'; ${RAMP_USAGE}`)
+  if (across !== undefined && words.width !== undefined && Math.abs(across - words.width) > tolerance('sameFace')) {
+    return r.stop(english(said('rooms.ramp.widthRadii', { width: num(String(words.width)), across: num(String(across)) })))
+  }
+  if (across !== undefined) words.width = across
   if (words.width === undefined) return r.stop("a ramp says how wide it is, '<width> wide', across its middle line.")
   // A counter-clockwise helix is the one Grid lays when nothing is said.
   if (words.clockwise === false) delete words.clockwise

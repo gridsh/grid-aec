@@ -77,6 +77,10 @@ Notes for agents and people changing this repository.
   circle), `wraps.ts` (a room that `wraps` a neighbour, a band one wall off its outer edge, and a
   polygon edge that `follows` a room) and `shopfront.ts` (the door kind `shopfront` on a door line:
   its leaf's place, transom and stall riser; its parts in `geometry/openingParts.ts`).
+  WRT-114: `corners.ts` (a polygon's corners rounded, `corners round <r>`, as curved walls),
+  `holes.ts` (a room `around` others, a hole with its wall for each) and curved ramps in
+  `parking.ts` (`curved`, `radius <inner> to <outer>`, `sweep`); `geometry/parking.ts`'s
+  `rampCircle` reads a middle line on one circle as an arc, which the drawing gives as true arcs.
 - `packages/floorplan/src/geometry/patterns.ts` (LVL-8): opening patterns (`patterns`, C12 in
   `types/floorplan.ts`) expanded into plain openings (`expandPatterns`, `withPatterns`). Every
   reader expands first (`loadPlan` unless read whole, `inspectPlan`, `exportPlan`, the pictures),

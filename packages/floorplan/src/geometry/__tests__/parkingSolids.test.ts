@@ -27,11 +27,14 @@ describe('a ramp is a sloping slab from one floor\'s level to the other\'s', () 
     expect(stretches[0]!.topLevel).toBeCloseTo(0, 9)
   })
 
-  it('follows a helix round its turns, each turn level at the height the line has reached', () => {
+  // WRT-114: a helix's middle line stands on one circle, so it is one arc: a stretch per step of
+  // the line, each the band between its two edges, rising along the arc with no level turns.
+  it('follows a helix round its arc, each stretch starting at the height the last one reached', () => {
     const [ramp] = planRamps(helixPlan()).ramps
+    expect(ramp!.curve).not.toBeNull()
     const { stretches, turns } = rampBody(ramp!)
     expect(stretches.length).toBe(ramp!.line.length - 1)
-    expect(turns.length).toBe(ramp!.line.length - 2)
+    expect(turns).toHaveLength(0)
     expect(stretches[0]!.bottomLevel).toBeCloseTo(-3, 9)
     expect(stretches.at(-1)!.topLevel).toBeCloseTo(0, 9)
     for (let i = 1; i < stretches.length; i++) expect(stretches[i]!.bottomLevel).toBeCloseTo(stretches[i - 1]!.topLevel, 9)

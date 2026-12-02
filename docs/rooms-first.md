@@ -256,6 +256,16 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   the room's outer edge, one wall off it, the shorter way round, so a side that wraps a curve or
   several facets needs no hand-offset points (`polygon 2.55,-4.42 9,-6 9,6 2.55,4.42 follows
   drum`). Neither is written inside a unit.
+  WRT-114: `corners round <r>` after a polygon's points rounds every corner, its inside faces, to
+  that radius: each an arc tangent to its two sides (an L's inside corner bowing into the room),
+  its walls true curved walls. A radius some side cannot hold is refused with the largest every
+  side holds. A room beside a rounded room meets it along a straight stretch. `around <room>
+  [<room> ...]` on a room line with its own outline (`30 x 20 at 0,0 around core`) makes it that
+  outline less each room named and the wall between them: a room standing free inside it is a
+  hole in it, its walls the hole's, as in `rest`, but only the rooms named are cut and others may
+  be placed by it. Pieces and nothing left are refused; so is `around` with `rest`, in a unit or
+  round itself. Rooms written overlapping, one standing free inside the other, are refused with
+  the `around` that writes the hole.
   A bare `open` opens the room to the room it is placed beside, and the answer says which (WRT-55);
   `open <room>` names it, also for a room placed `at x,y`, where a bare `open` is refused. On a
   room cut out of a corner (`inside living corner ne open`), `open` opens it to the room it is cut
@@ -927,7 +937,7 @@ floor second "Second floor" level 2 elevation 6.0 height 2.75 copy first with op
 
 ### Shapes
 
-room <id> "<name>" <use|-> polygon x,y x,y x,y ... draws a room of any shape from its inside corners, counter-clockwise or not: an L, a room turned at any angle, a corner cut on the slant (a chamfer). Its points are where it is, so no at or of on the line. inside <room> corner <ne|nw|se|sw> [wall <t> [kind]] places a room in a corner of another and cuts it out of it. rest on a room line makes it the floor its other rooms leave, an open plan: the box round them (or the outline its line gives, 20 x 12 at 0,0 rest) less each room and the wall round it; a room standing free in it is a hole in it. Never compute that outline by hand.
+room <id> "<name>" <use|-> polygon x,y x,y x,y ... draws a room of any shape from its inside corners, counter-clockwise or not: an L, a room turned at any angle, a corner cut on the slant (a chamfer). Its points are where it is, so no at or of on the line. inside <room> corner <ne|nw|se|sw> [wall <t> [kind]] places a room in a corner of another and cuts it out of it. rest on a room line makes it the floor its other rooms leave, an open plan: the box round them (or the outline its line gives, 20 x 12 at 0,0 rest) less each room and the wall round it; a room standing free in it is a hole in it. Never compute that outline by hand. around <room> ... on a room line cuts only those rooms out of it, a hole with its wall for each (a core in a plate). corners round <r> after a polygon's points rounds every corner to that radius as curved walls.
 
 ```rooms
 room hall "Prayer hall" assembly polygon 0,0 12,0 14.5,4.5 4.5,9.3
@@ -1262,7 +1272,7 @@ row ups "UPS" equipment 1.2 x 0.8 1.9 high at 9.5,0.5 repeat 2 every 1.5
 
 ### Parking
 
-After the rooms, the plan's own parking bays and ramps, which the drawing, the bay counts, the takeoff and the slope check read; never draw a bay or a ramp as a room. bays <group> in <room> fill, <width> x <length> [aisle <m>] [rows east-west|north-south] [from <side>] [count <n>] [numbered <first>] fills the room with rows of bays and the aisles between them (a row, an aisle, two rows back to back, an aisle; aisles 6 m, Grid's own, when left out); bays <group> in <room> along <side>, <width> x <length> [count <n>] [offset <m>] [inset <m>] [from <end>] is one row against that side; bays <group> at x,y, <w> x <l>, count <n>, runs <side> [pitch <m>] [turn <deg>] a row by its first bay's middle; bay <id> at x,y, <w> x <l> [turn <deg>] [number <n>] [on <floor>] one bay. car, small, accessible or motorcycle in place of the size is Grid's own starting size, not a code's. A row's bays are <group>-1, <group>-2 and on; numbered B1-01 numbers them on. ramp <id> ["<name>"] from <floor|room> to <floor|room> [in <room>], <width> wide, straight, runs <side> [along <side>] lays a ramp face to face of its room; ..., helix [at x,y] [radius <m>] [turns <n>] [starts <side>] [clockwise] turns it round a circle; ..., run x,y x,y ... gives its middle line; slope <%> is the slope the design means. The answer gives each ramp's rise, length and slope. raw bay {...} and raw ramp {...} take Grid's own JSON. grid_place_bays and grid_add_ramp write the same.
+After the rooms, the plan's own parking bays and ramps, which the drawing, the bay counts, the takeoff and the slope check read; never draw a bay or a ramp as a room. bays <group> in <room> fill, <width> x <length> [aisle <m>] [rows east-west|north-south] [from <side>] [count <n>] [numbered <first>] fills the room with rows of bays and the aisles between them (a row, an aisle, two rows back to back, an aisle; aisles 6 m, Grid's own, when left out); bays <group> in <room> along <side>, <width> x <length> [count <n>] [offset <m>] [inset <m>] [from <end>] is one row against that side; bays <group> at x,y, <w> x <l>, count <n>, runs <side> [pitch <m>] [turn <deg>] a row by its first bay's middle; bay <id> at x,y, <w> x <l> [turn <deg>] [number <n>] [on <floor>] one bay. car, small, accessible or motorcycle in place of the size is Grid's own starting size, not a code's. A row's bays are <group>-1, <group>-2 and on; numbered B1-01 numbers them on. ramp <id> ["<name>"] from <floor|room> to <floor|room> [in <room>], <width> wide, straight, runs <side> [along <side>] lays a ramp face to face of its room; ..., helix [at x,y] [radius <m>] [turns <n>] [starts <side>] [clockwise] turns it round a circle (curved centre x,y radius <inner> to <outer> sweep <deg> by its edges), drawn as arcs; ..., run x,y x,y ... gives its middle line; slope <%> is the slope the design means. The answer gives each ramp's rise, length and slope. raw bay {...} and raw ramp {...} take Grid's own JSON. grid_place_bays and grid_add_ramp write the same.
 
 ```rooms
 floor b1 "Basement" level -1 height 3

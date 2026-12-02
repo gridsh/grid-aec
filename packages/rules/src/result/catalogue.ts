@@ -571,6 +571,8 @@ export const CODES = {
   // --- Named flows between rooms (CMD-99) ---------------------------------------------------
   // A door that flows of different kinds pass through, worth a look. The found is the check's own sentence.
   'plan/flows-share-door': {},
+  // WRT-114: a curved ramp whose width crosses its own centre, drawn to the centre.
+  'plan/ramp-past-centre': {},
   // --- Volumetric modules (LVL-33) -------------------------------------------------------------
   // A module's own faults leave it out of every view, count and export; two that overlap and two
   // closer than their joint are worth a look and kept. The found is the check's own sentence.

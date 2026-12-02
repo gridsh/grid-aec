@@ -66,14 +66,15 @@ describe('a car park\'s ramp and bays in the IFC', () => {
     expect(str(storey.args[2])).toBe('Basement car park')
   })
 
-  it('writes a helix as one IfcRamp of a flight per stretch and a landing per turn', () => {
+  // WRT-114: a helix is one arc, so its flights follow it step by step with no landing between them.
+  it('writes a helix as one IfcRamp of a flight per stretch, with no landings on its arc', () => {
     const doc = parseDoc(text(exportPlan(helixPlan(), 'ifc', options).data))
     const ramps = doc.order.filter((e) => e.type === 'IFCRAMP')
     expect(ramps).toHaveLength(1)
     expect(en(ramps[0]!.args[8])).toBe('NOTDEFINED')
     const flights = doc.order.filter((e) => e.type === 'IFCRAMPFLIGHT').length
     expect(flights).toBeGreaterThan(4)
-    expect(doc.order.filter((e) => e.type === 'IFCSLAB' && /^Helix /.test(str(e.args[2]))).length).toBe(flights - 1)
+    expect(doc.order.filter((e) => e.type === 'IFCSLAB' && /^Helix /.test(str(e.args[2]))).length).toBe(0)
   })
 
   it('holds each bay as an element named by its number, never a space', () => {
