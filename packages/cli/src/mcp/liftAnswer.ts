@@ -42,7 +42,7 @@ export function liftScheduleAnswer(plan: FloorPlan, floor: string | undefined, u
   const data = { cars, banks, floors, notReached, rule: LIFT_RULE }
 
   if (asCsv) {
-    const header = ['floor', ...cars.map((car) => car.id), 'passenger lift stops']
+    const header = ['floor', ...cars.map((car) => car.id), 'passenger lift']
     const cells = floors.map((f) => [
       f.floorName,
       ...cars.map((car) => (f.stops.includes(car.id) ? 'stop' : f.passes.includes(car.id) ? 'passes' : '')),

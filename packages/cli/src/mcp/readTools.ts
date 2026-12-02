@@ -1787,12 +1787,27 @@ const SCHEDULE_OUTPUT: Record<string, unknown> = {
       leftOut: listSchema(STRING),
       rule: STRING,
     }, ['rows', 'floors', 'total', 'leftOut', 'rule']),
-    // of=lifts (LVL-55): the lifts' zoning table.
+    // of=lifts (LVL-55): the lifts' zoning table. Its fields' words are its own.
     objectSchema({
-      cars: listSchema(objectSchema({ number: NUMBER, id: STRING, name: STRING, bank: NUMBER, passenger: BOOLEAN, passengerFrom: STRING, stops: listSchema({ type: 'object' }), passes: listSchema({ type: 'object' }), lowest: NULLABLE_STRING, highest: NULLABLE_STRING, travel: NULLABLE_NUMBER }, ['number', 'id', 'name', 'bank', 'passenger', 'stops', 'passes', 'travel'])),
-      banks: listSchema({ type: 'object' }),
-      floors: listSchema(objectSchema({ floor: STRING, floorName: STRING, stops: listSchema(STRING), passes: listSchema(STRING), reached: BOOLEAN })),
-      notReached: listSchema(STRING),
+      cars: { ...listSchema(objectSchema({
+        number: NUMBER, id: STRING, name: STRING,
+        bank: { type: 'number', description: 'The number of the car\'s bank. A count, from 1.' },
+        passenger: { type: 'boolean', description: 'True when the car is read as a passenger lift.' },
+        passengerFrom: { type: 'string', description: 'name when a room\'s name says it is no passenger lift, else assumed.' },
+        stops: { ...listSchema({ type: 'object' }), description: 'The floors the car stops at, lowest first: each floor, its name, the car\'s room there, the landing rooms and the openings it opens by.' },
+        passes: { ...listSchema({ type: 'object' }), description: 'The floors the car\'s shaft is drawn on with no way in, lowest first: each floor, its name and the room.' },
+        lowest: { type: ['string', 'null'], description: 'The floor of the car\'s lowest stop, null when it stops nowhere.' },
+        highest: { type: ['string', 'null'], description: 'The floor of the car\'s highest stop, null when it stops nowhere.' },
+        travel: { type: ['number', 'null'], description: 'From the lowest stop\'s floor level to the highest\'s. In metres; null when it stops nowhere.' },
+      }, ['number', 'id', 'name', 'bank', 'passenger', 'stops', 'passes', 'travel'])), description: 'The lift cars, each a shaft of rooms used as a lift, floor over floor.' },
+      banks: { ...listSchema({ type: 'object' }), description: 'The banks, cars opening onto one landing room: each its number, cars, stops, passes, landings and whether every car is a passenger lift.' },
+      floors: listSchema(objectSchema({
+        floor: STRING, floorName: STRING,
+        stops: { ...listSchema(STRING), description: 'The cars that stop on the floor, by id.' },
+        passes: { ...listSchema(STRING), description: 'The cars that pass the floor without stopping, by id.' },
+        reached: { type: 'boolean', description: 'True when a passenger lift stops on the floor.' },
+      })),
+      notReached: { ...listSchema(STRING), description: 'The floors with rooms that no passenger lift stops at, by id.' },
       rule: STRING,
     }, ['cars', 'banks', 'floors', 'notReached', 'rule']),
   ],

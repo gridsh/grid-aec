@@ -439,7 +439,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // MSG-49: one more, grid_describe's length=front.
   // VEW-116: one more, the labels switch on grid_view.
   // SHT-57: one more, grid_view's facade opening figures.
-  'packages/cli/src/mcp/readTools.ts': [501, 'tools'],
+  // LVL-55: fourteen more, grid_schedule of=lifts' argument, refusals and answer.
+  'packages/cli/src/mcp/readTools.ts': [515, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.

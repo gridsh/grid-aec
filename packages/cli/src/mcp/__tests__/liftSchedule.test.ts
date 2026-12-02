@@ -42,7 +42,7 @@ describe('grid_schedule of=lifts (LVL-55)', () => {
 
   it('writes the zoning table as CSV, one row per floor and one column per car', async () => {
     const reply = await ok('grid_schedule', { plan: 'tower.json', of: 'lifts', format: 'csv' })
-    expect(reply.text).toMatch(/^floor,g-car-a,g-car-b,g-car-c,passenger lift stops\nGround,stop,stop,stop,yes\nLevel 1,passes,passes,passes,no\nLevel 2,passes,passes,passes,no\nLevel 3,passes,passes,stop,yes\n/)
+    expect(reply.text).toMatch(/^floor,g-car-a,g-car-b,g-car-c,passenger lift\nGround,stop,stop,stop,yes\nLevel 1,passes,passes,passes,no\nLevel 2,passes,passes,passes,no\nLevel 3,passes,passes,stop,yes\n/)
   })
 
   it('gives one floor', async () => {
