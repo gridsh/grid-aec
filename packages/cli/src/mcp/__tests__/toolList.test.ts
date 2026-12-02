@@ -118,6 +118,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * habitable, lot and floor areas); areas fits (measured 7,476).
  * ARE-121: every tool 100 more, to 59,800 (measured 59,711), and areas 100 more, to 7,600 (measured 7,530), for grid_measure
  * what=sight (what a place sees across many rooms).
+ * CMD-135: MEASURE-ME for the curve edits.
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_800, view: 11_200, areas: 7_600, write: 10_300, edit: 32_100 }
 
