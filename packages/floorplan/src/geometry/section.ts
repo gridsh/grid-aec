@@ -1690,8 +1690,9 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
   ]
   // VEW-91: the site's water the line runs through.
   // ARE-90: and its pools, each a hollow under its level.
+  // CNT-69: and the water in the hollows set into a floor.
   const pools = poolHollows(plan.site, (p) => ground.surface?.at(p) ?? ground.level)
-  const water = waterCrossings(plan, [pointAt(0).x, pointAt(0).y], [pointAt(lineLength).x, pointAt(lineLength).y], pools)
+  const water = [...waterCrossings(plan, [pointAt(0).x, pointAt(0).y], [pointAt(lineLength).x, pointAt(lineLength).y], pools), ...hollowWater]
   // ARE-90: the site's things the line runs through, each named with its level.
   const things: SectionThing[] = []
   for (const thing of plan.site?.things ?? []) {
