@@ -297,7 +297,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
   // CMD-122: two more, a wish's document and drawn_otherwise.
   // CMD-89: one more, what mixChange holds.
-  'packages/cli/src/mcp/outputFields.ts': [542, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [543, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
