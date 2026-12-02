@@ -64,6 +64,10 @@ Notes for agents and people changing this repository.
   floor or a room at a time, `cli/src/mcp/patchRooms.ts`), `variants.ts` (a unit's `variant` lines,
   flat types of one product) and `starters.ts` (a typical home from its kind and size,
   `grid_start_homes` in `cli/src/mcp/startHomesTool.ts`).
+  WRT-111: `moduleGrid.ts` (the `module` line's planning module grid, rooms sized `<a> x <b> modules`
+  and placed `at module <i>,<j>`, and the modules each room and floor takes, worked out on the plan
+  as written) and `stands.ts` (rooms and rows of numbered stands standing free in a hall, added as
+  its zones once the walls are worked out, and read back as their own room lines).
 - `packages/floorplan/src/geometry/patterns.ts` (LVL-8): opening patterns (`patterns`, C12 in
   `types/floorplan.ts`) expanded into plain openings (`expandPatterns`, `withPatterns`). Every
   reader expands first (`loadPlan` unless read whole, `inspectPlan`, `exportPlan`, the pictures),
