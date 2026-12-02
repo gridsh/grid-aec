@@ -277,7 +277,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-126: one more, columns as a count (grid_compare's options) or a list.
   // CMD-129: seven more, of=homes's fields.
   // CMD-94: three more, grid_count's thenBy, ratios and notNumbers.
-  'packages/cli/src/mcp/outputFields.ts': [522, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [523, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -388,7 +388,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // schedule's products and variants described.
   // CMD-130: one more, grid_areas' shared_coefficient.
   // CMD-94: five more, grid_count's then_by and per, their refusals and the text a sum did not add, less the colour lines moved to quantities/colourBy.ts.
-  'packages/cli/src/mcp/readTools.ts': [494, 'tools'],
+  'packages/cli/src/mcp/readTools.ts': [495, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
@@ -853,7 +853,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/floorplan/src/types/planText.ts': [6, 'notYet'],
   'packages/floorplan/src/types/sheet.ts': [19, 'notYet'],
   'packages/floorplan/src/types/units.ts': [7, 'notYet'],
-  'packages/rules/src/checks/figures.ts': [7, 'provenance'],
+  'packages/rules/src/checks/figures.ts': [13, 'provenance'],
   'packages/rules/src/checks/place.ts': [1, 'command'],
   'packages/rules/src/lookup/prompt.ts': [18, 'agent'],
   'packages/rules/src/notes/notes.ts': [6, 'notYet'],
@@ -1126,6 +1126,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // viewer/page/previewPage.ts 4, geometry/tolerances.ts 1), within the ceiling (odd/tasks/CMD-133.md).
     // and CMD-134 23: a drag turned into a request (personMarks/ask.ts 16, personMarks/change.ts 1,
     // mcp/marksTool.ts 3, viewer/page/previewPage.ts 2, geometry/tolerances.ts 1) (odd/tasks/CMD-134.md).
+    // and CMD-132 8: France's area records (checks/figures.ts 6), grid_areas's line in the description and its
+    // output field (mcp/readTools.ts 1, mcp/outputFields.ts 1), within the ceiling (odd/tasks/CMD-132.md).
     expect(left).toBeLessThanOrEqual(3047)
   })
 
