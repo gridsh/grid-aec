@@ -176,6 +176,7 @@ import { TAPED_OUTPUT, tapedTable } from '../taped/table'
 // CNT-20: the library grid_measure lists and fits by name.
 import { libraryAnswer, libraryBox, LIBRARY_RULE } from '../library/answer'
 import { libraryFor } from '../library/office'
+import { libraryBeforePlan } from '../library/noPlan'
 // HND-10: the plan's trace image, read for grid_draw's plan.
 import { readTrace } from '../trace/traceImage'
 import {
@@ -2299,6 +2300,9 @@ const measureTool: GridTool = {
     if (MEASURES_OF_A_ROOM.has(what) && args['room'] === undefined && !roomless) throw needsRoom(what)
     if (what === 'route' && args['floor'] !== undefined && args['room'] !== undefined) throw new ToolRefusal('what=route takes floor only with no room: the room names its floor.')
     if (what === 'separation' && (args['from'] === undefined || args['to'] === undefined || args['through'] === undefined)) throw new ToolRefusal(english(said('separation.needs')))
+    // MSG-47: the library needs no plan.
+    const noPlan = libraryBeforePlan(context, what, args)
+    if (noPlan !== null) return noPlan
     const { survey, file, stated } = load(context, args['plan'])
     const units = displayFor(args['units'], args['decimal'], survey.plan)
     const L = (v: number, own?: boolean): string => (own === true ? ownLengthText(v, units) : lengthText(v, units))
