@@ -267,7 +267,8 @@ export function addStorey(survey: Survey, request: StoreyRequest): Patch {
   // The like floor's parts, each with an id on the new floor.
   const map = new Map<string, string>([[like, id]])
   const onLike = (part: { readonly floor?: string }): boolean => floorOf(part) === like
-  const walls = plan.walls.filter(onLike)
+  // LVL-52: a wall of the floor copied that rises through the old top floor rises through the new one, so it is not copied as well.
+  const walls = plan.walls.filter((w) => onLike(w) && w.through !== top.id)
   const wallIds = new Set(walls.map((w) => w.id))
   const name = (old: string): string => {
     const next = freeId(idOnFloor(old, like, id), taken)

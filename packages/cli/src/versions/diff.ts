@@ -26,6 +26,7 @@ import { fieldChanges, fieldChangesOfTexts, type FieldChange } from './fields'
 import { readHistory, type HistoryEntry } from './history'
 import { isDateName, LAST_VERSION, momentOf, namedVersion, type NamedVersion } from './named'
 import { readBrief, type Brief } from '../brief/brief'
+import { storeysLines } from '../command/storeysRaised'
 import { briefChangeData, briefChangeText, briefOfText, compareBriefs, lessCount, type BriefChangeLine } from './briefs'
 import type { ComparisonPictureOptions, ComparisonVersion, NumberedLine, NumberedLines } from '@ongrid/viewer/src/picture'
 
@@ -360,6 +361,8 @@ export function diffText(run: PlanDiffRun, show: DiffShow, floor?: string): stri
   const lines: string[] = [`Compared with ${sinceWords(run.since)}.`]
   // CMD-44: the later version, when it is not the plan now.
   if (run.to !== null) lines.push(historySay('tool.history.toLine', { to: sinceWords(run.to) }))
+  // LVL-52: storeys added or taken off are said first, with the height and the homes.
+  lines.push(...storeysLines(run.earlier.plan, run.later.plan).map(english))
   const facts = run.fields.filter((f) => isFactPath(f.path))
   // Other fields are counted only where nothing that stands changed and the plan is not mirrored or turned (whose every point moves).
   const others = c.changes.length === 0 && c.otherFloors === 0 && c.turn === null ? run.fields.filter((f) => !isFactPath(f.path)) : []

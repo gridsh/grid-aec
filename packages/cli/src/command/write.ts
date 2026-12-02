@@ -35,6 +35,7 @@ import { nameNotes, PLAN_FILE_MAX_BYTES, planTextProblem } from './planText'
 import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
 import { droppedWords, floorsDropped, type DroppedFloor } from './writeLoss'
 import { levelLines } from '../edit/levels'
+import { raisedText, storeysLines } from './storeysRaised'
 
 export const WRITE_OPTIONS: OptionSpecs = {
   '--plan': {
@@ -332,13 +333,16 @@ function baseOfText(project: Project, text: string, planFile: string): BasePlan 
   }
 }
 
-export function writeRoomsIntoProject(project: Project, text: string, planFile: string, options: { readonly replace?: boolean; readonly brief?: boolean; readonly facts?: PartFacts; readonly language?: string; readonly dryRun?: boolean; readonly decimal?: 'point' | 'comma' } = {}): WriteDone {
+export function writeRoomsIntoProject(project: Project, given: string, planFile: string, options: { readonly replace?: boolean; readonly brief?: boolean; readonly facts?: PartFacts; readonly language?: string; readonly dryRun?: boolean; readonly decimal?: 'point' | 'comma' } = {}): WriteDone {
   // CMD-54: a dry run works everything out as the write does and leaves out only the writing.
   const dryRun = options.dryRun === true
   if (!planFile.toLowerCase().endsWith('.json')) throw new RoomsRefused('rooms/plan-file', `The plan to write must be a .json file: got ${JSON.stringify(planFile)}.`)
   // WRT-13: grid.json and the files kept beside a plan are never written as a plan.
   refuseGridFile(project.shown(project.resolve(planFile)), planFile)
   if (!dryRun) refuseReadOnly(project, planFile)
+  // LVL-52: a storey written on top takes the building's cores and record with it.
+  const raised = raisedText(project, planFile, given)
+  const text = raised.text
   // WRT-75: a fit-out's base is read before the text is written, and its rooms rest on its walls.
   const base = baseOfText(project, text.normalize('NFC'), planFile)
   const withShell = (plan: FloorPlan): FloorPlan => (base === null ? plan : mergeBase(plan, base.plan).plan)
@@ -530,6 +534,9 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   const doors = before === null ? [] : doorLines(before, nextPlan)
   const lines = [
     dryRun ? english(said('write.dryRun', { file: name(written) })) : `Wrote ${written} from rooms text: the walls, their kinds, the room boundaries and the openings' places are worked out by Grid.`,
+    // LVL-52: storeys added first, with the cores and the building taken up with them.
+    ...(before === null ? [] : storeysLines(before, nextPlan).map(english)),
+    ...raised.said.map(english),
     ...writeOriginLines(origin),
     // MSG-37: in the plan's display units, as the drawing and its areas are.
     ...roomsAnswer(result, options.brief !== true || result.rooms.length <= ROOMS_LISTED_MAX, displayFor(undefined, undefined, nextPlan)),
