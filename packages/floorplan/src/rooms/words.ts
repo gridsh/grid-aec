@@ -20,7 +20,7 @@
  * MSG-22: a word outside quotes is read in plain letters (`plainId`): an id written `baño` is
  * `bano` wherever the text names it, so every tool takes it; a name in quotes keeps its accents.
  */
-import { english, said } from '../messages/say'
+import { english, num, said } from '../messages/say'
 import { plainId } from '../types/planText'
 import { LengthRefused, readLength, type DecimalMark, type LengthUnit } from '../types/units'
 import { INCH_FRACTION_CHARACTERS, joinFeetAndInches } from './feetInches'
@@ -212,6 +212,8 @@ export interface PlainNumbers {
   readonly numbers: PlainUnit | null
   /** WRT-83: the planning module a `module` line sets, in metres, so `5mod` is five of it. */
   readonly module?: number
+  /** WRT-111: the planning module's two sizes when they differ, so `5mod` is refused as no one length. */
+  readonly moduleSizes?: readonly [number, number]
   /**
    * WRT-103: the decimal mark the text's lengths are typed in, from its display line or the
    * write's `decimal`: under `comma`, `3,20` is 3.2 m. A point's comma still parts x from y.
@@ -274,6 +276,10 @@ export function numberOf(written: string, at: number, plain: PlainNumbers = PLAI
   const word = withDecimalMark(written, at, plain)
   const modules = MODULE_WORD.exec(word)
   if (modules) {
+    if (plain.module === undefined && plain.moduleSizes !== undefined) {
+      const [width, depth] = plain.moduleSizes
+      throw new RoomsStop('rooms/module', english(said('rooms.module.twoSizes', { line: String(at), word, width: num(f2(width)), depth: num(f2(depth)) })), at)
+    }
     if (plain.module === undefined) throw new RoomsStop('rooms/module', english(said('rooms.module.none', { line: String(at), word })), at)
     // To the micrometre, so 3mod of 1.2 is 3.6 and not 3.5999999999999996.
     return Math.round(Number(modules[1]) * plain.module * 1e6) / 1e6

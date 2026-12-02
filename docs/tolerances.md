@@ -217,6 +217,8 @@ is not asked whether it was typed in feet.
 | `roofGlazingStep` | limit | 0.1 m | The widest piece a window whose top follows the roof is raised in, in 3D: its frame and glass are cut into pieces no wider than this, each as high as its head over it (WRT-109) |
 | `columnRoundPieces` | limit | 32 count | How many straight sides a round column is drawn and exported with, and cut to its room with; its own area, and what it takes off a room it stands wholly in, is the true circle's (CNT-16) |
 | `gridLinesMost` | limit | 100 count | The most lines one set of a structural grid may have; a set with more is refused (CNT-16) |
+| `moduleOffLine` | tolerance | 0.005 m | How far a room's side, at the planning module's basis, may stand from the module grid's nearest line and still be on it (WRT-111) |
+| `moduleCellsMost` | limit | 20000 count | The most modules of a planning module grid counted one by one on one floor (WRT-111) |
 | `languageNamesLeast` | limit | 2 count | The fewest room names that are one language's word for a use, and none another's, before writing rooms text records that language as the plan's own (MSG-34) |
 | `gridOverrun` | limit | 1.5 m | How far a structural grid's lines are drawn past the outermost line across them, where their names are written and their spacing is dimensioned (CNT-16) |
 | `gridArcStep` | limit | 5 degree | The widest turn one straight piece of a radial grid's ring is drawn and exported with; a ring that is not whole stops this much short of closing at most (WRT-83) |

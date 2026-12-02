@@ -13,6 +13,7 @@ import { METRES, plainMetres, showArea, showLength, showThickness, type Display 
 import type { RoomFacts, RoomsResult, SizeBasis } from './compile'
 import { f2 } from './words'
 import { baseAnswer } from './base'
+import { moduleAnswer } from './moduleGrid'
 
 const TO: Readonly<Record<SizeBasis, string>> = {
   inside: 'inside faces',
@@ -132,6 +133,8 @@ export function roomsAnswer(result: RoomsResult, full = true, display: Display =
     const named = result.rooms.filter((r) => r.basis !== null && r.basis !== 'inside')
     for (const room of named) lines.push(`  ${room.id}: ${sizeOf(room, figures)}`)
   }
+  // WRT-111: the planning module, each room's modules and each floor's used and empty.
+  if (result.moduleGrid !== undefined) lines.push(...moduleAnswer(result.moduleGrid))
   lines.push(`Guessed (${result.guesses.length}):`)
   for (const g of result.guesses) lines.push(`  ${g}`)
   lines.push(`Warnings (${result.warnings.length}):`)
