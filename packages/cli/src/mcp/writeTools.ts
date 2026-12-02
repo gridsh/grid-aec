@@ -815,11 +815,10 @@ const changeOpeningTool: GridTool = {
         ...(args['distance'] !== undefined ? { distance: args['distance'] as number } : {}),
         ...(args['onto_ground'] !== undefined ? { ontoGround: args['onto_ground'] as number } : {}),
         ...(args['front'] !== undefined ? { front: args['front'] as boolean } : {}),
+        ...(args['set'] !== undefined ? { set: openingSetArg(args['set'] as string) } : {}),
       }
       if (ids.length > 1) return changeOpenings(survey, ids, request)
       const patch = changeOpening(survey, id, request)
-        ...(args['set'] !== undefined ? { set: openingSetArg(args['set'] as string) } : {}),
-      })
       // MSG-28: what lies on each side of it where it is after the change, and moved to another
       // wall, what lay on each side of its old one.
       const moved = patch.openings.get(id)?.wall !== undefined
