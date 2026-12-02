@@ -275,6 +275,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-134: one more, a mark's ask.
   // CMD-131: three more, grid_read_back's readBack, notRead and unnamed.
   // CMD-126: one more, columns as a count (grid_compare's options) or a list.
+  // CMD-129: seven more, of=homes's fields.
   'packages/cli/src/mcp/outputFields.ts': [512, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
