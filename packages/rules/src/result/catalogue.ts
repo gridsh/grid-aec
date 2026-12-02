@@ -463,6 +463,13 @@ export const CODES = {
   'opening/wide-single-leaf': {
     values: (): Values => ({ wide: num(figureText(tolerance('wideSingleLeaf'))) })
   },
+  // CMD-109: a narrow pier between openings, a head close to the floor above.
+  'opening/narrow-pier': {
+    values: (s): Values => (isSaid(s.said) ? { ...(s.said.values ?? {}) } : {})
+  },
+  'opening/head-near-floor-above': {
+    values: (s): Values => (isSaid(s.said) ? { ...(s.said.values ?? {}) } : {})
+  },
   'opening/kind-not-for-type': {},
   'opening/part-too-large': {},
   'opening/crosses-wall': {},

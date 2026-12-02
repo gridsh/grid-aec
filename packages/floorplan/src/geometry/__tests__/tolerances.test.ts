@@ -118,6 +118,9 @@ describe('the tolerance table', () => {
       homeWetRoomNarrowest: 0.6,
       // ARE-118: the floor kept clear of bays in front of a doorway.
       bayDoorwayDepth: 1,
+      // CMD-109: the narrowest pier between openings and the least head clearance, Grid's own.
+      pierNarrowest: 0.3,
+      headClearance: 0.15,
       // CNT-65: the seat rows' defaults.
       seatRowSpacing: 0.9,
       seatAisle: 1.2,

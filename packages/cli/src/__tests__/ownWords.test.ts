@@ -687,7 +687,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-101: two more, what rampDrawnThickness and bayLineDrawn decide.
   // WRT-107: two more, what tapedAngleAgree decides.
   // VEW-103: seven more, what the robot map's resolution, margin, cells and thresholds decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [580, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [586, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
