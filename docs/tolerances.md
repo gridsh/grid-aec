@@ -207,6 +207,7 @@ is not asked whether it was typed in feet.
 | `ceilingVoidLeast` | tolerance | 0.1 m | A room whose stated height is at least this much less than its storey's is drawn in section with its ceiling at that height and the void over it (SHT-62); a smaller gap is the room reaching the slab |
 | `elevationMarkOffset` | limit | 1.2 m | How far outside the drawing and its dimensions an elevation mark stands on a plan (LVL-9) |
 | `aboveSameEdge` | tolerance | 0.02 m | A stretch of the outline of the floor above this close to the outline of the floor drawn, along it, is the same wall face, and is not drawn dashed (SHT-11) |
+| `roofPlanSameLine` | tolerance | 0.001 m | Two edges of a roof's pieces this close on plan are one line of the roof plan, where two of its planes meet, drawn once (VEW-118). It only draws the line |
 | `wideSingleLeaf` | limit | 1.5 m | A door at least this wide that states no kind is taken as one swinging leaf and asked about (`opening/wide-single-leaf`, CNT-14) |
 | `foldingPanel` | limit | 0.6 m | The widest panel a folding door is drawn and checked with: it folds in as many panels as this needs, two at least, and sweeps a strip one panel deep (CNT-14) |
 | `frameFace` | limit | 0.05 m | How wide a door's or window's frame, and the frame round each part of a window that opens, is drawn in 3D (CNT-14), and each side's frame on a plan drawn in detail (SHT-10) |

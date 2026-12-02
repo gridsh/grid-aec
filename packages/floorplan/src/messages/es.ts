@@ -4916,6 +4916,22 @@ export const es: Messages = {
   // VEW-91: un estanque o lago en el plano de situación.
   'drawing.site.water': 'nivel del agua {level}',
   'drawing.site.key.water': 'Agua, con la coronación del talud a trazos',
+  // VEW-118: the roof plan.
+  'drawing.roof.title': 'Plano de cubierta',
+  'drawing.roof.picture.one': 'Plano de cubierta, {count} cubierta',
+  'drawing.roof.picture.many': 'Plano de cubierta, {count} cubiertas',
+  'drawing.roof.pitch': '{pitch}°',
+  'drawing.roof.key.ridge': 'Cumbrera',
+  'drawing.roof.key.hip': 'Limatesa',
+  'drawing.roof.key.valley': 'Limahoya',
+  'drawing.roof.key.eaves': 'Alero',
+  'drawing.roof.key.verge': 'Borde del hastial',
+  'drawing.roof.key.step': 'Escalón entre cubiertas',
+  'drawing.roof.key.abutment': 'Cubierta contra un muro de encima',
+  'drawing.roof.key.parapet': 'Peto',
+  'drawing.roof.key.edge': 'Borde de una marquesina o un parasol',
+  'drawing.roof.key.rooflight': 'Lucernario',
+  'drawing.roof.key.fall': 'Pendiente, hacia la flecha, con su inclinación',
   // SHT-45: the stacking diagram, and the command's words for it and for --colour on a section or a facade.
   'drawing.stack.title.kind': 'Diagrama de apilamiento por tipo de edificio',
   'drawing.stack.title.zone': 'Diagrama de apilamiento por zona',

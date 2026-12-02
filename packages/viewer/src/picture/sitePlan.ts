@@ -159,7 +159,7 @@ export function roundLength(most: number): number {
 }
 
 /** The scale bar in the bottom-left corner: its pieces alternately ink and paper, 0 at its left and its length at its right. */
-function scaleBar(look: Look, view: Viewport, mpp: number, units: Display): { node: SvgNode; metres: number; words: string } {
+export function scaleBar(look: Look, view: Viewport, mpp: number, units: Display): { node: SvgNode; metres: number; words: string } {
   const feet = units.length === 'ft-in'
   const unit = feet ? FOOT : 1
   const length = roundLength((view.width * BAR_SHARE) / unit) * unit

@@ -11,7 +11,7 @@ import type { Language } from '@ongrid/floorplan/messages'
 import { poleOfInaccessibility, type Bounds, type CameraRecord, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import type { Picture } from '@ongrid/viewer/src/picture'
 import { LOOKS as PICTURE_LOOKS, CAPTION_PX, DEFAULT_WIDTH, comparisonPicture, facadePicture, sitePlanPicture, fileHeight, fullHeight, pictureToSvg, planPicture, PICTURE_FONT, type ComparisonPictureOptions, type FaultLine, type PictureShow, type TracePicture } from '@ongrid/viewer/src/picture'
-import { planFacade, planFloors, planSection, resolveFloor, type BuildingComparison, type Facade, type FacadeSide, type SitePlan } from '@ongrid/floorplan/geometry'
+import { planFacade, planFloors, planSection, resolveFloor, type BuildingComparison, type Facade, type FacadeSide, type RoofPlan, type SitePlan } from '@ongrid/floorplan/geometry'
 import { el, toSvg } from '@ongrid/viewer/src/picture/svgNode'
 import { sectionFraming, sectionPicture } from '@ongrid/viewer/src/picture/section'
 import type { LimitLineInput } from '@ongrid/viewer/src/picture/limitLines'
@@ -225,6 +225,17 @@ export async function facadeView(plan: FloorPlan, options: { side: FacadeSide; l
 export async function siteView(plan: FloorPlan, options: { look: LookName; language?: Language; display?: Display; size?: PictureSize; dimensions?: readonly { readonly from: Vec2; readonly to: Vec2 }[] }): Promise<PlanView & { readonly sitePlan: SitePlan; readonly scaleBar: { readonly metres: number; readonly words: string } }> {
   const picture = sizedPicture(options.size, (pixels) => sitePlanPicture(plan, { look: drawingLook(options.look), ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { display: options.display }), ...(options.dimensions === undefined ? {} : { dimensions: options.dimensions }), ...pixels }))
   return { ...(await scaledView(picture, 'plan', options.size?.scale)), sitePlan: picture.sitePlan, scaleBar: picture.scaleBar,
+    bounds: { minX: picture.view.x, minY: -(picture.view.y + picture.view.height), maxX: picture.view.x + picture.view.width, maxY: -picture.view.y } }
+}
+
+/**
+ * VEW-118: the roof plan: every roof from above. The core works out its lines (`roofPlan`); the
+ * viewer draws it (`roofPlanPicture`), in the look asked for. Loaded only for a roof plan.
+ */
+export async function roofView(plan: FloorPlan, options: { look: LookName; language?: Language; display?: Display; size?: PictureSize }): Promise<PlanView & { readonly roofPlan: RoofPlan; readonly scaleBar: { readonly metres: number; readonly words: string } }> {
+  const { roofPlanPicture } = await import('@ongrid/viewer/src/picture/roofPlan')
+  const picture = sizedPicture(options.size, (pixels) => roofPlanPicture(plan, { look: drawingLook(options.look), ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { display: options.display }), ...pixels }))
+  return { ...(await scaledView(picture, 'plan', options.size?.scale)), roofPlan: picture.roofPlan, scaleBar: picture.scaleBar,
     bounds: { minX: picture.view.x, minY: -(picture.view.y + picture.view.height), maxX: picture.view.x + picture.view.width, maxY: -picture.view.y } }
 }
 

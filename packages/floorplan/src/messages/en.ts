@@ -4958,6 +4958,22 @@ export const en = {
   // VEW-91: a pond or lake on the site plan.
   'drawing.site.water': 'water level {level}',
   'drawing.site.key.water': 'Water, the top of its bank dashed round it',
+  // VEW-118: the roof plan.
+  'drawing.roof.title': 'Roof plan',
+  'drawing.roof.picture.one': 'Roof plan, {count} roof',
+  'drawing.roof.picture.many': 'Roof plan, {count} roofs',
+  'drawing.roof.pitch': '{pitch}°',
+  'drawing.roof.key.ridge': 'Ridge',
+  'drawing.roof.key.hip': 'Hip',
+  'drawing.roof.key.valley': 'Valley',
+  'drawing.roof.key.eaves': 'Eaves',
+  'drawing.roof.key.verge': 'Verge',
+  'drawing.roof.key.step': 'Step between roofs',
+  'drawing.roof.key.abutment': 'Roof against a wall above',
+  'drawing.roof.key.parapet': 'Parapet',
+  'drawing.roof.key.edge': 'Edge of a canopy or brise-soleil',
+  'drawing.roof.key.rooflight': 'Rooflight',
+  'drawing.roof.key.fall': 'Fall, down the arrow, at its pitch',
   // SHT-45: the stacking diagram, and the command's words for it and for --colour on a section or a facade.
   'drawing.stack.title.kind': 'Stacking diagram by kind of building',
   'drawing.stack.title.zone': 'Stacking diagram by zone',

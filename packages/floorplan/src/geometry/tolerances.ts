@@ -1752,6 +1752,16 @@ export const TOLERANCES = {
       'lies above.',
     basis: own
   },
+  roofPlanSameLine: {
+    kind: 'tolerance',
+    value: 0.001,
+    unit: 'm',
+    decides:
+      'Two edges of a roof\'s pieces that lie within this of each other on plan are one line of the ' +
+      'roof plan (VEW-118): where two of its planes meet, a ridge, a hip or a valley, drawn once. ' +
+      'It only draws the line; it judges nothing.',
+    basis: own
+  },
 
   // ── Kinds of door and window (CNT-14) ─────────────────────────────────────────────────────
   wideSingleLeaf: {
