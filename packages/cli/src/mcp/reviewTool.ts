@@ -22,11 +22,11 @@ const NOTE_SCHEMA = objectSchema({
   by: STRING,
   at: STRING,
   about: listSchema(STRING),
-  raised_at: objectSchema({ revision: STRING, marker: NULLABLE_STRING, change: NULLABLE_NUMBER }),
-  plan_changed: BOOLEAN,
+  raised_at: { ...objectSchema({ revision: STRING, marker: { ...NULLABLE_STRING, description: 'The start marker it was raised at, or null.' }, change: { ...NULLABLE_NUMBER, description: 'The change in the plan\'s log that made the plan it was raised on: a number from 1, or null.' } }), description: 'The version of the plan it was raised at.' },
+  plan_changed: { ...BOOLEAN, description: 'Whether the plan file changed since it was raised.' },
   changed: listSchema(objectSchema({ kind: STRING, id: STRING })),
   gone: listSchema(STRING),
-  thread: listSchema(STEP_SCHEMA),
+  thread: { ...listSchema(STEP_SCHEMA), description: 'Each reply and status change, oldest first, with who gave it.' },
 })
 
 export const reviewNotesTool: GridTool = {
@@ -53,9 +53,9 @@ export const reviewNotesTool: GridTool = {
   outputSchema: objectSchema({
     written: NULLABLE_STRING,
     file: STRING,
-    raised: NULLABLE_NUMBER,
-    answered: NULLABLE_NUMBER,
-    counts: objectSchema({ open: NUMBER, answered: NUMBER, closed: NUMBER }),
+    raised: { ...NULLABLE_NUMBER, description: 'The number of the note raised, a number from 1; null when none was.' },
+    answered: { ...NULLABLE_NUMBER, description: 'The number of the note answered, a number from 1; null when none was.' },
+    counts: objectSchema({ open: { ...NUMBER, description: 'Open notes: a count.' }, answered: { ...NUMBER, description: 'Answered notes: a count.' }, closed: { ...NUMBER, description: 'Closed notes: a count.' } }),
     notes: listSchema(NOTE_SCHEMA),
   }),
   run(args, context) {

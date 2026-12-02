@@ -506,7 +506,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/sectionSetArg.ts': [10, 'tools'],
   'packages/cli/src/mcp/seenTool.ts': [16, 'tools'],
   // CMD-118: the review notes tool's description, arguments and answers.
-  'packages/cli/src/mcp/reviewTool.ts': [29, 'tools'],
+  'packages/cli/src/mcp/reviewTool.ts': [36, 'tools'],
   // CMD-38: two more, the rooms grammar resource's title and description.
   // MSG-34: one more, the refusal of a language that is no language tag.
   // MSG-39: one fewer, that refusal is gone.
