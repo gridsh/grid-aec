@@ -6,6 +6,7 @@ is called, the materials, the normals and UVs, and how to make the file lighter.
 
 `grid export --format glb|obj` and `grid_export` write them ([commands](commands.md)). Both hold
 what the 3D view draws, from the same triangles.
+A USDZ, for a phone's AR view, is the GLB's model written as USD ([USDZ](#usdz-for-a-phones-ar-view-vew-126)).
 
 ## Axes and units
 
@@ -286,3 +287,30 @@ for an origin or a scale carries both on its root node, and says them in `gridEx
 root node's extras and in `asset.extras`.
 ## Where the model's zero is, and how big it is (VEW-97)
 to a GLB only.
+
+## USDZ for a phone's AR view (VEW-126)
+
+`grid export --format usdz` and `grid_export format=usdz` write a `.usdz`, the file a phone opens in
+its AR view (AR Quick Look on an iPhone or iPad opens it from Files, Messages or Mail as it is).
+Grid writes the GLB of the same request and writes it again as USD, so the two are one model:
+
+- Metres and Y up (`metersPerUnit = 1`, `upAxis = "Y"`), the points the GLB's own 32-bit values.
+- The same nodes with the same names, under the GLB's root (`building`, or the one floor), the
+  default prim. Each node is an `Xform` with its translation, rotation and scale, and each part a
+  `Mesh` of triangles with its flat normals and its UVs in metres (`primvars:st`, v running up).
+- The same materials, named as the GLB names them, each a `UsdPreviewSurface` of its colour,
+  opacity and roughness, under `Materials` in the root; glass stays see-through.
+- A name USD cannot take (USD names are letters, digits and `_`, not starting with a digit) is
+  made into one, `_2` added when two would be the same, and the name the GLB gives stays as the
+  prim's `displayName`.
+- Each node's extras are in its `customData` as `gridExtras`, and `asset.extras` (the label, what
+  the file leaves out, `gridNorth`, `gridExport`) in the layer's `customLayerData` as `gridAsset`,
+  both as JSON text.
+- `--origin` and `--model-scale`, `--no-roofs`, `--arc-segments`, `--doors`, `--walls` and
+  `--walkable` shape it as they shape the GLB. `--sun` is the GLB's only: an AR view lights the
+  model with the room's own light, and the saved views' cameras are left out for the same reason.
+  A model of a building at 1:1 is the building's size in the room; `--model-scale 1:50` puts it on
+  a table.
+
+The package is a zip of the one layer, `model.usda`, stored and not compressed, its data on a
+64-byte boundary, as a USDZ must be.

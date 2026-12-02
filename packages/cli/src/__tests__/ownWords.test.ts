@@ -583,7 +583,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-110: two more, grid_write_rooms's mode and its refusal beside layout, scan or from.
   // VEW-119: one more, grid_change_opening's set.
   // SHT-32: one more, grid_sheet's layout works.
-  'packages/cli/src/mcp/writeTools.ts': [216, 'tools'],
+  // VEW-126: one more, grid_export's usdz.
+  'packages/cli/src/mcp/writeTools.ts': [217, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
@@ -701,6 +702,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/floorplan/src/geometry/export/ifc.ts': [36, 'notYet'],
   'packages/floorplan/src/geometry/export/leftOut.ts': [2, 'notYet'],
   'packages/floorplan/src/geometry/export/obj.ts': [2, 'notYet'],
+  // VEW-126: not words, the USD layer's own syntax (`uniform bool doubleSided`, `float inputs:opacity`).
+  'packages/floorplan/src/geometry/export/usdz.ts': [7, 'notWords'],
   // VEW-97: the refusals of a GLB's origin and scale (command/export.ts 3, mcp/writeTools.ts 2).
   'packages/floorplan/src/geometry/export/placement.ts': [4, 'command'],
   'packages/floorplan/src/geometry/outline.ts': [1, 'notYet'],
