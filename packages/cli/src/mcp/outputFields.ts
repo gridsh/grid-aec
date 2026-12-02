@@ -472,6 +472,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   read: 'True when it was read.',
   readAs: 'How it was read.',
   reason: 'Why, in words.',
+  reasons: 'Why a figure is give-or-take, each reason with its count, as data.',
   record: 'The result record, as the result contract writes it.',
   // WRT-97: grid_record_taped's entries recorded.
   recorded: LIST('lengths taped on site recorded, each as the plan keeps it, with its place in the list'),
