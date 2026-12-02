@@ -440,6 +440,10 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plans', call: tool('grid_sizes', { plans: ['@', PLAN] }), given: asIs },
     { arg: 'plans', call: tool('grid_sizes', { plans: [PLAN, '@'] }), given: asIs },
     { arg: 'design', call: (p) => ({ name: 'grid_sizes', arguments: { design: `${p}.sizes.json` } }), given: (p) => `${p}.sizes.json` },
+  // CMD-124: a sweep reads its template from the project and writes its variants into a folder there.
+  grid_sweep_rooms: [
+    { arg: 'roomsFile', call: tool('grid_sweep_rooms', { roomsFile: '@', params: [{ w: 4 }] }), given: asIs },
+    { arg: 'out', call: tool('grid_sweep_rooms', { rooms: 'room a "A" living {{w}} x 4', params: [{ w: 4 }], out: '@' }), given: asIs },
   ],
   // WRT-36: grid tidy on the tool server.
   grid_tidy: [
