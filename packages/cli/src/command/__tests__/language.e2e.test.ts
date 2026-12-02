@@ -109,7 +109,7 @@ describe('grid check --lang es (MSG-11)', () => {
     for (const args of [['check', 'plan.json'], ['describe', 'plan.json'], ['draw', 'plan.json'], ['sheet', 'plan.json', '--layout', 'check', '--out', 'sheet.pdf']]) {
       const run = grid([...args, '--lang', 'Français'])
       expect(run.status, run.err).toBe(0)
-      expect(run.err.split('\n').filter((line) => line.includes('"Français"'))).toEqual(['Grid knows no language by "Français", so this answer is in English (Grid has words in en, es, zh (a draft, in part), de (a draft, in part), fr (a draft, in part)): name a language by its tag, such as es, zh or pt-BR.'])
+      expect(run.err.split('\n').filter((line) => line.includes('"Français"'))).toEqual(['Grid knows no language by "Français", so this answer is in English (Grid has words in en, es, zh (a draft, in part), de (a draft, in part), fr (a draft, in part), ja (a draft, in part)): name a language by its tag, such as es, zh or pt-BR.'])
     }
     expect(grid(['check', 'plan.json', '--lang', 'es']).err).toBe('')
     expect(grid(['check', 'plan.json']).err).toBe('')

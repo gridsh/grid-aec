@@ -179,7 +179,7 @@ describe('the draft Simplified Chinese file (MSG-43)', () => {
   })
 
   it('names the languages Grid has words for', () => {
-    expect(languagesGridHas()).toBe('en, es, zh (a draft, in part), de (a draft, in part), fr (a draft, in part)')
+    expect(languagesGridHas()).toBe('en, es, zh (a draft, in part), de (a draft, in part), fr (a draft, in part), ja (a draft, in part)')
   })
 })
 
