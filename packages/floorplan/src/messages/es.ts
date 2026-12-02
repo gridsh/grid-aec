@@ -2699,6 +2699,7 @@ export const es: Messages = {
   'describe.unsaid.connect.some': 'cómo se comunican {floors} con las demás plantas (ninguna escalera las une{stairs})',
   'describe.unsaid.stairs': '; {rooms} con uso de escalera',
   'describe.unsaid.flats': 'qué estancias forman cada vivienda',
+  'describe.floors.only': 'Plantas descritas: {floors}, de las {count} del plano.',
   'describe.heights': 'Alturas: {parts}.',
   'describe.heights.at': '{what} a {value} m',
   'describe.heights.one': 'un hueco',

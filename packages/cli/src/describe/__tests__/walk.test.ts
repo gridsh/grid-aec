@@ -215,16 +215,16 @@ describe('grid describe --length walk', () => {
     return { code, out, err }
   }
 
-  it('walks one floor with --floor, and refuses --floor and --pictures with another length', async () => {
+  it('walks one floor with --floor, and refuses --pictures with another length', async () => {
     b = bench({ 'block.json': BLOCK })
     const run = await grid(['describe', 'block.json', '--length', 'walk', '--floor', 'ground'])
     expect(run.code).toBe(0)
     expect(run.out.split('\n')[0]).toBe('General guidance, not your local rules')
     expect(run.out).toContain('Ground floor: 9 rooms walked.')
     expect(run.out).not.toContain('Floor 1')
-    const refused = await grid(['describe', 'block.json', '--floor', 'ground'])
+    // CMD-108: --floor takes every length now; --as rooms still reads back the whole plan.
+    const refused = await grid(['describe', 'block.json', '--as', 'rooms', '--floor', 'ground'])
     expect(refused.code).not.toBe(0)
-    expect(refused.err).toContain('--floor goes with --length walk only')
     const pictures = await grid(['describe', 'block.json', '--length', 'rooms', '--pictures', 'walk'])
     expect(pictures.err).toContain('--pictures goes with --length walk only')
   })

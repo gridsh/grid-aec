@@ -55,7 +55,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/brief/wings.ts': [5, 'notYet'],
   // CMD-48: two more, the help and the refusal of --fail-on.
   'packages/cli/src/command/check.ts': [12, 'command'],
-  'packages/cli/src/command/describe.ts': [10, 'command'],
+  'packages/cli/src/command/describe.ts': [11, 'command'],
   // CMD-32: one fewer, --floor no longer needs --picture.
   // CMD-44: three more, the help of --to, --who and --note.
   'packages/cli/src/command/diff.ts': [16, 'command'],
@@ -344,7 +344,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-120: one more, grid_areas by kind or zone in its description.
   // CMD-101: one more, grid_measure what=figures's refusal of a name that is no sample pack.
   // VEW-99: one more, grid_view's colours refused without a fact to colour by.
-  'packages/cli/src/mcp/readTools.ts': [476, 'tools'],
+  'packages/cli/src/mcp/readTools.ts': [480, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
