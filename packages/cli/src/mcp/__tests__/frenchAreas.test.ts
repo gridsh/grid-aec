@@ -67,7 +67,7 @@ describe('grid_areas in France (CMD-132)', () => {
   it('gives each flat its habitable and lot area, each by its own measure, and lists what each leaves out', async () => {
     const reply = await open({ 'fr.json': building('FR') }).call('grid_areas', { plan: 'fr.json', whole: true })
     expect(reply.isError, reply.text).not.toBe(true)
-    const data = reply.data as Areas
+    const data = reply.data as unknown as Areas
     const french = data.frenchAreas!
     expect(french.country).toBe('FR')
     for (const m of ['habitable', 'carrez', 'floor'] as const) {
@@ -136,10 +136,11 @@ describe('grid_areas in France (CMD-132)', () => {
 
   it('takes the plan\'s rooms as one home when it lists no flats, with no common share', async () => {
     const raw = building('FR', { stated: false })
-    const { flats: _flats, ...house } = raw
+    const house = { ...raw }
+    delete house['flats']
     const reply = await open({ 'house.json': house }).call('grid_areas', { plan: 'house.json', floor: 'ground', whole: true })
     expect(reply.isError, reply.text).not.toBe(true)
-    const french = (reply.data as Areas).frenchAreas!
+    const french = (reply.data as unknown as Areas).frenchAreas!
     expect(french).toMatchObject({ collective: false, commonServed: false })
     expect(french.homes).toHaveLength(1)
     expect(french.homes[0]).toMatchObject({ id: null, name: null })
@@ -153,9 +154,9 @@ describe('grid_areas in France (CMD-132)', () => {
   it('gives none elsewhere, and the country on the call wins', async () => {
     for (const country of ['GB', 'DE', null]) {
       const reply = await open({ 'p.json': building(country) }).call('grid_areas', { plan: 'p.json' })
-      expect((reply.data as Areas).frenchAreas, String(country)).toBeUndefined()
+      expect((reply.data as unknown as Areas).frenchAreas, String(country)).toBeUndefined()
     }
     const asked = await open({ 'gb.json': building('GB') }).call('grid_areas', { plan: 'gb.json', country: 'fr' })
-    expect((asked.data as Areas).frenchAreas?.country).toBe('FR')
+    expect((asked.data as unknown as Areas).frenchAreas?.country).toBe('FR')
   })
 })
