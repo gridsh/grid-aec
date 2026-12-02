@@ -143,8 +143,8 @@ const COMMANDS = {
     options: MARK_OPTIONS,
   },
   diff: {
-    usage: 'grid diff [<plan.json>] [--since <name>|git | --against <other.json>] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--against <drawing.dxf|.ifc> [--within <m>] [--layers <spec>] [--units <unit>]] [--json] [--project <folder>]',
-    summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it. --against compares the plan with a DXF or IFC drawing instead.',
+    usage: 'grid diff [<plan.json>] [--since <name>|git | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--json] [--project <folder>]',
+    summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it. --against compares it with another plan file, or with a DXF or IFC drawing by what differs from it.',
     options: DIFF_OPTIONS,
   },
   check: {
@@ -562,7 +562,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     const project = openProject(projectOption, io.cwd)
     // CMD-35: --out is --picture under the name draw and sheet use; both at once is refused.
     if (parsed.values.has('--out') && parsed.values.has('--picture')) throw new UsageError('--out and --picture are the same file: leave one out.')
-    const request = { since: textOf(parsed, '--since'), to: textOf(parsed, '--to'), against: textOf(parsed, '--against'), rooms: textOf(parsed, '--rooms'), show: textOf(parsed, '--show'), picture: textOf(parsed, '--out') ?? textOf(parsed, '--picture'), floor: textOf(parsed, '--floor'), against: textOf(parsed, '--against'), within: textOf(parsed, '--within'), layers: textOf(parsed, '--layers'), units: textOf(parsed, '--units') }
+    const request = { since: textOf(parsed, '--since'), to: textOf(parsed, '--to'), against: textOf(parsed, '--against'), rooms: textOf(parsed, '--rooms'), show: textOf(parsed, '--show'), picture: textOf(parsed, '--out') ?? textOf(parsed, '--picture'), floor: textOf(parsed, '--floor'), within: textOf(parsed, '--within'), layers: textOf(parsed, '--layers'), units: textOf(parsed, '--units') }
     const done = await runDiff(project, planFile, request)
     if (done.png !== null && request.picture !== undefined) {
       const written = project.shown(write(project, request.picture, done.png))

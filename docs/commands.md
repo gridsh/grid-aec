@@ -848,7 +848,22 @@ with a marker: a survey kept as one file and a proposal as another. The file is 
 (removed is what only it has, added what only the plan has), rooms pair by place and the answer is
 the marker's: issues, verdict, changes, the numbered picture, the brief beside each file. Give it
 instead of `--since` and `--to`; the file must be inside the project folder (CMD-84).
+
 ### The plan against a drawing: `--against` (CMD-86)
+
+`grid diff --against <drawing>` with a `.dxf` or `.ifc` file compares the plan with a DXF or IFC drawing in the project
+instead of an earlier version: a survey the plan was written from, or the drawing a drafter
+changed. The drawing is read as `grid write --from` reads it (`--layers` and `--units` the same),
+through the project folder's rules, and nothing in it is run. Each room, wall and opening that
+differs by more than `--within` (0.02 m, `drawingApart` in [tolerances.md](tolerances.md), unless
+given) is listed once, numbered, by its rooms and its id:
+
+- a room whose outline is further from the drawing's, with both areas, or that the drawing
+  names otherwise; one only the plan or only the drawing has;
+- a wall standing apart from the drawn one (how far and which way), a stretch of a wall's face
+  with no drawn line along it, a wall or wall line of the drawing on no wall of the plan;
+- a door, window or opening moved along its wall, on another wall, of another width or kind, or
+  only on one side.
 
 Parts are paired by the `handle` or `guid` a plan written from the drawing keeps, else by where
 they stand. Nothing is moved or turned to fit: a drawing at another origin is said to lie
@@ -857,18 +872,6 @@ compared storey by storey, each with the floor of its name, else its elevation, 
 `--picture` draws the floor with the first difference: the plan pale, the drawing in blue, each
 difference ringed in red by its number. `--since`, `--to`, `--rooms` and `--show` are refused
 beside it. The tool is `grid_diff_drawing`.
-- a room whose outline is further from the drawing's, with both areas, or that the drawing
-  names otherwise; one only the plan or only the drawing has;
-- a wall standing apart from the drawn one (how far and which way), a stretch of a wall's face
-  with no drawn line along it, a wall or wall line of the drawing on no wall of the plan;
-- a door, window or opening moved along its wall, on another wall, of another width or kind, or
-  only on one side.
-`grid diff --against <drawing>` compares the plan with a DXF or IFC drawing in the project
-instead of an earlier version: a survey the plan was written from, or the drawing a drafter
-changed. The drawing is read as `grid write --from` reads it (`--layers` and `--units` the same),
-through the project folder's rules, and nothing in it is run. Each room, wall and opening that
-differs by more than `--within` (0.02 m, `drawingApart` in [tolerances.md](tolerances.md), unless
-given) is listed once, numbered, by its rooms and its id:
 
 ### The change log and the versions it keeps (CMD-44)
 

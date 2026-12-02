@@ -26,15 +26,14 @@ export const DIFF_OPTIONS: OptionSpecs = {
   '--since': { takesValue: true, help: `What to compare with: a marker's name, git for the version last committed in the project's .git, or phase for the plan before its work (CNT-10). The marker ${DEFAULT_MARKER} when the plan has one, else git.` },
   // CMD-44: the later version, named as --since is.
   '--to': { takesValue: true, help: 'The later version, named as --since is (a marker, git~1, last, a revision or a date): compares two earlier versions. The plan as it is now when left out.' },
-  '--against': { takesValue: true, help: 'Another plan file in the project to compare the plan with, as a marker would be: a survey file against a proposal file. It is the earlier side. Give it instead of --since and --to.' },
+  // CMD-86: a .dxf or .ifc file given to --against is a drawing, compared by what differs from it.
+  '--against': { takesValue: true, help: 'Another plan file in the project to compare the plan with, as a marker would be: a survey file against a proposal file. It is the earlier side. Give it instead of --since and --to. A DXF or IFC drawing (.dxf, .ifc) is compared instead by the rooms, walls and openings that differ from it by more than --within, in room words.' },
   '--rooms': { takesValue: true, help: 'The rooms meant to be edited, by id, separated by commas: every change outside them is named.' },
   '--show': { takesValue: true, help: `What to print: ${DIFF_SHOWS.join(', ')}. all when left out.` },
   '--picture': { takesValue: true, help: 'Write the comparison as a PNG to this file: removed in red, added in green, what changed in amber, the rest pale.' },
   '--out': { takesValue: true, help: 'The same as --picture, named as grid draw and grid sheet name their file.' },
   '--floor': { takesValue: true, help: 'The floor to show: only the changes, rooms and openings on it are listed, and --picture draws it. The issues and the verdict stay whole. Every floor, and for --picture the first floor with a change, when left out.' },
   '--json': { takesValue: false, help: 'Print the comparison as JSON.' },
-  // CMD-86: the plan against a DXF or IFC drawing.
-  '--against': { takesValue: true, help: 'A DXF or IFC drawing in the project to compare the plan with, in place of an earlier version: the rooms, walls and openings that differ from it by more than --within, in room words.' },
   '--within': { takesValue: true, help: 'With --against: how far apart, in metres, a wall face, room outline or opening may be and still agree. 0.02 when left out.' },
   '--layers': { takesValue: true, help: 'With --against and a DXF: what layers hold, over their names, as grid write --from takes it (walls=<layer>,<layer>;doors=<layer>;...).' },
   '--units': { takesValue: true, help: 'With --against and a DXF that states no unit: m, cm, mm, in or ft.' },
@@ -59,7 +58,6 @@ export interface DiffRequest {
   readonly picture?: string
   readonly floor?: string
   // CMD-86: the plan against a drawing.
-  readonly against?: string
   readonly within?: string
   readonly layers?: string
   readonly units?: string
@@ -88,9 +86,13 @@ export interface DiffDone {
   readonly floor: string | null
 }
 
+/** CMD-86: a DXF or IFC drawing, by its file's ending; any other file is a plan (CMD-84). */
+const isDrawing = (file: string): boolean => /\.(dxf|ifc)$/i.test(file.trim())
+
 export async function runDiff(project: Project, planFile: string, request: DiffRequest): Promise<DiffDone> {
-  if (request.against !== undefined) return runAgainst(project, planFile, request)
-  for (const name of ['within', 'layers', 'units'] as const) if (request[name] !== undefined) throw new UsageError(`--${name} goes with --against: it says how to compare the plan with a drawing.`)
+  // CMD-86: --against takes another plan file (CMD-84) or a drawing, told apart by the file's ending.
+  if (request.against !== undefined && isDrawing(request.against)) return runAgainst(project, planFile, request)
+  for (const name of ['within', 'layers', 'units'] as const) if (request[name] !== undefined) throw new UsageError(`--${name} goes with --against and a drawing: it says how to compare the plan with a .dxf or .ifc file.`)
   const { show, rooms } = checkDiffRequest(request)
   // CMD-15: the picture's path is checked before the plans are read.
   if (request.picture !== undefined) project.writable(request.picture)
