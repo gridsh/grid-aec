@@ -1172,6 +1172,79 @@ export const TOLERANCES = {
       'drawn across it, spread evenly about its middle.',
     basis: own
   },
+  // CNT-77: how a deck is drawn and counted: its joists, posts, boards, frame and steps.
+  deckJoists: {
+    kind: 'limit',
+    value: 0.4,
+    unit: 'm',
+    decides:
+      'How far apart, middle to middle, a deck\'s joists are drawn and counted when it states none: they run from its back to its front, one at each end and as many between as keep each gap within this.',
+    basis: own
+  },
+  deckPosts: {
+    kind: 'limit',
+    value: 1.8,
+    unit: 'm',
+    decides:
+      'The farthest apart a deck\'s posts are drawn and counted when it states none, along each row and between the rows: a row along its back, one along its front and as many between as keep each span within this.',
+    basis: own
+  },
+  deckBoard: {
+    kind: 'limit',
+    value: 0.145,
+    unit: 'm',
+    decides:
+      'How wide each of a deck\'s boards is drawn and counted, laid along its width side by side from its back to its front.',
+    basis: own
+  },
+  deckPost: {
+    kind: 'limit',
+    value: 0.1,
+    unit: 'm',
+    decides:
+      'How wide each of a deck\'s square posts is drawn, or as much of the deck as a quarter of its shorter side when that is less.',
+    basis: own
+  },
+  deckFrame: {
+    kind: 'limit',
+    value: 0.2,
+    unit: 'm',
+    decides:
+      'How deep a deck\'s boards and joists are drawn together under its top, or as much as half its height when that is less; its posts stand under them.',
+    basis: own
+  },
+  deckRiser: {
+    kind: 'limit',
+    value: 0.18,
+    unit: 'm',
+    decides:
+      'The most each of a deck\'s steps is drawn to rise: as many equal risers as keep each within this, from the ground to the top of its boards.',
+    basis: own
+  },
+  deckGoing: {
+    kind: 'limit',
+    value: 0.28,
+    unit: 'm',
+    decides:
+      'How deep each tread of a deck\'s steps is drawn, out from the side they go down from.',
+    basis: own
+  },
+  deckStepWidth: {
+    kind: 'limit',
+    value: 1,
+    unit: 'm',
+    decides:
+      'How wide a deck\'s steps are drawn when it states no width, or as wide as the side they go down from when that is less.',
+    basis: own
+  },
+  deckAgainstWall: {
+    kind: 'tolerance',
+    value: 0.05,
+    unit: 'm',
+    decides:
+      'How near the outside face of a wall a deck\'s edge may lie and still stand against the building: that stretch of the edge is counted against it, never as an open edge for a fascia or a railing.',
+    basis: own
+  },
 
   // CMD-99: a named flow passing through a door.
   flowAtDoor: {

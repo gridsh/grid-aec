@@ -72,6 +72,10 @@
  *   (its front only) or 2 (a double-sided run, reached from its front and its back); its shelf
  *   metres are its width (its length along its middle line) times its shelves times its sides.
  *   `sides` unstated is read as 1. Unstated, the item has no shelves counted, as before.
+ *   CNT-77: an item MAY state `deck`, a deck's own figures: `joists`, metres between its joists
+ *   middle to middle; `posts`, the farthest apart its posts stand; and `steps`, the `side` its
+ *   steps go down from (`front`, `left`, `right` or `back`) and their `width`. Each unstated is
+ *   Grid's own drawing size; with no `steps`, it has none. Unstated, nothing changes, as before.
  *
  * C7 · North, front and where the building is (CNT-3)
  *   C4 names the sides of the drawing (+Y is called north, as rooms text and the edits do); the
@@ -2409,6 +2413,8 @@ export const ITEM_KIND_WORDS: Readonly<Record<string, string>> = {
   plantbox: 'planter',
   arbour: 'pergola',
   arbor: 'pergola',
+  // CNT-77
+  decking: 'deck',
   wardrobe: 'storage',
   cupboard: 'storage',
   // CNT-68
@@ -2459,9 +2465,19 @@ export const SHELVING_KINDS = ['shelving'] as const
  */
 export const GARDEN_KINDS = ['fountain', 'pergola', 'planter'] as const
 
+/**
+ * CNT-77 (C30): a timber deck, a raised platform of boards on joists and posts: furniture that
+ * may stand in the open, its height the top of its boards, its figures stated in `deck`.
+ */
+export const DECK_KINDS = ['deck'] as const
+
+/** CNT-77: the sides of a deck its steps may go down from, seen from its front. */
+export const DECK_SIDES = ['front', 'left', 'right', 'back'] as const
+export type DeckSide = (typeof DECK_SIDES)[number]
+
 export const POINT_KINDS = ['extinguisher', 'aed', 'call-point', 'first-aid', 'sensor', 'desk-point', 'spawn', 'camera', 'you-are-here', 'hose-reel', 'fire-door', 'exit', 'refuge', 'assembly-point'] as const
 
-export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...POINT_KINDS] as const
+export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...DECK_KINDS, ...POINT_KINDS] as const
 
 export type ItemKind = (typeof ITEM_KINDS)[number]
 
@@ -2572,6 +2588,16 @@ export const ItemSchema = z.preprocess(
     // counted; `sides` unstated is read as 1.
     shelving: z
       .object({ shelves: z.number().int().positive().max(PARTS_MAX), sides: z.union([z.literal(1), z.literal(2)]).optional() })
+      .strict()
+      .optional(),
+    // CNT-77 (C6): a deck's own figures: its joists' spacing, its posts' farthest span and its
+    // steps' side and width. Optional and never defaulted: unstated, Grid's own drawing sizes.
+    deck: z
+      .object({
+        joists: finite().positive().optional(),
+        posts: finite().positive().optional(),
+        steps: z.object({ side: z.enum(DECK_SIDES), width: finite().positive().optional() }).strict().optional(),
+      })
       .strict()
       .optional(),
     // CNT-52 (C9): facts of the person's own: an extinguisher's type, a sensor's address.

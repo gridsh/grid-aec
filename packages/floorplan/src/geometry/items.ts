@@ -304,7 +304,7 @@ function penOf(f: Frame): SymbolPen {
 export function itemSymbol(item: Item): ItemSymbol | null {
   const definition = itemKindDefinition(item.kind)
   if (definition === undefined) return null
-  const symbol = definition.symbol(penOf(frameOf(item)))
+  const symbol = definition.symbol(penOf(frameOf(item)), item)
   // CNT-62: and its stools in front of it.
   const stools = itemStools(item)
   return stools.length === 0 ? symbol : { rings: [...symbol.rings, ...stools], lines: symbol.lines }
@@ -331,7 +331,7 @@ export function itemSolid(item: Item): ItemBlock[] {
   if (definition === undefined) return []
   const pen = penOf(frameOf(item))
   const box = (): ItemBlock[] => [{ outline: itemFootprint(item), bottom: 0, top: item.height }]
-  const blocks = (definition.solid?.(pen, item.height) ?? box())
+  const blocks = (definition.solid?.(pen, item.height, item) ?? box())
     .map((b) => ({ outline: b.outline, bottom: Math.max(0, b.bottom), top: Math.min(item.height, b.top) }))
     .filter((b) => b.top > b.bottom && b.outline.length >= 3)
   const shaped = blocks.length > 0 || !(item.height > 0) ? blocks : box()

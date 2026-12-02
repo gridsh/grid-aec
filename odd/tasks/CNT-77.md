@@ -21,7 +21,7 @@ room, and gets its quantities and its picture from Grid instead of working them 
 - A deck is drawn in plan (its outline, its boards and its steps' treads), raised in 3D (its
   posts, its frame, its boards and its steps) and, standing in the open, seen in the elevations
   as its blocks, so the deck in front of a cabin shows in its front and side elevations.
-- `grid_add_item` and `grid_place_item` take `joists`, `posts`, `steps` and `steps_width`.
+- `grid_add_item` takes `joists`, `posts`, `steps` and `steps_width`.
 
 ## Design
 
@@ -45,7 +45,7 @@ room, and gets its quantities and its picture from Grid instead of working them 
   deck's edge lies to stand against the building.
 - `packages/cli/src/quantities/deck.ts` (new): the answer of `grid_measure what=deck`; its words
   in `messages/en.ts` and `es.ts`. `readTools.ts` gets the `what` value and its dispatch only.
-- `packages/cli/src/mcp/itemTools.ts` and `edit/items.ts`: the four arguments, as CNT-68's
+- `packages/cli/src/mcp/itemTools.ts` (grid_add_item) and `edit/items.ts`: the four arguments, as CNT-68's
   `shelves`.
 - Library entry `deck` (4.00 × 2.00, 0.45 high).
 - Facade: nothing new; CNT-72 already shows each block of an outdoor item standing in the open.

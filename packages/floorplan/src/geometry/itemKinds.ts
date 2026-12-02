@@ -30,6 +30,7 @@ import { FITTING_KIND_DEFINITIONS } from './fittingKinds'
 import { JOINERY_KIND_DEFINITIONS } from './joineryKinds'
 import { SHELVING_KIND_DEFINITIONS } from './shelvingKinds'
 import { GARDEN_KIND_DEFINITIONS } from './gardenKinds'
+import { DECK_KIND_DEFINITIONS } from './deckKinds'
 
 /**
  * A fixture takes the floor it stands on from its room's free floor; furniture can be moved and
@@ -141,13 +142,13 @@ export interface ItemKindDefinition {
   readonly word: string
   /** What an agent is told of it: what it is and how its size is read. A key's sentence for Grid's own. */
   readonly about: Value
-  /** Its plain symbol, inside its footprint. */
-  symbol(pen: SymbolPen): ItemSymbol
+  /** Its plain symbol, inside its footprint. CNT-77: given the item too, for a kind drawn from a field of its own. */
+  symbol(pen: SymbolPen, item?: Item): ItemSymbol
   /**
    * CNT-42: the blocks it is raised as in 3D, from its pen and its height in metres. Unstated, its
-   * footprint, solid from the floor to its height.
+   * footprint, solid from the floor to its height. CNT-77: given the item too.
    */
-  solid?(pen: SymbolPen, height: number): readonly ItemBlock[]
+  solid?(pen: SymbolPen, height: number, item?: Item): readonly ItemBlock[]
   /** Its own checks, run after Grid's checks on every item, on an item Grid can draw. */
   check?(item: Item, context: ItemCheckContext): readonly ItemFinding[]
 }
@@ -383,6 +384,8 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   ...SHELVING_KIND_DEFINITIONS,
   // CNT-72: the garden's, after them (`gardenKinds.ts`).
   ...GARDEN_KIND_DEFINITIONS,
+  // CNT-77: the deck, after them (`deckKinds.ts`).
+  ...DECK_KIND_DEFINITIONS,
   // CNT-52: the points, last (`pointKinds.ts`).
   ...POINT_KIND_DEFINITIONS,
 ]

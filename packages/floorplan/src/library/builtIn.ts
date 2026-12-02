@@ -131,6 +131,8 @@ export const BUILT_IN_ITEMS: readonly LibraryItem[] = [
   entry('pergola', 'pergola', 'Pergola', [4, 3], 2.5),
   entry('planter', 'planter', 'Planter', [1.2, 0.5], 0.5),
   entry('garden-bench', 'bench', 'Garden bench', [1.5, 0.6], 0.45),
+  // CNT-77: a timber deck, its height the top of its boards above the ground.
+  entry('deck', 'deck', 'Deck', [4, 2], 0.45),
   // CNT-52: points, one of each kind: the size its symbol is drawn at and the height it is shown at.
   entry('extinguisher', 'extinguisher', 'Extinguisher', [0.4, 0.4], 1),
   entry('aed', 'aed', 'AED', [0.4, 0.4], 1.2),

@@ -10,7 +10,8 @@ import { limit } from '@ongrid/floorplan/geometry'
 import { ITEM_SIDES, type ItemSide, type RowWords } from '@ongrid/floorplan/rooms'
 import { NAME_MAX, PARTS_MAX } from '../command/planText'
 import { PathRefused } from '../fs/projectFiles'
-import { addItem, moveItem, removeItems, type ItemPlace } from '../edit/items'
+import { addItem, moveItem, removeItems, type DeckRequest, type ItemPlace } from '../edit/items'
+import { DECK_SIDES, type DeckSide } from '@ongrid/floorplan/types/floorplan'
 import { addFixtureSet, typicalRoomOf } from '../edit/fixtureSets'
 import { libraryFor } from '../library/office'
 import { FLOOR_ARG, roomIdOr, BOOLEAN, DECIMAL_IN_ARG, NUMBER, floorArg, ID_MAX, ID_PATTERN, listSchema, NULLABLE_STRING, objectSchema, PLAN_ARG, planFileOf, projectOf, roomArg, STRING, ToolRefusal, type ArgSpecs, type GridTool, type ToolContext } from './toolkit'
@@ -69,7 +70,7 @@ function placeOf(args: Record<string, unknown>): ItemPlace {
 }
 
 /** CNT-62: its curve, stools and pass from the call's arguments, each only when given. */
-function shapeOf(args: Record<string, unknown>): { curve?: { radius: number; centre?: 'behind' | 'front' }; stools?: number; pass?: string; shelving?: { shelves: number; sides?: 1 | 2 } } {
+function shapeOf(args: Record<string, unknown>): { curve?: { radius: number; centre?: 'behind' | 'front' }; stools?: number; pass?: string; shelving?: { shelves: number; sides?: 1 | 2 }; deck?: DeckRequest } {
   const radius = args['curve'] as number | undefined
   const centre = args['curve_centre'] as 'behind' | 'front' | undefined
   if (radius === undefined && centre !== undefined) throw new ToolRefusal('curve_centre says where a curve\'s centre lies: give curve, its radius, too.')
@@ -80,6 +81,7 @@ function shapeOf(args: Record<string, unknown>): { curve?: { radius: number; cen
     ...(stools === undefined ? {} : { stools }),
     ...(args['pass'] === undefined ? {} : { pass: args['pass'] as string }),
     ...shelvingOf(args),
+    ...deckOf(args),
   }
 }
 
@@ -93,6 +95,19 @@ function shelvingOf(args: Record<string, unknown>): { shelving?: { shelves: numb
   }
   if (!Number.isInteger(shelves)) throw new ToolRefusal(`shelves is a whole number, not ${shelves}.`)
   return { shelving: { shelves, ...(double === undefined ? {} : { sides: double ? 2 : 1 }) } }
+}
+
+/** CNT-77: a deck's joists, posts and steps from the call's arguments, only when given. */
+function deckOf(args: Record<string, unknown>): { deck?: DeckRequest } {
+  const side = args['steps'] as DeckSide | undefined
+  const width = args['steps_width'] as number | undefined
+  if (side === undefined && width !== undefined) throw new ToolRefusal('steps_width is the width of a deck\'s steps: give steps, the side they go down from, too.')
+  const deck: DeckRequest = {
+    ...(args['joists'] === undefined ? {} : { joists: args['joists'] as number }),
+    ...(args['posts'] === undefined ? {} : { posts: args['posts'] as number }),
+    ...(side === undefined ? {} : { steps: { side, ...(width === undefined ? {} : { width }) } }),
+  }
+  return Object.keys(deck).length === 0 ? {} : { deck }
 }
 
 /** CNT-47: the row from the call's arguments, or undefined for one item. */
@@ -126,6 +141,7 @@ export const addItemTool: GridTool = {
     'Use this when the person asks for a fixture or a piece of furniture against a wall of a room: "a bath along the north wall of the bathroom, in the west corner", "a WC 0.3 m from the west end of the south wall", "a built-in wardrobe the full width of the bedroom\'s east wall", "a sofa against the living room\'s west wall", or for a point: "an extinguisher by the stair door", "the assembly point in the car park", "a spawn point here". '
     + 'Give name (a library entry such as bath, wc, double-bed, wardrobe, sofa-3, rack, seat, pew, fume-cupboard; grid_measure what=library lists them; or a kind: toilet, basin, shower, bath, kitchen-run, bed, table, chair, sofa, storage, armchair, stool, desk, rug, plant, and the equipment rack, generator, pump, tank, seat, pew, altar, fume-cupboard, lab-bench, safety-shower, kennel, exam-table, clinical-sink, pendant, or equipment for any other thing, given its width, depth, height and label; the bathroom\'s bidet, urinal, vanity, double-basin, towel-radiator, shower-screen; the kitchen\'s sink, hob, oven, fridge (and fridge-freezer), tall-unit, wall-unit and a commercial kitchen\'s range, fryer, prep-table, dishwasher, hood, drawn with their label; a plain word such as WC, loo or tub is read as its kind; and the points extinguisher, aed, call-point, first-aid, sensor, desk-point, spawn, camera and the fire and wayfinding set you-are-here, hose-reel, fire-door, exit, refuge, assembly-point, each placed at x and y, on a wall or outside, and drawn with its symbol and keyed), room and against: its back goes on that side\'s inside face and its turn is worked out, so it faces into the room. end puts it in a corner, from and distance that far from one, full_width makes it the length of the side; centred otherwise. Or give x and y (its middle) and turn. '
     + 'Counters and joinery: counter (bar-counter a bar), bench and joinery; curve bends one to a radius, stools sets stools along its front, pass names the opening it stands in as a serving pass. Shelving (shelving, shelving-double): width its run\'s length, shelves how many high, double_sided for both faces; grid_measure what=shelving totals the shelf metres. '
+    + 'A deck (deck) at x and y, height the top of its boards; grid_measure what=deck counts it. '
     + 'A garden\'s things: fountain, pergola (posts, beams and slats; things stand under it), planter and garden-bench, placed at x and y in a garden, a courtyard or the open, never as walls. '
     + 'width, depth, height, elevation, clearance and label are its own figures in place of the entry\'s; elevation hangs it above the floor (a wall unit, a hood, a wall-hung WC): drawn dashed above the cut from 1 m up, and in its height checked against what stands under it; a kind with no size is Grid\'s first entry of that kind. facts gives it facts of the person\'s own (an extinguisher\'s type and service date). It answers with the room it stands in and whether it fits (a wall it runs into, an item it stands in, the clear floor kept on a side of one that something blocks; a point is in no one\'s way). Rooms text writes the same: item tub bath in bathroom against north, at west. '
     + 'repeat lays out that many side by side along their backs, every metres apart (their width unstated), and rows that many rows, row_every apart, in front of the first (behind with behind, at a point): 200 racks, 1,800 seats or a bank of kennels in one call, ids <id>-<n> or <id>-<row>-<n>; rooms text writes the same with row r rack in hall against north, repeat 20, 10 rows every 2.4. '
@@ -157,6 +173,10 @@ export const addItemTool: GridTool = {
     pass: { type: 'string', id: true, description: 'The opening it stands in as a serving pass: that opening is then a pass, no way through, and it does not block it.', examples: ['o-pass'] },
     shelves: { type: 'number', description: 'How many shelves high it is, a run of shelving\'s: its shelf metres are its width times its shelves times its sides.', examples: [6], minimum: 1, maximum: PARTS_MAX },
     double_sided: { type: 'boolean', description: 'With shelves: true for shelves on its front and back, a double-sided run; one side when left out.', examples: [true] },
+    joists: { type: 'number', length: true, description: 'A deck\'s joist spacing, metres.', examples: [0.4], minimum: 0.05, maximum: 10 },
+    posts: { type: 'number', length: true, description: 'A deck\'s farthest post span, metres.', examples: [1.8], minimum: 0.1, maximum: 20 },
+    steps: { type: 'string', enum: [...DECK_SIDES], description: 'A deck\'s steps: the side they go down from.', examples: ['front'] },
+    steps_width: { type: 'number', length: true, description: 'With steps: their width, metres.', examples: [1.2], minimum: 0.1, maximum: 100 },
     facts: {
       type: 'object',
       description: 'Facts of the person\'s own the item carries, by name: text, a number, or true or false (an extinguisher\'s type, a sensor\'s address). grid_find, grid_count and grid_schedule of=items read them.',
@@ -186,7 +206,7 @@ export const addItemTool: GridTool = {
       const set = args['room'] !== undefined && args['against'] === undefined && args['x'] === undefined && args['y'] === undefined ? typicalRoomOf(library, args['name'] as string) : undefined
       const roomId = args['room'] === undefined ? undefined : roomIdOr(survey.plan, args['room'] as string)
       if (set !== undefined) {
-        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided'].filter((key) => args[key] !== undefined)
+        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided', 'joists', 'posts', 'steps', 'steps_width'].filter((key) => args[key] !== undefined)
         if (own.length > 0) throw new ToolRefusal(`${JSON.stringify(args['name'])} is a typical room of several items, each set out where it fits, so it takes no ${own.join(', ')}: give name and room alone, or add its items one by one.`)
         return addFixtureSet(survey, library, { name: args['name'] as string, room: roomId as string })
       }

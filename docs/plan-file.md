@@ -1677,7 +1677,14 @@ beams along its back and front and slats across it on top, laid out from Grid's 
 sizes `pergolaPost`, `pergolaSpan` and `pergolaSlats`; it takes no floor and what stands under it
 does not stand in it) and a `planter`. These, and a `bench`, may stand in the open: one in no
 room is not named for it, and one in no room or in outdoor space is seen in the elevations, each
-of its blocks a face of kind `item`. A `kind` written
+of its blocks a face of kind `item`. Or a `deck` (CNT-77), a raised timber platform:
+its width along its back (against the building), its depth to its front and its height the top
+of its boards above the ground; furniture that stands in the open and that things stand on. It
+MAY state `deck`: `joists` (metres between them, middle to middle), `posts` (the farthest apart
+they stand) and `steps` (`side`, `front`, `left`, `right` or `back`, and `width`); each unstated
+is Grid's own drawing size (`deckJoists`, `deckPosts`, `deckStepWidth`), and with no `steps` it
+has none. It is drawn with its boards and its steps' treads, raised on its posts, and counted by
+`grid_measure what=deck`; its steps reach past its footprint, which the checks read. A `kind` written
 in a plain word for one is read as it, whatever its capitals: `WC`, `loo` and `lavatory` are
 `toilet`, `tub` is `bath`, `washbasin` is `basin`, `fridge-freezer` is `fridge`; a word that is
 none is named with the kind it most likely means. Or a point (CNT-52): an `extinguisher`, an `aed`, a

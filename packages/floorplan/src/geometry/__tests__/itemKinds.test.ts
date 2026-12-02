@@ -59,10 +59,10 @@ describe('the kinds registry', () => {
   it('holds Grid\'s own kinds, fixtures first, in ITEM_KINDS order', () => {
     expect(ITEM_KIND_DEFINITIONS.map((d) => d.kind)).toEqual([...ITEM_KINDS])
     expect(itemKinds('fixture')).toEqual(['toilet', 'basin', 'shower', 'bath', 'kitchen-run', 'rack', 'generator', 'pump', 'tank', 'seat', 'pew', 'altar', 'fume-cupboard', 'lab-bench', 'safety-shower', 'kennel', 'exam-table', 'clinical-sink', 'pendant', 'equipment', 'bidet', 'urinal', 'vanity', 'double-basin', 'towel-radiator', 'shower-screen', 'sink', 'hob', 'oven', 'fridge', 'tall-unit', 'wall-unit', 'range', 'fryer', 'prep-table', 'dishwasher', 'hood', 'counter', 'bench', 'joinery', 'shelving', 'fountain', 'planter'])
-    expect(itemKinds('furniture')).toEqual(['bed', 'table', 'chair', 'sofa', 'storage', 'armchair', 'stool', 'desk', 'rug', 'plant', 'pergola'])
+    expect(itemKinds('furniture')).toEqual(['bed', 'table', 'chair', 'sofa', 'storage', 'armchair', 'stool', 'desk', 'rug', 'plant', 'pergola', 'deck'])
     expect(takesFloor('desk')).toBe(false)
     expect(liesUnderfoot('rug')).toBe(true)
-    expect(ITEM_KINDS.filter(liesUnderfoot)).toEqual(['rug', 'pergola'])
+    expect(ITEM_KINDS.filter(liesUnderfoot)).toEqual(['rug', 'pergola', 'deck'])
     expect(takesFloor('bath')).toBe(true)
     expect(takesFloor('bed')).toBe(false)
   })

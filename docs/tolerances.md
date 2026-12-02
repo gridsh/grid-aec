@@ -150,6 +150,15 @@ is not asked whether it was typed in feet.
 | `pergolaSpan` | limit | 3 m | The farthest apart a pergola's posts are drawn along its length, a post at each corner and as many more between as keep each span within this (CNT-72) |
 | `pergolaSlats` | limit | 0.3 m | How far apart, middle to middle, a pergola's slats are drawn across it, spread evenly about its middle (CNT-72) |
 | `flowAtDoor` | tolerance | 0.05 m | How close a named flow's line must come to a door's or a doorless opening's width on its wall's axis to pass through it; the doors flows of different kinds share are named (`plan/flows-share-door`, CMD-99) |
+| `deckJoists` | limit | 0.4 m | How far apart, middle to middle, a deck's joists are drawn and counted when it states none, running from its back to its front (CNT-77) |
+| `deckPosts` | limit | 1.8 m | The farthest apart a deck's posts are drawn and counted when it states none, along each row and between the rows (CNT-77) |
+| `deckBoard` | limit | 0.145 m | How wide each of a deck's boards is drawn and counted, laid along its width from its back to its front (CNT-77) |
+| `deckPost` | limit | 0.1 m | How wide each of a deck's square posts is drawn, or a quarter of its shorter side when that is less (CNT-77) |
+| `deckFrame` | limit | 0.2 m | How deep a deck's boards and joists are drawn together under its top, or half its height when that is less (CNT-77) |
+| `deckRiser` | limit | 0.18 m | The most each of a deck's steps is drawn to rise, as many equal risers as keep each within this (CNT-77) |
+| `deckGoing` | limit | 0.28 m | How deep each tread of a deck's steps is drawn (CNT-77) |
+| `deckStepWidth` | limit | 1 m | How wide a deck's steps are drawn when it states none, or the side's length when that is less (CNT-77) |
+| `deckAgainstWall` | tolerance | 0.05 m | How near a wall's outside face a deck's edge may lie and still stand against the building, not an open edge (CNT-77) |
 | `useOpenLeaf` | limit | 0.05 m | Grid's own size, not a code figure: what an open door leaf and its stop take of a doorway; the clear width a door leaves is its hole less this (CNT-13) |
 | `useApproachDepth` | limit | 0.3 m | Grid's own size, not a code figure: a fixture within this of a doorway's or a window's hole, across its width, stands in front of it (`item/blocks-doorway`, `item/blocks-window`) |
 | `windowGlassKept` | limit | 1.2 m | Grid's own size, not a code figure: how much of a window's height must stay clear above a fixture in front of it; a fixture higher than the sill leaving less than this blocks it (`item/blocks-window`, CNT-29) |
