@@ -87,7 +87,7 @@ describe('CNT-4 flats in the tool server', () => {
     expect(reply.text).toContain(', 1 bedroom, 1 bed, 32.00 m²')
     expect(reply.text).toMatch(/All flats: 4 flats, 128\.00 m²[^;]*; 4 beds, 32\.00 m² per bed\./)
     const csv = (await b.call('grid_schedule', { plan: 'row.json', of: 'flats', format: 'csv' })).text.split('\n')
-    expect(csv[0]).toBe('row,number,id,name,type,mirrored,floors,rooms,bedrooms,beds,flats,mirrored flats,area m2,area sq ft,state')
+    expect(csv[0]).toBe('row,number,id,name,type,mirrored,floors,rooms,bedrooms,beds,flats,mirrored flats,area m2,area sq ft,state,outdoor m2')
     expect(csv.find((line) => line.startsWith('mix,'))).toMatch(/^mix,,one,One bedroom,One bedroom,,,,1,4,4,2,128,/)
     expect(csv.find((line) => line.startsWith('total,,,All flats'))).toMatch(/^total,,,All flats,,,,,,4,4,,128,/)
   })
@@ -179,5 +179,49 @@ describe('CNT-4 flats on the check set and in the CSV', () => {
     expect(header(duplexHouse())).toBe('number,room id,name,use,area m2,area sq ft,height m,floor,state,flat')
     expect(header(TWO_BED)).toBe('number,room id,name,use,area m2,area sq ft,height m,floor,state')
     expect(flatScheduleCsv(flatSchedule(surveyPlan(parseFloorPlan(duplexHouse())))).split('\n')[1]).toMatch(/^flat,1,D1,Duplex 1,Two-storey flat,no,Ground floor; First floor,4,0,0,,,/)
+  })
+})
+
+describe('CMD-112 a flat\'s outdoor space in the flat schedule', () => {
+  const WITH_TERRACE = [
+    'plan "Flat with outdoor space"',
+    'walls outside 0.3 inside 0.1 height 2.7',
+    'unit one flat "One bedroom" "Flat {n}"',
+    '  room living "Flat {n} Living room" living 5 x 4',
+    '  room bed    "Flat {n} Bedroom"     bedroom 3 x 4 east of living',
+    '  room terr   "Flat {n} Terrace"     other 5 x 2 south of living outdoor terrace roofed',
+    '  room balc   "Flat {n} Balcony"     other 3 x 2 south of bed outdoor balcony',
+    '  door d-bed between living and bed, 1 from south, 0.8 wide',
+    'end',
+    'repeat one 1 east as A at 0,0',
+  ].join('\n')
+
+  it('says each flat\'s terrace and balcony by kind and roofed or open, in no net figure', async () => {
+    const b = bench({})
+    try {
+      const wrote = await b.call('grid_write_rooms', { plan: 'terrace.json', rooms: WITH_TERRACE })
+      expect(wrote.isError, wrote.text).toBe(false)
+      const reply = await b.call('grid_schedule', { plan: 'terrace.json', of: 'flats' })
+      const rows = reply.data!['rows'] as { area: number; outdoor: { kind: string; roofed: boolean; area: number }[] }[]
+      expect(rows[0]!.outdoor.map((o) => [o.kind, o.roofed, Number(o.area.toFixed(2))])).toEqual([['terrace', true, 10], ['balcony', false, 6]])
+      expect(rows[0]!.area).toBeCloseTo(32, 1)
+      expect(reply.text).toContain('roofed terrace')
+      expect(reply.text).toContain('open balcony')
+      const csv = await b.call('grid_schedule', { plan: 'terrace.json', of: 'flats', format: 'csv' })
+      expect(csv.text.split('\n')[0]).toMatch(/,outdoor m2$/)
+    } finally {
+      await b.close()
+    }
+  })
+
+  it('names the rooms text line that makes a flat when the plan lists none', async () => {
+    const b = bench({ 'flat.json': TWO_BED })
+    try {
+      const reply = await b.call('grid_schedule', { plan: 'flat.json', of: 'flats' })
+      expect(reply.text).toContain('unit <name> flat')
+      expect(reply.text).toContain('Grid does hold flats')
+    } finally {
+      await b.close()
+    }
   })
 })
