@@ -5071,6 +5071,8 @@ export const es: Messages = {
   'drawing.section.taken.roomSlab.many': '{count} estancias cortadas están bajo el forjado de una planta que queda dentro de su planta, así que cada una se dibuja hasta ese forjado: {names}.',
   'drawing.section.taken.noStair.one': 'No se indica escalera en la caja de escalera cortada ({ids}): no se dibuja ningún tramo, solo la estancia y el hueco sobre ella.',
   'drawing.section.taken.noStair.many': 'No se indica escalera en {count} cajas de escalera cortadas ({ids}): no se dibuja ningún tramo, solo las estancias y el hueco sobre ellas.',
+  'drawing.section.taken.noJoin.one': 'No se indica escalera ni rampa entre dos plantas cortadas a distinto nivel: {pairs}. No se dibuja nada entre ellas.',
+  'drawing.section.taken.noJoin.many': 'No se indica escalera ni rampa entre {count} pares de plantas cortadas a distinto nivel: {pairs}. No se dibuja nada entre ellas.',
   'drawing.section.taken.risers': 'Las contrahuellas de {ids} las calcula Grid: el plano no indica cuántas son.',
   'drawing.section.taken.waist': 'Los tramos de {ids} se dibujan con {waist} m de espesor bajo los peldaños, y sus mesetas como losas: el plano no indica el espesor de la losa.',
   'drawing.section.taken.ramp': 'Las rampas {ids} se dibujan como losas de {thickness} m de espesor bajo su cara inclinada: el plano no indica el espesor de una rampa.',

@@ -74,6 +74,7 @@ import { siteThing } from './plot'
 import type { Floor, FloorPlan, Opening, RoofShape, Wall } from './plan'
 import { indexPlan, openingsOf } from './plan'
 import { floorOf, planFloors, planForFloor } from './floors'
+import { unjoinedLevels } from './sectionJoins'
 import { wholeWall } from './through'
 import { floorElevations, isFiniteWall, undersideOver, wallTopsUnder, type WallTopUnder } from './elevations'
 import { columnFootprint, columnStanding, soundColumns } from './columns'
@@ -311,7 +312,7 @@ export interface SectionThing {
   readonly stated: boolean
 }
 
-export type SectionAssumptionKind = 'slab' | 'roof' | 'wall-height' | 'wall-top' | 'wall-roof' | 'marked' | 'ground' | 'level' | 'room-height' | 'no-stair' | 'risers' | 'waist' | 'ramp'
+export type SectionAssumptionKind = 'slab' | 'roof' | 'wall-height' | 'wall-top' | 'wall-roof' | 'marked' | 'ground' | 'level' | 'room-height' | 'no-stair' | 'no-join' | 'risers' | 'waist' | 'ramp'
 
 /** Something the section takes that the plan does not state. */
 export interface SectionAssumption {
@@ -1664,6 +1665,12 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
       ...shownRooms.filter((r) => r.floor === floor).flatMap((r) => [{ x: r.from, y: r.floorLevel }, { x: r.to, y: r.floorLevel }])
     ]
     return at.length === 0 ? null : spanOf(at)
+  }
+  // SHT-56: floors the line cuts at different levels that no stair joins.
+  const cutLevels = levels.filter((level) => floorSpan(level.floor) !== null).map((level) => ({ floor: level.floor, level: level.level }))
+  const unjoined = unjoinedLevels(plan, cutLevels)
+  if (unjoined.length > 0) {
+    taken({ kind: 'no-join', ids: [...new Set(unjoined.flatMap((p) => [p.lower, p.upper]))], hatched: false, pieces: [] }, said(`drawing.section.taken.noJoin.${many(unjoined.length)}`, { count: unjoined.length, pairs: joinedValues(unjoined.map((p) => joinedValues([p.lower, p.upper].map((id) => name(floors.find((f) => f.id === id)?.name || id)), 'join.and')), 'join.semicolon') }))
   }
   return {
     line,

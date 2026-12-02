@@ -5510,6 +5510,8 @@ export const en = {
   'drawing.section.taken.roomSlab.many': '{count} rooms cut stand under the slab of a floor that lies inside their storey, so each is drawn up to that slab: {names}.',
   'drawing.section.taken.noStair.one': 'No stair is stated in the stair room cut ({ids}): no flight is drawn, only the room and the opening over it.',
   'drawing.section.taken.noStair.many': 'No stair is stated in {count} stair rooms cut ({ids}): no flight is drawn, only the room and the opening over it.',
+  'drawing.section.taken.noJoin.one': 'No stair or ramp is stated between two floors cut at different levels: {pairs}. Nothing is drawn between them.',
+  'drawing.section.taken.noJoin.many': 'No stair or ramp is stated between {count} pairs of floors cut at different levels: {pairs}. Nothing is drawn between them.',
   'drawing.section.taken.risers': 'The risers of {ids} are worked out by Grid: the plan states no number of risers.',
   'drawing.section.taken.waist': 'The flights of {ids} are drawn {waist} m thick under their steps, and their landings as slabs: the plan states no waist.',
   'drawing.section.taken.ramp': 'The ramps {ids} are drawn as slabs {thickness} m thick under their sloping tops: the plan states no thickness for a ramp.',
