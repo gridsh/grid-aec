@@ -16,6 +16,7 @@ import { MARK_SOURCES, parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
 import { SOURCES, parseBrief, briefJson, BriefRefused } from '../brief'
 import { namedSize, type BriefLine } from '../lines'
+import { matBasisOf } from '../matBasis'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { openProject, type Project } from '../../fs/projectFiles'
 import { tmpdir } from 'os'
@@ -161,6 +162,34 @@ describe('R-14: a size written in a room\'s name, until the brief gives one', ()
     const lines = linesOf(reply.data)
     expect(lines.map((l) => l.state)).toEqual(['met'])
     expect(lines[0]!.text).toBe('met (must): "6 tatami room" area asked 9.4, drawn 9.40 m².')
+  })
+
+  // CMD-127: a 6-mat room on the 910 grid, 2.73 x 3.64 m to centre lines, with the plan's mat stated.
+  const CENTRE = 'walls outside 0.3 inside 0.1 height 2.6\nroom washitsu "6 mat room, to centre lines" other 2.53 x 3.34\nroom hall "Hall" corridor 1.2 x 3.34 east of washitsu\ndoor d1 between hall and washitsu, centred, 0.8 wide, opens into washitsu\ndoor front in hall south, centred, 0.9 wide, opens in\n'
+
+  it('reads a room written to its centre lines on that basis, with the plan\'s stated mat, and says so', async () => {
+    b = bench({})
+    const written = await b.call('grid_write_rooms', { plan: 'plan.json', rooms: CENTRE })
+    expect(written.isError, written.text).toBe(false)
+    // Without the plan's mat the room is counted by Grid's own 0.9 x 1.8 m mat, and says so.
+    expect(written.text).toMatch(/differs: "6 mat room, to centre lines" is named 6 mats; drawn 6\.13 mats \(9\.94 m² to the middle of its walls, a mat taken as 0\.90 × 1\.80 m\), as written, read to centre lines\./)
+    const set = await b.call('grid_set_plan', { plan: 'plan.json', area: 'jo', mat: 'chukyoma' })
+    expect(set.isError, set.text).toBe(false)
+    expect(set.text).not.toContain('differs: "6 mat room')
+    const other = await b.call('grid_set_plan', { plan: 'plan.json', area: 'jo', mat: 'danchi' })
+    expect(other.text).toContain('drawn 6.88 mats (9.94 m² to the middle of its walls, the plan\'s mat, 1.44 m² a mat), as written, read to centre lines.')
+  })
+
+  it('says the reading used when a centre-line room still differs', async () => {
+    b = bench({})
+    const reply = await b.call('grid_write_rooms', { plan: 'plan.json', rooms: CENTRE.replace('2.53 x 3.34', '2.53 x 2.4') })
+    expect(reply.text).toContain('to the middle of its walls, a mat taken as 0.90 × 1.80 m), as written, read to centre lines.')
+  })
+
+  it('reads centre and module words, and nothing else, as the centre basis', () => {
+    expect(matBasisOf('6 mat room, to centre lines')).toBe('centre')
+    expect(matBasisOf('Washitsu', 'on the 910 module')).toBe('centre')
+    expect(matBasisOf('6 tatami room', null)).toBe('net')
   })
 
   it('reads sizes in names in square metres, square feet and mats', () => {

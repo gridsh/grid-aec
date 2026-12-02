@@ -51,7 +51,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-67: four more, the seats, desks and covers lines.
   // ARE-66: the corridor width wording now comes from the message files.
   // ARE-69: one fewer, the footprint that can't be measured now comes from the message files.
-  'packages/cli/src/brief/lines.ts': [34, 'notYet'],
+  'packages/cli/src/brief/lines.ts': [33, 'notYet'],
   // CMD-72: a big brief's refusals and the rooms text's first line.
   'packages/cli/src/brief/wings.ts': [5, 'notYet'],
   // CMD-48: two more, the help and the refusal of --fail-on.
