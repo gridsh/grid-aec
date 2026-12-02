@@ -263,7 +263,9 @@ function wallIn(change: WallChange, copy: PartCopy): WallChange {
     if (a !== undefined) next.start = a
     if (b !== undefined) next.end = b
   }
-  if (arc !== undefined) next.arc = { centre: carried(copy, arc.centre), sweep: arc.sweep * (copy.flip !== copy.reversed ? -1 : 1) }
+  // CMD-135: a curve taken out is taken out of every copy.
+  if (arc === null) next.arc = null
+  else if (arc !== undefined) next.arc = { centre: carried(copy, arc.centre), sweep: arc.sweep * (copy.flip !== copy.reversed ? -1 : 1) }
   return next
 }
 
