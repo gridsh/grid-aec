@@ -6537,6 +6537,7 @@ export const en = {
   'sight.notPlace.wall': 'wall',
   'sight.notPlace.opening': 'door, window or opening',
   'sight.notPlace.site': 'site thing',
+  'sight.notPlace.bay': 'parking bay',
   'sight.refused.outline': '{place} has no outline Grid can measure; grid_check says why.',
   'sight.refused.kind': 'No item of kind {kind} stands on {floor}.',
   'sight.refused.none': 'No target on {floor} to look at: name rooms, zones or items in targets, or an item kind such as bed.',

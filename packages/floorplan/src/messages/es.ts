@@ -6485,6 +6485,7 @@ export const es: Messages = {
   'sight.notPlace.wall': 'un muro',
   'sight.notPlace.opening': 'una puerta, ventana o hueco',
   'sight.notPlace.site': 'un elemento del solar',
+  'sight.notPlace.bay': 'una plaza de aparcamiento',
   'sight.refused.outline': '{place} no tiene un contorno que Grid pueda medir; grid_check dice por qué.',
   'sight.refused.kind': 'Ningún elemento del tipo {kind} está en {floor}.',
   'sight.refused.none': 'No hay objetivo en {floor} que mirar: nombre estancias, zonas o elementos en targets, o un tipo de elemento como bed.',
