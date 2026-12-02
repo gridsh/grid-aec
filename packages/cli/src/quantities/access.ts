@@ -38,17 +38,21 @@ import {
   turningSpace,
   type FloorJoin,
   type JoinKind,
+  type Obstacle,
   type Passage,
   type PlanStep,
   type Segment,
   type Vec2,
 } from '@ongrid/floorplan/geometry'
+import { say } from '@ongrid/floorplan/messages'
 import type { ConfirmedFigure, FigureKey } from '@ongrid/rules'
 import type { FigureName, FigureWish } from '../brief/brief'
 import { OUTSIDE, entryWays, wayGraph } from './measure'
 import { roomCalled, roomCalledById, type Survey, type SurveyRoom } from './survey'
 import { fixturesOf } from './use'
 import { doorClearanceOf, doorLeavesSaid, doorWidthFor, DOOR_MEASURE_NAMES, type DoorMeasure } from './doorWidth'
+// CMD-117: door approaches, corridors with their doors open and doors in series.
+import { doorApproaches, doorApproachLines, type DoorApproachData } from './doorApproach'
 
 const q = (text: string): string => JSON.stringify(text)
 
@@ -67,7 +71,7 @@ export const ACCESS_RULE =
 
 /** What the answer never looks at, said every time. */
 export const NOT_LOOKED_AT: readonly string[] = [
-  'the swing and weight of a door leaf, the floor beside a door\'s handle side, and its handles;',
+  'the weight of a door leaf and its handles;',
   'any threshold, mat or edge at a door other than the sill the plan states for it, and any change of level other than the rooms\' floor offsets;',
   'ramps: a ramp the plan states between two floors is for vehicles and is not measured here, and one within a floor cannot be stated, so no slope, length or landing is measured;',
   'inside a lift: its car, its doors and its controls;',
@@ -499,6 +503,12 @@ export interface AccessData {
   /** The figures the numbers were set against: the person's own, and the code's a named person confirmed. */
   readonly figures: { readonly yours: readonly { readonly figure: FigureName; readonly value: number; readonly label: typeof YOUR_FIGURE }[]; readonly code: readonly { readonly key: FigureKey; readonly value: number; readonly label: string }[] }
   readonly notLookedAt: readonly string[]
+  /** CMD-117: each door's clear floor on both faces and beside its latch edge. */
+  readonly approaches: DoorApproachData['approaches']
+  /** CMD-117: each corridor with each door that swings into it open, and all at once. */
+  readonly corridorsOpen: DoorApproachData['corridorsOpen']
+  /** CMD-117: two doors facing each other across a room, the depth between them. */
+  readonly inSeries: DoorApproachData['inSeries']
 }
 
 export interface AccessAnswer {
@@ -564,9 +574,10 @@ function endSides(polygon: readonly Vec2[]): Segment[] {
  * it (`endSides`) no wider than it, farthest apart, and the way is CNT-13's `passageWidth` between
  * them, on a grid `corridorRasterAcross` steps across the corridor and taken true to the walls
  * (ARE-25); null when Grid finds no two ends. With the widest circle the corridor holds, never
- * narrower than the way. COD-8's firm standards read a corridor's width by it too.
+ * narrower than the way. COD-8's firm standards read a corridor's width by it too. CMD-117: `opened`
+ * stands in the way only (open door leaves), so the ends are those of the corridor as it is.
  */
-export function corridorEnds(room: SurveyRoom, obstacles: ReturnType<ReturnType<typeof fixturesOf>['obstacles']>): { way: Passage | null; widest: number } {
+export function corridorEnds(room: SurveyRoom, obstacles: ReturnType<ReturnType<typeof fixturesOf>['obstacles']>, opened: readonly Obstacle[] = []): { way: Passage | null; widest: number } {
   const widest = turningSpace(room.polygon, room.holes, obstacles).diameter
   const reach = widest + 2 * tolerance('useRaster') + tolerance('lengthEqual')
   const sideLength = ([a, b]: Segment): number => Math.hypot(b.x - a.x, b.y - a.y)
@@ -582,7 +593,7 @@ export function corridorEnds(room: SurveyRoom, obstacles: ReturnType<ReturnType<
   }
   if (best === null || best.d <= widest) return { way: null, widest }
   const step = widest / limit('corridorRasterAcross')
-  const way = passageWidth(room.polygon, room.holes, obstacles, best.a, best.b, { step })
+  const way = passageWidth(room.polygon, room.holes, opened.length === 0 ? obstacles : [...obstacles, ...opened], best.a, best.b, { step })
   // The body at the narrowest point is a circle the corridor holds, so the widest circle is never
   // narrower than it: the widest is found to a thousandth of the room's length, the way to the walls.
   return { way, widest: way === null ? widest : Math.max(widest, way.width) }
@@ -726,6 +737,8 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
   } else {
     lines.push('Corridors: no room measured is used as a corridor.')
   }
+  const approach = doorApproaches(survey, { doors: doors.filter((d) => d.type === 'door').map((d) => d.id), rooms: rooms.map((r) => r.facts.id), corridors, corridorWay: corridorEnds })
+  lines.push(...doorApproachLines(survey, approach, L, ACCESS_LINES_MAX, (n) => say('en', 'access.more', { n })))
   capped(`Turning space (${turning.length}): the widest circle each room's free floor holds:`, turning, (t) => `${name(t.room)}: ${L(t.diameter)}, centred at ${at(t.at)}${againstText(t.against, L, LEAST_WORDS)}.`)
 
   const stepFigure = yoursFor(figures, 'step')
@@ -783,6 +796,7 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
         code: codeUsed.map((f) => ({ key: f.key, value: f.value, label: f.label })),
       },
       notLookedAt: NOT_LOOKED_AT,
+      ...approach,
     },
   }
 }

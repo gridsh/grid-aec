@@ -1102,6 +1102,16 @@ export const TOLERANCES = {
       '(`item/blocks-window`).',
     basis: own
   },
+  doorApproachReach: {
+    kind: 'limit',
+    value: 1.5,
+    unit: 'm',
+    decides:
+      'Grid\'s own size, not a code figure. How far from a door\'s face, and along its wall past ' +
+      'its latch edge, the access measures look for clear floor (CMD-117): floor clear this far is ' +
+      'said to be at least this.',
+    basis: own
+  },
   windowGlassKept: {
     kind: 'limit',
     value: 1.2,

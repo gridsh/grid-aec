@@ -243,7 +243,9 @@ Notes for agents and people changing this repository.
   door's clear width, each corridor's narrowest point, turning space and the steps on the way in,
   from CNT-13's, LVL-3's, LVL-4's and LVL-7's measures. Numbers are set only against the brief's
   figures, said as "your figure", and a code's once `confirmedFigure` (`packages/rules`) gives
-  one: a named person checked it. No line says a plan is accessible.
+  one: a named person checked it. No line says a plan is accessible. `doorApproach.ts` (CMD-117)
+  adds each door's clear floor on both faces and beside its latch edge, the corridors with each
+  door that swings into them open, and the depth between two doors in series.
 - Figure packs (CMD-101, `packages/cli/src/figurePacks/`, `grid_measure what=figures`): a
   document's access or small-home figures, each with its edition and clause, in
   `figure-packs/<pack>.json` beside the plan, set against the plan by CNT-17's measures and the
