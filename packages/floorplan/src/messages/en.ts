@@ -3527,6 +3527,15 @@ export const en = {
   'rooms.outlineLayout.commentModule': 'A first layout from the brief in an outline of {width} x {depth} m to the outside faces, its walls between rooms on a {module} m module. Change it and write it again.',
   'rooms.outlineLayout.hallName': 'Hall',
   'rooms.outlineLayout.spareName': 'Spare {n}',
+  // WRT-113: a room that wraps a neighbour, and a polygon edge that follows one (`rooms/wraps.ts`).
+  'rooms.wraps.form': "Line {line}: room '{room}' wraps a room by its id and a depth: write 'wraps <room> depth <m>', and 'from <degrees>' and 'sweep <degrees>' for a part of the way round.",
+  'rooms.wraps.unit': "Line {line}: room '{room}' wraps or follows a room inside a unit; write it on the floor, outside the unit, after the room it wraps.",
+  'rooms.wraps.noOutline': "Line {line}: room '{room}' wraps or follows '{of}', which has no outline of its own at this point: name one room written above this line.",
+  'rooms.wraps.sweep': "Line {line}: room '{room}' wraps its neighbour by a sweep of more than 0 and less than 360 degrees.",
+  'rooms.wraps.ring': "Line {line}: room '{room}' would ring '{of}' wholly round, and a room holds no hole: write 'from <degrees> sweep <degrees>' for the part of the way round it takes, or write the room it meets first.",
+  'rooms.wraps.pieces': "Line {line}: room '{room}' round '{of}' comes out in {count} pieces once the rooms written cut it: write 'from <degrees> sweep <degrees>' to keep one of them, or one room for each.",
+  'rooms.wraps.none': "Line {line}: nothing is left of room '{room}' round '{of}' once the rooms written cut it.",
+  'rooms.follows.form': "Line {line}: in room '{room}''s polygon, 'follows <room>' stands between two points, once an edge: the edge between them follows that room's outer edge, one wall off it.",
   'rooms.outlineLayout.oneRow': 'in one row through its depth, with no hall',
   // WRT-113: a main space the other rooms open off, with no hall added (`rooms/layoutMain.ts`).
   'rooms.outlineLayout.offMain': 'in one row along {main}, each opening off it, with no hall',
