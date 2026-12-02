@@ -190,6 +190,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-46: the bays' and the ramp's receipts and refusals.
   'packages/cli/src/edit/parking.ts': [13, 'notYet'],
   'packages/cli/src/edit/split.ts': [19, 'notYet'],
+  // WRT-101: a room cut from a corner, its receipts and refusals.
+  'packages/cli/src/edit/cornerRoom.ts': [15, 'notYet'],
   // LVL-21: a stair's receipts and refusals.
   // LVL-35: fourteen more, a curved stair's and a stair kind's receipts, summary and refusals.
   'packages/cli/src/edit/stairs.ts': [29, 'notYet'],
@@ -326,7 +328,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-69: six more, the rename's change of use with the rooms knocked in, the ensuites and doors.
   // WRT-109: five more, grid_add_opening's count, every, margins and floors.
   // CMD-135: six more, split at a place along a curve and a room built along one.
-  'packages/cli/src/mcp/editTools.ts': [175, 'tools'],
+  // WRT-101: six more, grid_split_room's corner help and its refusals.
+  'packages/cli/src/mcp/editTools.ts': [181, 'tools'],
   // WRT-74: grid_set_facts, its help and its argument checks.
   'packages/cli/src/mcp/factsTool.ts': [13, 'tools'],
   // CNT-51: grid_set_finishes, its help and its argument checks.
