@@ -15,7 +15,7 @@ import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 describe('parking bays and ramps in the quantities and the description', () => {
   it('counts the basement\'s 16 bays by number and returns the ramp\'s slope as a number (EL-11)', () => {
     const t = planTakeoff(surveyPlan(basementCarPark()))
-    expect(t.bays).toEqual([{ floor: 'B1', floorName: 'Basement car park', count: 16, numbers: Array.from({ length: 16 }, (_, i) => String(i + 1)), unnumbered: 0 }])
+    expect(t.bays).toEqual([{ floor: 'B1', floorName: 'Basement car park', count: 16, numbers: Array.from({ length: 16 }, (_, i) => String(i + 1)), unnumbered: 0, grossPerBay: expect.any(Number) }])
     expect(t.ramps).toEqual([
       {
         id: 'ramp',
@@ -111,5 +111,14 @@ describe('the take-off says bays by kind (ARE-88)', () => {
     } finally {
       b.close()
     }
+  })
+})
+
+describe('gross area per bay (CMD-128)', () => {
+  it('gives each floor its gross area over its bays', () => {
+    const t = planTakeoff(surveyPlan(basementCarPark()))
+    const gross = t.bays![0]!.grossPerBay
+    expect(gross).toBeGreaterThan(0)
+    expect(planTakeoff(surveyPlan(basementCarPark()), ['B1']).bays![0]!.grossPerBay).toBe(gross)
   })
 })

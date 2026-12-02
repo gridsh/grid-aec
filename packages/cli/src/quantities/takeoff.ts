@@ -42,6 +42,7 @@ import {
   type SlabOpeningKind,
   type Wall,
 } from '@ongrid/floorplan/geometry'
+import { planAreas } from './areas'
 import { roomCalled, type Survey, type SurveyRoom } from './survey'
 import { english, said } from '@ongrid/floorplan/messages'
 
@@ -170,6 +171,8 @@ export interface BayCount {
   readonly unnumbered: number
   /** ARE-88: the bays counted by the kind they state (standard when none); left out when no bay states one. */
   readonly kinds?: readonly { readonly kind: string; readonly count: number }[]
+  /** CMD-128: the floor's gross area (internal, else external) over its bays, m²; left out when the floor's gross is not known. */
+  readonly grossPerBay?: number
 }
 
 /** CNT-19: a ramp's figures: the two levels it joins in metres, its rise, its length and its slope. */
@@ -518,7 +521,7 @@ export function planTakeoff(survey: Survey, floors?: readonly string[], rooms?: 
     })
   const total = (key: 'floorArea' | 'ceiling' | 'skirting' | 'wallFace'): number => list.reduce((sum, room) => sum + room[key], 0)
   const columns = columnRuns(survey.plan, onFloor)
-  const { bays, ramps } = parkingFigures(survey.plan, onFloor)
+  const { bays, ramps } = parkingFigures(survey.plan, onFloor, survey)
   return {
     walls: runs,
     ...(columns.length === 0 ? {} : { columns }),
@@ -579,11 +582,13 @@ function earthTakeoff(survey: Survey, earth: PlanEarth): EarthTakeoff {
 export const parkingRule = (): string => english(said('takeoff.rule.parking'))
 
 /** CNT-19: the plan's bays counted on the floors asked for, and the ramps that start or end on one of them. */
-export function parkingFigures(plan: FloorPlan, onFloor: (floor: string) => boolean = () => true): { bays: BayCount[]; ramps: RampFigures[] } {
+export function parkingFigures(plan: FloorPlan, onFloor: (floor: string) => boolean = () => true, survey?: Survey): { bays: BayCount[]; ramps: RampFigures[] } {
   const names = new Map(planFloors(plan).map((floor) => [floor.id, floor.name ?? floor.id]))
+  // CMD-128: each floor's gross area over its bays, when the take-off has the survey to measure it by.
+  const gross = new Map(survey === undefined ? [] : planAreas(survey).floors.flatMap((f) => { const g = f.grossInternal ?? f.grossExternal; return g === null ? [] : [[f.floor, g] as const] }))
   const bays = planBayCounts(plan)
     .filter((count) => onFloor(count.floor))
-    .map((count) => ({ floor: count.floor, floorName: names.get(count.floor) ?? count.floor, count: count.count, numbers: count.numbers, unnumbered: count.unnumbered, ...(count.kinds === undefined ? {} : { kinds: count.kinds }) }))
+    .map((count) => ({ floor: count.floor, floorName: names.get(count.floor) ?? count.floor, count: count.count, numbers: count.numbers, unnumbered: count.unnumbered, ...(count.kinds === undefined ? {} : { kinds: count.kinds }), ...(gross.has(count.floor) ? { grossPerBay: gross.get(count.floor)! / count.count } : {}) }))
   const ramps = planRamps(plan)
     .ramps.filter((ramp) => onFloor(ramp.lower.floor) || onFloor(ramp.upper.floor))
     .map((ramp) => ({

@@ -5814,6 +5814,8 @@ export const en = {
   'estimate.rule.excavation': 'Assumed: for each floor below the ground, its ground-bearing slab\'s area times the depth from the ground at its middle down to the slab\'s underside, so each part of the dig is counted once; no working space, battering or bulking, because the plan states no dig.',
   'takeoff.rule.parking': 'A parking bay is counted on its own floor, numbered or not, and by the kind it states, standard when it states none. A ramp\'s length runs along its middle line on plan, its rise is the difference between the levels of the two floors it joins, and its slope is that rise per 100 m of that length; a slope the plan states is given beside it.',
   'takeoff.bays': 'Parking bays: {floors}.',
+  'takeoff.bays.area': 'Gross area per bay: {floors}.',
+  'takeoff.bays.area.floor': '{area} on {floor}',
   'takeoff.bays.floor': '{count} on {floor}',
   'takeoff.bays.floor.kinds': '{count} on {floor} ({kinds})',
   'bay.kind.count': '{count} {kind}',

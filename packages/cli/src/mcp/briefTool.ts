@@ -8,6 +8,7 @@
  * or one wish at a time, says what it replaced, weakened and removed, and gives the old brief back.
  */
 import { ROOM_USES } from '@ongrid/floorplan/types/floorplan'
+import { BAY_KINDS_STATED } from '@ongrid/floorplan/types/floorplan'
 import { BriefRefused, ITEMS_MAX, OCCUPANTS_MAX, REACH_MAX, SEATING_MAX, SEATING_WHATS, FIGURE_NAMES, FIGURES, FIGURES_HEADING, FOOTPRINT_MEASURES, HEIGHT_DATUMS, DATUM_LEVEL_TOP, RATIO_MEASURES, SCOPED_FIGURES, type FigureName, LEVELS, changeBrief, briefJson, parseBriefLines, QUOTE_MAX, briefFileOf, readBrief, SOURCES, writeBrief, type Brief, type BriefChange, type BriefParts, type RefusedLine } from '../brief/brief'
 import { briefLines, briefText, MAT } from '../brief/lines'
 import { DOOR_MEASURES } from '../quantities/doorWidth'
@@ -25,6 +26,7 @@ const VALUE_SAYS: Readonly<Record<FigureName, string>> = {
   plot_coverage: 'The most of the plot the building may cover, seen from above, as a percentage (40 for 40%).',
   floor_area_ratio: 'The most gross floor area, every floor at or above the ground floor, over the plot area (1.2).',
   building_height: 'The highest the building may stand, metres from the ground to the top of its roof.',
+  bays: 'The fewest parking bays the plan draws, as grid_takeoff counts them: in all, or on the floor or of the kind named.',
   parking_per_home: 'The fewest parking spaces per home, the spaces the floors state over the homes they state: 0 for none.',
   seats: 'The fewest seats in the whole plan, counted from the furniture as grid_measure what=seats counts them.',
   desks: 'The fewest desks in the whole plan.',
@@ -178,6 +180,10 @@ const BRIEF_SCHEMA = {
             uses: { type: 'array', items: { type: 'string', maxLength: 64 }, maxItems: 100, description: 'The rooms of these uses.' },
             fact: { ...FACT, description: 'The rooms carrying this fact of the person\'s own.' },
             routes: ROUTES,
+          } : {}),
+          ...(figure === 'bays' ? {
+            floor: { type: 'string', maxLength: 200, description: 'Only the bays on this floor, by id or name. Every floor when left out.' },
+            kind: { type: 'string', enum: [...BAY_KINDS_STATED], description: 'Only the bays of this kind (standard when a bay states none). Every kind when left out.' },
           } : {}),
           ...(figure === 'door_width' ? { measure: { type: 'string', enum: DOOR_MEASURES, description: 'The width the figure is for: clear (what the open door leaves, leaf by leaf), leaf (the leaf it opens by) or hole (the hole in the wall). Left out, clear.' } } : {}),
           // ARE-100: what a height limit is measured from.

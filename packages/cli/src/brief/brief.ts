@@ -34,7 +34,7 @@
  * A refusal names the place and never repeats the text.
  */
 import path from 'path'
-import { MARK_SOURCES, ROOM_USES, readItemKind, readUse, type MarkSource } from '@ongrid/floorplan/types/floorplan'
+import { BAY_KINDS_STATED, MARK_SOURCES, ROOM_USES, readItemKind, readUse, type MarkSource } from '@ongrid/floorplan/types/floorplan'
 import { isItemKind, itemKinds } from '@ongrid/floorplan/geometry'
 import { PathRefused, quoted, type Project } from '../fs/projectFiles'
 import { TextNotDecoded } from '../fs/textEncoding'
@@ -103,6 +103,8 @@ export const FIGURES = {
   window_sill: { what: 'window sill', most: true, unit: 'm', least: 0, top: 100, site: false, measures: 'the sill of every window above its floor' },
   // CMD-130: the least gross area of each flat, as it is quoted where the plan will be built (`quantities/chinaAreas.ts`).
   gross_area: { what: 'gross area', most: false, unit: 'm²', least: 0, top: 1_000_000, site: false, measures: 'each flat\'s gross area as quoted where the plan will be built: in China its building area, its share of the common parts by the brief\'s shared_coefficient or else as drawn; elsewhere its area to the middle of its party walls and the outside face of its outer walls; with no flats listed, the whole plan\'s gross external area' },
+  // CMD-128: the fewest parking bays the plan draws: in all, on one floor or of one kind.
+  bays: { what: 'parking bays', most: false, unit: 'bays', least: 0, top: SEATING_TOP, site: false, measures: 'the parking bays the plan draws, as grid_takeoff counts them, in all or on the floor or of the kind the figure names' },
 } as const
 export type FigureName = keyof typeof FIGURES
 export const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[]
@@ -113,7 +115,7 @@ export type SeatingWhat = (typeof SEATING_WHATS)[number]
 export const isSeatingFigure = (figure: FigureName): figure is SeatingWhat => (SEATING_WHATS as readonly string[]).includes(figure)
 
 /** ARE-69: the figures counted in whole numbers, and the one asked exactly. */
-export const COUNTED_FIGURES: readonly FigureName[] = ['homes', 'storeys']
+export const COUNTED_FIGURES: readonly FigureName[] = ['homes', 'storeys', 'bays']
 export const EXACT_FIGURES: readonly FigureName[] = ['storeys']
 
 /** ARE-69: the figures measured room by room or door by door, which may be scoped to some rooms, uses, a fact or routes. */
@@ -271,6 +273,9 @@ export interface FigureWish extends Said {
   readonly datum?: HeightDatum | null
   /** CMD-130: for a gross area, the person's shared-area coefficient (0 to 1); left out or null, none stated. */
   readonly sharedCoefficient?: number | null
+  /** CMD-128: for bays, only the bays of this kind. */
+  readonly kind?: string | null
+  readonly floor?: string | null
 }
 
 /**
@@ -645,7 +650,7 @@ function figureWishes(raw: unknown): FigureWish[] {
     const faults = new Faults()
     // ARE-69: a figure measured room by room or door by door may be for some rooms, uses, a fact or routes.
     const scoped = SCOPED_FIGURES.includes(figure) ? ['rooms', 'uses', 'fact', 'routes'] : []
-    const extra = [...scoped, ...(figure === 'floor_area_ratio' || figure === 'door_width' ? ['measure'] : []), ...(figure === 'building_height' ? ['datum'] : []), ...(figure === 'gross_area' ? ['shared_coefficient'] : [])]
+    const extra = [...scoped, ...(figure === 'floor_area_ratio' || figure === 'door_width' ? ['measure'] : []), ...(figure === 'building_height' ? ['datum'] : []), ...(figure === 'gross_area' ? ['shared_coefficient'] : []), ...(figure === 'bays' ? ['floor', 'kind'] : [])]
     faults.take(() => onlyKeys(value, ['value', ...extra, 'level', 'source', 'quote'], where))
     const v = value['value']
     const { unit, least, top } = FIGURES[figure]
@@ -679,7 +684,12 @@ function figureWishes(raw: unknown): FigureWish[] {
       return k
     }))
     const saying = said(value, where, ['must', 'should'], faults)
-    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...saying })
+    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...(bayFloor == null ? {} : { floor: bayFloor }), ...(bayKind == null ? {} : { kind: bayKind }), ...saying })
+    // CMD-128: a bay target may be for one floor or one kind of bay.
+    const bayFloor = figure !== 'bays' ? null : faults.take(() => optional(value, 'floor', (f) => words(f, `${where}.floor`, NAME_MAX)))
+    const bayKind = figure !== 'bays' ? null : faults.take(() => optional(value, 'kind', (k) => {
+      if (!(BAY_KINDS_STATED as readonly string[]).includes(k as string)) throw new BriefRefused(`${where}.kind must be ${listOf([...BAY_KINDS_STATED]).replace(/ and ([^ ]+)$/, ' or $1')}`)
+      return k as string
   }
   return out
 }
@@ -881,7 +891,7 @@ export function briefJson(brief: Brief): Record<string, unknown> {
       ...Object.fromEntries(brief.figures.map((w) => [w.figure, {
         value: w.value, ...(w.rooms.length > 0 ? { rooms: [...w.rooms] } : {}), ...(w.uses.length > 0 ? { uses: [...w.uses] } : {}),
         ...some('fact', w.fact === null ? null : factJson(w.fact)), ...(w.routes.length > 0 ? { routes: w.routes.map((r) => ({ ...some('from', r.from), to: r.to })) } : {}),
-        ...some('measure', w.measure ?? w.door),
+        ...some('measure', w.measure ?? w.door), ...some('floor', w.floor ?? null), ...some('kind', w.kind ?? null),
         ...(w.datum === undefined || w.datum === null ? {} : { datum: { from: w.datum.from, ...some('level', w.datum.level) } }),
         ...some('shared_coefficient', w.sharedCoefficient ?? null), ...s(w),
       }])),
