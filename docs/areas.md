@@ -470,6 +470,37 @@ a net room floor nor a construction figure; a total over such a floor is not kno
 may count otherwise, such as part of a balcony or a covered terrace, which only `outdoor_rules`
 counts. In the library: `areaTableOf(areas)` in `packages/cli/src/quantities/useGroups.ts`.
 
+### France: the habitable, lot and floor areas
+
+For a plan built in France (`FR`) `grid_areas` gives the three figures people there quote for a
+home, each by its own measure and never one for another, before the net line and under
+`frenchAreas` in its data (CMD-132): the habitable area of each home, the area of each lot in a
+co-owned building (`carrez`) and the floor area of each level. The habitable and lot areas are
+given per flat (`homes`; with no flats listed, the plan's rooms are one home), and all three per
+level, per building the plan names and in all. Each measure's name as people there say it, its
+document, clause and the figures Grid reads from it (the lowest height counted, the smallest lot,
+the share for common parts) come from its record in `packages/rules` (`FRENCH_AREA_MEASURES`),
+found by an AI and `ai-found` until a named person checks it; the answer says so.
+
+Every figure is worked out from the plan: the rooms' net area, less the stairs (a stated stair's
+flights on the floor it rises from) and the openings stairs, stair rooms, lifts and ramps cut in
+the slab, less the floor with under the lowest height over it (from the room's height, its
+lowered ceilings and the roof over it), less the rooms each measure leaves out:
+
+- habitable: outdoor space, voids, rooms named outside, rooms in no flat, stair and lift rooms,
+  parking, plant and comms rooms, and rooms on a floor below the ground floor;
+- lot: the same, except that plant and comms rooms and rooms below the ground floor count, and a
+  storage room below the ground floor (a cellar) does not; a lot under the smallest lot is marked;
+- floor area: each level's gross internal area less its slab openings, the parking rooms and the
+  floor under the lowest height; in a building of more than one flat also the plant and comms
+  rooms and the cellars; and where the flats are reached through rooms in no flat, less the
+  common share of what is left.
+
+Each measure lists what it leaves out, room by room, with why and how much (`leftOut`). The plan
+cannot say which loft is fitted out, which room is a closed veranda or which parts of a lot are
+sold apart: a room drawn indoors counts by its use. In the library: `frenchAreasOf(plan, areas)`
+in `packages/cli/src/quantities/frenchAreas.ts`.
+
 ## Free floor
 
 Where fixtures stand (CNT-12, [plan-file.md](plan-file.md)), a room's free floor is given beside

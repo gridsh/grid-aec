@@ -306,6 +306,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   livingEach: `Living area of one, on average. ${M2}`,
   local: 'What belongs to this place only, as data.',
   areaTable: `The area table quoted in Germany, Austria or Switzerland, by its names there: per floor and in all, gross, construction, net room floor and its usable, technical, circulation and use-not-said parts. ${M2}`,
+  frenchAreas: `France's habitable area, co-owned lot area (carrez) and floor area, per flat (homes), per level, per building and in all, each measure with its record (document, clause, figures, status) and what it leaves out, room by room. ${M2}`,
   lookedAt: `What was looked at. ${COUNT}, or the things.`,
   lookedAtCount: `How many were looked at. ${COUNT}`,
   looksAt: 'What it looks at, in words.',
