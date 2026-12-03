@@ -48,7 +48,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-41: two more, the lift car figure's measure and its refusal with no depth.
   // ARE-122: three more, the whole plan's gross area figure's name and measure, and its tolerance's refusal.
   // SHT-42: one more, the clear_height figure's rule.
-  'packages/cli/src/brief/brief.ts': [127, 'agent'],
+  'packages/cli/src/brief/brief.ts': [108, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
@@ -296,9 +296,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-129: four more, the target mix's arguments.
   // LVL-41: three more, the lift car figure's value, depth and door.
   // ARE-122: three more, the brief's total area and where the difference goes.
-  'packages/cli/src/mcp/briefTool.ts': [120, 'tools'],
+  // SHT-42: one more, the clear_height figure's value.
+  'packages/cli/src/mcp/briefTool.ts': [121, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
-  'packages/cli/src/mcp/briefTool.ts': [106, 'tools'],
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
   // CMD-82: two more, stage's description and its refusal beside since.
@@ -865,7 +865,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-133: eleven more, a wall's ellipse, spline and polyline and their fields.
   // SHT-30: two more, a glazed wall type's mullion and transom spacing.
   // SHT-36: two more, a floor's and a room's clear height.
-  // SHT-42: seven more, a floor's and a room's services zone and a grid set's beams.
   // SHT-42: six more, a floor's and a room's services zone and a grid set's beams (a beam's width too short to count).
   'packages/floorplan/src/types/planDescriptions.ts': [510, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
