@@ -106,6 +106,8 @@ export const FIGURES = {
   gross_area: { what: 'gross area', most: false, unit: 'm²', least: 0, top: 1_000_000, site: false, measures: 'each flat\'s gross area as quoted where the plan will be built: in China its building area, its share of the common parts by the brief\'s shared_coefficient or else as drawn; elsewhere its area to the middle of its party walls and the outside face of its outer walls; with no flats listed, the whole plan\'s gross external area' },
   // CMD-128: the fewest parking bays the plan draws: in all, on one floor or of one kind.
   bays: { what: 'parking bays', most: false, unit: 'bays', least: 0, top: SEATING_TOP, site: false, measures: 'the parking bays the plan draws, as grid_takeoff counts them, in all or on the floor or of the kind the figure names' },
+  // LVL-41: the least car of every lift: its width (value), depth and, when given, car door clear width.
+  lift_car: { what: 'lift car', most: false, unit: 'm', least: 0, top: 100, site: false, measures: 'the car each lift states on its rooms (liftCar): its inside width, its depth and its car door' },
 } as const
 export type FigureName = keyof typeof FIGURES
 export const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[]
@@ -278,6 +280,14 @@ export interface FigureWish extends Said {
   readonly floor?: string | null
   /** CMD-128: for bays, only the bays of this kind. */
   readonly kind?: string | null
+  /** LVL-41: for a lift car, its least depth and car door clear width (`depth`, `door` in the file); `value` is its width. */
+  readonly lift?: LiftCarAsked
+}
+
+/** LVL-41: what a lift car figure asks beside its width. */
+export interface LiftCarAsked {
+  readonly depth: number
+  readonly door: number | null
 }
 
 /**
@@ -673,7 +683,7 @@ function figureWishes(raw: unknown): FigureWish[] {
     const faults = new Faults()
     // ARE-69: a figure measured room by room or door by door may be for some rooms, uses, a fact or routes.
     const scoped = SCOPED_FIGURES.includes(figure) ? ['rooms', 'uses', 'fact', 'routes'] : []
-    const extra = [...scoped, ...(figure === 'floor_area_ratio' || figure === 'door_width' ? ['measure'] : []), ...(figure === 'building_height' ? ['datum'] : []), ...(figure === 'gross_area' ? ['shared_coefficient'] : []), ...(figure === 'bays' ? ['floor', 'kind'] : [])]
+    const extra = [...scoped, ...(figure === 'floor_area_ratio' || figure === 'door_width' ? ['measure'] : []), ...(figure === 'lift_car' ? ['depth', 'door'] : []), ...(figure === 'building_height' ? ['datum'] : []), ...(figure === 'gross_area' ? ['shared_coefficient'] : []), ...(figure === 'bays' ? ['floor', 'kind'] : [])]
     faults.take(() => onlyKeys(value, ['value', ...extra, 'level', 'source', 'quote'], where))
     const v = value['value']
     const { unit, least, top } = FIGURES[figure]
@@ -712,8 +722,14 @@ function figureWishes(raw: unknown): FigureWish[] {
       if (!(BAY_KINDS_STATED as readonly string[]).includes(k as string)) throw new BriefRefused(`${where}.kind must be ${listOf([...BAY_KINDS_STATED]).replace(/ and ([^ ]+)$/, ' or $1')}`)
       return k as string
     }))
+    // LVL-41: a lift car gives its depth beside its width, and may give its car door.
+    const lift = figure !== 'lift_car' ? null : faults.take((): LiftCarAsked => {
+      const depth = optional(value, 'depth', (d) => size(d, `${where}.depth`, 'm', FIGURES.lift_car.top))
+      if (depth === null) throw new BriefRefused(`${where} needs depth, the car's inside depth, beside value, its inside width`)
+      return { depth, door: optional(value, 'door', (d) => size(d, `${where}.door`, 'm', FIGURES.lift_car.top)) }
+    })
     const saying = said(value, where, ['must', 'should'], faults)
-    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...(bayFloor == null ? {} : { floor: bayFloor }), ...(bayKind == null ? {} : { kind: bayKind }), ...saying })
+    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(lift === null ? {} : { lift }), ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...(bayFloor == null ? {} : { floor: bayFloor }), ...(bayKind == null ? {} : { kind: bayKind }), ...saying })
   }
   return out
 }
@@ -919,6 +935,7 @@ export function briefJson(brief: Brief): Record<string, unknown> {
         ...some('fact', w.fact === null ? null : factJson(w.fact)), ...(w.routes.length > 0 ? { routes: w.routes.map((r) => ({ ...some('from', r.from), to: r.to })) } : {}),
         ...some('measure', w.measure ?? w.door), ...some('floor', w.floor ?? null), ...some('kind', w.kind ?? null),
         ...(w.datum === undefined || w.datum === null ? {} : { datum: { from: w.datum.from, ...some('level', w.datum.level) } }),
+        ...(w.lift === undefined ? {} : { depth: w.lift.depth, ...some('door', w.lift.door) }),
         ...some('shared_coefficient', w.sharedCoefficient ?? null), ...s(w),
       }])),
     }
