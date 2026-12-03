@@ -9,11 +9,12 @@
 import * as THREE from 'three'
 import { _roots, advance, createRoot, extend, flushSync, type RootState } from '@react-three/fiber'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { floorElevations, softGroundShadow } from '@ongrid/floorplan/geometry'
+import { floorElevations, openOver, softGroundShadow } from '@ongrid/floorplan/geometry'
 import { BuildingScene, sceneLightToward, type SceneSun } from '../canvas3d/BuildingScene'
 import { buildingFrame, buildingGround, buildingLayout, type BuildingFrame, type BuildingGround, type BuildingLayout } from '../canvas3d/building'
 import type { CameraRecord } from '@ongrid/floorplan/geometry'
 import { openingCamera, recordCamera } from '../canvas3d/camera'
+import { rooflightLights } from '../canvas3d/rooflightLights'
 import type { PlanColors3D } from '../canvas3d/usePlanColors'
 
 export interface StillSceneOptions {
@@ -74,7 +75,12 @@ export function stillScene(plan: FloorPlan, options: StillSceneOptions): StillSc
   const elevations = floorElevations(plan)
   // VEW-75: a camera standing in a room sees its walls whole, not cut below the eye. VEW-78: and its ceilings.
   const inside = options.inside ?? (options.camera !== undefined && options.camera.standingIn.room !== null)
-  const layout = buildingLayout(plan, focus, elevations, options.roof, inside)
+  // VEW-124: the room the camera stands in, else the one it is pointed at; cut away at the top of
+  // the space over it, the floors that space rises through are drawn solid, and lit from its rooflights.
+  const room = options.camera === undefined ? null : (options.camera.standingIn.room ?? options.camera.target.room)
+  const space = room === null ? null : openOver(plan, room)
+  const solid = space !== null && focus === space.top ? space.floors : []
+  const layout = buildingLayout(plan, focus, elevations, options.roof, inside, solid)
   const frame = buildingFrame(plan, elevations, focus, options.roof)
   const ground = buildingGround(plan, layout, elevations)
   // VEW-93: the core casts the shadow from the light the scene shines with, turned onto the plan (C4).
@@ -96,7 +102,7 @@ export function stillScene(plan: FloorPlan, options: StillSceneOptions): StillSc
 
   let store: ReturnType<typeof root.render> | undefined
   flushSync(() => {
-    store = root.render(<BuildingScene floorPlan={plan} layout={layout} frame={frame} colors={options.colors} ground={ground} ceilings={inside} sun={options.sun ?? null} groundShadow={groundShadow} />)
+    store = root.render(<BuildingScene floorPlan={plan} layout={layout} frame={frame} colors={options.colors} ground={ground} ceilings={inside} sun={options.sun ?? null} groundShadow={groundShadow} rooflights={rooflightLights(plan, room, layout, elevations)} />)
   })
   const state: RootState = store!.getState()
   // One frame, as the app draws before anything is seen: it puts every part at rest.

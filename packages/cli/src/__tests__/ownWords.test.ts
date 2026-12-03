@@ -255,6 +255,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-75: kind=eye's camera: where it stands and looks, its lens, tilt and perspective, and their refusals.
   // CNT-58: two more, toward by the compass once north is stated, or the drawing's top with none.
   'packages/cli/src/mcp/eyeAnswer.ts': [27, 'tools'],
+  // VEW-124: kind=eye's words on the voids a room rises through, its rooflights and looking up.
+  'packages/cli/src/mcp/eyeOverhead.ts': [4, 'tools'],
   // ARE-99: the free-floor route's, the walk along the walls' and the map of the ways' arguments and answers.
   'packages/cli/src/mcp/freeWalkAnswer.ts': [49, 'tools'],
   'packages/cli/src/mcp/projectTool.ts': [6, 'tools'],

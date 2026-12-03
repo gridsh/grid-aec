@@ -23,6 +23,8 @@ import {
   focalLengthOf,
   limit,
   modelFloorLevels,
+  openOver,
+  seesOverhead,
   tolerance,
   planFloors,
   planOrientation,
@@ -133,7 +135,8 @@ export function framedCamera(plan: FloorPlan, survey: Survey, ask: CameraAsk): {
   const room = ask.room ?? ask.start?.target.room ?? null
   const roomFloor = room === null ? null : floorOf(plan.rooms.find((r) => r.id === room)!)
   // A room on one floor of several is seen with its floor cut away, unless the call says otherwise.
-  const cut = ask.cut ?? (ask.room !== undefined ? (several ? roomFloor : null) : (ask.start?.cut ?? null))
+  // VEW-124: a room under a void is cut at the top of the space it rises through, so it shows whole.
+  const cut = ask.cut ?? (ask.room !== undefined ? (several ? (openOver(plan, ask.room)?.top ?? roomFloor) : null) : (ask.start?.cut ?? null))
   const frame = buildingFrame(plan, floorElevations(plan), cut)
 
   const fromAbove = ask.from === 'above'
@@ -257,7 +260,8 @@ export function eyeCamera(
     tilt,
     distance: distance / Math.cos(tilt * DEG),
     focalLength: options.lens ?? EYE_FOCAL_LENGTH,
-    cut: floor,
+    // VEW-124: standing under a void, in one or under rooflights, the floors and roof over it are kept: nothing is cut away.
+    cut: seesOverhead(plan, options.room) ? null : floor,
   })
 }
 

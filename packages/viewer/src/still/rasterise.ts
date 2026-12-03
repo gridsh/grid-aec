@@ -4,7 +4,8 @@
  * - Triangles of every visible mesh, with a depth buffer, culled by the material's side.
  * - Flat shading: each face lit once by the scene's own hemisphere, ambient and directional
  *   lights, as Three's standard material lights a matte surface (diffuse only: no specular
- *   highlight and no shadows).
+ *   highlight and no shadows). VEW-124: and by its point lights, at the face's middle, falling
+ *   off with distance as Three's do.
  * - Lines, dashed ones included, one pixel wide, as WebGL draws them.
  * - Transparent materials after the opaque ones, farthest first.
  * - Then Three's ACES filmic tone mapping and the sRGB curve, as the app's canvas has them.
@@ -64,6 +65,8 @@ interface Light {
   readonly ambient: THREE.Vector3
   readonly hemispheres: { sky: THREE.Vector3; ground: THREE.Vector3; up: THREE.Vector3 }[]
   readonly directionals: { color: THREE.Vector3; toward: THREE.Vector3 }[]
+  /** VEW-124: point lights: where each is, its colour times its intensity, its reach (0: none) and its decay. */
+  readonly points: { color: THREE.Vector3; position: THREE.Vector3; distance: number; decay: number }[]
 }
 
 const RECIPROCAL_PI = 1 / Math.PI
@@ -74,7 +77,7 @@ function linear(color: THREE.Color, scale = 1): THREE.Vector3 {
 }
 
 function sceneLights(scene: THREE.Scene): Light {
-  const light: Light = { ambient: new THREE.Vector3(), hemispheres: [], directionals: [] }
+  const light: Light = { ambient: new THREE.Vector3(), hemispheres: [], directionals: [], points: [] }
   scene.traverseVisible((object) => {
     if ((object as THREE.AmbientLight).isAmbientLight) {
       const l = object as THREE.AmbientLight
@@ -92,6 +95,9 @@ function sceneLights(scene: THREE.Scene): Light {
       const from = new THREE.Vector3().setFromMatrixPosition(l.matrixWorld)
       const to = new THREE.Vector3().setFromMatrixPosition(l.target.matrixWorld)
       light.directionals.push({ color: linear(l.color, l.intensity), toward: from.sub(to).normalize() })
+    } else if ((object as THREE.PointLight).isPointLight) {
+      const l = object as THREE.PointLight
+      light.points.push({ color: linear(l.color, l.intensity), position: new THREE.Vector3().setFromMatrixPosition(l.matrixWorld), distance: l.distance, decay: l.decay })
     }
   })
   return light
@@ -119,8 +125,23 @@ function isBasic(material: THREE.Material): material is THREE.MeshBasicMaterial 
   return Boolean((material as THREE.MeshBasicMaterial).isMeshBasicMaterial)
 }
 
-/** A face's colour on screen, lit flat from its normal. */
-function shade(material: Lit | THREE.MeshBasicMaterial, normal: THREE.Vector3, light: Light): Rgb {
+/**
+ * VEW-124: how much of a point light reaches a point `d` away: Three's own fall-off, the inverse
+ * of the distance to the power of the decay, eased to none at its reach when it has one.
+ */
+export function pointFalloff(d: number, distance: number, decay: number): number {
+  let falloff = 1 / Math.max(Math.pow(d, decay), 0.01)
+  if (distance > 0) {
+    const edge = Math.min(1, Math.max(0, 1 - Math.pow(d / distance, 4)))
+    falloff *= edge * edge
+  }
+  return falloff
+}
+
+const toLight = new THREE.Vector3()
+
+/** A face's colour on screen, lit flat from its normal; `at`, its middle, for the point lights. */
+function shade(material: Lit | THREE.MeshBasicMaterial, normal: THREE.Vector3, light: Light, at?: THREE.Vector3): Rgb {
   const { color } = material
   if (!isLit(material)) return toScreen(color.r, color.g, color.b, material.toneMapped)
 
@@ -138,6 +159,16 @@ function shade(material: Lit | THREE.MeshBasicMaterial, normal: THREE.Vector3, l
     ir += d.color.x * n
     ig += d.color.y * n
     ib += d.color.z * n
+  }
+  if (at !== undefined) {
+    for (const p of light.points) {
+      toLight.subVectors(p.position, at)
+      const d = toLight.length()
+      const n = d === 0 ? 0 : Math.max(0, normal.dot(toLight) / d) * pointFalloff(d, p.distance, p.decay)
+      ir += p.color.x * n
+      ig += p.color.y * n
+      ib += p.color.z * n
+    }
   }
   const metal = (material as THREE.MeshStandardMaterial).isMeshStandardMaterial
     ? (material as THREE.MeshStandardMaterial).metalness
@@ -527,6 +558,8 @@ function drawMesh(
   const ab = new THREE.Vector3()
   const ac = new THREE.Vector3()
   const normal = new THREE.Vector3()
+  const middle = new THREE.Vector3()
+  const pointLit = light.points.length > 0
 
   for (let i = 0; i + 2 < count; i += 3) {
     for (let k = 0; k < 3; k++) {
@@ -555,7 +588,7 @@ function drawMesh(
     if (material.side === THREE.BackSide && front) continue
     const facing = front ? normal : normal.clone().negate()
 
-    const rgb = shade(material, facing, light)
+    const rgb = shade(material, facing, light, pointLit ? middle.copy(a).add(b).add(c).divideScalar(3) : undefined)
     for (let k = 1; k + 1 < screen.length; k++) {
       target.triangle(s0, screen[k]!, screen[k + 1]!, rgb, alpha, material.depthTest, material.depthWrite)
     }

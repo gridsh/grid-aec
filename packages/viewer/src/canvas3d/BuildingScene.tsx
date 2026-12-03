@@ -54,6 +54,16 @@ export interface BuildingSceneProps {
    * (`softGroundShadow`, `sceneLightToward`): its layers, drawn faintly over each other. None when left out.
    */
   groundShadow?: readonly BuildingGround['pieces'][] | null
+  /** VEW-124: the daylight let in by the rooflights over the room the camera is in or at (`rooflightLights`). None when left out. */
+  rooflights?: readonly RooflightLight[] | null
+}
+
+/** VEW-124: a point light just under a rooflight, in Three's frame, reaching down the space under it. */
+export interface RooflightLight {
+  readonly position: readonly [number, number, number]
+  readonly intensity: number
+  /** How far it reaches, in metres: none past this. */
+  readonly distance: number
 }
 
 /** CNT-58: the sun for the scene's light: the way toward it in Three's axes (a unit vector) and its elevation in degrees. */
@@ -103,7 +113,8 @@ export function BuildingScene({
   ground = null,
   ceilings = false,
   sun = null,
-  groundShadow = null
+  groundShadow = null,
+  rooflights = null
 }: BuildingSceneProps): JSX.Element {
   const { shadow } = frame
   const { roof } = layout
@@ -127,6 +138,10 @@ export function BuildingScene({
         shadow-camera-near={shadow.near}
         shadow-camera-far={shadow.far}
       />
+      {/* VEW-124: daylight through the rooflights, falling off as it goes down the space. */}
+      {(rooflights ?? []).map((lamp, i) => (
+        <pointLight key={`rooflight:${i}`} name="rooflight" position={[lamp.position[0], lamp.position[1], lamp.position[2]]} intensity={lamp.intensity} distance={lamp.distance} decay={2} color={SUN_WHITE} />
+      ))}
 
       {layout.storeys.map((storey) =>
         storey.look === 'hidden' ? null : (

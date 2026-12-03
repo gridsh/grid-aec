@@ -27,6 +27,8 @@ import { indexPlan, roomWallIds, type PlanIndex } from './plan'
 import { planInState } from './phases'
 import { floorOf } from './floors'
 import { roomCeiling } from './envelope'
+import { cutOutline } from './polygons'
+import { openOverhead } from './voidsOver'
 import { floorRoofShape, roofOverRoom } from './roofs'
 import { roomFloorOffset } from './steps'
 import { roomFinishes, wallGlazed } from './partTypes'
@@ -248,8 +250,10 @@ export function sceneInterior(stated: FloorPlan, scene: Pick<Scene3D, 'slabs' | 
         // A ceiling that cannot be cut is left out, as the IFC leaves it.
       }
       const finish = roomFinishes(room).ceiling
+      // VEW-124: no ceiling where the room is open to the voids over it.
+      const open = openOverhead(stated, room.id)
       for (const piece of pieces ?? []) {
-        const flat = piecesOf(piece.pieces)
+        const flat = piecesOf(open.length === 0 ? piece.pieces : (cutOutline('difference', piece.pieces, [open]) ?? piece.pieces))
         if (flat.length > 0) ceilings.push({ room: room.id, finish, z: roomFloorOffset(room) + piece.height, pieces: flat })
       }
     }

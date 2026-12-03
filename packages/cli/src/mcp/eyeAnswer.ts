@@ -7,6 +7,7 @@
  * go with it. The picture is taken by `readTools.ts` from the record.
  */
 import { CAMERA_SENSOR, drawingBearing, planOrientation, floorOf, itemName, openingGlazed, pointInPolygon, wallPointAt, type CameraRecord, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { overheadWords } from './eyeOverhead'
 import { EYE_FOCAL_LENGTH, eyeCamera } from '../draw/cameraAsk'
 import { eyeStand } from '../draw/views'
 import {
@@ -200,7 +201,7 @@ export function eyeShot(plan: FloorPlan, survey: Survey, room: SurveyRoom, ask: 
   const wide = (2 * Math.atan(CAMERA_SENSOR.width / 2 / lens)) / DEG
   const heading = typeof toward === 'number' ? toward : headingTo(stand, toward)
   const how = tilt === 0 ? 'looking level' : `looking ${Math.abs(tilt).toFixed(0)}° ${tilt > 0 ? 'down' : 'up'}`
-  const sentence = `Standing in ${q(name)}${stood} at (${m(camera.position[0])}, ${m(camera.position[1])})${moved}, eye ${m(ask.height)} m above the room's own floor, ${how} toward ${looking} (heading ${heading.toFixed(0)}° from the top of the drawing), lens ${Number(lens.toFixed(2))} mm, ${wide.toFixed(0)}° across.${perspective}`
+  const sentence = `Standing in ${q(name)}${stood} at (${m(camera.position[0])}, ${m(camera.position[1])})${moved}, eye ${m(ask.height)} m above the room's own floor, ${how} toward ${looking} (heading ${heading.toFixed(0)}° from the top of the drawing), lens ${Number(lens.toFixed(2))} mm, ${wide.toFixed(0)}° across.${perspective}${overheadWords(plan, id, tilt)}`
   return { camera, sentence }
 }
 
