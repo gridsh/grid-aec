@@ -24,6 +24,7 @@ import { COLOUR_BY, drawShowOf, type DrawShow } from './drawShow'
 import { askPlan, fieldOf, QueryRefused } from '../quantities/query'
 import { paintByField } from '../quantities/colourBy'
 import { surveyPlan } from '../quantities/survey'
+import { LABELS_HELP, labelledOf } from './labelsArg'
 import { floorOption, PlanRefused, type LoadedPlan } from './plan'
 import { nothingToDraw } from './planFile'
 import { say } from '@ongrid/floorplan/messages'
@@ -57,6 +58,7 @@ export const DRAW_OPTIONS: OptionSpecs = {
   '--colour': { takesValue: true, help: say('en', 'draw.colour.flag') },
   '--key': { takesValue: false, help: 'Add a key under the drawing, even where the plan asks for none. Not with --3d.' },
   '--ids': { takesValue: false, help: 'The check view: draw the id of every room, door and window, as the plan file holds them. Not with --3d.' },
+  '--labels': { takesValue: true, help: `${LABELS_HELP} Not with --3d.` },
   '--scale': { takesValue: true, help: 'PNG only: pixels per picture pixel, above 0 and up to 8 (up to 4 with --3d). 1 when left out.' },
   '--units': { takesValue: true, help: 'How areas and dimensions are written: m, cm, mm or ft-in. The plan\'s own display, or m, when left out. Not with --3d.' },
   '--decimal': { takesValue: true, help: 'The decimal mark: point or comma. The plan\'s own display, or point, when left out.' },
@@ -97,6 +99,8 @@ export interface DrawRequest {
   readonly scale?: string
   /** The check view: every room, door and window carries its id (VEW-2). */
   readonly ids?: boolean
+  /** VEW-116: which rooms are labelled (`--labels`), as given: rooms, units or none. */
+  readonly labels?: string
   /** The look's name, as given. */
   readonly look?: string
   /** WRT-7: the display's unit and decimal mark, as given. */
@@ -201,7 +205,7 @@ export function sectionAsked(request: DrawRequest): SectionAsked {
     if (words !== null) throw new UsageError('--marks marks a floor plan, and --section draws a section: add section to --marks to draw the plan with the section\'s line on it, or leave --marks out.')
     // VEW-89: a section takes --hide dimensions, to leave its dimension chains off, and nothing else to hide.
     const noChains = request.hide !== undefined && request.hide.split(',').map((w) => w.trim()).filter((w) => w.length > 0).join(',') === 'dimensions'
-    for (const [given, flag] of [[request.floor, '--floor'], [noChains ? undefined : request.hide, '--hide'], [request.key || undefined, '--key'], [request.ids || undefined, '--ids'], [request.units, '--units'], [request.decimal, '--decimal']] as const) {
+    for (const [given, flag] of [[request.floor, '--floor'], [noChains ? undefined : request.hide, '--hide'], [request.key || undefined, '--key'], [request.ids || undefined, '--ids'], [request.labels, '--labels'], [request.units, '--units'], [request.decimal, '--decimal']] as const) {
       if (given !== undefined) throw new UsageError(`${flag} is for a floor plan; a section cuts every floor and writes its levels in metres: leave ${flag} or --section out.`)
     }
     const own = cuts === null ? {} : { named: { label: cuts[0]!.label, ...(cuts[0]!.title === undefined ? {} : { title: cuts[0]!.title }) } }
@@ -224,6 +228,8 @@ export function checkDrawRequest(request: DrawRequest): { scale: number; look: L
   if ((request.section !== undefined || request.facade !== undefined) && request.colour !== undefined && request.colour !== 'use' && request.marks === undefined) {
     throw new UsageError(say('en', 'draw.side.colour', { given: JSON.stringify(request.colour) }))
   }
+  labelledOf(request.labels)
+  if (request.threeD && request.labels !== undefined) throw new UsageError('--labels sets the room labels of a floor plan, not the 3D model: leave --labels or --3d out.')
   if (request.threeD && request.ids) throw new UsageError('--ids draws the ids on a floor plan, not on the 3D model: leave --ids or --3d out.')
   if (request.threeD && request.look !== undefined) throw new UsageError('--look is for a floor plan, not the 3D model: leave --look or --3d out.')
   if (request.threeD && (request.units !== undefined || request.decimal !== undefined)) throw new UsageError('--units and --decimal write the labels of a floor plan, not the 3D model: leave them or --3d out.')
@@ -299,7 +305,7 @@ function checkFacadeRequest(request: DrawRequest): void {
   if (request.threeD) throw new UsageError('--facade draws one side of the building and --3d the model: give one of them.')
   if ((request.section ?? request.sections?.[0]) !== undefined) throw new UsageError('--facade draws one side of the building and --section a cut through it: give one of them.')
   if (request.floor !== undefined) throw new UsageError('--floor picks a floor plan; a facade shows every floor at its level: leave --floor or --facade out.')
-  const planOnly: [unknown, string][] = [[request.ids || undefined, '--ids'], [request.hide, '--hide'], [request.key || undefined, '--key'], [request.units, '--units'], [request.decimal, '--decimal'], [request.marks, '--marks']]
+  const planOnly: [unknown, string][] = [[request.ids || undefined, '--ids'], [request.labels, '--labels'], [request.hide, '--hide'], [request.key || undefined, '--key'], [request.units, '--units'], [request.decimal, '--decimal'], [request.marks, '--marks']]
   for (const [given, flag] of planOnly) {
     if (given !== undefined) throw new UsageError(`${flag} is for a floor plan, not a facade: leave ${flag} or --facade out.`)
   }
@@ -314,7 +320,7 @@ function checkSiteRequest(request: DrawRequest): void {
   const flag = request.site === true ? '--site' : '--with-site'
   if (request.site === true && request.withSite === true) throw new UsageError('--site draws the site plan, and --with-site the site under a floor plan: give one of them.')
   const others: [unknown, string][] = [[request.threeD || undefined, request.view !== undefined ? '--view' : '--3d'], [request.facade, '--facade'], [request.section ?? request.sections?.[0], '--section']]
-  const planOnly: [unknown, string][] = request.site === true ? [[request.floor, '--floor'], [request.frame, '--frame'], [request.ids || undefined, '--ids'], [request.hide, '--hide'], [request.colour, '--colour'], [request.key || undefined, '--key'], [request.marks, '--marks']] : []
+  const planOnly: [unknown, string][] = request.site === true ? [[request.floor, '--floor'], [request.frame, '--frame'], [request.ids || undefined, '--ids'], [request.labels, '--labels'], [request.hide, '--hide'], [request.colour, '--colour'], [request.key || undefined, '--key'], [request.marks, '--marks']] : []
   for (const [given, other] of [...others, ...planOnly]) {
     if (given !== undefined) throw new UsageError(`${other} does not go with ${flag}: leave one of them out.`)
   }
@@ -396,7 +402,8 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     return { file: await drawStill(loaded.plan, { focus: floor ?? null, ...camera, scale, ...(language === 'en' ? {} : { language }) }), undecidedDoors: [] }
   }
   const display = request.units === undefined && request.decimal === undefined && asked === undefined ? undefined : displayFor(request.units, request.decimal, loaded.plan, language)
-  const labels = { ...(request.ids || display ? { labels: { ...(request.ids ? { ids: true } : {}), ...(display ? { display } : {}) } } : {}), ...paintedShow(loaded, request, resolveFloor(loaded.plan, floor)), ...(drawing.marks === null ? {} : { marks: markedFor(drawing, loaded, read.file, language, project) }) }
+  const labelled = labelledOf(request.labels)
+  const labels = { ...(request.ids || display || labelled ? { labels: { ...(request.ids ? { ids: true } : {}), ...(display ? { display } : {}), ...(labelled ? { labelled } : {}) } } : {}), ...paintedShow(loaded, request, resolveFloor(loaded.plan, floor)), ...(drawing.marks === null ? {} : { marks: markedFor(drawing, loaded, read.file, language, project) }) }
   // What went wrong, numbered as `grid check` numbers it, marked on the drawing (MSG-8).
   // VEW-15: from the file's text and its base, as `grid check` reads them, so the fields the reading adds are no notes.
   const faults = inspectPlan(loaded.text ?? loaded.plan, { ...(language === 'en' ? {} : { language, ...(loaded.plan.display?.decimal ? { decimal: loaded.plan.display.decimal } : {}) }), ...(loaded.base === undefined ? {} : { base: loaded.base.plan }) }).lines

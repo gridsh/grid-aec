@@ -203,6 +203,7 @@ describe('grid_sheet layout drawing (SHT-6)', () => {
     [{ layout: 'client', paper: 'A4' }, 'paper is for layout drawing, not client: leave it out.'],
     [{ layout: 'check', scale: 100, roomSizes: false }, 'scale and roomSizes are for layout drawing, not check: leave them out.'],
     [{ layout: 'drawing', scale: 12.5 }, 'scale is N in 1:N, a whole number, such as 100.'],
+    [{ layout: 'client', labels: 'none' }, 'labels is for layout drawing, not client: leave it out.'],
   ])('refuses %j in one line', async (args, line) => {
     await expect(call({ plan: 'plan.json', ...args })).rejects.toThrow(line)
   })

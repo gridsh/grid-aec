@@ -32,3 +32,33 @@ describe('a flat in the 2D picture', () => {
     expect(parts(planToSvg(twoFloorHouse(), { floor: 'ground' }), 'flat')).toEqual([])
   })
 })
+
+/** VEW-116: the room labels, every room, each unit once, or none. */
+describe('the room labels switch', () => {
+  const labelled = (svg: string): string[] => [...svg.matchAll(/data-part="label"[^>]*>([^<]*)</g)].map((m) => m[1]!)
+  const named = (svg: string): string[] => parts(svg, 'label').map((l) => l)
+
+  it('labels every room by default and with rooms', () => {
+    const plain = planToSvg(duplexHouse(), { floor: 'ground' })
+    expect(labelled(plain).length).toBeGreaterThan(2)
+    expect(planToSvg(duplexHouse(), { floor: 'ground', labels: { labelled: 'rooms' } })).toBe(plain)
+  })
+
+  it('draws no room label with none, and keeps the walls and dimensions', () => {
+    const svg = planToSvg(duplexHouse(), { floor: 'ground', labels: { labelled: 'none' } })
+    expect(named(svg)).toEqual([])
+    expect(parts(svg, 'wall').length).toBeGreaterThan(0)
+  })
+
+  it('writes each unit once, by its name, with units', () => {
+    const svg = planToSvg(duplexHouse(), { floor: 'ground', labels: { labelled: 'units' } })
+    const words = labelled(svg)
+    expect(words.filter((w) => w === 'Duplex 1')).toHaveLength(1)
+    expect(words.length).toBeLessThan(labelled(planToSvg(duplexHouse(), { floor: 'ground' })).length)
+  })
+
+  it('labels every room under units when the plan lists no units here', () => {
+    const all = labelled(planToSvg(twoFloorHouse(), { floor: 'ground' }))
+    expect(labelled(planToSvg(twoFloorHouse(), { floor: 'ground', labels: { labelled: 'units' } }))).toEqual(all)
+  })
+})

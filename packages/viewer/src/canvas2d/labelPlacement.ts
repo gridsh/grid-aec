@@ -75,7 +75,16 @@ export interface LabelStyle {
   readonly alsoIn?: Display
   /** VEW-76: large print: the name, and the area under it, twice as large where they fit, else one and a half times. */
   readonly large?: boolean
+  /**
+   * VEW-116: which rooms are labelled. `rooms` (the default) every room by its name; `units` each
+   * unit (flat) once, by its name, inside its largest room on the floor, and no other room (every
+   * room by name when the plan lists no units); `none` no room at all.
+   */
+  readonly labelled?: LabelledAs
 }
+
+/** VEW-116: what a picture's room labels are for: every room, each unit once, or nothing. */
+export type LabelledAs = 'rooms' | 'units' | 'none'
 
 /**
  * WRT-7: the person's display for the drawing being made, or null for metres. `planScene` sets

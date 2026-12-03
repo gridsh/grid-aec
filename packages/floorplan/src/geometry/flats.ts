@@ -188,6 +188,8 @@ export interface PlanFlatOutline {
   readonly name: string
   /** Closed rings, outer ones counter-clockwise, without the first point repeated. */
   readonly rings: readonly (readonly Vec2[])[]
+  /** VEW-116: the flat's rooms drawn on this floor, by id, in the order the flat names them. */
+  readonly roomIds: readonly string[]
 }
 
 type Pair = [number, number]
@@ -298,6 +300,7 @@ export function flatOutlines(slice: FloorPlan, index: PlanIndex = indexPlan(slic
   for (const flat of flats) {
     const pieces: Polygon[] = []
     const plain: Polygon[] = []
+    const roomIds: string[] = []
     for (const { id } of flat.rooms) {
       const room = here.get(id)
       if (room === undefined || broken.has(id)) continue
@@ -311,6 +314,7 @@ export function flatOutlines(slice: FloorPlan, index: PlanIndex = indexPlan(slic
       })
       pieces.push(...toWallMiddles(shape.polygon, own))
       plain.push([shape.polygon.map((p): Pair => [p.x, p.y])])
+      roomIds.push(id)
     }
     if (pieces.length === 0) continue
     let joined
@@ -321,7 +325,7 @@ export function flatOutlines(slice: FloorPlan, index: PlanIndex = indexPlan(slic
       joined = plain
     }
     const rings = joined.flatMap((polygon) => polygon.map((ring) => corners(ring.map(([x, y]) => ({ x, y }))))).filter((ring) => ring.length >= 3)
-    out.push({ id: flat.id, name: flat.name, rings })
+    out.push({ id: flat.id, name: flat.name, rings, roomIds })
   }
   return out
 }

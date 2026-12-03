@@ -21,6 +21,7 @@ import { statedDisplay } from '@ongrid/floorplan/types/units'
 import { FRAME_MARGIN, viewBoxOf } from '@ongrid/viewer/src/canvas2d/viewport'
 import { footprintsShown, pictureFrame, planPicture, undecidedDoorsOf, type Picture, type PictureOptions } from '@ongrid/viewer/src/picture'
 import { el, toSvg, type SvgChild, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
+import type { LabelledAs } from '@ongrid/viewer/src/canvas2d/labelPlacement'
 import { TEXT_PX } from '@ongrid/viewer/src/picture/look'
 import type { LoadedPlan } from '../command/plan'
 import { planFacts } from '../describe/facts'
@@ -68,6 +69,8 @@ export interface DrawingRequest {
   readonly floor?: string
   /** Each room's width and depth (its room dimensions). On when left out. */
   readonly roomSizes?: boolean
+  /** VEW-116: which rooms are labelled: every room, each unit once, or none. Every room when left out. */
+  readonly labels?: LabelledAs
   /** SHT-20: cut a floor too large for the paper at the scale over pages, at that scale. Off when left out. */
   readonly split?: boolean
 }
@@ -419,6 +422,7 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
     floor: floorId,
     look: SHEET_LOOK,
     roomSizes: request.roomSizes !== false,
+    ...(request.labels === undefined ? {} : { labels: { labelled: request.labels } }),
     // The sheet has its own title block, caption and notes: the band under the drawing is left off.
     show: { title: false, key: false },
     language,
