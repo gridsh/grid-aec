@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { planRamps, rampGradeChanges } from '../parking'
 import { validatePlan } from '../validate'
+import { RAMP_PLACE_CODES } from '../rampChecks'
 import { basementCarPark } from '../../test-support/parking'
 
 /** 1 in 10 between transitions of 1 in 20, 3.6 m each; the middle stretch's length left to Grid. */
@@ -13,8 +14,9 @@ const TRANSITIONS = [{ slope: 5, length: 3.6 }, { slope: 10 }, { slope: 5, lengt
 const withRamp = (run: number[][], profile?: unknown, extra: Record<string, unknown> = {}) =>
   basementCarPark({ ramps: [{ id: 'ramp', name: 'Car ramp', from: 'B1', to: 'ground', width: 3.2, run, ...(profile === undefined ? {} : { profile }), ...extra }] })
 
+/** CMD-125: a ramp against what stands round it is `rampChecks.test.ts`'s. */
 const rampIssues = (plan: ReturnType<typeof basementCarPark>) =>
-  validatePlan(plan).issues.filter((i) => i.code.startsWith('plan/ramp'))
+  validatePlan(plan).issues.filter((i) => i.code.startsWith('plan/ramp') && !RAMP_PLACE_CODES.has(i.code))
 
 /** 18 m up the west wall, then 15.6 m east: 33.6 m in all. */
 const LONG_RUN = [[1.8, 9], [1.8, 27], [17.4, 27]]
