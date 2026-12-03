@@ -234,6 +234,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/fs/projectFiles.ts': [51, 'command'],
   // CNT-66: one fewer, the clear floor in front and at the sides said in one line.
   'packages/cli/src/library/answer.ts': [8, 'notYet'],
+  'packages/cli/src/library/noPlan.ts': [1, 'notYet'],
   'packages/cli/src/library/office.ts': [6, 'notYet'],
   'packages/cli/src/fs/textEncoding.ts': [5, 'command'],
   // CMD-7: the guide for agents, its shared paragraphs and its two resources, written for the agent.

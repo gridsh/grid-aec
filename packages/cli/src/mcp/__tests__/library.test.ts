@@ -169,3 +169,18 @@ describe('a taken id', () => {
     expect((reply.data as { itemsKept: unknown[] }).itemsKept).toEqual([{ id: 'bed-1', kind: 'bed', at: [1.9, 1.5], floor: 'ground', room: 'Bedroom', worthALook: [] }])
   })
 })
+
+describe('the library before a plan exists (MSG-47)', () => {
+  it('lists Grid\'s and the office\'s entries for a plan not yet written, and says so', async () => {
+    const reply = await ok('grid_measure', { plan: 'lounge.json', what: 'library', whole: true })
+    expect(reply.text).toContain('"double-bed": bed "Double bed"')
+    expect(reply.text).toContain('"our-bed": bed "King"')
+    expect(reply.text).toContain('No plan is written yet')
+    const one = await ok('grid_measure', { plan: 'lounge.json', what: 'library', name: 'double-bed' })
+    expect(one.text).toContain('its back is its head')
+  })
+  it('still refuses another measure of a plan that is not there', async () => {
+    const reply = await b.call('grid_measure', { plan: 'lounge.json', what: 'site' })
+    expect(reply.isError).toBe(true)
+  })
+})
