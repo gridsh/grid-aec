@@ -836,7 +836,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // MSG-46: what every plan-file property means, for the plan's JSON Schema, written for the agent that reads it.
   // and five more: a window's toRoof, and the shopfront riser and leaf place and a flat type's product and variant merged since.
   // VEW-119: one more, an opening's set.
-  'packages/floorplan/src/types/planDescriptions.ts': [478, 'agent'],
+  // LVL-41: five more, a room's liftCar and the lift car's width, depth, door and landingDoor.
+  'packages/floorplan/src/types/planDescriptions.ts': [483, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
