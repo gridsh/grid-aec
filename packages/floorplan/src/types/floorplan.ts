@@ -486,6 +486,7 @@
  *   `<id>.2`, ... from its start, and the rooms, openings and finishes that name the wall name
  *   those; the file keeps the wall as stated. C1 and C2 hold along the curve. Optional and never
  *   defaulted, so a plan with none reads exactly as before (version 1).
+ *
  * C38 · The plan's own colours for a field (VEW-139)
  *   A plan MAY keep `palettes`: each names a `field`, a field of Grid's or a fact of the person's
  *   as `grid_fields` names it, and its `colours`, a map from each value of the field, as its words
