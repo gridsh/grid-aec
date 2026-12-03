@@ -38,6 +38,9 @@ describe('the sheet of plans side by side', () => {
     const house = plan(['ground', 'upper'])
     const asked = await sheetView([{ plan: house, title: 'House', floor: 'upper' }, { plan: plan(['ground']), title: 'Villa' }], 'working')
     const plain = await sheetView([{ plan: plan(['ground']), title: 'House' }, { plan: plan(['ground']), title: 'Villa' }], 'working')
-    expect(asked.height).toBe(plain.height)
+    // One floor, not two stacked. VEW-117: a floor of a plan of several carries its level in its
+    // title, which may take one more line than the plain plan's.
+    expect(asked.height).toBeGreaterThanOrEqual(plain.height)
+    expect(asked.height).toBeLessThan(plain.height * 1.2)
   })
 })
