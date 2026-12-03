@@ -23,7 +23,7 @@ import { UsageError } from '../command/options'
 import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
 import { PathRefused, quoted, type Project } from '../fs/projectFiles'
 import { projectDxfProfile } from './dxfProfile'
-import { SCALE_MAX, SCALES_TRIED, scaleText, type PaperName } from '../sheet/drawingPapers'
+import { SCALE_MAX, SCALES_TRIED, scaleText, type IsoPaperName as PaperName } from '../sheet/drawingPapers'
 
 /** The formats a side or a section is written in. */
 export const SIDE_FORMATS = ['dxf', 'pdf', 'svg'] as const

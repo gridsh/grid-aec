@@ -16,7 +16,7 @@ import type { Picture } from '@ongrid/viewer/src/picture/planSvg'
 import { el, toSvg, type SvgChild, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import type { Language } from '@ongrid/floorplan/messages'
 import { GAP, INK, lead, LINE, MARGIN, PAD, PAPER_FILL, QUIET, scaleBarNodes, TEXT_MM, textNode, titleBlock, wrap, type DrawingWords, type MeasureText } from '../sheet/drawingSheet'
-import { PAPER_NAMES, PAPERS, type PaperName } from '../sheet/drawingPapers'
+import { PAPER_NAMES, PAPERS, type IsoPaperName as PaperName } from '../sheet/drawingPapers'
 
 /** The title block's width on the page, in millimetres, as the drawing at a scale has it. */
 const BLOCK_WIDTH = 110
