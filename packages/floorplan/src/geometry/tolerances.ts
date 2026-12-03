@@ -1794,6 +1794,27 @@ export const TOLERANCES = {
       'and the door may be a pair, a sliding, folding, roller or garage door. It only asks.',
     basis: own
   },
+  // ── Openings that leave too little wall (CMD-109) ─────────────────────────────────────────
+  pierNarrowest: {
+    kind: 'limit',
+    value: 0.3,
+    unit: 'm',
+    decides:
+      "Grid's own size, not a code figure. A pier of wall between two openings on one wall that is " +
+      'narrower than this is noted (`opening/narrow-pier`): it is a sliver that may not stand or ' +
+      'be built. Openings that touch leave no pier and are not noted. It only notes.',
+    basis: own
+  },
+  headClearance: {
+    kind: 'limit',
+    value: 0.15,
+    unit: 'm',
+    decides:
+      "Grid's own size, not a code figure. An opening whose head stands closer than this under the " +
+      'top of its wall, on a floor with another floor above it, is noted ' +
+      '(`opening/head-near-floor-above`): little is left for a lintel and the slab over it. It only notes.',
+    basis: own
+  },
   foldingPanel: {
     kind: 'limit',
     value: 0.6,

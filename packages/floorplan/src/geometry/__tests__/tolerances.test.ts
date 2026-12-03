@@ -126,6 +126,9 @@ describe('the tolerance table', () => {
       bayDoorwayDepth: 1,
       // CMD-125: the clear height kept between a ramp and the floors round it.
       rampHeadroom: 2.2,
+      // CMD-109: the narrowest pier between openings and the least head clearance, Grid's own.
+      pierNarrowest: 0.3,
+      headClearance: 0.15,
       // CNT-65: the seat rows' defaults.
       seatRowSpacing: 0.9,
       seatAisle: 1.2,

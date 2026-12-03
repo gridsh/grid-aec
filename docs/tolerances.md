@@ -211,6 +211,8 @@ is not asked whether it was typed in feet.
 | `aboveSameEdge` | tolerance | 0.02 m | A stretch of the outline of the floor above this close to the outline of the floor drawn, along it, is the same wall face, and is not drawn dashed (SHT-11) |
 | `roofPlanSameLine` | tolerance | 0.001 m | Two edges of a roof's pieces this close on plan are one line of the roof plan, where two of its planes meet, drawn once (VEW-118). It only draws the line |
 | `wideSingleLeaf` | limit | 1.5 m | A door at least this wide that states no kind is taken as one swinging leaf and asked about (`opening/wide-single-leaf`, CNT-14) |
+| `pierNarrowest` | limit | 0.3 m | Grid's own size, not a code figure: a pier of wall between two openings on one wall narrower than this is noted (`opening/narrow-pier`, CMD-109); touching openings leave none |
+| `headClearance` | limit | 0.15 m | Grid's own size, not a code figure: an opening whose head stands closer than this under the top of its wall, with a floor above, is noted (`opening/head-near-floor-above`, CMD-109) |
 | `foldingPanel` | limit | 0.6 m | The widest panel a folding door is drawn and checked with: it folds in as many panels as this needs, two at least, and sweeps a strip one panel deep (CNT-14) |
 | `frameFace` | limit | 0.05 m | How wide a door's or window's frame, and the frame round each part of a window that opens, is drawn in 3D (CNT-14), and each side's frame on a plan drawn in detail (SHT-10) |
 | `frameDepth` | limit | 0.07 m | How deep a window's frame is drawn in 3D and on a plan drawn in detail, in the middle of its wall; a door's frame lines the wall's whole depth (CNT-14, SHT-10); a door or window set in its wall has one this deep where it is set (VEW-119) |

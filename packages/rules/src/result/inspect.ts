@@ -25,6 +25,7 @@ import {
   planInState,
   planFloors,
   checkDoorSweeps,
+  checkOpeningClearances,
   siteMeasures,
   siteThingMeasures,
   siteThingsSaid,
@@ -682,7 +683,7 @@ function noticeLine(notice: NotChecked, names: Names, country: string, wayOutNot
 }
 
 /** The stages of a check, by their words (`line.part.stage.*`). */
-type Stage = 'reading' | 'drawing' | 'phases' | 'door' | 'plan' | 'firm' | 'writing' | 'site' | 'datums' | 'orientation' | 'marks' | 'taped' | 'accessible'
+type Stage = 'reading' | 'drawing' | 'phases' | 'door' | 'clearance' | 'plan' | 'firm' | 'writing' | 'site' | 'datums' | 'orientation' | 'marks' | 'taped' | 'accessible'
 
 function checkFailed(stage: Stage, error: unknown): ResultLine {
   return line('plan/check-failed', 'not-checked', { kind: 'plan', id: '' }, null, {
@@ -894,6 +895,10 @@ function inspectRead(read: Extract<Read, { plan: FloorPlan }>, inspectOptions: I
         })
       )
     }
+  })
+  // CMD-109: a narrow pier between openings and a head close to the floor above, only worth a look.
+  stage('clearance', () => {
+    for (const issue of checkOpeningClearances(plan)) lines.push(issueLine(issue, names))
   })
   let report: RulesReport | null = null
   stage('plan', () => {
