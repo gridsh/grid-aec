@@ -174,7 +174,7 @@ const COMMANDS = {
     options: DRAW_OPTIONS,
   },
   export: {
-    usage: 'grid export [<plan.json>] --format dxf|ifc|glb|obj|geojson|json|csv|xlsx|map|pdf|svg [--side <side> | --section x1,y1:x2,y2 [--toward left|right]] [--what <table>] [--csv <table>] [--units <unit>] [--decimal point|comma] [--floor <id>] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed|open|gaps|markers] [--walls whole|rooms] [--walkable] [--image pgm|png] [--resolution <m>] [--origin <x,y>] [--obstacles walls|fixtures] [--out <file>] [--project <folder>]',
+    usage: 'grid export [<plan.json>] --format dxf|ifc|glb|obj|geojson|json|csv|xlsx|map|pdf|svg [--side <side> | --section x1,y1:x2,y2 [--toward left|right]] [--what <table>] [--csv <table>] [--units <unit>] [--decimal point|comma] [--floor <id>] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed|open|gaps|markers] [--walls whole|rooms] [--walkable] [--image pgm|png] [--resolution <m>] [--origin <x,y>] [--obstacles walls|fixtures] [--schema IFC2X3|IFC4] [--out <file>] [--project <folder>]',
     summary: 'Writes the plan as a file for another program, one of its tables as CSV or XLSX for a spreadsheet, or a robot map (an occupancy grid), into exports/ beside the plan unless --out names one.',
     options: EXPORT_OPTIONS,
   },
@@ -760,7 +760,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
   // VEW-83: a table as a CSV or XLSX file, written by grid_export's own code.
   const tableAsked = tableRequestOf(parsed)
   if (tableAsked !== null) return tableCommand(io, projectOption, planFile, tableAsked)
-  const request = { format: textOf(parsed, '--format'), floor: textOf(parsed, '--floor'), out: textOf(parsed, '--out'), date: textOf(parsed, '--date'), scale: textOf(parsed, '--scale'), arcSegments: textOf(parsed, '--arc-segments'), doors: textOf(parsed, '--doors'), walls: textOf(parsed, '--walls'), origin: textOf(parsed, '--origin'), modelScale: textOf(parsed, '--model-scale'), ...(parsed.values.has('--no-roofs') ? { roofs: false } : {}), ...(parsed.values.has('--walkable') ? { walkable: true } : {}), ...(parsed.values.has('--colliders') ? { colliders: true } : {}) }
+  const request = { format: textOf(parsed, '--format'), floor: textOf(parsed, '--floor'), out: textOf(parsed, '--out'), date: textOf(parsed, '--date'), scale: textOf(parsed, '--scale'), arcSegments: textOf(parsed, '--arc-segments'), doors: textOf(parsed, '--doors'), walls: textOf(parsed, '--walls'), origin: textOf(parsed, '--origin'), modelScale: textOf(parsed, '--model-scale'), schema: textOf(parsed, '--schema'), ...(parsed.values.has('--no-roofs') ? { roofs: false } : {}), ...(parsed.values.has('--walkable') ? { walkable: true } : {}), ...(parsed.values.has('--colliders') ? { colliders: true } : {}) }
   const format = checkExportRequest(request)
   const project = openProject(projectOption, io.cwd)
   if (request.out === undefined) {
