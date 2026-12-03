@@ -280,7 +280,6 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
         }),
         ...roofParts(face, ink),
         ...curtainWallNodes(face, ink, width('elevationOpening')),
-        ...openings
         ...openings,
         ...face.openings.flatMap((opening) => openingMarkNodes(opening, ink, width('elevationOpening'), lines.dash('above')))
       ],

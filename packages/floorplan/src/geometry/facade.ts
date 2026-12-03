@@ -91,7 +91,6 @@ import { standsOutdoor } from './itemKinds'
 import { roomFloorOffset } from './steps'
 import { isShopfront, windowKindOf } from './openingKinds'
 import { openingHead, type HeadPoint } from './roofOpenings'
-import { windowKindOf } from './openingKinds'
 import { facadeOpeningMarks, type FacadeOpeningMark } from './facadeOpenings'
 import { curveFault, wallCurve } from './arc'
 import { outlineKnown, slabOutline } from './outline'
@@ -1214,13 +1213,12 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
       const openings = s.openings.map((plain) => {
         const opening = openingById.get(plain.id)
         const owner = wallById.get(plain.wall)
-        if (opening === undefined || owner === undefined || !(opening.height > 0) || !(opening.width > 0)) return o
-        const marks = openingMarksSeen(o, opening, owner, across)
-        const marked = marks.length === 0 ? o : { ...o, marks }
-        return o.type === 'window' ? { ...marked, window: windowSeen(o, opening, owner, direction, across, Math.min(...zs), Math.max(...zs)) } : marked
         // VEW-119: a door or window set in its wall shows a reveal as deep as its frame is from the face seen.
         const setAt = opening === undefined || owner === undefined ? null : planOpeningSetAt(plan, opening, owner)
-        const o = setAt === null || owner === undefined || opening === undefined ? plain : { ...plain, reveal: fine(setRevealSeen(setAt, opening, owner, direction)) }
+        const unmarked = setAt === null || owner === undefined || opening === undefined ? plain : { ...plain, reveal: fine(setRevealSeen(setAt, opening, owner, direction)) }
+        // SHT-39: how it opens, as an elevation marks it.
+        const marks = opening === undefined || owner === undefined || !(opening.height > 0) || !(opening.width > 0) ? [] : openingMarksSeen(unmarked, opening, owner, across)
+        const o = marks.length === 0 ? unmarked : { ...unmarked, marks }
         // WRT-113: a shopfront is seen as a window is, by its parts, with no sill under it.
         if (opening !== undefined && owner !== undefined && isShopfront(opening) && opening.height > 0 && opening.width > 0) return { ...o, window: { ...windowSeen(o, opening, owner, direction, across, Math.min(...zs), Math.max(...zs)), sill: null } }
         if (o.type !== 'window' || opening === undefined || owner === undefined || !(opening.height > 0) || !(opening.width > 0)) return o
