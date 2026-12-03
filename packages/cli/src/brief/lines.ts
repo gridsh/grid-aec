@@ -16,6 +16,7 @@
  * Pure: a plan and a brief in, lines out. Nothing here reads a file.
  */
 import { defaultFloor, floorElevations, floorJoins, planLifts, floorOf, groundLevel, MEASURES, planBayCounts, outdoorRoofed, planBeams, planFloors, planForFloor, planSteps, roomFloorOffset, roomSoffit, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { firmBriefLine } from '../firm/pointer'
 import { lettableFigures } from '../quantities/lettable'
 import { roomGroupValue } from '../quantities/roomGroups'
 import { smallMetres } from '../quantities/units'
@@ -1209,6 +1210,9 @@ export function briefText(lines: readonly BriefLine[], file: string | null, opti
   const figures = shown.filter(own)
   if (figures.length > 0) out.push(`  ${FIGURES_HEADING}`, ...figures.map((l) => `  ${said(l)}`))
   if (sorted.length > shown.length) out.push(`  And ${sorted.length - shown.length} more lines: grid_write_brief with no brief lists them all.`)
+  // MSG-50: a figure the person gave has a home beside the plan.
+  const firmLine = file === null ? null : firmBriefLine(lines, (wish) => wish in FIGURES)
+  if (firmLine !== null) out.push(`  ${firmLine}`)
   if (file !== null) out.push(`  ${MET_IS_NOT_ALLOWED}`)
   return out
 }

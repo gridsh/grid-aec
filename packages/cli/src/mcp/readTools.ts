@@ -7,6 +7,7 @@
  * Every answer is short text in Grid's own words, with the same facts as data under the tool's
  * output schema. Names and ids that come from the plan file are quoted.
  */
+import { firmPlaceLine } from '../firm/pointer'
 import { FACADE_SIDES, MEASURES, headroomMeasure, SITE_THING_WORDS, porchWalls, shadowPlan, openingGlazed, floorsWithNoStair, servingRooms, planFlats, planFloors, planHasFinishes, planHasTypes, cameraInsideWall, compassPoint, drawingBearing, findView, floorOf, idsInPhase, phaseCounts, planHasPhases, itemFootprint, itemKindWord, kindWords, limit, oneInText, planOrientation, pointInPolygon, planStoreys, buildingHeights, groundLevel, levelText, facadeGroundLine, facadeLeftOut, type HeightFrom, metresText, slopeText, soundBays, tolerance, traceFloor, viewSetting, wrapDegrees, type Bounds, type CameraRecord, type FacadeSide, type FloorPlan, type HeadroomBand, type PlanFix, type PlanSun } from '@ongrid/floorplan/geometry'
 import { CAMERA_FITS, CameraRefused, framedCamera, lensProblem, settingOfCamera, type CameraAsk, type CameraFit } from '../draw/cameraAsk'
 import { PATH_MAX, PathRefused, quoted } from '../fs/projectFiles'
@@ -4399,6 +4400,8 @@ const checkTool: GridTool = {
       const seen = seenCount(result)
       // COD-3: right after the label, the place and the figures applied, or that none was.
       const lines: string[] = [result.label, placeText(result.report, TOOL_PLACE)]
+      const firmLine = firmPlaceLine(result.report)
+      if (firmLine !== null) lines.push(firmLine)
       if (result.seen?.problem) lines.push(t('report.seenUnread', { problem: result.seen.problem }))
       const seenWords = seen > 0 ? t('tool.check.ofThemSeen', { count: seen }) : ''
       const checksRun = result.report.rules.length === 0 ? t('report.checksRun.none') : t('report.checksRun', { count: result.report.rules.length })

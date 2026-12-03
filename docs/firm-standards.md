@@ -117,3 +117,9 @@ The plugin for Claude Code and Codex carries Grid's skill and four more, each a 
 | `room-programme` | From a list of rooms with their sizes to a brief and a plan |
 | `option-table` | Two or more layouts side by side, as a table of areas, rooms and notes |
 | `dimensioning` | The sizes along the walls, the rooms' inside sizes and the clear widths, on a drawing or a sheet |
+
+## Where Grid points to the file
+
+A check of a plan that states no place (MSG-50), and the brief's answer once the person has given a
+figure of their own, say that a firm's minimum sizes need no place and can be kept in
+`firm-standards.json` beside the plan. It is a pointer only: nothing is read or written for it.
