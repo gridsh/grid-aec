@@ -800,7 +800,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-121: five more, what the sight figures decide.
   // LVL-42: three more, what stackShift decides for split half-decks.
   // ARE-131: three more, what siteFitStep, siteFitPlaces and siteFitTurns decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [640, 'developer'],
+  // ARE-132: one more, what walkingSpeed decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [641, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
