@@ -27,6 +27,7 @@ import { PlanBusy, withPlanLock } from '../edit/revision'
 import { changeOpening, changeWallThickness, listed, DIRECTIONS, EditRefused, FROMS, insideAcross, KEEPS, MIRRORS, mirrorPlan, applyPatch, readingAfter, TURNS, turnPlanBy, type Direction, type From, type Mirror, type OpeningChangeRequest, type Patch, type Turn } from '../edit/edits'
 import { roomSide } from '../edit/sideNames'
 import { openingSetArg } from './openingSetArg'
+import { bulgeWall, moveCurve, OUTSIDE } from '../edit/curveWall'
 import { NARROWEST_ACROSS, newProblems, problemsText, sideMoveThatFits, type ProblemsOf } from '../edit/fit'
 import { parseSheetWordsChecked } from '../sheet/claims'
 import { SheetWordsRefused, sheetWordsJsonSchema, sheetWordsProblem } from '@ongrid/floorplan/types/sheet'
@@ -833,26 +834,43 @@ const changeOpeningTool: GridTool = {
   },
 }
 
-/** WRT-38: one wall's thickness, a wall placed by its face keeping that face. */
+/** WRT-38: one wall's thickness, a wall placed by its face keeping that face. CMD-135: or its curve. */
 const changeWallTool: GridTool = {
   name: 'grid_change_wall',
-  title: 'Change one wall\'s thickness',
+  title: 'Change one wall\'s thickness or curve',
   hint: 'change-plan',
   description:
     'Use this when the person asks to make one wall thicker or thinner, or gives the thickness of a wall the plan guessed or left out: "the outside wall is 450 mm", "make the wall between the bedrooms 100 mm". '
+    + 'Or to curve it, or change its curve: bulge curves a straight wall between its ends toward a room or outside ("a curved glass front on reception, 1.5 m out"), and 0 makes a curved wall straight; radius or offset move a curved wall round its own centre ("the drum 2 m bigger"), carrying the straight walls that end on it along their lines. Doors and windows keep their place along it. One of thickness, bulge, radius and offset per call. '
     + 'It sets that wall\'s own thickness. A wall placed by its face (face in the file, as a survey taped inside gives it) keeps that face where it is and grows or shrinks on its other side, so the rooms it was taped from keep their size; any other wall keeps its centre line and each face moves half the change. A wall that ended in it and would end short of the thinner wall is carried to its new centre line. It answers with every room whose area changed and the taped lengths against the plan as it now is. '
     + 'Do not use to change every wall of a kind or a named type (grid_change_type), or to move a wall (grid_move_room_side). In a plan with phases the change is building work; pass correction to fix the survey instead (grid_start_works and grid_set_phase set phases). It replaces the plan file unless out is given. Lengths are metres, or text with their unit (18", 450 mm).',
   args: {
     plan: PLAN_ARG,
     decimal: DECIMAL_IN_ARG,
     wall: { type: 'string', id: true, required: true, description: 'The id of the wall (grid_describe with for=agent lists them).', examples: ['ext-s', 'w3'] },
-    thickness: { type: 'number', length: true, required: true, description: 'Its new thickness, in metres.', examples: [0.45, 0.1], minimum: 0.01, maximum: 3 },
+    thickness: { type: 'number', length: true, description: 'Its new thickness, in metres.', examples: [0.45, 0.1], minimum: 0.01, maximum: 3 },
+    bulge: { type: 'number', length: true, description: 'Metres from the straight line between its ends to the curve\'s middle; 0 makes it straight.', examples: [1.5, 0], minimum: 0, maximum: 100 },
+    toward: { type: 'string', id: true, description: 'With bulge: a room along the wall, or outside, that the curve bulges toward. A curved wall keeps its side when left out.', examples: ['outside', 'reception'] },
+    radius: { type: 'number', length: true, description: 'A curved wall\'s new radius, round the same centre, in metres.', examples: [8], minimum: 0.05, maximum: 1000 },
+    offset: { type: 'number', length: true, description: 'Metres to move a curved wall round its centre: away from it (bigger), or toward it if negative.', examples: [2, -0.5], minimum: -1000, maximum: 1000 },
     correction: CORRECTION_ARG,
     out: OUT_ARG,
   },
   outputSchema: EDIT_OUTPUT,
   run(args, context) {
-    return writeCorrectable(context, args, (survey) => changeWallThickness(survey, wallArg(survey.plan, args['wall']), args['thickness'] as number))
+    const given = ['thickness', 'bulge', 'radius', 'offset'].filter((key) => args[key] !== undefined)
+    if (given.length !== 1) throw new ToolRefusal(say('en', 'edit.curve.refused.oneChange'))
+    if (args['toward'] !== undefined && args['bulge'] === undefined) throw new ToolRefusal(say('en', 'edit.curve.refused.towardAlone'))
+    return writeCorrectable(context, args, (survey) => {
+      const wall = wallArg(survey.plan, args['wall'])
+      if (args['bulge'] !== undefined) {
+        const toward = args['toward'] === undefined || args['toward'] === OUTSIDE ? args['toward'] as string | undefined : roomArg(survey.plan, args['toward'], 'toward room')
+        return bulgeWall(survey, wall, { bulge: args['bulge'] as number, ...(toward !== undefined ? { toward } : {}) })
+      }
+      if (args['radius'] !== undefined) return moveCurve(survey, wall, { radius: args['radius'] as number })
+      if (args['offset'] !== undefined) return moveCurve(survey, wall, { offset: args['offset'] as number })
+      return changeWallThickness(survey, wall, args['thickness'] as number)
+    })
   },
 }
 

@@ -77,9 +77,9 @@ export interface Patch {
    * Walls changed, by id: their centre line's new ends, as Grid reads the plan, and their kind.
    * HND-11: `mirrored` turns a wall placed by its face over to its other face, as a mirror does.
    * CNT-18: `arc`, a curved wall's new centre and sweep. CMD-47: `through`, the floor it now rises through.
-   * CNT-60: `beyond`, what lies past a party wall.
+   * CNT-60: `beyond`, what lies past a party wall. CMD-135: `arc` null makes a curved wall straight.
    */
-  readonly walls: ReadonlyMap<string, { start?: Pair; end?: Pair; kind?: Wall['kind'] | null; beyond?: Wall['beyond'] | null; mirrored?: boolean; arc?: { centre: Pair; sweep: number }; phase?: Wall['phase']; wallType?: string | null; thickness?: number | null; height?: null; properties?: Readonly<Record<string, string | number | boolean>> | null; through?: string }>
+  readonly walls: ReadonlyMap<string, { start?: Pair; end?: Pair; kind?: Wall['kind'] | null; beyond?: Wall['beyond'] | null; mirrored?: boolean; arc?: { centre: Pair; sweep: number } | null; phase?: Wall['phase']; wallType?: string | null; thickness?: number | null; height?: null; properties?: Readonly<Record<string, string | number | boolean>> | null; through?: string }>
   readonly openings: ReadonlyMap<string, OpeningChange>
   readonly removeOpenings: ReadonlySet<string>
   readonly rooms: ReadonlyMap<string, RoomChange>
@@ -276,7 +276,7 @@ export function applyPatch<T extends RawRecord>(raw: T, patch: Patch): T {
     // HND-11: the ends are centre points; a wall its file places by its face keeps that face.
     const { start, end, mirrored, ...rest } = change
     // CNT-18: a curved wall's face is written round its new arc.
-    const moved = start !== undefined || end !== undefined || mirrored === true ? wallWithEnds(wall, { start, end, arc: rest.arc }, mirrored === true) : wall
+    const moved = start !== undefined || end !== undefined || mirrored === true ? wallWithEnds(wall, { start, end, arc: rest.arc ?? undefined }, mirrored === true) : wall
     walls.push(merged(moved, rest))
   }
   if (!placed) walls.push(...(patch.addWalls ?? []))

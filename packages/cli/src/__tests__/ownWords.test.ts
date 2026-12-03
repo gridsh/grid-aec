@@ -307,7 +307,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-67: five more, the help of grid_add_room's outdoor arguments.
   // CMD-69: six more, the rename's change of use with the rooms knocked in, the ensuites and doors.
   // WRT-109: five more, grid_add_opening's count, every, margins and floors.
-  'packages/cli/src/mcp/editTools.ts': [165, 'tools'],
+  // CMD-135: six more, split at a place along a curve and a room built along one.
+  'packages/cli/src/mcp/editTools.ts': [171, 'tools'],
   // WRT-74: grid_set_facts, its help and its argument checks.
   'packages/cli/src/mcp/factsTool.ts': [13, 'tools'],
   // CNT-51: grid_set_finishes, its help and its argument checks.
@@ -590,7 +591,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-119: one more, grid_change_opening's set.
   // SHT-32: one more, grid_sheet's layout works.
   // VEW-126: one more, grid_export's usdz.
-  'packages/cli/src/mcp/writeTools.ts': [217, 'tools'],
+  // CMD-135: five more, a wall curved by a bulge or moved round its centre.
+  'packages/cli/src/mcp/writeTools.ts': [222, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.

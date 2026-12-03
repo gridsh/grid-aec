@@ -118,8 +118,10 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * habitable, lot and floor areas); areas fits (measured 7,476).
  * ARE-121: every tool 100 more, to 59,800 (measured 59,711), and areas 100 more, to 7,600 (measured 7,530), for grid_measure
  * what=sight (what a place sees across many rooms).
+ * CMD-135: every tool 300 more, to 60,100 (measured 60,005), and edit 300 more, to 32,400 (measured 32,360), for the curve edits:
+ * grid_change_wall's bulge, radius and offset, grid_split_room along a curve and grid_add_room built along one.
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_800, view: 11_200, areas: 7_600, write: 10_300, edit: 32_100 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 60_100, view: 11_200, areas: 7_600, write: 10_300, edit: 32_400 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {
