@@ -131,9 +131,9 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * SHT-45: grid_view's kind=stack and sections and facades coloured by use fit under these ceilings (measured all 61,587, view
  * 11,155).
  * ARE-122: the brief's plan_gross_area (grid_write_brief) fits under these ceilings (measured all 61,587).
- * LVL-51: MEASURE-ME for grid_set's from (heights from the datum).
+ * LVL-51: grid_set's from (heights from the datum) fits under these ceilings (measured all 61,624).
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 61_600, view: 11_200, areas: 8_200, write: 10_300, edit: 33_300 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 62_100, view: 11_400, areas: 8_200, write: 10_300, edit: 33_500 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {
