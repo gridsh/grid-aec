@@ -44,6 +44,7 @@ import { balustradeParts } from './facadeBalconies'
 import { facadeMaterialDrawing, type FacadeMaterialDrawing } from './facadeMaterials'
 import { stackBands } from './writing'
 import { depthFill, depthInk, shadowNodes, shadowsByFace } from './facadeDepth'
+import { gridHeadroomMetres, gridMarkNodes } from './gridMarks'
 
 export interface FacadePictureOptions {
   /** Which side of the drawing: north is the top of the drawing (+y), as `grid describe` says. */
@@ -129,7 +130,7 @@ export function facadeFraming(facade: Facade, limits?: readonly LimitLineInput[]
   const min = { x: extent.u0 - run - leftRoom, y: Math.min(facade.ground.level, ...datums, ...facadeGroundLine(facade, extent.u0 - run, extent.u1 + run).map(([, z]) => z)) - BELOW }
   // ARE-100: up to a height limit's line and its words, when one is drawn above the building.
   const highest = highestLimit(limits)
-  const max = { x: extent.u1 + run + span * LEVEL_ROOM, y: Math.max(Math.max(extent.top, ...datums) + ABOVE, highest === null ? -Infinity : highest + LIMIT_ROOM) }
+  const max = { x: extent.u1 + run + span * LEVEL_ROOM, y: Math.max(Math.max(extent.top, ...datums) + ABOVE, highest === null ? -Infinity : highest + LIMIT_ROOM) + gridHeadroomMetres(facade.gridMarks, span) }
   return { min, max, width: max.x - min.x, height: max.y - min.y }
 }
 
@@ -225,6 +226,9 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
       ...(w.sill === null ? [] : [box('facade-window-sill', w.sill, frameFill, ink)])
     ])
   }
+
+  // SHT-47: the structural grid's lines, under the faces.
+  nodes.push(...gridMarkNodes(facade.gridMarks, frame.min.y, extent.top, metresPerPixel, look, paperScale))
 
   // SHT-50: lines greyed and a wash by depth, and each face's shadows drawn with it.
   const shade = shadowsByFace(facade, shadows)

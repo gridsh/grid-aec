@@ -99,6 +99,7 @@ import { curveFault, wallCurve } from './arc'
 import { outlineKnown, slabOutline } from './outline'
 import { buildingPlan, isOutdoor, outdoorOnlyWalls } from './outdoor'
 import { KEPT_DRAWN, keptIn } from './kept'
+import { gridMarksOf, facadeGridMarks, type GridMark } from './gridMarks'
 import { facadeDatums, type DatumReference, type PlanDatum } from './datums'
 import { facadePartyWalls, withUpstands, type FacadePartyWall, type FloorFront } from './facadePartyWalls'
 export type { FacadePartyWall } from './facadePartyWalls'
@@ -350,6 +351,8 @@ export interface Facade {
    * hides nothing; a railing is seen as its guard, never as a wall face.
    */
   readonly guards: readonly FacadeGuard[]
+  /** SHT-47: the structural grid lines it shows, left to right; left out when there are none. */
+  readonly gridMarks?: readonly GridMark[]
 }
 
 type Pair = readonly [number, number]
@@ -1372,6 +1375,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     // ARE-91: the site's named datums, drawn across the facade at their levels.
     ...facadeDatums(plan),
     items: (plan.items ?? []).filter((item) => itemIds.has(item.id)).map((item) => item.id),
+    ...gridMarksOf(facadeGridMarks(plan, { across, u0, u1 }, levels.map((l) => l.floor))),
     ...(partIds.length === 0 ? {} : { parts: partIds }),
     ...(party.lines.length === 0 ? {} : { partyWalls: party.lines }),
     guards

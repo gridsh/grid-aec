@@ -66,6 +66,7 @@
 import { planInState } from './phases'
 import { floorVaults, roofLessVaults } from './vaults'
 import { vaultSection } from './vaultSection'
+import { gridMarksOf, sectionGridMarks, type GridMark } from './gridMarks'
 import { floorRoofShape, headroomBands, roofOverRoom, planeAt, risesToRoof, roomHeadroom, topAt, undersideAlong, wallTopProfile, type RoofPlane, type RoofShapeOverFloor, type WallTopPoint } from './roofs'
 import { wallTypeOf } from './partTypes'
 import type { MultiPolygon, Polygon } from 'polygon-clipping'
@@ -427,6 +428,8 @@ export interface PlanSection {
   readonly building: SectionSpan | null
   /** SHT-44: the neighbours the line cuts, their footings, the underpinning and the party walls (`sectionContext.ts`); left out when there are none. */
   readonly context?: SectionContext
+  /** SHT-47: the structural grid lines the cut crosses, left to right; left out when there are none. */
+  readonly gridMarks?: readonly GridMark[]
 }
 
 const levelOf = (floor: Floor): number => (Number.isFinite(floor.level) ? floor.level : 0)
@@ -1787,7 +1790,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     assumed: notes,
     bounds: boundsOf(points),
     building: drawn.length === 0 ? null : spanOf(drawn),
-    ...(context === null ? {} : { context })
+    ...(context === null ? {} : { context }),
+    ...gridMarksOf(sectionGridMarks(plan, frame, levels.map((l) => l.floor)))
   }
 }
 
