@@ -298,9 +298,9 @@ describe('tools/list', () => {
     // built with stretches and moved sides, leaving the party walls short and the room open.
     // 101 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
     // agents wrote by sending the same rooms text once per variant and reading each whole answer.
-    // 101 since VEW-139: a field's colours kept in the plan for every picture coloured by it, which
+    // 102 since VEW-139: a field's colours kept in the plan for every picture coloured by it, which
     // agents gave again as colours on each grid_view call, and got different colours when they forgot.
-    expect((await listed()).length).toBeLessThanOrEqual(101)
+    expect((await listed()).length).toBeLessThanOrEqual(102)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
