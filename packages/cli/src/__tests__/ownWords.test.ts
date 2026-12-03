@@ -570,8 +570,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-129: one fewer, north refused with the others in northArg.ts; the canopy's words.
   // ARE-129: one fewer, north refused with the others in northArg.ts.
   // ARE-129: north as a true-north bearing, its argument and its refusal.
-  // ARE-130: a deck's piles and their refusal.
-  'packages/cli/src/mcp/siteTools.ts': [87, 'tools'],
+  // ARE-130: one more, a deck's piles.
+  'packages/cli/src/mcp/siteTools.ts': [86, 'tools'],
   'packages/cli/src/mcp/lotTools.ts': [41, 'tools'],
   // ARE-131: grid_fit_on_site, its arguments, its refusals and its picture's line.
   'packages/cli/src/mcp/siteFitTool.ts': [23, 'tools'],
