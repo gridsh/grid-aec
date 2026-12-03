@@ -33,6 +33,7 @@ import { languageOfText, languageWords } from './language'
 import { factValueOf, metres, quotedWordsOf } from './words'
 import { shopfrontLine } from './shopfront'
 import { setWords } from './openingSet'
+import { freeCurveOf, freeCurveWallLine } from './freeCurveWalls'
 import { siteLines } from './site'
 import { stairLines } from './stairs'
 import { buildingLines } from './buildings'
@@ -93,6 +94,8 @@ function ownType(part: Record<string, unknown>): Record<string, unknown> {
   return out
 }
 const rawLine = (kind: 'wall' | 'room' | 'opening', part: unknown): string => `raw ${kind} ${JSON.stringify(kind === 'wall' ? statedWall(ownType(part as Record<string, unknown>) as unknown as Wall) : ownType(part as Record<string, unknown>))}`
+/** WRT-116: a wall given as the plan file holds it: an ellipse, smooth-curve or polyline wall by its curve's words, any other as its JSON. */
+const wallLine = (wall: Wall): string => freeCurveWallLine(statedWall(ownType(wall as unknown as Record<string, unknown>) as unknown as Wall) as unknown as Record<string, unknown>) ?? rawLine('wall', wall)
 
 /** The read-back as rooms text writes it again, read as Grid reads a plan file (WRT-6). */
 type ReadBack = Omit<RoomsResult, 'plan'> & { readonly plan: FloorPlan | null }
@@ -675,7 +678,7 @@ function draftFloor(plan: FloorPlan, floor: string, rule: Rule, local: Map<strin
     draft.openings.set(o.id, line === null ? rawLine('opening', o) : `${line}${stated}`)
     if (line === null) draft.why.set(o.id, english(said('describe.rooms.rawOpening.unplaced')))
   }
-  for (const wall of plan.walls.filter((w) => floorOf(w) === floor && (index.roomsByWall.get(w.id)?.length ?? 0) === 0)) draft.raw.push(rawLine('wall', wall))
+  for (const wall of plan.walls.filter((w) => floorOf(w) === floor && (index.roomsByWall.get(w.id)?.length ?? 0) === 0)) draft.raw.push(wallLine(wall))
   // WRT-97: a wall placed by its face says it on its wall line, after every other word is said.
   for (const wall of plan.walls.filter((w) => floorOf(w) === floor && w.placedBy !== undefined)) faceSay(draft, wall, index.roomsByWall.get(wall.id) ?? [], polys, onFloor, local)
   // WRT-104: a glass wall says it on its wall line.
@@ -913,7 +916,7 @@ function textOf(plan: FloorPlan, rule: Rule, name: string | undefined, floors: r
     if (raw.has(d.id)) {
       // WRT-42: what stops rooms text, named, so the reader knows which part to look at.
       lines.push(`# ${english(said('describe.rooms.rawFloor', { why: why.get(d.id) ?? '' }))}`)
-      for (const w of plan.walls.filter((x) => floorOf(x) === d.id)) lines.push(rawLine('wall', w))
+      for (const w of plan.walls.filter((x) => floorOf(x) === d.id)) lines.push(wallLine(w))
       for (const r of plan.rooms.filter((x) => floorOf(x) === d.id)) lines.push(rawLine('room', r))
       lines.push(...columnsHere)
       const walls = new Map(plan.walls.map((w) => [w.id, w]))
@@ -1145,9 +1148,11 @@ export function readRoomsText(file: FloorPlan, options: ReadOptions = {}): Rooms
   // terms, which keep the curve, whatever was asked for, so writing it again loses nothing.
   for (const wall of plan.walls) {
     const floor = floorOf(wall)
-    if (wall.arc === undefined || raw.has(floor) || !floors.includes(floor)) continue
+    // WRT-116: an ellipse, smooth-curve or polyline wall too, written on its own line by its curve's words.
+    const free = freeCurveOf(wall as unknown as Record<string, unknown>) !== undefined
+    if ((wall.arc === undefined && !free) || raw.has(floor) || !floors.includes(floor)) continue
     raw.add(floor)
-    why.set(floor, english(said('describe.rooms.curved', { wall: quote(wall.id) })))
+    why.set(floor, english(said(free ? 'describe.rooms.freeCurve' : 'describe.rooms.curved', { wall: quote(wall.id) })))
   }
   relocal()
   // WRT-42: whether the rounds ended on a decision, not by running out.
@@ -1505,7 +1510,8 @@ function keptReading(kept: string | undefined, plan: FloorPlan, basedOn: string,
  * compares against one. The walls left out are named.
  */
 function buildable(file: FloorPlan): { plan: FloorPlan; leftOut: readonly string[] } {
-  const gone = new Set(file.walls.filter((w) => w.arc === undefined && w.start[0] === w.end[0] && w.start[1] === w.end[1]).map((w) => w.id))
+  // WRT-116: a closed ellipse or smooth curve has its two ends at one point, and a length.
+  const gone = new Set(file.walls.filter((w) => w.arc === undefined && freeCurveOf(w as unknown as Record<string, unknown>) === undefined && w.start[0] === w.end[0] && w.start[1] === w.end[1]).map((w) => w.id))
   if (gone.size === 0) return { plan: file, leftOut: [] }
   const plan: FloorPlan = {
     ...file,

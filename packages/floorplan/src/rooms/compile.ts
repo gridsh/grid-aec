@@ -347,6 +347,7 @@ import { followEdge, wrapShape } from './wraps'
 import { roundedCorners } from './corners'
 import { aroundShape } from './holes'
 import { readSetWord, type OpeningSetWord } from './openingSet'
+import { freeCurveOf, freeCurveWallOf, isFreeCurveLine } from './freeCurveWalls'
 import { leafAtFromWords, noShopfrontWords, readShopfrontWord, shopfrontRefused, type ShopfrontWords } from './shopfront'
 import { bandShape, bowedSide, circleShape, rawWallEnds, cornerCount, curvedArea, curveOfPiece, curveWalls, facingAngle, frameAt, ovalShape, segmentShape, stationAt, type CurveCircle, type CurvedShape, type CurvedWall } from './curves'
 import { readingNotes } from '../types/reading'
@@ -1642,8 +1643,13 @@ class Compiler {
     if (typeof value !== 'object' || value === null || Array.isArray(value) || typeof (value as { id?: unknown }).id !== 'string') {
       this.stop('rooms/raw', at, `line ${at}: a raw ${kind} is a JSON object with an "id", as Grid's plan file holds it.`)
     }
+    this.rawPartOf(kind, value as Record<string, unknown>, at)
+  }
+
+  /** A raw part read, or a wall written by its curve's words (WRT-116, `freeCurveWalls.ts`), on the floor of the line. */
+  private rawPartOf(kind: 'wall' | 'room' | 'opening', value: Record<string, unknown>, at: number): void {
     const fl = this.floor()
-    let part = value as Record<string, unknown>
+    let part = value
     // WRT-27: a raw wall or room with no floor is on the floor of the floor line above it, as a
     // room line is. An opening is on its wall's floor and states none.
     if (kind !== 'opening' && this.explicitFloors && part['floor'] === undefined) part = { ...part, floor: fl.id }
@@ -1652,7 +1658,7 @@ class Compiler {
     if (kind === 'wall') part = this.rawWallCurve(part, at)
     // WRT-44: a raw wall whose two ends are one point has no length: refused with its line, never
     // left for a later step to throw on.
-    if (kind === 'wall' && noLength(part['start'], part['end'], part['arc'])) {
+    if (kind === 'wall' && noLength(part['start'], part['end'], part['arc'] ?? freeCurveOf(part))) {
       const at0 = part['start'] as [number, number]
       this.problem('rooms/raw', at, english(said('rooms.raw.zeroLength', { line: at, id: String(part['id']), x: metres(at0[0]), y: metres(at0[1]) })))
     }
@@ -1836,6 +1842,8 @@ class Compiler {
         return
       }
       case 'wall':
+        // WRT-116: an ellipse, smooth-curve or polyline wall, by its curve's own figures.
+        if (isFreeCurveLine(t)) return this.rawPartOf('wall', freeCurveWallOf(t, at, this.plain, { thickness: this.floor().rule.outside, height: this.floor().rule.height }), at)
         this.stWall(t, at)
         return
       case 'door':

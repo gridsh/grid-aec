@@ -2896,6 +2896,7 @@ export const es: Messages = {
   'describe.wall.curve': ', en curva de {sweep}° {way} en torno a {centre} (radio {radius}, {length} a lo largo de la curva)',
   'describe.wall.anticlockwise': 'en sentido antihorario',
   'describe.wall.clockwise': 'en sentido horario',
+  'describe.rooms.freeCurve': 'el muro {wall} es una elipse, una curva suave o una polilínea: el texto de estancias lo escribe en una línea de muro propia, y las estancias junto a él como las guarda el archivo del plano',
   'describe.rooms.curved': 'el muro {wall} es curvo, y el texto de estancias solo escribe muros rectos',
   // WRT-42: lo que la relectura da en los términos propios de Grid, nombrado en una línea de comentario encima.
   'describe.rooms.rawFloor': 'Escrita en los términos propios de Grid, pues el texto de estancias no devuelve esta planta tal como es: {why}.',
@@ -3611,6 +3612,9 @@ export const es: Messages = {
   'rooms.off.placed': "Línea {line}: la estancia '{room}' colocada al {side} de '{ref}', a {from} m de su extremo {end}.",
   'rooms.off.none': "Línea {line}: la estancia '{room}' ({w} x {d} m) no encuentra sitio libre a lo largo de los lados largos de '{ref}' dentro de su longitud: colócala por un lado ('north of {ref}'), o escribe una línea rough para que '{ref}' se estire hasta ella.",
   'rooms.off.star': "Línea {line}: la estancia '{room}' colocada junto a '{ref}' da sus dos medidas: '*' no tiene hasta dónde estirarse ahí.",
+  'rooms.freeCurve.ellipse': "Línea {line}: el muro '{id}' es una elipse: escribe 'wall {id} ellipse centre <x,y> radii <a> <b> [turn <grados>] from <grados> to <grados>', y luego su grosor, su tipo y 'height <m>' si no son los de la planta.",
+  'rooms.freeCurve.spline': "Línea {line}: el muro '{id}' es una curva suave: escribe 'wall {id} spline <x,y> <x,y> <x,y> ...', su inicio, los puntos por los que pasa y su final (el inicio otra vez para cerrarla), y luego su grosor, su tipo y 'height <m>' si no son los de la planta.",
+  'rooms.freeCurve.polyline': "Línea {line}: el muro '{id}' es una polilínea: escribe 'wall {id} polyline <x,y> [bulge <b>] <x,y> ...', un bulge tras un punto para el tramo de él al siguiente (0, recto, si no se escribe), y luego su grosor, su tipo y 'height <m>' si no son los de la planta.",
   'rooms.openingSet.form': "Línea {line}: el hueco '{id}' da 'set' sin lugar: escribe 'set inside', 'set middle', 'set outside' o 'set <m>', la profundidad del marco desde la cara exterior.",
   'rooms.openingSet.negative': "Línea {line}: el hueco '{id}' está a {depth} m de la cara exterior: una profundidad es 0 o más.",
   'rooms.shopfront.only': "Línea {line}: la puerta '{id}' da 'riser', 'transom' o 'at <m> from <lado>', que son de un escaparate: escribe 'shopfront' en la línea, o quítalos.",
