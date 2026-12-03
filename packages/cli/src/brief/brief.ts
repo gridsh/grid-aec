@@ -785,7 +785,7 @@ export const GROSS_TOLERANCE_MAX = 50
  */
 function grossAreaWish(value: Record<string, unknown>, where: string): FigureWish {
   const faults = new Faults()
-  faults.take(() => onlyKeys(value, ['value', 'measure', 'tolerance', 'level', 'source', 'quote'], where))
+  faults.take(() => onlyKeys(value, ['value', 'measure', 'tolerance', ...SAID_KEYS], where))
   const area = faults.take(() => size(value['value'], `${where}.value`, 'm²', FIGURES.plan_gross_area.top))
   const tolerance = faults.take(() => optional(value, 'tolerance', (t) => {
     if (typeof t !== 'number' || !Number.isFinite(t) || t <= 0 || t > GROSS_TOLERANCE_MAX) throw new BriefRefused(`${where}.tolerance must be a percentage above 0 and at most ${GROSS_TOLERANCE_MAX}`)
