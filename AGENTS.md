@@ -85,6 +85,10 @@ Notes for agents and people changing this repository.
   sides, diagonals and angles, kept as its taped lengths with where they fail to close) and
   `rough.ts` (the `rough` line's reconciling of a floor's rectangles, halls stretched and unknown
   areas, run at the top of `emit`, and the `front|back of`, `between` and `off` placing).
+  WRT-116: `openingSet.ts` (an opening's `set inside|middle|outside|<m>` on its line, read back),
+  `freeCurveWalls.ts` (`wall <id> ellipse|spline|polyline ...`, C37 walls by their curve's words,
+  read back with them) and `curvedNeighbours.ts` (`rooms/beside-curve`: a straight side against a
+  curve, refused with the stretch and the `follows` polygon that shares it).
 - `packages/floorplan/src/geometry/patterns.ts` (LVL-8): opening patterns (`patterns`, C12 in
   `types/floorplan.ts`) expanded into plain openings (`expandPatterns`, `withPatterns`). Every
   reader expands first (`loadPlan` unless read whole, `inspectPlan`, `exportPlan`, the pictures),

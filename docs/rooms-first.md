@@ -259,7 +259,14 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   WRT-114: `corners round <r>` after a polygon's points rounds every corner, its inside faces, to
   that radius: each an arc tangent to its two sides (an L's inside corner bowing into the room),
   its walls true curved walls. A radius some side cannot hold is refused with the largest every
-  side holds. A room beside a rounded room meets it along a straight stretch. `around <room>
+  side holds. A room beside a rounded room meets it along a straight stretch.
+  WRT-116: a room whose straight side meets a curved room where its side curves (east of a
+  `circle`, beside a rounded corner past its straight stretch or against a bowed side) is
+  refused, `rooms/beside-curve`, as the walls between them would cross or leave slivers no room
+  holds. The refusal names the curved room's straight stretch facing it, clear of the curve by
+  half an outside wall at each end, and the room's own polygon with `follows <room>` on the edge
+  beside the curve, which makes the two share the curved wall. Rooms on one curve (a band round a
+  round room, `wraps`, `follows`) are written as before. `around <room>
   [<room> ...]` on a room line with its own outline (`30 x 20 at 0,0 around core`) makes it that
   outline less each room named and the wall between them: a room standing free inside it is a
   hole in it, its walls the hole's, as in `rest`, but only the rooms named are cut and others may
@@ -296,6 +303,9 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   leaf's height (the same as `part <w> x <h>`), `riser <m>` the stall riser under the fixed
   glazing. It is one opening, drawn as one frame in plan, elevation and 3D; the words on a door of
   another kind, a shopfront with no leaf, or a leaf outside the screen are refused.
+  `set inside`, `set middle`, `set outside` or `set <m>` (also `set in <m>`) on a door or window
+  line (WRT-116) is where its frame stands in the wall's depth, the plan's `set` (VEW-119): at a
+  face, in the middle, or that far in from the outside face. The read-back writes it on the line.
   `height to roof` on a window line (WRT-109) makes its top follow the roof over its wall, a hand
   (`roofGlazingHead`) under its underside: gable glazing from the floor to the ridge is one window,
   a trapezoid under one slope or a pentagon under the ridge, its height its highest reach. A door,
@@ -426,7 +436,12 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   sweep, positive counter-clockwise, as CAD drawings store it (on the wall too, and 0 is
   straight). `"from"` and `"to"` are read as `"start"` and `"end"`. Grid writes the centre and
   sweep it works out and says them in the answer; words that name no curve, or name it two
-  ways, are refused with the line (`rooms/raw`). A `raw floor` field the floor does not take is named too (a height is
+  ways, are refused with the line (`rooms/raw`). An ellipse, smooth-curve or polyline wall
+  (C37) has a line of its own in words (WRT-116): `wall oval ellipse centre 0,0 radii 8 5 from 0
+  to 360`, `wall pod spline 20,0 24,1 25,5 22,8 20,0 0.2 interior` or `wall bay polyline 8,5 5,5
+  bulge 1 3,5 0,5` ([Free curves](#free-curves)); a raw room names it by its id, and the read-back
+  writes such a wall with these words, its floor's rooms as the plan file holds them. A
+  `raw floor` field the floor does not take is named too (a height is
   written on the floor line). Raw takes `wall`, `room`, `opening`, `floor` or `stair`: `raw door` is told
   it is a raw opening, `raw column` and `raw fixture` that the plan file
   holds them in its own lists, `raw staircase` how a stair is written, and `raw site` that the site has lines of its own (`rooms/raw`), however `raw` is written: `Raw stair {...}` and
@@ -966,7 +981,7 @@ room office "Office" office 3.0 x 3.0 west of living number "2.03" facts departm
 
 ### Openings
 
-door|window|opening <id> ["<name>"] between <room> and <room> | in <room> <side>, centred | <m> from <side> [of <room>], <w> wide [, sill <m>, height <m> or head <m> (its top above the floor), opens into <room>|in|out, hinged <direction>, a kind: single, double, sliding (or sliding double, bypass: two leaves passing), pocket, folding, roller, garage, double-acting (swings both ways), fixed, high-level, hatch (a serving hatch, no glass, between rooms by design; or a line of its own, hatch <id> ...)]; height to roof on a window: its top follows the roof (gable glazing to the ridge). pattern <id> in <room> <side>, [<n>] doors|windows|openings <w> x <h> [, sill <m>, every <m>, margins <m> [<m>], <kind>, floors <floor> ...] repeats them along that side. An opening has no leaf. A side faced by several of a room's sides is <side>.<k>, counted from the west, then the south. A wall all of glass (a curtain wall, a glass partition) takes no windows: glazed on its wall line (wall lobby south glazed, wall between lobby and office glazed, or after curve radius <r>), or edge glazed on a room line for every side no room faces.
+door|window|opening <id> ["<name>"] between <room> and <room> | in <room> <side>, centred | <m> from <side> [of <room>], <w> wide [, sill <m>, height <m> or head <m> (its top above the floor), opens into <room>|in|out, hinged <direction>, set inside|middle|outside|<m> (where the frame stands in the wall's depth, <m> in from its outside face), a kind: single, double, sliding (or sliding double, bypass: two leaves passing), pocket, folding, roller, garage, double-acting (swings both ways), fixed, high-level, hatch (a serving hatch, no glass, between rooms by design; or a line of its own, hatch <id> ...)]; height to roof on a window: its top follows the roof (gable glazing to the ridge). pattern <id> in <room> <side>, [<n>] doors|windows|openings <w> x <h> [, sill <m>, every <m>, margins <m> [<m>], <kind>, floors <floor> ...] repeats them along that side. An opening has no leaf. A side faced by several of a room's sides is <side>.<k>, counted from the west, then the south. A wall all of glass (a curtain wall, a glass partition) takes no windows: glazed on its wall line (wall lobby south glazed, wall between lobby and office glazed, or after curve radius <r>), or edge glazed on a room line for every side no room faces.
 
 ```rooms
 room living "Living room" living 5.0 x 4.0 at 0,0
@@ -1006,7 +1021,7 @@ door d1 between lobby and hall, centred, 1.8 wide, double
 
 ### Curves
 
-room <id> "<name>" <use|-> circle <across> | circle radius <r> | oval <w> x <d> at x,y draws a round or oval room by its centre, to its inside faces (an oval is four arcs that meet without a kink). band <r1> to <r2> [from <degrees>] [sweep <degrees>] at x,y is the floor between two radii round that centre, from (east is 0, counter-clockwise) turning sweep degrees, less than a whole turn. arc <degrees> [<chord>] <side> of <room> is a round end on that side of a room: its chord along that side (as long as it unless written) and its curve turning that many degrees out. wall <room> <side> curve radius <r> [inward] bows a straight outside side. Grid writes true curved walls, one wall where two rooms share a curve, and doors and windows go on them like any other: centred on the curve's point facing the side, or <m> from <side> along the curve. A curved wall may also be written raw: raw wall {..., "arc": {"centre": [x, y], "sweep": <degrees>}}, counter-clockwise positive, 360 a whole circle; or by its start and end (or from and to) with "arc": {"through": [x, y]} (a point on the curve), {"radius": <m>, "side": "left"|"right"} (the side it bows to going from start to end, the shorter way) or {"bulge": <b>} (as CAD stores it: the tangent of a quarter of the sweep), and Grid works out the centre and sweep and says them. When a sweep misses its end, wall/arc-ends-apart names the sweep that reaches it. bay in <room> <side>, [<m> from <end>,] <w> wide, <d> deep, curved | canted [<degrees>] [, windows <n> [<w> wide]] puts a bay window into a straight side, centred unless <m> from <end> places its near edge, its width and depth to the inside faces: curved is an arc, its chord the width, bowing that deep (at most a half circle), one curved wall <room>-bay-wall; canted is a front and two cheeks at 45 degrees or the angle written, walls <room>-bay-wall-1 to -3. windows 3 on a canted bay puts one in each facet, windows 1 the front only; on a curved bay n windows share the curve. Each fills its facet or share less a pier unless a width is written, clear of the walls that meet it, named <room>-bay-1, -2 and on (a second bay on the room is <room>-bay2).
+room <id> "<name>" <use|-> circle <across> | circle radius <r> | oval <w> x <d> at x,y draws a round or oval room by its centre, to its inside faces (an oval is four arcs that meet without a kink). band <r1> to <r2> [from <degrees>] [sweep <degrees>] at x,y is the floor between two radii round that centre, from (east is 0, counter-clockwise) turning sweep degrees, less than a whole turn. arc <degrees> [<chord>] <side> of <room> is a round end on that side of a room: its chord along that side (as long as it unless written) and its curve turning that many degrees out. wall <room> <side> curve radius <r> [inward] bows a straight outside side. A room beside a curved room stands along its straight stretch, clear of the curve, or its polygon follows the curve (x,y follows <room> x,y): a straight side against the curve is refused (rooms/beside-curve) with the stretch and that polygon. Grid writes true curved walls, one wall where two rooms share a curve, and doors and windows go on them like any other: centred on the curve's point facing the side, or <m> from <side> along the curve. A curved wall may also be written raw: raw wall {..., "arc": {"centre": [x, y], "sweep": <degrees>}}, counter-clockwise positive, 360 a whole circle; or by its start and end (or from and to) with "arc": {"through": [x, y]} (a point on the curve), {"radius": <m>, "side": "left"|"right"} (the side it bows to going from start to end, the shorter way) or {"bulge": <b>} (as CAD stores it: the tangent of a quarter of the sweep), and Grid works out the centre and sweep and says them. When a sweep misses its end, wall/arc-ends-apart names the sweep that reaches it. bay in <room> <side>, [<m> from <end>,] <w> wide, <d> deep, curved | canted [<degrees>] [, windows <n> [<w> wide]] puts a bay window into a straight side, centred unless <m> from <end> places its near edge, its width and depth to the inside faces: curved is an arc, its chord the width, bowing that deep (at most a half circle), one curved wall <room>-bay-wall; canted is a front and two cheeks at 45 degrees or the angle written, walls <room>-bay-wall-1 to -3. windows 3 on a canted bay puts one in each facet, windows 1 the front only; on a curved bay n windows share the curve. Each fills its facet or share less a pier unless a width is written, clear of the walls that meet it, named <room>-bay-1, -2 and on (a second bay on the room is <room>-bay2).
 
 ```rooms
 room nave "Nave" assembly 20 x 10 at 0,0
@@ -1031,6 +1046,18 @@ raw wall {"id": "n", "start": [4, 3], "end": [0, 3], "thickness": 0.2, "height":
 raw wall {"id": "w", "start": [0, 3], "end": [0, 0], "thickness": 0.2, "height": 3, "kind": "exterior"}
 raw room {"id": "kiosk", "name": "Kiosk", "use": "retail", "boundary": ["s", "e", "n", "w"]}
 door d1 in kiosk south, centred, 0.9 wide, opens in
+```
+
+### Free curves
+
+wall <id> ellipse centre x,y radii <a> <b> [turn <degrees>] from <degrees> to <degrees>, wall <id> spline x,y x,y x,y ... and wall <id> polyline x,y [bulge <b>] x,y ... write a wall that is part of an ellipse (its first radius along turn degrees from east; the angles the ellipse's own, as CAD writes them; from 0 to 360 a whole one), a smooth curve through its points (start, the points between, end; the start again to close it) or a CAD polyline (a bulge after a point bows the piece from it to the next: 0 straight, 1 a half circle). Each may end with its thickness, its kind and height <m>; unwritten, the floor's outside thickness, exterior and the walls line's height. A raw room names it in its boundary by its id. Read back, such a wall is written with these words.
+
+```rooms
+walls outside 0.3 inside 0.1 height 4
+wall oval ellipse centre 0,0 radii 8 5 from 0 to 360
+raw room {"id": "hall", "name": "Hall", "use": "assembly", "boundary": ["oval"]}
+wall pod spline 20,0 24,1 25,5 22,8 18,7 16,3 20,0 0.2 interior height 3
+raw room {"id": "studio", "name": "Studio", "use": "office", "boundary": ["pod"]}
 ```
 
 ### Outdoor
