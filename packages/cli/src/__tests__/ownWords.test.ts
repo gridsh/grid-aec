@@ -426,6 +426,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
+  // VEW-118: grid_view kind=roof's answer.
+  'packages/cli/src/mcp/roofAnswer.ts': [22, 'tools'],
   'packages/cli/src/mcp/siteAnswer.ts': [21, 'tools'],
   // CMD-82: the stage argument, and the stages of the work set and listed.
   'packages/cli/src/mcp/stageArg.ts': [2, 'tools'],
@@ -869,7 +871,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-125: fourteen more, what a ramp's checks against columns, walls, bays, openings and headroom decide.
   // SHT-62: thirteen more, what the section's build-up and footing sizes decide.
   // SHT-65: two more, what buildUpAgree decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [708, 'developer'],
+  // VEW-118: three more, what roofPlanSameLine decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [711, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
