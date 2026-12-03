@@ -68,7 +68,7 @@ describe('a language Grid lacks', () => {
   it.each(CALLS)('%s answers a word that is no tag in English, with one line naming it', async (tool, args) => {
     for (const language of ['german', 'Deutsch']) {
       const reply = await ok(tool, { ...args, language })
-      expect(closing(reply.text), reply.text).toEqual([`Grid knows no language by "${language}", so this answer is in English (Grid has words in en, es, zh (a draft, in part), de (a draft, in part), fr (a draft, in part)): name a language by its tag, such as es, zh or pt-BR.`])
+      expect(closing(reply.text), reply.text).toEqual([`Grid knows no language by "${language}", so this answer is in English (Grid has words in en, es, zh (a draft, in part), de (a draft, in part), fr (a draft, in part), ja (a draft, in part)): name a language by its tag, such as es, zh or pt-BR.`])
       expect(reply.text).not.toContain('Superficie')
     }
   })

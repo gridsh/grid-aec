@@ -7,7 +7,8 @@
  * dining) are read from their labels. A room's name is never a use and never translated: it is
  * the person's own word for the room, and stays as written.
  *
- * The Spanish and German labels are a draft translation, not reviewed, as the rest of `es.ts` and `de.ts` is.
+ * The Spanish, German, French and Japanese labels are a draft translation, not reviewed, as the rest of
+ * their files is.
  *
  * MSG-22: a person writes a use in their own words, in their own language, whether Grid writes
  * that language or not (`USE_WORDS_BY_LANGUAGE`): `cocineta`, `Flur`, `chambre`, `卧室`. Each is a
@@ -204,6 +205,63 @@ export const USE_LABELS: Readonly<Record<ShippedLanguage, Readonly<Record<RoomUs
     cell: 'cellule',
     prep: 'préparation des repas',
     other: 'autre'
+  },
+  // MSG-51: Japanese, a draft translation, not reviewed, as the rest of `ja.ts` is.
+  ja: {
+    bedroom: '寝室',
+    living: 'リビング',
+    dining: 'ダイニング',
+    kitchen: 'キッチン',
+    bathroom: '浴室',
+    toilet: 'トイレ',
+    utility: '家事室',
+    study: '書斎',
+    office: '事務室',
+    meeting: '会議室',
+    reception: '受付',
+    retail: '店舗',
+    classroom: '教室',
+    treatment: '診察室',
+    waiting: '待合室',
+    sport: '体育室',
+    changing: '更衣室',
+    staff: '職員室',
+    worship: '礼拝室',
+    assembly: '集会室',
+    corridor: '廊下',
+    stair: '階段',
+    lift: 'エレベーター',
+    storage: '収納',
+    plant: '機械室',
+    parking: '駐車場',
+    platform: 'プラットホーム',
+    concourse: 'コンコース',
+    ticketing: '券売所',
+    checkin: 'チェックインカウンター',
+    security: '保安検査場',
+    gate: '搭乗口',
+    ward: '病室',
+    operating: '手術室',
+    anteroom: '前室',
+    gallery: 'ギャラリー',
+    auditorium: '講堂',
+    stage: '舞台',
+    foyer: 'ホワイエ',
+    library: '図書室',
+    cafe: 'カフェ',
+    bar: 'バー',
+    breakout: '休憩スペース',
+    print: '印刷室',
+    comms: '通信室',
+    phonebooth: '電話ブース',
+    focus: '集中ブース',
+    wellbeing: '静養室',
+    training: '研修室',
+    lab: '実験室',
+    cleanroom: 'クリーンルーム',
+    cell: '独房',
+    prep: '調理準備室',
+    other: 'その他'
   }
 }
 
@@ -324,6 +382,32 @@ export const USE_WORDS_BY_LANGUAGE: Readonly<Record<string, Readonly<Record<stri
     '储物间': 'storage',
     '衣帽间': 'storage',
     '车库': 'parking'
+  },
+  // MSG-51: Japanese words for a use, each meaning that use alone.
+  ja: {
+    '主寝室': 'bedroom',
+    '子供部屋': 'bedroom',
+    '洋室': 'bedroom',
+    '居間': 'living',
+    'リビングルーム': 'living',
+    '食堂': 'dining',
+    '台所': 'kitchen',
+    '風呂': 'bathroom',
+    'バスルーム': 'bathroom',
+    'ユニットバス': 'bathroom',
+    '便所': 'toilet',
+    '洗濯室': 'utility',
+    'ランドリー': 'utility',
+    '事務所': 'office',
+    '通路': 'corridor',
+    '階段室': 'stair',
+    '納戸': 'storage',
+    '物置': 'storage',
+    '倉庫': 'storage',
+    'クローゼット': 'storage',
+    '押入れ': 'storage',
+    '車庫': 'parking',
+    'ガレージ': 'parking'
   }
 }
 

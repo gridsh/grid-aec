@@ -22,7 +22,7 @@ export type ShippedLanguage = (typeof LANGUAGES)[number]
  * drawing's key, the sheet's title block), a draft no person has reviewed. A key the file lacks is
  * said in English. `LANGUAGES` stays the languages with every key.
  */
-export const DRAFT_LANGUAGES = ['zh', 'de', 'fr'] as const
+export const DRAFT_LANGUAGES = ['zh', 'de', 'fr', 'ja'] as const
 export type DraftLanguage = (typeof DRAFT_LANGUAGES)[number]
 
 /** MSG-43: every language Grid has a file of its words for, whole or in part. */
@@ -55,7 +55,9 @@ export const LANGUAGE_STATUS: Readonly<Record<ShippedLanguage, 'source' | 'draft
 export const DRAFT_STATUS: Readonly<Record<DraftLanguage, 'draft translation, not reviewed'>> = {
   zh: 'draft translation, not reviewed',
   de: 'draft translation, not reviewed',
-  fr: 'draft translation, not reviewed'
+  fr: 'draft translation, not reviewed',
+  // MSG-51: Japanese, a first slice.
+  ja: 'draft translation, not reviewed'
 }
 
 /**
@@ -113,7 +115,8 @@ export const GROUND_FLOOR_NAME: ByLanguage<string> = {
   en: 'Ground floor',
   es: 'Planta baja',
   de: 'Erdgeschoss',
-  fr: 'Rez-de-chaussée'
+  fr: 'Rez-de-chaussée',
+  ja: '1階'
 }
 
 /** CMD-137: the name of the floor a vessel with no floor list stands on: a ship's floor is a deck, never "Ground floor". */

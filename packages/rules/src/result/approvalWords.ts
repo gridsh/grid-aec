@@ -15,6 +15,8 @@
  *
  * MSG-41: so are the French ones (conforme, approuvé, certifié, valide, autorisé, réglementaire,
  * homologué and their kin).
+ *
+ * MSG-51: and the Japanese ones (合格, 適合, 承認, 認可, 認証, 適法 and their kin).
  */
 
 /** Each forbidden word or phrase, as a pattern over lower-case text. */
@@ -43,7 +45,9 @@ const FORBIDDEN: readonly RegExp[] = [
   /(?<!\p{L})(?:homolog(?:ue|uent|uer|ué|uée|ués|uées)|homologation)(?!\p{L})/u,
   /(?<!\p{L})(?:valid(?:e|es|ent|é|ée|és|ées)|validité)(?!\p{L})/u,
   /(?<!\p{L})(?:autoris(?:e|es|ent|er|é|ée|és|ées)|autorisation)(?!\p{L})/u,
-  /(?<!\p{L})(?:réglementaires?|(?:satisfait|satisfont|respecte|respectent) (?:à |aux? |les? |la )?(?:normes?|règles?|réglementation))(?!\p{L})/u
+  /(?<!\p{L})(?:réglementaires?|(?:satisfait|satisfont|respecte|respectent) (?:à |aux? |les? |la )?(?:normes?|règles?|réglementation))(?!\p{L})/u,
+  // MSG-51: the same in Japanese (pass, compliant, approved, permitted, certified, lawful).
+  /合格|適合|承認|認可|認証|検査済|適法|(?:基準|規定|法規|法令)を満た|(?:審査|検査)を通過|許可済/u
 ]
 
 /** A name in double quotes, as Grid writes one (JSON escapes inside it). */

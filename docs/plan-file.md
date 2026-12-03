@@ -253,7 +253,7 @@ the edge, chosen per person:
 
 ## Grid's words in another language
 
-Grid ships its words in English and Spanish, and a draft in part in Simplified Chinese, German and French. For any other language the plan keeps its own words
+Grid ships its words in English and Spanish, and a draft in part in Simplified Chinese, German, French and Japanese. For any other language the plan keeps its own words
 (MSG-24, C32), which the agent writes with `grid_words`; nobody writes a translation file:
 
 ```json
