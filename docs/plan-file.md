@@ -2222,6 +2222,35 @@ facts too ([People are kept out of the plan](#people-are-kept-out-of-the-plan)).
 
 ### The plan's own colours for a field
 
+A plan picture coloured by a field or a fact (`grid_view` with `colour`, or `grid_count`'s
+`view`) draws each value in Grid's own colour unless it is told otherwise. The plan may keep the
+colours itself, in `palettes` (C38, VEW-139): one palette a field, each naming its `field` as
+`grid_fields` names it and its `colours`, each value as its words are written to a hex colour.
+
+```json
+"palettes": [
+  { "field": "availability", "colours": { "available": "#2e9e4f", "reserved": "#f2a900", "sold": "#d93a3a" } }
+]
+```
+
+Every plan picture coloured by that field then uses them, values and the field matched in any
+letter case, and the answer says the colours are the plan's. A value the palette leaves out keeps
+Grid's own colour, and the answer names it. `colours` on a `grid_view` call is used in the
+palette's place for that picture. `grid_set_colours` keeps a palette (a colour by name or hex
+code) and takes it out (`remove`). A list that cannot be read is read as if the plan kept none.
+No sheet colours by a field, so no sheet reads it.
+
+### A blocked-up opening (CMD-87)
+
+One fact Grid reads: `"blocked": true` on a door, window or doorless opening says it was blocked
+up, filled in to its wall, as a survey of an old building finds it; `"infill": "recessed"` beside
+it says the filling is set back in the reveal (else it is flush with the wall's face).
+
+```json
+{ "id": "w-old", "wall": "s", "type": "window", "offset": 3, "width": 1.2, "height": 1.5, "sill": 0.9,
+  "properties": { "blocked": true, "infill": "recessed" } }
+```
+
 - It is drawn as the wall it is filled in to, with a dashed outline where it was, in the plan and
   in elevation (with its reveal's inner edge when it is recessed), never as a door leaf or glass.
 - It is no glass (the sun and window table, the eye view, the `glazed` field) and no way through
@@ -2236,29 +2265,6 @@ facts too ([People are kept out of the plan](#people-are-kept-out-of-the-plan)).
   opening in a wall to be demolished comes down with the wall, as wall.
 - Rooms text does not state an opening's facts yet; a plan written again from its text keeps
   them by the opening's id.
-One fact Grid reads: `"blocked": true` on a door, window or doorless opening says it was blocked
-up, filled in to its wall, as a survey of an old building finds it; `"infill": "recessed"` beside
-it says the filling is set back in the reveal (else it is flush with the wall's face).
-A plan picture coloured by a field or a fact (`grid_view` with `colour`, or `grid_count`'s
-`view`) draws each value in Grid's own colour unless it is told otherwise. The plan may keep the
-colours itself, in `palettes` (C38, VEW-139): one palette a field, each naming its `field` as
-`grid_fields` names it and its `colours`, each value as its words are written to a hex colour.
-
-```json
-{ "id": "w-old", "wall": "s", "type": "window", "offset": 3, "width": 1.2, "height": 1.5, "sill": 0.9,
-  "properties": { "blocked": true, "infill": "recessed" } }
-"palettes": [
-  { "field": "availability", "colours": { "available": "#2e9e4f", "reserved": "#f2a900", "sold": "#d93a3a" } }
-]
-```
-
-Every plan picture coloured by that field then uses them, values and the field matched in any
-letter case, and the answer says the colours are the plan's. A value the palette leaves out keeps
-Grid's own colour, and the answer names it. `colours` on a `grid_view` call is used in the
-palette's place for that picture. `grid_set_colours` keeps a palette (a colour by name or hex
-code) and takes it out (`remove`). A list that cannot be read is read as if the plan kept none.
-No sheet colours by a field, so no sheet reads it.
-### A blocked-up opening (CMD-87)
 
 ## What another tool calls a part
 
