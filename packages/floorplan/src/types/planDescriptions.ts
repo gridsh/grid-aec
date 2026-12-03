@@ -238,6 +238,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Floor.clearHeight': 'Metres from this floor\'s level up to the underside of the structure over it (the roof\'s beams, trusses or frame): the height free to use. Grid keeps it and dimensions it in section.',
   'Floor.servicesZone': 'Metres under the slab or roof over this floor kept for services (ducts, sprinklers, a ceiling\'s void); its lower edge is a soffit the clear height is measured to. Left out, none.',
   'Floor.roof': 'The roof over this floor, which its walls and rooms are cut to. Left out, a flat roof on the floor\'s walls.',
+  'Floor.facadeParts': 'Parts of the facade this floor states: chimneys through its roof, and fascias, sign bands, pilasters, stall risers and louvres on a side of its walls. Left out, it has none.',
   'Floor.building': 'What kind of building this floor is, when it is not the plan\'s: the shop on the ground floor of a block of flats.',
   'Floor.overhang': 'The word "meant": the floor\'s outline overhangs or sits back from the floor below on purpose, so Grid does not say it does not line up.',
   'Floor.properties': PROPERTIES,
@@ -302,6 +303,15 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'RoofPart.width': 'Metres along the side. Left out, the whole side.',
   'RoofPart.at': 'A point on the plan whose place along the side is read, the middle of the part. Left out, the middle of the side.',
   'RoofPart.blades': 'How many blades a brise-soleil has.',
+  'FacadePart.id': ID,
+  'FacadePart.kind': 'chimney (a stack through the roof), fascia, sign-band, pilaster, stall-riser or louvre (blades spread up its height).',
+  'FacadePart.side': 'Which side of the walls it stands on: north, east, south or west. Needed on every kind but a chimney, which has none.',
+  'FacadePart.at': 'A chimney\'s middle on the plan, as [x, y] in metres; on a side, a point whose place along the side is the middle of the part. Left out on a side, the part runs the whole side.',
+  'FacadePart.width': 'Metres: a chimney\'s size along the eaves, or a part\'s length along its side. Left out on a side, the whole side.',
+  'FacadePart.depth': 'Metres: a chimney\'s size across the eaves, or how far the part stands out from the walls\' outside face.',
+  'FacadePart.height': 'Metres above the floor\'s level to its top.',
+  'FacadePart.base': 'Metres above the floor\'s level to its foot. Needed on a fascia, a sign band and a louvre. Left out, a chimney starts at the roof\'s underside and any other part at the floor\'s level.',
+  'FacadePart.blades': 'How many blades a louvre has. Left out, one every louvreBladeSpacing up its height.',
 
   // Stairs and ramps.
   'Stair.id': ID,
