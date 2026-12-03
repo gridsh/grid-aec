@@ -896,8 +896,7 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
   const facadeParts: SceneFacadePart[] = sceneFacadeParts(plan).map((p) => ({ id: p.id, kind: p.kind, onRoof: p.onRoof, solids: p.solids }))
 
   return {
-    walls, openings, slabs, dividers, stairs, rakes, columns, items, shell, ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues,
+    walls, openings, slabs, dividers, stairs, rakes, columns, items, shell, ...(facadeParts.length === 0 ? {} : { facadeParts }), ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues,
     ...(parking === null ? {} : { ramps: parking.ramps, bays: parking.bays })
   }
-  return { walls, openings, slabs, dividers, stairs, columns, items, shell, ...(facadeParts.length === 0 ? {} : { facadeParts }), ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues }
 }
