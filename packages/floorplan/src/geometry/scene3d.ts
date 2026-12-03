@@ -30,6 +30,7 @@ import { roomFloorOffset } from './steps'
 import { planRakes, rakeBlocks, roomFloorAt } from './rake'
 import { wallExposure } from './exposure'
 import { wallRevision } from './revision'
+import { carriedWall } from './carriedWall'
 import type { Bounds } from './floorplan'
 import { computeBounds } from './floorplan'
 import type { Issue } from './validate'
@@ -763,6 +764,25 @@ export interface SceneOptions {
   readonly massing?: SceneSolid | null
 }
 
+/**
+ * SHT-61: the wall a dividing line carries (`carriedWall`), as a scene wall from its foot to its
+ * top, curved pieces and all; null when it carries none.
+ */
+function carriedSceneWall(plan: FloorPlan, line: Wall, index: PlanIndex, arcSegments?: number): SceneWall | null {
+  const carried = carriedWall(plan, line)
+  const elevation = carried === null ? null : wallElevation(carried.wall)
+  if (carried === null || elevation === null) return null
+  const lift = (e: WallElevation): WallElevation => ({ ...e, outline: e.outline.map((p) => (p.y <= 0 ? { x: p.x, y: carried.from } : p)) })
+  return {
+    id: line.id,
+    elevation: lift(elevation),
+    basis: wallBasis(carried.wall),
+    exposure: wallExposure(index, line.id),
+    revision: `${wallRevision(carried.wall)}^${carried.from}`,
+    ...(carried.wall.arc !== undefined && { pieces: curvedWallPieces(carried.wall, [], SQUARE_ENDS, arcSegments).map((piece) => ({ ...piece, elevation: lift(piece.elevation) })) })
+  }
+}
+
 export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene3D {
   // CNT-10: the model is the building as it will be after the work.
   const plan = planInState(stated, 'after')
@@ -788,6 +808,12 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
     if (wall.virtual) {
       const [from, to] = [fromTuple(wall.start), fromTuple(wall.end)]
       dividers.push({ wallId: wall.id, from, to, ...(wall.arc !== undefined && { path }) })
+      // SHT-61: the wall it carries above it, raised from its foot.
+      const carried = carriedSceneWall(plan, wall, index, options.arcSegments)
+      if (carried !== null) {
+        walls.push(carried)
+        if (carried.elevation.height > height) height = carried.elevation.height
+      }
       continue
     }
 

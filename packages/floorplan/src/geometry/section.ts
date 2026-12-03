@@ -86,7 +86,8 @@ import { groundLevel, plinthUnder } from './ground'
 import { profileAt, profileBetween, profileRange, type GroundProfile } from './groundSpots'
 import { floorWalls, outerWallBand } from './areas'
 import { wallJoints } from './joints'
-import { SQUARE_ENDS, wallAxis, wallParts, wallPointAt, wallSegments, wallSlicePolygon, pointAlong } from './wall'
+import { SQUARE_ENDS, wallAxis, wallLength, wallParts, wallPointAt, wallSegments, wallSlicePolygon, pointAlong } from './wall'
+import { carriedWall } from './carriedWall'
 import { brokenOnFloor } from './validate'
 import { planStairs } from './stairs'
 import { flightPieces, flightProfile, landingLevels, profileRing, stairWaist, type FlightProfile } from './stairSection'
@@ -833,8 +834,17 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     )
 
     for (const part of usable) {
+      if (part.virtual) {
+        // SHT-61: a dividing line is open below; the wall it carries above is cut from its foot to its top.
+        const carried = carriedWall(plan, part)
+        if (carried === null) continue
+        const rings = inside(frame, [wallSlicePolygon(carried.wall, 0, wallLength(carried.wall), SQUARE_ENDS)]).map(([x0, x1]) => rect(snap, x0, x1, base + carried.from, base + carried.top))
+        if (rings.length > 0) parts.push({ kind: 'wall', id: part.id, floor: floor.id, rings, outside: null })
+        wallFaces(carried.wall, SQUARE_ENDS, [], base, floor.id, base + carried.from, base + carried.top)
+        continue
+      }
       // SHT-60: a railing is drawn as a guard (`guards`), never as a wall.
-      if (part.virtual || isGuardWall(part)) continue
+      if (isGuardWall(part)) continue
       // LVL-5 (C19): a wall through floors is cut once, whole, from its own floor; its openings
       // are open through every slab between, as the window through two storeys is.
       const whole = wholeWall(part, openingsOf(index, part.id).filter((o) => !broken.has(o.id)))

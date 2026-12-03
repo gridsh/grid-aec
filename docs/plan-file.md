@@ -1472,6 +1472,29 @@ there, or the outside. A plan with no `holes` reads and measures as before.
 A hole whose wall list cannot close, or is out of order, gets the same codes as an outline
 (`room/unclosed`, `room/out-of-order`, `room/inside-out`), and the line names the hole.
 
+## A dividing line that carries a wall above
+
+A dividing line (`"virtual": true`) is open on the floor. It may carry a wall above a height
+(SHT-61): an arcade between a nave and its aisles, open below the arches with a clerestory wall
+over them; a bulkhead or a beam's downstand between two open rooms. `above` states it, in metres
+from the line's floor:
+
+```json
+{ "id": "arcade", "start": [20, 10], "end": [0, 10], "virtual": true, "above": { "from": 6, "to": 14, "thickness": 0.6 } }
+```
+
+- `from` is the wall's underside: below it the line is open.
+- `to` is its top. Left out, it rises as a solid wall on the line would: to the highest room either
+  side that states its `height`, else the floor's `height`, else 2.70 m.
+- `thickness` left out is a solid wall's, 0.20 m.
+
+The section cuts the carried wall from `from` to its top and draws its faces beyond the cut; the
+3D view, its stills and the 3D files raise it there, over the line drawn on the floor. Everything
+else reads the line as before: the rooms either side are one open space on the plan, their areas
+meet on the line, and a route crosses it. Only a dividing line carries a wall: `above` on a solid
+wall, or a `to` not above `from`, is refused when the plan is read. Set it with `grid_set`
+(`parts: ["arcade"]`, `set: { "above": { "from": 6 } }`).
+
 ## A curved wall
 
 A wall may be an arc of a circle (CNT-18). It states `arc`: its `centre`, and its `sweep`, the
