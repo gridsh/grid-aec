@@ -127,6 +127,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   coefficients: LIST('coefficients (pure numbers)'),
   column: `A column of a table, as a number from 1. ${COUNT}`,
   columns: 'Columns: a count, or a list of them.',
+  compare: 'What the openings were set against: its kind (phase, marker, version or file) and, but for a phase, its name.',
   comparisons: LIST('comparisons, each with the two values compared'),
   commit: 'The version of Grid or of the work this is from.',
   complete: 'True when nothing was left out.',
@@ -327,6 +328,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   markers: LIST('markers'),
   // WRT-107: grid_mark_accessible's rooms and routes marked.
   notRead: LIST('the changes in the drawing Grid could not read back, each in words with why'),
+  proposed: 'The opening as proposed: its mark, width, height and sill in metres and its hole area in square metres; null where it is gone.',
   readBack: 'What Grid read back from its own DXF or IFC: the file, its format, what it could not read and the parts it found with no Grid id.',
   routes: LIST('routes, each to a room and from a room or the entrance'),
   accessible: 'The rooms and routes marked as needing to be accessible, by id.',

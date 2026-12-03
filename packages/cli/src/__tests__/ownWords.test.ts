@@ -309,7 +309,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-122: two more, a wish's document and drawn_otherwise.
   // VEW-123: one more, grid_export's redacted.
   // VEW-122: two more, grid_save_view's floorView and floorViews.
-  'packages/cli/src/mcp/outputFields.ts': [545, 'tools'],
+  // CMD-78: two more, the openings' compare and proposed.
+  'packages/cli/src/mcp/outputFields.ts': [547, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.

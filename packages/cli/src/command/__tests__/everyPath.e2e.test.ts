@@ -277,7 +277,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     // ARE-13: the person's rates file, read like the plan.
     { arg: 'rates', call: tool('grid_takeoff', { plan: PLAN, for: 'estimate', rates: '@' }), given: asIs },
   ],
-  grid_schedule: [{ arg: 'plan', call: tool('grid_schedule', { plan: '@' }), given: asIs }],
+  grid_schedule: [
+    { arg: 'plan', call: tool('grid_schedule', { plan: '@' }), given: asIs },
+    // CMD-78: the survey's plan file the openings are set against.
+    { arg: 'compare', call: tool('grid_schedule', { plan: PLAN, of: 'openings', compare: '@' }), given: asIs },
+  ],
   // CNT-9: the three tools that ask across the parts read the plan only.
   grid_fields: [{ arg: 'plan', call: tool('grid_fields', { plan: '@' }), given: asIs }],
   grid_find: [{ arg: 'plan', call: tool('grid_find', { plan: '@', kind: ['door'] }), given: asIs }],
@@ -750,7 +754,8 @@ describe('the slots this file lists', () => {
     // CMD-90: design is the sizes' design file.
     // SHT-44: base is a depth in grid_change_neighbour (how far its building goes below the ground), not a plan.
     // CMD-80: brief is the brief file every option is held to in grid_compare.
-    const isPath = (tool: string, arg: string): boolean => (PATH_ARGS.includes(arg) && !(tool === 'grid_change_neighbour' && arg === 'base')) || ((tool === 'grid_write_rooms' || tool === 'grid_read_back') && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design') || (tool === 'grid_compare' && arg === 'brief')
+    // CMD-78: compare is the survey's plan file in grid_schedule (or a phase, a marker or a version).
+    const isPath = (tool: string, arg: string): boolean => (PATH_ARGS.includes(arg) && !(tool === 'grid_change_neighbour' && arg === 'base')) || ((tool === 'grid_write_rooms' || tool === 'grid_read_back') && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design') || (tool === 'grid_compare' && arg === 'brief') || (tool === 'grid_schedule' && arg === 'compare')
     const [reply] = await rpc([{ method: 'tools/list' }]) as Array<{ result: { tools: Array<{ name: string; inputSchema: { properties: Record<string, unknown> } }> } }>
     const pathArgs = reply!.result.tools.flatMap((t) => Object.keys(t.inputSchema.properties)
       .filter((arg) => isPath(t.name, arg))

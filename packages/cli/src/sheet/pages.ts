@@ -5,7 +5,7 @@
  * heights from `floorElevations`, stairs from `planFacts`, findings from `checkPlan`. The
  * pictures are named, not drawn: a floor and its frame, or the model.
  */
-import { planFlats, planFloors, type Bounds } from '@ongrid/floorplan/geometry'
+import { planFlats, planFloors, planHasPhases, type Bounds } from '@ongrid/floorplan/geometry'
 import { areaText, metresText, sumText } from '@ongrid/floorplan/geometry/rounding'
 import type { SheetPaper, SheetWords } from '@ongrid/floorplan/types/sheet'
 import { decimalFor, DEFAULT_LANGUAGE, joined, name, num, say, sayValue, labelOfUse, type Language, type MessageKey, type Said, type Values } from '@ongrid/floorplan/messages'
@@ -31,6 +31,7 @@ import { clientWorkLines, worksBodies, worksLook, type WorksPicture } from './wo
 import type { PlanState } from '@ongrid/floorplan/geometry'
 import { surveyPlan } from '../quantities/survey'
 import { planAsItStands } from '../quantities/phaseState'
+import { openingChangesByPhase } from '../quantities/openingChanges'
 import { notShownNote } from './limits'
 import { coverFigures, roundingNote } from './coverFigures'
 import { groupRooms } from './roomGroups'
@@ -683,7 +684,7 @@ function checkBodies(loaded: LoadedPlan, name: string, w: Words, date: Date): Bo
       notes: shown,
     }
   })
-  return [summary, ...tapedBodies(loaded, name, w), ...pages, ...sideBodies(sides, name, date, w, 'check', loaded.plan), ...scheduleBodies(loaded, name, w)]
+  return [summary, ...tapedBodies(loaded, name, w), ...pages, ...sideBodies(sides, name, date, w, 'check', loaded.plan), ...scheduleBodies(loaded, name, w), ...openingChangeBodies(loaded, name, w)]
 }
 
 /**
@@ -799,6 +800,32 @@ function scheduleBodies(loaded: LoadedPlan, name: string, w: Words): Body[] {
     bodies.push(body(w.say('sheet.flatSchedule'), flatTable, [w.say('sheet.flat.mix', { mix: mix.join(' ') }), w.say('schedule.rule.flats')]))
   }
   return bodies
+}
+
+/**
+ * CMD-78: on the check set of a plan with phases, the openings existing against proposed, from the
+ * same rows as `grid_schedule of=openings compare=phase`: each opening's size before and after, its
+ * hole area before and after and its status, the change in the area column, then each face's and
+ * each room's totals and the plan's.
+ */
+function openingChangeBodies(loaded: LoadedPlan, name: string, w: Words): Body[] {
+  if (!planHasPhases(loaded.plan)) return []
+  const changes = openingChangesByPhase(loaded.plan)
+  const units = sheetUnits(loaded.plan, w)
+  const signed = (a: number): string => (a > 0 ? `+${units.area(a)}` : a < 0 ? `−${units.area(-a)}` : units.area(0))
+  const size = (one: { readonly width: number; readonly height: number } | null): string => (one === null ? w.say('schedule.change.none') : `${units.length(one.width)} × ${units.length(one.height)}`)
+  const face = (key: string): string => (key === 'inside' ? w.say('schedule.change.inside') : w.say('schedule.change.face', { face: w.say(`describe.way.${key}` as MessageKey) }))
+  const rows: SheetRow[] = changes.rows.map((r) => ({
+    name: `${r.mark} ${w.say(`sheet.type.${r.type}` as MessageKey)} ${r.id}`,
+    detail: `${face(r.face)}${w.say('join.comma')}${w.say('sheet.openingChanges.detail', { existing: size(r.existing), proposed: size(r.proposed), before: units.area(r.existing?.area ?? 0), after: units.area(r.proposed?.area ?? 0), status: w.say(`schedule.change.status.${r.status}` as MessageKey) })}`,
+    area: signed(r.change),
+  }))
+  const totalRow = (title: string, t: { readonly before: number; readonly after: number; readonly change: number }): SheetRow => ({ name: title, detail: w.say('sheet.openingChanges.total', { before: units.area(t.before), after: units.area(t.after) }), area: signed(t.change) })
+  for (const t of changes.faces) rows.push(totalRow(face(t.key), t))
+  for (const t of changes.rooms) rows.push(totalRow(t.name, t))
+  const title = w.say('sheet.openingChanges')
+  const table: SheetTable = { heading: w.say('sheet.openingChanges.heading', { unit: units.areaUnit }), rows, total: totalRow(w.say('sheet.inAll'), changes.total), note: w.say('schedule.change.rule') }
+  return [{ kind: 'summary', floor: null, topLine: `${name} / ${title}`, title, subtitle: null, paragraphs: [], figures: [], table, picture: null, notes: [] }]
 }
 
 /** SHT-27: the access sheet's pages, with the floor pictures, units and notes every sheet has. */
