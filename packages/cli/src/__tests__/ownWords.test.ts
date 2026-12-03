@@ -130,7 +130,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-54: one more, the help of --dry-run.
   'packages/cli/src/command/write.ts': [48, 'command'],
   // ARE-18: one more, the agent's line for a way in across open sides.
-  'packages/cli/src/describe/card.ts': [15, 'agentForm'],
+  // LVL-57: one more, the agent key's slope clause, said only when a room has a sloping ceiling.
+  'packages/cli/src/describe/card.ts': [16, 'agentForm'],
   'packages/cli/src/describe/facts.ts': [2, 'notYet'],
   'packages/cli/src/describe/walk.ts': [4, 'agentForm'],
   // CMD-7: three of its skill's paragraphs are in guide/paragraphs.ts now.
