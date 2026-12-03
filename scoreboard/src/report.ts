@@ -43,6 +43,9 @@ export function report(result: Scoreboard, baseline: Stored, current: Stored, pa
     `Sound plans: ${d.sound!.plansWithAWarning} of ${d.sound!.plans} get a warning (${d.sound!.warnings} lines).`,
     `Turns: ${d.turns!.answered} of ${d.turns!.turns}. Checks: ${d.checks!.fed} of ${d.checks!.checks}. Mistakes: ${d.mistakes!.named} of ${d.mistakes!.mistakes}.`,
     `Plans with no referee figure: ${result.noRefereeFigure.length} (listed in scoreboard/README.md).`,
+    ...(d.drawings === undefined
+      ? []
+      : [`Drawings (not a count): ${d.drawings.holds} of ${d.drawings.applies} checks hold on ${d.drawings.drawings} sections and elevations of ${d.drawings.buildings} buildings; by rank: ${Object.entries(d.drawings).filter(([k]) => !['buildings', 'drawings', 'applies', 'holds'].includes(k)).map(([k, v]) => `${k} ${v}`).join(', ')}.`]),
   )
   const worse = changes.filter((c) => c.verdict === 'worse')
   const better = changes.filter((c) => c.verdict === 'better')

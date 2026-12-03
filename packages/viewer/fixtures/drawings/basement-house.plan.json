@@ -1,0 +1,428 @@
+{
+ "version": "1",
+ "units": "m",
+ "walls": [
+  {
+   "id": "basement-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    8.2,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "basement",
+   "wallType": "concrete"
+  },
+  {
+   "id": "basement-w-store-plant",
+   "start": [
+    4.6,
+    0
+   ],
+   "end": [
+    4.6,
+    6.7
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "basement"
+  },
+  {
+   "id": "basement-ext-north",
+   "start": [
+    8.2,
+    6.7
+   ],
+   "end": [
+    0,
+    6.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "basement",
+   "wallType": "concrete"
+  },
+  {
+   "id": "basement-ext-west",
+   "start": [
+    0,
+    6.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "basement",
+   "wallType": "concrete"
+  },
+  {
+   "id": "basement-ext-east",
+   "start": [
+    8.2,
+    0
+   ],
+   "end": [
+    8.2,
+    6.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "basement",
+   "wallType": "concrete"
+  },
+  {
+   "id": "ground-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    8.2,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-w-living-kitchen",
+   "start": [
+    4.6,
+    0
+   ],
+   "end": [
+    4.6,
+    6.7
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "ground"
+  },
+  {
+   "id": "ground-ext-north",
+   "start": [
+    8.2,
+    6.7
+   ],
+   "end": [
+    0,
+    6.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-ext-west",
+   "start": [
+    0,
+    6.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-ext-east",
+   "start": [
+    8.2,
+    0
+   ],
+   "end": [
+    8.2,
+    6.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    8.2,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-w-bed1-bed2",
+   "start": [
+    4.6,
+    0
+   ],
+   "end": [
+    4.6,
+    6.7
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "first"
+  },
+  {
+   "id": "first-ext-north",
+   "start": [
+    8.2,
+    6.7
+   ],
+   "end": [
+    0,
+    6.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-west",
+   "start": [
+    0,
+    6.7
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-east",
+   "start": [
+    8.2,
+    0
+   ],
+   "end": [
+    8.2,
+    6.7
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "store",
+   "name": "Store",
+   "use": "storage",
+   "boundary": [
+    "basement-ext-south",
+    "basement-w-store-plant",
+    "basement-ext-north",
+    "basement-ext-west"
+   ],
+   "floor": "basement"
+  },
+  {
+   "id": "plant",
+   "name": "Plant room",
+   "use": "plant",
+   "boundary": [
+    "basement-ext-south",
+    "basement-ext-east",
+    "basement-ext-north",
+    "basement-w-store-plant"
+   ],
+   "floor": "basement"
+  },
+  {
+   "id": "living",
+   "name": "Living room",
+   "use": "living",
+   "boundary": [
+    "ground-ext-south",
+    "ground-w-living-kitchen",
+    "ground-ext-north",
+    "ground-ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchen",
+   "use": "kitchen",
+   "boundary": [
+    "ground-ext-south",
+    "ground-ext-east",
+    "ground-ext-north",
+    "ground-w-living-kitchen"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "bed1",
+   "name": "Bedroom",
+   "use": "bedroom",
+   "boundary": [
+    "first-ext-south",
+    "first-w-bed1-bed2",
+    "first-ext-north",
+    "first-ext-west"
+   ],
+   "floor": "first"
+  },
+  {
+   "id": "bed2",
+   "name": "Bedroom 2",
+   "use": "bedroom",
+   "boundary": [
+    "first-ext-south",
+    "first-ext-east",
+    "first-ext-north",
+    "first-w-bed1-bed2"
+   ],
+   "floor": "first"
+  }
+ ],
+ "openings": [
+  {
+   "id": "d-plant",
+   "wall": "basement-w-store-plant",
+   "type": "door",
+   "offset": 1.15,
+   "width": 0.8,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "start"
+  },
+  {
+   "id": "front",
+   "wall": "ground-ext-south",
+   "type": "door",
+   "offset": 1.15,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "d-kitchen",
+   "wall": "ground-w-living-kitchen",
+   "type": "door",
+   "offset": 1.15,
+   "width": 0.8,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "start"
+  },
+  {
+   "id": "w-living",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 2.55,
+   "width": 1.6,
+   "sill": 0.6,
+   "height": 1.5
+  },
+  {
+   "id": "w-kitchen",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 5.75,
+   "width": 1.2,
+   "sill": 1,
+   "height": 1.1
+  },
+  {
+   "id": "d-bed",
+   "wall": "first-w-bed1-bed2",
+   "type": "door",
+   "offset": 1.15,
+   "width": 0.8,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "right",
+   "hinge": "start"
+  },
+  {
+   "id": "w-bed1",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 1.65,
+   "width": 1.4,
+   "sill": 0.9,
+   "height": 1.2
+  },
+  {
+   "id": "w-bed2",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 5.75,
+   "width": 1.2,
+   "sill": 0.9,
+   "height": 1.2
+  }
+ ],
+ "floors": [
+  {
+   "id": "basement",
+   "name": "Basement",
+   "level": -1,
+   "elevation": -2.9,
+   "height": 2.5
+  },
+  {
+   "id": "ground",
+   "name": "Ground floor",
+   "level": 0,
+   "elevation": 0,
+   "height": 2.7
+  },
+  {
+   "id": "first",
+   "name": "First floor",
+   "level": 1,
+   "height": 2.6,
+   "slab": 0.3,
+   "roof": {
+    "shape": "flat",
+    "eaves": 2.6
+   }
+  }
+ ],
+ "site": {
+  "ground": 0
+ },
+ "types": {
+  "walls": [
+   {
+    "id": "brick",
+    "name": "Brick cavity wall",
+    "material": "Brick"
+   },
+   {
+    "id": "concrete",
+    "name": "Concrete basement wall",
+    "material": "Concrete"
+   }
+  ]
+ }
+}

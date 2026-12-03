@@ -1,0 +1,479 @@
+{
+ "version": "1",
+ "units": "m",
+ "walls": [
+  {
+   "id": "ground-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    14.3,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-w-h1-h2",
+   "start": [
+    4.775,
+    0
+   ],
+   "end": [
+    4.775,
+    8.3
+   ],
+   "thickness": 0.25,
+   "kind": "interior",
+   "floor": "ground",
+   "wallType": "block"
+  },
+  {
+   "id": "ground-ext-north",
+   "start": [
+    14.3,
+    8.3
+   ],
+   "end": [
+    0,
+    8.3
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "render"
+  },
+  {
+   "id": "ground-ext-west",
+   "start": [
+    0,
+    8.3
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-w-h2-h3",
+   "start": [
+    9.525,
+    0
+   ],
+   "end": [
+    9.525,
+    8.3
+   ],
+   "thickness": 0.25,
+   "kind": "interior",
+   "floor": "ground",
+   "wallType": "block"
+  },
+  {
+   "id": "ground-ext-east",
+   "start": [
+    14.3,
+    0
+   ],
+   "end": [
+    14.3,
+    8.3
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    14.3,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-w-h1-h2",
+   "start": [
+    4.775,
+    0
+   ],
+   "end": [
+    4.775,
+    8.3
+   ],
+   "thickness": 0.25,
+   "kind": "interior",
+   "floor": "first",
+   "wallType": "block"
+  },
+  {
+   "id": "first-ext-north",
+   "start": [
+    14.3,
+    8.3
+   ],
+   "end": [
+    0,
+    8.3
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "render"
+  },
+  {
+   "id": "first-ext-west",
+   "start": [
+    0,
+    8.3
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-w-h2-h3",
+   "start": [
+    9.525,
+    0
+   ],
+   "end": [
+    9.525,
+    8.3
+   ],
+   "thickness": 0.25,
+   "kind": "interior",
+   "floor": "first",
+   "wallType": "block"
+  },
+  {
+   "id": "first-ext-east",
+   "start": [
+    14.3,
+    0
+   ],
+   "end": [
+    14.3,
+    8.3
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "h1",
+   "name": "House 1 living",
+   "use": "living",
+   "boundary": [
+    "ground-ext-south",
+    "ground-w-h1-h2",
+    "ground-ext-north",
+    "ground-ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "h2",
+   "name": "House 2 living",
+   "use": "living",
+   "boundary": [
+    "ground-ext-south",
+    "ground-w-h2-h3",
+    "ground-ext-north",
+    "ground-w-h1-h2"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "h3",
+   "name": "House 3 living",
+   "use": "living",
+   "boundary": [
+    "ground-ext-south",
+    "ground-ext-east",
+    "ground-ext-north",
+    "ground-w-h2-h3"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "first-h1",
+   "name": "House 1 living",
+   "use": "living",
+   "boundary": [
+    "first-ext-south",
+    "first-w-h1-h2",
+    "first-ext-north",
+    "first-ext-west"
+   ],
+   "floor": "first"
+  },
+  {
+   "id": "first-h2",
+   "name": "House 2 living",
+   "use": "living",
+   "boundary": [
+    "first-ext-south",
+    "first-w-h2-h3",
+    "first-ext-north",
+    "first-w-h1-h2"
+   ],
+   "floor": "first"
+  },
+  {
+   "id": "first-h3",
+   "name": "House 3 living",
+   "use": "living",
+   "boundary": [
+    "first-ext-south",
+    "first-ext-east",
+    "first-ext-north",
+    "first-w-h2-h3"
+   ],
+   "floor": "first"
+  }
+ ],
+ "openings": [
+  {
+   "id": "door1",
+   "wall": "ground-ext-south",
+   "type": "door",
+   "offset": 0.75,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "door2",
+   "wall": "ground-ext-south",
+   "type": "door",
+   "offset": 5.5,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "door3",
+   "wall": "ground-ext-south",
+   "type": "door",
+   "offset": 10.25,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "w1",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 2.55,
+   "width": 1.5,
+   "sill": 0.8,
+   "height": 1.4
+  },
+  {
+   "id": "w2",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 7.3,
+   "width": 1.5,
+   "sill": 0.8,
+   "height": 1.4
+  },
+  {
+   "id": "w3",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 12.05,
+   "width": 1.5,
+   "sill": 0.8,
+   "height": 1.4
+  },
+  {
+   "id": "w1n",
+   "wall": "ground-ext-north",
+   "type": "window",
+   "offset": 11,
+   "width": 1.8,
+   "sill": 0.6,
+   "height": 1.6
+  },
+  {
+   "id": "w2n",
+   "wall": "ground-ext-north",
+   "type": "window",
+   "offset": 6.25,
+   "width": 1.8,
+   "sill": 0.6,
+   "height": 1.6
+  },
+  {
+   "id": "w3n",
+   "wall": "ground-ext-north",
+   "type": "window",
+   "offset": 1.5,
+   "width": 1.8,
+   "sill": 0.6,
+   "height": 1.6
+  },
+  {
+   "id": "first-door1",
+   "wall": "first-ext-south",
+   "type": "door",
+   "offset": 0.75,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "first-door2",
+   "wall": "first-ext-south",
+   "type": "door",
+   "offset": 5.5,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "first-door3",
+   "wall": "first-ext-south",
+   "type": "door",
+   "offset": 10.25,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "start"
+  },
+  {
+   "id": "first-w1",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 2.55,
+   "width": 1.5,
+   "sill": 0.8,
+   "height": 1.4
+  },
+  {
+   "id": "first-w2",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 7.3,
+   "width": 1.5,
+   "sill": 0.8,
+   "height": 1.4
+  },
+  {
+   "id": "first-w3",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 12.05,
+   "width": 1.5,
+   "sill": 0.8,
+   "height": 1.4
+  },
+  {
+   "id": "first-w1n",
+   "wall": "first-ext-north",
+   "type": "window",
+   "offset": 11,
+   "width": 1.8,
+   "sill": 0.6,
+   "height": 1.6
+  },
+  {
+   "id": "first-w2n",
+   "wall": "first-ext-north",
+   "type": "window",
+   "offset": 6.25,
+   "width": 1.8,
+   "sill": 0.6,
+   "height": 1.6
+  },
+  {
+   "id": "first-w3n",
+   "wall": "first-ext-north",
+   "type": "window",
+   "offset": 1.5,
+   "width": 1.8,
+   "sill": 0.6,
+   "height": 1.6
+  }
+ ],
+ "floors": [
+  {
+   "id": "ground",
+   "name": "Ground floor",
+   "level": 0,
+   "height": 2.6
+  },
+  {
+   "id": "first",
+   "name": "First floor",
+   "level": 1,
+   "height": 2.4,
+   "slab": 0.25,
+   "roof": {
+    "shape": "gable",
+    "eaves": 2.4,
+    "pitch": 45,
+    "ridgeRuns": "east-west"
+   }
+  }
+ ],
+ "site": {
+  "ground": 0
+ },
+ "types": {
+  "walls": [
+   {
+    "id": "block",
+    "name": "Party wall",
+    "material": "Concrete block"
+   },
+   {
+    "id": "brick",
+    "name": "Brick cavity wall",
+    "material": "Brick"
+   },
+   {
+    "id": "render",
+    "name": "Rendered block wall",
+    "material": "Render"
+   }
+  ]
+ }
+}

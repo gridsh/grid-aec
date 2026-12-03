@@ -1,0 +1,295 @@
+{
+ "version": "1",
+ "units": "m",
+ "walls": [
+  {
+   "id": "ground-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    9.4,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-w-living-dining",
+   "start": [
+    5.2,
+    0
+   ],
+   "end": [
+    5.2,
+    6.3
+   ],
+   "thickness": 0.1,
+   "kind": "interior",
+   "floor": "ground"
+  },
+  {
+   "id": "ground-ext-north",
+   "start": [
+    9.4,
+    6.3
+   ],
+   "end": [
+    0,
+    6.3
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-ext-west",
+   "start": [
+    0,
+    6.3
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "ground-ext-east",
+   "start": [
+    9.4,
+    0
+   ],
+   "end": [
+    9.4,
+    6.3
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "ground",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-south",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    9.3,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-open-over-bed",
+   "start": [
+    5.15,
+    0.15
+   ],
+   "end": [
+    5.15,
+    6.15
+   ],
+   "thickness": 0,
+   "height": 0,
+   "kind": "interior",
+   "virtual": true,
+   "floor": "first"
+  },
+  {
+   "id": "first-ext-north",
+   "start": [
+    9.3,
+    6.3
+   ],
+   "end": [
+    0,
+    6.3
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-west",
+   "start": [
+    0,
+    6.3
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  },
+  {
+   "id": "first-ext-east",
+   "start": [
+    9.3,
+    0
+   ],
+   "end": [
+    9.3,
+    6.3
+   ],
+   "thickness": 0.3,
+   "kind": "exterior",
+   "floor": "first",
+   "wallType": "brick"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "living",
+   "name": "Living room",
+   "use": "living",
+   "boundary": [
+    "ground-ext-south",
+    "ground-w-living-dining",
+    "ground-ext-north",
+    "ground-ext-west"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "dining",
+   "name": "Dining room",
+   "use": "dining",
+   "boundary": [
+    "ground-ext-south",
+    "ground-ext-east",
+    "ground-ext-north",
+    "ground-w-living-dining"
+   ],
+   "floor": "ground"
+  },
+  {
+   "id": "over",
+   "name": "Void over living",
+   "boundary": [
+    "first-ext-south",
+    "first-open-over-bed",
+    "first-ext-north",
+    "first-ext-west"
+   ],
+   "floor": "first",
+   "void": true
+  },
+  {
+   "id": "bed",
+   "name": "Bedroom",
+   "use": "bedroom",
+   "boundary": [
+    "first-ext-south",
+    "first-ext-east",
+    "first-ext-north",
+    "first-open-over-bed"
+   ],
+   "floor": "first"
+  }
+ ],
+ "openings": [
+  {
+   "id": "front",
+   "wall": "ground-ext-south",
+   "type": "door",
+   "offset": 7.35,
+   "width": 0.9,
+   "sill": 0,
+   "height": 2.1,
+   "swing": "left",
+   "hinge": "end"
+  },
+  {
+   "id": "o-dining",
+   "wall": "ground-w-living-dining",
+   "type": "opening",
+   "offset": 1.15,
+   "width": 2.4,
+   "sill": 0,
+   "height": 2.1
+  },
+  {
+   "id": "w-tall",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 1.15,
+   "width": 3,
+   "sill": 0.3,
+   "height": 2.2
+  },
+  {
+   "id": "w-dining",
+   "wall": "ground-ext-south",
+   "type": "window",
+   "offset": 5.85,
+   "width": 1.2,
+   "sill": 0.9,
+   "height": 1.3
+  },
+  {
+   "id": "w-bed",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 6.45,
+   "width": 1.4,
+   "sill": 0.9,
+   "height": 1.2
+  },
+  {
+   "id": "w-high",
+   "wall": "first-ext-south",
+   "type": "window",
+   "offset": 1.15,
+   "width": 3,
+   "sill": 0.4,
+   "height": 1.2
+  }
+ ],
+ "floors": [
+  {
+   "id": "ground",
+   "name": "Ground floor",
+   "level": 0,
+   "height": 2.7
+  },
+  {
+   "id": "first",
+   "name": "First floor",
+   "level": 1,
+   "height": 2.6,
+   "slab": 0.3,
+   "roof": {
+    "shape": "flat",
+    "eaves": 2.6
+   }
+  }
+ ],
+ "site": {
+  "ground": 0
+ },
+ "types": {
+  "walls": [
+   {
+    "id": "brick",
+    "name": "Brick cavity wall",
+    "material": "Brick"
+   }
+  ]
+ }
+}

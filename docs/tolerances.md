@@ -298,6 +298,10 @@ is not asked whether it was typed in feet.
 | `footprintShare` | limit | 0.1 ratio | On the picture of a site-sized floor, its flats are drawn as one footprint each, with their names and types, when the middle flat in size is no longer than this share of the longer side drawn (VEW-108) |
 | `minimapPxPerMetre` | limit | 20 count | The pixels per metre a minimap or a bare map is drawn at when the call names none (VEW-109) |
 | `minimapMargin` | limit | 0.5 m | The plan kept round the outside walls of a minimap or a bare map on every side (VEW-109) |
+| `drawnPitch` | tolerance | 0.5 degree | How far an edge drawn in a section or an elevation may be off a roof's pitch and still be drawn at it, in the reference set of drawings (SHT-43) |
+| `cutWeight` | tolerance | 2 ratio | How many times heavier than the heaviest line seen beyond it a section's cut line is at least, counting the half of it that shows past its fill, in the reference set (SHT-43) |
+| `drawnJoin` | tolerance | 0.002 m | How far apart two ends of a drawn chain's dimensions may be and still join, and two chains measuring one height may differ, in the reference set (SHT-43) |
+| `scaleBarTrue` | tolerance | 0.01 ratio | How far, as a share of its length, a drawn scale bar may be off the length it says, in the reference set (SHT-43) |
 | `wallThinnest` | limit | 0.02 m | A thinner solid wall is questioned; a line with no substance should be virtual |
 | `wallThickest` | limit | 3 m (1.5 in a home) | A thicker wall is questioned |
 | `wallLowest` | limit | 0.1 m | A lower solid wall is questioned |

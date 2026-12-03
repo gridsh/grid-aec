@@ -319,6 +319,38 @@ have moved since. Of the 560 silent plans, the lab judged about 223 to be edits 
 mistakes (lab entry W-3): a wall list reordered or reversed, an opening moved along its own
 wall, a room or opening deleted. They stay in the count as the lab defined it.
 
+## The drawings line
+
+SHT-43. Ten buildings of Grid's own invention are kept as plan files in
+`packages/viewer/fixtures/drawings/` (a gable house, a hip-roofed bungalow, a house over a
+basement, a mono-pitch studio, a glass-fronted office, a terrace of three houses, a house with a
+double-height living room, a split-level house, a stepped block and a raised pavilion), with a
+section and two elevations each (`packages/viewer/src/picture/reference/set.ts`). Each drawing is
+made as a sheet makes it, in the technical look at 1:100 with its title and scale bar, and its SVG
+is read back and held to eight checks, in the order a drawing is judged by first
+(`reference/checks.ts`):
+
+1. `roof-pitch`: a sloped roof cut across its slope, or seen end on, has an edge at its pitch;
+2. `earth`: a section has earth under its ground line, and none above it;
+3. `sill-head`: every window an elevation shows has its sill and its head;
+4. `material-fills`: walls of different materials have different fills (glass drawn as glass is
+   one);
+5. `cut-weight`: a section's cut line, the half that shows past its fill, is at least twice the
+   heaviest line beyond it; an elevation's outline is heavier than every edge inside it;
+6. `levels-apart`: no two level marks' words on one side are nearer than the words are high;
+7. `chains-add-up`: each of a section's dimension chains runs end to end, each figure written
+   reads its length, and the chains up its side measure one height;
+8. `scale-stated`: the title ends with 1:N and the scale bar is as long as the length it says.
+
+A check that does not apply to a drawing (no sloped roof in it, one material, an elevation for
+the earth and the chains) is not counted. The printout's last line says how many of the checks
+that apply hold, in all and check by check, and the detail stores it as `drawings`. It is not a
+count: a count missing from `current.json` fails the run, and only the person who merges stores
+figures. `packages/viewer/src/picture/__tests__/referenceSet.test.ts` holds every check that holds
+today to holding and lists those that do not yet. At SHT-43, 133 of the 139 checks that apply to
+the 30 drawings hold; the 6 that do not are `material-fills`: walls of different materials are cut
+and seen in one fill, and only glass is drawn apart (1 of 7).
+
 ## The retelling set
 
 MSG-3. An agent that retells a Grid report must keep its label first, never say a plan passes,
