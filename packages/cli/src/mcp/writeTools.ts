@@ -1047,7 +1047,6 @@ const changeTypeTool: GridTool = {
     const stretch = stretchArgs(args)
     return writeChange(context, args, (survey) => {
       const patch = changeType(survey, {
-      changeType(survey, {
         of: args['of'] as TypeOf,
         id: args['type'] as string,
         set,
