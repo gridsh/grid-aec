@@ -1481,6 +1481,18 @@ export const TOLERANCES = {
       'every sound pair at or above this and every planted fault below it (AU3-1).',
     basis: own
   },
+  // CMD-129: a room over a home, and two homes stacked, when the homes are counted.
+  homeOverShare: {
+    kind: 'tolerance',
+    value: 0.5,
+    unit: 'ratio',
+    decides:
+      'When homes are counted, a room on one floor stands over or under a room on another floor ' +
+      'of the same building when they share at least this of the smaller one: rooms in no flat ' +
+      'over one flat are counted with it, groups of rooms in no flat on two floors are one home, ' +
+      'and a home with another over or under it is a flat.',
+    basis: own
+  },
   stackShift: {
     kind: 'tolerance',
     value: 0.05,

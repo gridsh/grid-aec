@@ -73,6 +73,12 @@ here too, as by every tool, and no brief is written.
   walked as `grid_measure what=route` walks a route, from its middle; the line says how many are
   not within the person's figure, the longest walk and from where, and names the rooms over it.
   It takes `must` or `should`, and is measured after every change like every other wish.
+- **A target mix of homes** (`mix`, CMD-129): homes of a layout (`bedrooms`, 0 for studios), a
+  kind (`kind`: `flat`, `townhouse` or `house`) or both, asked as a count (`homes`, exactly) or a
+  share of all the homes (`share`, a percentage). They are counted as `grid_schedule of=homes`
+  counts them, so villas and townhouse floors in no flat count; a share is met when the homes
+  drawn are the asked share of all of them rounded either way (30% of 37 homes is 11 or 12). It
+  takes `must` or `should`; its place is `mix[0]` and on.
 - **Openings in line** (`in_line`, ARE-106): two doors, windows or openings, by id, to be in line
   (`must`, `should`) or kept out of line (`avoid`: the front door not straight onto the balcony
   door). They are in line when some of the second is seen straight through the first's band, as

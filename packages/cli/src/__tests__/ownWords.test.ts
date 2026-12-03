@@ -51,7 +51,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-67: four more, the seats, desks and covers lines.
   // ARE-66: the corridor width wording now comes from the message files.
   // ARE-69: one fewer, the footprint that can't be measured now comes from the message files.
+  // CMD-129: the target mix wish's refusals.
   'packages/cli/src/brief/lines.ts': [33, 'notYet'],
+  'packages/cli/src/brief/mix.ts': [6, 'agent'],
   // CMD-72: a big brief's refusals and the rooms text's first line.
   'packages/cli/src/brief/wings.ts': [5, 'notYet'],
   // CMD-48: two more, the help and the refusal of --fail-on.
@@ -273,7 +275,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-134: one more, a mark's ask.
   // CMD-131: three more, grid_read_back's readBack, notRead and unnamed.
   // CMD-126: one more, columns as a count (grid_compare's options) or a list.
-  'packages/cli/src/mcp/outputFields.ts': [512, 'tools'],
+  // CMD-129: seven more, of=homes's fields.
+  'packages/cli/src/mcp/outputFields.ts': [519, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -282,7 +285,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-119: ten more, the schema of a room's fixtures, door to a room, people and the window sill.
   // CMD-130: two more, the gross area figure and its shared_coefficient.
   // CMD-128: three more, a bay target's floor and kind.
-  'packages/cli/src/mcp/briefTool.ts': [110, 'tools'],
+  // CMD-129: four more, the target mix's arguments.
+  'packages/cli/src/mcp/briefTool.ts': [114, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
@@ -542,6 +546,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/versionTools.ts': [13, 'tools'],
   // CMD-52: grid_help, its description, argument, answers and refusal; the tool groups and the refusals of --tools.
   'packages/cli/src/mcp/helpTool.ts': [15, 'tools'],
+  // CMD-129: of=homes's output schema and CSV columns.
+  'packages/cli/src/mcp/homesAnswer.ts': [3, 'tools'],
   'packages/cli/src/mcp/toolGroups.ts': [7, 'tools'],
   'packages/cli/src/mcp/viewTool.ts': [15, 'tools'],
   // CMD-75: grid_mark_zone's description, arguments and refusals.
@@ -763,7 +769,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-133: one more, what markReach decides.
   // CMD-134: one more, what askStep decides.
   // CMD-131: five more, what readBackMoved, readBackTurn and readBackParallel decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [619, 'developer'],
+  // CMD-129: four more, homeOverShare's description.
+  'packages/floorplan/src/geometry/tolerances.ts': [623, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
