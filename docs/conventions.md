@@ -109,6 +109,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C35 | Build-ups a plan states, layer by layer | [Build-ups, layer by layer](plan-file.md#build-ups-layer-by-layer) |
 | C37 | Ellipse and free-curve walls | [Ellipse and free-curve walls](plan-file.md#ellipse-and-free-curve-walls) |
 | C38 | The plan's own colours for a field | [The plan's own colours for a field](plan-file.md#the-plans-own-colours-for-a-field) |
+| C39 | Stages of the work, kept in the plan | [Stages of the work](plan-file.md#stages-of-the-work) |
 
 The plan's whole structure, every field each part may hold, is the JSON Schema the build writes
 beside the command (`plan.schema.json`), which the tool server serves as `grid://schema/plan`

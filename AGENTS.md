@@ -190,10 +190,11 @@ Notes for agents and people changing this repository.
   area table of the work. CMD-88: `geometry/rebuilds.ts` reads a demolished wall and a new wall in
   its place as one wall rebuilt, so the rooms and doors on it stand in both states;
   `grid_rebuild_wall` (`cli/src/edit/rebuild.ts`, in `phaseTools.ts`) makes one.
-  CMD-82: named, ordered stages of the work, kept beside the plan in `<plan>.stages.json`
-  (`packages/cli/src/stages/`: `file.ts` the file, `model.ts` each part's stages and
-  `planAtStage`, the plan with one stage's work as its phases, `read.ts` a loaded plan at a
-  stage), never in the plan file. `grid_stages` and `grid_set_stages` (`src/mcp/stagesTools.ts`);
+  CMD-82: named, ordered stages of the work (`packages/cli/src/stages/`: `model.ts` each part's
+  stages and `planAtStage`, the plan with one stage's work as its phases, `read.ts` a loaded plan
+  at a stage). CMD-138: they are the plan's own `stages` (C39); `file.ts` reads the
+  `<plan>.stages.json` an older Grid kept beside the plan, used only when the plan has none, and
+  `grid_set_stages` moves it into the plan. `grid_stages` and `grid_set_stages` (`src/mcp/stagesTools.ts`);
   the reading tools that take `state` take `stage` too (`src/mcp/stageArg.ts`'s `staged`, which
   `readPlan` applies through the call's context), and `grid_diff stage` compares one stage's work.
 - A survey drawn from its own numbers (HND-11): a wall may be placed by a face (`face` in
