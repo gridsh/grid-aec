@@ -70,6 +70,7 @@ export const KIND_FILLS: Readonly<Record<BuildingType, string>> = {
   culture: '#e9c7b0',
   lab: '#b4e0e8',
   custody: '#d6c9c4',
+  vessel: '#c8c8e6',
   other: '#e4e4e0',
 }
 
