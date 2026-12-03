@@ -1666,7 +1666,8 @@ export const TOLERANCES = {
     decides:
       'How deep a window\'s frame is drawn in 3D and on a plan drawn in detail (SHT-10), in the ' +
       'middle of its wall (no deeper than the wall). A door\'s frame lines the whole depth of its ' +
-      'wall. It only draws the model and the plan.',
+      'wall. A door or window set in its wall (VEW-119) has a frame this deep where it is set. It ' +
+      'only draws the model and the plan.',
     basis: own
   },
   leafThickness: {

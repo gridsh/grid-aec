@@ -20,6 +20,9 @@
  */
 import {
   floorRoofShape,
+  indexPlan,
+  openingOutside,
+  openingReveals,
   openingTypeOf,
   outdoorRoofed,
   planEnvelope,
@@ -243,6 +246,9 @@ export function planEstimate(survey: Survey, options: { floors?: readonly string
   const holes = new Map<string, number>()
   const wallKey = (floor: string, wall: string): string => `${floor}\u0000${wall}`
   let reveals = 0
+  // VEW-119: once a door or window is set in its wall, the reveals outside and inside its frame.
+  const setIn = survey.plan.openings.some((o) => o.set !== undefined)
+  const revealsBy = { outside: 0, inside: 0 }
   const counts = new Map<string, { type: 'door' | 'window'; width: number; height: number; count: number; name?: string }>()
   const statedOpenings = new Map(survey.plan.openings.map((o) => [o.id, o] as const))
   for (const floor of survey.facts.floors) {
@@ -254,7 +260,14 @@ export function planEstimate(survey: Survey, options: { floors?: readonly string
       const height = Math.max(0, Math.min(opening.sill + opening.height, wall.height) - opening.sill)
       holes.set(wallKey(floor.id, wall.id), (holes.get(wallKey(floor.id, wall.id)) ?? 0) + opening.width * height)
       if (opening.type === 'opening') continue
-      if (wall.virtual !== true) reveals += (2 * height + opening.width * (opening.sill > tolerance('noLength') ? 2 : 1)) * wall.thickness
+      const round = 2 * height + opening.width * (opening.sill > tolerance('noLength') ? 2 : 1)
+      if (wall.virtual !== true) reveals += round * wall.thickness
+      const stated = statedOpenings.get(opening.id)
+      if (setIn && wall.virtual !== true && stated !== undefined) {
+        const split = openingReveals(stated, wall, stated.set === undefined ? 'right' : openingOutside(indexPlan(survey.plan), stated))
+        revealsBy.outside += round * split.outside
+        revealsBy.inside += round * split.inside
+      }
       // CNT-15: a door or window of a type the plan names is priced by its type.
       const own = statedOpenings.get(opening.id)
       const named = own === undefined ? null : openingTypeOf(survey.plan, own)
@@ -264,6 +277,11 @@ export function planEstimate(survey: Survey, options: { floors?: readonly string
     }
   }
   add({ key: 'reveals', what: 'Reveal linings round doors and windows', quantity: reveals, unit: 'm2', rule: ESTIMATE_RULES.reveals, assumed: false })
+  if (setIn) {
+    for (const side of ['outside', 'inside'] as const) {
+      add({ key: `reveals:${side}`, what: english(said(`estimate.reveals.${side}.what`)), quantity: revealsBy[side], unit: 'm2', rule: english(said('estimate.rule.revealsSplit')), assumed: false })
+    }
+  }
 
   // Walls by kind and thickness, on their centre lines.
   const byKind = new Map<string, { kind: keyof typeof KIND_ORDER; thickness: number; area: number; name?: string; order?: number }>()

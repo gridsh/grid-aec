@@ -24,6 +24,10 @@
  *   side of it and the fixed glazing along the wall's middle.
  *
  * A line marked `above` lies above the plan's cut or hidden in the wall, and is drawn dashed.
+ *
+ * VEW-119: a door or window set in its wall (`setAt`) has its glass, and a sliding or pocket
+ * opening its tracks, moved to where its frame stands; the wall's faces and a swinging leaf, hung
+ * from the face it opens toward, stay where they were.
  */
 
 import type { PlanOpening } from './floorplan'
@@ -120,9 +124,9 @@ const ARROW_HEAD = 1 / 25
 /** A sliding panel's half-depth, as a share of the offset of the track it runs in. */
 const PANEL_DEPTH = 1 / 4
 
-/** A sliding panel between `t0` and `t1` in the track `by` metres off the axis: its four edges and its glass down the middle. */
-function slidingPanel(opening: PlanOpening, by: number, t0: number, t1: number): SymbolPiece[] {
-  const d = Math.abs(by) * PANEL_DEPTH
+/** A sliding panel between `t0` and `t1` in the track `by` metres off the axis: its four edges and its glass down the middle. `offset` is its track's offset from the frame's middle, `by` when left out. */
+function slidingPanel(opening: PlanOpening, by: number, t0: number, t1: number, offset = by): SymbolPiece[] {
+  const d = Math.abs(offset) * PANEL_DEPTH
   const [inner, outer] = [by - d, by + d]
   return [
     across(opening, 'leaf', inner, t0, t1),
@@ -192,17 +196,19 @@ function doorSymbol(opening: PlanOpening, values: DoorValues): OpeningSymbol | n
     if (folds < width) pieces.push(across(opening, 'panel', 0, Math.min(t(folds / width), t(1)), Math.max(t(folds / width), t(1))))
     return { kind, pieces }
   }
+  const c = opening.setAt ?? 0
   if (kind === 'sliding') {
-    const by = track(opening, SLIDE_TRACK)
+    // VEW-119: set in its wall, the tracks are closer together, either side of its frame's middle.
+    const by = opening.setAt === undefined ? track(opening, SLIDE_TRACK) : Math.min(track(opening, SLIDE_TRACK), limit('frameDepth') / 2)
     const pieces: SymbolPiece[] = [...jambs(opening)]
-    pieces.push(...slidingPanel(opening, by, 0, 1 / 2 + SLIDE_OVERLAP), ...slidingPanel(opening, -by, 1 / 2 - SLIDE_OVERLAP, 1))
+    pieces.push(...slidingPanel(opening, c + by, 0, 1 / 2 + SLIDE_OVERLAP, by), ...slidingPanel(opening, c - by, 1 / 2 - SLIDE_OVERLAP, 1, by))
     // One arrow for each panel, toward the middle: the pair looks the same from either end.
-    pieces.push(...arrow(opening, 0.15, 0.4, 0), ...arrow(opening, 0.85, 0.6, 0))
+    pieces.push(...arrow(opening, 0.15, 0.4, c), ...arrow(opening, 0.85, 0.6, c))
     return { kind, pieces }
   }
   if (kind === 'pocket') {
     // The leaf across the opening, and the pocket it slides into, hidden in the wall past the end it opens toward.
-    return { kind, pieces: [...jambs(opening), across(opening, 'leaf', 0), line('leaf', at(opening, t(0), 0), at(opening, t(-1), 0), true)] }
+    return { kind, pieces: [...jambs(opening), across(opening, 'leaf', c), line('leaf', at(opening, t(0), c), at(opening, t(-1), c), true)] }
   }
   // Roller and garage doors: the door across the opening on the face it runs on, and dashed what lies overhead.
   const face = sign * half
@@ -257,11 +263,13 @@ function windowSymbol(opening: PlanOpening): OpeningSymbol {
   // WRT-109: a hatch is a lined hole with a board at its sill: its jambs and the board's two edges.
   if (kind === 'hatch') return { kind, pieces: [...jambs(opening), ...alongWindow(opening, 'panel', opening.thickness / 2), ...alongWindow(opening, 'panel', -opening.thickness / 2)] }
   const faces = [...alongWindow(opening, 'face', half, 0, 1, high), ...alongWindow(opening, 'face', -half, 0, 1, high)]
+  // VEW-119: the glass where its frame is set in the wall.
+  const c = opening.setAt ?? 0
   if (kind === 'sliding') {
-    const by = track(opening, PANE_TRACK)
-    return { kind, pieces: [...faces, ...alongWindow(opening, 'glass', by, 0, 1 / 2 + SLIDE_OVERLAP), ...alongWindow(opening, 'glass', -by, 1 / 2 - SLIDE_OVERLAP, 1)] }
+    const by = opening.setAt === undefined ? track(opening, PANE_TRACK) : Math.min(track(opening, PANE_TRACK), limit('frameDepth') / 4)
+    return { kind, pieces: [...faces, ...alongWindow(opening, 'glass', c + by, 0, 1 / 2 + SLIDE_OVERLAP), ...alongWindow(opening, 'glass', c - by, 1 / 2 - SLIDE_OVERLAP, 1)] }
   }
-  const pieces: SymbolPiece[] = [...faces, ...alongWindow(opening, 'glass', 0, 0, 1, high)]
+  const pieces: SymbolPiece[] = [...faces, ...alongWindow(opening, 'glass', c, 0, 1, high)]
   if (kind === 'double') {
     const width = distance(opening.from, opening.to)
     const startHung = (opening.hinge ?? 'start') === 'start'

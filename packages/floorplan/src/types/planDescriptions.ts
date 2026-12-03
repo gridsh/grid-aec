@@ -163,6 +163,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Opening.kind': KIND_OF_OPENING,
   'Opening.opens': OPENS,
   'Opening.toRoof': 'A window only: true when its top follows the roof over its wall (the wall\'s top, less a small head), its height then its highest reach above its sill. Left out, its top is level at its sill plus its height.',
+  'Opening.set': 'A door or window only: where its frame stands in the depth of its wall: inside or outside (flush with that face), middle, or a depth in metres from the outside face. Left out, where Grid draws it by default.',
   'Opening.riser': 'A shopfront only: metres from the opening\'s foot to the top of the solid panel under its fixed glazing. Left out, glass to the foot.',
   'Opening.anchor': 'What its place is kept from when an edit changes its wall. offset stays the one place it is drawn from. Left out, an edit keeps the opening where it is in the building.',
   'Opening.floor': 'On a wall through floors, the floor its sill is measured from: one the wall stands on. Left out, the wall\'s own floor.',

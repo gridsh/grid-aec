@@ -196,7 +196,7 @@ is not asked whether it was typed in feet.
 | `wideSingleLeaf` | limit | 1.5 m | A door at least this wide that states no kind is taken as one swinging leaf and asked about (`opening/wide-single-leaf`, CNT-14) |
 | `foldingPanel` | limit | 0.6 m | The widest panel a folding door is drawn and checked with: it folds in as many panels as this needs, two at least, and sweeps a strip one panel deep (CNT-14) |
 | `frameFace` | limit | 0.05 m | How wide a door's or window's frame, and the frame round each part of a window that opens, is drawn in 3D (CNT-14), and each side's frame on a plan drawn in detail (SHT-10) |
-| `frameDepth` | limit | 0.07 m | How deep a window's frame is drawn in 3D and on a plan drawn in detail, in the middle of its wall; a door's frame lines the wall's whole depth (CNT-14, SHT-10) |
+| `frameDepth` | limit | 0.07 m | How deep a window's frame is drawn in 3D and on a plan drawn in detail, in the middle of its wall; a door's frame lines the wall's whole depth (CNT-14, SHT-10); a door or window set in its wall has one this deep where it is set (VEW-119) |
 | `leafThickness` | limit | 0.04 m | How thick a door leaf or panel is drawn in 3D, hung from the face of the wall it opens toward (CNT-14) |
 | `glassThickness` | limit | 0.02 m | How thick a window's glass is drawn in 3D, in the middle of its frame (CNT-14), and how far apart its two panes are on a plan drawn in detail (SHT-10) |
 | `floorLift` | limit | 0.005 m | How far a room's floor is raised above the slab it stands on in an OBJ or GLB, so the two never share a plane and flicker in a viewer (VEW-73) |

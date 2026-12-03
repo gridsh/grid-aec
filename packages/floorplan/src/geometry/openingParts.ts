@@ -25,12 +25,16 @@
  *   either side of its leaf and a transom over it, the leaf where it stands, a transom light, and
  *   in each fixed panel its stall riser (a solid panel, drawn as frame) under its glass.
  * - A doorless opening, and anything in a dividing line (no wall to hang from), has none.
+ *
+ * VEW-119: a door or window set in its wall (`set`, `openingSet.ts`) has its frame, `frameDepth`
+ * deep, where the set puts it, and its leaves, sashes and glass in that frame.
  */
 
 import type { Opening, Wall } from '../types/floorplan'
 import { doorKindOf, foldingPanels, leafRange, pairLeaves, partHeight, partWidth, windowKindOf } from './openingKinds'
 import { limit, tolerance } from './tolerances'
 import { openingSpan } from './wall'
+import type { OpeningSetAt } from './openingSet'
 
 export type OpeningPartKind = 'frame' | 'leaf' | 'glass'
 
@@ -72,7 +76,7 @@ function sash(along: Range, up: Range, across: Range, face: number, glass: numbe
  * leaves or sashes, then the glass. Empty for a doorless opening, for an opening in a dividing
  * line, and for one too small to hold its frame.
  */
-export function openingParts(opening: Opening, wall: Wall): readonly OpeningBox[] {
+export function openingParts(opening: Opening, wall: Wall, setAt: OpeningSetAt | null = null): readonly OpeningBox[] {
   if (opening.type === 'opening' || wall.virtual === true || !(wall.thickness > 0)) return []
   const span = openingSpan(opening)
   const [a0, a1] = [span.from, span.to]
@@ -89,12 +93,16 @@ export function openingParts(opening: Opening, wall: Wall): readonly OpeningBox[
   const fromHinge = (s0: number, s1: number): Range => (startHung ? [a0 + s0, a0 + s1] : [a1 - s1, a1 - s0])
 
   if (opening.type === 'door' && opening.kind === 'shopfront') return shopfrontParts(opening, [a0, a1], [bottom, top], wall, face, leaf, glass)
+  // VEW-119: the middle of a set frame across the wall, and the faces its leaves hang from.
+  const c = setAt?.centre ?? 0
+  const [lo, hi] = setAt === null ? [-half, half] : [c - setAt.depth / 2, c + setAt.depth / 2]
+
   if (opening.type === 'door') {
     const kind = doorKindOf(opening.kind)
-    parts.push(...frameRound([a0, a1], [bottom, top], [-half, half], face, false))
+    parts.push(...frameRound([a0, a1], [bottom, top], [lo, hi], face, false))
     const clear: Range = [bottom, top - face]
-    // Closed, a leaf hangs from the face of the wall it opens toward, or sits in the middle of the wall.
-    const onFace: Range = kind === 'double-acting' ? [-leaf / 2, leaf / 2] : opening.swing === 'left' ? [half - leaf, half] : opening.swing === 'right' ? [-half, -half + leaf] : [-leaf / 2, leaf / 2]
+    // Closed, a leaf hangs from the face of its frame it opens toward, or sits in the middle of it.
+    const onFace: Range = kind === 'double-acting' ? [c - leaf / 2, c + leaf / 2] : opening.swing === 'left' ? [hi - leaf, hi] : opening.swing === 'right' ? [lo, lo + leaf] : [c - leaf / 2, c + leaf / 2]
     const inner = width - 2 * face
     if (kind === 'single' || kind === 'double-acting' || kind === 'folding') {
       const opens = Math.min(partWidth(width, opening.opens), width - face) - face
@@ -106,7 +114,8 @@ export function openingParts(opening: Opening, wall: Wall): readonly OpeningBox[
       if (face + opens < width - face) {
         // The part that does not open: a fixed glazed panel, in its own frame.
         const rest = fromHinge(face + opens, width - face)
-        parts.push(...sash(rest, [bottom, top - face], [-Math.min(limit('frameDepth'), wall.thickness) / 2, Math.min(limit('frameDepth'), wall.thickness) / 2], face, glass))
+        const fixedDepth = Math.min(limit('frameDepth'), wall.thickness)
+        parts.push(...sash(rest, [bottom, top - face], [c - fixedDepth / 2, c + fixedDepth / 2], face, glass))
       }
     } else if (kind === 'double') {
       const [main] = pairLeaves(width, opening.opens)
@@ -115,32 +124,32 @@ export function openingParts(opening: Opening, wall: Wall): readonly OpeningBox[
     } else if (kind === 'sliding') {
       const overlap = inner / 20
       const middle = a0 + face + inner / 2
-      parts.push(box('leaf', [a0 + face, middle + overlap], [0, leaf], clear), box('leaf', [middle - overlap, a1 - face], [-leaf, 0], clear))
+      parts.push(box('leaf', [a0 + face, middle + overlap], [c, c + leaf], clear), box('leaf', [middle - overlap, a1 - face], [c - leaf, c], clear))
     } else if (kind === 'pocket') {
-      parts.push(box('leaf', [a0 + face, a1 - face], [-leaf / 2, leaf / 2], clear))
+      parts.push(box('leaf', [a0 + face, a1 - face], [c - leaf / 2, c + leaf / 2], clear))
     } else {
       parts.push(box('leaf', [a0 + face, a1 - face], onFace, clear))
     }
     return parts.filter((p): p is OpeningBox => p !== null)
   }
 
-  // A window: its frame in the middle of the wall, a sash for each part that opens.
+  // A window: its frame in the middle of the wall (or where it is set), a sash for each part that opens.
   const kind = windowKindOf(opening.kind)
   // WRT-109: a serving hatch is a lined hole: its frame the wall's whole depth, nothing in it.
   if (kind === 'hatch') return frameRound([a0, a1], [bottom, top], [-half, half], face).filter((p): p is OpeningBox => p !== null)
   const depth = Math.min(limit('frameDepth'), wall.thickness)
-  const frameAcross: Range = [-depth / 2, depth / 2]
+  const frameAcross: Range = [c - depth / 2, c + depth / 2]
   parts.push(...frameRound([a0, a1], [bottom, top], frameAcross, face))
   const inside: Range = [a0 + face, a1 - face]
   const rise: Range = [bottom + face, top - face]
-  const pane = (along: Range, up: Range): OpeningBox | null => box('glass', along, [-glass / 2, glass / 2], up)
+  const pane = (along: Range, up: Range): OpeningBox | null => box('glass', along, [c - glass / 2, c + glass / 2], up)
   if (kind === 'fixed') {
     parts.push(pane(inside, rise))
   } else if (kind === 'sliding') {
     const inner = inside[1] - inside[0]
     const middle = inside[0] + inner / 2
     const overlap = inner / 20
-    parts.push(...sash([inside[0], middle + overlap], rise, [0, depth / 2], face, glass), ...sash([middle - overlap, inside[1]], rise, [-depth / 2, 0], face, glass))
+    parts.push(...sash([inside[0], middle + overlap], rise, [c, c + depth / 2], face, glass), ...sash([middle - overlap, inside[1]], rise, [c - depth / 2, c], face, glass))
   } else if (kind === 'double') {
     const inner = inside[1] - inside[0]
     const [main] = pairLeaves(inner, opening.opens === undefined ? undefined : { ...opening.opens, width: Math.min(opening.opens.width, inner) })

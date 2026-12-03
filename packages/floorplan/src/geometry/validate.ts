@@ -54,6 +54,7 @@ import type { LeftOutPart } from '../types/readParts'
 import { itemUseIssues } from './use'
 import { openingPlaceIssues } from './openingPlaces'
 import { kindFits, statedKind } from './openingKinds'
+import { openingSetAt } from './openingSet'
 import { DOOR_KINDS, WINDOW_KINDS } from '../types/floorplan'
 import { expandPatterns, needsExpanding } from './patterns'
 import type { PlanState } from './phases'
@@ -522,6 +523,7 @@ function validateOpening(
   }
 
   validateOpeningKind(opening, issues)
+  validateOpeningSet(opening, wall, issues)
 
   if (opening.sill < -overrun) {
     issues.push(
@@ -545,6 +547,16 @@ function validateOpening(
  * kind), and a part that opens larger than the opening or in a window that is fixed. Each is worth
  * a look and draws on: the kind is read as not stated, the part as no larger than the opening.
  */
+/** VEW-119: a door or window set deeper in its wall than its frame has room for is read as set inside. */
+function validateOpeningSet(opening: Opening, wall: Wall, issues: Issue[]): void {
+  const at = openingSetAt(opening, wall, 'right')
+  if (at === null || !at.tooDeep) return
+  const room = Math.max(0, wall.thickness - at.depth)
+  issues.push(
+    issue('opening', opening.id, 'opening/set-too-deep', said('issue.opening/set-too-deep', { opening: name(opening.id), set: num(exactMetres(opening.set as number)), room: num(exactMetres(room)), wall: name(wall.id) }), 'warning')
+  )
+}
+
 function validateOpeningKind(opening: Opening, issues: Issue[]): void {
   const word = said(`issue.part.kindOf.${opening.type}`)
   if (opening.kind !== undefined && !kindFits(opening.type, opening.kind)) {
