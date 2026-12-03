@@ -269,7 +269,6 @@ export function sceneInterior(stated: FloorPlan, scene: Pick<Scene3D, 'slabs' | 
       for (const piece of pieces ?? []) {
         const flat = piecesOf(open.length === 0 ? piece.pieces : (cutOutline('difference', piece.pieces, [open]) ?? piece.pieces))
         if (flat.length > 0) ceilings.push({ room: room.id, finish, z: roomFloorOffset(room) + piece.height, pieces: flat, ...(piece.plane === undefined ? {} : { plane: raisedBy(piece.plane, roomFloorOffset(room)) }) })
-        const flat = piecesOf(piece.pieces)
       }
     }
     const floorFinish = roomFinishes(room).floor
