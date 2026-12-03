@@ -85,6 +85,7 @@ import { overItsWalls } from './partyWalls'
 import type { RoofPart, RoofShape } from './plan'
 import { grownByOverhang, overhangSides, roofPartPlace } from './roofParts'
 import { isLoftOver, loftOf } from './loftUnderRoof'
+import { levelPlane, planeCorners, raisedBy, roomCeilingPlane, slopeAtLeast, whereNoHigher } from './ceilingSlope'
 import { facetPieces, floorRoofShape, regionAtLeast, roofFacets, rooflightPlace, type RoofPlane, type RooflightPlace, type RoofShapeOverFloor } from './roofs'
 
 /** What a slab is open over. */
@@ -785,9 +786,13 @@ function slabOf(
 export interface CeilingPiece {
   /** `null` for the ceiling itself, else the lowered zone's name, or its number from 1 when it states none. */
   readonly zone: string | null
+  /** Its height above the room's floor; on a sloping piece, the most it reaches. */
   readonly height: number
   readonly pieces: MultiPolygon
+  /** On the plan. */
   readonly area: number
+  /** LVL-57: on a piece of a sloping ceiling (C36), the slope, heights above the room's floor; it is not flat. */
+  readonly plane?: RoofPlane
 }
 
 /**
@@ -811,8 +816,11 @@ export function roomCeiling(room: Room, index: PlanIndex, storeyHeight: number, 
     zones.push({ zone: zone.name ?? String(i + 1), height: zone.height, pieces, area: multiArea(pieces) })
   })
   const rest = zones.length === 0 ? footprint : cutOutline('difference', footprint, zones.map((z) => z.pieces)) ?? footprint
-  const pieces = [{ zone: null, height: own, pieces: rest, area: multiArea(rest) }, ...zones]
-  if (roof === null || roof.planes.length === 0) return pieces
+  const slope = roomCeilingPlane(room)
+  const pieces = slope === null ? [{ zone: null, height: own, pieces: rest, area: multiArea(rest) }, ...zones] : sloping(slope, room, rest, zones)
+  if (roof === null) return pieces
+  if (slope !== null) return pieces.flatMap((piece) => underRoof(piece, roof, roomFloorOffset(room)))
+  if (roof.planes.length === 0) return pieces
   // LVL-6: under a sloped roof a flat ceiling is only where the roof is higher than it; elsewhere
   // the roof's underside is the ceiling.
   const offset = roomFloorOffset(room)
@@ -821,4 +829,38 @@ export function roomCeiling(room: Room, index: PlanIndex, storeyHeight: number, 
     const under = region.length === 0 ? [] : (cutOutline('intersection', piece.pieces, [union(region.map((ring): MultiPolygon => [[ringOf(ring)]]))]) ?? [])
     return under.length === 0 ? [] : [{ ...piece, pieces: under, area: multiArea(under) }]
   })
+}
+
+/**
+ * LVL-57: a sloping ceiling's pieces (C36): the ceiling is the slope, flat at the room's stated
+ * height where the slope would rise past it, and each lowered zone flat where the slope stands
+ * higher than it. Nothing where the slope reaches the floor.
+ */
+function sloping(slope: RoofPlane, room: Room, rest: MultiPolygon, zones: readonly CeilingPiece[]): CeilingPiece[] {
+  const cap = room.height !== undefined && Number.isFinite(room.height) && room.height > 0 ? room.height : null
+  const out: CeilingPiece[] = []
+  const add = (zone: string | null, flatAt: number | null, pieces: MultiPolygon): void => {
+    const aired = slopeAtLeast(slope, 0, pieces)
+    const flat = flatAt === null ? [] : slopeAtLeast(slope, flatAt, aired)
+    const tilted = flatAt === null ? aired : whereNoHigher(slope, levelPlane(flatAt), aired)
+    if (flatAt !== null && flat.length > 0) out.push({ zone, height: flatAt, pieces: flat, area: multiArea(flat) })
+    if (tilted.length > 0) {
+      const highest = Math.max(...planeCorners([slope], tilted))
+      out.push({ zone, height: flatAt === null ? highest : Math.min(flatAt, highest), pieces: tilted, area: multiArea(tilted), plane: slope })
+    }
+  }
+  add(null, cap, rest)
+  for (const zone of zones) add(zone.zone, zone.height, zone.pieces)
+  return out
+}
+
+/** LVL-57: a ceiling piece kept only where the roof over it stands higher; the roof's underside is the ceiling elsewhere. */
+function underRoof(piece: CeilingPiece, roof: RoofShapeOverFloor, offset: number): CeilingPiece[] {
+  const own = piece.plane === undefined ? levelPlane(piece.height + offset) : raisedBy(piece.plane, offset)
+  const kept = roofFacets(roof).flatMap((facet) => {
+    const on = cutOutline('intersection', piece.pieces, [facetPieces(facet)]) ?? []
+    return on.length === 0 ? [] : whereNoHigher(own, facet.plane, on)
+  })
+  const under = kept.length === 0 ? [] : union(kept.map((p): MultiPolygon => [p]))
+  return under.length === 0 ? [] : [{ ...piece, pieces: under, area: multiArea(under) }]
 }

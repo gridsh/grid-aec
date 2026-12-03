@@ -362,6 +362,7 @@ is not asked whether it was typed in feet.
 | `traceUnscaled` | limit | 0.01 m | A trace image with no scale of its own is drawn at this many metres a pixel, and said to be unscaled (HND-10) |
 | `lintelBearing` | limit | 0.15 m | The bearing taken at each end of a lintel over a new opening cut through a wall that stays, when the work is costed (`grid_takeoff` with `for: "change"`); the plan holds no lintels, so the line is marked assumed (ARE-71) |
 | `gradeStep` | limit | 0.5 m | How far apart the ground is read along each outside face of a building when a height limit is measured from the average finished ground round it; a face shorter than this is read at its middle (ARE-100) |
+| `ceilingSlopeSpread` | tolerance | 0.05 m | The marks a sloping ceiling is stated by stand at least this far apart on the plan, and a third mark at least this far off the line through the other two; closer, they give no slope and are refused (LVL-57) |
 | `mapResolution` | limit | 0.05 m | The side of one cell of a robot map (`grid_map`) when the call states no resolution (VEW-103) |
 | `mapResolutionFinest` | limit | 0.01 m | The finest resolution a robot map is written at; a finer one is refused (VEW-103) |
 | `mapResolutionCoarsest` | limit | 1 m | The coarsest resolution a robot map is written at; a coarser one is refused (VEW-103) |

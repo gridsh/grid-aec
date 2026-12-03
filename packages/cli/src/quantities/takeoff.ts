@@ -504,7 +504,7 @@ function ceilings(survey: Survey): (room: SurveyRoom) => Pick<RoomTakeoff, 'lowe
       indexes.set(floor, index)
     }
     const pieces = roomCeiling(plan, index, storeys.get(floor)?.clearHeight ?? 0) ?? []
-    return { stated, lowered: pieces.filter((p) => p.zone !== null).map((p) => ({ name: p.zone!, height: p.height, area: p.area })) }
+    return { stated, lowered: pieces.filter((p) => p.zone !== null && p.plane === undefined).map((p) => ({ name: p.zone!, height: p.height, area: p.area })) }
   }
 }
 

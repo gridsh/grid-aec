@@ -13,7 +13,7 @@
  * are in no figure.
  */
 import { planPlace } from '@ongrid/rules'
-import { MEASURES, PHASE_WORDS, headroomMeasure, limit, floorOf, floorRoofShape, headroomBands, roofOverRoom, planMarks, roomHeadroom, wallSureness, type GrossMeasure, type HeadroomBand, type MeasureRule, type ReaderMeasure, type RoomLeftOut } from '@ongrid/floorplan/geometry'
+import { MEASURES, PHASE_WORDS, headroomMeasure, limit, floorOf, floorRoofShape, hasSlopedCeiling, headroomBands, roofOverRoom, planMarks, roomHeadroom, wallSureness, type GrossMeasure, type HeadroomBand, type MeasureRule, type ReaderMeasure, type RoomLeftOut } from '@ongrid/floorplan/geometry'
 import { english, joined, name, num, said } from '@ongrid/floorplan/messages'
 import { FLAT_AREA_RULE, planAreaFigures, type ApartAreaFigure, type FlatAreaFigure, type OutdoorAreaFigure, type OutdoorWeight, type PlanAreaFigures, type StairShareFigure } from '@ongrid/floorplan/geometry/areas'
 import type { PartyWallArea } from '@ongrid/floorplan/geometry/partyWalls'
@@ -366,12 +366,15 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
     ...(request.apart ? { apart: request.apart } : {}),
   })
   const { taken, zoneTaken } = planFixtures(survey.plan, request.floors)
-  // LVL-6: a room on a floor that states its roof has its floor by headroom band.
+  // LVL-6: a room on a floor that states its roof has its floor by headroom band; LVL-57: so has a
+  // room under a sloping ceiling of its own (C36).
   const headroomOf = (floor: string, id: string, net: number | null): Pick<RoomArea, 'headroom'> => {
-    if (net === null || floorRoofShape(survey.plan, floor) === null) return {}
+    if (net === null) return {}
     const room = survey.plan.rooms.find((r) => r.id === id && floorOf(r) === floor)
+    const sloping = room !== undefined && hasSlopedCeiling(room)
+    if (!sloping && floorRoofShape(survey.plan, floor) === null) return {}
     // LVL-31: a room outside what a roof over part of its floor covers has no band of its own.
-    const found = room === undefined || roofOverRoom(survey.plan, room) === null ? null : roomHeadroom(survey.plan, room, undefined, request.headroom)
+    const found = room === undefined || (!sloping && roofOverRoom(survey.plan, room) === null) ? null : roomHeadroom(survey.plan, room, undefined, request.headroom)
     if (found === null || room === undefined) return {}
     // ARE-97: the Spanish useful area reads Grid's own low band, whatever bands the call asks for.
     const lowKept = found.bands.some((b) => b.height === limit('headroomLow'))

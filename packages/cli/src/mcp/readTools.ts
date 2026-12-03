@@ -2249,6 +2249,7 @@ const countTool: GridTool = {
 /** A room's height in words (ARE-10), with where it comes from. */
 function heightText(height: RoomHeight, L: (v: number) => string): string {
   const { value, walls } = height
+  if (height.from === 'ceiling' && height.ceiling !== undefined) return english(said('measure.height.ceiling', { lowest: L(height.ceiling.lowest), highest: L(height.ceiling.highest) }))
   if (height.from === 'roof' && height.roof !== undefined) return `Height ${L(height.roof.lowest)} to ${L(height.roof.highest)}, under the roof its floor states; the plan states none for the room.`
   if (value === null || walls === null) {
     return value === null ? 'Height not known: the plan states none for the room and no solid wall bounds it.' : `Height ${L(value)}, as the plan states for the room. No solid wall bounds it.`

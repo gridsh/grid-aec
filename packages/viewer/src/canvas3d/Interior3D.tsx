@@ -22,12 +22,9 @@ export function liningGeometry(lining: SceneLining): THREE.BufferGeometry | null
   const dy = lining.to.y - lining.from.y
   const length = Math.hypot(dx, dy)
   if (!(length > 0) || !(lining.top > lining.bottom)) return null
-  const shape = new THREE.Shape([
-    new THREE.Vector2(0, lining.bottom),
-    new THREE.Vector2(length, lining.bottom),
-    new THREE.Vector2(length, lining.top),
-    new THREE.Vector2(0, lining.top)
-  ])
+  // LVL-57: under a sloping ceiling its top follows the slope, from its far end back.
+  const top = lining.topAlong === undefined ? [new THREE.Vector2(length, lining.top), new THREE.Vector2(0, lining.top)] : [...lining.topAlong].reverse().map(([s, z]) => new THREE.Vector2(s, Math.max(lining.bottom, z)))
+  const shape = new THREE.Shape([new THREE.Vector2(0, lining.bottom), new THREE.Vector2(length, lining.bottom), ...top])
   for (const hole of lining.holes) {
     shape.holes.push(
       new THREE.Path([
@@ -56,9 +53,14 @@ export function liningGeometry(lining: SceneLining): THREE.BufferGeometry | null
   return geometry
 }
 
-/** A ceiling's pieces as flat shapes at its height, in Three's frame, a hair under it; a floor finish's a hair over it. */
+/**
+ * A ceiling's pieces as flat shapes at its height, in Three's frame, a hair under it; a floor
+ * finish's a hair over it. LVL-57: a sloping ceiling's piece is tilted to its plane.
+ */
 export function ceilingGeometries(ceiling: SceneCeiling, below = true): THREE.BufferGeometry[] {
-  const y = ceiling.z + (below ? -1 : 1) * limit('liningOffset')
+  const hair = (below ? -1 : 1) * limit('liningOffset')
+  const { plane } = ceiling
+  const heightAt = (x: number, y: number): number => (plane === undefined ? ceiling.z : plane.z0 + plane.gx * x + plane.gy * y) + hair
   const v = (p: Vec2): THREE.Vector2 => new THREE.Vector2(p.x, p.y)
   return ceiling.pieces.map((piece) => {
     const shape = new THREE.Shape(piece.outline.map(v))
@@ -66,7 +68,7 @@ export function ceilingGeometries(ceiling: SceneCeiling, below = true): THREE.Bu
     const geometry = new THREE.ShapeGeometry(shape)
     const position = geometry.getAttribute('position')
     for (let i = 0; i < position.count; i++) {
-      const p = toThree({ x: position.getX(i), y: position.getY(i), z: y })
+      const p = toThree({ x: position.getX(i), y: position.getY(i), z: heightAt(position.getX(i), position.getY(i)) })
       position.setXYZ(i, p.x, p.y, p.z)
     }
     position.needsUpdate = true

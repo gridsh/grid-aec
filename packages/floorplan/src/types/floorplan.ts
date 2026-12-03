@@ -485,6 +485,16 @@
  *   shares of it, and the check says when the two disagree. The take-off measures each layer at
  *   its own thickness. An id no build-up has is said and read as none, never refused. Optional and
  *   never defaulted: a plan with none reads exactly as before (version 1).
+ * C36 · A sloping ceiling (LVL-57)
+ *   A room's `ceiling` MAY state its `slope`: two or three marks, each a point on the plan (C4)
+ *   `at` and the ceiling's `height` there in metres from the room's floor. Two marks: the ceiling
+ *   rises steadily from the first's height to the second's along the line between them and is
+ *   level square to it. Three: the plane through them. The marks stand `ceilingSlopeSpread`
+ *   apart, a third that far off the other two's line. The ceiling is the slope, never higher than
+ *   the room's stated `height` (a flat top) and never higher than the roof its floor states; it
+ *   is not cut to the storey's clear height, as a stated height is not. Lowered zones (LVL-4) stay
+ *   under it. Where the slope reaches the floor the room has no air. Optional and never defaulted,
+ *   so a plan with none reads exactly as before (version 1).
  *
  * C37 · Ellipse and free-curve walls (ARE-133)
  *   A wall MAY be part of an ellipse, `ellipse`: its `centre`, its two `radii` (the first along
@@ -1791,14 +1801,48 @@ export const LoweredZoneSchema = z.object({
   height: finite().positive(),
 })
 
+/** LVL-57 (C36): one mark of a sloping ceiling: a point on the plan (C4) and the ceiling's height there, metres from the room's floor. */
+export const CeilingMarkSchema = z.object({
+  at: Vec2,
+  height: finite().positive(),
+})
+
+/**
+ * LVL-57 (C36): a sloping ceiling, by two or three marks. Two: the ceiling rises steadily from the
+ * first mark's height to the second's along the line between them and is level square to it.
+ * Three: the plane through them. The marks stand `ceilingSlopeSpread` apart at least, and a third
+ * that far off the line through the other two, or they give no slope.
+ */
+export const CeilingSlopeSchema = z
+  .array(CeilingMarkSchema)
+  .min(2)
+  .max(3)
+  .superRefine((marks, ctx) => {
+    const spread = tolerance('ceilingSlopeSpread')
+    const [a, b, c] = marks.map((mark) => mark.at)
+    if (a === undefined || b === undefined) return
+    const ab = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (ab < spread) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'has its first two marks at one point, which gives no slope', path: [1, 'at'] })
+      return
+    }
+    if (c === undefined) return
+    // The third mark's distance off the line through the first two.
+    const off = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / ab
+    if (off < spread) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'has its three marks in one line, which gives no plane', path: [2, 'at'] })
+  })
+
 /**
  * LVL-4: a room's ceiling. It is flat, at the room's `height` (ARE-10) above its floor, or, when
  * the room states none, as high as its storey; `lowered` are the zones under it at their own
  * heights. Stating `ceiling` says the room has one: the IFC writes it, and a ceiling plan, lights
  * and grilles come later.
+ *
+ * LVL-57 (C36): `slope` makes it a sloping ceiling (`geometry/ceilingSlope.ts`).
  */
 export const CeilingSchema = z.object({
   lowered: parts(LoweredZoneSchema, 'lowered zones in one ceiling').optional(),
+  slope: CeilingSlopeSchema.optional(),
 })
 
 /**
@@ -4241,6 +4285,7 @@ export type PatternOpening = z.infer<typeof PatternOpeningSchema>
 export type Stair = z.infer<typeof StairSchema>
 export type StairKind = (typeof STAIR_KINDS)[number]
 export type Ceiling = z.infer<typeof CeilingSchema>
+export type CeilingMark = z.infer<typeof CeilingMarkSchema>
 export type LiftCar = z.infer<typeof LiftCarSchema>
 export type Roof = z.infer<typeof RoofSchema>
 export type Rooflight = z.infer<typeof RooflightSchema>

@@ -895,6 +895,27 @@ A parapet stands on a flat roof only. Rooms text writes the roof as it is, on a 
 
 ### A loft inside the roof below
 
+Every reader reads it: the room's volume (`grid_measure what=volume`), its floor by headroom band
+(`grid_areas`, a room under a sloping ceiling has its bands as one under a roof does), its height
+(`grid_measure what=room`, from its lowest to its highest, the highest as its one figure), the
+section (its height is its highest; its ceiling's line on the cut is drawn and given as `ceiling`,
+and its headroom bands along the line), the 3D view (the ceiling tilted, flat where it meets its
+height; a wall finish stops at the slope) and `grid_describe` ("Its ceiling slopes from 2.02 m to
+3.18 m over its floor."; `slope:2.02-3.18` for an agent). The IFC writes a ceiling's flat parts
+only; a tilted piece is not written. Rooms text does not write a slope yet.
+- **Two marks**: the ceiling rises steadily from the first mark's height to the second's along
+  the line between them, and is level square to that line.
+- **Three marks**: the ceiling is the plane through them.
+- The marks stand at least `ceilingSlopeSpread` apart on the plan, and a third that far off the
+  line through the other two; closer, the plan is refused (they give no slope).
+- The ceiling is the slope, flat at the room's `height` where it states one and the slope would
+  rise past it, and never higher than the roof its floor states. It is not cut to the storey's
+  height, as a stated `height` is not. Lowered zones stay under it. Where the slope reaches the
+  floor the room holds no air.
+LVL-57 (C36): a room's own ceiling may slope, roof or none: an attic's raked ceiling, a vaulted
+room, a mono-pitch extension's ceiling under a flat roof. Its `ceiling` states `slope`, two or
+three marks, each a point on the plan (`at`) and the ceiling's height there, in metres from the
+room's floor:
 A floor that states its `elevation` at a level inside the sloped roof of a floor below it (above
 that floor's level and under its ridge), in the same building, with the middle of its walls under
 that roof, is read as a loft under it (LVL-56): a cabin's
@@ -936,6 +957,8 @@ add no area and close no outline, and the IFC and DXF files and the take-off do 
 | `blades` | A louvre's: how many blades, spread evenly up its height. Unstated, one every `louvreBladeSpacing`, each `louvreBladeThickness` thick ([tolerances.md](tolerances.md)) |
 
 ```json
+{ "rooms": [{ "id": "loft", "name": "Loft", "boundary": ["s", "e", "n", "w"], "height": 2.8,
+              "ceiling": { "slope": [{ "at": [0, 0], "height": 2 }, { "at": [0, 6], "height": 3.2 }] } }] }
 "facadeParts": [
   { "id": "stack", "kind": "chimney", "at": [6, 3], "width": 0.6, "depth": 0.6, "height": 6.5 },
   { "id": "fascia", "kind": "fascia", "side": "south", "depth": 0.15, "base": 2.8, "height": 3.3 },
@@ -955,6 +978,7 @@ A part whose width takes in no outside wall on its side, and a chimney whose top
 the roof where it stands, are left out (`floor/facade-part-misplaced`). `grid_set` writes the list
 on a floor as the file holds it: `set: { "facadeParts": [...] }`. Rooms text has no words for them
 yet, and a plan read back as rooms text leaves them out: write them with `grid_set` after the rooms.
+### A sloping ceiling
 
 ## A floor outline before the walls
 

@@ -62,6 +62,7 @@ import { inCover, roofCover } from './roofCover'
 import { loftOf } from './loftUnderRoof'
 import type { MultiPolygon } from 'polygon-clipping'
 import { said, type Said } from '../messages/say'
+import { cornerPoints, levelPlane, raisedBy, roomCeilingPlane, slopeAtLeast } from './ceilingSlope'
 
 /** A plane of the roof's underside: its height over (x, y) is `z0 + gx·x + gy·y`, above the floor's level. */
 export interface RoofPlane {
@@ -1038,6 +1039,9 @@ export const headroomBands = (heights?: readonly number[]): readonly number[] =>
  * the room's own height when it states one, else its storey's clear height, under the floor's roof
  * where it states one (then the roof's top, not the storey's, is the most it can be), and under each
  * lowered zone (LVL-4). Null when the room is not in the plan or cannot be drawn.
+ *
+ * LVL-57: under a sloping ceiling (C36) the ceiling is the slope, under the room's stated height
+ * when it states one and under the roof; it is not cut to the storey's clear height.
  */
 export function roomHeadroom(plan: FloorPlan, which: string | Room, index?: PlanIndex, bandHeights?: readonly number[]): RoomHeadroom | null {
   const room = typeof which === 'string' ? plan.rooms.find((r) => r.id === which) : which
@@ -1051,7 +1055,8 @@ export function roomHeadroom(plan: FloorPlan, which: string | Room, index?: Plan
   const offset = roomFloorOffset(room)
   const stated = room.height !== undefined && Number.isFinite(room.height) && room.height > 0 ? room.height : null
   const storey = floorElevations(plan).floors.get(floor)?.clearHeight ?? DEFAULT_STOREY_HEIGHT
-  const cap = stated ?? (roof !== null ? roof.top : storey) - offset
+  const slope = roomCeilingPlane(room)
+  const cap = stated ?? (roof !== null ? roof.top - offset : slope !== null ? Number.POSITIVE_INFINITY : storey - offset)
   const zones = loweredZones(room, pieces)
   const area = multiArea(pieces)
 
@@ -1065,6 +1070,8 @@ export function roomHeadroom(plan: FloorPlan, which: string | Room, index?: Plan
     }
     const low = zones.filter((z) => z.height < height - tolerance('lengthEqual')).map((z) => z.pieces)
     if (region !== null && region.length > 0 && low.length > 0) region = cutOutline('difference', region, low)
+    // LVL-57: under a sloping ceiling, only where the slope gives the height.
+    if (slope !== null && region !== null && region.length > 0) region = slopeAtLeast(slope, height, region)
     return { height, area: region === null ? 0 : multiArea(region) }
   })
 
@@ -1087,6 +1094,18 @@ export function roomHeadroom(plan: FloorPlan, which: string | Room, index?: Plan
     for (const polygon of under) for (const ring of polygon) for (const [x, y] of ring) heights.push(Math.min(cap, roofUnderside(roof!, { x, y }) - offset))
   }
   for (const polygon of dormerPieces) for (const ring of polygon) for (const [x, y] of ring) heights.push(Math.min(cap, roofUnderside(roof!, { x, y }) - offset))
+  if (slope !== null) {
+    // LVL-57: the ceiling over a point is the lowest of the slope, the cap and the roof there; its
+    // least and most are at the corners where one of them takes over from another, so the floor is
+    // cut by each pair (each roof facet's plane, the slope and the cap) and read at every corner.
+    heights.length = 0
+    const at = (p: Vec2): number => Math.max(0, Math.min(cap, slope.z0 + slope.gx * p.x + slope.gy * p.y, roof === null ? Number.POSITIVE_INFINITY : roofUnderside(roof, p) - offset))
+    const own = [raisedBy(slope, offset), ...(Number.isFinite(cap) ? [levelPlane(cap + offset)] : [])]
+    const regions = facets.length === 0 ? [{ planes: own, pieces }] : facets.map((facet) => ({ planes: [facet.plane, ...own], pieces: cutOutline('intersection', pieces, [facetPieces(facet)]) ?? [] }))
+    for (const region of regions) for (const p of cornerPoints(region.planes, region.pieces)) heights.push(at(p))
+    for (const polygon of dormerPieces) for (const ring of polygon) for (const [x, y] of ring) heights.push(at({ x, y }))
+    if (heights.length === 0) heights.push(0)
+  }
   const lowest = Math.min(...heights, ...zones.map((z) => z.height))
   const highest = Math.max(...heights)
   return { room: room.id, floor, area, bands, lowest, highest, underRoof: roof !== null }

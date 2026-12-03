@@ -8,6 +8,8 @@
  * from a name: a room is a bedroom only when its `use` says so.
  */
 import {
+  hasSlopedCeiling,
+  roomHeadroom,
   columnDepth,
   planBayCounts,
   rampsOnFloor,
@@ -104,6 +106,8 @@ export interface RoomFacts {
    * in metres (from the floors' datum, as they are stacked) and its height to its ceiling.
    */
   readonly level?: { readonly floor: number; readonly height: number }
+  /** LVL-57, only under a sloping ceiling the room states (C36): the lowest and highest height over its floor. */
+  readonly slope?: { readonly lowest: number; readonly highest: number }
   /**
    * VEW-112, only on a room a step joins to another (LVL-7): each such room, by id, and how far
    * this room's floor stands above it (negative: below), in metres.
@@ -553,6 +557,13 @@ function floorFacts(plan: FloorPlan, floor: Floor, named: boolean): FloorFacts {
     return { floor: stacked.floorLevel + offset, height: room.height ?? stacked.clearHeight - offset }
   }
 
+  // LVL-57: a sloping ceiling's lowest and highest over the room's floor.
+  const slopeOf = (room: FloorPlan['rooms'][number]): Pick<RoomFacts, 'slope'> => {
+    if (!hasSlopedCeiling(room)) return {}
+    const found = roomHeadroom(plan, room, index)
+    return found === null ? {} : { slope: { lowest: found.lowest, highest: found.highest } }
+  }
+
   // VEW-112: the rooms each room meets at a step, and how far above or below them it stands.
   const stepsOf = new Map<string, { room: string; by: number }[]>()
   for (const pair of roomStepPairs(planSteps(storey, index, leftOut.rooms))) {
@@ -576,6 +587,7 @@ function floorFacts(plan: FloorPlan, floor: Floor, named: boolean): FloorFacts {
       ...(outdoorKind(room) === null ? {} : { outdoor: outdoorKind(room)! }),
       ...(room.void === true ? { void: true as const } : {}),
       ...(level === null ? {} : { level }),
+      ...slopeOf(room),
       ...(steps === undefined ? {} : { steps }),
     }
   })
