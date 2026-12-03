@@ -297,10 +297,6 @@ describe('tools/list', () => {
     // built with stretches and moved sides, leaving the party walls short and the room open.
     // 101 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
     // agents wrote by sending the same rooms text once per variant and reading each whole answer.
-    // 102 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
-    // agents wrote out row by row as separate plans.
-    // 103 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
-    // 103 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
     expect((await listed()).length).toBeLessThanOrEqual(101)
   })
 
