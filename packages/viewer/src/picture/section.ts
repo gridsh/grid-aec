@@ -59,6 +59,8 @@ export interface SectionPictureOptions {
   readonly paperScale?: number
   /** The section's name on the drawing and in the list under it. `A` by default. */
   readonly label?: string
+  /** SHT-34: the section's own title after its letter in the band under it ("Section B–B: Through the stair"); none when left out. */
+  readonly title?: string
   /** MSG-11: the language of its words; the plan's own display language when left out. */
   readonly language?: Language
   /** VEW-20: the units its levels and heights are written in; the plan's own display when left out. */
@@ -204,13 +206,13 @@ function words(at: Vec2, text: string, mpp: number, attrs: Attrs, dy = 0): SvgNo
 }
 
 /** The band under the drawing: the section's name and line, then what was taken, marked first. */
-function sectionKey(section: PlanSection, label: string, width: number, look: Look, tongue: DrawingWords, heading?: { readonly scale: number; readonly metresPerPixel: number }): PictureKey {
+function sectionKey(section: PlanSection, label: string, width: number, look: Look, tongue: DrawingWords, heading?: { readonly scale: number; readonly metresPerPixel: number }, name?: string): PictureKey {
   const nodes: SvgNode[] = []
   const text = (y: number, words: string, x = KEY_MARGIN_PX, size: number = TEXT_PX.warning): SvgNode => el('text', { x, y: n(y), fill: look.colors.label, 'font-family': look.colors.font, 'font-size': size }, [words])
   const { from, to, toward } = section.line
   const point = (p: Vec2) => said('drawing.section.point', { x: num(metresText(p.x)), y: num(metresText(p.y)) })
   let y = KEY_MARGIN_PX + TEXT_PX.title
-  nodes.push(el('text', { 'data-part': 'title', x: KEY_MARGIN_PX, y: n(y), fill: look.colors.label, 'font-family': look.colors.font, 'font-size': TEXT_PX.title }, [sectionTitle(label, tongue, heading?.scale)]))
+  nodes.push(el('text', { 'data-part': 'title', x: KEY_MARGIN_PX, y: n(y), fill: look.colors.label, 'font-family': look.colors.font, 'font-size': TEXT_PX.title }, [sectionTitle(label, tongue, heading?.scale, name)]))
   // VEW-92: at a paper scale, its scale bar under its name.
   if (heading !== undefined) {
     const bar = scaleBarNodes(look, KEY_MARGIN_PX, y + 10, heading.metresPerPixel, heading.scale, width, tongue)
@@ -485,7 +487,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   // VEW-89: the dimension chains, past the level marks on the left and under the drawing.
   if (chains.length > 0) nodes.push(el('g', { 'data-part': 'section-dimensions' }, sectionChainNodes(chains, levelMarksWidth(sides.left), mpp, look, options.paperScale, units)))
 
-  const key = keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }), usesKeyBand(tinted, look, tongue, width))
+  const key = keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }, options.title), usesKeyBand(tinted, look, tongue, width))
   const cutRooms = new Set(section.rooms.map((r) => `${r.floor}\u0000${r.room}`)).size
   const title = drawingText(tongue, cutRooms === 1 ? 'drawing.section.title.one' : 'drawing.section.title.many', { section: said('drawing.section.name', { label }), count: cutRooms })
   const picture: SectionPicture = { width, height, view, look, rooms: cutRooms, undecidedDoors: [], nodes, key, title, section, chains }

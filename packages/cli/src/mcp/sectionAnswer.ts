@@ -41,12 +41,12 @@ function chainLines(chains: readonly SectionChain[]): string[] {
 }
 
 /** MSG-11: the picture's own words are in `language`; the answer's text stays the tool's English, as a facade's does. */
-export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits: readonly HeightLimitLine[] = [], colourBy?: 'use'): Promise<Answer & { readonly image: NonNullable<Answer['image']>; readonly picture: { readonly svg?: () => string; readonly bounds: null; readonly pixelToMetres?: PixelTransform } }> {
+export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits: readonly HeightLimitLine[] = [], colourBy?: 'use', named?: { readonly label: string; readonly title?: string }): Promise<Answer & { readonly image: NonNullable<Answer['image']>; readonly picture: { readonly svg?: () => string; readonly bounds: null; readonly pixelToMetres?: PixelTransform } }> {
   const look = asked === drawingLook(asked) ? asked : `${drawingLook(asked)} (asked as ${asked})`
   // VEW-92: refused before it is drawn when it would be too large at the paper scale asked.
   const paper = size?.paperScale
   if (paper !== undefined) checkPaperFits(paper, (scale) => sectionPaperPixels(plan, line, scale, { ...(language === undefined ? {} : { language }), ...(display === undefined ? {} : { display }), dimensions, limits }), size?.scale)
-  const view = await sectionView(plan, line, asked, language, display, size, dimensions, limits, colourBy)
+  const view = await sectionView(plan, line, asked, language, display, size, dimensions, limits, colourBy, named)
   const { section, chains } = view
   const walls = section.parts.filter((p) => p.kind === 'wall').length
   const stairs = section.parts.filter((p) => p.kind === 'stair').length
@@ -57,8 +57,8 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
   const beams = section.parts.filter((p) => p.kind === 'beam').length
   const clear = (r: PlanSection['rooms'][number]): string => (r.soffit === undefined ? '' : `, ${say(DEFAULT_LANGUAGE, 'view.section.clearUnder', { clear: m(r.soffit.level - r.floorLevel), under: say(DEFAULT_LANGUAGE, `view.section.soffit.${r.soffit.kind}`, { id: q(r.soffit.id) }) })}`)
   const lines = [
-    `Section from (${m(line.from.x)}, ${m(line.from.y)}) to (${m(line.to.x)}, ${m(line.to.y)}), looking to the ${line.toward} of the line, ${look}: ${view.width} × ${view.height} px, 1 m = ${view.pxPerMetre.toFixed(1)} px. Across the picture, x runs from its left; levels and heights are in ${display?.length ?? plan.display?.length ?? 'm'} from the ground floor's floor level (the data below is in metres). Look at the picture before you describe it.`,
-    ...(paper === undefined ? [] : [say(DEFAULT_LANGUAGE, 'view.paperScale.drawn', { scale: `1:${paper}`, px: view.pxPerMetre.toFixed(1), title: sectionTitle('A', ENGLISH_WORDS, paper) })]),
+    `${named === undefined ? 'Section' : `${sectionTitle(named.label, ENGLISH_WORDS, undefined, named.title)}, cut`} from (${m(line.from.x)}, ${m(line.from.y)}) to (${m(line.to.x)}, ${m(line.to.y)}), looking to the ${line.toward} of the line, ${look}: ${view.width} × ${view.height} px, 1 m = ${view.pxPerMetre.toFixed(1)} px. Across the picture, x runs from its left; levels and heights are in ${display?.length ?? plan.display?.length ?? 'm'} from the ground floor's floor level (the data below is in metres). Look at the picture before you describe it.`,
+    ...(paper === undefined ? [] : [say(DEFAULT_LANGUAGE, 'view.paperScale.drawn', { scale: `1:${paper}`, px: view.pxPerMetre.toFixed(1), title: sectionTitle(named?.label ?? 'A', ENGLISH_WORDS, paper, named?.title) })]),
     section.parts.length === 0
       ? 'The line cuts nothing of the building: draw it across the walls.'
       : `It cuts ${count(walls, 'wall')}${stairs > 0 ? `, ${count(stairs, 'stair')}` : ''}${ramps > 0 ? `, ${count(ramps, 'ramp')}` : ''}${columns > 0 ? `, ${count(columns, 'column')}` : ''}${beams > 0 ? `, ${count(beams, 'beam')}` : ''} and ${count(section.rooms.length, 'room')}; the cut parts join into ${count(section.cut.length, 'shape')}.`,
@@ -79,6 +79,9 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
       kind: 'section', floor: null, camera: null, view: null, pxPerMetre: view.pxPerMetre, sills: [], ids: [], boxes: [],
       section: {
         line: { from: [line.from.x, line.from.y], to: [line.to.x, line.to.y], toward: line.toward },
+        // SHT-34: its letter and its own title.
+        label: named?.label ?? 'A',
+        title: named?.title ?? null,
         levels: section.levels,
         roofs: section.roofs,
         // VEW-65: how deep the earth is drawn, and the walls cut below the ground that hold it back.

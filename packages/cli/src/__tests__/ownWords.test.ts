@@ -284,7 +284,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-132: one more, frenchAreas.
   // ARE-131: two more, grid_fit_on_site's tried and edges.
   // SHT-45: one more, the stacking diagram's field.
-  'packages/cli/src/mcp/outputFields.ts': [526, 'tools'],
+  // SHT-34: one more, a set of sections.
+  'packages/cli/src/mcp/outputFields.ts': [527, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -440,10 +441,13 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-89: one more, the line before a section's dimension chains.
   // ARE-98: the table of routes' arguments on grid_measure.
   // SHT-45: one more, the line on a section's rooms filled by use.
+  // SHT-34: a set of sections' answer, its first line, and grid_view's cuts.
   'packages/cli/src/mcp/sectionAnswer.ts': [8, 'tools'],
   'packages/cli/src/mcp/routeTableAnswer.ts': [8, 'tools'],
   // VEW-113: grid_view kind=elevation's answer and refusals.
   'packages/cli/src/mcp/interiorAnswer.ts': [11, 'tools'],
+  'packages/cli/src/mcp/sectionSetAnswer.ts': [1, 'tools'],
+  'packages/cli/src/mcp/sectionSetArg.ts': [10, 'tools'],
   'packages/cli/src/mcp/seenTool.ts': [16, 'tools'],
   // CMD-38: two more, the rooms grammar resource's title and description.
   // MSG-34: one more, the refusal of a language that is no language tag.

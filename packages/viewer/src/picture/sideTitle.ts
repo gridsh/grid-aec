@@ -54,9 +54,10 @@ export function elevationTitle(plan: FloorPlan, facade: Pick<Facade, 'side' | 'c
   return scale === undefined ? title : drawingText(words, 'drawing.atScale', { title, scale: scaleWords(scale) })
 }
 
-/** A section's title: its letter, with its scale when it has one. */
-export function sectionTitle(label: string, words: DrawingWords, scale?: number): string {
-  const title = drawingText(words, 'drawing.section.name', { label })
+/** A section's title: its letter, then its own title when it has one (SHT-34), with its scale when it has one. */
+export function sectionTitle(label: string, words: DrawingWords, scale?: number, name?: string): string {
+  const lettered = drawingText(words, 'drawing.section.name', { label })
+  const title = name === undefined ? lettered : drawingText(words, 'drawing.section.named', { section: lettered, name })
   return scale === undefined ? title : drawingText(words, 'drawing.atScale', { title, scale: scaleWords(scale) })
 }
 

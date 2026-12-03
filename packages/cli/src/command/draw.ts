@@ -32,6 +32,7 @@ import { askedLanguage, LANG_OPTION, languageFor, spokenPlan } from './language'
 import type { SectionLine } from '@ongrid/floorplan/geometry/section'
 import type { DrawingMarksAsked } from '@ongrid/floorplan/geometry/drawingMarks'
 import { marksAsked, readMarks, readSectionOption, towardOf } from './section'
+import { readSectionOptions } from './sectionSet'
 import { withScheduleMarks } from '../quantities/schedule'
 import { withAccessMarks } from '../quantities/accessMarks'
 import type { Project } from '../fs/projectFiles'
@@ -60,7 +61,7 @@ export const DRAW_OPTIONS: OptionSpecs = {
   '--units': { takesValue: true, help: 'How areas and dimensions are written: m, cm, mm or ft-in. The plan\'s own display, or m, when left out. Not with --3d.' },
   '--decimal': { takesValue: true, help: 'The decimal mark: point or comma. The plan\'s own display, or point, when left out.' },
   ...LANG_OPTION,
-  '--section': { takesValue: true, help: 'Draw a section instead of a floor plan: the line to cut along, x1,y1:x2,y2 in metres, through every floor, with its levels and room heights, and what it takes that the plan does not state dashed and listed. Not with --3d, --view or --facade.' },
+  '--section': { takesValue: true, repeats: true, help: 'Draw a section instead of a floor plan: the line to cut along, x1,y1:x2,y2 in metres, through every floor, with its levels and room heights, and what it takes that the plan does not state dashed and listed. Its letter and title may come first, as B Through the stair=x1,y1:x2,y2. Give it again for more sections, to mark them all with --marks section. Not with --3d, --view or --facade.' },
   '--toward': { takesValue: true, help: 'With --section: the side of the line the section looks toward, walking from its first point to its second: left (the default) or right.' },
   '--marks': { takesValue: true, help: 'Marks to add to a floor plan, joined by commas: levels (each room\'s floor level), elevations (where each side of the building is seen from), section (the line of --section and the way it looks, on the plan, instead of drawing the section), schedule (each room\'s and opening\'s mark in the schedules: the room\'s number, D1, W1, O1), access, for what grid_measure what=access measures (each way in and route marked, each room\'s turning circle, each door\'s clear width and sill, each step, a number short of your own figure saying so), setout (each fixture\'s centre line and its dimensions from the wall faces). Not with --3d, --view or --facade.' },
   // VEW-85: the site plan, and the site faint under a floor.
@@ -111,6 +112,8 @@ export interface DrawRequest {
   readonly lang?: string
   /** LVL-9: the line to cut a section along, as given (`x1,y1:x2,y2`). */
   readonly section?: string
+  /** SHT-34: every `--section` given, in order, each `[<letter>[ <title>]=]x1,y1:x2,y2`; `section` alone when left out. */
+  readonly sections?: readonly string[]
   /** LVL-9: the side the section looks toward, as given. */
   readonly toward?: string
   /** LVL-9: the marks to add to a floor plan, as given: words joined by commas. */
@@ -130,6 +133,8 @@ export interface DrawRequest {
 export interface SectionAsked {
   /** The section to draw, when the picture is a section. */
   readonly section: SectionLine | null
+  /** SHT-34: the section's own letter and title, when `--section` gave them. */
+  readonly named?: { readonly label: string; readonly title?: string }
   /** The marks on a floor plan, when any are asked for. */
   readonly marks: DrawingMarksAsked | null
   /** SHT-27: the access marks are asked for, added once the plan and its brief are read. */
@@ -179,14 +184,19 @@ export const DRAW_LOOK: LookName = 'technical'
  * nothing with them: a section cuts every floor and has no plan labels, keys or ids.
  */
 export function sectionAsked(request: DrawRequest): SectionAsked {
-  if (request.toward !== undefined && request.section === undefined) throw new UsageError('--toward says which way a section looks: add --section, or leave --toward out.')
+  // SHT-34: --section given more than once, or with its own letter or title.
+  const texts = request.sections ?? (request.section === undefined ? [] : [request.section])
+  if (request.toward !== undefined && texts.length === 0) throw new UsageError('--toward says which way a section looks: add --section, or leave --toward out.')
   const words = request.marks === undefined ? null : readMarks(request.marks.split(',').map((w) => w.trim()).filter((w) => w.length > 0))
-  for (const [given, flag] of [[request.section, '--section'], [request.marks, '--marks']] as const) {
+  for (const [given, flag] of [[texts[0], '--section'], [request.marks, '--marks']] as const) {
     if (request.view !== undefined && given !== undefined) throw new UsageError(`${flag} is for a drawing, not a saved view of the 3D model: leave ${flag} or --view out.`)
     if (request.threeD && given !== undefined) throw new UsageError(`${flag} is for a drawing, not the 3D model: leave ${flag} or --3d out.`)
   }
-  if (words?.has('section') && request.section === undefined) throw new UsageError('--marks section draws the line of a section on the plan: add --section with the line, or leave section out of --marks.')
-  const line = request.section === undefined ? null : readSectionOption(request.section, towardOf(request.toward))
+  if (words?.has('section') && texts.length === 0) throw new UsageError('--marks section draws the line of a section on the plan: add --section with the line, or leave section out of --marks.')
+  const named = texts.some((text) => text.includes('='))
+  const cuts = named || texts.length > 1 ? readSectionOptions(texts, towardOf(request.toward)) : null
+  const line = cuts !== null ? cuts[0]!.line : texts[0] === undefined ? null : readSectionOption(texts[0], towardOf(request.toward))
+  if (cuts !== null && cuts.length > 1 && !words?.has('section')) throw new UsageError(say('en', 'view.sections.drawOne'))
   if (line !== null && !words?.has('section')) {
     if (words !== null) throw new UsageError('--marks marks a floor plan, and --section draws a section: add section to --marks to draw the plan with the section\'s line on it, or leave --marks out.')
     // VEW-89: a section takes --hide dimensions, to leave its dimension chains off, and nothing else to hide.
@@ -194,9 +204,11 @@ export function sectionAsked(request: DrawRequest): SectionAsked {
     for (const [given, flag] of [[request.floor, '--floor'], [noChains ? undefined : request.hide, '--hide'], [request.key || undefined, '--key'], [request.ids || undefined, '--ids'], [request.units, '--units'], [request.decimal, '--decimal']] as const) {
       if (given !== undefined) throw new UsageError(`${flag} is for a floor plan; a section cuts every floor and writes its levels in metres: leave ${flag} or --section out.`)
     }
-    return { section: line, marks: null, schedule: false, access: false, ...(noChains ? { noChains: true as const } : {}) }
+    const own = cuts === null ? {} : { named: { label: cuts[0]!.label, ...(cuts[0]!.title === undefined ? {} : { title: cuts[0]!.title }) } }
+    return { section: line, ...own, marks: null, schedule: false, access: false, ...(noChains ? { noChains: true as const } : {}) }
   }
-  return { section: null, marks: words === null ? null : marksAsked(words, line), schedule: words?.has('schedule') === true, access: words?.has('access') === true }
+  const marks = words === null ? null : cuts === null ? marksAsked(words, line) : { ...marksAsked(words, null), sections: cuts }
+  return { section: null, marks, schedule: words?.has('schedule') === true, access: words?.has('access') === true }
 }
 
 /** Checks the options against each other, before the plan is read. */
@@ -285,7 +297,7 @@ function checkFacadeRequest(request: DrawRequest): void {
   }
   if (request.view !== undefined) throw new UsageError('--facade draws one side of the building and --view a saved view of the model: give one of them.')
   if (request.threeD) throw new UsageError('--facade draws one side of the building and --3d the model: give one of them.')
-  if (request.section !== undefined) throw new UsageError('--facade draws one side of the building and --section a cut through it: give one of them.')
+  if ((request.section ?? request.sections?.[0]) !== undefined) throw new UsageError('--facade draws one side of the building and --section a cut through it: give one of them.')
   if (request.floor !== undefined) throw new UsageError('--floor picks a floor plan; a facade shows every floor at its level: leave --floor or --facade out.')
   const planOnly: [unknown, string][] = [[request.ids || undefined, '--ids'], [request.hide, '--hide'], [request.key || undefined, '--key'], [request.units, '--units'], [request.decimal, '--decimal'], [request.marks, '--marks']]
   for (const [given, flag] of planOnly) {
@@ -301,7 +313,7 @@ function checkFacadeRequest(request: DrawRequest): void {
 function checkSiteRequest(request: DrawRequest): void {
   const flag = request.site === true ? '--site' : '--with-site'
   if (request.site === true && request.withSite === true) throw new UsageError('--site draws the site plan, and --with-site the site under a floor plan: give one of them.')
-  const others: [unknown, string][] = [[request.threeD || undefined, request.view !== undefined ? '--view' : '--3d'], [request.facade, '--facade'], [request.section, '--section']]
+  const others: [unknown, string][] = [[request.threeD || undefined, request.view !== undefined ? '--view' : '--3d'], [request.facade, '--facade'], [request.section ?? request.sections?.[0], '--section']]
   const planOnly: [unknown, string][] = request.site === true ? [[request.floor, '--floor'], [request.frame, '--frame'], [request.ids || undefined, '--ids'], [request.hide, '--hide'], [request.colour, '--colour'], [request.key || undefined, '--key'], [request.marks, '--marks']] : []
   for (const [given, other] of [...others, ...planOnly]) {
     if (given !== undefined) throw new UsageError(`${other} does not go with ${flag}: leave one of them out.`)
@@ -362,7 +374,8 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     const { drawSection } = await import('../draw/drawSection')
     const tongue = language === 'en' && asked === undefined ? {} : { language }
     const chainsOff = { ...(drawing.noChains === true ? { dimensions: false } : {}), ...(request.colour === 'use' ? { colourBy: 'use' as const } : {}) }
-    const drawn = await drawSection(loaded.plan, drawing.section, request.png ? { format: 'png', look, scale, ...tongue, ...chainsOff } : { format: 'svg', look, ...tongue, ...chainsOff })
+    const named = drawing.named ?? {}
+    const drawn = await drawSection(loaded.plan, drawing.section, request.png ? { format: 'png', look, scale, ...tongue, ...chainsOff, ...named } : { format: 'svg', look, ...tongue, ...chainsOff, ...named })
     return { file: drawn.file, pixelToMetres: drawn.pixelToMetres, undecidedDoors: [], sectionNote: drawn.note }
   }
   const floor = floorOption(loaded.plan, request.floor)

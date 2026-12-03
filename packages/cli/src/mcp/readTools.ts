@@ -40,6 +40,7 @@ import { cropFrame, partBounds, siteThingBounds, type PartBounds } from '../draw
 import { DESCRIBE_AUDIENCES, DESCRIBE_LENGTHS } from '../describe/card'
 import { LOOKS, SIDES, drawingLook, pictureLook, type LookName, type Side } from '../draw/viewNames'
 import { MARK_WORDS, marksAsked, readMarks, sectionLineOf, towardOf } from '../command/section'
+import { CUTS_ARG, cutsOf } from './sectionSetArg'
 import { withAccessMarks } from '../quantities/accessMarks'
 import type { DrawingMarksAsked } from '@ongrid/floorplan/geometry/drawingMarks'
 import { AREA_RULES, notCounted, planAreas, type AreasRequest, type AreaSureness, type NotCounted, type RoomArea, type RoomNotCounted } from '../quantities/areas'
@@ -3396,6 +3397,8 @@ function asToolArg<T>(read: () => T): T {
 function marksText(marks: DrawingMarksAsked): string {
   const said: string[] = []
   if (marks.section != null) said.push(`the section's cut line from (${m(marks.section.from.x)}, ${m(marks.section.from.y)}) to (${m(marks.section.to.x)}, ${m(marks.section.to.y)}) as a chain line named A, its arrows looking to the ${marks.section.toward}`)
+  // SHT-34: a set of sections, each line under its own letter.
+  if ((marks.sections ?? []).length > 0) said.push(say('en', 'view.sections.marked', { lines: (marks.sections ?? []).map((s) => say('en', 'view.sections.markedLine', { label: s.label, from: `(${m(s.line.from.x)}, ${m(s.line.from.y)})`, to: `(${m(s.line.to.x)}, ${m(s.line.to.y)})`, toward: s.line.toward })).join('; ') }))
   if (marks.elevations === true) said.push('an elevation mark outside each main side of the building, its arrow at the side it shows, named by the way that side faces; kind=facade draws each, with side the side of the drawing it is seen from (north at the top)')
   if (marks.levels === true) said.push('each room\'s floor level under its name, in metres from the ground floor\'s floor level')
   if (marks.schedule != null) said.push('each room\'s and opening\'s mark in the schedules, in a box: a room\'s number over its name, as grid_schedule of=rooms numbers it, and each door\'s, window\'s and doorless opening\'s D1, W1 or O1 beside it, as of=openings, of=doors and of=windows list it')
@@ -3648,6 +3651,8 @@ const viewTool: GridTool = {
       schema: objectSchema({ from: { type: 'array', items: NUMBER, minItems: 2, maxItems: 2 }, to: { type: 'array', items: NUMBER, minItems: 2, maxItems: 2 } }),
       read: (value) => cutArg(value),
     },
+    // SHT-34: several sections at once, each with its own letter and title.
+    cuts: CUTS_ARG,
     // CNT-58: the sun at a moment: the shadow plan, or the model lit from it.
     sun: SUN_VIEW_ARG,
     state: VIEW_STATE_ARG,
@@ -3655,7 +3660,7 @@ const viewTool: GridTool = {
     with_site: { type: 'boolean', description: 'For plan: true to draw the site faint under the floor, framed with it: the plot, its things and their labels, the set-back lines, the street edges and every building\'s footprint, as kind=site draws them. false when left out.', examples: [true] },
     marks: { type: 'array', description: 'For plan: marks for the plan\'s other drawings: levels (each room\'s floor level), elevations (where each side of the building is seen from), section (the line of cut and the way toward looks), schedule (each room\'s and opening\'s mark in the schedules, tied to its row in grid_schedule), access, for what grid_measure what=access measures, drawn (each way in and route marked, each room\'s turning circle, each door\'s clear width and sill, each step, a number short of the person\'s own figure saying so), setout (each fixture\'s centre line and its dimensions from the wall faces, as grid_schedule of=setout gives them). None when left out.', examples: [['levels', 'elevations'], ['section'], ['schedule'], ['access'], ['setout']], items: { enum: MARK_WORDS }, minItems: 1, maxItems: MARK_WORDS.length },
   },
-  outputSchema: objectSchema({ kind: STRING, floor: { type: ['string', 'null'] }, floors: listSchema(STRING), camera: { ...CAMERA_SCHEMA, type: ['object', 'null'] }, view: NULLABLE_STRING, pxPerMetre: NULLABLE_NUMBER, sills: { type: 'array' }, ids: listSchema(STRING), boxes: { type: 'array' }, painted: { type: 'array' }, facade: { type: 'object' }, section: { type: 'object' }, site: { type: 'object' }, elevation: { type: 'object' }, stack: { type: 'object' }, written: NULLABLE_STRING, record: NULLABLE_STRING, worldFile: NULLABLE_STRING, pixelToMetres: { ...PIXEL_TRANSFORM, type: ['object', 'null'] }, panels: listSchema(objectSchema({ floor: NULLABLE_STRING, pixelToMetres: PIXEL_TRANSFORM })) }, ['kind', 'floor', 'camera', 'view', 'pxPerMetre', 'sills', 'ids', 'boxes', 'pixelToMetres']),
+  outputSchema: objectSchema({ kind: STRING, floor: { type: ['string', 'null'] }, floors: listSchema(STRING), camera: { ...CAMERA_SCHEMA, type: ['object', 'null'] }, view: NULLABLE_STRING, pxPerMetre: NULLABLE_NUMBER, sills: { type: 'array' }, ids: listSchema(STRING), boxes: { type: 'array' }, painted: { type: 'array' }, facade: { type: 'object' }, section: { type: 'object' }, sections: { type: 'array' }, site: { type: 'object' }, elevation: { type: 'object' }, stack: { type: 'object' }, written: NULLABLE_STRING, record: NULLABLE_STRING, worldFile: NULLABLE_STRING, pixelToMetres: { ...PIXEL_TRANSFORM, type: ['object', 'null'] }, panels: listSchema(objectSchema({ floor: NULLABLE_STRING, pixelToMetres: PIXEL_TRANSFORM })) }, ['kind', 'floor', 'camera', 'view', 'pxPerMetre', 'sills', 'ids', 'boxes', 'pixelToMetres']),
   async run(args, context) {
     const out = args['out'] as string | undefined
     // VEW-62: the name is checked before anything is drawn.
@@ -3713,17 +3718,17 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
     const floor = allFloors ? undefined : floorArg(loaded.plan, args['floor'])
     const kind = args['kind'] as 'plan' | 'facade' | '3d' | 'eye' | 'section' | 'site' | 'elevation' | 'stack'
     const allowed: Record<string, readonly string[]> = {
-      plan: ['floor', 'frame', 'look', 'dimensions', 'ids', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'toward', 'sun', 'with_site', 'px_per_metre', 'leave_out'],
+      plan: ['floor', 'frame', 'look', 'dimensions', 'ids', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'toward', 'sun', 'with_site', 'px_per_metre', 'leave_out'],
       facade: ['side', 'look', 'colour'],
       '3d': ['floor', 'from', 'bearing', 'tilt', 'distance', 'eye_height', 'lens', 'room', 'camera', 'view', 'turn', 'tilt_by', 'roof', 'fit', 'sun', 'look'],
       eye: ['room', 'toward', 'eye_height', 'stand_at', 'at', 'look_at', 'lens', 'tilt', 'perspective', 'sun'],
-      section: ['cut', 'toward', 'look', 'dimensions', 'colour'],
+      section: ['cut', 'cuts', 'toward', 'look', 'dimensions', 'colour'],
       site: ['look'],
       elevation: ['room', 'wall', 'look', 'dimensions'],
       // SHT-45: the stacking diagram.
       stack: ['look', 'colour'],
     }
-    const stray = ['floor', 'frame', 'from', 'side', 'bearing', 'tilt', 'distance', 'lens', 'camera', 'view', 'turn', 'tilt_by', 'roof', 'room', 'toward', 'eye_height', 'stand_at', 'at', 'look_at', 'perspective', 'look', 'dimensions', 'ids', 'crop', 'crop_box', 'margin', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'fit', 'tile', 'sun', 'with_site', 'px_per_metre', 'leave_out', 'wall'].filter((key) => args[key] !== undefined && !allowed[kind]!.includes(key))
+    const stray = ['floor', 'frame', 'from', 'side', 'bearing', 'tilt', 'distance', 'lens', 'camera', 'view', 'turn', 'tilt_by', 'roof', 'room', 'toward', 'eye_height', 'stand_at', 'at', 'look_at', 'perspective', 'look', 'dimensions', 'ids', 'crop', 'crop_box', 'margin', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'fit', 'tile', 'sun', 'with_site', 'px_per_metre', 'leave_out', 'wall'].filter((key) => args[key] !== undefined && !allowed[kind]!.includes(key))
     if (kind === 'eye' && args['from'] !== undefined) throw new ToolRefusal('For kind=eye, at says where to stand (a door or opening of the room, an item, or a corner such as south-west) and stand_at a point; from is for kind=3d.')
     if (stray.length > 0) throw new ToolRefusal(`kind=${kind} takes ${allowed[kind]!.join(', ')}, not ${stray.join(', ')}.`)
     // VEW-93: a 3d view's one look is presentation, and no other kind has it.
@@ -3738,7 +3743,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
     if (args['px_per_metre'] !== undefined || args['leave_out'] !== undefined) throw new ToolRefusal(say('en', 'view.minimap.lookOnly'))
     // VEW-74: every floor side by side, for a plan only, with its look and sizes.
     if (allFloors && kind !== 'plan') throw new ToolRefusal(`floor=all draws every floor's plan side by side: it is for kind=plan. kind=${kind} takes one floor's id.`)
-    const besideAll = allFloors ? ['frame', 'ids', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'toward', 'sun', 'with_site', 'format', 'width', 'scale', 'aspect', 'paper_scale', 'paper'].filter((key) => args[key] !== undefined) : []
+    const besideAll = allFloors ? ['frame', 'ids', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'cuts', 'toward', 'sun', 'with_site', 'format', 'width', 'scale', 'aspect', 'paper_scale', 'paper'].filter((key) => args[key] !== undefined) : []
     if (besideAll.length > 0) throw new ToolRefusal(`floor=all takes look and dimensions, not ${besideAll.join(', ')}: name one floor for those.`)
     const plan = survey.plan
     // MSG-34: always the language worked out, so English asked on a plan in another language is English.
@@ -3760,6 +3765,15 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
       const { siteAnswer } = await import('./siteAnswer')
       return siteAnswer(plan, (args['look'] as LookName | undefined) ?? 'working', language, levelDisplay, size)
     }
+    // SHT-34: a set of sections, each with its own letter and title, instead of one cut and its toward.
+    const cuts = args['cuts'] === undefined ? null : asToolArg(() => cutsOf(args['cuts']))
+    if (cuts !== null && args['cut'] !== undefined) throw new ToolRefusal(say('en', 'view.sections.both'))
+    if (cuts !== null && args['toward'] !== undefined) throw new ToolRefusal(say('en', 'view.sections.toward'))
+    if (kind === 'section' && cuts !== null) {
+      if (cuts.length > 1 && (args['out'] !== undefined || args['format'] === 'svg')) throw new ToolRefusal(say('en', 'view.sections.oneFile'))
+      const { sectionSetAnswer } = await import('./sectionSetAnswer')
+      return sectionSetAnswer(plan, cuts, (args['look'] as LookName | undefined) ?? 'technical', language, levelDisplay, size, args['dimensions'] !== false, limits)
+    }
     if (kind === 'section') {
       const cut = args['cut'] as CutArg | undefined
       if (cut === undefined) throw new ToolRefusal('kind=section needs cut: the line to cut along, as {"from": [x, y], "to": [x, y]} in metres.')
@@ -3778,11 +3792,12 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
     const markWords = args['marks'] === undefined ? null : asToolArg(() => readMarks(args['marks'] as string[], 'marks'))
     if (kind === 'plan') {
       if (!markWords?.has('section') && (args['cut'] !== undefined || args['toward'] !== undefined)) throw new ToolRefusal('kind=plan takes cut and toward only with marks section, to draw a section\'s line on the plan; kind=section draws the section itself.')
-      if (markWords?.has('section') && args['cut'] === undefined) throw new ToolRefusal('marks section draws the line of a section on the plan: pass cut with the line.')
+      if (!markWords?.has('section') && cuts !== null) throw new ToolRefusal(say('en', 'view.sections.marks'))
+      if (markWords?.has('section') && args['cut'] === undefined && cuts === null) throw new ToolRefusal('marks section draws the line of a section on the plan: pass cut with the line.')
     }
     const marksAsk = markWords === null
       ? undefined
-      : marksAsked(markWords, args['cut'] === undefined ? null : asToolArg(() => sectionLineOf((args['cut'] as CutArg).from, (args['cut'] as CutArg).to, towardOf(args['toward'] as string | undefined, 'toward'), 'cut')))
+      : cuts !== null ? { ...marksAsked(markWords, null), sections: cuts } : marksAsked(markWords, args['cut'] === undefined ? null : asToolArg(() => sectionLineOf((args['cut'] as CutArg).from, (args['cut'] as CutArg).to, towardOf(args['toward'] as string | undefined, 'toward'), 'cut')))
     // ARE-15: the schedules' marks, by id, from the same rows as grid_schedule.
     const scheduled = marksAsk !== undefined && markWords?.has('schedule') === true ? { ...marksAsk, schedule: scheduleMarkLabels(survey) } : marksAsk
     // SHT-27: the access measurements, as what=access gives them against the brief beside the plan.

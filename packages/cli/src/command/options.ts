@@ -17,6 +17,8 @@ export interface OptionSpec {
   readonly takesValue: boolean
   /** One line for the command's help, after the option's name. */
   readonly help: string
+  /** SHT-34: the option may be given more than once; every value is kept, in order, in `lists`. */
+  readonly repeats?: true
 }
 
 export type OptionSpecs = Readonly<Record<`--${string}`, OptionSpec>>
@@ -33,6 +35,8 @@ export interface ParsedArgs {
   readonly positionals: readonly string[]
   /** A switch's value is `true`; any other option's value is its text. */
   readonly values: ReadonlyMap<string, string | true>
+  /** SHT-34: every value of an option that `repeats`, in the order given. */
+  readonly lists: ReadonlyMap<string, readonly string[]>
 }
 
 function optionList(specs: OptionSpecs): string {
@@ -53,6 +57,7 @@ export function parseOptions(command: string, args: readonly string[], specs: Op
   const repeated: string[] = []
   const values: string[] = []
   const seen = new Map<string, string | true>()
+  const lists = new Map<string, string[]>()
   const positionals: string[] = []
 
   for (let i = 0; i < args.length; i++) {
@@ -74,7 +79,7 @@ export function parseOptions(command: string, args: readonly string[], specs: Op
       // runs anyway, so the rest is read as best it can be.
       continue
     }
-    if (seen.has(name)) {
+    if (seen.has(name) && spec.repeats !== true) {
       repeated.push(`${name} was given more than once. Give it once.`)
       if (spec.takesValue && eq === -1) i++
       continue
@@ -92,6 +97,7 @@ export function parseOptions(command: string, args: readonly string[], specs: Op
       continue
     }
     seen.set(name, value)
+    if (spec.repeats === true) lists.set(name, [...(lists.get(name) ?? []), value])
   }
 
   const problems = [...unknown, ...repeated, ...values]
@@ -99,7 +105,7 @@ export function parseOptions(command: string, args: readonly string[], specs: Op
     const more = problems.length - 1
     throw new UsageError(more === 0 ? problems[0] : `${problems[0]} (and ${more} more problem${more === 1 ? '' : 's'})`)
   }
-  return { positionals, values: seen }
+  return { positionals, values: seen, lists }
 }
 
 /** The one plan file a command takes. */
@@ -117,6 +123,11 @@ export function onePlanFile(command: string, positionals: readonly string[]): st
 export function textOf(parsed: ParsedArgs, name: string): string | undefined {
   const value = parsed.values.get(name)
   return typeof value === 'string' ? value : undefined
+}
+
+/** SHT-34: every value of an option that `repeats`, in order; empty when it was not given. */
+export function textsOf(parsed: ParsedArgs, name: string): readonly string[] {
+  return parsed.lists.get(name) ?? []
 }
 
 export function helpText(usage: string, summary: string, specs: OptionSpecs): string {

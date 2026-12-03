@@ -53,6 +53,11 @@ describe("an elevation's and a section's title (VEW-92)", () => {
     expect(sectionTitle('B', ENGLISH_WORDS, 100)).toBe('Section B–B 1:100')
     expect(sectionTitle('A', ENGLISH_WORDS)).toBe('Section A–A')
   })
+
+  it('follows the letter with the section\'s own title, before its scale (SHT-34)', () => {
+    expect(sectionTitle('B', ENGLISH_WORDS, undefined, 'Through the stair')).toBe('Section B–B: Through the stair')
+    expect(sectionTitle('C', ENGLISH_WORDS, 100, 'Basement dig')).toBe('Section C–C: Basement dig 1:100')
+  })
 })
 
 describe('the band under a drawing at a paper scale (VEW-92)', () => {
