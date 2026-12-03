@@ -3687,6 +3687,9 @@ export const en = {
   'rooms.off.placed': "Line {line}: room '{room}' placed {side} of '{ref}', {from} m from its {end} end.",
   'rooms.off.none': "Line {line}: room '{room}' ({w} x {d} m) finds no free place along the long sides of '{ref}' within its length: place it by a side ('north of {ref}'), or write a rough line to let '{ref}' stretch to reach it.",
   'rooms.off.star': "Line {line}: room '{room}' placed off '{ref}' gives both its sizes: '*' has nothing to stretch to there.",
+  // WRT-116: an opening's set in its wall's depth on its line (`rooms/openingSet.ts`).
+  'rooms.openingSet.form': "Line {line}: opening '{id}' gives 'set' with no place: write 'set inside', 'set middle', 'set outside' or 'set <m>', the frame's depth in from the outside face.",
+  'rooms.openingSet.negative': "Line {line}: opening '{id}' is set {depth} m in from the outside face: a depth is 0 or more.",
   // WRT-113: a shopfront on a door line (`rooms/shopfront.ts`).
   'rooms.shopfront.only': "Line {line}: door '{id}' gives 'riser', 'transom' or 'at <m> from <side>', which belong to a shopfront: write 'shopfront' on the line, or leave them out.",
   'rooms.shopfront.part': "Line {line}: shopfront '{id}' states its door leaf: write 'part <leaf width> [x <leaf height>]', and 'at <m> from <side>' unless it is centred.",

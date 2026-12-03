@@ -32,6 +32,7 @@ import { canonical, planRevision } from './stamp'
 import { languageOfText, languageWords } from './language'
 import { factValueOf, metres, quotedWordsOf } from './words'
 import { shopfrontLine } from './shopfront'
+import { setWords } from './openingSet'
 import { siteLines } from './site'
 import { stairLines } from './stairs'
 import { buildingLines } from './buildings'
@@ -555,6 +556,8 @@ function openingLine(o: Opening, wall: Wall, plan: FloorPlan, polys: Map<string,
   if (o.opens !== undefined) line += `, part ${metres(o.opens.width)}${o.opens.height !== undefined ? ` x ${metres(o.opens.height)}` : ''}`
   // WRT-113: a shopfront's leaf, measured from the side its place is, and its stall riser.
   if (o.opens !== undefined || o.riser !== undefined) line += shopfrontLine(o.opens?.at, o.riser, from, dot(dir, COMPASS[from]!) > 0, o.width, Math.min(o.opens?.width ?? 0, o.width), metres)
+  // WRT-116: where its frame stands in the wall's depth.
+  line += setWords(o.set)
   if (o.type === 'door') {
     const kind = doorKindOf(o.kind)
     // A pair needs only the face it opens to; a door that slides, rolls or lifts, neither.

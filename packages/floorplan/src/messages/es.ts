@@ -3611,6 +3611,8 @@ export const es: Messages = {
   'rooms.off.placed': "Línea {line}: la estancia '{room}' colocada al {side} de '{ref}', a {from} m de su extremo {end}.",
   'rooms.off.none': "Línea {line}: la estancia '{room}' ({w} x {d} m) no encuentra sitio libre a lo largo de los lados largos de '{ref}' dentro de su longitud: colócala por un lado ('north of {ref}'), o escribe una línea rough para que '{ref}' se estire hasta ella.",
   'rooms.off.star': "Línea {line}: la estancia '{room}' colocada junto a '{ref}' da sus dos medidas: '*' no tiene hasta dónde estirarse ahí.",
+  'rooms.openingSet.form': "Línea {line}: el hueco '{id}' da 'set' sin lugar: escribe 'set inside', 'set middle', 'set outside' o 'set <m>', la profundidad del marco desde la cara exterior.",
+  'rooms.openingSet.negative': "Línea {line}: el hueco '{id}' está a {depth} m de la cara exterior: una profundidad es 0 o más.",
   'rooms.shopfront.only': "Línea {line}: la puerta '{id}' da 'riser', 'transom' o 'at <m> from <lado>', que son de un escaparate: escribe 'shopfront' en la línea, o quítalos.",
   'rooms.shopfront.part': "Línea {line}: el escaparate '{id}' indica su hoja: escribe 'part <ancho de hoja> [x <alto de hoja>]', y 'at <m> from <lado>' salvo que vaya centrada.",
   'rooms.shopfront.transomTwice': "Línea {line}: el escaparate '{id}' da dos veces la altura de su hoja, en 'part ... x <h>' y en 'transom': escribe una.",
