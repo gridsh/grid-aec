@@ -485,6 +485,7 @@
  *   shares of it, and the check says when the two disagree. The take-off measures each layer at
  *   its own thickness. An id no build-up has is said and read as none, never refused. Optional and
  *   never defaulted: a plan with none reads exactly as before (version 1).
+ *
  * C36 · A sloping ceiling (LVL-57)
  *   A room's `ceiling` MAY state its `slope`: two or three marks, each a point on the plan (C4)
  *   `at` and the ceiling's `height` there in metres from the room's floor. Two marks: the ceiling
