@@ -324,7 +324,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-122: three more, the brief's total area and where the difference goes.
   // SHT-42: one more, the clear_height figure's value.
   // CMD-122: two more, a wish's document and drawn_otherwise.
-  'packages/cli/src/mcp/briefTool.ts': [123, 'tools'],
+  // CMD-110: one more, the footprint's bound.
+  'packages/cli/src/mcp/briefTool.ts': [124, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.

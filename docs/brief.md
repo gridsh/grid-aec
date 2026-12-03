@@ -61,6 +61,8 @@ here too, as by every tool, and no brief is written.
   it covers (`area`), or both. With `measure: "inside"` (ARE-69) they are measured inside the
   outside walls: the sizes of the box round the ground floor's rooms, the area its gross internal
   area. Left out, `outside`.
+  With `bound` (CMD-110) the figures are `about` (the default, within 5%), `at_most` or `at_least`:
+  a plan within an at-most is met, and the line says "at most 42 x 30".
 - **Rooms that touch**: two rooms' names that must share a wall (`must`, `should`) or must not
   (`avoid`). Rooms kept apart are judged by the ways between them too: a door straight between
   them, or a way through other rooms by open gaps only (doorless openings and open edges), joins
