@@ -1459,6 +1459,11 @@ Everything on it is the model's own, as the 3D view, the IFC and the take-off re
   the ground floor's level when the site states none. It runs out to the picture's edges, and
   stops only where the building stands through the ground: it runs on under a house on its plinth
   and over a basement that reaches under the garden.
+- **Under the ground** (SHT-49), an elevation draws what the ground hides as dashed lines over the
+  paper that covers it: the walls, slab edges and plinth of every storey below the ground, cut at
+  the ground line, and each ramp that goes down, as a line from its lower end up to the ground. The
+  facade's `below` gives them. Every floor of the building is marked on every side, with its level
+  and name, even where nothing of it faces that side.
 - **The earth** under it is cut too (VEW-65): hatched as a material, over the picture's width,
   down to a metre under the lowest thing cut below the ground (`sectionEarthBelow` in
   [tolerances.md](tolerances.md)). The building's part below the ground is dug out of it, from the

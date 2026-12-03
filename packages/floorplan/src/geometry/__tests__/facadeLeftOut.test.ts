@@ -57,9 +57,13 @@ describe('what an elevation leaves out', () => {
     expect(found.find((f) => f.kind === 'context')!.ids).toEqual(['next-door'])
   })
 
-  it('lists a floor below the ground, which no elevation shows', () => {
+  it('lists a floor below the ground only when the elevation draws no part of it (SHT-49: a drawn one is dashed)', () => {
     const plan = house({ walls: [wall('cs', [0, 0], [8, 0], 'cellar'), wall('ce', [8, 0], [8, 6], 'cellar'), wall('cn', [8, 6], [0, 6], 'cellar'), wall('cw', [0, 6], [0, 0], 'cellar'), wall('s', [0, 0], [8, 0], 'ground'), wall('e', [8, 0], [8, 6], 'ground'), wall('n', [8, 6], [0, 6], 'ground'), wall('w', [0, 6], [0, 0], 'ground')], rooms: [{ id: 'r', name: 'Living', use: 'living', boundary: ['s', 'e', 'n', 'w'], floor: 'ground' }, { id: 'c', name: 'Cellar', use: 'storage', boundary: ['cs', 'ce', 'cn', 'cw'], floor: 'cellar' }], openings: [], types: undefined }, [{ id: 'cellar', name: 'Cellar', level: -1 }, { id: 'ground', name: 'Ground floor', level: 0 }])
-    const found = facadeLeftOut(plan, planFacade(plan, 'south'))
+    const facade = planFacade(plan, 'south')
+    expect(facade.below!.faces.some((f) => f.floor === 'cellar')).toBe(true)
+    expect(facadeLeftOut(plan, facade)).toEqual([])
+    const bare = { ...facade, below: undefined }
+    const found = facadeLeftOut(plan, bare)
     expect(found.map((f) => f.kind)).toEqual(['below-ground'])
     expect(found[0]!.ids).toEqual(['cellar'])
     expect(found[0]!.words).toContain('Cellar')

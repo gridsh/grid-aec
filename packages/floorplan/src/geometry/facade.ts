@@ -100,6 +100,7 @@ import { outlineKnown, slabOutline } from './outline'
 import { buildingPlan, isOutdoor, outdoorOnlyWalls } from './outdoor'
 import { KEPT_DRAWN, keptIn } from './kept'
 import { gridMarksOf, facadeGridMarks, type GridMark } from './gridMarks'
+import { facadeBelow, type FacadeBelow } from './facadeBelow'
 import { facadeDatums, type DatumReference, type PlanDatum } from './datums'
 import { facadePartyWalls, withUpstands, type FacadePartyWall, type FloorFront } from './facadePartyWalls'
 export type { FacadePartyWall } from './facadePartyWalls'
@@ -304,6 +305,8 @@ export interface FacadeMark {
   readonly level: number
   readonly u0: number
   readonly u1: number
+  /** SHT-49: a floor's name, only for a floor that has no face on this side: its mark stands on every side. */
+  readonly name?: string
 }
 
 export interface Facade {
@@ -353,6 +356,8 @@ export interface Facade {
   readonly guards: readonly FacadeGuard[]
   /** SHT-47: the structural grid lines it shows, left to right; left out when there are none. */
   readonly gridMarks?: readonly GridMark[]
+  /** SHT-49: the parts under the ground and the ramps going down, for a drawing to show dashed; left out when there are none. */
+  readonly below?: FacadeBelow
 }
 
 type Pair = readonly [number, number]
@@ -1325,6 +1330,18 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
   const u0 = Math.min(...faces.map((f) => f.u0))
   const u1 = Math.max(...faces.map((f) => f.u1))
   const marks = facadeMarks(plan, faces, levels, ground.level, u0, u1)
+  // SHT-49: every floor is marked on every side: one with no face on this side is marked over its own outline.
+  const unseen = floors.flatMap((f) => {
+    const env = envelope.floors.find((e) => e.floor === f.id)
+    const storey = elevations.floors.get(f.id)
+    if (levels.some((l) => l.floor === f.id) || env === undefined || env.outline === null || env.outline.length === 0 || storey === undefined) return []
+    const us = env.outline.flatMap((polygon) => polygon.flatMap((ring) => ring.map(([x, y]) => dot({ x, y }, across))))
+    if (us.length === 0) return []
+    return [{ kind: 'floor' as const, floor: f.id, level: storey.floorLevel, u0: fine(Math.min(...us)), u1: fine(Math.max(...us)), name: f.name || f.id }]
+  })
+  if (unseen.length > 0) marks.push(...unseen)
+  marks.sort((a, b) => a.level - b.level)
+  const below = facadeBelow(plan, faces, (u) => facadeGroundAt({ ground }, u), (a, b) => facadeGroundLine({ ground }, a, b), across)
   const wallIds = new Set(faces.flatMap((f) => (f.wall === null ? [] : [f.wall])))
   const openingIds = new Set(faces.flatMap((f) => f.openings.map((o) => o.id)))
   const columnIds = new Set(faces.flatMap((f) => (f.column === undefined ? [] : [f.column])))
@@ -1366,7 +1383,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     extent: {
       u0,
       u1,
-      bottom: Math.min(ground.level, ...facadeGroundLine({ ground }, u0, u1).map(([, z]) => z), ...faces.map((f) => f.bottom)),
+      bottom: Math.min(ground.level, ...facadeGroundLine({ ground }, u0, u1).map(([, z]) => z), ...faces.map((f) => f.bottom), ...unseen.map((m) => m.level)),
       top: Math.max(...faces.map((f) => f.top))
     },
     walls: plan.walls.filter((w) => wallIds.has(w.id)).map((w) => w.id).filter((id, i, all) => all.indexOf(id) === i),
@@ -1375,6 +1392,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     // ARE-91: the site's named datums, drawn across the facade at their levels.
     ...facadeDatums(plan),
     items: (plan.items ?? []).filter((item) => itemIds.has(item.id)).map((item) => item.id),
+    ...(below === null ? {} : { below }),
     ...gridMarksOf(facadeGridMarks(plan, { across, u0, u1 }, levels.map((l) => l.floor))),
     ...(partIds.length === 0 ? {} : { parts: partIds }),
     ...(party.lines.length === 0 ? {} : { partyWalls: party.lines }),

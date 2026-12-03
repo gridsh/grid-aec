@@ -3,7 +3,7 @@
  *
  * An elevation draws walls, openings, slabs, roofs, columns, dormers and the facade's parts
  * (SHT-63), the ground, and a wall's material (SHT-35). It draws no door's, window's or glass wall's
- * material, nothing below the ground, and none of the site's things or the shapes round the
+ * material, nothing of a floor it draws no part of under the ground (SHT-49), and none of the site's things or the shapes round the
  * plan. A person or an agent who describes the picture must not call it complete while the plan
  * states such a part, so each answer lists them. Pure: the plan and its facade in, plain data
  * out, neither changed. Nothing is listed for a plan that states none of them.
@@ -49,12 +49,13 @@ export function facadeLeftOut(plan: FloorPlan, facade: Facade): readonly FacadeL
   const made = [...walls, ...openings].filter((part) => part.material !== undefined)
   if (made.length > 0) add('material', made.map((part) => part.id), said('drawing.facade.leftOut.material', { materials: list(unique(made.map((part) => part.material!))), ids: list(made.map((part) => part.id)) }))
 
-  // Floors whose top is at or under the lowest ground: nothing below the ground is seen.
+  // Floors whose top is at or under the lowest ground, and which the elevation does not draw dashed.
   const levels = floorElevations(plan).floors
   const flat = tolerance('lengthEqual')
   const buried = planFloors(plan).filter((floor) => {
     const level = levels.get(floor.id)
-    return level !== undefined && level.floorLevel + level.clearHeight <= facade.ground.level + flat
+    // SHT-49: a floor the elevation draws dashed under the ground is not left out.
+    return level !== undefined && level.floorLevel + level.clearHeight <= facade.ground.level + flat && !(facade.below?.faces ?? []).some((face) => face.floor === floor.id)
   })
   if (buried.length > 0) add('below-ground', buried.map((floor) => floor.id), said('drawing.facade.leftOut.belowGround', { floors: list(buried.map((floor) => floor.name || floor.id)) }))
 

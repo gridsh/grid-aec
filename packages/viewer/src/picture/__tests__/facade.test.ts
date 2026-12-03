@@ -288,3 +288,33 @@ describe('the ground through spot levels (VEW-86)', () => {
     expect(tags(svg, 'facade-below-ground')[0]).toMatch(/^<path /)
   })
 })
+
+describe('parts under the ground (SHT-49)', () => {
+  const cellar = (): FloorPlan =>
+    parseFloorPlan({
+      version: '1',
+      floors: [{ id: 'b1', name: 'B1', level: -3 }, { id: 'g', name: 'Ground', level: 0 }],
+      walls: [
+        wall('bs', [0, 0], [8, 0], 'b1'), wall('be', [8, 0], [8, 3], 'b1'), wall('bn', [8, 3], [0, 3], 'b1'), wall('bw', [0, 3], [0, 0], 'b1'),
+        wall('gs', [0, 0], [8, 0], 'g'), wall('ge', [8, 0], [8, 6], 'g'), wall('gn', [8, 6], [0, 6], 'g'), wall('gw', [0, 6], [0, 0], 'g'),
+      ],
+      rooms: [],
+      openings: [],
+      ramps: [{ id: 'ramp', from: 'b1', to: 'g', width: 3, run: [[1, 1], [7, 1]] }],
+    })
+
+  it('draws them dashed over the paper that hides the ground, and marks B1 on a side that shows none of it', () => {
+    for (const side of ['south', 'north'] as const) {
+      const svg = facadeToSvg(cellar(), { side, look: 'technical' })
+      expect(tags(svg, 'facade-below-ground')).toHaveLength(1)
+      expect(svg.indexOf('facade-below-ground')).toBeLessThan(svg.indexOf('facade-underground'))
+      expect(tags(svg, 'facade-underground')[0]).toContain('stroke-dasharray')
+      expect(tags(svg, 'facade-underground-ramp')).toHaveLength(1)
+      expect(svg).toContain('B1')
+    }
+  })
+
+  it('draws nothing dashed for a building with nothing below the ground', () => {
+    expect(tags(facadeToSvg(house(), { side: 'south' }), 'facade-underground')).toHaveLength(0)
+  })
+})
