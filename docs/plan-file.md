@@ -610,7 +610,6 @@ level, is set against none. A lift shaft is drawn with a cross in it, corner to 
 are one lift, however many floors it serves, named by the name its rooms share (else its lowest
 room's name or id): `grid describe` says each lift once with its floors, and a brief's count of
 lifts counts lifts, not lift rooms, an inclined lift among them. A floor no stair joins to the ground floor
-`lift_out_of_line`). A lift shaft is drawn with a cross in it, corner to corner, on every floor
 is said not to be checked. A floor above the ground with nothing on it to reach it by (no room
 used as a stair or a lift, and no stair or ramp stated from or to it) is a finding,
 `floor/no-stair`, when the plan draws a ground floor; its fix is the rooms-text line that adds a
