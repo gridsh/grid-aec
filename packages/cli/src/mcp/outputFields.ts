@@ -137,7 +137,6 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   core: `Core area (stairs, lifts, shafts). ${M2}`,
   coreShare: `Core as a share of the floor. A ratio from 0 to 1, no unit.`,
   cornice: `a run's cornice length along its wall units' front, or null when it states none. ${M}`,
-  corner: 'How a wall run is measured at its corners: long, short or centre.',
   cost: 'A cost: an amount and its currency.',
   couldNotKeep: LIST('things the change could not keep, with why'),
   count: `How many. ${COUNT}`,
@@ -435,8 +434,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   outside: LIST('things outside'),
   // WRT-107: a taped overall's faces, each its wall's outside face or not.
   outsideFaces: 'For each face of a taped overall, whether it is its wall\'s outside face.',
-  // WRT-107: a taped angle's corner.
-  corner: LIST('the two walls that meet at a corner, by id'),
+  // WRT-107: a taped angle's corner. ARE-124: the wall panels' corner rule.
+  corner: `${LIST('the two walls that meet at a corner, by id')} In the wall panels, how a wall run is measured at its corners: long, short or centre.`,
   overhang: `how far a worktop reaches past the units' front. ${M}`,
   overlaps: LIST('overlaps'),
   page: `The page of a long answer, from 1. ${COUNT}`,
