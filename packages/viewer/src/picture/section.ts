@@ -25,7 +25,7 @@
  * Pure: no DOM, no React.
  */
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import type { Bounds, PlanSection, SectionChain, SectionLine, SectionPiece, Vec2 } from '@ongrid/floorplan/geometry'
+import type { Bounds, PlanSection, PlanState, SectionChain, SectionLine, SectionPiece, Vec2 } from '@ongrid/floorplan/geometry'
 import { hatchRings, levelText, limit, metresText, planSection, sectionBuildUp, sectionChains, sectionEarth, sectionGroundLine } from '@ongrid/floorplan/geometry'
 import { buildUpNodes } from './sectionBuildUp'
 import { estimateTextWidth } from '../canvas2d/labelPlacement'
@@ -53,6 +53,7 @@ import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { sectionContextNodes } from './sectionContext'
 import { beyondPart, sectionTiers } from './sectionDepth'
 import { gridHeadroomPx, gridMarkNodes } from './gridMarks'
+import { phaseSideOf, withSectionPhases } from './phaseSides'
 
 export interface SectionPictureOptions {
   /** Width in pixels. 1200 by default. */
@@ -85,6 +86,8 @@ export interface SectionPictureOptions {
   readonly colourBy?: 'use'
   /** SHT-62: the layers in the cut walls, slabs and roofs, the footings, ceiling voids and roof falls. On by default. */
   readonly buildUps?: boolean
+  /** SHT-40: on a plan with phases, the building before the work or after it (the default), its work marked and keyed (`phaseSides.ts`). */
+  readonly state?: PlanState
 }
 
 /** A section's picture, with the section it was drawn from, for the words that go with it. */
@@ -279,7 +282,7 @@ function sectionKey(section: PlanSection, label: string, width: number, look: Lo
  * what it took under it.
  */
 export function sectionPicture(plan: FloorPlan, line: SectionLine, options: SectionPictureOptions = {}): SectionPicture {
-  const section = planSection(plan, line)
+  const section = planSection(plan, line, options.state)
   const look = lookOf(options.look)
   const label = options.label ?? 'A'
   const tongue = sectionWords(plan, options.language)
@@ -542,6 +545,8 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   const key = keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }, options.title, buildUp?.notes ?? []), usesKeyBand(tinted, look, tongue, width))
   const cutRooms = new Set(section.rooms.map((r) => `${r.floor}\u0000${r.room}`)).size
   const title = drawingText(tongue, cutRooms === 1 ? 'drawing.section.title.one' : 'drawing.section.title.many', { section: said('drawing.section.name', { label }), count: cutRooms })
-  const picture: SectionPicture = { width, height, view, look, rooms: cutRooms, undecidedDoors: [], nodes, key, title, section, chains }
+  // SHT-40: the work of its state marked, and keyed under its own band.
+  const phased = withSectionPhases({ nodes, key, look, metresPerPixel: mpp, paperScale: options.paperScale, width, words: tongue }, section, phaseSideOf(plan, options.state))
+  const picture: SectionPicture = { width, height, view, look, rooms: cutRooms, undecidedDoors: [], nodes: phased.nodes, key: phased.key, title, section, chains }
   return tongue.language === DEFAULT_LANGUAGE ? picture : { ...picture, language: tongue.language }
 }

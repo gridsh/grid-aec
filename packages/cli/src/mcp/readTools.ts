@@ -8,7 +8,7 @@
  * output schema. Names and ids that come from the plan file are quoted.
  */
 import { firmPlaceLine } from '../firm/pointer'
-import { FACADE_SIDES, MEASURES, headroomMeasure, SITE_THING_WORDS, porchWalls, shadowPlan, openingGlazed, floorsWithNoStair, servingRooms, planFlats, planFloors, planHasFinishes, planHasTypes, cameraInsideWall, compassPoint, drawingBearing, findView, floorOf, idsInPhase, phaseCounts, planHasPhases, itemFootprint, itemKindWord, kindWords, limit, oneInText, planOrientation, pointInPolygon, planStoreys, buildingHeights, groundLevel, levelText, facadeGroundLine, facadeLeftOut, type HeightFrom, metresText, slopeText, soundBays, tolerance, traceFloor, viewSetting, wrapDegrees, type Bounds, type CameraRecord, type FacadeSide, type FloorPlan, type HeadroomBand, type PlanFix, type PlanSun } from '@ongrid/floorplan/geometry'
+import { FACADE_SIDES, MEASURES, headroomMeasure, SITE_THING_WORDS, porchWalls, shadowPlan, openingGlazed, floorsWithNoStair, servingRooms, planFlats, planFloors, planHasFinishes, planHasTypes, cameraInsideWall, compassPoint, drawingBearing, findView, floorOf, idsInPhase, phaseCounts, planHasPhases, itemFootprint, itemKindWord, kindWords, limit, oneInText, planOrientation, pointInPolygon, planStoreys, buildingHeights, groundLevel, levelText, facadeGroundLine, facadeLeftOut, type HeightFrom, metresText, slopeText, soundBays, tolerance, traceFloor, viewSetting, wrapDegrees, type Bounds, type CameraRecord, type FacadeSide, type FloorPlan, type HeadroomBand, type PlanFix, type PlanState, type PlanSun } from '@ongrid/floorplan/geometry'
 import { CAMERA_FITS, CameraRefused, framedCamera, lensProblem, settingOfCamera, type CameraAsk, type CameraFit } from '../draw/cameraAsk'
 import { PATH_MAX, PathRefused, quoted } from '../fs/projectFiles'
 import { PictureOutRefused, pictureExtension, pngSize, pngToPdf, writePicture } from '../draw/pictureFiles'
@@ -3496,7 +3496,7 @@ function peopleLook(look: ReturnType<typeof pictureLook>): string | null {
   return null
 }
 
-async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, language: Language = 'en', display?: Display, size?: PictureSize, limits: readonly HeightLimitLine[] = []): Promise<ViewAnswer> {
+async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, language: Language = 'en', display?: Display, size?: PictureSize, limits: readonly HeightLimitLine[] = [], state?: PlanState): Promise<ViewAnswer> {
   if (args['side'] === undefined) throw new ToolRefusal(`kind=facade needs side: the side of the drawing to draw, one of ${FACADE_SIDES.join(', ')} (north is the top of the drawing).`)
   const side = args['side'] as FacadeSide
   const asked = (args['look'] as LookName | undefined) ?? 'working'
@@ -3505,9 +3505,9 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
   const { elevationTitle } = await import('@ongrid/viewer/src/picture/sideTitle')
   const { ENGLISH_WORDS } = await import('@ongrid/viewer/src/picture/words')
   // VEW-92: refused before it is drawn when it would be too large at the paper scale asked.
-  if (size?.paperScale !== undefined) checkPaperFits(size.paperScale, (scale) => facadePaperPixels(plan, side, scale, limits), size.scale)
+  if (size?.paperScale !== undefined) checkPaperFits(size.paperScale, (scale) => facadePaperPixels(plan, side, scale, limits, state), size.scale)
   // ARE-100: the person's height limit from the brief, drawn dashed over the buildings it is for.
-  const view = await facadeView(plan, { side, look: asked, language, ...(display ? { display } : {}), ...(size === undefined ? {} : { size }), limits, ...(args['colour'] === 'use' ? { colourBy: 'use' as const } : {}) })
+  const view = await facadeView(plan, { side, look: asked, language, ...(display ? { display } : {}), ...(size === undefined ? {} : { size }), limits, ...(args['colour'] === 'use' ? { colourBy: 'use' as const } : {}), ...(state === undefined ? {} : { state }) })
   const { facade } = view
   const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`
   const units = display ?? displayFor(undefined, undefined, plan, language)
@@ -3832,7 +3832,10 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
     const limits = kind === 'facade' || kind === 'section' ? briefHeightLimitLines(project, planFile, plan, levelDisplay ?? displayFor(undefined, undefined, plan, language)) : []
     // SHT-45: a section and a facade are coloured by use only.
     if ((kind === 'facade' || kind === 'section') && args['colour'] !== undefined && args['colour'] !== 'use') throw new ToolRefusal(`kind=${kind} takes colour use, to fill each room by its use; ${JSON.stringify(args['colour'])} is for kind=plan.`)
-    if (kind === 'facade') return facadeAnswer(plan, args, language, levelDisplay, size, limits)
+    // SHT-40: a facade or a section of the demolition or proposed plan is drawn in its state, its work marked and keyed.
+    const sideState: PlanState | undefined = args['state'] === 'demolition' ? 'before' : args['state'] === 'proposed' ? 'after' : undefined
+    const sidePlan = sideState === undefined ? plan : loaded.plan
+    if (kind === 'facade') return facadeAnswer(sidePlan, args, language, levelDisplay, size, limits, sideState)
     // SHT-45: the stacking diagram. Loaded only for a stack.
     if (kind === 'stack') {
       const { stackAnswer } = await import('./stackAnswer')
@@ -3860,7 +3863,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
       const line = asToolArg(() => sectionLineOf(cut.from, cut.to, towardOf(args['toward'] as string | undefined, 'toward'), 'cut'))
       // Loaded only for a section: the drawing and the words that go with it.
       const { sectionAnswer } = await import('./sectionAnswer')
-      return sectionAnswer(plan, line, (args['look'] as LookName | undefined) ?? 'technical', language, levelDisplay, size, args['dimensions'] !== false, limits, args['colour'] === 'use' ? 'use' : undefined)
+      return sectionAnswer(sidePlan, line, (args['look'] as LookName | undefined) ?? 'technical', language, levelDisplay, size, args['dimensions'] !== false, limits, args['colour'] === 'use' ? 'use' : undefined, undefined, sideState)
     }
     // VEW-113: one wall of a room from inside. Loaded only for an interior elevation.
     if (kind === 'elevation') {

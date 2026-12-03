@@ -491,7 +491,10 @@ answer says the state it read. `grid_find state=both` finds among every part, de
 ones too; its `view` carries the state on to `grid_view`. `grid_areas state=both` is the area
 table of the work, `grid_describe state=both` the building before and then after, and
 `grid_view state=demolition` and `state=proposed` the demolition and proposed plans
-([areas.md](areas.md#before-and-after-the-work)).
+([areas.md](areas.md#before-and-after-the-work)). With `kind=facade` or `kind=section` they are
+the elevation or section before the work, its parts to be demolished dashed, and after it, its
+new parts toned, each with a key naming the state; left out, a facade or section of a plan with
+phases is drawn after the work with its new parts toned (SHT-40).
 
 Each answer carries a `view`, the arguments of `grid_view` that show it: `grid_find`'s picks its
 parts out in one colour (`highlight`, their ids), and `grid_count`'s colours each group of the

@@ -4,7 +4,7 @@
  * section is asked for.
  */
 import type { PixelTransform } from '../draw/pictureTransform'
-import type { FloorPlan } from '@ongrid/floorplan/geometry'
+import type { FloorPlan, PlanState } from '@ongrid/floorplan/geometry'
 import { levelText, sectionGroundLine, type PlanSection, type SectionLine } from '@ongrid/floorplan/geometry/section'
 import { sectionBuildUp } from '@ongrid/floorplan/geometry/sectionBuildUp'
 import type { SectionChain } from '@ongrid/floorplan/geometry/sectionDimensions'
@@ -43,12 +43,13 @@ function chainLines(chains: readonly SectionChain[]): string[] {
 }
 
 /** MSG-11: the picture's own words are in `language`; the answer's text stays the tool's English, as a facade's does. */
-export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits: readonly HeightLimitLine[] = [], colourBy?: 'use', named?: { readonly label: string; readonly title?: string }): Promise<Answer & { readonly image: NonNullable<Answer['image']>; readonly picture: { readonly svg?: () => string; readonly bounds: null; readonly pixelToMetres?: PixelTransform } }> {
+export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: LookName, language?: Language, display?: Display, size?: PictureSize, dimensions = true, limits: readonly HeightLimitLine[] = [], colourBy?: 'use', named?: { readonly label: string; readonly title?: string }, state?: PlanState): Promise<Answer & { readonly image: NonNullable<Answer['image']>; readonly picture: { readonly svg?: () => string; readonly bounds: null; readonly pixelToMetres?: PixelTransform } }> {
   const look = asked === drawingLook(asked) ? asked : `${drawingLook(asked)} (asked as ${asked})`
   // VEW-92: refused before it is drawn when it would be too large at the paper scale asked.
   const paper = size?.paperScale
-  if (paper !== undefined) checkPaperFits(paper, (scale) => sectionPaperPixels(plan, line, scale, { ...(language === undefined ? {} : { language }), ...(display === undefined ? {} : { display }), dimensions, limits }), size?.scale)
-  const view = await sectionView(plan, line, asked, language, display, size, dimensions, limits, colourBy, named)
+  if (paper !== undefined) checkPaperFits(paper, (scale) => sectionPaperPixels(plan, line, scale, { ...(language === undefined ? {} : { language }), ...(display === undefined ? {} : { display }), dimensions, limits, ...(state === undefined ? {} : { state }) }), size?.scale)
+  // SHT-40: on a plan with phases, the building in the state asked, its work marked.
+  const view = await sectionView(plan, line, asked, language, display, size, dimensions, limits, colourBy, named, state)
   const { section, chains } = view
   const walls = section.parts.filter((p) => p.kind === 'wall').length
   const stairs = section.parts.filter((p) => p.kind === 'stair').length

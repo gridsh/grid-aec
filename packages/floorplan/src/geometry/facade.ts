@@ -60,8 +60,8 @@
  * straight pieces the outline follows it by, each standing for the wall. Pure, and never throws.
  */
 
-import { planInState } from './phases'
 import { curtainWallOf, type CurtainSpacing } from './curtainWall'
+import { planInState, planStandingIn, type PlanState } from './phases'
 import type { MultiPolygon, Polygon } from 'polygon-clipping'
 import polygonClipping from 'polygon-clipping'
 import type { FloorPlan, Opening, Wall } from './plan'
@@ -975,15 +975,18 @@ function joinRun(run: readonly DrawnFace[]): DrawnFace[] {
 
 const KIND_ORDER: Readonly<Record<FacadeFaceKind, number>> = { plinth: 0, slab: 1, column: 2, wall: 3, roof: 4, 'roof-plane': 5, parapet: 6, item: 7, part: 8 }
 
-/** The facade of one side of the building. See the module's header. */
-export function planFacade(stated: FloorPlan, side: FacadeSide): Facade {
+/**
+ * The facade of one side of the building. See the module's header. SHT-40: in the state asked,
+ * the building after the work unless before is asked.
+ */
+export function planFacade(stated: FloorPlan, side: FacadeSide, state: PlanState = 'after'): Facade {
   // SHT-25: kept with a frozen plan: a sheet sizes each elevation on its page, then draws it.
-  return keptIn(KEPT_DRAWN, stated, `facade\u0000${side}`, () => workOutFacade(stated, side))
+  return keptIn(KEPT_DRAWN, stated, `facade\u0000${side}${state === 'after' ? '' : '\u0000before'}`, () => workOutFacade(stated, side, state))
 }
 
-function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
-  // CNT-10: the facade as it will be after the work.
-  const plan = planInState(withPatterns(stated), 'after')
+function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): Facade {
+  // CNT-10: the facade as it will be after the work; SHT-40: or as it stands before it.
+  const plan = state === 'after' ? planInState(withPatterns(stated), state) : planStandingIn(withPatterns(stated), state)
   const direction = SIDE_DIRECTION[side]
   // Looking against the side's way, the right hand points this way.
   const across = { x: -direction.y + 0, y: direction.x + 0 }

@@ -72,7 +72,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-111: three more, the help of --from, --tilt and --distance.
   // VEW-111: the refusals of the camera options of grid draw --3d.
   // SHT-45: one fewer, the help of --colour now comes from the message files.
-  'packages/cli/src/command/draw.ts': [53, 'command'],
+  // SHT-40: three more, the help of --state and its two refusals.
+  'packages/cli/src/command/draw.ts': [56, 'command'],
   'packages/cli/src/command/drawCamera.ts': [5, 'command'],
   'packages/cli/src/command/labelsArg.ts': [2, 'command'],
   'packages/cli/src/command/drawShow.ts': [4, 'command'],

@@ -5841,6 +5841,11 @@ export const en = {
   'drawing.key.existingWall': 'Existing wall',
   'drawing.key.newWall': 'New wall',
   'drawing.key.demolished': 'To be demolished',
+  // SHT-40: an elevation's or a section's key on a plan with phases: the state it draws and its phases.
+  'drawing.key.existing': 'Existing',
+  'drawing.key.newWork': 'New work',
+  'drawing.phase.before': 'Existing, before the work',
+  'drawing.phase.after': 'Proposed, after the work',
   'drawing.key.newOpening': 'New opening in an existing wall',
   'drawing.demolishedRoom': '{name}, to be demolished',
   'view.phases.work': 'The plan marks its work: {total} to be demolished ({walls} walls, {openings} openings, {rooms} rooms), drawn dashed and in the key as "to be demolished", the same count grid_check gives; {new} new. Measures and checks read the building after the work.',

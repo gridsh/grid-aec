@@ -103,6 +103,26 @@ export function planInState<P extends FloorPlan>(plan: P, state: PlanState): P {
   return withRebuilds({ ...plan, walls, openings, rooms }, rebuildsIn(plan, read.wall))
 }
 
+/**
+ * SHT-40: the building as it stands in one state, a plan of that state alone: `planInState` with
+ * every phase and the base taken off, so a reader that reads the plan after the work again (the
+ * outlines an elevation is worked out from) keeps the parts to be demolished before it. A plan with
+ * no phases is returned as it is.
+ */
+export function planStandingIn<P extends FloorPlan>(plan: P, state: PlanState): P {
+  if (!planHasPhases(plan)) return plan
+  const inState = planInState(plan, state)
+  const plain = <T extends { readonly phase?: Phase }>(part: T): T => {
+    if (part.phase === undefined) return part
+    const own: { phase?: Phase } = { ...part }
+    delete own.phase
+    return own as T
+  }
+  const stood: { base?: unknown } = { ...inState, walls: inState.walls.map(plain), openings: inState.openings.map(plain), rooms: inState.rooms.map(plain) }
+  delete stood.base
+  return stood as P
+}
+
 /** The ids of the parts read in this phase. */
 export function idsInPhase(plan: FloorPlan, phase: Phase): Set<string> {
   const ids = new Set<string>()

@@ -638,6 +638,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
       paperScale: textOf(parsed, '--paper-scale'),
       paper: textOf(parsed, '--paper'),
       stack: parsed.values.has('--stack'),
+      state: textOf(parsed, '--state'),
     })
     const { scale, look } = checkDrawRequest(request)
     if (drawsPng(request) && request.out === undefined && io.stdoutIsTerminal) {
