@@ -64,13 +64,15 @@ export interface WrittenStamp {
   readonly boundaries: Readonly<Record<string, string>>
   /** WRT-87: the rooms text the plan was written from, as it was written. */
   readonly text?: string
+  /** CMD-106: the version of Grid that wrote the plan. Not part of `revision`; plans written earlier have none. */
+  readonly gridVersion?: string
 }
 
 /** WRT-87: with `text`, the rooms text it was written from is kept beside the stamp, for the read-back. */
-export function stampFor(plan: Pick<FloorPlan, 'walls' | 'rooms' | 'openings' | 'floors'>, text?: string): WrittenStamp {
+export function stampFor(plan: Pick<FloorPlan, 'walls' | 'rooms' | 'openings' | 'floors'>, text?: string, gridVersion?: string): WrittenStamp {
   const boundaries: Record<string, string> = {}
   for (const room of plan.rooms) boundaries[room.id] = boundaryPrint(room)
-  return { from: 'rooms', revision: planRevision(plan), boundaries, ...(text === undefined ? {} : { text }) }
+  return { from: 'rooms', revision: planRevision(plan), boundaries, ...(text === undefined ? {} : { text }), ...(gridVersion === undefined ? {} : { gridVersion }) }
 }
 
 /** The rooms of a plan written rooms first whose boundary was changed since Grid worked it out. */

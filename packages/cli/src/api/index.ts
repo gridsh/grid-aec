@@ -12,6 +12,7 @@
  * The names are the tool server's, in the words of code: `compileRooms` is `grid_write_rooms`
  * on a new plan, `checkPlan` is `grid_check`, `planAreas` is `grid_areas`, `planToSvg` is `grid draw`'s SVG.
  */
+import { GRID_VERSION } from '../gridVersion'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { compileRoomsText, everyProblem, languageOfText, problemLines, stampFor, writtenSite } from '@ongrid/floorplan/rooms'
 import { FloorPlanSchema, statedItem, statedOpening, statedWall } from '@ongrid/floorplan/types/floorplan'
@@ -107,7 +108,7 @@ export function compileRooms(text: string): RoomsWritten | Refused {
     if (plan.site !== undefined) file['site'] = writtenSite(undefined, plan.site)
     if (plan.items !== undefined) file['items'] = plan.items.map((item) => statedItem(item))
     if (result.name !== null && result.name !== '') file['name'] = result.name
-    file['written'] = stampFor(plan, text.normalize('NFC'))
+    file['written'] = stampFor(plan, text.normalize('NFC'), GRID_VERSION)
     const copy = JSON.parse(JSON.stringify(file)) as PlanFile
     const read = readInMemory(copy)
     return {

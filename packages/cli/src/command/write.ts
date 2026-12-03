@@ -13,6 +13,7 @@
  *
  * The tool server's `grid_write_rooms` does the same through `writeRoomsIntoProject`.
  */
+import { GRID_VERSION } from '../gridVersion'
 import { doorsThatChangedRooms, expandPatterns, floorOf, floorsWithNoStair, indexPlan, itemKindWord, itemRoom, mergeBase, planBounds, planFloors, roomShapes, validatePlan, withPatterns, type FloorPlan, type TapedRow } from '@ongrid/floorplan/geometry'
 import { english, name, num, said, type Said } from '@ongrid/floorplan/messages'
 import { baseNamedIn, carryFacts, compileRoomsText, keptTypes, everyProblem, itemsFollowWalls, languageOfText, ownParts, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
@@ -498,7 +499,7 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   // SHT-14: the `plan` line's name stays in the plan; without one, the file's name stays.
   if (result.name !== null && result.name !== '') next['name'] = result.name
   // WRT-87: with the text it was written from, which the read-back gives again while it writes the plan as it is.
-  next['written'] = stampFor(plan, text.normalize('NFC'))
+  next['written'] = stampFor(plan, text.normalize('NFC'), GRID_VERSION)
   // BRF-1: whether this is the plan's first write, before it is written.
   const first = own === null || nothingToLose(own)
   const written = project.relative(dryRun ? project.resolve(planFile) : project.writeFile(planFile, `${JSON.stringify(next, null, 2)}\n`))
