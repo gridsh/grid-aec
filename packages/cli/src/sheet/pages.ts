@@ -824,7 +824,7 @@ export function sheetPages(loaded: LoadedPlan, words: SheetWords | null, layout:
   const own = loaded.plan.name ?? loaded.plan.site?.name ?? options.name
   const name = layout === 'client' ? words?.name ?? own : own
   const w = wordsIn(options.language ?? DEFAULT_LANGUAGE)
-  const bodies: Body[] = layout === 'client'
+  const built: Body[] = layout === 'client'
     ? clientBodies(loaded, words, own, w, options.date, options.accessNotes)
     : layout === 'access'
       ? accessSheetBodies(loaded, own, w, options.access ?? readAccess(undefined, '', loaded.plan))
@@ -833,9 +833,8 @@ export function sheetPages(loaded: LoadedPlan, words: SheetWords | null, layout:
         : checkBodies(loaded, own, w, options.date)
   // SHT-31: the trace image's page, after the floors it was drawn for (not on the access sheet).
   const drawn = layout === 'access' ? [] : drawnFromBodies(loaded, options.trace, name, w)
-  const bodies = drawn.length === 0 ? built : afterFloors(built, drawn[0]!)
+  const bodies: Body[] = drawn.length === 0 ? built : [...afterFloors(built, drawn[0]!)]
   if (options.review !== undefined) bodies.push(...reviewBodies(options.review, name, w, (day) => dateText(day, w)))
-  const built = layout === 'client'
   const date = dateText(options.date, w)
   const label = w.say('label')
   const pages = bodies.map((body, i): SheetPage => ({
