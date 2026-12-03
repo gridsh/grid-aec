@@ -18,7 +18,10 @@ import { FACADE_SIDES, cameraRecord, findView, planFloors, resolveFloor, sitePla
 import { pictureToPng } from '../draw/drawPlan'
 import { pixelTransform, type PixelTransform } from '../draw/pictureTransform'
 import { buildingPictureFrame, facadePicture, pictureToSvg, planPicture, sitePlanPicture, type Picture } from '@ongrid/viewer/src/picture'
-import { drawShowOf } from './drawShow'
+import { COLOUR_BY, drawShowOf, type DrawShow } from './drawShow'
+import { askPlan, fieldOf, QueryRefused } from '../quantities/query'
+import { paintByField } from '../quantities/colourBy'
+import { surveyPlan } from '../quantities/survey'
 import { floorOption, PlanRefused, type LoadedPlan } from './plan'
 import { nothingToDraw } from './planFile'
 import { say } from '@ongrid/floorplan/messages'
@@ -48,7 +51,7 @@ export const DRAW_OPTIONS: OptionSpecs = {
   '--frame': { takesValue: true, help: say('en', 'view.frame.flag') },
   '--look': { takesValue: true, help: 'How the plan is drawn: technical (the default: black on white, lines in millimetres on paper) or working (as on screen, on light paper). Not with --3d.' },
   '--hide': { takesValue: true, help: 'Parts to leave off, joined by commas: title, key, notes, sketch, dimensions, areas, swings, warnings, above (the dashed outline of the floor above). With --section, only dimensions: its dimension chains. Not with --3d.' },
-  '--colour': { takesValue: true, help: 'use: fill each room by its use, with the uses in the key. Not with --3d.' },
+  '--colour': { takesValue: true, help: 'use: fill each room by its use, with the uses in the key; finish: by its floor finish; any other field or fact grid_fields lists (department, fire rating, area): colour each room, wall, door and window by its value, a field of numbers on a ramp in value order, with a key. Not with --3d.' },
   '--key': { takesValue: false, help: 'Add a key under the drawing, even where the plan asks for none. Not with --3d.' },
   '--ids': { takesValue: false, help: 'The check view: draw the id of every room, door and window, as the plan file holds them. Not with --3d.' },
   '--scale': { takesValue: true, help: 'PNG only: pixels per picture pixel, above 0 and up to 8 (up to 4 with --3d). 1 when left out.' },
@@ -206,7 +209,7 @@ export function checkDrawRequest(request: DrawRequest): { scale: number; look: L
   for (const [given, flag] of [[request.hide, '--hide'], [request.colour, '--colour'], [request.key || undefined, '--key']] as const) {
     if (request.threeD && given !== undefined) throw new UsageError(`${flag} is for a floor plan, not the 3D model: leave ${flag} or --3d out.`)
   }
-  drawShowOf(request)
+  drawShowOf(ownColour(request))
   paperAskOf(request)
   const { section } = sectionAsked(request)
   if (request.frame !== undefined && ((request.frame !== 'building' && request.frame !== 'floor') || request.threeD || request.facade !== undefined || section !== null)) {
@@ -346,7 +349,7 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     return { file: await drawStill(loaded.plan, { focus: floor ?? null, ...camera, scale, ...(language === 'en' ? {} : { language }) }), undecidedDoors: [] }
   }
   const display = request.units === undefined && request.decimal === undefined && asked === undefined ? undefined : displayFor(request.units, request.decimal, loaded.plan, language)
-  const labels = { ...(request.ids || display ? { labels: { ...(request.ids ? { ids: true } : {}), ...(display ? { display } : {}) } } : {}), ...drawShowOf(request), ...(drawing.marks === null ? {} : { marks: markedFor(drawing, loaded, read.file, language, project) }) }
+  const labels = { ...(request.ids || display ? { labels: { ...(request.ids ? { ids: true } : {}), ...(display ? { display } : {}) } } : {}), ...paintedShow(loaded, request, resolveFloor(loaded.plan, floor)), ...(drawing.marks === null ? {} : { marks: markedFor(drawing, loaded, read.file, language, project) }) }
   // What went wrong, numbered as `grid check` numbers it, marked on the drawing (MSG-8).
   // VEW-15: from the file's text and its base, as `grid check` reads them, so the fields the reading adds are no notes.
   const faults = inspectPlan(loaded.text ?? loaded.plan, { ...(language === 'en' ? {} : { language, ...(loaded.plan.display?.decimal ? { decimal: loaded.plan.display.decimal } : {}) }), ...(loaded.base === undefined ? {} : { base: loaded.base.plan }) }).lines
@@ -378,6 +381,29 @@ function paperPicture(plan: LoadedPlan['plan'], options: Parameters<typeof planP
     return planPaperPicture(plan, options ?? {}, ask)
   } catch (error) {
     if (error instanceof PaperDoesNotFit) throw new UsageError(error.message)
+    throw error
+  }
+}
+
+/** CMD-94: the request with `--colour` kept only when it is one of the drawing's own ways (use, finish); any other word is a field. */
+function ownColour<R extends { readonly colour?: string }>(request: R): R {
+  return request.colour === undefined || (COLOUR_BY as readonly string[]).includes(request.colour) ? request : { ...request, colour: undefined }
+}
+
+/**
+ * CMD-94: what the floor plan shows, and with `--colour` naming a field or fact, each part of the
+ * floor coloured by its value, as grid_view colours it (`paintByField`). A name the plan has no
+ * field or fact for is refused with the nearest.
+ */
+function paintedShow(loaded: LoadedPlan, request: DrawRequest, floor: string): DrawShow {
+  const drawn = drawShowOf(ownColour(request))
+  if (request.colour === undefined || (COLOUR_BY as readonly string[]).includes(request.colour)) return drawn
+  try {
+    const ask = askPlan(surveyPlan(loaded.plan))
+    const painted = paintByField(ask, floor, fieldOf(ask, request.colour, '--colour'))
+    return { ...drawn, show: { ...drawn.show, paint: painted.paint, paintKey: painted.key } }
+  } catch (error) {
+    if (error instanceof QueryRefused) throw new UsageError(error.message)
     throw error
   }
 }

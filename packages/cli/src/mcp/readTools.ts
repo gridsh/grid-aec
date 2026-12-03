@@ -151,11 +151,11 @@ import {
   fieldOf,
   GRID_FIELDS,
   isCoordinates,
+  fieldType,
   groupParts,
   meets,
   readCondition,
   roomGroupValues,
-  isPhaseField,
   FACT_PART_KINDS,
   PART_KINDS,
   QUERY_RULE,
@@ -171,11 +171,13 @@ import {
   type Value,
 } from '../quantities/query'
 import { checkRouteTableArgs, ROUTE_TABLE_ARG_SPECS, routeTableAnswer, routeTableAsked } from './routeTableAnswer'
+import { ratiosOf, splitGroups, textInSums } from '../quantities/pivot'
+import { readHeadcounts } from '../occupancy/headcount'
+import { paintByField } from '../quantities/colourBy'
 import { areaText, csv, csvLengths, csvLengthUnit, DISPLAY_UNITS, displayFor, lengthText, ownLengthText, sqFt } from '../quantities/units'
 import { LengthRefused, readLength, shownAreaUnit, type Display } from '@ongrid/floorplan/types/units'
 import { PLACE_TEXT_MAX } from '@ongrid/floorplan/types/places'
-import { PHASE_COLOURS } from '@ongrid/viewer/src/picture/phaseColour'
-import { GROUP_COLOURS, HIGHLIGHT_COLOUR } from '@ongrid/viewer/src/picture/look'
+import { HIGHLIGHT_COLOUR } from '@ongrid/viewer/src/picture/look'
 import { TILE_PX_PER_METRE, buildingPictureFrame, pictureFrame, pictureTiles } from '@ongrid/viewer/src/picture/planSvg'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
 import { TAPED_OUTPUT, tapedTable } from '../taped/table'
@@ -1963,8 +1965,8 @@ const fieldsTool: GridTool = {
     setBy: STRING,
   }),
   run(args, context) {
-    const { survey } = load(context, args['plan'])
-    const ask = askPlan(survey, { items: true, columns: true, site: true, bays: true, houses: houseReader(context) })
+    const { survey, file } = load(context, args['plan'])
+    const ask = askPlan(survey, { items: true, columns: true, site: true, bays: true, houses: houseReader(context), occupants: readHeadcounts(projectOf(context), file, survey.plan) })
     const kinds = kindsOf(args)
     const counts = PART_KINDS.filter((k) => kinds === undefined || kinds.includes(k)).map((kind) => ({ kind, count: ask.parts.filter((p) => p.kind === kind).length }))
     // CNT-57: the groups the rooms state (room type, tenure, flat type), each with its values.
@@ -2018,12 +2020,12 @@ const findTool: GridTool = {
     rule: STRING,
   }),
   run(args, context) {
-    const { survey, stated, floor, asRead } = load(context, args['plan'], args['floor'], args['state'])
+    const { survey, stated, floor, asRead, file } = load(context, args['plan'], args['floor'], args['state'])
     const room = args['room'] === undefined ? undefined : roomArg(stated, args['room'])
     // ARE-75: read in a state, it says so, and its view draws that state.
     const state = args['state'] as string | undefined
     return withStateLine(asked(() => {
-      const ask = askPlan(survey, { items: true, columns: true, site: true, bays: true, stated, houses: houseReader(context) })
+      const ask = askPlan(survey, { items: true, columns: true, site: true, bays: true, stated, houses: houseReader(context), occupants: readHeadcounts(projectOf(context), file, stated) })
       const kinds = kindsOf(args)
       const fields = ((args['fields'] as string[] | undefined) ?? []).map((name, i) => fieldOf(ask, name, `fields item ${i + 1}`))
       const found = select(ask, {
@@ -2061,6 +2063,7 @@ const countTool: GridTool = {
     'Use this when the person asks how many or how much, grouped by a field or a fact of their own (parking bays per floor, and column sizes: grid_takeoff): "area per department", "how many doors of each fire rating", "head count by floor", "total window width on each floor", "how many beds in each room" (kind=furniture, by item kind or room), "how many extinguishers on each floor" (kind=point, where item kind = extinguisher, by floor), "how many basins in each toilet" (kind=fixture, where item kind = basin, by room), "columns by room" (kind=column, by room), "bays of each kind" (kind=bay, by bay kind). '
     + 'It groups the parts that meet every condition by the field named in by, and gives each group its count, the sum of each field named in sum, and its ids, with a view argument to pass to grid_view so each group is shown in its own colour. Facts of the person\'s own are as the plan gives them: Grid checks nothing against them. '
     + 'A door groups by a room field or fact through it, as grid_find names it: by across.pressure. '
+    + 'then_by splits each group again, so "area per department per floor" is by=department then_by=floor sum=[area]; per divides each sum by the group\'s total of another field, so "m² per seat" is sum=[area] per=seats and "m² per person" sum=[area] per=occupants (the people the occupancy file seats in each room, counted, never named). A sum names the text values it could not add. A date written 2026-05-01 is compared as a date in where. '
     + 'Rooms are counted as grid_areas counts them, so an area sum is its net: a zone with its room, a stair or lift drawn on floor after floor once, on the floor it rises from (stairs=per floor counts it on each floor), and no void or outdoor space; the answer lists each room left out, with why. '
     + 'Call grid_fields first for the names. Do not use for the list of parts itself (grid_find), for the plan\'s areas by use (grid_areas) or for a door schedule (grid_schedule). Areas are square metres, lengths metres.',
   args: {
@@ -2071,12 +2074,17 @@ const countTool: GridTool = {
     where: WHERE_ARG,
     by: { type: 'string', maxLength: 120, description: 'The field or fact to group by, by name, as grid_fields lists it: one group per value, and one for the parts that state none. Rooms group by room type (type; on a plan whose rooms state none, type is the repeat type), the repeat type Grid finds for rooms and blocks that repeat (repeat type, as grid_schedule of=types names them), tenure, flat or flat type, or by a fact of the person\'s own such as a household, department or zone (set with grid_set_facts). An area groups as it prints. One group of all of them when left out.', examples: ['department', 'type', 'repeat type', 'household', 'fire rating', 'phase'] },
     sum: { type: 'array', description: 'Fields or facts of numbers to add up in each group, by name: area, width, head count.', examples: [['area'], ['area', 'head count']], items: { maxLength: 120 }, minItems: 1, maxItems: 10 },
+    then_by: { type: 'string', maxLength: 120, description: 'A second field or fact to split each group of by into, named as by is: a two-way table, each cell counted and summed as a group is. Only with by.', examples: ['floor', 'use'] },
+    per: { type: 'string', maxLength: 120, description: 'A field or fact of numbers to divide each sum by, per group and in all: seats, desks, occupants, head count. Only with sum.', examples: ['seats', 'occupants'] },
     stairs: { type: 'string', enum: ['once', 'per floor'], description: 'once counts a stair or lift drawn as a room on floor after floor once, on the floor it rises from, as grid_areas does; per floor counts its room on every floor, with its area. once when left out.', examples: ['once', 'per floor'] },
   },
   outputSchema: objectSchema({
     by: { type: ['string', 'null'] },
-    groups: listSchema(objectSchema({ value: {}, count: NUMBER, sums: { type: 'object' }, missing: { type: 'object' }, ids: listSchema(STRING) })),
-    total: objectSchema({ count: NUMBER, sums: { type: 'object' }, missing: { type: 'object' } }),
+    groups: listSchema(objectSchema({ value: {}, count: NUMBER, sums: { type: 'object' }, missing: { type: 'object' }, ids: listSchema(STRING), ratios: { type: 'object' }, split: listSchema(objectSchema({ value: {}, count: NUMBER, sums: { type: 'object' }, missing: { type: 'object' }, ids: listSchema(STRING), ratios: { type: 'object' } }, ['value', 'count'])) }, ['value', 'count', 'sums', 'missing', 'ids'])),
+    total: objectSchema({ count: NUMBER, sums: { type: 'object' }, missing: { type: 'object' }, ratios: { type: 'object' } }, ['count', 'sums', 'missing']),
+    thenBy: { type: ['string', 'null'] },
+    per: { type: ['string', 'null'] },
+    notNumbers: { type: 'object' },
     notCounted: listSchema(objectSchema({ id: STRING, floor: STRING, why: STRING, with: objectSchema({ floor: STRING, room: STRING }) }, ['id', 'floor', 'why'])),
     stairs: STRING,
     units: { type: 'object' },
@@ -2084,16 +2092,22 @@ const countTool: GridTool = {
     rule: STRING,
   }),
   run(args, context) {
-    const { survey, stated, floor } = load(context, args['plan'], args['floor'])
+    const { survey, stated, floor, file } = load(context, args['plan'], args['floor'])
     const room = args['room'] === undefined ? undefined : roomArg(stated, args['room'])
     return asked(() => {
-      const ask = askPlan(survey, { items: true, columns: true, site: true, bays: true, stated, houses: houseReader(context) })
+      const ask = askPlan(survey, { items: true, columns: true, site: true, bays: true, stated, houses: houseReader(context), occupants: readHeadcounts(projectOf(context), file, stated) })
       const kinds = kindsOf(args)
       const by = args['by'] === undefined ? null : fieldOf(ask, args['by'] as string, 'by')
       const sums = ((args['sum'] as string[] | undefined) ?? []).map((name, i) => fieldOf(ask, name, `sum item ${i + 1}`))
       checkSums(ask, sums)
+      // CMD-94: a second field to split each group by, and a field to divide each sum by.
+      if (args['then_by'] !== undefined && by === null) throw new ToolRefusal('then_by splits each group of by: name by too, as by=department then_by=floor.')
+      if (args['per'] !== undefined && sums.length === 0) throw new ToolRefusal('per divides each sum: name sum too, as sum=["area"] per=seats.')
+      const thenBy = args['then_by'] === undefined ? null : fieldOf(ask, args['then_by'] as string, 'then_by')
+      const per = args['per'] === undefined ? null : fieldOf(ask, args['per'] as string, 'per')
+      if (per !== null && !['number', 'mixed'].includes(fieldType(ask, per))) throw new ToolRefusal(`per names ${q(fieldName(per))}, which holds no numbers: name a field or fact of numbers, such as seats or occupants.`)
       const picked = select(ask, {
-        fields: by === null ? [] : [by],
+        fields: [...(by === null ? [] : [by]), ...(thenBy === null ? [] : [thenBy])],
         ...(kinds === undefined ? {} : { kinds }),
         ...(floor === undefined ? {} : { floor }),
         ...(room === undefined ? {} : { room }),
@@ -2118,19 +2132,29 @@ const countTool: GridTool = {
       const shafts = perFloor ? found.filter((part) => ask.counting(part)?.why === 'shaft') : []
       // CNT-57: an area groups and prints in the plan's area unit, to the figure it prints.
       const display = displayFor(undefined, undefined, survey.plan)
-      const groups = groupParts(ask, found, by, sums, display.area)
-      const [total] = groupParts(ask, found, null, sums)
+      const ratioed = <G extends { ids: readonly string[]; sums: Readonly<Record<string, number>> }>(group: G): G & { ratios?: Record<string, number | null> } =>
+        per === null ? group : { ...group, ratios: ratiosOf(ask, found, group.ids, group.sums, per) }
+      const plain = groupParts(ask, found, by, sums, display.area)
+      const split = thenBy === null ? null : splitGroups(ask, found, plain, thenBy, sums, display.area)
+      const groups = plain.map((g, i) => ({ ...ratioed(g), ...(split === null ? {} : { split: split[i]!.split.map(ratioed) }) }))
+      const [counted] = groupParts(ask, found, null, sums)
+      const total = counted === undefined ? undefined : ratioed(counted)
+      const notNumbers = textInSums(ask, found, sums)
       const units = Object.fromEntries(sums.map((field) => [fieldName(field), unitOf(field)]))
-      const sumText = (group: { sums: Readonly<Record<string, number>>; missing: Readonly<Record<string, number>> }): string =>
+      const sumText = (group: { sums: Readonly<Record<string, number>>; missing: Readonly<Record<string, number>>; ratios?: Readonly<Record<string, number | null>> }): string =>
         sums.map((field) => {
           const name = fieldName(field)
           const missing = group.missing[name] ?? 0
-          return `${q(name)} ${valueText(field, group.sums[name] ?? 0, display)}${missing > 0 ? ` (${missing} with none)` : ''}`
+          const ratio = per === null ? undefined : group.ratios?.[name]
+          return `${q(name)} ${valueText(field, group.sums[name] ?? 0, display)}${missing > 0 ? ` (${missing} with none)` : ''}${per === null ? '' : `, ${ratio === null || ratio === undefined ? 'none' : valueText(field, ratio, display)} per ${q(fieldName(per))}`}`
         }).join(', ')
+      const groupLine = (field: Field, g: { value: Value; count: number; sums: Readonly<Record<string, number>>; missing: Readonly<Record<string, number>>; ratios?: Readonly<Record<string, number | null>> }, indent: string): string =>
+        `${indent}${g.value === null ? 'not stated' : valueText(field, g.value, display)}: ${partsWord(kinds, g.count)}${sums.length === 0 ? '' : `, ${sumText(g)}`}`
       const lines = by === null
         ? []
-        : [`By ${q(fieldName(by))}:`, ...groups.slice(0, 40).map((g) => `  ${g.value === null ? 'not stated' : valueText(by, g.value, display)}: ${partsWord(kinds, g.count)}${sums.length === 0 ? '' : `, ${sumText(g)}`}`), ...(groups.length > 40 ? [`  … and ${groups.length - 40} more groups in the data.`] : [])]
+        : [`By ${q(fieldName(by))}${thenBy === null ? '' : `, then by ${q(fieldName(thenBy))}`}:`, ...groups.slice(0, 40).flatMap((g) => [groupLine(by, g, '  '), ...(thenBy === null || g.split === undefined ? [] : g.split.slice(0, 20).map((cell) => groupLine(thenBy, cell, '    ')))]), ...(groups.length > 40 ? [`  … and ${groups.length - 40} more groups in the data.`] : [])]
       lines.push(`In all: ${partsWord(kinds, found.length)}${sums.length === 0 || total === undefined ? '' : `, ${sumText(total)}`}.`)
+      for (const [name, values] of Object.entries(notNumbers)) lines.push(`Not added to ${q(name)}, as text: ${values.slice(0, 12).map((v) => `${q(v.value)} (${v.count})`).join(', ')}${values.length > 12 ? ', …' : ''}.`)
       if (zones.length > 0) lines.push(`Not counted: ${zones.length === 1 ? 'a zone' : `${zones.length} zones`} of a room, counted with the room: ${zones.slice(0, 20).map((p) => q(p.id)).join(', ')}${zones.length > 20 ? ', …' : ''}. grid_find lists ${zones.length === 1 ? 'it' : 'them'}.`)
       if (others.length > 0) {
         const kinds = (['shaft', 'void', 'outdoor', 'outside'] as const).flatMap((why) => {
@@ -2153,7 +2177,10 @@ const countTool: GridTool = {
         data: {
           by: by === null ? null : fieldName(by),
           groups,
-          total: total === undefined ? { count: 0, sums: Object.fromEntries(sums.map((f) => [fieldName(f), 0])), missing: {} } : { count: total.count, sums: total.sums, missing: total.missing },
+          total: total === undefined ? { count: 0, sums: Object.fromEntries(sums.map((f) => [fieldName(f), 0])), missing: {} } : { count: total.count, sums: total.sums, missing: total.missing, ...(total.ratios === undefined ? {} : { ratios: total.ratios }) },
+          thenBy: thenBy === null ? null : fieldName(thenBy),
+          per: per === null ? null : fieldName(per),
+          notNumbers,
           units,
           notCounted: notCountedParts,
           stairs: perFloor ? 'per floor' : 'once',
@@ -3250,31 +3277,13 @@ function paintOf(survey: Survey, floor: string, by: string | undefined, highligh
     const groups: { colour: string; value: Value; words: string; ids: string[] }[] = []
     const lines: string[] = []
     if (by !== undefined) {
-      const field = fieldOf(ask, by, 'colour')
-      const carrying = select(ask, { floor, fields: [field] }).filter((p) => {
-        if (p.kind === 'floor') return false
-        const value = ask.value(p, field)
-        return value !== null && !(Array.isArray(value) && value.length === 0)
-      })
-      const found = groupParts(ask, carrying, field, [])
-      let leftOver = 0
-      // One colour per value; past the palette, the last colour stands for all the others.
-      const own = found.length <= GROUP_COLOURS.length ? found.length : GROUP_COLOURS.length - 1
-      found.forEach((group, i) => {
-        const phase = isPhaseField(field) ? PHASES.find((value) => value === group.value) : undefined
-        const asked = chosen?.get(valueKey(valueWords(group.value)))
-        const colour = asked ?? (phase === undefined ? GROUP_COLOURS[Math.min(i, own)]! : PHASE_COLOURS[phase])
-        for (const id of group.ids) paint.set(id, colour)
-        groups.push({ colour, value: group.value, words: valueWords(group.value), ids: [...group.ids] })
-        // VEW-99: a value the person coloured is always in the key, in the words they gave it.
-        if (i < own || asked !== undefined) key.push({ colour, words: `${fieldName(field)}: ${valueWords(group.value)}` })
-        else leftOver += 1
-      })
-      if (leftOver > 0 && found.length > own) key.push({ colour: GROUP_COLOURS[own]!, words: `${fieldName(field)}: ${leftOver} other values` })
+      // CMD-94: shared with grid draw --colour; a field of numbers on an ordered ramp, unless the person chose the colours.
+      const painted = paintByField(ask, floor, fieldOf(ask, by, 'colour'), chosen === undefined ? undefined : (words) => chosen.get(valueKey(words)))
+      for (const [id, colour] of painted.paint) paint.set(id, colour)
+      key.push(...painted.key)
+      groups.push(...painted.groups)
       if (chosen !== undefined) lines.push(colourMapNote(chosen, groups))
-      lines.push(found.length === 0
-        ? `No part on this floor carries ${q(fieldName(field))}: nothing is coloured.`
-        : `Coloured by ${q(fieldName(field))}: ${groups.map((g) => `${q(g.words)} ${g.ids.length} (${g.colour})`).join(', ')}. Parts with no value keep their usual look.`)
+      lines.push(...painted.lines)
     }
     if (highlight !== undefined) {
       const known = new Map(ask.parts.filter((p) => p.kind !== 'floor').map((p) => [p.id, p] as const))
@@ -3585,7 +3594,7 @@ const viewTool: GridTool = {
     ids: { type: 'boolean', description: 'For plan: true to draw the id of every room, door and window on the picture, as the plan file holds them, and to list them in the text with the areas, what each door joins, the counts and the drawing\'s problems. false when left out.', examples: [true] },
     hide: { type: 'string', maxLength: 120, description: 'For plan: parts to leave off, joined by commas: title, key, notes, sketch, dimensions, areas, swings, warnings, above (the dashed outline of the floor above). Everything is drawn when left out.', examples: ['areas,swings', 'sketch'] },
     colours: COLOURS_ARG,
-    colour: { type: 'string', maxLength: 120, description: 'For plan: use fills each room by its use and lists the uses in the key; any other field or fact, by name as grid_fields lists it (department, fire rating), colours each room, wall, door and window by its value, with a key: grid_count\'s view passes it. One fill for every room when left out.', examples: ['use', 'department', 'phase'] },
+    colour: { type: 'string', maxLength: 120, description: 'For plan: use fills each room by its use and finish by its floor finish, with them in the key; any other field or fact, by name as grid_fields lists it (department, fire rating), colours each room, wall, door and window by its value, with a key: grid_count\'s view passes it. A field of numbers (area, occupants, a head count) is coloured on a ramp, lightest for the lowest, its key in value order. One fill for every room when left out.', examples: ['use', 'department', 'finish', 'area'] },
     highlight: { type: 'array', description: 'For plan: rooms, walls, doors, windows or openings to pick out, by id, in one colour with a key: grid_find\'s view passes its ids here. Nothing picked out when left out.', examples: [['d1', 'd4'], ['office-2']], items: { id: true }, minItems: 1, maxItems: 2000 },
     // ARE-99: a route walked on the free floor, drawn.
     route: ROUTE_VIEW_ARG,
@@ -3775,16 +3784,16 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
       // SHT-7: what the picture shows, read as grid draw reads --hide, --colour and --key.
       let shownParts
       const colour = args['colour'] as string | undefined
-      if (args['colours'] !== undefined && (colour === undefined || colour === 'use')) throw new ToolRefusal('colours goes with colour set to a fact or field (department, status): name it there, and the colours say how each of its values is drawn.')
+      if (args['colours'] !== undefined && (colour === undefined || colour === 'use' || colour === 'finish')) throw new ToolRefusal('colours goes with colour set to a fact or field (department, status): name it there, and the colours say how each of its values is drawn.')
       try {
-        shownParts = drawShowOf({ hide: args['hide'] as string | undefined, colour: colour === 'use' ? 'use' : undefined, key: args['key'] === true })
+        shownParts = drawShowOf({ hide: args['hide'] as string | undefined, colour: colour === 'use' || colour === 'finish' ? colour : undefined, key: args['key'] === true })
       } catch (error) {
         if (error instanceof UsageError) throw new ToolRefusal(error.message.replace(/--(hide|colour|key)\b/g, '$1'))
         throw error
       }
       // CNT-9: parts picked out by id, or coloured by a field or fact, from grid_find's and grid_count's view.
       const picked = routed === null || routed.doorways.length === 0 ? (args['highlight'] as string[] | undefined) : [...new Set([...((args['highlight'] as string[] | undefined) ?? []), ...routed.doorways])]
-      const painted = paintOf(survey, shown, colour === 'use' ? undefined : colour, picked, stated, args['colours'] as ReadonlyMap<string, string> | undefined)
+      const painted = paintOf(survey, shown, colour === 'use' || colour === 'finish' ? undefined : colour, picked, stated, args['colours'] as ReadonlyMap<string, string> | undefined)
       if (painted !== null) shownParts = { ...shownParts, show: { ...shownParts.show, paint: painted.paint, paintKey: painted.key } }
       // CNT-58: the shadow plan: the shadows at that moment, shaded, with their key.
       const sun = sunOfArg(plan, args['sun'])

@@ -65,6 +65,7 @@ import { dormerPlace, floorRoofShape, risesToRoof, roofOverWall, rooflightPlace,
 import { roomZones } from './zones'
 import { plotBoundary, ringFault } from './plot'
 import { flatIssues } from './flats'
+import { roomNumberIssues } from './numberTwice'
 import { buildingIssues } from './buildings'
 import { typeIssues } from './partTypes'
 import { columnIssues } from './columns'
@@ -1532,6 +1533,8 @@ function validated(plan: FloorPlan, index: PlanIndex, options: ValidateOptions):
   issues.push(...itemUseIssues(plan, index, broken))
   // CNT-4: the flats list, on the whole plan: a slice holds one floor of a duplex.
   issues.push(...flatIssues(plan, index))
+  // CMD-94: two rooms that state one number.
+  issues.push(...roomNumberIssues(plan))
   // CNT-6 (C23): the buildings list's own faults.
   issues.push(...buildingIssues(plan))
   // CNT-15 (C24): the named types list, and the parts that name a type, on the whole plan.

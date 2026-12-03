@@ -490,6 +490,8 @@ export const CODES = {
   'room/overlap': {},
   'room/overlap-unknown': {},
   'room/wall-listed-twice': {},
+  // CMD-94: two rooms that state one number.
+  'room/number-twice': {},
   'room/size-question': {},
   'room/offset-question': {},
   // --- Stairs (LVL-3) --------------------------------------------------------------------------
