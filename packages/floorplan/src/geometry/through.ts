@@ -25,6 +25,7 @@
 import type { Floor, FloorPlan, Opening, Wall } from './plan'
 import { floorOf, planFloors } from './floors'
 import { floorElevations, type BuildingElevations } from './elevations'
+import { standsOverFloor } from './halves'
 import { TOLERANCES, tolerance } from './tolerances'
 import { english, joined, name, said } from '../messages/say'
 import { withSaid } from './issueWords'
@@ -79,7 +80,9 @@ export function throughProblem(plan: FloorPlan, wall: RisingPart): 'unknown' | '
 /**
  * The floors a wall stands on: its own first, then each floor above it, by level, up to the floor
  * it rises `through`. A wall that rises through no floor, or names one that is not above its own,
- * stands on its own floor only (and `throughIssues` says so).
+ * stands on its own floor only (and `throughIssues` says so). LVL-42: a floor between stands it only
+ * when it stands over the wall's own floor (`standsOverFloor`): of split half-decks, the halves the
+ * wall serves, not the other half beside them.
  */
 export function wallFloorIds(plan: FloorPlan, wall: RisingPart): string[] {
   const own = floorOf(wall)
@@ -87,7 +90,7 @@ export function wallFloorIds(plan: FloorPlan, wall: RisingPart): string[] {
   const floors = floorsOf(plan)
   const low = levelOf(floors.find((f) => f.id === own)!)
   const high = levelOf(floors.find((f) => f.id === wall.through)!)
-  const between = floors.filter((f) => f.id !== own && f.id !== wall.through && levelOf(f) > low && levelOf(f) < high)
+  const between = floors.filter((f) => f.id !== own && f.id !== wall.through && levelOf(f) > low && levelOf(f) < high && standsOverFloor(plan, f.id, own))
   return [own, ...[...between].sort((a, b) => levelOf(a) - levelOf(b)).map((f) => f.id), wall.through]
 }
 

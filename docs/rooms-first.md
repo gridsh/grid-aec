@@ -574,6 +574,11 @@ the ids it had.
   lobby); one in a rising room's outside wall stays on its own floor. A floor that writes its own
   opening between the same two rooms keeps its own, and `remove <id>` takes a carried one off. A
   floor copied from one they rise through holds them once.
+- Split half-decks (a split-level car park or house) are half floors: each half a floor of its
+  own, a half level up from the other (`level 0.5`, `elevation 1.45`). Write the floors of one
+  half together, lowest first, then the other half's, so that a core written `through` the top
+  floor of its half stands on that half only: `through` follows the order the floors are written
+  in. Each half is then checked against the same half below it (LVL-42).
 - A stair or a lift that rises to a floor where no door is written into it (nor into the rising
   rooms its openings join it to) takes up its doors to rooms that do not rise, from the floor it
   is written on, in the same place, where its wall there is shared with a room of that floor (a
