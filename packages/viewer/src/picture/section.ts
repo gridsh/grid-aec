@@ -51,6 +51,7 @@ import { highestLimit, limitLineNodes, type LimitLineInput } from './limitLines'
 import { SECTION_TINT, keysTogether, roomUses, usesKeyBand } from './useColour'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { sectionContextNodes } from './sectionContext'
+import { beyondPart, sectionTiers } from './sectionDepth'
 
 export interface SectionPictureOptions {
   /** Width in pixels. 1200 by default. */
@@ -294,12 +295,17 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
 
   // What lies beyond, farthest first: each face hides what is behind it.
   const pens: OpeningPens = { ink: look.wallOutline ?? look.ink, paper, solid: look.colors.wall, heavy: lines.width('wallOutline'), light: lines.width('elevationBack'), mpp }
-  const beyond: SvgNode[] = section.beyond.flatMap((face) => [
-    face.edge === null
-      ? el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, d: piecesPath(face.pieces), fill: paper, 'fill-rule': 'evenodd', stroke: look.colors.dimension, 'stroke-width': n(lines.width('elevationBack')), 'stroke-linejoin': 'round' })
-      : el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, 'data-edge': 'true', d: lineOf(face.edge[0], face.edge[1]), fill: 'none', stroke: look.colors.dimension, 'stroke-width': n(lines.width('elevationBack')) }),
-    ...faceOpeningNodes(face.openings ?? [], pens)
-  ])
+  const tiers = sectionTiers(section.beyond)
+  const beyond: SvgNode[] = section.beyond.flatMap((face, i) => {
+    const tier = tiers[i]!
+    const pen = n(lines.width(beyondPart(tier)))
+    return [
+      face.edge === null
+        ? el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, 'data-tier': String(tier), d: piecesPath(face.pieces), fill: paper, 'fill-rule': 'evenodd', stroke: look.colors.dimension, 'stroke-width': pen, 'stroke-linejoin': 'round' })
+        : el('path', { 'data-part': 'section-beyond', 'data-kind': face.kind, 'data-id': face.id, 'data-tier': String(tier), 'data-edge': 'true', d: lineOf(face.edge[0], face.edge[1]), fill: 'none', stroke: look.colors.dimension, 'stroke-width': pen }),
+      ...faceOpeningNodes(face.openings ?? [], pens)
+    ]
+  })
   nodes.push(el('g', { 'data-part': 'section-beyond-group' }, beyond))
   // SHT-60: the guards: those seen beyond the cut here, over the faces; those cut over the cut, below.
   const guardRects = (cut: boolean): GuardRect[] => section.guards.filter((g) => g.cut === cut).map((g) => ({ id: g.id, kind: g.kind, stated: g.stated, cut, x0: g.from, x1: g.to, bottom: g.bottom, top: g.top }))
