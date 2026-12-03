@@ -475,6 +475,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   record: 'The result record, as the result contract writes it.',
   // WRT-97: grid_record_taped's entries recorded.
   recorded: LIST('lengths taped on site recorded, each as the plan keeps it, with its place in the list'),
+  // VEW-123: what a copy to share leaves out.
+  redacted: 'What the copy to share leaves out, in words.',
   referenceImage: 'The picture the plan is traced from, as data.',
   refused: LIST('what was refused, with why'),
   reminder: 'A reminder, in words.',

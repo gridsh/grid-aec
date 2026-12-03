@@ -1173,6 +1173,8 @@ export interface DxfOptions {
   readonly units?: DxfUnit
   /** VEW-100: the ids of the rooms this floor marks void, drawn on the voids layer; none when left out. */
   readonly voids?: readonly string[]
+  /** VEW-123: false leaves out the dimension lines and each room tag's area, for a copy safe to share. */
+  readonly dimensions?: false
 }
 
 /** VEW-72: one floor of a DXF of several: its drawing and what is written with it. */
@@ -1209,7 +1211,8 @@ const FIT_MARGIN_MM = { side: 5, label: PAPER_MM.label * 3, title: PAPER_MM.titl
 const FLOOR_STEP = 10
 
 /** The frame of a drawing with its dimensions, as the file frames it. */
-function drawingFrame(drawing: PlanDrawing): Bounds {
+function drawingFrame(drawing: PlanDrawing, dimensions?: false): Bounds {
+  if (dimensions === false) return boundsWithDimensions(drawing, [])
   const dims = buildDimensions(drawing).filter((dim) => writablePoints([dim.from, dim.to, dim.normal]) && writable(dim.offset, dim.value) && dim.value > 0)
   return boundsWithDimensions(drawing, dims)
 }
@@ -1233,9 +1236,9 @@ function fitsAt(frame: Bounds, notes: number, titled: boolean, ratio: number): b
  * floor fits at, else the smallest standard one. A floor that does not fit says the largest
  * standard scale it would fit at.
  */
-export function dxfSheets(floors: readonly Pick<DxfFloor, 'id' | 'drawing' | 'leftOut' | 'approximations'>[], scale: number | 'fit' = 'fit', single = false): DxfSheet[] {
+export function dxfSheets(floors: readonly Pick<DxfFloor, 'id' | 'drawing' | 'leftOut' | 'approximations' | 'dimensions'>[], scale: number | 'fit' = 'fit', single = false): DxfSheet[] {
   const titled = floors.length > 1
-  const measured = floors.map((floor) => ({ id: floor.id, frame: drawingFrame(floor.drawing), notes: notedLines(floor.leftOut ?? [], floor.approximations ?? NO_APPROXIMATIONS).length }))
+  const measured = floors.map((floor) => ({ id: floor.id, frame: drawingFrame(floor.drawing, floor.dimensions), notes: notedLines(floor.leftOut ?? [], floor.approximations ?? NO_APPROXIMATIONS).length }))
   const fits = (floor: (typeof measured)[number], ratio: number): boolean => fitsAt(floor.frame, floor.notes, titled, ratio)
   const stated = scale !== 'fit'
   const chosen = stated ? scale : (DXF_SHEET_SCALES.find((ratio) => measured.every((floor) => fits(floor, ratio))) ?? DXF_SHEET_SCALES[DXF_SHEET_SCALES.length - 1]!)
@@ -1357,7 +1360,7 @@ function writeDxf(floors: readonly DxfFloor[], given: DxfProfile | undefined, sc
   // What the drawing needs as blocks: the openings', the room tag and one per dimension.
   const openings = openingBlocks(floors.map((floor) => ({ drawing: floor.drawing, facts: floor.openings })), unit)
   const names = blockNames(openings.blocks, blockSet.prefix, [blockSet.roomTag])
-  const dims = floors.map((floor) => placedDimensions(floor.drawing, size, unit))
+  const dims = floors.map((floor) => (floor.dimensions === false ? [] : placedDimensions(floor.drawing, size, unit)))
   const blocks: BlockDef[] = openings.blocks.map((block) => blockDef(names.get(block.key)!, `opening|${block.key}`, 2, (space) => drawOpeningBlock(space, block)))
   // CNT-20: each fixture and piece of furniture, one block per entry and size.
   const items = itemBlocks(floors.map((floor) => floor.drawing), blockSet.prefix, [blockSet.roomTag])
@@ -1397,7 +1400,7 @@ function writeDxf(floors: readonly DxfFloor[], given: DxfProfile | undefined, sc
     entities.shift = shift
     entities.k = doc.k
     const model = new Space(doc, entities, frame.modelRecord, ['model', floor.id])
-    const extent = writeModel(model, floor.drawing, { floor: floor.id, leftOut: floor.leftOut ?? [], approximations: floor.approximations ?? NO_APPROXIMATIONS, facts, setbacks: floor.setbacks ?? [], massing: floor.massing ?? null, frame: planFrames[k]!, places: openings.places[k]!, names, items: { places: items.places[k]!, names: items.names }, dims: dims[k]!, dimBlocks: dimBlocks[k]!, tag, numbers: floor.roomNumbers, title, voids: floor.voids ?? [] })
+    const extent = writeModel(model, floor.drawing, { floor: floor.id, leftOut: floor.leftOut ?? [], approximations: floor.approximations ?? NO_APPROXIMATIONS, facts, setbacks: floor.setbacks ?? [], massing: floor.massing ?? null, frame: planFrames[k]!, places: openings.places[k]!, names, items: { places: items.places[k]!, names: items.names }, dims: dims[k]!, dimBlocks: dimBlocks[k]!, tag, numbers: floor.roomNumbers, title, voids: floor.voids ?? [], areas: floor.dimensions !== false })
     entities.shift = { x: 0, y: 0 }
     entities.k = 1
     extents.push(computeBounds([add(extent.min, shift), add(extent.max, shift)]))
@@ -1476,6 +1479,8 @@ interface ModelParts {
   readonly title: string | null
   /** VEW-100: the rooms this floor marks void. */
   readonly voids: readonly string[]
+  /** VEW-123: false leaves each room tag's area empty. */
+  readonly areas: boolean
 }
 
 /** Model space, back to front, as the 2D plan draws it. Returns the box round what it drew. */
@@ -1672,7 +1677,7 @@ function writeModel(space: Space, drawing: PlanDrawing, parts: ModelParts): Boun
     space.of('room', [room.id], () => space.insert(layer, space.doc.blocks.roomTag, at, 0, [
       value(space.doc.blocks.roomTagAttributes.number, parts.numbers?.get(room.id) ?? '', parts.tag.number, size.text),
       value(space.doc.blocks.roomTagAttributes.name, room.name, parts.tag.name, size.name),
-      value(space.doc.blocks.roomTagAttributes.area, writable(room.area) ? `${areaText(room.area)} m²` : '', parts.tag.area, size.text)
+      value(space.doc.blocks.roomTagAttributes.area, parts.areas && writable(room.area) ? `${areaText(room.area)} m²` : '', parts.tag.area, size.text)
     ]))
   }
 

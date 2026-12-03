@@ -87,7 +87,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-107: two more, the help of --colliders and its refusal.
   // SHT-29: four more, the help of --side, --section and --toward and the refusal of a PDF of the plan.
   // VEW-121: three more, --schema's help and its two refusals.
-  'packages/cli/src/command/export.ts': [55, 'command'],
+  // VEW-123: four more, the help of --redact and its refusals.
+  'packages/cli/src/command/export.ts': [59, 'command'],
   'packages/cli/src/command/init.ts': [18, 'command'],
   // MSG-39: one fewer, a word that is no language tag is answered, not refused.
   'packages/cli/src/command/language.ts': [1, 'command'],
@@ -299,7 +300,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
   // CMD-122: two more, a wish's document and drawn_otherwise.
-  'packages/cli/src/mcp/outputFields.ts': [542, 'tools'],
+  // VEW-123: one more, grid_export's redacted.
+  'packages/cli/src/mcp/outputFields.ts': [543, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -653,7 +655,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-64: two more, grid_sheet's include and its refusal.
   // VEW-116: one more, the labels switch on grid_sheet.
   // VEW-121: one more, grid_export's schema.
-  'packages/cli/src/mcp/writeTools.ts': [238, 'tools'],
+  // VEW-123: one more, grid_export's redact.
+  'packages/cli/src/mcp/writeTools.ts': [239, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.

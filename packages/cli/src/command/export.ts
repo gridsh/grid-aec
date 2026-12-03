@@ -27,6 +27,7 @@ import {
 } from '@ongrid/floorplan/export'
 import { DATA_FORMATS, isDataFormat, planData, planDataText, type DataFormat } from '../export/planData'
 import { writeProjectExport } from '../export/projectExports'
+import { readRedact, REDACT_WHATS, REDACTED_NAME, redactedFileName, redactedLoaded, redactedText, type RedactCounts, type RedactWhat } from '../export/redact'
 import { projectDxfProfile } from '../export/dxfProfile'
 import { PathRefused, type Project } from '../fs/projectFiles'
 import { floorOption, loadPlan, PlanRefused, type LoadedPlan } from './plan'
@@ -72,6 +73,8 @@ export const EXPORT_OPTIONS: OptionSpecs = {
   '--colliders': { takesValue: false, help: 'GLB: add a simple box collider for each stretch of wall between its openings and over and under each, each item and each closed door leaf, grouped on each floor as colliders_<floor>.' },
   '--schema': { takesValue: true, help: 'IFC: the schema, IFC2X3 or IFC4. Left out, IFC2X3. Either is in the plan\'s display length unit, its shapes on the layers of dxf-layers.json, else Grid\'s own.' },
   '--date': { takesValue: true, help: 'IFC: the time stamp to write, a date (2026-01-31) or a time (2026-01-31T09:00:00Z). SOURCE_DATE_EPOCH when left out, else now. The same date gives the same file.' },
+  // VEW-123: a copy safe to share.
+  '--redact': { takesValue: true, help: `A copy to share that leaves out what is named, a comma list of ${REDACT_WHATS.join(', ')}: names makes the rooms Room 1 and on and leaves out every other name, note and the address; facts leaves out the facts of your own and room numbers; dimensions (DXF) the dimension lines and areas. Written as redacted.<format>, or <plan>-redacted.<format>.` },
   '--out': { takesValue: true, help: 'The file to write, inside the project, ending in the format\'s extension. exports/ beside the plan when left out.' },
   // VEW-83: a table as a CSV or XLSX file.
   '--what': { takesValue: true, help: 'CSV and XLSX: the table, estimate, takeoff, areas, doors, windows, rooms or finishes. Needed for them.' },
@@ -109,6 +112,21 @@ export interface ExportRequest {
   readonly modelScale?: string
   /** VEW-121: an IFC's schema, as given. */
   readonly schema?: string
+  /** VEW-123: what a copy to share leaves out (`REDACT_WHATS`), as given. */
+  readonly redact?: readonly string[]
+}
+
+/**
+ * VEW-123: what a copy is asked to leave out, each once; an unknown word is refused with the ones
+ * it may be, and dimensions for any format but DXF, the one that writes dimension lines.
+ */
+export function exportRedact(request: Pick<ExportRequest, 'redact'>, format: ExportFormat): readonly RedactWhat[] {
+  if (request.redact === undefined) return []
+  const read = readRedact(request.redact)
+  if ('unknown' in read) throw new UsageError(`--redact ${JSON.stringify(read.unknown)} is not one Grid leaves out: use ${REDACT_WHATS.join(', ')}.`)
+  if (read.length === 0) throw new UsageError(`--redact needs what to leave out: ${REDACT_WHATS.join(', ')}.`)
+  if (read.includes('dimensions') && format !== 'dxf') throw new UsageError('--redact dimensions applies to DXF only, the one format that writes dimension lines: leave it out. Every copy keeps its true sizes, which a reader can measure.')
+  return read
 }
 
 /**
@@ -188,6 +206,7 @@ export function checkExportRequest(request: ExportRequest): ExportFormat {
   exportGame(request, format)
   exportPlacementAsk(request, format)
   exportSchema(request, format)
+  exportRedact(request, format)
   if (request.floor === ALL_FLOORS && request.out !== undefined) {
     throw new UsageError('--floor all writes one file per floor into exports/ beside the plan: leave --out out, or name one floor.')
   }
@@ -384,6 +403,8 @@ export interface MadeExport extends PlanExport {
   readonly name: ExportName
   /** HND-1: the project's DXF profile file the export used, or null for Grid's own layers. */
   readonly dxfProfile: string | null
+  /** VEW-123: the line that says what a copy to share leaves out; absent for a whole export. */
+  readonly redacted?: string
 }
 
 /** The most names a line on the left-out parts gives; the rest are counted. */
@@ -479,21 +500,43 @@ function nothingToExport(loaded: LoadedPlan, planFile: string, format: ExportFor
  * layers and pens from the project's profile when it has one (HND-1, `DxfProfileRefused` when
  * that file is wrong).
  */
-export function exportFile(project: Project, loaded: LoadedPlan, planFile: string, format: ExportFormat, request: ExportRequest): MadeExport {
-  // VEW-72: a floor by its id or its name.
-  const floorId = request.floor === undefined ? undefined : (exportFloorId(loaded.plan, request.floor) ?? floorOption(loaded.plan, request.floor))
-  if (isDataFormat(format)) return dataExport(loaded, planFile, format, floorId)
-  const name = projectNameOf(planFile)
+export function exportFile(project: Project, given: LoadedPlan, planFile: string, format: ExportFormat, request: ExportRequest): MadeExport {
+  // VEW-72: a floor by its id or its name, read in the plan as read, before any name is left out.
+  const floorId = request.floor === undefined ? undefined : (exportFloorId(given.plan, request.floor) ?? floorOption(given.plan, request.floor))
+  // VEW-123: a copy to share is made from the plan as read, never changing it.
+  const redact = exportRedact(request, format)
+  const { loaded, counts, ids } = redactedLoaded(given, redact)
+  // With its names left out, the floor is the copy's, by its new id.
+  const held = floorId === undefined ? undefined : (ids.get(floorId) ?? floorId)
+  const made = isDataFormat(format) ? dataExport(loaded, planFile, format, held) : drawnExport(project, loaded, planFile, format, request, held, redact)
+  return redactedExport(made, loaded, format, held, redact, counts)
+}
+
+function drawnExport(project: Project, loaded: LoadedPlan, planFile: string, format: FileFormat, request: ExportRequest, floorId: string | undefined, redact: readonly RedactWhat[]): MadeExport {
+  // VEW-123: a copy with its names left out names no project after the plan file.
+  const name = redact.includes('names') ? REDACTED_NAME : projectNameOf(planFile)
   // VEW-121: an IFC's presentation layers are the profile's too.
   const dxf = format === 'dxf' || format === 'ifc' ? projectDxfProfile(project) : null
   // VEW-72: the scale asked for, else the one the profile states; the largest that fits when neither.
   const scale = exportScale(request, format) ?? (format === 'dxf' && dxf?.scaleStated === true ? dxf.profile.scale : undefined)
   // VEW-72: the schedules' marks and types, for the DXF's attributes and the IFC's tags.
   const marks = format === 'dxf' || format === 'ifc' ? { openingMarks: new Map(openingSchedule(surveyPlan(loaded.plan)).rows.map((row) => [row.id, { mark: row.mark, type: row.typeKey }] as const)) } : {}
-  const options = { projectId: name, projectName: name, floorId, now: exportTime(request.date), ...marks, ...exportShape(request, format), ...exportGame(request, format), ...exportSun(loaded.plan, request, format), ...exportPlacement(loaded.plan, request, format), ...exportSchema(request, format), ...(scale === undefined ? {} : { dxfScale: scale }), ...(dxf === null ? {} : { dxfProfile: dxf.profile }) }
+  const options = { projectId: name, projectName: name, floorId, now: exportTime(request.date), ...marks, ...exportShape(request, format), ...exportGame(request, format), ...exportSun(loaded.plan, request, format), ...exportPlacement(loaded.plan, request, format), ...exportSchema(request, format), ...(scale === undefined ? {} : { dxfScale: scale }), ...(dxf === null ? {} : { dxfProfile: dxf.profile }), ...(redact.includes('dimensions') ? { dimensions: false as const } : {}) }
   const made = exportPlan(loaded.plan, format, loaded.faults === undefined ? options : { ...options, faults: loaded.faults })
   if (made.empty) throw new PlanRefused(nothingToExport(loaded, planFile, format, made, floorId))
   return { ...made, name: exportNameOf(planFile, format, floorPartOf(loaded, format, floorId)), dxfProfile: dxf?.file ?? null }
+}
+
+/** VEW-123: a copy to share named for what it leaves out, with the line that says so; a whole export as it is. */
+function redactedExport(made: MadeExport, loaded: LoadedPlan, format: ExportFormat, floorId: string | undefined, redact: readonly RedactWhat[], counts: RedactCounts): MadeExport {
+  const line = redactedText(redact, counts)
+  if (line === null) return made
+  const several = floorPartOf(loaded, format, floorId) !== null
+  const place = several ? planFloors(loaded.plan).findIndex((floor) => floor.id === resolveFloor(loaded.plan, floorId)) + 1 : null
+  const fileName = redactedFileName(made.name.fileName, redact, place)
+  // The note on the plan file's name is of no use once the copy is not named after it.
+  const name = redact.includes('names') || made.name.note === undefined ? { fileName } : { fileName, note: made.name.note }
+  return { ...made, name, redacted: line }
 }
 
 /**
@@ -548,7 +591,11 @@ export function exportFiles(project: Project, loaded: LoadedPlan, planFile: stri
       throw error
     }
     // Two floors of one name: the later is named by its place in the plan.
-    if (taken.has(one.name.fileName)) one = { ...one, name: exportNameOf(planFile, format, order + 1) }
+    if (taken.has(one.name.fileName)) {
+      const named = exportNameOf(planFile, format, order + 1)
+      // VEW-123: a copy to share keeps its own name.
+      one = { ...one, name: one.redacted === undefined ? named : { ...named, fileName: redactedFileName(named.fileName, exportRedact(request, format), order + 1) } }
+    }
     taken.add(one.name.fileName)
     made.push(one)
   }
@@ -609,6 +656,8 @@ export interface ExportDone {
   /** VEW-73: the real path of the OBJ's `grid.mtl`, written beside it; null for the other formats. */
   readonly materials: string | null
   readonly note?: string
+  /** VEW-123: the line that says what a copy to share leaves out; absent for a whole export. */
+  readonly redacted?: string
 }
 
 function oneLine(text: string): string {
@@ -628,7 +677,7 @@ function writtenBesidePlan(project: Project, loaded: LoadedPlan, planFile: strin
   const written = writeBesidePlan(project, planFile, made.name.fileName, made.data)
   // VEW-73: the OBJ's materials, beside it in exports/.
   const materials = made.materials === null ? null : writeBesidePlan(project, planFile, OBJ_MATERIALS_FILE, made.materials)
-  const done = { loaded, written, leftOut: made.leftOut, approximated: made.approximated, dxfProfile: made.dxfProfile, floors: made.floors, floorsLeftOut: made.floorsLeftOut, sheets: made.sheets, materials }
+  const done = { loaded, written, leftOut: made.leftOut, approximated: made.approximated, dxfProfile: made.dxfProfile, floors: made.floors, floorsLeftOut: made.floorsLeftOut, sheets: made.sheets, materials, ...(made.redacted === undefined ? {} : { redacted: made.redacted }) }
   return made.name.note === undefined ? done : { ...done, note: made.name.note }
 }
 

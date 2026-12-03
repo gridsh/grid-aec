@@ -115,6 +115,8 @@ export interface PlanExportOptions {
   readonly colliders?: boolean
   /** VEW-121: IFC: the schema, IFC2X3 or IFC4; IFC2X3 when left out. */
   readonly ifcSchema?: IfcSchema
+  /** VEW-123: DXF: false leaves out the dimension lines and the rooms' areas, for a copy safe to share. */
+  readonly dimensions?: false
 }
 
 /** CNT-58: the north and place a GLB carries, when the plan states either. */
@@ -354,7 +356,7 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
       const massing = isMassing(ordered, id) ? { massing: { elevation: level?.floorLevel ?? 0, height: level?.clearHeight ?? DEFAULT_STOREY_HEIGHT } } : {}
       // VEW-100: the rooms this floor marks void, drawn on the voids layer.
       const voids = storey.rooms.filter((room) => room.void === true).map((room) => room.id)
-      return { id, name: stated?.name || id, drawing, ...(voids.length === 0 ? {} : { voids }), leftOut: own(contents.leftOut), approximations: { ...approximations, parts: own(approximations.parts) }, facts, roomNumbers: numbers, openings, ...(setbacks.length === 0 ? {} : { setbacks }), ...massing }
+      return { id, name: stated?.name || id, drawing, ...(voids.length === 0 ? {} : { voids }), leftOut: own(contents.leftOut), approximations: { ...approximations, parts: own(approximations.parts) }, facts, roomNumbers: numbers, openings, ...(options.dimensions === false ? { dimensions: false as const } : {}), ...(setbacks.length === 0 ? {} : { setbacks }), ...massing }
     })
     const scale = options.dxfScale ?? 'fit'
     data = toDxfFloors(dxfFloors, { scale, units: ordered.display?.length ?? 'm', ...(options.dxfProfile === undefined ? {} : { profile: options.dxfProfile }) })
