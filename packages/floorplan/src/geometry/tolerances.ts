@@ -2049,6 +2049,33 @@ export const TOLERANCES = {
       'higher than the wall it is in (VEW-63). The plan holds no head: it only draws the facade.',
     basis: own
   },
+  facadeHandrailDepth: {
+    kind: 'limit',
+    value: 0.05,
+    unit: 'm',
+    decides:
+      'How deep a balustrade\'s handrail is drawn on a facade, along its top, and how wide its ' +
+      'posts are (SHT-37). The plan holds no handrail: it only draws the facade.',
+    basis: own
+  },
+  facadeBalustradeBase: {
+    kind: 'limit',
+    value: 0.1,
+    unit: 'm',
+    decides:
+      'How deep the base a balustrade\'s glass stands in is drawn on a facade, along its foot ' +
+      '(SHT-37). The plan holds no base: it only draws the facade.',
+    basis: own
+  },
+  facadeBalustradePanel: {
+    kind: 'limit',
+    value: 1.5,
+    unit: 'm',
+    decides:
+      'The widest panel of a balustrade drawn on a facade: a longer balustrade is drawn as panels ' +
+      'of one width, no wider than this, with a post between each two (SHT-37).',
+    basis: own
+  },
   roofGlazingHead: {
     kind: 'limit',
     value: 0.05,

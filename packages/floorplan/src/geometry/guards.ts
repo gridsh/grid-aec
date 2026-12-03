@@ -36,6 +36,7 @@ import type { Vec2 } from './vec2'
 import { add, dot, length, scale, sub } from './vec2'
 import type { GuardKind } from '../types/floorplan'
 import type { SectionFrame } from './section'
+import type { FacadeBalustrade } from './facadeBalconies'
 
 /** Why a guard stands where it does. */
 export type GuardSource = 'railing' | 'void' | 'edge' | 'stair'
@@ -289,6 +290,8 @@ export interface FacadeGuard {
   readonly bottom: number
   readonly top: number
   readonly depth: number
+  /** SHT-37: for a glass guard, the balustrade it is drawn as (`balustradeOf`). */
+  readonly balustrade?: FacadeBalustrade
 }
 
 /**

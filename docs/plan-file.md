@@ -1436,7 +1436,7 @@ kind when it says none), `"glass"` (a glass balustrade) or `"solid"` (a solid up
 stating `guard` is a railing. Sections and facades draw every railing as its guard, as high as
 the wall and of its kind, and never as a short wall: a section cuts the ones its line crosses
 and shows the ones beyond facing you; a facade shows the ones on a floor's outside edge that
-turn toward its side.
+turn toward its side, a glass guard there as a balustrade with its base, posts and handrail (SHT-37).
 
 Where the plan states no railing but a floor stands open to a drop, Grid draws a rail of its own,
 `guardHeight` high (1 m, a drawing size, not a code figure), and a section lists it under what it

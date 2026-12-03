@@ -101,6 +101,8 @@ import { KEPT_DRAWN, keptIn } from './kept'
 import { facadeDatums, type DatumReference, type PlanDatum } from './datums'
 import { facadePartyWalls, withUpstands, type FacadePartyWall, type FloorFront } from './facadePartyWalls'
 export type { FacadePartyWall } from './facadePartyWalls'
+import { balconyEdges, balustradeOf } from './facadeBalconies'
+export type { FacadeBalustrade } from './facadeBalconies'
 
 /** The sides a facade is drawn for: the drawing's four (C4). */
 export const FACADE_SIDES = COMPASS_SIDES
@@ -1078,6 +1080,8 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
         for (const edge of edges) add({ kind: 'plinth', floor: floor.id, wall: null, points: band(edge.a, edge.b, plinth.bottom, plinth.bottom, plinthTop - plinth.bottom), openings: [] })
       }
     }
+    // SHT-37: each balcony's slab edge (`facadeBalconies.ts`).
+    for (const part of balconyEdges(slice, floor.id, storey.floorLevel, env, direction)) add(part)
     if (env.roof !== null && env.roof.shape === null) {
       const { bottom, thickness } = env.roof
       for (const edge of edgesFacing(env.roof.pieces, direction)) add({ kind: 'roof', floor: floor.id, wall: null, points: band(edge.a, edge.b, bottom, bottom, thickness), openings: [] })
@@ -1317,7 +1321,11 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     const shapes = shapesOf(floor)
     return (shapes.outline !== null && inPieces(shapes.outline, p)) || shapes.rooms.some((r) => pointInPolygon(p, r.polygon, r.holes))
   }
-  const guards = facadeGuards(planGuards(plan, { elevations, envelope }), direction, across, front, insideFloor)
+  // SHT-37: a glass guard is drawn as a balustrade (`facadeBalconies.ts`), from the guard's own box.
+  const guards = facadeGuards(planGuards(plan, { elevations, envelope }), direction, across, front, insideFloor).map((guard) => {
+    const balustrade = balustradeOf(guard)
+    return balustrade === undefined ? guard : { ...guard, balustrade }
+  })
   const itemIds = new Set(faces.flatMap((f) => (f.item === undefined ? [] : [f.item])))
   // SHT-63: in the plan's order, floor by floor, each floor's parts and then its roof's dormers.
   const partShown = new Set(faces.flatMap((f) => (f.part === undefined ? [] : [f.part])))
