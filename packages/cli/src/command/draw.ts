@@ -374,9 +374,8 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     const { drawSection } = await import('../draw/drawSection')
     const tongue = language === 'en' && asked === undefined ? {} : { language }
     const chainsOff = { ...(drawing.noChains === true ? { dimensions: false } : {}), ...(request.colour === 'use' ? { colourBy: 'use' as const } : {}) }
-    const drawn = await drawSection(loaded.plan, drawing.section, request.png ? { format: 'png', look, scale, ...tongue, ...chainsOff, ...named } : { format: 'svg', look, ...tongue, ...chainsOff, ...named })
-    const chainsOff = drawing.noChains === true ? { dimensions: false } : {}
     const named = drawing.named ?? {}
+    const drawn = await drawSection(loaded.plan, drawing.section, request.png ? { format: 'png', look, scale, ...tongue, ...chainsOff, ...named } : { format: 'svg', look, ...tongue, ...chainsOff, ...named })
     return { file: drawn.file, pixelToMetres: drawn.pixelToMetres, undecidedDoors: [], sectionNote: drawn.note }
   }
   const floor = floorOption(loaded.plan, request.floor)
