@@ -408,7 +408,14 @@ const translated: Partial<Record<keyof typeof en, string>> = {
   'sheet.areaSchedule': 'Tableau des surfaces',
   'sheet.areaSchedule.floors': 'Tableau des surfaces, par niveau / {unit}',
   'sheet.areaSchedule.uses': 'Tableau des surfaces, par usage / {unit}',
-  'sheet.areaSchedule.use': '{use} {area}'
+  'sheet.areaSchedule.use': '{use} {area}',
+  'sheet.flats': 'Logements / {unit}',
+  'sheet.flats.common': 'Parties communes',
+  'sheet.flats.level': '{floor} {area}',
+  'sheet.flats.note': "Les parties communes sont les pièces d'aucun logement ; elles ne comptent dans la surface d'aucun.",
+  'sheet.flats.rooms': 'Pièces par logement / {unit}',
+  'sheet.flats.onFloor': '{flat}, à cet étage',
+  'sheet.flats.commonHere': 'Parties communes, à cet étage'
 }
 
 /** The keys not yet translated: said in English until a person has them written in French. */
