@@ -464,3 +464,38 @@ describe('walls, slabs and a stair near them join as one outline (VEW-57)', () =
     for (const gap of [0, 0.02, 0.04]) expect(small(cutWith(gap))).toEqual([])
   })
 })
+
+describe('a section through a rooflight (SHT-53)', () => {
+  const loft = (roof: Record<string, unknown>): FloorPlan => {
+    const raw = JSON.parse(JSON.stringify(labPlan('A/scenarios/loft-sloped.json'))) as { floors: { id: string }[] }
+    for (const f of raw.floors) if (f.id === 'attic') Object.assign(f, { roof })
+    return parseFloorPlan(raw)
+  }
+  const ACROSS_RIDGE: SectionLine = { from: { x: 2, y: -1 }, to: { x: 2, y: 7 }, toward: 'left' }
+  const GABLE = { shape: 'gable', eaves: 1, ridge: 3.6, ridgeRuns: 'east-west' }
+  const light = { id: 'rl', at: [2, 1.5], width: 0.78, length: 1.18 }
+
+  it('opens a sloped roof at the rooflight and glazes the opening', () => {
+    const closed = planSection(loft(GABLE), ACROSS_RIDGE)
+    const open = planSection(loft({ ...GABLE, rooflights: [light] }), ACROSS_RIDGE)
+    expect(closed.glass).toEqual([])
+    expect(open.glass.map((p) => p.id)).toEqual(['rl'])
+    expect(open.glass[0]!.rings).toHaveLength(1)
+    // The roof is cut where the glass stands, and the glass takes that stretch as long as the rooflight shows on the plan.
+    const roofRings = (s: typeof open): number => ringsArea(s.parts.filter((p) => p.kind === 'roof' && p.glazed !== true).flatMap((p) => p.rings))
+    expect(roofRings(open)).toBeLessThan(roofRings(closed))
+    expect(roofRings(open) + ringsArea(open.glass[0]!.rings)).toBeCloseTo(roofRings(closed), 2)
+    const xs = open.glass[0]!.rings[0]!.map((p) => p.x)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1.18 / Math.hypot(1, 2.6 / 3), 2)
+  })
+
+  it('opens a flat roof at a large rooflight (an atrium) and leaves a line that misses it solid', () => {
+    const flat = { shape: 'flat', eaves: 2.6, rooflights: [{ id: 'atrium', at: [2, 3], width: 1.5, length: 3 }] }
+    const open = planSection(loft(flat), ACROSS_RIDGE)
+    expect(open.glass.map((p) => p.id)).toEqual(['atrium'])
+    const span = open.glass[0]!.rings[0]!.map((p) => p.x)
+    expect(Math.max(...span) - Math.min(...span)).toBeCloseTo(3, 2)
+    const missed = planSection(loft(flat), { from: { x: 0.4, y: -1 }, to: { x: 0.4, y: 7 }, toward: 'left' })
+    expect(missed.glass).toEqual([])
+  })
+})

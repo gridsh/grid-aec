@@ -382,8 +382,13 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
       const ys = ring.map((p) => p.y)
       const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
       const wide = x1 - x0 >= y1 - y0
-      const mid = wide ? lineOf({ x: x0, y: (y0 + y1) / 2 }, { x: x1, y: (y0 + y1) / 2 }) : lineOf({ x: (x0 + x1) / 2, y: y0 }, { x: (x0 + x1) / 2, y: y1 })
-      const mullions = wide ? lineOf({ x: x0, y: y0 }, { x: x0, y: y1 }) + lineOf({ x: x1, y: y0 }, { x: x1, y: y1 }) : lineOf({ x: x0, y: y0 }, { x: x1, y: y0 }) + lineOf({ x: x0, y: y1 }, { x: x1, y: y1 })
+      // SHT-53: a pane on a slope (a rooflight's) is a four-sided band: its glass line joins the middles of its short sides.
+      const slant = ring.length === 4 && ring.some((p, i) => p.x !== ring[(i + 1) % 4]!.x && p.y !== ring[(i + 1) % 4]!.y)
+      const [p0, p1, p2, p3] = ring as [Vec2, Vec2, Vec2, Vec2]
+      const long = slant && Math.hypot(p1.x - p0.x, p1.y - p0.y) + Math.hypot(p3.x - p2.x, p3.y - p2.y) >= Math.hypot(p2.x - p1.x, p2.y - p1.y) + Math.hypot(p0.x - p3.x, p0.y - p3.y)
+      const middle = (a: Vec2, b: Vec2): Vec2 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+      const mid = slant ? (long ? lineOf(middle(p1, p2), middle(p3, p0)) : lineOf(middle(p0, p1), middle(p2, p3))) : wide ? lineOf({ x: x0, y: (y0 + y1) / 2 }, { x: x1, y: (y0 + y1) / 2 }) : lineOf({ x: (x0 + x1) / 2, y: y0 }, { x: (x0 + x1) / 2, y: y1 })
+      const mullions = slant ? (long ? lineOf(p1, p2) + lineOf(p3, p0) : lineOf(p0, p1) + lineOf(p2, p3)) : wide ? lineOf({ x: x0, y: y0 }, { x: x0, y: y1 }) + lineOf({ x: x1, y: y0 }, { x: x1, y: y1 }) : lineOf({ x: x0, y: y0 }, { x: x1, y: y0 }) + lineOf({ x: x0, y: y1 }, { x: x1, y: y1 })
       return el('g', { 'data-part': 'section-glass', 'data-id': id }, [
         el('path', { 'data-part': 'section-glass-frame', d: pathOf(ring), fill: paper, stroke: frame, 'stroke-width': n(2 * lines.width('wallOutline')), 'stroke-linejoin': 'miter' }),
         el('path', { 'data-part': 'section-glass-line', d: mid, fill: 'none', stroke: frame, 'stroke-width': n(lines.width('wallOutline')) }),
