@@ -14,10 +14,11 @@ import { exportBaseOf, exportTime, writeBesidePlan } from '../command/export'
 import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
 import { UsageError } from '../command/options'
 import { askedLanguage, languageFor, spokenPlan } from '../command/language'
-import type { Language } from '@ongrid/floorplan/messages'
+import { say, type Language } from '@ongrid/floorplan/messages'
 import { quoted, type Project } from '../fs/projectFiles'
 import { sheetPages, SHEET_LAYOUTS, type SheetLayout } from './pages'
 import { readAccess } from '../quantities/accessMarks'
+import { holdsWork } from './worksSheet'
 import { sheetPdf } from './pdf'
 import { sheetDay } from './sheetDay'
 import { floorOption } from '../command/plan'
@@ -117,7 +118,7 @@ export function checkSheetRequest(request: SheetRequest): SheetLayout {
   const layout = request.layout ?? 'client'
   if (!(SHEET_LAYOUTS as readonly string[]).includes(layout)) throw new UsageError(`--layout takes ${layouts}.`)
   if (layout !== 'client' && request.sheet !== undefined) {
-    throw new UsageError(`--sheet gives the words of a client sheet; ${layout === 'check' ? 'a check' : 'an access'} sheet takes none: leave --sheet out.`)
+    throw new UsageError(`--sheet gives the words of a client sheet; ${layout === 'check' ? 'a check' : layout === 'works' ? 'a works' : 'an access'} sheet takes none: leave --sheet out.`)
   }
   if (request.out !== undefined && path.extname(request.out).toLowerCase() !== '.pdf') {
     throw new UsageError('--out must name a .pdf file.')
@@ -224,6 +225,8 @@ export async function makeSheet(project: Project, planFile: string, layout: Shee
   const lang = await languageFor(language, read.plan)
   // MSG-22: the floor the plan names in no list, named in the sheet's language.
   const loaded = frozenPlan(spokenPlan(read, lang))
+  // SHT-32: a works sheet draws the work, so a plan that states none is refused.
+  if (layout === 'works' && !holdsWork(loaded.plan)) throw new PlanRefused(say('en', 'sheet.works.refused'))
   const { base, note } = exportBaseOf(planFile)
   const notes = layout === 'client' ? accessNotes(project, planFile, loaded) : []
   // SHT-27: the access sheet's measurements, against the brief beside the plan.

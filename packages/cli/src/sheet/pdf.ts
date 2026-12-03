@@ -22,6 +22,8 @@ import { PLAN_BOX, planPictureOptions, SHEET_LOOK, type Sheet, type SheetPage, t
 import { DRAWING_PIXEL_PT, DRAWINGS_BOX, keptFacadePicture, keptSectionPicture, pointsPerMetre, SECTION_NAME_PT, type PlacedDrawing } from './sideDrawings'
 import { scaleBarMetres } from './drawingSheet'
 import { pictureToPng } from '../draw/drawPlan'
+import { worksPlanOf } from './worksSheet'
+import { drawWorksKey } from './worksKey'
 
 export const A3 = { width: 1191, height: 842 } as const
 const MARGIN = 48
@@ -367,6 +369,8 @@ async function drawFloorPicture(ctx: Ctx, plan: FloorPlan, page: SheetPage, box:
   ctx.beginPath(); ctx.rect(MARGIN, box.top, box.width, box.height); ctx.clip()
   ctx.drawImage(image, MARGIN - (w - box.width) / 2, box.top - (h - box.height) / 2, w, h)
   ctx.restore()
+  // SHT-32: a works plan carries its key in the box's corner.
+  if (page.picture.works !== undefined) drawWorksKey(ctx, page.picture.works.key, { x: MARGIN, bottom: box.top + box.height }, say(language, 'sheet.works.key.title'))
 }
 
 async function drawCover(ctx: Ctx, plan: FloorPlan, page: SheetPage, flowing: readonly Piece[], pictures: Pictures): Promise<void> {
@@ -470,7 +474,9 @@ function drawTitleBlock(ctx: Ctx, block: Extract<SheetPicture, { kind: 'drawings
   cell(block.labels.status, block.status, x + 2 * third3, row, third3, 9)
 }
 
-async function drawPage(ctx: Ctx, plan: FloorPlan, page: SheetPage, box: { top: number; width: number; height: number }, language: Language, pictures: Pictures): Promise<void> {
+async function drawPage(ctx: Ctx, whole: FloorPlan, page: SheetPage, box: { top: number; width: number; height: number }, language: Language, pictures: Pictures): Promise<void> {
+  // SHT-32: a works sheet's picture is of the plan in its state.
+  const plan = worksPlanOf(whole, page.picture)
   const flowing = piecesOf(page)
   if (page.kind === 'cover' && page.picture) return drawCover(ctx, plan, page, flowing, pictures)
   const head = header(ctx, page, true)
