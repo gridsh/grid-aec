@@ -516,19 +516,7 @@ function areaScheduleBodies(sets: readonly string[][], setTitle: (set: readonly 
 function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date: Date, w: Words, layout: SheetLayout, plan: LoadedPlan['plan'], words: SheetWords | null = null): Body[] {
   if (sides === null) return []
   const scale = scaleText(sides.scale)
-  const block = (drawing: string): TitleBlockWords => titleBlock(title, drawing, scale, date, w, plan)
-    project: projectWithPlace(title, plan, w.language),
-    drawing,
-    scale: w.say('sheet.block.scaleOn', { scale, paper: 'A3' }),
-    date: dateOf(date),
-    },
-  })
-    ...(fields.length === 0 ? {} : { fields }),
-    status: w.say('sheet.status.draft'),
-    labels: {
-  // SHT-41: the block's dates in the form of the place the plan states.
-  const dateOf = (day: Date): string => placeDate(day, plan) ?? dateText(day, w)
-  const fields = titleFieldRows(words, w.language, dateOf)
+  const block = (drawing: string): TitleBlockWords => titleBlock(title, drawing, scale, date, w, plan, words)
   const page = (kind: 'elevations' | 'sections', pageTitle: string, subtitle: string, drawings: readonly PlacedDrawing[], notes: readonly string[]): Body => ({
     kind, floor: null, topLine: `${title} / ${pageTitle}`, title: pageTitle, subtitle,
     paragraphs: [], figures: [], table: null,
@@ -547,12 +535,16 @@ function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date:
 }
 
 /** SHT-23: a drawings page's title block. */
-function titleBlock(title: string, drawing: string, scale: string, date: Date, w: Words, plan: LoadedPlan['plan']): TitleBlockWords {
+function titleBlock(title: string, drawing: string, scale: string, date: Date, w: Words, plan: LoadedPlan['plan'], words: SheetWords | null = null): TitleBlockWords {
+  // SHT-41: the block's dates in the form of the place the plan states.
+  const dateOf = (day: Date): string => placeDate(day, plan) ?? dateText(day, w)
+  const fields = titleFieldRows(words, w.language, dateOf)
   return {
     project: projectWithPlace(title, plan, w.language),
     drawing,
     scale: w.say('sheet.block.scaleOn', { scale, paper: 'A3' }),
-    date: dateText(date, w),
+    date: dateOf(date),
+    ...(fields.length === 0 ? {} : { fields }),
     status: w.say('sheet.status.draft'),
     labels: {
       project: w.say('sheet.block.project'), drawing: w.say('sheet.block.drawing'), scale: w.say('sheet.block.scale'),
