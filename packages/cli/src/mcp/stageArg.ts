@@ -1,7 +1,6 @@
 /**
  * CMD-82: the `stage` argument of the reading tools that take a `state`: the building as one
- * stage of the work finds it and leaves it, from the stages kept beside the plan
- * (`stages/file.ts`). The stage is applied first and the state after it, so `state` chooses the
+ * stage of the work finds it and leaves it, from the plan's stages (C39, `stages/read.ts`). The stage is applied first and the state after it, so `state` chooses the
  * side of that stage's work (before, after or both) as it does for a plan's phases. `staged`
  * gives a tool the argument: it finds the stage, refusing one the plan does not have before the
  * tool runs, reads every plan the call reads from it (`readPlan`, through the call's context),
@@ -20,7 +19,7 @@ export const STAGE_ARG: ArgSpec = {
 }
 
 /** The stage in an answer's data. */
-export const STAGE_OUTPUT_FIELD = { type: 'object', description: 'The stage of the work read, when one was asked: its id, name, number from 1, how many stages there are (of), its start and end days (YYYY-MM-DD or null) and the ids the stage file names that the plan does not have (unknown).' }
+export const STAGE_OUTPUT_FIELD = { type: 'object', description: 'The stage of the work read, when one was asked: its id, name, number from 1, how many stages there are (of), its start and end days (YYYY-MM-DD or null) and the ids the stages name that the plan does not have (unknown).' }
 
 /** The tool with the stage argument (see the header). */
 export function staged(tool: GridTool): GridTool {

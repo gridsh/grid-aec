@@ -469,8 +469,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/siteAnswer.ts': [21, 'tools'],
   // CMD-82: the stage argument, and the stages of the work set and listed.
   'packages/cli/src/mcp/stageArg.ts': [2, 'tools'],
-  'packages/cli/src/mcp/stagesTools.ts': [51, 'tools'],
   // SHT-45: grid_view kind=stack's answer.
+  'packages/cli/src/mcp/stagesTools.ts': [54, 'tools'],
   'packages/cli/src/mcp/stackAnswer.ts': [15, 'tools'],
   // ARE-75: the state argument the reading tools share, and grid_view's demolition and proposed plans.
   'packages/cli/src/mcp/stateArg.ts': [2, 'tools'],
@@ -782,7 +782,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-46: one fewer, the saved views are drawn on the client sheet.
   // CMD-124: a sweep's refusals of its rows and placeholders, answered to the agent.
   // VEW-139: one more, the plan's palettes not on the sheet.
-  'packages/cli/src/sheet/coverage.ts': [38, 'developer'],
+  'packages/cli/src/sheet/coverage.ts': [39, 'developer'],
   'packages/cli/src/sweep/template.ts': [12, 'agent'],
   // SHT-6: the refusal of a floor too large for the paper.
   'packages/cli/src/sheet/drawingSheet.ts': [3, 'command'],
@@ -1002,7 +1002,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-61: four more, a dividing line's carried wall and its from, to and thickness.
   // CMD-106: one more, the version of Grid that wrote the plan.
   // CMD-107: one more, a ramp's use.
-  'packages/floorplan/src/types/planDescriptions.ts': [563, 'agent'],
+  'packages/floorplan/src/types/planDescriptions.ts': [569, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1024,7 +1024,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-63: eight more, a facade part's schema refusals and the most parts one floor lists.
   // VEW-139: two more, a palette's refusals (C38).
   // SHT-65: one more, a build-up layer's refusal.
-  'packages/floorplan/src/types/floorplan.ts': [118, 'notYet'],
+  'packages/floorplan/src/types/floorplan.ts': [122, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],

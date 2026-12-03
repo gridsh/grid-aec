@@ -1,18 +1,24 @@
 /**
- * CMD-82: the stages of the work, named, dated and in order, kept beside the plan
- * (`stages/file.ts`), never in it. `grid_set_stages` writes them: the list of stages, and which
- * stage builds a part and which takes it out. `grid_stages` reads them back: what each stage
- * builds, takes out and builds only for a while, and the building's area before the work and
- * after each stage, measured as `grid_areas stage=… state=after` measures it.
+ * CMD-82: the stages of the work, named, dated and in order. `grid_set_stages` writes them: the
+ * list of stages, and which stage builds a part and which takes it out. `grid_stages` reads them
+ * back: what each stage builds, takes out and builds only for a while, and the building's area
+ * before the work and after each stage, measured as `grid_areas stage=… state=after` measures it.
+ *
+ * CMD-138 (C39): the stages are kept in the plan, its `stages`, and `grid_set_stages` writes them
+ * as a change of the plan (`writeChange`), so the change log and `grid_undo` hold them. Stages an
+ * older Grid kept beside the plan (`stages/file.ts`) are read until then, and the write moves
+ * them into the plan and removes that file.
  */
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { planAsItStands } from '../quantities/phaseState'
 import { planAreas } from '../quantities/areas'
 import { surveyPlan } from '../quantities/survey'
-import { isDay, readStages, STAGE_NAME_MAX, STAGE_PARTS_MAX, STAGES_MAX, stagesProblem, writeStages } from '../stages/file'
+import { isDay, STAGE_NAME_MAX, STAGE_PARTS_MAX, STAGES_MAX, stagesFileOf, stagesProblem } from '../stages/file'
 import { partStages, planAtStage, stageWork, StagesRefused, temporaryOverTheWork, type PartStages, type Stage } from '../stages/model'
-import { stageAsked, stageDays } from '../stages/read'
+import { keptStages, stageAsked, stageDays, type StagesKept } from '../stages/read'
 import { ID_MAX, ID_PATTERN, listSchema, nearestIdText, NULLABLE_NUMBER, NULLABLE_STRING, NUMBER, objectSchema, PLAN_ARG, readPlan, STRING, ToolRefusal, type Answer, type ArgSpec, type GridTool, type ToolContext } from './toolkit'
+import { emptyPatch } from '../edit/edits'
+import { EDIT_OUTPUT, writeChange } from './writeTools'
 
 const IDS = (description: string, examples: string[][]): ArgSpec => ({ type: 'array', description, examples, items: { id: true }, minItems: 1, maxItems: STAGE_PARTS_MAX })
 
@@ -57,11 +63,12 @@ const STAGE_OUTPUT = objectSchema({
 })
 
 const STAGES_OUTPUT = objectSchema({
-  file: D(NULLABLE_STRING, 'The stage file beside the plan, from the project folder; null when there is none.'),
+  file: D(NULLABLE_STRING, 'The file the stages are kept in, from the project folder: the plan, or the stage file an older Grid kept beside it; null when there are none.'),
+  kept: D({ type: ['string', 'null'], enum: ['plan', 'beside', null] }, 'Where the stages are kept: plan (the plan\'s own stages), beside (a stage file beside the plan, read until grid_set_stages moves it in); null when there are none.'),
   before: D(objectSchema({ net: D(NUMBER, 'In square metres.'), grossInternal: D(NULLABLE_NUMBER, 'In square metres.') }), 'The net and gross internal area before the work.'),
   stages: D(listSchema(STAGE_OUTPUT), 'The stages in the order the work is done, each with what it builds and takes out and the area after it.'),
   temporary: IDS_OUT('the work builds and also takes out: temporary over the work'),
-  unknown: IDS_OUT('the stage file names that the plan does not have'),
+  unknown: IDS_OUT('the stages name that the plan does not have'),
 })
 
 const round = (value: number | null): number | null => (value === null ? null : Math.round(value * 100) / 100)
@@ -77,9 +84,9 @@ function partsText(parts: readonly PartStages[]): string {
 }
 
 /** The stage table: what each stage does and the area after it. */
-function stagesAnswer(plan: FloorPlan, stages: readonly Stage[], file: string | null, lead: string[]): Answer {
+function stagesAnswer(plan: FloorPlan, stages: readonly Stage[], file: string | null, kept: StagesKept | null, lead: string[]): Answer {
   if (stages.length === 0) {
-    return { text: [...lead, 'The plan has no stages of work. Name them in order with grid_set_stages; until then its phases (existing, demolished, new) are one stage of work.'].join('\n'), data: { file, before: { net: 0, grossInternal: null }, stages: [], temporary: [], unknown: [] } }
+    return { text: [...lead, 'The plan has no stages of work. Name them in order with grid_set_stages; until then its phases (existing, demolished, new) are one stage of work.'].join('\n'), data: { file, kept, before: { net: 0, grossInternal: null }, stages: [], temporary: [], unknown: [] } }
   }
   const { parts, unknown } = partStages(plan, stages)
   const areasOf = (one: FloorPlan): { net: number; grossInternal: number | null } => {
@@ -98,19 +105,39 @@ function stagesAnswer(plan: FloorPlan, stages: readonly Stage[], file: string | 
   })
   const temporary = parts.filter(temporaryOverTheWork).map((p) => p.id)
   if (temporary.length > 0) lines.push(`Temporary over the work (built by one stage, taken out by the same or a later one): ${temporary.slice(0, 20).join(', ')}${temporary.length > 20 ? `, and ${temporary.length - 20} more` : ''}.`)
-  if (unknown.length > 0) lines.push(`The stage file names parts the plan does not have: ${unknown.slice(0, 20).join(', ')}. Take them out with grid_set_stages clear.`)
+  if (unknown.length > 0) lines.push(`The stages name parts the plan does not have: ${unknown.slice(0, 20).join(', ')}. Take them out with grid_set_stages clear.`)
   lines.push('A part no stage names keeps its phase: existing stands throughout, demolished is taken out and new is built in the first stage. Read one stage with stage on grid_areas, grid_describe, grid_view, grid_find and grid_schedule, and compare its work with grid_diff stage. Areas in square metres.')
-  return { text: lines.join('\n'), data: { file, before, stages: rows, temporary, unknown } }
+  return { text: lines.join('\n'), data: { file, kept, before, stages: rows, temporary, unknown } }
 }
 
-function readStagesRefused(context: ToolContext, plan: unknown): { project: ReturnType<typeof readPlan>['project']; file: string; loaded: ReturnType<typeof readPlan>['loaded']; stages: Stage[] } {
+/** The plan and its stages, wherever they are kept; a stage file that can't be read refused. */
+function readStagesRefused(context: ToolContext, plan: unknown): { project: ReturnType<typeof readPlan>['project']; file: string; loaded: ReturnType<typeof readPlan>['loaded']; stages: Stage[]; kept: StagesKept | null } {
   const { project, file, loaded } = readPlan(context, plan)
   try {
-    return { project, file, loaded, stages: readStages(project, file)?.stages ?? [] }
+    const read = keptStages(project, file, loaded.plan)
+    return { project, file, loaded, stages: read?.stages ?? [], kept: read?.kept ?? null }
   } catch (error) {
     if (error instanceof StagesRefused) throw new ToolRefusal(error.message, { cause: error })
     throw error
   }
+}
+
+/** The file the stages are read from, from the project folder. */
+function keptIn(project: ReturnType<typeof readPlan>['project'], file: string, kept: StagesKept | null): string | null {
+  if (kept === null) return null
+  return project.relative(project.resolve(kept === 'plan' ? file : stagesFileOf(file)))
+}
+
+/** The stages as the plan file holds them (C39): a part list left out when empty, as the schema allows. */
+function statedStages(stages: readonly Stage[]): Record<string, unknown>[] {
+  return stages.map((s) => ({
+    id: s.id,
+    name: s.name,
+    ...(s.start === undefined ? {} : { start: s.start }),
+    ...(s.end === undefined ? {} : { end: s.end }),
+    ...(s.builds.length === 0 ? {} : { builds: [...s.builds] }),
+    ...(s.removes.length === 0 ? {} : { removes: [...s.removes] }),
+  }))
 }
 
 export const stagesTool: GridTool = {
@@ -119,14 +146,14 @@ export const stagesTool: GridTool = {
   hint: 'read',
   description:
     'Use this when the work is done in stages and you need what each stage does or the building\'s area stage by stage: "what does phase 2 build", "the area after each stage", "which parts are temporary". '
-    + 'It reads the stages kept beside the plan (grid_set_stages) and lists them in order, each with its days, the walls, openings and rooms it builds and takes out, what it builds and takes out again, and the net and gross internal area after it, with the area before the work first. A part no stage names keeps its phase as the first stage\'s work. '
+    + 'It reads the plan\'s stages (grid_set_stages) and lists them in order, each with its days, the walls, openings and rooms it builds and takes out, what it builds and takes out again, and the net and gross internal area after it, with the area before the work first. A part no stage names keeps its phase as the first stage\'s work. '
     + 'Do not use to read one stage\'s building (stage on grid_areas, grid_describe or grid_view), to compare its work (grid_diff stage) or to set the stages (grid_set_stages). Areas are in square metres.',
   args: { plan: PLAN_ARG },
   outputSchema: STAGES_OUTPUT,
   run(args, context) {
-    const { file, loaded, stages } = readStagesRefused(context, args['plan'])
+    const { project, file, loaded, stages, kept } = readStagesRefused(context, args['plan'])
     try {
-      return stagesAnswer(loaded.plan, stages, stages.length === 0 ? null : file, [])
+      return stagesAnswer(loaded.plan, stages, keptIn(project, file, kept), kept, [])
     } catch (error) {
       if (error instanceof StagesRefused) throw new ToolRefusal(error.message, { cause: error })
       throw error
@@ -137,11 +164,11 @@ export const stagesTool: GridTool = {
 export const setStagesTool: GridTool = {
   name: 'grid_set_stages',
   title: 'Set the stages of the work',
-  hint: 'write-file',
+  hint: 'change-plan',
   description:
     'Use this when the work is done in named stages, one after another: "phase 1 is the kitchen, phase 2 the loft", "the temporary partition comes out in stage 3", "a campus built in three stages". '
     + 'stages names them in order, with their start and end days when known; it replaces the list, and a stage that keeps its id keeps its parts. stage then names the one that builds the parts in builds and takes out the parts in removes (walls, doors, windows and rooms by id); clear takes parts out of every stage. A part no stage names keeps its phase: existing stands throughout, demolished is taken out and new is built in the first stage, so make the first stage\'s edits as the plan\'s work and name only the later stages\' parts here. A door or window goes with its wall. A part built in one stage and taken out in a later one is temporary. '
-    + 'It writes only the stage file beside the plan (plan.stages.json beside plan.json), never the plan, and answers the stage table as grid_stages does. A part taken out before it is built, or an id the plan does not have, is refused with nothing written. '
+    + 'It writes the stages into the plan (its stages), a change kept in the plan\'s history as every change is, and answers the stage table as grid_stages does; stages an older Grid kept beside the plan (plan.stages.json) are moved in and that file removed. A part taken out before it is built, or an id the plan does not have, is refused with nothing written. '
     + 'Do not use to mark parts existing, demolished or new for one round of work (grid_set_phase), or to change the building (the edit tools: draw the later stages\' parts first, then name them here). Areas are in square metres.',
   args: {
     plan: PLAN_ARG,
@@ -157,7 +184,7 @@ export const setStagesTool: GridTool = {
     removes: IDS('Walls, doors, windows and rooms, by id, the stage takes out.', [['w-temp']]),
     clear: IDS('Parts, by id, to take out of every stage\'s lists, so they keep their phase again.', [['w-temp']]),
   },
-  outputSchema: { ...STAGES_OUTPUT, properties: { ...(STAGES_OUTPUT as { properties: Record<string, unknown> }).properties, written: D(STRING, 'The stage file written, from the project folder.') } },
+  outputSchema: { ...EDIT_OUTPUT, properties: { ...(EDIT_OUTPUT as { properties: Record<string, unknown> }).properties, ...(STAGES_OUTPUT as { properties: Record<string, unknown> }).properties, moved: D(NULLABLE_STRING, 'The stage file an older Grid kept beside the plan, moved into the plan and removed, from the project folder; null when there was none.') } },
   run(args, context) {
     const { project, file, loaded, stages: kept } = readStagesRefused(context, args['plan'])
     const asked = args['stages'] as ReturnType<typeof readStageList> | undefined
@@ -199,19 +226,28 @@ export const setStagesTool: GridTool = {
     let answer: Answer
     try {
       // Read against the plan before anything is written: a part taken out before it is built is refused.
-      answer = stagesAnswer(plan, stages, null, [])
+      answer = stagesAnswer(plan, stages, null, 'plan', [])
     } catch (error) {
       if (error instanceof StagesRefused) throw new ToolRefusal(`${error.message} Nothing was written.`, { cause: error })
       throw error
     }
-    let written: string
-    try {
-      written = writeStages(project, file, stages)
-    } catch (error) {
-      if (error instanceof StagesRefused) throw new ToolRefusal(error.message, { cause: error })
-      throw error
+    // C39: the stages written into the plan, as a change of it; nothing else in the plan changes.
+    const said = `Kept ${stages.length} stage${stages.length === 1 ? '' : 's'} of the work in the plan.`
+    const made = writeChange(context, args, () => ({ ...emptyPatch([said]), plan: { stages: statedStages(stages) } }))
+    // CMD-82's stage file beside the plan is read no more once the plan holds the stages: it is removed.
+    const beside = stagesFileOf(file)
+    let moved: string | null = null
+    if (project.exists(beside)) {
+      moved = project.relative(project.resolve(beside))
+      try {
+        project.removeFile(beside)
+      } catch (error) {
+        throw new ToolRefusal(`The stages are in the plan, but ${moved} beside it could not be removed: ${String((error as Error).message).replace(/\s+/g, ' ')}. Remove it; the plan's stages are read first.`, { cause: error })
+      }
     }
-    return { text: `Kept ${stages.length} stage${stages.length === 1 ? '' : 's'} in ${written}; the plan is unchanged.\n${answer.text}`, data: { ...answer.data, file: written, written } }
+    const written = made.data['written'] as string
+    const lines = [made.text, ...(moved === null ? [] : [`Moved the stages from ${moved} into the plan and removed that file.`]), answer.text]
+    return { text: lines.join('\n'), data: { ...made.data, ...answer.data, file: written, kept: 'plan', written, moved } }
   },
 }
 

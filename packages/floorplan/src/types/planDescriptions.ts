@@ -62,6 +62,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '(root).flats': 'Flats (dwellings, units), each a group of rooms by id. A group of rooms, never a room.',
   '(root).floorTypes': 'Typical floors, each stated once over the floors that are its copies.',
   '(root).unitTypes': 'Unit types, each stated once and placed many times.',
+  '(root).stages': 'The stages the work is done in, in order, each naming the walls, openings and rooms it builds and takes out. A part no stage names keeps its phase as the first stage\'s work.',
   '(root).buildings': "The plan's buildings, each a named group of its own floors.",
   '(root).context': "Shapes drawn round the plan for context, such as a neighbour's house. Drawn only, in no measure, check or count.",
   '(root).buildUps': 'Named build-ups, each its layers in order with material and thickness. A wall, a floor\'s slab or its roof names one by id.',
@@ -635,6 +636,12 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'UnitPlacement.floor': FLOOR,
   'UnitPlacement.rooms': 'Ids of its rooms. At least one.',
   'UnitPlacement.mirror': 'east-west or north-south: it is its type\'s mirror image across that line.',
+  'WorkStage.id': "The stage's own id, kept apart from every other stage; a tool's stage names it, its name or its number from 1.",
+  'WorkStage.name': NAME,
+  'WorkStage.start': 'The day the stage starts, YYYY-MM-DD. Left out, not known.',
+  'WorkStage.end': 'The day the stage ends, YYYY-MM-DD, not before its start. Left out, not known.',
+  'WorkStage.builds': 'Ids of the walls, openings and rooms the stage builds. A part is built in one stage.',
+  'WorkStage.removes': 'Ids of the walls, openings and rooms the stage takes out, in the stage that builds them or a later one.',
 
   // Types.
   'WallType.id': ID,

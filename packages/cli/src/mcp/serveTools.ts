@@ -129,7 +129,7 @@ export const GRID_TOOLS: readonly GridTool[] = [
   reviewNotesTool,
   // BRF-1: writes the brief beside the plan, never the plan: written before the first room.
   writeBriefTool,
-  // CMD-82: writes the stages of the work beside the plan, never the plan.
+  // CMD-82: the stages of the work; CMD-138: written into the plan's stages (C39), never the building.
   setStagesTool,
   // MSG-24: writes Grid's words in the person's language into the plan's display, never the building.
   wordsTool,
