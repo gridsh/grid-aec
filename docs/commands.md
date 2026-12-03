@@ -549,6 +549,7 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
 | `walls-inside` | `GRID-WALLS-INTERIOR` | inside walls |
 | `dividing-lines` | `GRID-WALLS-VIRTUAL` | dividing lines: a room's edge with no wall |
 | `wall-fill` | `GRID-WALLS-FILL` | the fill of the walls |
+| `wall-hatch` | `GRID-WALLS-HATCH` | a wall material's pattern hatch (VEW-120) |
 | `walls-existing` | `GRID-WALLS-EXISTING` | walls that stand, in a plan with phases (CNT-10) |
 | `walls-new` | `GRID-WALLS-NEW` | walls to be built, in a plan with phases |
 | `walls-demolished` | `GRID-WALLS-DEMOLISHED` | walls to be taken down, dashed, in a plan with phases |
@@ -602,17 +603,6 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
 | `label` | `GRID-LABELS` | the label "General guidance, not your local rules" |
 | `sheet` | `GRID-SHEET` | the paper layout's frame |
 | `viewport` | `GRID-VIEWPORT` | the layout's viewport, which does not plot |
-- The categories: `walls-outside`, `walls-inside`, `dividing-lines`, `wall-fill`, `wall-hatch`
-  (VEW-120: a wall material's pattern hatch), `rooms`,
-  `room-tags`, `doors`, `door-swings`, `windows`, `openings`, `openings-above`, `walls-existing`,
-  `walls-new`, `walls-demolished`, `wall-fill-new`, `openings-demolished`, `doors-new`,
-  `windows-new`, `openings-new` (CNT-10, VEW-104: a plan with phases), `fixtures`,
-  `fixtures-above` (CNT-55: an item hung above the cut, dashed), `stairs`, `stair-treads`,
-  `stair-walking-line`, `stair-arrows`, `stair-cut`, `stairs-above`, `stair-treads-above`,
-  `stair-walking-line-above`, `lift-shafts`, `voids` (VEW-100), `site-boundary`, `setbacks`,
-  `paving`, `paths`, `fences`, `pools`, `trees`, `massing` (CMD-56), `dimensions`, `notes`,
-  `sketch` (a prefix: each category goes on it, a dash and its name), `facts`, `left-out`,
-  `label`, `sheet` and `viewport`.
 - Each takes `layer` (1 to 255 characters, none of `< > / \ " : ; ? * | = ,` or a backtick),
   `colour` (a drawing colour number, 1 to 255), `lineweight` (in millimetres, one of those the
   format holds: 0, 0.05, 0.09, 0.13, 0.15, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.53, 0.6, 0.7,
