@@ -400,7 +400,11 @@
  *   a turn. The two levels it joins are the floors' levels in metres (C5) and its slope, in
  *   percent (metres of rise per 100 metres along its run), is worked out from them. `slope` MAY
  *   state the slope the design means, also in percent; Grid keeps it and says when the levels and
- *   the run give another. A ramp opens the slab of its upper floor over it. Whether a car can turn
+ *   the run give another. LVL-45: `profile` MAY state how it climbs: its stretches from its edge
+ *   on `from` along the run, each with its `slope` in percent and its `length` in metres along the
+ *   run; one stretch MAY leave its length out, and Grid works it out from the rise the others
+ *   leave. The floors at its ends are level, so its grade changes there by its first and last
+ *   stretch's slope. A ramp opens the slab of its upper floor over it. Whether a car can turn
  *   into a bay or up a ramp is a swept-path check these make possible and Grid does not make. All
  *   optional and never defaulted (version 1): a plan that states none reads exactly as before.
  *
@@ -3601,6 +3605,17 @@ export const BaySchema = z.object({
 export const RAMP_RUN_MAX = STAIR_RUN_MAX
 
 /**
+ * LVL-45 (C29): one stretch of a ramp's profile: its slope in percent (0 for a level stretch) and
+ * its length along the ramp's run in metres, which one stretch of a profile may leave to Grid.
+ */
+export const RampSegmentSchema = z
+  .object({
+    slope: finite().nonnegative(),
+    length: finite().positive().optional(),
+  })
+  .strict()
+
+/**
  * CNT-19 (C29): a ramp for vehicles between two floors, stated once across them as a stair is.
  * `from` and `to` are the floors it joins, either the higher; `run` is its middle line from its
  * edge on `from` to its edge on `to` (a straight one may say `start` and `end`); `width` is its
@@ -3634,6 +3649,17 @@ export const RampSchema = z.preprocess(withRunFromEnds, z.object({
   toGround: z.literal(true).optional(),
   fromPoint: text('name').pipe(z.string().min(1)).optional(),
   toPoint: text('name').pipe(z.string().min(1)).optional(),
+  // LVL-45 (C29): how it climbs, stretch by stretch from its edge on `from`.
+  profile: z
+    .array(RampSegmentSchema)
+    .min(1)
+    .superRefine((list, ctx) => {
+      if (list.length > RAMP_RUN_MAX) ctx.addIssue({ code: z.ZodIssueCode.custom, message: english(said('read.ramp.profileTooLong', { count: list.length, most: RAMP_RUN_MAX })) })
+      const open = list.filter((segment) => segment.length === undefined)
+      if (open.length > 1) ctx.addIssue({ code: z.ZodIssueCode.custom, message: english(said('read.ramp.profileOpenTwice', { count: open.length })) })
+      if (open.some((segment) => segment.slope === 0)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: english(said('read.ramp.profileOpenFlat')) })
+    })
+    .optional(),
 }).superRefine((ramp, ctx) => {
   for (const end of ['from', 'to'] as const) {
     const stated = [`${end}Level`, `${end}Ground`, `${end}Point`].filter((key) => (ramp as Record<string, unknown>)[key] !== undefined)
@@ -4021,6 +4047,7 @@ export type Bay = z.infer<typeof BaySchema>
 export type Ramp = z.infer<typeof RampSchema>
 export type ModuleType = z.infer<typeof ModuleTypeSchema>
 export type VolumetricModule = z.infer<typeof ModuleSchema>
+export type RampSegment = z.infer<typeof RampSegmentSchema>
 export type BeyondWall = (typeof BEYOND_WALL)[number]
 export type WallType = z.infer<typeof WallTypeSchema>
 export type DoorType = z.infer<typeof DoorTypeSchema>

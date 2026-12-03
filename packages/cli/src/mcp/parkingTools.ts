@@ -11,7 +11,7 @@
  * metres, or with its unit.
  */
 import { BAY_KINDS, BAY_ROWS, BAYS_MOST, PARKING_WAYS, type BayKind, type BayRows, type ParkingWay } from '@ongrid/floorplan/rooms'
-import { RAMP_RUN_MAX } from '@ongrid/floorplan/types/floorplan'
+import { RAMP_RUN_MAX, type RampSegment } from '@ongrid/floorplan/types/floorplan'
 import { LengthRefused, readLength } from '@ongrid/floorplan/types/units'
 import { addRamp, placeBays, type BaysRequest, type RampRequest } from '../edit/parking'
 import { NAME_MAX } from '../command/planText'
@@ -44,6 +44,25 @@ function pointArg(name: string, text: string): Pair {
   const point: Pair = [length(parts[0]!), length(parts[1]!)]
   if (!point.every((v) => Number.isFinite(v) && Math.abs(v) <= LARGEST)) throw new ToolRefusal(`${name} takes points within ${LARGEST} m of the drawing's origin.`)
   return point
+}
+
+/** LVL-45: a profile's stretch written `slope,length` (percent, then a length) or `slope` alone, its length left to Grid. */
+function stretchArg(text: string): RampSegment {
+  const usage = 'profile takes stretches written slope,length (5,3.6 or 5%,12ft) or a slope alone (10) for the one stretch whose length Grid works out.'
+  const parts = text.split(',').map((p) => p.trim())
+  if (parts.length > 2 || parts[0] === '' || parts[1] === '') throw new ToolRefusal(usage)
+  const slope = Number(parts[0]!.replace(/%$/, ''))
+  if (!/^\+?(\d+\.?\d*|\.\d+)%?$/.test(parts[0]!) || !Number.isFinite(slope) || slope > 100) throw new ToolRefusal(usage)
+  if (parts.length === 1) return { slope }
+  let length: number
+  try {
+    length = /^\+?(\d+\.?\d*|\.\d+)$/.test(parts[1]!) ? Number(parts[1]) : readLength(parts[1]!)
+  } catch (error) {
+    if (error instanceof LengthRefused) throw new ToolRefusal(usage)
+    throw error
+  }
+  if (!(length > 0 && length <= LARGEST)) throw new ToolRefusal(usage)
+  return { slope, length }
 }
 
 /** An out path outside the project is refused before anything is laid out, whatever the plan holds. */
@@ -152,9 +171,10 @@ export const addRampTool: GridTool = {
     toLevel: { type: 'number', length: true, description: 'The to end\'s own level, as fromLevel. Not with toPoint.', examples: [-3], minimum: -1000, maximum: 1000 },
     fromPoint: { type: 'string', maxLength: NAME_MAX, description: 'The from end at the ground there (the word ground) or at the spot level the site labels so (a street point); not its floor\'s level.', examples: ['ground', 'kerb'] },
     toPoint: { type: 'string', maxLength: NAME_MAX, description: 'The to end at the ground there or at a labelled spot level, as fromPoint.', examples: ['ground'] },
+    profile: { type: 'array', items: { maxLength: POINT_MAX }, minItems: 1, maxItems: RAMP_RUN_MAX, description: 'How it climbs, stretch by stretch from its from end: each "slope,length" (percent, then the length along it), or a slope alone for the one stretch whose length Grid works out from the rise. The answer and the check give the length it needs along its run.', examples: [['5,3.6', '10', '5,3.6']] },
     out: OUT_ARG,
   },
-  outputSchema: { ...EDIT_OUTPUT, properties: { ...(EDIT_OUTPUT['properties'] as Record<string, unknown>), ramp: STRING, rise: NUMBER, length: NUMBER, slope: NUMBER, points: NUMBER } },
+  outputSchema: { ...EDIT_OUTPUT, properties: { ...(EDIT_OUTPUT['properties'] as Record<string, unknown>), ramp: STRING, rise: NUMBER, length: NUMBER, slope: NUMBER, points: NUMBER, profileLength: NUMBER } },
   run(args, context) {
     outFirst(context, args)
     const startsText = args['starts'] as string | undefined
@@ -185,6 +205,7 @@ export const addRampTool: GridTool = {
       ...given<number>(args, 'toLevel'),
       ...given<string>(args, 'fromPoint'),
       ...given<string>(args, 'toPoint'),
+      ...(args['profile'] === undefined ? {} : { profile: (args['profile'] as string[]).map(stretchArg) }),
     }
     return writeChange(context, args, (survey) => addRamp(survey, request))
   },

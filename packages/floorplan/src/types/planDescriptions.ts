@@ -310,6 +310,9 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Ramp.toGround': 'True when its far end meets the ground, at the ground\'s level at that end of the middle line.',
   'Ramp.fromPoint': 'The label of a spot level of the site its start end meets.',
   'Ramp.toPoint': 'The label of a spot level of the site its far end meets.',
+  'Ramp.profile': 'How it climbs, stretch by stretch from its edge on from along the run. One stretch may leave its length out for Grid to work out. Left out, it climbs at one slope.',
+  'RampSegment.slope': 'Percent: metres of rise per 100 metres along the run; 0 for a level stretch.',
+  'RampSegment.length': 'Metres along the run. Left out on one stretch, worked out from the rise the others leave.',
 
   // Parking bays, columns, modules.
   'Bay.id': ID,

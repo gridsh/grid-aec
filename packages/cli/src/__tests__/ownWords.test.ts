@@ -288,7 +288,10 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-131: two more, grid_fit_on_site's tried and edges.
   // SHT-45: one more, the stacking diagram's field.
   // SHT-34: one more, a set of sections.
-  'packages/cli/src/mcp/outputFields.ts': [527, 'tools'],
+  // ARE-124: five more, the wall panels' corner, module, runs, sizes and runs off the module.
+  // ARE-125: one more, an option's homes.
+  // LVL-45: six more, a ramp's profile, its stretches and their fields.
+  'packages/cli/src/mcp/outputFields.ts': [533, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -476,7 +479,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-46: grid_place_bays and grid_add_ramp, their descriptions, arguments and refusals.
   // LVL-33: grid_place_modules's description, its arguments and the refusal of a count that is not whole.
   // LVL-35: one more, a ramp people walk up in grid_add_ramp's description.
-  'packages/cli/src/mcp/parkingTools.ts': [52, 'tools'],
+  // LVL-45: two more, grid_add_ramp's profile and its refusal.
+  'packages/cli/src/mcp/parkingTools.ts': [54, 'tools'],
   'packages/cli/src/mcp/moduleTools.ts': [24, 'tools'],
   // VEW-103: grid_map, a robot map: its description, arguments, refusals and answer.
   'packages/cli/src/mcp/mapTool.ts': [32, 'tools'],
@@ -824,7 +828,11 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-132: one more, what walkingSpeed decides.
   // SHT-30: two more, what curtainMullion and curtainTransom decide.
   // SHT-43: four more, the reference set's drawing tolerances.
-  'packages/floorplan/src/geometry/tolerances.ts': [650, 'developer'],
+  // ARE-124: three more, what panelFit decides.
+  // ARE-127: two more, what loopRoundLeast and carryTurnStep decide.
+  // ARE-129: four more, frontageTurn's description and farFromOrigin's, against the plan's size.
+  // LVL-45: seven more, what rampGradeChange, rampProfileRiseDiffers and rampProfileLengthDiffers decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [657, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -878,7 +886,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-36: two more, a floor's and a room's clear height.
   // SHT-42: six more, a floor's and a room's services zone and a grid set's beams (a beam's width too short to count).
   // SHT-44: three more, a wall's underpinning and a context shape's base and footing.
-  'packages/floorplan/src/types/planDescriptions.ts': [513, 'agent'],
+  // LVL-45: three more, a ramp's profile and its stretches' slope and length.
+  'packages/floorplan/src/types/planDescriptions.ts': [516, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

@@ -30,6 +30,7 @@ describe('parking bays and ramps in the quantities and the description', () => {
         slope: expect.closeTo(100 / 6, 9),
         oneIn: expect.closeTo(6, 9),
         statedSlope: 16.7,
+        profile: null,
       },
     ])
     expect(t.rules.at(-1)).toMatch(/^A parking bay is counted on its own floor/)
@@ -54,6 +55,24 @@ describe('parking bays and ramps in the quantities and the description', () => {
     const agent = describeText(facts, 'rooms', 'agent')
     expect(agent).toContain('BAYS 16 numbers 1-16')
     expect(agent).toContain('RAMP ramp B1->ground rise 3 length 18 slope 16.7%')
+  })
+
+  it('gives a profiled ramp\'s stretches from its lower end, in the take-off and the description (LVL-45)', () => {
+    const ramp = { id: 'ramp', name: 'Car ramp', from: 'B1', to: 'ground', width: 3.2, run: [[1.8, 9], [1.8, 27], [17.4, 27]], profile: [{ slope: 5, length: 3.6 }, { slope: 10 }, { slope: 5, length: 3.6 }] }
+    const plan = basementCarPark({ ramps: [ramp] })
+    const [figures] = planTakeoff(surveyPlan(plan)).ramps!
+    expect(figures!.profile).toEqual({
+      length: expect.closeTo(33.6, 9),
+      climbs: expect.closeTo(3, 9),
+      stretches: [
+        { along: 0, length: 3.6, slope: 5, oneIn: 20, rise: expect.closeTo(0.18, 9), worked: false },
+        { along: 3.6, length: expect.closeTo(26.4, 9), slope: 10, oneIn: 10, rise: expect.closeTo(2.64, 9), worked: true },
+        { along: expect.closeTo(30, 9), length: 3.6, slope: 5, oneIn: 20, rise: expect.closeTo(0.18, 9), worked: false },
+      ],
+    })
+    const facts = planFacts(plan)
+    expect(describeText(facts, 'rooms', 'person')).toContain('  It climbs from Basement car park in 3 stretches: 3.6 m at 5.0 %, 26.4 m at 10.0 % and 3.6 m at 5.0 %.')
+    expect(describeText(facts, 'rooms', 'agent')).toContain('RAMP ramp B1->ground rise 3 length 33.6 slope 8.9% stretches 3.6@5.0%,26.4@10.0%,3.6@5.0%')
   })
 
   it('is placed on the sheet: the bays and the ramps drawn', () => {

@@ -74,8 +74,9 @@ describe('a ramp states its slope as a number (EL-11)', () => {
     expect(ramp!.slope).toBeCloseTo(100 / 6, 9)
     expect(ramp!.oneIn).toBeCloseTo(6, 9)
     expect(ramp!.pieces).toHaveLength(1)
-    // It is stated within the tolerance of what the levels give: nothing to say.
-    expect(codes(plan, 'plan/ramp')).toEqual([])
+    // It is stated within the tolerance of what the levels give: nothing to say of its slope. At
+    // 1 in 6 with no gentler stretch stated, its grade changes sharply at its foot and its head (LVL-45).
+    expect(codes(plan, 'plan/ramp')).toEqual([['plan/ramp-grade-change', 'ramp', 'warning']])
   })
 
   it('reads a ramp stated from its upper floor down, and one said by its start and end', () => {
@@ -174,7 +175,7 @@ describe('what is worth a look on bays and ramps', () => {
       ramps: [{ ...BASEMENT_RAMP, run: [[1.8, 9], [1.8, 18]] }],
     })
     const sliceCodes = (floor: string) => validatePlan(planForFloor(plan, floor)).issues.filter((i) => i.code.startsWith('plan/ramp')).map((i) => i.code)
-    expect(sliceCodes('B1')).toEqual(['plan/ramp-slope-differs'])
+    expect(sliceCodes('B1')).toEqual(['plan/ramp-slope-differs', 'plan/ramp-grade-change'])
     expect(sliceCodes('first')).toEqual([])
   })
 
@@ -236,7 +237,8 @@ describe('a ramp end states its own level, the ground or a named point (LVL-39)'
     expect(only(entrance({ fromGround: true })).upper.level).toBe(0)
     const named = entrance({ fromPoint: 'kerb' }, { site: { spotLevels: [{ at: [1.8, 45], level: 0.3, label: 'kerb' }, { at: [20, 45], level: 0.1 }] } })
     expect(only(named).upper).toMatchObject({ level: 0.3, source: 'point' })
-    expect(codes(named, 'plan/ramp')).toEqual([])
+    // At 1 in 11 with no gentler stretch stated, its grade changes sharply at its foot and its head (LVL-45).
+    expect(codes(named, 'plan/ramp')).toEqual([['plan/ramp-grade-change', 'in', 'warning']])
   })
 
   it('leaves out a ramp whose point no spot level has, and names the point', () => {
@@ -259,11 +261,11 @@ describe('a ramp end states its own level, the ground or a named point (LVL-39)'
       { id: 'footway', name: 'Footway', level: 0, elevation: 0.3 },
     ]
     const plan = entrance({ from: 'footway' }, { floors })
-    expect(codes(plan, 'plan/ramp')).toEqual([['plan/ramp-level-only-floor', 'in', 'warning']])
+    expect(codes(plan, 'plan/ramp')).toEqual([['plan/ramp-level-only-floor', 'in', 'warning'], ['plan/ramp-grade-change', 'in', 'warning']])
     expect(groundLevel(plan).groundFloors.map((f) => f.id)).toEqual(['ground'])
     // The same floor with something on it is a floor.
     const real = entrance({ from: 'footway' }, { floors, rooms: [...basementCarPark().rooms, { id: 'kiosk', name: 'Kiosk', use: 'other', floor: 'footway', boundary: ['b-s1', 'b-core-w', 'b-core-n', 'b-core-e', 'b-s3', 'b-e', 'b-n', 'b-w'] }] })
-    expect(codes(real, 'plan/ramp')).toEqual([])
+    expect(codes(real, 'plan/ramp')).toEqual([['plan/ramp-grade-change', 'in', 'warning']])
   })
 
   it('reads a ramp that states none of this as before', () => {

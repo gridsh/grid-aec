@@ -391,7 +391,7 @@ export const ROOMS_GRAMMAR: readonly GrammarTopic[] = [
       'opening o-g between deck and spiral, centred, 6 wide',
       'door way-in in deck south, centred, 1 wide, opens out',
       'bays b1 in deck fill, 2.5 x 5, aisle 6, numbered B1-01, on b1',
-      'ramp h "Helix" from b1 to g in spiral, 3.5 wide, helix, turns 1',
+      'ramp h "Helix" from b1 to g in spiral, 3.5 wide, helix, turns 2',
     ],
   },
   {

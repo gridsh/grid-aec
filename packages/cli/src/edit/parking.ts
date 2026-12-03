@@ -12,7 +12,9 @@
 import { baysSummary, layBays, layRamp, numberAfter, ParkingRefused, rampSummary, type BayKind, type BayRows, type BaysMade, type ParkingWay, type RampMade, type RampWords } from '@ongrid/floorplan/rooms'
 import { floorOf } from '@ongrid/floorplan/geometry/floors'
 import { parkingIssues, planRamps, type RampLayout } from '@ongrid/floorplan/geometry/parking'
-import { RampSchema, type Bay, type FloorPlan, type Ramp } from '@ongrid/floorplan/types/floorplan'
+import { RampSchema, type Bay, type FloorPlan, type Ramp, type RampSegment } from '@ongrid/floorplan/types/floorplan'
+import { metresText } from '@ongrid/floorplan/geometry/rounding'
+import { english, num, said } from '@ongrid/floorplan/messages'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, type Patch } from './edits'
 import { EditRefused } from './refused'
@@ -44,6 +46,8 @@ export interface RampRequest extends Omit<RampWords, 'id'> {
   readonly toLevel?: number
   readonly fromPoint?: string
   readonly toPoint?: string
+  /** LVL-45: how it climbs, stretch by stretch from its `from` end; one stretch may leave its length to Grid. */
+  readonly profile?: readonly RampSegment[]
 }
 
 const M = (v: number): string => `${Math.round(v * 1000) / 1000 + 0} m`
@@ -146,7 +150,7 @@ export function addRamp(survey: Survey, request: RampRequest): Patch {
     id = `ramp-${n}`
   } else if (ramps.some((r) => r.id === id)) throw new EditRefused(`The plan has a ramp with the id ${id} already: give the new one its own.`)
   else if (otherIds(plan).has(id) || (plan.bays ?? []).some((b) => b.id === id)) throw new EditRefused(`The id ${id} is another part's already: give the ramp its own.`)
-  const { fromLevel, toLevel, fromPoint, toPoint, ...laid } = request
+  const { fromLevel, toLevel, fromPoint, toPoint, profile, ...laid } = request
   const states = (level: number | undefined, point: string | undefined): boolean => level !== undefined || point !== undefined
   if (twice(fromLevel, fromPoint) || twice(toLevel, toPoint)) throw new EditRefused('Give an end its level or its point (a spot level\'s label, or ground), not both.')
   const words: RampWords = { ...laid, id }
@@ -159,13 +163,21 @@ export function addRamp(survey: Survey, request: RampRequest): Patch {
     ...(toPoint === 'ground' ? { toGround: true as const } : toPoint === undefined ? {} : { toPoint }),
   }
   const stated = states(fromLevel, fromPoint) || states(toLevel, toPoint)
-  const ramp: Ramp = stated ? { ...made.ramp, ...ends } : made.ramp
-  const layout = stated ? refusedAs(() => ownEnds(plan, ramp)) : made.layout
+  const ended: Ramp = stated ? { ...made.ramp, ...ends } : made.ramp
+  const layout = stated ? refusedAs(() => ownEnds(plan, ended)) : made.layout
+  // LVL-45: how it climbs, stretch by stretch, as the request states it, and the length that needs.
+  const ramp: Ramp = profile === undefined ? ended : { ...ended, profile: profile.map((s) => ({ ...s })) }
+  const profiled = profile === undefined ? undefined : planRamps({ ...plan, ramps: [...ramps, ramp] }).ramps.find((r) => r.id === id)?.profile ?? undefined
   const where = made.room === null ? 'along its middle line' : request.shape === 'helix' ? `a helix in ${made.room}` : `in ${made.room}`
   const helixAt = request.shape === 'helix' && made.room === null ? 'a helix' : where
   return {
-    ...emptyPatch([`Added ramp ${id} from floor ${ramp.from} to floor ${ramp.to}, ${helixAt}, ${M(ramp.width)} wide.`, ...made.guesses.map(sentence), sentence(rampSummary(layout))]),
+    ...emptyPatch([
+      `Added ramp ${id} from floor ${ramp.from} to floor ${ramp.to}, ${helixAt}, ${M(ramp.width)} wide.`,
+      ...made.guesses.map(sentence),
+      sentence(rampSummary(layout)),
+      ...(profiled === undefined ? [] : [english(said('edit.ramp.profile', { count: profiled.stretches.length, needed: num(metresText(profiled.length)), length: num(metresText(layout.length)) }))]),
+    ]),
     plan: { ramps: [...ramps, ramp] },
-    extra: { ramp: id, rise: layout.rise, length: layout.length, slope: layout.slope, points: ramp.run.length },
+    extra: { ramp: id, rise: layout.rise, length: layout.length, slope: layout.slope, points: ramp.run.length, ...(profiled === undefined ? {} : { profileLength: profiled.length }) },
   }
 }
