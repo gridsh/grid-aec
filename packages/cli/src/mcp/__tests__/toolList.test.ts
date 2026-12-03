@@ -166,6 +166,8 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * every tool 800 more, to 65,000 (measured 64,925), view 200 more, to 12,000 (measured 11,903), and edit 600 more, to 35,500
  * (measured 35,479).
  * LVL-54: edit 100 more, to 35,600 (measured 35,525; all measured 64,971), for the inclined lift and the stair-lift as stair kinds.
+ * LVL-55: grid_schedule of=lifts (each car's stops, the floors it passes and the banks) fits under these ceilings (measured all
+ * 64,973, areas 8,206, edit 35,525).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 65_000, view: 12_000, areas: 8_300, write: 10_700, edit: 35_600 }
 
