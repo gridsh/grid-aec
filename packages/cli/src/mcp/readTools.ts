@@ -59,6 +59,7 @@ import { staged } from './stageArg'
 import { phaseAreasAnswer } from './phaseAreasAnswer'
 import { kindCounts } from '../quantities/compareParts'
 import { comparePlans, optionRow, type Comparison, type OptionRow } from '../quantities/compare'
+import { SHARED_BRIEF_ARG, SHARED_BRIEF_RULE, sharedBriefAnswer } from './sharedBriefAnswer'
 import {
   distanceBetween,
   wallsCrossed,
@@ -408,6 +409,7 @@ const compareTool: GridTool = {
     'Use this when the person asks how two or more plans differ, which option is bigger, to see options side by side, or what a change did: "compare A, B and C", "what differs between A and B", "how much bigger than now", "what comes out and what is new". '
     + 'It gives one table of the options (net, gross internal and gross external areas, the living area under air and the total under roof, which lead a US plan\'s row, circulation, net to gross, the lettable area, the core and efficiency, area by use, the openings by kind and by side, parking bays and columns, bedrooms for a home only, and with people or each plan\'s brief the area per pupil, key or cover) and, for each later plan against the first, what differs by room name, walls out and new with their lengths and face areas, and openings out, new or changed. '
     + say('en', 'tool.estimateChange.compareTool') + ' '
+    + 'With brief, or when two or more options keep a brief (the first one\'s is used), it holds every option to that one brief: each wish met or missed per option, each option\'s count, and an option whose own brief has drifted from it named with the wishes it lacks and adds. '
     + 'A plan that is the first one moved, mirrored or turned is said to be so, not listed as moved walls. With picture true it also returns one sheet of the plans side by side at the same scale. '
     + 'Do not use for the areas of one plan (grid_areas) or a picture of one plan (grid_view). Units are metres.',
   args: {
@@ -435,12 +437,15 @@ const compareTool: GridTool = {
     lettable_uses: LETTABLE_USES_ARG,
     lettable_tenures: LETTABLE_TENURES_ARG,
     people: { ...PEOPLE_ARG, description: `${PEOPLE_ARG.description} The same for every option; left out, each plan's own brief.` },
+    // CMD-80: one brief for every option.
+    brief: SHARED_BRIEF_ARG,
   },
   outputSchema: objectSchema({
     options: listSchema(objectSchema({ label: STRING, net: NUMBER, grossInternal: NULLABLE_NUMBER, grossExternal: NULLABLE_NUMBER, conditioned: NULLABLE_NUMBER, underRoof: NULLABLE_NUMBER, underAirFirst: { type: 'boolean' }, circulation: NUMBER, circulationShare: NULLABLE_NUMBER, netToGross: NULLABLE_NUMBER, rooms: NUMBER, bedrooms: NUMBER, openings: { type: 'object' }, bays: NUMBER, columns: NUMBER, beds: NUMBER, byUse: { type: 'object' }, byRoomType: { type: 'object' }, byTenure: { type: 'object' }, lettable: NUMBER, core: NUMBER, efficiency: NULLABLE_NUMBER, coreShare: NULLABLE_NUMBER, people: { type: 'array' } }, ['label', 'net', 'grossInternal', 'grossExternal', 'conditioned', 'underRoof', 'underAirFirst', 'circulation', 'circulationShare', 'netToGross', 'rooms', 'openings', 'bays', 'columns', 'beds', 'byUse'])),
     comparisons: listSchema(objectSchema({ before: STRING, after: STRING, likeness: { type: ['string', 'null'] }, verdict: STRING, rooms: { type: 'array' }, wallsOut: { type: 'array' }, wallsNew: { type: 'array' }, wallsChanged: { type: 'array' }, openingsOut: { type: 'array' }, openingsNew: { type: 'array' }, openingsChanged: { type: 'array' }, massing: { type: 'object' }, estimateChange: ESTIMATE_CHANGE_SCHEMA }, ['before', 'after', 'likeness', 'verdict', 'rooms', 'wallsOut', 'wallsNew', 'wallsChanged', 'openingsOut', 'openingsNew', 'openingsChanged', 'massing'])),
     rules: listSchema(STRING),
-  }),
+    brief: { type: 'object' },
+  }, ['options', 'comparisons', 'rules']),
   async run(args, context) {
     const files = args['plans'] as string[]
     const labels = (args['labels'] as string[] | undefined) ?? files.map((_, i) => String.fromCharCode(65 + i))
@@ -456,6 +461,12 @@ const compareTool: GridTool = {
     const rules = [...Object.values(AREA_RULES), ...(options.some((row) => row.underAirFirst) ? [MEASURES.conditioned.measures, MEASURES.underRoof.measures] : []), ...lettingRules, ...(options.some((row) => row.people !== undefined) ? [english(said('people.rule'))] : [])]
     // ARE-68: the lettable rules are in the data, so the table stays short.
     const lines = ['Options:', ...options.map((row) => `  ${optionLine(row, displayFor(undefined, undefined, surveys[0]!.plan))}`), '', ...comparisons.flatMap(comparisonLines), '', ...rules.filter((rule) => !lettingRules.includes(rule))]
+    // CMD-80: every option held to one brief, after the comparisons.
+    const shared = sharedBriefAnswer(projectOf(context), loaded.map((one, i) => ({ label: labels[i]!, file: one.file, plan: one.survey.plan })), args['brief'] as string | undefined)
+    if (shared !== null) {
+      lines.push('', ...shared.text)
+      rules.push(SHARED_BRIEF_RULE)
+    }
     const rates = args['rates'] === undefined ? null : ratesForTool(projectOf(context), loaded[0]!.file, args['rates'])
     const units = displayFor(undefined, undefined, surveys[0]!.plan, toolLanguage(context, surveys[0]!.plan))
     const priced = rates === null ? [] : surveys.slice(1).map((survey, i) => estimateChangeAnswer(surveys[0]!, survey, labels[0]!, labels[i + 1]!, rates, units))
@@ -472,7 +483,7 @@ const compareTool: GridTool = {
     }
     return {
       text: lines.join('\n'),
-      data: { options, comparisons: comparisons.map((one, i) => priced[i] === undefined ? one : { ...one, estimateChange: priced[i].data }), rules },
+      data: { options, comparisons: comparisons.map((one, i) => priced[i] === undefined ? one : { ...one, estimateChange: priced[i].data }), rules, ...(shared === null ? {} : { brief: shared.data }) },
       ...(image ? { image } : {}),
     }
   },

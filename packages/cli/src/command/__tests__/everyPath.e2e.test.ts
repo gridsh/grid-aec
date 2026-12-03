@@ -254,6 +254,8 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plans', call: tool('grid_compare', { plans: ['@', PLAN] }), given: asIs },
     { arg: 'plans', call: tool('grid_compare', { plans: [PLAN, '@'] }), given: asIs },
     { arg: 'rates', call: tool('grid_compare', { plans: [PLAN, PLAN], rates: '@' }), given: asIs },
+    // CMD-80: the one brief every option is held to.
+    { arg: 'brief', call: tool('grid_compare', { plans: [PLAN, PLAN], brief: '@' }), given: asIs },
   ],
   // WRT-8: the earlier version is read from the markers file beside the plan, or the project's .git.
   grid_diff: [
@@ -747,7 +749,8 @@ describe('the slots this file lists', () => {
     // CMD-86: against is a drawing's path in grid_diff_drawing; elsewhere it is a room or a side.
     // CMD-90: design is the sizes' design file.
     // SHT-44: base is a depth in grid_change_neighbour (how far its building goes below the ground), not a plan.
-    const isPath = (tool: string, arg: string): boolean => (PATH_ARGS.includes(arg) && !(tool === 'grid_change_neighbour' && arg === 'base')) || ((tool === 'grid_write_rooms' || tool === 'grid_read_back') && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design')
+    // CMD-80: brief is the brief file every option is held to in grid_compare.
+    const isPath = (tool: string, arg: string): boolean => (PATH_ARGS.includes(arg) && !(tool === 'grid_change_neighbour' && arg === 'base')) || ((tool === 'grid_write_rooms' || tool === 'grid_read_back') && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design') || (tool === 'grid_compare' && arg === 'brief')
     const [reply] = await rpc([{ method: 'tools/list' }]) as Array<{ result: { tools: Array<{ name: string; inputSchema: { properties: Record<string, unknown> } }> } }>
     const pathArgs = reply!.result.tools.flatMap((t) => Object.keys(t.inputSchema.properties)
       .filter((arg) => isPath(t.name, arg))
