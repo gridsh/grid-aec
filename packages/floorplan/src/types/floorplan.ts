@@ -1524,12 +1524,6 @@ export const CeilingSchema = z.object({
  * width of its landing doors, for a plan that draws none. Grid holds no car size of its own; the
  * access measure says these and sets them against the person's figures only.
  */
-export const RakeSchema = z.object({
-  front: text('id').pipe(z.string().min(1)),
-  rows: z.number().int().positive().max(PARTS_MAX),
-  rowDepth: finite().positive(),
-  rise: finite().positive(),
-  start: finite().nonnegative().optional(),
 export const LiftCarSchema = z
   .object({
     width: finite().positive(),
@@ -1537,13 +1531,23 @@ export const LiftCarSchema = z
     door: finite().positive().optional(),
     landingDoor: finite().positive().optional(),
   })
-export type Rake = z.infer<typeof RakeSchema>
   .refine((car) => car.door === undefined || car.door <= car.width, { message: 'has a car door wider than the car', path: ['door'] })
+
+/**
  * LVL-43: a raked floor, in rows (`geometry/rake.ts`): the rows run along the `front` wall, one of
  * the room's boundary walls, the first nearest it. Each row is `rowDepth` deep and stands `rise`
  * above the one in front; the first stands on the room's floor, after `start` metres of flat floor
  * from the front wall's face (none when unstated). The floor behind the last row stays at its
  * level. The room stays one room.
+ */
+export const RakeSchema = z.object({
+  front: text('id').pipe(z.string().min(1)),
+  rows: z.number().int().positive().max(PARTS_MAX),
+  rowDepth: finite().positive(),
+  rise: finite().positive(),
+  start: finite().nonnegative().optional(),
+})
+export type Rake = z.infer<typeof RakeSchema>
 
 /**
  * CNT-15 (C24): the four finishes a room or a zone may name, each by the person's own name for it
