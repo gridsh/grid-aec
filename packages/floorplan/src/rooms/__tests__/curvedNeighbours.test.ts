@@ -1,0 +1,79 @@
+/**
+ * WRT-116: a room meeting a curved room's curve with a side that does not follow it is refused,
+ * with the curved room's straight stretch and the polygon that shares the curved wall; rooms that
+ * share the curve, or stand along the straight stretch clear of its ends, are written as before.
+ */
+import { describe, expect, it } from 'vitest'
+import { parseFloorPlan } from '../../types/floorplan'
+import { validatePlan } from '../../geometry/validate'
+import { compileRoomsText, type RoomsResult } from '../compile'
+
+const HEAD = 'walls outside 0.3 inside 0.1\n'
+const ROUNDED = `${HEAD}room hall "Hall" living polygon 0,0 6,0 6,6 0,6 corners round 1\n`
+const CIRCLE = `${HEAD}room hall "Hall" living circle 6 at 0,0\n`
+
+function refused(text: string): RoomsResult['problems'][number] {
+  const result = compileRoomsText(text)
+  expect(result.plan).toBeNull()
+  const problem = result.problems.find((p) => p.code === 'rooms/beside-curve')
+  expect(problem, JSON.stringify(result.problems)).toBeDefined()
+  return problem!
+}
+
+/** Written, and checked with no fault the check would refuse. */
+function writes(text: string): void {
+  const result = compileRoomsText(text)
+  expect(result.problems).toEqual([])
+  const errors = validatePlan(parseFloorPlan(result.plan)).issues.filter((i) => i.severity === 'error')
+  expect(errors).toEqual([])
+}
+
+/** The polygon the refusal offers, as a room line. */
+function offered(message: string): string {
+  const m = /'polygon ([^']+)'/.exec(message)
+  expect(m).not.toBeNull()
+  return `room shop "Shop" - polygon ${m![1]}\n`
+}
+
+describe('a room beside a curved room', () => {
+  it('is refused east of a round room, and the polygon offered shares the curved wall', () => {
+    const problem = refused(`${CIRCLE}room shop "Shop" - 3 x 4 east of hall align centre\n`)
+    expect(problem.line).toBe(3)
+    expect(problem.message).toContain("'shop'")
+    expect(problem.message).toContain("'hall'")
+    expect(problem.message).toContain('follows hall')
+    writes(`${CIRCLE}${offered(problem.message)}`)
+  })
+
+  it('is refused beside a rounded corner past its straight stretch, with the stretch clear of the curve', () => {
+    const problem = refused(`${ROUNDED}room shop "Shop" - 3 x 4 east of hall\n`)
+    expect(problem.message).toContain('(6.00, 1.15) to (6.00, 4.85), 3.70 m')
+    writes(`${ROUNDED}${offered(problem.message)}`)
+    // Along the stretch as offered, it is written.
+    writes(`${ROUNDED}room shop "Shop" - polygon 6.1,1.15 9.1,1.15 9.1,4.85 6.1,4.85\n`)
+  })
+
+  it('is refused however short its side against the curve, the floor past its ends held by no room', () => {
+    refused(`${CIRCLE}room shop "Shop" - 3 x 2 east of hall align centre\n`)
+  })
+
+  it('is refused against a bowed side', () => {
+    const problem = refused(`${HEAD}room hall "Hall" living 6 x 6 at 0,0\nwall hall east curve radius 4\nroom shop "Shop" - 3 x 6 east of hall\n`)
+    expect(problem.line).toBe(4)
+    writes(`${HEAD}room hall "Hall" living 6 x 6 at 0,0\nwall hall east curve radius 4\n${offered(problem.message)}`)
+  })
+
+  it('is written when the two share the curve (a band, wraps, follows), along a straight stretch, beside an apse, or with a third room between', () => {
+    writes(`${CIRCLE}room ring "Ring" - band 3.1 to 6 from 0 sweep 180 at 0,0\n`)
+    writes(`${CIRCLE}room foyer "Foyer" - wraps hall depth 3 from 0 sweep 180\n`)
+    writes(`${CIRCLE}room shop "Shop" - polygon 3.1,2 follows hall 3.1,-2 6.1,-2 6.1,2\n`)
+    writes(`${HEAD}room hall "Hall" living 6 x 4 at 0,0\nroom apse "Apse" - arc 180 east of hall\nroom side "Side" - 3 x 4 north of hall\n`)
+    // A third room filling the floor the curve leaves: a foyer round an oval hall, cut by the stage behind it.
+    const foyer = compileRoomsText(`room t6s "Hall" - oval 40 x 30 at 0,0\nroom stage "Stage" - polygon -8,15.1 8,15.1 8,40 -8,40\nroom foyer "Foyer" - wraps t6s depth 12\n`)
+    expect(foyer.problems).toEqual([])
+    // A room along a large rounded corner's straight stretch, its whole length.
+    writes(`room atrium "Atrium" - polygon 0,0 20,0 20,12 0,12 corners round 3\nroom shop "Shop" retail 6 x 6 east of atrium align centre\n`)
+    // A room under a band's straight end, past its inner curve.
+    writes(`${HEAD}room ring "Ring" - band 3 to 6 from 0 sweep 180 at 0,0\nroom low "Low" - polygon 2,-0.1 7,-0.1 7,-3 2,-3\n`)
+  })
+})

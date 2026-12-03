@@ -108,7 +108,14 @@
  *                wall's own room; between two, the one named first unless one is named): written by
  *                that face (`face`), so a thickness changed later grows away from the room
  *   wall <room> <side> curve radius <r> [inward] [<t>] [kind] [height <h>]   the room's one straight
- *       side facing that way bowed out (or in) to an arc of that radius (WRT-78)
+ *       side facing that way bowed out (or in) to an arc of that radius (WRT-78); a room whose
+ *       straight side meets a curved room where its side curves is refused (WRT-116,
+ *       `curvedNeighbours.ts`, `rooms/beside-curve`) with its polygon following the curve
+ *   wall <id> ellipse centre x,y radii <a> <b> [turn <deg>] from <deg> to <deg> [<t>] [kind] [height <h>]
+ *   wall <id> spline x,y x,y x,y ... [<t>] [kind] [height <h>]
+ *   wall <id> polyline x,y [bulge <b>] x,y ... [<t>] [kind] [height <h>]
+ *       WRT-116 (`freeCurveWalls.ts`): an ellipse, smooth-curve or polyline wall (C37), the plan
+ *       file's wall as a raw wall line writes it; a raw room names it by its id
  *   door|window|opening <id> ["<name>"] between <room> and <room>, <place>, <w> wide [...]
  *   door|window|opening <id> ["<name>"] in <room> <side>, <place>, <w> wide [...]
  *       the name is kept in the opening's facts (`properties.name`, WRT-55). Between two rooms a
@@ -127,7 +134,8 @@
  *                hinged left|right [seen from <room>|outside]  as seen from the room it opens into
  *                unless named (CNT-14); a kind: single, double, sliding, pocket, folding, roller,
  *                garage (doors), single, double, sliding, fixed, high-level (windows); and
- *                part <w> [x <h>], the part that opens
+ *                part <w> [x <h>], the part that opens; set inside|middle|outside|[in] <m>, where
+ *                its frame stands in the wall's depth (WRT-116, `openingSet.ts`, VEW-119's `set`)
  *       a raw room may be named too (WRT-45): the wall both rooms' boundaries name, or the one
  *       of its walls whose outside face looks to <side>, measured from that wall's own ends
  *   unit <name> [open <side>] [setting=default ...] ... end      rooms and openings written once
@@ -346,6 +354,9 @@ import { wallClearRuns } from '../geometry/openingPlaces'
 import { followEdge, wrapShape } from './wraps'
 import { roundedCorners } from './corners'
 import { aroundShape } from './holes'
+import { readSetWord, type OpeningSetWord } from './openingSet'
+import { freeCurveOf, freeCurveWallOf, isFreeCurveLine } from './freeCurveWalls'
+import { curveTouches } from './curvedNeighbours'
 import { leafAtFromWords, noShopfrontWords, readShopfrontWord, shopfrontRefused, type ShopfrontWords } from './shopfront'
 import { bandShape, bowedSide, circleShape, rawWallEnds, cornerCount, curvedArea, curveOfPiece, curveWalls, facingAngle, frameAt, ovalShape, segmentShape, stationAt, type CurveCircle, type CurvedShape, type CurvedWall } from './curves'
 import { readingNotes } from '../types/reading'
@@ -1126,6 +1137,8 @@ interface OpeningWords {
   readonly toRoof: boolean
   /** WRT-113: a shopfront's leaf place, transom and stall riser (`shopfront.ts`). */
   readonly shop: ShopfrontWords
+  /** WRT-116: where its frame stands in the wall's depth (`openingSet.ts`). */
+  readonly set: OpeningSetWord | null
 }
 
 interface RawWall {
@@ -1639,8 +1652,13 @@ class Compiler {
     if (typeof value !== 'object' || value === null || Array.isArray(value) || typeof (value as { id?: unknown }).id !== 'string') {
       this.stop('rooms/raw', at, `line ${at}: a raw ${kind} is a JSON object with an "id", as Grid's plan file holds it.`)
     }
+    this.rawPartOf(kind, value as Record<string, unknown>, at)
+  }
+
+  /** A raw part read, or a wall written by its curve's words (WRT-116, `freeCurveWalls.ts`), on the floor of the line. */
+  private rawPartOf(kind: 'wall' | 'room' | 'opening', value: Record<string, unknown>, at: number): void {
     const fl = this.floor()
-    let part = value as Record<string, unknown>
+    let part = value
     // WRT-27: a raw wall or room with no floor is on the floor of the floor line above it, as a
     // room line is. An opening is on its wall's floor and states none.
     if (kind !== 'opening' && this.explicitFloors && part['floor'] === undefined) part = { ...part, floor: fl.id }
@@ -1649,7 +1667,7 @@ class Compiler {
     if (kind === 'wall') part = this.rawWallCurve(part, at)
     // WRT-44: a raw wall whose two ends are one point has no length: refused with its line, never
     // left for a later step to throw on.
-    if (kind === 'wall' && noLength(part['start'], part['end'], part['arc'])) {
+    if (kind === 'wall' && noLength(part['start'], part['end'], part['arc'] ?? freeCurveOf(part))) {
       const at0 = part['start'] as [number, number]
       this.problem('rooms/raw', at, english(said('rooms.raw.zeroLength', { line: at, id: String(part['id']), x: metres(at0[0]), y: metres(at0[1]) })))
     }
@@ -1833,6 +1851,8 @@ class Compiler {
         return
       }
       case 'wall':
+        // WRT-116: an ellipse, smooth-curve or polyline wall, by its curve's own figures.
+        if (isFreeCurveLine(t)) return this.rawPartOf('wall', freeCurveWallOf(t, at, this.plain, { thickness: this.floor().rule.outside, height: this.floor().rule.height }), at)
         this.stWall(t, at)
         return
       case 'door':
@@ -4524,6 +4544,7 @@ class Compiler {
       }
     }
     this.checkOverlaps(rooms)
+    this.checkBesideCurves(rooms, fl)
     const maxT = tolerance('roomsWallWidest')
     const wallSayAt = (e: Edge, f: Edge): WallSay | undefined => {
       if (fl.betweenSide.size === 0) return fl.between.get(pairKey(e.room.id, f.room.id))
@@ -5376,6 +5397,20 @@ class Compiler {
     }
   }
 
+  /** WRT-116: a room meeting a curved room's curve with a side not on it, refused with where to place it and how to share the curve (`curvedNeighbours.ts`). */
+  private checkBesideCurves(rooms: RoomDraft[], fl: FloorDraft): void {
+    for (const touch of curveTouches(rooms, { reach: tolerance('roomsWallWidest'), clear: fl.rule.outside / 2 })) {
+      const { curved, other, at, stretch, follows } = touch
+      const line = Math.max(curved.line, other.line)
+      const xy = (p: readonly [number, number], k: 'x' | 'y'): ReturnType<typeof num> => num(f2(p[k === 'x' ? 0 : 1]))
+      const fix = [
+        ...(stretch === null ? [] : [said('rooms.besideCurve.stretch', { room: other.id, curved: curved.id, x1: xy(stretch.from, 'x'), y1: xy(stretch.from, 'y'), x2: xy(stretch.to, 'x'), y2: xy(stretch.to, 'y'), length: num(f2(stretch.length)) })]),
+        follows === null ? said('rooms.besideCurve.wraps', { room: other.id, curved: curved.id }) : said('rooms.besideCurve.follows', { room: other.id, curved: curved.id, points: follows }),
+      ]
+      this.problem('rooms/beside-curve', line, english(said('rooms.besideCurve', { line, room: other.id, curved: curved.id, x: xy(at, 'x'), y: xy(at, 'y'), fix: joined(fix, 'join.space') })))
+    }
+  }
+
   private checkSteps(edges: Edge[]): void {
     const seen = new Set<string>()
     const maxT = tolerance('roomsWallWidest')
@@ -5898,6 +5933,7 @@ class Compiler {
     let seenFrom: string | null = null
     let part: { width: number; height?: number } | null = null
     const shop = noShopfrontWords()
+    let set: OpeningSetWord | null = null
     while (i < t.length) {
       const w = t[i]!
       if (w === 'centred' || w === 'centered') {
@@ -5969,6 +6005,11 @@ class Compiler {
           part = { ...part, height: numberOf(t[i + 1]!, at, this.plain) }
           i += 2
         }
+      } else if (w === 'set') {
+        // WRT-116: `set inside|middle|outside|<m>`, the frame's place in the wall's depth.
+        const read = readSetWord(t, i, at, oid, (word) => numberOf(word, at, this.plain))!
+        set = read.set
+        i = read.next
       } else if (readShopfrontWord(t, i, shop, (word) => numberOf(word, at, this.plain)) !== null) {
         // WRT-113: `riser <m>`, `transom <m>` and `at <m> from <side>`, a shopfront's own words.
         i = readShopfrontWord(t, i, shop, (word) => numberOf(word, at, this.plain))!
@@ -5976,7 +6017,7 @@ class Compiler {
         this.stop(
           'rooms/syntax',
           at,
-          `line ${at}: '${w}' is not understood on a ${kind} line. Write the place ('centred' or '<m> from <north|south|east|west> [of <room>]'), '<m> wide', and optionally 'sill <m>', 'height <m>', 'height to roof' or 'head <m>', 'opens into <room>|out|in', 'hinged <north|south|east|west>' or 'hinged left|right [seen from <room>]', 'no-swing', a kind (${OPENING_KINDS.join(', ')}) and 'part <m> [x <m>]'.`
+          `line ${at}: '${w}' is not understood on a ${kind} line. Write the place ('centred' or '<m> from <north|south|east|west> [of <room>]'), '<m> wide', and optionally 'sill <m>', 'height <m>', 'height to roof' or 'head <m>', 'opens into <room>|out|in', 'hinged <north|south|east|west>' or 'hinged left|right [seen from <room>]', 'no-swing', a kind (${OPENING_KINDS.join(', ')}), 'part <m> [x <m>]' and 'set inside|middle|outside|<m>'.`
         )
       }
     }
@@ -6001,7 +6042,7 @@ class Compiler {
     }
     // WRT-113: a shopfront's transom is its leaf's height.
     if (shop.transom !== null && part !== null && part.height === undefined) part = { ...part, height: shop.transom }
-    return { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop }
+    return { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop, set }
   }
 
   /** WRT-113: a shopfront's leaf place and stall riser set on the door, or its line refused; `wallDir` runs from the wall's start to its end. */
@@ -6173,7 +6214,7 @@ class Compiler {
     } else {
       this.stop('rooms/syntax', at, `line ${at}: after the id write 'between <room> and <room>' or 'in <room> <side>'.`)
     }
-    const { pos, width: wordsWidth, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop } = this.openingWords(t, i, at, kind, oid)
+    const { pos, width: wordsWidth, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop, set } = this.openingWords(t, i, at, kind, oid)
     let width = wordsWidth
     let u: P
     let s = 0
@@ -6303,6 +6344,7 @@ class Compiler {
     const item: { -readonly [K in keyof Opening]: Opening[K] } = { id: oid, wall: w.id, type: kind, offset: r4(offset), width: r4(width), sill: openingSill, height: openingHeight }
     if (openingKind !== null) item.kind = openingKind
     if (toRoof) item.toRoof = true
+    if (set !== null) item.set = set
     if (part !== null) item.opens = { width: r4(part.width), ...(part.height !== undefined ? { height: r4(part.height) } : {}) }
     this.shopfrontOn(item, shop, part, unit(sub([w.json.end[0], w.json.end[1]], [w.json.start[0], w.json.start[1]])), at)
     // CNT-14: a door that slides, rolls or lifts needs no swing: nothing is guessed for it.
@@ -6415,7 +6457,7 @@ class Compiler {
     for (const x of named) {
       if (!rawIds.has(x) && !fl.rooms.has(x)) this.stop('rooms/unknown-room', at, english(said('rooms.rawRoom.unknown', { line: at, room: x, floor: fl.id, rooms: [...fl.rooms.keys(), ...rawIds].join(', ') })))
     }
-    const { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop } = this.openingWords(t, between ? 6 : 5, at, kind, oid)
+    const { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop, set } = this.openingWords(t, between ? 6 : 5, at, kind, oid)
     const openingSill = kind === 'window' ? r4(sill ?? this.dflt.winSill) : r4(sill ?? 0)
     const openingHeight = r4(height ?? (kind === 'window' ? this.dflt.winH : this.dflt.doorH))
     const rawName = named.find((x) => rawIds.has(x))!
@@ -6495,6 +6537,7 @@ class Compiler {
     const item: { -readonly [K in keyof Opening]: Opening[K] } = { id: oid, wall: wall.id, type: kind, offset: r4(offset), width: r4(width), sill: openingSill, height: openingHeight }
     if (openingKind !== null) item.kind = openingKind
     if (toRoof) item.toRoof = true
+    if (set !== null) item.set = set
     if (part !== null) item.opens = { width: r4(part.width), ...(part.height !== undefined ? { height: r4(part.height) } : {}) }
     this.shopfrontOn(item, shop, part, chord, at)
     // The rooms on the wall's two faces, by the plan's ids, as the plan's rooms name it.

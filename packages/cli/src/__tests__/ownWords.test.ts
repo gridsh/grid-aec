@@ -475,7 +475,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-96: four more, the topic of rows of rooms.
   // WRT-97: nine more, the survey topic: taped lengths and walls placed by their face.
   // WRT-107: five more, the survey topic's mark, accessible and taped example lines.
-  'packages/cli/src/mcp/roomsGrammar.ts': [199, 'tools'],
+  // WRT-116: three more, the free curves topic and its example lines.
+  'packages/cli/src/mcp/roomsGrammar.ts': [202, 'tools'],
   // CNT-46: grid_place_bays and grid_add_ramp, their descriptions, arguments and refusals.
   // LVL-33: grid_place_modules's description, its arguments and the refusal of a count that is not whole.
   // LVL-35: one more, a ramp people walk up in grid_add_ramp's description.

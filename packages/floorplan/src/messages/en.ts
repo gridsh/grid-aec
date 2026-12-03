@@ -2960,6 +2960,8 @@ export const en = {
   'describe.wall.curve': ', curving {sweep}° {way} round {centre} (radius {radius}, {length} along the curve)',
   'describe.wall.anticlockwise': 'anticlockwise',
   'describe.wall.clockwise': 'clockwise',
+  // WRT-116: a floor with an ellipse, smooth-curve or polyline wall (`rooms/freeCurveWalls.ts`).
+  'describe.rooms.freeCurve': 'wall {wall} is an ellipse, a smooth curve or a polyline: rooms text writes it on a wall line of its own, and the rooms beside it as the plan file holds them',
   'describe.rooms.curved': 'wall {wall} is curved, and rooms text writes straight walls only',
   // WRT-42: what the read-back gives in Grid's own terms, named in a comment line above it.
   'describe.rooms.rawFloor': "Written in Grid's own terms, as rooms text does not give this floor back as it is: {why}.",
@@ -3755,6 +3757,18 @@ export const en = {
   'rooms.off.placed': "Line {line}: room '{room}' placed {side} of '{ref}', {from} m from its {end} end.",
   'rooms.off.none': "Line {line}: room '{room}' ({w} x {d} m) finds no free place along the long sides of '{ref}' within its length: place it by a side ('north of {ref}'), or write a rough line to let '{ref}' stretch to reach it.",
   'rooms.off.star': "Line {line}: room '{room}' placed off '{ref}' gives both its sizes: '*' has nothing to stretch to there.",
+  // WRT-116: a room meeting a curved room's curve with a side not on it (`rooms/curvedNeighbours.ts`).
+  'rooms.besideCurve': "Line {line}: room '{room}' meets the curved side of '{curved}' near ({x}, {y}) with a side that does not follow the curve, so the walls between them would cross or leave gaps no room holds. {fix}",
+  'rooms.besideCurve.stretch': "Keep '{room}' along the straight stretch of '{curved}' facing it, from ({x1}, {y1}) to ({x2}, {y2}), {length} m.",
+  'rooms.besideCurve.follows': "To share the curved wall, write '{room}' as a polygon whose edge beside it follows '{curved}': 'polygon {points}'.",
+  'rooms.besideCurve.wraps': "To share the curved wall, write '{room}' as a band round '{curved}' ('wraps {curved} depth <d>'), or as a polygon with 'follows {curved}' on the edge beside it.",
+  // WRT-116: an ellipse, smooth-curve or polyline wall on a line of its own (`rooms/freeCurveWalls.ts`).
+  'rooms.freeCurve.ellipse': "Line {line}: wall '{id}' is an ellipse: write 'wall {id} ellipse centre <x,y> radii <a> <b> [turn <deg>] from <deg> to <deg>', then its thickness, kind and 'height <m>' if they are not the floor's.",
+  'rooms.freeCurve.spline': "Line {line}: wall '{id}' is a smooth curve: write 'wall {id} spline <x,y> <x,y> <x,y> ...', its start, the points it passes through and its end (the start again to close it), then its thickness, kind and 'height <m>' if they are not the floor's.",
+  'rooms.freeCurve.polyline': "Line {line}: wall '{id}' is a polyline: write 'wall {id} polyline <x,y> [bulge <b>] <x,y> ...', a bulge after a point for the piece from it to the next (0, straight, unless written), then its thickness, kind and 'height <m>' if they are not the floor's.",
+  // WRT-116: an opening's set in its wall's depth on its line (`rooms/openingSet.ts`).
+  'rooms.openingSet.form': "Line {line}: opening '{id}' gives 'set' with no place: write 'set inside', 'set middle', 'set outside' or 'set <m>', the frame's depth in from the outside face.",
+  'rooms.openingSet.negative': "Line {line}: opening '{id}' is set {depth} m in from the outside face: a depth is 0 or more.",
   // WRT-113: a shopfront on a door line (`rooms/shopfront.ts`).
   'rooms.shopfront.only': "Line {line}: door '{id}' gives 'riser', 'transom' or 'at <m> from <side>', which belong to a shopfront: write 'shopfront' on the line, or leave them out.",
   'rooms.shopfront.part': "Line {line}: shopfront '{id}' states its door leaf: write 'part <leaf width> [x <leaf height>]', and 'at <m> from <side>' unless it is centred.",
