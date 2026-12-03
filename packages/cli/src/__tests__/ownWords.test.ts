@@ -1310,7 +1310,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // Merged together, VEW-121, VEW-123, VEW-125, VEW-122 and WRT-101 each fit alone but not with the others:
     // 3,077 (command/export.ts 52 -> 64, command/sheet.ts 10 -> 11, draw/floorViews.ts 10, edit/cornerRoom.ts 15,
     // sheet/sheetFile.ts 18 -> 19 over main's 3,038).
-    expect(left).toBeLessThanOrEqual(3077)
+    // and SHT-40 3: draw's --state help and its two refusals (command/draw.ts 53 -> 56), and SHT-55 2: sheet.json's
+    // page order refusals (types/sheet.ts 29 -> 31): 3,082 (odd/tasks/SHT-40.md, odd/tasks/SHT-55.md).
+    expect(left).toBeLessThanOrEqual(3082)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
