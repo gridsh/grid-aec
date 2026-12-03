@@ -2753,8 +2753,8 @@ write.
 
 An older Grid kept the stages beside the plan, in `<plan>.stages.json` (`plan.stages.json` beside
 `plan.json`, the same stages with `"version": "1"` round them). A plan with no `stages` of its own
-is still read from that file; the next `grid_set_stages` moves them into the plan and removes the
-file. A plan that has its own `stages` reads only those.
+is still read from that file; the next `grid_set_stages` moves them into the plan and leaves the
+file in place, no longer read, for the person to delete. A plan that has its own `stages` reads only those.
 
 The stages are in the order the work is done; each may give its `start` and `end` days. A wall,
 an opening or a room is built in the stage whose `builds` names it and taken out in the stage

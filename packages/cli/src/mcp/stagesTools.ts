@@ -7,7 +7,7 @@
  * CMD-138 (C39): the stages are kept in the plan, its `stages`, and `grid_set_stages` writes them
  * as a change of the plan (`writeChange`), so the change log and `grid_undo` hold them. Stages an
  * older Grid kept beside the plan (`stages/file.ts`) are read until then, and the write moves
- * them into the plan and removes that file.
+ * them into the plan, leaving that file in place and no longer read.
  */
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { planAsItStands } from '../quantities/phaseState'
@@ -168,7 +168,7 @@ export const setStagesTool: GridTool = {
   description:
     'Use this when the work is done in named stages, one after another: "phase 1 is the kitchen, phase 2 the loft", "the temporary partition comes out in stage 3", "a campus built in three stages". '
     + 'stages names them in order, with their start and end days when known; it replaces the list, and a stage that keeps its id keeps its parts. stage then names the one that builds the parts in builds and takes out the parts in removes (walls, doors, windows and rooms by id); clear takes parts out of every stage. A part no stage names keeps its phase: existing stands throughout, demolished is taken out and new is built in the first stage, so make the first stage\'s edits as the plan\'s work and name only the later stages\' parts here. A door or window goes with its wall. A part built in one stage and taken out in a later one is temporary. '
-    + 'It writes the stages into the plan (its stages), a change kept in the plan\'s history as every change is, and answers the stage table as grid_stages does; stages an older Grid kept beside the plan (plan.stages.json) are moved in and that file removed. A part taken out before it is built, or an id the plan does not have, is refused with nothing written. '
+    + 'It writes the stages into the plan (its stages), a change kept in the plan\'s history as every change is, and answers the stage table as grid_stages does; stages an older Grid kept beside the plan (plan.stages.json) are moved into the plan, and that file is left in place and no longer read. A part taken out before it is built, or an id the plan does not have, is refused with nothing written. '
     + 'Do not use to mark parts existing, demolished or new for one round of work (grid_set_phase), or to change the building (the edit tools: draw the later stages\' parts first, then name them here). Areas are in square metres.',
   args: {
     plan: PLAN_ARG,
@@ -184,7 +184,7 @@ export const setStagesTool: GridTool = {
     removes: IDS('Walls, doors, windows and rooms, by id, the stage takes out.', [['w-temp']]),
     clear: IDS('Parts, by id, to take out of every stage\'s lists, so they keep their phase again.', [['w-temp']]),
   },
-  outputSchema: { ...EDIT_OUTPUT, properties: { ...(EDIT_OUTPUT as { properties: Record<string, unknown> }).properties, ...(STAGES_OUTPUT as { properties: Record<string, unknown> }).properties, moved: D(NULLABLE_STRING, 'The stage file an older Grid kept beside the plan, moved into the plan and removed, from the project folder; null when there was none.') } },
+  outputSchema: { ...EDIT_OUTPUT, properties: { ...(EDIT_OUTPUT as { properties: Record<string, unknown> }).properties, ...(STAGES_OUTPUT as { properties: Record<string, unknown> }).properties, moved: D(NULLABLE_STRING, 'The stage file an older Grid kept beside the plan, from the project folder: its stages now live in the plan, and it is left in place and no longer read; null when there is none.') } },
   run(args, context) {
     const { project, file, loaded, stages: kept } = readStagesRefused(context, args['plan'])
     const asked = args['stages'] as ReturnType<typeof readStageList> | undefined
@@ -234,19 +234,11 @@ export const setStagesTool: GridTool = {
     // C39: the stages written into the plan, as a change of it; nothing else in the plan changes.
     const said = `Kept ${stages.length} stage${stages.length === 1 ? '' : 's'} of the work in the plan.`
     const made = writeChange(context, args, () => ({ ...emptyPatch([said]), plan: { stages: statedStages(stages) } }))
-    // CMD-82's stage file beside the plan is read no more once the plan holds the stages: it is removed.
+    // CMD-82's stage file beside the plan is read no more once the plan holds the stages; it is the person's, so it stays.
     const beside = stagesFileOf(file)
-    let moved: string | null = null
-    if (project.exists(beside)) {
-      moved = project.relative(project.resolve(beside))
-      try {
-        project.removeFile(beside)
-      } catch (error) {
-        throw new ToolRefusal(`The stages are in the plan, but ${moved} beside it could not be removed: ${String((error as Error).message).replace(/\s+/g, ' ')}. Remove it; the plan's stages are read first.`, { cause: error })
-      }
-    }
+    const moved = project.exists(beside) ? project.relative(project.resolve(beside)) : null
     const written = made.data['written'] as string
-    const lines = [made.text, ...(moved === null ? [] : [`Moved the stages from ${moved} into the plan and removed that file.`]), answer.text]
+    const lines = [made.text, ...(moved === null ? [] : [`The stages now live in the plan; ${moved} beside it is no longer read and is left as it was, for you to delete.`]), answer.text]
     return { text: lines.join('\n'), data: { ...made.data, ...answer.data, file: written, kept: 'plan', written, moved } }
   },
 }

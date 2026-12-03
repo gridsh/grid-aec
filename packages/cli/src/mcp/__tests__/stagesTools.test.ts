@@ -163,9 +163,11 @@ describe('stages an older Grid kept beside the plan (CMD-138)', () => {
 
       const set = await b2.call('grid_set_stages', { plan: 'old.json', stages: [{ id: 'kitchen', name: 'Kitchen and dining' }, { id: 'study', name: 'Study', start: '2027-05-01' }] })
       expect(set.isError, set.text).toBe(false)
-      expect(set.text).toContain('Moved the stages from old.stages.json into the plan and removed that file.')
+      expect(set.text).toContain('The stages now live in the plan; old.stages.json beside it is no longer read and is left as it was, for you to delete.')
       expect(set.data).toMatchObject({ kept: 'plan', moved: 'old.stages.json' })
-      expect(existsSync(join(b2.folder, 'old.stages.json'))).toBe(false)
+      // The person's file stays as it was; the plan's own stages are read from now on.
+      expect(JSON.parse(readFileSync(join(b2.folder, 'old.stages.json'), 'utf8'))).toEqual(older)
+      expect((await b2.call('grid_stages', { plan: 'old.json' })).data).toMatchObject({ kept: 'plan', file: 'old.json' })
       const stated = JSON.parse(readFileSync(join(b2.folder, 'old.json'), 'utf8')) as { stages: { id: string; builds?: string[] }[] }
       expect(stated.stages.map((s) => s.id)).toEqual(['kitchen', 'study'])
       expect(stated.stages[1]!.builds).toEqual(['wst', 'living', 'study'])

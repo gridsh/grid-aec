@@ -194,7 +194,7 @@ Notes for agents and people changing this repository.
   stages and `planAtStage`, the plan with one stage's work as its phases, `read.ts` a loaded plan
   at a stage). CMD-138: they are the plan's own `stages` (C39); `file.ts` reads the
   `<plan>.stages.json` an older Grid kept beside the plan, used only when the plan has none, and
-  `grid_set_stages` moves it into the plan. `grid_stages` and `grid_set_stages` (`src/mcp/stagesTools.ts`);
+  `grid_set_stages` moves its stages into the plan, leaving the file in place, no longer read. `grid_stages` and `grid_set_stages` (`src/mcp/stagesTools.ts`);
   the reading tools that take `state` take `stage` too (`src/mcp/stageArg.ts`'s `staged`, which
   `readPlan` applies through the call's context), and `grid_diff stage` compares one stage's work.
 - A survey drawn from its own numbers (HND-11): a wall may be placed by a face (`face` in
