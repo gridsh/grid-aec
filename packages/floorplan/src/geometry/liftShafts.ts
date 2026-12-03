@@ -10,7 +10,7 @@
  * nobody can reach, and stays said.
  *
  * Pure, and never throws. The check reads this with the route graphs it has already worked out;
- * `planLifts` (`lifts.ts`) works them out for a reader.
+ * `liftZoning` (`liftZoning.ts`) works them out for a reader.
  */
 
 import type { FloorPlan } from './plan'

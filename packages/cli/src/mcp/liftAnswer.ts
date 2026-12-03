@@ -2,9 +2,9 @@
  * LVL-55: `grid_schedule of=lifts`'s answer, the lifts' zoning table: each car with its stops, the
  * floors it passes, its travel and whether it is a passenger lift; each bank with its stops and
  * landings; floor by floor, the cars that stop and pass; and the floors no passenger lift stops at.
- * The figures are the core's `planLifts`. As CSV, one row per floor and one column per car.
+ * The figures are the core's `liftZoning`. As CSV, one row per floor and one column per car.
  */
-import { planFloors, planLifts, type FloorPlan } from '@ongrid/floorplan/geometry'
+import { planFloors, liftZoning, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { english, said, type Speaker } from '@ongrid/floorplan/messages'
 import type { Display } from '@ongrid/floorplan/types/units'
 import { csv, lengthText } from '../quantities/units'
@@ -16,7 +16,7 @@ const q = (text: string): string => JSON.stringify(text)
 export const LIFT_RULE = english(said('tool.schedule.lifts.rule'))
 
 export function liftScheduleAnswer(plan: FloorPlan, floor: string | undefined, units: Display, asCsv: boolean, s: Speaker): Answer {
-  const lifts = planLifts(plan)
+  const lifts = liftZoning(plan)
   const floorNames = new Map(planFloors(plan).map((f) => [f.id, f.name || f.id]))
   const floorName = (id: string): string => floorNames.get(id) ?? id
   const on = (floors: readonly string[]): boolean => floor === undefined || floors.includes(floor)
