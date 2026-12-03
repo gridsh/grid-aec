@@ -50,6 +50,7 @@ import { groupFlatTool } from './flatTool'
 import { markSourceTool } from './markTool'
 import { markAccessibleTool } from './accessibleTool'
 import { setFinishesTool } from './finishesTool'
+import { setBuildUpsTool } from './buildUpsTool'
 import { markZoneTool } from './zoneTool'
 import { setDoorStateTool } from './doorStateTool'
 import { changeRoomsTool } from './batchTool'
@@ -162,6 +163,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   markAccessibleTool,
   // CNT-51: the finishes of many rooms, per wall face and in height bands.
   setFinishesTool,
+  // CMD-141: the plan's build-ups, layer by layer, and the walls, slabs and roofs made of them.
+  setBuildUpsTool,
   // CMD-75: zones marked inside one open room, by an outline or a strip along a side, no wall drawn.
   markZoneTool,
   // ARE-104: doors marked locked, out of use or exit only, and in use again, which routes and the check follow.

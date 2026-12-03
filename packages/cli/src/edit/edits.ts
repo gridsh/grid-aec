@@ -79,7 +79,7 @@ export interface Patch {
    * CNT-18: `arc`, a curved wall's new centre and sweep. CMD-47: `through`, the floor it now rises through.
    * CNT-60: `beyond`, what lies past a party wall. CMD-135: `arc` null makes a curved wall straight.
    */
-  readonly walls: ReadonlyMap<string, { start?: Pair; end?: Pair; kind?: Wall['kind'] | null; beyond?: Wall['beyond'] | null; mirrored?: boolean; arc?: { centre: Pair; sweep: number } | null; phase?: Wall['phase']; wallType?: string | null; thickness?: number | null; height?: null; properties?: Readonly<Record<string, string | number | boolean>> | null; through?: string }>
+  readonly walls: ReadonlyMap<string, { start?: Pair; end?: Pair; kind?: Wall['kind'] | null; beyond?: Wall['beyond'] | null; mirrored?: boolean; arc?: { centre: Pair; sweep: number } | null; phase?: Wall['phase']; wallType?: string | null; thickness?: number | null; buildUp?: string | null; height?: null; properties?: Readonly<Record<string, string | number | boolean>> | null; through?: string }>
   readonly openings: ReadonlyMap<string, OpeningChange>
   readonly removeOpenings: ReadonlySet<string>
   readonly rooms: ReadonlyMap<string, RoomChange>
