@@ -49,9 +49,13 @@ export function isGridExportFormat(value: unknown): value is ExportFormat {
 }
 
 export const EXPORT_OPTIONS: OptionSpecs = {
-  '--format': { takesValue: true, help: `The file format: ${GRID_EXPORT_FORMATS.join(', ')}, csv, xlsx, or map for a robot map, an occupancy grid (a PGM or PNG and its YAML per floor, every floor in one frame).` },
+  '--format': { takesValue: true, help: `The file format: ${GRID_EXPORT_FORMATS.join(', ')}, csv, xlsx, or map for a robot map, an occupancy grid (a PGM or PNG and its YAML per floor, every floor in one frame); for a side or a section, dxf, pdf or svg.` },
+  // SHT-29: a side of the building or a section, as a file.
+  '--side': { takesValue: true, help: 'Export one side of the building in elevation instead of the plan: north, east, south or west, the sides of the drawing (north is its top). With --format dxf, pdf or svg.' },
+  '--section': { takesValue: true, help: 'Export a section instead of the plan: the line to cut along, x1,y1:x2,y2 in metres, through every floor. With --format dxf, pdf or svg.' },
+  '--toward': { takesValue: true, help: 'With --section: the side of the line the section looks toward, walking from its first point to its second: left (the default) or right.' },
   '--floor': { takesValue: true, help: 'DXF, OBJ, GLB, USDZ, GeoJSON and JSON: the floor to export, by its id or its name, or all for one file per floor. Left out, the file holds every floor: OBJ and GLB each at its elevation, DXF each on a layout of its own.' },
-  '--scale': { takesValue: true, help: 'DXF: the scale its sheets show the plan at, 200 or 1:200. Left out, the scale dxf-layers.json states, else the largest standard scale every floor fits on A3 at.' },
+  '--scale': { takesValue: true, help: 'DXF: the scale its sheets show the plan at, 200 or 1:200. Left out, the scale dxf-layers.json states, else the largest standard scale every floor fits on A3 at. A side or a section in PDF or SVG: the scale it is drawn at, else 1:100, 1:200 or 1:500, the first it fits at.' },
   '--no-roofs': { takesValue: false, help: 'GLB, USDZ and OBJ: leave out every roof and the parapets on them, to look into the model or walk through it.' },
   '--arc-segments': { takesValue: true, help: `GLB, USDZ and OBJ: the straight pieces a whole circle of curved wall is written with, a whole number from ${ARC_SEGMENTS_RANGE.min} to ${ARC_SEGMENTS_RANGE.max}, such as 32 for a light model. Left out, as finely as the plan is measured.` },
   '--doors': { takesValue: true, help: `GLB and USDZ: what each door is in the file: ${GLB_DOOR_MODES.join(', ')}. closed has each leaf shut on its hinge, open turns the swinging leaves open, gaps leaves the leaves out and keeps the frames, markers writes an empty node in each door's place. Left out, closed. A map: open, closed, or stated (the default) by each door's door state fact.` },
@@ -165,6 +169,8 @@ export function exportTime(date: string | undefined, env: NodeJS.ProcessEnv = pr
 export function checkExportRequest(request: ExportRequest): ExportFormat {
   const formats = GRID_EXPORT_FORMATS.join(', ')
   if (request.format === undefined) throw new UsageError(`export needs --format: one of ${formats}.`)
+  // SHT-29: a PDF or an SVG is of a side or a section; the plan's PDF is grid sheet's.
+  if (request.format === 'pdf' || request.format === 'svg') throw new UsageError(`--format ${request.format} writes a side or a section: add --side or --section. For the plan as a PDF, use grid sheet.`)
   if (!isGridExportFormat(request.format)) {
     throw new UsageError(`--format ${JSON.stringify(request.format)} is not one Grid writes: use one of ${formats}.`)
   }

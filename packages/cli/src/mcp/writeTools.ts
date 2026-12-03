@@ -11,13 +11,14 @@ import { baseRefusal, baseTouched, phasedPatch } from '../edit/phases'
 import { planInMetres } from '@ongrid/floorplan/types/units'
 import { DOOR_KINDS, OPENING_KINDS, WINDOW_KINDS, WallKindSchema, type OpeningKind } from '@ongrid/floorplan/types/floorplan'
 import { changeType, TYPE_FIELDS, TYPE_OF, type TypeOf } from '../edit/types'
-import { ARC_SEGMENTS_RANGE, GLB_DOOR_MODES, GLB_WALL_MODES, limit, planFloors, phaseCounts, planHasPhases, planInState, polygonsOnCircles, validatePlan, type FloorPlan, type PlanState } from '@ongrid/floorplan/geometry'
+import { ARC_SEGMENTS_RANGE, FACADE_SIDES, GLB_DOOR_MODES, GLB_WALL_MODES, limit, planFloors, phaseCounts, planHasPhases, planInState, polygonsOnCircles, validatePlan, type FloorPlan, type PlanState } from '@ongrid/floorplan/geometry'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
 import { keptDerived, LAYOUT_SHAPES, LayoutRefused, readOutline, type LayoutShape } from '@ongrid/floorplan/rooms'
 import { doorsThatChangedRooms } from '@ongrid/floorplan/geometry/rules/doors'
 import { inspectPlan } from '@ongrid/rules'
 import { ALL_FLOORS, approximatedText, checkExportRequest, GRID_EXPORT_FORMATS, isGridExportFormat, dxfProfileLine, emptyFloorsText, exportFile, exportFloorId, ExportWriteFailed, exportsIntoProject, floorsText, leftOutText, sheetsText, writeMaterialsBeside, type ExportDone } from '../command/export'
 import { DXF_PROFILE_FILE, DxfProfileRefused } from '../export/dxfProfile'
+import { checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
 import { UsageError } from '../command/options'
 import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
 import { nameNotes, PLAN_FILE_MAX_BYTES } from '../command/planText'
@@ -128,16 +129,28 @@ const exportTool: GridTool = {
     + 'A geojson or json holds every floor in one frame, the plan\'s x and y in metres, each part with its floor and elevation: each room\'s polygon, holes, centre (a point on its floor), centroid and net area; each door, window and opening\'s centre, along and across directions, hole, width, clear width, rooms on each side, sill, height, kind, hinge, swing, opensInto and sweeps (the floor its leaves sweep, as polygons); each wall\'s solid runs, centre line, thickness, height, kind and glazed; each item\'s footprint; and every part\'s facts. A door\'s state and a keep-out zone are facts the person keeps with grid_set_facts (door state: open, closed, automatic or held open; keep out: true), written as state, automatic and keepOut. A geojson is one FeatureCollection whose coordinates are plan metres, not longitude and latitude. For one part\'s geometry, use grid_find with fields polygon, centre, centroid or clear width. '
     + `${ROOM_NAMES_TRAVEL} `
     + 'map writes a robot map, an occupancy grid (a PGM and its YAML per floor, every floor in one frame, fixtures as obstacles, doors by their door state fact), the same as grid_map with its defaults; doors open or closed sets every door; for its resolution, origin, image or obstacles use grid_map. '
-    + 'Do not use for a picture to look at (grid_view). For a PDF to read or print, use grid_sheet; JPG is not made. The plan must be a file inside the project folder: any other path is refused.',
+    + 'side (north, east, south or west) or cut (a line, with toward) exports that elevation or section instead, every floor at its level, as dxf (layers GRID-CUT, GRID-CUT-FILL, GRID-SEEN, GRID-GROUND, GRID-SIDE-TEXT, GRID-ASSUMED and GRID-DIMENSIONS, lines hidden behind nearer faces left out, an A3 sheet at scale or the largest it fits), or pdf or svg (one page at scale, else 1:100, 1:200 or 1:500, on the smallest paper, with a title block and scale bar), named <plan>-south-elevation or <plan>-section; a section lists what it takes that the plan does not state as assumed. '
+    + 'Do not use for a picture to look at (grid_view). For a PDF of the plan to read or print, use grid_sheet; JPG is not made. The plan must be a file inside the project folder: any other path is refused.',
   args: {
     plan: { type: 'string', maxLength: PATH_MAX, required: true, description: 'The plan file, as a path inside the project folder.', examples: ['floor-plan.json', 'plan.json'] },
-    format: { type: 'string', required: true, enum: [...GRID_EXPORT_FORMATS, ...TABLE_FORMATS, MAP_FORMAT], description: 'The file format; map for a robot map, an occupancy grid.', examples: ['dxf', 'ifc', 'geojson', 'csv'] },
+    format: { type: 'string', required: true, enum: [...GRID_EXPORT_FORMATS, ...TABLE_FORMATS, MAP_FORMAT, 'pdf', 'svg'], description: 'The file format; map for a robot map, an occupancy grid. pdf and svg only with side or cut.', examples: ['dxf', 'ifc', 'geojson', 'csv'] },
+    // SHT-29: an elevation or a section as a file.
+    side: { type: 'string', enum: FACADE_SIDES, description: 'dxf, pdf and svg: export this side of the building in elevation instead of the plan: north (the top of the drawing), east, south or west. Not with cut.', examples: ['south'] },
+    cut: {
+      type: 'object',
+      description: 'dxf, pdf and svg: export the section along this line instead of the plan, from one point of the plan to another, in metres, through every floor. Not with side.',
+      examples: [{ from: [4.9, -2], to: [4.9, 13] }],
+      schema: objectSchema({ from: { type: 'array', items: NUMBER, minItems: 2, maxItems: 2 }, to: { type: 'array', items: NUMBER, minItems: 2, maxItems: 2 } }),
+      // Its points are read with the request, in sideAnswer.
+      read: (value) => value,
+    },
+    toward: { type: 'string', enum: ['left', 'right'], description: 'With cut: the side of the line the section looks toward, walking from its from point to its to point. left when left out.', examples: ['right'] },
     // VEW-83: a table as a file.
     what: { type: 'string', enum: TABLE_WHATS, description: 'csv and xlsx only, and needed for them: the table: estimate (the bill of quantities, priced from rates.json beside the plan), takeoff, areas, doors, windows, rooms or finishes.', examples: ['areas', 'estimate'] },
     units: { ...UNITS_ARG, description: 'csv and xlsx only: the unit of the lengths, named in the column heads. The plan\'s own display, or m, when left out.' },
     decimal: { ...DECIMAL_ARG, description: 'csv and xlsx only: point (fields split by commas) or comma (split by semicolons, as a spreadsheet set to a decimal comma reads them). The plan\'s own display, else its language\'s, when left out.' },
     floor: { type: 'string', maxLength: 200, description: 'dxf, obj, glb, usdz, geojson, json, csv and xlsx only: a floor id or name from the plan\'s "floors", for that floor alone at its elevation (a table of that floor), or all for each floor on its own (not for a table). Left out, every floor.', examples: ['ground', 'all'] },
-    scale: { type: 'number', description: 'dxf only: N in 1:N, a whole number, such as 100 or 200, for its sheets. Left out, the scale the profile states, else the largest of 100, 200, 500 and 1000 every floor fits at on A3.', examples: [100, 200], minimum: 1, maximum: 1000 },
+    scale: { type: 'number', description: 'dxf only: N in 1:N, a whole number, such as 100 or 200, for its sheets. Left out, the scale the profile states, else the largest of 100, 200, 500 and 1000 every floor fits at on A3. With side or cut, also the scale of a pdf or svg page.', examples: [100, 200], minimum: 1, maximum: 1000 },
     out: { type: 'string', maxLength: PATH_MAX, description: 'The file to write, inside the project folder, ending in the format\'s extension. The exports folder beside the plan when left out. Not with floor all.', examples: ['drawings/ground.dxf', 'exports/areas-rev-b.csv'] },
     // CNT-58: a glb lit by the sun at a moment.
     sun: { ...SUN_VIEW_ARG, description: 'glb only: a moment, "YYYY-MM-DD HH:MM" in the site\'s solar time or with the clock\'s offset after it ("2026-06-21 18:30 +02:00"), written as a directional light node named sun (KHR_lights_punctual) shining the way the sun shines then, its bearing and elevation in the node\'s extras. Needs the site\'s latitude and longitude. The plan\'s north and place go into asset.extras.gridNorth whenever it states them.' },
@@ -185,6 +198,11 @@ const exportTool: GridTool = {
     csv: STRING,
     // VEW-103: a robot map: its frame and each floor's YAML and image, as grid_map answers them.
     map: { type: 'object' },
+    // SHT-29: an elevation or a section: its title, scale, paper and what a section takes.
+    drawing: STRING,
+    scale: NUMBER,
+    paper: STRING,
+    assumed: listSchema(STRING),
   }, ['written', 'format', 'leftOut', 'leftOutParts', 'approximated', 'floors', 'floorsLeftOut', 'files', 'sheets', 'note', 'dxfProfile', 'materials', 'gridVersion']),
   run(args, context) {
     const project = projectOf(context)
@@ -208,6 +226,8 @@ const exportTool: GridTool = {
     if (isTableFormat(format)) return tableAnswer(context, args, format)
     // VEW-103: a robot map, an occupancy grid, as grid_map writes it.
     if (format === MAP_FORMAT) return mapAnswer(context, args)
+    // SHT-29: an elevation or a section as a file.
+    if (['side', 'cut', 'toward'].some((name) => args[name] !== undefined) || format === 'pdf' || format === 'svg') return sideAnswer(context, args)
     const tableOnly = ['what', 'units', 'decimal'].filter((name) => args[name] !== undefined)
     if (tableOnly.length > 0) throw new ToolRefusal(`${tableOnly.join(' and ')} ${tableOnly.length === 1 ? 'is' : 'are'} for csv and xlsx only: leave ${tableOnly.length === 1 ? 'it' : 'them'} out for ${format}.`)
     if (!isGridExportFormat(format)) throw new ToolRefusal(`Pass format: one of ${GRID_EXPORT_FORMATS.join(', ')}.`)
@@ -297,7 +317,7 @@ const exportTool: GridTool = {
 async function tableAnswer(context: ToolContext, args: Record<string, unknown>, format: TableFormat): Promise<Answer> {
   const what = args['what']
   if (!isTableWhat(what)) throw new ToolRefusal(`Pass what with format ${format}: the table to write, one of ${TABLE_WHATS.join(', ')}.`)
-  const drawingOnly = ['scale', 'roofs', 'arcSegments', 'sun', 'doors', 'walls', 'walkable', 'origin', 'modelScale', 'colliders'].filter((name) => args[name] !== undefined)
+  const drawingOnly = ['scale', 'roofs', 'arcSegments', 'sun', 'doors', 'walls', 'walkable', 'origin', 'modelScale', 'colliders', 'side', 'cut', 'toward'].filter((name) => args[name] !== undefined)
   if (drawingOnly.length > 0) throw new ToolRefusal(`${drawingOnly.join(' and ')} ${drawingOnly.length === 1 ? 'is' : 'are'} for drawings and models, not a ${format} table: leave ${drawingOnly.length === 1 ? 'it' : 'them'} out.`)
   const project = projectOf(context)
   const plan = args['plan'] as string
@@ -331,7 +351,7 @@ async function tableAnswer(context: ToolContext, args: Record<string, unknown>, 
 
 /** VEW-103: grid_export format=map: the robot map grid_map writes with its defaults, doors open or closed if asked. */
 function mapAnswer(context: ToolContext, args: Record<string, unknown>): Answer {
-  const others = ['what', 'units', 'decimal', 'scale', 'roofs', 'arcSegments', 'sun', 'walls', 'walkable', 'origin', 'modelScale', 'state'].filter((name) => args[name] !== undefined)
+  const others = ['what', 'units', 'decimal', 'scale', 'roofs', 'arcSegments', 'sun', 'walls', 'walkable', 'origin', 'modelScale', 'state', 'side', 'cut', 'toward'].filter((name) => args[name] !== undefined)
   if (others.length > 0) throw new ToolRefusal(`${others.join(' and ')} ${others.length === 1 ? 'is' : 'are'} not for a map: leave ${others.length === 1 ? 'it' : 'them'} out, or use grid_map for a map's own choices.`)
   const doors = args['doors']
   if (doors !== undefined && doors !== 'open' && doors !== 'closed') throw new ToolRefusal(`doors ${quoted(String(doors))} is not for a map: give open or closed, or leave it out for each door's door state.`)
@@ -355,6 +375,48 @@ function mapAnswer(context: ToolContext, args: Record<string, unknown>): Answer 
     }
   } catch (error) {
     if (error instanceof PathRefused || error instanceof PlanRefused || error instanceof ExportWriteFailed) throw new ToolRefusal(error.message, { cause: error })
+    throw error
+  }
+}
+
+/**
+ * SHT-29: grid_export with side or cut: that elevation or section as a dxf, pdf or svg, written
+ * into exports/ beside the plan or to out, by `export/sideExport.ts`.
+ */
+async function sideAnswer(context: ToolContext, args: Record<string, unknown>): Promise<Answer> {
+  const format = args['format'] as string
+  const side = args['side'] as string | undefined
+  const cut = args['cut'] as { from?: unknown; to?: unknown } | undefined
+  if (side === undefined && cut === undefined) {
+    if (args['toward'] !== undefined) throw new ToolRefusal('toward says which way a section looks: add cut, or leave toward out.')
+    throw new ToolRefusal(`format ${format} writes an elevation or a section: pass side or cut. For the plan as a PDF, use grid_sheet.`)
+  }
+  const point = (name: 'from' | 'to'): [number, number] => {
+    const p = cut?.[name]
+    if (!Array.isArray(p) || p.length !== 2 || !p.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new ToolRefusal(`cut.${name} takes a point as [x, y] in metres, for example [4.9, -2].`)
+    return [p[0] as number, p[1] as number]
+  }
+  const section = cut === undefined ? undefined : (() => { const [a, b] = [point('from'), point('to')]; return `${a[0]},${a[1]}:${b[0]},${b[1]}` })()
+  const others = ['floor', 'roofs', 'arcSegments', 'sun', 'doors', 'walls', 'walkable', 'origin', 'modelScale', 'colliders', 'state', 'what', 'units', 'decimal'].filter((name) => args[name] !== undefined)
+  const project = projectOf(context)
+  const plan = args['plan'] as string
+  try {
+    const checked = checkSideRequest({ format, side, section, toward: args['toward'] as string | undefined, scale: args['scale'] === undefined ? undefined : String(args['scale']), out: args['out'] as string | undefined }, others)
+    const done = await sideIntoProject(project, plan, checked, readPlan(context, plan).loaded)
+    const written = project.relative(done.written)
+    const { made } = done
+    const lines = [`Wrote ${quoted(written)} in the project folder.`, ...sideLines(made), ...(made.dxfProfile === null ? [] : [dxfProfileLine(made.dxfProfile)])]
+    return {
+      text: lines.join('\n'),
+      data: {
+        written, format, leftOut: 0, leftOutParts: [], approximated: [], floors: [], floorsLeftOut: [],
+        files: [{ written, floors: [] }], sheets: made.sheet === null ? [] : [made.sheet], note: made.note ?? null, dxfProfile: made.dxfProfile, materials: null, gridVersion: version,
+        drawing: made.drawing, scale: made.scale, paper: made.paper, assumed: [...made.assumed],
+      },
+    }
+  } catch (error) {
+    if (error instanceof PathRefused || error instanceof PlanRefused || error instanceof ExportWriteFailed || error instanceof DxfProfileRefused) throw new ToolRefusal(error.message, { cause: error })
+    if (error instanceof UsageError) throw new ToolRefusal(asArguments(error.message.replace(/--section\b/g, 'cut').replace(/--(side|toward)\b/g, '$1')))
     throw error
   }
 }

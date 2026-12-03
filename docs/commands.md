@@ -38,7 +38,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid check [<plan>] [--floor <id>] [--country <place>] [--full] [--json] [--seen <n> --reason <text> --by <name> \| --unseen <n>]` | Prints the report, short and about this plan unless `--full`. Every report is labelled "General guidance, not your local rules". `--country` names the place for this check, in place of the plan's `site.country`. `--seen` sets a note aside as seen (see below). With `firm-standards.json` beside the plan, the firm's own standards are set against it too, under their own heading ([a firm's own standards](firm-standards.md)) |
 | `grid describe [<plan>] [--length line\|rooms\|walls\|walk] [--for person\|agent] [--as rooms] [--floor <id>] [--pictures <folder>]` | Describes the plan in a few lines: its rooms, which rooms each opening joins, with `--length walls` its walls, and with `--length walk` the plan walked room by room, with `--pictures` a picture from each doorway (see below). `--as rooms` reads it back as rooms text, each room's number and facts on its line (WRT-74) |
 | `grid draw [<plan>] [--png \| --3d [--from <side>] [--tilt <deg>] [--distance <m>] \| --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use\|finish\|kind\|zone\|<field>] [--key] [--marks <marks>] [--section [<letter>[ <title>]=]<x1,y1:x2,y2> ... [--toward left\|right]] [--site \| --with-site] [--paper-scale 1:50\|1:100\|1:200] [--paper A4…A0] [--stack] [--out <file>] [--floor <id>] [--scale <n>]` | Draws one floor as SVG, or PNG with `--png`, or the 3D model as PNG with `--3d`, or a saved view with `--view`, or one side of the building in elevation with `--facade north` (`east`, `south`, `west`), or with `--section` a section along a line through every floor, or with `--site` the site plan, and with `--with-site` the site faint under a floor ([below](#a-site-plan-grid-draw---site)), or with `--stack` the stacking diagram ([below](#a-stacking-diagram-grid-draw---stack)); to standard output unless `--out` names a file. In the technical look (black on white, lines in millimetres on paper) unless `--look working`; a file is always on light paper, so `--look dark` is refused ([below](#how-each-look-draws-a-plan)). `--hide`, `--colour` and `--key` choose what it shows, `--marks` adds level, elevation, section, schedule, access and set-out marks to a plan (see below); `--paper-scale` and `--paper` draw a floor plan at a stated scale on a stated paper ([below](#a-floor-plan-at-a-paper-scale-grid-draw---paper-scale)) |
-| `grid export [<plan>] --format dxf\|ifc\|glb\|obj\|usdz\|geojson\|json\|csv\|xlsx\|map [--what <table>] [--csv <table>] [--units <unit>] [--decimal point\|comma] [--floor <id>\|<name>\|all] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed\|open\|gaps\|markers] [--walls whole\|rooms] [--walkable] [--origin plan\|centre\|corner\|door\|<x,y>] [--model-scale <1:n\|factor>] [--colliders] [--date <date>] [--out <file>]` | Writes an export into `exports/` beside the plan, unless `--out` names a file. `--floor all` writes one file per floor; `--scale` (DXF) sets its sheets' scale ([every floor in one DXF](#every-floor-in-one-dxf-at-a-scale-that-fits-vew-72)). A GLB or OBJ leaves its roofs out with `--no-roofs` and writes a whole circle of curved wall with `--arc-segments` pieces; an OBJ comes with `grid.mtl` beside it ([3D files](3d-files.md)). A GLB writes its doors shut on their hinges, open, as gaps or as markers with `--doors`, and its straight walls in a piece per room with `--walls rooms`, and adds collider boxes with `--colliders` ([for a game engine or a renderer](3d-files.md#for-a-game-engine-or-a-renderer)); `--walkable` adds each floor's walkable floor as a mesh ([the walkable floor](3d-files.md#the-walkable-floor-are-117)). A GLB's zero and size are set with `--origin` and `--model-scale` ([where the model's zero is](3d-files.md#where-the-models-zero-is-and-how-big-it-is-vew-97)). A USDZ, for a phone's AR view, is the GLB's model as USD and takes the GLB's options but `--sun` ([USDZ](3d-files.md#usdz-for-a-phones-ar-view-vew-126)). A GeoJSON or JSON holds the plan's geometry as data, every floor in one frame ([the plan as data](plan-data.md)). A CSV or XLSX holds one of the plan's tables, `--what` (or `--csv <table>`), for a spreadsheet ([a table for a spreadsheet](#a-table-for-a-spreadsheet-csv-and-xlsx-vew-83)). A map is a robot map, an occupancy grid: an image and its YAML per floor, every floor in one frame, at `--resolution` and `--origin` ([a robot map](#a-robot-map-an-occupancy-grid-vew-103)). An IFC is stamped with `--date` (`2026-01-31` or a time), else `SOURCE_DATE_EPOCH` (seconds), else now: name either and two runs write the same bytes |
+| `grid export [<plan>] --format dxf\|ifc\|glb\|obj\|usdz\|geojson\|json\|csv\|xlsx\|map\|pdf\|svg [--side <side> \| --section x1,y1:x2,y2 [--toward left\|right]] [--what <table>] [--csv <table>] [--units <unit>] [--decimal point\|comma] [--floor <id>\|<name>\|all] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed\|open\|gaps\|markers] [--walls whole\|rooms] [--walkable] [--origin plan\|centre\|corner\|door\|<x,y>] [--model-scale <1:n\|factor>] [--colliders] [--date <date>] [--out <file>]` | Writes an export into `exports/` beside the plan, unless `--out` names a file. `--floor all` writes one file per floor; `--scale` (DXF) sets its sheets' scale ([every floor in one DXF](#every-floor-in-one-dxf-at-a-scale-that-fits-vew-72)). A GLB or OBJ leaves its roofs out with `--no-roofs` and writes a whole circle of curved wall with `--arc-segments` pieces; an OBJ comes with `grid.mtl` beside it ([3D files](3d-files.md)). A GLB writes its doors shut on their hinges, open, as gaps or as markers with `--doors`, and its straight walls in a piece per room with `--walls rooms`, and adds collider boxes with `--colliders` ([for a game engine or a renderer](3d-files.md#for-a-game-engine-or-a-renderer)); `--walkable` adds each floor's walkable floor as a mesh ([the walkable floor](3d-files.md#the-walkable-floor-are-117)). A GLB's zero and size are set with `--origin` and `--model-scale` ([where the model's zero is](3d-files.md#where-the-models-zero-is-and-how-big-it-is-vew-97)). A USDZ, for a phone's AR view, is the GLB's model as USD and takes the GLB's options but `--sun` ([USDZ](3d-files.md#usdz-for-a-phones-ar-view-vew-126)). A GeoJSON or JSON holds the plan's geometry as data, every floor in one frame ([the plan as data](plan-data.md)). A CSV or XLSX holds one of the plan's tables, `--what` (or `--csv <table>`), for a spreadsheet ([a table for a spreadsheet](#a-table-for-a-spreadsheet-csv-and-xlsx-vew-83)). A map is a robot map, an occupancy grid: an image and its YAML per floor, every floor in one frame, at `--resolution` and `--origin` ([a robot map](#a-robot-map-an-occupancy-grid-vew-103)). An IFC is stamped with `--date` (`2026-01-31` or a time), else `SOURCE_DATE_EPOCH` (seconds), else now: name either and two runs write the same bytes. `--side` or `--section` writes that elevation or section as a DXF, PDF or SVG instead ([an elevation or a section as a file](#an-elevation-or-a-section-as-a-file-sht-29)) |
 | `grid sheet [<plan>] [--layout client\|check\|access\|works] [--sheet <sheet.json>] [--out <file.pdf>]` | Writes the plan as an A3 PDF for people: `--layout client`, with the words of `sheet.json`, `--layout check`, with ids and findings, `--layout access`, the access measurements drawn and tabled, or `--layout works`, the building work before and after (see below) |
 | `grid sheet [<plan>] --scale 1:N --paper A4\|A3\|A2\|A1\|A0 [--floor <id>] [--split] [--room-sizes on\|off] [--out <file.pdf>]` | Writes every floor (or one) at one true scale as a vector PDF of a page each, and an SVG and a PNG of each page, with a scale bar, caption, north and title block (`--layout drawing`, see below) |
 | `grid areas`, `grid schedule`, `grid takeoff`, `grid measure <what>`, `grid count`, `grid find`, `grid fields`, `grid compare <plan> <plan>...`, `grid brief` | Each runs the reading tool of that name (`grid brief` is `grid_write_brief` reading the brief, never writing it) with the tool's own arguments as options, and prints its text; `--json` prints exactly its structured answer, `--csv` a table where there is one, and `--fail-on` exits 3 when the answer holds a condition, for CI (see [below](#the-reading-tools-as-commands-grid-areas-grid-find-and-the-others)) |
@@ -319,6 +319,43 @@ sheet and the command say so with the scale it fits at (`The plan does not fit o
 the sheet shows the middle of it. It fits at 1:500.`). The command says the scale on standard
 error unless it is 1:100, not stated, with every floor on its sheet.
 
+### An elevation or a section as a file (SHT-29)
+
+`grid export --side north|east|south|west` exports that side of the building in elevation, and
+`grid export --section x1,y1:x2,y2 [--toward left|right]` the section along that line (the line
+and the side it looks toward as `grid draw --section` takes them), every floor at its level, as
+`--format dxf`, `pdf` or `svg`. The file is named after the plan and the drawing,
+`exports/plan-south-elevation.dxf` or `exports/plan-section.pdf`, or `--out`. The tool server's
+`grid_export` takes the same as `side`, `cut` (`{ from: [x, y], to: [x, y] }`) and `toward`, and
+answers with the drawing's title as `drawing`, its `scale` and `paper`, and for a section what it
+takes that the plan does not state as `assumed`.
+
+- **DXF**: the same document as the plan's ([what the DXF holds](#what-the-dxf-holds-hnd-1)), in
+  the drawing's own frame: X across as the person looking sees it, Y up from the ground floor's
+  floor level, in metres or the plan's unit. What is cut is a closed outline on `GRID-CUT` and a
+  solid fill per part on `GRID-CUT-FILL`, each fill naming its wall, column, room or floor in the
+  `GRID` extended data; glazed walls cut are outlines on `GRID-CUT`. What is seen beyond the cut,
+  or on an elevation's faces with its doors, windows and a sloped roof's edges, is on `GRID-SEEN`,
+  each line named by its part, and only where nothing nearer stands in front of it: a line hidden
+  behind a nearer face is not written. The ground line is on `GRID-GROUND`, the level marks with
+  the floors' names and each room's name on `GRID-SIDE-TEXT` with the drawing's title, what a
+  section takes that the plan does not state dashed on `GRID-ASSUMED` with its sentences on
+  `GRID-NOTES` under the drawing, and the dimension chains (a section's, as `grid draw` gives them;
+  an elevation's levels up its left side) as dimension entities on `GRID-DIMENSIONS`. The label is
+  on `GRID-LABELS`. The layout `Sheet` is A3 at `--scale`, else the scale `dxf-layers.json` states,
+  else the largest of 1:100, 1:200, 1:500 and 1:1000 the drawing fits at.
+- **PDF and SVG**: one page at a true scale, `--scale`, else the first of 1:100, 1:200 and 1:500
+  the drawing fits whole at, on the smallest of A4 to A0 it fits, turned the way it fits: the
+  drawing in the technical look, the caption, what a section takes as notes, a scale bar, and the
+  title block (project, drawing, scale on paper, date, status) with the label. The PDF's lines and
+  letters are vector, and the SVG is sized in millimetres, so either printed at 100% is at its
+  scale.
+- A side drawing holds every floor: `--floor`, `--no-roofs`, `--arc-segments`, `--doors`,
+  `--walls` and the table options are refused beside `--side` and `--section`, and so are both at
+  once. `--format pdf` or `svg` with neither is refused: the plan's PDF is `grid sheet`. A side no
+  part of the building faces, or a line that cuts none of it, is refused with exit code 1, and no
+  file is written.
+
 ### Every floor in one 3D file (VEW-64)
 
 With no `--floor`, a GLB or an OBJ holds the whole building, as the 3D view stacks it: every floor
@@ -485,7 +522,7 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
   (`$INSUNITS` 1) and its dimensions read `39'-4 1/2"`. The `GRID` dimension style reads and
   prints in the same unit, and text and dimension sizes, line type dashes and the sheet's scale
   stay as they were on paper. `in` is the same file with plain inches in its dimensions.
-- The categories, 51 of them, each with the layer Grid gives it when the file says nothing
+- The categories, 57 of them, each with the layer Grid gives it when the file says nothing
   (`layers.<category>`):
 
 | Category | Grid's layer | What is on it |
@@ -533,6 +570,12 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
 | `pools` | `GRID-SITE-POOLS` | pools |
 | `trees` | `GRID-SITE-TREES` | trees |
 | `massing` | `GRID-MASSING` | a massing floor's outline with its height |
+| `cut` | `GRID-CUT` | an elevation's or a section's cut parts, each a closed outline (SHT-29) |
+| `cut-fill` | `GRID-CUT-FILL` | the fill of each cut part |
+| `seen` | `GRID-SEEN` | what is seen beyond the cut, or on an elevation's faces |
+| `ground` | `GRID-GROUND` | the ground line |
+| `side-text` | `GRID-SIDE-TEXT` | the level marks, the rooms' names and the drawing's title |
+| `assumed` | `GRID-ASSUMED` | what a section takes that the plan does not state, dashed |
 | `dimensions` | `GRID-DIMENSIONS` | the dimensions |
 | `notes` | `GRID-NOTES` | notes |
 | `sketch` | `GRID-SKETCH` | the sketch; a prefix: each of its categories goes on it, a dash and its name |

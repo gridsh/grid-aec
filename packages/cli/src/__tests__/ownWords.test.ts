@@ -83,7 +83,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-117: two more, the help of --walkable and its refusal.
   // VEW-103: three more, the help of --format map and the map's own options.
   // VEW-107: two more, the help of --colliders and its refusal.
-  'packages/cli/src/command/export.ts': [48, 'command'],
+  // SHT-29: four more, the help of --side, --section and --toward and the refusal of a PDF of the plan.
+  'packages/cli/src/command/export.ts': [52, 'command'],
   'packages/cli/src/command/init.ts': [18, 'command'],
   // MSG-39: one fewer, a word that is no language tag is answered, not refused.
   'packages/cli/src/command/language.ts': [1, 'command'],
@@ -213,6 +214,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/edit/zones.ts': [35, 'notYet'],
   'packages/cli/src/export/dxfProfile.ts': [5, 'command'],
   'packages/cli/src/export/projectExports.ts': [2, 'command'],
+  // SHT-29: a side or a section's refusals of the options it does not take, and a file not written.
+  'packages/cli/src/export/sideExport.ts': [10, 'command'],
   // VEW-83: a workbook's XML parts.
   'packages/cli/src/export/table.ts': [3, 'notWords'],
   // VEW-103: a robot map's YAML comments and its refusals of an origin and a size.
@@ -615,7 +618,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-126: one more, grid_export's usdz.
   // CMD-135: five more, a wall curved by a bulge or moved round its centre.
   // SHT-30: two more, the spacing of a glazed wall's members on grid_change_type.
-  'packages/cli/src/mcp/writeTools.ts': [224, 'tools'],
+  // SHT-29: eight more, grid_export's side, cut and toward, its description and refusals.
+  'packages/cli/src/mcp/writeTools.ts': [232, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
