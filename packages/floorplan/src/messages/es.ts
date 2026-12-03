@@ -6238,6 +6238,8 @@ export const es: Messages = {
   'sheet.north.letter': 'N',
   'sheet.north.notStated': 'El plano no indica el norte.',
   // SHT-23: the elevations and sections pages of a client or check sheet.
+  // SHT-55: the site page of a client sheet.
+  'sheet.site': 'Plano de situación',
   'sheet.elevations': 'Alzados',
   'sheet.elevations.subtitle': 'Cada lado del edificio visto desde fuera, a {scale}',
   'sheet.sections': 'Secciones',

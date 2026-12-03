@@ -35,6 +35,7 @@ import { notShownNote } from './limits'
 import { coverFigures, roundingNote } from './coverFigures'
 import { groupRooms } from './roomGroups'
 import { floorFlatTable, flatsTable } from './flatTables'
+import { hasSitePage, inOrder } from './pageOrder'
 import { typicalFloors } from './typicalFloors'
 import { sideDrawings, type PlacedDrawing } from './sideDrawings'
 import { afterFloors, drawnFromBodies, type TraceForSheet } from './drawnFrom'
@@ -154,6 +155,8 @@ export type SheetPicture =
   | { readonly kind: 'model' }
   /** SHT-31: the "Drawn from" page: the trace image beside the plan drawn from it (`drawnFrom.ts`). */
   | { readonly kind: 'trace'; readonly floor: string; readonly image: TracePicture; readonly imageLabel: string; readonly planLabel: string }
+  /** SHT-55: the site plan, the plot seen from above with every building on it. */
+  | { readonly kind: 'site' }
   /**
    * SHT-23: an elevations or sections page's drawings, at one scale (N in 1:N) on A3, each placed
    * in `DRAWINGS_BOX` (`sideDrawings.ts`), and the words of the page's title block.
@@ -177,7 +180,7 @@ export interface TitleBlockWords {
   readonly fields?: TitleRows
 }
 export interface SheetPage {
-  readonly kind: 'cover' | 'floor' | 'summary' | 'elevations' | 'sections' | 'finishes' | 'views'
+  readonly kind: 'site' | 'cover' | 'floor' | 'summary' | 'elevations' | 'sections' | 'finishes' | 'views'
   /** The floor a floor page, or its continuation, is about; null on the cover and the summary. */
   readonly floor: string | null
   /** SHT-21: on a typical floor's page, every floor it stands for, lowest first; `floor` is the first. */
@@ -495,11 +498,16 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
       ],
     }
   })
+  // SHT-55: a plan with a site shows it after the cover; sheet.json's `pages` sets any other order.
+  const site: Body[] = hasSitePage(loaded.plan) ? [{
+    kind: 'site', floor: null, topLine: `${title} / ${w.say('sheet.site')}`, title: w.say('sheet.site'), subtitle: place,
+    paragraphs: [], figures: [], table: null, picture: { kind: 'site' }, notes: [],
+  }] : []
   // When floors were folded, the area by floor and by use, so nothing a page stands for is lost.
   // SHT-58: on a plan that lists flats, the cover tells each flat's area, the common parts apart.
   const flatsOnCover = flatsTable(areas, (id) => floorTitle.get(id) ?? id, units, w)
-  return [flatsOnCover === null ? cover : { ...cover, table: flatsOnCover }, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title)),
-    ...finishesBodies(survey, title, units, w), ...viewsBodies(loaded.plan, words, title, w)]
+  return inOrder([...site, flatsOnCover === null ? cover : { ...cover, table: flatsOnCover }, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title)),
+    ...finishesBodies(survey, title, units, w), ...viewsBodies(loaded.plan, words, title, w)], words?.pages)
 }
 
 /**

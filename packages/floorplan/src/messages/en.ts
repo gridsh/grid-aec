@@ -6290,6 +6290,8 @@ export const en = {
   'sheet.north.letter': 'N',
   'sheet.north.notStated': 'North is not stated in the plan.',
   // SHT-23: the elevations and sections pages of a client or check sheet.
+  // SHT-55: the site page of a client sheet.
+  'sheet.site': 'Site plan',
   'sheet.elevations': 'Elevations',
   'sheet.elevations.subtitle': 'Every side of the building as seen from outside, at {scale}',
   'sheet.sections': 'Sections',

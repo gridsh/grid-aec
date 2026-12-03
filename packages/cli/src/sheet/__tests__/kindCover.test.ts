@@ -27,7 +27,7 @@ function load(text: string, edit: (raw: Raw) => void = () => {}): LoadedPlan {
 }
 
 function cover(loaded: LoadedPlan) {
-  const page = sheetPages(loaded, null, 'client', { name: 'kind', date }).pages[0]!
+  const page = sheetPages(loaded, null, 'client', { name: 'kind', date }).pages.find((p) => p.kind === 'cover')!
   const figure = (label: string): string | undefined => page.figures.find((f) => f.label === label)?.value
   return { page, figure, labels: page.figures.map((f) => f.label) }
 }
