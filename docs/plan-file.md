@@ -2138,6 +2138,26 @@ or a wall meets one, and no check reads one. What Grid does with them:
 A fact travels with the plan into every export, like a room's name: keep people's names out of
 facts too ([People are kept out of the plan](#people-are-kept-out-of-the-plan)).
 
+### The plan's own colours for a field
+
+A plan picture coloured by a field or a fact (`grid_view` with `colour`, or `grid_count`'s
+`view`) draws each value in Grid's own colour unless it is told otherwise. The plan may keep the
+colours itself, in `palettes` (C38, VEW-139): one palette a field, each naming its `field` as
+`grid_fields` names it and its `colours`, each value as its words are written to a hex colour.
+
+```json
+"palettes": [
+  { "field": "availability", "colours": { "available": "#2e9e4f", "reserved": "#f2a900", "sold": "#d93a3a" } }
+]
+```
+
+Every plan picture coloured by that field then uses them, values and the field matched in any
+letter case, and the answer says the colours are the plan's. A value the palette leaves out keeps
+Grid's own colour, and the answer names it. `colours` on a `grid_view` call is used in the
+palette's place for that picture. `grid_set_colours` keeps a palette (a colour by name or hex
+code) and takes it out (`remove`). A list that cannot be read is read as if the plan kept none.
+No sheet colours by a field, so no sheet reads it.
+
 ## What another tool calls a part
 
 A wall, a door, a window, a doorless opening, a room and a floor may keep what a consultant's

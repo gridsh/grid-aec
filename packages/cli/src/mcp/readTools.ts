@@ -100,6 +100,7 @@ import { SUN_RULE, sunAnswer } from '../quantities/sun'
 import { SUN_PATH_RULE, dayText, sceneSunOf, shadowPlanLines, sunPathAnswer, sunSentence, timeText } from '../quantities/sunPath'
 import { SHADE_COLOUR } from '@ongrid/viewer/src/picture/scene'
 import { COLOURS_ARG, colourMapNote, valueKey } from './colourMap'
+import { paletteOf } from '../edit/palettes'
 import { SUN_MEASURE_ARGS, SUN_VIEW_ARG, sunArg, sunOfArg, sunPathAsk } from './sunArgs'
 import { ROUTE_AROUND_ARGS, routeAround, routeAroundAsked } from './routeAround'
 import { SITE_ROUTE_ARGS, siteRouteAsked, siteRouteCall } from './siteRouteAnswer'
@@ -3349,11 +3350,15 @@ function paintOf(survey: Survey, floor: string, by: string | undefined, highligh
     const lines: string[] = []
     if (by !== undefined) {
       // CMD-94: shared with grid draw --colour; a field of numbers on an ordered ramp, unless the person chose the colours.
-      const painted = paintByField(ask, floor, fieldOf(ask, by, 'colour'), chosen === undefined ? undefined : (words) => chosen.get(valueKey(words)))
+      const field = fieldOf(ask, by, 'colour')
+      // VEW-139 (C38): with no colours on the call, the plan's own palette for the field, if it keeps one.
+      const kept = chosen === undefined ? (paletteOf(stated, fieldName(field)) ?? paletteOf(survey.plan, fieldName(field))) : null
+      const map = chosen ?? (kept === null ? undefined : new Map(Object.entries(kept.colours).map(([value, colour]) => [valueKey(value), colour.toLowerCase()] as const)))
+      const painted = paintByField(ask, floor, field, map === undefined ? undefined : (words) => map.get(valueKey(words)))
       for (const [id, colour] of painted.paint) paint.set(id, colour)
       key.push(...painted.key)
       groups.push(...painted.groups)
-      if (chosen !== undefined) lines.push(colourMapNote(chosen, groups))
+      if (map !== undefined) lines.push(colourMapNote(map, groups, kept === null ? undefined : kept.field))
       lines.push(...painted.lines)
     }
     if (highlight !== undefined) {

@@ -23,6 +23,8 @@ export const SHEET_COVERAGE = {
   // which did not, and why. A floor's own kind travels with `floors`.
   building: { shown: 'not shown', why: 'It decides which checks run (CNT-5); the check lines say which did not, and why.' },
   display: { shown: 'not shown', why: 'It says how a person reads lengths; the sheet prints metres (WRT-7).' },
+  // VEW-139 (C38): the colours a picture coloured by a field draws its values in; no sheet colours by a field.
+  palettes: { shown: 'not shown', why: 'It colours a picture coloured by a field (VEW-139); no sheet page colours by a field.' },
   projectId: { shown: 'not shown', why: 'It names the project to other programs (QAR-5), not the building.' },
   // SHT-14: the plan's name is on the cover and in every page's top line.
   name: { shown: 'drawn' },

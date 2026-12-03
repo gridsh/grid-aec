@@ -486,6 +486,15 @@
  *   `<id>.2`, ... from its start, and the rooms, openings and finishes that name the wall name
  *   those; the file keeps the wall as stated. C1 and C2 hold along the curve. Optional and never
  *   defaulted, so a plan with none reads exactly as before (version 1).
+ *
+ * C38 · The plan's own colours for a field (VEW-139)
+ *   A plan MAY keep `palettes`: each names a `field`, a field of Grid's or a fact of the person's
+ *   as `grid_fields` names it, and its `colours`, a map from each value of the field, as its words
+ *   are written, to a colour as a hex code (`#rrggbb`). A picture coloured by that field draws
+ *   each value the palette names in its colour, values and fields matched in any letter case; a
+ *   value it leaves out keeps Grid's own colour, and colours a call gives in its place are used
+ *   instead. One palette a field. A list that cannot be read is read as unstated, never refused.
+ *   Optional and never defaulted: a plan with none draws exactly as before (version 1).
  */
 import { z } from 'zod'
 import { limit, tolerance } from '../geometry/tolerances'
@@ -3927,6 +3936,19 @@ function overLines(
 const isPair = (value: unknown): value is [number, number] =>
   Array.isArray(value) && value.length === 2 && value.every((v) => typeof v === 'number' && Number.isFinite(v))
 
+/** VEW-139 (C38): the most values one palette colours, and the most palettes a plan keeps. */
+export const PALETTE_VALUES_MOST = 40
+export const PALETTES_MOST = 50
+
+/** VEW-139 (C38): a field's colours, kept in the plan: each value of the field, as written, to a hex colour. */
+export const PaletteSchema = z.object({
+  field: text('name').pipe(z.string().min(1)),
+  colours: z.record(z.string().min(1), z.string().regex(/^#[0-9a-f]{6}$/i)).refine((map) => {
+    const count = Object.keys(map).length
+    return count >= 1 && count <= PALETTE_VALUES_MOST
+  }, { message: `A palette colours 1 to ${PALETTE_VALUES_MOST} values` }),
+})
+
 /** The plan's fields, as an object. Read a plan with `FloorPlanSchema`, which also applies `withFloorHeights`. */
 export const FloorPlanFieldsSchema = z.object({
   version: z.literal('1').default('1'),
@@ -4043,6 +4065,14 @@ export const FloorPlanFieldsSchema = z.object({
       decimal: z.enum(['point', 'comma']).optional(),
       precision: z.number().int().min(0).max(5).optional(),
     })
+    .optional()
+    .catch(undefined),
+  // VEW-139 (C38): the colours a picture coloured by a field draws its values in, one palette a
+  // field. Optional and never defaulted (version 1). One that cannot be read is read as unstated.
+  palettes: z
+    .array(PaletteSchema)
+    .max(PALETTES_MOST)
+    .refine((list) => new Set(list.map((p) => factKey(p.field))).size === list.length, { message: 'Two palettes name one field' })
     .optional()
     .catch(undefined),
   written: z

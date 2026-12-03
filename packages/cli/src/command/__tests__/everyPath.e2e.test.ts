@@ -619,6 +619,10 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'out', call: tool('grid_change_neighbour', { plan: PLAN, action: 'add', at: '20,0', width: 6, depth: 9, out: '@.json' }), given: (p) => `${p}.json` },
   ],
   // CNT-50: the plan's own settings.
+  grid_set_colours: [
+    { arg: 'plan', call: tool('grid_set_colours', { plan: '@', field: 'use', colours: { bedroom: 'blue' } }), given: asIs },
+    { arg: 'out', call: tool('grid_set_colours', { plan: PLAN, field: 'use', colours: { bedroom: 'blue' }, out: '@.json' }), given: (p) => `${p}.json` },
+  ],
   grid_set_plan: [
     { arg: 'plan', call: tool('grid_set_plan', { plan: '@', address: '1 Main Street' }), given: asIs },
     { arg: 'out', call: tool('grid_set_plan', { plan: PLAN, address: '1 Main Street', out: '@.json' }), given: (p) => `${p}.json` },

@@ -114,6 +114,7 @@ const ORDER = [
   'grid_set_party_wall',
   'grid_change_neighbour',
   'grid_set_plan',
+  'grid_set_colours',
   'grid_place_trace',
   'grid_annotate',
   'grid_draw_flow',
@@ -121,7 +122,7 @@ const ORDER = [
 ]
 
 const READ_ONLY = new Set(['grid_project', 'grid_help', 'grid_compare', 'grid_diff', 'grid_diff_drawing', 'grid_areas', 'grid_takeoff', 'grid_schedule', 'grid_fields', 'grid_find', 'grid_count', 'grid_measure', 'grid_describe', 'grid_check', 'grid_stages', 'grid_lots', 'grid_fit_on_site', 'grid_sizes', 'grid_report_problem'])
-const CHANGES_PLAN = new Set(['grid_undo', 'grid_restore', 'grid_write_rooms', 'grid_change_opening', 'grid_change_wall', 'grid_change_type', 'grid_move_room_side', 'grid_mirror', 'grid_respace_row', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_stretch', 'grid_rename_room', 'grid_square_scan', 'grid_place_item', 'grid_fill_room', 'grid_add_opening', 'grid_add_extension', 'grid_set_phase', 'grid_start_works', 'grid_rebuild_wall', 'grid_tidy', 'grid_set', 'grid_set_facts', 'grid_record_taped', 'grid_group_flat', 'grid_mark_source', 'grid_mark_accessible', 'grid_set_finishes', 'grid_set_door_state', 'grid_mark_zone', 'grid_change_rooms', 'grid_add_stair', 'grid_change_stair', 'grid_set_building', 'grid_write_building', 'grid_add_storey', 'grid_remove_building', 'grid_place_building', 'grid_move', 'grid_read_back', 'grid_shape_outline', 'grid_set_levels', 'grid_link', 'grid_add_item', 'grid_move_item', 'grid_remove_item', 'grid_furnish_rooms', 'grid_lay_seats', 'grid_place_bays', 'grid_add_ramp', 'grid_place_modules', 'grid_set_site', 'grid_change_site', 'grid_set_datums', 'grid_set_lots', 'grid_set_party_wall', 'grid_change_neighbour', 'grid_set_plan', 'grid_place_trace', 'grid_annotate', 'grid_draw_flow', 'grid_save_view'])
+const CHANGES_PLAN = new Set(['grid_undo', 'grid_restore', 'grid_write_rooms', 'grid_change_opening', 'grid_change_wall', 'grid_change_type', 'grid_move_room_side', 'grid_mirror', 'grid_respace_row', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_stretch', 'grid_rename_room', 'grid_square_scan', 'grid_place_item', 'grid_fill_room', 'grid_add_opening', 'grid_add_extension', 'grid_set_phase', 'grid_start_works', 'grid_rebuild_wall', 'grid_tidy', 'grid_set', 'grid_set_facts', 'grid_record_taped', 'grid_group_flat', 'grid_mark_source', 'grid_mark_accessible', 'grid_set_finishes', 'grid_set_door_state', 'grid_mark_zone', 'grid_change_rooms', 'grid_add_stair', 'grid_change_stair', 'grid_set_building', 'grid_write_building', 'grid_add_storey', 'grid_remove_building', 'grid_place_building', 'grid_move', 'grid_read_back', 'grid_shape_outline', 'grid_set_levels', 'grid_link', 'grid_add_item', 'grid_move_item', 'grid_remove_item', 'grid_furnish_rooms', 'grid_lay_seats', 'grid_place_bays', 'grid_add_ramp', 'grid_place_modules', 'grid_set_site', 'grid_change_site', 'grid_set_datums', 'grid_set_lots', 'grid_set_party_wall', 'grid_change_neighbour', 'grid_set_plan', 'grid_set_colours', 'grid_place_trace', 'grid_annotate', 'grid_draw_flow', 'grid_save_view'])
 
 interface Listed {
   name: string
@@ -297,7 +298,9 @@ describe('tools/list', () => {
     // built with stretches and moved sides, leaving the party walls short and the room open.
     // 101 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
     // agents wrote by sending the same rooms text once per variant and reading each whole answer.
-    expect((await listed()).length).toBeLessThanOrEqual(101)
+    // 102 since VEW-139: a field's colours kept in the plan for every picture coloured by it, which
+    // agents gave again as colours on each grid_view call, and got different colours when they forgot.
+    expect((await listed()).length).toBeLessThanOrEqual(102)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -334,7 +337,7 @@ describe('tools/list', () => {
 
   it('says the units are metres wherever a tool takes or gives a length', async () => {
     for (const tool of await full()) {
-      if (['grid_describe', 'grid_check', 'grid_preview', 'grid_preview_sync', 'grid_export', 'grid_sheet', 'grid_mark_start', 'grid_mark_seen', 'grid_mirror', 'grid_rename_room', 'grid_project', 'grid_words', 'grid_remove_item', 'grid_add_storey', 'grid_remove_building', 'grid_set_party_wall', 'grid_copy_plan', 'grid_set_door_state', 'grid_link', 'grid_draw_flow'].includes(tool.name)) continue
+      if (['grid_describe', 'grid_check', 'grid_preview', 'grid_preview_sync', 'grid_export', 'grid_sheet', 'grid_mark_start', 'grid_mark_seen', 'grid_mirror', 'grid_rename_room', 'grid_project', 'grid_words', 'grid_remove_item', 'grid_add_storey', 'grid_remove_building', 'grid_set_party_wall', 'grid_copy_plan', 'grid_set_door_state', 'grid_link', 'grid_draw_flow', 'grid_set_colours'].includes(tool.name)) continue
       expect(tool.description, tool.name).toMatch(/metres/)
     }
   })
@@ -501,6 +504,7 @@ describe('the tools on a two-bedroom flat', () => {
     grid_set_party_wall: { room: 'bed2', side: 'north', out: 'party.json' },
     grid_change_neighbour: { action: 'add', id: 'no-12', at: '-8,0', width: 6, depth: 8, height: 9, out: 'neighboured.json' },
     grid_set_plan: { site_name: 'Harbour House', address: '12 Harbour Road', language: 'es', units: 'mm', floor_names: ['ground=Planta baja'], out: 'named.json' },
+    grid_set_colours: { field: 'use', colours: { bedroom: 'blue', living: '#f0c040' }, out: 'coloured.json' },
     grid_place_trace: { image: 'scan.png', calibrate_from: '0,0', calibrate_to: '100,0', length: 5, at: '-1,8', out: 'traced.json' },
     grid_annotate: { kind: 'tag', text: 'You are here', room: 'bed2', lines: ['route exit 1,1 1,-1'], out: 'annotated.json' },
     grid_draw_flow: { kind: 'clean', through: ['bed2', 'hall', 'living'], name: 'clean-in', out: 'flowed.json' },
