@@ -115,7 +115,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/scan.ts': [22, 'command'],
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
-  'packages/cli/src/command/sheet.ts': [10, 'command'],
+  // VEW-122: one more, the help of --view.
+  'packages/cli/src/command/sheet.ts': [11, 'command'],
   'packages/cli/src/command/tidy.ts': [12, 'command'],
   // WRT-57: one less, the count of problems now said from the messages.
   // CMD-30: one more, the refusal of a read-only plan.
@@ -139,6 +140,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/draw/cameraAsk.ts': [15, 'agent'],
   'packages/cli/src/draw/canvas.ts': [1, 'developer'],
   'packages/cli/src/draw/drawPlan.ts': [2, 'developer'],
+  // VEW-122: the floor views file's problems and a floor view's refusals in grid draw and grid sheet.
+  'packages/cli/src/draw/floorViews.ts': [10, 'command'],
   'packages/cli/src/draw/drawStill.ts': [2, 'developer'],
   'packages/cli/src/draw/stamp.ts': [1, 'notWords'],
   // VEW-62: the refusals of grid_view's out.
@@ -304,7 +307,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
   // CMD-122: two more, a wish's document and drawn_otherwise.
   // VEW-123: one more, grid_export's redacted.
-  'packages/cli/src/mcp/outputFields.ts': [543, 'tools'],
+  // VEW-122: two more, grid_save_view's floorView and floorViews.
+  'packages/cli/src/mcp/outputFields.ts': [545, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -344,6 +348,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/finishesTool.ts': [23, 'tools'],
   // WRT-75: grid_start_fit_out, its help, its arguments and its refusals.
   'packages/cli/src/mcp/fitOutTool.ts': [13, 'tools'],
+  // VEW-122: grid_save_view's floor view: its arguments, answer and refusals.
+  'packages/cli/src/mcp/floorViewSave.ts': [15, 'tools'],
   // CMD-60: grid_copy_plan, its help, its arguments, its answer and its refusals.
   'packages/cli/src/mcp/copyTool.ts': [14, 'tools'],
   // CMD-124: grid_sweep_rooms, its description, arguments, refusals and answer lines.
@@ -619,7 +625,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-129: of=homes's output schema and CSV columns.
   'packages/cli/src/mcp/homesAnswer.ts': [3, 'tools'],
   'packages/cli/src/mcp/toolGroups.ts': [7, 'tools'],
-  'packages/cli/src/mcp/viewTool.ts': [15, 'tools'],
+  // VEW-122: two more, a floor view in the description and the refusal of a camera view of its name.
+  'packages/cli/src/mcp/viewTool.ts': [17, 'tools'],
   // CMD-75: grid_mark_zone's description, arguments and refusals.
   'packages/cli/src/mcp/zoneTool.ts': [19, 'tools'],
   // SHT-6: eight more, grid_sheet's layout drawing, its arguments and its refusals.
@@ -662,7 +669,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-123: one more, grid_export's redact.
   // VEW-125: two more, grid_export's profile and seats.
   // WRT-100: one more, the dry run's closing line.
-  'packages/cli/src/mcp/writeTools.ts': [242, 'tools'],
+  // VEW-122: two more, grid_sheet's view and its refusal beside floor.
+  'packages/cli/src/mcp/writeTools.ts': [244, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   // WRT-100: dry_run's one description.
   'packages/cli/src/mcp/dryRun.ts': [1, 'tools'],
@@ -752,7 +760,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-38: one more, the refusal of an imperial --scale that is no whole 1:N.
   // SHT-38: why an imperial scale is not taken.
   // SHT-64: two more, the include's refusals.
-  'packages/cli/src/sheet/sheetFile.ts': [18, 'command'],
+  // VEW-122: one more, the refusal of --view beside --floor.
+  'packages/cli/src/sheet/sheetFile.ts': [19, 'command'],
   'packages/cli/src/sizes/design.ts': [27, 'notYet'],
   'packages/cli/src/sizes/table.ts': [4, 'notYet'],
   'packages/cli/src/sizes/write.ts': [20, 'notYet'],
@@ -1289,6 +1298,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // the ceiling (odd/tasks/VEW-121.md).
     // and VEW-125 10: grid export's and grid_export's profile and seats (command/export.ts 5, mcp/writeTools.ts 2)
     // and what seatBlockGap decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/VEW-125.md).
+    // and VEW-122 31: floor views (draw/floorViews.ts 10, mcp/floorViewSave.ts 15, mcp/viewTool.ts 2,
+    // mcp/writeTools.ts 2, command/sheet.ts 1, sheet/sheetFile.ts 1, and the draw help's one sentence
+    // grown in place), within the ceiling (odd/tasks/VEW-122.md).
     expect(left).toBeLessThanOrEqual(3058)
   })
 

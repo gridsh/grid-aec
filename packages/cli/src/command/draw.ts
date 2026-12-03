@@ -41,6 +41,8 @@ import { checkCameraOptions, drawCamera, hasCameraOption } from './drawCamera'
 import { readTrace } from '../trace/traceImage'
 import { PAPER_SCALE_TEXTS, PaperDoesNotFit, planPaperLines, planPaperPicture, readPaper, readPaperScale, type PaperAsk, type PlanPaperPicture } from '../draw/planPaper'
 import { PAPER_NAMES } from '../sheet/drawingPapers'
+import { turnedPicture } from '@ongrid/viewer/src/picture/turned'
+import { checkFloorViewDraw, turnedTransform, viewedPlan, type FloorView } from '../draw/floorViews'
 
 export const DRAW_OPTIONS: OptionSpecs = {
   '--png': { takesValue: false, help: 'Draw a PNG instead of an SVG.' },
@@ -49,7 +51,7 @@ export const DRAW_OPTIONS: OptionSpecs = {
   '--tilt': { takesValue: true, help: 'With --3d: degrees the camera looks down at what it is pointed at; below 0 it looks up. 30 when left out (80 with --from above).' },
   '--distance': { takesValue: true, help: 'With --3d: metres from the camera to what it is pointed at. As far as the whole building needs when left out.' },
   '--facade': { takesValue: true, help: 'Draw one side of the building in elevation instead of a floor plan: north, east, south or west, the sides of the drawing (north is its top). Every floor at its level. Not with --3d, --view or --floor.' },
-  '--view': { takesValue: true, help: 'Draw a view saved with the plan (grid_save_view), by name: the 3D model through its camera, as a PNG of 1200 by 800 pixels.' },
+  '--view': { takesValue: true, help: 'Draw a view saved with the plan (grid_save_view), by name: the 3D model through its camera, as a PNG of 1200 by 800 pixels, or a floor view as its floor plan, with its own annotations and turned as it was saved.' },
   '--out': { takesValue: true, help: 'The file to write, inside the project, ending in .svg or .png: the format follows the ending when --png and --3d are left out. Standard output when left out.' },
   '--floor': { takesValue: true, help: 'The floor to draw (a floor id from the plan). The ground floor when left out. With --3d, that floor as a cutaway; the whole building when left out.' },
   '--frame': { takesValue: true, help: say('en', 'view.frame.flag') },
@@ -91,6 +93,8 @@ export interface DrawRequest {
   readonly from?: string
   readonly tilt?: string
   readonly distance?: string
+  /** VEW-122: a floor view, found by `--view`'s name: its floor, its annotations, turned. */
+  readonly floorView?: FloorView
   /** LVL-8: one side of the building in elevation instead of a floor plan, as given. */
   readonly facade?: string
   readonly out?: string
@@ -217,6 +221,7 @@ export function sectionAsked(request: DrawRequest): SectionAsked {
 
 /** Checks the options against each other, before the plan is read. */
 export function checkDrawRequest(request: DrawRequest): { scale: number; look: LookName } {
+  if (request.floorView !== undefined) checkFloorViewDraw(request)
   if (request.view !== undefined && request.floor !== undefined) throw new UsageError('--view draws the floors its camera was saved with: leave --floor or --view out.')
   // A still is always a PNG, so --png would say nothing.
   if (request.threeD && request.png) throw new UsageError('--png does nothing with --3d, which always draws a PNG: leave --png out.')
@@ -384,7 +389,8 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     const drawn = await drawSection(loaded.plan, drawing.section, request.png ? { format: 'png', look, scale, ...tongue, ...chainsOff, ...named } : { format: 'svg', look, ...tongue, ...chainsOff, ...named })
     return { file: drawn.file, pixelToMetres: drawn.pixelToMetres, undecidedDoors: [], sectionNote: drawn.note }
   }
-  const floor = floorOption(loaded.plan, request.floor)
+  // VEW-122: a floor view draws its own floor.
+  const floor = floorOption(loaded.plan, request.floorView?.floor ?? request.floor)
   if (request.view !== undefined) {
     const saved = findView(loaded.plan.views, request.view)
     if (saved === null) {
@@ -422,11 +428,20 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     ? buildingPictureFrame(loaded.plan, { look, ...labels, ...site, ...(buildingTrace ? { trace: buildingTrace } : {}) })
     : undefined
   const options = { floor, look, faults, ...labels, ...site, ...(trace?.picture ? { trace: trace.picture } : {}), ...(frame ? { frame } : {}) }
+  // VEW-122: a floor view's own annotations only, and its turn.
+  const shownPlan = request.floorView === undefined ? loaded.plan : viewedPlan(loaded.plan, request.floorView)
   // VEW-105: at a paper scale, on a paper, with its band; refused, naming what fits, when the paper is too small.
   const paper = paperAskOf(request)
-  const onPaper = paper === null ? null : paperPicture(loaded.plan, options, paper)
-  const picture = onPaper?.picture ?? planPicture(loaded.plan, options)
-  return { ...await render(picture, 'plan'), undecidedDoors: picture.undecidedDoors, traceNote: trace?.line ?? null, paperNote: onPaper === null ? null : planPaperLines(onPaper, request.png ? scale : 1).join(' ') }
+  const onPaper = paper === null ? null : paperPicture(shownPlan, options, paper)
+  const picture = onPaper?.picture ?? planPicture(shownPlan, options)
+  const paperNote = onPaper === null ? null : planPaperLines(onPaper, request.png ? scale : 1).join(' ')
+  const turn = request.floorView?.turn ?? 0
+  if (turn !== 0) {
+    const turned = await render(turnedPicture(picture, turn, { keepWidth: true }), 'plan')
+    const centre = { x: picture.view.x + picture.view.width / 2, y: -(picture.view.y + picture.view.height / 2) }
+    return { ...turned, pixelToMetres: turnedTransform(turned.pixelToMetres!, centre, turn), undecidedDoors: picture.undecidedDoors, traceNote: trace?.line ?? null, paperNote }
+  }
+  return { ...await render(picture, 'plan'), undecidedDoors: picture.undecidedDoors, traceNote: trace?.line ?? null, paperNote }
 }
 
 /** VEW-105: a floor plan on a paper, a paper too small refused as the command refuses. */

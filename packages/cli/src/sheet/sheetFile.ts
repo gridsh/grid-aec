@@ -26,6 +26,7 @@ import { sheetDay } from './sheetDay'
 import { sheetBranding } from './brand'
 import { readReview, REVIEW_PARTS, reviewPartsOf, type ReviewPart } from './reviewPages'
 import { floorOption } from '../command/plan'
+import { sheetFloorView, viewedPlan } from '../draw/floorViews'
 // SHT-6: the drawing's layout and files load only when one is made: a chunk of their own.
 import type { DrawingRequest, DrawingSet } from './drawingSheet'
 import { EVERY_PAPER, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
@@ -54,6 +55,8 @@ export interface SheetRequest {
   readonly split?: boolean
   /** SHT-16: the date to write on the sheet, as given (the form `grid export --date` takes). */
   readonly date?: string
+  /** VEW-122: a floor view's name, printed as a drawing at a true scale. */
+  readonly view?: string
 }
 
 /** SHT-6: what `grid sheet` makes: one of VEW-7's sheets, or one drawing at a true scale. */
@@ -61,7 +64,7 @@ export type SheetKind = SheetLayout | 'drawing'
 export const SHEET_KINDS: readonly SheetKind[] = [...SHEET_LAYOUTS, 'drawing']
 
 /** The options only a drawing takes, by the name the command gives them. */
-const DRAWING_OPTIONS = [['scale', '--scale'], ['paper', '--paper'], ['floor', '--floor'], ['roomSizes', '--room-sizes'], ['labels', '--labels'], ['split', '--split']] as const
+const DRAWING_OPTIONS = [['scale', '--scale'], ['paper', '--paper'], ['floor', '--floor'], ['roomSizes', '--room-sizes'], ['labels', '--labels'], ['split', '--split'], ['view', '--view']] as const
 
 /**
  * SHT-6: the sheet a request asks for. `--layout drawing`, or no layout with a drawing's own
@@ -117,7 +120,9 @@ export function checkDrawingRequest(request: SheetRequest): DrawingRequest {
   }
   const labels = labelledOf(request.labels)
   exportTime(request.date)
+  if (request.view !== undefined && request.floor !== undefined) throw new UsageError('--view prints a floor view, which names its own floor: leave --floor or --view out.')
   return {
+    ...(request.view === undefined ? {} : { viewName: request.view }),
     ...(request.scale === undefined ? {} : { scale: scaleOption(request.scale) }),
     ...(request.paper === undefined ? {} : { paper: paperOption(request.paper) }),
     ...(request.floor === undefined ? {} : { floor: request.floor }),
@@ -341,11 +346,15 @@ export function pageFile(stem: string, pages: number, index: number, extension: 
  * export name of the plan's file.
  * SHT-20: every floor when none is asked for, all at one scale on one paper.
  */
-export async function makeDrawing(project: Project, planFile: string, request: DrawingRequest, words: SheetWords | null, language?: Language, date?: string, made: SheetMaking = {}): Promise<MadeDrawing> {
+export async function makeDrawing(project: Project, planFile: string, given: DrawingRequest, words: SheetWords | null, language?: Language, date?: string, made: SheetMaking = {}): Promise<MadeDrawing> {
   const read = made.read ?? loadPlan(project, planFile)
   const lang = await languageFor(language, read.plan)
+  // VEW-122: a floor view: its floor, only its annotations, and its turn.
+  const view = given.viewName === undefined ? undefined : sheetFloorView(project, planFile, given)
+  const request: DrawingRequest = view === undefined ? given : { ...given, view, floor: view.floor }
   // MSG-22: the floor the plan names in no list, named in the drawing's language.
-  const loaded = frozenPlan(spokenPlan(read, lang))
+  const spoken = spokenPlan(read, lang)
+  const loaded = frozenPlan(view === undefined ? spoken : { ...spoken, plan: viewedPlan(spoken.plan, view) })
   const floor = floorOption(loaded.plan, request.floor)
   const named = drawingStem(planFile, loaded, floor === undefined ? planFloors(loaded.plan).map((f) => f.id) : [floor])
   // CNT-50: else the site's own name.

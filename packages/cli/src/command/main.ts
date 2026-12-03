@@ -55,6 +55,7 @@ import { GitUnread } from '../versions/git'
 import { worldFileName } from '../draw/pictureFiles'
 import { worldFileText } from '../draw/pictureTransform'
 import { DEFAULT_LANGUAGE, isLanguage, listenForKeys, readLanguage, say } from '@ongrid/floorplan/messages'
+import { findFloorView, readFloorViews, type FloorView } from '../draw/floorViews'
 import { checkDrawRequest, DRAW_OPTIONS, drawFormat, drawFile, drawsPng, PNG_TO_TERMINAL, undecidedNote } from './draw'
 import { ALL_FLOORS, approximatedText, checkExportRequest, dxfProfileLine, emptyFloorsText, EXPORT_OPTIONS, exportFile, exportsIntoProject, ExportWriteFailed, floorsText, leftOutText, sheetsText, writeMaterialsBeside } from './export'
 import { DxfProfileRefused } from '../export/dxfProfile'
@@ -179,7 +180,7 @@ const COMMANDS = {
     options: EXPORT_OPTIONS,
   },
   sheet: {
-    usage: 'grid sheet [<plan.json>] [--layout client|check|access|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E] [--floor <id>] [--room-sizes on|off] [--labels rooms|units|none] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
+    usage: 'grid sheet [<plan.json>] [--layout client|check|access|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E] [--floor <id>] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
     summary: 'Writes the plan as an A3 PDF for people (client, with the words of <plan>.sheet.json, or check, with ids and findings), or one floor at a true scale as a PDF, SVG and PNG (drawing).',
     options: SHEET_OPTIONS,
   },
@@ -333,6 +334,12 @@ function markAsk(parsed: ReturnType<typeof parseOptions>): MarkAsk | null {
  * floor at one scale when none is named, one PDF page and one SVG and PNG each; `--split` cuts a
  * floor too large for the paper over pages.
  */
+/** VEW-122: the floor view `--view` names, from the file beside the plan; undefined when it names none. */
+function floorViewAsked(projectOption: string | undefined, cwd: string, planFile: string, name: string | undefined): FloorView | undefined {
+  if (name === undefined) return undefined
+  return findFloorView(readFloorViews(openProject(projectOption, cwd), planFile).views, name) ?? undefined
+}
+
 async function drawingCommand(io: CommandIo, projectOption: string | undefined, planFile: string, request: SheetRequest): Promise<number> {
   const asked = checkDrawingRequest(request)
   const project = openProject(projectOption, io.cwd)
@@ -598,11 +605,13 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
   }
 
   if (name === 'draw') {
+    // VEW-122: a floor view's name draws its floor plan; any other is a camera view's.
+    const floorView = floorViewAsked(projectOption, io.cwd, planFile, textOf(parsed, '--view'))
     const request = drawFormat({
       png: parsed.values.has('--png'),
       // VEW-3: a saved view is the 3D model through its camera.
-      threeD: parsed.values.has('--3d') || parsed.values.has('--view'),
-      view: textOf(parsed, '--view'),
+      threeD: parsed.values.has('--3d') || (parsed.values.has('--view') && floorView === undefined),
+      ...(floorView === undefined ? { view: textOf(parsed, '--view') } : { floorView }),
       from: textOf(parsed, '--from'),
       tilt: textOf(parsed, '--tilt'),
       distance: textOf(parsed, '--distance'),
@@ -724,6 +733,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
       layout: textOf(parsed, '--layout'), sheet: textOf(parsed, '--sheet'), out: textOf(parsed, '--out'), lang: textOf(parsed, '--lang'),
       scale: textOf(parsed, '--scale'), paper: textOf(parsed, '--paper'), floor: textOf(parsed, '--floor'), roomSizes: textOf(parsed, '--room-sizes'), labels: textOf(parsed, '--labels'), date: textOf(parsed, '--date'),
       ...(parsed.values.has('--split') ? { split: true } : {}),
+      // VEW-122: a floor view, printed as a drawing.
+      ...(parsed.values.has('--view') ? { view: textOf(parsed, '--view') } : {}),
     }
     const kind = sheetKindOf(request)
     // SHT-64: the record's pages, asked for by name.

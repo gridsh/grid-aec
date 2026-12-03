@@ -14,6 +14,7 @@ export const SHEET_OPTIONS: OptionSpecs = {
   '--paper': { takesValue: true, help: 'Drawing: A4, A3, A2, A1 or A0, or Letter, Legal, Tabloid and ARCH A to ARCH E (ARCH-D or archd as well), turned the way the floor fits. The smallest that fits when left out: of A4 to A0, or for a plan in feet and inches of Letter, Tabloid and ARCH C to ARCH E.' },
   '--floor': { takesValue: true, help: 'Drawing: the floor to draw (a floor id from the plan): one page with the floor as large as the paper allows, your words for it from the sheet file and its key on the same page. Every floor, one page each at one scale and paper, when left out.' },
   '--split': { takesValue: false, help: 'Drawing: a floor too large for the paper at the scale is cut over pages at that scale, each part with a dashed line where the next continues. A0 when no --paper is given.' },
+  '--view': { takesValue: true, help: 'Drawing: a floor view saved beside the plan (grid_save_view with floor), by name: its floor, with only its annotations, turned as it was saved. Not with --floor.' },
   '--room-sizes': { takesValue: true, help: "Drawing: on or off, each room's width and depth along its walls. on when left out." },
   '--labels': { takesValue: true, help: `Drawing: ${LABELS_HELP}` },
   '--out': { takesValue: true, help: 'The PDF to write, inside the project (a drawing writes its SVG and PNG beside it). exports/ beside the plan when left out.' },

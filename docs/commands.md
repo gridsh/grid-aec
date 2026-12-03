@@ -1335,6 +1335,28 @@ model through that view's camera, with the floor it was saved with cut away, the
 plan has no view for is refused with the views it has. Not with `--floor`. The views and their
 camera record are in [the plan file](plan-file.md#saved-views-and-the-camera-record).
 
+### Floor views: one floor with its own annotations, turned
+
+A floor view (VEW-122) is a named drawing of one floor: which of the plan's annotations and
+sketch items it shows, and a turn, in degrees counter-clockwise, so each "you are here" map of a
+floor carries only its own marker and faces the way its reader stands. `grid_save_view` saves one
+with `floor` (and `annotations`, the ids it shows, all when left out and none for `[]`, and
+`turn`) in place of `camera`, and takes it out with `remove=true`. A floor view is not part of the
+building, so it is kept beside the plan in `<plan>.floor-views.json`, never in the plan file:
+
+```json
+{ "version": "1", "views": [{ "name": "Stair A", "floor": "ground", "annotations": ["here-a", "exit-route"], "turn": 90 }] }
+```
+
+`grid draw --view <name>` draws a floor view as its floor plan, SVG or PNG, with only its
+annotations, turned: the drawing turns about its middle at the same scale, each text keeps the
+angle it had on the page, so labels stay upright, and the north arrow stays in the top right
+corner, turned with the drawing. A PNG's world file is turned with it. `grid sheet --view <name>`
+(and `grid_sheet layout=drawing view=<name>`) prints it at a true scale, the paper fitted to the
+turned floor and the sheet's north turned with it; a turned view is not split over pages. A name
+is one view of either kind: a floor view never takes a camera view's name. With a floor view,
+`--floor`, `--3d`, `--facade`, `--section` and `--site` are refused.
+
 ## A picture of the plan: `grid draw`
 
 `grid draw plan.json` writes one floor as an SVG file, and `grid draw plan.json --out

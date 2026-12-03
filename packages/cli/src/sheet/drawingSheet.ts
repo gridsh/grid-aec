@@ -32,6 +32,8 @@ import { placeDate, titleFieldRows, type TitleRows } from './titleFields'
 import type { SheetWords } from '@ongrid/floorplan/types/sheet'
 import { COMMON_SCALES, PAPER_NAMES, paperSize, SCALES_TRIED, scaleText, type PaperName } from './drawingPapers'
 import { drawingChoices, scaleBarLength } from './usPapers'
+import { turnedPicture, turnedSize } from '@ongrid/viewer/src/picture/turned'
+import type { FloorView } from '../draw/floorViews'
 
 export { PAPERS, PAPER_NAMES, EVERY_PAPER, paperSize, SCALES_TRIED, COMMON_SCALES, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
 
@@ -73,6 +75,10 @@ export interface DrawingRequest {
   readonly labels?: LabelledAs
   /** SHT-20: cut a floor too large for the paper at the scale over pages, at that scale. Off when left out. */
   readonly split?: boolean
+  /** VEW-122: a floor view's name, as asked: found beside the plan when the drawing is made (`makeDrawing`). */
+  readonly viewName?: string
+  /** VEW-122: a floor view: its floor, drawn turned by its turn (its annotations are the plan's, chosen before). */
+  readonly view?: FloorView
 }
 
 export interface DrawingSheetOptions {
@@ -398,6 +404,10 @@ interface FloorToDraw {
   readonly id: string
   readonly name: string
   readonly framed: Bounds
+  /** VEW-122: the frame before the floor view's turn, which the picture is drawn in; `framed` is the box round it turned. */
+  readonly unturned: Bounds
+  /** VEW-122: the floor view's turn, in degrees counter-clockwise; 0 for none. */
+  readonly turn: number
   readonly north: { readonly turn: number } | null
   readonly pictureOptions: PictureOptions
   readonly wordsAt: (scale: number, paper: PaperName, part?: SheetPart) => DrawingWords
@@ -427,8 +437,12 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
     show: { title: false, key: false },
     language,
   }
-  const framed = pictureFrame(plan, pictureOptions)
-  const north = buildFloorPlan(planForFloor(withPatterns(plan), floorId)).north
+  const unturned = pictureFrame(plan, pictureOptions)
+  // VEW-122: a floor view's turn: the paper fits the box round the turned floor, and north turns with it.
+  const turn = request.view?.turn ?? 0
+  const framed = turn === 0 ? unturned : turnedBounds(unturned, turn)
+  const plainNorth = buildFloorPlan(planForFloor(withPatterns(plan), floorId)).north
+  const north = plainNorth === null || turn === 0 ? plainNorth : { ...plainNorth, turn: plainNorth.turn + turn }
   const facts = planFacts(plan)
   // SHT-41: the block's dates in the form of the place the plan states, else as every sheet writes them.
   const dateOf = (day: Date): string => placeDate(day, plan) ?? sheetDate(day, language)
@@ -466,10 +480,18 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
   // SHT-28: the one floor asked for carries the key its picture would, in the foot.
   const keyAt = (scale: number, widthMm: number): FootKey | null => {
     if (!map) return null
-    const picture = floorPicture(plan, { ...pictureOptions, show: { title: false } }, framed, scale, Math.max(1, Math.round(widthMm / PIXEL_MM)))
+    const picture = floorPicture(plan, { ...pictureOptions, show: { title: false } }, unturned, scale, Math.max(1, Math.round(widthMm / PIXEL_MM)))
     return picture.key === null ? null : { height: picture.key.height * PIXEL_MM, nodes: picture.key.nodes }
   }
-  return { id: floorId, name: floor.name, framed, north, pictureOptions, wordsAt, keyAt }
+  return { id: floorId, name: floor.name, framed, unturned, turn, north, pictureOptions, wordsAt, keyAt }
+}
+
+/** VEW-122: the box round a frame turned about its middle. */
+function turnedBounds(frame: Bounds, turn: number): Bounds {
+  const size = turnedSize(frame.width, frame.height, turn)
+  const cx = (frame.min.x + frame.max.x) / 2
+  const cy = (frame.min.y + frame.max.y) / 2
+  return computeBounds([{ x: cx - size.width / 2, y: cy - size.height / 2 }, { x: cx + size.width / 2, y: cy + size.height / 2 }])
 }
 
 type Laid = Layout & { foot: Foot }
@@ -520,7 +542,10 @@ function pageOf(loaded: LoadedPlan, floor: FloorToDraw, scale: number, paperName
   const { paper, area, foot } = laid
   const framed = cut?.frame ?? floor.framed
 
-  const picture = floorPicture(loaded.plan, floor.pictureOptions, framed, scale)
+  // VEW-122: drawn in its own frame, then turned; a turned floor is never cut over pages.
+  const picture = floor.turn === 0 || cut !== undefined
+    ? floorPicture(loaded.plan, floor.pictureOptions, framed, scale)
+    : turnedPicture(floorPicture(loaded.plan, floor.pictureOptions, floor.unturned, scale), floor.turn)
   const drawn = { width: (picture.view.width * 1000) / scale, height: (picture.view.height * 1000) / scale }
   const drawing = { x: area.x + (area.width - drawn.width) / 2, y: area.y + (area.height - drawn.height) / 2, width: drawn.width, height: drawn.height, view: picture.view }
   const floorNode = el('svg', {
