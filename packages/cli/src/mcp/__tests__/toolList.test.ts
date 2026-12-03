@@ -136,9 +136,10 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * SHT-42: brief's clear_height (grid_write_brief) fits under these ceilings (measured all 61,683, write 10,290).
  * SHT-34: every tool 100 more, to 61,800 (measured 61,729), and view 100 more, to 11,300 (measured 11,201), for grid_view's set of
  * sections (cuts).
- * SHT-44: MEASURE-ME
+ * SHT-44: every tool 100 more, to 61,900 (measured 61,845), and edit 100 more, to 33,500 (measured 33,481), for grid_set_party_wall's
+ * underpinning and grid_change_neighbour's base and footing.
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 61_800, view: 11_300, areas: 8_200, write: 10_300, edit: 33_400 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 61_900, view: 11_300, areas: 8_200, write: 10_300, edit: 33_500 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {
