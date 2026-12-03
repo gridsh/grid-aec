@@ -26,7 +26,7 @@ export type ProblemsOf = (patch: Patch) => DrawingIssue[]
  * than a fault in the drawing: a floor that sits back from or over the one below, as an
  * extension does; a wall whose stated kind the rooms round it read otherwise, kept as stated; a
  * fixture's fit, which `grid_place_item` answers; a stair's short going (LVL-35) or stated steps
- * off the stride (LVL-48), a question the stair's tools answer with, never a refusal; and (ARE-118) a bay's place against the walls,
+ * off the stride (LVL-48), a question
  * the stair's tools answer with, never a refusal; (ARE-118) a bay's place against the walls,
  * columns, doorways and rooms round it, which `grid check` says; a door flows of different kinds share
  * (CMD-99), which `grid_draw_flow` answers with; and a ramp's change of grade or a profile that does
