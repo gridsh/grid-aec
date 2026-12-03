@@ -715,6 +715,8 @@ export const writeCorrectable = (context: ToolContext, args: Record<string, unkn
 function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, make: (survey: Survey, problemsOf: ProblemsOf, stated: FloorPlan) => Patch, how: ChangeWriting): { text: string; data: Record<string, unknown> } {
   const { project, file, loaded } = readPlan(context, args['plan'], { whole: true, leftOutKept: true })
   const out = (args['out'] as string | undefined) ?? file
+  // WRT-100: dry_run works the change out and measures it, and writes nothing.
+  const dry = args['dry_run'] === true
   if (!out.toLowerCase().endsWith('.json')) throw new ToolRefusal('out must name a .json file.')
   // CMD-45: out is never one of Grid's own files, nor a file there already that holds no plan.
   try {
@@ -759,7 +761,7 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
   const fresh = newProblems(loaded.plan, after)
   if (fresh.length > 0) throw new ToolRefusal(`That change would break the drawing, so nothing was written: ${problemsText(fresh)}`)
   // MSG-29: the seen marks beside the plan, against the plan as it is, when the change replaces it.
-  const marked = project.resolve(out) === project.resolve(file) ? seenMarksBefore(project, file) : null
+  const marked = !dry && project.resolve(out) === project.resolve(file) ? seenMarksBefore(project, file) : null
   let raw: Record<string, unknown>
   try {
     // WRT-7: a file in another unit is written back in metres, the only unit Grid writes.
@@ -773,7 +775,7 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
   try {
     // WRT-23: the rooms keep the numbers they had when the change would move them.
     next = keepRoomNumbers(loaded.plan, keptDerived(loaded.plan.rooms, applyPatch(raw, patch)))
-    written = project.relative(project.writeFile(out, `${JSON.stringify(next, null, 2)}\n`))
+    written = dry ? '' : project.relative(project.writeFile(out, `${JSON.stringify(next, null, 2)}\n`))
   } catch (error) {
     if (error instanceof PathRefused) throw new ToolRefusal(error.message, { cause: error })
     throw new ToolRefusal(`Can't write ${quoted(out)}: ${String((error as Error).message).replace(/\s+/g, ' ')}`)
@@ -817,7 +819,7 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
   // BRF-1: the brief beside the plan the change read, against the plan as it now is.
   // WRT-59: a room renamed is renamed in the brief's wishes too, so they do not read as missed.
   const renamed = renamesIn(loaded.plan, patch)
-  const briefRenamed = renamed.length === 0 ? null : renameInBrief(project, file, renamed, after)
+  const briefRenamed = dry || renamed.length === 0 ? null : renameInBrief(project, file, renamed, after)
   // CMD-91: the brief's lines this change moved; the rest are counted in one line.
   const brief = briefAnswer(project, file, after, loaded.plan)
   // HND-11 (lab WR-14): the taped lengths against the plan as it now is.
@@ -826,7 +828,7 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
   const seenNew = seenMadeNew(marked, project, file)
   const usesSaid = usesRead(args).map((read) => english(sentence('edit.use.read', { word: nameOf(read.word), use: read.use })))
   // CMD-30: a name the change brought in that reads as an instruction or holds a person's name, said gently.
-  const namesSaid = nameNotes(next as Record<string, unknown>, raw, occupancyFileOf(written)).map((note) => english(note))
+  const namesSaid = nameNotes(next as Record<string, unknown>, raw, occupancyFileOf(dry ? out : written)).map((note) => english(note))
   const text = [
     ...(caused === null ? [] : [caused]),
     ...homesCaused.map((question) => say('en', 'edit.homes.through', { question })),
@@ -843,9 +845,9 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
     ...seenNewLines(seenNew),
     ...brief.text,
     ...tapedTable(taped, { max: TAPED_ROWS_IN_AN_EDIT }),
-    `Wrote ${quoted(written)}.`,
+    dry ? 'Dry run: nothing was written. Call again without dry_run to make the change.' : `Wrote ${quoted(written)}.`,
   ].join('\n')
-  return { text, data: { written, changed: [...patch.said], verdict, drawingProblems, toLookAt, doors, guessed, couldNotKeep, caused: newNotes.map((line) => ({ code: line.code, message: line.message })), leftOut: unread, homesCaused, brief: brief.data, taped, seenNew: seenNewData(seenNew), ...(patch.extra ?? {}) } }
+  return { text, data: { written, changed: [...patch.said], verdict, drawingProblems, toLookAt, doors, guessed, couldNotKeep, caused: newNotes.map((line) => ({ code: line.code, message: line.message })), leftOut: unread, homesCaused, brief: brief.data, taped, seenNew: seenNewData(seenNew), ...(dry ? { dryRun: true } : {}), ...(patch.extra ?? {}) } }
 }
 
 const changeOpeningTool: GridTool = {

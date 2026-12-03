@@ -23,6 +23,7 @@ import { loadedAtStage } from '../stages/read'
 import { StagesRefused } from '../stages/model'
 import { ID_MAX as PLAN_ID_MAX, UNSAFE_TEXT } from '../command/planText'
 import { budgetArgs, LEFT_OUT_SCHEMA } from './budget'
+import { dryRunArgs } from './dryRun'
 import { REVISION_DATA_NAME, REVISION_SCHEMA, revisionArgs } from './revisions'
 import { heardPlan, languageArgs, type Spoken } from './answerLanguage'
 import type { Language } from '@ongrid/floorplan/messages'
@@ -426,7 +427,7 @@ export function usesRead(args: Record<string, unknown>): readonly { readonly wor
 
 /** CMD-39: the tool's own arguments and the two every answer's size is asked with; CMD-41: a change's based_on; MSG-34: the answer's language. */
 export function allArgs(tool: GridTool): ArgSpecs {
-  return { ...tool.args, ...budgetArgs(tool), ...revisionArgs(tool), ...languageArgs(tool) }
+  return { ...tool.args, ...budgetArgs(tool), ...revisionArgs(tool), ...dryRunArgs(tool), ...languageArgs(tool) }
 }
 
 /** The arguments of a call, checked against the tool's own list. */

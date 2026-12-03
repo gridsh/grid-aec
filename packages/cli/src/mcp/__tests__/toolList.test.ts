@@ -162,6 +162,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * view 11,562).
  * VEW-121 (grid_export's schema), VEW-123 (its redact) and VEW-125 (its profile and seats), merged together with VEW-124:
  * every tool 200 more, to 64,200 (measured 64,159), and view 200 more, to 11,800 (measured 11,732).
+ * WRT-100, WRT-101, VEW-122, CMD-109: MEASURE-ME
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 64_200, view: 11_800, areas: 8_300, write: 10_700, edit: 34_900 }
 
