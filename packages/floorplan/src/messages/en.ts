@@ -1724,6 +1724,8 @@ export const en = {
   'access.lift.part.depth': 'depth',
   'access.lift.part.door': 'car door',
   'brief.scope.floor': "on floor {floor}",
+  'brief.document': "from {document}",
+  'brief.drawnOtherwise': "Drawn otherwise: {why}.",
   'brief.scope.fact': "with {fact}",
   'brief.scope.rooms': "the rooms {rooms}",
   'brief.scope.uses': "the rooms used as {uses}",

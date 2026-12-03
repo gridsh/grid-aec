@@ -1732,6 +1732,8 @@ export const es: Messages = {
   'access.lift.part.depth': 'fondo',
   'access.lift.part.door': 'puerta de cabina',
   'brief.scope.floor': "en la planta {floor}",
+  'brief.document': "de {document}",
+  'brief.drawnOtherwise': "Dibujado de otro modo: {why}.",
   'brief.scope.fact': "con {fact}",
   'brief.scope.rooms': "las estancias {rooms}",
   'brief.scope.uses': "las estancias de uso {uses}",

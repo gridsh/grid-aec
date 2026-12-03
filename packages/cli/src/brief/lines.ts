@@ -65,6 +65,10 @@ export interface BriefLine {
   readonly source: Source | null
   /** The person's words for it, when the brief keeps them. */
   readonly quote: string | null
+  /** CMD-122: the document the person handed over that gave it, by name; null when none did. */
+  readonly document: string | null
+  /** CMD-122: why the drawing differs from the wish's source; null when it does not. */
+  readonly drawnOtherwise: string | null
   /** The figure asked for, as written in the brief; null when the wish has none. */
   readonly asked: string | null
   /** The figure drawn, to two places; null when nothing was measured. */
@@ -164,9 +168,9 @@ function scopeWords(wish: { readonly floor: string | null; readonly fact: FactSc
   return `${floor}${fact}`
 }
 
-function prefix(state: BriefState, level: Level | null, source: Source | null): string {
+function prefix(state: BriefState, level: Level | null, source: Source | null, document: string | null = null): string {
   if (level === null) return `${state}:`
-  return `${state} (${level}${source === 'assumed' ? ', assumed' : ''}):`
+  return `${state} (${level}${source === 'assumed' ? ', assumed' : ''}${document === null ? '' : `, ${say('en', 'brief.document', { document: q(document) })}`}):`
 }
 
 /** The rooms a line counted, by name: "(Consult 1, Consult 2)", at most 12 of them. */
@@ -219,18 +223,20 @@ function within(drawn: number, asked: number): boolean {
   return Math.abs(drawn - asked) <= asked * tolerance('briefAbout') + tolerance('lengthEqual')
 }
 
-function line(state: BriefState, said: { level: Level | null; source: Source | null; quote: string | null }, wish: string, body: string, figures: { asked?: string | null; drawn?: string | null; unit?: string | null; parts?: readonly BriefPart[] } = {}): BriefLine {
+function line(state: BriefState, said: { level: Level | null; source: Source | null; quote: string | null; document?: string | null; drawnOtherwise?: string | null }, wish: string, body: string, figures: { asked?: string | null; drawn?: string | null; unit?: string | null; parts?: readonly BriefPart[] } = {}): BriefLine {
   return {
     state,
     wish,
     level: said.level,
     source: said.source,
     quote: said.quote,
+    document: said.document ?? null,
+    drawnOtherwise: said.drawnOtherwise ?? null,
     asked: figures.asked ?? null,
     drawn: figures.drawn ?? null,
     unit: figures.unit ?? null,
     parts: figures.parts ?? [],
-    text: `${prefix(state, said.level, said.source)} ${body}`,
+    text: `${prefix(state, said.level, said.source, said.document ?? null)} ${body}${said.drawnOtherwise === undefined || said.drawnOtherwise === null ? '' : ` ${say('en', 'brief.drawnOtherwise', { why: said.drawnOtherwise })}`}`,
     where: null,
   }
 }

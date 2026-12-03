@@ -48,7 +48,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-41: two more, the lift car figure's measure and its refusal with no depth.
   // ARE-122: three more, the whole plan's gross area figure's name and measure, and its tolerance's refusal.
   // SHT-42: one more, the clear_height figure's rule.
-  'packages/cli/src/brief/brief.ts': [108, 'agent'],
+  // CMD-122: one more, a wish's document and drawn_otherwise refusal.
+  'packages/cli/src/brief/brief.ts': [109, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
@@ -292,7 +293,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-125: one more, an option's homes.
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
-  'packages/cli/src/mcp/outputFields.ts': [535, 'tools'],
+  // CMD-122: two more, a wish's document and drawn_otherwise.
+  'packages/cli/src/mcp/outputFields.ts': [537, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -305,7 +307,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-41: three more, the lift car figure's value, depth and door.
   // ARE-122: three more, the brief's total area and where the difference goes.
   // SHT-42: one more, the clear_height figure's value.
-  'packages/cli/src/mcp/briefTool.ts': [121, 'tools'],
+  // CMD-122: two more, a wish's document and drawn_otherwise.
+  'packages/cli/src/mcp/briefTool.ts': [123, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
