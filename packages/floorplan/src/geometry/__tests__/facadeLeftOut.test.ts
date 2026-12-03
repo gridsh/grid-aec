@@ -27,13 +27,21 @@ function house(extra: Record<string, unknown> = {}, floors: Record<string, unkno
 }
 
 describe('what an elevation leaves out', () => {
-  it('lists the materials a side states and the elevation does not draw', () => {
+  it('lists the materials a side states and the elevation does not draw: a door\'s, not a wall\'s it draws (SHT-35)', () => {
     const plan = house()
     const found = facadeLeftOut(plan, planFacade(plan, 'south'))
     expect(found.map((f) => f.kind)).toEqual(['material'])
-    expect(found[0]!.ids).toEqual(['s', 'front'])
-    expect(found[0]!.words).toContain('"Brick" and "Oak"')
-    expect(found[0]!.words).toContain('no material is drawn')
+    expect(found[0]!.ids).toEqual(['front'])
+    expect(found[0]!.words).toContain('"Oak"')
+    expect(found[0]!.words).not.toContain('Brick')
+    expect(found[0]!.words).toContain('the elevation draws no material for them')
+  })
+
+  it('still lists a glass wall\'s material, which the elevation does not draw as a material (SHT-35)', () => {
+    const plan = house({ types: { walls: [{ id: 'brick', name: 'Glazing', material: 'Glass' }] }, openings: [] })
+    const found = facadeLeftOut(plan, planFacade(plan, 'south'))
+    expect(found.map((f) => f.kind)).toEqual(['material'])
+    expect(found[0]!.ids).toEqual(['s'])
   })
 
   it('lists the site\'s things and the shapes round the plan, and no dormer, which it draws', () => {

@@ -166,7 +166,7 @@ export function northArrowNode(north: { readonly turn: number }, view: { readonl
 
 /** One entry of the drawing's key: a swatch and what it stands for. */
 export interface KeyEntry {
-  readonly swatch: 'fill' | 'line' | 'dash' | 'door' | 'mark' | 'hatch' | 'symbol' | 'number' | 'new'
+  readonly swatch: 'fill' | 'line' | 'dash' | 'door' | 'mark' | 'hatch' | 'symbol' | 'number' | 'new' | 'pattern'
   readonly color: string
   readonly words: string
   /** SHT-10: a hatch swatch's line angles, in degrees counter-clockwise. */
@@ -177,7 +177,12 @@ export interface KeyEntry {
   readonly number?: number
   /** CMD-99: a line swatch's dash, in pixels; solid when left out. */
   readonly dash?: readonly number[]
+  /** SHT-35: a pattern swatch's lines and dots, in the swatch's pixels (y down), over its fill. */
+  readonly pattern?: { readonly lines: readonly (readonly [Vec2, Vec2])[]; readonly dots: readonly Vec2[]; readonly fill: string }
 }
+
+/** SHT-35: a pattern swatch's size in pixels, for the pattern drawn into it. */
+export const KEY_SWATCH = { width: 22, height: 10 } as const
 
 /**
  * CNT-52: the key's entries for the points a drawing shows, one per kind in `POINT_KINDS` order,
@@ -288,7 +293,7 @@ export function keyEntries(
 
 const MARGIN_PX = 16
 const LINE_PX_KEY = 18
-const SWATCH = { width: 22, height: 10 }
+const SWATCH = KEY_SWATCH
 /** SHT-10: how far apart a hatch swatch's lines are, in pixels. */
 const HATCH_SWATCH_PX = 3
 
@@ -392,6 +397,16 @@ function swatchOf(entry: KeyEntry, look: PlanLook): SvgNode {
       return el('g', { 'data-part': 'key-swatch' }, [
         ...(ring === '' ? [] : [el('path', { d: ring, fill: look.paper, stroke: entry.color, 'stroke-width': 0.75 })]),
         ...(lines === '' ? [] : [el('path', { d: lines, fill: 'none', stroke: entry.color, 'stroke-width': 0.75 })]),
+      ])
+    }
+    case 'pattern': {
+      // SHT-35: a wall material as an elevation draws it, in its tone, by the core's own lines.
+      const pattern = entry.pattern
+      const lines = (pattern?.lines ?? []).map(([a, b]) => `M${n(a.x)},${n(a.y)}L${n(b.x)},${n(b.y)}`).join('')
+      const dots = (pattern?.dots ?? []).map((p) => `M${n(p.x)},${n(p.y)}h0.6`).join('')
+      return el('g', { 'data-part': 'key-swatch' }, [
+        el('rect', { x: 0, y: 0, width: w, height: h, fill: pattern?.fill ?? look.paper, stroke: look.labelSoft, 'stroke-width': 0.5 }),
+        ...(lines + dots === '' ? [] : [el('path', { d: lines + dots, fill: 'none', stroke: entry.color, 'stroke-width': 0.75 })])
       ])
     }
     case 'hatch': {

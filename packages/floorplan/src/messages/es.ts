@@ -5051,7 +5051,7 @@ export const es: Messages = {
   'drawing.section.taken.wallTop.roof.many': '{count} muros cortados en {floor} no llegan a la cubierta sobre {over}, por hasta {rise} m: se dibujan hasta la cubierta ({ids}).',
   'drawing.section.taken.marked.one': 'El plano marca como supuesto un muro cortado aquí: {ids}.',
   'drawing.section.taken.marked.many': 'El plano marca como supuestos {count} muros cortados aquí: {ids}.',
-  'drawing.facade.leftOut.material': 'El plano indica {materials} para {ids}: no se dibuja ningún material.',
+  'drawing.facade.leftOut.material': 'El plano indica {materials} para {ids}: el alzado no dibuja su material.',
   'drawing.facade.leftOut.belowGround': 'El plano indica plantas bajo el terreno ({floors}): no se dibuja nada bajo el terreno.',
   'drawing.facade.leftOut.site': 'El emplazamiento indica elementos ({ids}): las vallas, los árboles, los caminos y el resto del terreno no se dibujan.',
   'drawing.facade.leftOut.context': 'El plano indica formas a su alrededor ({ids}): los vecinos y demás contexto no se dibujan.',

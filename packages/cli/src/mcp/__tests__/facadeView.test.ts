@@ -78,10 +78,11 @@ describe('grid_view kind=facade', () => {
 
   it('lists what the plan states and the elevation does not draw, in its words and its data', async () => {
     const reply = await ok('grid_view', { plan: 'left-out.json', kind: 'facade', side: 'south' })
-    expect(reply.text).toContain('no material is drawn')
+    // SHT-35: the brick wall is drawn in its material, so it is not listed.
+    expect(reply.text).not.toContain('the elevation draws no material')
     expect(reply.text).toContain('the fences, trees, paths and the rest of the ground are not drawn')
     const facade = reply.data!['facade'] as { leftOut: { kind: string; ids: string[] }[] }
-    expect(facade.leftOut.map((l) => l.kind)).toEqual(['material', 'site'])
+    expect(facade.leftOut.map((l) => l.kind)).toEqual(['site'])
     expect((await ok('grid_view', { plan: 'house.json', kind: 'facade', side: 'north' })).text).not.toContain('not drawn')
   })
 
