@@ -1204,7 +1204,6 @@ function parkingLines(bays: readonly BayCount[], ramps: readonly RampFigures[], 
       : said('takeoff.bays.floor.kinds', { count: b.count, floor: name(b.floorName), kinds: joined(b.kinds.map((k) => said('bay.kind.count', { count: k.count, kind: said(`bay.kind.${k.kind}` as MessageKey) })), 'join.comma') }))), 'join.semicolon') }))]),
     // CMD-128: each floor's gross area per bay.
     ...(bays.some((b) => b.grossPerBay !== undefined) ? [english(said('takeoff.bays.area', { floors: joined(bays.flatMap((b) => (b.grossPerBay === undefined ? [] : [said('takeoff.bays.area.floor', { area: areaText(b.grossPerBay, units), floor: name(b.floorName) })])), 'join.semicolon') }))] : []),
-    ...ramps.map((r) => {
     ...ramps.flatMap((r) => {
       const values = {
         ramp: name(r.name),
