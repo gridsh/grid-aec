@@ -1503,6 +1503,36 @@ its foot), bay by bay (the room it stands in, or the zone of it its middle is in
   `floor` and `sides` (each `side`, `way`, `clear`, `bound`, `figure`, `from`, `short`), the
   `short` sides in all, the beds in no room (`noRoom`) and the brief file read.
 
+### A room's wall sides, their solid stretches and what lies behind
+
+`grid_measure what=sides room=<id>` (CMD-123) answers "which walls of this bedroom are solid?",
+"which wall backs onto the bathroom?" and "is the bed's head against a solid wall, and does it
+face the door?" in one call.
+
+- A side is a run of the room's outline in one line (its holes' too), so a wall split by a corner
+  of the room next door is one side. Sides are numbered going round the room with the floor on the
+  left, each from its first corner, and each says the way its wall lies from the room by the
+  plan's north (the top of the drawing when it states none, said so), its length along the face
+  and the walls it lies on.
+- Its openings: each door, window and doorless opening in one of the side's walls, with where it
+  starts and ends along the side, its width and the room on its other side.
+- Its solid stretches: where a wall stands that is not a line on the floor, less every opening, a
+  window as much as a door, each from and to along the side, the longest named. `open` lists the
+  stretches with no wall.
+- Behind it: stretch by stretch, the room across the wall with its use (as the frontage measures
+  it), or the outside where no room of the plan lies beyond. A short stretch between two rooms no
+  longer than the room's thickest wall is the end of the wall between them, not the outside.
+- Each bed standing in the room: the side its head stands against, no further off than
+  `setOutBacksOnto` (the gap a fixture may stand off the wall behind it and still back onto it),
+  whether the head is wholly on one solid stretch or what breaks it (an opening, a stretch with no
+  wall, the side's end), what lies behind the head, and the doors and doorless openings whose span
+  reaches the band as wide as the bed square out from its foot, nearest first, with how far off
+  their middle is.
+- A zone is measured as its room, and the answer says so. It measures and judges no layout. The
+  data holds `room`, `zone`, `floor`, `northStated`, `sides` (each `number`, `way`, `start`,
+  `end`, `length`, `walls`, `openings`, `solid`, `open`, `behind`) and `beds` (each `id`, `head`
+  with `side`, `gap`, `solid`, `breaks` and `behind`, and `facing`).
+
 The way through a room is measured on a grid of points `useRaster` (2 cm) apart, so a width is
 found to within a few centimetres; where the way starts or ends it may start anywhere in the
 room. A room bigger than `useRasterCells` points is measured on a coarser grid. `grid_check`
