@@ -400,6 +400,10 @@ export const CODES = {
   // CNT-18: a curved wall that cannot be built.
   'wall/arc-ends-apart': {},
   'wall/arc-too-tight': {},
+  // ARE-133 (C37): an ellipse or free-curve wall that cannot be followed by arcs.
+  'wall/curve-ends-apart': {},
+  'wall/curve-too-tight': {},
+  'wall/curve-not-drawn': {},
   'wall/no-thickness': {},
   'wall/no-height': {},
   // LVL-20: a wall on the outside, not stated exterior, that stops under the roof over it.

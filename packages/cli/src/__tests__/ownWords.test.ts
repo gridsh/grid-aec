@@ -796,7 +796,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-121: five more, what the sight figures decide.
   // LVL-42: three more, what stackShift decides for split half-decks.
   // ARE-131: three more, what siteFitStep, siteFitPlaces and siteFitTurns decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [635, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [640, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -845,7 +845,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-119: one more, an opening's set.
   // LVL-41: five more, a room's liftCar and the lift car's width, depth, door and landingDoor.
   // LVL-43: six more, a room's rake and the rake's front, rows, rowDepth, rise and start.
-  'packages/floorplan/src/types/planDescriptions.ts': [489, 'agent'],
+  // ARE-133: eleven more, a wall's ellipse, spline and polyline and their fields.
+  'packages/floorplan/src/types/planDescriptions.ts': [500, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

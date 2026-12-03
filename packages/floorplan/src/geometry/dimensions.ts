@@ -881,12 +881,13 @@ function curvePieceWalls(drawing: PlanDrawing): Set<string> {
   return out
 }
 
-/** The curves to dimension: each curved wall, then each run of pieces no curved wall lies along. */
+/** The curves to dimension: each curved wall (not the arcs a free curve is followed by), then each run of pieces no curved wall lies along. */
 function curvesOf(drawing: PlanDrawing): DimensionedCurve[] {
   const out: DimensionedCurve[] = []
   for (const wall of drawing.walls) {
     const curve = wall.curve
-    if (curve === undefined || !(curve.radius > 0)) continue
+    // ARE-133: an arc that follows an ellipse or a free curve has no radius of the wall's own.
+    if (curve === undefined || !(curve.radius > 0) || curve.of !== undefined) continue
     const half = wall.thickness / 2
     out.push({
       id: wall.id,

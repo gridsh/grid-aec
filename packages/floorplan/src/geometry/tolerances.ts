@@ -116,6 +116,32 @@ export const TOLERANCES = {
       'can follow within `arcSagitta` is traced with this many, a little further off it.',
     basis: own
   },
+  // ── Ellipse and free-curve walls (ARE-133) ───────────────────────────────────────────────
+  freeCurveFit: {
+    kind: 'tolerance',
+    value: 0.001,
+    unit: 'm',
+    decides:
+      'How far the tangent arcs an ellipse or a smooth curve wall is followed by may stand off ' +
+      'its true curve; a stretch further off is halved and fitted again.',
+    basis: own
+  },
+  freeCurvePiecesMost: {
+    kind: 'limit',
+    value: 400,
+    unit: 'count',
+    decides:
+      'The most arcs and straight pieces one ellipse, smooth curve or polyline wall is followed ' +
+      'by; a curve that needs more is left straight, and `wall/curve-not-drawn` says why.',
+    basis: own
+  },
+  freeCurvePointsMost: {
+    kind: 'limit',
+    value: 200,
+    unit: 'count',
+    decides: 'The most points a smooth curve or polyline wall may name between its start and its end.',
+    basis: own
+  },
   polygonOnCircle: {
     kind: 'tolerance',
     value: 0.02,

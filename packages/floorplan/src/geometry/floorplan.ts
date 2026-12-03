@@ -127,6 +127,8 @@ export interface PlanCurve {
   readonly sweep: number
   readonly path: readonly Vec2[]
   readonly runs: readonly { readonly left: SliceSide; readonly right: SliceSide }[]
+  /** ARE-133 (C37): the ellipse or free-curve wall this arc is one piece of; left out for a wall that is its own arc. */
+  readonly of?: string
 }
 
 export interface PlanRoom {
@@ -602,7 +604,8 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
             ? []
             : wallParts(wall, usable)
                 .filter((part) => part.kind === 'solid')
-                .map((part) => wallSliceShape(wall, part.from, part.to, ends))
+                .map((part) => wallSliceShape(wall, part.from, part.to, ends)),
+          ...(wall.curveOf !== undefined && { of: wall.curveOf })
         }
       }),
       ...assumed('wall', wall.id),

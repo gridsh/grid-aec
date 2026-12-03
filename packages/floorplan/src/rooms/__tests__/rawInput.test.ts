@@ -13,8 +13,10 @@ const wall = (extra: string): string => `raw wall {"id": "fence", "start": [10, 
 
 describe('a raw part with a field Grid does not have is refused by name (WRT-48)', () => {
   // WRT-82: a bulge is read as the arc's (`arcForms.test.ts`).
-  it('names a curve written as spline or ellipse, and says how a curve is written', () => {
-    for (const key of ['spline', 'ellipse']) {
+  // ARE-133: ellipse and spline are a wall's own fields now (C37), so a number for one is left to
+  // the plan's reading to refuse; words for a curve Grid still does not have are named here.
+  it('names a curve written as curved or sagitta, and says how a curve is written', () => {
+    for (const key of ['curved', 'sagitta']) {
       const result = compileRoomsText(`${HALL}${wall(`, "${key}": 0.5`)}\n`)
       expect(result.plan).toBeNull()
       expect(result.problems).toHaveLength(1)
@@ -24,6 +26,10 @@ describe('a raw part with a field Grid does not have is refused by name (WRT-48)
       expect(problem.message).toContain(`"${key}"`)
       expect(problem.message).toContain('"arc"')
       expect(problem.message).toContain('"centre"')
+    }
+    for (const key of ['spline', 'ellipse']) {
+      const result = compileRoomsText(`${HALL}${wall(`, "${key}": 0.5`)}\n`)
+      expect(() => parseFloorPlan(result.plan)).toThrow()
     }
   })
 
