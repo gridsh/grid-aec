@@ -262,7 +262,8 @@ describe('no export holds a non-number (lab T-7, MS-3)', () => {
     const { data } = exportPlan(huge(), format, options)
     // A GLB's text is its JSON chunk: 12 bytes of header, then the chunk's length and type.
     const bytes = typeof data === 'string' ? null : data
-    const text = bytes === null ? (data as string) : new TextDecoder().decode(bytes.subarray(20, 20 + new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true)))
+    // VEW-126: a USDZ stores its layer as it is, so its bytes read as its text.
+    const text = bytes === null ? (data as string) : format === 'usdz' ? new TextDecoder().decode(bytes) : new TextDecoder().decode(bytes.subarray(20, 20 + new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true)))
     expect(text).not.toMatch(/Infinity|NaN/)
     if (format === 'glb') {
       // The bounds are numbers: JSON writes a non-number as null.

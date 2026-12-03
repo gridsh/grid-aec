@@ -41,7 +41,7 @@ describe('the plan as data from the tool server (VEW-80)', () => {
   it('refuses an option that does not apply to the data, by its argument', async () => {
     const reply = await b.call('grid_export', { plan: 'house.json', format: 'geojson', roofs: false })
     expect(reply.isError).toBe(true)
-    expect(reply.text).toContain('roofs false applies to GLB and OBJ only')
+    expect(reply.text).toContain('roofs false applies to GLB, USDZ and OBJ only')
   })
 
   it('grid_find gives a part\'s geometry, clear width, glass and state as fields', async () => {

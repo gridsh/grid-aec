@@ -247,9 +247,9 @@ describe('grid_export: materials, roofs and curves in a glb or obj (VEW-73)', ()
 
   it('refuses either for a dxf or an ifc, by the argument name', async () => {
     const roofs = await b.call('grid_export', { plan: 'plan.json', format: 'dxf', roofs: false })
-    expect(roofs).toMatchObject({ isError: true, text: 'roofs false applies to GLB and OBJ only: leave it out for this format.' })
+    expect(roofs).toMatchObject({ isError: true, text: 'roofs false applies to GLB, USDZ and OBJ only: leave it out for this format.' })
     const arcs = await b.call('grid_export', { plan: 'plan.json', format: 'ifc', arcSegments: 32 })
-    expect(arcs).toMatchObject({ isError: true, text: 'arcSegments applies to GLB and OBJ only: leave it out for this format.' })
+    expect(arcs).toMatchObject({ isError: true, text: 'arcSegments applies to GLB, USDZ and OBJ only: leave it out for this format.' })
   })
 })
 
@@ -285,16 +285,16 @@ describe('grid_export: a glb for a game engine or a renderer (VEW-82)', () => {
     expect(root.scale).toEqual([0.02, 0.02, 0.02])
     expect(root.extras?.gridExport?.origin.mode).toBe('corner')
     const other = await b.call('grid_export', { plan: 'plan.json', format: 'obj', modelScale: '1:50' })
-    expect(other).toMatchObject({ isError: true, text: 'modelScale applies to GLB only: leave it out for this format.' })
+    expect(other).toMatchObject({ isError: true, text: 'modelScale applies to GLB and USDZ only: leave it out for this format.' })
     const bad = await b.call('grid_export', { plan: 'plan.json', format: 'glb', origin: 'middle' })
     expect(bad.isError).toBe(true)
   })
 
   it('refuses doors and walls for another format, by the argument name', async () => {
     const doors = await b.call('grid_export', { plan: 'plan.json', format: 'obj', doors: 'open' })
-    expect(doors).toMatchObject({ isError: true, text: 'doors applies to GLB only: leave it out for this format.' })
+    expect(doors).toMatchObject({ isError: true, text: 'doors applies to GLB and USDZ only: leave it out for this format.' })
     const walls = await b.call('grid_export', { plan: 'plan.json', format: 'dxf', walls: 'rooms' })
-    expect(walls).toMatchObject({ isError: true, text: 'walls applies to GLB only: leave it out for this format.' })
+    expect(walls).toMatchObject({ isError: true, text: 'walls applies to GLB and USDZ only: leave it out for this format.' })
   })
 
   // ARE-117: the walkable floor as a mesh of its own, only when asked.
@@ -313,7 +313,7 @@ describe('grid_export: a glb for a game engine or a renderer (VEW-82)', () => {
 
   it('refuses walkable for another format', async () => {
     const reply = await b.call('grid_export', { plan: 'plan.json', format: 'dxf', walkable: true })
-    expect(reply).toMatchObject({ isError: true, text: 'walkable applies to GLB only: leave it out for this format.' })
+    expect(reply).toMatchObject({ isError: true, text: 'walkable applies to GLB and USDZ only: leave it out for this format.' })
   })
 
   it('writes each floor\'s collider boxes with colliders, and refuses them for another format (VEW-107)', async () => {
@@ -325,5 +325,33 @@ describe('grid_export: a glb for a game engine or a renderer (VEW-82)', () => {
     expect(nodesOf('game.glb').some((node) => node.extras?.['gridCollider'] !== undefined)).toBe(false)
     const obj = await b.call('grid_export', { plan: 'plan.json', format: 'obj', colliders: true })
     expect(obj).toMatchObject({ isError: true, text: 'colliders applies to GLB only: leave it out for this format.' })
+  })
+})
+
+describe('grid_export: a usdz for a phone\'s AR view (VEW-126)', () => {
+  const b = bench({ 'plan.json': sample })
+  afterAll(() => b.close())
+
+  it('writes the plan as a usdz in exports/, a zip whose one layer is metres and Y up', async () => {
+    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'usdz' })
+    expect(reply.isError).toBe(false)
+    expect(reply.data).toMatchObject({ written: 'exports/plan.usdz', format: 'usdz' })
+    const bytes = readFileSync(join(b.folder, 'exports/plan.usdz'))
+    expect(bytes.readUInt32LE(0)).toBe(0x04034b50)
+    const text = bytes.toString('utf8')
+    expect(text).toContain('model.usda')
+    expect(text).toContain('metersPerUnit = 1')
+    expect(text).toContain('upAxis = "Y"')
+    expect(text).toContain(`def Mesh "wall_${sample.walls[0]!.id.replace(/[^A-Za-z0-9_]/g, '_')}"`)
+  })
+
+  it('takes origin and modelScale on its root, as a glb does, and refuses sun', async () => {
+    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'usdz', origin: 'centre', modelScale: '1:50', out: 'table.usdz' })
+    expect(reply.isError).toBe(false)
+    const text = readFileSync(join(b.folder, 'table.usdz')).toString('utf8')
+    expect(text).toContain('float3 xformOp:scale = (0.02, 0.02, 0.02)')
+    expect(text).toContain('xformOp:translate')
+    const sun = await b.call('grid_export', { plan: 'plan.json', format: 'usdz', sun: '2026-06-21 12:00' })
+    expect(sun).toMatchObject({ isError: true, text: 'sun lights a glb only: leave it out for this format.' })
   })
 })

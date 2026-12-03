@@ -73,8 +73,8 @@ describe('grid export: materials, roofs and curves (VEW-73)', () => {
 
   it('refuses them for DXF and IFC, and a count of pieces it does not write', async () => {
     const dir = folder()
-    expect((await grid(dir, 'export', 'house.json', '--format', 'dxf', '--no-roofs')).err).toContain('--no-roofs applies to GLB and OBJ only')
-    expect((await grid(dir, 'export', 'house.json', '--format', 'ifc', '--arc-segments', '32')).err).toContain('--arc-segments applies to GLB and OBJ only')
+    expect((await grid(dir, 'export', 'house.json', '--format', 'dxf', '--no-roofs')).err).toContain('--no-roofs applies to GLB, USDZ and OBJ only')
+    expect((await grid(dir, 'export', 'house.json', '--format', 'ifc', '--arc-segments', '32')).err).toContain('--arc-segments applies to GLB, USDZ and OBJ only')
     for (const bad of ['2', '1001', '12.5', 'many']) {
       const run = await grid(dir, 'export', 'house.json', '--format', 'glb', '--arc-segments', bad)
       expect(run.status).not.toBe(0)
@@ -92,8 +92,8 @@ describe('grid export: a GLB for a game engine or a renderer (VEW-82)', () => {
 
   it('refuses them for another format, and a word it does not write', async () => {
     const dir = folder()
-    expect((await grid(dir, 'export', 'house.json', '--format', 'obj', '--doors', 'open')).err).toContain('--doors applies to GLB only')
-    expect((await grid(dir, 'export', 'house.json', '--format', 'dxf', '--walls', 'rooms')).err).toContain('--walls applies to GLB only')
+    expect((await grid(dir, 'export', 'house.json', '--format', 'obj', '--doors', 'open')).err).toContain('--doors applies to GLB and USDZ only')
+    expect((await grid(dir, 'export', 'house.json', '--format', 'dxf', '--walls', 'rooms')).err).toContain('--walls applies to GLB and USDZ only')
     const bad = await grid(dir, 'export', 'house.json', '--format', 'glb', '--doors', 'ajar')
     expect(bad.status).not.toBe(0)
     expect(bad.err).toContain('use one of closed, open, gaps, markers')
@@ -122,8 +122,8 @@ describe('grid export: a GLB\'s origin and scale (VEW-97)', () => {
 
   it('refuses them for another format, and words it cannot read', async () => {
     const dir = folder()
-    expect((await grid(dir, 'export', 'house.json', '--format', 'obj', '--origin', 'centre')).err).toContain('--origin applies to GLB only')
-    expect((await grid(dir, 'export', 'house.json', '--format', 'dxf', '--model-scale', '1:50')).err).toContain('--model-scale applies to GLB only')
+    expect((await grid(dir, 'export', 'house.json', '--format', 'obj', '--origin', 'centre')).err).toContain('--origin applies to GLB and USDZ only')
+    expect((await grid(dir, 'export', 'house.json', '--format', 'dxf', '--model-scale', '1:50')).err).toContain('--model-scale applies to GLB and USDZ only')
     const bad = await grid(dir, 'export', 'house.json', '--format', 'glb', '--origin', 'middle')
     expect(bad.status).not.toBe(0)
     expect(bad.err).toContain('use plan, centre, corner, door')

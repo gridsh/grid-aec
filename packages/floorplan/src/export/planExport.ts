@@ -18,6 +18,9 @@
  * HND-6: every export also says what it leaves out (`leftOut`), and the file says it too, each
  * format in its own way (see `geometry/export/leftOut.ts`). `empty` says the file holds nothing
  * of the plan: the library still writes it, and the command and the tool server refuse it.
+ *
+ * VEW-126: a USDZ, for a phone's AR view, is the GLB of the same request written again as USD
+ * (`geometry/export/usdz.ts`), so every option that shapes the GLB's model shapes it too.
  */
 import type { FloorPlan } from '../types/floorplan'
 import type { ReadFault } from '../types/readParts'
@@ -25,6 +28,7 @@ import { buildFloorPlan, buildScene, sceneGround, siteScene, dxfFactsOf, dxfShee
 import { toMtl } from '../geometry/export/obj'
 import type { BuildingGlbOptions, GlbNorth, GlbStorey, GlbSun } from '../geometry/export/gltf'
 import { glbFacts } from '../geometry/export/glbFacts'
+import { glbToUsdz } from '../geometry/export/usdz'
 import { planMaterials, storeySurfaces, type PlanMaterial } from '../geometry/export/surfaces'
 import { DEFAULT_STOREY_HEIGHT } from '../geometry/elevations'
 import { viewCameras, type GlbDoorMode, type GlbWallMode } from '../geometry/export/glbNodes'
@@ -46,9 +50,12 @@ export { countText, kindsText, leftOutByKind, partName, partNames } from '../geo
 // VEW-80: what a file of the floors held leaves out, for the data the CLI writes from its survey.
 export { exportContents, type ExportContents } from './leftOut'
 
-export type ExportFormat = 'dxf' | 'ifc' | 'obj' | 'glb'
+export type ExportFormat = 'dxf' | 'ifc' | 'obj' | 'glb' | 'usdz'
 
-export const EXPORT_FORMATS: readonly ExportFormat[] = ['dxf', 'ifc', 'obj', 'glb']
+export const EXPORT_FORMATS: readonly ExportFormat[] = ['dxf', 'ifc', 'obj', 'glb', 'usdz']
+
+/** VEW-126: the formats that write the GLB's model: the GLB, and the USDZ made from it. */
+export const isGlbModel = (format: ExportFormat): format is 'glb' | 'usdz' => format === 'glb' || format === 'usdz'
 
 // Dialog filter names stay in plain language; the extension names the tool's own format.
 const FILTER_NAMES: Record<ExportFormat, string> = {
@@ -56,6 +63,7 @@ const FILTER_NAMES: Record<ExportFormat, string> = {
   ifc: 'BIM model (IFC)',
   obj: '3D model (OBJ)',
   glb: '3D model (GLB)',
+  usdz: '3D model for AR (USDZ)',
 }
 
 export function isExportFormat(value: unknown): value is ExportFormat {
@@ -172,7 +180,7 @@ function approximationsOf(plan: FloorPlan, format: ExportFormat, contents: Expor
   const parts = format === 'dxf' ? contents.curved.rooms : [...contents.curved.walls, ...contents.curved.rooms]
   if (parts.length === 0) return { parts, off: 0 }
   // VEW-73: measured at the pieces the walls are written with.
-  const pieces = format === 'obj' || format === 'glb' ? perCircle : undefined
+  const pieces = format === 'obj' || isGlbModel(format) ? perCircle : undefined
   const off = Math.max(0, ...plan.walls.filter((wall) => wall.arc !== undefined).map((wall) => curveDeviation(wall, pieces)))
   return { parts, off }
 }
@@ -305,7 +313,7 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
   const approximations = approximationsOf(ordered, format, contents, options.arcSegments)
   // CMD-56: the DXF draws the site's things, and so does a GLB of the whole building; the OBJ and a
   // GLB of one floor name them as left out.
-  const leftOut = format === 'dxf' || (format === 'glb' && whole) ? contents.leftOut : [...contents.leftOut, ...siteLeftOut(ordered, held)]
+  const leftOut = format === 'dxf' || (isGlbModel(format) && whole) ? contents.leftOut : [...contents.leftOut, ...siteLeftOut(ordered, held)]
   const note = { leftOut, approximations }
   // CMD-55: the plan's own materials, the same for every floor, the OBJ's `grid.mtl` among them.
   const materials = format === 'dxf' ? [] : planMaterials(ordered)
@@ -347,9 +355,11 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
     sheets = dxfSheets(dxfFloors, scale)
     floors = held.map((id) => ({ id, elevation: levels.get(id)?.floorLevel ?? 0 }))
   } else {
-    const { storeys, origin } = storeysOf(ordered, held, format === 'glb', materials, options)
-    const site = format === 'glb' && whole ? glbSite(ordered, origin) : undefined
-    data = format === 'obj' ? toBuildingObj(storeys, note) : toBuildingGlb(storeys, { ...note, materials, origin, root: whole ? 'building' : 'floor', ...withNorthAndSun(plan, options), ...glbAsk(plan, options), ...(options.placement === undefined || format !== 'glb' ? {} : { placement: options.placement }), ...(site === undefined ? {} : { site }) })
+    const { storeys, origin } = storeysOf(ordered, held, isGlbModel(format), materials, options)
+    const site = isGlbModel(format) && whole ? glbSite(ordered, origin) : undefined
+    const glb = (): Uint8Array => toBuildingGlb(storeys, { ...note, materials, origin, root: whole ? 'building' : 'floor', ...withNorthAndSun(plan, options), ...glbAsk(plan, options), ...(options.placement === undefined ? {} : { placement: options.placement }), ...(site === undefined ? {} : { site }) })
+    // VEW-126: the USDZ is the GLB written again as USD, so the two are one model.
+    data = format === 'obj' ? toBuildingObj(storeys, note) : format === 'usdz' ? glbToUsdz(glb()) : glb()
     floors = storeys.map(({ id, elevation }) => ({ id, elevation }))
   }
   const heldIds = new Set(held)

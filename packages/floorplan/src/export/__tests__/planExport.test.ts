@@ -28,8 +28,9 @@ const objObjects = (obj: string): string[] => obj.split('\n').filter((l) => l.st
 const PARTS = ['frame_o1', 'leaf_o1', 'frame_o2', 'glass_o2', 'frame_o3', 'leaf_o3']
 
 describe('exportPlan', () => {
-  it('accepts exactly the four formats', () => {
-    expect([...EXPORT_FORMATS]).toEqual(['dxf', 'ifc', 'obj', 'glb'])
+  it('accepts exactly the five formats', () => {
+    // VEW-126: usdz, the GLB's model for a phone's AR view.
+    expect([...EXPORT_FORMATS]).toEqual(['dxf', 'ifc', 'obj', 'glb', 'usdz'])
     for (const format of EXPORT_FORMATS) expect(isExportFormat(format)).toBe(true)
     for (const bad of ['DXF', 'pdf', '', null, undefined, 1]) expect(isExportFormat(bad)).toBe(false)
   })

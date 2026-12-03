@@ -1,12 +1,13 @@
 /**
- * `grid export <plan> --format dxf|ifc|glb|obj`: the plan as a file for another program,
+ * `grid export <plan> --format dxf|ifc|glb|obj|usdz`: the plan as a file for another program,
  * through the core's exporters. VEW-73: a GLB or OBJ may leave its roofs out (`--no-roofs`) and
  * write curved walls lighter (`--arc-segments`); an OBJ comes with `grid.mtl` beside it.
  *
  * Written into the `exports/` folder beside the plan, as the app's "Open in" does, or to
  * `--out`. IFC holds the whole building; DXF (VEW-72), OBJ and GLB (VEW-64) hold the whole building
  * unless a floor is named, by its id or its name, and `--floor all` writes one file per floor. The
- * tool server's `grid_export` runs the same code.
+ * tool server's `grid_export` runs the same code. VEW-126: a USDZ, for a phone's AR view, is the
+ * GLB's model, and takes the options that shape it.
  */
 import path from 'path'
 import { ARC_SEGMENTS_RANGE, DXF_SCALE_RANGE, DXF_SHEET_SCALES, floorElevations, GLB_BUILDING_NODE, PlacementRefused, readModelScale, readOrigin, resolvePlacement, type Placement, EXPORT_ORIGINS, GLB_DOOR_MODES, GLB_WALL_MODES, type GlbDoorMode, type GlbWallMode, inIdOrder, metresText, OBJ_MATERIALS_FILE, planFloors, planSunAt, resolveFloor, type DxfSheet, type FloorPlan, type PlanState, type PlanSun } from '@ongrid/floorplan/geometry'
@@ -40,26 +41,29 @@ import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
 export type ExportFormat = FileFormat | DataFormat
 export const GRID_EXPORT_FORMATS: readonly ExportFormat[] = [...EXPORT_FORMATS, ...DATA_FORMATS]
 
+/** VEW-126: the formats that write the GLB's model, and take the options that shape it. */
+const glbModel = (format: ExportFormat): boolean => format === 'glb' || format === 'usdz'
+
 export function isGridExportFormat(value: unknown): value is ExportFormat {
   return isExportFormat(value) || isDataFormat(value)
 }
 
 export const EXPORT_OPTIONS: OptionSpecs = {
   '--format': { takesValue: true, help: `The file format: ${GRID_EXPORT_FORMATS.join(', ')}, csv, xlsx, or map for a robot map, an occupancy grid (a PGM or PNG and its YAML per floor, every floor in one frame).` },
-  '--floor': { takesValue: true, help: 'DXF, OBJ, GLB, GeoJSON and JSON: the floor to export, by its id or its name, or all for one file per floor. Left out, the file holds every floor: OBJ and GLB each at its elevation, DXF each on a layout of its own.' },
+  '--floor': { takesValue: true, help: 'DXF, OBJ, GLB, USDZ, GeoJSON and JSON: the floor to export, by its id or its name, or all for one file per floor. Left out, the file holds every floor: OBJ and GLB each at its elevation, DXF each on a layout of its own.' },
   '--scale': { takesValue: true, help: 'DXF: the scale its sheets show the plan at, 200 or 1:200. Left out, the scale dxf-layers.json states, else the largest standard scale every floor fits on A3 at.' },
-  '--no-roofs': { takesValue: false, help: 'GLB and OBJ: leave out every roof and the parapets on them, to look into the model or walk through it.' },
-  '--arc-segments': { takesValue: true, help: `GLB and OBJ: the straight pieces a whole circle of curved wall is written with, a whole number from ${ARC_SEGMENTS_RANGE.min} to ${ARC_SEGMENTS_RANGE.max}, such as 32 for a light model. Left out, as finely as the plan is measured.` },
-  '--doors': { takesValue: true, help: `GLB: what each door is in the file: ${GLB_DOOR_MODES.join(', ')}. closed has each leaf shut on its hinge, open turns the swinging leaves open, gaps leaves the leaves out and keeps the frames, markers writes an empty node in each door's place. Left out, closed. A map: open, closed, or stated (the default) by each door's door state fact.` },
+  '--no-roofs': { takesValue: false, help: 'GLB, USDZ and OBJ: leave out every roof and the parapets on them, to look into the model or walk through it.' },
+  '--arc-segments': { takesValue: true, help: `GLB, USDZ and OBJ: the straight pieces a whole circle of curved wall is written with, a whole number from ${ARC_SEGMENTS_RANGE.min} to ${ARC_SEGMENTS_RANGE.max}, such as 32 for a light model. Left out, as finely as the plan is measured.` },
+  '--doors': { takesValue: true, help: `GLB and USDZ: what each door is in the file: ${GLB_DOOR_MODES.join(', ')}. closed has each leaf shut on its hinge, open turns the swinging leaves open, gaps leaves the leaves out and keeps the frames, markers writes an empty node in each door's place. Left out, closed. A map: open, closed, or stated (the default) by each door's door state fact.` },
   // VEW-103: a robot map's own options.
   '--image': { takesValue: true, help: 'A map: pgm (the default) or png.' },
   '--resolution': { takesValue: true, help: 'A map: metres per cell, such as 0.05 (the default) or 0.1.' },
   '--obstacles': { takesValue: true, help: 'A map: walls (with windows, columns and kept-out rooms), or fixtures (the default), fixtures and furniture too.' },
-  '--walls': { takesValue: true, help: `GLB: ${GLB_WALL_MODES.join(' or ')}. rooms writes each straight wall as a piece for each stretch between the rooms beside it, named by them. Left out, whole.` },
-  '--walkable': { takesValue: false, help: 'GLB: write each floor\'s walkable floor as a mesh of its own, navmesh_<floor> under walkable_<floor>, for an engine\'s navigation.' },
+  '--walls': { takesValue: true, help: `GLB and USDZ: ${GLB_WALL_MODES.join(' or ')}. rooms writes each straight wall as a piece for each stretch between the rooms beside it, named by them. Left out, whole.` },
+  '--walkable': { takesValue: false, help: 'GLB and USDZ: write each floor\'s walkable floor as a mesh of its own, navmesh_<floor> under walkable_<floor>, for an engine\'s navigation.' },
   // VEW-97: where a GLB's zero is, and how big the model is.
-  '--origin': { takesValue: true, help: `GLB: where the model's zero is: ${EXPORT_ORIGINS.join(', ')}, or a point as x,y in plan metres. plan is the plan's own (0, 0); centre and corner are the middle and the lowest x and y of the ground floor's walls; door is the middle of its widest outside door. Height 0 is the ground floor's level. Left out, plan. A map: the image's lower-left corner as x,y in the plan's metres. Left out, the building's corner less a margin.` },
-  '--model-scale': { takesValue: true, help: 'GLB: the size the model is written at, 1:50 or a factor such as 0.02. One root node carries it; the parts keep their true sizes. Left out, 1:1. (--scale is the DXF sheets\' scale.)' },
+  '--origin': { takesValue: true, help: `GLB and USDZ: where the model's zero is: ${EXPORT_ORIGINS.join(', ')}, or a point as x,y in plan metres. plan is the plan's own (0, 0); centre and corner are the middle and the lowest x and y of the ground floor's walls; door is the middle of its widest outside door. Height 0 is the ground floor's level. Left out, plan. A map: the image's lower-left corner as x,y in the plan's metres. Left out, the building's corner less a margin.` },
+  '--model-scale': { takesValue: true, help: 'GLB and USDZ: the size the model is written at, 1:50 or a factor such as 0.02. One root node carries it; the parts keep their true sizes. Left out, 1:1. (--scale is the DXF sheets\' scale.)' },
   '--colliders': { takesValue: false, help: 'GLB: add a simple box collider for each stretch of wall between its openings and over and under each, each item and each closed door leaf, grouped on each floor as colliders_<floor>.' },
   '--date': { takesValue: true, help: 'IFC: the time stamp to write, a date (2026-01-31) or a time (2026-01-31T09:00:00Z). SOURCE_DATE_EPOCH when left out, else now. The same date gives the same file.' },
   '--out': { takesValue: true, help: 'The file to write, inside the project, ending in the format\'s extension. exports/ beside the plan when left out.' },
@@ -105,7 +109,7 @@ export interface ExportRequest {
  */
 export function exportPlacementAsk(request: Pick<ExportRequest, 'origin' | 'modelScale'>, format: ExportFormat): { origin?: ReturnType<typeof readOrigin>; scale?: number } {
   if (request.origin === undefined && request.modelScale === undefined) return {}
-  if (format !== 'glb') throw new UsageError(`${request.origin === undefined ? '--model-scale' : '--origin'} applies to GLB only: leave it out for this format.`)
+  if (!glbModel(format)) throw new UsageError(`${request.origin === undefined ? '--model-scale' : '--origin'} applies to GLB and USDZ only: leave it out for this format.`)
   try {
     return { ...(request.origin === undefined ? {} : { origin: readOrigin(request.origin) }), ...(request.modelScale === undefined ? {} : { scale: readModelScale(request.modelScale) }) }
   } catch (error) {
@@ -203,10 +207,10 @@ export function exportScale(request: Pick<ExportRequest, 'scale'>, format: Expor
  * number in `ARC_SEGMENTS_RANGE` is refused by name.
  */
 export function exportShape(request: Pick<ExportRequest, 'roofs' | 'arcSegments'>, format: ExportFormat): { roofs?: false; arcSegments?: number } {
-  const threeD = format === 'glb' || format === 'obj'
-  if (request.roofs === false && !threeD) throw new UsageError('--no-roofs applies to GLB and OBJ only: leave it out for this format.')
+  const threeD = glbModel(format) || format === 'obj'
+  if (request.roofs === false && !threeD) throw new UsageError('--no-roofs applies to GLB, USDZ and OBJ only: leave it out for this format.')
   if (request.arcSegments === undefined) return request.roofs === false ? { roofs: false } : {}
-  if (!threeD) throw new UsageError('--arc-segments applies to GLB and OBJ only: leave it out for this format.')
+  if (!threeD) throw new UsageError('--arc-segments applies to GLB, USDZ and OBJ only: leave it out for this format.')
   const count = /^[0-9]{1,4}$/.test(request.arcSegments.trim()) ? Number(request.arcSegments.trim()) : Number.NaN
   if (!(count >= ARC_SEGMENTS_RANGE.min && count <= ARC_SEGMENTS_RANGE.max)) {
     throw new UsageError(`--arc-segments ${JSON.stringify(request.arcSegments)} is not a number of pieces Grid writes: give a whole number from ${ARC_SEGMENTS_RANGE.min} to ${ARC_SEGMENTS_RANGE.max}, such as 32.`)
@@ -221,14 +225,14 @@ export function exportShape(request: Pick<ExportRequest, 'roofs' | 'arcSegments'
 export function exportGame(request: Pick<ExportRequest, 'doors' | 'walls' | 'walkable' | 'colliders'>, format: ExportFormat): { doors?: GlbDoorMode; walls?: GlbWallMode; walkable?: true; colliders?: true } {
   const pick = <T extends string>(given: string | undefined, option: string, words: readonly T[]): T | undefined => {
     if (given === undefined) return undefined
-    if (format !== 'glb') throw new UsageError(`${option} applies to GLB only: leave it out for this format.`)
+    if (!glbModel(format)) throw new UsageError(`${option} applies to GLB and USDZ only: leave it out for this format.`)
     if (!(words as readonly string[]).includes(given)) throw new UsageError(`${option} ${JSON.stringify(given)} is not one Grid writes: use one of ${words.join(', ')}.`)
     return given as T
   }
   const doors = pick(request.doors, '--doors', GLB_DOOR_MODES)
   const walls = pick(request.walls, '--walls', GLB_WALL_MODES)
   // ARE-117: the walkable floor, for a GLB only.
-  if (request.walkable === true && format !== 'glb') throw new UsageError('--walkable applies to GLB only: leave it out for this format.')
+  if (request.walkable === true && !glbModel(format)) throw new UsageError('--walkable applies to GLB and USDZ only: leave it out for this format.')
   // VEW-107: the collider boxes, refused as the doors and walls are for another format.
   if (request.colliders === true && format !== 'glb') throw new UsageError('--colliders applies to GLB only: leave it out for this format.')
   return { ...(doors === undefined ? {} : { doors }), ...(walls === undefined ? {} : { walls }), ...(request.walkable === true ? { walkable: true as const } : {}), ...(request.colliders === true ? { colliders: true as const } : {}) }
@@ -420,14 +424,14 @@ export function floorsText(made: Pick<PlanExport, 'floors' | 'floorsLeftOut'>, f
     if (made.floorsLeftOut.length === 0) return english(said('drawing.export.floors.building.data', { n: all }))
   }
   if (made.floorsLeftOut.length === 0) {
-    return english(format === 'glb'
+    return english(glbModel(format)
       ? said('drawing.export.floors.building.glb', { n: all, root: name(GLB_BUILDING_NODE) })
       : said(`drawing.export.floors.building.${format === 'obj' ? 'obj' : format === 'dxf' ? 'dxf' : 'ifc'}`, { n: all }))
   }
   const held = made.floors[0]!
   const left = made.floorsLeftOut.length
   const others = left === 1 ? said('drawing.export.floors.others.one') : said('drawing.export.floors.others.many', { n: left })
-  const one = format === 'glb' ? 'glb' : format === 'obj' ? 'obj' : isDataFormat(format) ? 'data' : 'dxf'
+  const one = glbModel(format) ? 'glb' : format === 'obj' ? 'obj' : isDataFormat(format) ? 'data' : 'dxf'
   return english(said(`drawing.export.floors.one.${one}`, { floor: name(held.id), elevation: num(metresText(held.elevation)), others }))
 }
 
