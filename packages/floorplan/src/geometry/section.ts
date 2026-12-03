@@ -1127,6 +1127,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
       const cut = vaultSection(plan, floor.id, elevations.floors.get(floor.id)?.floorLevel ?? 0, frame, snap)
       parts.push(...cut.parts)
       faces.push(...cut.faces)
+    }
     // SHT-63: each part of the facade standing straight up (a dormer is cut with the roof), cut
     // where the line crosses it and seen beyond it.
     const storey = elevations.floors.get(floor.id)
