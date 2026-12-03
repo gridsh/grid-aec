@@ -279,7 +279,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-129: seven more, of=homes's fields.
   // CMD-94: three more, grid_count's thenBy, ratios and notNumbers.
   // CMD-132: one more, frenchAreas.
-  'packages/cli/src/mcp/outputFields.ts': [523, 'tools'],
+  // ARE-131: two more, grid_fit_on_site's tried and edges.
+  'packages/cli/src/mcp/outputFields.ts': [525, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
