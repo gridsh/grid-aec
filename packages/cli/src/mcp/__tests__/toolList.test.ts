@@ -106,8 +106,8 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * ask (a part dragged in the preview, kept as a request).
  * CMD-131: every tool 300 more, to 59,400 (measured 59,376), and edit 300 more, to 32,100 (measured 32,031), for grid_read_back
  * (Grid's own DXF and IFC read back into the plan).
- * CMD-138: edit 500 more, to 32,600 (measured 32,506), as grid_set_stages became a change of the plan (based_on and who) and
- * moved from the write list to the edit list.
+ * CMD-138: grid_set_stages as a change of the plan (based_on and who, in the edit list) fits under these ceilings (measured all
+ * 59,587).
  * CMD-130: every tool 100 more, to 59,500 (measured 59,417), and areas 100 more, to 7,400 (measured 7,329), for grid_areas'
  * shared_coefficient (a flat's share of the common parts in China).
  * VEW-119: grid_change_opening's set fits under these ceilings (measured all 59,468, edit 32,067).
