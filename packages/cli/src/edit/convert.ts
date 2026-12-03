@@ -34,6 +34,7 @@ import { planBeds } from '../quantities/beds'
 import { roomCalledById, sideNames, surveyPlan, type Survey } from '../quantities/survey'
 import { planAfter } from './after'
 import { emptyPatch, type Patch, type RoomChange } from './edits'
+import { leftBehindByParking } from './fromParking'
 import { mergeRooms, typeFactOf } from './merge'
 import { EditRefused } from './refused'
 import { renameRoom, type FinishOrNone, type UseOrNone } from './rename'
@@ -253,10 +254,12 @@ export function convertRoom(survey: Survey, roomId: string, request: ConvertRequ
   const figures = before.beds + before.bathrooms + after.beds + after.bathrooms > 0
     ? [say('edit.convert.figures', { beds: change(before.beds, after.beds), bathrooms: change(before.bathrooms, after.bathrooms), ratio: change(before.bedsPerBathroom, after.bedsPerBathroom), area: change(before.netPerBed, after.netPerBed, 'area') })]
     : []
+  // WRT-99: what a garage keeps once it is a room people use.
+  const parking = useChanges ? leftBehindByParking(survey, roomId, target, request.name ?? room.name, mergeIn) : null
   const ensuitesData = { rooms: ensuites, became: ensuites.length === 0 ? null : request.ensuites === 'merge' ? 'merged' : request.ensuiteUse !== undefined ? 'used' : 'kept' }
   return {
     ...done,
-    said: [...done.said, ...figures],
-    extra: { ...(done.extra ?? {}), converted: { merged: mergeIn, ensuites: ensuitesData, doorsRemoved, fixturesRemoved, figures: { before, after } } },
+    said: [...done.said, ...(parking?.said ?? []), ...figures],
+    extra: { ...(done.extra ?? {}), converted: { merged: mergeIn, ensuites: ensuitesData, doorsRemoved, fixturesRemoved, figures: { before, after }, ...(parking === null ? {} : { fromParking: parking.data }) } },
   }
 }
