@@ -57,6 +57,7 @@ import { SITE_TOOLS } from './siteTools'
 import { setDatumsTool } from './datumsTool'
 import { CONTEXT_TOOLS } from './contextTools'
 import { LOT_TOOLS, lotsTool } from './lotTools'
+import { fitOnSiteTool } from './siteFitTool'
 import { setPlanTool } from './planTool'
 import { STAIR_TOOLS } from './stairTools'
 import { BUILDING_TOOLS } from './buildingTools'
@@ -100,6 +101,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   lotsTool,
   // CMD-82: the stages of the work, each with what it builds and takes out and the area after it.
   stagesTool,
+  // ARE-131: a pool or an outbuilding test-fitted on the plot, read only.
+  fitOnSiteTool,
   // CMD-13: the last of the reading tools, for the rarest request: telling Grid's makers.
   reportProblemTool,
   // VEW-4: the preview the person and the agent share, then the page's own call (visibility app).

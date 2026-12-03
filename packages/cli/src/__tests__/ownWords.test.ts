@@ -279,7 +279,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-129: seven more, of=homes's fields.
   // CMD-94: three more, grid_count's thenBy, ratios and notNumbers.
   // CMD-132: one more, frenchAreas.
-  'packages/cli/src/mcp/outputFields.ts': [523, 'tools'],
+  // ARE-131: two more, grid_fit_on_site's tried and edges.
+  'packages/cli/src/mcp/outputFields.ts': [525, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -472,6 +473,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-95: grid_lots and grid_set_lots, their arguments and refusals.
   'packages/cli/src/mcp/siteTools.ts': [86, 'tools'],
   'packages/cli/src/mcp/lotTools.ts': [41, 'tools'],
+  // ARE-131: grid_fit_on_site, its arguments, its refusals and its picture's line.
+  'packages/cli/src/mcp/siteFitTool.ts': [23, 'tools'],
   // CNT-60: grid_set_party_wall and grid_change_neighbour.
   'packages/cli/src/mcp/contextTools.ts': [29, 'tools'],
   // CNT-50: grid_set_plan, its description, arguments and refusals.
@@ -792,7 +795,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-129: four more, homeOverShare's description.
   // ARE-121: five more, what the sight figures decide.
   // LVL-42: three more, what stackShift decides for split half-decks.
-  'packages/floorplan/src/geometry/tolerances.ts': [632, 'developer'],
+  // ARE-131: three more, what siteFitStep, siteFitPlaces and siteFitTurns decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [635, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
