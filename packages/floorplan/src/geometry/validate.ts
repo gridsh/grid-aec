@@ -78,6 +78,7 @@ import { flowIssues } from './flows'
 import { parkingIssues } from './parking'
 import { moduleIssues } from './modules'
 import { bayPlaceIssues } from './bayChecks'
+import { rampPlaceIssues } from './rampChecks'
 import { gridIssues } from './structuralGrid'
 
 /**
@@ -1584,6 +1585,8 @@ function validated(plan: FloorPlan, index: PlanIndex, options: ValidateOptions):
   issues.push(...moduleIssues(plan))
   // ARE-118: a bay in a wall, on a column, in front of a doorway, or in no parking room.
   if (options.spaces !== false) issues.push(...bayPlaceIssues(plan, index, broken))
+  // CMD-125: a ramp against the columns, walls, bays and openings round it, and the headroom under it.
+  if (options.spaces !== false) issues.push(...rampPlaceIssues(plan, index, broken))
 
   if (options.spaces !== false) issues.push(...levelIssues(plan, broken, buildingKind(plan)))
   // LVL-43: a raked floor's front and depth.

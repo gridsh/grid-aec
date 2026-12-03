@@ -6,7 +6,7 @@
  *
  * Pure: plans and patches in, problems and figures out.
  */
-import { dot, sub, tolerance, validatePlan, type FloorPlan } from '@ongrid/floorplan/geometry'
+import { dot, RAMP_PLACE_CODES, sub, tolerance, validatePlan, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { insideAcross, moveRoomSide, type Patch } from './edits'
 import { EditRefused } from './refused'
 import { roomSide } from './sideNames'
@@ -29,12 +29,13 @@ export type ProblemsOf = (patch: Patch) => DrawingIssue[]
  * off the stride (LVL-48), a question
  * the stair's tools answer with, never a refusal; (ARE-118) a bay's place against the walls,
  * columns, doorways and rooms round it, which `grid check` says; a door flows of different kinds share
- * (CMD-99), which `grid_draw_flow` answers with; and a ramp's change of grade or a profile that does
+ * (CMD-99), which `grid_draw_flow` answers with; (CMD-125) a ramp's place against what stands round it,
+ * which `grid check` says; and a ramp's change of grade or a profile that does
  * not fit its run (LVL-45), which the answer gives with the length it needs.
  */
 const RAMP_MAY_ADD = new Set(['plan/ramp-grade-change', 'plan/ramp-profile-length-differs', 'plan/ramp-profile-rise-differs'])
 const BAY_PLACE = new Set(['plan/bay-in-wall', 'plan/bay-on-column', 'plan/bay-blocks-doorway', 'plan/bay-in-room', 'plan/bay-outside-rooms'])
-const MAY_ADD = (issue: DrawingIssue): boolean => issue.severity !== 'error' && (issue.code.startsWith('item/') || BAY_PLACE.has(issue.code) || issue.code === 'floor/out-of-line' || issue.code === 'floor/set-back' || issue.code === 'floor/split-level' || issue.code === 'wall/kind-differs' || RAMP_MAY_ADD.has(issue.code) || issue.code === 'stair/going-short' || issue.code === 'stair/steps-off-stride' || issue.code === 'plan/flows-share-door')
+const MAY_ADD = (issue: DrawingIssue): boolean => issue.severity !== 'error' && (issue.code.startsWith('item/') || BAY_PLACE.has(issue.code) || RAMP_PLACE_CODES.has(issue.code) || issue.code === 'floor/out-of-line' || issue.code === 'floor/set-back' || issue.code === 'floor/split-level' || issue.code === 'wall/kind-differs' || RAMP_MAY_ADD.has(issue.code) || issue.code === 'stair/going-short' || issue.code === 'stair/steps-off-stride' || issue.code === 'plan/flows-share-door')
 
 /**
  * The drawing's problems after a change that it did not have before, of any severity, matched

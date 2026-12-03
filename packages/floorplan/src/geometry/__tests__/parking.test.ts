@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { parseFloorPlan } from '../../types/floorplan'
 import { bayFootprint, baysOnFloor, planBayCounts, planRamps, rampsOnFloor } from '../parking'
 import { validatePlan } from '../validate'
+import { RAMP_PLACE_CODES } from '../rampChecks'
 import { planForFloor } from '../floors'
 import { groundLevel } from '../ground'
 import { indexPlan } from '../plan'
@@ -12,7 +13,8 @@ import { roomArea } from '../room'
 import { BASEMENT_RAMP, basementBays, basementCarPark } from '../../test-support/parking'
 
 /** ARE-118: a bay against the walls, columns, doorways and rooms round it is `bayChecks.test.ts`'s. */
-const PLACE = new Set(['plan/bay-in-wall', 'plan/bay-on-column', 'plan/bay-blocks-doorway', 'plan/bay-in-room', 'plan/bay-outside-rooms'])
+/** CMD-125: a ramp against what stands round it is `rampChecks.test.ts`'s. */
+const PLACE = new Set(['plan/bay-in-wall', 'plan/bay-on-column', 'plan/bay-blocks-doorway', 'plan/bay-in-room', 'plan/bay-outside-rooms', ...RAMP_PLACE_CODES])
 
 const codes = (plan: ReturnType<typeof basementCarPark>, prefix: string) =>
   validatePlan(plan)
