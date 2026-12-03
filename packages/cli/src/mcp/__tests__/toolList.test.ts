@@ -115,6 +115,8 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * VEW-126: grid_export's usdz fits under these ceilings (measured all 59,545).
  * SHT-41: the title block's client, architect, number, revision and phase fit under these ceilings (measured all 59,588).
  * CMD-132: MEASURE-ME
+ * CMD-132: grid_areas' french_figures (the person's figures for France's habitable, lot and floor areas) fits under these ceilings
+ * (measured all 59,487).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_600, view: 11_200, areas: 7_500, write: 10_300, edit: 32_100 }
  * CMD-132: areas 100 more, to 7,400 (measured 7,336), for grid_areas' french_figures (the person's figures for France's
