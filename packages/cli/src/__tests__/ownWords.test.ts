@@ -278,6 +278,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-129: seven more, of=homes's fields.
   // CMD-94: three more, grid_count's thenBy, ratios and notNumbers.
   // VEW-103: ten more, a robot map's fields. CMD-132: one more, frenchAreas.
+  // CMD-132: one more, frenchAreas.
   'packages/cli/src/mcp/outputFields.ts': [523, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
@@ -323,17 +324,17 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-96: four more, the into and measured_to fields' descriptions and refusals.
   'packages/cli/src/mcp/outdoorRulesArg.ts': [16, 'tools'],
   // CMD-133: two more, the page's mark and unmark.
+  'packages/cli/src/mcp/previewTools.ts': [46, 'tools'],
+  'packages/cli/src/mcp/frenchFiguresArg.ts': [11, 'tools'],
   // CMD-133: grid_marks, its description, arguments, answers and refusals, and the page's mark argument.
   // CMD-134: three more, the page's ask argument and a request in grid_marks' description.
+  'packages/cli/src/mcp/marksTool.ts': [22, 'tools'],
   // CMD-133: the marks in words for the agent, and the refusals of a mark, an id or an answer.
   // CMD-134: one more, what a request asks the agent to do.
-  // CMD-134: a drag turned into a request, its words and refusals.
-  'packages/cli/src/mcp/previewTools.ts': [46, 'tools'],
-  'packages/cli/src/mcp/marksTool.ts': [22, 'tools'],
   'packages/cli/src/personMarks/change.ts': [9, 'tools'],
+  // CMD-134: a drag turned into a request, its words and refusals.
   'packages/cli/src/personMarks/ask.ts': [16, 'tools'],
   'packages/cli/src/personMarks/record.ts': [9, 'tools'],
-  'packages/cli/src/mcp/frenchFiguresArg.ts': [11, 'tools'],
   // CMD-7: its instructions' paragraphs are in guide/paragraphs.ts now.
   'packages/cli/src/mcp/protocol.ts': [14, 'agent'],
   // ARE-14: one more, grid_areas' description of the party walls, free floor and outdoor_rules.
@@ -390,6 +391,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // schedule's products and variants described.
   // CMD-130: one more, grid_areas' shared_coefficient.
   // CMD-94: five more, grid_count's then_by and per, their refusals and the text a sum did not add, less the colour lines moved to quantities/colourBy.ts.
+  // CMD-132: one more, grid_areas' line on France's areas.
   'packages/cli/src/mcp/readTools.ts': [495, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
@@ -1130,8 +1132,6 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // viewer/page/previewPage.ts 4, geometry/tolerances.ts 1), within the ceiling (odd/tasks/CMD-133.md).
     // and CMD-134 23: a drag turned into a request (personMarks/ask.ts 16, personMarks/change.ts 1,
     // mcp/marksTool.ts 3, viewer/page/previewPage.ts 2, geometry/tolerances.ts 1) (odd/tasks/CMD-134.md).
-    // and CMD-132 8: France's area records (checks/figures.ts 6), grid_areas's line in the description and its
-    // output field (mcp/readTools.ts 1, mcp/outputFields.ts 1), within the ceiling (odd/tasks/CMD-132.md).
     expect(left).toBeLessThanOrEqual(3047)
   })
 

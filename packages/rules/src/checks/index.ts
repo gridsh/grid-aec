@@ -31,8 +31,6 @@ export {
   HOME_AREA_DOCUMENTS
 } from './figures'
 export type { ConfirmedFigure, HomeAreaDocument, HomeAreaNames, MeasuringDocument, TableNames } from './figures'
-  FRENCH_AREA_MEASURES
-  MEASURING_DOCUMENTS
 export type { BuildingKind, FigureKey, FigureSpec, FigureUnit, Provenance, SourceCitation, Verification, VerificationStatus } from './figures'
 export { figuresFromSheet } from './fromSheet'
 export {
