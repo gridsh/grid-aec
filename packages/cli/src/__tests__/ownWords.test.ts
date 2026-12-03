@@ -277,7 +277,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-126: one more, columns as a count (grid_compare's options) or a list.
   // CMD-129: seven more, of=homes's fields.
   // CMD-94: three more, grid_count's thenBy, ratios and notNumbers.
-  // VEW-103: ten more, a robot map's fields. CMD-132: one more, frenchAreas.
   // CMD-132: one more, frenchAreas.
   'packages/cli/src/mcp/outputFields.ts': [523, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
