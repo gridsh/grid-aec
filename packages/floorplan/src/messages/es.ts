@@ -5323,6 +5323,7 @@ export const es: Messages = {
   'edit.curveRoom.refused.shallow': 'Una estancia de {depth} m de fondo deja muy poco interior: cada lado necesita al menos 0,50 m.',
   'edit.curveRoom.refused.tooDeep': 'Una estancia de {depth} m de fondo hacia el centro del muro curvo {wall}, de radio {radius} m, pasaría de su centro.',
   'edit.curveRoom.refused.inTheWay': '{openings} están en el tramo de curva que cubre la estancia nueva: pase in_the_way remove para quitarlos, o keep para conservarlos entre las dos estancias.',
+  'edit.curveRoom.refused.posts': 'Los postes en la curva lejana de una habitación a lo largo de una curva aún no se dibujan: use edge open o railing.',
   'edit.curveRoom.refused.passMeets': 'El hueco entre las estancias se solaparía con lo que se conserva ahí: pase in_the_way remove, o un opening_width menor.',
   'edit.square.curvedLeft.one': 'El muro curvo {walls} se deja como está: escuadrar solo gira muros rectos.',
   'edit.square.curvedLeft.many': 'Los muros curvos {walls} se dejan como están: escuadrar solo gira muros rectos.',

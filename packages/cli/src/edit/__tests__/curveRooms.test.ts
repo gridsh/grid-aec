@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { curveFault, validatePlan } from '@ongrid/floorplan/geometry'
+import { curveFault, planAreaFigures, validatePlan } from '@ongrid/floorplan/geometry'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 import { surveyPlan } from '../../quantities/survey'
@@ -157,6 +157,43 @@ describe('a room built along a curve (CMD-135)', () => {
     expect(pass.offset).toBeCloseTo(1.5 - 0.75, 3)
     expect(after.rooms.find((r) => r.id === 'wedge')!.boundary.filter((id) => after.walls.find((w) => w.id === id)!.arc !== undefined)).toHaveLength(3)
     expect(after.openings.some((o) => o.wall === 'arcade-curve' && o.type === 'door')).toBe(true)
+  })
+
+  it('builds outdoor space along the wedge\'s curve, open or railed, outside the gross internal area (CMD-136)', async () => {
+    const open = await b.call('grid_add_room', { plan: 'quarter.json', room: 'deck', name: 'Deck', against: 'wedge', curve: 'curve', at: 2, width: 3, depth: 2, in_the_way: 'remove', outdoor: 'terrace', out: 'deck.json' })
+    expect(open.isError, open.text).toBe(false)
+    expect(open.text).toContain('"Deck" is outdoor space (terrace) with no roof')
+    const after = written('deck.json')
+    drawn(after)
+    const deck = after.rooms.find((r) => r.id === 'deck')!
+    expect(deck.outdoor).toBe('terrace')
+    const outer = after.walls.find((w) => w.id === 'deck-curve')!
+    expect(outer.virtual).toBe(true)
+    expect(outer.arc!.centre).toEqual([0, 0])
+    expect(Math.hypot(outer.start[0], outer.start[1])).toBeCloseTo(7.1, 3)
+    const between = after.walls.find((w) => deck.boundary.includes(w.id) && w.arc !== undefined && w.id !== 'deck-curve')!
+    expect(between.kind).toBe('exterior')
+    const gross = (p: FloorPlan): number => planAreaFigures(p).grossInternal.area ?? 0
+    expect(gross(after)).toBeCloseTo(gross(parseFloorPlan(quarter)), 1)
+
+    const railed = await b.call('grid_add_room', { plan: 'quarter.json', room: 'deck', name: 'Deck', against: 'wedge', curve: 'curve', at: 2, width: 3, depth: 2, in_the_way: 'remove', outdoor: 'balcony', roofed: 'yes', edge: 'railing', railing_height: 1.1, out: 'railed.json' })
+    expect(railed.isError, railed.text).toBe(false)
+    const rail = written('railed.json')
+    drawn(rail)
+    expect(rail.walls.find((w) => w.id === 'deck-curve')).toMatchObject({ railing: true, height: 1.1 })
+    expect(rail.rooms.find((r) => r.id === 'deck')).toMatchObject({ outdoor: 'balcony', roofed: true })
+  })
+
+  it('still refuses what is unsafe along a curve: posts, a far door, railing without a height', async () => {
+    const base = { plan: 'quarter.json', room: 'deck', name: 'Deck', against: 'wedge', curve: 'curve', at: 2, width: 3, depth: 2, in_the_way: 'remove', outdoor: 'terrace', out: 'refused.json' }
+    const posts = await b.call('grid_add_room', { ...base, edge: 'posts' })
+    expect(posts.isError).toBe(true)
+    expect(posts.text).toContain('Posts on the far curve')
+    const door = await b.call('grid_add_room', { ...base, door_width: 1 })
+    expect(door.isError).toBe(true)
+    expect(door.text).toContain('door_width puts a door in the far side')
+    const rail = await b.call('grid_add_room', { ...base, edge: 'railing' })
+    expect(rail.isError).toBe(true)
   })
 
   it('refuses a room on a side of the curve another room takes', async () => {
