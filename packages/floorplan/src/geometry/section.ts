@@ -99,6 +99,7 @@ import { sectionClear, type SectionClear } from './clearHeight'
 import { isItemKind, itemRoom, itemSolid, roomShapes } from './items'
 import { roomZones } from './zones'
 import { planWallSides, stretchAt } from './exposure'
+import { openingCutDetail } from './sectionOpenings'
 import { planMarks } from './marks'
 import { cutOutline, inPieces, piecesAsRings, ringOf, union } from './polygons'
 import { limit, tolerance } from './tolerances'
@@ -180,6 +181,8 @@ export interface SectionFace {
   /** The face with its doors and windows open; a face seen edge-on is one line, its `edge`. */
   readonly pieces: readonly SectionPiece[]
   readonly edge: readonly [Vec2, Vec2] | null
+  /** SHT-48: the doors and windows open in it, drawn as what stands in them; left out when it has none. */
+  readonly openings?: readonly SectionFaceOpening[]
 }
 
 /** Where a level stands, and whether the plan says so. */
@@ -294,6 +297,20 @@ export interface SectionOpening {
   readonly from: number
   readonly to: number
   /** In metres from the datum, as the levels are: the floor's level plus the opening's sill, and plus its height. */
+  readonly sill: number
+  readonly head: number
+  /** SHT-48: which side across the section is outside where the line cuts its wall, when the wall has an outside there: the sill projects that way. */
+  readonly outside?: 'left' | 'right'
+  /** SHT-48: the line runs along its wall, so the cut shows the opening's width and not the wall's thickness. */
+  readonly along?: true
+}
+
+/** SHT-48: a door or window seen in a face beyond the cut: where across the section, and its sill and head levels. */
+export interface SectionFaceOpening {
+  readonly id: string
+  readonly type: Opening['type']
+  readonly from: number
+  readonly to: number
   readonly sill: number
   readonly head: number
 }
@@ -702,7 +719,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     outward: Vec2,
     y0: number,
     y1: number,
-    holes: readonly { readonly a: Vec2; readonly b: Vec2; readonly y0: number; readonly y1: number }[] = [],
+    holes: readonly { readonly a: Vec2; readonly b: Vec2; readonly y0: number; readonly y1: number; readonly opening?: { readonly id: string; readonly type: Opening['type'] } }[] = [],
     // LVL-20: a wall's top as the roof leaves it, from its floor's level `base`: the face stands under it.
     top: { readonly wall: Wall; readonly profile: readonly WallTopPoint[]; readonly base: number } | null = null
   ): void => {
@@ -753,16 +770,19 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
       if (cut === null || cut.length === 0) return
       body = cut
     }
+    const seen: SectionFaceOpening[] = []
     const cutters = holes.flatMap((hole) => {
       const h0 = Math.max(x0, Math.min(across(frame, hole.a), across(frame, hole.b)))
       const h1 = Math.min(x1, Math.max(across(frame, hole.a), across(frame, hole.b)))
       const top = Math.min(hole.y1, y1)
       const foot = Math.max(hole.y0, y0)
-      return h1 - h0 > none && top - foot > none ? [[ringOf(rect(snap, h0, h1, foot, top))]] : []
+      if (!(h1 - h0 > none && top - foot > none)) return []
+      if (hole.opening !== undefined) seen.push({ id: hole.opening.id, type: hole.opening.type, from: snap(h0), to: snap(h1), sill: snap(foot), head: snap(top) })
+      return [[ringOf(rect(snap, h0, h1, foot, top))]]
     })
     const pieces = piecesAsRings(cutters.length === 0 ? body : (cutOutline('difference', body, cutters) ?? body))
     if (pieces.length === 0) return
-    faces.push({ kind, id, floor, depth: (da + db) / 2, pieces, edge: null })
+    faces.push({ kind, id, floor, depth: (da + db) / 2, pieces, edge: null, ...(seen.length === 0 ? {} : { openings: seen }) })
   }
 
   /**
@@ -814,11 +834,13 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
       const wall = whole.wall
       const openings = whole.openings
       const ends = joints.get(wall.id) ?? SQUARE_ENDS
+      const wallOutside = outsideAt(frame, wall, sides)
       // VEW-89: each door and window the line cuts through, for the section's dimension chains.
       for (const o of openings) {
         if (o.width <= none) continue
         for (const [x0, x1] of inside(frame, [wallSlicePolygon(wall, Math.max(0, o.offset), o.offset + o.width, ends)])) {
-          cutOpenings.push({ id: o.id, floor: floor.id, type: o.type, from: snap(x0), to: snap(x1), sill: snap(base + o.sill), head: snap(base + o.sill + o.height) })
+          const detail = openingCutDetail(frame, wall, wallOutside)
+          cutOpenings.push({ id: o.id, floor: floor.id, type: o.type, from: snap(x0), to: snap(x1), sill: snap(base + o.sill), head: snap(base + o.sill + o.height), ...detail })
         }
       }
       if (wall !== part) {
@@ -981,7 +1003,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
         a: add(pointAlong(axis, Math.max(0, o.offset)), scale(axis.normal, offset)),
         b: add(pointAlong(axis, Math.min(total, o.offset + o.width)), scale(axis.normal, offset)),
         y0: base + o.sill,
-        y1: base + o.sill + o.height
+        y1: base + o.sill + o.height,
+        opening: { id: o.id, type: o.type }
       }))
     const cutTo = profile === null ? null : { wall, profile, base }
     face('wall', wall.id, floor, l0!, l1!, axis.normal, foot, top, holesOn(half), cutTo)
@@ -1013,7 +1036,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
             a: side(offset, wallPointAt(wall, Math.max(segment.from, o.offset))),
             b: side(offset, wallPointAt(wall, Math.min(segment.to, o.offset + o.width))),
             y0: base + o.sill,
-            y1: base + o.sill + o.height
+            y1: base + o.sill + o.height,
+            opening: { id: o.id, type: o.type }
           }))
       const l0 = side(half, segment.start)
       const l1 = side(half, segment.end)

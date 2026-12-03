@@ -33,7 +33,7 @@ describe('the chains of a section through the two-floor house', () => {
   const chains = sectionChains(section)
 
   it('gives the window the line cuts, with its sill and head levels', () => {
-    expect(section.openings).toEqual([{ id: 'win_k', floor: 'ground', type: 'window', from: 1.9, to: 2.1, sill: 0.9, head: 2.1 }])
+    expect(section.openings).toEqual([{ id: 'win_k', floor: 'ground', type: 'window', from: 1.9, to: 2.1, sill: 0.9, head: 2.1, outside: 'left' }])
   })
 
   it('draws three vertical chains on the left and two along the cut, nearest first', () => {
