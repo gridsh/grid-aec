@@ -1707,7 +1707,7 @@ sections, so they keep their scale.
 
 It takes `--png`, `--out`, `--look` and `--scale` (PNG only), as a plan does, and the label in its
 corner. It refuses `--3d`, `--view`, `--section` and `--floor` (a facade shows every floor),
-what belongs to a floor plan (`--ids`, `--colour`, `--key`, `--units`, `--decimal`), any
+what belongs to a floor plan (`--ids`, `--labels`, `--key`, `--units`, `--decimal`), any
 `--hide` word but `dimensions` and any `--marks` word but `openings`, by name. Stairs
 stand inside and are not seen; a garden wall that bounds no room or outdoor space is not drawn. Under a roof a
 floor states (LVL-6), each outside wall is drawn up to the roof, whatever height it states
