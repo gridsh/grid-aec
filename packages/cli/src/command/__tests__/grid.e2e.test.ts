@@ -681,6 +681,9 @@ describe('the built file', () => {
     // 1,700 kB since MSG-46: a description of every plan-file property in the plan's JSON Schema
     // took it to 1,634,980 bytes, again with no new dependency, and the cards still to merge add
     // more. Set once with room for them; raised on purpose, as CMD-58 says.
-    expect(statSync(bundle).size).toBeLessThan(1_700_000)
+    // 1,800 kB since CMD-132: France's habitable, lot and floor areas took it past 1,700 kB
+    // (1,705,278 bytes), again with no new dependency, and the cards still to merge (what a place
+    // sees, the curve edits) add more. Set once with room for them; raised on purpose, as CMD-58 says.
+    expect(statSync(bundle).size).toBeLessThan(1_800_000)
   })
 })
