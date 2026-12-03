@@ -590,6 +590,8 @@ export const es: Messages = {
   'issue.wall/overrun.theirs': 'Si en cambio el muro {other} debe llegar a {at}, lleve su {end} hasta ahí.',
   'issue.wall/overrun.opening':
     'Un hueco del muro queda más allá de la esquina, así que Grid no propone ningún cambio. Si el muro debe seguir ahí, no haga caso de este aviso.',
+  'issue.wall/made-by-writer':
+    'Grid lo hizo al escribir el plano a partir del texto de estancias, así que no es un error de un levantamiento, y los muros dibujados encima solo se suman. Cambie el texto de estancias y vuelva a escribirlo.',
   'issue.wall/duplicate': '{gone} está encima {kept} a lo largo de {length} m: el dibujo y cada exportación muestran ese tramo dos veces.',
   'issue.wall/duplicate.remove': 'elimine {gone}{relisted}{then}',
   'issue.wall/duplicate.relist.one': ', e indique {kept} en su lugar en la estancia {rooms}',
