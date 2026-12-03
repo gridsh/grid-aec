@@ -358,6 +358,8 @@ export function askPlan(survey: Survey, options: { readonly items?: boolean; rea
     if (counts === undefined || counts === null) return null
     if (part.kind === 'room') return counts.get(part.id) ?? 0
     return parts.filter((p) => p.kind === 'room' && p.floor === part.id).reduce((sum, p) => sum + (counts.get(p.id) ?? 0), 0)
+  }
+
   // CNT-76: each floor's finished floor level, its height over the ground and its freeboard, worked out once and only when asked.
   let levels: Map<string, { elevation: number; 'height above ground': number; freeboard: number | null }> | null = null
   const floorLevels = (): Map<string, { elevation: number; 'height above ground': number; freeboard: number | null }> => {
@@ -372,6 +374,7 @@ export function askPlan(survey: Survey, options: { readonly items?: boolean; rea
         if (level === undefined || !Number.isFinite(level)) continue
         levels.set(id, { elevation: settle(level), 'height above ground': settle(above.get(id) ?? 0), freeboard: flood === null ? null : settle(level - flood.level) })
       }
+    }
     return levels
   }
 
