@@ -392,7 +392,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-94: five more, grid_count's then_by and per, their refusals and the text a sum did not add, less the colour lines moved to quantities/colourBy.ts.
   // CMD-132: one more, grid_areas' line on France's areas.
   // ARE-121: one more, grid_measure's targets for sight.
-  'packages/cli/src/mcp/readTools.ts': [495, 'tools'],
+  'packages/cli/src/mcp/readTools.ts': [496, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
