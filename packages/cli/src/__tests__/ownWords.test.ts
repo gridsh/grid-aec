@@ -399,15 +399,15 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-132: one more, grid_areas' line on France's areas.
   // ARE-121: one more, grid_measure's targets for sight.
   // SHT-45: two more, grid_view's refusal of a section's or a facade's colour and a facade's line coloured by use.
-  'packages/cli/src/mcp/readTools.ts': [496, 'tools'],
+  'packages/cli/src/mcp/readTools.ts': [498, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
   'packages/cli/src/mcp/siteAnswer.ts': [21, 'tools'],
   // CMD-82: the stage argument, and the stages of the work set and listed.
-  // SHT-45: grid_view kind=stack's answer.
   'packages/cli/src/mcp/stageArg.ts': [2, 'tools'],
   'packages/cli/src/mcp/stagesTools.ts': [51, 'tools'],
+  // SHT-45: grid_view kind=stack's answer.
   'packages/cli/src/mcp/stackAnswer.ts': [15, 'tools'],
   // ARE-75: the state argument the reading tools share, and grid_view's demolition and proposed plans.
   'packages/cli/src/mcp/stateArg.ts': [2, 'tools'],

@@ -129,7 +129,6 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * onto the page or a given angle.
  * ARE-132: grid_measure's route across the site and its speed fit under these ceilings (measured all 61,583, areas 8,200).
  * SHT-45: MEASURE-ME
- * SHT-45: grid_view's kind=stack and sections and facades coloured by use fits under these ceilings (measured all 59,548).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 61_600, view: 11_200, areas: 8_200, write: 10_300, edit: 33_300 }
 
