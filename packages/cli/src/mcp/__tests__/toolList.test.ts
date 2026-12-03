@@ -152,6 +152,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * LVL-51 (grid_set's from), CMD-123 (grid_measure's sides) and MSG-51 fit under these ceilings, merged together (measured all 62,555,
  * areas 8,204, edit 33,576).
  * VEW-139: MEASURE-ME
+ * VEW-139: grid_set_colours (the plan's own colours for a field) fits under these ceilings (measured all 59,886).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 62_600, view: 11_500, areas: 8_300, write: 10_700, edit: 33_600 }
 
