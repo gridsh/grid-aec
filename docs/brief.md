@@ -187,7 +187,7 @@ the plan with the marker, and `grid_diff` since that marker lists the brief's ch
 
 The figures under `figures` are the person's, not a code's or a standard's. The file holds them
 under the heading "The person's own figures: theirs, not from any code or standard.", and every
-answer lists them under it. Grid knows five sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), and the clear floor round the beds (CNT-66), each flat's gross area (CMD-130), and a lift car (LVL-41):
+answer lists them under it. Grid knows five sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), the clear floor round the beds (CNT-66), each flat's gross area (CMD-130), a lift car (LVL-41) and the whole plan's gross area (ARE-122):
 
 | Figure | Measured as | Short of it |
 |---|---|---|
@@ -209,6 +209,29 @@ answer lists them under it. Grid knows five sizes, all in metres, four site limi
 | `bed_side_clear`, `bed_foot_clear` | CNT-66: metres, the clear floor square out from each side (left and right) or the foot of every bed, over its whole length, to the nearest wall face, room edge, column or standing item, as `grid_measure what=beds` gives it; a line for each side short of it, naming the bed, its room and what bounds it | less |
 | `window_sill` | ARE-119: the sill of every window above its floor; 0 for windows down to the floor | higher |
 | `gross_area` | CMD-130: m², each flat's gross area as it is quoted where the plan will be built: in China its building area, with its share of the common parts by the `shared_coefficient` the figure carries, else the common parts as drawn ([areas.md](areas.md#a-flat-in-china)); elsewhere its area to the middle of its party walls and the outside face of its outer walls; with no flats listed, the whole plan's gross external area. One line, the flats short of it named | less |
+| `plan_gross_area` | ARE-122: about this many m², the whole plan's gross internal or gross external area by `measure`, as `grid_areas` gives it, met within `tolerance` per cent (5 when left out) | further than the tolerance, short or over |
+
+**A total area** (ARE-122): when the person gives only a total ("112.0 m² in all", from a
+listing), keep it as `plan_gross_area`, never as rooms Grid would have to invent:
+
+```json
+"plan_gross_area": { "value": 112, "measure": "gross_internal", "tolerance": 5, "level": "must", "source": "given", "quote": "112.0 m2 in total" }
+```
+
+`measure` names the rule, `gross_internal` (inside the outside walls) or `gross_external` (to their
+outside face, [areas.md](areas.md)); left out, the one usual for the plan's place, else gross
+internal, and the line says it was assumed, for the person to confirm. The line says the figure
+asked, the area drawn, how far short or over it is, and where the drawn floor goes beyond the
+rooms: the walls (every wall for gross external, the inner walls for gross internal), the
+circulation (rooms used as corridor or stair) and the floor no room claims, with columns, rooms
+named outside and overlaps only when there are some. The parts add up to the area drawn:
+
+```text
+missed (must): gross internal area of the whole plan asked about 112 m² (within 5%), drawn 67.91 m², 44.09 m² short of it. Beyond the rooms' 56.00 m², the drawn floor goes to the walls 2.31 m², circulation 9.60 m² and floor no room claims 0.00 m². A total names no rooms: grow the rooms drawn or the circulation, or ask the person, rather than add rooms the brief does not list or shrink the ones it does.
+```
+
+A floor drawn only as an outline, with no walls, gives the area with no split; a gross area Grid
+cannot work out is an open line saying why.
 
 **A figure for some rooms, uses, a fact or a way** (ARE-69): `door_width`, `corridor_width`,
 `turning_circle`, `step`, `ceiling_height`, `bed_side_clear`, `bed_foot_clear` and `window_sill` (ARE-119, a window counted for the rooms it opens from) take `rooms` (by name), `uses`, `fact` (as on a room
