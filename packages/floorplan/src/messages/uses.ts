@@ -231,6 +231,7 @@ export const USE_LABELS: Readonly<Record<ShippedLanguage, Readonly<Record<RoomUs
     corridor: '廊下',
     stair: '階段',
     lift: 'エレベーター',
+    shaft: 'パイプシャフト',
     storage: '収納',
     plant: '機械室',
     parking: '駐車場',

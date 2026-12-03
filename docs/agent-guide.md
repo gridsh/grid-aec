@@ -120,7 +120,7 @@ The word after a room's name is its use, one of the words in the table below. A 
 | `corridor` | `hallway`, `passage`, `landing`, `lobby`, `circulation` | `pasillo`, `Flur`, `couloir`, `廊下`, `vestíbulo`, `recibidor`, `distribuidor`, `Diele`, `dégagement`, `走廊`, `过道`, `玄关`, `通路` |
 | `stair` | `stairs`, `staircase`, `stairwell` | `escalera`, `Treppenhaus`, `escalier`, `階段`, `escaleras`, `Treppe`, `楼梯`, `階段室` |
 | `lift` | `elevator` | `ascensor`, `Aufzug`, `ascenseur`, `エレベーター`, `elevador`, `电梯` |
-| `shaft` | `riser`, `duct`, `chase` | `patinillo`, `Installationsschacht`, `gaine` |
+| `shaft` | `riser`, `duct`, `chase` | `patinillo`, `Installationsschacht`, `gaine`, `パイプシャフト` |
 | `storage` | `store`, `stockroom`, `warehouse`, `closet`, `cupboard`, `pantry`, `larder`, `wardrobe`, `archive` | `almacén`, `Abstellraum`, `rangement`, `収納`, `trastero`, `despensa`, `alacena`, `bodega`, `vestidor`, `Speisekammer`, `cellier`, `placard`, `储藏室`, `储物间`, `衣帽间`, `納戸`, `物置`, `倉庫`, `クローゼット`, `押入れ` |
 | `plant` | `plantroom`, `boiler` | `instalaciones`, `Technikraum`, `local technique`, `機械室`, `cuarto de máquinas`, `Heizraum`, `chaufferie` |
 | `parking` | `garage`, `carpark` | `aparcamiento`, `Stellplatz`, `stationnement`, `駐車場`, `garaje`, `cochera`, `车库`, `車庫`, `ガレージ` |
