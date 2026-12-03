@@ -313,7 +313,7 @@ export async function makeDrawing(project: Project, planFile: string, request: D
   const { drawingSheetFiles, sheetMeasure } = await import('./drawingFiles')
   let set: DrawingSet
   try {
-    set = drawingSheets(loaded, { ...request, ...(floor === undefined ? {} : { floor }) }, { project: projectName, ...(words?.drawing === undefined ? {} : { drawing: words.drawing }), ...(words?.floors === undefined ? {} : { floorWords: words.floors }), date: sheetDay(date), language: lang, measure: await sheetMeasure() })
+    set = drawingSheets(loaded, { ...request, ...(floor === undefined ? {} : { floor }) }, { project: projectName, ...(words?.drawing === undefined ? {} : { drawing: words.drawing }), ...(words?.floors === undefined ? {} : { floorWords: words.floors }), titleWords: words, date: sheetDay(date), language: lang, measure: await sheetMeasure() })
   } catch (error) {
     if (error instanceof DrawingDoesNotFit) throw new PlanRefused(error.message)
     throw error

@@ -41,7 +41,8 @@ const AREA_COLUMN = 64
 const PLAN_SCALE = 4
 /** SHT-23: an elevations or sections page's title block, its width and its rows' heights, and the scale bar's row, in points. */
 const BLOCK = { width: 330, rows: [34, 28, 30] } as const
-const BLOCK_HEIGHT = BLOCK.rows.reduce((a, b) => a + b, 0)
+/** SHT-41: the rows when the block carries the person's own fields in one more row, each a little lower, so it keeps clear of the scale bar. */
+const BLOCK_WITH_FIELDS = [28, 24, 24, 26] as const
 
 type Ctx = SKRSContext2D
 type Canvas = typeof import('@napi-rs/canvas')
@@ -448,27 +449,42 @@ async function drawSideDrawings(ctx: Ctx, plan: FloorPlan, picture: Extract<Shee
 
 /** SHT-23: the title block at the foot of the page's right side: project, drawing, then scale, date and status. */
 function drawTitleBlock(ctx: Ctx, block: Extract<SheetPicture, { kind: 'drawings' }>['block']): void {
+  // SHT-41: the person's own fields, all in one row under the drawing's title.
+  const fields = block.fields?.flat() ?? []
+  const rows: readonly number[] = fields.length === 0 ? BLOCK.rows : BLOCK_WITH_FIELDS
+  const height = rows.reduce((a, b) => a + b, 0)
+  const own = fields.length === 0 ? 0 : rows[2]!
   const x = A3.width - MARGIN - BLOCK.width
-  const y = LIMIT - BLOCK_HEIGHT
-  const [first, second] = BLOCK.rows
+  const y = LIMIT - height
+  const [first, second] = rows as [number, number]
   ctx.strokeStyle = INK
   ctx.lineWidth = 0.8
-  ctx.strokeRect(x, y, BLOCK.width, BLOCK_HEIGHT)
+  ctx.strokeRect(x, y, BLOCK.width, height)
   ctx.lineWidth = 0.4
   const rule = (x1: number, y1: number, x2: number, y2: number): void => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke() }
   rule(x, y + first, x + BLOCK.width, y + first)
   rule(x, y + first + second, x + BLOCK.width, y + first + second)
+  if (own > 0) rule(x, y + first + second + own, x + BLOCK.width, y + first + second + own)
   const third3 = BLOCK.width / 3
-  rule(x + third3, y + first + second, x + third3, y + BLOCK_HEIGHT)
-  rule(x + 2 * third3, y + first + second, x + 2 * third3, y + BLOCK_HEIGHT)
+  const bottom = y + first + second + own
+  rule(x + third3, bottom, x + third3, y + height)
+  rule(x + 2 * third3, bottom, x + 2 * third3, y + height)
   const cell = (label: string, value: string, cx: number, cy: number, width: number, size: number, weight: 400 | 600 = 400): void => {
     font(ctx, SANS, 7); ctx.fillStyle = QUIET; ctx.fillText(label.toUpperCase(), cx + 5, cy + 10)
     font(ctx, SANS, size, weight); ctx.fillStyle = INK
     ctx.fillText(wrapLines(ctx, value, width - 10)[0] ?? '', cx + 5, cy + 12 + size)
   }
-  cell(block.labels.project, block.project, x, y, BLOCK.width, 13, 600)
-  cell(block.labels.drawing, block.drawing, x, y + first, BLOCK.width, 11)
-  const row = y + first + second
+  cell(block.labels.project, block.project, x, y, BLOCK.width, own > 0 ? 12 : 13, 600)
+  cell(block.labels.drawing, block.drawing, x, y + first, BLOCK.width, own > 0 ? 10 : 11)
+  const share = BLOCK.width / Math.max(1, fields.length)
+  fields.forEach((field, i) => {
+    if (i > 0) rule(x + i * share, y + first + second, x + i * share, bottom)
+    // A value shrinks to its cell, down to 6 pt, before it is cut.
+    font(ctx, SANS, 8)
+    const wide = ctx.measureText(field.value).width
+    cell(field.label, field.value, x + i * share, y + first + second, share, wide <= share - 10 ? 8 : Math.max(6, Math.floor((8 * (share - 10) / wide) * 10) / 10))
+  })
+  const row = bottom
   cell(block.labels.scale, block.scale, x, row, third3, 9)
   cell(block.labels.date, block.date, x + third3, row, third3, 9)
   cell(block.labels.status, block.status, x + 2 * third3, row, third3, 9)

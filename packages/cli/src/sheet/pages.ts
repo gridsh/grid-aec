@@ -37,6 +37,7 @@ import { groupRooms } from './roomGroups'
 import { typicalFloors } from './typicalFloors'
 import { sideDrawings, type PlacedDrawing } from './sideDrawings'
 import { scaleText } from './drawingPapers'
+import { placeDate, titleFieldRows, type TitleRows } from './titleFields'
 import type { NamedSectionLine } from '@ongrid/floorplan/geometry/drawingMarks'
 import { displayFor, sqFt } from '../quantities/units'
 import { areaIn, showLength, shownAreaUnit, type Display } from '@ongrid/floorplan/types/units'
@@ -159,6 +160,8 @@ export interface TitleBlockWords {
   readonly status: string
   /** The field names, in the sheet's language. */
   readonly labels: { readonly project: string; readonly drawing: string; readonly scale: string; readonly date: string; readonly status: string }
+  /** SHT-41: the person's own rows from the client sheet's words (client, architect, number, revision, phase). */
+  readonly fields?: TitleRows
 }
 export interface SheetPage {
   readonly kind: 'cover' | 'floor' | 'summary' | 'elevations' | 'sections'
@@ -465,7 +468,7 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
     }
   })
   // When floors were folded, the area by floor and by use, so nothing a page stands for is lost.
-  return [cover, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title))]
+  return [cover, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title))]
 }
 
 /**
@@ -510,10 +513,10 @@ function areaScheduleBodies(sets: readonly string[][], setTitle: (set: readonly 
  * what the sections took that the plan does not state; the client sheet says in one line that
  * they took some, and that the check sheet lists it.
  */
-function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date: Date, w: Words, layout: SheetLayout, plan: LoadedPlan['plan']): Body[] {
+function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date: Date, w: Words, layout: SheetLayout, plan: LoadedPlan['plan'], words: SheetWords | null = null): Body[] {
   if (sides === null) return []
   const scale = scaleText(sides.scale)
-  const block = (drawing: string): TitleBlockWords => titleBlock(title, drawing, scale, date, w, plan)
+  const block = (drawing: string): TitleBlockWords => titleBlock(title, drawing, scale, date, w, plan, words)
   const page = (kind: 'elevations' | 'sections', pageTitle: string, subtitle: string, drawings: readonly PlacedDrawing[], notes: readonly string[]): Body => ({
     kind, floor: null, topLine: `${title} / ${pageTitle}`, title: pageTitle, subtitle,
     paragraphs: [], figures: [], table: null,
@@ -532,12 +535,16 @@ function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date:
 }
 
 /** SHT-23: a drawings page's title block. */
-function titleBlock(title: string, drawing: string, scale: string, date: Date, w: Words, plan: LoadedPlan['plan']): TitleBlockWords {
+function titleBlock(title: string, drawing: string, scale: string, date: Date, w: Words, plan: LoadedPlan['plan'], words: SheetWords | null = null): TitleBlockWords {
+  // SHT-41: the block's dates in the form of the place the plan states.
+  const dateOf = (day: Date): string => placeDate(day, plan) ?? dateText(day, w)
+  const fields = titleFieldRows(words, w.language, dateOf)
   return {
     project: projectWithPlace(title, plan, w.language),
     drawing,
     scale: w.say('sheet.block.scaleOn', { scale, paper: 'A3' }),
-    date: dateText(date, w),
+    date: dateOf(date),
+    ...(fields.length === 0 ? {} : { fields }),
     status: w.say('sheet.status.draft'),
     labels: {
       project: w.say('sheet.block.project'), drawing: w.say('sheet.block.drawing'), scale: w.say('sheet.block.scale'),

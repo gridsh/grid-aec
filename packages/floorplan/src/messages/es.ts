@@ -5667,6 +5667,13 @@ export const es: Messages = {
   'sheet.block.status': 'Estado',
   'sheet.block.scaleOn': '{scale} en {paper}',
   'sheet.status.draft': 'Borrador',
+  'sheet.block.client': 'Cliente',
+  'sheet.block.architect': 'Arquitecto',
+  'sheet.block.number': 'N.º de plano',
+  'sheet.block.revision': 'Revisión',
+  'sheet.block.phase': 'Fase',
+  'sheet.block.revisionDated': '{revision} del {date}',
+  'sheet.block.numberPage': '{number} ({page}/{pages})',
   'sheet.north.letter': 'N',
   'sheet.north.notStated': 'El plano no indica el norte.',
   // SHT-23: the elevations and sections pages of a client or check sheet.

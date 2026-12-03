@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { NAME_MAX } from '../planText'
-import { jsonSchemaOf, parseSheetWords, sheetWordsJsonSchema, sheetWordsProblem, SHEET_HEADLINE_MAX, SHEET_PARAGRAPH_MAX, SheetWordsRefused } from '../sheet'
+import { jsonSchemaOf, parseSheetWords, sheetWordsJsonSchema, sheetWordsProblem, SHEET_CODE_MAX, SHEET_HEADLINE_MAX, SHEET_PARAGRAPH_MAX, SheetWordsRefused } from '../sheet'
 
 const floors = ['ground', 'first']
 const ok = { version: '1', name: 'Solace House', drawing: 'Ground floor, as built', headline: 'A retreat', intro: ['One.'], floors: { ground: ['Two.'] } }
@@ -98,5 +98,37 @@ describe('sheet.json (VEW-7)', () => {
     expect(properties['drawing']).toEqual({ type: 'string', minLength: 1, maxLength: NAME_MAX })
     expect(properties['headline']).toEqual({ type: 'string', minLength: 1, maxLength: SHEET_HEADLINE_MAX })
     expect(properties['intro']!.items).toEqual({ type: 'string', minLength: 1, maxLength: SHEET_PARAGRAPH_MAX })
+  })
+})
+
+describe('the title block\'s own fields (SHT-41)', () => {
+  const titled = { version: '1', client: 'Familie Beispiel', architect: 'Studio Nordlicht', number: 'A-101', revision: 'B', revisionDate: '2026-03-14', phase: 'Entwurfsplanung' }
+
+  it('takes the client, architect, number, revision and its day, and the phase', () => {
+    expect(sheetWordsProblem(titled, floors)).toBeNull()
+    const words = parseSheetWords(titled, floors)
+    expect([words.client, words.architect, words.number, words.revision, words.revisionDate, words.phase]).toEqual(['Familie Beispiel', 'Studio Nordlicht', 'A-101', 'B', '2026-03-14', 'Entwurfsplanung'])
+  })
+
+  it('refuses each past its limit, empty, or with a line break, naming the field', () => {
+    expect(sheetWordsProblem({ version: '1', number: 'x'.repeat(SHEET_CODE_MAX + 1) }, floors)).toBe(`number is longer than ${SHEET_CODE_MAX} characters`)
+    expect(sheetWordsProblem({ version: '1', revision: '' }, floors)).toBe('revision is empty')
+    expect(sheetWordsProblem({ version: '1', client: 'a\nb' }, floors)).toMatch(/^client holds a character/)
+    expect(sheetWordsProblem({ version: '1', phase: 3 }, floors)).toBe('phase must be text')
+    expect(sheetWordsProblem({ version: '1', architect: 'x'.repeat(NAME_MAX + 1) }, floors)).toMatch(/^architect is longer/)
+  })
+
+  it('takes a revision day only as a day of the calendar, and only with a revision', () => {
+    expect(sheetWordsProblem({ version: '1', revision: 'B', revisionDate: '14.03.2026' }, floors)).toMatch(/^revisionDate must be a day written YYYY-MM-DD/)
+    expect(sheetWordsProblem({ version: '1', revision: 'B', revisionDate: '2026-02-30' }, floors)).toBe('revisionDate is not a day of the calendar')
+    expect(sheetWordsProblem({ version: '1', revisionDate: '2026-03-14' }, floors)).toMatch(/give revision/)
+  })
+
+  it('lists them in the JSON Schema a tool shows, the day with its pattern', () => {
+    const { properties } = sheetWordsJsonSchema() as { properties: Record<string, unknown> }
+    expect(properties['client']).toEqual({ type: 'string', minLength: 1, maxLength: NAME_MAX })
+    expect(properties['number']).toEqual({ type: 'string', minLength: 1, maxLength: SHEET_CODE_MAX })
+    expect(properties['revisionDate']).toEqual({ type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' })
+    expect(Object.keys(properties)).toEqual(expect.arrayContaining(['architect', 'revision', 'phase']))
   })
 })
