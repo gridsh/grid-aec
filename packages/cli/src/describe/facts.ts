@@ -20,7 +20,7 @@ import {
   floorElevations,
   floorJoins,
   isWayOut,
-  planLifts,
+  liftsOfPlan,
   floorOf,
   servedBy,
   hasWallsThrough,
@@ -313,7 +313,7 @@ export interface Connections {
   readonly stairRooms: readonly (readonly [string, string])[]
   readonly lifts: readonly (readonly [string, string])[]
   /**
-   * LVL-54: the plan's lifts (`planLifts`): each stack of lift rooms once, however many floors it
+   * LVL-54: the plan's lifts (`liftsOfPlan`): each stack of lift rooms once, however many floors it
    * serves, and each inclined lift, with its name and its floors, lowest first.
    */
   readonly liftList: readonly LiftFacts[]
@@ -358,7 +358,7 @@ function connectionsOf(plan: FloorPlan, floors: readonly FloorFacts[]): Connecti
     })),
     stairRooms: pairs('stair-room'),
     lifts: pairs('lift'),
-    liftList: planLifts(plan, found).map(({ id, name, kind, floors }) => ({ id, name, kind, floors })),
+    liftList: liftsOfPlan(plan, found).map(({ id, name, kind, floors }) => ({ id, name, kind, floors })),
     outOfLine: found.outOfLine.map((out) => ({ kind: out.kind, floors: [out.lower[0]!.floor, out.upper[0]!.floor] as const })),
     unjoined: floors.filter((floor) => floor.rooms.length > 0 && !joined.has(floor.id)).map((floor) => floor.id),
     served: empty.served,

@@ -775,7 +775,6 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
     const steps = w.steps.length === 0 ? 'no step on it that the plan shows' : `${w.steps.length === 1 ? '1 step' : `${w.steps.length} steps`}: ${w.steps.map(stepText).join('; ')}`
     const opening = (via: string): string => `${survey.facts.openings.get(via)?.type ?? 'opening'} ${q(via)}`
     const lift = w.lifts.map((ride) => `; ${liftRideSaid(ride, L, q(roomCalledById(survey, ride.board.room)), (f) => q(floorName(survey, f)), opening)}`).join('')
-    const lift = w.joins.some((j) => !isWayOut(j)) ? '; Grid measures no lift car or its doors' : ''
     const narrow = w.narrowest === null ? '' : `; its narrowest door or opening leaves ${L(w.narrowest.clear)} clear (${q(w.narrowest.via)})`
     const tell = w.cannotTell.filter((t) => !t.startsWith('whether there is a step between the ground')).map((t) => `; Grid cannot tell ${t}`).join('')
     return `${head}: ${route}; ${steps}${narrow}${lift}${tell}.`

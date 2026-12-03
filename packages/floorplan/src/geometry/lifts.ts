@@ -43,7 +43,7 @@ export interface LiftOfPlan {
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
 /** Every lift of the plan: each stack of lift rooms once, then each inclined lift, lowest first. */
-export function planLifts(plan: FloorPlan, found: FloorJoins = floorJoins(plan)): LiftOfPlan[] {
+export function liftsOfPlan(plan: FloorPlan, found: FloorJoins = floorJoins(plan)): LiftOfPlan[] {
   const floors = planFloors(plan)
   const order = new Map(floors.map((floor, i) => [floor.id, i] as const))
   const rank = (floor: string): number => order.get(floor) ?? floors.length

@@ -25,7 +25,7 @@
   `stair-lift`. No new numbered convention: stairs (LVL-3) have none, and LVL-35 added kinds the
   same way. Optional and never defaulted (version 1).
 - `packages/floorplan/src/geometry/lifts.ts` (new, the change's own module): `isLiftKind`, which
-  kinds of stair are lifts, and `planLifts`, the plan's lifts: lift rooms joined floor to floor by
+  kinds of stair are lifts, and `liftsOfPlan`, the plan's lifts: lift rooms joined floor to floor by
   `floorJoins` (its `lift` joins, read as a chain, so a stack is one lift however many floors), a
   lone lift room as a lift of one floor, and each inclined lift. Each lift has an id (its lowest
   room's, or the stair's), a name, its rooms and its floors from lowest to highest.
@@ -42,7 +42,7 @@
     ways (`access.ts`) and the describe facts read it as a lift: never a way out.
   - `tolerances.ts` and `docs/tolerances.md`: `inclinedLiftTrack`, a drawing size.
 - `packages/cli/src/describe/facts.ts` and `card.ts`: the connections carry the lifts
-  (`planLifts`); a lift of two floors or more is said by name with its lowest and highest floor.
+  (`liftsOfPlan`); a lift of two floors or more is said by name with its lowest and highest floor.
 - `packages/cli/src/brief/lines.ts`: a count asked of rooms used as a lift counts lifts: one
   room per lift, the inclined lifts added when the wish names no room.
 - Messages in `messages/en.ts` (and `es.ts`, the draft) for the new describe line and the brief's

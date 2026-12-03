@@ -15,7 +15,7 @@
  *
  * Pure: a plan and a brief in, lines out. Nothing here reads a file.
  */
-import { defaultFloor, floorElevations, floorJoins, planLifts, floorOf, groundLevel, MEASURES, planBayCounts, outdoorRoofed, planBeams, planFloors, planForFloor, planLifts, planSteps, roomFloorOffset, roomSoffit, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { defaultFloor, floorElevations, floorJoins, planLifts, liftsOfPlan, floorOf, groundLevel, MEASURES, planBayCounts, outdoorRoofed, planBeams, planFloors, planForFloor, planSteps, roomFloorOffset, roomSoffit, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import { firmBriefLine } from '../firm/pointer'
 import { lettableFigures } from '../quantities/lettable'
 import { roomGroupValue } from '../quantities/roomGroups'
@@ -263,7 +263,7 @@ function innerRooms(c: Context, room: FloorPlan['rooms'][number]): FloorPlan['ro
 }
 
 /**
- * LVL-54: the lifts a count of lift rooms means (`planLifts`): each stack of lift rooms once, and
+ * LVL-54: the lifts a count of lift rooms means (`liftsOfPlan`): each stack of lift rooms once, and
  * the inclined lifts when the wish names no room, floor or fact. Null when the rooms are not all
  * used as a lift.
  */
@@ -272,7 +272,7 @@ function liftCount(c: Context, wish: RoomWish, rooms: FloorPlan['rooms']): { cou
   if (!lift) return null
   const meant = new Set(rooms.map((room) => key(floorOf(room), room.id)))
   const whole = wish.name === null && wish.floor === null && wish.fact === null && wish.use === 'lift'
-  const lifts = planLifts(c.plan).filter((l) => (l.kind === 'inclined' ? whole : l.rooms.some((at) => meant.has(key(at.floor, at.room)))))
+  const lifts = liftsOfPlan(c.plan).filter((l) => (l.kind === 'inclined' ? whole : l.rooms.some((at) => meant.has(key(at.floor, at.room)))))
   const byId = new Map(rooms.map((room) => [key(floorOf(room), room.id), room] as const))
   // Each shaft by the lowest of its rooms the wish means.
   const lowest = lifts.flatMap((l) => l.rooms.map((at) => byId.get(key(at.floor, at.room))).flatMap((room) => (room === undefined ? [] : [room])).slice(0, 1))

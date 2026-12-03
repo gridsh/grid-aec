@@ -8,7 +8,7 @@ import type { FloorPlan, Stair } from '../plan'
 import { planStairs } from '../stairs'
 import { brokenOnFloor, validatePlan } from '../validate'
 import { floorJoins, isWayOut } from '../floorJoins'
-import { isLiftKind, planLifts } from '../lifts'
+import { isLiftKind, liftsOfPlan } from '../lifts'
 import { stairSymbol } from '../stairSymbol'
 import { flightProfile } from '../stairSection'
 import { planSection } from '../section'
@@ -20,7 +20,7 @@ import { LIFT_BLOCK_FLOORS as FLOORS, liftBlock } from '../../test-support/liftB
 
 describe('a stack of lift rooms is one lift', () => {
   it('six floors of two shafts are two lifts, each named by its rooms and serving all six floors', () => {
-    const lifts = planLifts(liftBlock())
+    const lifts = liftsOfPlan(liftBlock())
     expect(lifts.map((l) => [l.id, l.name, l.kind, l.floors.length, l.rooms.length])).toEqual([
       ['f0-a', 'Lift A', 'shaft', 6, 6],
       ['f0-b', 'Lift B', 'shaft', 6, 6]
@@ -29,14 +29,14 @@ describe('a stack of lift rooms is one lift', () => {
   })
 
   it('names a lift by its lowest room when its rooms are named floor by floor', () => {
-    const lifts = planLifts(liftBlock((f, shaft) => `Lift ${shaft} ${f}`))
+    const lifts = liftsOfPlan(liftBlock((f, shaft) => `Lift ${shaft} ${f}`))
     expect(lifts.map((l) => l.name)).toEqual(['Lift A f0', 'Lift B f0'])
   })
 
   it('a lift room joined to none is a lift of one floor', () => {
     const plan = liftBlock()
     const lone = { ...plan, rooms: plan.rooms.filter((r) => !(r.id.endsWith('-b') && r.id !== 'f3-b')) }
-    expect(planLifts(lone).map((l) => [l.id, l.floors])).toEqual([['f0-a', FLOORS], ['f3-b', ['f3']]])
+    expect(liftsOfPlan(lone).map((l) => [l.id, l.floors])).toEqual([['f0-a', FLOORS], ['f3-b', ['f3']]])
   })
 })
 
@@ -67,8 +67,8 @@ describe('an inclined lift (LVL-54)', () => {
   })
 
   it('is one of the plan\'s lifts, by its own name, between its two floors', () => {
-    expect(planLifts(plan)).toEqual([{ id: 'k', name: 'Hill lift', kind: 'inclined', rooms: [{ floor: 'ground', room: 'hall' }, { floor: 'first', room: 'landing' }], floors: ['ground', 'first'] }])
-    expect(planLifts(house(undefined))).toEqual([])
+    expect(liftsOfPlan(plan)).toEqual([{ id: 'k', name: 'Hill lift', kind: 'inclined', rooms: [{ floor: 'ground', room: 'hall' }, { floor: 'first', room: 'landing' }], floors: ['ground', 'first'] }])
+    expect(liftsOfPlan(house(undefined))).toEqual([])
   })
 
   it('is never asked about its going, as a stair is', () => {
@@ -115,7 +115,7 @@ describe('a stair-lift (LVL-54)', () => {
     expect(symbol.lines.filter((l) => l.kind === 'riser').length).toBeGreaterThan(10)
     expect(symbol.lines.filter((l) => l.kind === 'outline' && !l.closed)).toHaveLength(1)
     expect(isWayOut(floorJoins(plan).joins.find((j) => j.via === 'k')!)).toBe(true)
-    expect(planLifts(plan)).toEqual([])
+    expect(liftsOfPlan(plan)).toEqual([])
   })
 
   it('is asked about its going as a stair is', () => {
