@@ -21,7 +21,7 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, rampMesh, columnMesh, floorMesh, groundMesh, itemMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellMesh, siteMaterial, siteMesh, stairMesh, walkableMesh, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, rampMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, groundMesh, itemMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellMesh, siteMaterial, siteMesh, stairMesh, walkableMesh, wallMesh } from './mesh'
 import type { WalkablePatch } from '../walkable'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock } from '../siteScene'
@@ -271,6 +271,11 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
     if (mesh) parts.push({ name: nameOf('item', item.id), mesh, material: 'item', group: 'item', extras: extrasOf('item', item.id, floor, facts?.items.get(item.id)) })
   }
   parts.push(...parkingParts(scene, nameOf, floor))
+  // SHT-63: the facade's parts and the roof's dormers, with the shell.
+  for (const part of scene.facadeParts ?? []) {
+    const mesh = facadePartMesh(part)
+    if (mesh) parts.push({ name: nameOf('facade', part.id), mesh, material: facadePartMaterial(part.kind), group: 'shell', extras: extrasOf('facade', part.id, floor, undefined, { gridFacadePart: part.kind }) })
+  }
   for (const opening of scene.openings) {
     const own = facts?.openings.get(opening.id)
     const door = opening.type === 'door'
@@ -372,6 +377,11 @@ function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string 
   }
   // VEW-101: each ramp's sloping slab and each parking bay's painted lines.
   parts.push(...parkingParts(scene, nameOf, null))
+  // SHT-63: the facade's parts and the roof's dormers.
+  for (const part of scene.facadeParts ?? []) {
+    const mesh = facadePartMesh(part)
+    if (mesh) parts.push({ name: nameOf('facade', part.id), mesh, material: facadePartMaterial(part.kind) })
+  }
   // CNT-14: each door's and window's frame, leaves and glass, each in its kind's material.
   for (const opening of scene.openings) {
     for (const kind of OPENING_PART_KINDS) {

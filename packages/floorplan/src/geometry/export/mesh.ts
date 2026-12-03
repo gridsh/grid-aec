@@ -17,7 +17,7 @@
 import type { Vec2 } from '../vec2'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock, SiteBlockKind } from '../siteScene'
-import type { SceneColumn, SceneItem, SceneOpening, SceneRake, SceneSlab, SceneSolid, SceneStair, SceneWall, Vec3, WallBasis, WallElevation } from '../scene3d'
+import type { SceneColumn, SceneFacadePart, SceneItem, SceneOpening, SceneRake, SceneSlab, SceneSolid, SceneStair, SceneWall, Vec3, WallBasis, WallElevation } from '../scene3d'
 import type { OpeningPartKind } from '../openingParts'
 import type { WalkablePatch } from '../walkable'
 import type { SceneBay, SceneRamp } from '../parkingSolids'
@@ -387,4 +387,30 @@ export function shellMesh(solids: readonly SceneSolid[]): Mesh | null {
     }
   }
   return faces.length === 0 ? null : storable({ points, faces })
+}
+
+/**
+ * SHT-63: a part of the facade (a chimney, a dormer, a fascia, a louvre's blades ...) as one mesh:
+ * each of its convex solids closed, every face fanned into triangles from its first corner, which
+ * keeps its winding, counter-clockwise from outside.
+ */
+export function facadePartMesh(part: SceneFacadePart): Mesh | null {
+  const points: Vec3[] = []
+  const faces: Face[] = []
+  for (const solid of part.solids) {
+    for (const face of solid) {
+      if (face.length < 3) continue
+      const first = points.length
+      for (const p of face) points.push({ x: p.x, y: p.y, z: p.z })
+      for (let i = 1; i + 1 < face.length; i++) faces.push([first, first + i, first + i + 1])
+    }
+  }
+  return faces.length === 0 ? null : storable({ points, faces })
+}
+
+/** SHT-63: the material a part of the facade is drawn in: a louvre's blades as a frame, a dormer as roof, any other part as wall. */
+export function facadePartMaterial(kind: SceneFacadePart['kind']): MeshMaterial {
+  if (kind === 'louvre') return 'frame'
+  if (kind === 'dormer') return 'roof'
+  return 'wall'
 }

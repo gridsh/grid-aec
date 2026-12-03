@@ -1,8 +1,8 @@
 /**
  * VEW-95: what the plan states that an elevation does not draw, as a section lists what it took.
  *
- * An elevation draws walls, openings, slabs, roofs, columns and the ground. It draws no material,
- * no dormer, nothing below the ground, and none of the site's things or the shapes round the
+ * An elevation draws walls, openings, slabs, roofs, columns, dormers and the facade's parts
+ * (SHT-63) and the ground. It draws no material, nothing below the ground, and none of the site's things or the shapes round the
  * plan. A person or an agent who describes the picture must not call it complete while the plan
  * states such a part, so each answer lists them. Pure: the plan and its facade in, plain data
  * out, neither changed. Nothing is listed for a plan that states none of them.
@@ -17,12 +17,12 @@ import { tolerance } from './tolerances'
 import { facadePartyWalls } from './sectionContext'
 import { english, joined, name, said, withSentence, type Said } from '../messages/say'
 
-export type FacadeLeftOutKind = 'material' | 'dormer' | 'below-ground' | 'site' | 'context' | 'party-wall'
+export type FacadeLeftOutKind = 'material' | 'below-ground' | 'site' | 'context' | 'party-wall'
 
 /** One kind of stated part the elevation does not draw. */
 export interface FacadeLeftOut {
   readonly kind: FacadeLeftOutKind
-  /** What it is about: wall, opening, dormer, floor, site thing or context shape ids. */
+  /** What it is about: wall, opening, floor, site thing or context shape ids. */
   readonly ids: readonly string[]
   /** In a sentence for the answer: its English. */
   readonly words: string
@@ -46,10 +46,6 @@ export function facadeLeftOut(plan: FloorPlan, facade: Facade): readonly FacadeL
   const openings = plan.openings.filter((o) => seenOpenings.has(o.id)).map((o) => ({ id: o.id, material: openingTypeOf(plan, o)?.material }))
   const made = [...walls, ...openings].filter((part) => part.material !== undefined)
   if (made.length > 0) add('material', made.map((part) => part.id), said('drawing.facade.leftOut.material', { materials: list(unique(made.map((part) => part.material!))), ids: list(made.map((part) => part.id)) }))
-
-  // Dormers stated on a roof.
-  const dormers = (plan.floors ?? []).flatMap((floor) => (floor.roof?.dormers ?? []).map((dormer) => dormer.id))
-  if (dormers.length > 0) add('dormer', dormers, said('drawing.facade.leftOut.dormer', { ids: list(dormers) }))
 
   // Floors whose top is at or under the lowest ground: nothing below the ground is seen.
   const levels = floorElevations(plan).floors

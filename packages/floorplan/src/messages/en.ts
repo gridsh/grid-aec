@@ -628,9 +628,9 @@ export const en = {
   'issue.floor/rooflight-misplaced.outside': 'lies outside the roof',
   'issue.floor/rooflight-misplaced.acrossSlopes': 'crosses a line where two slopes of the roof meet, so it would lie in both',
   'issue.floor/dormers-not-drawn.one':
-    'The roof over floor {floor} lists a dormer: sections draw it and the headroom counts the floor under it, but the 3D model, elevations, exports and take-off do not show it yet',
+    'The roof over floor {floor} lists a dormer: sections, elevations, the 3D model and the GLB and OBJ files draw it and the headroom counts the floor under it, but the IFC and DXF files and the take-off do not show it yet',
   'issue.floor/dormers-not-drawn.many':
-    'The roof over floor {floor} lists {n} dormers: sections draw them and the headroom counts the floor under them, but the 3D model, elevations, exports and take-off do not show them yet',
+    'The roof over floor {floor} lists {n} dormers: sections, elevations, the 3D model and the GLB and OBJ files draw them and the headroom counts the floor under them, but the IFC and DXF files and the take-off do not show them yet',
   'issue.floor/dormer-misplaced': 'Dormer {dormer} in the roof over floor {floor} {problem}: it is left out',
   'issue.floor/dormer-misplaced.outside': 'does not stand wholly inside the roof',
   'issue.floor/dormer-misplaced.acrossSlopes': 'does not stand on one slope of the roof: it crosses a line where two slopes meet',
@@ -647,6 +647,9 @@ export const en = {
   'issue.floor/tower-misplaced.low': 'does not rise past the roof, its top at {top} m and the roof over it at {roof} m',
   'vault.dome': 'dome',
   'vault.barrel': 'barrel vault',
+  'issue.floor/facade-part-misplaced': 'The {kind} {part} on floor {floor} {problem}: it is left out',
+  'issue.floor/facade-part-misplaced.nowhere': 'finds no outside wall on the {side} side, within its width, to stand on',
+  'issue.floor/facade-part-misplaced.low': 'has its top no higher than its foot, which is the roof where it stands',
   // LVL-31: a roof over part of its floor that names a room not on it, or covers none of it.
   'issue.floor/roof-over-misplaced': 'The roof over floor {floor} {problem}',
   'issue.floor/roof-over-misplaced.room': 'is over room {room}, which is not a room of this floor: it is left out of what the roof covers',
@@ -2154,10 +2157,12 @@ export const en = {
   'line.floor/rooflight-misplaced.needed': 'a rooflight wholly inside the roof and on one of its slopes, clear of the ridge and the hips',
   'line.floor/rooflight-misplaced.fix':
     "Move the rooflight's middle (at) onto one slope, or make it smaller, so it neither leaves the roof nor crosses where two slopes meet. Until then it is left out.",
-  'line.floor/dormers-not-drawn.says': '{label} lists dormers that only sections and headroom show yet',
-  'line.floor/dormers-not-drawn.needed': 'dormers in every view: the 3D model, elevations, exports and take-off do not show them yet',
+  'line.floor/dormers-not-drawn.says':
+    '{label} lists dormers that the IFC and DXF files and the take-off do not show yet',
+  'line.floor/dormers-not-drawn.needed':
+    'dormers in every file: the IFC and DXF files and the take-off do not show them yet',
   'line.floor/dormers-not-drawn.fix':
-    "Sections and the headroom read the dormers. Until the other views do, a window in a dormer's face can be drawn in an outside wall raised to it; a window in the slope is a rooflight.",
+    "Sections, elevations, the 3D model, the GLB and OBJ files and the headroom read the dormers. Until the IFC and DXF files and the take-off do, count a dormer's cheeks, front and roof by hand.",
   'line.floor/dormer-misplaced.says': '{label} has a dormer that does not stand on one slope of its roof',
   'line.floor/dormer-misplaced.needed': 'a dormer whose front stands on one slope of the roof, higher than the roof there, running back up that slope inside the roof',
   'line.floor/dormer-misplaced.fix':
@@ -2173,6 +2178,9 @@ export const en = {
   'line.floor/tower-misplaced.says': '{label} has a tower that does not rise past its roof',
   'line.floor/tower-misplaced.needed': 'a tower whose top is higher than the roof where it stands',
   'line.floor/tower-misplaced.fix': 'Give the tower a top higher than the roof, or move it off the roof. Until then it is left out.',
+  'line.floor/facade-part-misplaced.says': '{label} has a part of its facade with no place to stand',
+  'line.floor/facade-part-misplaced.needed': 'a fascia, sign band, pilaster, stall riser or louvre whose width, round its at point, takes in the outside walls on the side it names, and a chimney whose top is above its foot',
+  'line.floor/facade-part-misplaced.fix': 'Name the side it stands on, move its at point along that side or make it wider; give a chimney a height above the roof where it stands. Until then it is left out.',
   // LVL-31: a roof over part of its floor.
   'line.floor/roof-over-misplaced.says': '{label} has a roof over a part of the floor that is not there',
   'line.floor/roof-over-misplaced.needed': "a roof whose over names rooms of its own floor, or an outline over some of the floor's walls",
@@ -5452,7 +5460,6 @@ export const en = {
   'drawing.section.taken.marked.one': 'The plan marks a wall cut here as assumed: {ids}.',
   'drawing.section.taken.marked.many': 'The plan marks {count} walls cut here as assumed: {ids}.',
   'drawing.facade.leftOut.material': 'The plan states {materials} for {ids}: no material is drawn.',
-  'drawing.facade.leftOut.dormer': 'The plan states dormers ({ids}): they are not drawn.',
   'drawing.facade.leftOut.belowGround': 'The plan states floors below the ground ({floors}): nothing below the ground is drawn.',
   'drawing.facade.leftOut.site': 'The site states things ({ids}): the fences, trees, paths and the rest of the ground are not drawn.',
   'drawing.facade.leftOut.context': 'The plan states shapes round it ({ids}): neighbours and other context are not drawn.',

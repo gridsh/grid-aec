@@ -1912,6 +1912,20 @@ export const TOLERANCES = {
     decides: 'How thick the walls of a tower rising past the roof are drawn (LVL-47). The plan holds no tower wall thickness.',
     basis: own
   },
+  louvreBladeSpacing: {
+    kind: 'limit',
+    value: 0.15,
+    unit: 'm',
+    decides: 'How far apart a louvre on a facade that states no number of blades has its blades, up its height (SHT-63).',
+    basis: own
+  },
+  louvreBladeThickness: {
+    kind: 'limit',
+    value: 0.04,
+    unit: 'm',
+    decides: 'How thick each blade of a louvre on a facade is drawn (SHT-63). The plan holds no blade size.',
+    basis: own
+  },
   facadeSameDepth: {
     kind: 'tolerance',
     value: 0.05,

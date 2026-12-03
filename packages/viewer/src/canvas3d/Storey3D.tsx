@@ -13,6 +13,7 @@ import { Stair3D } from './Stair3D'
 import { Column3D } from './Column3D'
 import { Parking3D } from './Parking3D'
 import { Item3D } from './Item3D'
+import { FacadePart3D } from './FacadePart3D'
 import { Opening3D } from './Opening3D'
 import { Massing3D, Shell3D } from './Shell3D'
 import { Divider3D } from './Divider3D'
@@ -233,6 +234,12 @@ export function Storey3D({
       {(scene.items ?? []).map((item) => (
         <Item3D key={`item:${item.id}`} item={item} color={palette.wallInterior} cut={storey.cut} castShadow={shadows} glow={glow} />
       ))}
+      {/* SHT-63: the facade's parts; a chimney and a dormer with the roof only. */}
+      {(scene.facadeParts ?? [])
+        .filter((part) => !part.onRoof || (roof && storey.cut === null))
+        .map((part) => (
+          <FacadePart3D key={`facade:${part.id}`} part={part} color={part.kind === 'dormer' && colors.roof !== undefined ? tone(colors.roof) : palette.wallExterior} castShadow={shadows} glow={glow} />
+        ))}
       {scene.openings.map((opening) => {
         const work = workColour(opening.id)
         return (

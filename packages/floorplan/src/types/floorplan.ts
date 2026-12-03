@@ -864,8 +864,9 @@ export const TowerSchema = z
  *
  * A sloped roof states its `pitch` in degrees, or its `ridge`, the underside's height at the top
  * (the high side of a mono-pitch roof), never both. `rooflights` are its windows. `dormers`
- * (LVL-20, `DormerSchema`) raise its underside where they stand: sections and headroom read them;
- * the 3D model, elevations, exports and take-off do not yet, and the check says so. `overhang` and
+ * (LVL-20, `DormerSchema`) raise its underside where they stand: sections, headroom, elevations
+ * and the 3D model read them (SHT-63); the IFC and DXF files and the take-off do not yet, and the
+ * check says so. `overhang` and
  * `parts` (LVL-29, `RoofOverhangSchema`, `RoofPartSchema`) carry it past the walls.
  *
  * LVL-31: `over` (`RoofOverSchema`) says what part of the floor the roof stands over; its eaves then
@@ -901,6 +902,48 @@ export const RoofSchema = z
     if (roof.ridgeRuns !== undefined && roof.shape !== 'gable') add('ridgeRuns', 'belongs to a gable roof: only a gable says which way its ridge runs')
     if (roof.shape === 'mono-pitch' && roof.highSide === undefined) add('highSide', 'is needed on a mono-pitch roof: the side of the drawing it rises to, north, east, south or west')
     if (roof.highSide !== undefined && roof.shape !== 'mono-pitch') add('highSide', 'belongs to a mono-pitch roof: only it has one high side')
+  })
+
+/**
+ * SHT-63: the parts of a facade a floor may state: a chimney stack through its roof, and on one
+ * side of its walls a fascia, a sign band, a pilaster, a stall riser or a louvre.
+ */
+export const FACADE_PART_KINDS = ['chimney', 'fascia', 'sign-band', 'pilaster', 'stall-riser', 'louvre'] as const
+
+/**
+ * SHT-63: a part of a floor's facade (`geometry/facadeParts.ts`). Heights are metres above the
+ * floor's level: `height` its top, `base` its foot. The sides are the floor's frame's, as a roof
+ * part's (LVL-29).
+ *
+ * - `chimney`: a stack at `at` (its middle on the plan), `width` along the frame's east-west sides
+ *   and `depth` across them; unstated, `base` is the roof's underside where it stands.
+ * - any other kind: on `side`, standing `depth` out from the walls' outside face, `width` along the
+ *   side round `at` (unstated, the whole side); unstated, `base` is the floor's level, except on a
+ *   fascia, a sign band and a louvre, which state it. A louvre's `blades` (unstated, one every
+ *   `louvreBladeSpacing`) are spread up its height.
+ */
+export const FacadePartSchema = z
+  .object({
+    id: text('id').pipe(z.string().min(1)),
+    kind: z.enum(FACADE_PART_KINDS),
+    side: z.enum(COMPASS_SIDES).optional(),
+    at: Vec2.optional(),
+    width: finite().positive().optional(),
+    depth: finite().positive(),
+    height: finite().positive(),
+    base: finite().optional(),
+    blades: z.number().int().positive().max(PARTS_MAX).optional(),
+  })
+  .superRefine((part, ctx) => {
+    const add = (path: string, message: string): void => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
+    if (part.kind === 'chimney') {
+      if (part.side !== undefined) add('side', 'belongs to a part on a side of the walls: a chimney stands where its at point says')
+      if (part.at === undefined) add('at', 'is needed on a chimney: the middle of the stack on the plan')
+      if (part.width === undefined) add('width', 'is needed on a chimney: its size along the eaves')
+    } else if (part.side === undefined) add('side', 'is needed: the side of the walls the part stands on, north, east, south or west')
+    if (part.base === undefined && (part.kind === 'fascia' || part.kind === 'sign-band' || part.kind === 'louvre')) add('base', 'is needed: the height of its foot above the floor\'s level')
+    if (part.base !== undefined && !(part.height > part.base)) add('height', 'must be higher than the base: a part rises from its foot to its top')
+    if (part.blades !== undefined && part.kind !== 'louvre') add('blades', 'belongs to a louvre: only it has blades')
   })
 
 /**
@@ -945,6 +988,9 @@ export const FloorSchema = z.object({
   // a ceiling's void), measured from that underside: its lower edge is a soffit the clear height
   // is measured to. Optional and never defaulted: unstated, the floor keeps none (version 1).
   servicesZone: finite().positive().optional(),
+  // SHT-63: the facade's own parts (FacadePartSchema): chimneys, fascias, sign bands, pilasters,
+  // stall risers and louvres. Optional and never defaulted: unstated, the floor has none (version 1).
+  facadeParts: parts(FacadePartSchema, 'facade parts on one floor').optional(),
   // CNT-5: what kind of building this floor is, when it is not the plan's (`FloorPlan.building`):
   // the shop on the ground floor of a block of flats. Optional and never defaulted: unstated, the
   // floor is the plan's kind (version 1).
@@ -4088,6 +4134,7 @@ export type Roof = z.infer<typeof RoofSchema>
 export type Rooflight = z.infer<typeof RooflightSchema>
 export type Dormer = z.infer<typeof DormerSchema>
 export type RoofPart = z.infer<typeof RoofPartSchema>
+export type FacadePart = z.infer<typeof FacadePartSchema>
 export type RoofOverhang = z.infer<typeof RoofOverhangSchema>
 export type RoofOver = z.infer<typeof RoofOverSchema>
 export type Vault = z.infer<typeof VaultSchema>

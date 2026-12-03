@@ -15,6 +15,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [Stairs that join two floors](#stairs-that-join-two-floors): `stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`, `stair/too-few-risers`, `stair/duplicate-id`, `stair/end-in-no-room`, `stair/arc-ends-apart`, `stair/arc-too-tight`, `stair/going-short`, `stair/headroom-short`, `stair/steps-off-stride`, `stair/crosses-wall`, `stair/outside-rooms`, `room/stair-out-of-line`, `room/lift-out-of-line`, `floor/no-stair`
 - [Slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground): `opening/below-ground`
 - [Sloped roofs and ceilings](#sloped-roofs-and-ceilings): `opening/above-roof`, `floor/rooflight-misplaced`, `floor/dormers-not-drawn`, `floor/dormer-misplaced`, `floor/roof-part-misplaced`, `floor/vault-misplaced`, `floor/tower-misplaced`, `floor/roof-over-misplaced`, `floor/roof-not-drawn`, `wall/under-roof`, `opening/missing-wall`
+- [Chimneys, fascias and the facade's other parts](#chimneys-fascias-and-the-facades-other-parts): `floor/facade-part-misplaced`
 - [A floor outline before the walls](#a-floor-outline-before-the-walls): `floor/past-outline`; massing, storeys, homes and parking spaces
 - [Floor no room claims](#floor-no-room-claims): `floor/unclaimed`, `room/space-mismatch`, `room/not-enclosed`, `floor/spaces-unknown`
 - [Rooms that overlap, and rooms inside rooms](#rooms-that-overlap-and-rooms-inside-rooms): `room/overlap`, `room/inside-no-host`, `room/overlap-unknown`, `floor/overlaps-unknown`
@@ -778,7 +779,7 @@ holds them, so the file has no second way of stating a height (LVL-51).
 | `roof.over` | The part of the floor the roof stands over (LVL-31): `"open"`, the part with no floor of a higher level over it; `{ "rooms": ["kitchen"] }`, those rooms of the floor and their walls; or `{ "outline": [[0, 8], [6, 8], [6, 12], [0, 12]] }`, that outline. Unstated, the whole floor |
 | `roof.vaults` | Domes and barrel vaults over rooms of the floor (LVL-47): each an `id`, `shape` (`dome` or `barrel`), `room`, and optionally `springing`; a dome's `rise` (needed), `drum`, `centre` and `radius`; a barrel vault's `crown` (needed) and `axis` |
 | `roof.towers` | Towers rising past the roof (LVL-47): each an `id`, an `outline` or `at` and `radius`, `top`, and optionally `base` and `spire` |
-| `roof.dormers` | Dormers standing out of a slope (LVL-20): each an `id`, `shape` (`box` or `gable`), `at` (the middle of its front on the plan), `width` (its front's), `height` (above the floor's level: a box dormer's flat ceiling, the top of a gable dormer's sides) and, optionally, `depth` (on plan, up the slope from its front; unstated, until it meets the roof) and `pitch` (a gable dormer's own; unstated, the roof's). Sections draw them and the headroom counts the floor under them; the 3D model, elevations, exports and take-off do not show them yet (`floor/dormers-not-drawn`) |
+| `roof.dormers` | Dormers standing out of a slope (LVL-20): each an `id`, `shape` (`box` or `gable`), `at` (the middle of its front on the plan), `width` (its front's), `height` (above the floor's level: a box dormer's flat ceiling, the top of a gable dormer's sides) and, optionally, `depth` (on plan, up the slope from its front; unstated, until it meets the roof) and `pitch` (a gable dormer's own; unstated, the roof's). Sections, elevations, the 3D model and the GLB and OBJ files draw them (SHT-63) and the headroom counts the floor under them; the IFC and DXF files and the take-off do not show them yet (`floor/dormers-not-drawn`) |
 
 Where the roof stands: its eaves run round the smallest rectangle that holds the lines of the
 floor's outside walls (every solid wall when none is stated `exterior`), turned to the longest of
@@ -849,7 +850,8 @@ What it cuts:
   underside where it stands: the section cuts it, and a room's headroom bands count the floor under
   it. One whose front is not inside the roof on one slope, higher than the roof there, or that runs
   past a ridge or a hip or off the roof, is left out (`floor/dormer-misplaced`). Dormers do not
-  raise or cut walls yet.
+  raise or cut walls yet. The 3D view, the GLB and OBJ files and the elevations draw each one as
+  the solid under its own roof and over the slope's top: its front, its sides and its roof (SHT-63).
 - **Overhang and parts** (LVL-29). `overhang` runs the roof past its walls, in metres on plan from
   their outside faces: one figure all round, or `{ "north": 0.3, "south": 0.9 }` per side of the
   roof's rectangle (a side left out has none). The roof's planes carry on over it, and it stops
@@ -886,6 +888,46 @@ in the IFC it is an `IfcRoof` of its type (`FLAT_ROOF`, `SHED_ROOF`, `GABLE_ROOF
 one `IfcSlab` `ROOF`, each rooflight an `IfcOpeningElement` filled by an `IfcWindow`. A wall the
 roof cuts, and a space under it, are clipped solids, so the file holds the volume under the roof.
 A parapet stands on a flat roof only. Rooms text writes the roof as it is, on a `raw floor` line.
+
+## Chimneys, fascias and the facade's other parts
+
+A floor may list the parts of its facade in `facadeParts` (SHT-63): a chimney stack through its
+roof, and on one side of its walls a fascia, a sign band, a pilaster, a stall riser or a louvre.
+The 3D view, the stills, the GLB and OBJ files, the elevations and the sections draw them; they
+add no area and close no outline, and the IFC and DXF files and the take-off do not hold them yet.
+
+| Field | What it states |
+|---|---|
+| `id` | The part's own id |
+| `kind` | `chimney`, `fascia`, `sign-band`, `pilaster`, `stall-riser` or `louvre` |
+| `side` | Every kind but a chimney: the side of the floor it stands on, `north`, `east`, `south` or `west`, the sides of the rectangle a roof stands on (the floor's own roof's, else the same rectangle round its outline) |
+| `at` | A chimney's: the middle of the stack on the plan. Any other kind's: a point whose place along the side is read; unstated, the side's middle |
+| `width` | A chimney's, and needed: its size along the rectangle's east-west sides. Any other kind's: its length along the side round `at`; unstated, the whole side |
+| `depth` | A chimney's: its size across. Any other kind's: how far it stands out from the walls' outside face on its side |
+| `height` | Metres above the floor's level to its top |
+| `base` | Metres above the floor's level to its foot. Unstated: a chimney's is the roof's underside where it stands (it rises through the roof), a pilaster's and a stall riser's the floor's level. A fascia, a sign band and a louvre state it |
+| `blades` | A louvre's: how many blades, spread evenly up its height. Unstated, one every `louvreBladeSpacing`, each `louvreBladeThickness` thick ([tolerances.md](tolerances.md)) |
+
+```json
+"facadeParts": [
+  { "id": "stack", "kind": "chimney", "at": [6, 3], "width": 0.6, "depth": 0.6, "height": 6.5 },
+  { "id": "fascia", "kind": "fascia", "side": "south", "depth": 0.15, "base": 2.8, "height": 3.3 },
+  { "id": "pier-west", "kind": "pilaster", "side": "south", "at": [0.4, 0], "width": 0.4, "depth": 0.1, "height": 2.8 },
+  { "id": "riser", "kind": "stall-riser", "side": "south", "at": [4, 0], "width": 4, "depth": 0.05, "height": 0.6 },
+  { "id": "vent", "kind": "louvre", "side": "south", "at": [7, 0], "width": 1, "depth": 0.05, "base": 1, "height": 2, "blades": 5 }
+]
+```
+
+A part on a side stands, as a roof's canopy does, on the outline's furthest edge within its width,
+so a pilaster at a point of a straight front stands on that front. An elevation draws each part
+over the wall behind it, keeping the wall's line weight; a chimney behind the ridge shows only
+what stands over the near slope, and a chimney and a dormer are drawn over the roof's planes they
+stand out of. A section cuts the parts the line crosses and sees the rest beyond it.
+
+A part whose width takes in no outside wall on its side, and a chimney whose top is no higher than
+the roof where it stands, are left out (`floor/facade-part-misplaced`). `grid_set` writes the list
+on a floor as the file holds it: `set: { "facadeParts": [...] }`. Rooms text has no words for them
+yet, and a plan read back as rooms text leaves them out: write them with `grid_set` after the rooms.
 
 ## A floor outline before the walls
 
