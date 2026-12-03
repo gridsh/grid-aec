@@ -85,7 +85,7 @@ describe('a curved street frontage, once (ARE-129)', () => {
     // The floors have no rooms: nothing is said to be left out for their kind of building.
     expect(reply.text).not.toContain('for-building]')
     // The person's missed site limit is listed, as theirs.
-    expect(reply.text).toContain('Building height: used 6.50 m, your limit at most 5.00 m: not met.')
+    expect(reply.text).toContain('Building height: used 6.50 m, your limit at most 5.00 m: not met, 1.50 m over.')
   })
 })
 
