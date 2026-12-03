@@ -213,6 +213,36 @@ export interface RampLayout {
   readonly pieces: readonly (readonly Vec2[])[]
   /** WRT-114: the arc its middle line follows, lower end first, when its points stand on one circle (`rampCircle`); else null. */
   readonly curve: RampCurve | null
+  /** LVL-45: how it climbs, stretch by stretch from its lower end, when the plan states a profile; null when it states none. */
+  readonly profile: RampProfile | null
+}
+
+/** LVL-45: one stretch of a ramp's profile, laid out from the ramp's lower end. */
+export interface RampStretch {
+  /** Where it starts, in metres along the ramp from its lower end. */
+  readonly along: number
+  /** Its length along the ramp, in metres: as stated, or worked out (`worked`). */
+  readonly length: number
+  /** Its slope in percent: metres of rise per 100 metres along it; 0 for a level stretch. */
+  readonly slope: number
+  /** How far it climbs, in metres. */
+  readonly rise: number
+  /** Its level at its foot and its head, in metres, from the lower floor's level up. */
+  readonly fromLevel: number
+  readonly toLevel: number
+  /** Its length was left out and worked out from the rise the other stretches leave. */
+  readonly worked: boolean
+}
+
+/** LVL-45: a ramp's stated profile laid out from its lower end. */
+export interface RampProfile {
+  readonly stretches: readonly RampStretch[]
+  /** The length its stretches take along the ramp in all, in metres. */
+  readonly length: number
+  /** How far its stretches climb in all, in metres. */
+  readonly climbs: number
+  /** The stretch left to Grid was given no length: the stated ones climb the whole rise or more. */
+  readonly noRoom: boolean
 }
 
 /** LVL-45: a place along a ramp where its slope changes; the floors at its two ends are level. */
@@ -224,29 +254,8 @@ export interface GradeChange {
   readonly to: number
   /** How much it changes, in percentage points. */
   readonly change: number
-/** LVL-45: a ramp's stated profile laid out from its lower end. */
-export interface RampProfile {
-  readonly stretches: readonly RampStretch[]
-  /** The length its stretches take along the ramp in all, in metres. */
-/** LVL-45: one stretch of a ramp's profile, laid out from the ramp's lower end. */
-export interface RampStretch {
-  /** Where it starts, in metres along the ramp from its lower end. */
-  readonly along: number
-  /** Its length along the ramp, in metres: as stated, or worked out (`worked`). */
-  readonly length: number
-  /** How far its stretches climb in all, in metres. */
-  readonly climbs: number
-  /** The stretch left to Grid was given no length: the stated ones climb the whole rise or more. */
-  readonly noRoom: boolean
-  /** Its slope in percent: metres of rise per 100 metres along it; 0 for a level stretch. */
-  readonly slope: number
-  /** How far it climbs, in metres. */
-  readonly rise: number
-  /** Its level at its foot and its head, in metres, from the lower floor's level up. */
-  readonly fromLevel: number
-  readonly toLevel: number
-  /** Its length was left out and worked out from the rise the other stretches leave. */
-  readonly worked: boolean
+}
+
 /**
  * WRT-114: the arc a curved ramp's middle line follows: round `centre` at `radius`, from the angle
  * `start` (radians, counter-clockwise from east) turning `sweep` radians, counter-clockwise
@@ -358,8 +367,6 @@ export function rampArrowLine(layout: Pick<RampLayout, 'line' | 'curve' | 'width
 export function rampMiddle(layout: Pick<RampLayout, 'curve'>): Vec2 | null {
   const curve = layout.curve
   return curve === null ? null : onCircle(curve.centre, curve.radius, curve.start + curve.sweep / 2)
-  /** LVL-45: how it climbs, stretch by stretch from its lower end, when the plan states a profile; null when it states none. */
-  readonly profile: RampProfile | null
 }
 
 type RampFault = 'too-large' | 'duplicate-id' | 'unknown-floor' | 'same-floor' | 'no-rise' | 'no-run' | 'unknown-point'
