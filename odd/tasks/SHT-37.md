@@ -49,3 +49,12 @@ parapet) is still drawn solid, at its own height.
   base and posts, and the door behind drawn.
 - The tolerances test (the three new entries and their rows in `docs/tolerances.md`), the existing
   facade tests unchanged, typecheck, lint, build and the scoreboard not worse.
+
+## At merge, after SHT-60
+
+SHT-60's guard is the one source of a railing: a railing is no longer a wall face in a facade but
+a guard (`Facade.guards`), seen through. So the balustrade no longer sits on a face: `balustradeOf`
+takes a facade guard, and a guard of kind `glass` carries `balustrade`, drawn in place of SHT-60's
+glass pane. A rail or a solid guard is drawn as SHT-60 draws it. `FacadeFace.balustrade` and the
+face left out of what hides are gone (a guard hides nothing already). The slab edges are unchanged.
+Rooms text writes no guard kind yet, so the tests set `guard: glass` on the plan.

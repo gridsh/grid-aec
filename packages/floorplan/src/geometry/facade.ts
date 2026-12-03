@@ -101,7 +101,7 @@ import { KEPT_DRAWN, keptIn } from './kept'
 import { facadeDatums, type DatumReference, type PlanDatum } from './datums'
 import { facadePartyWalls, withUpstands, type FacadePartyWall, type FloorFront } from './facadePartyWalls'
 export type { FacadePartyWall } from './facadePartyWalls'
-import { balconyEdges, balustradeOf, type FacadeBalustrade } from './facadeBalconies'
+import { balconyEdges, balustradeOf } from './facadeBalconies'
 export type { FacadeBalustrade } from './facadeBalconies'
 
 /** The sides a facade is drawn for: the drawing's four (C4). */
@@ -275,8 +275,6 @@ export interface FacadeFace {
   readonly roofLines: readonly FacadeRoofLine[]
   /** SHT-30: for the face of a glazed wall, the spacing its members are drawn at (a curtain wall). */
   readonly curtain?: CurtainSpacing
-  /** SHT-37: for a railing's face, the balustrade it is drawn as, seen through (`facadeBalconies.ts`). */
-  readonly balustrade?: FacadeBalustrade
 }
 
 /** A floor of a facade, at its level. */
@@ -770,8 +768,7 @@ const ringsArea = (pieces: MultiPolygon): number =>
 
 /** Whether the shape is hidden whole by the faces in front of it: nothing of it is left above `areaReported`. */
 function hiddenBy(shape: Ring, box: { u0: number; u1: number; bottom: number; top: number }, nearer: readonly FacadeFace[]): boolean {
-  // SHT-37: a balustrade is seen through: it hides nothing.
-  const over = nearer.filter((f) => f.balustrade === undefined && f.u0 < box.u1 && f.u1 > box.u0 && f.bottom < box.top && f.top > box.bottom && f.outline.length >= 3)
+  const over = nearer.filter((f) => f.u0 < box.u1 && f.u1 > box.u0 && f.bottom < box.top && f.top > box.bottom && f.outline.length >= 3)
   if (over.length === 0) return false
   try {
     // VEW-49: a doorless opening is a hole in the face that holds it: what stands behind is seen.
@@ -1233,8 +1230,6 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
         return { ...o, window: windowSeen(o, opening, owner, direction, across, Math.min(...zs), Math.max(...zs), setAt) }
       })
       const depth = depthOf(s)
-      // SHT-37: a railing's face is drawn as a balustrade.
-      const balustrade = s.kind === 'wall' && s.wall !== null ? balustradeOf(wallById.get(s.wall), { u0: Math.min(...us), u1: Math.max(...us), bottom: Math.min(...zs), top: Math.max(...zs) }, elevations.floors.get(s.floor)?.floorLevel ?? Math.min(...zs)) : undefined
       const seenAt = ({ p, z }: { readonly p: Vec2; readonly z: number }): Pair => [fine(dot(p, across)), fine(z)]
       const roofLines = (s.roofLines ?? [])
         .map((line) => ({ kind: line.kind, from: seenAt(line.a), to: seenAt(line.b) }))
@@ -1256,8 +1251,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
         openings,
         edge: s.edge ?? null,
         roofLines,
-        ...curtainOf(s),
-        ...(balustrade === undefined ? {} : { balustrade })
+        ...curtainOf(s)
       }
       return { s, face, depth }
     })
@@ -1327,7 +1321,11 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     const shapes = shapesOf(floor)
     return (shapes.outline !== null && inPieces(shapes.outline, p)) || shapes.rooms.some((r) => pointInPolygon(p, r.polygon, r.holes))
   }
-  const guards = facadeGuards(planGuards(plan, { elevations, envelope }), direction, across, front, insideFloor)
+  // SHT-37: a glass guard is drawn as a balustrade (`facadeBalconies.ts`), from the guard's own box.
+  const guards = facadeGuards(planGuards(plan, { elevations, envelope }), direction, across, front, insideFloor).map((guard) => {
+    const balustrade = balustradeOf(guard)
+    return balustrade === undefined ? guard : { ...guard, balustrade }
+  })
   const itemIds = new Set(faces.flatMap((f) => (f.item === undefined ? [] : [f.item])))
   // SHT-63: in the plan's order, floor by floor, each floor's parts and then its roof's dormers.
   const partShown = new Set(faces.flatMap((f) => (f.part === undefined ? [] : [f.part])))

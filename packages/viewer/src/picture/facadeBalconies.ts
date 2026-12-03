@@ -1,8 +1,8 @@
 /**
- * A balustrade on a facade (SHT-37), drawn from the parts the core gives it (`FacadeFace.balustrade`,
- * `facadeBalconies.ts` in the core): its glass in the window tone, faint, so the door and the wall
- * behind it are seen through it, then the base it stands in, its posts and its handrail, filled as
- * a window's frame is. The face it belongs to is drawn unfilled. Nothing is worked out here.
+ * A balustrade on a facade (SHT-37), drawn from the parts the core gives a glass guard
+ * (`FacadeGuard.balustrade`, `facadeBalconies.ts` in the core; the guard is SHT-60's): its glass in
+ * the window tone, faint, so the door and the wall behind it are seen through it, then the base it
+ * stands in, its posts and its handrail, filled as a window's frame is. Nothing is worked out here.
  */
 import type { FacadeBalustrade, FacadeRect } from '@ongrid/floorplan/geometry'
 import { lengthText } from './look'

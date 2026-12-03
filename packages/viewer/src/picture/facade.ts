@@ -274,15 +274,13 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
         el('path', {
           d: `M${face.outline.map(([u, z]) => `${lengthText(u)},${lengthText(-z)}`).join('L')}Z${holes.join('')}`,
           ...(holes.length === 0 ? {} : { 'fill-rule': 'evenodd' }),
-          // SHT-37: a balustrade is seen through: its face unfilled, its parts over what stands behind.
-          fill: face.balustrade === undefined ? wallFill : 'none',
+          fill: wallFill,
           stroke: ink,
           'stroke-width': width(TIER_PARTS[face.tier]!),
           'stroke-linejoin': 'miter'
         }),
         ...roofParts(face, ink),
         ...curtainWallNodes(face, ink, width('elevationOpening')),
-        ...(face.balustrade === undefined ? [] : [balustradeParts(face.balustrade, glass, newWork(face.wall) ?? look.colors.paper, ink, width('elevationOpening'))]),
         ...openings
       ],
       `face-${i}`
@@ -309,7 +307,14 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
   // SHT-60: the guards on the floors' outside edges, over the faces: seen through, hiding nothing.
   if (facade.guards.length > 0) {
     const rects = facade.guards.map((g) => ({ id: g.id, kind: g.kind, stated: g.stated, cut: false, x0: g.u0, x1: g.u1, bottom: g.bottom, top: g.top }))
-    nodes.push(el('g', { 'data-part': 'facade-guards' }, guardNodes('facade-guard', rects, { ink: look.ink, paper: look.colors.paper, cutFill: look.colors.room, width: width('elevationOpening'), text: lengthText })))
+    const drawn = guardNodes('facade-guard', rects, { ink: look.ink, paper: look.colors.paper, cutFill: look.colors.room, width: width('elevationOpening'), text: lengthText })
+    // SHT-37: a glass guard drawn as its balustrade: faint glass over what stands behind, its base, posts and handrail.
+    const shown = facade.guards.map((g, i) =>
+      g.balustrade === undefined
+        ? drawn[i]!
+        : el('g', { 'data-part': 'facade-guard', 'data-id': g.id, 'data-kind': g.kind, 'data-stated': String(g.stated), 'data-cut': 'false' }, [balustradeParts(g.balustrade, glass, look.colors.paper, look.ink, width('elevationOpening'))], `facade-guard-${i}`)
+    )
+    nodes.push(el('g', { 'data-part': 'facade-guards' }, shown))
   }
 
   // Under the ground nothing is seen: the paper covers it, under the ground line. CNT-49: on a

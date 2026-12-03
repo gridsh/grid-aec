@@ -1,12 +1,14 @@
 /**
- * SHT-37: balconies in elevation: each balcony's slab edge, a railing drawn as a balustrade the
- * door behind is seen through, and a recessed balcony with its slab across its open front and its
+ * SHT-37: balconies in elevation: each balcony's slab edge, a glass guard (SHT-60's, the one
+ * source of a railing) drawn as a balustrade the door behind is seen through, and a recessed balcony with its slab across its open front and its
  * back wall with the door behind.
  */
 import { describe, expect, it } from 'vitest'
 import { compileRoomsText } from '../../rooms/index'
 import { parseFloorPlan, type FloorPlan } from '../../types/floorplan'
 import { planFacade, type FacadeFace } from '../facade'
+import type { FacadeGuard } from '../guards'
+
 
 /**
  * Three floors of two flats, 0.3 m outside walls 2.7 m high. On the first floor a balcony 4 m by
@@ -15,7 +17,7 @@ import { planFacade, type FacadeFace } from '../facade'
  * study, open to the south; each has a 2.4 m
  * high sliding door. The first floor's level is 2.95 m: 2.7 m of wall and a 0.25 m slab.
  */
-function flats(edge: string, options: { readonly slab?: string; readonly balconyFloor?: 'g' | 'f1' } = {}): FloorPlan {
+function flats(edge: string, options: { readonly slab?: string; readonly balconyFloor?: 'g' | 'f1'; readonly glass?: boolean } = {}): FloorPlan {
   const balconyOn = options.balconyFloor ?? 'f1'
   const balcony = [`room bal "Balcony" - 4 x 1.5 south of ${balconyOn === 'g' ? 'a' : 'c'} outdoor balcony ${edge}`.trim(), `door s1 between ${balconyOn === 'g' ? 'a' : 'c'} and bal, centred, 2.4 wide, height 2.4 sliding`]
   const result = compileRoomsText(
@@ -39,7 +41,10 @@ function flats(edge: string, options: { readonly slab?: string; readonly balcony
     ].join('\n')
   )
   expect(result.problems).toEqual([])
-  return parseFloorPlan(result.plan)
+  // Rooms text writes no guard kind (SHT-60): a railing stated glass is set on the plan itself.
+  const plan = result.plan as { walls: { railing?: boolean; guard?: string }[] }
+  if (options.glass === true) for (const wall of plan.walls) if (wall.railing === true) wall.guard = 'glass'
+  return parseFloorPlan(plan)
 }
 
 const box = (f: Pick<FacadeFace, 'u0' | 'u1' | 'bottom' | 'top'>): number[] => [f.u0, f.u1, f.bottom, f.top]
@@ -60,8 +65,10 @@ describe('a balcony stands on its slab edge (SHT-37)', () => {
     const facade = planFacade(flats('edge railing 1.1'), 'south')
     const front = slabs(facade.faces).filter((f) => f.depth === 0)
     expect(front.map(box)).toEqual([[-0.1, 4.1, 2.7, 2.95]])
-    const railing = facade.faces.find((f) => f.kind === 'wall' && f.depth === 0)!
-    expect([railing.u0, railing.u1]).toEqual([-0.1, 4.1])
+    // A railing is no wall face (SHT-60): it is a guard, seen through.
+    expect(facade.faces.filter((f) => f.kind === 'wall' && f.depth === 0)).toEqual([])
+    // The railing's guard runs along its middle, half its 0.1 m in from the slab's edge.
+    expect(facade.guards.filter((g) => g.stated).map((g) => [g.kind, g.u0, g.u1, g.depth])).toEqual([['rail', -0.05, 4.05, 0.05]])
   })
 
   it('draws a slab edge across a loggia\'s open front, with its back wall and door 1.5 m behind', () => {
@@ -97,39 +104,46 @@ describe('a balcony stands on its slab edge (SHT-37)', () => {
   })
 })
 
-describe('a railing is drawn as a balustrade the door behind is seen through (SHT-37)', () => {
-  it('gives the railing\'s face a handrail, a base, glass and posts between panels no wider than 1.5 m', () => {
-    const facade = planFacade(flats('edge railing 1.1'), 'south')
-    const railing = facade.faces.find((f) => f.kind === 'wall' && f.depth === 0)!
-    // The face stands down over the slab's edge (no thickness stated); the balustrade starts at the floor.
-    expect(box(railing)).toEqual([-0.1, 4.1, 2.7, 4.05])
-    const b = railing.balustrade!
-    expect(box(b.rail)).toEqual([-0.1, 4.1, 4, 4.05])
-    expect(box(b.base)).toEqual([-0.1, 4.1, 2.95, 3.05])
-    expect(box(b.glass)).toEqual([-0.1, 4.1, 3.05, 4])
-    // 4.2 m in three panels of 1.4 m: a post at each end and two between.
-    expect(b.posts.map((p) => [p.u0, p.u1])).toEqual([[-0.1, -0.05], [1.275, 1.325], [2.675, 2.725], [4.05, 4.1]])
+describe('a glass guard is drawn as a balustrade the door behind is seen through (SHT-37)', () => {
+  // The balcony's front railing, the one stated guard the south side sees.
+  const front = (plan: FloorPlan): FacadeGuard => planFacade(plan, 'south').guards.find((g) => g.stated)!
+
+  it('gives a glass guard a handrail, a base, glass and posts between panels no wider than 1.5 m', () => {
+    const guard = front(flats('edge railing 1.1', { glass: true }))
+    // The guard stands on the balcony's floor, 2.95 m, and is 1.1 m high, along its railing's middle.
+    expect(box(guard)).toEqual([-0.05, 4.05, 2.95, 4.05])
+    const b = guard.balustrade!
+    expect(box(b.rail)).toEqual([-0.05, 4.05, 4, 4.05])
+    expect(box(b.base)).toEqual([-0.05, 4.05, 2.95, 3.05])
+    expect(box(b.glass)).toEqual([-0.05, 4.05, 3.05, 4])
+    // 4.1 m in three panels: a post at each end and two between.
+    expect(b.posts.map((p) => [p.u0, p.u1])).toEqual([[-0.05, 0], [1.291667, 1.341667], [2.658333, 2.708333], [4, 4.05]])
   })
 
   it('keeps the sliding door behind it whole, and the wall it is in', () => {
-    const facade = planFacade(flats('edge railing 1.1'), 'south')
+    const facade = planFacade(flats('edge railing 1.1', { glass: true }), 'south')
     expect([...facade.openings].sort()).toEqual(['s1', 's2'])
     const back = facade.faces.find((f) => f.openings.some((o) => o.id === 's1'))!
-    expect(back.depth).toBe(1.6)
     expect(back.openings.find((o) => o.id === 's1')).toMatchObject({ bottom: 2.95, top: 5.35 })
   })
 
   it('does not hide a door a balustrade covers whole', () => {
-    // A railing as high as the storey stands in front of the whole door: it is still seen through.
-    const facade = planFacade(flats('edge railing 2.7'), 'south')
-    expect([...facade.openings].sort()).toEqual(['s1', 's2'])
-    expect(facade.faces.find((f) => f.kind === 'wall' && f.depth === 0)!.balustrade).toBeDefined()
+    // A guard as high as the storey stands in front of the whole door: it is still seen through.
+    const plan = flats('edge railing 2.7', { glass: true })
+    expect([...planFacade(plan, 'south').openings].sort()).toEqual(['s1', 's2'])
+    expect(front(plan).balustrade).toBeDefined()
+  })
+
+  it('leaves a rail as SHT-60 draws it, with no balustrade', () => {
+    const guard = front(flats('edge railing 1.1'))
+    expect(guard.kind).toBe('rail')
+    expect(guard.balustrade).toBeUndefined()
   })
 
   it('keeps a solid wall round a balcony solid, with no balustrade', () => {
     const facade = planFacade(flats('edge wall 1.1'), 'south')
     const parapet = facade.faces.find((f) => f.kind === 'wall' && f.depth === 0)!
-    expect(parapet.balustrade).toBeUndefined()
+    expect(facade.guards.filter((g) => g.balustrade !== undefined)).toEqual([])
     expect([parapet.bottom, parapet.top]).toEqual([2.7, 4.05])
     expect(slabs(facade.faces).filter((f) => f.depth === 0).map(box)).toEqual([[-0.3, 4.3, 2.7, 2.95]])
   })

@@ -38,6 +38,7 @@ describe('guards in the pictures (SHT-60)', () => {
     const glass: FloorPlan = { ...balcony, walls: balcony.walls.map((w) => (w.id === id ? { ...w, virtual: undefined, railing: true, guard: 'glass' as const, height: 1.1, thickness: 0.05 } : w)) }
     const svg = pictureToSvg(facadePicture(glass, { side: 'north' }))
     expect(guardsIn(svg, 'facade-guard')).toContain(`${id}:glass`)
-    expect(svg).toContain('data-part="facade-guard-glass"')
+    // SHT-37: on a facade a glass guard is drawn as its balustrade.
+    expect(svg).toContain('data-part="facade-balustrade-glass"')
   })
 })

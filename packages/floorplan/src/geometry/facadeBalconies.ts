@@ -11,12 +11,11 @@
  *   own band runs along already (its slab's thickness stated, VEW-29) is not drawn twice. A
  *   projecting balcony with open edges is drawn as its slab; a recessed one (a loggia) shows its
  *   slab across its open front, with its back wall and its door behind.
- * - **its balustrade** (`balustradeOf`): a wall that states `railing` (WRT-76) is a railing or a
- *   balustrade, drawn as one: a handrail along its top, a base along its foot and posts at its ends
- *   and between its panels, with glass between, from its floor's level (a face stands down over
- *   the slab's edge when no thickness is stated) to its top. What stands behind it is seen through
- *   it: `facade.ts` leaves a face with a balustrade out of what hides a face or an opening, so the
- *   door behind a balcony is drawn whole. The sizes are Grid's own drawing sizes
+ * - **its balustrade** (`balustradeOf`): a railing is a guard (SHT-60, `guards.ts`), the one source
+ *   of a railing in a facade. A glass guard (`guard: glass`) is drawn as a balustrade: a handrail
+ *   along its top, a base along its foot and posts at its ends and between its panels, with glass
+ *   between, across the guard's own box. A guard is seen through and hides nothing, so the door
+ *   behind a balcony is drawn whole. The sizes are Grid's own drawing sizes
  *   (`facadeHandrailDepth`, `facadeBalustradeBase`, `facadeBalustradePanel`): the plan holds none.
  *
  * A solid wall round a balcony (a parapet) stays a wall, drawn solid at its own height (VEW-35).
@@ -26,6 +25,7 @@
 import type { MultiPolygon, Polygon } from 'polygon-clipping'
 import type { FacadeRect } from './facade'
 import type { FloorPlan, Wall } from './plan'
+import type { FacadeGuard } from './guards'
 import { indexPlan } from './plan'
 import { floorOf } from './floors'
 import { isOutdoor, outdoorKind, outdoorOnlyWalls } from './outdoor'
@@ -165,15 +165,16 @@ function safeOutline(wall: Wall, reach = false): Vec2[][] {
 }
 
 /**
- * The balustrade a railing's face is drawn as, from its floor's level to its top across the box
- * the face spans; undefined for a wall that is not a railing, or a face with no height above its
- * floor's level.
+ * The balustrade a glass guard is drawn as, across the guard's box from its foot to its top;
+ * undefined for a guard of another kind (a rail or a solid guard is drawn as SHT-60 draws it), or
+ * one with no width or height.
  */
-export function balustradeOf(wall: Pick<Wall, 'railing'> | undefined, box: FacadeRect, floorLevel: number): FacadeBalustrade | undefined {
-  if (wall?.railing !== true) return undefined
+export function balustradeOf(guard: Pick<FacadeGuard, 'kind' | 'u0' | 'u1' | 'bottom' | 'top'>): FacadeBalustrade | undefined {
+  if (guard.kind !== 'glass') return undefined
   const room = tolerance('noLength')
-  const bottom = Math.min(box.top, Math.max(box.bottom, floorLevel))
-  const top = box.top
+  const box = guard
+  const bottom = guard.bottom
+  const top = guard.top
   const width = box.u1 - box.u0
   if (!(top - bottom > room) || !(width > room)) return undefined
   const rect = (u0: number, u1: number, from: number, to: number): FacadeRect => ({ u0: fine(u0), u1: fine(u1), bottom: fine(from), top: fine(to) })
