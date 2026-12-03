@@ -85,6 +85,7 @@ export function buildingWords(building: SitePlanBuilding, words: DrawingWords, u
     drawingText(words, building.storeys.above === 1 ? 'drawing.site.storeys.one' : 'drawing.site.storeys.many', { count: building.storeys.above }),
     ...(building.storeys.below > 0 ? [drawingText(words, 'drawing.site.below', { count: building.storeys.below })] : []),
     ...(building.height === null ? [] : [drawingText(words, 'drawing.site.height', { height: showLength(building.height, units) })]),
+    ...(building.floorLevel === null ? [] : [drawingText(words, 'drawing.site.floorLevel', { level: showLength(building.floorLevel, units) })]),
   ]
   return [...(name === null ? [] : [name]), facts.join(drawingText(words, 'join.comma'))]
 }

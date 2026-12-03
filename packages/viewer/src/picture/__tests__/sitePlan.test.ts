@@ -10,6 +10,11 @@ import { pictureToSvg, planPicture } from '../index'
 import { roundLength, sitePlanPicture } from '../sitePlan'
 
 describe('the site plan picture (VEW-85)', () => {
+  it('writes each building\'s ground floor level beside its storeys (CNT-76)', () => {
+    const svg = pictureToSvg(sitePlanPicture(sitePlanFixture()))
+    expect(svg).toContain('floor level 0.00 m')
+  })
+
   it('draws every building in poche with its words, and the labels, set-backs, street, scale bar and north', () => {
     const picture = sitePlanPicture(sitePlanFixture())
     const svg = pictureToSvg(picture)

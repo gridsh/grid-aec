@@ -625,7 +625,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-76: one more, the repeat type field.
   // ARE-95: twelve more, the lot fields and the lot in the kind and area fields.
   // CMD-94: one more, the occupants field.
-  'packages/cli/src/quantities/query.ts': [87, 'tools'],
+  // CNT-76: eight more, a floor's elevation, height above ground and freeboard fields.
+  'packages/cli/src/quantities/query.ts': [95, 'tools'],
   'packages/cli/src/quantities/rates.ts': [36, 'notYet'],
   // ARE-67: the seat count's rule and its answer.
   // CNT-71: one more, the count of seating sets.
