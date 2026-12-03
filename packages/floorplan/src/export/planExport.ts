@@ -362,14 +362,12 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
     floors = held.map((id) => ({ id, elevation: levels.get(id)?.floorLevel ?? 0 }))
   } else {
     const { storeys, origin } = storeysOf(ordered, held, isGlbModel(format), materials, options)
-    const site = format === 'glb' && whole ? glbSite(ordered, origin) : undefined
     const site = isGlbModel(format) && whole ? glbSite(ordered, origin) : undefined
     const glb = (): Uint8Array => toBuildingGlb(storeys, { ...note, materials, origin, root: whole ? 'building' : 'floor', ...withNorthAndSun(plan, options), ...glbAsk(plan, options), ...(options.placement === undefined ? {} : { placement: options.placement }), ...(site === undefined ? {} : { site }) })
-    // VEW-126: the USDZ is the GLB written again as USD, so the two are one model.
-    data = format === 'obj' ? toBuildingObj(storeys, note) : format === 'usdz' ? glbToUsdz(glb()) : glb()
     // VEW-125: an OBJ grouped by surface class, for acoustic and render tools, when asked for.
     const acoustic = format === 'obj' && options.profile === 'acoustic'
-    data = acoustic ? toAcousticObj(storeys, { ...note, ...(options.seats === undefined ? {} : { seats: options.seats }) }) : format === 'obj' ? toBuildingObj(storeys, note) : toBuildingGlb(storeys, { ...note, materials, origin, root: whole ? 'building' : 'floor', ...withNorthAndSun(plan, options), ...glbAsk(plan, options), ...(options.placement === undefined || format !== 'glb' ? {} : { placement: options.placement }), ...(site === undefined ? {} : { site }) })
+    // VEW-126: the USDZ is the GLB written again as USD, so the two are one model.
+    data = acoustic ? toAcousticObj(storeys, { ...note, ...(options.seats === undefined ? {} : { seats: options.seats }) }) : format === 'obj' ? toBuildingObj(storeys, note) : format === 'usdz' ? glbToUsdz(glb()) : glb()
     floors = storeys.map(({ id, elevation }) => ({ id, elevation }))
   }
   const heldIds = new Set(held)
