@@ -2268,7 +2268,7 @@ export function toDxfDrawing(drawing: DxfDrawing, options: Pick<DxfOptions, 'pro
       return [category, spelling.get(name.toUpperCase())!]
     })
   ) as Record<DxfCategory, string>
-  const doc: Doc = { unit, k: DXF_UNIT_FILE[unit].perMetre, handles, profile, layerOf, used: new Map(), size, style: STYLE.name }
+  const doc: Doc = { unit, k: DXF_UNIT_FILE[unit].perMetre, handles, profile, blocks: given?.blocks ?? NEUTRAL_DXF_BLOCKS, layerOf, used: new Map(), size, style: STYLE.name }
   doc.used.set('0', { name: '0', pen: { layer: '0', colour: 7, lineweight: -1, linetype: 'continuous' } })
   const fixed = (name: string): string => handles.take('frame', name)
   const frame: Frame = {
