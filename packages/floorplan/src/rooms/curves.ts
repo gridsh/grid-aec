@@ -356,7 +356,7 @@ export function curveWalls<W extends PieceWall<W>>(walls: W[], edges: readonly P
    * centre. A joint two curves share moves once, for both.
    */
   const snapped: Array<{ from: P; to: P }> = []
-  const snap = (x: P, c: P, rho: number, own: ReadonlySet<W>): P => {
+  const snap = (x: P, c: P, rho: number, own: ReadonlySet<W>, end: boolean): P => {
     const known = snapped.find((m) => near(m.from, x))
     if (known !== undefined) return known.to
     let best: P | null = null
@@ -369,8 +369,10 @@ export function curveWalls<W extends PieceWall<W>>(walls: W[], edges: readonly P
     }
     // An end no other wall meets, where the curve stops short in the body of a wall that ends
     // nearby (where its pieces are shorter than the walls round them are thick): the curve is
-    // carried on to where that wall's line meets it, and that wall's end with it.
-    const alone = best === null && !walls.some((w) => !own.has(w) && (near(w.start, x) || near(w.end, x)))
+    // carried on to where that wall's line meets it, and that wall's end with it. Only at the
+    // curve's two ends (WRT-117): a joint along it is no end, and a wall ending near it (the wall
+    // along a rounded corner's straight stretch) is not carried onto the curve.
+    const alone = end && best === null && !walls.some((w) => !own.has(w) && (near(w.start, x) || near(w.end, x)))
     if (alone) {
       let reach: { from: P; to: P } | null = null
       for (const w of straight) {
@@ -400,12 +402,12 @@ export function curveWalls<W extends PieceWall<W>>(walls: W[], edges: readonly P
       const own = new Set(chain.pieces.map((p) => p.wall))
       if (chain.closed) lo = hi = at(c, rho, CLOSED_START)
       else {
-        lo = snap(first.a, c, rho, own)
-        hi = snap(last.b, c, rho, own)
+        lo = snap(first.a, c, rho, own, true)
+        hi = snap(last.b, c, rho, own, true)
       }
       // The joints along it, where a wall standing against the curve meets it.
-      for (const piece of chain.pieces.slice(1)) snap(piece.a, c, rho, own)
-      if (chain.closed) snap(first.a, c, rho, own)
+      for (const piece of chain.pieces.slice(1)) snap(piece.a, c, rho, own, false)
+      if (chain.closed) snap(first.a, c, rho, own, false)
       const sweep = chain.closed ? TURN : wrap(angleOf(c, hi) - angleOf(c, lo))
       // A run of no length is left as it was, to be left out with the other walls of no length.
       if (!chain.closed && (sweep < none() || sweep > TURN - none())) continue

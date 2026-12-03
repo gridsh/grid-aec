@@ -1,7 +1,8 @@
 /**
  * WRT-116: a room meeting a curved room's curve with a side that does not follow it is refused,
  * with the curved room's straight stretch and the polygon that shares the curved wall; rooms that
- * share the curve, or stand along the straight stretch clear of its ends, are written as before.
+ * share the curve, or stand along the straight stretch, are written as before. WRT-117: a room
+ * exactly as long as a rounded corner's straight stretch shares it; one just over is refused.
  */
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan } from '../../types/floorplan'
@@ -45,12 +46,12 @@ describe('a room beside a curved room', () => {
     writes(`${CIRCLE}${offered(problem.message)}`)
   })
 
-  it('is refused beside a rounded corner past its straight stretch, with the stretch clear of the curve', () => {
+  it('is refused beside a rounded corner past its straight stretch, with the whole stretch', () => {
     const problem = refused(`${ROUNDED}room shop "Shop" - 3 x 4 east of hall\n`)
-    expect(problem.message).toContain('(6.00, 1.15) to (6.00, 4.85), 3.70 m')
+    expect(problem.message).toContain('(6.00, 1.00) to (6.00, 5.00), 4.00 m')
     writes(`${ROUNDED}${offered(problem.message)}`)
     // Along the stretch as offered, it is written.
-    writes(`${ROUNDED}room shop "Shop" - polygon 6.1,1.15 9.1,1.15 9.1,4.85 6.1,4.85\n`)
+    writes(`${ROUNDED}room shop "Shop" - polygon 6.1,1 9.1,1 9.1,5 6.1,5\n`)
   })
 
   it('is refused however short its side against the curve, the floor past its ends held by no room', () => {
@@ -75,5 +76,31 @@ describe('a room beside a curved room', () => {
     writes(`room atrium "Atrium" - polygon 0,0 20,0 20,12 0,12 corners round 3\nroom shop "Shop" retail 6 x 6 east of atrium align centre\n`)
     // A room under a band's straight end, past its inner curve.
     writes(`${HEAD}room ring "Ring" - band 3 to 6 from 0 sweep 180 at 0,0\nroom low "Low" - polygon 2,-0.1 7,-0.1 7,-3 2,-3\n`)
+  })
+})
+
+/** A 6 x 6 hall with its corners rounded to `r`, under the walls line `walls`. */
+const rounded = (r: number, walls = 'outside 0.3 inside 0.1'): string => `walls ${walls}\nroom hall "Hall" living polygon 0,0 6,0 6,6 0,6 corners round ${r}\n`
+
+describe('a room exactly as long as a rounded corner\'s straight stretch (WRT-117)', () => {
+  it('shares the stretch with a 1 m radius, placed by its centre or as the stretch offered', () => {
+    writes(`${rounded(1)}room shop "Shop" - 3 x 4 east of hall align centre\n`)
+    writes(`${rounded(1)}room shop "Shop" - polygon 6.1,1 9.1,1 9.1,5 6.1,5\n`)
+    // Along the south side, under the hall.
+    writes(`${rounded(1)}room low "Low" - polygon 1,-0.1 5,-0.1 5,-3 1,-3\n`)
+  })
+
+  it('shares it with a smaller or larger radius and with other outside walls', () => {
+    writes(`${rounded(0.5)}room shop "Shop" - 3 x 5 east of hall align centre\n`)
+    writes(`${rounded(2)}room shop "Shop" - 3 x 2 east of hall align centre\n`)
+    writes(`${rounded(1, 'outside 0.5 inside 0.2')}room shop "Shop" - 3 x 4 east of hall align centre\n`)
+    writes(`${rounded(1, 'outside 0.2 inside 0.1')}room shop "Shop" - 3 x 4 east of hall align centre\n`)
+  })
+
+  it('is refused just over the length, with the whole stretch to keep to', () => {
+    const problem = refused(`${rounded(1)}room shop "Shop" - 3 x 4.01 east of hall align centre\n`)
+    expect(problem.message).toContain('(6.00, 1.00) to (6.00, 5.00), 4.00 m')
+    refused(`${rounded(0.5)}room shop "Shop" - 3 x 5.02 east of hall align centre\n`)
+    refused(`${rounded(1)}room low "Low" - polygon 0.99,-0.1 5,-0.1 5,-3 0.99,-3\n`)
   })
 })
