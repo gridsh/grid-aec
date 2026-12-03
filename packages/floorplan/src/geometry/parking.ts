@@ -218,7 +218,7 @@ export interface RampLayout {
 }
 
 /** LVL-45: one stretch of a ramp's profile, laid out from the ramp's lower end. */
-export interface RampStretch {
+export interface RampProfileStretch {
   /** Where it starts, in metres along the ramp from its lower end. */
   readonly along: number
   /** Its length along the ramp, in metres: as stated, or worked out (`worked`). */
@@ -236,7 +236,7 @@ export interface RampStretch {
 
 /** LVL-45: a ramp's stated profile laid out from its lower end. */
 export interface RampProfile {
-  readonly stretches: readonly RampStretch[]
+  readonly stretches: readonly RampProfileStretch[]
   /** The length its stretches take along the ramp in all, in metres. */
   readonly length: number
   /** How far its stretches climb in all, in metres. */
@@ -546,7 +546,7 @@ function layProfile(stated: readonly RampSegment[], rise: number, up: boolean): 
   const left = rise - known
   const open = ordered.some((s) => s.length === undefined)
   const noRoom = open && !(left > tolerance('noLength'))
-  const stretches: RampStretch[] = []
+  const stretches: RampProfileStretch[] = []
   let along = 0
   let level = 0
   for (const s of ordered) {
