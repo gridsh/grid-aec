@@ -132,6 +132,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * 11,155).
  * ARE-122: the brief's plan_gross_area (grid_write_brief) fits under these ceilings (measured all 61,587).
  * LVL-51: MEASURE-ME for grid_set's from (heights from the datum).
+ * LVL-51: grid_set's from (heights from the datum) fit under these ceilings (measured all 59,455, edit 32,068).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 61_600, view: 11_200, areas: 8_200, write: 10_300, edit: 33_300 }
 
