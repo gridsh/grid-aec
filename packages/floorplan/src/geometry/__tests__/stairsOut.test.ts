@@ -45,3 +45,44 @@ describe('vessel', () => {
     expect(readBuilding('Ship')).toBe('vessel')
   })
 })
+
+describe('CMD-137: a floor among others, and the name of a vessel\'s floor', () => {
+  const upper = (id: string, floor: string) => ({
+    ...room(id, 'Hall', ['s', 'm', 'n', 'w']),
+    floor
+  })
+
+  it('names a vessel\'s one floor a deck, not the ground floor', () => {
+    const report = checkPlanSanity({ ...deck(true), building: 'vessel' })
+    expect(report.notChecked.map((n) => n.message)).toEqual(['The way out of "Deck" was not checked: it goes on by its stairs to floors that are not drawn'])
+  })
+
+  it('keeps the plan\'s own floor name', () => {
+    const plan: FloorPlan = { ...deck(true), building: 'vessel', floors: [{ id: 'ground', name: 'Lower deck', level: 0 }] }
+    expect(checkPlanSanity(plan).notChecked.map((n) => n.message)).toEqual(['The way out of "Lower deck" was not checked: it goes on by its stairs to floors that are not drawn'])
+  })
+
+  it('reads a floor whose neighbours are not drawn the same way', () => {
+    const plan: FloorPlan = {
+      ...deck(true),
+      floors: [
+        { id: 'ground', name: 'Ground floor', level: 0 },
+        { id: 'f1', name: 'First floor', level: 1 },
+        { id: 'f2', name: 'Second floor', level: 2 }
+      ]
+    }
+    expect(checkPlanSanity(plan).findings.map((f) => f.code)).toEqual([])
+  })
+
+  it('still says a stair joins nothing when the floor above is drawn', () => {
+    const plan: FloorPlan = {
+      ...deck(true),
+      floors: [
+        { id: 'ground', name: 'Ground floor', level: 0 },
+        { id: 'f1', name: 'First floor', level: 1 }
+      ],
+      rooms: [...deck(true).rooms, upper('hall1', 'f1')]
+    }
+    expect(checkPlanSanity(plan).findings.map((f) => f.code)).toContain('no_stair')
+  })
+})
