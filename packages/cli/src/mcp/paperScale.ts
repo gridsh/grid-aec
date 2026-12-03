@@ -6,7 +6,7 @@
  */
 import { limit } from '@ongrid/floorplan/geometry'
 import { DEFAULT_LANGUAGE, say } from '@ongrid/floorplan/messages'
-import { VIEW_PAPER_SCALES, type PaperName } from '../sheet/drawingPapers'
+import { VIEW_PAPER_SCALES, type IsoPaperName as PaperName } from '../sheet/drawingPapers'
 import { ToolRefusal } from './toolkit'
 
 /** The argument's words: `1:50`, `1:100` and `1:200`. */
