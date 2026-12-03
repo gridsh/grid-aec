@@ -183,6 +183,7 @@ export const USE_FILLS: Readonly<Record<RoomUse, string>> = {
   stair: '#e5e0ee',
   // LVL-3: a lift shaft, beside the stair's colour.
   lift: '#e0e3ec',
+  shaft: '#e6e6e0',
   storage: '#e9e4dc',
   plant: '#e4e2de',
   parking: '#e7e7e3',
@@ -244,6 +245,7 @@ export const DARK_USE_FILLS: Readonly<Record<RoomUse, string>> = {
   corridor: '#28261f',
   stair: '#221a2f',
   lift: '#1d212f',
+  shaft: '#262622',
   storage: '#2d261a',
   plant: '#28251f',
   parking: '#262620',

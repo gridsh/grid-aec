@@ -179,9 +179,9 @@ export function planCheckScopes(
       skipped: { cannot_be_drawn: cannot, ...(followed ? {} : { no_stairs: places }), ...asPart }
     })
 
-    // Stairs and lift shafts line up (LVL-3): the rooms used as a stair or a lift, on every floor.
+    // Stairs and lift shafts line up (LVL-3): the rooms used as a stair, a lift or a shaft, on every floor.
     const used = new Map(storey.rooms.map((room) => [room.id, room.use] as const))
-    const shafts = drawn.filter((id) => used.get(id) === 'stair' || used.get(id) === 'lift')
+    const shafts = drawn.filter((id) => used.get(id) === 'stair' || used.get(id) === 'lift' || used.get(id) === 'shaft')
     add('stairs-line-up', floor.id, {
       lookedAt: shafts,
       skipped: { cannot_be_drawn: cannot, use_not_covered: drawn.filter((id) => !shafts.includes(id)) }

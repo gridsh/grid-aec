@@ -647,7 +647,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/quantities/colourBy.ts': [4, 'tools'],
   'packages/cli/src/quantities/compare.ts': [25, 'notYet'],
   // CNT-31: three more, the roof edges' rule and line and why a roof is left out.
-  'packages/cli/src/quantities/estimate.ts': [41, 'notYet'],
+  'packages/cli/src/quantities/estimate.ts': [42, 'notYet'],
   'packages/cli/src/quantities/finishes.ts': [2, 'notYet'],
   'packages/cli/src/quantities/facing.ts': [28, 'notYet'],
   'packages/cli/src/quantities/fitMargins.ts': [6, 'notYet'],
@@ -1067,7 +1067,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and CMD-35 2: diff's --out refusal and help line, and the drawing refusal's reason (the sheet
     // refusal for no layout is gone).
     // and SHT-20 2: printing a sheet at a stated scale and paper size (it used the cap's slack on its own).
-    // and CNT-40 1: the estimate's plural words for the new room uses (quantities/estimate.ts).
+    // and CNT-40 1, LVL-50 1: the estimate's plural words for the new room uses (quantities/estimate.ts).
     // and CMD-41 1: the refusal of a plan lock that is a folder (fs/projectFiles.ts).
     // and WRT-73 51: setting phases, its receipts and refusals (edit/phaseMarks.ts 18), its tools
     // (mcp/phaseTools.ts 26), the correction and keep_north words (mcp/writeTools.ts 6, edit/edits.ts 1).

@@ -1429,6 +1429,9 @@ export const ROOM_USES = [
   // LVL-3: a lift shaft, drawn as a room on every floor it serves. The drawing checks line the
   // shafts up from floor to floor; a lift is never taken as a way out.
   'lift',
+  // LVL-50: a shaft, riser or duct, drawn as a room on each floor it passes. The drawing checks
+  // line the shafts up from floor to floor; it joins no floors and is never a way out.
+  'shaft',
   'storage',
   'plant',
   'parking',
@@ -1519,6 +1522,9 @@ export const USE_WORDS: Readonly<Record<string, RoomUse>> = {
   staircase: 'stair',
   stairwell: 'stair',
   elevator: 'lift',
+  riser: 'shaft',
+  duct: 'shaft',
+  chase: 'shaft',
   store: 'storage',
   stockroom: 'storage',
   warehouse: 'storage',

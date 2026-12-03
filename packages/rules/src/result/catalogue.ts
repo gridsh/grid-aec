@@ -785,6 +785,8 @@ export const CODES = {
   // LVL-5 (lab WR-9): joined to the one below, but moved from it.
   'room/stair-shifted': shiftEntry,
   'room/lift-shifted': shiftEntry,
+  // LVL-50: a shaft, riser or duct that does not continue straight from the one below.
+  'room/shaft-out-of-line': shiftEntry,
   'opening/too-small-to-pass': {
     values: (s): Values => {
       const p = s.finding?.passage

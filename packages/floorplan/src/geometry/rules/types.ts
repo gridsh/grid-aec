@@ -91,6 +91,12 @@ export type FindingCode =
   /** LVL-5: the same for a lift shaft. */
   | 'lift_shifted'
   /**
+   * LVL-50: a room used as a shaft (a riser or a duct) that does not continue straight from the one
+   * on the floor below: moved from it by more than `stackShift`, or lying over none of the shafts
+   * there. On the upper floor; its rooms are the upper room, then the lower. Carries `shift`.
+   */
+  | 'shaft_out_of_line'
+  /**
    * MSG-18: a door or doorless opening no person fits through, by Grid's own sizes (not code
    * figures): too narrow, too low, or with its sill above the floor. It is not a way through.
    */
@@ -215,7 +221,7 @@ export interface RuleFinding {
     readonly northStated: boolean
   }
   /**
-   * Only on `stair_shifted` and `lift_shifted` (LVL-5): how far the upper room is moved from the
+   * Only on `stair_shifted`, `lift_shifted` and `shaft_out_of_line` (LVL-5, LVL-50): how far the upper room is moved from the
    * one below, east (+x) and north (+y) of the drawing, in m; for a shaft not moved as a whole,
    * each side that stands off the one below's (east or north positive); and the box of each on the
    * plan. Optional, like `through`.

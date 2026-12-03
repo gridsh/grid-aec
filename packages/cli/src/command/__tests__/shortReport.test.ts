@@ -65,7 +65,7 @@ describe('the default report of the 62.65 m² flat', () => {
   })
 
   // COD-3: the flat states no place, so no figure is applied, and the line after the label says so.
-  it('grid check: the label, the place, the notes and the coverage counts, and no fixed tables, in 1,224 bytes (947 without LVL-4\'s ground line)', async () => {
+  it('grid check: the label, the place, the notes and the coverage counts, and no fixed tables, in 1,233 bytes (956 without LVL-4\'s ground line)', async () => {
     const run = await grid(['check', 'flat.json'])
     expect(run.code).toBe(0)
     const text = run.out
@@ -75,19 +75,19 @@ describe('the default report of the 62.65 m² flat', () => {
     expect(text).toContain('Looked at by at least one check: 6 of 6 rooms.')
     expect(text).toContain('What each check looked at (8):')
     expect(text).toContain('  - Every room has a door or an opening to another space: 6 rooms.')
-    expect(text).toContain('  - Nothing was checked for "A stair or a lift shaft drawn as a room on each floor lies over itself from floor to floor": it looked at no rooms.')
+    expect(text).toContain('  - Nothing was checked for "A stair, a lift shaft or a riser drawn as a room on each floor lies over itself from floor to floor": it looked at no rooms.')
     expect(text).toContain('  - Room sizes and escape openings: not run: no place is stated, so no figure was applied.')
     expect(text).toContain('Checks run: 4. --full lists the checks, the figures, the parts looked at and what is never looked at (11).')
     // No fixed table of rules, figures or limits.
     expect(text).not.toMatch(/Checks run \(|Figures used|The figure used here|What these checks never look at \(|Ceiling height/)
     expect(approvalWords(text)).toEqual([])
     expect(text).toContain(`  - ${GROUND_LINE}`)
-    expect(bytes(text)).toBe(1224)
+    expect(bytes(text)).toBe(1233)
     // LVL-4's ground line puts the report over MSG-10's 1,000 bytes; without it, it is under.
-    expect(bytes(text) - bytes(`  - ${GROUND_LINE}\n`)).toBe(947)
+    expect(bytes(text) - bytes(`  - ${GROUND_LINE}\n`)).toBe(956)
   })
 
-  it('grid check with the US stated: the place line names the figures, in 1,265 bytes (988 without the ground line)', async () => {
+  it('grid check with the US stated: the place line names the figures, in 1,274 bytes (997 without the ground line)', async () => {
     const run = await grid(['check', 'flat.json', '--country', 'US'])
     const text = run.out
     expect(text.split('\n')[1]).toBe('Place: United States, from --country; figures from US model codes, read for homes.')
@@ -95,11 +95,11 @@ describe('the default report of the 62.65 m² flat', () => {
     expect(text).toContain('Checks run: 6. --full lists the checks, the figures, the parts looked at and what is never looked at (11).')
     expect(approvalWords(text)).toEqual([])
     // The same report as before COD-3, with the place line for the line on the kind of building.
-    expect(bytes(text)).toBe(1265)
-    expect(bytes(text) - bytes(`  - ${GROUND_LINE}\n`)).toBe(988)
+    expect(bytes(text)).toBe(1274)
+    expect(bytes(text) - bytes(`  - ${GROUND_LINE}\n`)).toBe(997)
   })
 
-  it('grid_check: the same, in 1,207 bytes of text (932 without the ground line)', async () => {
+  it('grid_check: the same, in 1,216 bytes of text (941 without the ground line)', async () => {
     const answer = await tool('grid_check').run({ plan: 'flat.json' }, { project })
     const text = answer.text
     expect(text.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
@@ -111,8 +111,8 @@ describe('the default report of the 62.65 m² flat', () => {
     expect(text).not.toMatch(/The figure used here|Never looked at, whatever the plan|Ceiling height/)
     expect(approvalWords(text)).toEqual([])
     expect(text).toContain(`  ${GROUND_LINE}`)
-    expect(bytes(text)).toBe(1207)
-    expect(bytes(text) - bytes(`  ${GROUND_LINE}\n`)).toBe(932)
+    expect(bytes(text)).toBe(1216)
+    expect(bytes(text) - bytes(`  ${GROUND_LINE}\n`)).toBe(941)
     // The data keeps the whole record: coverage and limits are there either way.
     const data = answer.data as { coverage: unknown[]; limits: string[]; seenCount: number; marksProblem: string | null }
     expect(data.coverage).toHaveLength(9)

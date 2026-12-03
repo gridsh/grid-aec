@@ -54,7 +54,7 @@ Each answer says what each size was measured to, and the room's inside size.
 
 ### What do I draw for a stair?
 
-A room used as `stair` on every floor the stair joins, in the same place, with an opening or a door from the hall or landing on each floor. `through first` on the room line writes it once and stands it on every floor after its own up to `first`. Grid follows the way out down the stair, and checks that the stair rooms lie over one another. A lift shaft is a room used as `lift` in the same way; a lift is never taken as a way out.
+A room used as `stair` on every floor the stair joins, in the same place, with an opening or a door from the hall or landing on each floor. `through first` on the room line writes it once and stands it on every floor after its own up to `first`. Grid follows the way out down the stair, and checks that the stair rooms lie over one another. A lift shaft is a room used as `lift` in the same way; a lift is never taken as a way out. A riser or duct is a room used as `shaft` on each floor it passes, and Grid says one that stands off the one below it.
 
 ```rooms
 floor ground "Ground floor" level 0
@@ -120,6 +120,7 @@ The word after a room's name is its use, one of the words in the table below. A 
 | `corridor` | `hallway`, `passage`, `landing`, `lobby`, `circulation` | `pasillo`, `Flur`, `couloir`, `vestíbulo`, `recibidor`, `distribuidor`, `Diele`, `dégagement`, `走廊`, `过道`, `玄关` |
 | `stair` | `stairs`, `staircase`, `stairwell` | `escalera`, `Treppenhaus`, `escalier`, `escaleras`, `Treppe`, `楼梯` |
 | `lift` | `elevator` | `ascensor`, `Aufzug`, `ascenseur`, `elevador`, `电梯` |
+| `shaft` | `riser`, `duct`, `chase` | `patinillo`, `Installationsschacht`, `gaine` |
 | `storage` | `store`, `stockroom`, `warehouse`, `closet`, `cupboard`, `pantry`, `larder`, `wardrobe`, `archive` | `almacén`, `Abstellraum`, `rangement`, `trastero`, `despensa`, `alacena`, `bodega`, `vestidor`, `Speisekammer`, `cellier`, `placard`, `储藏室`, `储物间`, `衣帽间` |
 | `plant` | `plantroom`, `boiler` | `instalaciones`, `Technikraum`, `local technique`, `cuarto de máquinas`, `Heizraum`, `chaufferie` |
 | `parking` | `garage`, `carpark` | `aparcamiento`, `Stellplatz`, `stationnement`, `garaje`, `cochera`, `车库` |
