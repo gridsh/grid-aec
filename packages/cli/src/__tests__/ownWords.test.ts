@@ -276,7 +276,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-131: three more, grid_read_back's readBack, notRead and unnamed.
   // CMD-126: one more, columns as a count (grid_compare's options) or a list.
   // CMD-129: seven more, of=homes's fields.
-  'packages/cli/src/mcp/outputFields.ts': [512, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [519, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -285,10 +285,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-119: ten more, the schema of a room's fixtures, door to a room, people and the window sill.
   // CMD-130: two more, the gross area figure and its shared_coefficient.
   // CMD-128: three more, a bay target's floor and kind.
-  // CMD-91: grid_change_rooms, one change over many rooms.
-  'packages/cli/src/mcp/briefTool.ts': [110, 'tools'],
   // CMD-129: four more, the target mix's arguments.
-  'packages/cli/src/mcp/briefTool.ts': [109, 'tools'],
+  'packages/cli/src/mcp/briefTool.ts': [114, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
