@@ -11,6 +11,7 @@ import { buildFloorPlan } from '../floorplan'
 import { boundsWithDimensions, buildDimensions, curveDimensions, type Dimension } from '../dimensions'
 import { planFacade } from '../facade'
 import { planSection } from '../section'
+import { withPatterns } from '../patterns'
 import { tolerance } from '../tolerances'
 
 /** The curves example of docs/rooms-first.md: a nave with an apse and a bowed side, a round pavilion and a band round half of it. */
@@ -146,5 +147,88 @@ describe('a curved wall in elevation and section (VEW-79)', () => {
     // Looking north from a cut 3 m south of the centre: the inside face of the far half, and the
     // outside face beyond the cut on either side of it.
     expect(faces).toHaveLength(3)
+  })
+})
+
+describe('ellipse and free-curve walls dimensioned as one wall each (ARE-134)', () => {
+  const T = 0.2
+  const read = (walls: unknown[], rooms: unknown[] = []) => {
+    const plan = parseFloorPlan({ version: '1', units: 'm', walls, rooms, openings: [] })
+    return buildFloorPlan(withPatterns(plan))
+  }
+  const ovalWalls = (a: number, b: number, turn: number): unknown[] => {
+    const phi = (turn * Math.PI) / 180
+    const start: [number, number] = [a * Math.cos(phi), a * Math.sin(phi)]
+    return [{ id: 'oval', start, end: start, thickness: T, height: 3, kind: 'exterior', ellipse: { centre: [0, 0], radii: [a, b], turn, from: 0, to: 360 } }]
+  }
+
+  it('gives a whole ellipse its two semi-axes from its centre, and no chord or piece dimension', () => {
+    const drawing = read(ovalWalls(5, 3, 0), [{ id: 'hall', name: 'Hall', boundary: ['oval'] }])
+    expect(drawing.walls.length).toBeGreaterThan(2)
+    const dims = buildDimensions(drawing)
+    const radius = dims.filter((d) => d.kind === 'radius')
+    expect(radius.map((d) => d.id).sort()).toEqual(['oval-radius-a', 'oval-radius-b'])
+    // To the face that looks at the centre: the radii less half the wall.
+    expect(radius.find((d) => d.id === 'oval-radius-a')!.value).toBeCloseTo(4.9, 6)
+    expect(radius.find((d) => d.id === 'oval-radius-b')!.value).toBeCloseTo(2.9, 6)
+    for (const d of radius) expect(d.centre).toEqual({ x: 0, y: 0 })
+    expect(dims.some((d) => d.kind === 'chord' || d.kind === 'length')).toBe(false)
+    expect(dims.filter((d) => d.kind === 'wall' || d.chain !== undefined)).toEqual([])
+    expect(dims.some((d) => d.id.startsWith('oval.'))).toBe(false)
+  })
+
+  it('runs a turned ellipse semi-axes along its own axes', () => {
+    const dims = buildDimensions(read(ovalWalls(6, 2, 30), [{ id: 'hall', name: 'Hall', boundary: ['oval'] }]))
+    const a = dims.find((d) => d.id === 'oval-radius-a')!
+    expect(Math.atan2(a.to.y - a.centre!.y, a.to.x - a.centre!.x)).toBeCloseTo(Math.PI / 6, 6)
+    expect(a.value).toBeCloseTo(5.9, 6)
+  })
+
+  it('gives half an ellipse its chord as well, once', () => {
+    const drawing = read([
+      { id: 'arc', start: [5, 0], end: [-5, 0], thickness: T, height: 3, kind: 'exterior', ellipse: { centre: [0, 0], radii: [5, 3], from: 0, to: 180 } },
+      { id: 'base', start: [-5, 0], end: [5, 0], thickness: T, height: 3, kind: 'exterior' }
+    ])
+    const dims = buildDimensions(drawing)
+    expect(dims.filter((d) => d.kind === 'chord')).toHaveLength(1)
+    expect(dims.find((d) => d.id === 'arc-chord')!.value).toBeCloseTo(10, 6)
+    expect(dims.filter((d) => d.kind === 'radius')).toHaveLength(2)
+  })
+
+  it('gives a smooth-curve wall its chord and its length along the curve, no radius', () => {
+    const drawing = read([{ id: 'blob', start: [0, 0], end: [10, 0], thickness: T, height: 3, kind: 'exterior', spline: { through: [[3, 2], [7, 2]] } }])
+    const dims = buildDimensions(drawing)
+    expect(dims.filter((d) => d.kind === 'radius')).toEqual([])
+    const chord = dims.find((d) => d.id === 'blob-chord')!
+    const along = dims.find((d) => d.id === 'blob-length')!
+    expect(chord.value).toBeCloseTo(10, 6)
+    expect(along.value).toBeGreaterThan(10.5)
+    expect(along.offset).toBeGreaterThan(chord.offset)
+    expect(dims.filter((d) => d.id.startsWith('blob'))).toHaveLength(2)
+  })
+
+  it('chains a polyline wall of straight and bulged pieces as no piece at all', () => {
+    const walls = [
+      { id: 'zig', start: [0, 0], end: [8, 0], thickness: T, height: 3, kind: 'exterior', polyline: { through: [[2, 0], [6, 0]], bulges: [0, 0.4, 0] } },
+      { id: 'e', start: [8, 0], end: [8, 4], thickness: T, height: 3, kind: 'exterior' },
+      { id: 'n', start: [8, 4], end: [0, 4], thickness: T, height: 3, kind: 'exterior' },
+      { id: 'w', start: [0, 4], end: [0, 0], thickness: T, height: 3, kind: 'exterior' }
+    ]
+    const drawing = read(walls, [{ id: 'r', name: 'R', boundary: ['zig', 'e', 'n', 'w'] }])
+    expect(drawing.walls.filter((w) => w.freeCurve?.of === 'zig').length).toBeGreaterThanOrEqual(3)
+    const dims = buildDimensions(drawing)
+    // No chain entry, on any side, starts or ends at a piece's own end.
+    const ends = drawing.walls.filter((w) => w.freeCurve !== undefined).flatMap((w) => w.centerline)
+    for (const d of dims.filter((x) => x.kind === 'wall' || x.kind === 'opening')) {
+      expect(d.id.includes('zig.'), d.id).toBe(false)
+    }
+    expect(ends.length).toBeGreaterThan(0)
+    expect(dims.filter((d) => d.id.startsWith('zig'))).toHaveLength(2)
+    expect(dims.find((d) => d.id === 'zig-chord')!.value).toBeCloseTo(8, 6)
+  })
+
+  it('can be left out with the other curves', () => {
+    const dims = buildDimensions(read(ovalWalls(5, 3, 0)), { curves: false })
+    expect(dims.some((d) => d.kind === 'radius')).toBe(false)
   })
 })

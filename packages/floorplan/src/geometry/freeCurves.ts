@@ -394,7 +394,7 @@ export function expandFreeCurves(plan: FloorPlan): CurveExpansion {
       walls.push(straight)
       continue
     }
-    const chain = piecesAsWalls(straight, followed.pieces, ids)
+    const chain = piecesAsWalls(straight, followed.pieces, ids, wall)
     for (const id of ids) taken.add(id)
     walls.push(...chain.walls)
     chains.set(wall.id, chain)
@@ -417,14 +417,21 @@ function asStraight(wall: Wall): Wall {
   return rest as Wall
 }
 
-function piecesAsWalls(wall: Wall, pieces: readonly CurvePiece[], ids: readonly string[]): { walls: Wall[]; starts: number[] } {
+function piecesAsWalls(wall: Wall, pieces: readonly CurvePiece[], ids: readonly string[], source: Wall): { walls: Wall[]; starts: number[] } {
   const { identity, heightEnd, ...rest } = wall
   const total = pieces.reduce((sum, p) => sum + p.length, 0)
+  const shape = {
+    kind: source.ellipse !== undefined ? 'ellipse' : source.spline !== undefined ? 'spline' : 'polyline',
+    ...(source.ellipse !== undefined && { ellipse: source.ellipse }),
+    from: toPair(pieces[0]!.start),
+    to: toPair(pieces[pieces.length - 1]!.end),
+    length: total
+  }
   const starts: number[] = []
   let s = 0
   const walls = pieces.map((piece, k) => {
     starts.push(s)
-    const out: Record<string, unknown> = { ...rest, id: ids[k]!, start: toPair(piece.start), end: toPair(piece.end), curveOf: wall.id }
+    const out: Record<string, unknown> = { ...rest, id: ids[k]!, start: toPair(piece.start), end: toPair(piece.end), curveOf: wall.id, curveShape: shape }
     if (piece.centre !== null) out['arc'] = { centre: toPair(piece.centre), sweep: piece.sweep / DEG }
     if (k === 0 && identity !== undefined) out['identity'] = identity
     if (heightEnd !== undefined && total > 0) {
