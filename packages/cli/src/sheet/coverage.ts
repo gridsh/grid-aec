@@ -36,7 +36,8 @@ export const SHEET_COVERAGE = {
   rooms: { shown: 'drawn and tabled' },
   floors: { shown: 'a page each' },
   stairs: { shown: 'drawn' },
-  referenceImage: { shown: 'not shown', why: 'A tracing aid, not part of the building.' },
+  // SHT-31: the trace image the plan was drawn from is on its own "Drawn from" page, beside the plan; it is under no floor's drawing.
+  referenceImage: { shown: 'a page each' },
   // CNT-10: a fit-out's base is read in by the command, its walls and openings drawn as existing
   // on every page that draws the plan; the sheet names no file.
   base: { shown: 'drawn' },
@@ -65,9 +66,9 @@ export const SHEET_COVERAGE = {
   // WRT-6: what is assumed is drawn in its own style by `drawPlan`, and listed to confirm by
   // `grid check`; the sheet's checks page lists those lines with the others.
   marks: { shown: 'drawn' },
-  // HND-11: the lengths taped on site are checks, not parts of the building: `grid check` and
-  // every change's answer give the table, and the sheet's checks page lists one that differs.
-  taped: { shown: 'not shown', why: 'Lengths taped on site are checks, not parts of the building (HND-11): grid check and every change\'s answer give each one taped against drawn, and the checks page lists one that differs with the other lines.' },
+  // HND-11, SHT-31: the lengths taped on site are checks, not parts of the building; the check sheet's
+  // "Taped lengths" page lists each against the drawing, the ones that differ first.
+  taped: { shown: 'tabled' },
   written: { shown: 'not shown', why: 'It records how the plan was written (WRT-2), not the building.' },
   // VEW-3: a saved view is a camera for grid_view and grid draw --view. SHT-46: the client sheet's
   // views pages draw them, 2 to 4 to a page, each with its caption.

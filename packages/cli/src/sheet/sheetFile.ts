@@ -4,7 +4,7 @@
  * the file named; the PDF goes into `exports/` beside the plan, or to the file named. Every file goes through the project (`projectFiles.ts`).
  */
 import path from 'path'
-import { planFloors } from '@ongrid/floorplan/geometry'
+import { planFloors, traceFloor } from '@ongrid/floorplan/geometry'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { SheetWordsRefused, type SheetWords } from '@ongrid/floorplan/types/sheet'
@@ -21,6 +21,7 @@ import { sheetPages, SHEET_LAYOUTS, type SheetLayout } from './pages'
 import { readAccess } from '../quantities/accessMarks'
 import { holdsWork } from './worksSheet'
 import { sheetPdf } from './pdf'
+import { readTrace } from '../trace/traceImage'
 import { sheetDay } from './sheetDay'
 import { sheetBranding } from './brand'
 import { readReview, REVIEW_PARTS, reviewPartsOf, type ReviewPart } from './reviewPages'
@@ -268,7 +269,10 @@ export async function makeSheet(project: Project, planFile: string, layout: Shee
   // SHT-46: the logo the words name, and the views they name checked against the plan.
   const branding = layout === 'client' ? sheetBranding(project, loaded, words, lang) : {}
   const review = (made.include ?? []).length === 0 ? {} : { review: readReview(project, planFile, loaded, made.include!, lang) }
-  const sheet = sheetPages(loaded, words, layout, { name: base, date: sheetDay(date), accessNotes: notes, language: lang, ...access, ...branding, ...review })
+  // SHT-31: the plan's trace image, when it can be read, for the "Drawn from" page.
+  const traced = layout === 'access' || loaded.plan.referenceImage === undefined ? null : readTrace(project, loaded.plan, traceFloor(loaded.plan).floor, lang)
+  const trace = traced?.picture ? { trace: { floor: traceFloor(loaded.plan).floor, picture: traced.picture, line: traced.line } } : {}
+  const sheet = sheetPages(loaded, words, layout, { name: base, date: sheetDay(date), accessNotes: notes, language: lang, ...access, ...branding, ...review, ...trace })
   // The laid-out sheet is the one written: text that did not fit flows onto continuation pages.
   const { pdf, sheet: laidOut, previews: small } = await sheetPdf(loaded.plan, sheet, { previews, ...(made.onPage === undefined ? {} : { onPage: made.onPage }) })
   const pages = laidOut.pages.map((page) => (page.floor === null ? { kind: page.kind, title: page.title } : { kind: page.kind, title: page.title, floor: page.floor }))
