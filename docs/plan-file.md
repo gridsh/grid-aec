@@ -34,6 +34,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [Facts of your own, and room numbers](#facts-of-your-own-and-room-numbers): what a part may carry, and where it goes
 - [Kinds of door and window, their handing and the part that opens](#kinds-of-door-and-window-their-handing-and-the-part-that-opens): `opening/wide-single-leaf`, `opening/kind-not-for-type`, `opening/part-too-large`, `floor/not-checked-door-swings`
 - [Named wall, door and window types, and finishes](#named-wall-door-and-window-types-and-finishes): `type/unknown`, `type/duplicate-id`, `type/wrong-part`; materials, and the template an office keeps
+- [Build-ups, layer by layer](#build-ups-layer-by-layer): `plan/build-up-unknown`, `plan/build-up-duplicate-id`, `plan/build-up-thickness`; what a wall, a slab and a roof are made of
 - [Existing, demolished and new](#existing-demolished-and-new): `plan/read-after-work`, `opening/phase-wall`, `room/phase-wall`; a fit-out on a base plan
 - [Wall faults, each with its fix](#wall-faults-each-with-its-fix): `wall/short`, `wall/gap`, `wall/overrun`, `wall/duplicate`, `wall/line-on-wall`, `room/wall-listed-twice`, `wall/crosses-room`, `wall/stands-in-room`
 - [Inside and outside walls](#inside-and-outside-walls): `wall/kind-differs`
@@ -2407,6 +2408,41 @@ edit type`); to set finishes, `grid_set_finishes`: many rooms at once (by id, `a
 | `type/unknown` | A wall, door or window names a type the plan's types do not hold, with the type most likely meant; or a default does. The part is read as naming no type |
 | `type/duplicate-id` | Two types of one list have the same id. The first is read |
 | `type/wrong-part` | A type on a part that takes none of that list: a dividing line naming a wall type, a window naming a door type. It is not read |
+
+## Build-ups, layer by layer
+
+A plan may state what its walls, slabs and roofs are made of (C35, SHT-65): named `buildUps`, each
+an `id`, a `name` and its `layers` in order, each layer a `material` by your own name for it, a
+`thickness` in metres and, if you say, its `kind`: `solid` (left out), `cavity`, `insulation`,
+`screed`, `covering` or `membrane`. Only a membrane may be 0 thick. A wall's layers run from its
+outside face in; a slab's and a roof's from the top down.
+
+```json
+"buildUps": [
+  { "id": "ext", "name": "Brick and block", "layers": [
+    { "material": "Brick", "thickness": 0.1 },
+    { "material": "Air", "thickness": 0.05, "kind": "cavity" },
+    { "material": "Mineral wool", "thickness": 0.1, "kind": "insulation" },
+    { "material": "Block", "thickness": 0.05 } ] }
+]
+```
+
+A wall names one in `buildUp`, or takes its wall type's (`buildUp` on a type in `types.walls`); a
+floor names the build-up of the slab it stands on in `slabBuildUp` and of the roof over it in
+`roofBuildUp`. Nothing is filled in from a build-up: the wall's own `thickness` and the floor's
+`slab` (else Grid's 0.25 m) are what is drawn and stacked, so a plan reads the same with or
+without them. A section draws a part that names a build-up with its own layers, each its share of
+the build-up's total, and gives each layer's material in `grid_view`'s data; the parts that name
+none keep Grid's typical take, listed under the drawing. `grid_takeoff` lists each build-up with
+the walls, slabs and roofs that take it, their area (a wall's face on one side less its openings,
+a slab as built, a roof on its slope) and each layer's volume at its own thickness. A roof states
+no thickness, so its build-up is checked against nothing. Rooms text does not write build-ups yet.
+
+| Code | What it says |
+|---|---|
+| `plan/build-up-unknown` | A wall, a wall type, or a floor's slab or roof names a build-up the plan does not hold, with the one most likely meant. The part is drawn with none |
+| `plan/build-up-duplicate-id` | Two build-ups have the same id. The first is read |
+| `plan/build-up-thickness` | A wall, or a floor's slab, is not as thick as its build-up's layers added up (within 1 mm), or the floor states no slab thickness and Grid's is not the build-up's. Its layers are drawn as shares of the part |
 
 ## Existing, demolished and new
 

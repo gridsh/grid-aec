@@ -1441,7 +1441,10 @@ Everything on it is the model's own, as the 3D view, the IFC and the take-off re
   ceiling drawn there, the void over it to the slab or roof dashed. Layers that would be thinner
   than 2 pixels on the picture are left out, part by part, so a small drawing stays clean; the
   footings are drawn at any size. `grid_view kind=section` gives them all in its data
-  (`section.buildUp`). Layered build-ups the person states, by type, are not held yet.
+  (`section.buildUp`). A wall, slab or roof that names a build-up the plan states (SHT-65, see
+  [plan-file.md](plan-file.md#build-ups-layer-by-layer)) is drawn with its own layers instead,
+  each its share of the build-up's total, with each layer's `material` and the part's `buildUp`
+  in the data; only the parts that name none are listed as Grid's typical take.
 - **A roof the floor states** (`floors[].roof`, LVL-6): a flat one stands at its eaves. A sloped
   one (LVL-20) is cut along its slopes from the eaves to the ridge, and up over its dormers, a band
   as thick as Grid takes a roof (0.25 m, square to the slope), hatched; its edges beyond are drawn

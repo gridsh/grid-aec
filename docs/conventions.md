@@ -106,6 +106,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C32 | Grid's words in any language, kept in the plan | [Grid's words in another language](plan-file.md#grids-words-in-another-language) |
 | C33 | A tenancy's door into the host building's circulation | [Part of a larger building](plan-file.md#part-of-a-larger-building) |
 | C34 | Typical floors and unit types, kept linked | [Typical floors and unit types, kept linked](plan-file.md#typical-floors-and-unit-types-kept-linked) |
+| C35 | Build-ups a plan states, layer by layer | [Build-ups, layer by layer](plan-file.md#build-ups-layer-by-layer) |
 | C37 | Ellipse and free-curve walls | [Ellipse and free-curve walls](plan-file.md#ellipse-and-free-curve-walls) |
 | C38 | The plan's own colours for a field | [The plan's own colours for a field](plan-file.md#the-plans-own-colours-for-a-field) |
 

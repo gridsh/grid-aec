@@ -17,9 +17,9 @@ measures that instead of its typical take:
   the drawing still lists, and only for them.
 - The take-off (`grid_takeoff`) lists each build-up the plan uses: the walls, slabs and roofs that
   take it, their area, and each layer's thickness and volume, from the build-up's own thicknesses.
-- The check says when a part's own thickness and its build-up's total disagree (`buildUp/thickness`),
-  when a part names a build-up the plan does not hold (`buildUp/unknown`, with the one most likely
-  meant) and when two build-ups share an id (`buildUp/duplicate-id`). A floor that states no slab
+- The check says when a part's own thickness and its build-up's total disagree (`plan/build-up-thickness`),
+  when a part names a build-up the plan does not hold (`plan/build-up-unknown`, with the one most likely
+  meant) and when two build-ups share an id (`plan/build-up-duplicate-id`). A floor that states no slab
   thickness is said too: its slab is drawn at Grid's thickness, not its build-up's.
 
 A plan with no build-up reads, draws and measures exactly as before.

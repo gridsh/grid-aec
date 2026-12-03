@@ -203,6 +203,7 @@ is not asked whether it was typed in feet.
 | `groundBeamDepth` | limit | 0.45 m | How deep under the slab's underside a ground beam under an inside wall on the ground is drawn in section (SHT-62) |
 | `groundBeamProjection` | limit | 0.1 m | How far a ground beam is drawn past each face of the inside wall over it, in section (SHT-62) |
 | `roofFall` | limit | 0.0125 ratio | The fall a flat roof is drawn with in section, rise over run (1 in 80), its tapered insulation falling to the edges of the cut (SHT-62) |
+| `buildUpAgree` | tolerance | 0.001 m | A wall's or a slab's own thickness within this of its build-up's total agrees with it (SHT-65); further apart, the check says so |
 | `ceilingVoidLeast` | tolerance | 0.1 m | A room whose stated height is at least this much less than its storey's is drawn in section with its ceiling at that height and the void over it (SHT-62); a smaller gap is the room reaching the slab |
 | `elevationMarkOffset` | limit | 1.2 m | How far outside the drawing and its dimensions an elevation mark stands on a plan (LVL-9) |
 | `aboveSameEdge` | tolerance | 0.02 m | A stretch of the outline of the floor above this close to the outline of the floor drawn, along it, is the same wall face, and is not drawn dashed (SHT-11) |
