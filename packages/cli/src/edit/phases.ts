@@ -73,6 +73,9 @@ export function baseTouched(patch: Patch, base: BaseIds): string[] {
   }
   for (const id of [...patch.walls.keys(), ...(patch.removeWalls ?? [])]) if (base.walls.has(id)) touched.add(id)
   for (const id of [...patch.openings.keys(), ...patch.removeOpenings]) if (base.openings.has(id)) touched.add(id)
+  // WRT-102: a base part given another id is changed, and so is every part that names it.
+  const renamed = patch.renamed
+  if (renamed !== undefined && (renamed.kind === 'wall' ? base.walls : renamed.kind === 'opening' ? base.openings : renamed.kind === 'item' ? base.items : undefined)?.has(renamed.from) === true) touched.add(renamed.from)
   // An opening put in a base wall, or moved into one, cuts the shell.
   for (const opening of patch.addOpenings ?? []) if (base.walls.has(opening['wall'] as string)) touched.add(opening['wall'] as string)
   for (const change of patch.openings.values()) if (change.wall !== undefined && base.walls.has(change.wall)) touched.add(change.wall)

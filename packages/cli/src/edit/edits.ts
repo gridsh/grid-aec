@@ -16,6 +16,7 @@ import { DEFAULT_FLOOR_ID, DOOR_KINDS, FloorPlanSchema, WINDOW_KINDS, centreFrom
 import { quoted } from '../fs/projectFiles'
 import { surveyPlan, type Survey } from '../quantities/survey'
 import { changeText, displayFor, metresOr, thicknessText } from '../quantities/units'
+import { renameIdIn, type IdRename } from './idRefs'
 import { EditRefused } from './refused'
 import { COMPASS, pt, r3, roomFaceAlong, seatOpenings } from './seat'
 import { insideAlong, roomSide } from './sideNames'
@@ -138,6 +139,8 @@ export interface Patch {
   readonly lists?: ReadonlyMap<string, { readonly remove: ReadonlySet<string>; readonly add: readonly RawRecord[] }>
   /** LVL-37: the change is made on the parts named only, never carried to their copies (`edit/linked.ts`). */
   readonly notCarried?: true
+  /** WRT-102: a part's id changed, in the part and in every place the plan names it, after the rest of the patch is applied (`edit/idRefs.ts`). */
+  readonly renamed?: IdRename
 }
 
 /**
@@ -365,7 +368,7 @@ export function applyPatch<T extends RawRecord>(raw: T, patch: Patch): T {
     if (next.length === 0) delete done[key]
     else done[key] = next
   }
-  return done as T
+  return (patch.renamed === undefined ? done : renameIdIn(done, patch.renamed).plan) as T
 }
 
 /**

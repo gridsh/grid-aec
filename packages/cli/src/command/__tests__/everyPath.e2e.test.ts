@@ -623,6 +623,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plan', call: tool('grid_change_neighbour', { plan: '@', action: 'add', at: '20,0', width: 6, depth: 9 }), given: asIs },
     { arg: 'out', call: tool('grid_change_neighbour', { plan: PLAN, action: 'add', at: '20,0', width: 6, depth: 9, out: '@.json' }), given: (p) => `${p}.json` },
   ],
+  // WRT-102: a part's id changed.
+  grid_rename_id: [
+    { arg: 'plan', call: tool('grid_rename_id', { plan: '@', id: 'lounge', to: 'sitting' }), given: asIs },
+    { arg: 'out', call: tool('grid_rename_id', { plan: PLAN, id: 'lounge', to: 'sitting', out: '@.json' }), given: (p) => `${p}.json` },
+  ],
   // CNT-50: the plan's own settings.
   grid_set_colours: [
     { arg: 'plan', call: tool('grid_set_colours', { plan: '@', field: 'use', colours: { bedroom: 'blue' } }), given: asIs },

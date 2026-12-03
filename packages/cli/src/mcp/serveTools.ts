@@ -54,6 +54,7 @@ import { setBuildUpsTool } from './buildUpsTool'
 import { markZoneTool } from './zoneTool'
 import { setDoorStateTool } from './doorStateTool'
 import { changeRoomsTool } from './batchTool'
+import { renameIdTool } from './renameIdTool'
 import { setTool } from './setTool'
 import { SITE_TOOLS } from './siteTools'
 import { setDatumsTool } from './datumsTool'
@@ -151,6 +152,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   tidyTool,
   // CMD-42: any other field of a part set by id, checked by the plan schema.
   setTool,
+  // WRT-102: a room's, wall's, opening's or item's id changed with every place that names it.
+  renameIdTool,
   // WRT-74: facts of the person's own and a room's number, which change no part of the building.
   setFactsTool,
   // WRT-97: lengths taped on site, kept beside the drawing as checks: like a fact, no part of the building.
