@@ -174,8 +174,7 @@ export interface TitleBlockWords {
   readonly fields?: TitleRows
 }
 export interface SheetPage {
-  readonly kind: 'cover' | 'floor' | 'summary' | 'elevations' | 'sections' | 'finishes' | 'views'
-  readonly kind: 'site' | 'cover' | 'floor' | 'summary' | 'elevations' | 'sections'
+  readonly kind: 'site' | 'cover' | 'floor' | 'summary' | 'elevations' | 'sections' | 'finishes' | 'views'
   /** The floor a floor page, or its continuation, is about; null on the cover and the summary. */
   readonly floor: string | null
   /** SHT-21: on a typical floor's page, every floor it stands for, lowest first; `floor` is the first. */
@@ -494,9 +493,8 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
     paragraphs: [], figures: [], table: null, picture: { kind: 'site' }, notes: [],
   }] : []
   // When floors were folded, the area by floor and by use, so nothing a page stands for is lost.
-  return [cover, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title)),
-    ...finishesBodies(survey, title, units, w), ...viewsBodies(loaded.plan, words, title, w)]
-  return inOrder([...site, cover, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title))], words?.pages)
+  return inOrder([...site, cover, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title)),
+    ...finishesBodies(survey, title, units, w), ...viewsBodies(loaded.plan, words, title, w)], words?.pages)
 }
 
 /**
