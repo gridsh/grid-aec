@@ -1256,7 +1256,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
         openings,
         edge: s.edge ?? null,
         roofLines,
-        ...curtainOf(s)
+        ...curtainOf(s),
         ...(balustrade === undefined ? {} : { balustrade })
       }
       return { s, face, depth }
