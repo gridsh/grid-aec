@@ -365,12 +365,15 @@ const squareTool: GridTool = {
   description:
     'Use this when a plan came from a scan or a capture and its walls are a degree or two off square, or the person asks to square it up or straighten the walls: "square the scan". '
     + 'It turns each wall within about 3 degrees of the plan\'s main directions onto them, about its middle, puts the corners back where the new lines cross, and answers with how far each wall turned and moved; a wall further off is left as it is and named. '
+    + 'By default the walls go onto the plan\'s own main directions, which may leave the whole plan a little off the page: pass to_page to turn the plan onto the page (its walls along x and y), or to_angle to turn it onto a given angle, and the answer says which it did. '
     + 'Only the walls the plan marks scanned (its marks, source scanned) are squared unless all is true. The marks stay, so areas from those walls still carry their give or take. '
     + 'Do not use for a plan drawn by hand, or to move one wall (grid_move_room_side). In a plan with phases the change is building work; pass correction to fix the survey instead. It replaces the plan file unless out is given. Lengths are metres, or text with their unit (12\'6", 360 cm); angles are degrees.',
   args: {
     plan: PLAN_ARG,
     all: { type: 'boolean', description: 'true to square every wall, not only those marked scanned. false when left out.', examples: [true, false] },
     floor: { ...FLOOR_ARG, description: 'A floor id from the plan\'s "floors": square that floor only. Every floor when left out.', examples: ['ground'] },
+    to_page: { type: 'boolean', description: 'true to turn the squared plan onto the page, its walls along x and y, instead of leaving it on its own main directions. false when left out.', examples: [true] },
+    to_angle: { type: 'number', description: 'Degrees counter-clockwise from the page\'s x axis to turn the squared plan onto, taken to a quarter turn (10 and 100 are the same). Not with to_page. The plan stays on its own main directions when left out.', examples: [0, 12.5], minimum: -360, maximum: 360 },
     correction: CORRECTION_ARG,
     out: OUT_ARG,
   },
@@ -386,7 +389,13 @@ const squareTool: GridTool = {
   run(args, context) {
     return writeCorrectable(context, args, (survey) => {
       const floor = floorArg(survey.plan, args['floor'])
-      return squarePlan(survey, { ...(args['all'] === true ? { all: true } : {}), ...(floor !== undefined ? { floor } : {}) })
+      if (args['to_page'] === true && args['to_angle'] !== undefined) throw new ToolRefusal('Give to_page or to_angle, not both: the plan turns onto one of them.')
+      return squarePlan(survey, {
+        ...(args['all'] === true ? { all: true } : {}),
+        ...(floor !== undefined ? { floor } : {}),
+        ...(args['to_page'] === true ? { toPage: true } : {}),
+        ...(args['to_angle'] !== undefined ? { toAngle: args['to_angle'] as number } : {}),
+      })
     })
   },
 }
