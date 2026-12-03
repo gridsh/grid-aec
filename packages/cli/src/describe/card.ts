@@ -683,10 +683,15 @@ function personWalls(floor: FloorFacts, names: PersonNames, w: Words): string[] 
 }
 
 const AGENT_KEY_ROOMS = 'KEY metres, inside, N=+y. room: id "name" use WxD(~ not a rectangle; then round:across, band:long along its middle x wide, turned:degrees anticlockwise:own WxD, sides:going round, curves:r radius/length) @lower-left m2 (floor@level hheight: a room of its own height or floor; slope:lowest-highest: the height over its floor under a sloping ceiling; step:room+m or -m: its floor above or below that room, a step between) | next: across a wall, no way through | opening: id d/o/w(door/opening/window) or v(virtual wall) width >other side(none=outside window, OUT=outside, NONE=nothing drawn, LEFT=left out) side of this room, gaps to its corners'
-// VEW-112: the step token's key only when a room has a step, so a plan without one keeps its short key
+const AGENT_KEY_SLOPE = '; slope:lowest-highest: the height over its floor under a sloping ceiling'
+// VEW-112: the step token's key only when a room has a step, so a plan without one keeps its short key;
+// LVL-57: the same for the slope token.
 function agentKeyRooms(facts: PlanFacts): string {
-  if (facts.floors.some((floor) => floor.rooms.some((room) => room.steps !== undefined))) return AGENT_KEY_ROOMS
-  return AGENT_KEY_ROOMS.slice(0, AGENT_KEY_ROOMS.indexOf('; step:')) + AGENT_KEY_ROOMS.slice(AGENT_KEY_ROOMS.indexOf(') | next'))
+  const rooms = facts.floors.flatMap((floor) => floor.rooms)
+  let key = AGENT_KEY_ROOMS
+  if (!rooms.some((room) => room.steps !== undefined)) key = key.slice(0, key.indexOf('; step:')) + key.slice(key.indexOf(') | next'))
+  if (!rooms.some((room) => room.slope !== undefined)) key = key.replace(AGENT_KEY_SLOPE, '')
+  return key
 }
 const AGENT_KEY_WALLS = 'KEY metres, inside, N=+y. room: id "name" use WxD(~ not a rectangle; then round:across, band:long along its middle x wide, turned:degrees anticlockwise:own WxD, sides:going round, curves:r radius/length) @lower-left m2. wall: id start>end thickness x/i/p/s/v(exterior/interior/partition/separating/virtual) h=not the floor\'s usual | opening: id d/o/w offset+width room gaps to its side\'s corners(start end first)|other(none=outside, NONE=nothing drawn, LEFT=left out)'
 
