@@ -902,6 +902,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-125: three more, what seatBlockGap decides.
   // CMD-109: six more, what pierNarrowest and headClearance decide.
   // SHT-54: one more, what ceilingBoard decides.
+  // LVL-57: one more, what ceilingSlopeSpread decides.
   'packages/floorplan/src/geometry/tolerances.ts': [724, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
@@ -965,7 +966,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-65: nine more, the build-ups, their layers and the parts that name them.
   // SHT-60: one more, a railing's guard.
   // SHT-61: four more, a dividing line's carried wall and its from, to and thickness.
-  'packages/floorplan/src/types/planDescriptions.ts': [561, 'agent'],
+  // LVL-57: three more, a ceiling's slope and a mark's at and height.
+  'packages/floorplan/src/types/planDescriptions.ts': [564, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -987,7 +989,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-63: eight more, a facade part's schema refusals and the most parts one floor lists.
   // VEW-139: two more, a palette's refusals (C38).
   // SHT-65: one more, a build-up layer's refusal.
-  'packages/floorplan/src/types/floorplan.ts': [118, 'notYet'],
+  // LVL-57: two more, a sloping ceiling's marks at one point and in one line.
+  'packages/floorplan/src/types/floorplan.ts': [120, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],
@@ -1312,6 +1315,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // sheet/sheetFile.ts 18 -> 19 over main's 3,038).
     // and SHT-40 3: draw's --state help and its two refusals (command/draw.ts 53 -> 56), and SHT-55 2: sheet.json's
     // page order refusals (types/sheet.ts 29 -> 31): 3,082 (odd/tasks/SHT-40.md, odd/tasks/SHT-55.md).
+    // and LVL-57 2: a sloping ceiling's refusals (types/floorplan.ts 2), within the ceiling (odd/tasks/LVL-57.md).
     expect(left).toBeLessThanOrEqual(3082)
   })
 

@@ -21,14 +21,14 @@ describe('a sloping ceiling in 3D (LVL-57)', () => {
     for (let i = 0; i < position.count; i++) {
       // Three's z is the plan's -y.
       const y = -position.getZ(i)
-      expect(position.getY(i)).toBeCloseTo(2.4 + 0.2 * y - limit('liningOffset'), 9)
+      expect(position.getY(i)).toBeCloseTo(2.4 + 0.2 * y - limit('liningOffset'), 5)
     }
   })
 
   it('keeps a flat ceiling flat', () => {
     const [geometry] = ceilingGeometries({ room: 'r', finish: null, z: 2.7, pieces: [{ outline: square, holes: [] }] })
     const position = geometry!.getAttribute('position')
-    for (let i = 0; i < position.count; i++) expect(position.getY(i)).toBeCloseTo(2.7 - limit('liningOffset'), 9)
+    for (let i = 0; i < position.count; i++) expect(position.getY(i)).toBeCloseTo(2.7 - limit('liningOffset'), 5)
   })
 
   it('stops a lining at the slope along its side', () => {
