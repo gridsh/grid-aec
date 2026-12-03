@@ -866,7 +866,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-30: two more, a glazed wall type's mullion and transom spacing.
   // SHT-36: two more, a floor's and a room's clear height.
   // SHT-42: seven more, a floor's and a room's services zone and a grid set's beams.
-  'packages/floorplan/src/types/planDescriptions.ts': [511, 'agent'],
+  // SHT-42: six more, a floor's and a room's services zone and a grid set's beams (a beam's width too short to count).
+  'packages/floorplan/src/types/planDescriptions.ts': [510, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
