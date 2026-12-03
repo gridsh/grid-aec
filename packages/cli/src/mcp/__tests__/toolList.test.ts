@@ -117,6 +117,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * CMD-132: every tool 100 more, to 59,700 (measured 59,658), for grid_areas' french_figures (the person's figures for France's
  * habitable, lot and floor areas); areas fits (measured 7,476).
  * ARE-121: MEASURE-ME
+ * ARE-121: every tool 100 more, to 59,600 (measured 59,522), for grid_measure what=sight (what a place sees across many rooms).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_700, view: 11_200, areas: 7_500, write: 10_300, edit: 32_100 }
 
