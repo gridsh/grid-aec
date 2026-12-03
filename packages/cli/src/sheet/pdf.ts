@@ -42,8 +42,7 @@ const BLOCK = { width: 330, rows: [34, 28, 30] } as const
 /** SHT-41: the rows when the block carries the person's own fields in one more row, each a little lower, so it keeps clear of the scale bar. */
 const BLOCK_WITH_FIELDS = [28, 24, 24, 26] as const
 /** SHT-55: the site plan's box under the header, in points. */
-const SITE_BOX = { width: A3.width - 2 * MARGIN, height: 470 } as const
-const BLOCK_HEIGHT = BLOCK.rows.reduce((a, b) => a + b, 0)
+const SITE_BOX = { width: A3.width - 2 * A3_FRAME.margin, height: 470 } as const
 
 type Ctx = SKRSContext2D
 type Canvas = typeof import('@napi-rs/canvas')
@@ -413,7 +412,8 @@ async function drawCover(ctx: Ctx, plan: FloorPlan, page: SheetPage, flowing: re
 }
 
 /** SHT-55: the site plan, in the sheet's look, as large as its box allows with its shape kept. */
-async function drawSite(ctx: Ctx, plan: FloorPlan, top: number, language: Language, pictures: Pictures): Promise<void> {
+async function drawSite(ctx: Ctx, plan: FloorPlan, top: number, language: Language, pictures: Pictures, f: PageFrame = A3_FRAME): Promise<void> {
+  const { margin: MARGIN } = f
   const asked = language === DEFAULT_LANGUAGE ? {} : { language }
   const image = await pictures('site', () => pictureToPng(sitePlanPicture(plan, { look: SHEET_LOOK, width: 2400, height: Math.round((2400 * SITE_BOX.height) / SITE_BOX.width), ...asked }), { scale: 1, label: false }))
   const fit = Math.min(SITE_BOX.width / image.width, SITE_BOX.height / image.height)
@@ -537,7 +537,7 @@ async function drawPage(ctx: Ctx, whole: FloorPlan, page: SheetPage, box: PlanBo
   const head = header(ctx, page, true, f)
   const at = region(ctx, page, 0, f, box)
   if (page.picture?.kind === 'plan') await drawFloorPicture(ctx, plan, page, box, language, pictures, f)
-  else if (page.picture?.kind === 'site') await drawSite(ctx, plan, head + 10, language, pictures)
+  else if (page.picture?.kind === 'site') await drawSite(ctx, plan, head + 10, language, pictures, f)
   else if (page.picture?.kind === 'drawings') await drawSideDrawings(ctx, plan, page.picture, head + 10, language, pictures)
   else if (page.picture?.kind === 'views') await drawViews(ctx, plan, page.picture, head + 10, f, pictures)
   else if (page.figures.length > 0) drawSummaryFigures(ctx, page, head + 30)
