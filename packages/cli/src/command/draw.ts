@@ -24,7 +24,6 @@ import { COLOUR_BY, drawShowOf, type DrawShow } from './drawShow'
 import { askPlan, fieldOf, QueryRefused } from '../quantities/query'
 import { paintByField } from '../quantities/colourBy'
 import { surveyPlan } from '../quantities/survey'
-import { drawShowOf } from './drawShow'
 import { LABELS_HELP, labelledOf } from './labelsArg'
 import { floorOption, PlanRefused, type LoadedPlan } from './plan'
 import { nothingToDraw } from './planFile'
@@ -403,8 +402,8 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     return { file: await drawStill(loaded.plan, { focus: floor ?? null, ...camera, scale, ...(language === 'en' ? {} : { language }) }), undecidedDoors: [] }
   }
   const display = request.units === undefined && request.decimal === undefined && asked === undefined ? undefined : displayFor(request.units, request.decimal, loaded.plan, language)
-  const labels = { ...(request.ids || display || labelled ? { labels: { ...(request.ids ? { ids: true } : {}), ...(display ? { display } : {}), ...(labelled ? { labelled } : {}) } } : {}), ...paintedShow(loaded, request, resolveFloor(loaded.plan, floor)), ...(drawing.marks === null ? {} : { marks: markedFor(drawing, loaded, read.file, language, project) }) }
   const labelled = labelledOf(request.labels)
+  const labels = { ...(request.ids || display || labelled ? { labels: { ...(request.ids ? { ids: true } : {}), ...(display ? { display } : {}), ...(labelled ? { labelled } : {}) } } : {}), ...paintedShow(loaded, request, resolveFloor(loaded.plan, floor)), ...(drawing.marks === null ? {} : { marks: markedFor(drawing, loaded, read.file, language, project) }) }
   // What went wrong, numbered as `grid check` numbers it, marked on the drawing (MSG-8).
   // VEW-15: from the file's text and its base, as `grid check` reads them, so the fields the reading adds are no notes.
   const faults = inspectPlan(loaded.text ?? loaded.plan, { ...(language === 'en' ? {} : { language, ...(loaded.plan.display?.decimal ? { decimal: loaded.plan.display.decimal } : {}) }), ...(loaded.base === undefined ? {} : { base: loaded.base.plan }) }).lines
