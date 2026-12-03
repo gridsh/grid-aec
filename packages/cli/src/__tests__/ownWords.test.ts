@@ -294,7 +294,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
   // CMD-122: two more, a wish's document and drawn_otherwise.
-  'packages/cli/src/mcp/outputFields.ts': [537, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [542, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -535,6 +535,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-139: grid_set_colours, its description, arguments and refusal, and its change's receipts and refusals.
   'packages/cli/src/mcp/paletteTool.ts': [8, 'tools'],
   'packages/cli/src/edit/palettes.ts': [4, 'notYet'],
+  // CMD-141: grid_set_buildups, its description and arguments, and its change's receipts and refusals.
+  'packages/cli/src/mcp/buildUpsTool.ts': [18, 'tools'],
+  'packages/cli/src/edit/buildUps.ts': [26, 'notYet'],
   // LVL-23: grid_set_building, its description, arguments and answer.
   // CMD-91: one more, grid_add_storey on a plan with no building record.
   'packages/cli/src/mcp/buildingTools.ts': [56, 'tools'],
@@ -858,7 +861,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-47: three more, what vaultPiecesRound, vaultPiecesUp and towerWallThickness decide.
   // SHT-63: two more, what a louvre's blade spacing and thickness decide.
   // CMD-125: fourteen more, what a ramp's checks against columns, walls, bays, openings and headroom decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [682, 'developer'],
+  // SHT-62: thirteen more, what the section's build-up and footing sizes decide.
+  // SHT-65: two more, what buildUpAgree decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [697, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -918,7 +923,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-63: sixteen more, the facade parts' properties.
   // SHT-63: nine more, the facade parts' properties.
   // VEW-139: three more, the plan's palettes, their field and their colours.
-  'packages/floorplan/src/types/planDescriptions.ts': [547, 'agent'],
+  // SHT-65: nine more, the build-ups, their layers and the parts that name them.
+  'packages/floorplan/src/types/planDescriptions.ts': [556, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -939,7 +945,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-47: twelve more, the refusals of a dome's, a barrel vault's and a tower's fields.
   // SHT-63: eight more, a facade part's schema refusals and the most parts one floor lists.
   // VEW-139: two more, a palette's refusals (C38).
-  'packages/floorplan/src/types/floorplan.ts': [117, 'notYet'],
+  // SHT-65: one more, a build-up layer's refusal.
+  'packages/floorplan/src/types/floorplan.ts': [118, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],
@@ -1243,6 +1250,10 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // within the ceiling (odd/tasks/SHT-63.md).
     // and SHT-64 5: grid sheet's --include, its refusals and grid_sheet's include (command/sheet.ts 1,
     // sheet/sheetFile.ts 2, mcp/writeTools.ts 2), within the ceiling (odd/tasks/SHT-64.md).
+    // and SHT-62 13: what the section's build-up and footing sizes decide (geometry/tolerances.ts 13), within the ceiling (odd/tasks/SHT-62.md).
+    // and SHT-65 1: a build-up layer's refusal (types/floorplan.ts 1), within the ceiling (odd/tasks/SHT-65.md).
+    // and CMD-141 44: grid_set_buildups (mcp/buildUpsTool.ts 18) and its change's receipts and refusals
+    // (edit/buildUps.ts 26), within the ceiling (odd/tasks/CMD-141.md).
     expect(left).toBeLessThanOrEqual(3058)
   })
 

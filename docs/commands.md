@@ -1421,6 +1421,30 @@ Everything on it is the model's own, as the 3D view, the IFC and the take-off re
   a stair room with no stated stair, a stair's worked-out risers and the waist its flights are
   drawn with are listed, not hatched.
   `grid draw` says on standard error how many it hatched and listed.
+- **Build-ups and foundations** (SHT-62) are drawn inside and under the cut, Grid's typical take
+  by each part's kind, since the plan states none, and listed under the drawing. Each layer is a
+  share of the part's own thickness, so no part changes size: an outside wall at least 0.25 m
+  thick (`buildUpCavityWall` in [tolerances.md](tolerances.md)) is a cavity wall, its outer leaf,
+  cavity, insulation and inner leaf from the side that is outside, a thinner one has its
+  insulation outside, and a separating wall is two leaves with a cavity between; an inside wall
+  and a partition stay one solid. A slab on the ground is screed, insulation, a membrane and the
+  slab; an upper floor's is screed on its slab. A flat roof is its deck, a vapour line and
+  insulation, with tapered insulation over it falling 1 in 80 (`roofFall`) from the middle of the
+  cut to its edges under the waterproofing; a sloped roof is its structure, insulation, a membrane
+  and its covering, each along the slope. Insulation is hatched, a cavity left open, screed and a
+  covering lightly tinted, a membrane a line. Under the walls of a floor on the ground, a strip
+  footing (a stem from the slab's underside onto a pad 0.8 m below the ground beside it,
+  `footingDepth`, `footingThickness`, `footingProjection`) carries each outside and separating
+  wall, and the plinth of a floor raised on one; a ground beam 0.45 m under the slab
+  (`groundBeamDepth`, `groundBeamProjection`) each inside wall; a partition stands on the slab.
+  A room whose stated height is at least 0.1 m under its storey's (`ceilingVoidLeast`) has its
+  ceiling drawn there, the void over it to the slab or roof dashed. Layers that would be thinner
+  than 2 pixels on the picture are left out, part by part, so a small drawing stays clean; the
+  footings are drawn at any size. `grid_view kind=section` gives them all in its data
+  (`section.buildUp`). A wall, slab or roof that names a build-up the plan states (SHT-65, see
+  [plan-file.md](plan-file.md#build-ups-layer-by-layer)) is drawn with its own layers instead,
+  each its share of the build-up's total, with each layer's `material` and the part's `buildUp`
+  in the data; only the parts that name none are listed as Grid's typical take.
 - **A roof the floor states** (`floors[].roof`, LVL-6): a flat one stands at its eaves. A sloped
   one (LVL-20) is cut along its slopes from the eaves to the ridge, and up over its dormers, a band
   as thick as Grid takes a roof (0.25 m, square to the slope), hatched; its edges beyond are drawn

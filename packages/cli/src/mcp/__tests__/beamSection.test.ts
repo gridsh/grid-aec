@@ -50,7 +50,8 @@ describe('SHT-42: a section through downstand beams', () => {
 
   it('says nothing of beams where the grid carries none', async () => {
     const answer = await call(false)
-    expect(answer.text).not.toContain('beam')
+    // SHT-62's build-up line counts the footings and ground beams drawn under the slab: foundations, not the grid's beams.
+    expect(answer.text.replace('footings and ground beams', 'footings')).not.toContain('beam')
     expect((answer.data as { section: { rooms: { soffit?: unknown }[] } }).section.rooms[0]!.soffit).toBeUndefined()
   })
 })

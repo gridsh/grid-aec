@@ -146,6 +146,7 @@ import { MARKER_NAME, MarkerRefused } from '../versions/markers'
 import { namedVersion, VersionRefused } from '../versions/named'
 import { estimateCsv, priceEstimate, rateCard, RATE_UNITS, RATES_FILE, type PricedLine, type Pricing } from '../quantities/rates'
 import { columnRule, earthRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, type BayCount, type ColumnRun, type EarthTakeoff, type RampFigures, type RampProfileFigures } from '../quantities/takeoff'
+import { buildUpLines, buildUpRows, buildUpRule, buildUpRuns } from '../quantities/buildUps'
 import { FINISH_RULE, FINISH_SURFACES, FINISH_UNITS, WALL_TYPE_RULE, planFinishes, wallTypeRuns, type FinishSurface } from '../quantities/finishes'
 import {
   askPlan,
@@ -1254,6 +1255,8 @@ const takeoffTool: GridTool = {
     // CNT-51: each band and wall face finished apart, on a plan that states any.
     bands: listSchema(objectSchema({ room: STRING, roomName: STRING, finish: STRING, wall: NULLABLE_STRING, behind: NULLABLE_STRING, from: NUMBER, to: NUMBER, length: NUMBER, area: NUMBER })),
     faces: listSchema(objectSchema({ room: STRING, roomName: STRING, wall: STRING, finish: STRING, area: NUMBER })),
+    // SHT-65 (C35): each build-up the plan states, over the parts that take it, on a plan that states any.
+    buildUps: listSchema(objectSchema({ buildUp: STRING, name: STRING, total: NUMBER, walls: listSchema(STRING), slabFloors: listSchema(STRING), roofFloors: listSchema(STRING), area: NUMBER, layers: listSchema(objectSchema({ material: STRING, kind: STRING, thickness: NUMBER, volume: NUMBER })) })),
     rooms: listSchema(withOptional(objectSchema({ id: STRING, name: STRING, floor: STRING, floorArea: NUMBER, ceiling: NUMBER, perimeter: NUMBER, skirting: NUMBER, freeWall: NUMBER, wallFace: NUMBER, openingsOff: NUMBER, height: NULLABLE_NUMBER, ceilingHeight: NULLABLE_NUMBER, lowered: listSchema(objectSchema({ name: STRING, height: NUMBER, area: NUMBER })), void: BOOLEAN, guard: NUMBER }), ['void', 'guard'])),
     totals: withOptional(objectSchema({ floorArea: NUMBER, ceiling: NUMBER, skirting: NUMBER, wallFace: NUMBER, guard: NUMBER }), ['guard']),
     envelope: objectSchema({
@@ -1335,6 +1338,8 @@ const takeoffTool: GridTool = {
     // CNT-15 (C24): the named wall types' walls and the finishes, on a plan that names any.
     const wallTypes = planHasTypes(survey.plan) ? wallTypeRuns(survey, floor === undefined ? undefined : [floor]) : []
     const finished = rooms === undefined && planHasFinishes(survey.plan) ? planFinishes(survey, floor === undefined ? undefined : [floor]) : null
+    // SHT-65 (C35): the build-ups the plan states, each over the parts that take it.
+    const buildUps = rooms === undefined ? buildUpRuns(survey, t.envelope, floor === undefined ? undefined : [floor]) : []
     const finishes = finished === null ? null : finished.totals
     // CNT-51: each band and finished wall face, measured on its own, room by room.
     const bands = (finished?.rows ?? []).flatMap((r) => r.bands.map((b) => ({ room: r.id, roomName: r.name, ...b })))
@@ -1352,7 +1357,8 @@ const takeoffTool: GridTool = {
       totals: t.totals,
       envelope: t.envelope,
       ...(t.earth === undefined ? {} : { earth: t.earth }),
-      rules: [...t.rules, ...(wallTypes.length === 0 ? [] : [WALL_TYPE_RULE]), ...(finishes === null ? [] : [FINISH_RULE])],
+      ...(buildUps.length === 0 ? {} : { buildUps }),
+      rules: [...t.rules, ...(wallTypes.length === 0 ? [] : [WALL_TYPE_RULE]), ...(finishes === null ? [] : [FINISH_RULE]), ...(buildUps.length === 0 ? [] : [buildUpRule()])],
     }
     const several = survey.facts.floors.length > 1
     if (args['format'] === 'csv') {
@@ -1380,6 +1386,7 @@ const takeoffTool: GridTool = {
         // CNT-51: each band and finished face, its area in the wall face column and a band's length.
         ...bands.map((b) => ['band', `${b.roomName}: ${b.finish}, ${b.from.toFixed(2)} to ${b.to.toFixed(2)} m${b.behind === null ? '' : ` behind ${b.behind}`}${b.wall === null ? '' : ` on ${b.wall}`}`, null, null, null, b.area, b.length, null, null]),
         ...faces.map((f) => ['face', `${f.roomName}: ${f.finish} on ${f.wall}`, null, null, null, f.area, null, null, null]),
+        ...buildUpRows(buildUps),
       ]
       return { text: csv(['row', 'what', 'floor m2', 'ceiling m2', 'skirting m', 'wall face m2', 'length or perimeter m', 'net length m', 'state'], rows), data }
     }
@@ -1409,6 +1416,7 @@ const takeoffTool: GridTool = {
         ? []
         : [`Walls by type: ${wallTypes.map((w) => `${q(w.name)} ${lengthText(w.gross, units)} (${w.count} wall${w.count === 1 ? '' : 's'}; face ${areaText(w.face, units)}${w.gable > 0 ? `, of it ${areaText(w.gable, units)} gable` : ''}${w.material === null ? ', material not stated' : `, ${w.material}`}${w.glazed ? ', glazed' : ''})`).join('; ')}.`]),
       ...(finishes === null ? [] : finishLines(finishes, units)),
+      ...buildUpLines(buildUps, units),
       ...(bands.length === 0 && faces.length === 0
         ? []
         : [
@@ -1422,6 +1430,7 @@ const takeoffTool: GridTool = {
       ...(t.columns === undefined ? [] : [columnRule()]),
       ...(t.bays === undefined && t.ramps === undefined ? [] : [parkingRule()]),
       ...(t.earth === undefined ? [] : [earthRule()]),
+      ...(buildUps.length === 0 ? [] : [buildUpRule()]),
       'For a first estimate (finishes, reveals, walls by thickness, doors and windows by size, slab, roof) and a cost from the person\'s rates, ask with for=estimate.',
     ]
     return { text: lines.join('\n'), data }

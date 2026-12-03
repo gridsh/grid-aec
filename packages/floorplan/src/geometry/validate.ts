@@ -73,6 +73,7 @@ import { flatIssues } from './flats'
 import { roomNumberIssues } from './numberTwice'
 import { buildingIssues } from './buildings'
 import { typeIssues } from './partTypes'
+import { buildUpIssues } from './buildUps'
 import { columnIssues } from './columns'
 import { columnClashIssues } from './columnClash'
 import { flowIssues } from './flows'
@@ -1571,6 +1572,8 @@ function validated(plan: FloorPlan, index: PlanIndex, options: ValidateOptions):
   issues.push(...buildingIssues(plan))
   // CNT-15 (C24): the named types list, and the parts that name a type, on the whole plan.
   issues.push(...typeIssues(plan))
+  // SHT-65 (C35): the build-ups, and the parts whose thickness is not their build-up's.
+  issues.push(...buildUpIssues(plan))
   // CNT-16 (C25): the columns' and the structural grids' own faults.
   issues.push(...columnIssues(plan))
   // CNT-21: a column standing in another column or in an item.

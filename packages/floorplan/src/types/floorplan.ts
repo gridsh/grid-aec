@@ -470,6 +470,19 @@
  *   Ids a type names that are no floor, room or part are left out, never refused. Optional and
  *   never defaulted: a plan with none reads and changes exactly as before (version 1).
  *
+ * C35 · Build-ups a plan states, layer by layer (SHT-65)
+ *   A plan MAY hold named `buildUps`: each an id, a name and its `layers` in order, each a
+ *   `material` by the person's own name, a `thickness` in metres and MAY state its `kind`
+ *   (`solid`, unstated; `cavity`, `insulation`, `screed`, `covering` or `membrane`). A wall's
+ *   layers run from its outside face in, a slab's and a roof's from the top down. Only a membrane
+ *   MAY be 0 thick. A wall names one in `buildUp`, else takes its wall type's (`buildUp` on a type,
+ *   C24); a floor names the build-up of the slab it stands on in `slabBuildUp` and of the roof over
+ *   it in `roofBuildUp`. Nothing is filled in from a build-up: the part's own thickness (a wall's,
+ *   a floor's `slab`, else Grid's) is the one drawn and stacked, the layers are drawn as their
+ *   shares of it, and the check says when the two disagree. The take-off measures each layer at
+ *   its own thickness. An id no build-up has is said and read as none, never refused. Optional and
+ *   never defaulted: a plan with none reads exactly as before (version 1).
+ *
  * C37 · Ellipse and free-curve walls (ARE-133)
  *   A wall MAY be part of an ellipse, `ellipse`: its `centre`, its two `radii` (the first along
  *   the direction `turn` degrees counter-clockwise from +X, the second across it), and the angles
@@ -1023,6 +1036,10 @@ export const FloorSchema = z.object({
   // Optional and never defaulted: unstated, the floor's roof and slab are worked out as before.
   above: z.enum(ABOVE_FLOOR).optional(),
   below: z.enum(BELOW_FLOOR).optional(),
+  // SHT-65 (C35): the build-ups of the slab it stands on and of the roof over it, by id in
+  // `buildUps`. Optional and never defaulted (version 1).
+  slabBuildUp: text('id').pipe(z.string().min(1)).optional(),
+  roofBuildUp: text('id').pipe(z.string().min(1)).optional(),
 })
 
 // CNT-6 (C23): `separating` is a party wall, or a wall between a home and the common parts.
@@ -1433,6 +1450,9 @@ export const WallSchema = z.preprocess(
       wallType: text('id').pipe(z.string().min(1)).optional(),
       // CNT-15: what its type filled in (`withTypes`). Grid's reading only, never written back.
       typed: z.array(z.enum(TYPED_VALUES)).optional(),
+      // SHT-65 (C35): the build-up it is made of, by id in `buildUps`, else its type's. Optional and
+      // never defaulted (version 1).
+      buildUp: text('id').pipe(z.string().min(1)).optional(),
     })
     .superRefine((wall, ctx) => {
       // A solid wall needs some thickness and height; a dividing line may have none.
@@ -3405,6 +3425,33 @@ export const WallTypeSchema = z.object({
   mullionSpacing: finite().positive().optional(),
   transomSpacing: finite().positive().optional(),
   material: materialName().optional(),
+  // SHT-65 (C35): the build-up a wall of this type is made of, by id in `buildUps`.
+  buildUp: text('id').pipe(z.string().min(1)).optional(),
+})
+
+/** SHT-65 (C35): what a layer of a build-up is. `solid`, unstated. */
+export const BUILD_UP_LAYER_KINDS = ['solid', 'cavity', 'insulation', 'screed', 'covering', 'membrane'] as const
+
+/** SHT-65 (C35): one layer of a build-up: its material, its thickness in metres and its kind. Only a membrane may be 0 thick. */
+export const BuildUpLayerSchema = z
+  .object({
+    material: materialName(),
+    thickness: finite().nonnegative(),
+    kind: z.enum(BUILD_UP_LAYER_KINDS).optional(),
+  })
+  .superRefine((layer, ctx) => {
+    if (layer.thickness > 0 || layer.kind === 'membrane') return
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['thickness'], message: 'must be more than 0: only a membrane may be 0 thick' })
+  })
+
+/**
+ * SHT-65 (C35): a named build-up: its layers in order, a wall's from its outside face in, a
+ * slab's and a roof's from the top down. Parts name it by id.
+ */
+export const BuildUpSchema = z.object({
+  id: text('id').pipe(z.string().min(1)),
+  name: text('name').pipe(z.string().min(1)),
+  layers: z.array(BuildUpLayerSchema).min(1).max(PARTS_MAX),
 })
 
 /**
@@ -4029,6 +4076,9 @@ export const FloorPlanFieldsSchema = z.object({
   // CNT-15 (C24): the named wall, door and window types the parts name, and the defaults
   // (`PartTypesSchema`). Optional and never defaulted (version 1).
   types: PartTypesSchema.optional(),
+  // SHT-65 (C35): the build-ups walls, slabs and roofs name (`BuildUpSchema`). Optional and never
+  // defaulted (version 1).
+  buildUps: parts(BuildUpSchema, 'build-ups').optional(),
   // CNT-16 (C25): the columns, each a thing of its own (`ColumnSchema`), and the structural grids,
   // each its named lines (`StructuralGridSchema`). Optional and never defaulted (version 1).
   columns: parts(ColumnSchema, 'columns').optional(),
@@ -4209,6 +4259,8 @@ export type VolumetricModule = z.infer<typeof ModuleSchema>
 export type RampSegment = z.infer<typeof RampSegmentSchema>
 export type BeyondWall = (typeof BEYOND_WALL)[number]
 export type WallType = z.infer<typeof WallTypeSchema>
+export type BuildUp = z.infer<typeof BuildUpSchema>
+export type BuildUpLayer = z.infer<typeof BuildUpLayerSchema>
 export type DoorType = z.infer<typeof DoorTypeSchema>
 export type WindowType = z.infer<typeof WindowTypeSchema>
 export type PartTypes = z.infer<typeof PartTypesSchema>

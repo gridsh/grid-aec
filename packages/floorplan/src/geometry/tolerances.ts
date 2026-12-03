@@ -1658,6 +1658,81 @@ export const TOLERANCES = {
       'it cuts nothing there, the earth is drawn (VEW-65). It only draws the section; it judges nothing.',
     basis: own
   },
+  // SHT-62: the build-ups and foundations a section draws, Grid's typical take where the plan states none.
+  buildUpCavityWall: {
+    kind: 'limit',
+    value: 0.25,
+    unit: 'm',
+    decides:
+      'An outside wall at least this thick is drawn in section as a cavity wall (outer leaf, cavity, ' +
+      'insulation, inner leaf); a thinner one with its insulation outside (SHT-62). It only draws the ' +
+      'section; it judges nothing.',
+    basis: own
+  },
+  footingDepth: {
+    kind: 'limit',
+    value: 0.8,
+    unit: 'm',
+    decides:
+      'How far below the ground beside it a strip footing under a wall on the ground is drawn in ' +
+      'section (SHT-62). It only draws the section; it judges nothing.',
+    basis: own
+  },
+  footingThickness: {
+    kind: 'limit',
+    value: 0.3,
+    unit: 'm',
+    decides: 'How thick the pad of a strip footing is drawn in section (SHT-62).',
+    basis: own
+  },
+  footingProjection: {
+    kind: 'limit',
+    value: 0.15,
+    unit: 'm',
+    decides: "How far a strip footing's pad is drawn past each face of the wall it carries, in section (SHT-62).",
+    basis: own
+  },
+  groundBeamDepth: {
+    kind: 'limit',
+    value: 0.45,
+    unit: 'm',
+    decides: "How deep under the slab's underside a ground beam under an inside wall on the ground is drawn in section (SHT-62).",
+    basis: own
+  },
+  groundBeamProjection: {
+    kind: 'limit',
+    value: 0.1,
+    unit: 'm',
+    decides: "How far a ground beam is drawn past each face of the inside wall over it, in section (SHT-62).",
+    basis: own
+  },
+  roofFall: {
+    kind: 'limit',
+    value: 0.0125,
+    unit: 'ratio',
+    decides:
+      'The fall a flat roof is drawn with in section, rise over run, its tapered insulation falling ' +
+      'to the edges of the cut (SHT-62). It only draws the section; it judges nothing.',
+    basis: own
+  },
+  buildUpAgree: {
+    kind: 'tolerance',
+    value: 0.001,
+    unit: 'm',
+    decides:
+      "A wall's or a slab's own thickness within this of its build-up's total agrees with it (SHT-65); " +
+      'further apart, the check says so.',
+    basis: own
+  },
+  ceilingVoidLeast: {
+    kind: 'tolerance',
+    value: 0.1,
+    unit: 'm',
+    decides:
+      "A room whose stated height is at least this much less than its storey's is drawn in section " +
+      'with its ceiling at that height and the void over it to the slab or roof (SHT-62); a smaller gap is the room reaching the slab.',
+    basis: own
+  },
   elevationMarkOffset: {
     kind: 'limit',
     value: 1.2,

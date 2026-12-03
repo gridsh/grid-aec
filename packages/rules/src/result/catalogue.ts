@@ -552,6 +552,12 @@ export const CODES = {
   'type/unknown': {},
   'type/duplicate-id': {},
   'type/wrong-part': {},
+  // --- Build-ups a plan states (SHT-65, C35) --------------------------------------------------
+  // A build-up listed twice, one a part names that the plan does not hold, and a part not as
+  // thick as its build-up. Each is worth a look; the part is drawn as before.
+  'plan/build-up-unknown': {},
+  'plan/build-up-duplicate-id': {},
+  'plan/build-up-thickness': {},
   // --- Columns and structural grids (CNT-16) ----------------------------------------------------
   // A column's own faults leave it out of every view, measure and export; a grid naming a floor
   // the plan does not have is drawn on the others. The found is the check's own sentence.
