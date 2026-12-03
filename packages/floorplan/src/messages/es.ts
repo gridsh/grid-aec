@@ -742,6 +742,8 @@ export const es: Messages = {
   'route.servedBy.stair': 'No hay ninguna estancia dibujada como {place}: la escalera {lift} lo sirve, así que la ruta termina ahí.',
   'route.servedBy.lift': 'No hay ninguna estancia dibujada como {place}: el ascensor {lift} lo sirve, así que la ruta termina ahí.',
   'route.byLift': 'Ninguna escalera une estas plantas en el camino, así que va por el ascensor: el trayecto en él no entra en la longitud recorrida, y un ascensor nunca es una salida.',
+  // CMD-111: the only way to a room is through a stair or lift room.
+  'route.onlyThroughStair': 'Todos los caminos de {from} a {to} pasan por {room}, un espacio de escalera o ascensor: sin poder usarlo no hay otro camino a {to}.',
   // CMD-102: a route para un cuerpo de un ancho encuentra una escalera, o una marca de refugio la termina.
   'route.meets.stairEnd': 'El camino termina en {room}, una escalera: un cuerpo o carro de {width} de ancho se sigue solo en su planta, así que no sube ni baja la escalera, y el ancho de la escalera no se mide aquí. Marca un refugio (grid_place_item kind=refuge) en su rellano o en la sala si el camino debe terminar allí.',
   'route.meets.stairThrough': 'El camino pasa por {room}, una escalera: un cuerpo o carro de {width} de ancho se sigue solo en su planta, así que no sigue por la escalera, y el ancho de la escalera no se mide aquí. Marca un refugio (grid_place_item kind=refuge) en su rellano o en la sala si el camino debe terminar allí.',

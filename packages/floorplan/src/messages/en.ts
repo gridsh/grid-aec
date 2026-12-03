@@ -734,6 +734,8 @@ export const en = {
   'route.servedBy.stair': 'No room is drawn as {place}: the stair {lift} serves it, so the route ends there.',
   'route.servedBy.lift': 'No room is drawn as {place}: the lift {lift} serves it, so the route ends there.',
   'route.byLift': 'No stair joins these floors on the way, so it goes by the lift: the ride is not in the walked length, and a lift is never a way out.',
+  // CMD-111: the only way to a room is through a stair or lift room.
+  'route.onlyThroughStair': 'Every way from {from} to {to} goes through {room}, a stair or lift room: with it out of use there is no other way to {to}.',
   // CMD-102: a route for a body of a width meets a stair, or a refuge mark ends it.
   'route.meets.stairEnd': 'The way ends in {room}, a stair: a body or trolley {width} wide is followed on its floor only, so it does not go up or down the stair, and the stair\'s width is not measured here. Mark a refuge (grid_place_item kind=refuge) on its landing or in the room if the way is meant to end there.',
   'route.meets.stairThrough': 'The way runs through {room}, a stair: a body or trolley {width} wide is followed on its floor only, so it does not go on by the stair, and the stair\'s width is not measured here. Mark a refuge (grid_place_item kind=refuge) on its landing or in the room if the way is meant to end there.',
