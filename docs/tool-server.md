@@ -1792,6 +1792,36 @@ they take), `roomsLeftOut` (rooms whose outline cannot be drawn) and `failed`, a
 `grid_export format=glb walkable=true` writes the same floor into the model
 ([3D files](3d-files.md#the-walkable-floor-are-117)).
 
+## What a place sees: sight across rooms
+
+Read this when the person asks whether one place sees others: does the staff base see every bed,
+does the reception desk see the entrance and the waiting room, which desks the teacher's desk
+sees. `grid_measure` with `what=sight` (ARE-121) looks from a room, a zone or an item (`from`, or
+`room`), or from a point (`x`, `y`, and `floor` when the point is on no room of one floor), at the
+rooms, zones and items named in `targets`; an item kind there (`bed`) stands for every item of
+that kind on the floor, and with no `targets` every other room and zone of the floor is looked
+at. A target on another floor is listed as not measured.
+
+A room, zone or item is looked from points on a square grid over it, `sightStep` apart, set
+further apart when that would be more than `sightPointsMost`, and the answer says how far. For
+each target it gives the share of it seen from somewhere in the place, the most of it seen from
+one point and where, the share of the place's points it is seen whole from with the one nearest
+the place's middle, and the wall, door, window or column that hides the rest from the best point,
+the one hiding most first. The first line counts the targets seen whole from one point, seen in
+part and not seen. Sight is measured in plan and at every height alike: walls and columns stop
+it; a door stops it unless its type says it is glazed; a window lets it through unless its type
+says it is not glazed; a glazed wall, a dividing line, a doorless opening, fixtures and
+furniture do not stop it. A plan picture comes back with the floor seen shaded (worked out from up
+to `sightPicturePoints` of the points), each target room coloured green when seen whole, orange
+in part and red when not, and the walls, doors and windows that hide a target picked out.
+
+The data holds `from` (`kind`, `id`, `floor`, `point` for a point, `points`, `step`), `counts`
+(`targets`, `full`, `part`, `none`), `targets` (each with `id`, `kind`, `status` `full`, `part`
+or `none`, `area`, `share`, `best` with `share` and `at`, `full` with `share` and `at`, and
+`blockedBy`, each with `id`, `kind` and `hides`, the square metres it hides), `otherFloor` and
+`seenArea`, the floor seen in square metres. It is a measure of the drawing: nothing says a place
+must see another.
+
 ## The plot: distances to the boundary, and the coverage
 
 Read this when the person asks how far the house is from the boundary, whether it keeps the

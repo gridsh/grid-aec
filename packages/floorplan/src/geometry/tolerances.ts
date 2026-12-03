@@ -2294,6 +2294,36 @@ export const TOLERANCES = {
     basis: own
   },
 
+  // ── Sight across rooms (ARE-121) ──────────────────────────────────────────────────────────
+  sightStep: {
+    kind: 'limit',
+    value: 0.5,
+    unit: 'm',
+    decides: 'How far apart the points a room, zone or item is looked from are set, on a square grid over it, when what it sees is measured.',
+    basis: own
+  },
+  sightPointsMost: {
+    kind: 'limit',
+    value: 64,
+    unit: 'count',
+    decides: 'The most points one place is looked from when what it sees is measured: a larger place has its points set further apart, and the answer says how far.',
+    basis: own
+  },
+  sightUnseen: {
+    kind: 'tolerance',
+    value: 0.001,
+    unit: 'ratio',
+    decides: 'A target with no more than this share of it hidden from a point is fully seen from there, so a sliver at a wall face does not count.',
+    basis: own
+  },
+  sightPicturePoints: {
+    kind: 'limit',
+    value: 12,
+    unit: 'count',
+    decides: 'The most of a place\'s points the floor it sees is worked out from for the picture of what it sees: the shares are worked out from every point.',
+    basis: own
+  },
+
   // ── Limits: refused ───────────────────────────────────────────────────────────────────────
   largest: {
     kind: 'limit',
@@ -2710,6 +2740,13 @@ export const TOLERANCES = {
     decides:
       'A length, a height or a distance along a line below this is none: a wall piece, a step or ' +
       'a direction of travel this short is rounding noise.',
+    basis: own
+  },
+  sightTurn: {
+    kind: 'arithmetic',
+    value: 1e-6,
+    unit: 'radian',
+    decides: 'How far either side of a corner a line of sight is turned when the floor seen from a point is swept, so it passes the corner on both sides (ARE-121).',
     basis: own
   },
   lengthEqual: {

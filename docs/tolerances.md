@@ -265,6 +265,10 @@ is not asked whether it was typed in feet.
 | `laneVehicleGap` | limit | 1 m | The gap between queued vehicles when a lane's capacity is counted and the call states none; Grid's own, said so (ARE-89) |
 | `largeHallArea` | limit | 500 m² | How large a hall (a room used as assembly) is drawn before the ways out measure lists it of its own; Grid's own round figure, taken from no document, said so (ARE-113) |
 | `largeHallSeats` | limit | 100 count | How many seats a hall holds, as the furniture is drawn, before the ways out measure lists it of its own; Grid's own round figure, taken from no document, said so (ARE-113) |
+| `sightStep` | limit | 0.5 m | How far apart the points a room, zone or item is looked from are set when what it sees is measured (ARE-121) |
+| `sightPointsMost` | limit | 64 count | The most points one place is looked from; a larger place has them set further apart, and the answer says how far (ARE-121) |
+| `sightUnseen` | tolerance | 0.001 ratio | A target with no more than this share of it hidden from a point is fully seen from there (ARE-121) |
+| `sightPicturePoints` | limit | 12 count | The most of a place's points the floor it sees is worked out from for the picture; the shares use every point (ARE-121) |
 | `groundSplitsMost` | limit | 2000 count | How many points the ground's triangles may add on the middles of the breaklines and pad edges they miss, so each is an edge of a triangle (LVL-30) |
 | `retainingWallDrawn` | limit | 0.25 m | How thick a retaining wall on the site that states no width is taken to be, so the ground on each side runs up to its face and steps down across it; drawn only (ARE-90) |
 | `routeTableMost` | limit | 2000 count | The most routes one table of routes may walk, every start against every target; more is refused, with how many were asked (ARE-98) |
