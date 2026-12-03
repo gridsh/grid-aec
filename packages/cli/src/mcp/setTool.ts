@@ -83,7 +83,7 @@ function withOver(plan: FloorPlan, parts: readonly string[], roof: Roof | undefi
   return over === null ? next : { ...next, over }
 }
 
-/** WRT-79: one floor's roof lights and dormers, kept on the roof that takes its roof's place; LVL-29: its overhang and parts too; LVL-31: what it stands over. */
+/** WRT-79: one floor's roof lights and dormers, kept on the roof that takes its roof's place; LVL-29: its overhang and parts too; LVL-31: what it stands over; LVL-47: its vaults and towers. */
 function keptOn(plan: FloorPlan, parts: readonly string[], roof: Roof | null): Roof | null {
   if (roof === null || parts.length !== 1) return roof
   const had = (plan.floors ?? []).find((f) => f.id === parts[0])?.roof
@@ -93,6 +93,9 @@ function keptOn(plan: FloorPlan, parts: readonly string[], roof: Roof | null): R
     ...(had?.dormers === undefined ? {} : { dormers: had.dormers }),
     ...(had?.parts === undefined ? {} : { parts: had.parts }),
     ...(had?.over === undefined ? {} : { over: had.over }),
+    // LVL-47: and its domes, vaults and towers.
+    ...(had?.vaults === undefined ? {} : { vaults: had.vaults }),
+    ...(had?.towers === undefined ? {} : { towers: had.towers }),
   }
 }
 

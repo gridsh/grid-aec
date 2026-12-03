@@ -34,6 +34,7 @@ import { RoomOutlineError, roomNesting, roomPolygon } from './room'
 import type { FloorPiece, FloorSpaces, RoomMismatch } from './spaces'
 import { floorOutline, floorSpaces, planSpaces, spacesKnown } from './spaces'
 import { roofPartPlace } from './roofParts'
+import { floorVaults } from './vaults'
 import { ringOf } from './polygons'
 import type { RoomOverlap } from './overlaps'
 import { MAX_CUTS, roomOverlaps } from './overlaps'
@@ -1349,6 +1350,13 @@ function validateRoofs(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<st
         if (!('problem' in place)) continue
         issues.push(issue('floor', floor.id, 'floor/roof-part-misplaced', said('issue.floor/roof-part-misplaced', { kind: part.kind, part: name(part.id), floor: floorName, problem: place.problem }), 'warning'))
       }
+    }
+    // LVL-47: a dome or barrel vault with no place over its room, a tower not rising past the roof.
+    for (const left of floorVaults(plan, floor.id).problems) {
+      const sentence = left.kind === 'tower'
+        ? said('issue.floor/tower-misplaced', { tower: name(left.id), floor: floorName, problem: left.problem })
+        : said('issue.floor/vault-misplaced', { shape: said(`vault.${left.shape ?? 'dome'}`), vault: name(left.id), floor: floorName, problem: left.problem })
+      issues.push(issue('floor', floor.id, left.kind === 'tower' ? 'floor/tower-misplaced' : 'floor/vault-misplaced', sentence, 'warning'))
     }
     const dormers = shape.dormers.length
     if (dormers > 0) {

@@ -834,7 +834,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-45: seven more, what rampGradeChange, rampProfileRiseDiffers and rampProfileLengthDiffers decide.
   // LVL-48: three more, what stairStrideOff decides.
   // LVL-49: three more, what stairHeadroomLeast decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [663, 'developer'],
+  // LVL-47: three more, what vaultPiecesRound, vaultPiecesUp and towerWallThickness decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [666, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -890,7 +891,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-44: three more, a wall's underpinning and a context shape's base and footing.
   // LVL-45: three more, a ramp's profile and its stretches' slope and length.
   // LVL-46: two more, the serves of a room used as a lift and of a stair.
-  'packages/floorplan/src/types/planDescriptions.ts': [518, 'agent'],
+  // LVL-47: seventeen more, a roof's vaults and towers and their fields.
+  'packages/floorplan/src/types/planDescriptions.ts': [535, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -908,7 +910,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-95: one more, a lot's id another of the site's things holds.
   // WRT-107: seven more, a taped height's, angle's and overall's refusals.
   // LVL-41: one more, a lift car whose door is wider than the car.
-  'packages/floorplan/src/types/floorplan.ts': [95, 'notYet'],
+  // LVL-47: twelve more, the refusals of a dome's, a barrel vault's and a tower's fields.
+  'packages/floorplan/src/types/floorplan.ts': [107, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],
@@ -1204,6 +1207,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and SHT-42 5: what beamWidth decides (geometry/tolerances.ts 3), the clear_height figure's rule
     // (brief/brief.ts 1) and its value (mcp/briefTool.ts 1), within the ceiling (odd/tasks/SHT-42.md).
     // and SHT-46 9: the sheet words' new refusals (types/sheet.ts 10, sheet/coverage.ts -1), within the ceiling (odd/tasks/SHT-46.md).
+    // and LVL-47 15: the vaults' and towers' schema refusals (types/floorplan.ts 12) and what their
+    // figures decide (geometry/tolerances.ts 3), within the ceiling (odd/tasks/LVL-47.md).
     expect(left).toBeLessThanOrEqual(3053)
   })
 

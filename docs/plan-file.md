@@ -14,7 +14,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [Walls through floors, and floors that line up](#walls-through-floors-and-floors-that-line-up): `wall/through-floor`, `room/cross-floor`, `floor/out-of-line`, `floor/set-back`, `floor/split-level`, `floor/gap-under-slab`, `floor/walls-past-floor`, `floor/slab-in-storey`, `room/stair-shifted`, `room/lift-shifted`, `opening/floor-not-on-wall`
 - [Stairs that join two floors](#stairs-that-join-two-floors): `stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`, `stair/too-few-risers`, `stair/duplicate-id`, `stair/end-in-no-room`, `stair/arc-ends-apart`, `stair/arc-too-tight`, `stair/going-short`, `stair/headroom-short`, `stair/steps-off-stride`, `stair/crosses-wall`, `stair/outside-rooms`, `room/stair-out-of-line`, `room/lift-out-of-line`, `floor/no-stair`
 - [Slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground): `opening/below-ground`
-- [Sloped roofs and ceilings](#sloped-roofs-and-ceilings): `opening/above-roof`, `floor/rooflight-misplaced`, `floor/dormers-not-drawn`, `floor/dormer-misplaced`, `floor/roof-part-misplaced`, `floor/roof-over-misplaced`, `floor/roof-not-drawn`, `wall/under-roof`, `opening/missing-wall`
+- [Sloped roofs and ceilings](#sloped-roofs-and-ceilings): `opening/above-roof`, `floor/rooflight-misplaced`, `floor/dormers-not-drawn`, `floor/dormer-misplaced`, `floor/roof-part-misplaced`, `floor/vault-misplaced`, `floor/tower-misplaced`, `floor/roof-over-misplaced`, `floor/roof-not-drawn`, `wall/under-roof`, `opening/missing-wall`
 - [A floor outline before the walls](#a-floor-outline-before-the-walls): `floor/past-outline`; massing, storeys, homes and parking spaces
 - [Floor no room claims](#floor-no-room-claims): `floor/unclaimed`, `room/space-mismatch`, `room/not-enclosed`, `floor/spaces-unknown`
 - [Rooms that overlap, and rooms inside rooms](#rooms-that-overlap-and-rooms-inside-rooms): `room/overlap`, `room/inside-no-host`, `room/overlap-unknown`, `floor/overlaps-unknown`
@@ -765,6 +765,8 @@ flat on the floor's walls, as above.
 | `roof.highSide` | A mono-pitch roof's, and needed there: the side it rises to, `north`, `east`, `south` or `west` |
 | `roof.rooflights` | Windows in the slope: each an `id`, `at` (its middle on the plan), `width` along the slope's eaves and `length` up the slope, both measured on the slope |
 | `roof.over` | The part of the floor the roof stands over (LVL-31): `"open"`, the part with no floor of a higher level over it; `{ "rooms": ["kitchen"] }`, those rooms of the floor and their walls; or `{ "outline": [[0, 8], [6, 8], [6, 12], [0, 12]] }`, that outline. Unstated, the whole floor |
+| `roof.vaults` | Domes and barrel vaults over rooms of the floor (LVL-47): each an `id`, `shape` (`dome` or `barrel`), `room`, and optionally `springing`; a dome's `rise` (needed), `drum`, `centre` and `radius`; a barrel vault's `crown` (needed) and `axis` |
+| `roof.towers` | Towers rising past the roof (LVL-47): each an `id`, an `outline` or `at` and `radius`, `top`, and optionally `base` and `spire` |
 | `roof.dormers` | Dormers standing out of a slope (LVL-20): each an `id`, `shape` (`box` or `gable`), `at` (the middle of its front on the plan), `width` (its front's), `height` (above the floor's level: a box dormer's flat ceiling, the top of a gable dormer's sides) and, optionally, `depth` (on plan, up the slope from its front; unstated, until it meets the roof) and `pitch` (a gable dormer's own; unstated, the roof's). Sections draw them and the headroom counts the floor under them; the 3D model, elevations, exports and take-off do not show them yet (`floor/dormers-not-drawn`) |
 
 Where the roof stands: its eaves run round the smallest rectangle that holds the lines of the
@@ -847,6 +849,26 @@ What it cuts:
   brise-soleil `blades`, spread across its depth. One whose width takes in no outside wall on its
   side is left out (`floor/roof-part-misplaced`). A floor under another one states a flat roof at
   its own height to hold a canopy.
+- **Domes, barrel vaults and towers** (LVL-47). `vaults` raises a vault over a room of the floor,
+  and the roof is open under it, so the room rises into it. A dome, `{ "id": "dome", "shape":
+  "dome", "room": "prayer", "rise": 6, "drum": 2 }`, stands on a circle inside its room, round its
+  `centre` with its `radius` (unstated, the middle of the room's corners and the largest circle
+  round it inside the room); it springs at `springing` (unstated, the eaves plus its `drum`, an
+  upright round wall under it) and rises `rise` to its crown. A barrel vault, `{ "id": "shed",
+  "shape": "barrel", "room": "hall", "crown": 11 }`, spans the rectangle that holds its room along
+  its `axis` (`east-west` or `north-south`, unstated along the longer sides), from `springing`
+  (unstated, the eaves) up to its `crown` over the middle, each end closed by a wall under it. Both
+  curves are ellipses, as thick as Grid takes a roof. `towers` stand past the roof: `{ "id":
+  "minaret", "at": [-4, -4], "radius": 1.5, "top": 30, "spire": 5 }`, or an `outline` in place of
+  `at` and `radius`, its walls (`towerWallThickness`) rising from `base` (unstated, the eaves where
+  its middle stands on the floor, else the floor's level) to `top`, with a pointed `spire` over
+  it. All heights are metres above the floor's level. The 3D view, the stills, the OBJ and glTF
+  files and the sections draw them; the elevations, the IFC and the take-off do not yet. A vault
+  whose room is not on the floor, a dome that does not fit its room or a vault whose crown is no
+  higher than its springing is left out (`floor/vault-misplaced`), and so is a tower that does
+  not rise past the roof (`floor/tower-misplaced`). Rooms text has no words for them: write them
+  on a `raw floor` line, or with `grid_set` (`"set": { "roof": { ... } }`). Reading a plan back as
+  rooms text keeps such a roof whole on its `raw floor` line.
 
 The roof is drawn in the 3D view and the OBJ and glTF files on its slopes, open at its rooflights;
 in the IFC it is an `IfcRoof` of its type (`FLAT_ROOF`, `SHED_ROOF`, `GABLE_ROOF`, `HIP_ROOF`) over

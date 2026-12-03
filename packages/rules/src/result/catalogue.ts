@@ -674,6 +674,9 @@ export const CODES = {
   'floor/dormer-misplaced': {},
   // LVL-29: a canopy or a brise-soleil with no outside wall on its side.
   'floor/roof-part-misplaced': {},
+  // LVL-47: a dome or barrel vault with no place over its room, and a tower lower than the roof.
+  'floor/vault-misplaced': {},
+  'floor/tower-misplaced': {},
   // LVL-31: a roof over part of its floor that names a room not on it, or covers none of it.
   'floor/roof-over-misplaced': {},
   // LVL-36: a stated roof that is not drawn, and why.

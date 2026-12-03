@@ -12,7 +12,8 @@
  *   LVL-20: a sloped roof the floor states (LVL-6) is cut along its slopes and its dormers, as thick
  *   as Grid takes a roof, and the walls under it are cut, and seen, up to the top the roof leaves
  *   them (`wallTopProfile`): an outside wall rises to it, so a gable end is closed. The rooms under
- *   it are given their headroom along the line (`headroom`);
+ *   it are given their headroom along the line (`headroom`). LVL-47: the roof is open under its
+ *   domes and barrel vaults, and they and its towers are cut true on their curves (`vaultSection.ts`);
  * - the stairs the plan states (LVL-3), as they are built (VEW-11, `stairSection.ts`): each flight
  *   its treads and risers over a waist with the soffit beneath, each landing a slab, nothing
  *   solid down to the floor the stair leaves;
@@ -63,6 +64,8 @@
  */
 
 import { planInState } from './phases'
+import { floorVaults, roofLessVaults } from './vaults'
+import { vaultSection } from './vaultSection'
 import { floorRoofShape, headroomBands, roofOverRoom, planeAt, risesToRoof, roomHeadroom, topAt, undersideAlong, wallTopProfile, type RoofPlane, type RoofShapeOverFloor, type WallTopPoint } from './roofs'
 import { wallTypeOf } from './partTypes'
 import type { MultiPolygon, Polygon } from 'polygon-clipping'
@@ -1064,7 +1067,9 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
         for (const hole of piece.holes) ringFaces('plinth', floor.id, floor.id, hole, plinth.bottom, plinth.top, true)
       }
     }
-    const roof = shell.roof
+    // LVL-47: the roof is open under its domes and vaults, which are cut on their curves below.
+    const vaulted = floorVaults(plan, floor.id)
+    const roof = shell.roof === null ? null : roofLessVaults(shell.roof, vaulted.openings)
     // LVL-20: a sloped roof the floor states is cut along its slopes and dormers.
     const stated = roof !== null && roof.shape !== null ? floorRoofShape(plan, floor.id) : null
     const slopes = stated !== null && (stated.planes.length > 0 || stated.dormers.length > 0) ? stated : null
@@ -1115,6 +1120,12 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
         if (rings.length > 0) parts.push({ kind: 'roof', id: facet.part.id, floor: floor.id, rings })
         for (const piece of piecesAsRings(facet.pieces)) for (const ring of [piece.outline, ...piece.holes]) ringFaces('roof', facet.part.id, floor.id, ring, bottom, top)
       }
+    }
+    // LVL-47: each dome, barrel vault and tower, cut true along the line and seen beyond it.
+    if (roof !== null && vaulted.solids.length > 0) {
+      const cut = vaultSection(plan, floor.id, elevations.floors.get(floor.id)?.floorLevel ?? 0, frame, snap)
+      parts.push(...cut.parts)
+      faces.push(...cut.faces)
     }
   }
 
