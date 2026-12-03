@@ -726,7 +726,8 @@ describe('the slots this file lists', () => {
     // CMD-43: from is a drawing's path in grid_write_rooms (CMD-131: and grid_read_back); elsewhere it is a part or a point.
     // CMD-86: against is a drawing's path in grid_diff_drawing; elsewhere it is a room or a side.
     // CMD-90: design is the sizes' design file.
-    const isPath = (tool: string, arg: string): boolean => PATH_ARGS.includes(arg) || ((tool === 'grid_write_rooms' || tool === 'grid_read_back') && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design')
+    // SHT-44: base is a depth in grid_change_neighbour (how far its building goes below the ground), not a plan.
+    const isPath = (tool: string, arg: string): boolean => (PATH_ARGS.includes(arg) && !(tool === 'grid_change_neighbour' && arg === 'base')) || ((tool === 'grid_write_rooms' || tool === 'grid_read_back') && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design')
     const [reply] = await rpc([{ method: 'tools/list' }]) as Array<{ result: { tools: Array<{ name: string; inputSchema: { properties: Record<string, unknown> } }> } }>
     const pathArgs = reply!.result.tools.flatMap((t) => Object.keys(t.inputSchema.properties)
       .filter((arg) => isPath(t.name, arg))
