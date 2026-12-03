@@ -1585,6 +1585,18 @@ building above), and each plane lists its edges as seen (`roofLines`). Elevation
 follow the projected edge. Abutments stay where the roof meets the building above. The plan holds
 no overhang dimension. Sections, the 3D model and roof quantities use the plan's roof footprint.
 
+A row of houses drawn on shared floors is told apart house by house (SHT-59). Where a
+separating wall (C23) meets the side's face, and every floor seen at that point has one, a party
+wall line is drawn in the front plane's pen up the facade from its foot, through the roof, to the
+roof's top over it: the ridge on a pitched roof, the roof or its parapet on a flat one. So each
+house's front and its own stretch of roof read apart. Where the top floor states a `parapet`, the
+party wall rises past the roof by that much as an upstand, a face of its own from the eaves to the
+top of the roof plus the parapet, which the silhouette and the parapet's level mark take in; on a
+sloped roof that is the one thing the floor's `parapet` draws. A separating wall that stops short
+of a floor above it (a flat's wall under a floor without one) draws no line. An agent reads them
+from the facade's `partyWalls`: each line's walls, its middle and width across, its foot, its top
+and its upstand's top.
+
 ## A site plan: `grid draw --site`
 
 `grid draw --site` draws the site plan instead of a floor plan (VEW-85): the plot seen from above

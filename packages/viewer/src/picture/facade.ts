@@ -285,6 +285,23 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
     )
   })
   nodes.push(el('g', { 'data-part': 'facade-faces' }, faces))
+  // SHT-59: each party wall a line up the facade and through the roof, so a terrace's houses
+  // read apart; under the ground the paper covers it.
+  if ((facade.partyWalls ?? []).length > 0) {
+    const party = (facade.partyWalls ?? []).map((line) =>
+      el('line', {
+        'data-part': 'facade-party-wall',
+        'data-walls': line.walls.join(' '),
+        x1: lengthText(line.u),
+        y1: lengthText(-line.bottom),
+        x2: lengthText(line.u),
+        y2: lengthText(-line.top),
+        stroke: look.ink,
+        'stroke-width': width('elevationNear')
+      })
+    )
+    nodes.push(el('g', { 'data-part': 'facade-party-walls' }, party))
+  }
 
   // Under the ground nothing is seen: the paper covers it, under the ground line. CNT-49: on a
   // slope the line, and the paper under it, follow the ground along the face.
