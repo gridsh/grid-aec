@@ -94,6 +94,7 @@ import { standsOutdoor } from './itemKinds'
 import { roomFloorOffset } from './steps'
 import { isShopfront, windowKindOf } from './openingKinds'
 import { openingHead, type HeadPoint } from './roofOpenings'
+import { facadeOpeningMarks, type FacadeOpeningMark } from './facadeOpenings'
 import { curveFault, wallCurve } from './arc'
 import { outlineKnown, slabOutline } from './outline'
 import { buildingPlan, isOutdoor, outdoorOnlyWalls } from './outdoor'
@@ -213,6 +214,8 @@ export interface FacadeOpening {
    * `window` parts, and `top` is its highest reach.
    */
   readonly outline?: readonly (readonly [number, number])[]
+  /** SHT-39: how it opens, as the usual marks of an elevation; none when it is fixed, doorless or undecided. */
+  readonly marks?: readonly FacadeOpeningMark[]
 }
 
 /** VEW-63: a rectangle across a facade: `u0` to `u1` left to right, `bottom` to `top` up. */
@@ -811,6 +814,19 @@ function seenWalls(faces: readonly FacadeFace[]): (FacadeFace | null)[] {
   })
 }
 
+/** SHT-39: how an opening opens, its marks taken onto the facade as `windowSeen` takes its parts. */
+function openingMarksSeen(seen: FacadeOpening, opening: Opening, wall: Wall, across: Vec2): readonly FacadeOpeningMark[] {
+  const from = opening.offset
+  const to = opening.offset + opening.width
+  const forward = dot(wallPointAt(wall, to), across) - dot(wallPointAt(wall, from), across) >= 0
+  const uAt = (s: number): number => {
+    const t = (s - from) / opening.width
+    return fine(forward ? seen.u0 + t * (seen.u1 - seen.u0) : seen.u1 - t * (seen.u1 - seen.u0))
+  }
+  const zAt = (up: number): number => fine(seen.bottom + ((up - opening.sill) / opening.height) * (seen.top - seen.bottom))
+  return facadeOpeningMarks(opening, wall, uAt, zAt)
+}
+
 /**
  * VEW-63: a window's parts as the facade sees it: each box of `openingParts` taken onto the
  * facade, along its wall to `u` between the ends it is seen at and up to `z` between its sill and
@@ -1220,7 +1236,10 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
         const owner = wallById.get(plain.wall)
         // VEW-119: a door or window set in its wall shows a reveal as deep as its frame is from the face seen.
         const setAt = opening === undefined || owner === undefined ? null : planOpeningSetAt(plan, opening, owner)
-        const o = setAt === null || owner === undefined || opening === undefined ? plain : { ...plain, reveal: fine(setRevealSeen(setAt, opening, owner, direction)) }
+        const unmarked = setAt === null || owner === undefined || opening === undefined ? plain : { ...plain, reveal: fine(setRevealSeen(setAt, opening, owner, direction)) }
+        // SHT-39: how it opens, as an elevation marks it.
+        const marks = opening === undefined || owner === undefined || !(opening.height > 0) || !(opening.width > 0) ? [] : openingMarksSeen(unmarked, opening, owner, across)
+        const o = marks.length === 0 ? unmarked : { ...unmarked, marks }
         // WRT-113: a shopfront is seen as a window is, by its parts, with no sill under it.
         if (opening !== undefined && owner !== undefined && isShopfront(opening) && opening.height > 0 && opening.width > 0) return { ...o, window: { ...windowSeen(o, opening, owner, direction, across, Math.min(...zs), Math.max(...zs)), sill: null } }
         if (o.type !== 'window' || opening === undefined || owner === undefined || !(opening.height > 0) || !(opening.width > 0)) return o
