@@ -2139,6 +2139,49 @@ export const TOLERANCES = {
       'its run on plan is worth a look: the answer gives the length the profile needs.',
     basis: own
   },
+  // CMD-125: a ramp against the columns, walls, bays and openings round it, and the headroom under it.
+  rampClash: {
+    kind: 'tolerance',
+    value: 0.02,
+    unit: 'm',
+    decides:
+      'How far a ramp may reach into a column or the solid of a wall, or past the side of an ' +
+      'opening it passes through, and still be drawn against it. Past it, the ramp is named with ' +
+      'the column (`plan/ramp-on-column`), the wall (`plan/ramp-through-wall`) or the opening ' +
+      '(`plan/ramp-wider-than-opening`); an end further than this from the wall it meets is short ' +
+      'of it or past it.',
+    basis: own
+  },
+  rampEndReach: {
+    kind: 'limit',
+    value: 1,
+    unit: 'm',
+    decides:
+      'How far past and back from each end of a ramp\'s middle line Grid looks for the wall the ' +
+      'end meets: an end with a wall within this meets that wall, and one with none must land on ' +
+      'a room of its floor or on the ground.',
+    basis: own
+  },
+  rampEndOffCentre: {
+    kind: 'tolerance',
+    value: 0.15,
+    unit: 'm',
+    decides:
+      'How far from the middle of a door or a doorless opening a ramp\'s middle line may cross its ' +
+      'wall; further, the ramp is off the middle of the opening (`plan/ramp-end-off-centre`).',
+    basis: own
+  },
+  rampHeadroom: {
+    kind: 'limit',
+    value: 2.2,
+    unit: 'm',
+    decides:
+      'Grid\'s own size, not a code figure. The clear height kept between a ramp and the floors ' +
+      'round it: a bay under a ramp with less than this between the ramp\'s underside and its deck ' +
+      '(`plan/ramp-headroom`), and a bay, a wall or a column of the upper floor with less than ' +
+      'this between it and the ramp below, are named.',
+    basis: own
+  },
 
   // ── Volumetric modules (LVL-33) ─────────────────────────────────────────────────────────────
   moduleOverlap: {
