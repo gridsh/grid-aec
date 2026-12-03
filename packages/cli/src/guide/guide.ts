@@ -221,7 +221,7 @@ export function agentGuide(): string {
     '',
     '### What do I draw for a stair?',
     '',
-    'A room used as `stair` on every floor the stair joins, in the same place, with an opening or a door from the hall or landing on each floor. `through first` on the room line writes it once and stands it on every floor after its own up to `first`. Grid follows the way out down the stair, and checks that the stair rooms lie over one another. A lift shaft is a room used as `lift` in the same way; a lift is never taken as a way out.',
+    'A room used as `stair` on every floor the stair joins, in the same place, with an opening or a door from the hall or landing on each floor. `through first` on the room line writes it once and stands it on every floor after its own up to `first`. Grid follows the way out down the stair, and checks that the stair rooms lie over one another. A lift shaft is a room used as `lift` in the same way; a lift is never taken as a way out. A riser or duct is a room used as `shaft` on each floor it passes, and Grid says one that stands off the one below it.',
     '',
     ...rooms(STAIR_ROOMS),
     '',
