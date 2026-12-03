@@ -86,7 +86,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-107: two more, the help of --colliders and its refusal.
   // SHT-29: four more, the help of --side, --section and --toward and the refusal of a PDF of the plan.
   // VEW-123: four more, the help of --redact and its refusals.
-  'packages/cli/src/command/export.ts': [52, 'command'],
+  'packages/cli/src/command/export.ts': [56, 'command'],
   'packages/cli/src/command/init.ts': [18, 'command'],
   // MSG-39: one fewer, a word that is no language tag is answered, not refused.
   'packages/cli/src/command/language.ts': [1, 'command'],

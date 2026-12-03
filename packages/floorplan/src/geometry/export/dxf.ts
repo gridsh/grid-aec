@@ -1675,12 +1675,9 @@ function writeModel(space: Space, drawing: PlanDrawing, parts: ModelParts): Boun
     const value = (tag: string, words: string, offset: Vec2, height: number): Attribute => ({ tag, value: words, at: add(at, offset), height })
     const layer = space.layer('room-tags')
     space.of('room', [room.id], () => space.insert(layer, space.doc.blocks.roomTag, at, 0, [
-      value(DXF_ROOM_TAG.number, parts.numbers?.get(room.id) ?? '', parts.tag.number, size.text),
-      value(DXF_ROOM_TAG.name, room.name, parts.tag.name, size.name),
-      value(DXF_ROOM_TAG.area, parts.areas && writable(room.area) ? `${areaText(room.area)} m²` : '', parts.tag.area, size.text)
       value(space.doc.blocks.roomTagAttributes.number, parts.numbers?.get(room.id) ?? '', parts.tag.number, size.text),
       value(space.doc.blocks.roomTagAttributes.name, room.name, parts.tag.name, size.name),
-      value(space.doc.blocks.roomTagAttributes.area, writable(room.area) ? `${areaText(room.area)} m²` : '', parts.tag.area, size.text)
+      value(space.doc.blocks.roomTagAttributes.area, parts.areas && writable(room.area) ? `${areaText(room.area)} m²` : '', parts.tag.area, size.text)
     ]))
   }
 
