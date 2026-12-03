@@ -6,7 +6,9 @@
  *   far from the stride (`stairStepLength`) Grid uses to choose the risers of a stair that states
  *   none (`stairStrideOff`). Only a stair is asked; a ladder or an escalator has no such going.
  * - `stair/crosses-wall`: the walking line runs through the solid body of a wall of the floor the
- *   stair climbs from. A door's or an opening's gap is open, so a stair may go through it.
+ *   stair climbs from. A door's or an opening's gap is open, so a stair may go through it, and so is
+ *   the air over a wall whose top stands below the walking line there (a cupboard's wall sloped
+ *   under the flight, WRT-106).
  * - `stair/outside-rooms`: a stretch of the walking line lies in no room of either floor the
  *   stair joins, and in no wall's body (a doorway is not open air). Both floors' rooms count, so
  *   a split level whose upper half stands in the next floor's room is not open air.
@@ -63,16 +65,34 @@ function inside(s: Shape, p: Vec2): boolean {
   return odd
 }
 
-/** The middle of each step of at most `step` along the walking line. */
-function samples(line: readonly Vec2[], step: number): Vec2[] {
-  const found: Vec2[] = []
+/** The middle of each step of at most `step` along the walking line, with how far along the whole line (0 to 1) it is. */
+function samples(line: readonly Vec2[], step: number): { readonly at: Vec2; readonly along: number }[] {
+  const lengths = line.slice(1).map((b, i) => distance(line[i]!, b))
+  const total = lengths.reduce((sum, l) => sum + l, 0)
+  const found: { at: Vec2; along: number }[] = []
+  let before = 0
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i]!
     const b = line[i + 1]!
-    const steps = Math.max(1, Math.ceil(distance(a, b) / step))
-    for (let k = 0; k < steps; k++) found.push(lerp(a, b, (k + 0.5) / steps))
+    const steps = Math.max(1, Math.ceil(lengths[i]! / step))
+    for (let k = 0; k < steps; k++) {
+      const t = (k + 0.5) / steps
+      found.push({ at: lerp(a, b, t), along: total > 0 ? (before + lengths[i]! * t) / total : 0 })
+    }
+    before += lengths[i]!
   }
   return found
+}
+
+/** A wall's top over its floor at the point on its axis nearest `p`: its height, sloping to `heightEnd` if it states one. */
+function wallTopAt(wall: FloorPlan['walls'][number], p: Vec2): number {
+  const end = wall.heightEnd
+  if (end === undefined || !Number.isFinite(end)) return wall.height
+  const dx = wall.end[0] - wall.start[0]
+  const dy = wall.end[1] - wall.start[1]
+  const squared = dx * dx + dy * dy
+  const t = squared === 0 ? 0 : Math.min(1, Math.max(0, ((p.x - wall.start[0]) * dx + (p.y - wall.start[1]) * dy) / squared))
+  return wall.height + (end - wall.height) * t
 }
 
 /** What is worth a look on a stair that is laid out. Empty for an ordinary one. */
@@ -100,7 +120,8 @@ export function stairQuestions(layout: StairLayout, plan: FloorPlan, roomsOn: Ro
 
   const line = layout.line
   const step = tolerance('lineInside')
-  const points = samples(line, step)
+  const sampled = samples(line, step)
+  const points = sampled.map((s) => s.at)
   const climbs = layout.lower.floor
   const slice = planForFloor(plan, climbs)
   const index = indexPlan(slice)
@@ -111,7 +132,9 @@ export function stairQuestions(layout: StairLayout, plan: FloorPlan, roomsOn: Ro
     if (wall.virtual === true) continue
     bodies.push(shape(wallPolygon(wall)))
     const solid = wallPlanSlices(wall, openingsOf(index, wall.id)).map(shape)
-    const inWall = points.filter((p) => solid.some((s) => inside(s, p))).length
+    // Above a wall's top the walking line is in the air over it, not in its body.
+    const climb = layout.upper.level - layout.lower.level
+    const inWall = sampled.filter(({ at, along }) => climb * along < wallTopAt(wall, at) && solid.some((s) => inside(s, at))).length
     if (inWall * step > step) crossed.push(wall.id)
   }
   if (crossed.length > 0) {

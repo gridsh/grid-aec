@@ -280,9 +280,11 @@ export function starterRoomsText(asked: HomeStarter): StarterMade {
       })
     }
   }
-  // The stairs, one flight between each two floors.
+  // The stairs, one flight between each two floors, each over the one below and running the same
+  // way: a straight flight turned back over the one below in the same stair room leaves no headroom
+  // on it (LVL-49's stair/headroom-short).
   for (let i = 0; i + 1 < storeys; i++) {
-    lines.push(`stair st${i === 0 ? '' : i} from ${FLOOR_IDS[i]} to ${FLOOR_IDS[i + 1]} in stair${i === 0 ? '' : i}, ${len(S.stairWidth)} wide, ${wide ? 'U' : 'straight'}, runs ${wide || i % 2 === 0 ? 'north' : 'south'}`)
+    lines.push(`stair st${i === 0 ? '' : i} from ${FLOOR_IDS[i]} to ${FLOOR_IDS[i + 1]} in stair${i === 0 ? '' : i}, ${len(S.stairWidth)} wide, ${wide ? 'U' : 'straight'}, runs north`)
   }
   const rooms = columns.reduce((sum, c) => sum + c.A.length + c.B.length + 1, 0)
   return {
