@@ -85,9 +85,18 @@ function pushOff(item: Item, wall: NewWall): [number, number] | null {
 
 /**
  * The patch with what stands in `rooms` (by id, in the plan after the change) said and dealt
- * with as `request` asks. `wall` is a split's new wall.
+ * with as `request` asks. `newWalls` is a split's new wall, or a corner room's two.
  */
-export function withStanding(survey: Survey, patch: Patch, rooms: readonly string[], request: StandingRequest, wall?: NewWall): Patch {
+export function withStanding(survey: Survey, patch: Patch, rooms: readonly string[], request: StandingRequest, newWalls?: NewWall | readonly NewWall[]): Patch {
+  // WRT-101: a room cut from a corner has two new walls.
+  const walls: readonly NewWall[] = newWalls === undefined ? [] : 'start' in newWalls ? [newWalls] : newWalls
+  const pushed = (item: Item): [number, number] | null => {
+    for (const wall of walls) {
+      const to = pushOff(item, wall)
+      if (to !== null) return to
+    }
+    return null
+  }
   const choice = request.items ?? 'keep'
   const kinds = request.itemKinds === undefined ? null : new Set(request.itemKinds)
   if (kinds !== null && choice === 'keep') throw new EditRefused(english(sentence('edit.standing.kindsAlone')))
@@ -122,9 +131,9 @@ export function withStanding(survey: Survey, patch: Patch, rooms: readonly strin
     const others = here.filter((item) => !chosen.includes(item))
     const removed = choice === 'remove' ? chosen : []
     const moved: Item[] = []
-    if (choice === 'move' && wall !== undefined) {
+    if (choice === 'move' && walls.length > 0) {
       for (const item of chosen) {
-        const to = pushOff(item, wall)
+        const to = pushed(item)
         if (to === null) continue
         moved.push(item)
         moves.set(item.id, { at: to, turn: item.turn ?? 0 })
@@ -148,8 +157,8 @@ export function withStanding(survey: Survey, patch: Patch, rooms: readonly strin
     }
   }
   // The items the new wall still runs through, whatever was asked.
-  if (wall !== undefined) {
-    const through = all.filter((item) => !removeItems.has(item.id) && !moves.has(item.id) && pushOff(item, wall) !== null)
+  if (walls.length > 0) {
+    const through = all.filter((item) => !removeItems.has(item.id) && !moves.has(item.id) && pushed(item) !== null)
     if (through.length > 0) guessed.push(english(sentence('edit.standing.through', { items: counted(through), ids: ids(through) })))
   }
   if (standing.length === 0) return patch
