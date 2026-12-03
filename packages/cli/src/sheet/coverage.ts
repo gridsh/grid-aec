@@ -67,8 +67,9 @@ export const SHEET_COVERAGE = {
   // every change's answer give the table, and the sheet's checks page lists one that differs.
   taped: { shown: 'not shown', why: 'Lengths taped on site are checks, not parts of the building (HND-11): grid check and every change\'s answer give each one taped against drawn, and the checks page lists one that differs with the other lines.' },
   written: { shown: 'not shown', why: 'It records how the plan was written (WRT-2), not the building.' },
-  // VEW-3: a saved view is a camera for grid_view and grid draw --view; the sheet takes its own.
-  views: { shown: 'not shown', why: 'A saved view is a camera for grid_view and grid draw --view (VEW-3); the sheet takes its own pictures.' },
+  // VEW-3: a saved view is a camera for grid_view and grid draw --view. SHT-46: the client sheet's
+  // views pages draw them, 2 to 4 to a page, each with its caption.
+  views: { shown: 'drawn' },
   // CNT-17: what needs to be accessible is a mark for the measurements, not part of the drawing.
   accessible: { shown: 'not shown', why: 'It marks the rooms and routes that need to be accessible (CNT-17), which grid_measure what=access measures; the sheet draws no mark and states no figure for them.' },
   // CNT-4: each flat's outline is drawn on each floor's plan by `drawPlan` (a chain line along the
@@ -85,8 +86,9 @@ export const SHEET_COVERAGE = {
   buildings: { shown: 'not shown', why: "Each floor's page measures that floor; a building's own areas and height are in grid_areas (CNT-6)." },
   context: { shown: 'drawn' },
   // CNT-15: the plan's named door and window types are the check set's "Door and window types"
-  // page, from the same rows as grid_schedule of=doors and of=windows; a wall type and a finish
-  // are in grid_takeoff and grid_schedule of=finishes, not on the sheet yet.
+  // page, from the same rows as grid_schedule of=doors and of=windows; a wall type is in
+  // grid_takeoff, not on the sheet yet. SHT-46: the finishes a room takes from its type are on the
+  // client sheet's finishes pages, as grid_schedule of=finishes gives them.
   types: { shown: 'tabled' },
   // CNT-16: the columns are drawn on each floor's plan by `drawPlan`, cut through as the walls are,
   // stand in the 3D still, and come off the room table's areas (`planAreas`). The structural grid

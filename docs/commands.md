@@ -1646,6 +1646,11 @@ section` draws its line on the plan) and `--site` are refused beside them by nam
   (project, drawing, scale, date and status). The check sheet lists what the sections took that the
   plan does not state; the client sheet says in one line that they took some. A plan with no walls
   has neither page.
+- SHT-46: a client sheet then has two finishes pages when the plan names any finish (a room's,
+  a zone's or a type's): each finish of each surface with its quantity (floor, wall faces and
+  ceilings by area, skirting by length) and the rooms it covers, then each room with the finishes
+  it names and its floor area; the figures are `grid_schedule of=finishes`'. Then the plan's saved
+  views (`grid_save_view`), 2 to 4 to a page, each with its caption.
 
 Its figures, tables and drawings are in the plan's `display`, the person's own units (feet and
 inches with square feet, millimetres, a decimal comma), and in metres when the plan has none
@@ -1668,7 +1673,14 @@ The words of a client sheet are the author's, in `<plan>.sheet.json` beside the 
   "intro": ["A two-storey home for everyday comfort, work and hosting."],
   "floors": {
     "ground": ["A dedicated study sits beside the entry.", "Wide garden openings lead out."]
-  }
+  },
+  "author": "Studio North",
+  "logo": "brand/logo.png",
+  "brand": "#1f5f8b",
+  "disclaimer": "Drawn for sale particulars; measure on site before ordering.",
+  "paper": "A4 portrait",
+  "views": [{ "view": "Garden corner", "caption": "The garden from the kitchen door" }],
+  "viewsPerPage": 2
 }
 ```
 
@@ -1676,6 +1688,27 @@ Every field but `version` is optional. `floors` is keyed by the plan's floor ids
 120 characters, a drawing title 120 (only a drawing at a scale reads it), a headline 200, a paragraph 1,200, and `intro` and each floor at most 3
 paragraphs. Each string follows the plan's text rule. Without the file, the sheet carries the
 plan's name and no words: Grid writes none in the author's place. A check sheet takes no words.
+
+SHT-46: the client sheet's branding and paper, all optional:
+
+- `author`, the author or studio (120 characters): in the cover's top line and every footer.
+- `logo`, a PNG or JPEG in the project folder, by its path from there: at the cover's top right
+  and before every footer's label. A missing file, or one that is not a PNG or JPEG, is refused
+  by its path. Grid reads only the file named and fetches nothing.
+- `brand`, a colour written `#rrggbb`: a bar across each page's top, the tables' headings and
+  the footer's rule.
+- `disclaimer` (300 characters): above every footer, in small type.
+- `paper`: `A3 landscape` (the default), or `A4 portrait` or `square` for a portal or a screen.
+  On A4 portrait a floor's plan stands above its table; on a square page, beside it. The
+  elevations and sections are drawn at a true scale on A3 and printed only there; on another
+  paper the cover says so.
+- `views`, up to 12 saved views by name, in order, each with an optional `caption` (200
+  characters; the view's name when left out), and `viewsPerPage`, 2 to 4 (4 when left out).
+  Without `views`, every saved view is printed, captioned by its name; `"views": []` prints
+  none. A name the plan does not save is refused, with the names it does.
+
+The author and the captions are checked for claims as the headline is. The disclaimer is not: it
+is where the author says what the sheet is not ("not certified"), in the words a claim is made of.
 
 Grid refuses sheet text that calls the building accessible, wheelchair-friendly, barrier-free
 or approved, or says it complies or passes (in English and Spanish). The refusal names the field

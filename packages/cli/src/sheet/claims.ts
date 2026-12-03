@@ -49,6 +49,11 @@ export function sheetClaims(words: SheetWords): { field: string; found: string[]
   words.intro?.forEach((p, i) => texts.push([`intro[${i}]`, p]))
   // A floor is named by its place in the words, never by its key, which may be anything.
   Object.values(words.floors ?? {}).forEach((paragraphs, f) => paragraphs.forEach((p, i) => texts.push([`floors (key ${f + 1}) paragraph ${i + 1}`, p])))
+  // SHT-46: the author and each view's caption print beside Grid's pictures and figures too. The
+  // disclaimer is left out: it is where the author says what the sheet is not ("not certified",
+  // "no promise it complies"), so the words a claim is made of are its own there.
+  if (words.author !== undefined) texts.push(['author', words.author])
+  words.views?.forEach((view, i) => { if (view.caption !== undefined) texts.push([`views[${i}].caption`, view.caption]) })
   return texts
     .map(([field, text]) => {
       const claim = claimText(text, field === 'headline' || field.startsWith('intro['))
