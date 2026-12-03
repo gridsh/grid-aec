@@ -430,10 +430,9 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   const heading = options.heading === undefined ? null : elevationTitle(plan, facade, words, options.heading.scale)
   const title = heading ?? drawingText(words, floors === 1 ? 'drawing.facade.title.one' : 'drawing.facade.title.many', { facade: said(`drawing.facade.name.${facade.side}`), count: floors })
   const key = keysTogether(heading === null || options.heading === undefined ? null : scaleBand(look, heading, view.width / width, options.heading.scale, width, words), usesKeyBand(drawnUses, look, words, width))
-  const picture = { width, height, view, look, rooms: 0, undecidedDoors: [], nodes: phased.nodes, key: phased.key, title, facade }
-  const key = heading === null || options.heading === undefined ? null : scaleBand(look, heading, view.width / width, options.heading.scale, width, words)
   // SHT-40: the work of its state marked, and keyed under it.
   const phased = withFacadePhases({ nodes, key, look, metresPerPixel: view.width / width, paperScale: options.paperScale, width, words }, phaseSideOf(expanded, options.state))
+  const picture = { width, height, view, look, rooms: 0, undecidedDoors: [], nodes: phased.nodes, key: phased.key, title, facade }
   return words.language === 'en' ? picture : { ...picture, language: words.language }
 }
 

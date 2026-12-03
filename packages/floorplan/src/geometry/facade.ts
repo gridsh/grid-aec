@@ -60,7 +60,6 @@
  * straight pieces the outline follows it by, each standing for the wall. Pure, and never throws.
  */
 
-import { planInState } from './phases'
 import { curtainWallOf, type CurtainSpacing } from './curtainWall'
 import { planInState, planStandingIn, type PlanState } from './phases'
 import type { MultiPolygon, Polygon } from 'polygon-clipping'

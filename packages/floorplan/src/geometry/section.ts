@@ -63,7 +63,6 @@
  * leaves it out.
  */
 
-import { planInState } from './phases'
 import { floorVaults, roofLessVaults } from './vaults'
 import { vaultSection } from './vaultSection'
 import { planInState, planStandingIn, type PlanState } from './phases'
