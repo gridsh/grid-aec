@@ -35,7 +35,7 @@ export const addExtensionTool: GridTool = {
     name: { type: 'string', maxLength: NAME_MAX, description: 'The new room\'s name. Extension when left out.', examples: ['Kitchen extension'] },
     use: { type: 'string', use: true, description: 'The new room\'s use, such as kitchen or living.', examples: ['kitchen'] },
     thickness: { type: 'number', length: true, description: 'Metres: the thickness of its new walls. The old outside wall\'s when left out.', examples: [0.3], minimum: 0.05, maximum: 2 },
-    old_wall: { type: 'string', enum: OLD_WALL, description: 'open (the default) knocks the old wall it covers through; keep keeps it as an inside wall.', examples: ['open', 'keep'] },
+    old_wall: { type: 'string', enum: OLD_WALL, description: 'open, the default, knocks the old wall it covers through; keep keeps it as an inside wall.', examples: ['open', 'keep'] },
     opening_width: { type: 'number', length: true, description: 'With old_wall keep: a doorless opening in the kept wall, centred, in metres.', examples: [2.4], minimum: 0, maximum: limit('openingWidest') },
     door_width: { type: 'number', length: true, description: 'A door in its end wall, to the outside, centred, in metres.', examples: [0.9], minimum: 0, maximum: limit('openingWidest') },
     roof: { type: 'string', enum: EXTENSION_ROOFS, description: 'Its own roof: flat (the default), mono-pitch (rising towards the house), gable or hip.', examples: ['mono-pitch'] },
