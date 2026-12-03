@@ -867,7 +867,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-125: fourteen more, what a ramp's checks against columns, walls, bays, openings and headroom decide.
   // SHT-62: thirteen more, what the section's build-up and footing sizes decide.
   // SHT-65: two more, what buildUpAgree decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [697, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [702, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -928,7 +928,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-63: nine more, the facade parts' properties.
   // VEW-139: three more, the plan's palettes, their field and their colours.
   // SHT-65: nine more, the build-ups, their layers and the parts that name them.
-  'packages/floorplan/src/types/planDescriptions.ts': [556, 'agent'],
+  // SHT-60: one more, a railing's guard.
+  'packages/floorplan/src/types/planDescriptions.ts': [557, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

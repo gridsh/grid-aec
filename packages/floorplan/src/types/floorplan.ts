@@ -384,6 +384,9 @@
  *   WRT-76: an outdoor space's edges are its own walls. A virtual wall with outdoor space on its
  *   one side is an open edge. A wall MAY state `railing` to draw it as a line in plan. A solid
  *   wall below the plan cut is drawn in outline.
+ *   SHT-60: a railing MAY state `guard`, the kind of guard it is (`GUARD_KINDS`: `rail`, `glass`
+ *   or `solid`); a wall stating it is a railing. Unstated, a railing is a rail. Sections and
+ *   facades draw it as a guard of that kind, as high as the wall, never as a wall.
 
  *
  * C29 · Parking bays and ramps (CNT-19, lab EL-11)
@@ -1380,6 +1383,10 @@ export const WallPolylineSchema = z
 
 /** ARE-133: the fields that make a wall a curve; a wall states one at most. */
 const WALL_CURVE_FIELDS = ['arc', 'ellipse', 'spline', 'polyline'] as const
+/** SHT-60 (C26): the kinds of guard: a rail on posts, a glass balustrade, a solid upstand. */
+export const GUARD_KINDS = ['rail', 'glass', 'solid'] as const
+export const GuardKindSchema = z.enum(GUARD_KINDS)
+export type GuardKind = z.infer<typeof GuardKindSchema>
 
 export const WallSchema = z.preprocess(
   withWallDefaults,
@@ -1398,6 +1405,9 @@ export const WallSchema = z.preprocess(
       virtual: z.boolean().optional(),
       // WRT-76 (C26): the wall is a railing or balustrade, drawn as a line in plan.
       railing: z.boolean().optional(),
+      // SHT-60 (C26, reopened): the kind of guard the railing is, drawn in sections and facades.
+      // Optional and never defaulted: unstated, a railing is a rail (version 1).
+      guard: GuardKindSchema.optional(),
       // C5: unstated means the ground floor. Optional, not defaulted — a plan written
       // before floors existed must round-trip with no key added to it.
       floor: text('id').pipe(z.string().min(1)).optional(),
