@@ -1002,7 +1002,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-61: four more, a dividing line's carried wall and its from, to and thickness.
   // CMD-106: one more, the version of Grid that wrote the plan.
   // CMD-107: one more, a ramp's use.
-  'packages/floorplan/src/types/planDescriptions.ts': [563, 'agent'],
+  // CMD-139: one more, a wall's replaces.
+  'packages/floorplan/src/types/planDescriptions.ts': [564, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
