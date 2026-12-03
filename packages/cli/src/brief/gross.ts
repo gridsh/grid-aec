@@ -71,10 +71,14 @@ export function planGrossAreaLine(survey: Survey, empty: boolean, wish: FigureWi
   const within = wish.tolerance ?? tolerance('briefAbout') * 100
   const asked = String(wish.value)
   const word = wish.source === 'assumed' ? 'assumed' : 'asked'
-  const prefix = (state: BriefLine['state']): string => `${state} (${wish.level}${wish.source === 'assumed' ? ', assumed' : ''}):`
+  // CMD-122: the document the wish came from in the prefix, and why the drawing differs after the text, as every other line has them.
+  const document = wish.document ?? null
+  const drawnOtherwise = wish.drawnOtherwise ?? null
+  const prefix = (state: BriefLine['state']): string => `${state} (${wish.level}${wish.source === 'assumed' ? ', assumed' : ''}${document === null ? '' : `, ${say('en', 'brief.document', { document: JSON.stringify(document) })}`}):`
+  const otherwise = drawnOtherwise === null ? '' : ` ${say('en', 'brief.drawnOtherwise', { why: drawnOtherwise })}`
   const line = (state: BriefLine['state'], drawn: string | null, text: string): BriefLine => ({
-    state, wish: wish.figure, level: wish.level, source: wish.source, quote: wish.quote, asked: `about ${asked}`, drawn, unit: 'm²', parts: [],
-    text: `${prefix(state)} ${text}`, where: `figures.${wish.figure}`,
+    state, wish: wish.figure, level: wish.level, source: wish.source, quote: wish.quote, document, drawnOtherwise, asked: `about ${asked}`, drawn, unit: 'm²', parts: [],
+    text: `${prefix(state)} ${text}${otherwise}`, where: `figures.${wish.figure}`,
   })
   if (empty) {
     const measure = wish.measure === 'gross_external' ? MEASURES.grossExternal.name : MEASURES.grossInternal.name
