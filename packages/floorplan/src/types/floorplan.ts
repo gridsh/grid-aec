@@ -355,6 +355,13 @@
  *   numbered 1, 2, 3; its `y` lines are rings round it, the first `radius` metres out and each
  *   `spacing` metres past the one before, lettered A, B, C. It is drawn and named as a straight
  *   grid is. A grid with no `polar` reads exactly as before.
+ *   SHT-42: a set of a grid's lines MAY carry downstand beams (`beam`): `depth` metres down from
+ *   the underside of the slab or flat roof over the floor, `width` across, on the `lines` it names
+ *   (unstated, every line of the set) and under the ceilings of the `floors` it names (unstated,
+ *   the grid's). A beam runs along its line from the first line across it to the last (a ray from
+ *   the first ring to the last, a ring from the first ray to the last), is drawn in section and
+ *   is the soffit a room's clear height is measured to. A floor or a room MAY keep a services
+ *   zone (`servicesZone`), metres under that underside. A set with no `beam` reads as before.
  *
  * C26 · Outdoor space, roofed or open (CNT-7, lab EL-8, EL-18, R-8)
  *   A room MAY be an outdoor space: `outdoor` names its kind (`OUTDOOR_KINDS`: a garden, a
@@ -858,6 +865,10 @@ export const FloorSchema = z.object({
   // and rooms are cut to. Optional and never defaulted: unstated, the roof is flat on the floor's
   // walls, as LVL-4 made it (version 1).
   roof: RoofSchema.optional(),
+  // SHT-42: metres under the slab or roof over this floor kept for services (ducts, sprinklers,
+  // a ceiling's void), measured from that underside: its lower edge is a soffit the clear height
+  // is measured to. Optional and never defaulted: unstated, the floor keeps none (version 1).
+  servicesZone: finite().positive().optional(),
   // CNT-5: what kind of building this floor is, when it is not the plan's (`FloorPlan.building`):
   // the shop on the ground floor of a block of flats. Optional and never defaulted: unstated, the
   // floor is the plan's kind (version 1).
@@ -1718,6 +1729,9 @@ export const RoomSchema = z.object({
   // LVL-43: the room's floor rises in rows from one of its walls (RakeSchema): a lecture hall, a
   // cinema, tiered seating. Optional and never defaulted (version 1).
   rake: RakeSchema.optional(),
+  // SHT-42: the room's own services zone, metres under the slab or roof over it, read before its
+  // floor's `servicesZone`. Optional and never defaulted (version 1).
+  servicesZone: finite().positive().optional(),
   // LVL-4: the room is a void, open to the floor below: it has no floor, so its storey's slab is
   // open over it and the room below rises through it. It adds no floor area and needs no door.
   // Optional and never defaulted (version 1).
@@ -3458,6 +3472,22 @@ export const ColumnSchema = z
   })
 
 /**
+ * SHT-42 (C25): the downstand beams a set of grid lines carries, one along each line: `depth`
+ * metres down from the underside of the slab or flat roof over the floor, `width` across
+ * (unstated, the tolerance table's `beamWidth`). `lines` names the lines that carry one (by the
+ * names the grid gives them; unstated, every line of the set) and `floors` the floors whose
+ * ceiling they hang under (unstated, the floors the grid is drawn on).
+ */
+export const GridBeamSchema = z
+  .object({
+    depth: finite().positive(),
+    width: finite().positive().optional(),
+    lines: z.array(text('name').pipe(z.string().min(1))).min(1).optional(),
+    floors: parts(text('id').pipe(z.string().min(1)), 'floors').optional(),
+  })
+  .strict()
+
+/**
  * CNT-16 (C25): one set of a structural grid's lines: the `spacing` from each line to the next, in
  * metres, and their `names`, one per line, in order. A set with no spacing is one line. At most
  * `gridLinesMost` lines.
@@ -3466,6 +3496,8 @@ export const GridLinesSchema = z
   .object({
     spacing: z.array(finite().positive()),
     names: z.array(text('name').pipe(z.string().refine((value) => value.trim().length > 0, { message: english(said('read.grid.blankName')) }))).optional(),
+    // SHT-42 (C25): the downstand beams the set's lines carry (`GridBeamSchema`).
+    beam: GridBeamSchema.optional(),
   })
   .superRefine((set, ctx) => {
     if (set.spacing.length + 1 > limit('gridLinesMost')) {
@@ -3475,6 +3507,17 @@ export const GridLinesSchema = z
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['names'], message: english(said('read.grid.namesCount', { lines: set.spacing.length + 1, names: set.names.length })) })
     }
   })
+
+/** SHT-42: a y line's name by its place when its set names none, as the drawing letters it: A to Z, then AA. */
+function lineLetter(index: number): string {
+  let n = index
+  let out = ''
+  do {
+    out = String.fromCharCode(65 + (n % 26)) + out
+    n = Math.floor(n / 26) - 1
+  } while (n >= 0)
+  return out
+}
 
 /** WRT-83: a whole turn, in degrees: a radial grid's rays go round less than it. */
 export const FULL_TURN = 360
@@ -3509,6 +3552,15 @@ export const StructuralGridSchema = z
     // WRT-83: a radial grid's rays go round less than a full turn, so no two of them are one line.
     if (grid.polar !== undefined && grid.x.spacing.reduce((sum, step) => sum + step, 0) >= FULL_TURN) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['x', 'spacing'], message: english(said('read.grid.polarTurn')) })
+    }
+    // SHT-42: a beam's lines are lines of its set, by the names the grid gives them.
+    for (const which of ['x', 'y'] as const) {
+      const set = grid[which]
+      const count = set.spacing.length + 1
+      const names = set.names !== undefined && set.names.length === count ? set.names.map((value) => value.trim()) : Array.from({ length: count }, (_, i) => (which === 'x' ? String(i + 1) : lineLetter(i)))
+      for (const [i, line] of (set.beam?.lines ?? []).entries()) {
+        if (!names.includes(line.trim())) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [which, 'beam', 'lines', i], message: english(said('read.grid.beamLine', { lines: names.join(', ') })) })
+      }
     }
   })
 

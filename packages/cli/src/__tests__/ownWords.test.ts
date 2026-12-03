@@ -47,7 +47,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-130: two more, the gross area figure's measure and its coefficient's refusal.
   // LVL-41: two more, the lift car figure's measure and its refusal with no depth.
   // ARE-122: three more, the whole plan's gross area figure's name and measure, and its tolerance's refusal.
-  'packages/cli/src/brief/brief.ts': [107, 'agent'],
+  // SHT-42: one more, the clear_height figure's rule.
+  'packages/cli/src/brief/brief.ts': [108, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
@@ -295,7 +296,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-129: four more, the target mix's arguments.
   // LVL-41: three more, the lift car figure's value, depth and door.
   // ARE-122: three more, the brief's total area and where the difference goes.
-  'packages/cli/src/mcp/briefTool.ts': [120, 'tools'],
+  // SHT-42: one more, the clear_height figure's value.
+  'packages/cli/src/mcp/briefTool.ts': [121, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
@@ -811,7 +813,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-131: three more, what siteFitStep, siteFitPlaces and siteFitTurns decide.
   // ARE-132: one more, what walkingSpeed decides.
   // SHT-30: two more, what curtainMullion and curtainTransom decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [643, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [646, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -863,7 +865,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-133: eleven more, a wall's ellipse, spline and polyline and their fields.
   // SHT-30: two more, a glazed wall type's mullion and transom spacing.
   // SHT-36: two more, a floor's and a room's clear height.
-  'packages/floorplan/src/types/planDescriptions.ts': [504, 'agent'],
+  // SHT-42: six more, a floor's and a room's services zone and a grid set's beams (a beam's width too short to count).
+  'packages/floorplan/src/types/planDescriptions.ts': [510, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1173,6 +1176,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and WRT-108 21: grid_add_extension (mcp/extensionTool.ts 21), within the ceiling (odd/tasks/WRT-108.md).
     // and ARE-132 2: the speed argument (mcp/siteRouteAnswer.ts 1) and what walkingSpeed decides
     // (geometry/tolerances.ts 1), within the ceiling (odd/tasks/ARE-132.md).
+    // and SHT-42 5: what beamWidth decides (geometry/tolerances.ts 3), the clear_height figure's rule
+    // (brief/brief.ts 1) and its value (mcp/briefTool.ts 1), within the ceiling (odd/tasks/SHT-42.md).
     expect(left).toBeLessThanOrEqual(3053)
   })
 

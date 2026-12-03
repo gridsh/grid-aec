@@ -15,7 +15,7 @@
  *
  * Pure: a plan and a brief in, lines out. Nothing here reads a file.
  */
-import { defaultFloor, floorElevations, floorJoins, planLifts, floorOf, groundLevel, MEASURES, planBayCounts, planFloors, planForFloor, planSteps, roomFloorOffset, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { defaultFloor, floorElevations, floorJoins, planLifts, floorOf, groundLevel, MEASURES, planBayCounts, outdoorRoofed, planBeams, planFloors, planForFloor, planSteps, roomFloorOffset, roomSoffit, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import { lettableFigures } from '../quantities/lettable'
 import { roomGroupValue } from '../quantities/roomGroups'
 import { smallMetres } from '../quantities/units'
@@ -989,6 +989,20 @@ function figureWishLines(c: Context, wish: FigureWish): BriefLine[] {
       const height = roomHeight(c.plan, room.id).value
       if (height === null || height >= wish.value - eps) continue
       short.push(line('missed', wish, wish.figure, `${q(room.name)} ceiling height ${asked}, drawn ${n2(height)} m.`, { asked: limit, drawn: n2(height), unit: 'm', parts: [{ kind: 'room', id: room.id }] }))
+    }
+  } else if (wish.figure === 'clear_height') {
+    // SHT-42: to the lowest soffit over the room, its ceiling as grid_measure gives it when that is lower.
+    const beams = planBeams(c.plan)
+    for (const room of c.plan.rooms) {
+      if (!roomIn(room.id) || room.void === true || outdoorRoofed(room) === false) continue
+      const soffit = roomSoffit(c.plan, room, beams)
+      const ceiling = roomHeight(c.plan, room.id).value
+      if (soffit === null && ceiling === null) continue
+      const under = soffit !== null && (ceiling === null || soffit.lowest.height < ceiling) ? soffit.lowest : null
+      const clear = under?.height ?? ceiling!
+      if (clear >= wish.value - eps) continue
+      const what = under === null || under.kind === 'ceiling' ? say('en', 'brief.clear.ceiling') : say('en', `brief.clear.${under.kind}`, { id: q(under.id) })
+      short.push(line('missed', wish, wish.figure, say('en', 'brief.clear.short', { room: q(room.name), asked, drawn: n2(clear), under: what }), { asked: limit, drawn: n2(clear), unit: 'm', parts: [{ kind: 'room', id: room.id }] }))
     }
   } else {
     for (const room of c.survey.rooms) {

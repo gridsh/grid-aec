@@ -187,7 +187,7 @@ the plan with the marker, and `grid_diff` since that marker lists the brief's ch
 
 The figures under `figures` are the person's, not a code's or a standard's. The file holds them
 under the heading "The person's own figures: theirs, not from any code or standard.", and every
-answer lists them under it. Grid knows five sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), the clear floor round the beds (CNT-66), each flat's gross area (CMD-130), a lift car (LVL-41) and the whole plan's gross area (ARE-122):
+answer lists them under it. Grid knows six sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), the clear floor round the beds (CNT-66), each flat's gross area (CMD-130), a lift car (LVL-41) and the whole plan's gross area (ARE-122):
 
 | Figure | Measured as | Short of it |
 |---|---|---|
@@ -197,6 +197,7 @@ answer lists them under it. Grid knows five sizes, all in metres, four site limi
 | `step` | the sill of every door and doorless opening above its floor; 0 for none | higher |
 | `ceiling_height` | each room's height, as `grid_measure` gives it | lower |
 | `lift_car` | LVL-41: every lift's car as its rooms state it (`liftCar`, [plan-file.md](plan-file.md)): `value` is its least inside width, `depth` (needed) its least depth, and `door` its least car door clear width; one line per lift, open when a lift states no car, or no car door when `door` is asked. `grid_measure what=access` sets each lift on a way against it, and its car door against `door_width` when `door` is left out | narrower or shallower |
+| `clear_height` | SHT-42: each room's clear height, from its floor to the lowest soffit over it: a downstand beam's underside, its services zone's, a lowered ceiling's, else its ceiling ([plan-file.md](plan-file.md#downstand-beams-and-services-zones)) | lower |
 | `plot_coverage` | a percentage: the building seen from above, every floor at or above the ground floor, inside the plot's boundary, over the plot's area | more |
 | `floor_area_ratio` | the gross area of every floor at or above the ground floor over the plot's area, by `measure`: `gross_external` or `gross_internal` ([areas.md](areas.md)) | more |
 | `building_height` | metres from the ground (`site.ground`, else the ground floor's floor level) to the top of the highest roof, every building of the plan on its own; ARE-100: from the `datum` the limit states | more |
@@ -234,7 +235,7 @@ A floor drawn only as an outline, with no walls, gives the area with no split; a
 cannot work out is an open line saying why.
 
 **A figure for some rooms, uses, a fact or a way** (ARE-69): `door_width`, `corridor_width`,
-`turning_circle`, `step`, `ceiling_height`, `bed_side_clear`, `bed_foot_clear` and `window_sill` (ARE-119, a window counted for the rooms it opens from) take `rooms` (by name), `uses`, `fact` (as on a room
+`turning_circle`, `step`, `ceiling_height`, `clear_height`, `bed_side_clear`, `bed_foot_clear` and `window_sill` (ARE-119, a window counted for the rooms it opens from) take `rooms` (by name), `uses`, `fact` (as on a room
 wish) and `routes`, each `{ "from": "Ward", "to": "Theatre" }`, from the entrance when `from` is
 left out. A room is measured when it is named, of a use, carries the fact or is on a way; a door
 when it opens into a room named, of a use or carrying the fact, or is on a way. A way is the one
