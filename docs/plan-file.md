@@ -1109,6 +1109,8 @@ what it is, with no false alarms.
 | `buildings[].id`, `name`, `floors` | A building of the plan and the floors that are its own, by id, at least one; a floor in one building at most |
 | `buildings[].pad` | The level of the building's own ground, in metres from the plan's datum (the 0 a floor's `elevation` is measured from), LVL-23. Its lowest floor at or above level 0 that states no elevation stands on it and its other floors stack from there. Its ground floor, way out, height and storeys are read against it; unstated, a building's ground is the site's stated `ground`, else its own ground floor's floor level |
 | `context[].id`, `name`, `floor`, `points`, `height` | A shape drawn round the plan for context: its outline, either way round, on a floor (unstated, the ground floor), with a name and a height |
+| `context[].base`, `footing` | SHT-44: how far its building goes below the ground (a basement) and how far below the ground its foundations reach, in metres; a footing is deeper than the base |
+| a wall's `underpinning` | SHT-44: how far below its foot the wall is carried down, in metres, as a party wall is next to a basement dug beside it |
 
 **Separating walls and what lies beyond.** `beyond` holds along every stretch of the wall that has
 a room on one side only, so a wall can be a party wall for part of its length ([inside and outside
@@ -1164,6 +1166,16 @@ without them:
 **Context.** A context shape is drawn, dashed, on its floor's plan, and framed with it. It is never
 a wall, a room or a part of any building: it is in no area, check, count or export of the building,
 so neighbours drawn for context add 0 m² (lab EL-17).
+
+**Neighbours, footings and party walls in a section** (SHT-44). A section cuts every context shape
+with a height that its line crosses: a mass from its `base` below the ground (unstated, the
+ground; on an upper floor, that floor's level) up to its height, drawn lighter than the
+building's own cut, with its name. A stated `footing` is drawn dashed under it down to its depth,
+with its level. A wall's `underpinning` is drawn as a part of its own under the wall, never joined
+into its cut. A party wall (a `separating` wall, or one with a `neighbour` beyond it) is drawn as
+shared: a line up the middle of its cut, the line it is shared on. Each is listed under the
+drawing, in `grid_view kind=section`'s text and in its `section.context`. An elevation of a side
+whose every wall is a party wall says so.
 
 All of these are optional and never defaulted, so a plan written before them reads exactly as
 before (version 1).

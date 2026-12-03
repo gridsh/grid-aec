@@ -105,6 +105,7 @@ import { add, dot, length, perp, scale, signedArea, sub } from './vec2'
 import type { Bounds } from './floorplan'
 import { waterCrossings, type WaterCrossing } from './water'
 import { poolHollows } from './siteLevels'
+import { sectionContext, sectionContextPoints, type SectionContext } from './sectionContext'
 import { english, joined as joinedValues, name, num, said, withSentence, type Name, type Said, type Value } from '../messages/say'
 
 /** Which side of the line the section looks toward, walking from its first point to its second. */
@@ -394,6 +395,8 @@ export interface PlanSection {
    * beyond), without the ground line; null when nothing of it is drawn. The level marks stand beside it.
    */
   readonly building: SectionSpan | null
+  /** SHT-44: the neighbours the line cuts, their footings, the underpinning and the party walls (`sectionContext.ts`); left out when there are none. */
+  readonly context?: SectionContext
 }
 
 const levelOf = (floor: Floor): number => (Number.isFinite(floor.level) ? floor.level : 0)
@@ -1619,8 +1622,11 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     }
   }
   things.sort((a, b) => a.from - b.from)
+  // SHT-44: the neighbours cut, their footings, the underpinning and the party walls.
+  const context = sectionContext(plan, { parts, levels, cross: (rings) => inside(frame, rings), groundAt, snap })
   const points: Vec2[] = [
     ...drawn,
+    ...sectionContextPoints(context),
     ...water.flatMap((w) => w.bed.map(([x, y]) => ({ x, y }))),
     ...segments.flatMap(([a, b]) => sectionGroundLine(lineGround, a, b).map(([x, y]) => ({ x, y }))),
     { x: 0, y: groundAt(0) },
@@ -1656,7 +1662,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     reach,
     assumed: notes,
     bounds: boundsOf(points),
-    building: drawn.length === 0 ? null : spanOf(drawn)
+    building: drawn.length === 0 ? null : spanOf(drawn),
+    ...(context === null ? {} : { context })
   }
 }
 

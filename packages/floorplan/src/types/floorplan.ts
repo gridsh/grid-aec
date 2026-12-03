@@ -296,6 +296,10 @@
  *   in), each an outline on a floor, with a name and a height. A context shape is never a wall, a
  *   room or a part of any building: it is drawn and is in no measure, check or count. All optional
  *   and never defaulted (version 1): a plan that states none reads exactly as before.
+ *   SHT-44: a context shape MAY state its `base`, how far its building goes below the ground, and
+ *   its `footing`, how far below the ground its foundations reach; a wall MAY state its
+ *   `underpinning`, how far below its foot it is carried down. In metres, drawn only (a section
+ *   cuts them), in no measure, check or count; optional and never defaulted (version 1).
  *   Reopened by LVL-33: a building MAY be made of volumetric modules, boxes made in a factory. A
  *   plan MAY hold `moduleTypes`, each a box's outside `width` (across its own x) and `length`
  *   (along its own y), its `height` from the underside of its floor to the top of its ceiling,
@@ -1279,6 +1283,9 @@ export const WallSchema = z.preprocess(
       // CNT-6 (C23): what lies past its side with no room drawn on it, along every stretch with a
       // room on one side only. Optional and never defaulted (version 1).
       beyond: BeyondWallSchema.optional(),
+      // SHT-44 (C23): how far below its foot the wall is carried down by underpinning, in metres.
+      // Optional and never defaulted (version 1).
+      underpinning: finite().positive().optional(),
       // WRT-89: the wall holds earth back on this side, seen from its start to its end; how much
       // it holds is worked out from the ground (`planEarth`). Optional and never defaulted (version 1).
       retains: z.enum(['left', 'right']).optional(),
@@ -3437,6 +3444,10 @@ export const ContextShapeSchema = z.object({
       if (problem !== null) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `is not an outline: ${problem}` })
     }),
   height: finite().positive().optional(),
+  // SHT-44 (C23): how far its building goes below the ground (a basement), and how far below the
+  // ground its foundations reach, in metres. Optional and never defaulted (version 1).
+  base: finite().nonnegative().optional(),
+  footing: finite().positive().optional(),
 })
 
 /** CNT-16 (C25): the shapes a column may be. */

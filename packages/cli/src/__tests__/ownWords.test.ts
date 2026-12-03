@@ -492,7 +492,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-131: grid_fit_on_site, its arguments, its refusals and its picture's line.
   'packages/cli/src/mcp/siteFitTool.ts': [23, 'tools'],
   // CNT-60: grid_set_party_wall and grid_change_neighbour.
-  'packages/cli/src/mcp/contextTools.ts': [29, 'tools'],
+  // SHT-44: three more, the underpinning, base and footing arguments.
+  'packages/cli/src/mcp/contextTools.ts': [32, 'tools'],
   // CNT-50: grid_set_plan, its description, arguments and refusals.
   'packages/cli/src/mcp/planTool.ts': [22, 'tools'],
   // LVL-21: grid_add_stair and grid_change_stair, their descriptions, arguments and refusals.
@@ -871,7 +872,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-30: two more, a glazed wall type's mullion and transom spacing.
   // SHT-36: two more, a floor's and a room's clear height.
   // SHT-42: six more, a floor's and a room's services zone and a grid set's beams (a beam's width too short to count).
-  'packages/floorplan/src/types/planDescriptions.ts': [510, 'agent'],
+  // SHT-44: three more, a wall's underpinning and a context shape's base and footing.
+  'packages/floorplan/src/types/planDescriptions.ts': [513, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
