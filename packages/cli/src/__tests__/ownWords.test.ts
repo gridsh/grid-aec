@@ -88,7 +88,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-29: four more, the help of --side, --section and --toward and the refusal of a PDF of the plan.
   // VEW-121: three more, --schema's help and its two refusals.
   // VEW-123: four more, the help of --redact and its refusals.
-  'packages/cli/src/command/export.ts': [59, 'command'],
+  // VEW-125: five more, the help of --profile and --seats and their refusals.
+  'packages/cli/src/command/export.ts': [64, 'command'],
   'packages/cli/src/command/init.ts': [18, 'command'],
   // MSG-39: one fewer, a word that is no language tag is answered, not refused.
   'packages/cli/src/command/language.ts': [1, 'command'],
@@ -656,7 +657,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-116: one more, the labels switch on grid_sheet.
   // VEW-121: one more, grid_export's schema.
   // VEW-123: one more, grid_export's redact.
-  'packages/cli/src/mcp/writeTools.ts': [239, 'tools'],
+  // VEW-125: two more, grid_export's profile and seats.
+  'packages/cli/src/mcp/writeTools.ts': [241, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
@@ -880,7 +882,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-62: thirteen more, what the section's build-up and footing sizes decide.
   // SHT-65: two more, what buildUpAgree decides.
   // VEW-118: three more, what roofPlanSameLine decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [711, 'developer'],
+  // VEW-125: three more, what seatBlockGap decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [714, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1277,6 +1280,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // ceiling (odd/tasks/SHT-37.md).
     // and VEW-121 4: grid export's and grid_export's IFC schema (command/export.ts 3, mcp/writeTools.ts 1), within
     // the ceiling (odd/tasks/VEW-121.md).
+    // and VEW-125 10: grid export's and grid_export's profile and seats (command/export.ts 5, mcp/writeTools.ts 2)
+    // and what seatBlockGap decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/VEW-125.md).
     expect(left).toBeLessThanOrEqual(3058)
   })
 

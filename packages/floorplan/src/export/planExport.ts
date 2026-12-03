@@ -14,6 +14,7 @@
  *
  * VEW-73: OBJ and GLB may leave the roofs out (`roofs: false`) and write curved walls with a given
  * number of pieces to a whole circle (`arcSegments`); an OBJ comes with its materials (`materials`).
+ * VEW-125: an OBJ may be grouped by surface class (`profile: 'acoustic'`), its seats as blocks or volumes.
  *
  * HND-6: every export also says what it leaves out (`leftOut`), and the file says it too, each
  * format in its own way (see `geometry/export/leftOut.ts`). `empty` says the file holds nothing
@@ -26,6 +27,7 @@ import type { FloorPlan } from '../types/floorplan'
 import type { ReadFault } from '../types/readParts'
 import { buildFloorPlan, buildScene, sceneGround, siteScene, dxfFactsOf, dxfSheets, floorElevations, inIdOrder, nearOrigin, planFloors, planForFloor, resolveFloor, roomNumbers, shownRoomNumber, toBuildingGlb, toBuildingObj, toDxfFloors, toIfc, walkableFloor, withPatterns, type Placement } from '../geometry'
 import { toMtl } from '../geometry/export/obj'
+import { ACOUSTIC_MATERIALS, toAcousticObj, type ObjProfile, type SeatingMode } from '../geometry/export/acoustic'
 import type { BuildingGlbOptions, GlbNorth, GlbStorey, GlbSun } from '../geometry/export/gltf'
 import { glbFacts } from '../geometry/export/glbFacts'
 import { glbToUsdz } from '../geometry/export/usdz'
@@ -117,6 +119,10 @@ export interface PlanExportOptions {
   readonly ifcSchema?: IfcSchema
   /** VEW-123: DXF: false leaves out the dimension lines and the rooms' areas, for a copy safe to share. */
   readonly dimensions?: false
+  /** VEW-125: OBJ: `acoustic` groups the parts by surface class (`toAcousticObj`); `parts`, as left out, by part. */
+  readonly profile?: ObjProfile
+  /** VEW-125: an acoustic OBJ: the seats as their blocks (left out) or one volume per block of seats. */
+  readonly seats?: SeatingMode
 }
 
 /** CNT-58: the north and place a GLB carries, when the plan states either. */
@@ -366,8 +372,10 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
     const { storeys, origin } = storeysOf(ordered, held, isGlbModel(format), materials, options)
     const site = isGlbModel(format) && whole ? glbSite(ordered, origin) : undefined
     const glb = (): Uint8Array => toBuildingGlb(storeys, { ...note, materials, origin, root: whole ? 'building' : 'floor', ...withNorthAndSun(plan, options), ...glbAsk(plan, options), ...(options.placement === undefined ? {} : { placement: options.placement }), ...(site === undefined ? {} : { site }) })
+    // VEW-125: an OBJ grouped by surface class, for acoustic and render tools, when asked for.
+    const acoustic = format === 'obj' && options.profile === 'acoustic'
     // VEW-126: the USDZ is the GLB written again as USD, so the two are one model.
-    data = format === 'obj' ? toBuildingObj(storeys, note) : format === 'usdz' ? glbToUsdz(glb()) : glb()
+    data = acoustic ? toAcousticObj(storeys, { ...note, ...(options.seats === undefined ? {} : { seats: options.seats }) }) : format === 'obj' ? toBuildingObj(storeys, note) : format === 'usdz' ? glbToUsdz(glb()) : glb()
     floors = storeys.map(({ id, elevation }) => ({ id, elevation }))
   }
   const heldIds = new Set(held)
@@ -375,5 +383,5 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
   const planFloorList = planFloors(plan)
   const floor = planFloorList.find((f) => f.id === floorId)
   const floorName = !whole && planFloorList.length > 1 ? (floor?.name || floorId) : null
-  return { data, fileName: exportFileName(options.projectName, format, floorName), filter, leftOut, empty: contents.empty, approximated: approximations.parts, floors, floorsLeftOut, sheets, materials: format === 'obj' ? toMtl(materials) : null }
+  return { data, fileName: exportFileName(options.projectName, format, floorName), filter, leftOut, empty: contents.empty, approximated: approximations.parts, floors, floorsLeftOut, sheets, materials: format === 'obj' ? toMtl(options.profile === 'acoustic' ? [...materials, ...ACOUSTIC_MATERIALS] : materials) : null }
 }

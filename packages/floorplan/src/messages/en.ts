@@ -5096,6 +5096,7 @@ export const en = {
   'drawing.export.approximated.room.many': '{n} rooms along curved walls ({names})',
   // VEW-64: which floors an export holds, and the OBJ's note on its heights.
   'drawing.obj.stacked': "Each floor is written at its elevation: Z is the height above the ground floor's floor level.",
+  'drawing.obj.classes': 'Each part is grouped by its surface class (g), class by class, and keeps its material from the plan: for acoustic and render tools.',
   'drawing.export.floors.building.glb': 'Holds all {n} floors of the plan, each a node named by its id and raised to its elevation, under one root node, {root}.',
   'drawing.export.floors.building.obj': "Holds all {n} floors of the plan, each written at its elevation: Z is the height above the ground floor's floor level.",
   'drawing.export.floors.building.data': 'Holds all {n} floors of the plan in one frame, the plan\'s x and y in metres, each part with its floor and elevation.',

@@ -351,6 +351,36 @@ to a GLB only.
 
 ## USDZ for a phone's AR view (VEW-126)
 
+The walls stay closed solids with their linings a hair inside them, as in the plain OBJ: Grid
+does not say the room's surfaces are watertight. Both options apply to an OBJ only and are
+refused for any other format; `--seats` needs `--profile acoustic`.
+`--seats volumes` (`seats: volumes`) writes one closed seating volume per block of seats in
+place of each seat, as an acoustic model takes an audience: the seats standing nearer than
+`seatBlockGap` (0.6 m, [the tolerances](tolerances.md)) to each other at one level are one block,
+so the rows of a block join and an aisle wider than that parts two blocks; a tier's seats are a
+block of their own. A block's volume is the convex hull of its seats' footprints, from their
+floor to their top, after a `# grid-seating-block seats=<n> first="<id>"` line, named by its
+first seat. On a tight curve the hull also covers some floor on the rows' inner side. Left out,
+or `blocks`, each seat is written as its own blocks.
+The header says `# grid-profile acoustic seats=<mode>` and how many objects each class holds,
+`# grid-classes floor=<n> riser=<n> ...`. `grid.mtl` beside it adds `seating`. Left out, or
+`parts`, the OBJ is as above, by part.
+| Class | What it holds | Material |
+|---|---|---|
+| `floor` | each room's floor, its top only | the room's floor finish, else `floor` |
+| `riser` | the edge of a raised or sunk room's floor, down or up to the storey's floor: the steps of a raked hall laid out as tiers | the room's floor finish, else `floor` |
+| `wall` | each wall, a closed solid, and each finished wall face's lining | the wall's type, the lining's finish |
+| `ceiling` | each room's ceiling | its ceiling finish, else `ceiling` |
+| `seating` | the seats and pews | `seating` |
+| `opening` | each door's and window's frame, leaves and glass | as in the plain OBJ |
+| `stair`, `column` | the stairs and the columns | their kinds' |
+| `furniture` | every other fixture and piece of furniture | `item` |
+| `structure` | each floor's slab, roof and parapet | their kinds' |
+`--profile acoustic` (`profile: acoustic` for `grid_export`) writes an OBJ whose parts are grouped
+by what they are as surfaces, so an acoustic program or a renderer that reads groups as layers
+gets one layer per class and gives each its absorption or shader at once. Each object is an `o`
+with its class as its `g` and its material as its `usemtl`, the classes in this order, each floor
+by floor after its `# grid-floor` line:
 `grid export --format usdz` and `grid_export format=usdz` write a `.usdz`, the file a phone opens in
 its AR view (AR Quick Look on an iPhone or iPad opens it from Files, Messages or Mail as it is).
 Grid writes the GLB of the same request and writes it again as USD, so the two are one model:
@@ -375,3 +405,4 @@ Grid writes the GLB of the same request and writes it again as USD, so the two a
 
 The package is a zip of the one layer, `model.usda`, stored and not compressed, its data on a
 64-byte boundary, as a USDZ must be.
+## An OBJ by surface class, for acoustic and render tools (VEW-125)

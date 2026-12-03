@@ -11,7 +11,7 @@ import { baseRefusal, baseTouched, phasedPatch } from '../edit/phases'
 import { planInMetres } from '@ongrid/floorplan/types/units'
 import { DOOR_KINDS, OPENING_KINDS, WINDOW_KINDS, WallKindSchema, type OpeningKind } from '@ongrid/floorplan/types/floorplan'
 import { changeType, TYPE_FIELDS, TYPE_OF, type TypeOf } from '../edit/types'
-import { ARC_SEGMENTS_RANGE, FACADE_SIDES, GLB_DOOR_MODES, GLB_WALL_MODES, limit, planFloors, phaseCounts, planHasPhases, planInState, polygonsOnCircles, validatePlan, type FloorPlan, type PlanState } from '@ongrid/floorplan/geometry'
+import { ARC_SEGMENTS_RANGE, FACADE_SIDES, GLB_DOOR_MODES, GLB_WALL_MODES, limit, OBJ_PROFILES, SEATING_MODES, SURFACE_CLASSES, planFloors, phaseCounts, planHasPhases, planInState, polygonsOnCircles, validatePlan, type FloorPlan, type PlanState } from '@ongrid/floorplan/geometry'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
 import { keptDerived, LAYOUT_SHAPES, LayoutRefused, readOutline, type LayoutShape } from '@ongrid/floorplan/rooms'
 import { doorsThatChangedRooms } from '@ongrid/floorplan/geometry/rules/doors'
@@ -110,7 +110,7 @@ export const EXPORT_TOOL_NAME = 'grid_export'
 
 /** The command's messages name its options; a tool names its arguments. */
 function asArguments(message: string): string {
-  return message.replace(/--no-roofs\b/g, 'roofs false').replace(/--arc-segments\b/g, 'arcSegments').replace(/--(format|floor|layout|sheet|scale|out|doors|walls|walkable|origin|colliders|redact)\b/g, '$1').replace(/--model-scale\b/g, 'modelScale')
+  return message.replace(/--no-roofs\b/g, 'roofs false').replace(/--arc-segments\b/g, 'arcSegments').replace(/--(format|floor|layout|sheet|scale|out|doors|walls|walkable|origin|colliders|profile|seats|redact)\b/g, '$1').replace(/--model-scale\b/g, 'modelScale')
 }
 
 /** What a written file leaves out of the plan, for the agent. */
@@ -174,6 +174,9 @@ const exportTool: GridTool = {
     colliders: { type: 'boolean', description: 'glb only: true adds a simple box collider for each stretch of wall between its openings and over and under each, each item and each closed door leaf, grouped on each floor as colliders_<floor>, each box an empty node scaled to its size with gridCollider in its extras. Left out, none.', examples: [true] },
     // VEW-121: an IFC4 file for a model in IFC4.
     schema: { type: 'string', enum: IFC_SCHEMAS, description: 'ifc only: IFC2X3 or IFC4. Either is in the plan\'s display length unit, its shapes on the dxf\'s layers. Left out, IFC2X3.', examples: ['IFC4'] },
+    // VEW-125: an obj grouped by surface class, for acoustic and render tools.
+    profile: { type: 'string', enum: OBJ_PROFILES, description: `obj only: acoustic groups every part by its surface class (g ${SURFACE_CLASSES.join(', ')}), a raised floor's edge as riser, each part in its material from the plan's types and finishes. Left out, parts.`, examples: ['acoustic'] },
+    seats: { type: 'string', enum: SEATING_MODES, description: 'obj with profile acoustic only: blocks writes each seat as its blocks; volumes one closed seating volume per block of seats between the aisles. Left out, blocks.', examples: ['volumes'] },
     state: stateArg('is every part with its phase, as each format writes phases', 'as both'),
     // VEW-123: a copy safe to share.
     redact: { type: 'array', items: { enum: REDACT_WHATS }, minItems: 1, maxItems: REDACT_WHATS.length, description: 'A copy to share, safe to publish, that leaves out what is named: names (rooms become Room 1 and on, every part\'s id a plain word and a number such as room-1 and wall-12, in the file and the answer; every other name, label, note, the site\'s address and its latitude and longitude left out), openings (every door, window and opening), doors, windows, facts (the person\'s own facts and room numbers) and dimensions (dxf only: its dimension lines and rooms\' areas; every copy keeps its true sizes). Written beside the whole export as redacted.<format>, or <plan>-redacted.<format> when names are kept; the plan is never changed. The answer says what it left out as redacted.', examples: [['names', 'facts'], ['names', 'openings', 'dimensions']] },
@@ -234,6 +237,8 @@ const exportTool: GridTool = {
     const colliders = args['colliders'] as boolean | undefined
     const schema = args['schema'] as string | undefined
     const redact = args['redact'] as readonly string[] | undefined
+    const profile = args['profile'] as string | undefined
+    const seats = args['seats'] as string | undefined
     // ARE-75: before or after the work, the building as it stands then; both, as left out, every part with its phase.
     const state = args['state'] === 'before' || args['state'] === 'after' ? (args['state'] as PlanState) : undefined
     // VEW-83: a table as a csv or xlsx file.
@@ -257,7 +262,7 @@ const exportTool: GridTool = {
       sunOfArg(readPlan(context, plan).loaded.plan, sun)
     }
     try {
-      const request = { format, floor, ...(scale === undefined ? {} : { scale: String(scale) }), ...(out === undefined ? {} : { out }), ...(roofs === false ? { roofs } : {}), ...(sun === undefined ? {} : { sun }), ...(arcSegments === undefined ? {} : { arcSegments: String(arcSegments) }), ...(doors === undefined ? {} : { doors }), ...(walls === undefined ? {} : { walls }), ...(walkable === true ? { walkable } : {}), ...(origin === undefined ? {} : { origin }), ...(modelScale === undefined ? {} : { modelScale }), ...(colliders === true ? { colliders } : {}), ...(redact === undefined ? {} : { redact, ...(schema === undefined ? {} : { schema }) }) }
+      const request = { format, floor, ...(scale === undefined ? {} : { scale: String(scale) }), ...(out === undefined ? {} : { out }), ...(roofs === false ? { roofs } : {}), ...(sun === undefined ? {} : { sun }), ...(arcSegments === undefined ? {} : { arcSegments: String(arcSegments) }), ...(doors === undefined ? {} : { doors }), ...(walls === undefined ? {} : { walls }), ...(walkable === true ? { walkable } : {}), ...(origin === undefined ? {} : { origin }), ...(modelScale === undefined ? {} : { modelScale }), ...(colliders === true ? { colliders } : {}), ...(profile === undefined ? {} : { profile, ...(redact === undefined ? {} : { redact, ...(schema === undefined ? {} : { schema }), ...(seats === undefined ? {} : { seats }) }) }) }
       checkExportRequest(request)
       let files: readonly ExportDone[]
       let empty: readonly string[] = []
@@ -334,7 +339,7 @@ const exportTool: GridTool = {
 async function tableAnswer(context: ToolContext, args: Record<string, unknown>, format: TableFormat): Promise<Answer> {
   const what = args['what']
   if (!isTableWhat(what)) throw new ToolRefusal(`Pass what with format ${format}: the table to write, one of ${TABLE_WHATS.join(', ')}.`)
-  const drawingOnly = ['scale', 'roofs', 'arcSegments', 'sun', 'doors', 'walls', 'walkable', 'origin', 'modelScale', 'colliders', 'side', 'cut', 'toward', 'redact'].filter((name) => args[name] !== undefined)
+  const drawingOnly = ['scale', 'roofs', 'arcSegments', 'sun', 'doors', 'walls', 'walkable', 'origin', 'modelScale', 'colliders', 'side', 'cut', 'toward', 'profile', 'seats', 'redact'].filter((name) => args[name] !== undefined)
   if (drawingOnly.length > 0) throw new ToolRefusal(`${drawingOnly.join(' and ')} ${drawingOnly.length === 1 ? 'is' : 'are'} for drawings and models, not a ${format} table: leave ${drawingOnly.length === 1 ? 'it' : 'them'} out.`)
   const project = projectOf(context)
   const plan = args['plan'] as string
@@ -368,7 +373,7 @@ async function tableAnswer(context: ToolContext, args: Record<string, unknown>, 
 
 /** VEW-103: grid_export format=map: the robot map grid_map writes with its defaults, doors open or closed if asked. */
 function mapAnswer(context: ToolContext, args: Record<string, unknown>): Answer {
-  const others = ['what', 'units', 'decimal', 'scale', 'roofs', 'arcSegments', 'sun', 'walls', 'walkable', 'origin', 'modelScale', 'state', 'side', 'cut', 'toward', 'redact'].filter((name) => args[name] !== undefined)
+  const others = ['what', 'units', 'decimal', 'scale', 'roofs', 'arcSegments', 'sun', 'walls', 'walkable', 'origin', 'modelScale', 'state', 'side', 'cut', 'toward', 'profile', 'seats', 'redact'].filter((name) => args[name] !== undefined)
   if (others.length > 0) throw new ToolRefusal(`${others.join(' and ')} ${others.length === 1 ? 'is' : 'are'} not for a map: leave ${others.length === 1 ? 'it' : 'them'} out, or use grid_map for a map's own choices.`)
   const doors = args['doors']
   if (doors !== undefined && doors !== 'open' && doors !== 'closed') throw new ToolRefusal(`doors ${quoted(String(doors))} is not for a map: give open or closed, or leave it out for each door's door state.`)
