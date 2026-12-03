@@ -2436,7 +2436,10 @@ the build-up's total, and gives each layer's material in `grid_view`'s data; the
 none keep Grid's typical take, listed under the drawing. `grid_takeoff` lists each build-up with
 the walls, slabs and roofs that take it, their area (a wall's face on one side less its openings,
 a slab as built, a roof on its slope) and each layer's volume at its own thickness. A roof states
-no thickness, so its build-up is checked against nothing. Rooms text does not write build-ups yet.
+no thickness, so its build-up is checked against nothing. Rooms text does not write build-ups yet;
+`grid_set_buildups` does (CMD-141): it adds, changes and removes them and gives them to walls,
+wall types, slabs and roofs, refusing a name the plan does not hold and layers that do not add up
+to the part's thickness.
 
 | Code | What it says |
 |---|---|

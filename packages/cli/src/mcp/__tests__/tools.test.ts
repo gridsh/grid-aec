@@ -84,6 +84,7 @@ const ORDER = [
   'grid_mark_source',
   'grid_mark_accessible',
   'grid_set_finishes',
+  'grid_set_buildups',
   'grid_mark_zone',
   'grid_set_door_state',
   'grid_change_rooms',
@@ -122,7 +123,7 @@ const ORDER = [
 ]
 
 const READ_ONLY = new Set(['grid_project', 'grid_help', 'grid_compare', 'grid_diff', 'grid_diff_drawing', 'grid_areas', 'grid_takeoff', 'grid_schedule', 'grid_fields', 'grid_find', 'grid_count', 'grid_measure', 'grid_describe', 'grid_check', 'grid_stages', 'grid_lots', 'grid_fit_on_site', 'grid_sizes', 'grid_report_problem'])
-const CHANGES_PLAN = new Set(['grid_undo', 'grid_restore', 'grid_write_rooms', 'grid_change_opening', 'grid_change_wall', 'grid_change_type', 'grid_move_room_side', 'grid_mirror', 'grid_respace_row', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_stretch', 'grid_rename_room', 'grid_square_scan', 'grid_place_item', 'grid_fill_room', 'grid_add_opening', 'grid_add_extension', 'grid_set_phase', 'grid_start_works', 'grid_rebuild_wall', 'grid_tidy', 'grid_set', 'grid_set_facts', 'grid_record_taped', 'grid_group_flat', 'grid_mark_source', 'grid_mark_accessible', 'grid_set_finishes', 'grid_set_door_state', 'grid_mark_zone', 'grid_change_rooms', 'grid_add_stair', 'grid_change_stair', 'grid_set_building', 'grid_write_building', 'grid_add_storey', 'grid_remove_building', 'grid_place_building', 'grid_move', 'grid_read_back', 'grid_shape_outline', 'grid_set_levels', 'grid_link', 'grid_add_item', 'grid_move_item', 'grid_remove_item', 'grid_furnish_rooms', 'grid_lay_seats', 'grid_place_bays', 'grid_add_ramp', 'grid_place_modules', 'grid_set_site', 'grid_change_site', 'grid_set_datums', 'grid_set_lots', 'grid_set_party_wall', 'grid_change_neighbour', 'grid_set_plan', 'grid_set_colours', 'grid_place_trace', 'grid_annotate', 'grid_draw_flow', 'grid_save_view'])
+const CHANGES_PLAN = new Set(['grid_undo', 'grid_restore', 'grid_write_rooms', 'grid_change_opening', 'grid_change_wall', 'grid_change_type', 'grid_move_room_side', 'grid_mirror', 'grid_respace_row', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_stretch', 'grid_rename_room', 'grid_square_scan', 'grid_place_item', 'grid_fill_room', 'grid_add_opening', 'grid_add_extension', 'grid_set_phase', 'grid_start_works', 'grid_rebuild_wall', 'grid_tidy', 'grid_set', 'grid_set_facts', 'grid_record_taped', 'grid_group_flat', 'grid_mark_source', 'grid_mark_accessible', 'grid_set_finishes', 'grid_set_buildups', 'grid_set_door_state', 'grid_mark_zone', 'grid_change_rooms', 'grid_add_stair', 'grid_change_stair', 'grid_set_building', 'grid_write_building', 'grid_add_storey', 'grid_remove_building', 'grid_place_building', 'grid_move', 'grid_read_back', 'grid_shape_outline', 'grid_set_levels', 'grid_link', 'grid_add_item', 'grid_move_item', 'grid_remove_item', 'grid_furnish_rooms', 'grid_lay_seats', 'grid_place_bays', 'grid_add_ramp', 'grid_place_modules', 'grid_set_site', 'grid_change_site', 'grid_set_datums', 'grid_set_lots', 'grid_set_party_wall', 'grid_change_neighbour', 'grid_set_plan', 'grid_set_colours', 'grid_place_trace', 'grid_annotate', 'grid_draw_flow', 'grid_save_view'])
 
 interface Listed {
   name: string
@@ -300,7 +301,9 @@ describe('tools/list', () => {
     // agents wrote by sending the same rooms text once per variant and reading each whole answer.
     // 102 since VEW-139: a field's colours kept in the plan for every picture coloured by it, which
     // agents gave again as colours on each grid_view call, and got different colours when they forgot.
-    expect((await listed()).length).toBeLessThanOrEqual(102)
+    // 103 since CMD-141: a plan's build-ups, layer by layer, which agents could only write by editing
+    // the plan file, with nothing to refuse a name no build-up has or layers that do not add up.
+    expect((await listed()).length).toBeLessThanOrEqual(103)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -474,6 +477,7 @@ describe('the tools on a two-bedroom flat', () => {
     grid_mark_source: { parts: ['bed2'], source: 'assumed', lines: ['mark room living measured height within 0.01'], out: 'marked.json' },
     grid_mark_accessible: { rooms: ['bed2'], lines: ['route accessible to bed2'], out: 'access.json' },
     grid_set_finishes: { rooms: ['all'], floor_finish: 'Oak boards', out: 'finishes.json' },
+    grid_set_buildups: { build_up: 'lining', name: 'Dry lining', layers: [{ material: 'Plasterboard', thickness: 0.0125 }, { material: 'Battens', thickness: 0.025, kind: 'cavity' }], out: 'built-up.json' },
     grid_mark_zone: { room: 'living', name: 'Reading corner', side: 'west', share: 0.25, out: 'zoned.json' },
     grid_set_door_state: { doors: ['door-bed2'], state: 'locked', out: 'locked.json' },
     grid_change_rooms: { where: ['use = bedroom'], name: 'Bedroom #', order: 'west-east', out: 'rooms.json' },

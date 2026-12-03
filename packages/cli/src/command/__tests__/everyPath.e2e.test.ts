@@ -484,6 +484,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plan', call: tool('grid_set_finishes', { plan: '@', rooms: ['lounge'], floor_finish: 'Oak boards' }), given: asIs },
     { arg: 'out', call: tool('grid_set_finishes', { plan: PLAN, rooms: ['lounge'], floor_finish: 'Oak boards', out: '@.json' }), given: (p) => `${p}.json` },
   ],
+  // CMD-141: a build-up added to the plan, layer by layer.
+  grid_set_buildups: [
+    { arg: 'plan', call: tool('grid_set_buildups', { plan: '@', build_up: 'lining', name: 'Dry lining', layers: [{ material: 'Plasterboard', thickness: 0.0125 }] }), given: asIs },
+    { arg: 'out', call: tool('grid_set_buildups', { plan: PLAN, build_up: 'lining', name: 'Dry lining', layers: [{ material: 'Plasterboard', thickness: 0.0125 }], out: '@.json' }), given: (p) => `${p}.json` },
+  ],
   // CMD-75: a zone marked inside one open room, written into the plan.
   grid_mark_zone: [
     { arg: 'plan', call: tool('grid_mark_zone', { plan: '@', room: 'lounge', name: 'Reading corner', side: 'west', share: 0.25 }), given: asIs },
