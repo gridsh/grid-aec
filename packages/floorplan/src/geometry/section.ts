@@ -1706,7 +1706,6 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
   things.sort((a, b) => a.from - b.from)
   // SHT-44: the neighbours cut, their footings, the underpinning and the party walls.
   const context = sectionContext(plan, { parts, levels, cross: (rings) => inside(frame, rings), groundAt, snap })
-  const water = [...waterCrossings(plan, [pointAt(0).x, pointAt(0).y], [pointAt(lineLength).x, pointAt(lineLength).y]), ...hollowWater]
   const points: Vec2[] = [
     ...drawn,
     ...sectionContextPoints(context),

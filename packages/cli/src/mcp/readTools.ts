@@ -148,7 +148,7 @@ import { GitUnread } from '../versions/git'
 import { MARKER_NAME, MarkerRefused } from '../versions/markers'
 import { namedVersion, VersionRefused } from '../versions/named'
 import { estimateCsv, priceEstimate, rateCard, RATE_UNITS, RATES_FILE, type PricedLine, type Pricing } from '../quantities/rates'
-import { columnRule, earthRule, hollowRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, type BayCount, type ColumnRun, type EarthTakeoff, type RampFigures, type RampProfileFigures HollowFigures, type } from '../quantities/takeoff'
+import { columnRule, earthRule, hollowRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, type BayCount, type ColumnRun, type EarthTakeoff, type HollowFigures, type RampFigures, type RampProfileFigures } from '../quantities/takeoff'
 import { buildUpLines, buildUpRows, buildUpRule, buildUpRuns } from '../quantities/buildUps'
 import { FINISH_RULE, FINISH_SURFACES, FINISH_UNITS, WALL_TYPE_RULE, planFinishes, wallTypeRuns, type FinishSurface } from '../quantities/finishes'
 import {
