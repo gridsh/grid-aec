@@ -214,6 +214,8 @@ is not asked whether it was typed in feet.
 | `facadeFacing` | tolerance | 0.0175 sine | A face of the building is drawn on a facade when it turns at least this much (about one degree) toward the side the facade is seen from (LVL-8) |
 | `facadeOnFace` | tolerance | 0.01 m | A wall whose outside face lies within this of a stretch of the floor's outline is the wall that stretch of a facade shows, with its height and openings (LVL-8) |
 | `facadeRoofProjection` | limit | 0.3 m | How far a pitched roof is drawn past its outside walls in elevation (VEW-71) when the roof states no overhang (LVL-29) |
+| `curtainMullion` | limit | 1.5 m | How far apart the upright members (mullions) of a glazed wall are drawn in elevation (SHT-30) when its wall type states no `mullionSpacing` |
+| `curtainTransom` | limit | 1.5 m | How far apart the cross members (transoms) of a glazed wall are drawn in elevation, from the floor up (SHT-30), when its wall type states no `transomSpacing` |
 | `roofOverhangLargest` | limit | 3 m | The largest overhang a roof line takes on a side, past the walls (LVL-29) |
 | `roofPartDepthLargest` | limit | 6 m | The deepest canopy or brise-soleil a roof line takes, out from its side (LVL-29) |
 | `briseSoleilBladeSpacing` | limit | 0.3 m | How far apart a brise-soleil that states no number of blades has its blades (LVL-29) |

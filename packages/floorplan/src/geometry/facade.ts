@@ -61,6 +61,7 @@
  */
 
 import { planInState } from './phases'
+import { curtainWallOf, type CurtainSpacing } from './curtainWall'
 import type { MultiPolygon, Polygon } from 'polygon-clipping'
 import polygonClipping from 'polygon-clipping'
 import type { FloorPlan, Opening, Wall } from './plan'
@@ -260,6 +261,8 @@ export interface FacadeFace {
   readonly edge: FacadeRoofEdge | null
   /** VEW-12: for a roof's plane, each of its edges with what it is; empty for any other face. */
   readonly roofLines: readonly FacadeRoofLine[]
+  /** SHT-30: for the face of a glazed wall, the spacing its members are drawn at (a curtain wall). */
+  readonly curtain?: CurtainSpacing
 }
 
 /** A floor of a facade, at its level. */
@@ -1152,6 +1155,11 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
   // VEW-63: each window seen gets its parts, from the whole opening and its wall.
   const openingById = new Map(plan.openings.map((o) => [o.id, o]))
   const wallById = new Map(plan.walls.map((w) => [w.id, w]))
+  const curtainOf = (s: Seen): { curtain?: CurtainSpacing } => {
+    const wall = s.kind === 'wall' && s.wall !== null ? wallById.get(s.wall) : undefined
+    const curtain = wall === undefined ? null : curtainWallOf(plan, wall)
+    return curtain === null ? {} : { curtain }
+  }
   const drawn = seen
     .map((s) => {
       const outline = s.points.map(({ p, z }) => [fine(dot(p, across)), fine(z)] as const)
@@ -1191,7 +1199,8 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
         tier: 0,
         openings,
         edge: s.edge ?? null,
-        roofLines
+        roofLines,
+        ...curtainOf(s)
       }
       return { s, face, depth }
     })

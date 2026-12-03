@@ -3232,6 +3232,9 @@ export const WallTypeSchema = z.object({
   height: z.union([finite().positive(), z.enum(WALL_TYPE_HEIGHTS)]).optional(),
   kind: WallKindSchema.optional(),
   glazed: z.boolean().optional(),
+  /** SHT-30: for a glazed wall, the spacing of its upright members (mullions) and cross members (transoms) in elevation, in metres. */
+  mullionSpacing: finite().positive().optional(),
+  transomSpacing: finite().positive().optional(),
   material: materialName().optional(),
 })
 

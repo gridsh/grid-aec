@@ -19,6 +19,7 @@ import type { Phase } from '@ongrid/floorplan/types/floorplan'
 import { PHASE_COLOURS } from './phaseColour'
 import type { Bounds } from '@ongrid/floorplan/geometry'
 import { facadeGroundAt, facadeGroundLine, hatchLines, levelText, limit, partPhases, planFacade, withPatterns, type Facade, type FacadeFace, type FacadeMarkKind, type FacadeOpening, type FacadeRect, type FacadeSide } from '@ongrid/floorplan/geometry'
+import { curtainWallNodes } from './curtainWall'
 import { fitTo } from '../canvas2d/viewport'
 import type { LinePart, Look } from './look'
 import { TEXT_PX, lengthText, lineMetres, paperScaleOf } from './look'
@@ -215,7 +216,7 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
   const faces = facade.faces.map((face, i) => {
     const ink = face.tier === 2 ? look.colors.labelSoft : look.ink
     // SHT-45: a face tinted by the use of the room behind its wall, when asked.
-    const wallFill = newWork(face.wall) ?? (face.wall === null ? undefined : tints?.get(face.wall)) ?? look.colors.room
+    const wallFill = newWork(face.wall) ?? (face.wall === null ? undefined : tints?.get(face.wall)) ?? (face.curtain === undefined ? look.colors.room : glass)
     // VEW-49: a doorless opening is a void: a hole in the face's path, the wall's edges stepping
     // back to an inner edge (its reveals), and what stands behind it seen through it.
     const voids = face.openings.filter((o) => o.type === 'opening' && o.u0 >= face.u0 && o.u1 <= face.u1 && o.bottom >= face.bottom && o.top <= face.top)
@@ -276,6 +277,7 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
           'stroke-linejoin': 'miter'
         }),
         ...roofParts(face, ink),
+        ...curtainWallNodes(face, ink, width('elevationOpening')),
         ...openings
       ],
       `face-${i}`

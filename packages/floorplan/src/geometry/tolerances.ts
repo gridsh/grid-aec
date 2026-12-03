@@ -1827,6 +1827,22 @@ export const TOLERANCES = {
       'How far a pitched roof is drawn past its outside walls in elevation (VEW-71) when the roof states no overhang (LVL-29).',
     basis: own
   },
+  curtainMullion: {
+    kind: 'limit',
+    value: 1.5,
+    unit: 'm',
+    decides:
+      'How far apart the upright members (mullions) of a glazed wall are drawn in elevation (SHT-30) when its wall type states no `mullionSpacing`.',
+    basis: own
+  },
+  curtainTransom: {
+    kind: 'limit',
+    value: 1.5,
+    unit: 'm',
+    decides:
+      'How far apart the cross members (transoms) of a glazed wall are drawn in elevation, from the floor up (SHT-30), when its wall type states no `transomSpacing`.',
+    basis: own
+  },
   roofOverhangLargest: {
     kind: 'limit',
     value: 3,

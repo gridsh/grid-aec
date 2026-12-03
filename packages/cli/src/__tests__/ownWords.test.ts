@@ -607,7 +607,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-32: one more, grid_sheet's layout works.
   // VEW-126: one more, grid_export's usdz.
   // CMD-135: five more, a wall curved by a bulge or moved round its centre.
-  'packages/cli/src/mcp/writeTools.ts': [222, 'tools'],
+  // SHT-30: two more, the spacing of a glazed wall's members on grid_change_type.
+  'packages/cli/src/mcp/writeTools.ts': [224, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
@@ -809,7 +810,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-42: three more, what stackShift decides for split half-decks.
   // ARE-131: three more, what siteFitStep, siteFitPlaces and siteFitTurns decide.
   // ARE-132: one more, what walkingSpeed decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [641, 'developer'],
+  // SHT-30: two more, what curtainMullion and curtainTransom decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [643, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -859,7 +861,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-41: five more, a room's liftCar and the lift car's width, depth, door and landingDoor.
   // LVL-43: six more, a room's rake and the rake's front, rows, rowDepth, rise and start.
   // ARE-133: eleven more, a wall's ellipse, spline and polyline and their fields.
-  'packages/floorplan/src/types/planDescriptions.ts': [500, 'agent'],
+  // SHT-30: two more, a glazed wall type's mullion and transom spacing.
+  'packages/floorplan/src/types/planDescriptions.ts': [502, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

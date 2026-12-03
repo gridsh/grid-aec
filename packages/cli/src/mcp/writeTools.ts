@@ -899,6 +899,8 @@ const changeTypeTool: GridTool = {
     sill: { type: 'number', length: true, description: 'Window types: the sill above the floor, in metres.', examples: [0.9], minimum: 0, maximum: 5 },
     kind: { type: 'string', enum: TYPE_KINDS, description: `A wall type: ${WallKindSchema.options.join(', ')} (the kinds a wall may be). A door type: single, double, sliding, pocket, folding, roller or garage. A window type: single, double, sliding, fixed or high-level.`, examples: ['partition', 'sliding'] },
     glazed: { type: 'boolean', description: 'Whether the type is glass: a glazed partition, a glazed door.', examples: [true] },
+    mullionSpacing: { type: 'number', length: true, description: 'Glazed wall types: how far apart the upright members are drawn in elevation, in metres.', examples: [1.5], minimum: 0.2, maximum: 10 },
+    transomSpacing: { type: 'number', length: true, description: 'Glazed wall types: how far apart the cross members are drawn in elevation, from the floor up, in metres.', examples: [1.5], minimum: 0.2, maximum: 10 },
     material: { type: 'string', maxLength: 120, description: 'What it is made of, in the person\'s words; the IFC writes it, and "Not stated" when left out.', examples: ['Concrete', 'Laminated glass', 'Oak'] },
     clear: { type: 'array', description: 'Values to take out of the type, so its parts take their own or the default.', examples: [['height'], ['material']], items: { enum: TYPE_CLEARABLE }, minItems: 1, maxItems: TYPE_CLEARABLE.length },
     parts: { type: 'array', description: 'Walls (of=wall), doors or windows, by id, to give the type; each takes out its own values for what the type states.', examples: [['w-hall-bath', 'w-bed1-bed2'], ['door-bath']], items: { id: true }, minItems: 1, maxItems: 500 },
@@ -907,7 +909,7 @@ const changeTypeTool: GridTool = {
   },
   outputSchema: EDIT_OUTPUT,
   run(args, context) {
-    const set = Object.fromEntries(['name', 'thickness', 'height', 'width', 'sill', 'kind', 'glazed', 'material'].filter((field) => args[field] !== undefined).map((field) => [field, args[field] as string | number | boolean]))
+    const set = Object.fromEntries(['name', 'thickness', 'height', 'width', 'sill', 'kind', 'glazed', 'mullionSpacing', 'transomSpacing', 'material'].filter((field) => args[field] !== undefined).map((field) => [field, args[field] as string | number | boolean]))
     return writeChange(context, args, (survey) =>
       changeType(survey, {
         of: args['of'] as TypeOf,
