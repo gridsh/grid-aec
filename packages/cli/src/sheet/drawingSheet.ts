@@ -14,9 +14,10 @@
  * millimetres already (the look's pen set for 1:N), and its labels in pixels, which the sheet
  * sizes so that a dimension's figure prints at 2.5 mm (`PIXEL_MM`).
  */
-import { buildFloorPlan, computeBounds, planFloors, planForFloor, resolveFloor, withPatterns, type Bounds } from '@ongrid/floorplan/geometry'
+import { buildFloorPlan, computeBounds, floorLevelOf, levelText, planFloors, planForFloor, resolveFloor, titlesNameLevels, withPatterns, type Bounds } from '@ongrid/floorplan/geometry'
 import { decimalFor, DEFAULT_LANGUAGE, say, type Language } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
+import { statedDisplay } from '@ongrid/floorplan/types/units'
 import { FRAME_MARGIN, viewBoxOf } from '@ongrid/viewer/src/canvas2d/viewport'
 import { footprintsShown, pictureFrame, planPicture, undecidedDoorsOf, type Picture, type PictureOptions } from '@ongrid/viewer/src/picture'
 import { el, toSvg, type SvgChild, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
@@ -428,8 +429,10 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
   // SHT-41: the block's dates in the form of the place the plan states, else as every sheet writes them.
   const dateOf = (day: Date): string => placeDate(day, plan) ?? sheetDate(day, language)
   const undecided = undecidedDoorsOf(plan, floorId).length > 0
+  const floorLevel = titlesNameLevels(plan) ? floorLevelOf(plan, floorId) : null
   // VEW-108: a floor whose flats are drawn as footprints is a site plan.
-  const drawingTitle = footprintsShown(plan, pictureOptions) ? say(language, 'drawing.site.title') : say(language, 'sheet.drawing.title', { floor: floor.name })
+  // VEW-117: on a plan of more than one floor, the title carries the floor's finished floor level.
+  const drawingTitle = footprintsShown(plan, pictureOptions) ? say(language, 'drawing.site.title') : floorLevel === null ? say(language, 'sheet.drawing.title', { floor: floor.name }) : say(language, 'sheet.drawing.title.level', { floor: floor.name, level: levelText(floorLevel, statedDisplay({ ...(plan.display ?? {}), language })) })
   const wordsAt = (scale: number, paper: PaperName, part?: SheetPart): DrawingWords => {
     const scaleOn = say(language, 'sheet.block.scaleOn', { scale: scaleText(scale), paper })
     const caption = floors.length > 1
