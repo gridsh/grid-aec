@@ -43,7 +43,8 @@ export function sweepFigures(plan: FloorPlan, toLookAt: number): SweepFigures {
   const share = (value: number): number => Math.round(value * 1000) / 1000
   return {
     rooms: row.rooms,
-    bedrooms: row.bedrooms,
+    // CMD-126 leaves a plan that is no home without a bedroom count: none counted.
+    bedrooms: row.bedrooms ?? 0,
     net: twoPlaces(row.net),
     grossInternal: orNull(row.grossInternal, twoPlaces),
     grossExternal: orNull(row.grossExternal, twoPlaces),
