@@ -417,7 +417,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-132: one more, grid_areas' line on France's areas.
   // ARE-121: one more, grid_measure's targets for sight.
   // SHT-45: two more, grid_view's refusal of a section's or a facade's colour and a facade's line coloured by use.
-  'packages/cli/src/mcp/readTools.ts': [498, 'tools'],
+  // MSG-49: one more, grid_describe's length=front.
+  'packages/cli/src/mcp/readTools.ts': [499, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.

@@ -29,7 +29,7 @@ import { slopeText } from '@ongrid/floorplan/geometry'
 import type { Beyond, CornerGap, FloorFacts, HeightException, OpeningFacts, OpeningSide, PlanFacts, RoomFacts } from './facts'
 import type { RoomForm } from './sides'
 
-export const DESCRIBE_LENGTHS = ['line', 'rooms', 'walls', 'walk'] as const
+export const DESCRIBE_LENGTHS = ['line', 'rooms', 'walls', 'walk', 'front'] as const
 export type DescribeLength = (typeof DESCRIBE_LENGTHS)[number]
 
 export const DESCRIBE_AUDIENCES = ['person', 'agent'] as const
