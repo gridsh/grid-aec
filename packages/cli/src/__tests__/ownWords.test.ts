@@ -905,7 +905,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-46: two more, the serves of a room used as a lift and of a stair.
   // LVL-47: seventeen more, a roof's vaults and towers and their fields.
   // SHT-63: sixteen more, the facade parts' properties.
-  'packages/floorplan/src/types/planDescriptions.ts': [551, 'agent'],
+  // SHT-63: nine more, the facade parts' properties.
+  'packages/floorplan/src/types/planDescriptions.ts': [544, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
