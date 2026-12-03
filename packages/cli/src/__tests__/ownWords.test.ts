@@ -527,7 +527,11 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-105: what=capacity, its line in grid_measure's description, its arguments and refusals.
   // VEW-99: the person's colours for colour by a fact: their description, refusals and the answer's line.
   'packages/cli/src/mcp/capacityMeasure.ts': [11, 'tools'],
-  'packages/cli/src/mcp/colourMap.ts': [6, 'tools'],
+  // VEW-139: one more, the answer's line on the plan's own colours.
+  'packages/cli/src/mcp/colourMap.ts': [7, 'tools'],
+  // VEW-139: grid_set_colours, its description, arguments and refusal, and its change's receipts and refusals.
+  'packages/cli/src/mcp/paletteTool.ts': [8, 'tools'],
+  'packages/cli/src/edit/palettes.ts': [4, 'notYet'],
   // LVL-23: grid_set_building, its description, arguments and answer.
   // CMD-91: one more, grid_add_storey on a plan with no building record.
   'packages/cli/src/mcp/buildingTools.ts': [56, 'tools'],
@@ -704,7 +708,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-37: two more, the typical floors and unit types not on the sheet yet.
   // SHT-46: one fewer, the saved views are drawn on the client sheet.
   // CMD-124: a sweep's refusals of its rows and placeholders, answered to the agent.
-  'packages/cli/src/sheet/coverage.ts': [38, 'developer'],
+  // VEW-139: one more, the plan's palettes not on the sheet.
+  'packages/cli/src/sheet/coverage.ts': [39, 'developer'],
   'packages/cli/src/sweep/template.ts': [12, 'agent'],
   // SHT-6: the refusal of a floor too large for the paper.
   'packages/cli/src/sheet/drawingSheet.ts': [3, 'command'],
@@ -906,7 +911,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-47: seventeen more, a roof's vaults and towers and their fields.
   // SHT-63: sixteen more, the facade parts' properties.
   // SHT-63: nine more, the facade parts' properties.
-  'packages/floorplan/src/types/planDescriptions.ts': [544, 'agent'],
+  // VEW-139: three more, the plan's palettes, their field and their colours.
+  'packages/floorplan/src/types/planDescriptions.ts': [547, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -926,7 +932,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-41: one more, a lift car whose door is wider than the car.
   // LVL-47: twelve more, the refusals of a dome's, a barrel vault's and a tower's fields.
   // SHT-63: eight more, a facade part's schema refusals and the most parts one floor lists.
-  'packages/floorplan/src/types/floorplan.ts': [115, 'notYet'],
+  // VEW-139: two more, a palette's refusals (C38).
+  'packages/floorplan/src/types/floorplan.ts': [117, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],

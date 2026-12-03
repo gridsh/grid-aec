@@ -100,6 +100,7 @@ import { SUN_RULE, sunAnswer } from '../quantities/sun'
 import { SUN_PATH_RULE, dayText, sceneSunOf, shadowPlanLines, sunPathAnswer, sunSentence, timeText } from '../quantities/sunPath'
 import { SHADE_COLOUR } from '@ongrid/viewer/src/picture/scene'
 import { COLOURS_ARG, colourMapNote, valueKey } from './colourMap'
+import { paletteOf } from '../edit/palettes'
 import { SUN_MEASURE_ARGS, SUN_VIEW_ARG, sunArg, sunOfArg, sunPathAsk } from './sunArgs'
 import { ROUTE_AROUND_ARGS, routeAround, routeAroundAsked } from './routeAround'
 import { SITE_ROUTE_ARGS, siteRouteAsked, siteRouteCall } from './siteRouteAnswer'
@@ -3355,6 +3356,33 @@ function paintOf(survey: Survey, floor: string, by: string | undefined, highligh
       groups.push(...painted.groups)
       if (chosen !== undefined) lines.push(colourMapNote(chosen, groups))
       lines.push(...painted.lines)
+      const field = fieldOf(ask, by, 'colour')
+      const carrying = select(ask, { floor, fields: [field] }).filter((p) => {
+        if (p.kind === 'floor') return false
+        const value = ask.value(p, field)
+        return value !== null && !(Array.isArray(value) && value.length === 0)
+      })
+      if (leftOver > 0 && found.length > own) key.push({ colour: GROUP_COLOURS[own]!, words: `${fieldName(field)}: ${leftOver} other values` })
+      if (map !== undefined) lines.push(colourMapNote(map, groups, kept === null ? undefined : kept.field))
+      lines.push(found.length === 0
+        ? `No part on this floor carries ${q(fieldName(field))}: nothing is coloured.`
+        : `Coloured by ${q(fieldName(field))}: ${groups.map((g) => `${q(g.words)} ${g.ids.length} (${g.colour})`).join(', ')}. Parts with no value keep their usual look.`)
+      const found = groupParts(ask, carrying, field, [])
+      // VEW-139 (C38): with no colours on the call, the plan's own palette for the field, if it keeps one.
+      const kept = chosen === undefined ? (paletteOf(stated, fieldName(field)) ?? paletteOf(survey.plan, fieldName(field))) : null
+      const map = chosen ?? (kept === null ? undefined : new Map(Object.entries(kept.colours).map(([value, colour]) => [valueKey(value), colour.toLowerCase()] as const)))
+      let leftOver = 0
+      // One colour per value; past the palette, the last colour stands for all the others.
+      const own = found.length <= GROUP_COLOURS.length ? found.length : GROUP_COLOURS.length - 1
+      found.forEach((group, i) => {
+        const phase = isPhaseField(field) ? PHASES.find((value) => value === group.value) : undefined
+        const asked = map?.get(valueKey(valueWords(group.value)))
+        const colour = asked ?? (phase === undefined ? GROUP_COLOURS[Math.min(i, own)]! : PHASE_COLOURS[phase])
+        for (const id of group.ids) paint.set(id, colour)
+        groups.push({ colour, value: group.value, words: valueWords(group.value), ids: [...group.ids] })
+        // VEW-99: a value the person coloured is always in the key, in the words they gave it.
+        if (i < own || asked !== undefined) key.push({ colour, words: `${fieldName(field)}: ${valueWords(group.value)}` })
+        else leftOver += 1
     }
     if (highlight !== undefined) {
       const known = new Map(ask.parts.filter((p) => p.kind !== 'floor').map((p) => [p.id, p] as const))

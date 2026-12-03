@@ -60,6 +60,7 @@ import { CONTEXT_TOOLS } from './contextTools'
 import { LOT_TOOLS, lotsTool } from './lotTools'
 import { fitOnSiteTool } from './siteFitTool'
 import { setPlanTool } from './planTool'
+import { setColoursTool } from './paletteTool'
 import { STAIR_TOOLS } from './stairTools'
 import { BUILDING_TOOLS } from './buildingTools'
 import { startHomesTool } from './startHomesTool'
@@ -197,6 +198,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   ...CONTEXT_TOOLS,
   // CNT-50: the plan's name, the site's name and address, its language, units and north, and the floors' names.
   setPlanTool,
+  // VEW-139: the colours the plan keeps for a field's values, drawn by every picture coloured by it.
+  setColoursTool,
   // VEW-67: the trace image under the plan, drawn only: no part of the building.
   placeTraceTool,
   // SHT-22: writing on the drawing and its sketch, never the building or the ground.
