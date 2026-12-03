@@ -15,7 +15,7 @@ import type { FloorPlan, Opening, Wall } from './plan'
 import { hasWallsThrough, storeyWalls, throughFloorParts, wallStandsOn } from './through'
 import { sliceColumns } from './columns'
 import { keptIn, KEPT_SLICES } from './kept'
-import { DECK_FLOOR_NAME, DEFAULT_LANGUAGE, GROUND_FLOOR_NAME, type Language } from '../messages/languages'
+import { DECK_FLOOR_NAME, DEFAULT_LANGUAGE, GROUND_FLOOR_NAME, ofLanguage, type Language } from '../messages/languages'
 import { groundFloorName } from '../messages/words'
 
 /** The floor every entity belongs to until it says otherwise, named in English. */

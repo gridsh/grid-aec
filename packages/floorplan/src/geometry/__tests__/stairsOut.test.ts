@@ -83,6 +83,6 @@ describe('CMD-137: a floor among others, and the name of a vessel\'s floor', () 
       ],
       rooms: [...deck(true).rooms, upper('hall1', 'f1')]
     }
-    expect(checkPlanSanity(plan).findings.map((f) => f.code)).toContain('no_exit')
+    expect(checkPlanSanity(plan).findings.map((f) => f.code)).toContain('no_stair')
   })
 })
