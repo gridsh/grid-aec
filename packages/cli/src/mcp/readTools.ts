@@ -3433,7 +3433,7 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
   // VEW-92: refused before it is drawn when it would be too large at the paper scale asked.
   if (size?.paperScale !== undefined) checkPaperFits(size.paperScale, (scale) => facadePaperPixels(plan, side, scale, limits), size.scale)
   // ARE-100: the person's height limit from the brief, drawn dashed over the buildings it is for.
-  const view = await facadeView(plan, { side, look: asked, language, ...(display ? { display } : {}), ...(size === undefined ? {} : { size }), limits })
+  const view = await facadeView(plan, { side, look: asked, language, ...(display ? { display } : {}), ...(size === undefined ? {} : { size }), limits, ...(args['colour'] === 'use' ? { colourBy: 'use' as const } : {}) })
   const { facade } = view
   const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`
   const units = display ?? displayFor(undefined, undefined, plan, language)
@@ -3465,6 +3465,8 @@ async function facadeAnswer(plan: FloorPlan, args: Record<string, unknown>, lang
         ...leftOut.map((entry) => entry.words),
         ...limitDrawnText(limits, units),
         'The ground is the heaviest line, the outline against the sky the next; faces set back from the front are drawn lighter. Look at the picture before you describe it.',
+        // SHT-45: its faces by use, when asked.
+        ...(args['colour'] === 'use' ? ['Each face is tinted by the use of the room behind its wall, with the uses in the key under the drawing; a face with no room behind it keeps the wall\'s tone.'] : []),
       ]
   const data = {
     kind: 'facade',
@@ -3562,7 +3564,7 @@ const viewTool: GridTool = {
   description:
     'Use this when the person asks to see the plan: "can I see it", a floor plan, a 3D view from the garden side or from above, the front of the house as an elevation, the kitchen\'s east wall as an interior elevation, a section through the stair, "the living room from the south-west, from higher up", "a bit lower and more from the left", a view saved by name, "stand me in the kitchen looking at the garden", "can I see out sitting down", or a black and white drawing. '
     + 'To show the plan to a person (a buyer, a client, a family, a listing or a brochure), draw kind=plan with look=simple, and look=large for someone who reads small print badly; keep working for checking the drawing. '
-    + 'kind=plan draws one floor from above with its sizes; kind=facade draws one side of the drawing (side: north, east, south or west; north is the top of the drawing) in elevation, every floor at its level, its doors and windows, the ground line heaviest and faces set back lighter; kind=3d draws the model through a camera: from a side or corner of the drawing (from), or a compass bearing from the plan\'s stated north (bearing), with tilt, distance, eye_height, lens, a room to point at and a floor cut away; kind=eye stands in a room, on its middle line (in a small room, in its doorway), at a door, an item or a corner of the room (at) or at a point (stand_at), with the eye eye_height above that room\'s own floor, never inside a fixture, and looks toward an opening, an item or a direction (toward) or a point (look_at), through lens and with tilt, in a one-point or two-point perspective if asked, and lists the window sills against that eye height; kind=section cuts every floor along a line (cut) and looks to one side of it (toward), with the levels, the room heights, and what Grid takes that the plan does not state dashed and listed; kind=site draws the site plan, for a site plan, a lot map or the plot with its buildings: the plot boundary, every building of the plan in solid fill with its name, storeys and height, the site\'s things with their labels, the set-back lines, the street edges, a scale bar and the north arrow, framed to the whole site. kind=plan with with_site draws the site faint under any floor, as for an upper floor\'s evacuation map that shows the assembly point outside. kind=elevation draws one wall of a room seen square on from inside (room, and wall: the way it looks out, east, or a wall id), the interior elevation drawn for every kitchen and bathroom: the face floor to ceiling, its doors and windows, the fixtures and furniture against it, its finish and finish bands, and dimension chains, in elevation. '
+    + 'kind=plan draws one floor from above with its sizes; kind=facade draws one side of the drawing (side: north, east, south or west; north is the top of the drawing) in elevation, every floor at its level, its doors and windows, the ground line heaviest and faces set back lighter; kind=3d draws the model through a camera: from a side or corner of the drawing (from), or a compass bearing from the plan\'s stated north (bearing), with tilt, distance, eye_height, lens, a room to point at and a floor cut away; kind=eye stands in a room, on its middle line (in a small room, in its doorway), at a door, an item or a corner of the room (at) or at a point (stand_at), with the eye eye_height above that room\'s own floor, never inside a fixture, and looks toward an opening, an item or a direction (toward) or a point (look_at), through lens and with tilt, in a one-point or two-point perspective if asked, and lists the window sills against that eye height; kind=section cuts every floor along a line (cut) and looks to one side of it (toward), with the levels, the room heights, and what Grid takes that the plan does not state dashed and listed; kind=site draws the site plan, for a site plan, a lot map or the plot with its buildings: the plot boundary, every building of the plan in solid fill with its name, storeys and height, the site\'s things with their labels, the set-back lines, the street edges, a scale bar and the north arrow, framed to the whole site; kind=stack draws the stacking diagram, for a developer\'s stack or a tower\'s uses floor by floor: every floor a band at its own level and floor-to-floor height, coloured by colour (kind, the kind of building each floor is, the default; zone, the zone fact on its rooms or floor; use, the uses of its rooms), labelled with its name, level, area and keys (a hotel floor) or units, with the lift banks beside it and one stack for each building; never draw one as text. kind=plan with with_site draws the site faint under any floor, as for an upper floor\'s evacuation map that shows the assembly point outside. kind=elevation draws one wall of a room seen square on from inside (room, and wall: the way it looks out, east, or a wall id), the interior elevation drawn for every kitchen and bathroom: the face floor to ceiling, its doors and windows, the fixtures and furniture against it, its finish and finish bands, and dimension chains, in elevation. '
     + 'Every 3d and eye picture comes back with its camera record (camera: target, bearing, tilt, distance, eye height, lens in mm on a 36 × 24 mm sensor, cut, floors, where it stands, and position, direction, up and field of view as the BCF format writes them). To change the view, send camera back with turn, tilt_by or changed numbers; view calls up one saved with grid_save_view. '
     + 'With sun, a moment (CNT-58), kind=plan draws the shadow plan, the shadows the plan casts then shaded on the ground or on the floor\'s open spaces, and 3d and eye are lit from the sun then; both need the site\'s latitude and longitude. '
     + say('en', 'view.transform.help') + ' '
@@ -3572,7 +3574,7 @@ const viewTool: GridTool = {
     decimal: DECIMAL_ARG,
     plan: PLAN_ARG,
     out: { type: 'string', maxLength: PATH_MAX, description: 'A .png, .svg or .pdf file to write the picture to, inside the project folder: a bare name goes into the exports folder beside the plan. A .view.json is written beside it with its size, pixels per metre and, for a plan, the plan\'s metres it covers. svg is not made for 3d or eye. Nothing is written when left out.', examples: ['plan-ground.png', 'exports/south.svg'] },
-    kind: { type: 'string', required: true, enum: ['plan', 'facade', '3d', 'eye', 'section', 'site', 'elevation'], description: 'plan, facade, 3d, eye, section, site or elevation (one wall of a room from inside).', examples: ['plan', 'facade', 'site'] },
+    kind: { type: 'string', required: true, enum: ['plan', 'facade', '3d', 'eye', 'section', 'site', 'elevation', 'stack'], description: 'plan, facade, 3d, eye, section, site, elevation (one wall of a room from inside) or stack.', examples: ['plan', 'facade', 'stack'] },
     // VEW-87: what the answer carries, and the picture's size and shape.
     format: { type: 'string', enum: ['png', 'svg'], description: 'What the answer carries: png, the picture (the default), or svg, the drawing as the viewer\'s SVG text, each part with its data-id, as an embedded image/svg+xml resource and no picture, for a page or program to pick parts in. svg is made for plan, facade, section and site, not for 3d or eye. Not with scale.', examples: ['svg', 'png'] },
     width: { type: 'number', description: `The picture's width in pixels, ${limit('pictureNarrowest')} to ${limit('pictureLongestSide')}: the drawing is laid out again at that width, its labels keeping their size. 1200 when left out. Not with scale.`, examples: [1080, 2400], minimum: limit('pictureNarrowest'), maximum: limit('pictureLongestSide') },
@@ -3617,7 +3619,7 @@ const viewTool: GridTool = {
     ids: { type: 'boolean', description: 'For plan: true to draw the id of every room, door and window on the picture, as the plan file holds them, and to list them in the text with the areas, what each door joins, the counts and the drawing\'s problems. false when left out.', examples: [true] },
     hide: { type: 'string', maxLength: 120, description: 'For plan: parts to leave off, joined by commas: title, key, notes, sketch, dimensions, areas, swings, warnings, above (the dashed outline of the floor above). Everything is drawn when left out.', examples: ['areas,swings', 'sketch'] },
     colours: COLOURS_ARG,
-    colour: { type: 'string', maxLength: 120, description: 'For plan: use fills each room by its use and finish by its floor finish, with them in the key; any other field or fact, by name as grid_fields lists it (department, fire rating), colours each room, wall, door and window by its value, with a key: grid_count\'s view passes it. A field of numbers (area, occupants, a head count) is coloured on a ramp, lightest for the lowest, its key in value order. One fill for every room when left out.', examples: ['use', 'department', 'finish', 'area'] },
+    colour: { type: 'string', maxLength: 120, description: 'For plan: use fills each room by its use and finish by its floor finish, with them in the key; any other field or fact, by name as grid_fields lists it (department, fire rating), colours each room, wall, door and window by its value, with a key: grid_count\'s view passes it. A field of numbers (area, occupants, a head count) is coloured on a ramp, lightest for the lowest, its key in value order. One fill for every room when left out. For section: use fills each room cut by its use; for facade, use tints each face by the use of the room behind it. For stack: kind (the default), zone or use.', examples: ['use', 'department', 'finish', 'area', 'zone'] },
     highlight: { type: 'array', description: 'For plan: rooms, walls, doors, windows or openings to pick out, by id, in one colour with a key: grid_find\'s view passes its ids here. Nothing picked out when left out.', examples: [['d1', 'd4'], ['office-2']], items: { id: true }, minItems: 1, maxItems: 2000 },
     // ARE-99: a route walked on the free floor, drawn.
     route: ROUTE_VIEW_ARG,
@@ -3653,7 +3655,7 @@ const viewTool: GridTool = {
     with_site: { type: 'boolean', description: 'For plan: true to draw the site faint under the floor, framed with it: the plot, its things and their labels, the set-back lines, the street edges and every building\'s footprint, as kind=site draws them. false when left out.', examples: [true] },
     marks: { type: 'array', description: 'For plan: marks for the plan\'s other drawings: levels (each room\'s floor level), elevations (where each side of the building is seen from), section (the line of cut and the way toward looks), schedule (each room\'s and opening\'s mark in the schedules, tied to its row in grid_schedule), access, for what grid_measure what=access measures, drawn (each way in and route marked, each room\'s turning circle, each door\'s clear width and sill, each step, a number short of the person\'s own figure saying so), setout (each fixture\'s centre line and its dimensions from the wall faces, as grid_schedule of=setout gives them). None when left out.', examples: [['levels', 'elevations'], ['section'], ['schedule'], ['access'], ['setout']], items: { enum: MARK_WORDS }, minItems: 1, maxItems: MARK_WORDS.length },
   },
-  outputSchema: objectSchema({ kind: STRING, floor: { type: ['string', 'null'] }, floors: listSchema(STRING), camera: { ...CAMERA_SCHEMA, type: ['object', 'null'] }, view: NULLABLE_STRING, pxPerMetre: NULLABLE_NUMBER, sills: { type: 'array' }, ids: listSchema(STRING), boxes: { type: 'array' }, painted: { type: 'array' }, facade: { type: 'object' }, section: { type: 'object' }, site: { type: 'object' }, elevation: { type: 'object' }, written: NULLABLE_STRING, record: NULLABLE_STRING, worldFile: NULLABLE_STRING, pixelToMetres: { ...PIXEL_TRANSFORM, type: ['object', 'null'] }, panels: listSchema(objectSchema({ floor: NULLABLE_STRING, pixelToMetres: PIXEL_TRANSFORM })) }, ['kind', 'floor', 'camera', 'view', 'pxPerMetre', 'sills', 'ids', 'boxes', 'pixelToMetres']),
+  outputSchema: objectSchema({ kind: STRING, floor: { type: ['string', 'null'] }, floors: listSchema(STRING), camera: { ...CAMERA_SCHEMA, type: ['object', 'null'] }, view: NULLABLE_STRING, pxPerMetre: NULLABLE_NUMBER, sills: { type: 'array' }, ids: listSchema(STRING), boxes: { type: 'array' }, painted: { type: 'array' }, facade: { type: 'object' }, section: { type: 'object' }, site: { type: 'object' }, elevation: { type: 'object' }, stack: { type: 'object' }, written: NULLABLE_STRING, record: NULLABLE_STRING, worldFile: NULLABLE_STRING, pixelToMetres: { ...PIXEL_TRANSFORM, type: ['object', 'null'] }, panels: listSchema(objectSchema({ floor: NULLABLE_STRING, pixelToMetres: PIXEL_TRANSFORM })) }, ['kind', 'floor', 'camera', 'view', 'pxPerMetre', 'sills', 'ids', 'boxes', 'pixelToMetres']),
   async run(args, context) {
     const out = args['out'] as string | undefined
     // VEW-62: the name is checked before anything is drawn.
@@ -3709,15 +3711,17 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
     // VEW-74: floor=all is every floor, unless a floor of the plan has that id.
     const allFloors = args['floor'] === 'all' && !planFloors(loaded.plan).some((f) => f.id === 'all')
     const floor = allFloors ? undefined : floorArg(loaded.plan, args['floor'])
-    const kind = args['kind'] as 'plan' | 'facade' | '3d' | 'eye' | 'section' | 'site' | 'elevation'
+    const kind = args['kind'] as 'plan' | 'facade' | '3d' | 'eye' | 'section' | 'site' | 'elevation' | 'stack'
     const allowed: Record<string, readonly string[]> = {
       plan: ['floor', 'frame', 'look', 'dimensions', 'ids', 'crop', 'crop_box', 'margin', 'tile', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'toward', 'sun', 'with_site', 'px_per_metre', 'leave_out'],
-      facade: ['side', 'look'],
+      facade: ['side', 'look', 'colour'],
       '3d': ['floor', 'from', 'bearing', 'tilt', 'distance', 'eye_height', 'lens', 'room', 'camera', 'view', 'turn', 'tilt_by', 'roof', 'fit', 'sun', 'look'],
       eye: ['room', 'toward', 'eye_height', 'stand_at', 'at', 'look_at', 'lens', 'tilt', 'perspective', 'sun'],
-      section: ['cut', 'toward', 'look', 'dimensions'],
+      section: ['cut', 'toward', 'look', 'dimensions', 'colour'],
       site: ['look'],
       elevation: ['room', 'wall', 'look', 'dimensions'],
+      // SHT-45: the stacking diagram.
+      stack: ['look', 'colour'],
     }
     const stray = ['floor', 'frame', 'from', 'side', 'bearing', 'tilt', 'distance', 'lens', 'camera', 'view', 'turn', 'tilt_by', 'roof', 'room', 'toward', 'eye_height', 'stand_at', 'at', 'look_at', 'perspective', 'look', 'dimensions', 'ids', 'crop', 'crop_box', 'margin', 'hide', 'colour', 'colours', 'key', 'highlight', 'route', 'marks', 'cut', 'fit', 'tile', 'sun', 'with_site', 'px_per_metre', 'leave_out', 'wall'].filter((key) => args[key] !== undefined && !allowed[kind]!.includes(key))
     if (kind === 'eye' && args['from'] !== undefined) throw new ToolRefusal('For kind=eye, at says where to stand (a door or opening of the room, an item, or a corner such as south-west) and stand_at a point; from is for kind=3d.')
@@ -3743,7 +3747,14 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
     const levelDisplay = args['units'] === undefined && args['decimal'] === undefined ? undefined : displayFor(args['units'], args['decimal'], plan, language)
     // ARE-100: an elevation or a section draws the person's height limit from the brief beside the plan.
     const limits = kind === 'facade' || kind === 'section' ? briefHeightLimitLines(project, planFile, plan, levelDisplay ?? displayFor(undefined, undefined, plan, language)) : []
+    // SHT-45: a section and a facade are coloured by use only.
+    if ((kind === 'facade' || kind === 'section') && args['colour'] !== undefined && args['colour'] !== 'use') throw new ToolRefusal(`kind=${kind} takes colour use, to fill each room by its use; ${JSON.stringify(args['colour'])} is for kind=plan.`)
     if (kind === 'facade') return facadeAnswer(plan, args, language, levelDisplay, size, limits)
+    // SHT-45: the stacking diagram. Loaded only for a stack.
+    if (kind === 'stack') {
+      const { stackAnswer } = await import('./stackAnswer')
+      return stackAnswer(plan, (args['look'] as LookName | undefined) ?? 'working', args['colour'], language, levelDisplay, size)
+    }
     // VEW-85: the site plan: the plot and every building on it. Loaded only for a site plan.
     if (kind === 'site') {
       const { siteAnswer } = await import('./siteAnswer')
@@ -3755,7 +3766,7 @@ async function drawView(args: Record<string, unknown>, context: ToolContext, siz
       const line = asToolArg(() => sectionLineOf(cut.from, cut.to, towardOf(args['toward'] as string | undefined, 'toward'), 'cut'))
       // Loaded only for a section: the drawing and the words that go with it.
       const { sectionAnswer } = await import('./sectionAnswer')
-      return sectionAnswer(plan, line, (args['look'] as LookName | undefined) ?? 'technical', language, levelDisplay, size, args['dimensions'] !== false, limits)
+      return sectionAnswer(plan, line, (args['look'] as LookName | undefined) ?? 'technical', language, levelDisplay, size, args['dimensions'] !== false, limits, args['colour'] === 'use' ? 'use' : undefined)
     }
     // VEW-113: one wall of a room from inside. Loaded only for an interior elevation.
     if (kind === 'elevation') {

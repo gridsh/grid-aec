@@ -67,8 +67,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-10: one more, the refusal of --look dark for a file.
   // VEW-85: four more, the help of --site and --with-site and their refusals.
   // VEW-111: three more, the help of --from, --tilt and --distance.
-  'packages/cli/src/command/draw.ts': [53, 'command'],
   // VEW-111: the refusals of the camera options of grid draw --3d.
+  // SHT-45: one fewer, the help of --colour now comes from the message files.
+  'packages/cli/src/command/draw.ts': [52, 'command'],
   'packages/cli/src/command/drawCamera.ts': [5, 'command'],
   'packages/cli/src/command/drawShow.ts': [4, 'command'],
   'packages/cli/src/command/edit.ts': [9, 'command'],
@@ -280,7 +281,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-94: three more, grid_count's thenBy, ratios and notNumbers.
   // CMD-132: one more, frenchAreas.
   // ARE-131: two more, grid_fit_on_site's tried and edges.
-  'packages/cli/src/mcp/outputFields.ts': [525, 'tools'],
+  // SHT-45: one more, the stacking diagram's field.
+  'packages/cli/src/mcp/outputFields.ts': [526, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -396,7 +398,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-94: five more, grid_count's then_by and per, their refusals and the text a sum did not add, less the colour lines moved to quantities/colourBy.ts.
   // CMD-132: one more, grid_areas' line on France's areas.
   // ARE-121: one more, grid_measure's targets for sight.
-  'packages/cli/src/mcp/readTools.ts': [496, 'tools'],
+  // SHT-45: two more, grid_view's refusal of a section's or a facade's colour and a facade's line coloured by use.
+  'packages/cli/src/mcp/readTools.ts': [498, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   // VEW-85: grid_view kind=site's answer.
   // VEW-88: one fewer, the street edges' line now names each street.
@@ -404,6 +407,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-82: the stage argument, and the stages of the work set and listed.
   'packages/cli/src/mcp/stageArg.ts': [2, 'tools'],
   'packages/cli/src/mcp/stagesTools.ts': [51, 'tools'],
+  // SHT-45: grid_view kind=stack's answer.
+  'packages/cli/src/mcp/stackAnswer.ts': [15, 'tools'],
   // ARE-75: the state argument the reading tools share, and grid_view's demolition and proposed plans.
   'packages/cli/src/mcp/stateArg.ts': [2, 'tools'],
   // ARE-75: the head of the area table of the work as CSV.
@@ -429,8 +434,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-132: the speed argument of a route across the site.
   'packages/cli/src/mcp/siteRouteAnswer.ts': [1, 'tools'],
   // VEW-89: one more, the line before a section's dimension chains.
-  'packages/cli/src/mcp/sectionAnswer.ts': [7, 'tools'],
   // ARE-98: the table of routes' arguments on grid_measure.
+  // SHT-45: one more, the line on a section's rooms filled by use.
+  'packages/cli/src/mcp/sectionAnswer.ts': [8, 'tools'],
   'packages/cli/src/mcp/routeTableAnswer.ts': [8, 'tools'],
   // VEW-113: grid_view kind=elevation's answer and refusals.
   'packages/cli/src/mcp/interiorAnswer.ts': [11, 'tools'],

@@ -2093,6 +2093,22 @@ it, as for an upper floor's evacuation map that shows the assembly point outside
 `sitePlan` in `@ongrid/floorplan` (`src/geometry/sitePlan.ts`); the picture is the viewer's
 `sitePlanPicture`.
 
+### The stacking diagram: kind=stack
+
+`grid_view kind=stack` draws the stacking diagram (SHT-45), as `grid draw --stack` does
+([commands.md](commands.md#a-stacking-diagram-grid-draw---stack)): every floor a band at its own
+level and floor-to-floor height, coloured by `colour` (`kind`, the default, `zone` or `use`),
+labelled with its name, level, area and keys or units, with the lift banks beside it and one stack
+for each building the plan lists. It takes `look` and `colour`, and `width` and `scale` for its
+size. Its text lists every band from the top down (its level, floor-to-floor, area and measure,
+keys or units and parts) and every lift bank; `stack` in the data holds the same (`colour`,
+`columns` with their `bands`, `colours` with each key's colour and words, `banks` and `totals`),
+and `ids` the floors drawn. A plan with nothing drawn on any floor is refused. `kind=section` and
+`kind=facade` take `colour use`: a section fills each room it cuts by its use, a facade tints
+each face by the use of the room behind it, each with the uses in a key. The geometry is
+`stackDiagram` in `@ongrid/floorplan` (`src/geometry/stackDiagram.ts`); the picture is the
+viewer's `stackPicture`.
+
 ### How much fits: massing, storeys and the person's site limits
 
 Before any wall exists, a floor may state its outline (BRF-4,

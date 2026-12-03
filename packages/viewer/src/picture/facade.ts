@@ -34,6 +34,8 @@ import { ENGLISH_WORDS, drawingText, wordsOf, type DrawingWords } from './words'
 import { METRES, type Display } from '@ongrid/floorplan/types/units'
 import { elevationTitle, scaleBand } from './sideTitle'
 import { highestLimit, limitLineNodes, type LimitLineInput } from './limitLines'
+import { keysTogether, usesKeyBand, wallUses } from './useColour'
+import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 
 export interface FacadePictureOptions {
   /** Which side of the drawing: north is the top of the drawing (+y), as `grid describe` says. */
@@ -58,6 +60,8 @@ export interface FacadePictureOptions {
   readonly heading?: { readonly scale: number }
   /** ARE-100: the person's height limit, a dashed line at each level it reaches over the floors it is for. None when left out. */
   readonly limits?: readonly LimitLineInput[]
+  /** SHT-45: `use` tints each face by the use of the room behind its wall, with the uses in a key under it. Plain when left out. */
+  readonly colourBy?: 'use'
 }
 
 /** A facade laid out as a picture, with the facade it draws. */
@@ -136,7 +140,7 @@ export function facadeCaption(facade: Facade, words: DrawingWords = ENGLISH_WORD
  * The elements of a facade, in plan screen terms: `x` is `u`, across the facade, and `y` is minus
  * the height, as SVG runs down the page. Widths in metres from the look's lines at this zoom.
  */
-export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES, phases?: ReadonlyMap<string, Phase>, limits?: readonly LimitLineInput[]): SvgNode[] {
+export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES, phases?: ReadonlyMap<string, Phase>, limits?: readonly LimitLineInput[], tints?: ReadonlyMap<string, string>): SvgNode[] {
   const lines = lineMetres(look, metresPerPixel, paperScale)
   const width = (part: LinePart): string => lengthText(lines.width(part))
   const nodes: SvgNode[] = []
@@ -210,7 +214,8 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
 
   const faces = facade.faces.map((face, i) => {
     const ink = face.tier === 2 ? look.colors.labelSoft : look.ink
-    const wallFill = newWork(face.wall) ?? look.colors.room
+    // SHT-45: a face tinted by the use of the room behind its wall, when asked.
+    const wallFill = newWork(face.wall) ?? (face.wall === null ? undefined : tints?.get(face.wall)) ?? look.colors.room
     // VEW-49: a doorless opening is a void: a hole in the face's path, the wall's edges stepping
     // back to an inner edge (its reveals), and what stands behind it seen through it.
     const voids = face.openings.filter((o) => o.type === 'opening' && o.u0 >= face.u0 && o.u1 <= face.u1 && o.bottom >= face.bottom && o.top <= face.top)
@@ -409,11 +414,16 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   }
   const shown = displayOfPicture(plan, { ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { labels: { display: options.display } }) })
   const words: DrawingWords = wordsOf(shown)
-  const nodes = facadeScene(facade, look, view.width / width, options.paperScale, words, { ...(shown ?? METRES), decimal: words.decimal }, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits)
+  // SHT-45: the faces' tints by the use behind each wall, and the uses drawn.
+  const uses = options.colourBy === 'use' ? wallUses(expanded) : null
+  const drawnUses = new Set<RoomUse>()
+  for (const face of facade.faces) if (face.wall !== null && uses?.get(face.wall) !== undefined) drawnUses.add(uses.get(face.wall)!)
+  const tints = uses === null ? undefined : new Map([...uses].map(([wall, use]) => [wall, look.tints.uses[use]] as const))
+  const nodes = facadeScene(facade, look, view.width / width, options.paperScale, words, { ...(shown ?? METRES), decimal: words.decimal }, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits, tints)
   const floors = facade.levels.length
   const heading = options.heading === undefined ? null : elevationTitle(plan, facade, words, options.heading.scale)
   const title = heading ?? drawingText(words, floors === 1 ? 'drawing.facade.title.one' : 'drawing.facade.title.many', { facade: said(`drawing.facade.name.${facade.side}`), count: floors })
-  const key = heading === null || options.heading === undefined ? null : scaleBand(look, heading, view.width / width, options.heading.scale, width, words)
+  const key = keysTogether(heading === null || options.heading === undefined ? null : scaleBand(look, heading, view.width / width, options.heading.scale, width, words), usesKeyBand(drawnUses, look, words, width))
   const picture = { width, height, view, look, rooms: 0, undecidedDoors: [], nodes, key, title, facade }
   return words.language === 'en' ? picture : { ...picture, language: words.language }
 }

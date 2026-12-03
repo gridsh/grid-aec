@@ -145,3 +145,4 @@ export * from './sightline'
 // ARE-117: the walkable floor of each storey, as polygons and as patches for a 3D file.
 export * from './walkable'
 export * from './flows'
+export * from './stackDiagram'
