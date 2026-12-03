@@ -98,6 +98,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Wall.kind': 'exterior, interior, partition or separating (a party wall, or a wall between a home and the common parts). Left out, interior.',
   'Wall.virtual': 'True for a dividing line with no material: it bounds a room (an open-plan kitchen and dining room) and has no thickness, height or door.',
   'Wall.railing': 'True when the wall is a railing or balustrade, drawn as a line in plan.',
+  'Wall.guard': 'The kind of guard a railing is: rail (a rail on posts), glass (a glass balustrade) or solid (a solid upstand). Left out, a rail. Stating it makes the wall a railing, drawn in sections and facades as a guard as high as the wall.',
   'Wall.floor': FLOOR,
   'Wall.through': 'The highest floor id it rises through, from its own floor. It is one wall on each floor between, and its height is measured from its own floor\'s level. Left out, it stands on its own floor only.',
   'Wall.arc': 'Makes the wall a curve: the circle it follows round a centre, turning a sweep from start to end. Left out, the wall is straight.',
