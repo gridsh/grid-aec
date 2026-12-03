@@ -119,7 +119,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   code: 'The code of a message, as the result contract lists it.',
   coefficients: LIST('coefficients (pure numbers)'),
   column: `A column of a table, as a number from 1. ${COUNT}`,
-  columns: LIST('columns'),
+  columns: 'Columns: a count, or a list of them.',
   comparisons: LIST('comparisons, each with the two values compared'),
   commit: 'The version of Grid or of the work this is from.',
   complete: 'True when nothing was left out.',

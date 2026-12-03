@@ -112,8 +112,8 @@ describe('ARE-83: the area per bed in the tools', () => {
     const options = (reply.data as { options: { bedrooms: number; beds: number; people?: { kind: string; count: number }[] }[] }).options
     // With no bed drawn, the beds are said but give no ratio of their own, as a home's do not.
     expect(options.map((o) => [o.bedrooms, o.beds, (o.people ?? []).map((r) => [r.kind, r.count])])).toEqual([[2, 3, [['beds', 3]]], [2, 4, []]])
-    expect(reply.text).toContain('2 bedrooms, 3 beds.')
-    expect(reply.text).toContain('2 bedrooms, 4 beds.')
+    expect(reply.text).toContain('2 bedrooms, 3 beds;')
+    expect(reply.text).toContain('2 bedrooms, 4 beds;')
     expect(reply.text).toContain('Per bed, for 3 beds, counted from the beds drawn and the bedrooms')
     const given = await ok('grid_compare', { plans: ['ward.json', 'rooms.json'], people: { beds: 4 } })
     expect(given.text).toMatch(/Per bed, for 4 beds: gross internal [\d.]+ m², gross external [\d.]+ m², net [\d.]+ m², lettable [\d.]+ m², support [\d.]+ m² \(the net of the rooms that hold no bed\)\./)

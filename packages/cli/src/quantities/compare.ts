@@ -20,6 +20,7 @@ import { METRES, plainMetres, type Display } from '@ongrid/floorplan/types/units
 import { notCountedRooms, planAreas, roomKey, type PlanAreas } from './areas'
 import { lettableFigures, peopleRatios, type LettableChoice, type PeopleFigures, type PeopleRatio } from './lettable'
 import { planBeds } from './beds'
+import { bayCount, columnCount, homeHasBedrooms, openingCounts, type OpeningCounts } from './compareParts'
 import { planSeating } from './seats'
 import { sideNames, type Survey } from './survey'
 import { areaOr, changeText, metresOr, thicknessText } from './units'
@@ -32,7 +33,12 @@ const samePlaceM = tolerance('diffPlace')
 export interface OptionRow {
   readonly label: string
   readonly rooms: number
-  readonly bedrooms: number
+  /** CMD-126: left out for a plan that is no home. */
+  readonly bedrooms?: number
+  /** CMD-126: the openings by kind and by side, the parking bays and the columns. */
+  readonly openings: OpeningCounts
+  readonly bays: number
+  readonly columns: number
   /** ARE-83: the beds, as `planBeds` counts them: the bed items, else one per bedroom. */
   readonly beds: number
   readonly net: number
@@ -77,10 +83,14 @@ export function optionRow(label: string, survey: Survey, ask: OptionAsk = {}): O
   const left = notCountedRooms(areas)
   const rooms = survey.rooms.filter((room) => room.facts.zoneOf === undefined)
   const counted = rooms.filter((room) => !left.has(roomKey(room.facts.floor, room.facts.id)))
+  const bedroomCount = rooms.filter((room) => room.facts.use === 'bedroom').length
   return {
     label,
     rooms: counted.length,
-    bedrooms: rooms.filter((room) => room.facts.use === 'bedroom').length,
+    ...(homeHasBedrooms(survey.plan, bedroomCount) ? { bedrooms: bedroomCount } : {}),
+    openings: openingCounts(survey.plan),
+    bays: bayCount(survey.plan),
+    columns: columnCount(survey.plan),
     beds: beds.total,
     net: areas.net,
     grossInternal: areas.grossInternal,
