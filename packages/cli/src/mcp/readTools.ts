@@ -7,7 +7,7 @@
  * Every answer is short text in Grid's own words, with the same facts as data under the tool's
  * output schema. Names and ids that come from the plan file are quoted.
  */
-import { FACADE_SIDES, MEASURES, headroomMeasure, SITE_THING_WORDS, porchWalls, shadowPlan, openingGlazed, floorsWithNoStair, planFlats, planFloors, planHasFinishes, planHasTypes, cameraInsideWall, compassPoint, drawingBearing, findView, floorOf, idsInPhase, phaseCounts, planHasPhases, itemFootprint, itemKindWord, kindWords, limit, oneInText, planOrientation, pointInPolygon, planStoreys, buildingHeights, groundLevel, levelText, facadeGroundLine, facadeLeftOut, type HeightFrom, metresText, slopeText, soundBays, tolerance, traceFloor, viewSetting, wrapDegrees, type Bounds, type CameraRecord, type FacadeSide, type FloorPlan, type HeadroomBand, type PlanFix, type PlanSun } from '@ongrid/floorplan/geometry'
+import { FACADE_SIDES, MEASURES, headroomMeasure, SITE_THING_WORDS, porchWalls, shadowPlan, openingGlazed, floorsWithNoStair, servingRooms, planFlats, planFloors, planHasFinishes, planHasTypes, cameraInsideWall, compassPoint, drawingBearing, findView, floorOf, idsInPhase, phaseCounts, planHasPhases, itemFootprint, itemKindWord, kindWords, limit, oneInText, planOrientation, pointInPolygon, planStoreys, buildingHeights, groundLevel, levelText, facadeGroundLine, facadeLeftOut, type HeightFrom, metresText, slopeText, soundBays, tolerance, traceFloor, viewSetting, wrapDegrees, type Bounds, type CameraRecord, type FacadeSide, type FloorPlan, type HeadroomBand, type PlanFix, type PlanSun } from '@ongrid/floorplan/geometry'
 import { CAMERA_FITS, CameraRefused, framedCamera, lensProblem, settingOfCamera, type CameraAsk, type CameraFit } from '../draw/cameraAsk'
 import { PATH_MAX, PathRefused, quoted } from '../fs/projectFiles'
 import { PictureOutRefused, pictureExtension, pngSize, pngToPdf, writePicture } from '../draw/pictureFiles'
@@ -2795,7 +2795,23 @@ const measureTool: GridTool = {
       }
       if ((args['x'] === undefined) !== (args['y'] === undefined)) throw new ToolRefusal('what=route takes x and y together: the point the route starts from.')
       if (args['x'] !== undefined && args['start'] !== undefined) throw new ToolRefusal('what=route starts at start or at the point x, y, not both.')
-      const askedTo = args['to'] === 'outside' ? 'outside' : roomArg(survey.plan, args['to'], 'to')
+      // LVL-46: a place no room is drawn as, that a lift or stair says it serves, is reached at the one that serves it.
+      let servedPlace: { readonly place: string; readonly kind: 'stair' | 'lift'; readonly by: string; readonly name: string } | null = null
+      let askedTo: string
+      if (args['to'] === 'outside') askedTo = 'outside'
+      else {
+        try {
+          askedTo = roomArg(survey.plan, args['to'], 'to')
+        } catch (refusal) {
+          const serving = typeof args['to'] === 'string' ? servingRooms(survey.plan, args['to']) : []
+          if (serving.length === 0) throw refusal
+          const startRoom = args['room'] !== undefined ? survey.plan.rooms.find((r) => r.id === args['room']) : undefined
+          const startFloor = startRoom !== undefined ? floorOf(startRoom) : floorArg(survey.plan, args['floor'])
+          const chosen = serving.find((s) => s.floor === startFloor) ?? serving[0]!
+          askedTo = chosen.room
+          servedPlace = { place: args['to'] as string, kind: chosen.served.kind, by: chosen.served.id, name: chosen.served.name }
+        }
+      }
       const onFloor = floorArg(survey.plan, args['floor'])
       // ARE-81: with no room, the point's room, or every room of the floor measured for its farthest point.
       let floorFarthest: { floor: string; found: ReturnType<typeof farthestOnFloor> } | null = null
@@ -2879,6 +2895,7 @@ const measureTool: GridTool = {
         ...said,
         ...farthestLines,
         `From ${name(route.from)} to ${name(route.to)}: ${steps}.`,
+        ...(servedPlace === null ? [] : [say('en', servedPlace.kind === 'stair' ? 'route.servedBy.stair' : 'route.servedBy.lift', { place: { name: servedPlace.place }, lift: { name: servedPlace.name } })]),
         // ARE-21: to outside, the nearest way out by walked length, and the ones passed over.
         ...(route.exit === undefined
           ? []
@@ -2911,7 +2928,7 @@ const measureTool: GridTool = {
         ? { code: 'use/passage-width', figure, width: figure.value, through: null, way: null, shortest: null, narrower: [] }
         : { code: 'use/passage-width', figure, ...wide }
       const bodyLines = wide === null ? [`A body or trolley ${L(figure.value)} wide (${figure.from === 'person' ? 'the width you gave' : 'Grid\'s own indicator'}) is not set against this way: it goes up or down ${route.steps.some((s) => s.type === 'lift') ? 'by a lift, and its width is' : 'stairs, and their widths are'} not measured here.`] : [...wideRouteLines(survey, wide, figure, L), USE_RULE]
-      return { text: [...lines, ...bodyLines].join('\n'), data: { what, answer: { found: true, ...route, ...farthestData, ...(notChecked === null ? {} : { notChecked }), ...(stated.length === 0 ? {} : { doorStates: stated }), ...body, ...zones }, rule: EMPTY_ROOM_RULE } }
+      return { text: [...lines, ...bodyLines].join('\n'), data: { what, answer: { found: true, ...route, ...farthestData, ...(notChecked === null ? {} : { notChecked }), ...(stated.length === 0 ? {} : { doorStates: stated }), ...body, ...zones, ...(servedPlace === null ? {} : { servedPlace }) }, rule: EMPTY_ROOM_RULE } }
     }
     if (args['under'] === undefined) throw new ToolRefusal('what=narrow needs under: the person\'s figure in metres.')
     const under = args['under'] as number
