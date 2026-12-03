@@ -740,6 +740,8 @@ export interface FlatScheduleRow {
   readonly bedrooms: number
   /** ARE-83: its beds, as `planBeds` counts them: the bed items in its rooms, else one per bedroom. */
   readonly beds: number
+  /** CMD-112: the outdoor space it holds, by kind and roofed or open, apart from its net area. Empty with none. */
+  readonly outdoor: readonly { readonly kind: string; readonly roofed: boolean; readonly area: number }[]
   /** Net, in m², as grid_areas measures a flat. */
   readonly area: number
   readonly state: NumberState
@@ -802,6 +804,17 @@ export function flatSchedule(survey: Survey, options: { floors?: readonly string
   // ARE-108: a flat's bedrooms are its guests' or household's, never a staff room's.
   const bedrooms = new Set(survey.plan.rooms.filter(guestBedroom).map((room) => room.id))
   const counted = planBeds(survey)
+  const outdoorOf = (flat: (typeof areas.flats)[number]): FlatScheduleRow['outdoor'] => {
+    const held = new Set(flat.notCounted.filter((n) => n.why === 'outdoor').map((n) => n.id))
+    const groups = new Map<string, { kind: string; roofed: boolean; area: number }>()
+    for (const room of areas.floors.flatMap((f) => f.rooms)) {
+      if (room.outdoor === undefined || !held.has(room.id)) continue
+      const key = `${room.outdoor.kind}|${room.outdoor.roofed}`
+      const group = groups.get(key) ?? { kind: room.outdoor.kind, roofed: room.outdoor.roofed, area: 0 }
+      groups.set(key, { ...group, area: group.area + (room.net ?? 0) })
+    }
+    return [...groups.values()]
+  }
   const rows: FlatScheduleRow[] = [...areas.flats]
     .sort((a, b) => compareIds(a.id, b.id))
     .map((flat, i) => ({
@@ -815,6 +828,7 @@ export function flatSchedule(survey: Survey, options: { floors?: readonly string
       rooms: flat.rooms.length,
       bedrooms: flat.rooms.filter((id) => bedrooms.has(id)).length,
       beds: bedsIn(counted, flat.rooms),
+      outdoor: outdoorOf(flat),
       area: flat.net,
       state: flat.state.state,
     }))
@@ -865,11 +879,11 @@ export function flatScheduleCsv(schedule: FlatSchedule): string {
     const n = i + 1
     return [
       'flat', numberCell(name, n, 'number', r.number, false), textCell(name, n, 'flat id', r.id), textCell(name, n, 'name', r.name), r.typeName,
-      r.mirrored ? 'yes' : 'no', r.floors.join('; '), r.rooms, r.bedrooms, r.beds, null, null, numberCell(name, n, 'area', r.area, false), sqFt(r.area), r.state,
+      r.mirrored ? 'yes' : 'no', r.floors.join('; '), r.rooms, r.bedrooms, r.beds, null, null, numberCell(name, n, 'area', r.area, false), sqFt(r.area), r.state, r.outdoor.length === 0 ? null : r.outdoor.reduce((sum, o) => sum + o.area, 0),
     ]
   })
-  rows.push(['total', null, '', 'All flats', null, null, null, null, null, schedule.total.beds, schedule.total.flats, null, schedule.total.area, sqFt(schedule.total.area), schedule.total.state.state])
-  rows.push(['total', null, '', 'In no flat', null, null, null, null, null, null, null, null, schedule.notInFlats, sqFt(schedule.notInFlats), null])
-  for (const m of schedule.mix) rows.push(['mix', null, m.type ?? '', m.name, m.name, null, null, null, m.bedrooms, m.beds, m.flats, m.mirrored, m.area, sqFt(m.area), null])
-  return csv(['row', 'number', 'id', 'name', 'type', 'mirrored', 'floors', 'rooms', 'bedrooms', 'beds', 'flats', 'mirrored flats', 'area m2', 'area sq ft', 'state'], rows)
+  rows.push(['total', null, '', 'All flats', null, null, null, null, null, schedule.total.beds, schedule.total.flats, null, schedule.total.area, sqFt(schedule.total.area), schedule.total.state.state, null])
+  rows.push(['total', null, '', 'In no flat', null, null, null, null, null, null, null, null, schedule.notInFlats, sqFt(schedule.notInFlats), null, null])
+  for (const m of schedule.mix) rows.push(['mix', null, m.type ?? '', m.name, m.name, null, null, null, m.bedrooms, m.beds, m.flats, m.mirrored, m.area, sqFt(m.area), null, null])
+  return csv(['row', 'number', 'id', 'name', 'type', 'mirrored', 'floors', 'rooms', 'bedrooms', 'beds', 'flats', 'mirrored flats', 'area m2', 'area sq ft', 'state', 'outdoor m2'], rows)
 }
