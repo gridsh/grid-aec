@@ -1319,7 +1319,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide): Facade {
     // ARE-91: the site's named datums, drawn across the facade at their levels.
     ...facadeDatums(plan),
     items: (plan.items ?? []).filter((item) => itemIds.has(item.id)).map((item) => item.id),
-    ...(partIds.length === 0 ? {} : { parts: partIds })
+    ...(partIds.length === 0 ? {} : { parts: partIds }),
     ...(party.lines.length === 0 ? {} : { partyWalls: party.lines })
   }
 }
