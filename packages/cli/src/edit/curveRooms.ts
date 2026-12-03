@@ -11,7 +11,7 @@
  *
  * Pure: a survey in, a patch out.
  */
-import { curveFault, curvePointAt, pointInPolygon, tolerance, wallCurve, wallLength, withPatterns, type Opening, type Vec2, type Wall, type WallCurve } from '@ongrid/floorplan/geometry'
+import { curveFault, curvePointAt, limit, planHasPhases, pointInPolygon, tolerance, wallCurve, wallLength, withPatterns, type Opening, type Vec2, type Wall, type WallCurve } from '@ongrid/floorplan/geometry'
 import { alongCurve, curvePieces, rayMeetsWall, type CurvePiece } from '@ongrid/floorplan/geometry/curveEdits'
 import { english, joined, name, num, said as sentence, type Value } from '@ongrid/floorplan/messages'
 import { heightStated, placeFacts, ROOFED_BY_KIND, statedWall, wallWithEnds, type OutdoorKind } from '@ongrid/floorplan/types/floorplan'
@@ -359,6 +359,32 @@ export interface AddAlongCurveRequest {
 }
 
 /**
+ * CMD-140: where posts stand in a room along a curve: just inside the far curve and half a post in
+ * from each radial side, a post at each corner and no farther apart than `porchPostSpacing` along
+ * the arc (and up each side), none on the host wall, where the building carries the roof. Each is
+ * given with the angle its sides turn to, in degrees. Null when the far curve is too short to hold
+ * two posts between the sides.
+ */
+function curvePostPlaces(curve: WallCurve, sLo: number, sHi: number, near: number, far: number): { at: Vec2; angle: number }[] | null {
+  const half = limit('porchPostSize') / 2
+  const sign = Math.sign(curve.sweep)
+  const dir = far >= near ? 1 : -1
+  const rp = far - dir * half
+  const inset = half / rp
+  const aLo = curve.startAngle + (sign * sLo) / curve.radius + sign * inset
+  const aHi = curve.startAngle + (sign * sHi) / curve.radius - sign * inset
+  const span = Math.abs(aHi - aLo) * rp
+  if (!(sign * (aHi - aLo) > 0) || span < limit('porchPostSize')) return null
+  const bays = (length: number): number => Math.max(1, Math.ceil(length / limit('porchPostSpacing') - tolerance('touch')))
+  const at = (angle: number, r: number): { at: Vec2; angle: number } => ({ at: { x: curve.centre.x + r * Math.cos(angle), y: curve.centre.y + r * Math.sin(angle) }, angle: (angle * 180) / Math.PI })
+  const across = bays(span)
+  const out = bays(Math.abs(rp - near))
+  const places = Array.from({ length: across + 1 }, (_, i) => at(aLo + ((aHi - aLo) * i) / across, rp))
+  for (const a of [aLo, aHi]) for (let i = 1; i < out; i++) places.push(at(a, near + ((rp - near) * i) / out))
+  return places
+}
+
+/**
  * A room built along a stretch of a curved wall, on its side away from the room it is built
  * against: two radial side walls and a new curve round the same centre, as thick as the curved
  * wall. The curved wall is cut where the side walls meet it and the stretch between becomes an
@@ -378,7 +404,6 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
     if (other !== request.against && side !== hostSide) refuse('edit.curveRoom.refused.taken', { room: name(plan.rooms.find((r) => r.id === other)!.name), wall: name(wall.id) })
   }
   checkOutdoor(request)
-  if (request.edge === 'posts') refuse('edit.curveRoom.refused.posts')
   const outdoor = request.outdoor
   const edge = outdoor === undefined ? undefined : (request.edge ?? 'open')
   const width = request.width ?? curve.length
@@ -429,6 +454,16 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
     { id: ids.hi, start: pairOf(point(sHi, curve.radius)), end: pairOf(point(sHi, radius)), ...made },
   ]
   const outerLength = radius * Math.abs((sHi - sLo) / curve.radius)
+  // CMD-140: the posts, columns (C25) of their own, turned with the curve.
+  const nearRadius = curve.radius + (towardCentre ? -tw / 2 : tw / 2)
+  const postPlaces = request.edge === 'posts' ? curvePostPlaces(curve, sLo, sHi, nearRadius, radius) : []
+  if (postPlaces === null) refuse('edit.curveRoom.refused.posts', { width: m2(sHi - sLo), size: m2(limit('porchPostSize')) })
+  const posts = (postPlaces ?? []).map(({ at, angle }, i) => {
+    const id = freshId(used, `${request.id}-post-${i + 1}`)
+    used.add(id)
+    const turn = r3(((angle % 90) + 90) % 90)
+    return { id, shape: 'square', width: limit('porchPostSize'), at: pairOf(at), ...(turn !== 0 ? { turn } : {}), ...(wall.floor !== undefined ? { floor: wall.floor } : {}) }
+  })
 
   // The curved wall cut where the side walls meet it; the stretch between has a room on both faces.
   const cuts = curve.closed ? [sLo, sHi] : [sLo, sHi].filter((s) => s > 0.05 && s < curve.length - 0.05)
@@ -474,6 +509,7 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
 
   const addOpenings: Record<string, unknown>[] = []
   const guessed: string[] = []
+  const notKept: string[] = []
   const openingWidth = request.openingWidth ?? 0
   if (openingWidth > 0) {
     if (openingWidth > sHi - sLo - tn + tolerance('touch')) refuse('edit.curveRoom.refused.doorWide', { width: m2(openingWidth), length: m2(sHi - sLo - tn) })
@@ -503,14 +539,17 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
     const wallsSaid = joined(newWalls.map((w) => name(w.id)), 'join.comma', 'join.and')
     const edgeSaid = edge === 'railing'
       ? sentence('edit.addRoom.edge.railing', { walls: wallsSaid, height: m2(request.railingHeight!), thickness: m2(tn) })
-      : sentence('edit.addRoom.edge.open', { walls: wallsSaid })
+      : edge === 'posts'
+        ? sentence('edit.addRoom.edge.posts', { walls: wallsSaid, count: posts.length, size: m2(limit('porchPostSize')), posts: joined(posts.map((p) => name(p.id)), 'join.comma', 'join.and') })
+        : sentence('edit.addRoom.edge.open', { walls: wallsSaid })
     const roofed = request.roofed ?? ROOFED_BY_KIND.has(outdoor)
     said.splice(1, 0, english(sentence(roofed ? 'edit.addRoom.outdoor.roofed' : 'edit.addRoom.outdoor.unroofed', { room: name(request.name), kind: outdoor })), english(edgeSaid))
     if (request.roofed === undefined) guessed.push(english(sentence(roofed ? 'edit.addRoom.guessed.roofed' : 'edit.addRoom.guessed.unroofed', { room: name(request.name), kind: outdoor })))
     if (request.edge === undefined) guessed.push(english(sentence('edit.addRoom.guessed.edge', { room: name(request.name) })))
+    if (posts.length > 0 && planHasPhases(plan)) notKept.push(english(sentence('edit.addRoom.posts.noPhase')))
   }
   const addRooms = [{ id: request.id, name: request.name, ...(request.use !== undefined ? { use: request.use } : {}), ...(outdoor !== undefined ? { outdoor } : {}), ...(request.roofed !== undefined ? { roofed: request.roofed } : {}), boundary, ...(wall.floor !== undefined ? { floor: wall.floor } : host.floor !== undefined ? { floor: host.floor } : {}) }]
-  const patch: Patch = { walls, openings, removeOpenings, rooms, said, guessed, addWalls: [...addWalls, ...newWalls], addRooms, addOpenings }
+  const patch: Patch = { walls, openings, removeOpenings, rooms, said, guessed, notKept, addWalls: [...addWalls, ...newWalls], addRooms, addOpenings, ...(posts.length > 0 ? { lists: new Map([['columns', { remove: new Set<string>(), add: posts }]]) } : {}) }
   const names = new Map([[request.against, host.name], [request.id, request.name]])
   return { ...patch, said: [...said, ...areaLines(survey, patch, [request.against, request.id], names)] }
 }
