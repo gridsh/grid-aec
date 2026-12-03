@@ -5230,7 +5230,7 @@ export const es: Messages = {
   'name.part.flat': 'de una vivienda',
   'name.part.plan': 'del plano',
   'name.note.instruction': 'El nombre {part}, {name}, se lee como una instrucción o como una afirmación sobre el plano. Grid lo guarda tal como está escrito y siempre lo cita, pero va en cada exportación y lámina: cámbialo si no es así como se llama.',
-  'name.note.person': 'El nombre {part}, {name}, puede incluir el nombre de una persona. Va en cada exportación y lámina y viaja con el plano; quién usa una estancia puede guardarse aparte, en el archivo de ocupación junto al plano ({file}).',
+  'name.note.person': 'El nombre {part}, {name}, puede incluir el nombre de una persona. Va en cada exportación y lámina y viaja con el plano; quién usa una estancia puede guardarse aparte, en el archivo de ocupación junto al plano ({file}). Si la persona pidió este nombre, déjalo.',
   // MSG-29: a seen note a change or a diff made new again.
   'edit.seenNew': 'La nota vista {number} vuelve a ser nueva{counted}: {note} Se vio {by}; {parts} ha cambiado desde entonces.',
   'edit.seenNew.counted': ', contada para {country} como cuando se marcó',

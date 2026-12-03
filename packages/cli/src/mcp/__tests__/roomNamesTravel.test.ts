@@ -7,7 +7,7 @@ import { GRID_TOOLS } from '../serveTools'
 
 /**
  * HND-9: the guide and the tool server both say that room names and ids go into every export,
- * so an agent never puts a person's name in one, and where who sits where is kept instead.
+ * so an agent does not put a person's name in one on its own (the person may ask), and where who sits where is kept instead.
  */
 
 const docs = (page: string): string => readFileSync(resolve(__dirname, '../../../../../docs', page), 'utf8')
@@ -15,7 +15,9 @@ const docs = (page: string): string => readFileSync(resolve(__dirname, '../../..
 describe('room names and ids travel into every export', () => {
   it('says so in one sentence, with where people go instead', () => {
     expect(ROOM_NAMES_TRAVEL).toContain('Room names and ids go into every export')
-    expect(ROOM_NAMES_TRAVEL).toContain("never put a person's name in a room's name or id")
+    expect(ROOM_NAMES_TRAVEL).toContain("put a person's name in one only when the person asks")
+    expect(ROOM_NAMES_TRAVEL).toContain('and then say so once')
+    expect(ROOM_NAMES_TRAVEL).not.toContain('never put')
     expect(ROOM_NAMES_TRAVEL).toContain('plan.occupancy.json')
   })
 
