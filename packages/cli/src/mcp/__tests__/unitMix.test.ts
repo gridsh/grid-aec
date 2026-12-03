@@ -81,7 +81,7 @@ describe('ARE-125 grid_schedule of=mix', () => {
     expect(flats.text).toContain('grid_schedule of=mix gives its units by type in its own words')
     const compared = await b.call('grid_compare', { plans: ['storage.json', 'storage-b.json'] })
     expect(compared.isError, compared.text).toBe(false)
-    const options = compared.text.split('\n').filter((line) => /: net .* \d+ rooms[,.]/.test(line))
+    const options = compared.text.split('\n').filter((line) => /: net .* \d+ rooms[,.;]/.test(line))
     expect(options.length).toBe(2)
     for (const line of options) expect(line).not.toContain('bedrooms')
     expect((compared.data!['options'] as { homes: boolean }[]).map((o) => o.homes)).toEqual([false, false])
