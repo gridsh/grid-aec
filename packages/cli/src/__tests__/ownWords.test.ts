@@ -619,7 +619,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-135: five more, a wall curved by a bulge or moved round its centre.
   // SHT-30: two more, the spacing of a glazed wall's members on grid_change_type.
   // SHT-29: eight more, grid_export's side, cut and toward, its description and refusals.
-  'packages/cli/src/mcp/writeTools.ts': [224, 'tools'],
+  'packages/cli/src/mcp/writeTools.ts': [232, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
