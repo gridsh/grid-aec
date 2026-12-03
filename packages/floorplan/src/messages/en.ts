@@ -318,6 +318,10 @@ export const en = {
     'Stair {stair} curves round {centre} with its walking line {radius} m from the centre, less than half its width ({width} m), so its inner edge would cross the centre; it is left out. Give a larger radius or a narrower stair.',
   'issue.stair/going-short':
     'Stair {stair} has treads {going} m deep on its walking line, shorter than the {least} m Grid draws a stair with at least; is it a ladder or an escalator? Give it more length, fewer risers, or say what it is.',
+  'issue.stair/headroom-short.slab':
+    'Stair {stair}, flight {flight}, has {clear} m of headroom at {at}, under the slab of {floor}, less than the {least} m Grid asks over a person on a stair. Open that slab over the flight, or move the flight.',
+  'issue.stair/headroom-short.stair':
+    'Stair {stair}, flight {flight}, has {clear} m of headroom at {at}, under stair {other}, less than the {least} m Grid asks over a person on a stair. Move the stair above off the flight, or raise it.',
   'issue.stair/steps-off-stride':
     'Stair {stair} states {risers} risers of {riser} m with treads {going} m deep, so twice the riser plus the going is {stride} m, more than {off} m from the {near} m Grid chooses risers by; is that meant? State fewer or more risers, lengthen or shorten the walking line, or leave the risers out and Grid works them out.',
   'issue.stair/crosses-wall':
@@ -1471,6 +1475,9 @@ export const en = {
   'line.stair/going-short.says': '{label} has treads shorter than Grid draws a stair with',
   'line.stair/going-short.needed': 'treads at least as deep as Grid\'s own least going on the walking line',
   'line.stair/going-short.fix': 'Lengthen the walking line or state fewer risers; a ladder or an escalator is not a stair.',
+  'line.stair/headroom-short.says': '{label} has less headroom over a flight than a person needs',
+  'line.stair/headroom-short.needed': 'at least the headroom Grid asks over every nosing of a flight, up to the slab or stair above',
+  'line.stair/headroom-short.fix': 'Open the slab over the flight, or move or raise the stair above it.',
   'line.stair/steps-off-stride.says': '{label} states risers and treads far from the stride Grid chooses by',
   'line.stair/steps-off-stride.needed': 'twice the riser plus the going near the stride Grid chooses risers by',
   'line.stair/steps-off-stride.fix': 'State fewer or more risers, change the length of the walking line, or leave the risers out.',

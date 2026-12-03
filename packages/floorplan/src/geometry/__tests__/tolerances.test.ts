@@ -116,6 +116,8 @@ describe('the tolerance table', () => {
       stairGoingLeast: 0.15,
       // LVL-48: how far a stated stair's stride may be from the stride Grid chooses by.
       stairStrideOff: 0.12,
+      // LVL-49: the least clear height over a stair's nosings, up to a slab or a stair above.
+      stairHeadroomLeast: 2,
       homeRoomNarrowest: 1.8,
       homeWetRoomNarrowest: 0.6,
       // ARE-118: the floor kept clear of bays in front of a doorway.

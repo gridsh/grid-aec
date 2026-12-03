@@ -517,6 +517,8 @@ export const CODES = {
   'stair/steps-off-stride': {},
   'stair/crosses-wall': {},
   'stair/outside-rooms': {},
+  // LVL-49: too little headroom over a flight, under a slab or a stair above it.
+  'stair/headroom-short': {},
   // --- Opening patterns (LVL-8) ---------------------------------------------------------------
   // What kept a pattern's openings from being placed. The found is the expansion's own sentence:
   // which wall, how much room it needed and had, which opening it would have covered.

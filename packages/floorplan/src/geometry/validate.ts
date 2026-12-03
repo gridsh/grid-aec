@@ -48,6 +48,7 @@ import { inOpenSky } from './openSky'
 import { levelIssues, unknownFloorIssues } from './levels'
 import { buildingKind } from './plausible'
 import { planStairs } from './stairs'
+import { stairHeadroomIssues } from './stairHeadroom'
 import { itemIssues } from './items'
 import { rakeIssues } from './rake'
 import { pointInPolygon } from './innerPoint'
@@ -1198,8 +1199,13 @@ function validateKinds(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<st
 function validateStairs(plan: FloorPlan, broken: ReadonlySet<string>, issues: Issue[]): void {
   // A slice keeps the plan's stairs (`planForFloor`), so this costs nothing in a plan with none.
   if ((plan.stairs ?? []).length === 0) return
-  for (const problem of planStairs(plan, isFloorSlice(plan) ? brokenOnFloor : () => broken).problems) {
+  const planned = planStairs(plan, isFloorSlice(plan) ? brokenOnFloor : () => broken)
+  for (const problem of planned.problems) {
     issues.push(issue('stair', problem.stair, problem.code, problem.said, problem.severity))
+  }
+  // LVL-49: the headroom over each flight, on the whole plan: a slice does not see the floors above.
+  if (!isFloorSlice(plan)) {
+    for (const asked of stairHeadroomIssues(plan, planned.stairs)) issues.push(issue('stair', asked.stair, 'stair/headroom-short', asked.said, 'warning'))
   }
 }
 
