@@ -292,9 +292,9 @@ describe('tools/list', () => {
     // agents rebuilt the plan from in a script of their own over dozens of calls.
     // 99 since ARE-131: a pool or an outbuilding test-fitted on the plot, which an agent worked out
     // by hand from the boundary.
-    // 99 since WRT-108: an extension built across a side of the building in one call, which agents
+    // 100 since WRT-108: an extension built across a side of the building in one call, which agents
     // built with stretches and moved sides, leaving the party walls short and the room open.
-    expect((await listed()).length).toBeLessThanOrEqual(99)
+    expect((await listed()).length).toBeLessThanOrEqual(100)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
