@@ -291,7 +291,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-124: five more, the wall panels' corner, module, runs, sizes and runs off the module.
   // ARE-125: one more, an option's homes.
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
-  'packages/cli/src/mcp/outputFields.ts': [533, 'tools'],
+  // CMD-124: two more, grid_sweep_rooms' variant and variants.
+  'packages/cli/src/mcp/outputFields.ts': [535, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -331,6 +332,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/fitOutTool.ts': [13, 'tools'],
   // CMD-60: grid_copy_plan, its help, its arguments, its answer and its refusals.
   'packages/cli/src/mcp/copyTool.ts': [14, 'tools'],
+  // CMD-124: grid_sweep_rooms, its description, arguments, refusals and answer lines.
+  'packages/cli/src/mcp/sweepTool.ts': [22, 'tools'],
   // CMD-42: grid_set, its help and its argument checks.
   // WRT-79: two more, the roof argument and its refusal.
   // LVL-29: six more, the roofPart argument, its refusals and the overhang in the roof argument.
@@ -700,7 +703,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-33: two more, the module types and the modules not on the sheet yet.
   // LVL-37: two more, the typical floors and unit types not on the sheet yet.
   // SHT-46: one fewer, the saved views are drawn on the client sheet.
+  // CMD-124: a sweep's refusals of its rows and placeholders, answered to the agent.
   'packages/cli/src/sheet/coverage.ts': [38, 'developer'],
+  'packages/cli/src/sweep/template.ts': [12, 'agent'],
   // SHT-6: the refusal of a floor too large for the paper.
   'packages/cli/src/sheet/drawingSheet.ts': [3, 'command'],
   // CMD-72: the options sheet's own lines.

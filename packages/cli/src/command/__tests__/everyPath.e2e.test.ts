@@ -441,6 +441,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plans', call: tool('grid_sizes', { plans: [PLAN, '@'] }), given: asIs },
     { arg: 'design', call: (p) => ({ name: 'grid_sizes', arguments: { design: `${p}.sizes.json` } }), given: (p) => `${p}.sizes.json` },
   ],
+  // CMD-124: a sweep reads its template from the project and writes its variants into a folder there.
+  grid_sweep_rooms: [
+    { arg: 'roomsFile', call: tool('grid_sweep_rooms', { roomsFile: '@', params: [{ w: 4 }] }), given: asIs },
+    { arg: 'out', call: tool('grid_sweep_rooms', { rooms: 'room a "A" living {{w}} x 4', params: [{ w: 4 }], out: '@' }), given: asIs },
+  ],
   // WRT-36: grid tidy on the tool server.
   grid_tidy: [
     { arg: 'plan', call: tool('grid_tidy', { plan: '@' }), given: asIs },
@@ -649,7 +654,8 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
  * reads no plan by its path: it writes the sizes from its design.
  */
 const PLAN_TOOLS: ReadonlyArray<readonly [name: string, call: (plan: string) => Call]> = Object.entries(TOOL_SLOTS)
-  .filter(([name]) => name !== 'grid_write_rooms' && name !== 'grid_report_problem' && name !== 'grid_undo' && name !== 'grid_restore' && name !== 'grid_write_sizes')
+  // CMD-124: grid_sweep_rooms reads no plan, only its template and its folder.
+  .filter(([name]) => name !== 'grid_write_rooms' && name !== 'grid_sweep_rooms' && name !== 'grid_report_problem' && name !== 'grid_undo' && name !== 'grid_restore' && name !== 'grid_write_sizes')
   .map(([name, slots]) => [name, slots[0]!.call] as const)
 
 // ---------------------------------------------------------------------------------------------

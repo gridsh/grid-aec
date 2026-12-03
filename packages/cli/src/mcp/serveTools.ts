@@ -37,6 +37,7 @@ import { PHASE_TOOLS } from './phaseTools'
 import { FIT_OUT_TOOLS } from './fitOutTool'
 import { COPY_PLAN_TOOL } from './copyTool'
 import { SIZES_TOOLS } from './sizesTool'
+import { SWEEP_ROOMS_TOOL } from './sweepTool'
 import { projectTool } from './projectTool'
 import { guardedRun, revisionLine, RevisionRefused, REVISION_DATA_NAME } from './revisions'
 import { saveViewTool } from './viewTool'
@@ -142,6 +143,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   ...SIZES_TOOLS,
   // WRT-110: typical homes started from their kind and size into new plan files, each written as rooms text is.
   startHomesTool,
+  // CMD-124: one plan per row of a rooms-text template, after a plan copied to an option file.
+  SWEEP_ROOMS_TOOL,
   // WRT-36: grid tidy's fixes where walls meet, the last of the changes to the building.
   tidyTool,
   // CMD-42: any other field of a part set by id, checked by the plan schema.

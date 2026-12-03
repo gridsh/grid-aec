@@ -75,6 +75,7 @@ const ORDER = [
   'grid_write_sizes',
   'grid_sizes',
   'grid_start_homes',
+  'grid_sweep_rooms',
   'grid_tidy',
   'grid_set',
   'grid_set_facts',
@@ -294,7 +295,9 @@ describe('tools/list', () => {
     // by hand from the boundary.
     // 100 since WRT-108: an extension built across a side of the building in one call, which agents
     // built with stretches and moved sides, leaving the party walls short and the room open.
-    expect((await listed()).length).toBeLessThanOrEqual(100)
+    // 101 since CMD-124: one plan per row of a rooms-text template with a table of totals, which
+    // agents wrote by sending the same rooms text once per variant and reading each whole answer.
+    expect((await listed()).length).toBeLessThanOrEqual(101)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -459,6 +462,7 @@ describe('the tools on a two-bedroom flat', () => {
     grid_sizes: { design: 'cabin.sizes.json' },
     // WRT-110: a townhouse started from its kind and size, laid out and not written.
     grid_start_homes: { homes: [{ plan: 'started.json', kind: 'townhouse', width: '20ft', beds: 2, baths: 2.5, garage: 1 }], dry_run: true },
+    grid_sweep_rooms: { rooms: 'walls outside 0.3 inside 0.1 height 2.6\nroom living "Living" living {{width}} x 4\nroom bed "Bed" bedroom 3 x 4 east of living\ndoor d1 between living and bed, centred, 0.8 wide, opens into bed\ndoor front in living south, centred, 0.9 wide, opens in\n', params: [{ width: 4 }, { variant: 'wide', width: 5 }] },
     grid_tidy: { all: true, out: 'tidied.json' },
     grid_set: { parts: ['bed2'], set: { floorOffset: 0.02 }, out: 'set.json' },
     grid_set_facts: { parts: ['bed2'], set: { department: 'Sales' }, out: 'facts.json' },

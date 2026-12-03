@@ -963,6 +963,27 @@ readings are kept as the room's taped lengths (`kitchen-ab`, `kitchen-ac`, `kitc
 every check and change goes on setting them against the drawing. A survey is written on its floor,
 never in a unit.
 
+## One template, many variants
+
+To try one layout at several sizes or counts, write its rooms text once with each value that
+changes as a placeholder, `{{name}}`, and give `grid_sweep_rooms` a table of values, one row per
+variant (CMD-124):
+
+```text
+room living "Living" living {{width}} x 4.2
+room bed "Bedroom" bedroom 3.2 x 4.2 east of living
+```
+
+with `params` `[{"variant": "narrow", "width": 4}, {"variant": "wide", "width": 4.8}]`. Each row
+is written as its own plan, `sweep/<variant>.json` (`out` names another folder inside the
+project), through the same rooms text compiler as `grid_write_rooms`. The answer is one table of
+totals, a row per variant (rooms, bedrooms, net, gross internal and external area, net to gross,
+circulation share and what `grid_check` lists, measured as `grid_compare` measures options), and
+the same table is written as `sweep.csv` in that folder. A row whose text is refused keeps its
+problem in the table, and the other rows are still written. A placeholder is two braces each
+side, so a raw line's JSON is never read as one; `variant` names the row's file and is no
+placeholder. Plans already there are refused unless `replace`.
+
 ## The whole grammar
 
 Every line rooms text takes, by topic, each with one example Grid writes with no problem. The tool server serves this section as `grid://guide/rooms` and carries it in the `rooms` argument of `grid_write_rooms`; it is written once, and a test holds the two equal.
