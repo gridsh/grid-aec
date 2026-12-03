@@ -215,6 +215,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   floorTypes: LIST('floor types'),
   floors: LIST('floors, each by name'),
   floorsLeftOut: LIST('floors left out of the answer'),
+  floorView: 'The floor view saved or taken out beside the plan: its name, its floor, the annotations it shows by id (null for all of them) and its turn in degrees counter-clockwise; null when the answer is about no floor view.',
+  floorViews: LIST('the floor views kept beside the plan, each by name'),
   focalLength: `The camera's focal length. In millimetres.`,
   // CMD-99: the named flows on the plan, each with its rooms and doors.
   flows: LIST('named flows (clean, dirty, staff, material), each by name, or with its kind, floor, rooms and doors'),
