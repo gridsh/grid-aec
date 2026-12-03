@@ -4,7 +4,8 @@
  * A mark is kept in a file of its own beside the plan, `<plan>.seen.json` (`plan.seen.json`
  * beside `plan.json`), read and written only through `fs/projectFiles.ts`. The plan knows
  * nothing of it, and no export, sheet or drawing reads it: who marked a note is a name the
- * person typed, and it stays out of every file that travels with the plan.
+ * person typed, and it stays out of every file that travels with the plan. SHT-64: a sheet prints
+ * the seen notes, with who and why, only when asked to (`--include seen`).
  *
  *   {
  *     "version": "1",

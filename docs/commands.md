@@ -1694,6 +1694,15 @@ section` draws its line on the plan) and `--site` are refused beside them by nam
   ceilings by area, skirting by length) and the rooms it covers, then each room with the finishes
   it names and its floor area; the figures are `grid_schedule of=finishes`'. Then the plan's saved
   views (`grid_save_view`), 2 to 4 to a page, each with its caption.
+- `--include revisions,brief,seen` (SHT-64), on a client, check or access sheet, adds pages of
+  the record kept beside the plan, last and in that order: `revisions`, a revision block with one
+  row per start marker (`grid mark`), oldest first, lettered A, B, C, each with the day it was set,
+  who set it and its note (else its name); `brief`, the brief's lines against the drawing, each met,
+  missed, open or differing, with their counts and never a score; `seen`, the check's notes set
+  aside as seen, numbered as the check numbers them, each with who set it aside, the day and the
+  reason, and how many seen notes are new again. A file that can't be read is said in one line on
+  its page. Without `--include` a sheet prints none of it: the names in those files were typed by
+  people and stay beside the plan unless asked for.
 
 Its figures, tables and drawings are in the plan's `display`, the person's own units (feet and
 inches with square feet, millimetres, a decimal comma), and in metres when the plan has none

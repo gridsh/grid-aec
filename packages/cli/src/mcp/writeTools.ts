@@ -35,6 +35,7 @@ import { SheetWordsRefused, sheetWordsJsonSchema, sheetWordsProblem } from '@ong
 import { checkSheetRequest, drawingIntoProject, drawingLine, readSheetWords, sheetIntoProject, type SheetKind, type SheetMaking } from '../sheet/sheetFile'
 import { EVERY_PAPER, SCALE_MAX } from '../sheet/drawingPapers'
 import { readImperialScale, ScaleRefused } from '../sheet/usPapers'
+import { REVIEW_PARTS, type ReviewPart } from '../sheet/reviewPages'
 import { askedLanguage } from '../command/language'
 import { readRoomsFile, RoomsRefused, writeRoomsIntoProject, type WriteDone } from '../command/write'
 import type { PatchMode } from '@ongrid/floorplan/rooms'
@@ -506,6 +507,8 @@ const sheetTool: GridTool = {
     floor: { ...FLOOR_ARG, description: 'Drawing only: the one floor to draw, as one page: the floor as large as the paper allows at the scale, with your words for it (sheet floors) and its key in the foot. Every floor, one page each at one scale and paper, when left out.' },
     split: { type: 'boolean', description: 'Drawing only: true to cut a floor too large for the paper at the scale over pages at that scale (A0 when no paper is given). false when left out: such a floor is refused with what fits.', examples: [true] },
     roomSizes: { type: 'boolean', description: 'Drawing only: each room\'s width and depth along its walls. true when left out.', examples: [true, false] },
+    // SHT-64: the record beside the plan, on pages of its own.
+    include: { type: 'array', items: { enum: REVIEW_PARTS }, minItems: 1, maxItems: REVIEW_PARTS.length, description: 'Pages of the record beside the plan. Client, check or access only: revisions, a revision block from the start markers; brief, its lines met or missed; seen, the notes set aside as seen, with who and why.', examples: [['seen']] },
     date: { type: 'string', maxLength: 40, description: 'The date on the sheet: 2026-01-31 or a time such as 2026-01-31T09:00:00Z. SOURCE_DATE_EPOCH when left out, else today. The same date gives the same bytes.', examples: ['2026-01-31'] },
     language: LANGUAGE_ARG,
   },
@@ -528,6 +531,7 @@ const sheetTool: GridTool = {
     }
     if (args['scale'] !== undefined && !Number.isInteger(args['scale'])) throw new ToolRefusal('scale is N in 1:N, a whole number, such as 100.')
     if (args['options'] !== undefined && layout !== 'options') throw new ToolRefusal(`options is for layout options, not ${layout}: leave it out.`)
+    if (args['include'] !== undefined && (layout === 'drawing' || layout === 'options')) throw new ToolRefusal(`include is for layout client, check or access, not ${layout}: leave it out.`)
     try {
       if (layout === 'options') return await optionsSheetAnswer(args, context)
       const { project, file, loaded } = readPlan(context, args['plan'])
@@ -562,7 +566,8 @@ const sheetTool: GridTool = {
         : given !== undefined
           ? parseSheetWordsChecked(given, planFloors(loaded.plan).map((floor) => floor.id))
           : readSheetWords(project, file, loaded, undefined)
-      const done = await sheetIntoProject(project, file, layout, words, askedLanguage(args['language']), args['date'] as string | undefined, true, sheetMaking(context, loaded))
+      const include = { include: (args['include'] as readonly ReviewPart[] | undefined) ?? [] }
+      const done = await sheetIntoProject(project, file, layout, words, askedLanguage(args['language']), args['date'] as string | undefined, true, { ...sheetMaking(context, loaded), ...include })
       const written = project.relative(done.written)
       const lines = [`Wrote ${quoted(written)} in the project folder: ${done.pages.length} pages.`]
       if (done.note) lines.push(done.note)

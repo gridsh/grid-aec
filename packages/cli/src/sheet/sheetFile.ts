@@ -22,6 +22,7 @@ import { holdsWork } from './worksSheet'
 import { sheetPdf } from './pdf'
 import { sheetDay } from './sheetDay'
 import { sheetBranding } from './brand'
+import { readReview, REVIEW_PARTS, reviewPartsOf, type ReviewPart } from './reviewPages'
 import { floorOption } from '../command/plan'
 // SHT-6: the drawing's layout and files load only when one is made: a chunk of their own.
 import type { DrawingRequest, DrawingSet } from './drawingSheet'
@@ -120,6 +121,19 @@ export function checkDrawingRequest(request: SheetRequest): DrawingRequest {
   }
 }
 
+/**
+ * SHT-64: `--include`, as given: words from `REVIEW_PARTS` joined by commas. Refused for a drawing
+ * at a scale, which prints one floor and no record pages.
+ */
+export function includeOption(text: string | undefined, kind: SheetKind): ReviewPart[] {
+  if (text === undefined) return []
+  if (kind === 'drawing') throw new UsageError('--include is for a client, check or access sheet, not a drawing at a scale: leave it out.')
+  const words = text.split(',').map((word) => word.trim()).filter((word) => word !== '')
+  const { parts, unknown } = reviewPartsOf(words)
+  if (words.length === 0 || unknown !== null) throw new UsageError(`--include takes ${REVIEW_PARTS.slice(0, -1).join(', ')} or ${REVIEW_PARTS.at(-1)}, joined by commas, such as revisions,brief,seen.`)
+  return [...parts]
+}
+
 /** The language a sheet request asks for (`--lang`), as `askedLanguage` reads it; undefined when none is asked. */
 export function sheetLanguage(request: SheetRequest): Language | undefined {
   return askedLanguage(request.lang)
@@ -203,6 +217,8 @@ export interface SheetMaking {
   readonly read?: LoadedPlan
   /** Called after each page is drawn: how many are done, of how many. */
   readonly onPage?: (done: number, total: number) => void
+  /** SHT-64: the revisions, the brief and the seen notes beside the plan, printed on pages of their own. */
+  readonly include?: readonly ReviewPart[]
 }
 
 /**
@@ -246,7 +262,8 @@ export async function makeSheet(project: Project, planFile: string, layout: Shee
   const access = layout === 'access' ? { access: readAccess(project, planFile, loaded.plan) } : {}
   // SHT-46: the logo the words name, and the views they name checked against the plan.
   const branding = layout === 'client' ? sheetBranding(project, loaded, words, lang) : {}
-  const sheet = sheetPages(loaded, words, layout, { name: base, date: sheetDay(date), accessNotes: notes, language: lang, ...access, ...branding })
+  const review = (made.include ?? []).length === 0 ? {} : { review: readReview(project, planFile, loaded, made.include!, lang) }
+  const sheet = sheetPages(loaded, words, layout, { name: base, date: sheetDay(date), accessNotes: notes, language: lang, ...access, ...branding, ...review })
   // The laid-out sheet is the one written: text that did not fit flows onto continuation pages.
   const { pdf, sheet: laidOut, previews: small } = await sheetPdf(loaded.plan, sheet, { previews, ...(made.onPage === undefined ? {} : { onPage: made.onPage }) })
   const pages = laidOut.pages.map((page) => (page.floor === null ? { kind: page.kind, title: page.title } : { kind: page.kind, title: page.title, floor: page.floor }))

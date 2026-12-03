@@ -17,7 +17,8 @@
  * that one; CMD-44: a new name past the limit rolls the oldest marker off, and the answer names
  * it. A marker may say who set it (`by`) and why (`note`). `text` is the plan file's own text,
  * read later as the plan file is read. The plan knows nothing of its markers, and no export,
- * sheet or drawing reads them. Every change keeps the plan it replaced as well, without a marker
+ * sheet or drawing reads them, but for a sheet asked for its revisions (SHT-64, `--include
+ * revisions`). Every change keeps the plan it replaced as well, without a marker
  * (`history.ts`). CMD-57: a marker keeps the brief beside the plan too (`brief`, the text
  * `briefJson` writes, or null when there was none); a marker without it was set before.
  */

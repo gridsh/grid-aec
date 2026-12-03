@@ -111,7 +111,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/scan.ts': [22, 'command'],
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
-  'packages/cli/src/command/sheet.ts': [9, 'command'],
+  'packages/cli/src/command/sheet.ts': [10, 'command'],
   'packages/cli/src/command/tidy.ts': [12, 'command'],
   // WRT-57: one less, the count of problems now said from the messages.
   // CMD-30: one more, the refusal of a read-only plan.
@@ -636,7 +636,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-30: two more, the spacing of a glazed wall's members on grid_change_type.
   // SHT-29: eight more, grid_export's side, cut and toward, its description and refusals.
   // SHT-38: two more, grid_sheet's refusals of a scale given as text.
-  'packages/cli/src/mcp/writeTools.ts': [234, 'tools'],
+  // SHT-64: two more, grid_sheet's include and its refusal.
+  'packages/cli/src/mcp/writeTools.ts': [236, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
@@ -723,7 +724,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-90: one design in several sizes: the design's refusals, the sizes' write and the take-off's rows.
   // SHT-38: one more, the refusal of an imperial --scale that is no whole 1:N.
   // SHT-38: why an imperial scale is not taken.
-  'packages/cli/src/sheet/sheetFile.ts': [16, 'command'],
+  // SHT-64: two more, the include's refusals.
+  'packages/cli/src/sheet/sheetFile.ts': [18, 'command'],
   'packages/cli/src/sizes/design.ts': [27, 'notYet'],
   'packages/cli/src/sizes/table.ts': [4, 'notYet'],
   'packages/cli/src/sizes/write.ts': [20, 'notYet'],
@@ -1239,7 +1241,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // mcp/writeTools.ts 2, mcp/toolkit.ts 1), within the ceiling (odd/tasks/SHT-38.md).
     // and SHT-63 8: a facade part's schema refusals and the most parts one floor lists (types/floorplan.ts 8),
     // within the ceiling (odd/tasks/SHT-63.md).
-    expect(left).toBeLessThanOrEqual(3053)
+    // and SHT-64 5: grid sheet's --include, its refusals and grid_sheet's include (command/sheet.ts 1,
+    // sheet/sheetFile.ts 2, mcp/writeTools.ts 2), within the ceiling (odd/tasks/SHT-64.md).
+    expect(left).toBeLessThanOrEqual(3058)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
