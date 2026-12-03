@@ -5324,7 +5324,7 @@ export const en = {
   'edit.curveRoom.refused.shallow': 'A room {depth} m deep leaves too little inside: each side needs at least 0.50 m.',
   'edit.curveRoom.refused.tooDeep': 'A room {depth} m deep toward the centre of curved wall {wall}, of radius {radius} m, would reach past its centre.',
   'edit.curveRoom.refused.inTheWay': '{openings} lie in the stretch of curve the new room covers: pass in_the_way remove to take them out, or keep to keep them between the two rooms.',
-  'edit.curveRoom.refused.posts': 'Posts on the far curve of a room along a curve are not drawn yet: use edge open or railing, or place posts with grid_add_item.',
+  'edit.curveRoom.refused.posts': 'A room {width} m along the curve is too short to stand posts of {size} m just inside its far curve and radial sides: make it wider, or use edge open or railing.',
   'edit.curveRoom.refused.passMeets': 'The opening between the rooms would overlap what is kept there: pass in_the_way remove, or a narrower opening_width.',
   'edit.square.curvedLeft.one': 'Curved wall {walls} is left as it is: squaring turns straight walls only.',
   'edit.square.curvedLeft.many': 'Curved walls {walls} are left as they are: squaring turns straight walls only.',

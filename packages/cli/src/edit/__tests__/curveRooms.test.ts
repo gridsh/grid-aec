@@ -184,11 +184,33 @@ describe('a room built along a curve (CMD-135)', () => {
     expect(rail.rooms.find((r) => r.id === 'deck')).toMatchObject({ outdoor: 'balcony', roofed: true })
   })
 
-  it('still refuses what is unsafe along a curve: posts, a far door, railing without a height', async () => {
+  it('stands posts along the far curve and radial sides of outdoor space on a curve (CMD-140)', async () => {
+    const base = { plan: 'quarter.json', room: 'deck', name: 'Deck', against: 'wedge', curve: 'curve', depth: 2, in_the_way: 'remove', outdoor: 'terrace', edge: 'posts', out: 'posts.json' }
+    const reply = await b.call('grid_add_room', { ...base, at: 2, width: 5, depth: 4 })
+    expect(reply.isError, reply.text).toBe(false)
+    const after = written('posts.json')
+    drawn(after)
+    const posts = (after.columns ?? []).filter((c) => c.id.startsWith('deck-post-'))
+    expect(posts).toHaveLength(6)
+    const radius = (c: { at: readonly number[] }): number => Math.hypot(c.at[0]!, c.at[1]!)
+    // The far curve is at 9.1 m: its posts stand half a post inside it, a pair at its corners no farther apart than the spacing.
+    const far = posts.filter((c) => Math.abs(radius(c) - 9) < 1e-3)
+    expect(far).toHaveLength(4)
+    for (let i = 1; i < far.length; i++) {
+      const a = far[i - 1]!.at, c = far[i]!.at
+      expect(Math.hypot(a[0]! - c[0]!, a[1]! - c[1]!)).toBeLessThanOrEqual(3.01)
+    }
+    // None against the host wall (radius 5 plus half its thickness).
+    expect(posts.every((c) => radius(c) > 5.1)).toBe(true)
+    expect(after.walls.find((w) => w.id === 'deck-curve')!.virtual).toBe(true)
+
+    const short = await b.call('grid_add_room', { ...base, at: 2, width: 0.5, depth: 2 })
+    expect(short.isError, short.text).toBe(false)
+    expect((written('posts.json').columns ?? []).filter((c) => c.id.startsWith('deck-post-')).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('still refuses what is unsafe along a curve: a far door, railing without a height', async () => {
     const base = { plan: 'quarter.json', room: 'deck', name: 'Deck', against: 'wedge', curve: 'curve', at: 2, width: 3, depth: 2, in_the_way: 'remove', outdoor: 'terrace', out: 'refused.json' }
-    const posts = await b.call('grid_add_room', { ...base, edge: 'posts' })
-    expect(posts.isError).toBe(true)
-    expect(posts.text).toContain('Posts on the far curve')
     const door = await b.call('grid_add_room', { ...base, door_width: 1 })
     expect(door.isError).toBe(true)
     expect(door.text).toContain('door_width puts a door in the far side')
