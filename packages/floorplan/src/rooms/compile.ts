@@ -108,7 +108,14 @@
  *                wall's own room; between two, the one named first unless one is named): written by
  *                that face (`face`), so a thickness changed later grows away from the room
  *   wall <room> <side> curve radius <r> [inward] [<t>] [kind] [height <h>]   the room's one straight
- *       side facing that way bowed out (or in) to an arc of that radius (WRT-78)
+ *       side facing that way bowed out (or in) to an arc of that radius (WRT-78); a room whose
+ *       straight side meets a curved room where its side curves is refused (WRT-116,
+ *       `curvedNeighbours.ts`, `rooms/beside-curve`) with its polygon following the curve
+ *   wall <id> ellipse centre x,y radii <a> <b> [turn <deg>] from <deg> to <deg> [<t>] [kind] [height <h>]
+ *   wall <id> spline x,y x,y x,y ... [<t>] [kind] [height <h>]
+ *   wall <id> polyline x,y [bulge <b>] x,y ... [<t>] [kind] [height <h>]
+ *       WRT-116 (`freeCurveWalls.ts`): an ellipse, smooth-curve or polyline wall (C37), the plan
+ *       file's wall as a raw wall line writes it; a raw room names it by its id
  *   door|window|opening <id> ["<name>"] between <room> and <room>, <place>, <w> wide [...]
  *   door|window|opening <id> ["<name>"] in <room> <side>, <place>, <w> wide [...]
  *       the name is kept in the opening's facts (`properties.name`, WRT-55). Between two rooms a
@@ -127,7 +134,8 @@
  *                hinged left|right [seen from <room>|outside]  as seen from the room it opens into
  *                unless named (CNT-14); a kind: single, double, sliding, pocket, folding, roller,
  *                garage (doors), single, double, sliding, fixed, high-level (windows); and
- *                part <w> [x <h>], the part that opens
+ *                part <w> [x <h>], the part that opens; set inside|middle|outside|[in] <m>, where
+ *                its frame stands in the wall's depth (WRT-116, `openingSet.ts`, VEW-119's `set`)
  *       a raw room may be named too (WRT-45): the wall both rooms' boundaries name, or the one
  *       of its walls whose outside face looks to <side>, measured from that wall's own ends
  *   unit <name> [open <side>] [setting=default ...] ... end      rooms and openings written once
@@ -348,6 +356,7 @@ import { roundedCorners } from './corners'
 import { aroundShape } from './holes'
 import { readSetWord, type OpeningSetWord } from './openingSet'
 import { freeCurveOf, freeCurveWallOf, isFreeCurveLine } from './freeCurveWalls'
+import { curveTouches } from './curvedNeighbours'
 import { leafAtFromWords, noShopfrontWords, readShopfrontWord, shopfrontRefused, type ShopfrontWords } from './shopfront'
 import { bandShape, bowedSide, circleShape, rawWallEnds, cornerCount, curvedArea, curveOfPiece, curveWalls, facingAngle, frameAt, ovalShape, segmentShape, stationAt, type CurveCircle, type CurvedShape, type CurvedWall } from './curves'
 import { readingNotes } from '../types/reading'
@@ -4535,6 +4544,7 @@ class Compiler {
       }
     }
     this.checkOverlaps(rooms)
+    this.checkBesideCurves(rooms, fl)
     const maxT = tolerance('roomsWallWidest')
     const wallSayAt = (e: Edge, f: Edge): WallSay | undefined => {
       if (fl.betweenSide.size === 0) return fl.between.get(pairKey(e.room.id, f.room.id))
@@ -5384,6 +5394,20 @@ class Compiler {
           this.problem('rooms/overlap', b.line, english(said('rooms.overlap', { a: a.id, aLine: a.line, b: b.id, bLine: b.line, ox: num(f2(ox)), oy: num(f2(oy)), move, corner: hole })))
         }
       }
+    }
+  }
+
+  /** WRT-116: a room meeting a curved room's curve with a side not on it, refused with where to place it and how to share the curve (`curvedNeighbours.ts`). */
+  private checkBesideCurves(rooms: RoomDraft[], fl: FloorDraft): void {
+    for (const touch of curveTouches(rooms, { reach: tolerance('roomsWallWidest'), clear: fl.rule.outside / 2 })) {
+      const { curved, other, at, stretch, follows } = touch
+      const line = Math.max(curved.line, other.line)
+      const xy = (p: readonly [number, number], k: 'x' | 'y'): ReturnType<typeof num> => num(f2(p[k === 'x' ? 0 : 1]))
+      const fix = [
+        ...(stretch === null ? [] : [said('rooms.besideCurve.stretch', { room: other.id, curved: curved.id, x1: xy(stretch.from, 'x'), y1: xy(stretch.from, 'y'), x2: xy(stretch.to, 'x'), y2: xy(stretch.to, 'y'), length: num(f2(stretch.length)) })]),
+        follows === null ? said('rooms.besideCurve.wraps', { room: other.id, curved: curved.id }) : said('rooms.besideCurve.follows', { room: other.id, curved: curved.id, points: follows }),
+      ]
+      this.problem('rooms/beside-curve', line, english(said('rooms.besideCurve', { line, room: other.id, curved: curved.id, x: xy(at, 'x'), y: xy(at, 'y'), fix: joined(fix, 'join.space') })))
     }
   }
 
