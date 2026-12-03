@@ -489,11 +489,10 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
     }
   })
   // When floors were folded, the area by floor and by use, so nothing a page stands for is lost.
-  return [cover, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title)),
-    ...finishesBodies(survey, title, units, w), ...viewsBodies(loaded.plan, words, title, w)]
   // SHT-58: on a plan that lists flats, the cover tells each flat's area, the common parts apart.
   const flatsOnCover = flatsTable(areas, (id) => floorTitle.get(id) ?? id, units, w)
-  return [flatsOnCover === null ? cover : { ...cover, table: flatsOnCover }, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title))]
+  return [flatsOnCover === null ? cover : { ...cover, table: flatsOnCover }, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title)),
+    ...finishesBodies(survey, title, units, w), ...viewsBodies(loaded.plan, words, title, w)]
 }
 
 /**
