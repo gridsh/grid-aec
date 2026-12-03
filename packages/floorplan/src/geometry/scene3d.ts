@@ -497,18 +497,22 @@ export interface SceneItem {
  * LVL-43: a raked room's rows, as blocks standing on its floor, each as high as its row: drawn as
  * a stair's treads are.
  */
+export interface SceneRake {
+  readonly roomId: string
+  readonly name: string
+  readonly blocks: readonly SceneStairBlock[]
+}
+
+/**
+ * SHT-63: a part of the facade on this floor (a chimney, a dormer, a fascia, a sign band, a
+ * pilaster, a stall riser or a louvre's blades), as convex solids, heights above its storey's
+ * z = 0. `onRoof` on a chimney and a dormer, which stand on or through the roof.
+ */
 export interface SceneFacadePart {
   readonly id: string
   readonly kind: FacadePartKind
   readonly onRoof: boolean
   readonly solids: readonly PartSolid[]
-export interface SceneRake {
-  readonly roomId: string
-  readonly name: string
-  readonly blocks: readonly SceneStairBlock[]
- * SHT-63: a part of the facade on this floor (a chimney, a dormer, a fascia, a sign band, a
- * pilaster, a stall riser or a louvre's blades), as convex solids, heights above its storey's
- * z = 0. `onRoof` on a chimney and a dormer, which stand on or through the roof.
 }
 
 export interface Scene3D {
