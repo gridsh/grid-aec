@@ -797,10 +797,9 @@ function writeChangeHeld(context: ToolContext, args: Record<string, unknown>, ma
   // BRF-1: the brief beside the plan the change read, against the plan as it now is.
   // WRT-59: a room renamed is renamed in the brief's wishes too, so they do not read as missed.
   const renamed = renamesIn(loaded.plan, patch)
-  const briefRenamed = renamed.length === 0 ? null : renameInBrief(project, file, renamed, after)
+  const briefRenamed = dry || renamed.length === 0 ? null : renameInBrief(project, file, renamed, after)
   // CMD-91: the brief's lines this change moved; the rest are counted in one line.
   const brief = briefAnswer(project, file, after, loaded.plan)
-  const briefRenamed = dry || renamed.length === 0 ? null : renameInBrief(project, file, renamed, after)
   // HND-11 (lab WR-14): the taped lengths against the plan as it now is.
   const taped = tapedRows(after)
   // WRT-58: a use word read as another use (`gym` as `sport`) is said, so the person sees what it became.
