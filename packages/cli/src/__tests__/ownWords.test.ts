@@ -491,7 +491,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-107: grid_mark_accessible, the rooms and routes that need to be accessible.
   'packages/cli/src/mcp/accessibleTool.ts': [16, 'tools'],
   // CMD-90: grid_write_sizes and grid_sizes, their descriptions, arguments, answers and refusals.
+  // WRT-108: grid_add_extension, its description and arguments.
   'packages/cli/src/mcp/sizesTool.ts': [43, 'tools'],
+  'packages/cli/src/mcp/extensionTool.ts': [21, 'tools'],
   // CNT-58: the sun's arguments, their help and refusals.
   'packages/cli/src/mcp/sunArgs.ts': [12, 'tools'],
   // ARE-105: what=capacity, its line in grid_measure's description, its arguments and refusals.
@@ -1153,6 +1155,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // moved (quantities/access.ts 1) (odd/tasks/LVL-41.md).
     // and LVL-42 3: what stackShift decides for split half-decks (geometry/tolerances.ts 3), within the
     // ceiling (odd/tasks/LVL-42.md).
+    // and WRT-108 21: grid_add_extension (mcp/extensionTool.ts 21), within the ceiling (odd/tasks/WRT-108.md).
     expect(left).toBeLessThanOrEqual(3053)
   })
 

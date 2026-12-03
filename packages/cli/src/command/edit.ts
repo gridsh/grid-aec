@@ -31,6 +31,8 @@ export const EDIT_VERBS = {
   merge: 'grid_merge_rooms',
   split: 'grid_split_room',
   'add-room': 'grid_add_room',
+  // WRT-108: an extension across a side of the building.
+  extend: 'grid_add_extension',
   stretch: 'grid_stretch',
   rename: 'grid_rename_room',
   mirror: 'grid_mirror',
