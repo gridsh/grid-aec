@@ -216,6 +216,35 @@ export function ballroomWithStage(offset = 0.6): FloorPlan {
 }
 
 /**
+ * LVL-43: a 12 × 10 lecture hall, walls 0.3 m thick and 6 m high, its floor raked in `rows` rows
+ * 0.9 m deep, each 0.15 m above the one in front, from the south wall, after 2 m of flat floor.
+ * Inside, the room runs from x 0.15 to 11.85 and from y 0.15 to 9.85.
+ */
+export function lectureHall(rows = 8, extra: Partial<NonNullable<Room['rake']>> = {}): FloorPlan {
+  const side = (id: string, start: [number, number], end: [number, number]): Wall =>
+    exterior(id, start, end, { thickness: 0.3, height: 6 })
+  return plan({
+    walls: [
+      side('hall-s', [0, 0], [12, 0]),
+      side('hall-e', [12, 0], [12, 10]),
+      side('hall-n', [12, 10], [0, 10]),
+      side('hall-w', [0, 10], [0, 0])
+    ],
+    rooms: [
+      { ...room('hall', 'Lecture hall', ['hall-s', 'hall-e', 'hall-n', 'hall-w']), use: 'other', rake: { front: 'hall-s', rows, rowDepth: 0.9, rise: 0.15, start: 2, ...extra } }
+    ],
+    openings: [door('entry', 'hall-w', 0.5, 1.2)]
+  })
+}
+
+/** LVL-43: a room as it is, less its rake. */
+export function unraked(room: Room): Room {
+  const copy = { ...room }
+  delete copy.rake
+  return copy
+}
+
+/**
  * LVL-3, lab VE-1: a three-floor house, 6 × 4 on each floor, with the stair drawn as a room on
  * every floor, the way agents draw it. On each floor a partition at x 4 parts a main room
  * (x 0 to 4) from a stair room (4 to 6), with a door between them. The ground floor's front door

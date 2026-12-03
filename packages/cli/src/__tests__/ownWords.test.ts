@@ -838,7 +838,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // and five more: a window's toRoof, and the shopfront riser and leaf place and a flat type's product and variant merged since.
   // VEW-119: one more, an opening's set.
   // LVL-41: five more, a room's liftCar and the lift car's width, depth, door and landingDoor.
-  'packages/floorplan/src/types/planDescriptions.ts': [483, 'agent'],
+  // LVL-43: six more, a room's rake and the rake's front, rows, rowDepth, rise and start.
+  'packages/floorplan/src/types/planDescriptions.ts': [489, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

@@ -85,6 +85,7 @@ import { rampSection, rampThickness } from './parkingSolids'
 import { tryRoomShape } from './room'
 import { outdoorRoofed } from './outdoor'
 import { roomFloorOffset } from './steps'
+import { planRakes, rakeBlocks, roomFloorAt } from './rake'
 import { isItemKind, itemRoom, itemSolid, roomShapes } from './items'
 import { roomZones } from './zones'
 import { planWallSides, stretchAt } from './exposure'
@@ -767,6 +768,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     const index = indexPlan(slice)
     const broken = brokenOnFloor(slice)
     const sides = planWallSides(index)
+    // LVL-43: the raked rooms of this floor, their rows worked out once.
+    const raked = planRakes(slice, index, broken)
     const usable = slice.walls.filter((wall) => !broken.has(wall.id) && isFiniteWall(wall))
     const joints = wallJoints(usable)
     // VEW-24: where rooms of this floor stand below it, across the line: the walls round them run down to their slab.
@@ -850,6 +853,12 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
       if (offset > tolerance('sameFloorLevel')) {
         parts.push({ kind: 'floor', id: room.id, floor: floor.id, rings: stretches.map(([x0, x1]) => rect(snap, x0, x1, base, base + offset)) })
       }
+      // LVL-43: a raked floor's rows, each solid from the room's floor up to its own level.
+      const rake = raked.get(room.id)
+      if (rake !== undefined) {
+        const rings = rakeBlocks(rake, offset).flatMap((block) => inside(frame, [block.outline]).map(([x0, x1]) => rect(snap, x0, x1, base + block.bottom, base + block.top)))
+        if (rings.length > 0) parts.push({ kind: 'floor', id: room.id, floor: floor.id, rings })
+      }
       const [from, to] = stretches.reduce((best, s) => (s[1] - s[0] > best[1] - best[0] ? s : best))
       const own = room.height !== undefined && Number.isFinite(room.height) && room.height > 0
       // VEW-34: a room that states no height, under a void over most of it, is as high as the space over the void.
@@ -889,7 +898,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
       const shapes = roomShapes(index, broken)
       for (const item of items) {
         const room = itemRoom(item, shapes)
-        const lift = base + (room === null ? 0 : roomFloorOffset(room))
+        // LVL-43: on a raked floor, from the row it stands on.
+        const lift = base + (room === null ? 0 : roomFloorAt(room, { x: item.at[0], y: item.at[1] }, raked))
         const rings: Vec2[][] = []
         for (const block of itemSolid(item)) {
           for (const [x0, x1] of inside(frame, [block.outline])) rings.push(rect(snap, x0, x1, lift + block.bottom, lift + block.top))

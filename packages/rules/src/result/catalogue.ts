@@ -494,6 +494,8 @@ export const CODES = {
   'room/number-twice': {},
   'room/size-question': {},
   'room/offset-question': {},
+  'room/rake-front': {},
+  'room/rake-deep': {},
   // --- Stairs (LVL-3) --------------------------------------------------------------------------
   'stair/unknown-floor': {},
   'stair/same-floor': {},

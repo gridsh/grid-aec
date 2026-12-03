@@ -1470,6 +1470,18 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     out.push(el('g', { 'data-part': 'ramp', 'data-id': ramp.id, 'data-end': ramp.end, 'data-slope': slopeText(ramp.slope), 'pointer-events': 'none', 'aria-hidden': 'true' }, children, `ramp:${ramp.id}`))
   }
 
+  // LVL-43: the front edge of each row of a raked floor that steps up, as a step is drawn.
+  for (const edge of drawing.rakeEdges ?? []) {
+    out.push(
+      el(
+        'line',
+        { 'data-part': 'rake-step', 'data-room': edge.room, 'data-row': String(edge.row), 'pointer-events': 'none', x1: edge.from.x, y1: -edge.from.y, x2: edge.to.x, y2: -edge.to.y, ...paint.step },
+        [],
+        `rake:${edge.room}:${edge.row}:${edge.from.x},${edge.from.y}`
+      )
+    )
+  }
+
   // A step between rooms at different levels (LVL-7): a solid line in the wall's ink across the
   // opening, on top of the gap, or over a dividing line, which then reads as an edge. Drawing,
   // not a target: clicks reach the gap or room underneath.

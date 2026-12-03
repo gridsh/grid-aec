@@ -18,7 +18,8 @@
  *
  * Pure: a survey in, plain data out.
  */
-import { floorOf, indexPlan, isRaised, itemFootprint, itemRoom, pointInPolygon, roomShapes, seatingSets, segmentDistance, type Item, type SeatingSet, type Vec2 } from '@ongrid/floorplan/geometry'
+import { floorOf, indexPlan, isRaised, itemFootprint, itemRoom, metresText, planRakes, pointInPolygon, rakeRowAt, roomFloorOffset, roomShapes, seatingSets, segmentDistance, type Item, type SeatingSet, type Vec2 } from '@ongrid/floorplan/geometry'
+import { english, name as sayName, num, said } from '@ongrid/floorplan/messages'
 import type { Survey } from './survey'
 
 /** Grid's own readings for the count, in metres. */
@@ -68,6 +69,32 @@ export interface SeatingPlace extends SeatingTotal {
   readonly floor: string
 }
 
+/** LVL-43: one row of a raked floor, with the seats on it. */
+export interface SeatingRakeRow {
+  /** Its number, 1 for the row nearest the front. */
+  readonly row: number
+  /** How far it stands above its storey's floor, in metres. */
+  readonly level: number
+  readonly depth: number
+  /** How wide it is along the front, in metres. */
+  readonly width: number
+  /** The seats the furniture standing on it gives, by the middle of each piece. */
+  readonly seats: number
+  /** How many seats of `SEATING.seatWidth` its width holds. */
+  readonly roomFor: number
+}
+
+/** LVL-43: a raked room's rows. */
+export interface SeatingRake {
+  readonly room: string
+  readonly floor: string
+  /** The wall the rows run along. */
+  readonly front: string
+  readonly rows: readonly SeatingRakeRow[]
+  readonly seats: number
+  readonly roomFor: number
+}
+
 export interface Seating {
   /** Every item that gives a seat or a desk, in the plan's order. */
   readonly rows: readonly SeatingRow[]
@@ -83,7 +110,12 @@ export interface Seating {
   readonly plan: SeatingTotal
   /** The items standing in no room, counted in the floor's and the plan's totals only. */
   readonly outside: number
+  /** LVL-43: each raked room's rows, in the plan's order of rooms. */
+  readonly rakes: readonly SeatingRake[]
 }
+
+/** How many seats of `SEATING.seatWidth` a width holds; the ratio to twelve figures first, as for a sofa. */
+const seatsAlong = (width: number): number => Math.max(0, Math.floor(Number((width / SEATING.seatWidth).toPrecision(12))))
 
 const SEAT_WORDS = /(\d{1,3})\s*-?\s*(?:seats?|seater|places?|covers?|pax)\b|\bfor\s+(\d{1,3})\b/i
 
@@ -168,7 +200,54 @@ export function planSeating(survey: Survey): Seating {
     else add(room, row)
     if (row.zone !== null) add(zoneTotals.get(row.zone)!, row)
   }
-  return { rows, byItem: new Map(rows.map((row) => [row.id, row] as const)), itemZones, rooms, zones: zoneTotals, floors, plan: all, outside }
+  return { rows, byItem: new Map(rows.map((row) => [row.id, row] as const)), itemZones, rooms, zones: zoneTotals, floors, plan: all, outside, rakes: rakeSeating(survey, rows) }
+}
+
+/** LVL-43: each raked room's rows, the seats on each from the items' rows, and the seats each is wide enough for. */
+function rakeSeating(survey: Survey, rows: readonly SeatingRow[]): SeatingRake[] {
+  const plan = survey.plan
+  if (!plan.rooms.some((room) => room.rake !== undefined)) return []
+  const rakes = planRakes(plan, indexPlan(plan))
+  const items = new Map((plan.items ?? []).map((item) => [item.id, item] as const))
+  const found: SeatingRake[] = []
+  for (const room of plan.rooms) {
+    const rake = rakes.get(room.id)
+    if (rake === undefined) continue
+    const on = new Map<number, number>()
+    for (const row of rows) {
+      const item = row.room === room.id ? items.get(row.id) : undefined
+      if (item === undefined || row.seats === 0) continue
+      const at = rakeRowAt(rake, { x: item.at[0], y: item.at[1] })
+      if (at !== null) on.set(at, (on.get(at) ?? 0) + row.seats)
+    }
+    const offset = roomFloorOffset(room)
+    const laid = rake.rows.filter((row) => row.area > 0).map((row): SeatingRakeRow => ({
+      row: row.row,
+      level: offset + row.level,
+      depth: row.to - row.from,
+      width: row.width,
+      seats: on.get(row.row) ?? 0,
+      roomFor: seatsAlong(row.width),
+    }))
+    found.push({
+      room: room.id,
+      floor: floorOf(room),
+      front: rake.front,
+      rows: laid,
+      seats: laid.reduce((sum, row) => sum + row.seats, 0),
+      roomFor: laid.reduce((sum, row) => sum + row.roomFor, 0),
+    })
+  }
+  return found
+}
+
+/** LVL-43: a raked room's rows, as lines of the answer. */
+function rakeLines(rake: SeatingRake, roomName: string): string[] {
+  const m = (value: number) => num(metresText(value))
+  return [
+    english(said('seats.rake', { room: sayName(roomName), rows: rake.rows.length, wall: sayName(rake.front), seats: rake.seats, roomFor: rake.roomFor, width: m(SEATING.seatWidth) })),
+    ...rake.rows.map((row) => english(said('seats.rake.row', { row: row.row, level: m(row.level), depth: m(row.depth), width: m(row.width), seats: row.seats, roomFor: row.roomFor }))),
+  ]
 }
 
 /** A room's or a zone's total, by id: a zone's own, else the room's; null for no such room. */
@@ -224,7 +303,9 @@ export function seatingAnswer(survey: Survey, roomId?: string): SeatingAnswer {
     const lines = [`${q(nameOf(roomId))}${zone ? ' (a zone)' : ''}: ${totalText(total)}${rows.length === 0 ? '.' : `, from ${kinds(rows)}.`}`]
     const zones = zone ? [] : [...counted.zones.values()].filter((z) => survey.byId.get(z.id)?.facts.zoneOf === roomId)
     if (zones.length > 0) lines.push(`  Its zones: ${zones.map((z) => `${q(nameOf(z.id))} ${totalText(z)}`).join('; ')}.`)
-    return { lines, data: { room: place(total), zones: zones.map(place), items: rows } }
+    const rakes = counted.rakes.filter((rake) => rake.room === roomId)
+    for (const rake of rakes) lines.push(...rakeLines(rake, nameOf(rake.room)))
+    return { lines, data: { room: place(total), zones: zones.map(place), items: rows, ...(rakes.length === 0 ? {} : { rakes }) } }
   }
   const lines = [`In the plan: ${totalText(counted.plan)}${counted.rows.length === 0 ? '. No furniture gives a seat or a desk.' : `, from ${kinds(counted.rows)}.`}`]
   const rooms = [...counted.rooms.values()].filter((r) => r.seats + r.desks > 0)
@@ -237,6 +318,7 @@ export function seatingAnswer(survey: Survey, roomId?: string): SeatingAnswer {
     }
   }
   if (rooms.length > 60) lines.push(`  … and ${rooms.length - 60} more rooms in the data.`)
+  for (const rake of counted.rakes) lines.push(...rakeLines(rake, nameOf(rake.room)))
   if (counted.outside > 0) lines.push(`${plural(counted.outside, 'piece stands', 'pieces stand')} in no room: counted on the floor and in the plan only.`)
   // CNT-71: the tables, desks and counters with the chairs and stools at them, each checked as one placement.
   const sets = planSeatingSets(survey.plan.items ?? [])
@@ -251,6 +333,7 @@ export function seatingAnswer(survey: Survey, roomId?: string): SeatingAnswer {
       items: counted.rows,
       outside: counted.outside,
       sets,
+      ...(counted.rakes.length === 0 ? {} : { rakes: counted.rakes }),
     },
   }
 }

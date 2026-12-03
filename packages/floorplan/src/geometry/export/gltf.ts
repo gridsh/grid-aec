@@ -21,7 +21,7 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, rampMesh, columnMesh, floorMesh, groundMesh, itemMesh, makeNamer, materialOf, openingPartMesh, shellMesh, siteMaterial, siteMesh, stairMesh, walkableMesh, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, rampMesh, columnMesh, floorMesh, groundMesh, itemMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellMesh, siteMaterial, siteMesh, stairMesh, walkableMesh, wallMesh } from './mesh'
 import type { WalkablePatch } from '../walkable'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock } from '../siteScene'
@@ -257,6 +257,11 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
     const mesh = stairMesh(stair)
     if (mesh) parts.push({ name: nameOf('stair', stair.id), mesh, material: 'stair', group: 'stair', extras: extrasOf('stair', stair.id, floor, undefined, { gridName: stair.name }) })
   }
+  // LVL-43: a raked room's rows, with its floor.
+  for (const rake of scene.rakes ?? []) {
+    const mesh = rakeMesh(rake)
+    if (mesh) parts.push({ name: nameOf('rake', rake.roomId), mesh, material: floorMaterial(rake.roomId, surfaces), group: 'room', extras: extrasOf('room', rake.roomId, floor, facts?.rooms.get(rake.roomId), { gridRake: true }) })
+  }
   for (const column of scene.columns ?? []) {
     const mesh = columnMesh(column)
     if (mesh) parts.push({ name: nameOf('column', column.id), mesh, material: 'column', group: 'column', extras: extrasOf('column', column.id, floor, facts?.columns.get(column.id)) })
@@ -348,6 +353,10 @@ function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string 
   for (const stair of scene.stairs) {
     const mesh = stairMesh(stair)
     if (mesh) parts.push({ name: nameOf('stair', stair.id), mesh, material: 'stair' })
+  }
+  for (const rake of scene.rakes ?? []) {
+    const mesh = rakeMesh(rake)
+    if (mesh) parts.push({ name: nameOf('rake', rake.roomId), mesh, material: 'floor' })
   }
   // CNT-16: each column, once, whole.
   for (const column of scene.columns ?? []) {

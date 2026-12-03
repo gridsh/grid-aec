@@ -17,7 +17,7 @@
 import type { Vec2 } from '../vec2'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock, SiteBlockKind } from '../siteScene'
-import type { SceneColumn, SceneItem, SceneOpening, SceneSlab, SceneSolid, SceneStair, SceneWall, Vec3, WallBasis, WallElevation } from '../scene3d'
+import type { SceneColumn, SceneItem, SceneOpening, SceneRake, SceneSlab, SceneSolid, SceneStair, SceneWall, Vec3, WallBasis, WallElevation } from '../scene3d'
 import type { OpeningPartKind } from '../openingParts'
 import type { WalkablePatch } from '../walkable'
 import type { SceneBay, SceneRamp } from '../parkingSolids'
@@ -251,6 +251,11 @@ export function floorMesh(floor: SceneSlab): Mesh | null {
  */
 export function stairMesh(stair: SceneStair): Mesh | null {
   return blocksMesh(stair.blocks)
+}
+
+/** LVL-43: a raked room's rows as one mesh, each row's piece a closed block, as a stair's treads are. */
+export function rakeMesh(rake: SceneRake): Mesh | null {
+  return blocksMesh(rake.blocks)
 }
 
 /** CNT-16: a column as one closed solid, its footprint from its foot to its top. */

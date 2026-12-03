@@ -291,6 +291,10 @@ export const es: Messages = {
   'issue.room/offset-question.below': 'por debajo',
   'issue.room/offset-question.ceiling': 'con lo que llega a los {storey} m de altura que indica su planta {floor}',
   'issue.room/offset-question.far': 'y Grid pregunta por las estancias situadas a más de {limit} m de su planta',
+  'issue.room/rake-front':
+    'La estancia {room} indica un suelo escalonado a lo largo de {wall}, que no es uno de sus muros, así que sus filas no se dibujan. Indique como frente del escalonado un muro de la estancia: las filas corren a lo largo de él, la primera la más cercana.',
+  'issue.room/rake-deep':
+    'Las {rows} filas de la estancia {room} llegan a {reach} m desde {wall}, pero la estancia tiene {depth} m de fondo desde ese muro, así que las filas que pasan de su muro del fondo no se dibujan. Ponga menos filas o menos profundas, o haga la estancia más profunda.',
 
   // ── Stairs (stairs.ts) ──────────────────────────────────────────────────────────────────────
   'issue.stair/no-rise':
@@ -1414,6 +1418,12 @@ export const es: Messages = {
   'line.room/offset-question.says': '{label} está muy por encima o por debajo del suelo de su planta',
   'line.room/offset-question.needed': 'un desnivel de la estancia dentro de lo que cabe en una planta, o una planta propia',
   'line.room/offset-question.fix': 'Si es lo que se quería, déjelo. Si la estancia es un nivel propio, dele su propia planta con su cota.',
+  'line.room/rake-front.says': '{label} indica un suelo escalonado a lo largo de un muro que no es suyo',
+  'line.room/rake-front.needed': 'el id de uno de los muros de la estancia como frente del escalonado',
+  'line.room/rake-front.fix': 'Indique con grid_set como frente del escalonado uno de los muros de la estancia, el muro a lo largo del cual corren las filas.',
+  'line.room/rake-deep.says': '{label} tiene más filas de las que caben en su fondo',
+  'line.room/rake-deep.needed': 'filas que quepan en la estancia desde su muro del frente',
+  'line.room/rake-deep.fix': 'Ponga menos filas o menos profundas con grid_set, o haga la estancia más profunda.',
   'line.stair/unknown-floor.says': '{label} une una planta que el plano no conoce',
   'line.stair/unknown-floor.needed': 'los ids de dos plantas del plano',
   'line.stair/unknown-floor.fix': 'Corrija su from o su to con un id de planta de la lista de plantas del plano.',
@@ -6237,6 +6247,8 @@ export const es: Messages = {
   // ARE-73: zonas de uso delante de los aparatos, por tipo (grid_measure what=activity).
   'activity.head': 'Zonas de uso ({count}): una caja delante de cada aparato fijo sobre su eje, tan honda como su cifra de frente y tan ancha como su cifra de ancho, medida hasta la cara de muro, la línea de paso o el aparato más cercano.',
   'activity.north.assumed': 'El plano no indica el norte, así que los lados se nombran tomando como norte la parte de arriba del dibujo.',
+  'seats.rake': '{room} tiene el suelo escalonado en {rows} filas desde {wall}: asientos en las filas {seats}; sus anchos dan cabida a {roomFor} a {width} m por asiento.',
+  'seats.rake.row': '  Fila {row}: a {level} m sobre el suelo de su planta, {depth} m de fondo y {width} m de ancho; asientos {seats}, cabida para {roomFor}.',
   'activity.zone': '{what} en {room}: una zona de {front} de fondo y {width} de ancho ({whose}); libre {depth} hacia el frente, al {frontWay}, {left} al {leftWay} y {right} al {rightWay} de su eje{found}.',
   'activity.run': 'la fila de {names}',
   'activity.whose.person': 'tu cifra',

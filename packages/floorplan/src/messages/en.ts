@@ -279,6 +279,10 @@ export const en = {
   'issue.room/offset-question.below': 'below',
   'issue.room/offset-question.ceiling': 'which reaches the {storey} m its floor {floor} states it is high',
   'issue.room/offset-question.far': 'and Grid asks about a room set more than {limit} m off its storey',
+  'issue.room/rake-front':
+    'Room {room} states a raked floor along {wall}, which is not one of its walls, so its rows are not drawn. Name a wall of the room as the rake\'s front: the rows run along it, the first nearest it.',
+  'issue.room/rake-deep':
+    'Room {room}\'s {rows} rows reach {reach} m in from {wall}, but the room is {depth} m deep from it, so the rows past its back wall are not drawn. Make the rows fewer or shallower, or the room deeper.',
 
   // ── Stairs (stairs.ts) ──────────────────────────────────────────────────────────────────────
   'issue.stair/no-rise':
@@ -1405,6 +1409,12 @@ export const en = {
   'line.room/offset-question.says': '{label} stands far above or below its storey\'s floor',
   'line.room/offset-question.needed': 'a room\'s step within what a storey holds, or a floor of its own',
   'line.room/offset-question.fix': 'If it is meant, leave it. If the room is a level of its own, give it its own floor with its elevation.',
+  'line.room/rake-front.says': '{label} states a raked floor along a wall that is not its own',
+  'line.room/rake-front.needed': 'the id of one of the room\'s walls as the rake\'s front',
+  'line.room/rake-front.fix': 'Set the rake\'s front to one of the room\'s walls with grid_set, the wall the rows run along.',
+  'line.room/rake-deep.says': '{label} has more rows than its depth holds',
+  'line.room/rake-deep.needed': 'rows that fit in the room from its front wall',
+  'line.room/rake-deep.fix': 'Make the rows fewer or shallower with grid_set, or make the room deeper.',
   'line.stair/unknown-floor.says': '{label} joins a floor the plan does not know',
   'line.stair/unknown-floor.needed': 'the ids of two floors the plan has',
   'line.stair/unknown-floor.fix': 'Correct its from or to to a floor id the plan\'s floors list.',
@@ -6289,6 +6299,8 @@ export const en = {
   // ARE-73: activity zones in front of fixtures, per kind (grid_measure what=activity).
   'activity.head': 'Activity zones ({count}): a box in front of each fixture on its centre line, as deep as its front figure and as wide as its width figure, measured to the nearest wall face, doorway line or fixture.',
   'activity.north.assumed': 'The plan states no north, so the sides are named with north as the top of the drawing.',
+  'seats.rake': '{room} is raked in {rows} rows from {wall}: seats on the rows {seats}; their widths have room for {roomFor} at {width} m a seat.',
+  'seats.rake.row': '  Row {row}: {level} m above its storey\'s floor, {depth} m deep and {width} m wide; seats {seats}, room for {roomFor}.',
   'activity.zone': '{what} in {room}: a zone {front} deep and {width} wide ({whose}); clear {depth} straight out to the {frontWay}, {left} to the {leftWay} and {right} to the {rightWay} of its centre line{found}.',
   'activity.run': 'the run of {names}',
   'activity.whose.person': 'your figure',
