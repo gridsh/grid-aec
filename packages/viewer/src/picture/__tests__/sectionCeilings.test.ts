@@ -22,6 +22,8 @@ describe('a section picture of a kitchen with a bulkhead', () => {
     expect(svg).toContain('data-part="section-ceiling"')
     expect(svg).toContain('data-part="section-ceiling-cut"')
     expect(svg).toContain('data-part="section-ceiling-void"')
+    // The build-ups' ceiling void (SHT-62) leaves out a room that states its own ceiling.
+    expect(svg).not.toContain('data-part="section-ceiling-line"')
   })
 
   it('paints the bulkhead beyond the cut as a face', () => {
@@ -31,7 +33,7 @@ describe('a section picture of a kitchen with a bulkhead', () => {
 
   it('paints nothing of a ceiling for a room that states none', () => {
     const svg = pictureToSvg(sectionPicture(plan(false), ALONG))
-    expect(svg).not.toContain('section-ceiling')
+    expect(svg).not.toContain('data-part="section-ceiling-group"')
     expect(svg).not.toContain('data-kind="ceiling"')
   })
 })

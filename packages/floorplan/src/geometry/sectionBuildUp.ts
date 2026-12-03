@@ -389,10 +389,13 @@ function workOutBuildUp(stated: FloorPlan, section: PlanSection): SectionBuildUp
     }
   }
 
-  // The ceiling voids: a room stated lower than its storey.
+  // The ceiling voids: a room stated lower than its storey. A room that states its own ceiling has
+  // it drawn with its boards and void by the section (SHT-54), so it is left out here.
   const ceilings: SectionCeiling[] = []
   const least = tolerance('ceilingVoidLeast')
+  const statedCeilings = new Set((section.ceilings ?? []).map((c) => `${c.floor}/${c.room}`))
   for (const room of section.rooms) {
+    if (statedCeilings.has(`${room.floor}/${room.room}`)) continue
     if (!room.heightStated || room.open === true || room.through !== undefined || room.slab !== undefined || room.headroom !== undefined) continue
     const storey = elevations.floors.get(room.floor)
     if (storey === undefined) continue

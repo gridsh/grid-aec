@@ -215,7 +215,7 @@ export interface SectionSpan {
  * top of the storey, tinted and dashed on the drawing, never hatched. A bulkhead beyond the cut is
  * a face in `beyond`, of kind `ceiling`.
  */
-export interface SectionCeiling {
+export interface SectionRoomCeiling {
   readonly room: string
   readonly floor: string
   readonly name: string
@@ -401,7 +401,7 @@ export interface PlanSection {
   /** The rooms the line crosses, floor by floor. */
   readonly rooms: readonly SectionRoom[]
   /** SHT-54: the stated ceilings of the rooms the line crosses; none when no room states one there. */
-  readonly ceilings?: readonly SectionCeiling[]
+  readonly ceilings?: readonly SectionRoomCeiling[]
   /**
    * VEW-38: where the line stands against the building: `missesBuilding` when it cuts no part of
    * it, `startInside` and `endInside` when its first or last point stands inside a floor's outline,
@@ -602,7 +602,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
   const cutOpenings: SectionOpening[] = []
   const faces: SectionFace[] = []
   const rooms: SectionRoom[] = []
-  const ceilings: SectionCeiling[] = []
+  const ceilings: SectionRoomCeiling[] = []
   const notes: SectionAssumption[] = []
   const defaultHeights = new Map<string, string[]>()
   const markedWalls: string[] = []
