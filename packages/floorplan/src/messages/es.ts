@@ -331,6 +331,12 @@ export const es: Messages = {
     'La escalera {stair} gira en torno a {centre} con su línea de huella a {radius} m del centro, menos de la mitad de su anchura ({width} m), así que su borde interior cruzaría el centro; se excluye. Dé un radio mayor o una escalera más estrecha.',
   'issue.stair/going-short':
     'La escalera {stair} tiene huellas de {going} m en su línea de huella, menos de los {least} m con que Grid dibuja una escalera como mínimo; ¿es una escala o una escalera mecánica? Dele más longitud, menos contrahuellas, o diga qué es.',
+  'issue.stair/steps-off-stride':
+    'La escalera {stair} indica {risers} contrahuellas de {riser} m con huellas de {going} m, así que el doble de la contrahuella más la huella es {stride} m, a más de {off} m de los {near} m con que Grid elige las contrahuellas; ¿es lo que se quiere? Indique menos o más contrahuellas, alargue o acorte la línea de huella, o no indique las contrahuellas y Grid las calcula.',
+  'issue.stair/crosses-wall':
+    'La escalera {stair} atraviesa el cuerpo macizo de {walls} en {floor} sin hueco por el que pasar. Aparte su línea de huella del muro, o abra una puerta o un hueco donde pasa la escalera.',
+  'issue.stair/outside-rooms':
+    'La escalera {stair} recorre {length} m de su línea de huella fuera de toda estancia de las plantas que une, al aire libre. Dibuje la estancia por la que sube, o lleve su línea de huella dentro de las estancias.',
 
   // ── Fixtures (items.ts, use.ts) ─────────────────────────────────────────────────────────────
   'issue.part.Item.toilet': 'El inodoro {id}',
@@ -1474,6 +1480,15 @@ export const es: Messages = {
   'line.stair/going-short.says': '{label} tiene huellas más cortas de las que Grid dibuja en una escalera',
   'line.stair/going-short.needed': 'huellas al menos tan profundas como la huella mínima propia de Grid en la línea de huella',
   'line.stair/going-short.fix': 'Alargue la línea de huella o indique menos contrahuellas; una escala o una escalera mecánica no es una escalera.',
+  'line.stair/steps-off-stride.says': '{label} indica contrahuellas y huellas lejos del paso con que Grid elige',
+  'line.stair/steps-off-stride.needed': 'el doble de la contrahuella más la huella cerca del paso con que Grid elige las contrahuellas',
+  'line.stair/steps-off-stride.fix': 'Indique menos o más contrahuellas, cambie la longitud de la línea de huella, o no indique las contrahuellas.',
+  'line.stair/crosses-wall.says': '{label} atraviesa un muro sin hueco',
+  'line.stair/crosses-wall.needed': 'una línea de huella que no pase por muro macizo o que atraviese un hueco',
+  'line.stair/crosses-wall.fix': 'Aparte la línea de huella del muro, o abra un hueco donde pasa la escalera.',
+  'line.stair/outside-rooms.says': '{label} recorre fuera de toda estancia de sus plantas',
+  'line.stair/outside-rooms.needed': 'una línea de huella dentro de las estancias que une',
+  'line.stair/outside-rooms.fix': 'Dibuje la estancia por la que sube la escalera, o lleve su línea de huella dentro de las estancias.',
   'line.item/too-large.says': '{label} tiene un número que Grid no acepta',
   'line.item/too-large.needed': 'números finitos dentro del tamaño que Grid acepta',
   'line.item/too-large.fix': 'Indique su posición, su tamaño y su altura en metros, y su giro en grados.',

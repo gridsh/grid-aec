@@ -25,7 +25,8 @@ export type ProblemsOf = (patch: Patch) => DrawingIssue[]
  * What a change may add without being refused, because it reports the design asked for rather
  * than a fault in the drawing: a floor that sits back from or over the one below, as an
  * extension does; a wall whose stated kind the rooms round it read otherwise, kept as stated; a
- * fixture's fit, which `grid_place_item` answers; a stair's short going (LVL-35), a question
+ * fixture's fit, which `grid_place_item` answers; a stair's short going (LVL-35) or stated steps
+ * off the stride (LVL-48), a question
  * the stair's tools answer with, never a refusal; (ARE-118) a bay's place against the walls,
  * columns, doorways and rooms round it, which `grid check` says; a door flows of different kinds share
  * (CMD-99), which `grid_draw_flow` answers with; and a ramp's change of grade or a profile that does
@@ -33,7 +34,7 @@ export type ProblemsOf = (patch: Patch) => DrawingIssue[]
  */
 const RAMP_MAY_ADD = new Set(['plan/ramp-grade-change', 'plan/ramp-profile-length-differs', 'plan/ramp-profile-rise-differs'])
 const BAY_PLACE = new Set(['plan/bay-in-wall', 'plan/bay-on-column', 'plan/bay-blocks-doorway', 'plan/bay-in-room', 'plan/bay-outside-rooms'])
-const MAY_ADD = (issue: DrawingIssue): boolean => issue.severity !== 'error' && (issue.code.startsWith('item/') || BAY_PLACE.has(issue.code) || issue.code === 'floor/out-of-line' || issue.code === 'floor/set-back' || issue.code === 'floor/split-level' || issue.code === 'wall/kind-differs' || RAMP_MAY_ADD.has(issue.code) || issue.code === 'stair/going-short' || issue.code === 'plan/flows-share-door')
+const MAY_ADD = (issue: DrawingIssue): boolean => issue.severity !== 'error' && (issue.code.startsWith('item/') || BAY_PLACE.has(issue.code) || issue.code === 'floor/out-of-line' || issue.code === 'floor/set-back' || issue.code === 'floor/split-level' || issue.code === 'wall/kind-differs' || RAMP_MAY_ADD.has(issue.code) || issue.code === 'stair/going-short' || issue.code === 'stair/steps-off-stride' || issue.code === 'plan/flows-share-door')
 
 /**
  * The drawing's problems after a change that it did not have before, of any severity, matched

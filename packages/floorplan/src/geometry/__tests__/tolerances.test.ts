@@ -114,6 +114,8 @@ describe('the tolerance table', () => {
       stairDoorLowest: 1.8,
       // LVL-35: the shallowest tread a stair is drawn with unquestioned.
       stairGoingLeast: 0.15,
+      // LVL-48: how far a stated stair's stride may be from the stride Grid chooses by.
+      stairStrideOff: 0.12,
       homeRoomNarrowest: 1.8,
       homeWetRoomNarrowest: 0.6,
       // ARE-118: the floor kept clear of bays in front of a doorway.

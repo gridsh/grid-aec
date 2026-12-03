@@ -513,6 +513,10 @@ export const CODES = {
   'stair/arc-ends-apart': {},
   'stair/arc-too-tight': {},
   'stair/going-short': {},
+  // LVL-48: stated risers far from the stride, a walking line through a wall, one in open air.
+  'stair/steps-off-stride': {},
+  'stair/crosses-wall': {},
+  'stair/outside-rooms': {},
   // --- Opening patterns (LVL-8) ---------------------------------------------------------------
   // What kept a pattern's openings from being placed. The found is the expansion's own sentence:
   // which wall, how much room it needed and had, which opening it would have covered.
