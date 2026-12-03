@@ -517,6 +517,7 @@
  *   value it leaves out keeps Grid's own colour, and colours a call gives in its place are used
  *   instead. One palette a field. A list that cannot be read is read as unstated, never refused.
  *   Optional and never defaulted: a plan with none draws exactly as before (version 1).
+ *
  * C40 · A new wall that names the wall it replaces (CMD-139)
  *   A new wall (C16) MAY state `replaces`: the id of the wall it takes the place of, one that
  *   stands before the work and is demolished. The pair it states is read before any pairing by
