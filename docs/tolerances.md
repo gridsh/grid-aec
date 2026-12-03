@@ -243,6 +243,7 @@ is not asked whether it was typed in feet.
 | `louvreBladeSpacing` | limit | 0.15 m | How far apart a louvre on a facade that states no number of blades has its blades, up its height (SHT-63) |
 | `louvreBladeThickness` | limit | 0.04 m | How thick each blade of a louvre on a facade is drawn (SHT-63) |
 | `facadeSameDepth` | tolerance | 0.05 m | Faces of a facade within this of each other, front to back, are one plane, drawn with one line weight; a face set back further is drawn lighter (LVL-8) |
+| `facadeToneDepth` | limit | 6 m | How far behind the front of a facade a face stands before it is drawn at its full tone (SHT-50): its lines greyed toward the paper and its wash at its darkest; a face nearer is toned in proportion |
 | `facadeSillDepth` | limit | 0.05 m | How deep a window's sill is drawn on a facade, under its hole and running past each side as far as a sill stands out on a plan drawn in detail (VEW-63) |
 | `facadeHeadDepth` | limit | 0.15 m | How deep a window's head is drawn on a facade, over its hole and as wide as it, no higher than its wall (VEW-63) |
 | `roofGlazingHead` | limit | 0.05 m | The strip of wall kept between a window whose top follows the roof and the roof's underside over it: its head stands this far under its wall's top (WRT-109) |

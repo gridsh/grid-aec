@@ -6,7 +6,8 @@
  * technical look, millimetres on paper from the pen set chosen by the scale; in the working look,
  * screen pixels. Heaviest first: the ground, then the facade's outline against the sky, then the
  * edges of each face, lighter the further back it stands (`tier`); doors, windows and the floor
- * marks finest. The faces are drawn farthest first, each filled, so a nearer face hides what stands
+ * marks finest. SHT-50: each face's lines grey and its fill takes a wash by how far back it stands,
+ * and on a drawing at a paper scale its shadows are drawn with it. The faces are drawn farthest first, each filled, so a nearer face hides what stands
  * behind it; what lies under the ground is covered by the paper.
  *
  * VEW-84: the ground, each floor, a roof's eaves and ridge or its top, and each parapet's top are
@@ -42,6 +43,7 @@ import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { balustradeParts } from './facadeBalconies'
 import { facadeMaterialDrawing, type FacadeMaterialDrawing } from './facadeMaterials'
 import { stackBands } from './writing'
+import { depthFill, depthInk, shadowNodes, shadowsByFace } from './facadeDepth'
 
 export interface FacadePictureOptions {
   /** Which side of the drawing: north is the top of the drawing (+y), as `grid describe` says. */
@@ -68,6 +70,12 @@ export interface FacadePictureOptions {
   readonly limits?: readonly LimitLineInput[]
   /** SHT-45: `use` tints each face by the use of the room behind its wall, with the uses in a key under it. Plain when left out. */
   readonly colourBy?: 'use'
+  /**
+   * SHT-50: the shadows the faces cast, light from the upper left at 45 degrees (`facadeShadows`):
+   * under the eaves, in the reveals, below a parapet and on a face set back behind a nearer one. On
+   * by default when the picture is drawn at a paper scale, as a drawing of a set is.
+   */
+  readonly shadows?: boolean
 }
 
 /** A facade laid out as a picture, with the facade it draws. */
@@ -146,7 +154,7 @@ export function facadeCaption(facade: Facade, words: DrawingWords = ENGLISH_WORD
  * The elements of a facade, in plan screen terms: `x` is `u`, across the facade, and `y` is minus
  * the height, as SVG runs down the page. Widths in metres from the look's lines at this zoom.
  */
-export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES, phases?: ReadonlyMap<string, Phase>, limits?: readonly LimitLineInput[], tints?: ReadonlyMap<string, string>, materials?: FacadeMaterialDrawing): SvgNode[] {
+export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES, phases?: ReadonlyMap<string, Phase>, limits?: readonly LimitLineInput[], tints?: ReadonlyMap<string, string>, materials?: FacadeMaterialDrawing, shadows = false): SvgNode[] {
   const lines = lineMetres(look, metresPerPixel, paperScale)
   const width = (part: LinePart): string => lengthText(lines.width(part))
   const nodes: SvgNode[] = []
@@ -206,23 +214,25 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
   const box = (part: string, r: FacadeRect, fill: string, ink: string): SvgNode =>
     el('rect', { 'data-part': part, x: lengthText(r.u0), y: lengthText(-r.top), width: lengthText(r.u1 - r.u0), height: lengthText(r.top - r.bottom), fill, stroke: ink, 'stroke-width': width('elevationOpening') })
   const newWork = (id: string | null): string | undefined => id !== null && phases?.get(id) === 'new' ? PHASE_COLOURS.new : undefined
-  const windowParts = (opening: FacadeOpening, hole: SvgNode, ink: string, wallFill: string): SvgNode => {
+  const windowParts = (opening: FacadeOpening, hole: SvgNode, ink: string, wallFill: string, glassFill: string): SvgNode => {
     const w = opening.window!
     const frameFill = newWork(opening.id) ?? look.colors.paper
     return el('g', { 'data-part': 'facade-window', 'data-id': opening.id, 'data-kind': w.kind }, [
       ...(w.head === null ? [] : [box('facade-window-head', w.head, wallFill, ink)]),
       hole,
-      ...w.lights.map((light) => box('facade-window-light', light, glass, ink)),
+      ...w.lights.map((light) => box('facade-window-light', light, glassFill, ink)),
       ...w.members.map((member) => box('facade-window-frame', member, frameFill, ink)),
       ...(w.sill === null ? [] : [box('facade-window-sill', w.sill, frameFill, ink)])
     ])
   }
 
+  // SHT-50: lines greyed and a wash by depth, and each face's shadows drawn with it.
+  const shade = shadowsByFace(facade, shadows)
   const faces = facade.faces.map((face, i) => {
-    const ink = face.tier === 2 ? look.colors.labelSoft : look.ink
+    const ink = depthInk(look, face.depth)
     // SHT-45: a face tinted by the use of the room behind its wall, when asked.
     // SHT-35: a wall face of a material in its tone and with its pattern (`facadeMaterials.ts`).
-    const wallFill = newWork(face.wall) ?? (face.wall === null ? undefined : tints?.get(face.wall)) ?? (face.curtain === undefined ? materials?.tone(i) ?? look.colors.room : glass)
+    const wallFill = newWork(face.wall) ?? (face.wall === null ? undefined : tints?.get(face.wall)) ?? (face.curtain === undefined ? materials?.tone(i) ?? depthFill(look, look.colors.room, face.depth) : glass)
     // VEW-49: a doorless opening is a void: a hole in the face's path, the wall's edges stepping
     // back to an inner edge (its reveals), and what stands behind it seen through it.
     const voids = face.openings.filter((o) => o.type === 'opening' && o.u0 >= face.u0 && o.u1 <= face.u1 && o.bottom >= face.bottom && o.top <= face.top)
@@ -245,7 +255,7 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
       if (opening.outline !== undefined) {
         return [el('path', { 'data-part': 'facade-opening', 'data-id': opening.id, 'data-type': opening.type, d: `M${opening.outline.map(([u, z]) => `${lengthText(u)},${lengthText(-z)}`).join('L')}Z`, fill: look.colors.window, stroke: ink, 'stroke-width': width('elevationOpening') })]
       }
-      if (opening.window !== undefined) return [windowParts(opening, rect, ink, wallFill)]
+      if (opening.window !== undefined) return [windowParts(opening, rect, ink, wallFill, depthFill(look, glass, face.depth))]
       if (!isVoid) return [rect]
       const w = opening.u1 - opening.u0
       const h = opening.top - opening.bottom
@@ -287,7 +297,8 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
         ...roofParts(face, ink),
         ...curtainWallNodes(face, ink, width('elevationOpening')),
         ...openings,
-        ...face.openings.flatMap((opening) => openingMarkNodes(opening, ink, width('elevationOpening'), lines.dash('above')))
+        ...face.openings.flatMap((opening) => openingMarkNodes(opening, ink, width('elevationOpening'), lines.dash('above'))),
+        ...shadowNodes(shade.get(i) ?? [])
       ],
       `face-${i}`
     )
@@ -460,7 +471,7 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   for (const face of facade.faces) if (face.wall !== null && uses?.get(face.wall) !== undefined) drawnUses.add(uses.get(face.wall)!)
   const tints = uses === null ? undefined : new Map([...uses].map(([wall, use]) => [wall, look.tints.uses[use]] as const))
   const materials = facadeMaterialDrawing(expanded, facade, look, view.width / width, options.paperScale, words)
-  const nodes = facadeScene(facade, look, view.width / width, options.paperScale, words, { ...(shown ?? METRES), decimal: words.decimal }, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits, tints, materials)
+  const nodes = facadeScene(facade, look, view.width / width, options.paperScale, words, { ...(shown ?? METRES), decimal: words.decimal }, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits, tints, materials, options.shadows ?? options.paperScale !== undefined)
   const floors = facade.levels.length
   const heading = options.heading === undefined ? null : elevationTitle(plan, facade, words, options.heading.scale)
   const title = heading ?? drawingText(words, floors === 1 ? 'drawing.facade.title.one' : 'drawing.facade.title.many', { facade: said(`drawing.facade.name.${facade.side}`), count: floors })

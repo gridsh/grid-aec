@@ -899,7 +899,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-118: three more, what roofPlanSameLine decides.
   // VEW-125: three more, what seatBlockGap decides.
   // CMD-109: six more, what pierNarrowest and headClearance decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [720, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [723, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1301,6 +1301,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and VEW-122 31: floor views (draw/floorViews.ts 10, mcp/floorViewSave.ts 15, mcp/viewTool.ts 2,
     // mcp/writeTools.ts 2, command/sheet.ts 1, sheet/sheetFile.ts 1, and the draw help's one sentence
     // grown in place), within the ceiling (odd/tasks/VEW-122.md).
+    // and SHT-50 3: what facadeToneDepth decides (geometry/tolerances.ts 3), within the ceiling
+    // (odd/tasks/SHT-50.md).
     expect(left).toBeLessThanOrEqual(3058)
   })
 

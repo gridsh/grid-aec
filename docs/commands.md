@@ -1595,6 +1595,16 @@ on the front plane, and lighter again the faces set back from it (by more than `
 [tolerances.md](tolerances.md)); doors, windows and the floor marks are the finest. A nearer face
 hides what stands behind it.
 
+Depth is drawn as tone too (SHT-50): the further a face stands behind the front, the greyer its
+lines and the darker the wash on it and its glass, full at `facadeToneDepth` back, so an
+extension in front of the house wall reads in front of it. A facade drawn at a paper scale (the
+sheet's elevations page, `grid_view` with `paperScale`) also carries its shadows, by the drawing
+convention of light from the upper left at 45 degrees, not the sun at the plan's place: a shadow
+falls as far down and to the right as what casts it stands in front, under the eaves, below a
+parapet, across a wall set back behind a nearer part, and in each door's and window's reveal at
+its head and left jamb, as deep as its frame stands in from the wall's face. The viewer's
+`facadePicture` takes `shadows` to draw them, or leave them out, at any scale.
+
 Every wall that turns toward the side and that no nearer face hides is drawn, with its doors and
 windows (VEW-25): the building's own outside walls, and on a floor with outdoor space the walls
 round it too: a porch's front under the porch's roof, a terrace's parapet, a stair enclosure
