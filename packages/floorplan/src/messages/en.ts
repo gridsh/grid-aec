@@ -3122,6 +3122,13 @@ export const en = {
   'edit.set.set': '{field} is {value} now on {parts}.',
   'edit.set.setWas': '{part}: {field} is {value} now, not {was}.',
 
+  // LVL-51: heights given from the plan's datum, in `grid_set` with `from datum`.
+  'edit.set.datum.line': 'The {field} of {given} m from the datum is {result} m above the level of floor {floor}, which stands at {level} m.',
+  'edit.set.datum.below': 'The {field} of {given} m is not above the level of floor {floor}, which stands at {level} m from the datum: a height from the datum must be higher than the floor it is over.',
+  'edit.set.datum.levels': 'The parts named stand at different levels from the datum ({levels} m), so one figure cannot be right for all of them: give the heights floor by floor.',
+  'edit.set.datum.nothing': 'from datum has no height to read: give a roof, a roofPart or a room\'s height in set.',
+  'edit.set.datum.notRoom': '{part} is not a room: from datum reads a roof\'s eaves and ridge, a roof part\'s height and a room\'s height, and a wall\'s or floor\'s height is set from its floor\'s level.',
+
   // CNT-50: the plan's own settings (`grid_set_plan`) and the site's name and address.
   'edit.site.name': "The site's name, as the person gives it: {name}.",
   'edit.site.address': "The site's address, kept as written and never looked up: {address}.",

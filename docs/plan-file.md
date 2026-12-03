@@ -755,6 +755,11 @@ on one even slope they tilt the one sheet as before. A plan with none of them re
 A floor may state its roof (LVL-6), and its walls and rooms are cut to it. Unstated, the roof is
 flat on the floor's walls, as above.
 
+The file always holds a roof's heights, a roof part's height and a room's `height` as metres above
+the floor's own level. A survey gives them from the ground; `grid_set` with `from: "datum"` takes
+each floor's level off the figures given from the plan's datum (0) and writes them as the file
+holds them, so the file has no second way of stating a height (LVL-51).
+
 ```json
 { "floors": [{ "id": "attic", "name": "Attic", "level": 1,
                "roof": { "shape": "gable", "eaves": 1.0, "ridge": 3.6, "ridgeRuns": "east-west",
