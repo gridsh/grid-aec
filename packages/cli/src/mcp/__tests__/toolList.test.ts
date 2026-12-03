@@ -127,6 +127,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * (an extension built across a side of the building).
  * WRT-98: every tool 100 more, to 61,600 (measured 61,560), and edit 100 more, to 33,300 (measured 33,269), for grid_square_scan's turn
  * onto the page or a given angle.
+ * ARE-132: grid_measure's route across the site and its speed fit under these ceilings (measured all 61,583, areas 8,200).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 61_600, view: 11_200, areas: 8_200, write: 10_300, edit: 33_300 }
 

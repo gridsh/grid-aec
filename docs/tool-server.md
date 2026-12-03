@@ -1219,6 +1219,24 @@ way is left, the answer says which rooms the plain way passed through. `compare`
 routes beside the one asked, each `from>to` by its plain way, and `shared` lists every route
 (`routes`, with `found`, `rooms` and `length`) and each room two or more of them pass with the
 routes that pass it, numbered from 1, the route asked first.
+ARE-132: a route across the site. With `to` one of the site's things (by id or its own label: a
+pool, a courtyard, a clubhouse drawn as a thing of its own), a building (by id or name), a room in
+another building or a door out, or with `room` (or `from`) a building or a door out, the route is
+walked out of the building, across the site and in again. Inside it is the route to outside, each
+way out on the ground weighed, to the outside face of its door; across the site along the centre
+lines of the paths, roads, streets, lanes and steps drawn by a line with a width, joined where they
+cross or one ends on another within half the wider one's width, straight from the door to the
+nearest of them and from the nearest of them to the edge of the place (or straight across the
+ground when the site has none, or when that is no longer); a room at the end is walked into from its
+nearest door out. Two rooms of one building that no way joins inside go out across the site too,
+when the site has a way to walk along, and the answer says so. The answer has `across: "site"`,
+`length` (the whole walk), `seconds` at `speed` (the call's `speed` in m/s, else Grid's own
+`walkingSpeed`, said so, `speedFrom` `asked` or `grid`), `leave` and `arrive` (the `door`, the
+`room`, the `building`, the `rooms` walked inside and their `length`; `arrive` is `{ thing }` for a
+site thing) and `site` (`length`, `offWays` walked off the paths, the `ways` in order, `straight`
+and the `points` walked). Lengths are on plan, the climb of a ramp or steps left out; fences,
+hedges and walls are not looked at off the paths. A building and a room in it, `x`, `y`, `via`,
+`floor`, `width` and `start=farthest point` are refused; `speed` on any other call is refused.
 
 With `to=outside` the way out is the way-out check's (ARE-18): it goes up or down the stairs the
 check reads (a stair the plan states, or stair rooms one over the other; never a lift) and out

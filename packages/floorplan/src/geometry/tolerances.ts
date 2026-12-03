@@ -25,8 +25,8 @@
 
 export type ToleranceKind = 'tolerance' | 'limit' | 'arithmetic'
 
-/** What an entry is in. A `ratio`, a `sine` and a `count` have no unit; `mm` is a lens's focal length (VEW-3); `%` a slope's percentage points (CNT-19); `minute` and `day` the steps the sun is worked out at (CNT-58). */
-export type ToleranceUnit = 'm' | 'm²' | 'mm' | 'degree' | 'radian' | 'sine' | 'ratio' | 'count' | '%' | 'minute' | 'day'
+/** What an entry is in. A `ratio`, a `sine` and a `count` have no unit; `mm` is a lens's focal length (VEW-3); `%` a slope's percentage points (CNT-19); `minute` and `day` the steps the sun is worked out at (CNT-58); `m/s` a walking speed (ARE-132). */
+export type ToleranceUnit = 'm' | 'm²' | 'mm' | 'degree' | 'radian' | 'sine' | 'ratio' | 'count' | '%' | 'minute' | 'day' | 'm/s'
 
 /** The kinds of building a limit can depend on, as the plan says it (`buildingKind`). */
 export type BuildingKind = 'any' | 'home' | 'hall'
@@ -2328,6 +2328,13 @@ export const TOLERANCES = {
     value: 1,
     unit: 'm',
     decides: 'The gap left between one queued vehicle and the next when a lane\'s capacity is counted and the call states none: Grid\'s own figure, said as Grid\'s own wherever it is used.',
+    basis: own
+  },
+  walkingSpeed: {
+    kind: 'limit',
+    value: 1.2,
+    unit: 'm/s',
+    decides: 'The walking speed a walk across the site is timed at when the call states none: Grid\'s own round figure for an unhurried walk, taken from no document, said as Grid\'s own wherever it is used (ARE-132).',
     basis: own
   },
   largeHallArea: {
