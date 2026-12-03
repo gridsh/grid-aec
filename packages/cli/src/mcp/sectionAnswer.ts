@@ -112,7 +112,9 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
           parts: [...new Set(built.layers.map((l) => `${l.part}\u0000${l.id}`))].map((key) => {
             const [part, id] = key.split('\u0000') as [string, string]
             const own = built.layers.filter((l) => l.part === part && l.id === id)
-            return { part, id, floor: own[0]!.floor, layers: own.map((l) => ({ kind: l.kind, thickness: l.thickness })) }
+            // SHT-65: a part layered from a build-up the plan states names it, and each layer its material.
+            const buildUp = own[0]!.buildUp
+            return { part, id, floor: own[0]!.floor, ...(buildUp === undefined ? {} : { buildUp }), layers: own.map((l) => ({ kind: l.kind, thickness: l.thickness, ...(l.material === undefined ? {} : { material: l.material }) })) }
           }),
           footings: built.footings.map((f) => ({ kind: f.kind, under: f.under, id: f.id, floor: f.floor, bottom: f.bottom })),
           ceilings: built.ceilings,

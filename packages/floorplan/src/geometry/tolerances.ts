@@ -1715,6 +1715,15 @@ export const TOLERANCES = {
       'to the edges of the cut (SHT-62). It only draws the section; it judges nothing.',
     basis: own
   },
+  buildUpAgree: {
+    kind: 'tolerance',
+    value: 0.001,
+    unit: 'm',
+    decides:
+      "A wall's or a slab's own thickness within this of its build-up's total agrees with it (SHT-65); " +
+      'further apart, the check says so.',
+    basis: own
+  },
   ceilingVoidLeast: {
     kind: 'tolerance',
     value: 0.1,

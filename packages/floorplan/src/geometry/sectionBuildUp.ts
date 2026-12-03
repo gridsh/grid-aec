@@ -22,8 +22,11 @@
  * - roof falls: on each flat roof cut, tapered insulation falling at `roofFall` from the middle of
  *   the cut to its edges, under the waterproofing.
  *
- * The plan states no build-up, footing or fall: they are Grid's typical take, said in `notes`. A
- * ceiling void is the room's own stated height. Pure, total and never throws.
+ * The plan states no footing or fall: they are Grid's typical take, said in `notes`. A ceiling void
+ * is the room's own stated height. SHT-65 (C35): a wall, slab or roof that names a build-up the plan
+ * holds (`buildUps.ts`) is layered from it instead, each layer its thickness's share of the
+ * build-up's total, so the layers still fill the part as cut, and carries its material; only the
+ * parts that name none are listed as Grid's typical take. Pure, total and never throws.
  */
 
 import type { FloorPlan } from './plan'
@@ -38,7 +41,9 @@ import { limit, tolerance } from './tolerances'
 import { metresText } from './rounding'
 import type { Vec2 } from './vec2'
 import { signedArea } from './vec2'
-import { english, num, said, withSentence, type Said } from '../messages/say'
+import { english, joined, name, num, said, withSentence, type Said } from '../messages/say'
+import type { BuildUp } from '../types/floorplan'
+import { roofBuildUp, slabBuildUp, wallBuildUp } from './buildUps'
 
 /** What a layer is made of, as the drawing paints it. `solid` is left as the cut is drawn. */
 export type BuildUpLayerKind = 'solid' | 'cavity' | 'insulation' | 'screed' | 'covering'
@@ -55,6 +60,10 @@ export interface SectionLayer {
   readonly ring: readonly Vec2[]
   /** How thick it is across its part, in metres: across a wall, square to a slab or roof's faces as cut. */
   readonly thickness: number
+  /** SHT-65: the build-up it is a layer of, by id, when the plan states one for its part. */
+  readonly buildUp?: string
+  /** SHT-65: its material, as the build-up names it. */
+  readonly material?: string
 }
 
 /** A membrane between two layers, or on top of a roof: a line across its part. */
@@ -122,7 +131,23 @@ export interface SectionBuildUp {
 }
 
 /** One step of a build-up: a layer and its share of the part's thickness, or a membrane between two. */
-type Step = { readonly kind: BuildUpLayerKind; readonly share: number } | { readonly kind: 'membrane' }
+type Step = { readonly kind: BuildUpLayerKind; readonly share: number; readonly material?: string } | { readonly kind: 'membrane' }
+
+/**
+ * SHT-65: a stated build-up as steps, each layer's share its thickness over the total; a membrane,
+ * or a layer with no thickness, a line. Null when it has no thickness at all.
+ */
+export function buildUpSteps(buildUp: Pick<BuildUp, 'layers'>): Step[] | null {
+  const total = buildUp.layers.reduce((sum, layer) => sum + layer.thickness, 0)
+  if (!(total > 0)) return null
+  return buildUp.layers.map((layer): Step => (layer.kind === 'membrane' || !(layer.thickness > 0) ? { kind: 'membrane' } : { kind: layer.kind ?? 'solid', share: layer.thickness / total, material: layer.material }))
+}
+
+/** A part's steps: its stated build-up's, else Grid's typical ones, with the build-up's id when stated. */
+function stepsOf(stated: BuildUp | null, typical: readonly Step[]): { steps: readonly Step[]; buildUp: string | null } {
+  const own = stated === null ? null : buildUpSteps(stated)
+  return own === null ? { steps: typical, buildUp: null } : { steps: own, buildUp: stated!.id }
+}
 
 /**
  * Grid's typical build-ups, each from the outside face of a wall, or the top of a slab or roof,
@@ -183,9 +208,14 @@ function workOutBuildUp(stated: FloorPlan, section: PlanSection): SectionBuildUp
   const layers: SectionLayer[] = []
   const membranes: SectionMembrane[] = []
   const layered = new Set<string>()
+  // SHT-65: the parts layered from a build-up the plan states.
+  const own = new Set<string>()
+  /** What a layer carries of a stated build-up. */
+  const statedOf = (buildUp: string | null, step: Step): { buildUp?: string; material?: string } =>
+    buildUp === null ? {} : { buildUp, ...('material' in step && step.material !== undefined ? { material: step.material } : {}) }
 
   /** A slab's or roof's band, layered top down along its two sides. */
-  const layerBand = (part: SectionPart & { kind: BuildUpPartKind }, ring: readonly Vec2[], build: readonly Step[], skipTopMembrane = false): void => {
+  const layerBand = (part: SectionPart & { kind: BuildUpPartKind }, ring: readonly Vec2[], { steps: build, buildUp }: { steps: readonly Step[]; buildUp: string | null }, skipTopMembrane = false): void => {
     const sides = bandSides(ring)
     if (sides === null) return
     const { left, right } = sides
@@ -203,14 +233,14 @@ function workOutBuildUp(stated: FloorPlan, section: PlanSection): SectionBuildUp
       }
       const [tl, tr] = at(share)
       const [bl, br] = at(share + step.share)
-      layers.push({ part: part.kind, id: part.id, floor: part.floor, kind: step.kind, ring: [bl, br, tr, tl], thickness: snap(step.share * thick) })
+      layers.push({ part: part.kind, id: part.id, floor: part.floor, kind: step.kind, ring: [bl, br, tr, tl], thickness: snap(step.share * thick), ...statedOf(buildUp, step) })
       share += step.share
     }
-    layered.add(`${part.kind}\u0000${part.id}`)
+    ;(buildUp === null ? layered : own).add(`${part.kind}\u0000${part.id}`)
   }
 
   /** A wall's ring, layered across from its outside face (`outsideLeft`: the face at its least x). */
-  const layerWall = (part: SectionPart, ring: readonly Vec2[], build: readonly Step[], outsideLeft: boolean): void => {
+  const layerWall = (part: SectionPart, ring: readonly Vec2[], { steps: build, buildUp }: { steps: readonly Step[]; buildUp: string | null }, outsideLeft: boolean): void => {
     const xs = xsOf(ring)
     const ys = ysOf(ring)
     const [x0, x1] = [Math.min(...xs), Math.max(...xs)]
@@ -228,10 +258,10 @@ function workOutBuildUp(stated: FloorPlan, section: PlanSection): SectionBuildUp
       if (cut === null) continue
       for (const piece of piecesAsRings(cut)) {
         if (piece.holes.length > 0 || !(Math.abs(signedArea(piece.outline)) > 0)) continue
-        layers.push({ part: 'wall', id: part.id, floor: part.floor, kind: step.kind, ring: piece.outline.map((p) => ({ x: snap(p.x), y: snap(p.y) })), thickness: snap(step.share * width) })
+        layers.push({ part: 'wall', id: part.id, floor: part.floor, kind: step.kind, ring: piece.outline.map((p) => ({ x: snap(p.x), y: snap(p.y) })), thickness: snap(step.share * width), ...statedOf(buildUp, step) })
       }
     }
-    layered.add(`wall\u0000${part.id}`)
+    ;(buildUp === null ? layered : own).add(`wall\u0000${part.id}`)
   }
 
   // The walls: by their kind, and the side the section says is outside.
@@ -241,11 +271,15 @@ function workOutBuildUp(stated: FloorPlan, section: PlanSection): SectionBuildUp
     if (wall === undefined) continue
     const outsideKnown = part.outside === 'left' || part.outside === 'right'
     const kind = wall.kind ?? (outsideKnown ? 'exterior' : 'interior')
-    if (kind === 'separating') {
-      for (const ring of part.rings) layerWall(part, ring, BUILD_UPS.separatingWall, true)
+    // SHT-65: a wall of any kind that states its build-up is layered from it, from its outside face.
+    const stated = wallBuildUp(plan, wall)
+    if (stated !== null && buildUpSteps(stated) !== null) {
+      for (const ring of part.rings) layerWall(part, ring, stepsOf(stated, []), part.outside !== 'right')
+    } else if (kind === 'separating') {
+      for (const ring of part.rings) layerWall(part, ring, stepsOf(null, BUILD_UPS.separatingWall), true)
     } else if (kind === 'exterior' || outsideKnown) {
       const build = wall.thickness >= limit('buildUpCavityWall') - none ? BUILD_UPS.cavityWall : BUILD_UPS.insulatedWall
-      for (const ring of part.rings) layerWall(part, ring, build, part.outside !== 'right')
+      for (const ring of part.rings) layerWall(part, ring, stepsOf(null, build), part.outside !== 'right')
     }
   }
 
@@ -254,7 +288,7 @@ function workOutBuildUp(stated: FloorPlan, section: PlanSection): SectionBuildUp
     if (part.kind !== 'slab') continue
     const slab = slabOf(part.floor)
     if (slab === null) continue
-    const build = slab.kind === 'base' ? BUILD_UPS.groundSlab : BUILD_UPS.upperSlab
+    const build = stepsOf(slabBuildUp(plan, part.floor), slab.kind === 'base' ? BUILD_UPS.groundSlab : BUILD_UPS.upperSlab)
     for (const ring of part.rings) {
       const xs = xsOf(ring)
       const ys = ysOf(ring)
@@ -272,10 +306,11 @@ function workOutBuildUp(stated: FloorPlan, section: PlanSection): SectionBuildUp
       const sides = bandSides(ring)
       if (sides === null) continue
       const flat = Math.abs(sides.left.high - sides.right.high) <= level && Math.abs(sides.left.low - sides.right.low) <= level
-      const own = part.id === part.floor
+      const ownRoof = part.id === part.floor
       // A flat roof's waterproofing goes over its falls, so its top membrane is drawn there.
-      const withFalls = flat && own
-      layerBand(part as SectionPart & { kind: 'roof' }, ring, flat ? BUILD_UPS.flatRoof : BUILD_UPS.slopedRoof, withFalls)
+      const withFalls = flat && ownRoof
+      // SHT-65: the roof over its floor takes the floor's roof build-up; a canopy or other roof part, Grid's.
+      layerBand(part as SectionPart & { kind: 'roof' }, ring, stepsOf(ownRoof ? roofBuildUp(plan, part.floor) : null, flat ? BUILD_UPS.flatRoof : BUILD_UPS.slopedRoof), withFalls)
       if (!withFalls) continue
       const { left, right } = sides
       const mid = (left.x + right.x) / 2
@@ -373,7 +408,10 @@ function workOutBuildUp(stated: FloorPlan, section: PlanSection): SectionBuildUp
     notes.push(withSentence({ kind, ids, words: english(sentence) }, sentence))
   }
   const layeredIds = [...new Set([...layered].map((k) => k.split('\u0000')[1]!))]
-  if (layers.length > 0) note('build-up', layeredIds, said('drawing.section.taken.buildUp'))
+  // SHT-65: with any part layered from its own build-up, only the others are Grid's typical take, by id.
+  if (layers.some((layer) => layer.buildUp === undefined)) {
+    note('build-up', layeredIds, own.size === 0 ? said('drawing.section.taken.buildUp') : said('drawing.section.taken.buildUp.others', { ids: joined(layeredIds.map(name), 'join.comma') }))
+  }
   if (footings.length > 0) {
     const ids = [...new Set(footings.map((f) => f.id))]
     const beams = footings.some((f) => f.kind === 'beam')

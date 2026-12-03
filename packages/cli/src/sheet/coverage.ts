@@ -92,6 +92,9 @@ export const SHEET_COVERAGE = {
   // grid_takeoff, not on the sheet yet. SHT-46: the finishes a room takes from its type are on the
   // client sheet's finishes pages, as grid_schedule of=finishes gives them.
   types: { shown: 'tabled' },
+  // SHT-65 (C35): a build-up the plan states is drawn in the sections' cut walls, slabs and roofs,
+  // layer by layer; its quantities are in grid_takeoff.
+  buildUps: { shown: 'drawn' },
   // CNT-16: the columns are drawn on each floor's plan by `drawPlan`, cut through as the walls are,
   // stand in the 3D still, and come off the room table's areas (`planAreas`). The structural grid
   // is drawn on each floor's plan with its lines' names and its spacing dimensioned.

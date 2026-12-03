@@ -294,7 +294,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-45: six more, a ramp's profile, its stretches and their fields.
   // CMD-124: two more, grid_sweep_rooms' variant and variants.
   // CMD-122: two more, a wish's document and drawn_otherwise.
-  'packages/cli/src/mcp/outputFields.ts': [537, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [542, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -940,7 +940,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-47: twelve more, the refusals of a dome's, a barrel vault's and a tower's fields.
   // SHT-63: eight more, a facade part's schema refusals and the most parts one floor lists.
   // VEW-139: two more, a palette's refusals (C38).
-  'packages/floorplan/src/types/floorplan.ts': [117, 'notYet'],
+  // SHT-65: one more, a build-up layer's refusal.
+  'packages/floorplan/src/types/floorplan.ts': [118, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],
@@ -1245,6 +1246,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and SHT-64 5: grid sheet's --include, its refusals and grid_sheet's include (command/sheet.ts 1,
     // sheet/sheetFile.ts 2, mcp/writeTools.ts 2), within the ceiling (odd/tasks/SHT-64.md).
     // and SHT-62 13: what the section's build-up and footing sizes decide (geometry/tolerances.ts 13), within the ceiling (odd/tasks/SHT-62.md).
+    // and SHT-65 1: a build-up layer's refusal (types/floorplan.ts 1), within the ceiling (odd/tasks/SHT-65.md).
     expect(left).toBeLessThanOrEqual(3058)
   })
 
