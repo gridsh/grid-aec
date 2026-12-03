@@ -1043,6 +1043,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-139: one more, a wall's replaces.
   // CNT-69: five more, an item's hollow, its depth, water, coping and outline.
   // CNT-73: fourteen more, an item's run, its legs, units, worktop, plinth and cornice.
+  // ARE-130: one more, a site thing's piles.
   'packages/floorplan/src/types/planDescriptions.ts': [592, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],

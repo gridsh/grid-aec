@@ -538,6 +538,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'SiteThing.risers': 'Steps only: how many risers, when you state it.',
   'SiteThing.sides': 'A retaining wall only: the ground\'s level on each of its sides.',
   'SiteThing.depth': 'A pool only: how deep it is under its level, in metres.',
+  'SiteThing.piles': 'True when a deck, paving, courtyard, path, steps, pergola or bike store stands on piles over water, not on the ground.',
   'RetainedSides.left': 'The ground\'s level on its left, looking from its first point to its second.',
   'RetainedSides.right': 'The ground\'s level on its right, looking from its first point to its second.',
   'WaterBody.id': ID,
