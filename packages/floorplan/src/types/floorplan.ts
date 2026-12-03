@@ -470,6 +470,19 @@
  *   Ids a type names that are no floor, room or part are left out, never refused. Optional and
  *   never defaulted: a plan with none reads and changes exactly as before (version 1).
  *
+ * C35 · Build-ups a plan states, layer by layer (SHT-65)
+ *   A plan MAY hold named `buildUps`: each an id, a name and its `layers` in order, each a
+ *   `material` by the person's own name, a `thickness` in metres and MAY state its `kind`
+ *   (`solid`, unstated; `cavity`, `insulation`, `screed`, `covering` or `membrane`). A wall's
+ *   layers run from its outside face in, a slab's and a roof's from the top down. Only a membrane
+ *   MAY be 0 thick. A wall names one in `buildUp`, else takes its wall type's (`buildUp` on a type,
+ *   C24); a floor names the build-up of the slab it stands on in `slabBuildUp` and of the roof over
+ *   it in `roofBuildUp`. Nothing is filled in from a build-up: the part's own thickness (a wall's,
+ *   a floor's `slab`, else Grid's) is the one drawn and stacked, the layers are drawn as their
+ *   shares of it, and the check says when the two disagree. The take-off measures each layer at
+ *   its own thickness. An id no build-up has is said and read as none, never refused. Optional and
+ *   never defaulted: a plan with none reads exactly as before (version 1).
+ *
  * C37 · Ellipse and free-curve walls (ARE-133)
  *   A wall MAY be part of an ellipse, `ellipse`: its `centre`, its two `radii` (the first along
  *   the direction `turn` degrees counter-clockwise from +X, the second across it), and the angles
@@ -495,19 +508,6 @@
  *   value it leaves out keeps Grid's own colour, and colours a call gives in its place are used
  *   instead. One palette a field. A list that cannot be read is read as unstated, never refused.
  *   Optional and never defaulted: a plan with none draws exactly as before (version 1).
- *
- * C35 · Build-ups a plan states, layer by layer (SHT-65)
- *   A plan MAY hold named `buildUps`: each an id, a name and its `layers` in order, each a
- *   `material` by the person's own name, a `thickness` in metres and MAY state its `kind`
- *   (`solid`, unstated; `cavity`, `insulation`, `screed`, `covering` or `membrane`). A wall's
- *   layers run from its outside face in, a slab's and a roof's from the top down. Only a membrane
- *   MAY be 0 thick. A wall names one in `buildUp`, else takes its wall type's (`buildUp` on a type,
- *   C24); a floor names the build-up of the slab it stands on in `slabBuildUp` and of the roof over
- *   it in `roofBuildUp`. Nothing is filled in from a build-up: the part's own thickness (a wall's,
- *   a floor's `slab`, else Grid's) is the one drawn and stacked, the layers are drawn as their
- *   shares of it, and the check says when the two disagree. The take-off measures each layer at
- *   its own thickness. An id no build-up has is said and read as none, never refused. Optional and
- *   never defaulted: a plan with none reads exactly as before (version 1).
  */
 import { z } from 'zod'
 import { limit, tolerance } from '../geometry/tolerances'
