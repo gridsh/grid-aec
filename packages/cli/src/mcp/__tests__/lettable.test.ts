@@ -125,6 +125,7 @@ describe('CMD-92: grid_compare says no bedrooms of a plan with none', () => {
     const reply = await ok('grid_compare', { plans: ['shop.json', 'tower.json'] })
     expect(reply.text).not.toContain('0 bedrooms')
     expect(reply.text).not.toContain('0 beds')
-    expect(reply.text).toMatch(/A: .*; \d+ rooms\. By use/)
+    // CMD-126 puts each option's openings, bays and columns after its rooms.
+    expect(reply.text).toMatch(/A: .*; \d+ rooms; (no openings|\d+ openings)/)
   })
 })
