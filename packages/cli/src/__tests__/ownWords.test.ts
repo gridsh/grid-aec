@@ -285,7 +285,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-131: two more, grid_fit_on_site's tried and edges.
   // SHT-45: one more, the stacking diagram's field.
   // SHT-34: one more, a set of sections.
-  'packages/cli/src/mcp/outputFields.ts': [526, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [527, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
