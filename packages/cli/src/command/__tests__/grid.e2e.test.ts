@@ -685,8 +685,5 @@ describe('the built file', () => {
     // (1,705,278 bytes), again with no new dependency, and the cards still to merge (what a place
     // sees, the curve edits) add more. Set once with room for them; raised on purpose, as CMD-58 says.
     expect(statSync(bundle).size).toBeLessThan(1_800_000)
-    // 1,500 kB since VEW-122: main stood at 1,398,406 bytes when floor views (their file, the save,
-    // the picture turned) took it to 1,425,727, with no new dependency; the cards still to merge
-    // take it further. Raised on purpose, as CMD-58 says.
   })
 })

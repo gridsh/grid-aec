@@ -612,7 +612,6 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
       // VEW-3: a saved view is the 3D model through its camera.
       threeD: parsed.values.has('--3d') || (parsed.values.has('--view') && floorView === undefined),
       ...(floorView === undefined ? { view: textOf(parsed, '--view') } : { floorView }),
-      view: textOf(parsed, '--view'),
       from: textOf(parsed, '--from'),
       tilt: textOf(parsed, '--tilt'),
       distance: textOf(parsed, '--distance'),

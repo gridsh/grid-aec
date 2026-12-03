@@ -421,11 +421,20 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     ? buildingPictureFrame(loaded.plan, { look, ...labels, ...site, ...(buildingTrace ? { trace: buildingTrace } : {}) })
     : undefined
   const options = { floor, look, faults, ...labels, ...site, ...(trace?.picture ? { trace: trace.picture } : {}), ...(frame ? { frame } : {}) }
+  // VEW-122: a floor view's own annotations only, and its turn.
+  const shownPlan = request.floorView === undefined ? loaded.plan : viewedPlan(loaded.plan, request.floorView)
   // VEW-105: at a paper scale, on a paper, with its band; refused, naming what fits, when the paper is too small.
   const paper = paperAskOf(request)
-  const onPaper = paper === null ? null : paperPicture(loaded.plan, options, paper)
-  const picture = onPaper?.picture ?? planPicture(loaded.plan, options)
-  return { ...await render(picture, 'plan'), undecidedDoors: picture.undecidedDoors, traceNote: trace?.line ?? null, paperNote: onPaper === null ? null : planPaperLines(onPaper, request.png ? scale : 1).join(' ') }
+  const onPaper = paper === null ? null : paperPicture(shownPlan, options, paper)
+  const picture = onPaper?.picture ?? planPicture(shownPlan, options)
+  const paperNote = onPaper === null ? null : planPaperLines(onPaper, request.png ? scale : 1).join(' ')
+  const turn = request.floorView?.turn ?? 0
+  if (turn !== 0) {
+    const turned = await render(turnedPicture(picture, turn, { keepWidth: true }), 'plan')
+    const centre = { x: picture.view.x + picture.view.width / 2, y: -(picture.view.y + picture.view.height / 2) }
+    return { ...turned, pixelToMetres: turnedTransform(turned.pixelToMetres!, centre, turn), undecidedDoors: picture.undecidedDoors, traceNote: trace?.line ?? null, paperNote }
+  }
+  return { ...await render(picture, 'plan'), undecidedDoors: picture.undecidedDoors, traceNote: trace?.line ?? null, paperNote }
 }
 
 /** VEW-105: a floor plan on a paper, a paper too small refused as the command refuses. */
@@ -459,14 +468,6 @@ function paintedShow(loaded: LoadedPlan, request: DrawRequest, floor: string): D
     if (error instanceof QueryRefused) throw new UsageError(error.message)
     throw error
   }
-  // VEW-122: a floor view's own annotations only, and its turn.
-  const shownPlan = request.floorView === undefined ? loaded.plan : viewedPlan(loaded.plan, request.floorView)
-  const picture = planPicture(shownPlan, { floor, look, faults, ...labels, ...site, ...(trace?.picture ? { trace: trace.picture } : {}), ...(frame ? { frame } : {}) })
-  const turn = request.floorView?.turn ?? 0
-  if (turn !== 0) {
-    const turned = await render(turnedPicture(picture, turn, { keepWidth: true }), 'plan')
-    const centre = { x: picture.view.x + picture.view.width / 2, y: -(picture.view.y + picture.view.height / 2) }
-    return { ...turned, pixelToMetres: turnedTransform(turned.pixelToMetres!, centre, turn), undecidedDoors: picture.undecidedDoors, traceNote: trace?.line ?? null }
 }
 
 /** ARE-15 and SHT-27: the marks asked for, with the schedules' and the access measurements' added from the plan read. */
