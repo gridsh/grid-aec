@@ -110,9 +110,10 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * shared_coefficient (a flat's share of the common parts in China).
  * VEW-119: grid_change_opening's set fits under these ceilings (measured all 59,468, edit 32,067).
  * SHT-32: grid_sheet's works layout fits under these ceilings (measured all 59,470).
- * CMD-94: MEASURE-ME
+ * CMD-94: every tool 100 more, to 59,600 (measured 59,543), and areas 100 more, to 7,500 (measured 7,407), for grid_count's then_by
+ * and per and the colouring by any fact.
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_500, view: 11_200, areas: 7_400, write: 10_300, edit: 32_100 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 59_600, view: 11_200, areas: 7_500, write: 10_300, edit: 32_100 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {
