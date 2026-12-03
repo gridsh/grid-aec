@@ -287,9 +287,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-130: two more, the gross area figure and its shared_coefficient.
   // CMD-128: three more, a bay target's floor and kind.
   // CMD-129: four more, the target mix's arguments.
-  'packages/cli/src/mcp/briefTool.ts': [114, 'tools'],
+  // CMD-122: two more, a wish's document and drawn_otherwise.
+  'packages/cli/src/mcp/briefTool.ts': [116, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
-  'packages/cli/src/mcp/briefTool.ts': [112, 'tools'],
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
   // CMD-82: two more, stage's description and its refusal beside since.
