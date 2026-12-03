@@ -234,6 +234,7 @@ const translated: Partial<Record<keyof typeof en, string>> = {
   'sheet.netArea': 'Surface nette',
   'sheet.notKnown': 'non connu',
   'sheet.figure.clearHeight': 'hauteur libre',
+  'sheet.figure.clearToStructure': 'hauteur libre sous la structure',
   'sheet.figure.floorToFloor': 'hauteur d’étage',
   'sheet.figure.net': 'surface nette',
   'sheet.figure.grossInternal': 'surface intérieure brute',

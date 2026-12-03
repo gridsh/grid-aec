@@ -358,8 +358,8 @@ type P = readonly [number, number]
 /** A wall as the text writes it into the file: no height when the text states none (WRT-6). */
 type WrittenWall = Omit<Wall, 'height' | 'unstated'> & { height?: number }
 
-/** The floor's fields a `raw floor` line may hold: LVL-6's roof and parapet, BRF-4's outline, homes and parking. */
-export const RAW_FLOOR_KEYS: readonly string[] = ['roof', 'parapet', 'outline', 'homes', 'parking']
+/** The floor's fields a `raw floor` line may hold: LVL-6's roof and parapet, BRF-4's outline, homes and parking, and SHT-36's clear height. */
+export const RAW_FLOOR_KEYS: readonly string[] = ['roof', 'parapet', 'outline', 'homes', 'parking', 'clearHeight']
 
 /** WRT-68: the kinds a `raw` line takes, written after it in small letters. */
 const RAW_KINDS: readonly string[] = ['wall', 'room', 'opening', 'floor', 'stair', ...RAW_ITEM_KINDS, 'bay', 'ramp', 'note', 'sketch', 'column', 'grid', 'taped']

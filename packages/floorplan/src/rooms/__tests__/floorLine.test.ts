@@ -134,6 +134,16 @@ describe('the read-back', () => {
     expect(parseFloorPlan(again.plan).floors!.map((f) => f.level)).toEqual([0, 0.25])
   })
 
+  it('gives a floor\'s clear height in raw floor, and loses nothing (SHT-36)', () => {
+    const plan = parseFloorPlan(compileRoomsText(`floor g "Ground" level 0\n${ROOM}\nfloor u "Up" level 1\n${ROOM}`).plan)
+    const eaves: FloorPlan = { ...plan, floors: plan.floors!.map((f) => (f.id === 'u' ? { ...f, clearHeight: 2.1 } : f)) }
+    const reading = readRoomsText(eaves)
+    expect(reading.text).toContain('raw floor {"clearHeight":2.1}')
+    const again = compileRoomsText(reading.text)
+    expect(again.problems).toEqual([])
+    expect(parseFloorPlan(again.plan).floors!.map((f) => f.clearHeight)).toEqual([undefined, 2.1])
+  })
+
   it('writes an unnamed floor back as it reads', () => {
     const plan = parseFloorPlan(compileRoomsText(`floor ground\n${ROOM}`).plan)
     const again = compileRoomsText(readRoomsText(plan).text)

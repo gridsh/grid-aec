@@ -862,7 +862,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-43: six more, a room's rake and the rake's front, rows, rowDepth, rise and start.
   // ARE-133: eleven more, a wall's ellipse, spline and polyline and their fields.
   // SHT-30: two more, a glazed wall type's mullion and transom spacing.
-  'packages/floorplan/src/types/planDescriptions.ts': [502, 'agent'],
+  // SHT-36: two more, a floor's and a room's clear height.
+  'packages/floorplan/src/types/planDescriptions.ts': [504, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
