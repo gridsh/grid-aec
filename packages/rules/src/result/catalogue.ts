@@ -412,6 +412,9 @@ export const CODES = {
   'wall/through-floor': {},
   'wall/unknown-floor': {},
   'wall/kind-differs': {},
+  // CMD-139 (C40): a new wall's replaces that cannot hold, and one naming a wall that stays.
+  'wall/replaces': {},
+  'wall/replaces-standing': {},
   'wall/ends-in-opening': {},
   'wall/size-question': {},
   'wall/short': {},

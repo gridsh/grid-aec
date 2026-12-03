@@ -64,7 +64,8 @@ import { openingSetAt } from './openingSet'
 import { DOOR_KINDS, WINDOW_KINDS } from '../types/floorplan'
 import { expandPatterns, needsExpanding } from './patterns'
 import type { PlanState } from './phases'
-import { idsInPhase, phaseClashes, planHasPhases, planInState } from './phases'
+import { idsInPhase, phaseClashes, phaseReading, planHasPhases, planInState } from './phases'
+import { replacesProblems } from './replaces'
 import { roofCover } from './roofCover'
 import { headLow, openingHead } from './roofOpenings'
 import { dormerPlace, floorRoofShape, risesToRoof, roofOverWall, rooflightPlace, topBetween, wallPeak, wallTopProfile } from './roofs'
@@ -1473,8 +1474,13 @@ function validated(plan: FloorPlan, index: PlanIndex, options: ValidateOptions):
     const result = validatePlan(expanded.plan, undefined, options)
     return { issues: [...expanded.issues, ...result.issues], broken: result.broken }
   }
-  if (options.state === undefined && planHasPhases(plan)) return validatePhases(plan, options)
-  const issues: Issue[] = []
+  // CMD-139 (C40): a new wall's `replaces`, checked once, on the plan as written.
+  const replacing = options.state === undefined ? replacesProblems(plan.walls, phaseReading(plan).wall).map((p) => issue('wall', p.wall, p.code, p.said, p.severity)) : []
+  if (options.state === undefined && planHasPhases(plan)) {
+    const phased = validatePhases(plan, options)
+    return replacing.length === 0 ? phased : { ...phased, issues: [...replacing, ...phased.issues] }
+  }
+  const issues: Issue[] = [...replacing]
   const broken = new Set<string>()
   // MSG-6: a wall the reader left out is not in the plan; what rests on it is left out with it.
   // An id a part of the plan still has is not one of them.

@@ -106,6 +106,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Wall.properties': PROPERTIES,
   'Wall.identity': IDENTITY,
   'Wall.phase': PHASE,
+  'Wall.replaces': 'On a new wall, the id of the wall it takes the place of, one that stands before the work and is demolished. In the same place, the wall is rebuilt there and the rooms and doors on it stand before and after the work; elsewhere, it replaces the old wall in the comparison and take-off of the work.',
   'Wall.beyond': 'What lies past its side where no room is drawn, along every stretch with a room on one side only: outside, common (a part of the building not drawn), neighbour (another home or property) or host.',
   'Wall.retains': 'The wall holds earth back on this side, left or right, seen from its start to its end. How much it holds is worked out from the ground.',
   'Wall.underpinning': 'How far below its foot the wall is carried down by underpinning, in metres. Drawn in a section as a part of its own. Left out, none.',

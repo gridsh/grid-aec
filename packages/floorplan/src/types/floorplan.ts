@@ -517,6 +517,16 @@
  *   value it leaves out keeps Grid's own colour, and colours a call gives in its place are used
  *   instead. One palette a field. A list that cannot be read is read as unstated, never refused.
  *   Optional and never defaulted: a plan with none draws exactly as before (version 1).
+ * C40 · A new wall that names the wall it replaces (CMD-139)
+ *   A new wall (C16) MAY state `replaces`: the id of the wall it takes the place of, one that
+ *   stands before the work and is demolished. The pair it states is read before any pairing by
+ *   place: where the two stand in one place (CMD-88's reading), the wall is rebuilt there and what
+ *   stands against it stands before and after the work; where they do not, the old wall is taken
+ *   down and the new one replaces it, and a comparison of the work reads them as one wall. A
+ *   `replaces` that names no wall, the wall itself, a new wall or a wall another wall already
+ *   names, or one stated on a wall that is not new, is an error; one naming a wall that stays
+ *   (existing) is a warning. Optional and never defaulted: a plan with none reads exactly as
+ *   before (version 1).
  */
 import { z } from 'zod'
 import { limit, tolerance } from '../geometry/tolerances'
@@ -1452,6 +1462,8 @@ export const WallSchema = z.preprocess(
       identity: IdentitySchema.optional(),
       // CNT-10 (C16): what the work does to it. Optional and never defaulted (version 1).
       phase: PhaseSchema.optional(),
+      // CMD-139 (C40): the wall a new wall takes the place of, by id. Optional and never defaulted (version 1).
+      replaces: text('id').pipe(z.string().min(1)).optional(),
       // CNT-6 (C23): what lies past its side with no room drawn on it, along every stretch with a
       // room on one side only. Optional and never defaulted (version 1).
       beyond: BeyondWallSchema.optional(),
