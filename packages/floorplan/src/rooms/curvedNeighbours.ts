@@ -82,10 +82,9 @@ function sidesOf(room: CurveRoom): Side[] {
   return out
 }
 
-/** How far a room's side and a curve stand apart: one wall at most (`reach`), and the half outside wall a room's corner takes at each end of a straight stretch (`clear`). */
+/** How far a room's side and a curve stand apart: one wall at most (`reach`). */
 export interface CurveGap {
   readonly reach: number
-  readonly clear: number
 }
 
 const middle = (f: Side): P => [(f.p[0] + f.q[0]) / 2, (f.p[1] + f.q[1]) / 2]
@@ -96,11 +95,16 @@ function across(f: Side, e: Side): { d: number; s: number } {
   return { d: dot(sub(m, e.p), e.n), s: dot(sub(m, e.p), e.u) }
 }
 
-/** Whether piece `f` faces side `e` (turned from it less than it faces it) at a slant, one wall off it, along it. */
+/**
+ * Whether piece `f` faces side `e` (turned from it less than it faces it) at a slant, one wall off
+ * it, along it: any of the piece beside the side, so a room past a straight stretch by less than
+ * half a piece is met as one further past (WRT-117).
+ */
 function touches(f: Side, e: Side, reach: number): boolean {
   if (-dot(f.n, e.n) <= Math.abs(cross(f.n, e.n)) || Math.abs(cross(f.u, e.u)) <= tolerance('noTurn')) return false
-  const { d, s } = across(f, e)
-  return d > 0 && d <= reach && s > tolerance('noLength') && s < e.L - tolerance('noLength')
+  const { d } = across(f, e)
+  const [s0, s1] = [dot(sub(f.p, e.p), e.u), dot(sub(f.q, e.p), e.u)]
+  return d > 0 && d <= reach && Math.min(Math.max(s0, s1), e.L) - Math.max(Math.min(s0, s1), 0) > tolerance('noLength')
 }
 
 function inside(poly: readonly P[], pt: P): boolean {
@@ -126,7 +130,10 @@ function filled(f: Side, e: Side, reach: number, rooms: readonly CurveRoom[]): b
   return rooms.some((r) => inside(r.poly, gap))
 }
 
-/** The curved room's straight side facing side `e` of the other room within `reach`, nearest `at`, less `clear` at each end. */
+/**
+ * The curved room's straight side facing side `e` of the other room within `reach`, nearest `at`,
+ * its whole length: a room as long as it, its corners where the curves start, shares it (WRT-117).
+ */
 function stretchFacing(sides: readonly Side[], e: Side, at: P, gap: CurveGap): CurveTouch['stretch'] {
   let best: { side: Side; d: number } | null = null
   for (const g of sides) {
@@ -136,10 +143,9 @@ function stretchFacing(sides: readonly Side[], e: Side, at: P, gap: CurveGap): C
     const d = Math.min(dist(g.p, at), dist(g.q, at))
     if (best === null || d < best.d) best = { side: g, d }
   }
-  // Clear of the curve at each end by what a room's corner there takes.
-  if (best === null || best.side.L <= 2 * gap.clear) return null
-  const { p, u, L } = best.side
-  return { from: [p[0] + u[0] * gap.clear, p[1] + u[1] * gap.clear], to: [p[0] + u[0] * (L - gap.clear), p[1] + u[1] * (L - gap.clear)], length: L - 2 * gap.clear }
+  if (best === null) return null
+  const { p, q, L } = best.side
+  return { from: p, to: q, length: L }
 }
 
 const pointWord = (p: P): string => `${metres(p[0])},${metres(p[1])}`

@@ -4544,7 +4544,7 @@ class Compiler {
       }
     }
     this.checkOverlaps(rooms)
-    this.checkBesideCurves(rooms, fl)
+    this.checkBesideCurves(rooms)
     const maxT = tolerance('roomsWallWidest')
     const wallSayAt = (e: Edge, f: Edge): WallSay | undefined => {
       if (fl.betweenSide.size === 0) return fl.between.get(pairKey(e.room.id, f.room.id))
@@ -5398,8 +5398,8 @@ class Compiler {
   }
 
   /** WRT-116: a room meeting a curved room's curve with a side not on it, refused with where to place it and how to share the curve (`curvedNeighbours.ts`). */
-  private checkBesideCurves(rooms: RoomDraft[], fl: FloorDraft): void {
-    for (const touch of curveTouches(rooms, { reach: tolerance('roomsWallWidest'), clear: fl.rule.outside / 2 })) {
+  private checkBesideCurves(rooms: RoomDraft[]): void {
+    for (const touch of curveTouches(rooms, { reach: tolerance('roomsWallWidest') })) {
       const { curved, other, at, stretch, follows } = touch
       const line = Math.max(curved.line, other.line)
       const xy = (p: readonly [number, number], k: 'x' | 'y'): ReturnType<typeof num> => num(f2(p[k === 'x' ? 0 : 1]))
@@ -5531,6 +5531,9 @@ class Compiler {
     // nearly in line, neither is a wall the other's end stands in.
     const pieceKey = (w: DerivedWall): string | null => (w.raws.every((r) => r.turned === true) ? pairKey(w.raws[0]!.rooms[0]!.id, w.raws[0]!.rooms[1]!.id) : null)
     const pieces = (w: DerivedWall, o: DerivedWall): boolean => pieceKey(w) !== null && pieceKey(w) === pieceKey(o)
+    // WRT-117: the walls that are pieces of a room's curve, joined into curved walls by `curveWalls`.
+    const curvePiece = (e: Edge | undefined): boolean => e !== undefined && curveOfPiece(e.room.curves, e.p, e.q) !== null
+    const onCurve = new Set(walls.filter((w) => w.raws.every((r) => r.sides.every(([idx]) => curvePiece(edges[idx])))))
     for (const w of walls) {
       const ends: P[] = []
       const mine = roomsOf(w)
@@ -5564,7 +5567,10 @@ class Compiler {
           const angled = Math.abs(cross(o.d, w.d)) >= tolerance('nearlyParallel')
           const corner = (tolerance('mitreReach') * Math.max(w.t, o.t)) / 2
           const reach = angled ? Math.max(maxT, Math.min(half + tolerance('gap'), corner)) : maxT
-          const along = angled ? Math.max(maxT, Math.min(w.t / 2 / Math.abs(cross(o.d, w.d)) + tolerance('gap'), corner)) : maxT
+          // WRT-117: a piece of a curve meets a straight wall only along that wall, never on its
+          // line carried past its end: the curve's ends are joined to the walls round them by
+          // `curveWalls`, and a piece cut short on a wall's line leaves a joint off the curve.
+          const along = onCurve.has(w) && !onCurve.has(o) ? tolerance('gap') : angled ? Math.max(maxT, Math.min(w.t / 2 / Math.abs(cross(o.d, w.d)) + tolerance('gap'), corner)) : maxT
           if (tau < -reach - eps() || tau > reach + eps() || so < o.lo - along - eps() || so > o.hi + along + eps()) continue
           met.push({ tau, x, o, half })
         }
@@ -5606,7 +5612,9 @@ class Compiler {
           let reached = best.tau + best.half
           let far = best
           for (const hit of met.filter((h) => h.tau > best!.tau + eps()).sort((p, q) => p.tau - q.tau)) {
-            if (hit.tau - hit.half > reached + eps()) break
+            // WRT-117: never past a curve: a rounded corner's straight stretch ends where the
+            // curve starts, and a wall carried onto the curve or past it cuts across the curve.
+            if (hit.tau - hit.half > reached + eps() || onCurve.has(hit.o)) break
             reached = Math.max(reached, hit.tau + hit.half)
             if ([...roomsOf(hit.o)].some((room) => mine.has(room) && !near.has(room))) far = hit
           }
