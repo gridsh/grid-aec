@@ -4859,7 +4859,7 @@ export const es: Messages = {
   'drawing.stack.kind.custody': 'Custodia',
   'drawing.stack.kind.other': 'Otro',
   'draw.stack.flag': 'Dibuja el diagrama de apilamiento en lugar de una planta: cada planta, una banda a su cota y con su altura entre forjados, coloreada según --colour (kind, por defecto; zone; o use), con su nombre, cota, superficie y llaves o unidades, y las baterías de ascensores al lado. Admite --look, --png, --scale, --units, --decimal, --lang y --out.',
-  'draw.colour.flag': 'use: rellena cada estancia según su uso, con los usos en la leyenda; en una planta, finish según su acabado de suelo; con --section, cada estancia que corta; con --facade, cada cara según el uso de la estancia que hay detrás; con --stack, kind, zone o use. No con --3d.',
+  'draw.colour.flag': 'use: rellena cada estancia según su uso, con los usos en la leyenda; en una planta, finish según su acabado de suelo, o cualquier otro campo o dato que liste grid_fields (department, fire rating, area), cada estancia, muro, puerta y ventana según su valor, un campo de números en una rampa por orden de valor, con leyenda; con --section, cada estancia que corta; con --facade, cada cara según el uso de la estancia que hay detrás; con --stack, kind, zone o use. No con --3d.',
   'draw.stack.colour': '--colour {given} no es una forma en que Grid colorea un diagrama de apilamiento: use kind, zone o use.',
   'draw.side.colour': '--colour {given} no es una forma en que Grid colorea una sección o un alzado: use use, para rellenar cada estancia según su uso.',
   'draw.stack.with': '{flag} no va con --stack: quite una de las dos.',

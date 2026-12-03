@@ -4895,7 +4895,7 @@ export const en = {
   'drawing.stack.kind.custody': 'Custody',
   'drawing.stack.kind.other': 'Other',
   'draw.stack.flag': 'Draw the stacking diagram instead of a floor plan: every floor a band at its level and floor-to-floor height, coloured by --colour (kind, the default; zone; or use), labelled with its name, level, area and keys or units, with the lift banks beside it. Takes --look, --png, --scale, --units, --decimal, --lang and --out.',
-  'draw.colour.flag': 'use: fill each room by its use, with the uses in the key; on a floor plan, finish by its floor finish; with --section, each room it cuts; with --facade, each face by the use of the room behind it; with --stack, kind, zone or use. Not with --3d.',
+  'draw.colour.flag': 'use: fill each room by its use, with the uses in the key; on a floor plan, finish by its floor finish, or any other field or fact grid_fields lists (department, fire rating, area), each room, wall, door and window by its value, a field of numbers on a ramp in value order, with a key; with --section, each room it cuts; with --facade, each face by the use of the room behind it; with --stack, kind, zone or use. Not with --3d.',
   'draw.stack.colour': '--colour {given} is not a way Grid colours a stacking diagram: use kind, zone or use.',
   'draw.side.colour': '--colour {given} is not a way Grid colours a section or a facade: use use, to fill each room by its use.',
   'draw.stack.with': '{flag} does not go with --stack: leave one of them out.',
