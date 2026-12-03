@@ -846,7 +846,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-41: five more, a room's liftCar and the lift car's width, depth, door and landingDoor.
   // LVL-43: six more, a room's rake and the rake's front, rows, rowDepth, rise and start.
   // ARE-133: eleven more, a wall's ellipse, spline and polyline and their fields.
-  'packages/floorplan/src/types/planDescriptions.ts': [489, 'agent'],
+  'packages/floorplan/src/types/planDescriptions.ts': [500, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
