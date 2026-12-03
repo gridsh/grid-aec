@@ -110,7 +110,7 @@ export function labelObstacles(section: PlanSection): LabelObstacles {
     ...section.glass.map((g) => [...g.rings] as Ring[]),
     ...section.beyond.filter((f) => f.kind === 'stair').flatMap((f) => f.pieces.map((p) => [p.outline, ...p.holes] as Ring[]))
   ]
-  const pieces = [...section.cut, ...section.assumed.flatMap((a) => a.pieces), ...section.beyond.flatMap((f) => f.pieces)]
+  const pieces = [...section.cut, ...section.assumed.flatMap((a) => a.pieces), ...section.beyond.flatMap((f) => f.pieces), ...(section.ceilings ?? []).flatMap((c) => [...c.cut, ...c.above])]
   const lines: Segment[] = [
     ...pieces.flatMap((p) => segmentsOf([p.outline, ...p.holes])),
     ...section.glass.flatMap((g) => segmentsOf(g.rings)),

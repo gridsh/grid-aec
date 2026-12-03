@@ -3146,6 +3146,13 @@ export const TOLERANCES = {
     decides: 'The step a move the person asks for by dragging a part in the preview is rounded to; a drag that rounds to nothing asks for nothing (CMD-134).',
     basis: own
   },
+  ceilingBoard: {
+    kind: 'limit',
+    value: 0.02,
+    unit: 'm',
+    decides: 'How thick a ceiling is drawn, in a section and in the IFC: a thin board over the room, its underside at the ceiling\'s height; the plan states no ceiling build-up (SHT-54).',
+    basis: own
+  },
 
   // ── Arithmetic: rounding noise, not adjustable ────────────────────────────────────────────
   noLength: {

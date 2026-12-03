@@ -1828,11 +1828,11 @@ function footprintProfile(c: Context, footprint: Footprint): number {
 type SlabKind = 'FLOOR' | 'BASESLAB' | 'ROOF'
 
 /**
- * How thick a ceiling is drawn. IFC has no ceiling without a body; a thin board over the room,
- * its underside at the ceiling's height, is enough for a viewer to show it. Not a figure of the
- * building: the plan states no ceiling build-up.
+ * How thick a ceiling is drawn (`ceilingBoard`, SHT-54). IFC has no ceiling without a body; a thin
+ * board over the room, its underside at the ceiling's height, is enough for a viewer to show it.
+ * Not a figure of the building: the plan states no ceiling build-up.
  */
-const CEILING_DEPTH = 0.02
+const CEILING_DEPTH = tolerance('ceilingBoard')
 
 /** An outline's pieces, each extruded `thickness` up from the element's placement, as one body. */
 function piecesShape(c: Context, pieces: MultiPolygon, thickness: number): number | null {

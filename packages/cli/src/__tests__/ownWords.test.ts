@@ -901,7 +901,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-118: three more, what roofPlanSameLine decides.
   // VEW-125: three more, what seatBlockGap decides.
   // CMD-109: six more, what pierNarrowest and headClearance decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [723, 'developer'],
+  // SHT-54: one more, what ceilingBoard decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [724, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

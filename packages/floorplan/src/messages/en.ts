@@ -5496,6 +5496,7 @@ export const en = {
   'drawing.section.eaves': '{level} Eaves',
   'drawing.section.ridge': '{level} Ridge',
   'drawing.section.parapet': '{level} Parapet',
+  'section.ceilings': 'Ceilings cut, the underside of the flat part and of each named zone (bulkhead or recess) in brackets, in metres from the ground floor\'s floor level: {ceilings}.',
   'drawing.section.headroom': '{height} m headroom',
   'drawing.section.roofShape.mono-pitch': 'mono-pitch',
   'drawing.section.roofShape.gable': 'gable',

@@ -184,7 +184,8 @@ function sectionThings(plan: FloorPlan, section: PlanSection, size: DxfPaperSize
   for (const piece of section.cut) cover.add(piecePolygon(piece))
   for (const part of [...section.glass, ...section.items]) for (const ring of part.rings) if (ring.length >= 3) cover.add([ringOf(ring)])
   for (const face of [...section.beyond].reverse()) {
-    const named = partOf(face)
+    // SHT-54: a bulkhead beyond the cut is its room's ceiling.
+    const named: DxfPartRef | undefined = face.kind === 'ceiling' ? { kind: 'room', ids: [face.id] } : partOf({ kind: face.kind, id: face.id })
     for (const piece of face.pieces) {
       if (piece.outline.length < 3) continue
       const shape = piecePolygon(piece)

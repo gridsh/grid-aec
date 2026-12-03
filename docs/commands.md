@@ -1448,6 +1448,14 @@ Everything on it is the model's own, as the 3D view, the IFC and the take-off re
   cut across shows its height, with the run against the far wall beyond it. A cut item is drawn
   in paper with a light outline, over the cut and never joined to it, so it never reads as
   structure.
+- **A stated ceiling** (SHT-54) is drawn for each room that states one, as the IFC writes it: a
+  thin board (`ceilingBoard` in [tolerances.md](tolerances.md)) with its underside at the room's
+  height, stepping to each lowered zone's height, a bulkhead over a kitchen, and back, the step
+  cut too. The space over it, up to the top of the storey, is tinted and dashed like what Grid
+  took (under a sloped roof the roof's own underside is the ceiling, and no space is drawn). A
+  bulkhead or recess beyond the cut is seen as its face between the two heights, hiding what is
+  behind it. A room that states no ceiling is drawn as before; `grid_view kind=section` lists each
+  ceiling's levels.
 - **Columns** (VEW-90) are structure: a column the line crosses is cut solid with the walls and
   slabs, from the floor it stands on up to the underside of the slab or flat roof over it (or its
   own stated height), and a column through floors is cut once, whole. A column beyond the cut is

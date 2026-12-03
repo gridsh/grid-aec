@@ -371,3 +371,4 @@ is not asked whether it was typed in feet.
 | `mapFreeShare` | limit | 0.196 ratio | The free threshold a robot map's YAML states: a cell lighter than this share is read as free, and the grey of an unknown cell is just darker (VEW-103) |
 | `markReach` | limit | 0.3 m | How near a line, an arrow or a note the person draws on the preview must come to a wall, a door, a window, an opening or an item for the mark to be about it (CMD-133) |
 | `askStep` | limit | 0.1 m | The step a move the person asks for by dragging a part in the preview is rounded to; a drag that rounds to nothing asks for nothing (CMD-134) |
+| `ceilingBoard` | limit | 0.02 m | How thick a ceiling is drawn, in a section and in the IFC: a thin board over the room, its underside at the ceiling's height; the plan states no ceiling build-up (SHT-54) |
