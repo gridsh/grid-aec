@@ -1690,7 +1690,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine): PlanSection {
     assumed: notes,
     bounds: boundsOf(points),
     building: drawn.length === 0 ? null : spanOf(drawn),
-    ...(context === null ? {} : { context })
+    ...(context === null ? {} : { context }),
     ...gridMarksOf(sectionGridMarks(plan, frame, levels.map((l) => l.floor)))
   }
 }
