@@ -46,8 +46,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-119: nine more, the refusals of a room's fixtures, its door, its people and their ratios.
   // CMD-130: two more, the gross area figure's measure and its coefficient's refusal.
   // LVL-41: two more, the lift car figure's measure and its refusal with no depth.
-  // ARE-122: two more, the total area's refusals.
-  'packages/cli/src/brief/brief.ts': [106, 'agent'],
+  // ARE-122: three more, the whole plan's gross area figure's name and measure, and its tolerance's refusal.
+  'packages/cli/src/brief/brief.ts': [107, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
