@@ -14,7 +14,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [Walls through floors, and floors that line up](#walls-through-floors-and-floors-that-line-up): `wall/through-floor`, `room/cross-floor`, `floor/out-of-line`, `floor/set-back`, `floor/split-level`, `floor/gap-under-slab`, `floor/walls-past-floor`, `floor/slab-in-storey`, `room/stair-shifted`, `room/lift-shifted`, `room/shaft-out-of-line`, `opening/floor-not-on-wall`
 - [Stairs that join two floors](#stairs-that-join-two-floors): `stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`, `stair/too-few-risers`, `stair/duplicate-id`, `stair/end-in-no-room`, `stair/arc-ends-apart`, `stair/arc-too-tight`, `stair/going-short`, `stair/headroom-short`, `stair/steps-off-stride`, `stair/crosses-wall`, `stair/outside-rooms`, `room/stair-out-of-line`, `room/lift-out-of-line`, `floor/no-stair`
 - [Slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground): `opening/below-ground`
-- [Sloped roofs and ceilings](#sloped-roofs-and-ceilings): `opening/above-roof`, `floor/rooflight-misplaced`, `floor/dormers-not-drawn`, `floor/dormer-misplaced`, `floor/roof-part-misplaced`, `floor/vault-misplaced`, `floor/tower-misplaced`, `floor/roof-over-misplaced`, `floor/roof-not-drawn`, `wall/under-roof`, `opening/missing-wall`
+- [Sloped roofs and ceilings](#sloped-roofs-and-ceilings): `opening/above-roof`, `floor/rooflight-misplaced`, `floor/dormers-not-drawn`, `floor/dormer-misplaced`, `floor/roof-part-misplaced`, `floor/vault-misplaced`, `floor/tower-misplaced`, `floor/roof-over-misplaced`, `floor/roof-not-drawn`, `wall/under-roof`, `opening/missing-wall`, `floor/loft-in-roof`, `floor/in-roof-below`
 - [Chimneys, fascias and the facade's other parts](#chimneys-fascias-and-the-facades-other-parts): `floor/facade-part-misplaced`
 - [A floor outline before the walls](#a-floor-outline-before-the-walls): `floor/past-outline`; massing, storeys, homes and parking spaces
 - [Floor no room claims](#floor-no-room-claims): `floor/unclaimed`, `room/space-mismatch`, `room/not-enclosed`, `floor/spaces-unknown`
@@ -888,6 +888,29 @@ in the IFC it is an `IfcRoof` of its type (`FLAT_ROOF`, `SHED_ROOF`, `GABLE_ROOF
 one `IfcSlab` `ROOF`, each rooflight an `IfcOpeningElement` filled by an `IfcWindow`. A wall the
 roof cuts, and a space under it, are clipped solids, so the file holds the volume under the roof.
 A parapet stands on a flat roof only. Rooms text writes the roof as it is, on a `raw floor` line.
+
+### A loft inside the roof below
+
+A floor that states its `elevation` at a level inside the sloped roof of a floor below it (above
+that floor's level and under its ridge), in the same building, with the middle of its walls under
+that roof, is read as a loft under it (LVL-56): a cabin's
+sleeping loft written as a floor of its own at 2.6 m inside a gable over the ground floor. The
+nearest such roof below is taken, the levels as the floors under the loft stack them. The loft's
+walls and its rooms' ceilings are cut to that roof as the lower floor's are, so a 2.7 m wall under
+the slope stops where the slope meets it and the loft's headroom bands are measured under it. The
+roof below is laid whole over the loft and the loft lays no roof of its own: in the 3D view, the
+sections, the elevations and every export the gable stays one gable, and the building's top is its
+ridge. The roof's rooflights, dormers, overhang and parts stay the lower floor's. The check says
+once that the floor is read so, with the ridge's height over the loft's floor (`floor/loft-in-roof`),
+in place of the part floor set back from the floor below, and the lower floor's walls are not said
+to rise past the loft's floor: they are its gable ends.
+
+It is read so only when the loft states no roof of its own and every solid wall of it stands under
+the roof below (inside its eaves, and inside what it covers when it states `over`). Otherwise the
+check says why, with the floor's level and the roof's eaves and ridge (`floor/in-roof-below`), and
+the floor stands through the roof as a storey of its own, as before. A floor at or over the ridge,
+or over a flat roof, is a storey on top of it, and so is a floor that states no elevation: Grid
+stacks it on the storey below, and a lean-to under it meets it at an abutment.
 
 ## Chimneys, fascias and the facade's other parts
 

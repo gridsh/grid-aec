@@ -674,6 +674,9 @@ export const CODES = {
   'floor/walls-past-floor': {},
   // LVL-40: a floor's slab inside the storey of a floor below it, over its rooms.
   'floor/slab-in-storey': {},
+  // LVL-56: a floor inside the sloped roof of a floor below it: read as a loft under it, or not and why.
+  'floor/loft-in-roof': {},
+  'floor/in-roof-below': {},
   // LVL-24: a clear height that, with the slab over it, runs past the floor over it; walls whose own height differs from their floor's.
   'floor/height-past-next': {},
   'floor/wall-heights-differ': {},
