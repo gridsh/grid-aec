@@ -165,7 +165,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * WRT-100 (dry_run on 22 tools), WRT-101 (grid_split_room's corner) and VEW-122 (floor views), merged together with CMD-109:
  * every tool 800 more, to 65,000 (measured 64,925), view 200 more, to 12,000 (measured 11,903), and edit 600 more, to 35,500
  * (measured 35,479).
- * MSG-44: MEASURE-ME
+ * MSG-44: the sizes, words and currency that follow the plan's place fit under these ceilings (measured all 64,941, edit 35,495).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 65_000, view: 12_000, areas: 8_300, write: 10_700, edit: 35_500 }
 
