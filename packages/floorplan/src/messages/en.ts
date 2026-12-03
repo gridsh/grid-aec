@@ -6143,6 +6143,8 @@ export const en = {
   'sheet.views.unknown': 'views names {view}, which is not a view saved with the plan. {known}',
   'sheet.views.known': 'Its saved views: {views}.',
   'sheet.views.noneSaved': 'The plan saves no views: grid_save_view saves one.',
+  // SHT-38: a plan in feet and inches has its scale bar in feet.
+  'sheet.scaleBar.feet': '{length} ft',
   // --- Columns and structural grids (CNT-16) ---
   'read.column.roundDepth': 'A round column has a width, its diameter, and no depth',
   'read.grid.blankName': 'A grid line needs a name that is not blank',

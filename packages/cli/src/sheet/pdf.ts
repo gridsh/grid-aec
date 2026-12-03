@@ -20,7 +20,7 @@ import { trueCodePoints } from './pdfText'
 import { SANS, SERIF, registerSheetFonts, sheetFont } from './fonts'
 import { PLAN_BOX, planPictureOptions, SHEET_LOOK, type Sheet, type SheetPage, type SheetPicture, type SheetRow, type SheetTable } from './pages'
 import { DRAWING_PIXEL_PT, DRAWINGS_BOX, keptFacadePicture, keptSectionPicture, pointsPerMetre, SECTION_NAME_PT, type PlacedDrawing } from './sideDrawings'
-import { scaleBarMetres } from './drawingSheet'
+import { inFeet, scaleBarOf } from './drawingSheet'
 import { pictureToPng } from '../draw/drawPlan'
 import { worksPlanOf } from './worksSheet'
 import { drawWorksKey } from './worksKey'
@@ -443,9 +443,10 @@ async function drawSideDrawings(ctx: Ctx, plan: FloorPlan, picture: Extract<Shee
     ctx.fillText(named, MARGIN + drawing.x, top + drawing.y + height + 12)
   }
   // The scale bar: 1, 2 or 5 times a power of ten metres, in parts, as on a drawing at a scale.
-  const metres = scaleBarMetres(picture.scale)
-  const parts = Number(String(metres)[0]) === 2 ? 4 : 5
-  const length = metres * pointsPerMetre(picture.scale)
+  // SHT-38: in feet for a plan in feet and inches.
+  const bar = scaleBarOf(picture.scale, inFeet(plan))
+  const parts = Number(String(bar.figure)[0]) === 2 ? 4 : 5
+  const length = bar.metres * pointsPerMetre(picture.scale)
   const x0 = A3.width - MARGIN - BLOCK.width
   const y = top + DRAWINGS_BOX.height + 8
   ctx.strokeStyle = INK
@@ -458,9 +459,9 @@ async function drawSideDrawings(ctx: Ctx, plan: FloorPlan, picture: Extract<Shee
   font(ctx, SANS, 8)
   ctx.fillStyle = INK
   for (let i = 0; i <= parts; i++) {
-    const point = String(Math.round(((metres / parts) * i) * 1000) / 1000)
+    const point = String(Math.round(((bar.figure / parts) * i) * 1000) / 1000)
     const value = decimalFor(language) === 'comma' ? point.replace('.', ',') : point
-    const shown = i === parts ? say(language, 'sheet.scaleBar.metres', { length: value }) : value
+    const shown = i === parts ? say(language, bar.unit === 'ft' ? 'sheet.scaleBar.feet' : 'sheet.scaleBar.metres', { length: value }) : value
     ctx.textAlign = i === parts ? 'left' : 'center'
     ctx.fillText(shown, x0 + (i * length) / parts - (i === parts ? 2 : 0), y + 15)
   }

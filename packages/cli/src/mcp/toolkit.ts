@@ -96,6 +96,8 @@ export type ArgSpec =
        * comma when the call's `decimal`, read before it, is `comma`. It is checked in metres.
        */
       readonly length?: boolean
+      /** SHT-38: it also takes text, read to the number by this (such as `1/4"=1'-0"`, 48); it throws `ToolRefusal`. */
+      readonly text?: (value: string) => number
       readonly required?: boolean
     }
   | {
@@ -221,6 +223,11 @@ function argSchema(spec: ArgSpec): Record<string, unknown> {
     void _length
     return { ...number, type: ['number', 'string'], maxLength: LENGTH_TEXT_MAX, description: `${rest.description} A number is metres; text may give its unit, as 12'6", 900 mm or 381 cm.` }
   }
+  if (rest.type === 'number' && rest.text !== undefined) {
+    const { text: _text, ...number } = rest
+    void _text
+    return { ...number, type: ['number', 'string'], maxLength: LENGTH_TEXT_MAX }
+  }
   return rest
 }
 
@@ -345,6 +352,10 @@ function checkOne(name: string, spec: ArgSpec, value: unknown, earlier: Readonly
           if (error instanceof LengthRefused) throw new ToolRefusal(`${name} ${error.message}.`)
           throw error
         }
+      }
+      if (spec.text !== undefined && typeof value === 'string') {
+        if (value.length > LENGTH_TEXT_MAX) throw new ToolRefusal(`${name} is longer than ${LENGTH_TEXT_MAX} characters.`)
+        value = spec.text(value)
       }
       if (typeof value !== 'number' || !Number.isFinite(value) || value < spec.minimum || value > spec.maximum) {
         if (spec.length === true && typeof value === 'number' && Number.isFinite(value)) throw new ToolRefusal(`${name} is ${value.toFixed(3)} m: it takes a length from ${spec.minimum} to ${spec.maximum} m.`)

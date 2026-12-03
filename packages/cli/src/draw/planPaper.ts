@@ -17,7 +17,7 @@ import { fileHeight, pictureFrame, planPicture, type Picture, type PictureOption
 import { displayOfPicture } from '@ongrid/viewer/src/picture/planSvg'
 import { atPaperScale, planPaperLeastWidth, planPaperTitle, type PlanPaperBand } from '@ongrid/viewer/src/picture/planPaper'
 import { wordsOf } from '@ongrid/viewer/src/picture/words'
-import { PAPERS, PAPER_NAMES, VIEW_PAPER_SCALES, scaleText, type PaperName } from '../sheet/drawingPapers'
+import { PAPERS, PAPER_NAMES, VIEW_PAPER_SCALES, scaleText, type IsoPaperName as PaperName } from '../sheet/drawingPapers'
 import { DRAWING_PIXEL_PT, drawnPixels, pointsPerMetre } from '../sheet/sideDrawings'
 
 /** The margin round a sheet's drawing area, in millimetres: the sheet's own (`MARGIN` in `drawingSheet.ts`). */

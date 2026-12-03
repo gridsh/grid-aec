@@ -1778,10 +1778,22 @@ plan with several), or beside the `.pdf` that `--out` names.
 
 - `--scale 1:N` (or `N`), a whole N from 1 to 1000. Printed at 100%, not fitted to the page, a
   length on the paper times N is its length in the building: at 1:100 a 10 m wall is 100 mm.
-- `--paper A4|A3|A2|A1|A0`, turned the way the floor fits.
+  An imperial scale is taken too (SHT-38), written as a length on paper and the length it stands
+  for (quoted for the shell): `--scale 1/4"=1'-0"` is 1:48, `1/8"=1'-0"` 1:96, `3/16"=1'-0"` 1:64, `1/2"=1'-0"`
+  1:24 and the engineering `1"=20'` 1:240. The two lengths must make a whole N. The sheet writes an
+  imperial N the way it was typed (`1/4" = 1'-0"`), and any other as 1:N.
+- `--paper A4|A3|A2|A1|A0`, or the US papers `Letter`, `Legal`, `Tabloid` and `ARCH A` to `ARCH E`
+  (SHT-38; in any case, with or without the space: `arch-d`), turned the way the floor fits. The
+  file name writes the paper without a space: `-drawing-1-48-ARCH-D.pdf`.
 - Left out, the scale is the largest of 1:100, 1:200 and 1:500 the floor fits, and the paper the
   smallest that holds it at that scale. A floor too large for the paper asked for is refused, with
   the paper that fits it at that scale and the scale that fits it on that paper.
+- A plan whose lengths are in feet and inches (`display.length` `ft-in`) is drawn, when nothing is
+  asked, at the largest of `1/4"`, `1/8"` and `1/16"` to the foot and `1" = 40'` it fits, on the
+  smallest of Letter, Tabloid, ARCH C, ARCH D and ARCH E; its scale bar is in feet, and so is the
+  scale bar of the elevations and sections pages of its client and check sheets. An imperial scale
+  asked of a metric plan chooses among the same US papers; a US paper asked of a metric plan keeps
+  the metric scales.
 - Every floor is drawn, one page each, all at the one scale on the one paper: the scale and paper
   every floor fits. A plan of several floors writes one PDF of every page and an SVG and a PNG of
   each, `-page-1.svg`, `-page-2.png` and so on, under no floor's place in the name. A floor too
@@ -1799,7 +1811,7 @@ joined at their corners, dimensions along the walls, lines in millimetres from t
 the scale, and at 1:50 and larger the detail of each wall and opening. Its figures print at
 2.5 mm and its room names a little larger. Under it are a caption (what it is, which floor, the
 scale and paper), the notes (what the drawing leaves out, a door with no stated swing, a plan with
-no north), a scale bar in metres and the north arrow, turned to the north the plan states; with no
+no north), a scale bar in metres (in feet for a plan in feet and inches) and the north arrow, turned to the north the plan states; with no
 north stated there is no arrow and a note says so. The title block, at the foot on the right,
 holds the project (the name in `sheet.json`, else the plan's title, else the file's name), the
 drawing (the `drawing` words in `sheet.json`, else "Ground floor plan" and the like), the scale and paper, the date, the status (Draft) and the label "General guidance, not

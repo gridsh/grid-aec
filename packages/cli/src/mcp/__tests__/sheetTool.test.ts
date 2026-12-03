@@ -207,6 +207,33 @@ describe('grid_sheet layout drawing (SHT-6)', () => {
     await expect(call({ plan: 'plan.json', ...args })).rejects.toThrow(line)
   })
 
+  // SHT-38: US papers and imperial scales.
+  it('takes an imperial scale as text and a US paper, and names the files without a space', async () => {
+    const ctx = context()
+    const reply = await call({ plan: 'plan.json', layout: 'drawing', scale: `1/4" = 1'-0"`, paper: 'ARCH D' }, ctx)
+    expect(reply.data).toMatchObject({ written: 'exports/plan-drawing-1-48-ARCH-D.pdf', scale: 48, paper: 'ARCH D' })
+    expect(reply.text.split('\n')[0]).toMatch(/ plan at 1\/4" = 1'-0" \(1:48\) on ARCH D (portrait|landscape)\.$/)
+    expect(readdirSync(join(ctx.dir, 'exports'))).toContain('plan-drawing-1-48-ARCH-D.png')
+    expect((await call({ plan: 'plan.json', layout: 'drawing', scale: '1:100', paper: 'Letter' })).data).toMatchObject({ scale: 100, paper: 'Letter' })
+  })
+
+  it('chooses a US paper and an imperial scale for a plan in feet and inches, and says which it tried', async () => {
+    const ctx = context()
+    writeFileSync(join(ctx.dir, 'plan.json'), JSON.stringify({ ...JSON.parse(readFileSync(sample, 'utf8')), display: { length: 'ft-in' } }))
+    const reply = await call({ plan: 'plan.json', layout: 'drawing' }, ctx)
+    expect(reply.data['scale']).toBe(48)
+    expect(['Letter', 'Tabloid', 'ARCH C', 'ARCH D', 'ARCH E']).toContain(reply.data['paper'])
+    expect(reply.text.split('\n')[0]).toContain(`(the largest of 1/4" = 1'-0", 1/8" = 1'-0", 1/16" = 1'-0" and 1" = 40' the floor fits, on the smallest paper)`)
+  })
+
+  it.each([
+    [{ scale: `5/16" = 1'-0"` }, `scale "5/16\\" = 1'-0\\"" is not taken: it is 1:38.40, not a whole 1:N.`],
+    [{ scale: 'a quarter inch' }, `scale is N in 1:N, such as 100, or an imperial scale as text, such as 1/4"=1'-0" or 1"=20'.`],
+    [{ paper: 'B4' }, 'paper takes one of A4, A3, A2, A1, A0, Letter, Legal, Tabloid, ARCH A, ARCH B, ARCH C, ARCH D, ARCH E.'],
+  ])('refuses %j in one line (SHT-38)', async (args, line) => {
+    await expect(call({ plan: 'plan.json', layout: 'drawing', ...args })).rejects.toThrow(line)
+  })
+
   it('refuses a floor too large for the paper, saying what fits', async () => {
     await expect(call({ plan: 'plan.json', layout: 'drawing', scale: 20, paper: 'A4' })).rejects.toThrow(/^At 1:20 the floor's drawing is \d+ x \d+ mm, larger than the \d+ x \d+ mm A4 leaves for it after its margins and title block: A\d fits it, or 1:\d+ fits A4, or split true prints it at 1:20 over \d+ pages of A4\.$/)
   })

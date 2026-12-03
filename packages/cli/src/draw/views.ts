@@ -34,7 +34,7 @@ import { captionHeight, captioned, withLabelMetadata } from './stamp'
 
 import { drawingLook, pictureLook, type LookName } from './viewNames'
 import { onPaper } from './planPaper'
-import type { PaperName } from '../sheet/drawingPapers'
+import type { IsoPaperName as PaperName } from '../sheet/drawingPapers'
 
 /** SHT-10: a picture for an agent is always on light paper (`pictureLook`); VEW-76's looks for people are for plans. */
 function lookOf(look: LookName): 'working' | 'technical' | 'simple' | 'large' {

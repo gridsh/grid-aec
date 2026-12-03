@@ -573,7 +573,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/closingLine.ts': [2, 'tools'],
   // MSG-33: one more, the head of a refusal that lists every fault of a call.
   // CNT-61: two more, an entry of a list argument refused.
-  'packages/cli/src/mcp/toolkit.ts': [30, 'agent'],
+  // SHT-38: one more, a scale argument's text that is too long.
+  'packages/cli/src/mcp/toolkit.ts': [31, 'agent'],
   // CMD-39: the whole and page arguments every tool takes, and left_out in the output schemas.
   'packages/cli/src/mcp/budget.ts': [3, 'agent'],
   // MSG-34: the description of the language every tool takes.
@@ -624,7 +625,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-135: five more, a wall curved by a bulge or moved round its centre.
   // SHT-30: two more, the spacing of a glazed wall's members on grid_change_type.
   // SHT-29: eight more, grid_export's side, cut and toward, its description and refusals.
-  'packages/cli/src/mcp/writeTools.ts': [232, 'tools'],
+  // SHT-38: two more, grid_sheet's refusals of a scale given as text.
+  'packages/cli/src/mcp/writeTools.ts': [234, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   'packages/cli/src/occupancy/occupancy.ts': [16, 'notYet'],
   // CMD-68: the tool server over HTTP: its refusals of an address, a request, a session or a project.
@@ -705,11 +707,14 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/sheet/optionsSheet.ts': [5, 'notYet'],
   'packages/cli/src/sheet/fonts.ts': [1, 'developer'],
   // SHT-6: nine more, the drawing's refusals, its answer line and its file note.
-  'packages/cli/src/sheet/sheetFile.ts': [15, 'command'],
   // CMD-90: one design in several sizes: the design's refusals, the sizes' write and the take-off's rows.
+  // SHT-38: one more, the refusal of an imperial --scale that is no whole 1:N.
+  // SHT-38: why an imperial scale is not taken.
+  'packages/cli/src/sheet/sheetFile.ts': [16, 'command'],
   'packages/cli/src/sizes/design.ts': [27, 'notYet'],
   'packages/cli/src/sizes/table.ts': [4, 'notYet'],
   'packages/cli/src/sizes/write.ts': [20, 'notYet'],
+  'packages/cli/src/sheet/usPapers.ts': [2, 'command'],
   // WRT-12: one more, the heading of the openings that moved with their wall or room.
   // CMD-32: one more, what a floor's change heading left out.
   // CMD-44: one fewer, the versions' names said from the message files.
@@ -1210,6 +1215,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and SHT-46 9: the sheet words' new refusals (types/sheet.ts 10, sheet/coverage.ts -1), within the ceiling (odd/tasks/SHT-46.md).
     // and LVL-47 15: the vaults' and towers' schema refusals (types/floorplan.ts 12) and what their
     // figures decide (geometry/tolerances.ts 3), within the ceiling (odd/tasks/LVL-47.md).
+    // and SHT-38 6: an imperial scale's refusals (sheet/usPapers.ts 2, sheet/sheetFile.ts 1,
+    // mcp/writeTools.ts 2, mcp/toolkit.ts 1), within the ceiling (odd/tasks/SHT-38.md).
     expect(left).toBeLessThanOrEqual(3053)
   })
 

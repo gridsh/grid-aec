@@ -6091,6 +6091,8 @@ export const es: Messages = {
   'sheet.views.unknown': 'views nombra {view}, que no es una vista guardada con el plano. {known}',
   'sheet.views.known': 'Sus vistas guardadas: {views}.',
   'sheet.views.noneSaved': 'El plano no guarda ninguna vista: grid_save_view guarda una.',
+  // SHT-38: a plan in feet and inches has its scale bar in feet.
+  'sheet.scaleBar.feet': '{length} ft',
   // --- Columns and structural grids (CNT-16) ---
   'read.column.roundDepth': 'Un pilar redondo tiene un ancho, su diámetro, y ninguna profundidad',
   'read.grid.blankName': 'Un eje de la retícula necesita un nombre que no esté en blanco',
