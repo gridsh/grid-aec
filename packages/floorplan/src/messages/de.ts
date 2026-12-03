@@ -20,6 +20,9 @@ export const STATUS = 'draft translation, not reviewed'
 export const de: Partial<Messages> = {
   // --- The label, and the words lists are joined with ---------------------------------------
   label: 'Allgemeine Orientierung, nicht Ihre örtlichen Vorschriften',
+  'schedule.mark.door': 'T',
+  'schedule.mark.window': 'F',
+  'schedule.mark.opening': 'O',
   'join.and': ' und ',
   'join.or': ' oder ',
   'join.comma': ', ',

@@ -5,7 +5,7 @@
  */
 import { compareIds, openingTypeOf, partHeight, partWidth, phaseReading, planForFloor, roomNumbers, sideSeenFrom, statedKind, tolerance } from '@ongrid/floorplan/geometry'
 import { factText, type DoorType, type Facts, type FloorPlan, type Opening, type OpeningKind, type Phase, type WindowType } from '@ongrid/floorplan/types/floorplan'
-import { english, said, type Said } from '@ongrid/floorplan/messages'
+import { DEFAULT_LANGUAGE, english, readLanguage, say, said, type Said } from '@ongrid/floorplan/messages'
 import { planFacts, type FloorFacts, type OpeningFacts, type PlanFacts } from '../describe/facts'
 import { AREA_RULES, FLAT_RULE, notCounted, planAreas, type RoomNotCounted } from './areas'
 import { bedsIn, planBeds } from './beds'
@@ -313,20 +313,28 @@ function frontageOf(survey: Survey, id: string): RoomScheduleFrontage[] {
 
 const TYPE_ORDER = { door: 0, opening: 1, window: 2 } as const
 
-/** ARE-15: the letter an opening's mark starts with, by its type. Marks are codes, the same in every language. */
-export const MARK_LETTERS = { door: 'D', window: 'W', opening: 'O' } as const
+/**
+ * ARE-15, MSG-52: the letter an opening's mark starts with, by its type, from the message file of
+ * the plan's language (`schedule.mark.*`): `D`, `W`, `O` in English, `P`, `F`, `O` in French. The
+ * plan's own words for the language count. The schedules, the drawing, the sheet and the exports
+ * all read the plan, so they say one mark for one part.
+ */
+export function markLetters(plan: Pick<FloorPlan, 'display'>): { readonly door: string; readonly window: string; readonly opening: string } {
+  const language = readLanguage(plan.display?.language) ?? DEFAULT_LANGUAGE
+  return { door: say(language, 'schedule.mark.door'), window: say(language, 'schedule.mark.window'), opening: say(language, 'schedule.mark.opening') }
+}
 
 /**
  * WRT-23: the marks openings keep, by opening id: the one the opening states (its fact `mark`),
  * else its id when that is the letter of its type and a number (`W3`). A mark two openings claim
  * is the first's, in the schedule's order. `taken` holds them all.
  */
-function claimedMarks(openings: readonly OpeningFacts[], stated: ReadonlyMap<string, Opening>, taken: Set<string>): Map<string, string> {
+function claimedMarks(openings: readonly OpeningFacts[], stated: ReadonlyMap<string, Opening>, taken: Set<string>, letters: ReturnType<typeof markLetters>): Map<string, string> {
   const byId = new Map<string, string>()
   for (const opening of openings) {
     const said = stated.get(opening.id)?.properties?.['mark']
     const own = typeof said === 'string' && said.trim().length > 0 ? said.trim() : null
-    const mark = own ?? (new RegExp(`^${MARK_LETTERS[opening.type]}[1-9][0-9]*$`).test(opening.id) ? opening.id : null)
+    const mark = own ?? (new RegExp(`^${letters[opening.type].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[1-9][0-9]*$`).test(opening.id) ? opening.id : null)
     if (mark === null || taken.has(mark)) continue
     byId.set(opening.id, mark)
     taken.add(mark)
@@ -354,7 +362,8 @@ function openingRows(
     floor,
     openings: floor.openings.filter(include).sort((a, b) => TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || compareIds(a.id, b.id)),
   }))
-  const claimed = claimedMarks(floors.flatMap((f) => f.openings), stated, taken)
+  const letters = markLetters(plan)
+  const claimed = claimedMarks(floors.flatMap((f) => f.openings), stated, taken, letters)
   const rows: UnnumberedOpening[] = []
   const seenOf = { door: 0, window: 0, opening: 0 }
   for (const { floor, openings } of floors) {
@@ -366,7 +375,7 @@ function openingRows(
       if (mark === undefined) {
         do {
           seenOf[opening.type] += 1
-          mark = `${MARK_LETTERS[opening.type]}${seenOf[opening.type]}`
+          mark = `${letters[opening.type]}${seenOf[opening.type]}`
         } while (taken.has(mark))
         taken.add(mark)
       }

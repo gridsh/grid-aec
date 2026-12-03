@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
+import { loadLanguage } from '@ongrid/floorplan/messages'
 import { planFloors, validatePlan } from '@ongrid/floorplan/geometry'
 import { duplexHouse, twoFloorHouse } from '@ongrid/floorplan/test-support/plans'
 import { pictureToSvg, planPicture } from '@ongrid/viewer/src/picture'
@@ -202,5 +203,24 @@ describe('ARE-15 marks kept through an edit', () => {
     // The drawing of the edited plan still has one row for every mark.
     const plan = onDisk('moved.json')
     for (const [floor, marks] of drawnMarks(plan)) expect([...marks].sort(), floor).toEqual([...scheduleRows(plan).get(floor)!].sort())
+  })
+})
+
+describe('MSG-52 the mark letters follow the plan language', () => {
+  it('marks a French plan P and F, an English one D and W, and a language with no word D and W', async () => {
+    await loadLanguage('fr')
+    await loadLanguage('es')
+    const lettersOf = (language: string): string[] => {
+      const plan = parseFloorPlan({ ...TWO_BED, display: { ...TWO_BED.display, language } })
+      return [...new Set(openingSchedule(surveyPlan(plan)).rows.filter((r) => r.type !== 'opening').map((r) => r.mark[0]!))].sort()
+    }
+    expect(lettersOf('en')).toEqual(['D', 'W'])
+    expect(lettersOf('fr')).toEqual(['F', 'P'])
+    expect(lettersOf('es')).toEqual(['P', 'V'])
+    expect(lettersOf('sv')).toEqual(['D', 'W'])
+    const french = parseFloorPlan({ ...TWO_BED, display: { ...TWO_BED.display, language: 'fr' } })
+    const drawn = [...drawnMarks(french).values()].flat().map((m) => m.split(':')[2]!)
+    expect(drawn.some((m) => /^P[0-9]+$/.test(m))).toBe(true)
+    expect(drawn.some((m) => /^D[0-9]+$/.test(m))).toBe(false)
   })
 })
