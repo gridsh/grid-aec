@@ -891,7 +891,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-44: three more, a wall's underpinning and a context shape's base and footing.
   // LVL-45: three more, a ramp's profile and its stretches' slope and length.
   // LVL-46: two more, the serves of a room used as a lift and of a stair.
-  'packages/floorplan/src/types/planDescriptions.ts': [518, 'agent'],
+  // LVL-47: seventeen more, a roof's vaults and towers and their fields.
+  'packages/floorplan/src/types/planDescriptions.ts': [535, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
