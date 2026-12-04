@@ -286,7 +286,7 @@ function getAt(root: unknown, path: JsonPath): unknown {
 
 /**
  * Sets a value inside a part, copying each list and object on the way, so the file as read is
- * never changed. Never a deep copy: a part may nest a list a hundred thousand deep (lab T-9).
+ * never changed. Never a deep copy: a part may nest a list a hundred thousand deep (the safety run).
  */
 function setAt(root: Record<string, unknown>, path: JsonPath, value: unknown): void {
   let here: Record<string | number, unknown> = root

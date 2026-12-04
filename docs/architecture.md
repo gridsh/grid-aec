@@ -388,5 +388,5 @@ One note per module, in the order the packages build on each other. A note for a
   rules store uses too. A path written inside a plan, such as its trace image
   (`referenceImage.path`), is resolved the same way, from the project folder, by `loadPlan`
   (CMD-15). `src/command/__tests__/everyPath.e2e.test.ts` hands every path a command or tool
-  takes the lab's T-5 cases and a link out of the project; a new command or tool argument that
+  takes the six hostile trace-image paths and a link out of the project; a new command or tool argument that
   takes a path fails it until its slot is listed there.

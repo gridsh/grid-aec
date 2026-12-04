@@ -14,7 +14,7 @@ no npm publish, no registry, no accounts. Every `package.json` stays `"private":
   the tool list and the discover answer say how long they may be kept (`ttlMs`, `cacheScope`).
   A version Grid does not speak gets `-32022` with `data.supported`, and its message names every
   version Grid speaks; so does "method not found", which is what a client of neither era gets.
-  A requested version is repeated back only when it is shaped like a date (T-3). The era is read
+  A requested version is repeated back only when it is shaped like a date. The era is read
   from each request, so the server keeps no state between lines.
 - **One source for every install** (`src/distribution/listing.ts`): the npm package's manifest
   (with `mcpName`), the registry's `server.json`, the plugin folder for Claude Code and Codex (a

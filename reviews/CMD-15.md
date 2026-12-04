@@ -2,12 +2,12 @@
 
 Card: "Every command and tool that reads or writes a file … resolves the path, follows links,
 and refuses anything outside the project folder, with a plain message naming the path and the
-folder." Lab evidence T-5 (reproduced), T-4, T-1.
+folder." Lab evidence: the six hostile trace-image paths (reproduced), Windows device names, text that talks to the agent.
 
 Most of this already existed: the resolver (`packages/cli/src/fs/projectFiles.ts`), the guard
 against bypassing it (`src/__tests__/fileAccess.test.ts`) and the deep cases for `check`,
 `draw`, `export` and `grid_export` (`src/command/__tests__/paths.e2e.test.ts`). Since then
-`write`, `describe`, `sheet`, `tidy` and fourteen more tools had been added, and the T-5 cases
+`write`, `describe`, `sheet`, `tidy` and fourteen more tools had been added, and the six hostile trace-image paths
 had been tried only as a *path argument*. Nothing had tried them where the lab found them: as
 the trace image a plan names. This session filled those gaps.
 
@@ -20,7 +20,7 @@ the trace image a plan names. This session filled those gaps.
   path out of the folder, or a link out of it is refused in one line. The line names the plan,
   the field, the path and the project folder, and says to take `referenceImage` out or name a
   picture inside the project. The picture doesn't need to exist yet. Before this change all
-  six T-5 values were accepted without a word (the lab's case 3c).
+  six hostile path values were accepted without a word (the lab's case 3c).
 - **`Project.resolve(given, relativeTo?)`** (`fs/projectFiles.ts`). The resolver can now be
   told where a relative path starts. The command's paths start from the folder Grid runs in.
   A path written inside a plan has to start from the project folder, so the same plan reads the
@@ -32,12 +32,12 @@ the trace image a plan names. This session filled those gaps.
 - **`everyPath.e2e.test.ts`** (`packages/cli/src/command/__tests__/`), 22 tests that run the
   built `grid.mjs` as its own process with a project in a temporary folder:
   - every path slot of every command (13 slots, listed in `COMMAND_SLOTS`) gets each of the six
-    T-5 paths. Each run must exit 1 with one line naming the path and the project folder, with
+    hostile trace-image paths. Each run must exit 1 with one line naming the path and the project folder, with
     nothing written anywhere;
   - every path argument of every tool (19 slots: `plan`, `plans` first and second, `out`) gets
     each of the six;
   - a link to a folder outside the project, through every command slot and every tool slot;
-  - a trace image set to each T-5 path, through every plan-reading command (8, `draw --3d` and
+  - a trace image set to each hostile path, through every plan-reading command (8, `draw --3d` and
     `write --replace` included) and every plan-reading tool (14). The trace image is also tried
     through a folder link and a file link that lead outside, and through `assets/../../outside`,
     which looks inside but leads out. A good trace image is accepted from the project root and
@@ -59,14 +59,14 @@ the trace image a plan names. This session filled those gaps.
 
 ## done_when, one by one
 
-1. **"All six T-5 cases and a symbolic link pointing outside the project are refused by the
+1. **"All six hostile trace-image paths and a symbolic link pointing outside the project are refused by the
    command and by the tool server."** Holds, now for every command and every tool, in both
    places the lab meant:
-   - as a path argument: `everyPath.e2e.test.ts` "the six T-5 paths, given to every command…"
+   - as a path argument: `everyPath.e2e.test.ts` "the six hostile trace-image paths, given to every command…"
      and "…to every tool…", and "a symbolic link out of the project, in every slot". The deeper
      cases already on main are still in `paths.e2e.test.ts` (a file link, the `exports/` folder
      as a link, hard links);
-   - as the plan's trace image: "the trace image a plan names (T-5)".
+   - as the plan's trace image: "the trace image a plan names, set to each hostile path".
    File links are skipped on Windows, as on main (`LINK_CASES_SKIPPED_ON_WINDOWS`); folder
    links use junctions and run there. Not run on Windows.
 2. **"A grep test finds no file read or write in packages/cli that bypasses the shared

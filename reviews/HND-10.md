@@ -3,7 +3,7 @@
 Card: "A scan, photo or sketch can be traced over: the plan stores the image's position, scale,
 rotation and floor, sets the scale from two points and a known length, draws the image under the
 plan in the picture the agent gets back, and accepts only an image inside the project folder."
-Lab evidence AU2 / WR-13 (the agent traced by eye because no picture showed the image), T-5
+Lab evidence AU2 / WR-13 (the agent traced by eye because no picture showed the image), the six hostile trace-image paths
 (six paths accepted), AE-11 and F36 (a photo has no scale without a known length).
 
 CMD-15 had already made `loadPlan` refuse a trace path that leaves the project folder. Nothing
@@ -34,7 +34,7 @@ viewer's 2D view says "the reference image is not part of this viewer yet".
   picture before it is in the folder (CMD-15's rule).
 - **The ending rule (`command/plan.ts`).** After CMD-15's path check, `loadPlan` refuses a trace
   path that does not end in `.png`, `.jpg` or `.jpeg` (any capitals), naming the plan, the path
-  and the project folder. That closes the sixth T-5 case.
+  and the project folder. That closes the sixth hostile path.
 - **Drawing it (`viewer/src/picture/planSvg.ts`).** `PictureOptions.trace` takes the picture
   (`data:image/png` or `data:image/jpeg` only; anything else, a file path or an address, throws).
   `planPicture` draws one `<image data-part="trace-image">` with the placement's matrix and the
@@ -57,7 +57,7 @@ viewer's 2D view says "the reference image is not part of this viewer yet".
 ## Tests
 
 - New: `floorplan/src/geometry/__tests__/trace.test.ts` (9), `viewer/src/picture/__tests__/trace.test.ts`
-  (5), `cli/src/trace/__tests__/traceImage.test.ts` (17, among them the card's six T-5 cases one by
+  (5), `cli/src/trace/__tests__/traceImage.test.ts` (17, among them the card's six hostile paths one by
   one through `loadPlan`: another folder, `..`, a web address, a script, an absolute path, an
   ending that is not a picture), and one end-to-end case in `everyPath.e2e.test.ts`: a trace path
   ending `.sh` refused by every plan-reading command and tool of the built `grid.mjs`.
@@ -102,7 +102,7 @@ Choices made for you; each is reversible.
    their plan positions could set all three at once (a two-point placement); not built.
 5. **Drawn over the rooms' fills, under every line**, not under everything: the working look's
    room fills are opaque and hid the picture completely (seen in the first picture drawn).
-6. **Pictures are `.png`, `.jpg` and `.jpeg` only.** No SVG (it can carry a script, one of the T-5
+6. **Pictures are `.png`, `.jpg` and `.jpeg` only.** No SVG (it can carry a script, one of the hostile
    cases), WebP, HEIC (iPhone photos), GIF or PDF. The bytes are checked too: a file whose header
    is not PNG or JPEG is not drawn, whatever its ending.
 7. **Limits** of 32 MB and 16,384 px a side are constants in `traceImage.ts`, not the tolerance

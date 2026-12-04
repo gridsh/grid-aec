@@ -237,7 +237,7 @@ function floorsById(plan: FloorPlan): Map<string, string> {
 
 /**
  * COD-3: the place a caller named, as its two-letter code, or undefined when none was named. A
- * place not on Grid's list is refused, naming `argument` and never the text given (T-2, MSG-9).
+ * place not on Grid's list is refused, naming `argument` and never the text given (MSG-9).
  */
 export function countryOption(country: string | undefined, argument = '--country'): string | undefined {
   try {

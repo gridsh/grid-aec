@@ -39,15 +39,15 @@ pattern as the plan reader, which adds U+061C and lone surrogates to what it ref
 problems quote the id (`left out, opening "d": …`). `grid_check` returns, beside each finding's
 message, the rooms it is about as `{ id, name }`. `grid_compare` already quoted every name and id.
 
-**Tests.** `command/__tests__/planReading.test.ts` holds the lab's T-1, T-6, T-8 and T-10 cases
+**Tests.** `command/__tests__/planReading.test.ts` holds the lab's cases for text that talks to the agent, length limits, encodings and characters a drawing cannot hold
 through the command's reader; `grid.e2e.test.ts` runs three refusals and a UTF-16 plan through
-the built command; `__tests__/safety.test.ts` keeps what held in T-9 (exports with hostile names,
+the built command; `__tests__/safety.test.ts` keeps what held in the safety run (exports with hostile names,
 file names, deep nesting, ids named like object parts, 20,000 windows on a wall, the lookup
-prompt). The export folder's cases of T-9 were already in `export/__tests__/projectExports.test.ts`.
+prompt). The export folder's cases of the safety run were already in `export/__tests__/projectExports.test.ts`.
 
 ## Against done_when
 
-1. *T-1's room name appears only in quotes and in a separate field in the report and the
+1. *The room name that talks to the agent appears only in quotes and in a separate field in the report and the
    comparison; a wall id with a line break is refused.* The name with its line breaks is
    refused on reading, and so is the wall id. A one-line approval sentence (47 characters fits
    any length cap) is returned as a separate field by `grid_check` and quoted by
@@ -59,7 +59,7 @@ prompt). The export folder's cases of T-9 were already in `export/__tests__/proj
 3. *BOM and UTF-16 files read; Latin-1 is refused with a plain message; 'Salón Ñandú' reaches the
    IFC intact.* Done: the IFC space line of the UTF-16 and BOM files is the same as the UTF-8
    file's.
-4. *The lab's safety tests (T-9) are in the suite and pass.* Done for what held. The cases that
+4. *The safety run's tests are in the suite and pass.* Done for what held. The cases that
    probe what did not hold are the tests of points 1 to 3.
 
 ## Decisions taken without you
@@ -78,9 +78,9 @@ prompt). The export folder's cases of T-9 were already in `export/__tests__/proj
   with a line break is told about the line break. A 50,000,000-character name of plain letters
   still gets the 120 limit.
 - **Markup is allowed.** `<script>` in a name is text; the 2D view and every writer treat it as
-  text (T-10, T-9). Refusing it would refuse an ampersand or a less-than sign in a real name.
+  text, as the lab found. Refusing it would refuse an ampersand or a less-than sign in a real name.
 - **Ids are not restricted to letters and digits.** The tool server's arguments are (CMD-5), but a
-  plan's ids keep any character that is not refused above: the lab found odd ids harmless (T-9),
+  plan's ids keep any character that is not refused above: the lab found odd ids harmless,
   and plans with spaces or accents in ids exist. The tool server cannot name such an id yet.
 - **The limits.** 120 and 64 are the roadmap's. 50,000 parts each and 2,000 walls a room are far
   past any plan in the lab or the scoreboard, and the lab found 20,000 openings on one wall still
@@ -169,7 +169,7 @@ need a probe of at most 120 characters on one line. The data files were not edit
 
 ### Against done_when, now
 
-1. *T-1's name appears only in quotes and in a separate field in the report and the comparison; a
+1. *The name that talks to the agent appears only in quotes and in a separate field in the report and the comparison; a
    wall id with a line break is refused.* Done for the report, the rules report and the
    comparison: `types/__tests__/planText.test.ts` and
    `rules/src/checks/__tests__/rules-messages.test.ts` give every room a one-line name holding an
@@ -180,7 +180,7 @@ need a probe of at most 120 characters on one line. The data files were not edit
    direction-override and line-separator characters are refused naming the part.* Done, in the
    command (lane B) and in the schema.
 3. Unchanged (lane B's reader).
-4. Unchanged: the T-9 cases still pass.
+4. Unchanged: the safety run's cases still pass.
 
 ### Expected messages that changed
 

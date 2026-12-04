@@ -104,7 +104,7 @@ found by what it describes and built as closely as the data allows:
   gains a call of `grid_write_brief`, so its answer is held to its output schema and the label.
 - `packages/cli/src/mcp/__tests__/server.test.ts`: `tools/list` gives 23 tools, not 22.
 - `packages/cli/src/command/__tests__/everyPath.e2e.test.ts`: `grid_write_brief`'s `plan` slot,
-  so the six T-5 paths, the link out of the project and the trace image a plan names are tried on
+  so the six hostile trace-image paths, the link out of the project and the trace image a plan names are tried on
   it too. The trace-image case first failed: the tool wrote the brief beside a plan Grid refuses.
   It now refuses that plan as every tool does, and writes nothing.
 - `packages/cli/src/mcp/__tests__/contract.test.ts` is unchanged, and first failed the same way

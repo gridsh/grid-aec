@@ -6,7 +6,7 @@
  * disk only through the project's resolver. So is the one resource, the preview page (VEW-4), an
  * MCP App: with it the server says it offers resources and the MCP Apps extension.
  *
- * Limits (T-3): a request line of more than `LINE_MAX_BYTES` is refused unread, and so is a
+ * Limits: a request line of more than `LINE_MAX_BYTES` is refused unread, and so is a
  * request id of more than `REQUEST_ID_MAX` characters. Neither is ever repeated in the answer.
  * Only protocol versions Grid knows are answered with; any other gets Grid's own.
  *
@@ -55,7 +55,7 @@ export const UNSUPPORTED_VERSION = -32022
 const CACHE_MS = 3_600_000
 /** CMD-29: serverInfo names the package's own version, the one `grid --version` prints. */
 const SERVER_INFO = { name: SERVER_NAME, version }
-/** Only a version shaped like one is repeated back; anything else is text from the client (T-3). */
+/** Only a version shaped like one is repeated back; anything else is text from the client. */
 const VERSION_SHAPE = /^\d{4}-\d{2}-\d{2}$/
 
 function listOf(items: readonly string[]): string {

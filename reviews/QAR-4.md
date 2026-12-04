@@ -8,7 +8,7 @@
     each in a comment), in `release.yml` too;
   - keeps no git credentials on the runner (`persist-credentials: false`);
   - gives the job a 60-minute limit and the scoreboard 15;
-  - says why Windows is in the matrix (T-4's file names).
+  - says why Windows is in the matrix (the file names Windows keeps: CON, NUL, a name ending in a dot).
 
   The steps are unchanged: `npm ci`, then `npm run build`, `typecheck`, `lint`, `npm test`,
   `check:licenses`, `check:data` and `scoreboard`, each its own step, so a failure is a red

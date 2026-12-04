@@ -69,7 +69,7 @@ walk's order. `walked.test.ts` also walks round an L's inside corner and round a
 Added to existing test files:
 
 - `packages/cli/src/command/__tests__/everyPath.e2e.test.ts`: `describe --pictures` is a new slot
-  that takes a path, so it is listed (CMD-15 fails a path option that is not); the six T-5 paths
+  that takes a path, so it is listed (CMD-15 fails a path option that is not); the six hostile trace-image paths
   and the link out of the project are refused there like every other slot.
 - `packages/cli/src/mcp/__tests__/replay/harness.ts`: a reply now counts its pictures (`images`).
 

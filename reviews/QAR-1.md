@@ -1,6 +1,6 @@
 # QAR-1: the scoreboard
 
-The scoreboard was built on 2026-11-20 (commits `72e2945` T-9 safety tests, `aae3c4e` data and
+The scoreboard was built on 2026-11-20 (commits `72e2945` safety-run tests, `aae3c4e` data and
 scan, `b324c7e` runner, `feb0e03` CI) and has been on `main` since. This change checks each
 "done when" line against `main` as it is (`ce236f72`), adds what proves the one line CI did not
 hold, and removes a stale copy of the counts.
@@ -20,7 +20,7 @@ hold, and removes a stale copy of the counts.
      42 checks and 9 mistakes".
    - The 10 plans with no referee figure (4 over 1,200 rooms, V-11; 6 broken on purpose) are
      listed in `scoreboard/README.md`, "Plans with no referee figure".
-   - The ready cases T-9 left are `packages/floorplan/src/__tests__/safety.test.ts` and
+   - The ready cases the safety run left are `packages/floorplan/src/__tests__/safety.test.ts` and
      `packages/cli/src/export/__tests__/projectExports.test.ts` (the export writer refusing names and links that leave the exports folder); `safety.test.ts` passes, 7 tests.
 
 2. **It runs in CI within 10 minutes, its first run on 76caeb8 is stored as the baseline, and a
@@ -67,7 +67,7 @@ Run on this branch after merging `main` at `739066d0`, on a Mac with ten session
 average 200 to 300).
 
 - `npm run typecheck`, `npm run lint`: pass. `npm run scoreboard`: pass, 124 s, same as stored.
-- The scoreboard, data scan, CI workflow and T-9 safety tests: 55 of 55 pass.
+- The scoreboard, data scan, CI workflow and safety-run tests: 55 of 55 pass.
 - The full suite (`timeout 1500 npx vitest run --exclude '.claude/**' --maxWorkers=2`) did not
   finish inside 25 minutes under that load, so it was run in three parts. Every file passed
   except two that check time on the clock:

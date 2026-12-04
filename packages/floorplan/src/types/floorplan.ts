@@ -446,7 +446,7 @@
  *   right. A name no entry has fills nothing and is said, never refused. Optional and never
  *   defaulted: a plan with none reads exactly as before (version 1).
  *
- * C31 · A trace image under the plan (HND-10, lab AU2, WR-13, T-5, AE-11)
+ * C31 · A trace image under the plan (HND-10, lab AU2, WR-13, AE-11)
  *   `referenceImage` is a scan, photo or sketch to trace over. Its `path` starts from the project
  *   folder, stays inside it and ends in `.png`, `.jpg`, `.jpeg` or `.pdf` (VEW-67: a PDF's
  *   `page`, the first unstated, whose largest raster image is the picture). Its pixels run from its
@@ -626,7 +626,7 @@ const parts = <T extends z.ZodTypeAny>(item: T, noun: string) =>
   })
 
 /**
- * Every number in a plan is finite (MSG-15, lab T-7). JSON reads a number too large to hold,
+ * Every number in a plan is finite (MSG-15). JSON reads a number too large to hold,
  * such as 1e400, as infinity; `z.number()` alone would accept it, and every area and export
  * built on it would hold "Infinity". How large a finite number may be is the geometry's
  * question (`largest` in `geometry/tolerances.ts`), not the schema's.

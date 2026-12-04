@@ -123,7 +123,7 @@ comment beside it. Every text file is checked out with LF line endings, Windows 
 (`.gitattributes`), so the tests read the same bytes everywhere. `scripts/__tests__/ci-workflow.test.ts`
 holds the workflow to all of this.
 
-Windows is where the file-name rules are real (T-4: `CON`, `NUL`, a name ending in a dot, `\`
+Windows is where the file-name rules are real (`CON`, `NUL`, a name ending in a dot, `\`
 between folders); tests that need a symbolic link to a file, or Unix file modes, are skipped
 there and say why.
 

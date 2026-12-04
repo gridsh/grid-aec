@@ -3,7 +3,7 @@
 Card: "Grid writes a DXF that a drafter can keep working in. Units are set to metres and accented
 names are readable. Layers are named and penned the way the receiving office wants. Doors and
 windows are blocks, walls are joined and hatched outlines, and there are real dimensions and room
-tags." Lab evidence EX-1 (F-14, K-3, K-4, K-12, I-10) and CP1-18.
+tags." Lab evidence EX-1 (K-3, K-4, K-12, I-10) and CP1-18.
 
 ## What existed
 
