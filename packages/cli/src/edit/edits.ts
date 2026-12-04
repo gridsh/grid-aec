@@ -191,11 +191,11 @@ export function curvesCarriedSaid(ids: readonly string[]): string[] {
 
 /**
  * WRT-24: the lists of parts a patch's `parts` may change; `site.things` is the site's things.
- * WRT-74: `floors`, whose facts a change sets.
+ * WRT-74: `floors`, whose facts a change sets. CNT-74: `items`, whose phase a change sets.
  */
 /** CMD-65: notes, sketch lines and context shapes too, moved with what they stand on. */
 /** ARE-108: `flatTypes`, whose fields grid_set sets. */
-export type PartList = 'columns' | 'grids' | 'bays' | 'stairs' | 'ramps' | 'patterns' | 'site.things' | 'floors' | 'annotations' | 'sketch' | 'context' | 'flatTypes'
+export type PartList = 'items' | 'columns' | 'grids' | 'bays' | 'stairs' | 'ramps' | 'patterns' | 'site.things' | 'floors' | 'annotations' | 'sketch' | 'context' | 'flatTypes'
 
 export function emptyPatch(said: string[]): Patch {
   return { walls: new Map(), openings: new Map(), removeOpenings: new Set(), rooms: new Map(), said }
@@ -350,7 +350,7 @@ export function applyPatch<T extends RawRecord>(raw: T, patch: Patch): T {
       if (site !== undefined && things !== null) parts['site'] = { ...site, things }
       continue
     }
-    const list = records(key === 'patterns' ? ((patterns as RawRecord)['patterns'] ?? top[key]) : top[key])
+    const list = records(key === 'patterns' ? ((patterns as RawRecord)['patterns'] ?? top[key]) : key === 'items' ? ((items as RawRecord)['items'] ?? top[key]) : top[key])
     if (list !== null) parts[key] = list
   }
   const done: RawRecord = { ...top, walls, openings, rooms, ...items, ...library, ...patterns, ...parts }

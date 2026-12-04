@@ -11,14 +11,16 @@
 import type { FloorPlan } from '../plan'
 import type { EntityType, PlanChange } from './types'
 
-type Lists = Pick<FloorPlan, 'walls' | 'openings' | 'rooms'> & { floors?: FloorPlan['floors'] }
+type Lists = Pick<FloorPlan, 'walls' | 'openings' | 'rooms'> & { floors?: FloorPlan['floors']; items?: FloorPlan['items']; columns?: FloorPlan['columns'] }
 type ListKey = keyof Lists
 
 const LIST: Record<EntityType, ListKey> = {
   wall: 'walls',
   opening: 'openings',
   room: 'rooms',
-  floor: 'floors'
+  floor: 'floors',
+  item: 'items',
+  column: 'columns'
 }
 
 function revertList<T extends { readonly id: string }>(
@@ -55,7 +57,7 @@ export function revertChanges(base: FloorPlan, head: FloorPlan, changes: readonl
     if (ofType.length === 0) continue
     const key = LIST[type]
     const reverted = revertList<{ readonly id: string }>(base[key] ?? [], head[key] ?? [], ofType)
-    if (key === 'floors' && head.floors === undefined && reverted.length === 0) continue
+    if ((key === 'floors' || key === 'items' || key === 'columns') && head[key] === undefined && reverted.length === 0) continue
     ;(result as Record<ListKey, unknown>)[key] = reverted
   }
   return result

@@ -9,7 +9,9 @@ export const ENTITY_ORDER: Record<EntityRef['type'], number> = {
   floor: 0,
   wall: 1,
   opening: 2,
-  room: 3
+  room: 3,
+  item: 4,
+  column: 5
 }
 
 /** A byte comparison, so the order does not depend on the machine's locale. */

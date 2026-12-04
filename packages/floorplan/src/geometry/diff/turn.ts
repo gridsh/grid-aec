@@ -113,7 +113,17 @@ export function turnPlan(plan: FloorPlan, id: PlanTurnId): FloorPlan {
         ...(room.holes === undefined ? {} : { holes: room.holes.map((hole) => [...hole].reverse()) }),
       }))
     : plan.rooms
-  return { ...plan, walls, openings, rooms, ...(mirrored ? reprinted(plan, rooms) : {}) }
+  // CNT-74: a fixture or a column goes where the turn puts it, its back turned with it, so a turned
+  // plan is not every fixture moved. The back of an unturned fixture faces -Y.
+  const back = (turn: number | undefined): number => {
+    const t = ((turn ?? 0) * Math.PI) / 180
+    const x = a * Math.sin(t) + b * -Math.cos(t)
+    const y = c * Math.sin(t) + d * -Math.cos(t)
+    return (Math.atan2(x, -y) * 180) / Math.PI
+  }
+  const items = plan.items === undefined ? {} : { items: plan.items.map((item) => ({ ...item, at: map(item.at), turn: back(item.turn) })) }
+  const columns = plan.columns === undefined ? {} : { columns: plan.columns.map((column) => ({ ...column, at: map(column.at), turn: back(column.turn) })) }
+  return { ...plan, walls, openings, rooms, ...items, ...columns, ...(mirrored ? reprinted(plan, rooms) : {}) }
 }
 
 /**

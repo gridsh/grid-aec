@@ -1079,6 +1079,14 @@ function planSceneIn(input: SceneInput): SvgNode[] {
       `fixture:${item.id}`
     )
   }
+  // CNT-74: a fixture or a column to be demolished is drawn where it stood, dashed and unfilled,
+  // under what stands after the work. Drawing, not a target.
+  for (const item of drawing.demolishedItems ?? []) {
+    out.push(el('g', { 'data-part': 'demolished-fixture', 'data-id': item.id, 'data-kind': item.kind, 'data-phase': 'demolished', 'pointer-events': 'none' }, [el('path', { d: pathOf(item.outline), ...paint.demolished })], `demolished-fixture:${item.id}`))
+  }
+  for (const column of drawing.demolishedColumns ?? []) {
+    out.push(el('g', { 'data-part': 'demolished-column', 'data-id': column.id, 'data-phase': 'demolished', 'pointer-events': 'none' }, [el('path', { d: pathOf(column.outline), ...paint.demolished })], `demolished-column:${column.id}`))
+  }
   for (const item of drawing.items) if (!isPointKind(item.kind) && item.raised !== true) out.push(itemNode(item))
   for (const item of drawing.items) if (!isPointKind(item.kind) && item.raised === true) out.push(itemNode(item))
 

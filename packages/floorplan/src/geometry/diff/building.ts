@@ -46,6 +46,8 @@ import type { Phase } from '../../types/floorplan'
 import { english, joined, name, num, said, sayValue, withSentence, type Joined, type Value } from '../../messages/say'
 import { planAreaFigures } from '../areas'
 import { floorOf, planFloors } from '../floors'
+import { columnRoom } from '../columns'
+import { itemRoom, roomShapes } from '../items'
 import { tolerance } from '../tolerances'
 import { renamePattern, renamePatternSaid } from '../alike'
 import type { Vec2 } from '../vec2'
@@ -1019,7 +1021,23 @@ export function compareBuildings(earlierStated: FloorPlan, laterStated: FloorPla
     rooms: later.rooms.filter((r) => group.floors.includes(floorOf(r))).map((r) => r.id).sort(compareText)
   }))
   floorLines.push(...motionLines)
-  const changes: ChangeLine[] = [...floorLines, ...massingLines, ...typeLines, ...roomLines, ...wallLines, ...openingLines]
+  // CNT-74: each fixture and column added, removed, moved, resized or turned, one line each with its distance,
+  // by the room it stands in (the later one's, the earlier one's for one taken out).
+  const partLines: ChangeLine[] = []
+  {
+    const roomsAt = { base: roomShapes(baseIndex), head: roomShapes(headIndex) }
+    const items = { base: new Map((aligned.items ?? []).map((i) => [i.id, i] as const)), head: new Map((later.items ?? []).map((i) => [i.id, i] as const)) }
+    const columns = { base: new Map((aligned.columns ?? []).map((c) => [c.id, c] as const)), head: new Map((later.columns ?? []).map((c) => [c.id, c] as const)) }
+    for (const change of diff.changes) {
+      if (change.derived || (change.entity.type !== 'item' && change.entity.type !== 'column')) continue
+      const side = change.kind === 'removed' ? 'base' : 'head'
+      const part = change.entity.type === 'item' ? items[side].get(change.entity.id) : columns[side].get(change.entity.id)
+      const room = part === undefined ? null : change.entity.type === 'item' ? itemRoom(part as never, roomsAt[side]) : columnRoom(part as never, roomsAt[side])
+      const by = room === null ? '' : `, in ${quoted(room.name || room.id)}`
+      partLines.push({ text: `${change.summary}${change.kind === 'modified' ? '' : by}`, entities: [change.entity], rooms: room !== null && headRooms.has(room.id) ? [room.id] : [] })
+    }
+  }
+  const changes: ChangeLine[] = [...floorLines, ...massingLines, ...typeLines, ...roomLines, ...wallLines, ...openingLines, ...partLines]
   // The rooms on a floor added or removed: its floor's line counts them, and the verdict does not say them again.
   const ofFloorLine = (v: RoomVerdict): boolean =>
     (v.status === 'added' && floorsNew.has(floorOf(headRooms.get(v.room)!))) || (v.status === 'removed' && floorsGone.has(floorOf(baseRooms.get(v.room)!)))
@@ -1058,7 +1076,7 @@ export function compareBuildings(earlierStated: FloorPlan, laterStated: FloorPla
       if (turned.has(line)) return line.rooms.length === 0 || line.rooms.some((id) => !named.has(id))
       // WRT-86: a type reaches every part of it: inside only when each of their rooms is named.
       if (typed.has(line)) return line.rooms.length === 0 || line.rooms.some((id) => !named.has(id))
-      if (line.entities.some((e) => e.type === 'wall' || e.type === 'floor')) return line.entities.some((e) => outOfScope.has(`${e.type}:${e.id}`))
+      if (line.entities.some((e) => e.type === 'wall' || e.type === 'floor' || e.type === 'item' || e.type === 'column')) return line.entities.some((e) => outOfScope.has(`${e.type}:${e.id}`))
       return line.rooms.length === 0 ? line.entities.every((e) => !named.has(e.id)) : !line.rooms.some((id) => named.has(id))
     })
   }

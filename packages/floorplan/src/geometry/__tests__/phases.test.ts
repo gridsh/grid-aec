@@ -34,9 +34,9 @@ describe('existing, demolished and new (CNT-10)', () => {
     expect(phases.get('d-kitchen')).toBe('demolished')
     expect(phases.get('d-study')).toBe('new')
     expect(phaseCounts(refurbishment())).toEqual({
-      existing: { walls: 6, openings: 5, rooms: 1 },
-      demolished: { walls: 1, openings: 3, rooms: 3 },
-      new: { walls: 1, openings: 3, rooms: 3 },
+      existing: { walls: 6, openings: 5, rooms: 1, items: 0, columns: 0 },
+      demolished: { walls: 1, openings: 3, rooms: 3, items: 0, columns: 0 },
+      new: { walls: 1, openings: 3, rooms: 3, items: 0, columns: 0 },
     })
   })
 

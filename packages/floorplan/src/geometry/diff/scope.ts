@@ -25,7 +25,9 @@
  */
 
 import type { FloorPlan, Opening, Room, Wall } from '../plan'
-import { roomWallIds } from '../plan'
+import { indexPlan, roomWallIds } from '../plan'
+import { columnRoom } from '../columns'
+import { itemRoom, roomShapes } from '../items'
 import { DEFAULT_FLOOR, floorOf } from '../floors'
 import { compareIssues } from './order'
 import { openingProps, roomProps, wallProps } from './props'
@@ -238,6 +240,23 @@ export function changesOutsideScope(
     openingFloor.set(opening.id, wallFloor.get(opening.wall) ?? DEFAULT_FLOOR.id)
   }
 
+  // CNT-74: a fixture or a column is in the area when it stands in a room that is, on either side.
+  const standing = new Set<string>()
+  const partFloor = new Map<string, string>()
+  for (const plan of [base, head]) {
+    const shapes = roomShapes(indexPlan(plan))
+    for (const item of plan.items ?? []) {
+      partFloor.set(item.id, floorOf(item))
+      const room = itemRoom(item, shapes)
+      if (room !== null && rooms.has(room.id)) standing.add(item.id)
+    }
+    for (const column of plan.columns ?? []) {
+      partFloor.set(column.id, floorOf(column))
+      const room = columnRoom(column, shapes)
+      if (room !== null && rooms.has(room.id)) standing.add(column.id)
+    }
+  }
+
   /** Whether one entity, changed or not, is in the area the assistant named. */
   const inside = (ref: EntityRef): boolean => {
     switch (ref.type) {
@@ -249,6 +268,9 @@ export function changesOutsideScope(
         return rooms.has(ref.id) || floors.has(roomFloor.get(ref.id) ?? '')
       case 'floor':
         return floors.has(ref.id)
+      case 'item':
+      case 'column':
+        return standing.has(ref.id) || floors.has(partFloor.get(ref.id) ?? '')
     }
   }
 

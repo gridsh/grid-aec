@@ -81,7 +81,7 @@ describe.each(scenarios)('for %s', (_name, build) => {
 
   it('orders changes by floor, then kind of entity, then id', () => {
     const [a, b] = build()
-    const order = { floor: 0, wall: 1, opening: 2, room: 3 }
+    const order = { floor: 0, wall: 1, opening: 2, room: 3, item: 4, column: 5 }
     const keys = diffPlans(a, b).changes.map(
       (c) => [c.floor, order[c.entity.type], c.entity.id] as const
     )

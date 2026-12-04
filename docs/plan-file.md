@@ -2607,7 +2607,11 @@ to the part's thickness.
 ## Existing, demolished and new
 
 A wall, a door, a window, a doorless opening and a room may state its `phase` (CNT-10): what the
-work does to it. One plan then holds the building before the work and after it.
+work does to it. One plan then holds the building before the work and after it. A fixture or piece
+of furniture (`items`) and a column state it the same way (CNT-74): a refit's old bath is
+`demolished` and its replacement `new`. A demolished fixture or column is drawn dashed where it
+stood, stands in no measure, count or check of the building after the work, and is listed in the
+change take-off ("Fixtures to be removed", "Fixtures fitted"); `grid_set_phase` marks one by id.
 
 | `phase` | It stands | Drawn |
 |---|---|---|
@@ -2790,7 +2794,8 @@ a widened base door is the door under its id, `new`, beside its old self, `<id>-
 `demolished`. The base file itself is never written.
 
 The base's columns, structural grids, stairs and fixtures and furniture (`items`) are read in too,
-after the fit-out's own (WRT-85). They state no phase, so they stand before and after the work:
+after the fit-out's own (WRT-85). The columns and fixtures are read as existing (CNT-74), the grids
+and stairs state no phase, so all of them stand before and after the work:
 the shell's columns are drawn and take their floor off the fit-out's rooms, its grid is drawn and
 dimensioned, its stair joins the floors, and its fixtures (a chimney breast drawn as a storage
 unit, a WC the fit-out keeps) take their free floor and go into every export. A column, grid,

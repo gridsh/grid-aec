@@ -203,8 +203,8 @@
  *   or its outside one. Optional and never defaulted (version 1).
  *
  * C16 · Phases, and a fit-out on a base plan (CNT-10, lab EL-10, CP4-4)
- *   A wall, an opening and a room MAY state its `phase`: `existing` (it stands before the work and
- *   stays), `demolished` (it stands before the work and is taken out) or `new` (the work builds
+ *   A wall, an opening, a room, a fixture (an item, CNT-74) and a column MAY state its `phase`:
+ *   `existing` (it stands before the work and stays), `demolished` (it stands before the work and is taken out) or `new` (the work builds
  *   it). One plan then holds two states of the building: before the work (existing and
  *   demolished parts) and after it (existing and new parts). An opening that states no phase is
  *   in its wall's, when its wall is demolished or new. In a plan that states a phase anywhere, a
@@ -1115,7 +1115,7 @@ export const PHASES = ['existing', 'demolished', 'new'] as const
 export const PhaseSchema = z.enum(PHASES)
 
 /** CNT-10: the fields that carry a phase, for whatever must place each (the sheet's `PHASE_COVERAGE`). */
-export const PHASE_FIELDS = ['walls.phase', 'openings.phase', 'rooms.phase'] as const
+export const PHASE_FIELDS = ['walls.phase', 'openings.phase', 'rooms.phase', 'items.phase', 'columns.phase'] as const
 export type PhaseField = (typeof PHASE_FIELDS)[number]
 
 /**
@@ -2794,6 +2794,8 @@ export const ItemSchema = z.preprocess(
     run: RunSchema.optional(),
     // CNT-52 (C9): facts of the person's own: an extinguisher's type, a sensor's address.
     properties: PropertiesSchema.optional(),
+    // CNT-74 (C16): what the work does to it: an old bath `demolished`, its replacement `new`.
+    phase: PhaseSchema.optional(),
     // CNT-20: what its library entry filled in (`withLibrary`). Grid's reading only, never written back.
     fromLibrary: z.array(z.enum(LIBRARY_VALUES)).optional(),
   })
@@ -3947,6 +3949,8 @@ export const ColumnSchema = z
     floor: text('id').pipe(z.string().min(1)).optional(),
     through: text('id').pipe(z.string().min(1)).optional(),
     label: text('name').optional(),
+    // CNT-74 (C16): what the work does to it.
+    phase: PhaseSchema.optional(),
   })
   .superRefine((column, ctx) => {
     if (column.shape === 'round' && column.depth !== undefined) {

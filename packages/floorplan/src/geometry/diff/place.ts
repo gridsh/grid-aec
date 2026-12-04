@@ -888,6 +888,9 @@ export function alignPlans(earlier: FloorPlan, later: FloorPlan, options: AlignO
       const from = anchor.from === 'start' ? 'end' : anchor.from === 'end' ? 'start' : anchor.from
       return { ...flipped, anchor: { ...anchor, from } }
     }).map(settled),
+    // CNT-74: fixtures and columns go with the origin, so a plan moved as a whole has moved none.
+    ...(earlier.items === undefined ? {} : { items: earlier.items.map((item) => ({ ...item, at: moved(item.at, shift) })) }),
+    ...(earlier.columns === undefined ? {} : { columns: earlier.columns.map((column) => ({ ...column, at: moved(column.at, shift) })) }),
     rooms: earlier.rooms.map((room) => ({
       ...room,
       id: roomName(room.id),

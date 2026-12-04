@@ -30,7 +30,7 @@ export function planAsItStands<P extends FloorPlan>(plan: P, state: PlanState): 
       delete own.phase
       return own as T
     }
-    const stood: { base?: unknown } = { ...inState, walls: inState.walls.map(plain), openings: inState.openings.map(plain), rooms: inState.rooms.map(plain) }
+    const stood: { base?: unknown } = { ...inState, walls: inState.walls.map(plain), openings: inState.openings.map(plain), rooms: inState.rooms.map(plain), ...(inState.items === undefined ? {} : { items: inState.items.map(plain) }), ...(inState.columns === undefined ? {} : { columns: inState.columns.map(plain) }) }
     delete stood.base
     return stood as P
   })

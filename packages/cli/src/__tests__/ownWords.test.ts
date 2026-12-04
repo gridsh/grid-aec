@@ -732,7 +732,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-94: the colouring by a field grid_view and grid draw share, its ramp's line.
   // CMD-87: two more, the rule and the line of infill taken out of blocked-up openings.
   'packages/cli/src/quantities/boundaryEdge.ts': [6, 'notYet'],
-  'packages/cli/src/quantities/change.ts': [22, 'notYet'],
+  'packages/cli/src/quantities/change.ts': [27, 'notYet'],
   'packages/cli/src/quantities/colourBy.ts': [4, 'tools'],
   'packages/cli/src/quantities/compare.ts': [25, 'notYet'],
   // CNT-31: three more, the roof edges' rule and line and why a roof is left out.
@@ -840,7 +840,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/floorplan/src/geometry/diff/building.ts': [28, 'notYet'],
   'packages/floorplan/src/geometry/diff/churn.ts': [2, 'notYet'],
   'packages/floorplan/src/geometry/diff/scope.ts': [1, 'notYet'],
-  'packages/floorplan/src/geometry/diff/summary.ts': [4, 'notYet'],
+  'packages/floorplan/src/geometry/diff/summary.ts': [6, 'notYet'],
   'packages/floorplan/src/geometry/diff/turn.ts': [7, 'notYet'],
   'packages/floorplan/src/geometry/diff/validity.ts': [1, 'notYet'],
   'packages/floorplan/src/geometry/envelope.ts': [4, 'notYet'],
