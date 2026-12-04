@@ -32,7 +32,8 @@
  * Pure: no DOM.
  */
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
-import type { WallDrawnKind } from '@ongrid/floorplan/geometry'
+import type { MaterialHatch, WallDrawnKind } from '@ongrid/floorplan/geometry'
+import { MATERIAL_HATCHES } from '@ongrid/floorplan/geometry'
 import { relativeLuminance } from './contrast'
 
 /** A look's colours. */
@@ -477,9 +478,10 @@ export interface DetailLook {
   readonly hatchSpacing: number
   /**
    * Each material's hatch, in turn by `planWallMaterials`: the angles of its lines, in degrees
-   * counter-clockwise from the plan's x. Past the last, they start again.
+   * counter-clockwise from the plan's x, and their spacing as a share of `hatchSpacing`. Past the
+   * last, they start again. VEW-120: no two may read the same on a thin wall (`hatchesToldApart`).
    */
-  readonly hatches: readonly (readonly number[])[]
+  readonly hatches: readonly MaterialHatch[]
 }
 
 /** SHT-10: the room fills of a drawing coloured by use (`uses`) or by floor finish (`finishes`, in turn). */
@@ -788,9 +790,9 @@ export const TECHNICAL_LOOK: Look = {
   // each a tone of its own inside.
   walls: { fill: wallFillsOf(TECHNICAL_COLORS), pen: { outside: 'cut', inside: 'cut', partition: 'medium' } },
   aboveDashed: true,
-  // SHT-10: at 1:50 and larger, hatches 1.5 mm apart: diagonal one way, the other way, crossed,
-  // then level, upright and squared, for each material in turn.
-  detail: { from: 50, hatchSpacing: 1.5, hatches: [[45], [-45], [45, -45], [0], [90], [0, 90]] },
+  // SHT-10: at 1:50 and larger, hatches 1.5 mm apart. VEW-120: the core's material hatches, each
+  // told apart from the others on a thin wall: diagonal, crossed, squared, then closer and wider.
+  detail: { from: 50, hatchSpacing: 1.5, hatches: MATERIAL_HATCHES },
   tints: LIGHT_TINTS
 }
 

@@ -431,7 +431,10 @@ pen its own way, one floor or every floor ([above](#every-floor-in-one-dxf-at-a-
   gives the same bytes.
 - **Walls** are closed outlines, one per solid piece between openings, with their corners joined
   as the drawing joins them, on `GRID-WALLS-EXTERIOR` or `GRID-WALLS-INTERIOR`. Each wall is
-  filled by a solid hatch on `GRID-WALLS-FILL`. A dividing line is one dashed line on
+  filled by a solid hatch on `GRID-WALLS-FILL`. A wall whose wall type names a material (VEW-120)
+  also gets its material's hatch over the fill, as a pattern on `GRID-WALLS-HATCH`, the same hatch
+  the detailed drawing draws it with, its lines 1.5 mm apart on the sheet at its scale (or the
+  hatch's own share of that). A dividing line is one dashed line on
   `GRID-WALLS-VIRTUAL`. In a plan with phases (CNT-10) each wall goes on its phase's layer
   instead: `GRID-WALLS-EXISTING`, `GRID-WALLS-NEW` (filled on `GRID-WALLS-FILL-NEW`) or
   `GRID-WALLS-DEMOLISHED` (dashed, unfilled), and each opening to be demolished is its dashed
@@ -537,7 +540,7 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
   (`$INSUNITS` 1) and its dimensions read `39'-4 1/2"`. The `GRID` dimension style reads and
   prints in the same unit, and text and dimension sizes, line type dashes and the sheet's scale
   stay as they were on paper. `in` is the same file with plain inches in its dimensions.
-- The categories, 57 of them, each with the layer Grid gives it when the file says nothing
+- The categories, 58 of them, each with the layer Grid gives it when the file says nothing
   (`layers.<category>`):
 
 | Category | Grid's layer | What is on it |
@@ -546,6 +549,7 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
 | `walls-inside` | `GRID-WALLS-INTERIOR` | inside walls |
 | `dividing-lines` | `GRID-WALLS-VIRTUAL` | dividing lines: a room's edge with no wall |
 | `wall-fill` | `GRID-WALLS-FILL` | the fill of the walls |
+| `wall-hatch` | `GRID-WALLS-HATCH` | a wall material's pattern hatch (VEW-120) |
 | `walls-existing` | `GRID-WALLS-EXISTING` | walls that stand, in a plan with phases (CNT-10) |
 | `walls-new` | `GRID-WALLS-NEW` | walls to be built, in a plan with phases |
 | `walls-demolished` | `GRID-WALLS-DEMOLISHED` | walls to be taken down, dashed, in a plan with phases |
@@ -1219,8 +1223,10 @@ dark theme only). Each look draws the same geometry; what follows is what each d
   the floor above already are.
 - Detail at 1:50 and larger. In the technical look, a drawing whose scale takes the 1:50 pens (up to
   about 1:70) also draws: each wall whose wall type names a material hatched across, on the paper,
-  one hatch per material in the order the plan's wall types list them (diagonal, the other way,
-  crossed, level, upright, squared, then again), with each material in the key; a frame at each
+  one hatch per material in the order the plan's wall types list them (VEW-120: diagonal, crossed,
+  squared, then the diagonal closer, the crossed wider and the squared closer, then again; no
+  hatch is another's mirror image, so two materials read apart even on a thin wall), with each
+  material hatched on the drawing in the key and no fill a hatched wall is not drawn in; a frame at each
   side of every door and window (`frameFace`, `frameDepth`); a window's glass as two panes
   (`glassThickness` apart); and a window's sill along each face of its wall (`sillProjection`).
   The plan holds one material per wall type, not a wall's layers, so a wall is hatched as one

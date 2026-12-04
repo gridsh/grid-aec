@@ -11,7 +11,7 @@
  *
  * Pure: no DOM, no React.
  */
-import type { Facade, FloorPlan, MaterialFamily, Vec2 } from '@ongrid/floorplan/geometry'
+import type { Facade, FloorPlan, MaterialFamily, MaterialHatch, Vec2 } from '@ongrid/floorplan/geometry'
 import { bondLines, facadeFaceRings, facadeMaterials, hatchRings, stippleDots } from '@ongrid/floorplan/geometry'
 import type { Look } from './look'
 import { TECHNICAL_LOOK, lengthText, lineMetres, paperScaleOf } from './look'
@@ -57,14 +57,16 @@ const TONES: Readonly<Record<MaterialFamily, string | undefined>> = {
 }
 
 /** The patterns' lines and dots cut to `rings`, at a base step of `base`. */
-function patternOf(family: MaterialFamily, index: number, rings: readonly (readonly Vec2[])[], base: number, hatches: readonly (readonly number[])[]): { lines: (readonly [Vec2, Vec2])[]; dots: Vec2[]; dotLength: number } {
+function patternOf(family: MaterialFamily, index: number, rings: readonly (readonly Vec2[])[], base: number, hatches: readonly MaterialHatch[]): { lines: (readonly [Vec2, Vec2])[]; dots: Vec2[]; dotLength: number } {
   const p = PATTERNS[family]
   const lines: (readonly [Vec2, Vec2])[] = []
   let dots: Vec2[] = []
   if (p.course !== undefined) lines.push(...bondLines(rings, p.course * base, (p.perpend ?? 0) * base))
   if (p.grid !== undefined) lines.push(...hatchRings(rings, p.grid * base, Math.PI / 2))
   if (p.dots !== undefined) dots = stippleDots(rings, p.dots * base)
-  if (p.hatch !== undefined && hatches.length > 0) for (const angle of hatches[index % hatches.length]!) lines.push(...hatchRings(rings, p.hatch * base, (angle * Math.PI) / 180))
+  // VEW-120: each hatch at its own spacing, as the plan draws it.
+  const hatch = hatches.length > 0 ? hatches[index % hatches.length]! : null
+  if (p.hatch !== undefined && hatch !== null) for (const angle of hatch.angles) lines.push(...hatchRings(rings, p.hatch * base * hatch.spacing, (angle * Math.PI) / 180))
   return { lines, dots, dotLength: (p.dots ?? 0) * base * DOT_SHARE }
 }
 

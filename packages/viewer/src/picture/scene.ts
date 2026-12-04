@@ -23,7 +23,7 @@
  * Pure: no DOM, no React.
  */
 import type { Dimension, Ghosts, OpeningSymbol, PlanAbove, PlanDrawing, PlanFlatOutline, PlanOpening, PlanRamp, PlanRoom, PlanWall, ScheduleMark, SymbolPart, Vec2, WallDrawnKind } from '@ongrid/floorplan/geometry'
-import { BAY_KIND_SYMBOLS, boundsWithDimensions, clearedRooms, guessedDoorKind, hatchLines, isPointKind, openingDetail, openingSymbol, roomDimensions, slopeText, traceWall, wallDrawnKind } from '@ongrid/floorplan/geometry'
+import { BAY_KIND_SYMBOLS, boundsWithDimensions, clearedRooms, guessedDoorKind, hatchLines, isPointKind, materialHatch, materialHatched, openingDetail, openingSymbol, roomDimensions, slopeText, traceWall, wallDrawnKind } from '@ongrid/floorplan/geometry'
 import type { DoorHanding } from '../canvas2d/doorHanding'
 import { doorSymbolOf } from '../canvas2d/doorSymbol'
 import { openingAt, openingStrip, stripAcross } from '../canvas2d/strip'
@@ -920,7 +920,8 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   // SHT-10: the detail a drawing at 1:50 or larger shows, in a look that has it.
   const detail = detailShown(look, mpp, input.paperScale) ? look.detail : null
   const materials = input.materials ?? []
-  const hatched = (wall: PlanWall): boolean => detail !== null && !wall.virtual && !wall.railing && !wall.low && wall.material !== undefined && materials.includes(wall.material)
+  // VEW-120: a wall is on the paper only where its hatch is drawn over it (`materialHatched`).
+  const hatched = (wall: PlanWall): boolean => detail !== null && detail.hatches.length > 0 && materialHatched(wall, materials)
   const out: SvgNode[] = []
 
   const selected = (id: string): boolean => id === live.selectedId
@@ -1245,9 +1246,10 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     const spacing = hatchSpacingMetres(look, mpp, input.paperScale)
     const hatches: SvgNode[] = []
     for (const wall of drawing.walls) {
-      if (!hatched(wall) || wall.phase === 'demolished') continue
-      const angles = detail.hatches[materials.indexOf(wall.material!) % detail.hatches.length]!
-      const lines = wall.slices.flatMap((slice) => angles.flatMap((angle) => hatchLines(slice, spacing, (angle * Math.PI) / 180)))
+      const hatch = hatched(wall) ? materialHatch(materials, wall.material!, detail.hatches) : null
+      if (hatch === null) continue
+      // VEW-120: at the hatch's own spacing, so a close or a wide hatch reads apart from the rest.
+      const lines = wall.slices.flatMap((slice) => hatch.angles.flatMap((angle) => hatchLines(slice, spacing * hatch.spacing, (angle * Math.PI) / 180)))
       if (lines.length === 0) continue
       const d = lines.map(([a, b]) => `M${lengthText(a.x)},${lengthText(-a.y)}L${lengthText(b.x)},${lengthText(-b.y)}`).join('')
       hatches.push(el('path', { 'data-part': 'wall-hatch', 'data-wall': wall.id, 'data-material': wall.material, d, ...paint.wallHatch }, [], `hatch:${wall.id}`))

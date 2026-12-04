@@ -25,7 +25,7 @@
  */
 import type { FloorPlan } from '../types/floorplan'
 import type { ReadFault } from '../types/readParts'
-import { buildFloorPlan, buildScene, sceneGround, siteScene, dxfFactsOf, dxfSheets, floorElevations, inIdOrder, nearOrigin, planFloors, planForFloor, resolveFloor, roomNumbers, shownRoomNumber, toBuildingGlb, toBuildingObj, toDxfFloors, toIfc, walkableFloor, withPatterns, type Placement } from '../geometry'
+import { buildFloorPlan, buildScene, sceneGround, siteScene, dxfFactsOf, dxfSheets, floorElevations, inIdOrder, nearOrigin, planFloors, planForFloor, planWallMaterials, resolveFloor, roomNumbers, shownRoomNumber, toBuildingGlb, toBuildingObj, toDxfFloors, toIfc, walkableFloor, withPatterns, type Placement } from '../geometry'
 import { toMtl } from '../geometry/export/obj'
 import { ACOUSTIC_MATERIALS, toAcousticObj, type ObjProfile, type SeatingMode } from '../geometry/export/acoustic'
 import type { BuildingGlbOptions, GlbNorth, GlbStorey, GlbSun } from '../geometry/export/gltf'
@@ -331,6 +331,8 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
   const note = { leftOut, approximations }
   // CMD-55: the plan's own materials, the same for every floor, the OBJ's `grid.mtl` among them.
   const materials = format === 'dxf' ? [] : planMaterials(ordered)
+  // VEW-120: the wall materials in the plan's order, for the DXF's hatches.
+  const wallMaterials = planWallMaterials(ordered)
   let data: string | Uint8Array
   let floors: HeldFloor[]
   let sheets: DxfSheet[] = []
@@ -362,7 +364,7 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
       const massing = isMassing(ordered, id) ? { massing: { elevation: level?.floorLevel ?? 0, height: level?.clearHeight ?? DEFAULT_STOREY_HEIGHT } } : {}
       // VEW-100: the rooms this floor marks void, drawn on the voids layer.
       const voids = storey.rooms.filter((room) => room.void === true).map((room) => room.id)
-      return { id, name: stated?.name || id, drawing, ...(voids.length === 0 ? {} : { voids }), leftOut: own(contents.leftOut), approximations: { ...approximations, parts: own(approximations.parts) }, facts, roomNumbers: numbers, openings, ...(options.dimensions === false ? { dimensions: false as const } : {}), ...(setbacks.length === 0 ? {} : { setbacks }), ...massing }
+      return { id, name: stated?.name || id, drawing, ...(voids.length === 0 ? {} : { voids }), leftOut: own(contents.leftOut), approximations: { ...approximations, parts: own(approximations.parts) }, facts, roomNumbers: numbers, openings, ...(options.dimensions === false ? { dimensions: false as const } : {}), materials: wallMaterials, ...(setbacks.length === 0 ? {} : { setbacks }), ...massing }
     })
     const scale = options.dxfScale ?? 'fit'
     data = toDxfFloors(dxfFloors, { scale, units: ordered.display?.length ?? 'm', ...(options.dxfProfile === undefined ? {} : { profile: options.dxfProfile }) })
