@@ -194,9 +194,10 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * WRT-122 (grid_rebuild_wall's replaces), LVL-52 (a storey on top takes the cores), CNT-77 (grid_add_item's deck, joists, posts
  * and steps) and LVL-53 (spot levels), merged one after another: every tool 100 more, to 67,600 (measured 67,554), and edit
  * 100 more, to 37,100 (measured 37,095).
- * batch-24: MEASURE-ME
+ * CNT-78 (grid_change_type's room, side, wall and stretch) and CMD-92, merged after them: every tool 100 more, to 67,700
+ * (measured 67,692), and edit 200 more, to 37,300 (measured 37,234).
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 67_600, view: 12_700, areas: 8_800, write: 10_700, edit: 37_100 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 67_700, view: 12_700, areas: 8_800, write: 10_700, edit: 37_300 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {
