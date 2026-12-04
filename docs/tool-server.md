@@ -62,6 +62,7 @@ the same facts as data; a view also returns its picture. A length argument is me
 | `grid_map` | Writes a robot map, an occupancy grid, into `exports/` (VEW-103): per floor a PGM or PNG (`format`) and the YAML a navigation stack reads (ROS `map_server`, Nav2), every floor in one frame, at `resolution` (0.05 m) and `origin` (the building's corner less 0.5 m), walls, windows, columns and kept-out rooms occupied, fixtures and furniture too unless `obstacles` is `walls`, doors by their `door state` fact or `doors` `open` or `closed`; `floor` and `out` (a `.yaml`) for one floor ([a robot map](commands.md#a-robot-map-an-occupancy-grid-vew-103)) |
 | `grid_mark_start` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside the plan, for `grid_diff` to compare with, with `who` set it and a `note`; or takes one off. The latest 20, the oldest rolling off |
 | `grid_mark_seen` | Sets a note of `grid_check` aside as seen, with the person's reason and the name or role they give, in `plan.seen.json` beside the plan; or takes the mark off (see below) |
+| `grid_review_notes` | Numbered review notes beside the plan, in `plan.review.json`: raises one with who raised it, the parts it is about and the version it was raised at; answers one by its number with a reply or a status, kept in its thread with who gave it; or lists them with what changed since ([below](#review-notes-pinned-to-parts)) |
 | `grid_write_brief` | Writes the brief beside the plan from the person's words, before the first room: room areas and counts, inside sizes, the footprint, rooms that must or must not touch, and the person's own figures, each with its level, its quote and whether it was given or assumed, and what is still open; answers with each line met or missed ([brief.md](brief.md)). A brief already there is kept: the call is refused unless `replace` is true |
 | `grid_words` | Grid's words in the person's language, for a language Grid ships none for (MSG-24): with `output` (drawing, sheet, check or describe), the keys that output prints for this plan, each with its English, its placeholders and the word the language has now, writing nothing; with `words`, the agent's translations, each checked against the English key's placeholders and refused by name, written into the plan's `display.words` ([languages.md](languages.md#words-the-plan-keeps-for-a-language)). `plan_language` makes the language the plan's own, `decimal` sets its decimal mark |
 | `grid_undo` | Takes back the last change in the plan's change log not undone yet, writing the plan back exactly as it was; again, one change further back. Refused when the plan changed outside the log (CMD-44) |
@@ -2316,6 +2317,27 @@ new again, saying so, as soon as one of its parts changes. Every change to the p
 `grid_diff`, names each seen note it made new again in its answer and in `seenNew`, counted with
 the same country as the mark (MSG-29). `unmark: true` takes a mark off. The
 marks file and its format are in the [result contract](result-contract.md#the-short-report-and-seen-notes).
+
+## Review notes pinned to parts
+
+When several agents, or an agent and people, review one plan, `grid_review_notes` keeps their
+notes numbered beside it, in `plan.review.json` beside `plan.json`, never in the plan (CMD-118).
+
+- `raise` with `by` (the name or role given; never guessed) adds the next number, open. `about`
+  names the parts by id (rooms, walls, openings, floors, items); left out, the note is about the
+  plan as a whole. The note keeps the version it was raised at: the plan's revision, the start
+  marker (`marker`, or the newest one set at this revision) and the change in the plan's log that
+  made it. A number is never given twice.
+- `note` with `reply`, `status` (`open`, `answered`, `closed`) or both, and `by`, adds a step to
+  that note's thread. The note's own words and who raised it never change.
+- With neither, it lists the open and answered notes; `show` picks `closed` or `all`, and `about`
+  keeps the notes about any of those parts. Each says whether the plan changed since it was
+  raised, which of its parts changed (a room with its outline walls, an opening with its wall) and
+  which are gone, in the text and in `notes[].plan_changed`, `changed` and `gone`.
+
+Each write holds the plan file's lock, so two agents raising notes at once get two numbers. A
+review file Grid can't read is refused by name and never written over. No export, sheet or
+drawing reads it.
 
 ## Reporting a problem
 

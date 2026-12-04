@@ -44,6 +44,7 @@ const ORDER = [
   'grid_map',
   'grid_mark_start',
   'grid_mark_seen',
+  'grid_review_notes',
   'grid_write_brief',
   'grid_set_stages',
   'grid_words',
@@ -311,7 +312,9 @@ describe('tools/list', () => {
     // rewriting the plan file.
     // 105 since CMD-79: zones drawn across the plan by lines, which agents made by splitting each
     // room by hand and finding each room's zone door by door.
-    expect((await listed()).length).toBeLessThanOrEqual(105)
+    // 106 since CMD-118: numbered review notes beside the plan, which agents kept as a running log
+    // in the brief's open list, so no one could tell who said what or about which part.
+    expect((await listed()).length).toBeLessThanOrEqual(106)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -348,7 +351,7 @@ describe('tools/list', () => {
 
   it('says the units are metres wherever a tool takes or gives a length', async () => {
     for (const tool of await full()) {
-      if (['grid_describe', 'grid_check', 'grid_preview', 'grid_preview_sync', 'grid_export', 'grid_sheet', 'grid_mark_start', 'grid_mark_seen', 'grid_mirror', 'grid_rename_room', 'grid_project', 'grid_words', 'grid_remove_item', 'grid_add_storey', 'grid_remove_building', 'grid_set_party_wall', 'grid_copy_plan', 'grid_set_door_state', 'grid_link', 'grid_draw_flow', 'grid_set_colours'].includes(tool.name)) continue
+      if (['grid_describe', 'grid_check', 'grid_preview', 'grid_preview_sync', 'grid_export', 'grid_sheet', 'grid_mark_start', 'grid_mark_seen', 'grid_review_notes', 'grid_mirror', 'grid_rename_room', 'grid_project', 'grid_words', 'grid_remove_item', 'grid_add_storey', 'grid_remove_building', 'grid_set_party_wall', 'grid_copy_plan', 'grid_set_door_state', 'grid_link', 'grid_draw_flow', 'grid_set_colours'].includes(tool.name)) continue
       expect(tool.description, tool.name).toMatch(/metres/)
     }
   })
@@ -441,6 +444,7 @@ describe('the tools on a two-bedroom flat', () => {
     grid_map: { plan: 'plan.json' },
     grid_mark_start: { plan: 'noted.json' },
     grid_mark_seen: { plan: 'noted.json', line: 1, code: 'plan/unknown-field', reason: 'Kept for our own tool', by: 'Owner' },
+    grid_review_notes: { plan: 'plan.json', raise: 'The hall is narrow', by: 'reviewer-2', about: ['hall'] },
     grid_write_brief: { plan: 'plan.json', brief: { rooms: [{ name: 'Bathroom', area: 4.5, level: 'must', source: 'given', quote: 'a bathroom of 4.5 square metres' }], figures: { door_width: { value: 0.8, level: 'must', source: 'given', quote: 'doors of 80 cm' } } } },
     grid_set_stages: { stages: [{ id: 'one', name: 'Stage one', start: '2027-03-01' }, { id: 'two', name: 'Stage two' }] },
     grid_words: { plan: 'plan.json', language: 'it', output: 'describe' },

@@ -40,6 +40,7 @@ const NAMED: Readonly<Record<string, ToolGroup>> = {
   grid_sheet: 'view',
   grid_map: 'view',
   grid_mark_seen: 'view',
+  grid_review_notes: 'view',
   grid_words: 'view',
   grid_save_view: 'view',
   grid_mark_start: 'edit',

@@ -237,7 +237,7 @@ Notes for agents and people changing this repository.
   `bin/grid.mjs`, a committed launcher that runs it, because npm links bins at install time. Its end-to-end tests run that file as a
   child process; `npm test` builds it first. Every option is strict: an unknown, repeated or
   meaningless one is refused by name.
-- `grid serve` (CMD-5, `packages/cli/src/mcp/`) is the tool server an agent uses: 79 tools named
+- `grid serve` (CMD-5, `packages/cli/src/mcp/`) is the tool server an agent uses: 80 tools named
   `grid_…`, in a fixed order (`grid_project` first, `projectTool.ts` (CMD-18); `grid_help` second (CMD-52, `helpTool.ts`); then reading tools by the requests they answer, the problem report
   last of them (CMD-13, `src/report/`, which sends nothing), then the preview and the preview
   page's own call (VEW-4, `previewTools.ts`), the
@@ -315,6 +315,11 @@ Notes for agents and people changing this repository.
   `grid_undo` and `grid_restore` (`src/mcp/versionTools.ts`) put back. The comparison is the core's
   `compareBuildings` (`packages/floorplan/src/geometry/diff/building.ts`), which pairs by place
   first (`place.ts`); a floor turned or moved whole is one line (CMD-116, `floorMotion.ts`); the picture is the viewer's `comparisonPicture`.
+  first (`place.ts`); the picture is the viewer's `comparisonPicture`.
+- Review notes (CMD-118, `packages/cli/src/review/notes.ts`, tool `grid_review_notes` in
+  `src/mcp/reviewTool.ts`): numbered notes in `<plan>.review.json` beside the plan, each with who
+  raised it, its status and thread, the parts it is about (hashed as the seen marks hash theirs)
+  and the revision, marker and logged change it was raised at. Never in the plan or an export.
 - The preview (VEW-4): one viewer page, `packages/viewer/src/page/previewPage.ts`, that shows the
   plan in 2D (the viewer's SVG) and 3D (a still through the camera record) and draws only what the
   page's tool, `grid_preview_sync`, gives it. The tool server serves it as an MCP App resource
