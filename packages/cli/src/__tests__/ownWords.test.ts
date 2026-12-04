@@ -567,21 +567,18 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-89: two more, a lane's direction and vehicle.
   // ARE-90: eight more, the garden's levels in grid_change_site.
   // ARE-95: grid_lots and grid_set_lots, their arguments and refusals.
+  // ARE-129: one fewer, north refused with the others in northArg.ts; the canopy's words.
+  'packages/cli/src/mcp/siteTools.ts': [85, 'tools'],
+  'packages/cli/src/mcp/lotTools.ts': [41, 'tools'],
   // ARE-131: grid_fit_on_site, its arguments, its refusals and its picture's line.
+  'packages/cli/src/mcp/siteFitTool.ts': [23, 'tools'],
   // CNT-60: grid_set_party_wall and grid_change_neighbour.
   // SHT-44: three more, the underpinning, base and footing arguments.
-  'packages/cli/src/mcp/siteTools.ts': [85, 'tools'],
-  'packages/cli/src/mcp/lotTools.ts': [41, 'tools'],
-  'packages/cli/src/mcp/siteFitTool.ts': [23, 'tools'],
   'packages/cli/src/mcp/contextTools.ts': [32, 'tools'],
   // CNT-50: grid_set_plan, its description, arguments and refusals.
-  // ARE-129: one fewer, north refused with the others in northArg.ts; the canopy's words.
   // ARE-129: one fewer, north refused with the others in northArg.ts.
-  // ARE-129: north as a true-north bearing, its argument and its refusal.
-  'packages/cli/src/mcp/siteTools.ts': [85, 'tools'],
-  'packages/cli/src/mcp/lotTools.ts': [41, 'tools'],
-  'packages/cli/src/mcp/contextTools.ts': [29, 'tools'],
   'packages/cli/src/mcp/planTool.ts': [21, 'tools'],
+  // ARE-129: north as a true-north bearing, its argument and its refusal.
   'packages/cli/src/mcp/northArg.ts': [2, 'tools'],
   // LVL-21: grid_add_stair and grid_change_stair, their descriptions, arguments and refusals.
   // LVL-35: four more, the kind, centre and sweep arguments and the descriptions' words for them.
@@ -973,6 +970,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-57: one more, what ceilingSlopeSpread decides.
   // LVL-54: three more, what inclinedLiftTrack decides.
   // ARE-127: two more, what loopRoundLeast and carryTurnStep decide.
+  // ARE-129: four more, frontageTurn's description and farFromOrigin's, against the plan's size.
   'packages/floorplan/src/geometry/tolerances.ts': [762, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
