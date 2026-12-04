@@ -131,6 +131,7 @@ Each page answers one kind of question, so read only the one you need.
 | Read what `grid check` and `grid_check` return: the record and every message code | [docs/result-contract.md](docs/result-contract.md) |
 | Add or change a sentence Grid writes, or add a language: the message files, `--lang`, room uses by language | [docs/languages.md](docs/languages.md) |
 | Change Grid itself | [AGENTS.md](AGENTS.md) |
+| Find where a part of Grid's code lives before changing it: each module, what it holds and the test that holds it | [docs/architecture.md](docs/architecture.md) |
 
 ## Licence
 

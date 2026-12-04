@@ -112,6 +112,12 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
     description: 'How Grid writes in a language: the message files, the language option, and room uses by language.',
     load: () => import('../../../../docs/languages.md'),
   },
+  // QAR-12: the module notes moved out of AGENTS.md.
+  architecture: {
+    title: 'Architecture',
+    description: 'Before changing Grid\'s own code: where each module lives, what it holds and the test that holds it.',
+    load: () => import('../../../../docs/architecture.md'),
+  },
 }
 
 export function docResources(): ServerResource[] {
