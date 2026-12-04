@@ -688,6 +688,10 @@ describe('the built file', () => {
     // the flats' outdoor space took it to 1,805,559 bytes, and the labels switch on draw, view and sheet
     // (VEW-116) alone built 1,800,242 on an older main, again with no new dependency; the cards still
     // to merge add more. Set once with room for them; raised on purpose, as CMD-58 says.
-    expect(statSync(bundle).size).toBeLessThan(1_900_000)
+    // 2,000 kB since ARE-129: the access, panels, mix, party-wall, lap, dead-end and carry answers,
+    // a route's reasons, north as a bearing and the street frontages took it to 1,900,476 bytes
+    // (ARE-128 built 1,899,875), again with no new dependency; a deck on piles (ARE-130) and the
+    // cards still to merge add more. Set once with room for them; raised on purpose, as CMD-58 says.
+    expect(statSync(bundle).size).toBeLessThan(2_000_000)
   })
 })

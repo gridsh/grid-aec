@@ -69,7 +69,7 @@ export const en = {
 
   // ── The plan and its ids ────────────────────────────────────────────────────────────────────
   'issue.plan/far-from-origin':
-    'The plan reaches {distance} m from {from}. The origin is where the 3D rises from; at this distance there is most likely a scale or unit error.',
+    'The plan reaches {distance} m from {from}, and lies further from it than its own {across} m across. The origin is where the 3D rises from; a plan this far off it most likely has a slipped coordinate or a scale or unit error.',
   'issue.part.origin': 'the origin',
   'issue.part.origin.site': 'its site\'s origin {point}',
   'issue.plan/boundary-crosses': 'The site\'s boundary is not one closed shape: {problem}. No distance to it and no plot coverage is measured.',
@@ -889,6 +889,8 @@ export const en = {
   'check.openingTooSmall': 'An opening from {room} is too small for a person to get through, so it is not a way through',
   'check.boundary.edge': 'the {way} boundary',
   'check.boundary.edge.numbered': 'the {way} boundary (edge {edge})',
+  // ARE-129: consecutive street edges, one frontage.
+  'check.boundary.frontage': 'the street frontage, edges {first} to {last}',
   'check.asked': 'you asked for {asked} m',
   'check.asked.assumed': '{asked} m is assumed for you, to confirm',
   'check.setbackShort': 'The building is {distance} m from {boundary}; {asked}',
@@ -916,6 +918,8 @@ export const en = {
   'check.noFiguresForPlace': '{what} were not checked: the figures here are from US model codes, and this plan is for {country}',
   'check.aboveEscapeStoreys': 'On {floor}, escape openings were not checked in bedrooms: the figures here cover bedrooms up to the third storey: {count}',
   'check.noRooms': 'No check that looks at rooms ran: the plan has no rooms',
+  // ARE-129: a plan of floor outlines and no rooms, said once.
+  'check.noRooms.massing': 'The plan is massing, floor outlines with no rooms yet, so no check that looks at rooms ran',
   'check.kindNotSaid': 'What is this building? {count} rooms are written as a home\'s but named as no home\'s room is, such as {room} and {other}, and the plan states no kind of building. Until it does, room sizes and escape openings are not checked and nothing is asked about homes. Ask the person, then write it: building and one of {kinds} (building home if these are homes)',
   'check.kindNotSaid.one': 'What is this building? Room {room} is written as a home\'s but named as no home\'s room is, and the plan states no kind of building. Until it does, room sizes and escape openings are not checked and nothing is asked about homes. Ask the person, then write it: building and one of {kinds} (building home if this is a home)',
   'check.notForBuilding': '{what} were not checked: the figures here were read for {readFor}, and the plan says this is {building}',
@@ -2047,8 +2051,11 @@ export const en = {
   'line.plan/mark-no-part.needed': 'a mark on a part the plan has, by its id',
   'line.plan/mark-no-part.fix': 'Name the part by the id the plan gives it now, or take the mark out.',
   'line.plan/not-checked-no-rooms.found': 'walls, and no rooms',
+  'line.plan/not-checked-no-rooms.found.massing': 'floor outlines, massing, and no rooms yet',
   'line.plan/not-checked-no-rooms.needed': 'the rooms drawn on the walls, each with the walls round it and its use',
+  'line.plan/not-checked-no-rooms.needed.massing': 'the rooms, once the massing is drawn as walls and rooms',
   'line.plan/not-checked-no-rooms.fix': 'Add the rooms. Room sizes, doors, routes and escape openings are checked once there are rooms.',
+  'line.plan/not-checked-no-rooms.fix.massing': 'Nothing to change while the plan is massing: room sizes, doors, routes and escape openings are checked once its floors have rooms.',
   'line.plan/not-checked-building-kind.found': 'rooms written as a home\'s and named as no home\'s room is: {rooms}',
   'line.plan/not-checked-building-kind.needed': 'the kind of building, stated for the plan or for each floor',
   'line.plan/not-checked-building-kind.fix': 'Ask the person what the building is. Write it as a building line in rooms text, or as the building of the plan or of a floor in the plan file: one of {kinds}. A room that is not a bedroom, living or dining room also needs another use.',
@@ -2101,7 +2108,7 @@ export const en = {
   'line.plan/id-clash.fix.rename': 'Rename it, for example to {rename}. {kept} keeps its id, and what points at that id points at it.',
   'line.plan/id-clash.fix': 'Rename it. {kept} keeps its id, and what points at that id points at it.',
   'line.plan/far-from-origin.says': 'The plan reaches more than {far} m from the origin',
-  'line.plan/far-from-origin.needed': 'every point within {far} m of the origin: the site\'s origin where the plan states one, else (0, 0)',
+  'line.plan/far-from-origin.needed': 'every point within {far} m of the origin, or the plan no further from the origin than it is across: the site\'s origin where the plan states one, else (0, 0)',
   'line.plan/duplicate-id.says': 'Id {label} names more than one wall, room or opening',
   'line.opening/missing-wall.needed.meant': 'the id of a wall in the plan, most likely {wall}',
   'line.opening/missing-wall.needed': 'the id of a wall in the plan',
@@ -4951,6 +4958,10 @@ export const en = {
   'site.summary.noFaces': 'No face measured.',
   'site.summary.nearest': 'The nearest building: {other}, {distance} away.',
   'site.summary.touches': 'It touches or overlaps {other}.',
+  // ARE-129: consecutive street edges, one frontage.
+  'site.frontage.street': 'edges {first} to {last} (one street frontage, {length} along it{street})',
+  'site.frontage.where': 'Edges {first} to {last}, one street frontage {length} along it, at its nearest, edge {edge}',
+  'site.frontage.setback': 'Set-back from the street frontage, edges {first} to {last} ({length} along it), at its nearest, edge {edge} ({name})',
   // VEW-91: the site's ponds and lakes, measured.
   'line.plan/site-thing-under-building.says': 'The site\'s {label} stands under the building: {said}',
   'line.plan/site-thing-under-building.needed': 'the site\'s things outside the building\'s footprint',

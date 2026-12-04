@@ -124,6 +124,9 @@ export interface CodeEntry {
   readonly variant?: Partial<Record<Field, (s: Subject) => string>>
 }
 
+/** ARE-129: the no-rooms line's wording for a massing plan. */
+const massingVariant = (s: Subject): string => (s.notice?.massing === true ? 'massing' : '')
+
 /**
  * BRF-3: an edge of the plot's boundary, as a line's found names it: the way it faces, whether north
  * is stated, and whether it is on a street (`line.part.edgeFaces`).
@@ -986,8 +989,10 @@ export const CODES = {
     variant: { found: tapedNone }
   },
   'plan/not-checked-access': {},
+  // ARE-129: a massing plan is told once that it is massing.
   'plan/not-checked-no-rooms': {
-    values: (): Values => ({ wording: figureSaids.noRooms() })
+    values: (s): Values => ({ wording: s.notice?.massing === true ? figureSaids.noRoomsMassing() : figureSaids.noRooms() }),
+    variant: { found: massingVariant, needed: massingVariant, fix: massingVariant }
   }
 } as const satisfies Record<string, CodeEntry>
 

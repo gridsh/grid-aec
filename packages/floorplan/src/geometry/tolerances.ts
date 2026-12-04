@@ -2689,6 +2689,18 @@ export const TOLERANCES = {
     basis: own
   },
 
+  // ── A street frontage drawn as a run of short edges (ARE-129) ─────────────────────────────
+  frontageTurn: {
+    kind: 'tolerance',
+    value: 30,
+    unit: 'degree',
+    decides:
+      'The most two street edges of the plot\'s boundary that follow one another may turn where ' +
+      'they meet and still be one frontage (ARE-129): a curved street front traced by short edges ' +
+      'is measured and named once. A sharper turn, a corner plot\'s two streets, is two frontages.',
+    basis: own
+  },
+
   // ── The site's things placed on the plot (WRT-90) ─────────────────────────────────────────
   siteThingUnder: {
     kind: 'tolerance',
@@ -2856,8 +2868,9 @@ export const TOLERANCES = {
     value: 500,
     unit: 'm',
     decides:
-      'A plan reaching further than this from its origin gets a warning: most likely a scale or ' +
-      'unit error. The origin is the site\'s, where the plan states one (HND-11), else (0, 0).',
+      'A plan reaching further than this from its origin gets a warning when it also lies further ' +
+      'from it than it is across (ARE-129): most likely a slipped coordinate or a scale or unit ' +
+      'error. The origin is the site\'s, where the plan states one (HND-11), else (0, 0).',
     basis: own
   },
   // VEW-3: a camera an agent sets. Past these a view call, or a saved view, is refused.

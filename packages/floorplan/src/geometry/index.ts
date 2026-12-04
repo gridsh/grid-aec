@@ -150,6 +150,8 @@ export * from './voidsOver'
 export * from './finishTint'
 export * from './plot'
 export * from './site'
+// ARE-129: a street frontage drawn as a run of short edges.
+export * from './frontage'
 export * from './siteThings'
 // ARE-131: a pool or an outbuilding test-fitted on the plot.
 export * from './siteFit'

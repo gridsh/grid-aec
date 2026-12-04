@@ -21,6 +21,9 @@
  */
 import {
   footprintFloors,
+  frontageNearest,
+  frontageOfEdge,
+  streetFrontages,
   MEASURES,
   planAreaFigures,
   planFloors,
@@ -47,8 +50,10 @@ export type LimitState = 'met' | 'missed' | 'not-measured'
 
 export interface SiteLimit {
   readonly limit: LimitName
-  /** For a set-back: the edge it is from, by number. */
+  /** For a set-back: the edge it is from, by number; on a street frontage, its nearest edge. */
   readonly edge: number | null
+  /** ARE-129: for a set-back from a street frontage of two edges or more, its edges by number. */
+  readonly edges?: readonly number[]
   readonly state: LimitState
   /** What the plan uses, in `unit`; null when it was not measured. */
   readonly used: number | null
@@ -177,23 +182,29 @@ export function siteLimits(plan: FloorPlan, figures: readonly FigureWish[], disp
     out.push({ limit: figure as LimitName, edge: null, state, used: m.used === null ? null : round(m.used, 4), allowed: wish.value, most, unit: m.unit, rule: m.rule, why: m.why, assumed: m.assumed, source: wish.source, text: `${said}${m.assumed === null ? '' : ` Assumed: ${m.assumed}.`}` })
   }
 
-  // The set-backs the plan asks for (BRF-3), edge by edge.
+  // The set-backs the plan asks for (BRF-3), edge by edge; ARE-129: a street frontage once, at its nearest edge.
   const rule = 'the least distance from the building, seen from above, to the edge, as a tape between the two nearest points measures it'
-  for (const edge of site.boundary?.problem === null ? site.boundary.edges : []) {
+  const edges = site.boundary?.problem === null ? site.boundary.edges : []
+  const frontageOf = frontageOfEdge(streetFrontages(edges))
+  for (const edge of edges) {
     if (edge.setback === null) continue
     const at = site.edges.find((e) => e.edge.edge === edge.edge)
+    const frontage = frontageOf.get(edge.edge)
+    const closest = frontage === undefined ? undefined : frontageNearest(frontage, site.edges)
+    if (frontage !== undefined && (closest === undefined ? frontage.edges[0] !== edge.edge : closest !== at)) continue
+    const along = frontage === undefined ? {} : { edges: frontage.edges }
     const yours = `your limit at least ${L(edge.setback.distance)}${edge.setback.source === 'assumed' ? ', assumed for you to confirm' : ''}`
-    const head = `Set-back from edge ${edge.edge} (${edge.name})`
+    const head = frontage === undefined ? `Set-back from edge ${edge.edge} (${edge.name})` : english(said('site.frontage.setback', { first: frontage.edges[0]!, last: frontage.edges.at(-1)!, length: L(frontage.length), edge: edge.edge, name: edge.name }))
     if (at === undefined) {
       const why = site.why ?? 'the building has no outline to measure from'
-      out.push({ limit: 'setback', edge: edge.edge, state: 'not-measured', used: null, allowed: edge.setback.distance, most: false, unit: 'm', rule, why, assumed: null, source: edge.setback.source, text: `${head}: not measured, ${why.replace(/\.$/, '')}; ${yours}.` })
+      out.push({ limit: 'setback', edge: edge.edge, ...along, state: 'not-measured', used: null, allowed: edge.setback.distance, most: false, unit: 'm', rule, why, assumed: null, source: edge.setback.source, text: `${head}: not measured, ${why.replace(/\.$/, '')}; ${yours}.` })
       continue
     }
     const met = at.past === 0 && at.short === null
     const used = at.past > 0 ? `the building reaches ${L(at.past)} over it` : `used ${L(at.distance)}`
     // CNT-56: on a plan that names buildings, the building nearest the edge, named.
     const nearest = at.building === undefined ? '' : ` ${english(said('site.edge.nearest', { building: name(site.buildings?.find((b) => b.id === at.building)?.name ?? at.building) }))}`
-    out.push({ limit: 'setback', edge: edge.edge, state: met ? 'met' : 'missed', used: round(at.past > 0 ? 0 : at.distance, 4), allowed: edge.setback.distance, most: false, unit: 'm', rule, why: null, assumed: null, source: edge.setback.source, text: `${head}: ${used}, ${yours}: ${met ? 'met' : 'not met'}.${nearest} Measured as ${rule}.` })
+    out.push({ limit: 'setback', edge: edge.edge, ...along, state: met ? 'met' : 'missed', used: round(at.past > 0 ? 0 : at.distance, 4), allowed: edge.setback.distance, most: false, unit: 'm', rule, why: null, assumed: null, source: edge.setback.source, text: `${head}: ${used}, ${yours}: ${met ? 'met' : 'not met'}.${nearest} Measured as ${rule}.` })
   }
   return out
 }

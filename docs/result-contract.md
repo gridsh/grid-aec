@@ -227,7 +227,7 @@ display chooses a point. Names from the plan are never translated.
 | `plan/similar-id` | {thing} is left out: its id differs from another part's only in capitals or spaces | ids that differ in more than capitals or spaces |
 | `plan/check-failed` | A check could not run on this plan: something went wrong inside Grid | the check to run to the end |
 | `plan/no-walls` | The plan has no walls, but its rooms and openings name walls | the walls the rooms and openings name |
-| `plan/far-from-origin` | The plan reaches more than 500 m from the origin | every point within 500 m of the origin: the site's origin where the plan states one, else (0, 0) |
+| `plan/far-from-origin` | The plan reaches more than 500 m from the origin | every point within 500 m of the origin, or the plan no further from the origin than it is across: the site's origin where the plan states one, else (0, 0) |
 | `plan/duplicate-id` | Id {thing} names more than one wall, room or opening | every id on one wall, room or opening only |
 | `plan/similar-floor-id` | {thing} has an id that differs from another floor's only in capitals or spaces | floor ids that differ in more than capitals or spaces |
 | `plan/duplicate-floor` | {thing} is listed more than once | each floor listed once |

@@ -162,6 +162,8 @@ export interface NotChecked extends Omit<PlanNotChecked, 'reason' | 'held'> {
   readonly held?: readonly HeldFinding<RuleFinding>[]
   /** Only on `not_for_building`: the kind of building the plan says it, or the floor, is. */
   readonly building?: BuildingType
+  /** ARE-129, only on `no_rooms`: the plan is massing, its floors outlines with no rooms. */
+  readonly massing?: true
 }
 
 /**

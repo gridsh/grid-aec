@@ -92,8 +92,8 @@
  *   building's mirror image (as a screen or an image's pixels run). `front` names the part whose
  *   outside face is the front: a wall, or an opening (the front door) by its wall. `site` says
  *   where the building sits: `origin`, a point of the plan, and where that point is on the earth
- *   (`latitude` and `longitude` in degrees, `elevation` in metres); it places nothing without
- *   `origin`. LVL-4 adds `site.ground`, the ground's level from the ground floor's (no `origin`
+ *   (`latitude` and `longitude` in degrees, `elevation` in metres); stated without `origin`, the
+ *   point is (0, 0) (ARE-129). LVL-4 adds `site.ground`, the ground's level from the ground floor's (no `origin`
  *   needed). CNT-49 adds the ground on a slope: `site.groundSides`, a level for any of C4's four
  *   sides of the building; `site.fall`, a slope in percent `toward` one of the eight compass
  *   points of the drawing, through `ground` (else 0) at the middle of the building; and
@@ -2967,7 +2967,7 @@ export const RetainedSidesSchema = z.object({ left: finite(), right: finite() })
  * BRF-3 (C13): one thing on the site. A `fence` is a line through `points` (two or more), a
  * `gate` the line between its two posts (two points), a `path` a line (two or more) with its
  * `width`, `paving` and a `pool` a closed shape (three or more points), and a `tree` its trunk
- * `at` a point, with the `canopy` across its crown if known. `height` (a fence's, a gate's, a
+ * `at` a point, with the `canopy`, its crown's width across (its diameter), if known. `height` (a fence's, a gate's, a
  * tree's) is drawn only: it is never a storey's or a roof's. `label` is the person's word for it.
  * WRT-90: every other kind by its shape (`SITE_THING_SHAPES`); `bays`, the parking bays a
  * car park holds, as the person counts them.
@@ -3226,7 +3226,7 @@ export function boundaryEdgeCount(points: readonly (readonly [number, number])[]
  * CNT-3 (C7): where the building sits. `origin` is a point of the plan, in metres; `latitude` and
  * `longitude` (degrees, north and east positive, given together) and `elevation` (metres above
  * sea level) say where that point is on the earth. Each is optional, and a field Grid does not
- * hold is named (MSG-4); nothing is placed on the earth until `origin` is stated.
+ * hold is named (MSG-4). ARE-129: stated without `origin`, they are where (0, 0) is.
  *
  * HND-11 (lab MS-12): a plan may keep survey or map coordinates as they are and state, as
  * `origin`, a point near the building: the far-from-origin check measures from it, and every export

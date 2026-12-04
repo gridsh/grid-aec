@@ -71,7 +71,7 @@ export const es: Messages = {
 
   // ── The plan and its ids ────────────────────────────────────────────────────────────────────
   'issue.plan/far-from-origin':
-    'El plano llega a {distance} m {from}. El origen es el punto desde el que se levanta el 3D; a esta distancia lo más probable es que haya un error de escala o de unidades.',
+    'El plano llega a {distance} m {from}, y está más lejos de él que sus propios {across} m de extensión. El origen es el punto desde el que se levanta el 3D; un plano tan apartado de él lo más probable es que tenga una coordenada desplazada o un error de escala o de unidades.',
   'issue.part.origin': 'del origen',
   'issue.part.origin.site': 'del origen de su emplazamiento, {point}',
   'issue.plan/boundary-crosses': 'La linde del emplazamiento no es una sola figura cerrada: {problem}. No se mide ninguna distancia a ella ni la ocupación de la parcela.',
@@ -897,6 +897,8 @@ export const es: Messages = {
   'check.openingTooSmall': 'Un hueco de {room} es demasiado pequeño para que pase una persona, así que no sirve de paso',
   'check.boundary.edge': 'la linde {way}',
   'check.boundary.edge.numbered': 'la linde {way} (tramo {edge})',
+  // ARE-129: tramos seguidos a la calle, un solo frente.
+  'check.boundary.frontage': 'el frente a la calle, tramos {first} a {last}',
   'check.asked': 'pidió {asked} m',
   'check.asked.assumed': 'se suponen {asked} m, por confirmar',
   'check.setbackShort': 'El edificio está a {distance} m de {boundary}; {asked}',
@@ -924,6 +926,8 @@ export const es: Messages = {
   'check.noFiguresForPlace': '{what}: sin comprobar. Los valores de aquí son de los códigos modelo de EE. UU., y este plano es para {country}',
   'check.aboveEscapeStoreys': 'En {floor} no se comprobaron los huecos de evacuación de los dormitorios: los valores de aquí llegan a los dormitorios hasta la tercera planta: {count}',
   'check.noRooms': 'No se hizo ninguna comprobación de estancias: el plano no tiene estancias',
+  // ARE-129: un plano de contornos de planta sin estancias, dicho una vez.
+  'check.noRooms.massing': 'El plano es un volumen, contornos de planta aún sin estancias, así que no se hizo ninguna comprobación de estancias',
   'check.kindNotSaid': '¿Qué es este edificio? Hay {count} estancias escritas como de vivienda con nombres que ninguna estancia de vivienda tiene, como {room} y {other}, y el plano no dice qué tipo de edificio es. Mientras no lo diga, no se comprueban el tamaño de las estancias ni los huecos de evacuación, y no se pregunta nada sobre viviendas. Pregunte a la persona y escríbalo: building y uno de {kinds} (building home si son viviendas)',
   'check.kindNotSaid.one': '¿Qué es este edificio? La estancia {room} está escrita como de vivienda con un nombre que ninguna estancia de vivienda tiene, y el plano no dice qué tipo de edificio es. Mientras no lo diga, no se comprueban el tamaño de las estancias ni los huecos de evacuación, y no se pregunta nada sobre viviendas. Pregunte a la persona y escríbalo: building y uno de {kinds} (building home si es una vivienda)',
   'check.notForBuilding': '{what}: sin comprobar. Los valores de aquí se leyeron para {readFor}, y el plano dice que esto es {building}',
@@ -2054,8 +2058,11 @@ export const es: Messages = {
   'line.plan/mark-no-part.needed': 'una marca en una parte del plano, por su id',
   'line.plan/mark-no-part.fix': 'Indique la parte por el id que le da ahora el plano, o quite la marca.',
   'line.plan/not-checked-no-rooms.found': 'muros, y ninguna estancia',
+  'line.plan/not-checked-no-rooms.found.massing': 'contornos de planta, un volumen, y aún ninguna estancia',
   'line.plan/not-checked-no-rooms.needed': 'las estancias dibujadas sobre los muros, cada una con sus muros alrededor y su uso',
+  'line.plan/not-checked-no-rooms.needed.massing': 'las estancias, cuando el volumen se dibuje como muros y estancias',
   'line.plan/not-checked-no-rooms.fix': 'Añada las estancias. El tamaño de las estancias, las puertas, los recorridos y los huecos de evacuación se comprueban cuando haya estancias.',
+  'line.plan/not-checked-no-rooms.fix.massing': 'Nada que cambiar mientras el plano sea un volumen: el tamaño de las estancias, las puertas, los recorridos y los huecos de evacuación se comprueban cuando sus plantas tengan estancias.',
   'line.plan/not-checked-building-kind.found': 'estancias escritas como de vivienda con nombres que ninguna estancia de vivienda tiene: {rooms}',
   'line.plan/not-checked-building-kind.needed': 'el tipo de edificio, indicado para el plano o para cada planta',
   'line.plan/not-checked-building-kind.fix': 'Pregunte a la persona qué es el edificio. Escríbalo en una línea building del texto de estancias, o como building del plano o de una planta en el archivo del plano: uno de {kinds}. Una estancia que no sea dormitorio, sala de estar ni comedor necesita además otro uso.',
@@ -2108,7 +2115,7 @@ export const es: Messages = {
   'line.plan/id-clash.fix.rename': 'Cámbiele el nombre, por ejemplo a {rename}. {kept} conserva su id, y lo que apunta a ese id apunta a esa parte.',
   'line.plan/id-clash.fix': 'Cámbiele el nombre. {kept} conserva su id, y lo que apunta a ese id apunta a esa parte.',
   'line.plan/far-from-origin.says': 'El plano llega a más de {far} m del origen',
-  'line.plan/far-from-origin.needed': 'todos los puntos a menos de {far} m del origen: el origen del emplazamiento si el plano lo indica, si no (0, 0)',
+  'line.plan/far-from-origin.needed': 'todos los puntos a menos de {far} m del origen, o el plano no más lejos del origen que su propia extensión: el origen del emplazamiento si el plano lo indica, si no (0, 0)',
   'line.plan/duplicate-id.says': 'El id {label} nombra más de un muro, estancia o hueco',
   'line.opening/missing-wall.needed.meant': 'el id de un muro del plano, probablemente {wall}',
   'line.opening/missing-wall.needed': 'el id de un muro del plano',
@@ -4907,6 +4914,10 @@ export const es: Messages = {
   'site.summary.noFaces': 'Ninguna fachada medida.',
   'site.summary.nearest': 'El edificio más cercano: {other}, a {distance}.',
   'site.summary.touches': 'Toca o se solapa con {other}.',
+  // ARE-129: tramos seguidos a la calle, un solo frente.
+  'site.frontage.street': 'tramos {first} a {last} (un solo frente a la calle, {length} a lo largo{street})',
+  'site.frontage.where': 'Tramos {first} a {last}, un solo frente a la calle de {length} a lo largo, en su punto más cercano, el tramo {edge}',
+  'site.frontage.setback': 'Retranqueo del frente a la calle, tramos {first} a {last} ({length} a lo largo), en su punto más cercano, el tramo {edge} ({name})',
   // VEW-91: los estanques y lagos de la parcela, medidos.
   'line.plan/site-thing-under-building.says': 'El elemento {label} de la parcela está bajo el edificio: {said}',
   'line.plan/site-thing-under-building.needed': 'los elementos de la parcela fuera de la huella del edificio',

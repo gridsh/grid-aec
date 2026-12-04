@@ -30,6 +30,7 @@ import { english, name, said, withSentence, type MessageKey } from '../../messag
 import { messages, saids, shiftedBoxSaid, shiftedHowSaid, shiftWays } from './messages'
 import { siteMeasures } from '../site'
 import { boundaryEdgeSaid } from '../plot'
+import { frontageNearest, frontageOfEdge, frontageSaid, streetFrontages, type Frontage } from '../frontage'
 import type { FindingCode, HeldFinding, NotChecked, RuleFinding, RulesReport } from './types'
 import type { Opening, Wall } from '../plan'
 import { planRamps, type RampLayout } from '../parking'
@@ -889,8 +890,12 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
       const sentence = why === null ? said('check.boundaryNotMeasured.none') : said(why.key.replace('check.siteWhy.', 'check.boundaryNotMeasured.') as MessageKey, why.values)
       notChecked.push(withSentence({ reason: 'boundary_not_measured', floor: '', rooms: [], openings: [], message: english(sentence) } as const, sentence))
     }
+    // ARE-129: a street frontage drawn as a run of short edges is named once, at its nearest edge.
+    const frontageOf = site.boundary !== null && site.boundary.problem === null ? frontageOfEdge(streetFrontages(site.boundary.edges)) : new Map<number, Frontage>()
     for (const at of site.edges) {
       if (at.past === 0 && at.short === null) continue
+      const frontage = frontageOf.get(at.edge.edge)
+      if (frontage !== undefined && frontageNearest(frontage, site.edges) !== at) continue
       const { edge } = at
       const asked = edge.setback
       const boundary = {
@@ -903,7 +908,7 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
         asked: asked === null ? null : { distance: asked.distance, from: asked.from, source: asked.source },
         northStated: site.boundary!.northStated
       }
-      const named = boundaryEdgeSaid(site.boundary!.edges, edge)
+      const named = frontage === undefined ? boundaryEdgeSaid(site.boundary!.edges, edge) : frontageSaid(frontage)
       const sentence =
         at.past > 0
           ? saids.overBoundary(metresText(at.past), named)

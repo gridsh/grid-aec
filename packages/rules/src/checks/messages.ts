@@ -42,6 +42,8 @@ export const saids = {
   aboveEscapeStoreys: (floor: string, count: number): Said => said('check.aboveEscapeStoreys', { floor: name(floor), count }),
   /** MSG-2 (lab CH-1): a plan with walls and no rooms. */
   noRooms: (): Said => said('check.noRooms'),
+  /** ARE-129: a plan of floor outlines and no rooms: massing. */
+  noRoomsMassing: (): Said => said('check.noRooms.massing'),
   /** ARE-85: asks what the building is. `rooms`: the rooms so named, by name, in plan order; the first two are said. */
   kindNotSaid: (rooms: readonly string[]): Said =>
     rooms.length === 1
@@ -66,6 +68,7 @@ export const wordings = {
   noPlace: (): WordingPart[] => parts(saids.noPlace()),
   aboveEscapeStoreys: (floor: string, count: number): WordingPart[] => parts(saids.aboveEscapeStoreys(floor, count)),
   noRooms: (): WordingPart[] => parts(saids.noRooms()),
+  noRoomsMassing: (): WordingPart[] => parts(saids.noRoomsMassing()),
   kindNotSaid: (rooms: readonly string[]): WordingPart[] => parts(saids.kindNotSaid(rooms)),
   notForBuilding: (what: FigureSubject, readFor: Value, building: Value): WordingPart[] => parts(saids.notForBuilding(what, readFor, building)),
   floorNotForBuilding: (floor: string, what: FigureSubject, readFor: Value, building: Value): WordingPart[] => parts(saids.floorNotForBuilding(floor, what, readFor, building))
@@ -83,6 +86,7 @@ export const messages = {
   noPlace: (): string => english(saids.noPlace()),
   aboveEscapeStoreys: (floor: string, count: number): string => english(saids.aboveEscapeStoreys(floor, count)),
   noRooms: (): string => english(saids.noRooms()),
+  noRoomsMassing: (): string => english(saids.noRoomsMassing()),
   kindNotSaid: (rooms: readonly string[]): string => english(saids.kindNotSaid(rooms)),
   notForBuilding: (what: FigureSubject, readFor: Value, building: Value): string => english(saids.notForBuilding(what, readFor, building)),
   floorNotForBuilding: (floor: string, what: FigureSubject, readFor: Value, building: Value): string => english(saids.floorNotForBuilding(floor, what, readFor, building))

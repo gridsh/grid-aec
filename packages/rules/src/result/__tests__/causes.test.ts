@@ -86,7 +86,10 @@ describe('a plan that may not be in metres', () => {
     // A unit Grid does not read (WRT-7 reads m, cm, mm, ft and in), so the plan is read as metres.
     const result = inspectPlan({ ...mm, units: 'yd' })
     const filed = result.lines.map((l) => `${l.code}${l.causedBy ? ` <- ${l.causedBy.code}` : ''}`)
-    expect(filed.slice(0, 3)).toEqual(['plan/value-left-out', 'plan/units-question <- plan/value-left-out', 'plan/far-from-origin <- plan/units-question'])
+    expect(filed.slice(0, 2)).toEqual(['plan/value-left-out', 'plan/units-question <- plan/value-left-out'])
+    // ARE-129: drawn from the origin, the plan is as far from it as it is across: its size is the
+    // units question's, and it is not asked about its distance from the origin as well.
+    expect(filed.filter((line) => line.startsWith('plan/far-from-origin'))).toEqual([])
     expect(filed).toContain('room/escape-window-too-high <- plan/units-question')
     expect(result.problems).toBe(1)
   })

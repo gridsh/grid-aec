@@ -19,6 +19,7 @@ import { displayFor } from '../quantities/units'
 import { NAME_MAX } from '../command/planText'
 import { DECIMAL_IN_ARG, listSchema, PLAN_ARG, readPlan, STRING, ToolRefusal, type GridTool } from './toolkit'
 import { EDIT_OUTPUT, OUT_ARG, writeChange } from './writeTools'
+import { NORTH_BEARING_ARG, northOfArgs } from './northArg'
 
 type Pair = [number, number]
 
@@ -150,8 +151,10 @@ export const setSiteTool: GridTool = {
     setbacks: { type: 'array', items: { maxLength: 60 }, minItems: 0, maxItems: POINTS_MAX, description: 'The set-backs the person asked for, each "<from> <distance>" as rooms text writes them: "all 2", "street 5", "west 40", "edge 3 1.5"; "assumed" after it when it is not the person\'s figure yet. A side gives every edge facing it. Replaces the set-backs; [] for none.', examples: [['street 5', 'all 2'], ['west 40 assumed']] },
     north: number('Where north lies on the drawing, in degrees counter-clockwise from up the drawing (+y), as the plan file holds it: 0 up, 90 left, -90 right, 180 down. An arrow on a sketch turned 30° clockwise from up is -30.', [0, 135, -30], -360, 360, false),
     north_points: { type: 'string', enum: Object.keys(NORTH_WAYS), description: 'Where the north arrow points on the drawing, in place of north.', examples: ['up-right', 'left'] },
+    // ARE-129: a true-north bearing, clockwise.
+    north_bearing: NORTH_BEARING_ARG,
     origin: { type: 'string', maxLength: POINT_MAX, description: 'The point of the plan, "x,y", that latitude and longitude place on the earth, and that exports measure from.', examples: ['0,0'] },
-    latitude: number('Where the origin is on the earth, degrees north positive, with longitude.', [31.2304], -90, 90, false),
+    latitude: number('Where the origin is on the earth, degrees north positive, with longitude. With no origin, it is where (0, 0) is.', [31.2304], -90, 90, false),
     longitude: number('Degrees east positive, with latitude.', [121.4737], -180, 180, false),
     elevation: number('The origin\'s height above sea level, in metres.', [12], -500, 9000),
     ground: number('The ground outside, in metres from the ground floor\'s floor level, the level the sections, the 3D ground and the below-ground check read: -0.15 for a floor 15 cm above the ground, 0 for one at it. A basement is set by its floor\'s elevation below the ground floor, not here.', [-0.15, 0], -100, 100),
@@ -176,7 +179,6 @@ export const setSiteTool: GridTool = {
   outputSchema: SITE_OUTPUT,
   run(args, context) {
     const given = (key: string): boolean => args[key] !== undefined
-    if (given('north') && given('north_points')) throw new ToolRefusal('Give north or north_points, not both.')
     if ((given('plot_width') || given('plot_depth')) && !(given('plot_width') && given('plot_depth'))) throw new ToolRefusal('Give plot_width and plot_depth together: a rectangular plot.')
     if ((given('plot_x') || given('plot_y')) && !(given('plot_x') && given('plot_y'))) throw new ToolRefusal('Give plot_x and plot_y together: the plot\'s south-west corner.')
     if ((given('plot_x') || given('plot_y')) && !given('plot_width')) throw new ToolRefusal('plot_x and plot_y place a plot given by plot_width and plot_depth.')
@@ -184,7 +186,7 @@ export const setSiteTool: GridTool = {
     const streets = given('streets') ? (args['streets'] as string[]).flatMap((s) => siteWords(() => streetsOfWords(words(s)))) : undefined
     const streetNames = given('street_names') ? (args['street_names'] as string[]).map((text) => streetNameArg(text)) : undefined
     const setbacks: SetbackWords[] | undefined = given('setbacks') ? (args['setbacks'] as string[]).map((s) => siteWords(() => setbackOfWords(words(s)))) : undefined
-    const north = given('north_points') ? NORTH_WAYS[args['north_points'] as string]! : (args['north'] as number | undefined)
+    const north = northOfArgs(args)
     // CNT-49: the ground on a slope.
     if (given('slope') !== given('toward')) throw new ToolRefusal('Give slope and toward together: how steep the ground falls and the way it falls.')
     const sides = Object.fromEntries((['north', 'east', 'south', 'west'] as const).filter((side) => given(`ground_${side}`)).map((side) => [side, args[`ground_${side}`] as number]))
@@ -272,7 +274,7 @@ export const changeSiteTool: GridTool = {
     by: { type: 'string', maxLength: POINT_MAX, description: 'For move: how far, "dx,dy" (2,0 is 2 m east on the drawing).', examples: ['2,0'] },
     to: { type: 'string', maxLength: POINT_MAX, description: 'For move: where its middle goes, "x,y": a tree\'s trunk, or the middle of the box round its points.', examples: ['12,15'] },
     width: number('How wide a walk, drive or jetty is, across its middle line.', [1.2, 3], 0.05, 1000),
-    canopy: number('A tree\'s canopy, across its crown.', [5], 0.1, 200),
+    canopy: number('A tree\'s canopy: its crown\'s width across, the diameter, never the radius.', [5], 0.1, 200),
     height: number('A fence\'s, a gate\'s or a tree\'s height, drawn only.', [1.8], 0.05, 200),
     bays: number('Parking: how many bays the car park holds, a whole number, counted in grid_measure what=site.', [24], 0, 100000, false),
     // ARE-89: a lane's direction and the vehicle it queues.

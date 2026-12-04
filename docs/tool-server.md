@@ -1836,7 +1836,7 @@ of each open outdoor space (on its own floor's level), the site's paving and poo
 named. A share is an area, the same at one moment or over many, so a moment and a range never
 tell two stories. Shadows are cast by each floor's outline up to its storey's top (a pitched roof
 taken flat there), the walls round outdoor space and garden walls, site fences with a height and
-trees with a height and a canopy (the crown from `treeCrownBase` of the height). Grid holds no
+trees with a height and a canopy (the crown's width across, its diameter; the crown from `treeCrownBase` of the height). Grid holds no
 terrain and no neighbour the plan does not draw. A plan that states no latitude and longitude is
 refused with how to state them. The geometry is `geometry/sunShade.ts`, the sun's position
 `astronomy/sunPosition.ts`.

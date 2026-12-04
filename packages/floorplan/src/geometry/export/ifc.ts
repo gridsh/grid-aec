@@ -2934,12 +2934,19 @@ function writeMassing(building: Context, plan: FloorPlan, storeys: readonly Stor
   }
 }
 
-/** CNT-3: where the plan says it sits: only with an origin, and when every number of it can be written. */
+/**
+ * CNT-3: where the plan says it sits, when every number of it can be written. ARE-129: a site that
+ * states where it is on the earth (latitude and longitude, or its elevation) and no origin is
+ * placed from (0, 0), the plan's own origin.
+ */
 function siteOf(plan: FloorPlan): (NonNullable<FloorPlan['site']> & { readonly origin: readonly [number, number] }) | null {
   const site = plan.site
-  if (site === undefined || site.origin === undefined) return null
-  const numbers = [...site.origin, site.latitude ?? 0, site.longitude ?? 0, site.elevation ?? 0]
-  return numbers.every(Number.isFinite) ? { ...site, origin: site.origin } : null
+  if (site === undefined) return null
+  const placed = site.latitude !== undefined || site.elevation !== undefined
+  if (site.origin === undefined && !placed) return null
+  const origin = site.origin ?? ([0, 0] as const)
+  const numbers = [...origin, site.latitude ?? 0, site.longitude ?? 0, site.elevation ?? 0]
+  return numbers.every(Number.isFinite) ? { ...site, origin } : null
 }
 
 /**
