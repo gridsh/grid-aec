@@ -381,7 +381,7 @@ function optionLine(row: OptionRow, units: Display): string {
   // ARE-68: the lettable area and efficiency beside net to gross, and the area per person where a figure is given.
   const letting = english(said('compare.lettable', { area: areaText(row.lettable, units), efficiency: percent(row.efficiency), core: row.core > 0 ? said('compare.core', { core: areaText(row.core, units), coreShare: percent(row.coreShare) }) : '' }))
   const people = (row.people ?? []).map((ratio) => ` ${peopleLines([ratio], units)[0]}`).join('')
-  return `${row.label}: ${air}net ${areaText(row.net, units)}, ${gross}; circulation ${row.circulation.toFixed(2)} m² (${percent(row.circulationShare)} of gross internal); net to gross ${percent(row.netToGross)}; ${letting}; ${row.rooms} rooms${row.homes && row.bedrooms !== undefined ? `, ${row.bedrooms} bedrooms` : ''}${row.homes || row.beds > 0 ? `, ${row.beds} beds` : ''}; ${optionPartsText(row)}. By use, m²: ${uses || 'no uses said'}.${groupLine('room type', row.byRoomType)}${groupLine('tenure', row.byTenure)}${people}`
+  return `${row.label}: ${air}net ${areaText(row.net, units)}, ${gross}; circulation ${row.circulation.toFixed(2)} m² (${percent(row.circulationShare)} of gross internal); net to gross ${percent(row.netToGross)}; ${letting}; ${row.rooms} rooms${(row.bedrooms ?? 0) + row.beds === 0 ? '' : `${row.homes && row.bedrooms !== undefined ? `, ${row.bedrooms} bedrooms` : ''}${row.homes || row.beds > 0 ? `, ${row.beds} beds` : ''}`}; ${optionPartsText(row)}. By use, m²: ${uses || 'no uses said'}.${groupLine('room type', row.byRoomType)}${groupLine('tenure', row.byTenure)}${people}`
 }
 
 /** CMD-126: an option's openings by kind and by side, its bays and its columns. */
