@@ -58,7 +58,6 @@ import { liftCarAsked, liftCarFigure, liftRides, liftRideSaid, type AccessLift, 
 // CMD-117: door approaches, corridors with their doors open and doors in series.
 import { doorApproaches, doorApproachLines, type DoorApproachData } from './doorApproach'
 import { figureShortfalls, isShort, type Shortfall } from './shortfalls'
-import { say } from '@ongrid/floorplan/messages'
 
 const q = (text: string): string => JSON.stringify(text)
 
