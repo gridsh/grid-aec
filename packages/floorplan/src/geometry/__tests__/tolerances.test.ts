@@ -92,6 +92,8 @@ describe('the tolerance table', () => {
       passableRise: 0.3,
       useOpenLeaf: 0.05,
       useApproachDepth: 0.3,
+      // CMD-117: how far the access measures look for clear floor at a door.
+      doorApproachReach: 1.5,
       windowGlassKept: 1.2,
       useDoorwayClear: 0.8,
       usePassageWidth: 0.9,

@@ -217,7 +217,7 @@ const translated: Partial<Record<keyof typeof en, string>> = {
   'sheet.access.step.stairUnknown': 'un escalier que Grid ne peut pas mesurer, en {id}',
   'sheet.access.step.lift': 'l’ascenseur {id} : Grid ne mesure ni la cabine ni ses portes',
   'sheet.access.notLooked': 'Non examiné :',
-  'sheet.access.notLooked.1': 'le battement et le poids d’un vantail, le sol à côté de la poignée d’une porte, et ses poignées ;',
+  'sheet.access.notLooked.1': 'le poids d’un vantail et ses poignées ;',
   'sheet.access.notLooked.2': 'tout seuil, paillasson ou bord à une porte autre que le seuil que le plan indique pour elle, et tout changement de niveau autre que les décalages de sol des pièces ;',
   'sheet.access.notLooked.3': 'les rampes : une rampe que le plan indique entre deux niveaux est pour les véhicules et n’est pas mesurée ici, et une rampe à l’intérieur d’un niveau ne peut pas être indiquée, donc ni pente, ni longueur, ni palier ne sont mesurés ;',
   'sheet.access.notLooked.4': 'l’intérieur d’un ascenseur : sa cabine, ses portes et ses commandes ;',
