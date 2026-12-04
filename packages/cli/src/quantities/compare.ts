@@ -757,22 +757,24 @@ export function comparePlans(a: Survey, b: Survey, labels: readonly [string, str
       const changes: string[] = []
       // WRT-29: a door turned into a window under its id, as the diff says it.
       if (oa.type !== ob.type) changes.push(english(said(`compare.opening.was.${oa.type}` as const)))
-      if (Math.abs(oa.width - ob.width) > joint) changes.push(`width ${oa.width.toFixed(2)} → ${ob.width.toFixed(2)} m`)
-      if (Math.abs(oa.height - ob.height) > joint) changes.push(`height ${oa.height.toFixed(2)} → ${ob.height.toFixed(2)} m`)
-      if (Math.abs(oa.sill - ob.sill) > joint) changes.push(`sill ${oa.sill.toFixed(2)} → ${ob.sill.toFixed(2)} m`)
+      if (Math.abs(oa.width - ob.width) > joint && oa.width.toFixed(2) !== ob.width.toFixed(2)) changes.push(`width ${oa.width.toFixed(2)} → ${ob.width.toFixed(2)} m`)
+      if (Math.abs(oa.height - ob.height) > joint && oa.height.toFixed(2) !== ob.height.toFixed(2)) changes.push(`height ${oa.height.toFixed(2)} → ${ob.height.toFixed(2)} m`)
+      if (Math.abs(oa.sill - ob.sill) > joint && oa.sill.toFixed(2) !== ob.sill.toFixed(2)) changes.push(`sill ${oa.sill.toFixed(2)} → ${ob.sill.toFixed(2)} m`)
       // The walls may run the other way in the other plan: then left and right, start and end swap.
       const wa = byId(a.plan.walls, oa.wall)
       const wb = byId(b.plan.walls, ob.wall)
       const flipped = wa !== undefined && wb !== undefined && dirOf(wa, map).x * dirOf(wb, (p) => p).x + dirOf(wa, map).y * dirOf(wb, (p) => p).y < 0
       const swingA = oa.swing === undefined ? undefined : flipped ? (oa.swing === 'left' ? 'right' : 'left') : oa.swing
       const hingeA = oa.hinge === undefined ? undefined : flipped ? (oa.hinge === 'start' ? 'end' : 'start') : oa.hinge
-      if (swingA !== ob.swing) {
+      // CMD-92: a door that opens into the same room as before is the same door, whichever way the walls run.
+      const intoSame = opensInto(a, pair.a) !== null && opensInto(a, pair.a) === opensInto(b, pair.b)
+      if (swingA !== ob.swing && !intoSame) {
         const intoB = opensInto(b, pair.b)
         const detail = `now opens into ${intoB === null ? 'a side not said' : JSON.stringify(intoB)}${intoA(a, pair.a)}`
         changes.push(detail)
         swingChanged = { id: pair.b, detail }
       }
-      if (hingeA !== ob.hinge && swingA === ob.swing) changes.push('hung from the other side')
+      if (hingeA !== ob.hinge && (swingA === ob.swing || intoSame)) changes.push('hung from the other side')
       // CNT-14: a door or window of another kind.
       if ((oa.kind ?? null) !== (ob.kind ?? null)) changes.push(ob.kind === undefined ? `no kind stated now (was ${oa.kind})` : `now ${ob.kind}${oa.kind === undefined ? '' : ` (was ${oa.kind})`}`)
       // WRT-29: where it went, and how far, after what else changed.

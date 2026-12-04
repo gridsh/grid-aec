@@ -119,3 +119,13 @@ describe('ARE-83: the area per bed in the tools', () => {
     expect(given.text).toMatch(/Per bed, for 4 beds: gross internal [\d.]+ m², gross external [\d.]+ m², net [\d.]+ m², lettable [\d.]+ m², support [\d.]+ m² \(the net of the rooms that hold no bed\)\./)
   })
 })
+
+describe('CMD-92: grid_compare says no bedrooms of a plan with none', () => {
+  it('leaves the bedroom and bed counts out of an option that has no bedroom and no bed', async () => {
+    const reply = await ok('grid_compare', { plans: ['shop.json', 'tower.json'] })
+    expect(reply.text).not.toContain('0 bedrooms')
+    expect(reply.text).not.toContain('0 beds')
+    // CMD-126 puts each option's openings, bays and columns after its rooms.
+    expect(reply.text).toMatch(/A: .*; \d+ rooms; (no openings|\d+ openings)/)
+  })
+})

@@ -10,7 +10,7 @@ import type { Display } from '@ongrid/floorplan/types/units'
 import type { Language } from '@ongrid/floorplan/messages'
 import { poleOfInaccessibility, type Bounds, type CameraRecord, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import type { Picture } from '@ongrid/viewer/src/picture'
-import { LOOKS as PICTURE_LOOKS, CAPTION_PX, DEFAULT_WIDTH, comparisonPicture, facadePicture, sitePlanPicture, fileHeight, fullHeight, pictureToSvg, planPicture, PICTURE_FONT, type ComparisonPictureOptions, type FaultLine, type PictureShow, type TracePicture } from '@ongrid/viewer/src/picture'
+import { LOOKS as PICTURE_LOOKS, CAPTION_PX, DEFAULT_WIDTH, comparisonPicture, withRoomMarks, facadePicture, sitePlanPicture, fileHeight, fullHeight, pictureToSvg, planPicture, PICTURE_FONT, type ComparisonPictureOptions, type FaultLine, type PictureShow, type TracePicture } from '@ongrid/viewer/src/picture'
 import { planFacade, planFloors, planSection, resolveFloor, type BuildingComparison, type Facade, type FacadeSide, type PlanState, type RoofPlan, type SitePlan } from '@ongrid/floorplan/geometry'
 import { el, toSvg } from '@ongrid/viewer/src/picture/svgNode'
 import { sectionFraming, sectionPicture } from '@ongrid/viewer/src/picture/section'
@@ -32,6 +32,7 @@ import { pixelTransform, type PixelTransform } from './pictureTransform'
 import { partBounds, pixelBoxes, type PartBox } from './partBoxes'
 import { forSkia } from './skiaText'
 import { captionHeight, captioned, withLabelMetadata } from './stamp'
+import { HEADING_PX, captionLines, fitTitle, type SheetMark } from './compareSheet'
 
 import { drawingLook, pictureLook, type LookName } from './viewNames'
 import { onPaper } from './planPaper'
@@ -263,6 +264,16 @@ export interface SheetEntry {
   readonly floor?: string
   readonly frame?: Bounds
   readonly showDimensions?: boolean
+  /** CMD-92: the rooms to mark on its drawing (grid_compare's picture), each on its floor. */
+  readonly marks?: readonly SheetMark[]
+  /** CMD-92: what differs in it, in lines under its column. */
+  readonly caption?: readonly string[]
+}
+
+/** CMD-92: what a sheet says over its plans: the line of what is compared and the key of its marks. */
+export interface SheetHeading {
+  readonly title: string
+  readonly key: readonly { readonly text: string; readonly colour: string }[]
 }
 
 const SHEET_WIDTH = 2400
@@ -276,7 +287,7 @@ const FLOOR_NAME = 30
  * VEW-74: an entry may give the part of the plan to frame and whether to draw its sizes, so the
  * floors of one plan side by side all frame the same part of it.
  */
-export async function sheetView(plans: readonly SheetEntry[], look: LookName, language?: Language): Promise<PlanView & { readonly panels: readonly { floor: string | null; pixelToMetres: PixelTransform }[] }> {
+export async function sheetView(plans: readonly SheetEntry[], look: LookName, language?: Language, heading?: SheetHeading): Promise<PlanView & { readonly panels: readonly { floor: string | null; pixelToMetres: PixelTransform }[] }> {
   const tongue = language === undefined ? {} : { language }
   const canvasModule = await loadCanvas()
   const { createCanvas, loadImage, GlobalFonts } = canvasModule
@@ -296,16 +307,20 @@ export async function sheetView(plans: readonly SheetEntry[], look: LookName, la
   const pxPerMetre = (SHEET_WIDTH - GAP * (plans.length - 1)) / metres
   let x = 0
   let tallest = 0
+  // CMD-92: a heading row over the option titles, which sit in their own row above every drawing.
+  const head = heading === undefined ? 0 : HEADING_PX
+  const top = head + TITLE
   const parts: string[] = []
   const panels: { floor: string | null; pixelToMetres: PixelTransform }[] = []
   plans.forEach((p, i) => {
     const columnWidth = Math.max(1, Math.round(Math.max(...first[i]!.map((picture) => picture.view.width)) * pxPerMetre))
-    let y = TITLE
+    let y = top
     columns[i]!.forEach((f, j) => {
       const view = first[i]![j]!.view
       const width = Math.max(1, Math.round(view.width * pxPerMetre))
       const height = Math.max(1, Math.round(view.height * pxPerMetre))
-      const picture = planPicture(p.plan, { floor: f.id, look: lookOf(look), width, height, ...own(p), ...tongue })
+      const bare = planPicture(p.plan, { floor: f.id, look: lookOf(look), width, height, ...own(p), ...tongue })
+      const picture = withRoomMarks(bare, (p.marks ?? []).filter((mark) => f.id === null || mark.floor === f.id))
       if (f.name !== null) {
         parts.push(toSvg(forSkia([el('text', { x: x + columnWidth / 2, y: y + FLOOR_NAME - 8, 'text-anchor': 'middle', 'font-family': PICTURE_FONT, 'font-size': 20, fill: '#000000' }, [f.name])], installed)))
         y += FLOOR_NAME
@@ -318,13 +333,30 @@ export async function sheetView(plans: readonly SheetEntry[], look: LookName, la
       // The drawing's own band of title and key sits under it: count it, so it is never cut off.
       y += fullHeight(picture) + (f.name !== null ? 8 : 0)
     })
-    const title = el('text', { x: x + columnWidth / 2, y: TITLE - 14, 'text-anchor': 'middle', 'font-family': PICTURE_FONT, 'font-size': 28, fill: '#000000' }, [p.title])
+    const size = fitTitle(p.title, columnWidth)
+    const title = el('text', { x: x + columnWidth / 2, y: top - 14, 'text-anchor': 'middle', 'font-family': PICTURE_FONT, 'font-size': size, 'font-weight': 'bold', fill: '#000000' }, [p.title])
     parts.push(toSvg(forSkia([title], installed)))
+    // CMD-92: what differs in this option, under its drawings.
+    const lines = (p.caption ?? []).flatMap((line) => captionLines(line, columnWidth))
+    if (lines.length > 0) {
+      y += 10
+      lines.forEach((line, k) => parts.push(toSvg(forSkia([el('text', { x: x + columnWidth / 2, y: y + 16 + k * 20, 'text-anchor': 'middle', 'font-family': PICTURE_FONT, 'font-size': 16, fill: '#333333' }, [line])], installed))))
+      y += lines.length * 20 + 6
+    }
     x += columnWidth + GAP
-    tallest = Math.max(tallest, y - TITLE)
+    tallest = Math.max(tallest, y - top)
   })
   const width = x - GAP
-  const height = tallest + TITLE
+  const height = tallest + top
+  if (heading !== undefined) {
+    parts.push(toSvg(forSkia([el('text', { x: 8, y: 26, 'font-family': PICTURE_FONT, 'font-size': 22, 'font-weight': 'bold', fill: '#000000' }, [heading.title])], installed)))
+    let at = 8
+    for (const entry of heading.key) {
+      parts.push(`<rect x="${at}" y="${head - 18}" width="14" height="14" fill="${entry.colour}"/>`)
+      parts.push(toSvg(forSkia([el('text', { x: at + 20, y: head - 6, 'font-family': PICTURE_FONT, 'font-size': 16, fill: '#333333' }, [entry.text])], installed)))
+      at += 20 + Math.ceil(entry.text.length * 16 * 0.56) + 28
+    }
+  }
   const paper = PICTURE_LOOKS[lookOf(look)].colors.paper
   const sheet = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${paper}"/>${parts.join('')}</svg>`
   const image = await loadImage(Buffer.from(sheet))

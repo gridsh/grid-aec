@@ -382,7 +382,7 @@ function optionLine(row: OptionRow, units: Display): string {
   // ARE-68: the lettable area and efficiency beside net to gross, and the area per person where a figure is given.
   const letting = english(said('compare.lettable', { area: areaText(row.lettable, units), efficiency: percent(row.efficiency), core: row.core > 0 ? said('compare.core', { core: areaText(row.core, units), coreShare: percent(row.coreShare) }) : '' }))
   const people = (row.people ?? []).map((ratio) => ` ${peopleLines([ratio], units)[0]}`).join('')
-  return `${row.label}: ${air}net ${areaText(row.net, units)}, ${gross}; circulation ${row.circulation.toFixed(2)} m² (${percent(row.circulationShare)} of gross internal); net to gross ${percent(row.netToGross)}; ${letting}; ${row.rooms} rooms${row.homes && row.bedrooms !== undefined ? `, ${row.bedrooms} bedrooms` : ''}${row.homes || row.beds > 0 ? `, ${row.beds} beds` : ''}; ${optionPartsText(row)}. By use, m²: ${uses || 'no uses said'}.${groupLine('room type', row.byRoomType)}${groupLine('tenure', row.byTenure)}${people}`
+  return `${row.label}: ${air}net ${areaText(row.net, units)}, ${gross}; circulation ${row.circulation.toFixed(2)} m² (${percent(row.circulationShare)} of gross internal); net to gross ${percent(row.netToGross)}; ${letting}; ${row.rooms} rooms${(row.bedrooms ?? 0) + row.beds === 0 ? '' : `${row.homes && row.bedrooms !== undefined ? `, ${row.bedrooms} bedrooms` : ''}${row.homes || row.beds > 0 ? `, ${row.beds} beds` : ''}`}; ${optionPartsText(row)}. By use, m²: ${uses || 'no uses said'}.${groupLine('room type', row.byRoomType)}${groupLine('tenure', row.byTenure)}${people}`
 }
 
 /** CMD-126: an option's openings by kind and by side, its bays and its columns. */
@@ -524,7 +524,10 @@ const compareTool: GridTool = {
       const floors = surveys.map((survey) => floorArg(survey.plan, args['floor']))
       const { sheetView } = await import('../draw/views')
       // MSG-34: the sheet's words and label in the call's language, else each plan's own.
-      const sheet = await sheetView(surveys.map((survey, i) => ({ plan: survey.plan, title: labels[i]!, ...(floors[i] ? { floor: floors[i] } : {}) })), 'working', context.language)
+      // CMD-92: what differs marked on each option, captioned, with one line saying what is compared.
+      const { compareSheet } = await import('../draw/compareSheet')
+      const marked = compareSheet(surveys, labels, comparisons, surveys.map((survey, i) => ({ plan: survey.plan, title: labels[i]!, ...(floors[i] ? { floor: floors[i] } : {}) })), context.language)
+      const sheet = await sheetView(marked.entries, 'working', context.language, marked.heading)
       image = { data: sheet.png, mimeType: 'image/png' as const }
       lines.push(`The sheet: ${labels.join(', ')} side by side, all at 1 m = ${sheet.pxPerMetre.toFixed(1)} px. Look at it before you describe it.`)
     }

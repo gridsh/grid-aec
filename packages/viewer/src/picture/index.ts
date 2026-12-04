@@ -40,3 +40,5 @@ export { sitePlanPicture, sitePlanNodes, buildingWords, roundLength } from './si
 export type { SitePlanPicture, SitePlanPictureOptions } from './sitePlan'
 export { roofPlanPicture, roofPlanNodes } from './roofPlan'
 export type { RoofPlanPicture, RoofPlanPictureOptions } from './roofPlan'
+export { withRoomMarks, ROOM_MARK_COLORS } from './compareMarks'
+export type { RoomMark, RoomMarkKind } from './compareMarks'
