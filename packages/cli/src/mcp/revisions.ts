@@ -27,6 +27,7 @@ import { heldText, lockFileOf, PlanBusy, readRevision, REVISION_DIGITS, withPlan
 import { BY_MAX, recordChange } from '../versions/history'
 import { RECORDS_ITSELF } from '../versions/restore'
 import type { ArgSpec, GridTool, ToolContext } from './toolkit'
+import { givesPlanData } from './planDataArg'
 
 export const BASED_ON_ARG_NAME = 'based_on'
 
@@ -87,6 +88,8 @@ export interface Guarded<T> {
 /** The plan file a call is about, or null for a tool about none or a server with no project. */
 function planFileOfCall(tool: Pick<GridTool, 'args'>, args: Record<string, unknown>, context: ToolContext): { project: Project; file: string } | null {
   if (context.project instanceof PathRefused || !Object.hasOwn(tool.args, 'plan')) return null
+  // CMD-114: a plan given as data is no file, so it has no revision.
+  if (givesPlanData(args)) return null
   const project = context.project
   try {
     const file = typeof args['plan'] === 'string' ? args['plan'] : projectPlanFile(project)

@@ -155,6 +155,8 @@ function allowed(property: Record<string, unknown>): boolean {
   // WRT-7: a length takes metres, or text with its unit, of at most a few characters.
   if (Array.isArray(property['type']) && property['type'].includes('number')) return typeof property['minimum'] === 'number' && typeof property['maximum'] === 'number' && typeof property['maxLength'] === 'number'
   if (property['type'] === 'string') return typeof property['pattern'] === 'string' || typeof property['maxLength'] === 'number'
+  // CMD-114: a plan given as an object or as JSON text, its text to a length.
+  if (Array.isArray(property['type']) && property['type'].includes('string')) return typeof property['maxLength'] === 'number'
   if (property['type'] === 'object') return typeof property['properties'] === 'object'
   if (property['type'] === 'array') {
     const items = property['items'] as Record<string, unknown> | undefined

@@ -6,6 +6,7 @@ and `grid mcp` start the same server; the lines that install it in an agent are 
 
 - [The tools](#the-tools)
 - [A short tool list, grid_help and tool groups](#a-short-tool-list-grid_help-and-tool-groups)
+- [A plan given as data: plan_json](#a-plan-given-as-data-plan_json)
 - [Asking across the parts: fields, find and count](#asking-across-the-parts-fields-find-and-count)
 - [The label, and retelling a report](#the-label-and-retelling-a-report)
 - [A camera you can set, and saved views](#a-camera-you-can-set-and-saved-views)
@@ -372,6 +373,29 @@ A tool another change adds and the table does not name goes in the group of its 
 tool in `view`, a file written beside the plan in `write`, a change to the plan in `edit`
 (`toolGroups.ts`). `src/mcp/__tests__/toolList.test.ts` holds every list under a ceiling in tokens,
 counted as four characters a token.
+
+## A plan given as data: plan_json
+
+A plan held in memory, read from a database or made by a program, is asked about without writing
+it to a file first (CMD-114, `src/mcp/planDataArg.ts`). The tools that read the plan (`grid_check`,
+`grid_describe`, `grid_areas`, `grid_takeoff`, `grid_schedule`, `grid_fields`, `grid_find`,
+`grid_count`, `grid_measure`, `grid_view`, `grid_lots` and `grid_report_problem`) take
+`plan_json` in place of `plan`: the plan itself, as a JSON object or as JSON text.
+
+- The answer is the one the same plan saved as a file and named by `plan` gives, refusals
+  included: the plan is read by the same reader, held to the same limits, and named `plan_json`
+  where a path would be named ("plan_json is not JSON: ...").
+- Nothing is written: not the plan, not a file beside it. The object given is never changed.
+  `grid_view` writes its picture only when given `out`, as it always does.
+- A plan given as data has no file, so its answer carries no revision (`planRevision`) and no
+  revision line. `grid_diff`, which compares a file's own versions, does not take it, and neither
+  does a tool that changes the plan.
+- A fit-out's base plan and a trace image are still files: their paths are read from the project
+  folder. A server started with no project folder reads a plan given as data too, as a plan in a
+  folder of no files.
+- One request is at most 1 MiB, `plan_json` and the rest of the call together. A larger plan is
+  saved in the project folder and named by its path.
+- `plan` and `plan_json` together are refused.
 
 ## Asking across the parts: fields, find and count
 
