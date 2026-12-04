@@ -73,8 +73,10 @@ export interface RoomArea {
    * common parts): that room and who each is in. It is a stair of its own, counted here.
    */
   readonly ownStair?: { readonly floor: string; readonly room: string; readonly owner: string | null; readonly belowOwner: string | null }
-  /** CNT-12, only on a room with fixtures: the floor they stand on, and the net area less it. */
+  /** CNT-12, only on a room with fixtures: the floor they stand on, and the net area less it. CMD-96: or with furniture, `fixtures` 0 then. */
   readonly fixtures?: number
+  /** CMD-96, only on a room with furniture standing in it: the floor it stands on beyond the fixtures'; `free` is the net less both. */
+  readonly furniture?: number
   readonly free?: number
   /**
    * LVL-6, only on a room on a floor that states its roof: its floor with at least each headroom
@@ -126,6 +128,8 @@ export interface FloorAreas {
   readonly sureness?: AreaSureness
   /** ARE-14 (lab S-6), only on a floor with fixtures: the floor they take from the rooms its net counts, and the net less it. */
   readonly fixtures?: number
+  /** CMD-96, only on a floor with furniture: the floor it takes beyond the fixtures'. */
+  readonly furniture?: number
   readonly free?: number
   readonly why: string | null
   /** LVL-6, only on a floor that states its roof: its rooms' floor by headroom band, those counted in net. */
@@ -148,6 +152,8 @@ export interface FlatAreas extends FlatAreaFigure {
   readonly state: AreaState
   /** ARE-14, only on a flat with fixtures in the rooms it counts: the floor they take, and its net less it. */
   readonly fixtures?: number
+  /** CMD-96, only on a flat with furniture in the rooms it counts: the floor it takes beyond the fixtures'. */
+  readonly furniture?: number
   readonly free?: number
 }
 
@@ -217,7 +223,11 @@ export interface PlanAreas {
   readonly sureness?: AreaSureness
   /** ARE-14 (lab S-6), only on a plan with fixtures: the floor they take from the rooms the net counts, and the net less it. */
   readonly fixtures?: number
+  /** CMD-96, only on a plan with furniture: the floor it takes beyond the fixtures'. */
+  readonly furniture?: number
   readonly free?: number
+  /** CMD-96: how many of each kind are taken off the free floor; only beside `free`. */
+  readonly takenOff?: Readonly<Record<string, number>>
   /** ARE-20: the rooms asked to be measured apart, with the state of their net; only when some were. */
   readonly apart?: ApartAreaFigure & { readonly state: AreaState }
   /** MSG-2: the state of each total, and the rooms it left out or holds in doubt. */
@@ -365,7 +375,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
     ...(request.outdoorWeights ? { outdoorWeights: request.outdoorWeights } : {}),
     ...(request.apart ? { apart: request.apart } : {}),
   })
-  const { taken, zoneTaken } = planFixtures(survey.plan, request.floors)
+  const { taken, zoneTaken, takenWithFurniture, zoneTakenWithFurniture, standing } = planFixtures(survey.plan, request.floors)
   // LVL-6: a room on a floor that states its roof has its floor by headroom band.
   const headroomOf = (floor: string, id: string, net: number | null): Pick<RoomArea, 'headroom'> => {
     if (net === null || floorRoofShape(survey.plan, floor) === null) return {}
@@ -397,7 +407,9 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
       const doubted = doubts.get(f.floor)?.get(id) ?? []
       const shape = shapes.get(key(f.floor, id))
       // ARE-14: a zone's fixtures are those whose middle is in it; its room's free floor holds them too.
-      const fixtures = figure !== undefined && figure.zoneOf !== null ? zoneTaken.get(id) : taken.get(id)
+      const inZone = figure !== undefined && figure.zoneOf !== null
+      // CMD-96: the furniture standing in it takes floor too, given apart from the fixtures'.
+      const takenHere = takenFloor((inZone ? zoneTaken : taken).get(id), (inZone ? zoneTakenWithFurniture : takenWithFurniture).get(id))
       const sureness = roomSureness(surveyed.get(key(f.floor, id)), marks, net)
       return {
         id,
@@ -415,7 +427,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
         ...(figure?.ownStair === undefined ? {} : { ownStair: figure.ownStair }),
         // Fixtures add no area and take none from the totals: only the room's free floor (CNT-12).
         // A room that could not be measured has no free floor either (MSG-2).
-        ...(fixtures === undefined ? {} : { fixtures, ...(net === null ? {} : { free: Math.max(0, net - fixtures) }) }),
+        ...(takenHere === null ? {} : { ...takenHere, ...(net === null ? {} : { free: freeOf(net, takenHere) }) }),
         ...headroomOf(f.floor, id, net),
         ...(figure === undefined || figure.zoneOf === null ? {} : { zoneOf: figure.zoneOf }),
         ...(figure?.outdoor === undefined ? {} : { outdoor: figure.outdoor }),
@@ -445,7 +457,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
     const floorSure = sumSureness(inside, f.net)
     // ARE-14 (lab S-6): the floor the fixtures take from the rooms the net counts, beside the net.
     const fitted = inside.filter((room) => room.fixtures !== undefined)
-    const floorFixtures = sum(fitted.map((room) => room.fixtures!))
+    const floorFixtures = sumTaken(fitted)
     return {
       floor: f.floor,
       rooms,
@@ -466,7 +478,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
       // BRF-4 (C17): only on a massing floor, an outline with no walls yet.
       ...(f.massing ? { massing: true as const } : {}),
       ...(floorSure === undefined ? {} : { sureness: floorSure }),
-      ...(fitted.length === 0 ? {} : { fixtures: floorFixtures, free: Math.max(0, f.net - floorFixtures) }),
+      ...(fitted.length === 0 ? {} : { ...floorFixtures, free: freeOf(f.net, floorFixtures) }),
       why: f.why,
       ...(headroom === null ? {} : { headroom }),
       states: {
@@ -551,10 +563,10 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
     // ARE-14: the floor the fixtures take from the rooms it counts.
     const fitted = flat.rooms.flatMap((id) => {
       const room = listed.get(key(floorOfRoom.get(id) ?? '', id))
-      return room?.fixtures === undefined ? [] : [room.fixtures]
+      return room?.fixtures === undefined ? [] : [room]
     })
-    const fixtures = sum(fitted)
-    return { ...flat, state: sumState(own), ...(fitted.length === 0 ? {} : { fixtures, free: Math.max(0, flat.net - fixtures) }) }
+    const fixtures = sumTaken(fitted)
+    return { ...flat, state: sumState(own), ...(fitted.length === 0 ? {} : { ...fixtures, free: freeOf(flat.net, fixtures) }) }
   })
   const hasFlats = (survey.plan.flats ?? []).length > 0
   if (hasFlats) {
@@ -562,7 +574,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
     if (outOfFlats.length > 0) notes.push(`A flat's area leaves out the rooms of it Grid could not draw: ${outOfFlats.map((flat) => `${JSON.stringify(flat.name)} (${flat.leftOut.map((id) => JSON.stringify(id)).join(', ')})`).join('; ')}.`)
   }
   const fittedFloors = floors.filter((f) => f.fixtures !== undefined)
-  const planFixtureFloor = sum(fittedFloors.map((f) => f.fixtures!))
+  const planFixtureFloor = sumTaken(fittedFloors)
   // ARE-60: said where they lead (a plan built in the US) or where a room states whether it is heated.
   const underAir = { first: figures.reader.underAirFirst, shown: figures.reader.underAirFirst || survey.plan.rooms.some((room) => room.conditioned !== undefined) }
   if (underAir.shown && figures.notUnderAir.rooms.length > 0) {
@@ -605,14 +617,14 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
       ...(figures.outdoor === undefined ? [] : [MEASURES.outdoor]),
       // ARE-14: a flat's area to the party walls, on a plan that lists flats, and free floor where fixtures stand.
       ...(hasFlats ? [MEASURES.partyWall] : []),
-      ...(taken.size === 0 ? [] : [MEASURES.freeFloor]),
+      ...(takenWithFurniture.size === 0 ? [] : [MEASURES.freeFloor]),
       ...(underAir.shown ? [MEASURES.conditioned, MEASURES.underRoof] : []),
     ],
-    rules: [...Object.values(AREA_RULES), ...(hasFlats ? [FLAT_RULE] : []), ...(taken.size === 0 ? [] : [FIXTURE_RULES.free]), ...(floorBands.length === 0 ? [] : [headroomMeasure(request.headroom).measures]), ...(sureness === undefined ? [] : [SURENESS_RULE])],
+    rules: [...Object.values(AREA_RULES), ...(hasFlats ? [FLAT_RULE] : []), ...(takenWithFurniture.size === 0 ? [] : [FIXTURE_RULES.free]), ...(floorBands.length === 0 ? [] : [headroomMeasure(request.headroom).measures]), ...(sureness === undefined ? [] : [SURENESS_RULE])],
     notes,
     ...(figures.outdoor === undefined ? {} : { outdoor: figures.outdoor }),
     ...(sureness === undefined ? {} : { sureness }),
-    ...(fittedFloors.length === 0 ? {} : { fixtures: planFixtureFloor, free: Math.max(0, net - planFixtureFloor) }),
+    ...(fittedFloors.length === 0 ? {} : { ...planFixtureFloor, free: freeOf(net, planFixtureFloor), takenOff: standing }),
     ...(figures.apart === undefined ? {} : { apart: { ...figures.apart, state: sumState(floors.flatMap((f) => f.rooms.filter((room) => inTotals(room) && figures.apart!.rooms.includes(room.id)))) } }),
     states: {
       net: netState,
@@ -626,4 +638,28 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
       underRoof: figures.underRoof.area === null ? NOT_LOOKED_AT : grossExternalState,
     },
   }
+}
+
+/** CMD-96: the floor fixtures and furniture take in one room or zone, or null when nothing stands in it. */
+interface TakenFloor {
+  readonly fixtures: number
+  readonly furniture?: number
+}
+
+function takenFloor(fixtures: number | undefined, withFurniture: number | undefined): TakenFloor | null {
+  if (withFurniture === undefined) return fixtures === undefined ? null : { fixtures }
+  const own = fixtures ?? 0
+  const furniture = Math.max(0, withFurniture - own)
+  return furniture > 0 ? { fixtures: own, furniture } : { fixtures: own }
+}
+
+/** The floor taken by a list of rooms or floors, added, with the furniture's only when some has it. */
+function sumTaken(list: readonly { readonly fixtures?: number; readonly furniture?: number }[]): TakenFloor {
+  const fixtures = sum(list.map((x) => x.fixtures ?? 0))
+  return list.some((x) => x.furniture !== undefined) ? { fixtures, furniture: sum(list.map((x) => x.furniture ?? 0)) } : { fixtures }
+}
+
+/** The net less what the fixtures and the furniture stand on, never below nothing. */
+function freeOf(net: number, taken: TakenFloor): number {
+  return Math.max(0, net - taken.fixtures - (taken.furniture ?? 0))
 }

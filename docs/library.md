@@ -116,7 +116,8 @@ a side, 1.80 × 1.90 m).
 
 A bed's back is its head, so its width is across the head and its depth its length; its clear
 floor is at its foot. Fixtures take the floor they stand on from a room's free floor
-([areas.md](areas.md#free-floor)); furniture can be moved and takes none.
+([areas.md](areas.md#free-floor)); furniture placed in the plan takes its floor too, given apart
+(CMD-96), a rug none.
 
 ## Placing by name
 

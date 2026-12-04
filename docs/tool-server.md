@@ -1522,8 +1522,11 @@ what it measured, the width it set that against and whose width it is: the perso
 as an argument, or one of Grid's own indicators from the
 [tolerance table](tolerances.md) (`useDoorwayClear` 0.8 m, `usePassageWidth` 0.9 m,
 `useTurningCircle` 1.5 m, `useClearSpace` 0.6 m). Grid's own figures are indicators, never a
-rule from any code, and the answer says so. Every measure keeps clear of the fixtures the plan
-holds (`items`); furniture, radiators and the swing of a leaf are not in the plan.
+rule from any code, and the answer says so. Every measure keeps clear of the fixtures and the
+furniture the plan holds (`items`, a rug aside) and of its columns, and its rule names them,
+counted by kind (CMD-96); radiators and the swing of a leaf are not in the plan. It says the plan
+holds no furniture only when it holds none. On `what=route`, the walked length and each room's
+widest circle are the empty room's, and the route's rule says so beside the way for a body.
 
 | Ask | Call | Indicator (`code` in the data) |
 |---|---|---|

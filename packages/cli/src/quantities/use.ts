@@ -17,7 +17,6 @@ import {
   columnSaid,
   doorwayClearance,
   fixtureSpace,
-  INDICATOR_NOTE,
   itemFootprint,
   itemName,
   liesUnderfoot,
@@ -42,6 +41,7 @@ import {
 } from '@ongrid/floorplan/geometry'
 import { say } from '@ongrid/floorplan/messages'
 import { planFixtures, type FixtureRow } from './fixtures'
+import { standingWords, indicatorRule } from './freeFloor'
 import { COMMON_PARTS, OUTSIDE, routeBetween, wayGraph } from './measure'
 import { roomCalled, roomCalledById, type Survey, type SurveyRoom } from './survey'
 import { meetsOnWay, type Meeting } from './stairRoute'
@@ -49,9 +49,10 @@ import { WALKED_RULE, walkedLength } from './walked'
 
 const q = (text: string): string => JSON.stringify(text)
 
-/** Said under every answer with indicators. */
-export const USE_RULE =
-  `${INDICATOR_NOTE} Measured on the free floor between wall faces, clear of the fixtures and columns the plan holds; furniture, radiators and the swing of a door leaf are not in the plan. The way through a room is measured on a grid of points, to within a few centimetres.`
+/** Said under every answer with indicators. CMD-96: it names what the measures kept clear of, furniture too. */
+export function indicatorRuleOf(survey: Survey): string {
+  return indicatorRule(survey.plan, fixturesOf(survey).rows)
+}
 
 /** The figure an indicator is set against: the person's, or Grid's own. */
 export interface Figure {
@@ -525,13 +526,15 @@ export function wideRoute(survey: Survey, from: string, to: string, width: numbe
 /** The lines of a wide route's answer. */
 export function wideRouteLines(survey: Survey, route: WideRoute, figure: Figure, L: Length): string[] {
   const { items, columnById } = fixturesOf(survey)
+  // CMD-96: "fixtures and furniture" on a plan that holds furniture, which the way keeps clear of too.
+  const standing = standingWords(survey.plan)
   const name = (id: string): string => (id === 'outside' ? 'outside' : id === COMMON_PARTS ? say('en', 'route.commonParts') : q(roomCalledById(survey, id)))
   const body = `a body or trolley ${L(route.width)} wide (${figure.from === 'person' ? 'the width you gave' : 'Grid\'s own indicator'})`
   const stepsText = (way: Way): string => way.steps.map((s) => `${s.type} ${q(s.via)}${s.clear === null ? '' : ` (${L(s.clear)} clear)`} into ${name(s.into)}`).join(', then ')
   const roomsText = (way: Way): string =>
     way.rooms
       .map((r) => {
-        if (r.width === null) return `${name(r.room)} no way through clear of its fixtures`
+        if (r.width === null) return `${name(r.room)} no way through clear of its ${standing}`
         if (r.atDoorway) return `${name(r.room)} no narrower than its doorways`
         return `${name(r.room)} ${L(r.width)} at its narrowest${r.at ? `, at ${at(r.at)}` : ''}${r.beside ? besideText({ beside: r.beside }, items, columnById) : ''}`
       })
@@ -543,7 +546,7 @@ export function wideRouteLines(survey: Survey, route: WideRoute, figure: Figure,
     lines.push(`${head}: it gets through, ${stepsText(shortest)}.`)
   } else {
     const narrow = route.narrower
-      .map((n) => (n.kind === 'doorway' ? `${q(n.id)} leaves ${n.width === null ? 'no' : L(n.width)} clear` : `the way through ${name(n.id)} is ${n.width === null ? 'closed by its fixtures' : L(n.width)}`))
+      .map((n) => (n.kind === 'doorway' ? `${q(n.id)} leaves ${n.width === null ? 'no' : L(n.width)} clear` : `the way through ${name(n.id)} is ${n.width === null ? `closed by its ${standing}` : L(n.width)}`))
       .join('; ')
     lines.push(`${head}: on the way with the fewest rooms, ${stepsText(shortest)}, it does not get through: ${narrow}.`)
     lines.push(route.way === null ? `No way through the plan's doors and openings is ${L(route.width)} wide all along.` : `It gets through another way: ${stepsText(route.way)}.`)
@@ -559,7 +562,7 @@ export function wideRouteLines(survey: Survey, route: WideRoute, figure: Figure,
         : say('en', meets.kind === 'stair-end' ? 'route.meets.stairEnd' : 'route.meets.stairThrough', { room, width: L(route.width) }),
     )
   }
-  lines.push(`Each room on the way, clear of its fixtures: ${roomsText(route.way ?? shortest)}.`)
+  lines.push(`Each room on the way, clear of its ${standing}: ${roomsText(route.way ?? shortest)}.`)
   const walked = (route.way ?? shortest).length
   if (walked !== null) lines.push(`Walked, ${L(walked)}.`, WALKED_RULE)
   lines.push(`Door widths are what the hole in the wall leaves less ${L(limit('useOpenLeaf'))} for an open leaf, and less any fixture standing in front of it.`)
