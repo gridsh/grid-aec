@@ -2824,6 +2824,21 @@ export const TOLERANCES = {
     decides: 'The most of a place\'s points the floor it sees is worked out from for the picture of what it sees: the shares are worked out from every point.',
     basis: own
   },
+  // ARE-127: a lap round a ring, and a long body turned through a doorway.
+  loopRoundLeast: {
+    kind: 'tolerance',
+    value: 1,
+    unit: 'm',
+    decides: 'The least mean width, twice its area over its length, of what a ring of rooms goes round for it to be a lap: a ring narrower than this goes round a wall only, as two doors from one room onto one corridor do.',
+    basis: own
+  },
+  carryTurnStep: {
+    kind: 'tolerance',
+    value: 0.0087,
+    unit: 'radian',
+    decides: 'The step of the angle at which a long body is tried as it turns from one passage into another through a doorway (half a degree): the longest body that turns is found to within about this.',
+    basis: own
+  },
 
   // ── Limits: refused ───────────────────────────────────────────────────────────────────────
   largest: {

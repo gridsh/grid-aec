@@ -2040,6 +2040,40 @@ or `none`, `area`, `share`, `best` with `share` and `at`, `full` with `share` an
 `seenArea`, the floor seen in square metres. It is a measure of the drawing: nothing says a place
 must see another.
 
+## Laps, dead ends and a long body through the doors
+
+Read this when the person asks how long one lap of a ward or a gallery is, how far a room's
+occupants walk before they have a second way out, or whether a bed, a stretcher or a coffin gets
+through the doors on a way. All three are measures (ARE-127), with no code's figure set against
+them, and the answer says how each is measured.
+
+- `what=loop`, with `room`: the shortest ring walked out of the room by one doorway and back into
+  it by another, round a core, a courtyard or a block of rooms: its rooms and doorways in order,
+  its length once round and the area it goes round. Across each room the ring is walked on the
+  shortest line that keeps to the floor, doorway to doorway, and each wall face to face, as a
+  route is. A ring that goes round a wall only (two doors from one room onto one corridor) is no
+  lap: what it goes round must be at least `loopRoundLeast` wide on average. With no room, every
+  ring of `floor`, or of every floor, once, shortest first. A room whose floor goes round one
+  hole (a ring-shaped corridor) gives its lap along the middle of its floor. The data holds
+  `laps` (each with `kind`, `rooms`, `vias`, `length`, `round` and `points`, the walked line).
+  What a staff base sees of the lap is a sight question, not this one.
+- `what=deadends`: for each room (or `room`, or the rooms of `floor`), from its farthest point,
+  the nearest way out and the second by another door out, and its dead end. A room has none when
+  two ways out leave it with no doorway in common (a corridor on a ring with a door out on each
+  side); else the dead end is walked along its nearest way to the doorway into the first room
+  that has two such ways, and is the whole walk when no room has one. Longest first, with the
+  longest of all. The data holds `rooms` (each with `nearest`, `second`, `deadEnd`, `partIn`,
+  `partAt` and `point`), `longest` and `unreached`.
+- `what=carry`, with `room` (or `from`), `to` (a room or `outside`), `length` and `width`: the
+  body carried by the route Grid takes there, and at each door or doorless opening its clear
+  width, the clear floor in front of it on each side, square to its wall, whether the body goes
+  through sideways or turned or not, and the longest body of that width that does. A body turns
+  from a passage a deep into one b deep when, at every angle θ, it is no longer than
+  a/sin θ + b/cos θ − w/(sin θ cos θ), tried every `carryTurnStep`. The doorway is taken as a
+  passage as long as the body, so a no is to be checked on a drawing. When the way fails and the
+  trip is out, the other ways out are tried and the first that passes is named. The data holds
+  `body`, `way` (its `rooms`, `length`, `passes` and `steps`), `other` and `otherWaysTried`.
+
 ## The plot: distances to the boundary, and the coverage
 
 Read this when the person asks how far the house is from the boundary, whether it keeps the

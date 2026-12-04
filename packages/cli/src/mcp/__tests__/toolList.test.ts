@@ -192,6 +192,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * ARE-124: MEASURE-ME
  * ARE-125: MEASURE-ME
  * ARE-126: MEASURE-ME
+ * ARE-127: MEASURE-ME
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 67_200, view: 12_700, areas: 8_600, write: 10_700, edit: 37_000 }
 

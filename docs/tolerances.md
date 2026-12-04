@@ -324,6 +324,8 @@ is not asked whether it was typed in feet.
 | `sightPointsMost` | limit | 64 count | The most points one place is looked from; a larger place has them set further apart, and the answer says how far (ARE-121) |
 | `sightUnseen` | tolerance | 0.001 ratio | A target with no more than this share of it hidden from a point is fully seen from there (ARE-121) |
 | `sightPicturePoints` | limit | 12 count | The most of a place's points the floor it sees is worked out from for the picture; the shares use every point (ARE-121) |
+| `loopRoundLeast` | tolerance | 1 m | The least mean width (twice its area over its length) of what a ring of rooms goes round for `grid_measure what=loop` to give it as a lap; a narrower ring goes round a wall only (ARE-127) |
+| `carryTurnStep` | tolerance | 0.0087 radian | The step of the angle (half a degree) at which `grid_measure what=carry` tries a long body turning through a doorway; the longest body that turns is found to within about this (ARE-127) |
 | `groundSplitsMost` | limit | 2000 count | How many points the ground's triangles may add on the middles of the breaklines and pad edges they miss, so each is an edge of a triangle (LVL-30) |
 | `retainingWallDrawn` | limit | 0.25 m | How thick a retaining wall on the site that states no width is taken to be, so the ground on each side runs up to its face and steps down across it; drawn only (ARE-90) |
 | `routeTableMost` | limit | 2000 count | The most routes one table of routes may walk, every start against every target; more is refused, with how many were asked (ARE-98) |

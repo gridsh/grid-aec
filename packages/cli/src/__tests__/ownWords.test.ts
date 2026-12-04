@@ -473,7 +473,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-69: one more, the description of a hollow's water in grid_takeoff.
   // ARE-123: one more, grid_measure's against.
   // ARE-124: three more, grid_takeoff's for=panels, module and corner.
-  'packages/cli/src/mcp/readTools.ts': [525, 'tools'],
+  // ARE-127: nine more, grid_measure's what=loop, deadends and carry, the length argument and their refusals.
+  'packages/cli/src/mcp/readTools.ts': [534, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   'packages/cli/src/mcp/sharedBriefAnswer.ts': [16, 'tools'],
   // VEW-85: grid_view kind=site's answer.
@@ -964,7 +965,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-93: two more, what cutPieceShortest decides.
   // LVL-57: one more, what ceilingSlopeSpread decides.
   // LVL-54: three more, what inclinedLiftTrack decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [756, 'developer'],
+  // ARE-127: two more, what loopRoundLeast and carryTurnStep decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [758, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1404,6 +1406,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // what its lining drawn decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/CNT-69.md).
     // and ARE-125 1: the unit mix's CSV heading for area in square feet (quantities/unitMix.ts 1): 3,142
     // (odd/tasks/ARE-125.md).
+
+    // and ARE-127 11: grid_measure's laps, dead ends and a body carried (mcp/readTools.ts 9) and what
+    // loopRoundLeast and carryTurnStep decide (geometry/tolerances.ts 2), within the ceiling (odd/tasks/ARE-127.md).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
