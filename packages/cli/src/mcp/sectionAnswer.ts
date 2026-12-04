@@ -98,7 +98,7 @@ export async function sectionAnswer(plan: FloorPlan, line: SectionLine, asked: L
         // VEW-65: how deep the earth is drawn, and the walls cut below the ground that hold it back.
         ground: { level: section.ground.level, stated: section.ground.stated, ...(section.ground.fall === undefined ? {} : { fall: section.ground.fall }), ...(section.ground.profile === undefined ? {} : { profile: section.ground.profile }), earthBottom: section.ground.earth.bottom, retaining: section.parts.filter((p) => p.retaining === true).map((p) => p.id) },
         // LVL-40: a room under the slab of a floor inside its storey: that floor, and the height it had without it.
-        rooms: section.rooms.map((r) => ({ room: r.room, floor: r.floor, name: r.name, floorLevel: r.floorLevel, height: r.height, heightStated: r.heightStated, ...(r.slab === undefined ? {} : { slab: r.slab }), ...(r.soffit === undefined ? {} : { soffit: r.soffit, clearHeight: r.soffit.level - r.floorLevel }) })),
+        rooms: section.rooms.map((r) => ({ room: r.room, floor: r.floor, name: r.name, floorLevel: r.floorLevel, height: r.height, heightStated: r.heightStated, ...(r.slab === undefined ? {} : { slab: r.slab }), ...(r.soffit === undefined ? {} : { soffit: r.soffit, clearHeight: r.soffit.level - r.floorLevel }), ...(r.ceiling === undefined ? {} : { ceiling: r.ceiling, headroom: r.headroom ?? [] }) })),
         // SHT-54: each stated ceiling's underside, the flat part's and each zone's, in metres from the datum.
         ...(section.ceilings === undefined ? {} : { ceilings: section.ceilings.map((c) => ({ room: c.room, floor: c.floor, name: c.name, levels: c.levels })) }),
         cut: section.parts.map((p) => ({ kind: p.kind, id: p.id, floor: p.floor })),

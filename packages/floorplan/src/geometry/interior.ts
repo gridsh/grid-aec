@@ -29,7 +29,8 @@ import { floorOf } from './floors'
 import { roomCeiling } from './envelope'
 import { cutOutline } from './polygons'
 import { openOverhead } from './voidsOver'
-import { floorRoofShape, roofOverRoom } from './roofs'
+import { floorRoofShape, roofOverRoom, type RoofPlane } from './roofs'
+import { raisedBy, roomCeilingPlane, slopeAlong, slopeCap } from './ceilingSlope'
 import { roomFloorOffset } from './steps'
 import { roomFinishes, wallGlazed } from './partTypes'
 import { tolerance } from './tolerances'
@@ -48,9 +49,14 @@ export interface SceneCeiling {
   readonly room: string
   /** The room's ceiling (or floor) finish, or null when it names none. */
   readonly finish: string | null
-  /** Metres above the storey's floor. */
+  /** Metres above the storey's floor; on a sloping piece, the most it reaches. */
   readonly z: number
   readonly pieces: readonly InteriorPiece[]
+  /**
+   * LVL-57: a piece of a sloping ceiling (C36) is not flat: its height over a point of the plan,
+   * in metres above the storey's floor, is `z0 + gx·x + gy·y`.
+   */
+  readonly plane?: RoofPlane
 }
 
 /** A hole in a lining: a door, window or opening in its wall, in the lining's own terms. */
@@ -74,6 +80,11 @@ export interface SceneLining {
   /** Metres above the storey's floor. */
   readonly bottom: number
   readonly top: number
+  /**
+   * LVL-57: under a sloping ceiling (C36), its top where it turns, from `from` to `to`: metres
+   * along the side and above the storey's floor; `top` is then the most of them.
+   */
+  readonly topAlong?: readonly (readonly [number, number])[]
   readonly holes: readonly LiningHole[]
 }
 
@@ -155,6 +166,7 @@ export function roomLinings(room: Room, slab: SceneSlab, index: PlanIndex, drawn
     // A glass wall is seen through, not finished.
     .filter((w): w is Wall => w !== undefined && !wallGlazed(index.plan, w))
   const bottom = slab.offset ?? 0
+  const slope = roomCeilingPlane(room)
   const items = index.plan.items ?? []
   const out: SceneLining[] = []
   for (const ring of [slab.polygon, ...slab.holes]) {
@@ -167,7 +179,9 @@ export function roomLinings(room: Room, slab: SceneSlab, index: PlanIndex, drawn
       const start = at(from)
       const forward = at(to) >= start
       const length = Math.abs(at(to) - start)
-      const top = Math.min(wall.height, bottom + ceiling)
+      // LVL-57: under a sloping ceiling the lining stops at the slope, along the side.
+      const along = slope === null ? null : slopeAlong(slope, slopeCap(room), from, to, length).map(({ at, height }): [number, number] => [at, Math.min(wall.height, bottom + Math.max(0, height))])
+      const top = along === null ? Math.min(wall.height, bottom + ceiling) : Math.max(...along.map(([, h]) => h))
       if (!(top > bottom) || !(length > tolerance('noLength'))) return
       const holes: LiningHole[] = []
       for (const opening of index.plan.openings) {
@@ -183,7 +197,7 @@ export function roomLinings(room: Room, slab: SceneSlab, index: PlanIndex, drawn
           return rise[1] > rise[0] ? [{ along: hole.along, rise }] : []
         })
       const own = faces.get(wall.id) ?? finishes.walls
-      if (own !== null) out.push({ room: room.id, wall: wall.id, finish: own, band: false, from, to, bottom, top, holes })
+      if (own !== null) out.push({ room: room.id, wall: wall.id, finish: own, band: false, from, to, bottom, top, ...(along === null ? {} : { topAlong: along }), holes })
       for (const band of bands) {
         if (band.wall !== undefined && band.wall !== wall.id) continue
         let span: readonly [number, number] = [0, length]
@@ -254,7 +268,7 @@ export function sceneInterior(stated: FloorPlan, scene: Pick<Scene3D, 'slabs' | 
       const open = openOverhead(stated, room.id)
       for (const piece of pieces ?? []) {
         const flat = piecesOf(open.length === 0 ? piece.pieces : (cutOutline('difference', piece.pieces, [open]) ?? piece.pieces))
-        if (flat.length > 0) ceilings.push({ room: room.id, finish, z: roomFloorOffset(room) + piece.height, pieces: flat })
+        if (flat.length > 0) ceilings.push({ room: room.id, finish, z: roomFloorOffset(room) + piece.height, pieces: flat, ...(piece.plane === undefined ? {} : { plane: raisedBy(piece.plane, roomFloorOffset(room)) }) })
       }
     }
     const floorFinish = roomFinishes(room).floor

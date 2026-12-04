@@ -2199,6 +2199,8 @@ function writeSlabs(building: Context, plan: FloorPlan, storeys: readonly Storey
         const coverings: number[] = []
         const offset = roomFloorOffset(room)
         for (const piece of pieces) {
+          // LVL-57: a sloping ceiling's tilted piece is not written: a covering here is a flat slab.
+          if (piece.plane !== undefined) continue
           const shape = piecesShape(c, piece.pieces, CEILING_DEPTH)
           if (shape === null) continue
           const covering = c.w.add(

@@ -27,6 +27,7 @@ import {
   pointAlong,
   poleOfInaccessibility,
   roomHeadroom,
+  hasSlopedCeiling,
   risesToRoof,
   wallTopProfile,
   roomWallIds,
@@ -578,18 +579,20 @@ export const FACES_RULE =
   'Measured between faces, as a tape would be: a wall by its faces, a door or window by the edges of its hole in the wall, a room by its inside outline. Centre lines are used only for a wall\'s own length.'
 
 export const HEIGHT_RULE =
-  'A room is as high as the plan states for it. When it states none, the room is as high as the lowest solid wall round it, since a level ceiling rests on all of them; dividing lines stand no height and are left out. Under a roof its floor states, a room that states no height is as high as the roof over it, given from its lowest to its highest.'
+  'A room is as high as the plan states for it. When it states none, the room is as high as the lowest solid wall round it, since a level ceiling rests on all of them; dividing lines stand no height and are left out. Under a roof its floor states, a room that states no height is as high as the roof over it, given from its lowest to its highest. Under a sloping ceiling the room states, it is as high as the slope leaves it, given from its lowest to its highest.'
 
 /** A room's height and where it comes from. */
 export interface RoomHeight {
   /** In metres; null when the plan states none and no solid wall bounds the room. */
   readonly value: number | null
   /** `room`: the room states it; `walls`: its solid walls agree; `lowest wall`: they differ and the lowest wins. */
-  readonly from: 'room' | 'walls' | 'lowest wall' | 'roof' | null
+  readonly from: 'room' | 'walls' | 'lowest wall' | 'roof' | 'ceiling' | null
   /** The solid walls round the room: the lowest and highest height, and the walls at the lowest, by id. Null when there are none. */
   readonly walls: { readonly low: number; readonly high: number; readonly lowest: readonly string[] } | null
   /** LVL-6, only under a roof the floor states: the lowest and highest height over the room's floor. */
   readonly roof?: { readonly lowest: number; readonly highest: number }
+  /** LVL-57, only under a sloping ceiling the room states (C36): the lowest and highest height over its floor. */
+  readonly ceiling?: { readonly lowest: number; readonly highest: number }
 }
 
 /**
@@ -610,6 +613,9 @@ export function roomHeight(plan: FloorPlan, roomId: string): RoomHeight {
     const high = Math.max(...solid.map((w) => w.height))
     walls = { low, high, lowest: solid.filter((w) => w.height - low < tolerance('joint')).map((w) => w.id) }
   }
+  // LVL-57: under a sloping ceiling the room is as high as the slope leaves it, from its lowest to its highest.
+  const sloping = room !== undefined && hasSlopedCeiling(room) ? roomHeadroom(plan, room) : null
+  if (sloping !== null) return { value: sloping.highest, from: 'ceiling', walls, ceiling: { lowest: sloping.lowest, highest: sloping.highest } }
   if (room?.height !== undefined) return { value: room.height, from: 'room', walls }
   // LVL-6: under a roof the floor states, the ceiling is the roof: the room is as high as the
   // roof over it, from its lowest to its highest, and its walls (cut to the roof) do not bound it.

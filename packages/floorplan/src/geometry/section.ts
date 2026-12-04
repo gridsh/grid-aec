@@ -98,6 +98,7 @@ import { rampSection, rampThickness } from './parkingSolids'
 import { tryRoomShape } from './room'
 import { outdoorRoofed } from './outdoor'
 import { roomFloorOffset } from './steps'
+import { roomCeilingPlane, slopeCap } from './ceilingSlope'
 import { planRakes, rakeBlocks, roomFloorAt } from './rake'
 import { sectionClear, type SectionClear } from './clearHeight'
 import { isItemKind, itemRoom, itemSolid, roomShapes } from './items'
@@ -272,6 +273,13 @@ export interface SectionRoom {
   readonly clear?: SectionClear
   /** SHT-42: the lowest soffit over the room, when something hangs below its ceiling (`SectionSoffit`). */
   readonly soffit?: SectionSoffit
+  /**
+   * LVL-57: under a sloping ceiling (C36), the ceiling's line on the cut, one per stretch of the
+   * room's floor the line crosses: each point where it turns, across the section (`at`) and its
+   * level from the datum. `height` is then the most it reaches over the room's floor, and
+   * `headroom` its bands along the line.
+   */
+  readonly ceiling?: readonly (readonly SectionCeilingPoint[])[]
 }
 
 /**
@@ -282,6 +290,12 @@ export interface SectionRoom {
 export interface SectionSoffit {
   readonly kind: Exclude<SoffitKind, 'ceiling'>
   readonly id: string
+  readonly level: number
+}
+
+/** LVL-57: a point of a sloping ceiling's line on a section. */
+export interface SectionCeilingPoint {
+  readonly at: number
   readonly level: number
 }
 
@@ -973,17 +987,21 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
       }
       const [from, to] = stretches.reduce((best, s) => (s[1] - s[0] > best[1] - best[0] ? s : best))
       const own = room.height !== undefined && Number.isFinite(room.height) && room.height > 0
+      // LVL-57: a sloping ceiling (C36) is the room's own: it does not rise through a void.
+      const slope = room.void === true || outdoorRoofed(room) === false ? null : roomCeilingPlane(room)
       // VEW-34: a room that states no height, under a void over most of it, is as high as the space over the void.
-      const under = own || room.void === true ? null : underVoid(floor.id, from, to)
+      const under = own || slope !== null || room.void === true ? null : underVoid(floor.id, from, to)
       // LVL-20: under a sloped roof the floor states, a room that states no height is as high as the
       // roof leaves it at its highest, the figure `grid_measure` gives, and its headroom is given along the line.
       // LVL-31: under a roof over part of the floor, only a room in what it covers.
       const over = roofOver === null ? null : roofOverRoom(plan, room, index)
       const sloped = over !== null && (over.planes.length > 0 || over.dormers.length > 0) && room.void !== true && outdoorRoofed(room) !== false ? over : null
-      const headroom = sloped === null || under !== null ? null : roomHeadroom(plan, room, index)
-      const bands = sloped === null || headroom === null ? [] : headroomOnLine(sloped, stretches, offset, own ? room.height! : headroom.highest)
+      const headroom = (sloped === null && slope === null) || under !== null ? null : roomHeadroom(plan, room, index)
+      const ceilingLines = slope === null ? null : stretches.map(([s0, s1]) => ceilingOnLine(slope, slopeCap(room), over, offset, s0, s1).map(([at, h]) => ({ at: snap(at), level: snap(base + offset + h) })))
+      const bands =
+        headroom === null ? [] : slope !== null ? slopeHeadroomOnLine(slope, slopeCap(room), over, stretches, offset) : sloped === null ? [] : headroomOnLine(sloped, stretches, offset, own ? room.height! : headroom.highest)
       for (const t of under?.through ?? []) risenVoids.add(`${t.floor}\u0000${t.room}`)
-      const height = own ? room.height! : under !== null ? under.top - base - offset : headroom !== null ? headroom.highest : storey.clearHeight - offset
+      const height = slope !== null && headroom !== null ? headroom.highest : own ? room.height! : under !== null ? under.top - base - offset : headroom !== null ? headroom.highest : storey.clearHeight - offset
       // LVL-40: under the slab of a floor inside its storey, the room stands up to that slab.
       const slabbed = under === null ? underSlab.get(`${floor.id}\u0000${room.id}`) : undefined
       const clipped = slabbed !== undefined && slabbed.clear < height - tolerance('sameFloorLevel') ? slabbed : undefined
@@ -998,12 +1016,14 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
         heightStated: own,
         ...(room.void === true || outdoorRoofed(room) === false ? { open: true as const } : {}),
         ...(under === null ? {} : { through: under.through.map((t) => t.room) }),
-        ...(sloped === null || headroom === null ? {} : { headroom: bands }),
+        ...((sloped === null && slope === null) || headroom === null ? {} : { headroom: bands }),
+        ...(ceilingLines === null ? {} : { ceiling: ceilingLines }),
         ...(clipped === undefined ? {} : { slab: { floor: clipped.floor, height: snap(height) } }),
         ...sectionClear(room, floor, storey.clearHeight, base)
       })
-      // SHT-54: its stated ceiling, as the IFC writes it, with its bulkheads.
-      const ceilingPieces = room.void === true ? null : roomCeiling(room, index, storey.clearHeight, over)
+      // SHT-54: its stated ceiling, as the IFC writes it, with its bulkheads. LVL-57: a sloping ceiling
+      // is drawn as its line on the cut (`ceiling` above), not as flat boards.
+      const ceilingPieces = room.void === true || slope !== null ? null : roomCeiling(room, index, storey.clearHeight, over)
       const drawnCeiling =
         ceilingPieces === null
           ? null
@@ -1052,6 +1072,76 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
           if (za < 0 && zb < 0) continue
           const lo = za >= 0 ? xa : xa + (za / (za - zb)) * (xb - xa)
           const hi = zb >= 0 ? xb : xa + (za / (za - zb)) * (xb - xa)
+          if (hi - lo > none) runs.push([lo, hi])
+        }
+      }
+      for (const [lo, hi] of mergeStretches(runs)) found.push({ height, from: snap(lo), to: snap(hi) })
+    }
+    return found
+  }
+
+  /**
+   * LVL-57: a sloping ceiling's height over the room's floor along the line from `s0` to `s1`, at
+   * each point where it turns: the lowest of the slope, its cap and the roof's underside (`roof`,
+   * heights above the storey's floor), never below the floor. Each is straight along the line, so
+   * the lowest of them turns only where two cross.
+   */
+  function ceilingOnLine(slope: RoofPlane, cap: number | null, roof: RoofShapeOverFloor | null, offset: number, s0: number, s1: number): [number, number][] {
+    const points: [number, number][] = []
+    for (const [xa, xb, lines] of ceilingPieces(slope, cap, roof, offset, s0, s1)) {
+      const xs = [xa, xb]
+      lines.forEach(([a0, a1], i) => {
+        lines.forEach(([b0, b1], j) => {
+          if (j <= i) return
+          const da = a0 - b0
+          const db = a1 - b1
+          if (da * db < 0) xs.push(xa + (da / (da - db)) * (xb - xa))
+        })
+      })
+      for (const x of [...new Set(xs)].sort((p, q) => p - q)) {
+        const t = xb - xa > none ? (x - xa) / (xb - xa) : 0
+        const h = Math.max(0, Math.min(...lines.map(([v0, v1]) => v0 + t * (v1 - v0))))
+        const last = points[points.length - 1]
+        if (last === undefined || x - last[0] > none) points.push([x, h])
+      }
+    }
+    return points
+  }
+
+  /**
+   * The stretch from `s0` to `s1` cut where the roof's underside changes plane, each piece with the
+   * heights over the room's floor at its two ends of every line that bounds the ceiling there.
+   */
+  function ceilingPieces(slope: RoofPlane, cap: number | null, roof: RoofShapeOverFloor | null, offset: number, s0: number, s1: number): [number, number, [number, number][]][] {
+    const own = (xa: number, xb: number): [number, number][] => [
+      [planeAt(slope, pointAt(xa)), planeAt(slope, pointAt(xb))],
+      ...(cap === null ? [] : [[cap, cap] as [number, number]]),
+    ]
+    if (roof === null) return [[s0, s1, own(s0, s1)]]
+    return undersideAlong(roof, pointAt(s0), pointAt(s1)).map((piece): [number, number, [number, number][]] => {
+      const xa = s0 + piece.from
+      const xb = s0 + piece.to
+      return [xa, xb, [...own(xa, xb), [planeAt(piece.plane, pointAt(xa)) - offset, planeAt(piece.plane, pointAt(xb)) - offset]]]
+    })
+  }
+
+  /** LVL-57: the stretches on the line with at least each headroom band under a sloping ceiling. */
+  function slopeHeadroomOnLine(slope: RoofPlane, cap: number | null, roof: RoofShapeOverFloor | null, stretches: readonly (readonly [number, number])[], offset: number): SectionHeadroom[] {
+    const found: SectionHeadroom[] = []
+    for (const height of headroomBands()) {
+      const runs: [number, number][] = []
+      for (const [s0, s1] of stretches) {
+        for (const [xa, xb, lines] of ceilingPieces(slope, cap, roof, offset, s0, s1)) {
+          // Each line is at least `height` over one interval; the ceiling is where all of them are.
+          let lo = xa
+          let hi = xb
+          for (const [v0, v1] of lines) {
+            const za = v0 - height
+            const zb = v1 - height
+            if (za < 0 && zb < 0) hi = lo - 1
+            else if (za < 0) lo = Math.max(lo, xa + (za / (za - zb)) * (xb - xa))
+            else if (zb < 0) hi = Math.min(hi, xa + (za / (za - zb)) * (xb - xa))
+          }
           if (hi - lo > none) runs.push([lo, hi])
         }
       }

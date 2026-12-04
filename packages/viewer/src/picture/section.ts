@@ -466,6 +466,20 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     nodes.push(el('g', { 'data-part': 'section-break-group' }, ends.map((x) => el('path', { 'data-part': 'section-break', 'data-at': x === 0 ? 'start' : 'end', d: zig(x), fill: 'none', stroke: look.ink, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'miter' }))))
   }
 
+  // LVL-57: a sloping ceiling's line on the cut, a cut line from wall face to wall face.
+  const ceilingLines = section.rooms.flatMap((room) => (room.ceiling ?? []).filter((line) => line.length >= 2).map((line) => ({ room, line })))
+  if (ceilingLines.length > 0) {
+    nodes.push(
+      el(
+        'g',
+        { 'data-part': 'section-ceiling-slopes' },
+        ceilingLines.map(({ room, line }) =>
+          el('path', { 'data-part': 'section-ceiling-slope', 'data-id': room.room, d: polylineOf(line.map((p) => ({ x: p.at, y: p.level }))), fill: 'none', stroke: look.wallOutline ?? look.ink, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'miter' })
+        )
+      )
+    )
+  }
+
   // LVL-20: under a sloped roof, each headroom band a dashed line over the room's floor where it has
   // that much height, with its figure at its start.
   const bands = section.rooms.flatMap((room) => (room.headroom ?? []).map((band) => ({ room, band })))

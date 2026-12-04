@@ -137,7 +137,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-54: one more, the help of --dry-run.
   'packages/cli/src/command/write.ts': [48, 'command'],
   // ARE-18: one more, the agent's line for a way in across open sides.
-  'packages/cli/src/describe/card.ts': [15, 'agentForm'],
+  // LVL-57: one more, the agent key's slope clause, said only when a room has a sloping ceiling.
+  'packages/cli/src/describe/card.ts': [16, 'agentForm'],
   'packages/cli/src/describe/facts.ts': [2, 'notYet'],
   'packages/cli/src/describe/walk.ts': [4, 'agentForm'],
   // CMD-7: three of its skill's paragraphs are in guide/paragraphs.ts now.
@@ -949,7 +950,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-89: six more, what compareResize and comparePlace decide.
   // CMD-95: four more, what describeGroupLeast and describeCentreEven decide.
   // CMD-93: two more, what cutPieceShortest decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [746, 'developer'],
+  // LVL-57: one more, what ceilingSlopeSpread decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [747, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1014,7 +1016,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-61: four more, a dividing line's carried wall and its from, to and thickness.
   // CMD-106: one more, the version of Grid that wrote the plan.
   // CMD-107: one more, a ramp's use.
-  'packages/floorplan/src/types/planDescriptions.ts': [563, 'agent'],
+  // LVL-57: three more, a ceiling's slope and a mark's at and height.
+  'packages/floorplan/src/types/planDescriptions.ts': [566, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1036,7 +1039,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-63: eight more, a facade part's schema refusals and the most parts one floor lists.
   // VEW-139: two more, a palette's refusals (C38).
   // SHT-65: one more, a build-up layer's refusal.
-  'packages/floorplan/src/types/floorplan.ts': [118, 'notYet'],
+  // LVL-57: two more, a sloping ceiling's marks at one point and in one line.
+  'packages/floorplan/src/types/floorplan.ts': [120, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],
@@ -1376,6 +1380,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     expect(left).toBeLessThanOrEqual(3141)
     // and CNT-70 21: lights put in rooms (edit/lights.ts 13) and grid_add_item's lights (mcp/itemTools.ts 8),
     // within the ceiling (odd/tasks/CNT-70.md).
+    // and LVL-57 2: a sloping ceiling's refusals (types/floorplan.ts 118 -> 120): 3,084 (odd/tasks/LVL-57.md).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

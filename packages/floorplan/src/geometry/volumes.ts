@@ -12,6 +12,9 @@
  *   floor, a stage or a platform drawn as a room, holds less, and the solid under it (its floor
  *   times its rise) is reported beside it; a sunk floor holds more.
  * - Each lowered zone of its ceiling (LVL-4) takes off the air between the ceiling and the zone.
+ * - LVL-57: a sloping ceiling (C36) is one more plane over it, in place of the flat ceiling, under
+ *   the room's stated height when it states one (`ceilingSlope.ts`); where it reaches the floor
+ *   the room holds no air.
  *
  * Outdoor space, a void (no floor) and a zone (its room holds it) are in no figure, as in the
  * areas. Nothing standing in a room is taken off. Pure: a plan in, plain data out; never throws on a
@@ -28,6 +31,7 @@ import { roomFloorOffset } from './steps'
 import { isOutdoor } from './outdoor'
 import { cutOutline, multiArea, ringOf } from './polygons'
 import { tolerance } from './tolerances'
+import { levelPlane, planeCorners, raisedBy, roomCeilingPlane, slopeAtLeast } from './ceilingSlope'
 
 /** One room's volume, in cubic metres, and what it was worked from. */
 export interface RoomVolume {
@@ -149,20 +153,26 @@ function roomVolume(plan: FloorPlan, room: Room, pieces: MultiPolygon, storey: n
   const roof = roofOverRoom(plan, room, index)
   // Every height in the storey's frame, above its floor level, as the roof's planes are.
   const ceiling = stated !== null ? stated + offset : roof !== null ? roof.top : storey
-  const planes: RoofPlane[] = [...(roof === null ? [] : boundingPlanes(roof)), { z0: ceiling, gx: 0, gy: 0 }]
-  const whole = area <= tolerance('areaReported') ? 0 : airUnder(planes, pieces, offset)
+  // LVL-57: a sloping ceiling stands in for the flat one, under the room's stated height alone.
+  const slope = roomCeilingPlane(room)
+  const roofPlanes = roof === null ? [] : boundingPlanes(roof)
+  const planes: RoofPlane[] =
+    slope === null ? [...roofPlanes, levelPlane(ceiling)] : [...roofPlanes, raisedBy(slope, offset), ...(stated === null ? [] : [levelPlane(stated + offset)])]
+  // Where the slope meets the floor there is no air.
+  const aired: MultiPolygon = slope === null ? pieces : slopeAtLeast(slope, 0, pieces)
+  const whole = area <= tolerance('areaReported') || aired.length === 0 ? 0 : airUnder(planes, aired, offset)
   // A lowered zone takes off the air above it; where zones overlap, the first one drawn keeps the floor.
   let lowered = 0
   let taken: MultiPolygon[] = []
   for (const zone of room.ceiling?.lowered ?? []) {
-    let under = cutOutline('intersection', pieces, [[[ringOf(zone.points.map(([x, y]) => ({ x, y })))]]]) ?? []
+    let under = aired.length === 0 ? [] : (cutOutline('intersection', aired, [[[ringOf(zone.points.map(([x, y]) => ({ x, y })))]]]) ?? [])
     if (under.length > 0 && taken.length > 0) under = cutOutline('difference', under, taken) ?? []
     if (under.length === 0 || multiArea(under) <= tolerance('areaReported')) continue
-    lowered += Math.max(0, airUnder(planes, under, offset) - airUnder([...planes, { z0: zone.height + offset, gx: 0, gy: 0 }], under, offset))
+    lowered += Math.max(0, airUnder(planes, under, offset) - airUnder([...planes, levelPlane(zone.height + offset)], under, offset))
     taken = [...taken, under]
   }
-  const found = cornerHeights(planes, pieces)
-  const heights = (found.length === 0 ? [ceiling] : found).map((z) => z - offset)
+  const found = planeCorners(planes, aired)
+  const heights = (found.length === 0 ? [slope === null ? ceiling : offset] : found).map((z) => z - offset)
   const zoneHeights = (room.ceiling?.lowered ?? []).map((zone) => zone.height)
   const raised = offset > tolerance('sameFloorLevel') ? offset : 0
   return {
@@ -179,51 +189,4 @@ function roomVolume(plan: FloorPlan, room: Room, pieces: MultiPolygon, storey: n
     underRoof: roof !== null,
     inside: host,
   }
-}
-
-/**
- * The ceiling's height at every corner of the floor and of each piece of it under one plane: a
- * plane's least and most over a polygon are at its corners, and where two planes meet over the
- * floor (a ridge, a hip) the pieces have corners on that line.
- */
-function cornerHeights(planes: readonly RoofPlane[], pieces: MultiPolygon): number[] {
-  const heights: number[] = []
-  planes.forEach((plane, i) => {
-    let region: MultiPolygon = pieces
-    planes.forEach((other, j) => {
-      if (j === i || region.length === 0) return
-      const half = halfPlane(plane, other, pieces)
-      region = half.length === 0 ? [] : (cutOutline('intersection', region, [half]) ?? [])
-    })
-    for (const polygon of region) for (const ring of polygon) for (const [x, y] of ring) heights.push(plane.z0 + plane.gx * x + plane.gy * y)
-  })
-  return heights
-}
-
-/** A large polygon over the part of the plane where `a` is no higher than `b`. */
-function halfPlane(a: RoofPlane, b: RoofPlane, pieces: MultiPolygon): MultiPolygon {
-  const xs = pieces.flatMap((polygon) => polygon.flatMap((ring) => ring.map(([x]) => x)))
-  const ys = pieces.flatMap((polygon) => polygon.flatMap((ring) => ring.map(([, y]) => y)))
-  const span = 1 + Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys)
-  const box: [number, number][] = [
-    [Math.min(...xs) - span, Math.min(...ys) - span],
-    [Math.max(...xs) + span, Math.min(...ys) - span],
-    [Math.max(...xs) + span, Math.max(...ys) + span],
-    [Math.min(...xs) - span, Math.max(...ys) + span],
-  ]
-  // a - b = c0 + cx·x + cy·y ≤ 0: clip the box to it, one edge at a time.
-  const f = (x: number, y: number): number => a.z0 - b.z0 + (a.gx - b.gx) * x + (a.gy - b.gy) * y
-  const out: [number, number][] = []
-  for (let i = 0; i < box.length; i++) {
-    const p = box[i]!
-    const q = box[(i + 1) % box.length]!
-    const fp = f(p[0], p[1])
-    const fq = f(q[0], q[1])
-    if (fp <= 0) out.push(p)
-    if ((fp < 0 && fq > 0) || (fp > 0 && fq < 0)) {
-      const t = fp / (fp - fq)
-      out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])])
-    }
-  }
-  return out.length < 3 ? [] : [[out]]
 }

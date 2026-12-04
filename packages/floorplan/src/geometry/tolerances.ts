@@ -3165,6 +3165,13 @@ export const TOLERANCES = {
     decides: 'How far apart the ground is read along each outside face of a building when a height limit is measured from the average finished ground round it; a face shorter than this is read at its middle (ARE-100).',
     basis: own
   },
+  ceilingSlopeSpread: {
+    kind: 'tolerance',
+    value: 0.05,
+    unit: 'm',
+    decides: 'The marks a sloping ceiling is stated by stand at least this far apart on the plan, and a third mark at least this far off the line through the other two; closer, they give no slope and are refused (LVL-57).',
+    basis: own
+  },
   mapResolution: {
     kind: 'limit',
     value: 0.05,
