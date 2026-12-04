@@ -2653,10 +2653,22 @@ A plan may name the plan it is fitted out in, `base`, by its path from the proje
 
 The command and the tool server read the base as they read a plan, through the project's one
 resolver: inside the project folder, never through a link out of it, never an address (CMD-15).
-The base names no base of its own. Its walls and openings, as they stand after its own work, are
-read into the plan as existing; its rooms are not, since the fit-out says what its rooms are. The
-fit-out's rooms may rest on the base's walls; its own parts that state no phase are new. A part of
-the fit-out with the id of a base wall or opening refuses the plan, naming the id.
+A base may be a fit-out on a base of its own (CMD-85): it is read with its own base in it, as it
+stands after its own work, so phase 3 on phase 2 on phase 1 reads phases 1 and 2 as existing. A
+chain that comes back to a plan already in it is refused. Its walls and openings, as they stand
+after its own work, are read into the plan as existing. So are its rooms (CMD-85), after the
+fit-out's own, unless the fit-out replaces them: by a room with the same id, or by a room over the
+same floor (two rooms that share floor, as the overlap check finds it). A fit-out that states
+every room of the base reads as it always did; one that states only the rooms it changes keeps the
+others. A base room on a base wall the fit-out demolishes is read as demolished. The fit-out's
+rooms may rest on the base's walls; its own parts that state no phase are new.
+
+A part of the fit-out with the id of a base wall or opening refuses the plan, naming the id, unless
+it states its phase (CMD-85): then it restates that base part, and is read in its place as the
+fit-out's own work on it. `demolished` takes the base part out (a door in a base wall restated as
+demolished goes with it), `existing` keeps it as the fit-out states it, and `new` builds it again;
+a widened base door is the door under its id, `new`, beside its old self, `<id>-before`,
+`demolished`. The base file itself is never written.
 
 The base's columns, structural grids, stairs and fixtures and furniture (`items`) are read in too,
 after the fit-out's own (WRT-85). They state no phase, so they stand before and after the work:
@@ -2670,12 +2682,18 @@ lists by a base floor's id takes the base's `level` (when the fit-out's reads 0)
 the fit-out stands at the shell's levels on the shell's slab. Parking bays and ramps are not read
 in.
 
-The base is read-only. It is drawn as existing, measured and checked with the fit-out, and never
-written into it: a change that would move, cut or take out a base wall or opening, or put an
-opening in a base wall, is refused, naming them, and nothing is written. So is a change that would
-move, change or take out a base column, grid, stair or item; a floor the fit-out lists is written
-back as it states it. To change the shell,
-change the base plan, and every fit-out on it reads the change.
+The base file is never written. It is drawn as existing, measured and checked with the fit-out.
+An edit that reaches a base wall, opening or room (CMD-85) is the fit-out's work on it, worked out
+as the work in a plan with phases is: a base door widened is new and its old self is kept,
+demolished; a base door or wall taken out stays, to be demolished; a base wall moved is new and the
+wall it was is kept as `<id>-before`, demolished; a base room reshaped is new and kept as it stood.
+Each base part the change reached is written into the fit-out under its id with its phase, and the
+answer names them. A door or window put in a base wall is new work of the fit-out. A change that
+would take a base part out of the plan altogether (a base wall cut into pieces), a correction that
+would reach a base part, and a change of the whole plan (a mirror, a turn) are refused, naming
+them, and nothing is written; so is a change that would move, change or take out a base column,
+grid, stair or item. A floor the fit-out lists is written back as it states it. To change what an
+earlier phase built for every fit-out on it, change the base plan.
 
 A fit-out is written in rooms text by its first line, `base <plan>` (WRT-75): the rooms are
 written by their inside faces as always, and a wall Grid works out whose room faces lie on the

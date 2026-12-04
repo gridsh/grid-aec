@@ -943,10 +943,9 @@ describe('the base plan a fit-out names (CNT-10)', () => {
     answers.forEach((answer, i) => {
       const at = Math.floor(i / PLAN_TOOLS.length)
       const [path, why] = T5_TRACE_IMAGE_PATHS[at]!
-      // WRT-75: grid_start_fit_out takes the fitted plan as its base, and refuses it as a base that
-      // names a base of its own before it follows that path.
-      if (PLAN_TOOLS[i % PLAN_TOOLS.length]![0] === 'grid_start_fit_out') expectToolRefused(answer, plans[at]!, 'names a base of its own')
-      else expectToolRefused(answer, path, 'base plan', why)
+      // WRT-75: grid_start_fit_out takes the fitted plan as its base; CMD-85: it follows the
+      // fitted plan's own base, and refuses that path as every reader does.
+      expectToolRefused(answer, path, 'base plan', why)
     })
     expect(tree(project)).toEqual([ROOMS, PLAN, ...plans].sort())
     expectOutsideUntouched()

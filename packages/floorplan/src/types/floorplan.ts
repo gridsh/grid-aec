@@ -204,7 +204,11 @@
  *   own work, are read into the plan as existing and are never written back to it; the plan's own
  *   parts that state no phase are new. WRT-85: the base's columns, structural grids, stairs and
  *   fixtures are read in with its walls, and a floor the plan lists by a base floor's id takes the base's levels, slab,
- *   outline and roof where it states none. Both optional and never defaulted (version 1).
+ *   outline and roof where it states none. CMD-85: a base MAY name a base of its own, read as it stands after its own work;
+ *   a chain that comes back to a plan in it is refused. A wall or opening of the plan with a base wall's or opening's id
+ *   that states its phase restates that base part and is read in its place; without a phase it is a clash, refused. The
+ *   base's rooms are read in as existing unless the plan has a room with the same id or over the same floor; one on a wall
+ *   the plan restates as demolished is demolished. Both optional and never defaulted (version 1).
  *
  * C17 · Floor outlines (BRF-4, lab FD-1)
  *   A floor MAY state its `outline`: its outside face, its corners in plan metres in order round

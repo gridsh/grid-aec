@@ -5519,6 +5519,10 @@ export const es: Messages = {
   'fitOut.start.noRooms': 'Se inició un acondicionamiento sobre el plano base {file}, que no tiene estancias: escriba las estancias del acondicionamiento con grid_write_rooms, primero la línea base {file}, y se apoyan en sus muros.',
   'fitOut.start.next': 'Divida, una y añada estancias con las herramientas de edición, o lea el acondicionamiento con grid_describe as=rooms y escríbalo con grid_write_rooms: el plano base nunca cambia.',
   // WRT-75: grid write sobre un plano base.
+  'base.chain.round': 'No se puede usar {file}: su cadena de planos base vuelve a {base}, que ya ha leído. Una cadena de bases debe terminar en un plano que no nombre ninguna base.',
+  'base.work.restated.one': 'El plano base {base} no cambia: {parts} se escribe en este acondicionamiento con su propio id, como su obra sobre la base.',
+  'base.work.restated.many': 'El plano base {base} no cambia: {parts} se escriben en este acondicionamiento con sus propios ids, como su obra sobre la base.',
+  'base.work.gone': 'Ese cambio quitaría {parts} del plano base {base} del plano por completo, y un acondicionamiento solo puede demoler, cambiar o reconstruir una parte de la base. Demuélala entera, o cambie el propio plano base. No se escribió nada.',
   'write.base.self': 'No se escribió el texto de estancias y el plano sigue igual: su plano base {file} es el plano que escribiría. Guarde la envolvente en un archivo propio y nómbrelo en la línea base.',
   'write.base.refused': 'No se escribió el texto de estancias y el plano sigue igual: {why}',
   'write.base.changed': '{file} es un acondicionamiento sobre el plano base {was}, y este texto de estancias nombra {now}, así que escribirlo movería el acondicionamiento a otra envolvente. Nombre {was} en la línea base, o añada --replace para escribirlo sobre {now}.',

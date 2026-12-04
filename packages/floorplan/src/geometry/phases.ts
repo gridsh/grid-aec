@@ -17,7 +17,12 @@
  * which state no phase and so stand before and after the work, and a floor the plan lists by a
  * base floor's id takes the base's levels, slab, outline and roof where it states none. The
  * plan's own parts keep their ids; a base part with an id of the plan's is a clash, which the
- * caller refuses. Pure: plans in, plans and issues out.
+ * caller refuses. CMD-85: unless the plan restates it: a wall or an opening of the plan with a base
+ * wall's or opening's id that states its phase is read in that base part's place, as the
+ * fit-out's own work on it (`demolished` takes it out, `existing` keeps it as the plan states it,
+ * `new` builds it again), and a base opening in a base wall the plan restates as demolished goes
+ * with its wall. The base's rooms are read in by `withBaseRooms` (`baseWork.ts`). Pure: plans in,
+ * plans and issues out.
  */
 import type { Floor, FloorPlan, Opening, Room, Wall } from './plan'
 import type { WallEnds } from './wall'
@@ -216,6 +221,10 @@ export interface BaseMerge {
   readonly items: ReadonlySet<string>
   /** WRT-85: each floor the fit-out lists that took a value from the base's floor, as the fit-out states it. */
   readonly ownFloors: ReadonlyMap<string, Floor>
+  /** CMD-85: the ids of the rooms that came from the base (`withBaseRooms`): none from `mergeBase` alone. */
+  readonly rooms: ReadonlySet<string>
+  /** CMD-85: the base walls and openings the fit-out restates with a phase, read as the fit-out states them. */
+  readonly restated: ReadonlySet<string>
   /** Base parts whose ids the fit-out uses for a part of its own. */
   readonly clashes: readonly string[]
 }
@@ -251,23 +260,34 @@ function listed<K extends 'columns' | 'grids' | 'stairs' | 'items'>(key: K, plan
  * read as existing, after the fit-out's own; the base's floors the fit-out does not list, and its
  * levels, slab, outline and roof on a floor it lists that states none; and the base's columns,
  * structural grids, stairs and fixtures after the fit-out's own (WRT-85). The base's rooms are
- * not read: the fit-out says what its rooms are. `base` must have its opening patterns expanded
- * already. Neither plan is changed.
+ * not read here: `withBaseRooms` (CMD-85) reads in those the fit-out does not replace. A base part
+ * the fit-out restates (see the header) is read as the fit-out states it. `base` must have its
+ * opening patterns expanded already. Neither plan is changed.
  */
 export function mergeBase(plan: FloorPlan, base: FloorPlan): BaseMerge {
   const shell = planInState(base, 'after')
   const own = new Set<string>([...plan.walls, ...plan.openings, ...plan.rooms, ...(plan.items ?? []), ...(plan.stairs ?? [])].map((part) => part.id))
+  // CMD-85: a wall or opening of the plan with a base part's id of the same kind, its phase stated, restates it.
+  const restates = <P extends { readonly id: string; readonly phase?: Phase }>(mine: readonly P[], theirs: readonly { readonly id: string }[]): Map<string, Phase> => {
+    const ids = new Set(theirs.map((part) => part.id))
+    return new Map(mine.filter((part) => part.phase !== undefined && ids.has(part.id)).map((part) => [part.id, part.phase!] as const))
+  }
+  const restatedWalls = restates(plan.walls, shell.walls)
+  const restatedOpenings = restates(plan.openings, shell.openings)
   const clashes = [
     ...new Set([
-      ...[...shell.walls, ...shell.openings].map((part) => part.id).filter((id) => own.has(id)),
+      ...shell.walls.map((part) => part.id).filter((id) => own.has(id) && !restatedWalls.has(id)),
+      ...shell.openings.map((part) => part.id).filter((id) => own.has(id) && !restatedOpenings.has(id)),
       ...sharedIds(shell.columns, plan.columns),
       ...sharedIds(shell.grids, plan.grids),
       ...sharedIds(shell.stairs, plan.stairs),
       ...sharedIds(shell.items, plan.items),
     ]),
   ]
-  const walls = shell.walls.map((wall): Wall => ({ ...wall, phase: 'existing' }))
-  const openings = shell.openings.map((opening): Opening => ({ ...opening, phase: 'existing' }))
+  const walls = shell.walls.filter((wall) => !restatedWalls.has(wall.id)).map((wall): Wall => ({ ...wall, phase: 'existing' }))
+  const openings = shell.openings
+    .filter((opening) => !restatedOpenings.has(opening.id))
+    .map((opening): Opening => ({ ...opening, phase: restatedWalls.get(opening.wall) === 'demolished' ? 'demolished' : 'existing' }))
   const baseFloors = new Map((shell.floors ?? []).map((floor) => [floor.id, floor]))
   const floorIds = new Set((plan.floors ?? []).map((floor) => floor.id))
   const ownFloors = new Map<string, Floor>()
@@ -300,6 +320,8 @@ export function mergeBase(plan: FloorPlan, base: FloorPlan): BaseMerge {
     stairs: idsOf(shell.stairs),
     items: idsOf(shell.items),
     ownFloors,
+    rooms: new Set(),
+    restated: new Set([...restatedWalls.keys(), ...restatedOpenings.keys()]),
     clashes,
   }
 }

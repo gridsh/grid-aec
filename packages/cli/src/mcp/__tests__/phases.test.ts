@@ -264,14 +264,17 @@ describe('a fit-out on a base plan (CNT-10, CP4-4)', () => {
     expect(check.text).not.toMatch(/rests on|not enclosed|unclosed/)
   })
 
-  it('refuses an edit that touches a base wall, and writes nothing (done when 3)', async () => {
-    const before = readFileSync(join(b.folder, 'fitout.json'), 'utf8')
-    const reply = await b.call('grid_move_room_side', { plan: 'fitout.json', room: 'back', side: 'east', by: 1 })
-    expect(reply.isError).toBe(true)
-    expect(reply.text).toContain('That change would touch the base plan "shell.json": "s2"')
-    expect(reply.text).toContain('read-only')
-    expect(readFileSync(join(b.folder, 'fitout.json'), 'utf8')).toBe(before)
-    const door = await b.call('grid_change_opening', { plan: 'fitout.json', opening: 'entrance', width: 1.2 })
+  it('makes an edit that touches a base wall the fit-out\'s work, and never writes the base (done when 3, CMD-85)', async () => {
+    b.write('pushed.json', FIT_OUT)
+    const reply = await ok('grid_move_room_side', { plan: 'pushed.json', room: 'back', side: 'east', by: 1 })
+    expect(reply.text).toContain('The base plan "shell.json" is not changed')
+    const file = onDisk('pushed.json')
+    const walls = Object.fromEntries((file['walls'] as { id: string; phase?: string; start: number[] }[]).map((w) => [w.id, [w.phase, w.start]]))
+    // The shell's east wall is moved out as new work; the wall it was is kept, to be demolished.
+    expect(walls['s2']).toEqual(['new', [9, 0]])
+    expect(walls['s2-before']).toEqual(['demolished', [8, 0]])
+    // CMD-85: a correction would change what the shell is, so it is still refused.
+    const door = await b.call('grid_change_opening', { plan: 'fitout.json', opening: 'entrance', width: 1.2, correction: true })
     expect(door.isError).toBe(true)
     expect(door.text).toContain('"entrance"')
     expect(readFileSync(join(b.folder, 'shell.json'), 'utf8')).toBe(`${JSON.stringify(SHELL, null, 1)}\n`)
