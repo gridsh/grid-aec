@@ -15,7 +15,7 @@ inches. A geometry core reads it, validates it, draws it in 2D and 3D, and feeds
 Grid is not on npm yet: build it from a copy of this repository, then write a first plan.
 
 1. `npm ci && npm run build`, then `alias grid="node $PWD/packages/cli/dist/grid.mjs"`.
-2. `grid init my-home && cd my-home` makes a project folder with an empty `plan.json`.
+2. `grid init my-home && cd my-home` makes a project folder with a starter `plan.json`, a two-room flat that `grid write` replaces.
 3. Write the rooms below in `plan.rooms`: each room with its use and inside size, the doors and windows by the rooms they join.
 4. `grid write plan.rooms` works out the walls into `plan.json`, `grid check` checks it, and `grid draw --out plan.svg` draws it.
 5. An agent gets the same as tools with `claude mcp add grid -- node <this folder>/packages/cli/dist/grid.mjs mcp`, and reads [the guide for agents](docs/agent-guide.md) first.
@@ -44,7 +44,7 @@ is published yet and there is no release to install.
 | `packages/floorplan` | `@ongrid/floorplan` | Plan schema, geometry, validation, plan checks and exporters |
 | `packages/rules` | `@ongrid/rules` | Checks that apply figures from building codes, with each figure's source |
 | `packages/viewer` | `@ongrid/viewer` | 2D and 3D views of a plan, `planToSvg` (a picture of a plan as an SVG file) and `planStill` (a still of the 3D model as pixels), with no browser |
-| `packages/cli` | `ongrid` | The `grid` command (`ongrid` does the same): `init`, `edit`, `check`, `describe`, `draw`, `export`, `tidy`, `preview` (the preview page in a browser), `serve` (the tool server an agent uses) and `mcp` (the same server). Also CAD program lookup, `drawPlan` (a plan as SVG or PNG) and `drawStill` (the 3D model as PNG) |
+| `packages/cli` | `ongrid` | The `grid` command (`ongrid` does the same): `init`, `write`, `edit`, `check`, `describe`, the reading commands (`areas`, `find` and the others), `draw`, `export`, `sheet`, `tidy`, `mark`, `diff`, `preview` (the preview page in a browser), `serve` (the tool server an agent uses), `mcp` (the same server) and `batch`. Also CAD program lookup, `drawPlan` (a plan as SVG or PNG) and `drawStill` (the 3D model as PNG) |
 
 ## Development
 
@@ -115,7 +115,8 @@ Each page answers one kind of question, so read only the one you need.
 | Know the plan file's conventions, each with a drawing: wall thickness, where an opening sits, room boundaries, coordinates and floors | [docs/conventions.md](docs/conventions.md) |
 | Start from a realistic plan: a flat, a two-storey house and an open-plan home, as rooms text and as plan files | [docs/samples/](docs/samples/) |
 | Write a plan: name the rooms, doors and windows, and let Grid work out the walls | [docs/rooms-first.md](docs/rooms-first.md) |
-| Run a command: `init`, `write`, `edit`, `check`, `describe`, `draw`, `export`, `sheet`, `tidy`, `occupancy`; options, exit codes, the project folder | [docs/commands.md](docs/commands.md) |
+| Start from a task: a flat for a property listing, a house over three floors, a shop with zones, a plot with a building on it | [docs/recipes.md](docs/recipes.md) |
+| Run a command: `init`, `write`, `edit`, `check`, `describe`, `draw`, `export`, `sheet`, `tidy`, `mark`, `diff`, `seats`, `preview`, `serve`, `batch`; options, exit codes, the project folder | [docs/commands.md](docs/commands.md) |
 | Call Grid as an agent: the `grid_…` tools, asking across the parts by their facts, measuring from faces, protocol versions | [docs/tool-server.md](docs/tool-server.md) |
 | Use Grid from a program: importing it in Node, the tool server from Python or Node, the commands that answer in JSON, exit codes, what a failure looks like, many calls quickly and the licence | [docs/from-code.md](docs/from-code.md) |
 | Know what a plan file may hold and what each drawing check's code means: floors, steps, overlapping rooms, holes, fixtures, facts of your own and room numbers, wall faults, inside and outside walls, and where people's names go instead | [docs/plan-file.md](docs/plan-file.md) |
