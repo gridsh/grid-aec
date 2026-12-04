@@ -849,7 +849,11 @@ What it cuts:
   length.
   A door or window whose top lies above the roof over its stretch of wall is refused, with the
   height that fits at its sill (`opening/above-roof`): the views, the exports and the checks read
-  the cut top, and a floor's height (when it states none) is its tallest wall as cut.
+  the cut top, and a floor's height (when it states none) is its tallest wall as cut. A window
+  that states `"toRoof": true` (WRT-109) has its top follow the roof over its wall instead (the
+  wall's top, less `roofGlazingHead`), a trapezoid or a pentagon in a gable, and its `height` is
+  then its highest reach above its sill; left out, its top is level at its sill plus its height.
+  Rooms text writes it `height to roof` on a window line.
 - **Rooms.** A room's ceiling is the roof's underside, under its own `height` when it states one.
   Its floor is reported by headroom band ([areas.md](areas.md)), and its height in `grid_measure`
   is given from its lowest to its highest. A stated ceiling and its lowered zones lie only where
@@ -926,6 +930,37 @@ the floor stands through the roof as a storey of its own, as before. A floor at 
 or over a flat roof, is a storey on top of it, and so is a floor that states no elevation: Grid
 stacks it on the storey below, and a lean-to under it meets it at an abutment.
 
+### A sloping ceiling
+
+LVL-57 (C36): a room's own ceiling may slope, roof or none: an attic's raked ceiling, a vaulted
+room, a mono-pitch extension's ceiling under a flat roof. Its `ceiling` states `slope`, two or
+three marks, each a point on the plan (`at`) and the ceiling's height there, in metres from the
+room's floor:
+
+```json
+{ "rooms": [{ "id": "loft", "name": "Loft", "boundary": ["s", "e", "n", "w"], "height": 2.8,
+              "ceiling": { "slope": [{ "at": [0, 0], "height": 2 }, { "at": [0, 6], "height": 3.2 }] } }] }
+```
+
+- **Two marks**: the ceiling rises steadily from the first mark's height to the second's along
+  the line between them, and is level square to that line.
+- **Three marks**: the ceiling is the plane through them.
+- The marks stand at least `ceilingSlopeSpread` apart on the plan, and a third that far off the
+  line through the other two; closer, the plan is refused (they give no slope).
+- The ceiling is the slope, flat at the room's `height` where it states one and the slope would
+  rise past it, and never higher than the roof its floor states. It is not cut to the storey's
+  height, as a stated `height` is not. Lowered zones stay under it. Where the slope reaches the
+  floor the room holds no air.
+
+Every reader reads it: the room's volume (`grid_measure what=volume`), its floor by headroom band
+(`grid_areas`, a room under a sloping ceiling has its bands as one under a roof does), its height
+(`grid_measure what=room`, from its lowest to its highest, the highest as its one figure), the
+section (its height is its highest; its ceiling's line on the cut is drawn and given as `ceiling`,
+and its headroom bands along the line), the 3D view (the ceiling tilted, flat where it meets its
+height; a wall finish stops at the slope) and `grid_describe` ("Its ceiling slopes from 2.02 m to
+3.18 m over its floor."; `slope:2.02-3.18` for an agent). The IFC writes a ceiling's flat parts
+only; a tilted piece is not written. Rooms text does not write a slope yet.
+
 ## Chimneys, fascias and the facade's other parts
 
 A floor may list the parts of its facade in `facadeParts` (SHT-63): a chimney stack through its
@@ -965,37 +1000,6 @@ A part whose width takes in no outside wall on its side, and a chimney whose top
 the roof where it stands, are left out (`floor/facade-part-misplaced`). `grid_set` writes the list
 on a floor as the file holds it: `set: { "facadeParts": [...] }`. Rooms text has no words for them
 yet, and a plan read back as rooms text leaves them out: write them with `grid_set` after the rooms.
-
-### A sloping ceiling
-
-LVL-57 (C36): a room's own ceiling may slope, roof or none: an attic's raked ceiling, a vaulted
-room, a mono-pitch extension's ceiling under a flat roof. Its `ceiling` states `slope`, two or
-three marks, each a point on the plan (`at`) and the ceiling's height there, in metres from the
-room's floor:
-
-```json
-{ "rooms": [{ "id": "loft", "name": "Loft", "boundary": ["s", "e", "n", "w"], "height": 2.8,
-              "ceiling": { "slope": [{ "at": [0, 0], "height": 2 }, { "at": [0, 6], "height": 3.2 }] } }] }
-```
-
-- **Two marks**: the ceiling rises steadily from the first mark's height to the second's along
-  the line between them, and is level square to that line.
-- **Three marks**: the ceiling is the plane through them.
-- The marks stand at least `ceilingSlopeSpread` apart on the plan, and a third that far off the
-  line through the other two; closer, the plan is refused (they give no slope).
-- The ceiling is the slope, flat at the room's `height` where it states one and the slope would
-  rise past it, and never higher than the roof its floor states. It is not cut to the storey's
-  height, as a stated `height` is not. Lowered zones stay under it. Where the slope reaches the
-  floor the room holds no air.
-
-Every reader reads it: the room's volume (`grid_measure what=volume`), its floor by headroom band
-(`grid_areas`, a room under a sloping ceiling has its bands as one under a roof does), its height
-(`grid_measure what=room`, from its lowest to its highest, the highest as its one figure), the
-section (its height is its highest; its ceiling's line on the cut is drawn and given as `ceiling`,
-and its headroom bands along the line), the 3D view (the ceiling tilted, flat where it meets its
-height; a wall finish stops at the slope) and `grid_describe` ("Its ceiling slopes from 2.02 m to
-3.18 m over its floor."; `slope:2.02-3.18` for an agent). The IFC writes a ceiling's flat parts
-only; a tilted piece is not written. Rooms text does not write a slope yet.
 
 ## A floor outline before the walls
 
@@ -1600,6 +1604,7 @@ pieces of a front, an apse on a nave's end wall), and a bay in line with a side 
 side by its compass word; a split takes a rectangle with a curve in one side, its curve given to
 the part it lies in. A curve with one end each side of the line, one end on a moved side, or
 under a new wall is still refused by name.
+
 Squaring a scan leaves a curved wall as it is, and refuses to square a wall that ends on one.
 The wall faults leave a curved wall out: none of them is about one, and `grid tidy` moves none.
 
@@ -1737,13 +1742,23 @@ each kind by its symbol. Or a light (CNT-70), a point too: a `ceiling-light`, a 
 `sconce` as a wall light. A light's mounting height is its `elevation`, metres from its room's
 floor to its underside, and it is checked against its room's height as every item is. It is
 written to IFC as an `IfcFlowTerminal` typed by an `IfcLightFixtureType` (`POINTSOURCE`), and to
-a GLB as a point light (`KHR_lights_punctual`) on its own node. Each has a `kind`, `at` (the middle of its footprint), a
+a GLB as a point light (`KHR_lights_punctual`) on its own node.
+
+Each item has a `kind`, `at` (the middle of its footprint), a
 `size` (its width along its back and its depth to its front), a `height`, and may have a `turn`
 (degrees, counter-clockwise; unturned, its back faces down the drawing), a `label`, a
 `floor`, a `clearance` (metres of clear floor kept in front of it) and `clearSides` (CNT-47:
 `back`, `left` and `right`, the same behind it and at its own left and right, facing out of its
 front), `elevation` (CNT-55: metres from its room's floor to its underside, for a thing hung on a
-wall; its `height` is then its own, underside to top), and `properties`, facts of the person's own (CNT-52, as below).
+wall; its `height` is then its own, underside to top), and `properties`, facts of the person's own (CNT-52, as below). An item may instead name
+a library entry in `library`, which gives what it leaves out (CNT-20, C30: [library.md](library.md));
+the reading records the values the entry filled in `fromLibrary`, which Grid sets and never writes
+back: do not write it. Every other figure is the author's.
+
+```json
+{ "id": "wc", "kind": "toilet", "at": [9.575, 5], "size": [0.4, 0.65], "height": 0.8, "turn": 90, "label": "WC" }
+```
+
 CNT-62: any item may be curved, a bar or a bench round a corner of a lounge: `curve` gives the
 `radius` of its middle line in metres, its centre `behind` it (its front bows out, unstated) or
 in `front` of it (it wraps round what it faces). Its `size` is then its length along its middle
@@ -1762,6 +1777,7 @@ number, one or more), and `sides`, 1 for shelves on its front only or 2 for a do
 reached from its front and its back (unstated, read as 1). Its shelf metres are its width times
 its shelves times its sides, and `grid_measure what=shelving` totals them; unstated, it has no
 shelves counted, and a run of shelving that states none is named.
+
 CNT-69: a pool, a tank or a pit set into a room's floor is an item that states `hollow`, never a
 room drawn inside another: `{ "id": "pool", "kind": "pool", "at": [6, 5], "size": [8, 3],
 "hollow": { "depth": 1.4, "water": 1.3, "coping": 0 } }`. `depth` is metres from the room's floor
@@ -1775,6 +1791,7 @@ slab over its outline (an opening of kind `hollow`), is drawn in plan by its edg
 its outline comes off its rooms' net area ([areas.md](areas.md)). `item/hollow-outline` (an error)
 is an outline that crosses itself or holds no floor; `item/hollow-overflow` water above its coping;
 `item/hollow-missing` a pool or a pit with no `hollow`. Rooms text does not write a hollow yet.
+
 CNT-73: an item, a kitchen run most often, may state `run`, a run of fitted units along walls.
 The item is the run's first leg (`size` its length along its back and the run's depth), and each
 of `legs` (`length`, and `corner`: `in`, toward the run's front round a room's inside corner,
@@ -1789,13 +1806,6 @@ past the units' front (none, unstated) and `stock`, the longest length a piece i
 drawn as its outline with a line between each two units and its cut-outs, and raised in 3D a
 block a leg. `grid_schedule of=worktops` is its cut list and `of=units` its units, and the
 take-off stops skirting and floor finish at it (`grid_takeoff`).
-An item may instead name
-a library entry in `library`, which gives what it leaves out (CNT-20, C30: [library.md](library.md)).
-Every other figure is the author's.
-
-```json
-{ "id": "wc", "kind": "toilet", "at": [9.575, 5], "size": [0.4, 0.65], "height": 0.8, "turn": 90, "label": "WC" }
-```
 
 A fixture is never a wall and never a room: it adds no floor area and no finding, and the room
 it stands in is the one that holds its middle. The 2D drawing, the sheet and the DXF (layer
@@ -1814,9 +1824,11 @@ fixture clear of them ([use indicators](tool-server.md#use-indicators-will-it-fi
 exported, measured and checked as a fixture is, and takes the floor it stands on from the free
 floor beside the fixtures, given apart (CMD-96, [areas.md](areas.md#free-floor)). The DXF
 writes each item as a block ([library.md](library.md#the-dxf-each-door-and-fixture-a-block)).
+
 A rug lies on the floor (CNT-42): other items stand on it without standing in each other, and it
 is in no item's clear floor, no doorway, no way through and no fixture's space; it is still
 drawn, exported and counted.
+
 An item hung above the floor (CNT-55, `elevation`) is raised to it in 3D, the section and the
 IFC, and is too tall when its top passes its room's height. It stands in another item only where
 their heights meet, so a wall unit over a kitchen run stands in nothing. From `itemRaised` (1 m)
@@ -1827,6 +1839,7 @@ writes a sanitary fixture (a toilet, a basin, a shower, a bath, a bidet, a urina
 double basin, a sink, a clinical sink, a safety shower) as an `IfcFlowTerminal` typed by an
 `IfcSanitaryTerminalType` of its kind, and a towel radiator as one typed by an
 `IfcSpaceHeaterType`; every other item stays an `IfcFurnishingElement`.
+
 Rooms text writes an item in an `item` line, against a side of a room with its turn worked out or
 at a point (CNT-45, [rooms-first.md](rooms-first.md#items)), and `grid_add_item`, `grid_move_item`
 and `grid_remove_item` add, move and take one out. An item whose back stands against a wall's
@@ -1836,7 +1849,8 @@ as kinds of part, `grid_view` gives each item's box, and `grid_schedule of=fixtu
 A phone scan's furniture and appliances come in as items too (a fridge or a stove as storage,
 labelled with what the scan calls it), and each scanned door keeps whether the scan saw it open
 as the fact `scannedOpen`.
-Points (a hydrant, a camera) and seats come later, in the same shape. A kind Grid does not hold
+
+A kind Grid does not hold
 is left out with a note, and the rest of the plan is drawn; a kind is added through the kinds
 registry ([library.md](library.md#adding-a-kind-of-thing)).
 
@@ -2169,12 +2183,19 @@ check sheets head their pages with it (a name in `sheet.json` still names the cl
 IFC project carries it, and `grid describe --as rooms` writes the `plan` line back. A plan with
 no name is called after its file, as before. It is not the `title`, which is drawn on the picture.
 
+`projectId` is the project's own id (QAR-5), which `grid init` writes. The IFC builds every
+element's identity from it, with the element's kind, floor and id, so a re-export is recognised as
+the same model whatever the file is called ([the project folder](commands.md#the-project-folder)). Keep it, and the parts'
+ids, stable: a new id reads as a new element. A plan with none falls back to the file's name.
+
 ## Written from rooms text
 
 `written` records that the plan was last written from rooms text (WRT-2): `revision`, the plan's
 fingerprint as Grid wrote it, against which `grid write` checks a text's `based on` line;
 `boundaries`, each room's boundary fingerprint, so a boundary edited by hand is found
-(`room/derived-edited`); and `text` (WRT-87), the rooms text itself, as it was written.
+(`room/derived-edited`); `text` (WRT-87), the rooms text itself, as it was written; and
+`gridVersion` (CMD-106), the version of Grid that wrote it, kept out of the fingerprint (a plan
+written earlier has none).
 `grid describe --as rooms` gives that text back while it still writes the plan as the file holds
 it, and works the plan out otherwise ([reading a plan back](rooms-first.md)). A plan with no
 `text` reads back as before. Taking `written` out keeps the plan as a hand-written one.
@@ -2215,8 +2236,8 @@ of it changes an area, a check or a wall count.
   `GRID-SKETCH-` and the category in capitals. Grid never takes a sketch as a wall, a room or
   anything it understands, and the record says so once per floor, as a line not checked
   (`floor/sketch-drawn-only`). Where a sketch is something Grid holds, such as a fixture, write
-  it as that instead: a fence, a path, a tree or a pool is one of [the site's things](#the-plot-its-boundary-set-backs-and-what-is-on-it);
-  furniture will be offered the same way once Grid holds it.
+  it as that instead: a fence, a path, a tree or a pool is one of [the site's things](#the-plot-its-boundary-set-backs-and-what-is-on-it),
+  and furniture is an item ([fixtures](#fixtures)).
 
 A field the format does not have, on a note or a sketch item, is named like any other
 (`plan/unknown-field`). The 3D views do not show the sketch yet.
@@ -2430,6 +2451,14 @@ height when left out), at the end the door hangs from (`hinge`), else at the wal
 door with a part narrower than itself is a leaf beside a fixed glazed panel; a pair's part is
 its main leaf; a window's is its casement, with fixed glass in the rest. The escape check
 measures a window by its part, and a fixed window as opening nothing.
+
+A door, window or doorless opening may also say what its place is kept from when an edit changes
+its wall, `anchor` (WRT-3): `from`, an end of the wall (`start`, `end`, or `north`, `east`,
+`south` or `west`, the end toward that side of the drawing), and optionally `room`, a room's id,
+when the distance is kept from that room's inside face on the side `from` names (then `from` is a
+side, never an end). `offset` stays the one place the opening is drawn from; the anchor only tells
+an edit what to keep, as rooms text writes `0.4 from west of hall`. Left out, an edit keeps the
+opening where it is in the building.
 
 Each kind is drawn with its usual symbol in the plan, the sheet and the DXF (dashed what lies
 above the cut or in the wall, on the DXF layer `GRID-OPENINGS-ABOVE`), and in 3D with its
@@ -2946,6 +2975,15 @@ is still drawn, exported and checked as the wall it is. A floor drawn as walls a
 rooms yet, keeps every wall as the building's. In the library, `landscapeWalls(plan)` gives
 their ids, and `wallSides` marks each `landscape`.
 
+A wall may say that it holds earth back with `retains` (WRT-89): `left` or `right`, the side the
+earth is on, seen from its start to its end. It is then a retaining wall whatever its place: the
+earth on that side stands at the floor of the room there, else at the ground at the wall's two
+ends, and the other side at the floor of the room there, else at the wall's foot. How much it holds
+is worked out from that ground, held to its top, and the take-off counts it with the walls in the
+earth ([areas.md](areas.md#earth-against-the-building)). A wall may also state `heightEnd`
+(WRT-89), its height in metres at its end: its `height` is then its height at its start, and its
+top runs straight between the two. Both are optional and never defaulted (version 1).
+
 ## A wall placed by its face
 
 A wall's `start` and `end` are its centre line, and its thickness grows half each side of it. A
@@ -3088,6 +3126,7 @@ pixels pinned to the two points of the plan they show.
 | `calibration` | Optional: its scale, set from two points on it and the length between them: `from` and `to` in the picture's own pixels, from its top-left corner with y down, and `length`, how far apart they are on the building in metres |
 | `scale` | Optional: its scale stated outright, in metres per pixel. Never with `calibration` |
 | `opacity` | How strongly it is drawn, 0 to 1. Unstated, 0.4 |
+| `updatedAt` | Set by Grid, never by hand: a number bumped on every write, so a replaced picture of the same name is shown again |
 
 The picture's pixel (u, v) lies on the plan at `at + turn(rotation)(u × scale, −v × scale)`: its
 pixels run down the page, the plan's y runs up. Pixels are counted on the picture as it is shown:
@@ -3471,6 +3510,7 @@ Rooms text writes them at the end of a room, door or window line (`room bed "Bed
 east of living assumed`, `door d1 ... 0.9 wide measured width within 0.005`) or as a `mark` line for
 any part by id (`mark wall s assumed height`), and `grid_mark_source` sets them on a plan already
 written (WRT-107). The read-back writes each mark as a mark line.
+
 These marks are part of the plan. A note of `grid check` the person sets aside as seen is kept
 apart, in `plan.seen.json` beside the plan ([a note set aside as seen](tool-server.md#a-note-set-aside-as-seen)).
 
@@ -3569,6 +3609,7 @@ A view's name follows the plan's text rule, and names a view, never a person: it
 plan file. When a view cannot be read (a tilt past 89 degrees, a lens of 2 mm), the plan's `views`
 are left out as a value that cannot be read (`plan/value-left-out`, [A fault stays where it
 is](#a-fault-stays-where-it-is)), and the rest of the plan is read.
+
 `grid_mirror` mirrors each saved view with the plan; the other changes leave them where they are,
 so a view of a room that moves keeps pointing where the room was. The sheet does not draw them
 (`coverage.ts`): it takes its own pictures.
@@ -3629,15 +3670,16 @@ tool of the tool server reads it.
 | Field | What it states |
 |---|---|
 | `room` | The id of a room of the plan. The seat is linked to it |
-| `desk` | Optional: a desk in that room, by a label of this file's own. The plan has no desks: Grid keeps fixtures now and furniture later |
+| `desk` | Optional: a desk in that room, by a label of this file's own. It is not linked to a desk among the plan's items |
 | `occupants` | The people at that seat, at most 100 |
 
 Ids, desk labels and names follow the plan's text rule: an id at most 64 characters, a label or
 name 120, each one line. A file that is wrong is refused naming the place (`seats[2].occupants[0]`)
-and never the text, which is a person's name. `grid occupancy` lists who sits where by room name
-and names any seat whose room the plan no longer has ([commands.md](commands.md#who-sits-where-grid-occupancy)).
+and never the text, which is a person's name. `grid seats` (`grid occupancy` is its earlier name) lists who sits where by room name
+and names any seat whose room the plan no longer has ([commands.md](commands.md#who-sits-where-grid-seats)).
 The query tools read it as a count only (CMD-94): `occupants` is how many people it seats in a room,
 or on a floor, and no tool answer carries a name from it.
+
 Keep the file out of what you hand over: an export or a sheet never needs it.
 
 ## How the format changes
