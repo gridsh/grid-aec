@@ -33,7 +33,7 @@ const HEIGHT_PLAIN = 'Its height in metres.'
 export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   // The plan file's top.
   '(root).version': "The plan file's format version. Always \"1\".",
-  '(root).units': 'The unit of every length in the file. Always "m": metres.',
+  '(root).units': 'The unit of every length in the file: "m", metres. A file in cm, mm, ft or in is read in metres, with a note.',
   '(root).building': "What kind of building the plan is (flats, health, school, and so on). A floor may say otherwise for itself. Left out, the plan does not say and the figure checks run without it.",
   '(root).projectId': "The project's own id. The IFC builds every element's identity from it, so a re-export is recognised as the same model whatever the file is called. Keep it stable.",
   '(root).name': "The plan's name, as the cover of a sheet and the IFC project carry it.",
