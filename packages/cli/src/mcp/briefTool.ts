@@ -297,6 +297,8 @@ const BRIEF_SCHEMA = {
           level: { type: 'string', enum: ['must', 'should'] },
           source: SAID.source,
           quote: SAID.quote,
+          document: SAID.document,
+          drawn_otherwise: SAID.drawn_otherwise,
         },
         required: ['level', 'source'],
         additionalProperties: false,
