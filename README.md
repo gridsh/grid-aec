@@ -15,7 +15,7 @@ inches. A geometry core reads it, validates it, draws it in 2D and 3D, and feeds
 Grid is not on npm yet: build it from a copy of this repository, then write a first plan.
 
 1. `npm ci && npm run build`, then `alias grid="node $PWD/packages/cli/dist/grid.mjs"`.
-2. `grid init my-home && cd my-home` makes a project folder with an empty `plan.json`.
+2. `grid init my-home && cd my-home` makes a project folder with a starter `plan.json` of two rooms.
 3. Write the rooms below in `plan.rooms`: each room with its use and inside size, the doors and windows by the rooms they join.
 4. `grid write plan.rooms` works out the walls into `plan.json`, `grid check` checks it, and `grid draw --out plan.svg` draws it.
 5. An agent gets the same as tools with `claude mcp add grid -- node <this folder>/packages/cli/dist/grid.mjs mcp`, and reads [the guide for agents](docs/agent-guide.md) first.

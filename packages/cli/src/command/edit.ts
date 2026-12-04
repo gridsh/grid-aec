@@ -75,7 +75,7 @@ function verbOptions(tool: GridTool): OptionSpecs {
   return { ...specs, '--json': { takesValue: false, help: 'Print the answer as JSON.' }, ...PROJECT_OPTION, '--help': { takesValue: false, help: 'Show this help.' } }
 }
 
-export const EDIT_SUMMARY = 'Changes the plan: one sentence of request is one command. Verbs: opening, type, move-side, merge, split, add-room, stretch, rename, mirror, square, place, fill, add-opening, phase, start-works, phase-from, fit-out, copy.'
+export const EDIT_SUMMARY = `Changes the plan: one sentence of request is one command. Verbs: ${Object.keys(EDIT_VERBS).join(', ')}.`
 export const EDIT_USAGE = 'grid edit <verb> [<plan.json>] [options] [--json] [--project <folder>]'
 
 function editHelp(): string {

@@ -109,7 +109,7 @@ const SERVE_OPTIONS: OptionSpecs = {
 
 /** VEW-4: the local preview page's options. */
 const PREVIEW_OPTIONS: OptionSpecs = {
-  '--port': { takesValue: true, help: `The port on 127.0.0.1 to serve the page on, from 1 to 65535. ${PREVIEW_PORT} when left out, or another one free when that is in use.` },
+  '--port': { takesValue: true, help: `The port on 127.0.0.1 to serve the page on, from 1 to 65535, or 0 for any free one. ${PREVIEW_PORT} when left out, or another one free when that is in use.` },
   ...PROJECT_OPTION,
 }
 
@@ -123,7 +123,7 @@ const COMMANDS = {
     options: INIT_OPTIONS,
   },
   write: {
-    usage: 'grid write <plan.rooms> | --layout tidy|sizes | --scan <scan.json> | --from <drawing.dxf|.ifc> [--layers <map>] [--units <unit>] [--plan <plan.json>] [--replace] [--dry-run] [--json] [--project <folder>]',
+    usage: 'grid write <plan.rooms> | --layout tidy|sizes | --scan <scan.json> | --from <drawing.dxf|.ifc> [--layers <map>] [--units <unit>] [--decimal point|comma] [--plan <plan.json>] [--replace] [--dry-run] [--json] [--project <folder>]',
     summary: 'Writes a plan from rooms text: name the rooms with their sizes and neighbours, and Grid works out the walls. The main way to write a plan; --dry-run tries the text and writes nothing. With --layout, a first layout from the brief beside the plan; --scan writes it from a phone room scan instead; --from reads a DXF or IFC drawing into rooms text beside the plan and writes the plan from it.',
     options: WRITE_OPTIONS,
   },
@@ -140,17 +140,17 @@ const COMMANDS = {
     options: {},
   },
   mark: {
-    usage: 'grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list | --remove | --replace] [--project <folder>]',
+    usage: 'grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list | --remove | --replace] [--who <name>] [--note <text>] [--project <folder>]',
     summary: `Keeps the plan as it is now under a name (start unless named), beside it, for grid diff --since <name> to compare with: no git needed. At most ${MARKERS_MAX}. A name the plan already has is refused unless --replace; --list says which markers there are.`,
     options: MARK_OPTIONS,
   },
   diff: {
-    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--json] [--project <folder>]',
+    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--json] [--project <folder>]',
     summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it. --against compares it with another plan file, or with a DXF or IFC drawing by what differs from it.',
     options: DIFF_OPTIONS,
   },
   check: {
-    usage: 'grid check [<plan.json>] [--floor <id>] [--country <code>] [--full] [--json] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
+    usage: 'grid check [<plan.json>] [--floor <id>] [--country <code>] [--full] [--json] [--fail-on problems|notes] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
     summary: 'Checks a plan and prints the report: general guidance, not your local rules. Short, about this plan, unless --full. --seen sets a note aside as seen, with your reason and name, in the marks file beside the plan.',
     options: CHECK_OPTIONS,
   },
@@ -170,17 +170,17 @@ const COMMANDS = {
   compare: readEntry('compare'),
   brief: readEntry('brief'),
   draw: {
-    usage: 'grid draw [<plan.json>] [--png | --3d [--from <side>] [--tilt <deg>] [--distance <m>] | --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use] [--key] [--ids] [--marks <marks>] [--section [<letter>[ <title>]=]<x1,y1:x2,y2> ... [--toward left|right]] [--site | --with-site] [--out <file>] [--floor <id>] [--scale <n>] [--lang en|es] [--project <folder>]',
+    usage: 'grid draw [<plan.json>] [--png | --3d [--from <side>] [--tilt <deg>] [--distance <m>] | --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use|<field>] [--key] [--ids] [--labels rooms|units|none] [--units <unit>] [--decimal point|comma] [--marks <marks>] [--section [<letter>[ <title>]=]<x1,y1:x2,y2> ... [--toward left|right]] [--state before|after] [--site | --stack | --with-site] [--paper-scale 1:50|1:100|1:200] [--paper A4..A0] [--out <file>] [--floor <id>] [--frame building|floor] [--scale <n>] [--lang en|es] [--project <folder>]',
     summary: 'Draws one floor of a plan as an SVG picture, or a PNG with --png, in the technical look unless --look names another, with what grid check finds marked on it by its numbers and listed under it. With --section, draws a section along a line through every floor instead. With --3d, draws the 3D model as the app opens it, as a PNG. With --facade north (east, south or west), draws that side of the building in elevation, every floor at its level.',
     options: DRAW_OPTIONS,
   },
   export: {
-    usage: 'grid export [<plan.json>] --format dxf|ifc|glb|obj|geojson|json|csv|xlsx|map|pdf|svg [--side <side> | --section x1,y1:x2,y2 [--toward left|right]] [--what <table>] [--csv <table>] [--units <unit>] [--decimal point|comma] [--floor <id>] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed|open|gaps|markers] [--walls whole|rooms] [--walkable] [--image pgm|png] [--resolution <m>] [--origin <x,y>] [--obstacles walls|fixtures] [--profile parts|acoustic] [--seats blocks|volumes] [--redact names,openings,doors,windows,facts,dimensions] [--schema IFC2X3|IFC4] [--out <file>] [--project <folder>]',
+    usage: 'grid export [<plan.json>] --format dxf|ifc|glb|obj|usdz|geojson|json|csv|xlsx|map|pdf|svg [--side <side> | --section x1,y1:x2,y2 [--toward left|right]] [--what <table>] [--csv <table>] [--units <unit>] [--decimal point|comma] [--floor <id>] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed|open|gaps|markers] [--walls whole|rooms] [--walkable] [--colliders] [--model-scale <scale>] [--image pgm|png] [--resolution <m>] [--origin <x,y>] [--obstacles walls|fixtures] [--profile parts|acoustic] [--seats blocks|volumes] [--redact names,openings,doors,windows,facts,dimensions] [--schema IFC2X3|IFC4] [--date <date>] [--out <file>] [--project <folder>]',
     summary: 'Writes the plan as a file for another program, one of its tables as CSV or XLSX for a spreadsheet, or a robot map (an occupancy grid), into exports/ beside the plan unless --out names one.',
     options: EXPORT_OPTIONS,
   },
   sheet: {
-    usage: 'grid sheet [<plan.json>] [--layout client|check|access|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E] [--floor <id>] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
+    usage: 'grid sheet [<plan.json>] [--layout client|check|access|works|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E] [--floor <id>] [--split] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--date <date>] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
     summary: 'Writes the plan as an A3 PDF for people (client, with the words of <plan>.sheet.json, or check, with ids and findings), or one floor at a true scale as a PDF, SVG and PNG (drawing).',
     options: SHEET_OPTIONS,
   },
@@ -206,7 +206,7 @@ const COMMANDS = {
     options: PREVIEW_OPTIONS,
   },
   serve: {
-    usage: 'grid serve [--project <folder>] [--tools <groups>] [--http [--port <n>] [--host <address>] [--projects <folder>]]',
+    usage: 'grid serve [--project <folder>] [--tools <groups>] [--http [--port <n>] [--host <address> [--open-to-network]] [--projects <folder>]]',
     summary: "Starts Grid's tool server on standard input and output, for an agent's host to talk to.",
     options: SERVE_OPTIONS,
   },
@@ -217,7 +217,7 @@ const COMMANDS = {
     options: BATCH_OPTIONS,
   },
   mcp: {
-    usage: 'grid mcp [--project <folder>] [--tools <groups>] [--http [--port <n>] [--host <address>] [--projects <folder>]]',
+    usage: 'grid mcp [--project <folder>] [--tools <groups>] [--http [--port <n>] [--host <address> [--open-to-network]] [--projects <folder>]]',
     summary: 'The same as serve, under the name agents start it by: npx -y ongrid mcp.',
     options: SERVE_OPTIONS,
   },
