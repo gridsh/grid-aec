@@ -912,7 +912,7 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
       const room = itemRoom(item, rooms)
       // LVL-43: on a raked floor, from the row it stands on.
       const lift = room === null ? 0 : roomFloorAt(room, { x: item.at[0], y: item.at[1] }, raked)
-      const blocks = itemSolid(item).map((b) => ({ outline: b.outline, bottom: b.bottom + lift, top: b.top + lift }))
+      const blocks = itemSolid(item).map((b) => ({ ...b, bottom: b.bottom + lift, top: b.top + lift }))
       const light = itemLight(item)
       const lit = light === null ? {} : { light: { ...light, at: { ...light.at, z: light.at.z + lift } } }
       if (blocks.length > 0) items.push({ id: item.id, kind: item.kind, blocks, ...lit })

@@ -103,7 +103,7 @@ export interface FrenchAreas {
   readonly leftOut: Readonly<Record<FrenchMeasure, readonly FrenchLeftOut[]>>
 }
 
-const STAIR_KINDS: Readonly<Record<SlabOpeningKind, FrenchWhy | null>> = { stair: 'stair', 'stair-room': 'stair', lift: 'lift', ramp: 'parking', void: null }
+const STAIR_KINDS: Readonly<Record<SlabOpeningKind, FrenchWhy | null>> = { stair: 'stair', 'stair-room': 'stair', lift: 'lift', ramp: 'parking', void: null, hollow: null }
 const PLANT_USES = new Set(['plant', 'comms'])
 const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0)
 

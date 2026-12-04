@@ -268,7 +268,14 @@ export function columnMesh(column: SceneColumn): Mesh | null {
 
 /** CNT-42: a fixture or a piece of furniture as one mesh, each block its kind gives a closed solid. */
 export function itemMesh(item: SceneItem): Mesh | null {
-  return blocksMesh(item.blocks)
+  // CNT-69: a hollow's water is a mesh of its own (`itemWaterMesh`), in the water's material.
+  return blocksMesh(item.blocks.some((b) => b.water === true) ? item.blocks.filter((b) => b.water !== true) : item.blocks)
+}
+
+/** CNT-69: the water in a pool, a tank or a pit set into the floor, or null for an item with none. */
+export function itemWaterMesh(item: SceneItem): Mesh | null {
+  const water = item.blocks.filter((b) => b.water === true)
+  return water.length === 0 ? null : blocksMesh(water)
 }
 
 /** VEW-101: a ramp's sloping slab, each stretch and turn a closed solid lying on its plane. */

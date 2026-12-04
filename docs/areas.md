@@ -24,7 +24,7 @@ clause, place, day read and status, and none is carried yet.
 | Living area under air | Living area under air is the floor inside the outside face of the walls round the rooms that are heated or cooled, the walls between two of them counted, and a wall between one of them and a room that is not, or the outside, counted in full; less any void, which has no floor. | Inner walls, partitions, stairs and floor no room claims among the rooms under air are not taken off. | The plan cannot say which rooms are heated or cooled unless a room states it: unstated, a room is under air unless it is used for parking, and outdoor space never is, so a lanai, a covered entry or an unheated store drawn as a room counts until it is marked unconditioned. |
 | Total under roof | Total under roof is the gross external area, every enclosed room in it whether heated or not, a garage too, plus the floor of each outdoor space a roof covers, such as a porch, a carport or a lanai, measured to its own edges. | Outer walls, inner walls, rooms not under air and floor no room claims are not taken off. | The plan cannot say how far a roof reaches past the walls, so a covered outdoor space counts by its own floor and an overhang beyond it does not; a room named as outside is in neither figure. |
 
-On every floor the gross external area is the net area, plus the floor under columns,
+On every floor the gross external area is the net area, plus the floor under columns and over pools, tanks and pits set into the floor,
 the walls and the floor no room claims, to a millionth of a square metre. A room named outside is the outside, as outdoor space is: the walls round it face outside and its floor is in no net, gross internal or gross external figure. Where rooms overlap, or run over
 walls or outside them, the answer says how much floor that is, and the sum takes it off. The
 gross internal area leaves out the walls that face outside, stretch by stretch, as Grid works
@@ -105,6 +105,13 @@ its true circle's. Each room in `grid_areas` lists its columns and the floor the
 the gross figures still hold that floor. An open office of 90.09 m² with three columns 0.37 m
 square measures 89.68 m² (lab EL-6). A column that rises through floors comes off each floor it
 stands on. A column drawn as a short wall is not a column, and its room keeps that floor.
+
+A pool, a tank or a pit set into a room's floor (CNT-69, an item's `hollow`,
+[plan-file.md](plan-file.md)) has no floor to stand on: the floor inside its outline comes off the
+net area of every room it lies in, cut to that room's outline. Each room in `grid_areas` lists
+those items and the floor they open (`hollows`), each floor says how much they take (`hollows`),
+and a note says it in words; the gross figures still hold that floor. A pool hall of 120 m² with
+an 8 by 3 m pool measures 96 m². Its water area and volume are in `grid_takeoff` (`hollows`).
 
 A stair is counted once (SHT-11, lab DR-5). Where rooms used as a stair lie one over the other
 on neighbouring floors, joined as the way-out check joins them (they share at least half of the

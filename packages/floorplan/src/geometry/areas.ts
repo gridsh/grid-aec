@@ -9,13 +9,14 @@
  *
  * The figures come from the spaces the walls enclose (`spaces.ts`), so that on every floor
  *
- *     gross external = net + columns + rooms named outside + walls + floor no room claims − off its space
+ *     gross external = net + columns + hollows + rooms named outside + walls + floor no room claims − off its space
  *
  * holds to the last digit the arithmetic keeps, and gross internal is the same with the outer
  * walls left out. `off its space` is room floor that is not enclosed floor counted once: rooms
  * that overlap, or that run over walls or outside them. On a plan without such faults it is 0
  * (validation names each one: `room/overlap`, `room/space-mismatch`). `columns` is the floor the
- * columns standing in the rooms cover (CNT-16), which each room's area has taken off.
+ * columns standing in the rooms cover (CNT-16), which each room's area has taken off, and `hollows`
+ * the floor the pools, tanks and pits set into them open (CNT-69), taken off the same way.
  *
  * Which walls face outside is the one answer `exposure.ts` gives (MSG-13), stretch by stretch.
  * Gross internal is the outline of the floor less those stretches of wall, keeping only the parts
@@ -49,6 +50,7 @@ import { curveFault, curveTangentAt, wallCurve } from './arc'
 import { buildingPlan, isOutdoor, outdoorIds, outdoorKind, outdoorRoofed, planHasOutdoor } from './outdoor'
 import type { OutdoorKind } from '../types/floorplan'
 import { roomColumnArea, roomColumns } from './columns'
+import { roomHollowArea, roomHollows } from './hollows'
 import { english, name, num, said, type Said } from '../messages/say'
 import { partyWallArea, toWallOutline, type PartyWallArea, type PartyWallRoom } from './partyWalls'
 import { landscapeWalls } from './landscape'
@@ -204,6 +206,8 @@ export interface RoomAreaFigure {
   readonly area: number
   /** CNT-16: the floor the columns standing in it cover, taken off `area`, and the columns by id. Absent when none stands in it. */
   readonly columns?: { readonly area: number; readonly ids: readonly string[] }
+  /** CNT-69: the floor the pools, tanks and pits set into it open, taken off `area`, and those items by id. Absent when none is. */
+  readonly hollows?: { readonly area: number; readonly ids: readonly string[] }
   /** Named as outside by the caller: listed apart, in no net or gross internal figure. */
   readonly outside: boolean
   /**
@@ -279,6 +283,8 @@ export interface FloorAreaFigures {
   readonly overStairs: number
   /** CNT-16: the floor the columns standing in this floor's rooms cover (zones aside): taken off the rooms' areas, in the gross figures. */
   readonly columns: number
+  /** CNT-69: the floor the pools, tanks and pits set into this floor's rooms open (zones aside): taken off the rooms' areas, in the gross figures. Absent when none is. */
+  readonly hollows?: number
   /** The rest are null when the floor's spaces could not be worked out (`why`). */
   readonly grossExternal: number | null
   readonly grossInternal: number | null
@@ -818,6 +824,8 @@ function floorFigures(
     const floorArea = roomFloorArea(room, index, outline)
     // CNT-16: the columns standing in it, taken off its area (`roomFloorArea`).
     const columnIds = roomColumns(room, index)
+    // CNT-69: the pools, tanks and pits set into it, taken off its area too.
+    const hollowIds = roomHollows(room, index)
     rooms.push({
       id: room.id,
       name: nameOf(room),
@@ -830,6 +838,7 @@ function floorFigures(
       ...(over === undefined ? {} : { overStair: over }),
       ...(own === undefined ? {} : { ownStair: own }),
       ...(columnIds.length === 0 ? {} : { columns: { area: roomColumnArea(room, index), ids: columnIds } }),
+      ...(hollowIds.length === 0 ? {} : { hollows: { area: roomHollowArea(room, index), ids: hollowIds } }),
       ...(kind === null ? {} : { outdoor: { kind, roofed: outdoorRoofed(room)! } }),
       ...(isVoid ? { void: true as const } : {}),
     })
@@ -861,7 +870,8 @@ function floorFigures(
   const outsideRooms = sum(rooms.filter((room) => room.outside).map((room) => room.area))
   const outdoorRooms = rooms.filter((room) => room.outdoor !== undefined)
   const columns = sum(rooms.map((room) => room.columns?.area ?? 0))
-  const base = { floor, rooms, leftOut, net, byUse, outsideRooms, overStairs, columns, voids, ...(outdoorRooms.length === 0 ? {} : { outdoor: sum(outdoorRooms.map((room) => room.area)) }) }
+  const hollows = sum(rooms.filter((room) => room.zoneOf === null).map((room) => room.hollows?.area ?? 0))
+  const base = { floor, rooms, leftOut, net, byUse, outsideRooms, overStairs, columns, ...(hollows > 0 ? { hollows } : {}), voids, ...(outdoorRooms.length === 0 ? {} : { outdoor: sum(outdoorRooms.map((room) => room.area)) }) }
 
   // CNT-7: the gross figures are the building's, measured without the walls that bound only
   // outdoor space; an outdoor space inside the building's walls (a courtyard) is taken off them.
@@ -1268,6 +1278,12 @@ function areaFigures(stated: FloorPlan, given: AreaOptions): PlanAreaFigures {
   if (columnFloor > 0) {
     const count = new Set(rooms(floors).flatMap((room) => room.columns?.ids ?? [])).size
     notes.push(english(said(count === 1 ? 'areas.columns.one' : 'areas.columns.many', { count, area: num(columnFloor.toFixed(2)) })))
+  }
+  // CNT-69: the floor the pools, tanks and pits open, taken off the rooms they are set into.
+  const hollowFloor = sum(floors.map((f) => f.hollows ?? 0))
+  if (hollowFloor > 0) {
+    const count = new Set(rooms(floors).flatMap((room) => room.hollows?.ids ?? [])).size
+    notes.push(english(said(count === 1 ? 'areas.hollows.one' : 'areas.hollows.many', { count, area: num(hollowFloor.toFixed(2)) })))
   }
   if (rooms(floors).some((room) => room.outside)) notes.push('Rooms named as outside are listed apart: they are in no net, gross internal or gross external figure, and the walls round them face outside.')
   const outlines = outdoorOutlines(plan, index, broken, floors, options.outdoorWeights)

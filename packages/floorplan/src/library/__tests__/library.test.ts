@@ -159,6 +159,9 @@ describe('Grid\'s built-in library', () => {
       pergola: ['pergola', 4, 3, 2.5, 0],
       planter: ['planter', 1.2, 0.5, 0.5, 0],
       'garden-bench': ['bench', 1.5, 0.6, 0.45, 0],
+      // CNT-69: a pool and a pit.
+      pool: ['pool', 8, 4, 1.4, 0],
+      pit: ['pit', 1.2, 1.2, 1, 0],
       // CNT-52: the points.
       extinguisher: ['extinguisher', 0.4, 0.4, 1, 0],
       aed: ['aed', 0.4, 0.4, 1.2, 0],

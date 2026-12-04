@@ -222,8 +222,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-45: the items' receipts and refusals. CNT-47: two more, a row's receipt and its taken id.
   // CNT-52: one more, a point's receipt.
   // CNT-55: one more, how high an item hangs in its receipt.
-  'packages/cli/src/edit/items.ts': [27, 'notYet'],
   // CNT-70: lights put in every room or the rooms named, their receipt and refusals.
+  'packages/cli/src/edit/items.ts': [28, 'notYet'],
   'packages/cli/src/edit/lights.ts': [13, 'notYet'],
   // SHT-22: the receipts and refusals of placing writing on the drawing.
   'packages/cli/src/edit/annotate.ts': [7, 'notYet'],
@@ -330,7 +330,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-89: one more, what mixChange holds.
   // CMD-96: two more, the floor the furniture takes and what was taken off.
   // CMD-97: two more, the descriptions of grossSureness and of sureness's reasons.
-  'packages/cli/src/mcp/outputFields.ts': [560, 'tools'],
+  // CNT-69: three more, the descriptions of grid_takeoff's hollows, coping and lining.
+  'packages/cli/src/mcp/outputFields.ts': [563, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -466,7 +467,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-80: grid_compare's one brief for every option: its argument, refusals and lines.
   // CMD-108: four more, grid_describe's floors and its refusals, grid_areas' floors with by=type.
   // LVL-55: fourteen more, grid_schedule of=lifts' argument, refusals and answer.
-  'packages/cli/src/mcp/readTools.ts': [520, 'tools'],
+  // CNT-69: one more, the description of a hollow's water in grid_takeoff.
+  'packages/cli/src/mcp/readTools.ts': [521, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   'packages/cli/src/mcp/sharedBriefAnswer.ts': [16, 'tools'],
   // VEW-85: grid_view kind=site's answer.
@@ -621,7 +623,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-65: twenty-four more, grid_lay_seats.
   // CNT-68: four more, the shelves and double_sided arguments' help and refusals.
   // CNT-70: eight more, grid_add_item's lights in every room, its every_room and rooms and their refusals.
-  'packages/cli/src/mcp/itemTools.ts': [111, 'tools'],
+  'packages/cli/src/mcp/itemTools.ts': [116, 'tools'],
   // ARE-68: the lettable_uses, lettable_tenures and people arguments and the brief's people schema.
   'packages/cli/src/mcp/lettableArgs.ts': [7, 'tools'],
   // ARE-120: grid_areas's by argument.
@@ -953,7 +955,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-93: two more, what cutPieceShortest decides.
   // LVL-57: one more, what ceilingSlopeSpread decides.
   // LVL-54: three more, what inclinedLiftTrack decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [750, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [753, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1020,7 +1022,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-107: one more, a ramp's use.
   // LVL-57: three more, a ceiling's slope and a mark's at and height.
   // CMD-139: one more, a wall's replaces.
-  'packages/floorplan/src/types/planDescriptions.ts': [573, 'agent'],
+  // CNT-69: five more, an item's hollow, its depth, water, coping and outline.
+  'packages/floorplan/src/types/planDescriptions.ts': [578, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1385,6 +1388,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // (odd/tasks/CNT-70.md, odd/tasks/LVL-57.md).
     // and CMD-138 4: the stages' refusals in the plan's schema (types/floorplan.ts 120 -> 124): 3,160 (odd/tasks/CMD-138.md).
     expect(left).toBeLessThanOrEqual(3160)
+    // and CNT-69 9: a pool, tank or pit through grid_add_item (mcp/itemTools.ts 5, edit/items.ts 1) and
+    // what its lining drawn decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/CNT-69.md).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

@@ -62,6 +62,8 @@ export interface AddItemRequest extends ItemPlace {
   readonly pass?: string
   /** CNT-68: its shelves, how many high, and its sides, 1 or 2. */
   readonly shelving?: { readonly shelves: number; readonly sides?: 1 | 2 }
+  /** CNT-69: the hollow it is, set into the floor: a pool, a tank or a pit, at its footprint. */
+  readonly hollow?: { readonly depth: number; readonly water?: number; readonly coping?: number }
 }
 
 /** CNT-52: an item's record with the facts the call gives, when it gives any; CNT-62: and its curve, stools and pass. */
@@ -72,12 +74,15 @@ const withFacts = <T extends object>(record: T, request: AddItemRequest): T => {
     ...(request.stools === undefined ? {} : { stools: request.stools }),
     ...(request.pass === undefined ? {} : { pass: request.pass }),
     ...(request.shelving === undefined ? {} : { shelving: { ...request.shelving } }),
+    ...(request.hollow === undefined ? {} : { hollow: { ...request.hollow } }),
   }
   return request.facts === undefined || Object.keys(request.facts).length === 0 ? shaped : { ...shaped, properties: { ...request.facts } }
 }
 
-/** CNT-62: a curve the item cannot be bent to, or a pass the plan has no opening for, refused before it is placed. */
-function shapeRefusal(plan: FloorPlan, request: AddItemRequest, size: Pair): void {
+/** CNT-62: a curve the item cannot be bent to, or a pass the plan has no opening for, refused before it is placed; CNT-69: a pool or a pit with no hollow. */
+function shapeRefusal(plan: FloorPlan, request: AddItemRequest, size: Pair, kind: string): void {
+  // CNT-69: a pool or a pit is a hollow: how deep it is is the call's to give.
+  if ((kind === 'pool' || kind === 'pit') && request.hollow === undefined) throw new EditRefused(`A ${kind} is set into the floor: give hollow, its depth in metres below the floor, and water and coping when it has them.`)
   if (request.curve !== undefined) {
     const fault = itemCurveFault({ size: [size[0], size[1]], curve: request.curve })
     if (fault === 'tight') throw new EditRefused(`A curve of radius ${n2(request.curve.radius)} m cannot hold a depth of ${n2(size[1])} m: give a radius more than half its depth.`)
@@ -186,7 +191,7 @@ export function addItem(survey: Survey, library: Library, request: AddItemReques
     ...(request.clearSides === undefined ? {} : { clearSides: request.clearSides }),
     ...placeWords(request),
   }, library)
-  shapeRefusal(plan, request, made.item.size)
+  shapeRefusal(plan, request, made.item.size, made.item.kind)
   const patch: Patch = { ...emptyPatch([]), addItems: [withFacts({ ...made.record }, request)], ...(made.copy.length === 0 ? {} : { addLibrary: made.copy.map((entry) => ({ ...entry })) }) }
   const after = readingAfter(plan, patch)
   const item = (after.items ?? []).find((i) => i.id === id) ?? made.item
@@ -235,7 +240,7 @@ function addRow(survey: Survey, library: Library, request: AddItemRequest, row: 
     throw error
   }
   const first = made[0]!
-  shapeRefusal(plan, request, first.item.size)
+  shapeRefusal(plan, request, first.item.size, first.item.kind)
   const copy = first.copy
   const patch: Patch = { ...emptyPatch([]), addItems: made.map((one) => withFacts({ ...one.record }, request)), ...(copy.length === 0 ? {} : { addLibrary: copy.map((entry) => ({ ...entry })) }) }
   const after = readingAfter(plan, patch)

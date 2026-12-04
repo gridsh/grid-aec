@@ -31,6 +31,7 @@ import { JOINERY_KIND_DEFINITIONS } from './joineryKinds'
 import { SHELVING_KIND_DEFINITIONS } from './shelvingKinds'
 import { GARDEN_KIND_DEFINITIONS } from './gardenKinds'
 import { LIGHT_KIND_DEFINITIONS } from './lightKinds'
+import { HOLLOW_KIND_DEFINITIONS } from './hollowKinds'
 
 /**
  * A fixture takes the floor it stands on from its room's free floor; furniture can be moved and
@@ -78,6 +79,8 @@ export interface ItemBlock {
   readonly outline: readonly Vec2[]
   readonly bottom: number
   readonly top: number
+  /** CNT-69: water in a hollow set into the floor (`hollow`), drawn as water. Absent on every other block. */
+  readonly water?: true
 }
 
 /** What a kind's own check is given: the plan, and the room the item stands in (null for none). */
@@ -384,6 +387,8 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   ...SHELVING_KIND_DEFINITIONS,
   // CNT-72: the garden's, after them (`gardenKinds.ts`).
   ...GARDEN_KIND_DEFINITIONS,
+  // CNT-69: the pools and pits, after them (`hollowKinds.ts`).
+  ...HOLLOW_KIND_DEFINITIONS,
   // CNT-52: the points, last (`pointKinds.ts`).
   ...POINT_KIND_DEFINITIONS,
   // CNT-70: the lights, after the points (`lightKinds.ts`).

@@ -1135,6 +1135,17 @@ export const TOLERANCES = {
       'as seats; they take no floor and no check measures them.',
     basis: own
   },
+  // CNT-69: the lining of a pool, a tank or a pit set into a floor.
+  hollowLiningDrawn: {
+    kind: 'limit',
+    value: 0.2,
+    unit: 'm',
+    decides:
+      'How thick the lining of a pool, a tank or a pit set into a floor (an item\'s `hollow`) is ' +
+      'drawn in 3D, in section and in the exports: its bottom and its sides, outside its outline. ' +
+      'A drawing size only: no check measures it and no quantity reads it.',
+    basis: own
+  },
   // CNT-65: seat rows laid out along a room's edge (`grid_lay_seats`), when the call gives none.
   seatRowSpacing: {
     kind: 'limit',

@@ -36,6 +36,7 @@ import { ITEM_KIND_DEFINITIONS, isInsetKind, isItemKind, isOwnItemKind, isPointK
 import { BUILT_IN_ITEMS, builtInItem } from '../library/builtIn'
 import { likelyId } from '../types/nearest'
 import { sameSeatingSet, seatingSets, setClearanceZones } from './seatingSets'
+import { hollowFault, hollowOverflows, isHollow, itemHollow, type Hollow } from './hollows'
 
 export { ITEM_KINDS, type Item, type ItemKind } from '../types/floorplan'
 export { isItemKind, type ItemBlock, type ItemSymbol } from './itemKinds'
@@ -304,6 +305,9 @@ function penOf(f: Frame): SymbolPen {
 export function itemSymbol(item: Item): ItemSymbol | null {
   const definition = itemKindDefinition(item.kind)
   if (definition === undefined) return null
+  // CNT-69: a hollow set into the floor is drawn by its outline, whatever its kind.
+  const hollow = itemHollow(item)
+  if (hollow !== null) return hollowSymbol(item, hollow)
   const symbol = definition.symbol(penOf(frameOf(item)))
   // CNT-62: and its stools in front of it.
   const stools = itemStools(item)
@@ -329,6 +333,9 @@ export function itemBlockSymbol(item: Item): ItemSymbol | null {
 export function itemSolid(item: Item): ItemBlock[] {
   const definition = itemKindDefinition(item.kind)
   if (definition === undefined) return []
+  // CNT-69: a hollow set into the floor is raised below it, whatever its kind.
+  const hollow = itemHollow(item)
+  if (hollow !== null) return hollowSolid(hollow)
   const pen = penOf(frameOf(item))
   const box = (): ItemBlock[] => [{ outline: itemFootprint(item), bottom: 0, top: item.height }]
   const blocks = (definition.solid?.(pen, item.height) ?? box())
@@ -344,6 +351,69 @@ export function itemSolid(item: Item): ItemBlock[] {
 
 /** CNT-62: the share of a counter's height its stools' seats are drawn at in 3D, Grid's own way of drawing. */
 const STOOL_SHARE = 0.7
+
+/**
+ * CNT-69: how a hollow set into the floor is drawn in plan: its edge, and over its middle three
+ * waves when it holds water, or its diagonals, corner to corner, when it is dry. The waves are
+ * Grid's own way of drawing, each half the hollow's shorter side long, turned with it.
+ */
+function hollowSymbol(item: Item, hollow: Hollow): ItemSymbol {
+  const outline = [...hollow.outline]
+  if (hollow.water <= 0) {
+    const n = outline.length
+    const corner = (share: number): Vec2 => outline[Math.floor(n * share) % n]!
+    return { rings: [outline], lines: [[corner(0), corner(0.5)], [corner(0.25), corner(0.75)]] }
+  }
+  const middle = outline.reduce((sum, p) => ({ x: sum.x + p.x / outline.length, y: sum.y + p.y / outline.length }), { x: 0, y: 0 })
+  const turn = ((item.turn ?? 0) * Math.PI) / 180
+  const across = { x: Math.cos(turn), y: Math.sin(turn) }
+  const front = { x: -across.y, y: across.x }
+  const half = Math.min(item.size[0], item.size[1]) / 4
+  const steps = 8
+  const waves = [-0.5, 0, 0.5].map((row) => {
+    const line: Vec2[] = []
+    for (let i = 0; i <= steps; i++) {
+      const a = -half + (2 * half * i) / steps
+      const b = row * half + (half / 8) * Math.sin((Math.PI * i) / 2)
+      line.push({ x: middle.x + across.x * a + front.x * b, y: middle.y + across.y * a + front.y * b })
+    }
+    return line
+  })
+  return { rings: [outline], lines: waves }
+}
+
+/**
+ * CNT-69: the blocks a hollow set into the floor is raised as, below the floor it is in: its
+ * lining's bottom and its sides, `hollowLiningDrawn` thick outside its outline, up to its coping
+ * (the floor when flush), and its water from its bottom up, marked `water`.
+ */
+function hollowSolid(hollow: Hollow): ItemBlock[] {
+  const lining = limit('hollowLiningDrawn')
+  const outline = hollow.outline
+  const n = outline.length
+  const bottom = -hollow.depth
+  const top = hollow.coping
+  const blocks: ItemBlock[] = [{ outline, bottom: bottom - lining, top: bottom }]
+  const cross = (a: Vec2, b: Vec2, c: Vec2): number => (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
+  for (let i = 0; i < n; i++) {
+    const before = outline[(i - 1 + n) % n]!
+    const a = outline[i]!
+    const b = outline[(i + 1) % n]!
+    const after = outline[(i + 2) % n]!
+    const length = Math.hypot(b.x - a.x, b.y - a.y)
+    if (!(length > 0)) continue
+    const dir = { x: (b.x - a.x) / length, y: (b.y - a.y) / length }
+    // Outside a counter-clockwise outline is to the right of each edge.
+    const out = { x: dir.y * lining, y: -dir.x * lining }
+    // Each side runs on past a corner that turns outward, so the corners close.
+    const from = cross(before, a, b) > 0 ? { x: a.x - dir.x * lining, y: a.y - dir.y * lining } : a
+    const to = cross(a, b, after) > 0 ? { x: b.x + dir.x * lining, y: b.y + dir.y * lining } : b
+    blocks.push({ outline: [from, { x: from.x + out.x, y: from.y + out.y }, { x: to.x + out.x, y: to.y + out.y }, to], bottom: bottom - lining, top })
+  }
+  const water = Math.min(hollow.water, hollow.depth + hollow.coping)
+  if (water > 0) blocks.push({ outline, bottom, top: bottom + water, water: true })
+  return blocks
+}
 
 // ── The floor it takes ───────────────────────────────────────────────────────────────────────
 
@@ -361,7 +431,8 @@ export function itemFloorTaken(
   const byRoom = new Map<string, Item[]>()
   for (const item of items) {
     // CNT-20: furniture can be moved, so it takes no floor. CNT-55: nor does what hangs above the cut.
-    if (!stands(item)) continue
+    // CNT-69: a hollow's floor is off the room's area already (`roomHollowArea`): it takes none twice.
+    if (!stands(item) || isHollow(item)) continue
     const room = itemRoom(item, rooms)
     if (room === null) continue
     const list = byRoom.get(room.id)
@@ -553,6 +624,12 @@ export function itemIssues(plan: FloorPlan, index: PlanIndex, broken: Set<string
       broken.add(item.id)
       continue
     }
+    // CNT-69: a hollow whose outline crosses itself or holds no floor.
+    if (hollowFault(item) !== null) {
+      issues.push(issue(item.id, 'item/hollow-outline', said('issue.item/hollow-outline', { item: noun }), 'error'))
+      broken.add(item.id)
+      continue
+    }
     if (!isItemKind(item.kind)) {
       issues.push(
         issue(
@@ -644,9 +721,19 @@ export function itemIssues(plan: FloorPlan, index: PlanIndex, broken: Set<string
         issues.push(issue(item.id, 'item/leaves-room', said('issue.item/leaves-room', { item: noun, room: name(room.name || room.id), outside: num(outside.toFixed(2)) }), 'warning'))
       }
     }
+    // CNT-69: a hollow set into the floor: water over its coping, and a pool or a pit with none.
+    if (hollowOverflows(item)) {
+      const h = item.hollow!
+      const rim = h.depth + (h.coping ?? 0)
+      issues.push(issue(item.id, 'item/hollow-overflow', said('issue.item/hollow-overflow', { item: noun, water: m(h.water!), over: m(h.water! - rim), rim: m(rim) }), 'warning'))
+    }
+    if (!isHollow(item) && (item.kind === 'pool' || item.kind === 'pit')) {
+      issues.push(issue(item.id, 'item/hollow-missing', said('issue.item/hollow-missing', { item: noun }), 'warning'))
+    }
     const height = roomHeightOf(room, index, floorHeights.get(floorOf(item)))
-    // CNT-55: by its top, so a wall unit hung too high is named as one too tall.
-    const top = itemTop(item)
+    // CNT-55: by its top, so a wall unit hung too high is named as one too tall. CNT-69: a hollow's
+    // top is its coping.
+    const top = isHollow(item) ? (item.hollow!.coping ?? 0) : itemTop(item)
     if (height !== null && top > height + tolerance('itemAboveRoom')) {
       const where =
         room === null

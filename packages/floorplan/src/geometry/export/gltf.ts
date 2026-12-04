@@ -25,7 +25,7 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, rampMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, groundMesh, itemMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellMesh, siteMaterial, siteMesh, stairMesh, walkableMesh, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, rampMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, groundMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellMesh, siteMaterial, siteMesh, stairMesh, walkableMesh, wallMesh } from './mesh'
 import type { WalkablePatch } from '../walkable'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock } from '../siteScene'
@@ -381,6 +381,8 @@ function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string 
   for (const item of scene.items ?? []) {
     const mesh = itemMesh(item)
     if (mesh) parts.push({ name: nameOf('item', item.id), mesh, material: 'item', ...lit(item) })
+    const water = itemWaterMesh(item)
+    if (water) parts.push({ name: nameOf('water', item.id), mesh: water, material: 'water' })
   }
   // VEW-101: each ramp's sloping slab and each parking bay's painted lines.
   parts.push(...parkingParts(scene, nameOf, null))
