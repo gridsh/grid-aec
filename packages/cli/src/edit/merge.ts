@@ -34,6 +34,7 @@ import { quoted } from '../fs/projectFiles'
 import type { Survey, SurveyRoom } from '../quantities/survey'
 import { refuseCurved, type OpeningChange, type Patch, type RoomChange } from './edits'
 import { EditRefused } from './refused'
+import { roomSpan, roomsSharingWall, sharedStretches } from './sharedWalls'
 import { r3 } from './seat'
 import { withStanding, type StandingRequest } from './standing'
 
@@ -51,18 +52,9 @@ export function usedIds(survey: Survey): Set<string> {
   return new Set([...plan.walls, ...plan.rooms, ...plan.openings, ...(plan.items ?? []), ...(plan.columns ?? [])].map((part) => part.id))
 }
 
-/** Where a room's outline runs along a wall: its span from the wall's start, and +1 or -1 for the way the outline goes. */
+/** Where a room's outline runs along a wall: its span from the wall's start, and +1 or -1 for the way the outline goes. CMD-93: or along its face, where the side names a wall in line with it. */
 export function spanOn(room: SurveyRoom, wall: Wall): { lo: number; hi: number; sign: number } | null {
-  const axis = wallAxis(wall)
-  let best: { lo: number; hi: number; sign: number } | null = null
-  for (const edge of room.edges) {
-    if (edge.wall?.id !== wall.id) continue
-    const a = dot(sub(edge.from, axis.start), axis.dir)
-    const b = dot(sub(edge.to, axis.start), axis.dir)
-    const span = { lo: Math.min(a, b), hi: Math.max(a, b), sign: b >= a ? 1 : -1 }
-    if (best === null || span.hi - span.lo > best.hi - best.lo) best = span
-  }
-  return best
+  return roomSpan(room, wall)
 }
 
 /**
@@ -168,7 +160,9 @@ export function cutAt(plan: Survey['plan'], wall: Wall, s: number): number {
     if (Math.abs(denom) < tolerance('parallel')) continue
     const t = cross(sub(x.start, axis.start), x.dir) / denom
     const u = cross(sub(x.start, axis.start), axis.dir) / denom
-    if (Math.abs(t - s) <= other.thickness / 2 + TOL && u >= -TOL && u <= x.length + TOL) {
+    // CMD-93: a wall that ends within this wall's body meets it, so a cut at an L's corner leaves no stub.
+    const within = wall.thickness / 2 + TOL
+    if (Math.abs(t - s) <= other.thickness / 2 + TOL && u >= -within && u <= x.length + within) {
       if (near === null || Math.abs(t - s) < Math.abs(near - s)) near = t
     }
   }
@@ -260,20 +254,10 @@ export function mergeRooms(survey: Survey, aId: string, bId: string, request: Me
   // CNT-22: only the wall the two share is cut; a curved wall round either room stays as it is.
   refuseCurved(aRoom.boundary.filter((id) => bRoom.boundary.includes(id)).map((id) => plan.walls.find((w) => w.id === id)), 'mergeRooms')
 
-  const shared: Array<{ wall: Wall; s0: number; s1: number }> = []
-  for (const id of new Set(aRoom.boundary.filter((w) => bRoom.boundary.includes(w)))) {
-    const wall = plan.walls.find((w) => w.id === id)
-    if (!wall) continue
-    const ea = spanOn(A, wall)
-    const eb = spanOn(B, wall)
-    // The two outlines run along the wall the opposite way: one room on each face.
-    if (!ea || !eb || ea.sign === eb.sign) continue
-    const s0 = Math.max(ea.lo, eb.lo)
-    const s1 = Math.min(ea.hi, eb.hi)
-    if (s1 - s0 > 0.05) shared.push({ wall, s0, s1 })
-  }
+  // CMD-93: every stretch the two share, read on the walls' faces too (`sharedWalls.ts`).
+  const shared = sharedStretches(survey, aId, bId)
   if (shared.length === 0) {
-    const beside = plan.rooms.filter((r) => r.id !== aId && r.boundary.some((w) => aRoom.boundary.includes(w))).map((r) => quoted(r.name))
+    const beside = roomsSharingWall(survey, aId).map((id) => quoted(survey.byId.get(id)!.facts.name))
     throw new EditRefused(`${an} and ${bn} do not share a wall, so there is nothing to take out. Rooms that share a wall with ${an}: ${beside.join(', ') || 'none'}.`)
   }
   // Only once the two can be merged: then what the merged room is for.

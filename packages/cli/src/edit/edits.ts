@@ -20,6 +20,7 @@ import { renameIdIn, type IdRename } from './idRefs'
 import { EditRefused } from './refused'
 import { COMPASS, pt, r3, roomFaceAlong, seatOpenings } from './seat'
 import { insideAlong, roomSide } from './sideNames'
+import { sameSideSaid, sideRooms } from './sharedWalls'
 
 export { EditRefused }
 
@@ -679,6 +680,11 @@ export function insideAcross(survey: Survey, roomId: string, side: Direction | V
   return insideAlong(survey.byId.get(roomId)!.polygon, typeof side === 'string' ? COMPASS[side] : side)
 }
 
+/** CMD-93: what `onlyThisRoom` (`jog.ts`) changes in a side move: walls that end on the side and stay where they are. */
+export interface SideMoveHooks {
+  readonly stay?: ReadonlySet<string>
+}
+
 /** CMD-50: the least cosine between a wall that ends on a side and the side's way out: a wall nearer the side's own line cannot follow it. */
 const FOLLOW_COS = 0.2
 
@@ -693,8 +699,11 @@ const FOLLOW_COS = 0.2
  * an angle keeps its direction: its end slides along its own line, so it keeps its offset from the
  * side's line, and the side's end at that corner moves with it. A wall square to it moves exactly
  * as before.
+ *
+ * CMD-93: `hooks.stay` names walls that end on the side and keep their place (`jog.ts`, moving one
+ * room's part of a wall in), and the answer names the rooms on the room's own side that move too.
  */
-export function moveRoomSide(survey: Survey, roomId: string, sideName: string, by: number): Patch {
+export function moveRoomSide(survey: Survey, roomId: string, sideName: string, by: number, hooks: SideMoveHooks = {}): Patch {
   const room = survey.byId.get(roomId)!
   const found = roomSide(survey, roomId, sideName)
   const out = found.out
@@ -766,7 +775,7 @@ export function moveRoomSide(survey: Survey, roomId: string, sideName: string, b
   /** WRT-91: the curved walls with both ends on the side, which move whole with it. */
   const curves: Wall[] = []
   for (const other of plan.walls) {
-    if (sideIds.has(other.id) || (other.floor ?? 'ground') !== floor) continue
+    if (sideIds.has(other.id) || hooks.stay?.has(other.id) === true || (other.floor ?? 'ground') !== floor) continue
     const s = pt(other.start)
     const e = pt(other.end)
     // A wall in line with the side that runs on past the room is not one that ends on it: it keeps
@@ -832,7 +841,7 @@ export function moveRoomSide(survey: Survey, roomId: string, sideName: string, b
     for (const end of [oldStart, oldEnd]) {
       const touches = [pt(other.start), pt(other.end)].some((p) => Math.hypot(p.x - end.x, p.y - end.y) < reach)
       if (!touches) continue
-      const carried = followers.some((id) => {
+      const carried = [...followers, ...(hooks.stay ?? [])].some((id) => {
         const f = plan.walls.find((w) => w.id === id)!
         return [pt(f.start), pt(f.end)].some((p) => Math.hypot(p.x - end.x, p.y - end.y) < reach)
       })
@@ -852,9 +861,12 @@ export function moveRoomSide(survey: Survey, roomId: string, sideName: string, b
   ]
   if (slid.length > 0) said.push(say(slid.length === 1 ? 'edit.side.slid.one' : 'edit.side.slid.many', { walls: joined(slid.map((id) => nameValue(id)), 'join.comma', 'join.and') }))
   said.push(...curvesCarriedSaid(curves.map((w) => w.id)))
-  const others = survey.rooms.filter((r) => r.facts.id !== roomId && r.edges.some((edge) => edge.wall !== null && sideIds.has(edge.wall.id))).map((r) => quoted(r.facts.name))
+  // CMD-93: the rooms across the side give or take the move; those on its own side move with it.
+  const beside = sideRooms(survey, roomId, sideIds, out)
+  const others = beside.across.map((r) => quoted(r.facts.name))
   const guessed = [...seated.guessed]
   if (others.length > 0) guessed.unshift(`${others.length > 2 ? `${others[0]} and ${others.length - 1} other rooms` : others.join(' and ')} ${by >= 0 ? (others.length === 1 ? 'gives' : 'give') : others.length === 1 ? 'takes' : 'take'} the ${Math.abs(by).toFixed(2)} m: the wall is ${others.length === 1 ? 'its' : 'their'} side too.`)
+  guessed.push(...sameSideSaid(survey, roomId, beside.same, by))
   return { walls: patchWalls, openings: patchOpenings, removeOpenings: new Set(), rooms: new Map(), said, guessed, notKept: seated.notKept }
 }
 

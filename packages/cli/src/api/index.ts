@@ -27,6 +27,7 @@ import { surveyPlan } from '../quantities/survey'
 import { addOpening as addOpeningPatch, type AddOpeningRequest } from '../edit/addOpening'
 import { addRoom as addRoomPatch, type AddRoomRequest } from '../edit/addRoom'
 import { changeOpening as changeOpeningPatch, moveRoomSide as moveRoomSidePatch, type OpeningChangeRequest } from '../edit/edits'
+import { onlyThisRoom } from '../edit/jog'
 import { mergeRooms as mergeRoomsPatch, type MergeRequest } from '../edit/merge'
 import { moveParts as movePartsPatch, type MoveRequest } from '../edit/move'
 import { renameRoom as renameRoomPatch } from '../edit/rename'
@@ -227,9 +228,10 @@ export function renameRoom(plan: PlanInput, request: { readonly room: string } &
   return changeInMemory(plan, {}, (survey) => renameRoomPatch(survey, roomArg(survey.plan, room), rest))
 }
 
-/** Moves one side of a room out (a positive `by`, in metres) or in, as `grid_move_room_side`. */
-export function moveRoomSide(plan: PlanInput, request: { readonly room: string; readonly side: string; readonly by: number } & ChangeOptions): Changed | Refused {
-  return changeInMemory(plan, { correction: request.correction }, (survey) => moveRoomSidePatch(survey, roomArg(survey.plan, request.room), request.side, request.by))
+/** Moves one side of a room out (a positive `by`, in metres) or in, as `grid_move_room_side`; CMD-93: `only` moves just the room's part of the wall. */
+export function moveRoomSide(plan: PlanInput, request: { readonly room: string; readonly side: string; readonly by: number; readonly only?: boolean } & ChangeOptions): Changed | Refused {
+  return changeInMemory(plan, { correction: request.correction }, (survey) =>
+    request.only === true ? onlyThisRoom(survey, roomArg(survey.plan, request.room), request.side)(request.by) : moveRoomSidePatch(survey, roomArg(survey.plan, request.room), request.side, request.by))
 }
 
 /** Changes a door or window, or takes it out, as `grid_change_opening`. */

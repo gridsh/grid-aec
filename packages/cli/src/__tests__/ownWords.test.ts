@@ -701,7 +701,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-125: two more, grid_export's profile and seats.
   // WRT-100: one more, the dry run's closing line.
   // VEW-122: two more, grid_sheet's view and its refusal beside floor.
-  'packages/cli/src/mcp/writeTools.ts': [244, 'tools'],
+  // CMD-93: one more, grid_move_room_side's only.
+  'packages/cli/src/mcp/writeTools.ts': [245, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   // WRT-100: dry_run's one description.
   'packages/cli/src/mcp/dryRun.ts': [1, 'tools'],
@@ -940,7 +941,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-117: three more, what doorApproachReach decides.
   // CMD-89: six more, what compareResize and comparePlace decide.
   // CMD-95: four more, what describeGroupLeast and describeCentreEven decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [744, 'developer'],
+  // CMD-93: two more, what cutPieceShortest decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [746, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

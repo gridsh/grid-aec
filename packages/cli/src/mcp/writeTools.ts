@@ -1057,7 +1057,7 @@ const moveSideTool: GridTool = {
   description:
     'Use this when the person asks to make a room deeper or wider by moving one of its walls, or to build out: "go out 3 m at the back, full width", "make the kitchen 1 m longer", "bring the bedroom wall in 0.5 m". '
     + 'It moves the wall on the named side of the room straight out (a positive distance) or in (negative), or to give the room an inside size (to: "the kitchen 4 m deep"); walls that end on it follow, and its doors and windows move with it. Doors and windows on the walls that grow keep their anchor or their place in the building, and a door that would end up between other rooms follows the wall where it can. It answers with every room whose area changed, what it guessed and what it could not keep. A move that would leave the drawing with a new problem is refused with the largest move that way that fits; call again with that by. '
-    + 'Name the side as rooms text does: north (the top of the drawing), east, south, west, or ne, nw, se, sw for an angled side such as a chamfer; east.2 when more than one side faces east; a wall id on the room\'s outline; or facing <room> for the side it shares with that room. A side at an angle moves along its own normal, and walls that meet it at an angle keep their direction. A name the room has no side for is refused with its sides listed. Do not use to add a separate room or to split one. In a plan with phases the change is building work; pass correction to fix the survey instead (grid_start_works and grid_set_phase set phases). It replaces the plan file unless out is given. Lengths are metres, or text with their unit (12\'6", 360 cm).',
+    + 'Name the side as rooms text does: north (the top of the drawing), east, south, west, or ne, nw, se, sw for an angled side such as a chamfer; east.2 when more than one side faces east; a wall id on the room\'s outline; or facing <room> for the side it shares with that room. A side at an angle moves along its own normal, and walls that meet it at an angle keep their direction. Where the side\'s wall runs on along other rooms on the same side, they move with it unless only is true, which moves just this room\'s part and leaves a jog in the wall. A name the room has no side for is refused with its sides listed. Do not use to add a separate room or to split one. In a plan with phases the change is building work; pass correction to fix the survey instead (grid_start_works and grid_set_phase set phases). It replaces the plan file unless out is given. Lengths are metres, or text with their unit (12\'6", 360 cm).',
   args: {
     plan: PLAN_ARG,
     decimal: DECIMAL_IN_ARG,
@@ -1065,6 +1065,7 @@ const moveSideTool: GridTool = {
     side: { type: 'string', required: true, maxLength: 200, description: 'Which side of the room, as rooms text names it: north (the top of the drawing), east, south, west; ne, nw, se or sw for an angled side; east.2 for the second of two facing east; a wall id; or facing <room>.', examples: ['north', 'se', 'facing hall'] },
     by: { type: 'number', length: true, description: 'Metres to move it: positive makes the room bigger, negative smaller. Pass by or to.', examples: [3, -0.5], minimum: -50, maximum: 50 },
     to: { type: 'number', length: true, description: 'The room\'s inside size across that side after the move, in metres: its depth for north or south, its width for east or west, its size along the normal of an angled side. Pass by or to.', examples: [4, 3.2], minimum: NARROWEST_ACROSS, maximum: 100 },
+    only: { type: 'boolean', description: 'true to move only this room\'s part of a wall it shares with other rooms on the same side (the kitchen\'s part of a wall that runs on along the hall): the wall is cut where the side ends and the wall there closes the step, a jog. Left out, the whole wall moves and those rooms grow or shrink with it, as the answer says.', examples: [true] },
     correction: CORRECTION_ARG,
     out: OUT_ARG,
   },
@@ -1078,13 +1079,14 @@ const moveSideTool: GridTool = {
       const room = survey.byId.get(id)
       if (!room || room.polygon.length < 3) throw new EditRefused('That room has no outline Grid can measure; grid_check says why.')
       const side = args['side'] as string
-      if (args['to'] === undefined) return sideMoveThatFits(survey, id, side, args['by'] as number, problemsOf)
+      const only = args['only'] === true
+      if (args['to'] === undefined) return sideMoveThatFits(survey, id, side, args['by'] as number, problemsOf, only)
       const found = roomSide(survey, id, side)
       const now = insideAcross(survey, id, found.out)
       const by = (args['to'] as number) - now
       const across = found.cardinal === 'north' || found.cardinal === 'south' ? 'depth (north-south)' : found.cardinal !== null ? 'width (east-west)' : english(sentence('edit.side.across', { side: found.called }))
       if (Math.abs(by) < 0.0005) throw new EditRefused(`${JSON.stringify(room.facts.name)} is ${now.toFixed(2)} m inside already, its ${across}.`)
-      const patch = sideMoveThatFits(survey, id, side, by, problemsOf)
+      const patch = sideMoveThatFits(survey, id, side, by, problemsOf, only)
       return { ...patch, said: [`${JSON.stringify(room.facts.name)}: inside ${across} ${now.toFixed(2)} → ${(args['to'] as number).toFixed(2)} m.`, ...patch.said] }
     })
   },
