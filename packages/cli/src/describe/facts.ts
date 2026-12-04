@@ -7,9 +7,11 @@
  * check reads it, without the parts the drawing's checks reject. Nothing here is guessed
  * from a name: a room is a bedroom only when its `use` says so.
  */
+import { baySizes } from './grouped'
 import {
   columnDepth,
   planBayCounts,
+  baysOnFloor,
   rampsOnFloor,
   columnRoom,
   roomColumnArea,
@@ -195,7 +197,7 @@ export interface FloorFacts {
   /** CNT-16: the columns standing on this floor, in plan order. Left out on a plan with none. */
   readonly columns?: readonly ColumnFacts[]
   /** CNT-19: the parking bays on this floor, counted. Left out on a plan with none. */
-  readonly bays?: { readonly count: number; readonly numbers: readonly string[]; readonly unnumbered: number; readonly kinds?: readonly { readonly kind: string; readonly count: number }[] }
+  readonly bays?: { readonly count: number; readonly numbers: readonly string[]; readonly unnumbered: number; readonly kinds?: readonly { readonly kind: string; readonly count: number }[]; /** CMD-95: the bays counted by size across and along, the most first. */ readonly sizes?: readonly { readonly width: number; readonly length: number; readonly count: number }[] }
   /** CNT-19: the ramps that start or end on this floor, in plan order. Left out on a plan with none. */
   readonly ramps?: readonly RampFacts[]
   /** ARE-82: how far its floor is below the ground round it, from the lowest to the highest ground; left out on a floor not below the ground. */
@@ -670,7 +672,7 @@ function floorFacts(plan: FloorPlan, floor: Floor, named: boolean): FloorFacts {
 /** CNT-19: a floor's bays, counted: none on a floor with none. */
 function bayFacts(storey: FloorPlan, floorId: string): NonNullable<FloorFacts['bays']> {
   const found = planBayCounts(storey).find((count) => count.floor === floorId)
-  return found === undefined ? { count: 0, numbers: [], unnumbered: 0 } : { count: found.count, numbers: [...found.numbers], unnumbered: found.unnumbered, ...(found.kinds === undefined ? {} : { kinds: found.kinds }) }
+  return found === undefined ? { count: 0, numbers: [], unnumbered: 0 } : { count: found.count, numbers: [...found.numbers], unnumbered: found.unnumbered, ...(found.kinds === undefined ? {} : { kinds: found.kinds }), sizes: baySizes(baysOnFloor(storey, floorId)) }
 }
 
 /** CNT-16: the columns a floor's slice holds that are drawn, each with the room it stands in. */

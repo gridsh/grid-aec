@@ -3377,6 +3377,24 @@ export const TOLERANCES = {
       'last.',
     basis: own
   },
+  describeGroupLeast: {
+    kind: 'limit',
+    value: 4,
+    unit: 'count',
+    decides:
+      'The fewest parts alike (doors, windows, columns) that a description says as one group, ' +
+      '"60 doors 3 m wide", and not one by one (CMD-95).',
+    basis: own
+  },
+  describeCentreEven: {
+    kind: 'tolerance',
+    value: 0.02,
+    unit: 'm',
+    decides:
+      'How far the gaps between the centres of a group of parts may differ and the group still be ' +
+      'described as evenly spaced (CMD-95).',
+    basis: own
+  },
   overlapGrids: {
     kind: 'arithmetic',
     values: [0, 1e-9, 1e-7, 1e-6],

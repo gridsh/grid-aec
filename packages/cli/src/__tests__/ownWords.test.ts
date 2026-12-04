@@ -939,7 +939,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-115: four more, what the aisle tolerances decide.
   // CMD-117: three more, what doorApproachReach decides.
   // CMD-89: six more, what compareResize and comparePlace decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [740, 'developer'],
+  // CMD-95: four more, what describeGroupLeast and describeCentreEven decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [744, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

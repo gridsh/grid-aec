@@ -380,3 +380,5 @@ is not asked whether it was typed in feet.
 | `markReach` | limit | 0.3 m | How near a line, an arrow or a note the person draws on the preview must come to a wall, a door, a window, an opening or an item for the mark to be about it (CMD-133) |
 | `askStep` | limit | 0.1 m | The step a move the person asks for by dragging a part in the preview is rounded to; a drag that rounds to nothing asks for nothing (CMD-134) |
 | `ceilingBoard` | limit | 0.02 m | How thick a ceiling is drawn, in a section and in the IFC: a thin board over the room, its underside at the ceiling's height; the plan states no ceiling build-up (SHT-54) |
+| `describeGroupLeast` | limit | 4 count | The fewest parts alike (doors, windows, columns) that a description says as one group, "60 doors 3 m wide", and not one by one (CMD-95) |
+| `describeCentreEven` | tolerance | 0.02 m | How far the gaps between the centres of a group of parts may differ and the group still be described as evenly spaced (CMD-95) |
