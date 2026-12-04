@@ -3,7 +3,8 @@
  * with the curved room's straight stretch and the polygon that shares the curved wall; rooms that
  * share the curve, or stand along the straight stretch, are written as before. WRT-117: a room
  * exactly as long as a rounded corner's straight stretch shares it; one just over is refused.
- * WRT-118: so does one beside a tight corner, a radius under twice the outside wall.
+ * WRT-118: so does one beside a tight corner, a radius under twice the outside wall. WRT-119: and
+ * one tighter than the outside wall is thick, where the curve's pieces are shorter than the wall.
  */
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan } from '../../types/floorplan'
@@ -138,5 +139,28 @@ describe('a room exactly as long as a tight rounded corner\'s straight stretch (
     writes(`${rounded(0.25, 'outside 0.2 inside 0.1')}${southOf(0.25, 0.1)}`)
     // Its curved wall once took the id of a piece of the curve left as it was (`rooms/duplicate-id`).
     writes(`${rounded(0.3, 'outside 0.2 inside 0.1')}${southOf(0.3, 0.1)}`)
+  })
+})
+
+describe('a room exactly as long as a rounded corner\'s straight stretch, the radius at most the outside wall (WRT-119)', () => {
+  it('shares it where the curve\'s pieces are shorter than the wall is thick, the curve one curved wall', () => {
+    const cases: Array<[number, string, 'E' | 'S', number]> = [
+      [0.05, 'outside 0.3 inside 0.1', 'E', 0.1],
+      [0.3, 'outside 0.5 inside 0.2', 'E', 0.2],
+      [0.3, 'outside 0.5 inside 0.2', 'S', 0.2],
+      [0.2, 'outside 0.2 inside 0.1', 'E', 0.1],
+      [0.2, 'outside 0.2 inside 0.1', 'S', 0.1],
+    ]
+    for (const [r, walls, side, gap] of cases) {
+      const room = (past: number): string => (side === 'E' ? eastOf(r, past) : southOf(r, gap, past))
+      writes(`${rounded(r, walls)}${room(0)}`)
+      refused(`${rounded(r, walls)}${room(0.01)}`)
+    }
+    // Each corner's pieces are joined into one curved wall: no piece is left as a straight wall.
+    const plan = parseFloorPlan(compileRoomsText(`${rounded(0.2, 'outside 0.2 inside 0.1')}${eastOf(0.2)}`).plan)
+    const inCorner = (p: readonly number[]): boolean => p[0]! > 5.7 && p[0]! < 6.2 && p[1]! > 5.7
+    const ne = plan.walls.filter((w) => inCorner(w.start) && inCorner(w.end))
+    expect(ne).toHaveLength(1)
+    expect(ne[0]!.arc).toBeDefined()
   })
 })

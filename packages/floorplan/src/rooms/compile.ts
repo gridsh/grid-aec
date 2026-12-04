@@ -5534,6 +5534,17 @@ class Compiler {
     // WRT-117: the walls that are pieces of a room's curve, joined into curved walls by `curveWalls`.
     const curvePiece = (e: Edge | undefined): boolean => e !== undefined && curveOfPiece(e.room.curves, e.p, e.q) !== null
     const onCurve = new Set(walls.filter((w) => w.raws.every((r) => r.sides.every(([idx]) => curvePiece(edges[idx])))))
+    // WRT-119: the centre of the curve each of them is a piece of.
+    const centreOf = new Map<DerivedWall, P>()
+    for (const w of onCurve) {
+      const e = edges[w.raws[0]!.sides[0]![0]]
+      const curve = e === undefined ? null : curveOfPiece(e.room.curves, e.p, e.q)
+      if (curve !== null) centreOf.set(w, curve.c)
+    }
+    const sameCurve = (w: DerivedWall, o: DerivedWall): boolean => {
+      const [a, b] = [centreOf.get(w), centreOf.get(o)]
+      return a !== undefined && b !== undefined && norm(sub(a, b)) <= eps()
+    }
     for (const w of walls) {
       const ends: P[] = []
       const mine = roomsOf(w)
@@ -5589,6 +5600,20 @@ class Compiler {
         // of its own rooms: where a room stands over the next one's wall, its own walls still meet
         // at its corner.
         type Hit = (typeof met)[number]
+        // WRT-119: a piece of a curve with the next piece of its curve beyond its end ends where
+        // the two meet, before a straight wall whose line crosses it nearer: the outside wall of a
+        // room along a rounded corner's straight stretch, ending against the curve. Cut there, the
+        // piece would stop short of the next one's start, the curve would break in two, and round
+        // a corner tighter than its wall is thick the room's outline would cross itself. That
+        // wall's end is joined to the curve by `curveWalls`.
+        if (onCurve.has(w)) {
+          const len = w.hi - w.lo
+          const next = met.filter((h) => sameCurve(w, h.o) && h.tau > -len / 2 && holds(h)).sort((p, q) => Math.abs(p.tau) - Math.abs(q.tau))[0]
+          if (next !== undefined) {
+            ends.push(next.x)
+            continue
+          }
+        }
         const solid = (h: Hit): boolean => holds(h) && !h.o.virtual
         const own = (h: Hit): boolean => solid(h) && [...roomsOf(h.o)].some((room) => mine.has(room))
         const rank = (h: Hit): number => (holds(h) ? 2 : 0) + (solid(h) ? 1 : 0)
