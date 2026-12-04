@@ -57,6 +57,7 @@ import { doorClearanceOf, doorLeavesSaid, doorWidthFor, DOOR_MEASURE_NAMES, type
 import { liftCarAsked, liftCarFigure, liftRides, liftRideSaid, type AccessLift, type LiftCarFigure } from './lifts'
 // CMD-117: door approaches, corridors with their doors open and doors in series.
 import { doorApproaches, doorApproachLines, type DoorApproachData } from './doorApproach'
+import { figureShortfalls, isShort, type Shortfall } from './shortfalls'
 
 const q = (text: string): string => JSON.stringify(text)
 
@@ -526,6 +527,8 @@ export interface AccessData {
   readonly corridorsOpen: DoorApproachData['corridorsOpen']
   /** CMD-117: two doors facing each other across a room, the depth between them. */
   readonly inSeries: DoorApproachData['inSeries']
+  /** ARE-123: what falls short of the person's own figures, read from the brief's lines (`shortfalls.ts`). */
+  readonly shortfalls: readonly Shortfall[]
 }
 
 export interface AccessAnswer {
@@ -672,6 +675,13 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
   const rooms = survey.rooms.filter((r) => inScope.has(r.facts.id) && measurable(r))
   const onWays = new Set(ways.flatMap((w) => w.legs.flatMap((l) => l.vias.map((v) => v.via))))
 
+  // ARE-123: the one verdict on the person's figures is the brief's. A number under one of them that
+  // the brief's lines do not hold short (a part outside the rooms or routes the figure is for, a
+  // turning circle the brief measures in the empty room) is not set against it here.
+  const shortfalls = figureShortfalls(survey.plan, figures.yours, survey)
+  const agreed = (list: readonly Against[], figure: FigureName, part: string): Against[] =>
+    list.filter((a) => a.figure.from !== 'yours' || !a.short || isShort(shortfalls, figure, part))
+
   // Doors: every door and doorless opening of a room measured, and every one on a way.
   const doors: AccessDoor[] = []
   for (const floor of survey.facts.floors) {
@@ -684,7 +694,7 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
       const isEntrance = entrance?.doors.includes(opening.id) === true
       // ARE-27: the person's figure against the width it is for (clear unless the brief says leaf or hole), as the brief sets it.
       const measure = doorMeasureOf(figures)
-      const yours = least(doorWidthFor(d, measure), yoursFor(figures, 'door_width')).map((a) => ({ ...a, measure }))
+      const yours = agreed(least(doorWidthFor(d, measure), yoursFor(figures, 'door_width')), 'door_width', opening.id).map((a) => ({ ...a, measure }))
       const against = [
         ...yours,
         ...(isEntrance ? least(d.clear, codeFor(figures, ACCESS_CODE_FIGURES.entranceDoor)) : []),
@@ -700,13 +710,13 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
     if (room.facts.use === 'corridor') {
       const found = corridorNarrowest(room, blocks)
       const against = [
-        ...least(found.narrowest ?? found.widest, yoursFor(figures, 'corridor_width')),
+        ...agreed(least(found.narrowest ?? found.widest, yoursFor(figures, 'corridor_width')), 'corridor_width', room.facts.id),
         ...least(found.narrowest ?? found.widest, codeFor(figures, ACCESS_CODE_FIGURES.corridor)),
       ]
       corridors.push({ room: room.facts.id, ...found, against })
     }
     const circle = turningSpace(room.polygon, room.holes, blocks)
-    turning.push({ room: room.facts.id, diameter: circle.diameter, at: circle.at, against: least(circle.diameter, yoursFor(figures, 'turning_circle', room)) })
+    turning.push({ room: room.facts.id, diameter: circle.diameter, at: circle.at, against: agreed(least(circle.diameter, yoursFor(figures, 'turning_circle', room)), 'turning_circle', room.facts.id) })
   }
 
   // The words.
@@ -732,6 +742,7 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
       ? `Set against none of your own figures: ${brief === null ? 'no brief is kept beside the plan' : `the brief ${q(brief)} gives none`} (door_width, corridor_width, turning_circle, step, lift_car; grid_write_brief keeps them).`
       : `Set against ${YOUR_FIGURE}s, from the brief ${q(brief ?? '')}: ${yours.map((w) => `${w.figure} ${yourValue(w)}`).join(', ')}. They are yours, not a code's.`
   )
+  if (figures.yours.length > 0) lines.push(say('en', 'shortfall.count', { count: shortfalls.length }))
   lines.push(
     codeUsed.length === 0
       ? 'No figure from a code is used: none that Grid holds for these measures has been confirmed by a named person against its source.'
@@ -821,6 +832,7 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
       },
       notLookedAt: NOT_LOOKED_AT,
       ...approach,
+      shortfalls,
     },
   }
 }

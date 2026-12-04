@@ -469,7 +469,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-108: four more, grid_describe's floors and its refusals, grid_areas' floors with by=type.
   // LVL-55: fourteen more, grid_schedule of=lifts' argument, refusals and answer.
   // CNT-69: one more, the description of a hollow's water in grid_takeoff.
-  'packages/cli/src/mcp/readTools.ts': [521, 'tools'],
+  // ARE-123: one more, grid_measure's against.
+  'packages/cli/src/mcp/readTools.ts': [522, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   'packages/cli/src/mcp/sharedBriefAnswer.ts': [16, 'tools'],
   // VEW-85: grid_view kind=site's answer.
