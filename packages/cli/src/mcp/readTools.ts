@@ -296,6 +296,27 @@ const FORMAT_ARG: ArgSpec = {
   examples: ['text', 'csv'],
 }
 
+/** CMD-108: the argument for a list of floors, each by id, name or level as `floor` takes one. */
+const FLOORS_ARG: ArgSpec = {
+  type: 'array',
+  description: 'Several floors at once, each as floor takes one (an id, a name, a level): only those floors. Use it to read the typical floors of a tall building together. Every floor when left out; not with floor.',
+  examples: [['l04', 'l05'], ['ground', 'first']],
+  items: { maxLength: 80 },
+  minItems: 1,
+  maxItems: 100,
+}
+
+/** CMD-108: the floors a call asked for, as the plan's ids in the plan's order; undefined when it asked for none. */
+function floorsAsked(plan: FloorPlan, floor: unknown, floors: unknown): string[] | undefined {
+  if (floor !== undefined && floors !== undefined) throw new ToolRefusal('Give floor or floors, not both.')
+  if (floors === undefined) {
+    const one = floorArg(plan, floor)
+    return one === undefined ? undefined : [one]
+  }
+  const ids = new Set((floors as unknown[]).map((entry) => floorArg(plan, entry)!))
+  return planFloors(plan).map((f) => f.id).filter((id) => ids.has(id))
+}
+
 function load(context: ToolContext, plan: unknown, floor?: unknown, state?: unknown): { survey: Survey; floor: string | undefined; file: string; stated: FloorPlan; asRead: FloorPlan } {
   const { loaded: read, file } = readPlan(context, plan)
   // ARE-75: before or after the work, the plan as it stands then.
@@ -529,6 +550,7 @@ const areasTool: GridTool = {
   args: {
     plan: PLAN_ARG,
     floor: FLOOR_ARG,
+    floors: FLOORS_ARG,
     outside_rooms: {
       type: 'array',
       description: 'Room ids to list apart and leave out of the net and gross internal areas, such as a balcony.',
@@ -647,6 +669,9 @@ const areasTool: GridTool = {
   }), ['grouped', 'flats', 'notInFlats', 'notInFlatsToPartyWalls', 'stairs', 'buildings', 'fixtures', 'free', 'outdoor', 'apart', 'partial', 'byRoomType', 'byTenure', 'people', 'state', 'work', 'local', 'areaTable', 'frenchAreas', 'byType', 'byTypeRule']),
   run(args, context) {
     const { survey, floor, file, stated, asRead } = load(context, args['plan'], args['floor'], args['state'])
+    // CMD-108: a list of floors, or the one floor; both together are refused.
+    const floorList = floorsAsked(survey.plan, args['floor'], args['floors'])
+    if (floorList !== undefined && floorList.length > 1 && args['by'] === 'type') throw new ToolRefusal('by=type reads one floor at a time: give one floor, or leave floors out.')
     const outside = (args['outside_rooms'] as string[] | undefined) ?? []
     for (const id of outside) roomArg(survey.plan, id, 'outside_rooms item')
     const apart = (args['apart_rooms'] as string[] | undefined) ?? []
@@ -665,7 +690,7 @@ const areasTool: GridTool = {
     const outdoorRules = args['outdoor_rules'] as OutdoorRules | undefined
     const request: AreasRequest = {
       outside: new Set(outside),
-      ...(floor === undefined ? {} : { floors: [floor] }),
+      ...(floorList === undefined ? {} : { floors: floorList }),
       ...(country === undefined ? {} : { country }),
       ...(gross === undefined ? {} : { gross }),
       ...(outdoorRules === undefined ? {} : { outdoorWeights: outdoorRules }),
@@ -4203,7 +4228,8 @@ const describeTool: GridTool = {
     as: { type: 'string', enum: ['rooms'], description: 'rooms: the plan as rooms text, to change and write again with grid_write_rooms. Takes no length or for.', examples: ['rooms'] },
     // CMD-47: one building of a plan of many, as rooms text of its own.
     building: { type: 'string', id: true, description: 'With as=rooms: one building of the plan, by id: its floors and parts only, as rooms text to change and write again with grid_write_building. The whole plan when left out.', examples: ['villa-3'] },
-    floor: { ...FLOOR_ARG, description: 'For length=walk: the floor to walk. Every floor when left out, a floor laid out like an earlier one said once. With as=rooms: that floor\'s rooms text only, after the lines before the first floor.' },
+    floor: { ...FLOOR_ARG, description: 'Only this floor, with every length: line, rooms and walls describe it alone, walk walks it. Every floor when left out, a floor laid out like an earlier one said once. With as=rooms: that floor\'s rooms text only, after the lines before the first floor.' },
+    floors: FLOORS_ARG,
     // WRT-110: one room's lines of the rooms text, to change and give back with mode=patch.
     room: { type: 'string', id: true, description: 'With as=rooms: the lines of the rooms text that name this room (its room line, the doors and windows in it, the walls between), with its floor line, to change and give back to grid_write_rooms with mode=patch.', examples: ['kitchen'] },
     pictures: { type: 'boolean', description: 'For length=walk: true to add a picture at eye height from each doorway, looking ahead, in the order of the walk. false when left out.', examples: [true, false] },
@@ -4213,8 +4239,9 @@ const describeTool: GridTool = {
   // WRT-110: as=rooms gives its text as the answer's text only, and the floors it holds as data.
   outputSchema: objectSchema({ length: { type: ['string', 'null'] }, for: { type: ['string', 'null'] }, as: { type: ['string', 'null'] }, text: STRING, pictures: { type: 'array' }, brief: { type: 'object' }, floors: listSchema(objectSchema({ floor: NULLABLE_STRING, rooms: NUMBER, lines: NUMBER })), lines: NUMBER }, ['length', 'for', 'as']),
   async run(args, context) {
-    if (args['as'] !== undefined && (args['length'] !== undefined || args['for'] !== undefined || args['pictures'] !== undefined)) {
-      throw new ToolRefusal('as=rooms reads the plan back as rooms text, which has no length or for: leave them out.')
+    // CMD-108: floor goes with as=rooms (WRT-110), a list of floors does not.
+    if (args['as'] !== undefined && (args['length'] !== undefined || args['for'] !== undefined || args['floors'] !== undefined || args['pictures'] !== undefined)) {
+      throw new ToolRefusal('as=rooms reads the plan back as rooms text, which has no length, for or floors: leave them out.')
     }
     if (args['room'] !== undefined && args['as'] !== 'rooms') throw new ToolRefusal('room goes with as=rooms: it reads the lines of the rooms text that name one room.')
     const { loaded: asRead, project: briefProject, file: briefPlanFile } = readPlan(context, args['plan'])
@@ -4241,10 +4268,13 @@ const describeTool: GridTool = {
     const length = (args['length'] as (typeof DESCRIBE_LENGTHS)[number] | undefined) ?? 'rooms'
     const audience = (args['for'] as (typeof DESCRIBE_AUDIENCES)[number] | undefined) ?? 'agent'
     // A floor that is not there is refused first, naming the plan's floors (MS-19).
-    const floor = floorArg(loaded.plan, args['floor'])
-    if (length !== 'walk' && (args['floor'] !== undefined || args['pictures'] !== undefined)) {
-      throw new ToolRefusal(`${args['floor'] !== undefined ? 'floor' : 'pictures'} goes with length=walk only: length=${length} describes every floor and draws nothing.`)
+    const floorList = floorsAsked(loaded.plan, args['floor'], args['floors'])
+    if (args['pictures'] !== undefined && length !== 'walk') {
+      throw new ToolRefusal(`pictures goes with length=walk only: length=${length} describes the plan in words and draws nothing.`)
     }
+    // A walk takes the one floor; a list of floors is words only.
+    if (length === 'walk' && floorList !== undefined && floorList.length > 1) throw new ToolRefusal('length=walk walks one floor at a time: give one floor, or leave floors out.')
+    const floor = floorList?.[0]
     if (length === 'walk') {
       // VEW-9: the walk, and a picture from each doorway when asked, at most WALK_PICTURES_MAX.
       // MSG-11: in the language asked for; a picture is named in it too.
@@ -4264,11 +4294,11 @@ const describeTool: GridTool = {
     }
     // ARE-75: both, on a plan with phases, the building before the work and then after it.
     if (args['state'] === 'both' && planHasPhases(asRead.plan)) {
-      const each = (['before', 'after'] as const).map((state) => `${stateLine(asRead.plan, state, s)!}\n${describePlan(spokenPlan(loadedFor(asRead, state), language), length, audience, { language }).trimEnd()}`)
+      const each = (['before', 'after'] as const).map((state) => `${stateLine(asRead.plan, state, s)!}\n${describePlan(spokenPlan(loadedFor(asRead, state), language), length, audience, { language, floors: floorList }).trimEnd()}`)
       const text = [...each, ...briefOpenText(briefProject, briefPlanFile, read.plan)].join('\n\n')
       return { text, data: { length, for: audience, as: null, text, state: 'both', ...briefField } }
     }
-    const described = describePlan(loaded, length, audience, { language })
+    const described = describePlan(loaded, length, audience, { language, floors: floorList })
     // CMD-63: an agent's reading by room or by wall ends with what the take-off counts; a person's names no tool.
     const pointer = audience === 'agent' && length !== 'line' && length !== 'front' ? takeoffPointer(read.plan, undefined, args['state'], s) : []
     // ARE-110: the brief kept beside the plan, what it leaves open and the lines assumed.

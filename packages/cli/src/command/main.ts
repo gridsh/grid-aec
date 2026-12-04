@@ -600,7 +600,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
       io.stdout(describeWalk(survey, walk, audience, pictures, { language }))
       return EXIT_OK
     }
-    io.stdout(as === 'rooms' ? describeRooms(loaded, { language }) : describePlan(loaded, length, audience, { language }))
+    io.stdout(as === 'rooms' ? describeRooms(loaded, { language }) : describePlan(loaded, length, audience, { language, ...(request.floor === undefined ? {} : { floors: [floorOption(loaded.plan, request.floor)!] }) }))
     return EXIT_OK
   }
 

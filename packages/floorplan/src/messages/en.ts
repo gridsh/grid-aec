@@ -2934,6 +2934,7 @@ export const en = {
   'describe.unsaid.connect.some': 'how {floors} connect to the other floors (no stair joins them{stairs})',
   'describe.unsaid.stairs': '; {rooms} marked as a stair',
   'describe.unsaid.flats': 'which rooms make up each flat or home',
+  'describe.floors.only': 'Floors described: {floors}, of the plan\'s {count}.',
   'describe.heights': 'Heights: {parts}.',
   'describe.heights.at': '{what} at {value} m',
   'describe.heights.one': 'one',

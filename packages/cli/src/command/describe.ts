@@ -20,6 +20,7 @@ import { ownParts, planRevision, readRoomsText, withPlainIds } from '@ongrid/flo
 import { DESCRIBE_AUDIENCES, DESCRIBE_LENGTHS, describeText, type DescribeAudience, type DescribeLength, type Words } from '../describe/card'
 import { planFacts } from '../describe/facts'
 import { personFacing } from '../describe/facing'
+import { factsOnFloors } from '../describe/onFloors'
 import { personSite, placeLines } from '../describe/site'
 import { facingDescription } from '../quantities/facing'
 import { fixtureCountText, planFixtures, type Fixtures } from '../quantities/fixtures'
@@ -38,7 +39,7 @@ export const DESCRIBE_OPTIONS: OptionSpecs = {
   },
   '--floor': {
     takesValue: true,
-    help: 'With --length walk: walk only this floor (a floor id from the plan). Every floor when left out, a floor laid out like an earlier one said once.',
+    help: 'Describe or walk only this floor (a floor id from the plan). Every floor when left out, a floor laid out like an earlier one said once.',
   },
   '--pictures': {
     takesValue: true,
@@ -67,6 +68,8 @@ export interface DescribeRequest {
 }
 
 export interface DescribeOptions {
+  /** CMD-108: describe only these floors (ids already checked). Every floor when left out. */
+  readonly floors?: readonly string[] | undefined
   /** MSG-11: the language to write in, its messages loaded (`languageFor`). English when left out. */
   readonly language?: Language | undefined
 }
@@ -85,9 +88,9 @@ export function checkDescribeRequest(request: DescribeRequest): { length: Descri
     throw new UsageError(`--as ${as} reads the plan back as rooms text, which has no ${request.length !== undefined ? '--length' : '--for'}: leave it out.`)
   }
   const length = oneOf('--length', request.length, DESCRIBE_LENGTHS, 'rooms')
-  for (const [option, value] of [['--floor', request.floor], ['--pictures', request.pictures]] as const) {
-    if (value !== undefined && length !== 'walk') throw new UsageError(`${option} goes with --length walk only: ${request.as !== undefined ? '--as rooms reads back the whole plan' : `--length ${length} describes every floor and draws nothing`}.`)
-  }
+  // CMD-108: --floor takes every length of words; --as rooms reads back the whole plan, and --pictures draws from a walk.
+  if (request.floor !== undefined && request.as !== undefined) throw new UsageError('--floor goes with a --length: --as rooms reads back the whole plan.')
+  if (request.pictures !== undefined && length !== 'walk') throw new UsageError(`--pictures goes with --length walk only: ${request.as !== undefined ? '--as rooms reads back the whole plan' : `--length ${length} describes every floor and draws nothing`}.`)
   return {
     length,
     audience: oneOf('--for', request.for, DESCRIBE_AUDIENCES, 'person'),
@@ -118,6 +121,11 @@ export function describeRooms(loaded: LoadedPlan, options: DescribeOptions = {})
   return `# ${say(language, 'label')}\n${kept}# ${say(language, 'describe.rooms.plainIds', { list })}\n${based}`
 }
 
+/** The floors the plan has, for the line that says only some are described. */
+function planFloorCount(loaded: LoadedPlan): number {
+  return planFacts(loaded.plan).floors.length
+}
+
 /** The description, in the language of `options` (MSG-11; English when left out), ending in a new line. */
 export function describePlan(loaded: LoadedPlan, length: DescribeLength, audience: DescribeAudience, options: DescribeOptions = {}): string {
   const w: Words = { language: options.language ?? DEFAULT_LANGUAGE, options: { decimal: loaded.plan.display?.decimal } }
@@ -131,7 +139,9 @@ export function describePlan(loaded: LoadedPlan, length: DescribeLength, audienc
     const { survey, walk } = walkOf(loaded)
     return `${say(w.language, 'label')}\n${frontText(survey, walk, w)}`
   }
-  return `${say(w.language, 'label')}\n${describeBody(loaded, length, audience, w)}`
+  // CMD-108: said first when only some floors are described, so no one takes them for the whole plan.
+  const only = options.floors === undefined ? '' : `${say(w.language, 'describe.floors.only', { floors: joined(options.floors, 'join.comma', 'join.and'), count: planFloorCount(loaded) })}\n`
+  return `${say(w.language, 'label')}\n${only}${describeBody(loaded, length, audience, w, options.floors)}`
 }
 
 /** VEW-9: the plan surveyed and walked, every floor or the one given (an id already checked). */
@@ -172,8 +182,9 @@ function personFixtures(counts: Fixtures['counts'], w: Words): string {
   ].join(' ')
 }
 
-function describeBody(loaded: LoadedPlan, length: DescribeLength, audience: DescribeAudience, w: Words): string {
-  const described = describeText(planFacts(loaded.plan), length, audience, w)
+function describeBody(loaded: LoadedPlan, length: DescribeLength, audience: DescribeAudience, w: Words, floors?: readonly string[]): string {
+  const facts = planFacts(loaded.plan)
+  const described = describeText(floors === undefined ? facts : factsOnFloors(facts, floors), length, audience, w)
   // CNT-3: north, the ways the rooms face and the front, on the longer descriptions of a plan
   // that states any of them.
   // BRF-3: and the plot, its coverage and the edge the building comes nearest. CNT-50: the
@@ -186,7 +197,7 @@ function describeBody(loaded: LoadedPlan, length: DescribeLength, audience: Desc
   const text = facing.length === 0 ? described : `${described.slice(0, close)}${facing.join('\n')}\n${gap}${described.slice(close)}`
   // CNT-12: the fixtures, counted, on the longer descriptions of a plan that has some.
   if (length === 'line' || (loaded.plan.items ?? []).length === 0) return text
-  const fixtures = planFixtures(loaded.plan)
+  const fixtures = planFixtures(loaded.plan, floors)
   if (fixtures.rows.length === 0) return text
   if (audience === 'person') return `${text}${personFixtures(fixtures.counts, w)}\n`
   const named = fixtures.rows.some((row) => row.group === 'point') ? 'Items' : fixtures.rows.some((row) => row.group === 'furniture') ? 'Fixtures and furniture' : 'Fixtures'

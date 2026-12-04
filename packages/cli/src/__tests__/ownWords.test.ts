@@ -62,7 +62,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/brief/wings.ts': [5, 'notYet'],
   // CMD-48: two more, the help and the refusal of --fail-on.
   'packages/cli/src/command/check.ts': [12, 'command'],
-  'packages/cli/src/command/describe.ts': [10, 'command'],
+  'packages/cli/src/command/describe.ts': [11, 'command'],
   // CMD-32: one fewer, --floor no longer needs --picture.
   // CMD-44: three more, the help of --to, --who and --note.
   // CMD-86: five more, the help of --against, --within, --layers and --units and their refusals.
@@ -443,7 +443,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-57: one more, grid_view's facade opening figures.
   // CMD-80: one more, grid_compare's description of the one brief.
   // CMD-80: grid_compare's one brief for every option: its argument, refusals and lines.
-  'packages/cli/src/mcp/readTools.ts': [502, 'tools'],
+  // CMD-108: four more, grid_describe's floors and its refusals, grid_areas' floors with by=type.
+  'packages/cli/src/mcp/readTools.ts': [506, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   'packages/cli/src/mcp/sharedBriefAnswer.ts': [16, 'tools'],
   // VEW-85: grid_view kind=site's answer.
