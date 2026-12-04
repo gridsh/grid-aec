@@ -244,7 +244,11 @@ describe('each install artefact installs and makes one call', () => {
       "const schema = (await import('ongrid/plan.schema.json', { with: { type: 'json' } })).default",
       'console.log(JSON.stringify({ names: Object.keys(grid).sort(), ok: written.ok, read: check.read, schema: schema.$schema }))',
     ].join('\n')
-    const { stdout } = run(process.execPath, ['--input-type=module', '--eval', program], installed)
+    // A file, not --eval: on Windows the command goes through cmd.exe, which ends the
+    // program at its first line break.
+    const script = join(installed, 'library-call.mjs')
+    writeFileSync(script, program)
+    const { stdout } = run(process.execPath, [script], installed)
     const said = JSON.parse(stdout) as { names: string[]; ok: boolean; read: boolean; schema: string }
     expect(said.names).toEqual(expect.arrayContaining(['checkPlan', 'compileRooms', 'mergeRooms', 'planAreas', 'planJsonSchema', 'planToSvg', 'readPlan']))
     expect(said).toMatchObject({ ok: true, read: true, schema: 'http://json-schema.org/draft-07/schema#' })
