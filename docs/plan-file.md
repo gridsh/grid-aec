@@ -2799,16 +2799,27 @@ fit-out --base <plan>`) starts one: a new plan naming the base, with the base's 
 ### Stages of the work
 
 Work done in several stages, one after another (a renovation in two phases, a campus built in
-three), is one plan with its stages kept beside it (CMD-82): `<plan>.stages.json`
-(`plan.stages.json` beside `plan.json`), written by `grid_set_stages` and never part of the plan
-file, so writing it changes neither the plan, its change log nor a version Grid keeps.
+three), is one plan with its stages in it (C39, CMD-82, CMD-138): `stages`, written by
+`grid_set_stages` as a change of the plan, so its change log holds it and `grid_undo` takes it
+back as it takes back any change.
 
 ```json
-{ "version": "1", "stages": [
-  { "id": "phase-1", "name": "Kitchen and dining", "start": "2027-03-01", "end": "2027-04-30", "builds": [], "removes": [] },
+"stages": [
+  { "id": "phase-1", "name": "Kitchen and dining", "start": "2027-03-01", "end": "2027-04-30" },
   { "id": "phase-2", "name": "Study", "start": "2027-05-01", "builds": ["wst", "study"], "removes": ["living-old"] }
-] }
+]
 ```
+
+Each stage has an `id` of its own and a `name`; `start`, `end`, `builds` and `removes` may be left
+out. A day is written `YYYY-MM-DD` and a stage may not end before it starts. Ids in `builds` and
+`removes` that are no wall, opening or room of the plan are named in the answers and read as
+nothing. Rooms text written over the plan keeps its stages, as it keeps every field it does not
+write.
+
+An older Grid kept the stages beside the plan, in `<plan>.stages.json` (`plan.stages.json` beside
+`plan.json`, the same stages with `"version": "1"` round them). A plan with no `stages` of its own
+is still read from that file; the next `grid_set_stages` moves them into the plan and leaves the
+file in place, no longer read, for the person to delete. A plan that has its own `stages` reads only those.
 
 The stages are in the order the work is done; each may give its `start` and `end` days. A wall,
 an opening or a room is built in the stage whose `builds` names it and taken out in the stage

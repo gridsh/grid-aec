@@ -2,8 +2,10 @@
  * CMD-82: the stages of the work on the refurbishment stand-in. Its phases are the first stage
  * (the kitchen and dining room made one); grid_set_stages files the study partition under the
  * second, which also takes the old living room out, and the old south window under the third.
+ * CMD-138 (C39): the stages are kept in the plan itself; a stage file an older Grid kept beside it
+ * is read until grid_set_stages moves it in.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { refurbishmentRaw } from '@ongrid/floorplan/test-support/phases'
@@ -38,8 +40,7 @@ describe('grid_set_stages and grid_stages (CMD-82)', () => {
     expect(await refused('grid_areas', { plan: 'refurb.json', stage: '2' })).toContain('no stages of work')
   })
 
-  it('keeps the stages beside the plan, never in it', async () => {
-    const plan = readFileSync(join(b.folder, 'refurb.json'), 'utf8')
+  it('keeps the stages in the plan, as a change of it', async () => {
     await ok('grid_set_stages', {
       plan: 'refurb.json',
       stages: [
@@ -50,10 +51,18 @@ describe('grid_set_stages and grid_stages (CMD-82)', () => {
     })
     await ok('grid_set_stages', { plan: 'refurb.json', stage: 'study', builds: ['wst', 'living', 'study'], removes: ['living-old'] })
     const reply = await ok('grid_set_stages', { plan: 'refurb.json', stage: '3', removes: ['win-south-old'] })
-    expect(reply.text).toContain('Kept 3 stages in refurb.stages.json; the plan is unchanged.')
-    expect(readFileSync(join(b.folder, 'refurb.json'), 'utf8')).toBe(plan)
-    expect(existsSync(join(b.folder, 'refurb.stages.json'))).toBe(true)
-    expect(existsSync(join(b.folder, 'refurb.history.jsonl'))).toBe(false)
+    expect(reply.text).toContain('Kept 3 stages of the work in the plan.')
+    expect(reply.data).toMatchObject({ kept: 'plan', file: 'refurb.json', written: 'refurb.json', moved: null })
+    const stated = JSON.parse(readFileSync(join(b.folder, 'refurb.json'), 'utf8')) as { stages: Record<string, unknown>[] }
+    expect(stated.stages).toEqual([
+      { id: 'kitchen', name: 'Kitchen and dining', start: '2027-03-01', end: '2027-04-30' },
+      { id: 'study', name: 'Study', start: '2027-05-01', builds: ['wst', 'living', 'study'], removes: ['living-old'] },
+      { id: 'windows', name: 'Windows', removes: ['win-south-old'] },
+    ])
+    expect(existsSync(join(b.folder, 'refurb.stages.json'))).toBe(false)
+    // Each write is a change in the plan's history, as every change is.
+    expect(readFileSync(join(b.folder, 'refurb.history.jsonl'), 'utf8').trim().split('\n')).toHaveLength(3)
+    expect((await ok('grid_stages', { plan: 'refurb.json' })).data).toMatchObject({ kept: 'plan', file: 'refurb.json' })
   })
 
   it('lists what each stage builds and takes out, and the area after each', async () => {
@@ -74,11 +83,11 @@ describe('grid_set_stages and grid_stages (CMD-82)', () => {
   })
 
   it('refuses an id the plan does not have, and a part taken out before it is built, writing nothing', async () => {
-    const before = readFileSync(join(b.folder, 'refurb.stages.json'), 'utf8')
+    const before = readFileSync(join(b.folder, 'refurb.json'), 'utf8')
     expect(await refused('grid_set_stages', { plan: 'refurb.json', stage: 'study', builds: ['nowhere'] })).toContain('has no wall, opening or room "nowhere"')
     expect(await refused('grid_set_stages', { plan: 'refurb.json', stage: 'kitchen', removes: ['wst'] })).toContain('before stage "study" builds it')
     expect(await refused('grid_set_stages', { plan: 'refurb.json', stage: 'garden', builds: ['wst'] })).toContain('There is no stage "garden"')
-    expect(readFileSync(join(b.folder, 'refurb.stages.json'), 'utf8')).toBe(before)
+    expect(readFileSync(join(b.folder, 'refurb.json'), 'utf8')).toBe(before)
   })
 })
 
@@ -129,5 +138,59 @@ describe('grid_diff stage (CMD-82)', () => {
 
   it('refuses stage with since', async () => {
     expect(await refused('grid_diff', { plan: 'refurb.json', stage: 'study', since: 'phase' })).toContain('leave out since, to and against')
+  })
+})
+
+describe('stages an older Grid kept beside the plan (CMD-138)', () => {
+  const older = {
+    version: '1',
+    stages: [
+      { id: 'kitchen', name: 'Kitchen and dining', builds: [], removes: [] },
+      { id: 'study', name: 'Study', builds: ['wst', 'living', 'study'], removes: ['living-old'] },
+    ],
+  }
+
+  it('reads them from the stage file while the plan has none, then moves them into the plan', async () => {
+    const b2 = bench({ 'old.json': refurbishmentRaw() })
+    try {
+      writeFileSync(join(b2.folder, 'old.stages.json'), `${JSON.stringify(older, null, 2)}\n`)
+      const listed = await b2.call('grid_stages', { plan: 'old.json' })
+      expect(listed.isError, listed.text).toBe(false)
+      expect(listed.data).toMatchObject({ kept: 'beside', file: 'old.stages.json' })
+      const areas = await b2.call('grid_areas', { plan: 'old.json', stage: 'study' })
+      expect(areas.isError, areas.text).toBe(false)
+      expect(roomIds(areas.data!)).toEqual(['bath', 'kitchen-dining', 'living', 'study'])
+
+      const set = await b2.call('grid_set_stages', { plan: 'old.json', stages: [{ id: 'kitchen', name: 'Kitchen and dining' }, { id: 'study', name: 'Study', start: '2027-05-01' }] })
+      expect(set.isError, set.text).toBe(false)
+      expect(set.text).toContain('The stages now live in the plan; old.stages.json beside it is no longer read and is left as it was, for you to delete.')
+      expect(set.data).toMatchObject({ kept: 'plan', moved: 'old.stages.json' })
+      // The person's file stays as it was; the plan's own stages are read from now on.
+      expect(JSON.parse(readFileSync(join(b2.folder, 'old.stages.json'), 'utf8'))).toEqual(older)
+      expect((await b2.call('grid_stages', { plan: 'old.json' })).data).toMatchObject({ kept: 'plan', file: 'old.json' })
+      const stated = JSON.parse(readFileSync(join(b2.folder, 'old.json'), 'utf8')) as { stages: { id: string; builds?: string[] }[] }
+      expect(stated.stages.map((s) => s.id)).toEqual(['kitchen', 'study'])
+      expect(stated.stages[1]!.builds).toEqual(['wst', 'living', 'study'])
+
+      // The change is undone as any change is: the plan without its stages.
+      const undone = await b2.call('grid_undo', { plan: 'old.json' })
+      expect(undone.isError, undone.text).toBe(false)
+      expect((JSON.parse(readFileSync(join(b2.folder, 'old.json'), 'utf8')) as Record<string, unknown>)['stages']).toBeUndefined()
+    } finally {
+      b2.close()
+    }
+  })
+
+  it('reads the plan\'s own stages over a stage file beside it', async () => {
+    const b3 = bench({ 'both.json': { ...refurbishmentRaw(), stages: [{ id: 'only', name: 'The one stage' }] } })
+    try {
+      writeFileSync(join(b3.folder, 'both.stages.json'), JSON.stringify(older))
+      const listed = await b3.call('grid_stages', { plan: 'both.json' })
+      expect(listed.isError, listed.text).toBe(false)
+      expect((listed.data!['stages'] as { id: string }[]).map((s) => s.id)).toEqual(['only'])
+      expect(listed.data).toMatchObject({ kept: 'plan', file: 'both.json' })
+    } finally {
+      b3.close()
+    }
   })
 })

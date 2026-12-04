@@ -529,6 +529,19 @@
  *   instead. One palette a field. A list that cannot be read is read as unstated, never refused.
  *   Optional and never defaulted: a plan with none draws exactly as before (version 1).
  *
+ * C39 · Stages of the work, kept in the plan (CMD-82, CMD-138)
+ *   A plan MAY list the stages its work is done in, in `stages`, in the order they are done: each
+ *   an `id`, a `name`, the days it `start`s and `end`s (`YYYY-MM-DD`) when known, and the walls,
+ *   openings and rooms it `builds` and `removes`, by id. Built on C16, never beside it: a part no
+ *   stage names keeps its phase as the first stage's work (no phase or `existing` stands from the
+ *   start and stays, `demolished` is taken out in the first stage, `new` is built in it), and an
+ *   opening stands only while its wall does. A part is built in one stage and taken out in one at
+ *   most, never before it is built; the stage reading refuses one that is not. Seen from one stage,
+ *   the plan is read with that stage's work as its phases. Two stages with one id, a day that is no
+ *   day and a stage that ends before it starts are refused; ids a stage names that are no wall,
+ *   opening or room are said and read as nothing, never refused. Optional and never defaulted: a
+ *   plan with none reads exactly as before (version 1).
+ *
  * C40 · A new wall that names the wall it replaces (CMD-139)
  *   A new wall (C16) MAY state `replaces`: the id of the wall it takes the place of, one that
  *   stands before the work and is demolished. The pair it states is read before any pairing by
@@ -3520,6 +3533,42 @@ export const UnitTypeSchema = z.object({
   own: idList('parts').optional(),
 })
 
+/** CMD-138 (C39): whether a day is written `YYYY-MM-DD` and is one (no 2027-02-30). */
+export function isWorkDay(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false
+  const at = new Date(`${text}T00:00:00Z`)
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === text
+}
+
+const workDay = () => z.string().refine(isWorkDay, { message: 'is not a day written YYYY-MM-DD' })
+
+/**
+ * CMD-138 (C39): one stage of the work: an id, a name, its start and end days when known, and the
+ * walls, openings and rooms it builds and takes out, by id. A stage that ends before it starts is
+ * refused. Optional and never defaulted (version 1).
+ */
+export const WorkStageSchema = z
+  .object({
+    id: text('id').pipe(z.string().min(1)),
+    name: text('name').pipe(z.string().refine((value) => value.trim().length > 0, { message: 'is blank: give the stage a name' })),
+    start: workDay().optional(),
+    end: workDay().optional(),
+    builds: idList('parts').optional(),
+    removes: idList('parts').optional(),
+  })
+  .superRefine((stage, ctx) => {
+    if (stage.start !== undefined && stage.end !== undefined && stage.end < stage.start) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['end'], message: `is before the stage's start (${stage.start})` })
+  })
+
+/** CMD-138 (C39): the stages in the order the work is done, each with an id of its own. */
+const workStages = parts(WorkStageSchema, 'stages').superRefine((list, ctx) => {
+  const ids = new Set<string>()
+  list.forEach((stage, i) => {
+    if (ids.has(stage.id)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [i, 'id'], message: 'is the id of another stage: give each its own' })
+    ids.add(stage.id)
+  })
+})
+
 /** CNT-15 (C24): the one word a wall type's height may be instead of metres: as high as a wall on its floor that states none. */
 export const WALL_TYPE_HEIGHTS = ['floor'] as const
 
@@ -4192,6 +4241,9 @@ export const FloorPlanFieldsSchema = z.object({
   // another (`FloorTypeSchema`, `UnitTypeSchema`). Optional and never defaulted (version 1).
   floorTypes: parts(FloorTypeSchema, 'floor types').optional(),
   unitTypes: parts(UnitTypeSchema, 'unit types').optional(),
+  // CMD-138 (C39): the stages of the work in order (`WorkStageSchema`), each naming the parts it
+  // builds and takes out. Optional and never defaulted (version 1).
+  stages: workStages.optional(),
   // CNT-6 (C23): the plan's buildings, each a named group of its own floors (`PlanBuildingSchema`),
   // and shapes drawn round it for context, in no measure (`ContextShapeSchema`). Optional and
   // never defaulted (version 1).
@@ -4372,6 +4424,7 @@ export type FlatType = z.infer<typeof FlatTypeSchema>
 export type Flat = z.infer<typeof FlatSchema>
 export type FloorType = z.infer<typeof FloorTypeSchema>
 export type UnitType = z.infer<typeof UnitTypeSchema>
+export type WorkStage = z.infer<typeof WorkStageSchema>
 export type UnitPlacement = z.infer<typeof UnitPlacementSchema>
 export type UnitMirror = (typeof UNIT_MIRRORS)[number]
 export type PlanBuilding = z.infer<typeof PlanBuildingSchema>

@@ -1,4 +1,8 @@
 /**
+ * CMD-138: the stages are the plan's own `stages` now (C39, `read.ts`); this file is read only for
+ * a plan that has none, until `grid_set_stages` moves its stages into the plan; the file is left in
+ * place and no longer read.
+ *
  * CMD-82: the stages of the work, kept beside the plan in a file of their own,
  * `<plan>.stages.json` (`plan.stages.json` beside `plan.json`), as the markers and the brief are
  * kept, read and written only through `fs/projectFiles.ts` and its atomic writer. Writing it

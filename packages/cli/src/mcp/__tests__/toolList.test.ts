@@ -184,6 +184,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * 100 more, to 36,300 (measured 36,269); areas fits (measured 8,553).
  * LVL-54 (an inclined lift and a stair-lift) and LVL-55 (grid_schedule of=lifts, the zoning table), merged one after the other:
  * edit 100 more, to 36,400 (measured 36,315); every tool fits (measured 66,888).
+ * batch-21: MEASURE-ME
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 66_900, view: 12_700, areas: 8_600, write: 10_700, edit: 36_400 }
 

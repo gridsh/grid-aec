@@ -110,6 +110,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C36 | A sloping ceiling | [A sloping ceiling](plan-file.md#a-sloping-ceiling) |
 | C37 | Ellipse and free-curve walls | [Ellipse and free-curve walls](plan-file.md#ellipse-and-free-curve-walls) |
 | C38 | The plan's own colours for a field | [The plan's own colours for a field](plan-file.md#the-plans-own-colours-for-a-field) |
+| C39 | Stages of the work, kept in the plan | [Stages of the work](plan-file.md#stages-of-the-work) |
 | C40 | A new wall that names the wall it replaces | [Existing, demolished and new](plan-file.md#existing-demolished-and-new) |
 
 The plan's whole structure, every field each part may hold, is the JSON Schema the build writes

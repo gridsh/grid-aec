@@ -476,8 +476,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/siteAnswer.ts': [21, 'tools'],
   // CMD-82: the stage argument, and the stages of the work set and listed.
   'packages/cli/src/mcp/stageArg.ts': [2, 'tools'],
-  'packages/cli/src/mcp/stagesTools.ts': [51, 'tools'],
   // SHT-45: grid_view kind=stack's answer.
+  'packages/cli/src/mcp/stagesTools.ts': [53, 'tools'],
   'packages/cli/src/mcp/stackAnswer.ts': [15, 'tools'],
   // ARE-75: the state argument the reading tools share, and grid_view's demolition and proposed plans.
   'packages/cli/src/mcp/stateArg.ts': [2, 'tools'],
@@ -793,7 +793,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-46: one fewer, the saved views are drawn on the client sheet.
   // CMD-124: a sweep's refusals of its rows and placeholders, answered to the agent.
   // VEW-139: one more, the plan's palettes not on the sheet.
-  'packages/cli/src/sheet/coverage.ts': [38, 'developer'],
+  'packages/cli/src/sheet/coverage.ts': [39, 'developer'],
   'packages/cli/src/sweep/template.ts': [12, 'agent'],
   // SHT-6: the refusal of a floor too large for the paper.
   'packages/cli/src/sheet/drawingSheet.ts': [3, 'command'],
@@ -1020,7 +1020,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-107: one more, a ramp's use.
   // LVL-57: three more, a ceiling's slope and a mark's at and height.
   // CMD-139: one more, a wall's replaces.
-  'packages/floorplan/src/types/planDescriptions.ts': [567, 'agent'],
+  'packages/floorplan/src/types/planDescriptions.ts': [573, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1043,7 +1043,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-139: two more, a palette's refusals (C38).
   // SHT-65: one more, a build-up layer's refusal.
   // LVL-57: two more, a sloping ceiling's marks at one point and in one line.
-  'packages/floorplan/src/types/floorplan.ts': [120, 'notYet'],
+  'packages/floorplan/src/types/floorplan.ts': [124, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],
@@ -1383,7 +1383,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and merged together, CNT-70 13: lights put in rooms (edit/lights.ts 13; grid_add_item's lights in mcp/itemTools.ts are
     // tools words, not counted here) and LVL-57 2: a sloping ceiling's refusals (types/floorplan.ts 118 -> 120): 3,156
     // (odd/tasks/CNT-70.md, odd/tasks/LVL-57.md).
-    expect(left).toBeLessThanOrEqual(3156)
+    // and CMD-138 4: the stages' refusals in the plan's schema (types/floorplan.ts 120 -> 124): 3,160 (odd/tasks/CMD-138.md).
+    expect(left).toBeLessThanOrEqual(3160)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
