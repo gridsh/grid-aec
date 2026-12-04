@@ -786,6 +786,23 @@ same plan file keeps the file's build-ups, and each wall and floor keeps the one
 with `buildup` lines replaces them. A wall type's build-up stays with the part types, which rooms
 text does not hold. `grid_set_buildups` writes the same into a plan already written.
 
+**A field's colours go both ways too** (WRT-121). The plan's own colours for a field ([the plan
+file](plan-file.md), C38, which `grid_set_colours` writes) are a line a field:
+
+```rooms
+colours use living "#c0392b", bedroom "#2e86c1", kitchen e67e22
+colours "Fire zone" "Zone A" "#112233", "Zone B" "#445566"
+```
+
+`colours <field> <value> <colour>, <value> <colour>, ...`: the field as `grid_fields` names it,
+then each value and its colour as a hex code, parted by commas. `#` starts a comment, so a colour
+goes in quotes or is written without its `#`; a field or value of more than one word goes in
+quotes, and words are kept as written. A value written twice in one line, or a field written on
+two lines (in any letter case), is refused. `grid describe --as rooms` writes every palette so,
+each word in quotes, last; a kept text written before the colours were set has the lines added
+at its end. A text with no `colours` line written over the same plan file keeps the file's
+colours; a text with `colours` lines replaces them.
+
 To try rooms text before writing it (to learn a line of the grammar, or to see what a change
 would do to the plan), add `--dry-run` (`dry_run=true` for `grid_write_rooms`) (CMD-54). Grid
 compiles the text against the plan as it is and answers as the write would, every problem of the

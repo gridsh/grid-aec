@@ -280,6 +280,8 @@
  *   buildup <id> ["<name>"] [walls <wall id> ...] [slabs <floor> ...] [roofs <floor> ...] layers <material> <t> [<kind>], ...
  *                                                      a build-up layer by layer and the walls, slabs and roofs
  *                                                      that name it (C35, WRT-120): `buildUps.ts`
+ *   colours <field> <value> <colour>, <value> <colour>, ...
+ *                                                      the plan's own colours for a field (C38, WRT-121): `palettes.ts`
  *
  *   pattern <id> in <room> <side>, [<n>] doors|windows|openings <w> x <h> [, sill <m>] [, every <m>] [, margins <m> [<m>]] [, <kind>] [, floors ...]
  *   raw pattern { ...Grid's own JSON... }             an opening pattern (LVL-8, C12) on a room's side
@@ -337,6 +339,7 @@ import { OVERALL_LINE_WORDS, OverallLines } from './overall'
 import { MARK_LINE_WORDS, MarkLines, takeMarkWords } from './marks'
 import { AccessibleLines, isAccessibleLine, takeAccessibleWord } from './accessible'
 import { BUILD_UP_LINE_WORDS, BuildUpLines } from './buildUps'
+import { PALETTE_LINE_WORDS, PaletteLines } from './palettes'
 import { BASE_LINE_WORDS, BaseLine, restOnBase, type BasePlan } from './base'
 import { edgeWords, mirroredSide, OPEN_SIDES, outdoorWordKind, outsideEdge, type EdgeWord } from './edges'
 import { countedLabel, hasLevelMark, withLevel } from './levels'
@@ -1358,6 +1361,8 @@ class Compiler {
   private readonly accessibleLines = new AccessibleLines<FloorDraft>()
   /** WRT-120: the plan's build-ups and the walls and floors that name them (`buildUps.ts`). */
   private readonly buildUpLines = new BuildUpLines()
+  /** WRT-121: the plan's own colours for a field (`palettes.ts`). */
+  private readonly paletteLines = new PaletteLines()
   /** WRT-97: the walls written by a face, by their record, set once every step has read their centre lines. */
   private readonly byFace = new WeakMap<WrittenWall, WallFace>()
   /** WRT-75: the base plan a fit-out names (`base.ts`). */
@@ -1778,6 +1783,8 @@ class Compiler {
     if (MARK_LINE_WORDS.includes(kw)) return this.markLines.read(t, at, this.plain, this.cur?.id ?? null)
     // WRT-120: a build-up (`buildUps.ts`), set on the walls and floors it names once the plan is written.
     if (BUILD_UP_LINE_WORDS.includes(kw)) return this.buildUpLines.read(this.lines[at - 1] ?? '', at, this.plain)
+    // WRT-121: a field's colours (`palettes.ts`), set on the plan once it is written.
+    if (PALETTE_LINE_WORDS.includes(kw)) return this.paletteLines.read(this.lines[at - 1] ?? '', at)
     // WRT-75: the base plan a fit-out is written on (`base.ts`).
     if (BASE_LINE_WORDS.includes(kw)) return this.baseLine.read(this.lines[at - 1] ?? '', at)
     // WRT-88: a bay window on a room's side (`bayWindows.ts`); a parking bay line never has 'in' after 'bay'.
@@ -1900,7 +1907,7 @@ class Compiler {
         this.stop(
           'rooms/syntax',
           at,
-          `line ${at}: '${kw}' is not a word this way of writing knows. A line starts with one of: plan, building, based, walls, walltype, sizes, doors, windows, floor, room, rooms, wall, door, window, opening, hatch, pattern, unit, flat, place, repeat, copy, rename, remove, raw, plot, site, street, setback, north, stair, item, row, base, bay, bays, ramp, note, tag, symbol, key, route, sketch, column, projection, taped, overall, mark, accessible, buildup, survey, rough.`
+          `line ${at}: '${kw}' is not a word this way of writing knows. A line starts with one of: plan, building, based, walls, walltype, sizes, doors, windows, floor, room, rooms, wall, door, window, opening, hatch, pattern, unit, flat, place, repeat, copy, rename, remove, raw, plot, site, street, setback, north, stair, item, row, base, bay, bays, ramp, note, tag, symbol, key, route, sketch, column, projection, taped, overall, mark, accessible, buildup, colours, survey, rough.`
         )
     }
   }
@@ -6868,6 +6875,8 @@ class Compiler {
     this.emitMarks(plan, idOf)
     // WRT-120: the build-ups, on the walls and floors as written.
     this.problems.push(...this.buildUpLines.finish(plan as unknown as Parameters<BuildUpLines['finish']>[0]))
+    // WRT-121: the field colours.
+    this.paletteLines.finish(plan as unknown as Parameters<PaletteLines['finish']>[0])
     // WRT-103: each overall line checked against the rows as drawn; nothing is kept from it.
     if (this.problems.length === 0) {
       const checked = this.overallLines.finish(safeParseFloorPlan(plan))

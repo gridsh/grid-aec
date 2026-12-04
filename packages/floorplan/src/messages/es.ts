@@ -3903,6 +3903,13 @@ export const es: Messages = {
   'rooms.buildUp.noPart': "Línea {line}: la composición '{id}' nombra {part} '{name}', que el plano no tiene.",
   'rooms.buildUp.noPart.nearest': "Línea {line}: la composición '{id}' nombra {part} '{name}', que el plano no tiene; '{nearest}' es lo más parecido que tiene.",
   'rooms.buildUp.partTwice': "Línea {line}: {part} '{name}' lo nombran la composición '{id}' y '{other}'; una parte tiene una sola composición.",
+  // WRT-121: los colores propios de un plano para un campo, escritos en texto de estancias (`rooms/palettes.ts`).
+  'rooms.palette.usage': 'Línea {line}: escriba {form}: el campo, y luego cada valor con su color como código hexadecimal, separados por comas.',
+  'rooms.palette.value': "Línea {line}: '{words}' no es un valor con su color: <valor> <color>, el color un código hexadecimal entre comillas (\"#c0392b\") o sin su # (c0392b).",
+  'rooms.palette.valueTwice': "Línea {line}: los colores de '{field}' nombran '{value}' dos veces; un valor tiene un solo color.",
+  'rooms.palette.schema': "Línea {line}: los colores de '{field}' no se leerían: {why}.",
+  'rooms.palette.twice': "Línea {line}: los colores de '{field}' también están escritos en la línea {first}; un campo tiene una sola línea de colores.",
+  'rooms.palette.most': 'Línea {line}: un plano guarda colores para {most} campos como mucho.',
   // WRT-107: lo que debe ser accesible, escrito en texto de estancias (`rooms/accessible.ts`).
   'rooms.accessible.atLine': 'Línea {line}: {said}',
   'rooms.accessible.usage': "escriba {form} para las estancias que deben ser accesibles, o {route} para un recorrido que debe serlo, desde la entrada cuando no se nombra estancia; o accessible al final de una línea room.",
