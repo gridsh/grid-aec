@@ -910,7 +910,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-125: three more, what seatBlockGap decides.
   // CMD-109: six more, what pierNarrowest and headClearance decide.
   // SHT-54: one more, what ceilingBoard decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [724, 'developer'],
+  // CMD-115: four more, what the aisle tolerances decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [728, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1320,6 +1321,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // sheet/sheetFile.ts 18 -> 19 over main's 3,038).
     // and SHT-40 3: draw's --state help and its two refusals (command/draw.ts 53 -> 56), and SHT-55 2: sheet.json's
     // page order refusals (types/sheet.ts 29 -> 31): 3,082 (odd/tasks/SHT-40.md, odd/tasks/SHT-55.md).
+    // and CMD-115 4: what the aisle tolerances decide (geometry/tolerances.ts 4), within the ceiling
+    // (odd/tasks/CMD-115.md).
     expect(left).toBeLessThanOrEqual(3082)
   })
 

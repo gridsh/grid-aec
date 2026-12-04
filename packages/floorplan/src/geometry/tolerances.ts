@@ -2663,6 +2663,34 @@ export const TOLERANCES = {
     value: 1.2,
     unit: 'm/s',
     decides: 'The walking speed a walk across the site is timed at when the call states none: Grid\'s own round figure for an unhurried walk, taken from no document, said as Grid\'s own wherever it is used (ARE-132).',
+
+  // ── The aisles between rows of items (CMD-115) ─────────────────────────────────────────────
+  aisleRowJoin: {
+    kind: 'tolerance',
+    value: 0.1,
+    unit: 'm',
+    decides: 'How far apart the ends of two items facing the same way, side by side, may stand and still be one row when the aisles between rows are measured; further apart they are two rows.',
+    basis: own
+  },
+  aisleRowLeast: {
+    kind: 'limit',
+    value: 2,
+    unit: 'm',
+    decides: 'How long one item standing alone must be to be a row of its own (a run of shelving) when the aisles between rows are measured; two or more items side by side are a row whatever their length.',
+    basis: own
+  },
+  aisleWidest: {
+    kind: 'limit',
+    value: 6,
+    unit: 'm',
+    decides: 'The widest gap, where two parallel rows of items come nearest, still measured as an aisle between them; further apart they are rows across a room from each other. Grid\'s own round figure for reading the drawing, not a size an aisle should be.',
+    basis: own
+  },
+  aisleSkew: {
+    kind: 'tolerance',
+    value: 0.0175,
+    unit: 'sine',
+    decides: 'Two items whose directions differ by less than this (the sine of about 1 degree) face the same way, and two rows run parallel, when the aisles between rows are measured.',
     basis: own
   },
   largeHallArea: {
