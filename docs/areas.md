@@ -50,42 +50,6 @@ each wall (ARE-39). A wall built as an outside wall (stated `exterior`) stays on
 wall, but it faces outside only where it has no room on one face: where rooms stand on both faces,
 as the old end wall of a building does once it is extended, its floor counts in gross internal area.
 
-### Living area under air and total under roof
-
-A home is often sold by the floor of the rooms that are heated or cooled. A room says whether it
-is with `conditioned` ([plan-file.md](plan-file.md)), or `conditioned` and `unconditioned` on its
-rooms text line, or `grid_rename_room` with `conditioned: true` or `false`. Unstated, a room is
-under air unless its use is parking; outdoor space and a void never are, and a zone is as its room
-is. So a garage is out until it says otherwise, and a lanai, a covered entry or an unheated store
-drawn as a room is in until it is marked unconditioned.
-
-- The living area under air (`conditioned`) is measured as the gross external area is, with the
-  rooms not under air as the outside: the wall between the house and its garage faces outside and
-  counts in full with the house, and the garage's own walls, and the stretches of a long wall that
-  run along it, are in no part of it. A house of a 6 × 5 m living room and a
-  3 × 5 m garage under 0.3 m outer walls with a 0.1 m wall between, is 54.32 m² gross external and
-  35.84 m² under air, 6.4 × 5.6 m.
-- The total under roof (`underRoof`) is the gross external area, garage in, plus the floor of the
-  outdoor spaces a roof covers (a porch, a carport, a roofed lanai), each to its own edges.
-
-`grid_areas` gives both on every floor and in all (`conditioned`, `underRoof`), marks each room
-not under air (`unconditioned`) and lists them (`notUnderAir`). For a plan built in the US, where
-homes are measured to the outside face (the plan's `site.country`, or `country`), its answer, the
-client sheet's cover and `grid_compare`'s rows lead with these two figures, so a home is never
-headlined with its garage in; elsewhere `grid_areas` says them where a room states `conditioned`.
-In the library: `planAreaFigures(plan).conditioned`, `.underRoof` and `.reader.underAirFirst`.
-
-### One building measured apart
-
-Two buildings built against each other on the same floors can be measured apart (ARE-20):
-`grid_areas` with `apart_rooms`, the rooms of one of them, gives their net area, counted as the net
-counts it, and their area to the middle of each wall they share with the rest of the plan, to the
-inside face and to the outside face of the walls that face outside, as a flat's area to its party
-walls is measured. Measured apart, the two buildings add up to the whole. An id that is no room the
-net counts on the floors given (a zone, an outdoor space, a room named outside, a stair counted
-below) is named and left out. In the library: `planAreaFigures(plan, { apart })`. A building the
-plan names (CNT-6) is a group of floors, and is measured from its own floors without this.
-
 Under a sloped roof (LVL-6) a room's floor is also given by headroom band: how much of it has at
 least 1.5 m (`headroomLow`) and at least 2.2 m (`headroomFull`) of height over it, Grid's own
 figures, not a code figure ([tolerances.md](tolerances.md)). The height is measured from the room's
@@ -178,6 +142,50 @@ stair room and each stair the plan states, with the flat it is in (null for the 
 floor (a stated stair's footprint, which is counted in the room it leaves from) and `countedIn`, the
 room, floor and flat the net counts it in, or null when no net figure holds it.
 
+A floor may state its outline before any wall (BRF-4,
+[plan-file.md](plan-file.md#a-floor-outline-before-the-walls)). On a floor with walls the outline is
+joined with what they enclose, and floor inside it that no wall encloses is floor no room claims,
+in both gross figures. A floor with an outline and no walls is massing: its gross external area
+is the area inside its outline, and it has no net area and no gross internal area, since there is
+no inside face of walls to measure to; the answer names the massing floors. `grid_areas` also
+counts the storeys, by level, from the floors that hold an outline or walls that close one.
+
+### Living area under air and total under roof
+
+A home is often sold by the floor of the rooms that are heated or cooled. A room says whether it
+is with `conditioned` ([plan-file.md](plan-file.md)), or `conditioned` and `unconditioned` on its
+rooms text line, or `grid_rename_room` with `conditioned: true` or `false`. Unstated, a room is
+under air unless its use is parking; outdoor space and a void never are, and a zone is as its room
+is. So a garage is out until it says otherwise, and a lanai, a covered entry or an unheated store
+drawn as a room is in until it is marked unconditioned.
+
+- The living area under air (`conditioned`) is measured as the gross external area is, with the
+  rooms not under air as the outside: the wall between the house and its garage faces outside and
+  counts in full with the house, and the garage's own walls, and the stretches of a long wall that
+  run along it, are in no part of it. A house of a 6 × 5 m living room and a
+  3 × 5 m garage under 0.3 m outer walls with a 0.1 m wall between, is 54.32 m² gross external and
+  35.84 m² under air, 6.4 × 5.6 m.
+- The total under roof (`underRoof`) is the gross external area, garage in, plus the floor of the
+  outdoor spaces a roof covers (a porch, a carport, a roofed lanai), each to its own edges.
+
+`grid_areas` gives both on every floor and in all (`conditioned`, `underRoof`), marks each room
+not under air (`unconditioned`) and lists them (`notUnderAir`). For a plan built in the US, where
+homes are measured to the outside face (the plan's `site.country`, or `country`), its answer, the
+client sheet's cover and `grid_compare`'s rows lead with these two figures, so a home is never
+headlined with its garage in; elsewhere `grid_areas` says them where a room states `conditioned`.
+In the library: `planAreaFigures(plan).conditioned`, `.underRoof` and `.reader.underAirFirst`.
+
+### One building measured apart
+
+Two buildings built against each other on the same floors can be measured apart (ARE-20):
+`grid_areas` with `apart_rooms`, the rooms of one of them, gives their net area, counted as the net
+counts it, and their area to the middle of each wall they share with the rest of the plan, to the
+inside face and to the outside face of the walls that face outside, as a flat's area to its party
+walls is measured. Measured apart, the two buildings add up to the whole. An id that is no room the
+net counts on the floors given (a zone, an outdoor space, a room named outside, a stair counted
+below) is named and left out. In the library: `planAreaFigures(plan, { apart })`. A building the
+plan names (CNT-6) is a group of floors, and is measured from its own floors without this.
+
 ### A flat to the middle of its party walls
 
 The figure a developer quotes for a flat runs to the middle of its party walls (ARE-14, lab R-1).
@@ -199,14 +207,6 @@ floor no room claims add up to the floor's gross internal area, and in the outsi
 its gross external area. On the lab's four-flat floor each one-bedroom flat is 72.95 m² to the
 inside face of the outer walls and 79.11 m² to their outside face, beside its 68.27 m² net.
 `grid_areas` prints the figure after each flat's net, and the rule's sentence after the list.
-
-A floor may state its outline before any wall (BRF-4,
-[plan-file.md](plan-file.md#a-floor-outline-before-the-walls)). On a floor with walls the outline is
-joined with what they enclose, and floor inside it that no wall encloses is floor no room claims,
-in both gross figures. A floor with an outline and no walls is massing: its gross external area
-is the area inside its outline, and it has no net area and no gross internal area, since there is
-no inside face of walls to measure to; the answer names the massing floors. `grid_areas` also
-counts the storeys, by level, from the floors that hold an outline or walls that close one.
 
 ## Lettable area, the core and efficiency
 
@@ -537,7 +537,7 @@ gives the free floor for each room with fixtures (`free`, with `fixtures`, the f
 for each zone that holds a fixture's middle (the zone's part; its room's free floor holds it
 too), for each flat, for each floor and in all, beside the net, and prints the total with its
 rule. CMD-96: the furniture placed in the plan (sofas, tables, chairs, beds, desks, laid out with
-`grid_add_item`, `grid_furnish` or seat rows) is taken off too, by default, beside the fixtures:
+`grid_add_item`, `grid_furnish_rooms` or seat rows) is taken off too, by default, beside the fixtures:
 `furniture` is the floor it stands on beyond the fixtures', so `free + furniture` is the free floor
 with the furniture left in, and `takenOff` counts what was taken off by kind, which the total's
 line names ("the 41.20 m² taken by 1 shower, 30 chairs, 12 sofas"). A rug lies underfoot

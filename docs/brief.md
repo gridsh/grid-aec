@@ -5,12 +5,19 @@ met or missed after an edit means.
 
 - [What the brief holds](#what-the-brief-holds)
 - [Totals, floors, departments and rooms inside a room](#totals-floors-departments-and-rooms-inside-a-room)
+- [Fixtures, a door to a named room, and the people a room is for](#fixtures-a-door-to-a-named-room-and-the-people-a-room-is-for)
 - [One wish added, removed or changed](#one-wish-added-removed-or-changed)
+- [What a write replaced, and the brief kept with a marker](#what-a-write-replaced-and-the-brief-kept-with-a-marker)
 - [The person's own figures](#the-persons-own-figures)
+- [Who the building is for](#who-the-building-is-for)
 - [Met and missed after every change](#met-and-missed-after-every-change)
+- [One brief for every option](#one-brief-for-every-option)
 - [A size written in a room's name](#a-size-written-in-a-rooms-name)
+- [The rooms every home is assumed to have](#the-rooms-every-home-is-assumed-to-have)
+- [Questions about homes after the check](#questions-about-homes-after-the-check)
 - [The first plan with no brief](#the-first-plan-with-no-brief)
 - [A first layout from the brief](#a-first-layout-from-the-brief)
+  - [In a stated outline, on a module](#in-a-stated-outline-on-a-module)
   - [Big briefs: rows, wings and courts, and options side by side](#big-briefs-rows-wings-and-courts-and-options-side-by-side)
 
 ## What the brief holds
@@ -214,7 +221,7 @@ the plan with the marker, and `grid_diff` since that marker lists the brief's ch
 
 The figures under `figures` are the person's, not a code's or a standard's. The file holds them
 under the heading "The person's own figures: theirs, not from any code or standard.", and every
-answer lists them under it. Grid knows six sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), the clear floor round the beds (CNT-66), each flat's gross area (CMD-130), a lift car (LVL-41) and the whole plan's gross area (ARE-122):
+answer lists them under it. Grid knows seven sizes, all in metres, four site limits (BRF-4) and three counts of the furniture (ARE-67), the whole plan's efficiency, homes and storeys (ARE-69), the clear floor round the beds (CNT-66), each flat's gross area (CMD-130), the parking bays (CMD-128), a lift car (LVL-41) and the whole plan's gross area (ARE-122):
 
 | Figure | Measured as | Short of it |
 |---|---|---|
@@ -231,7 +238,7 @@ answer lists them under it. Grid knows six sizes, all in metres, four site limit
 | `parking_per_home` | the parking spaces the floors state over the homes they state (`floors[].parking`, `floors[].homes`); 0 for none | fewer |
 | `seats`, `desks`, `covers` | ARE-67: the whole plan's seats, desks or covers, a whole number, counted from the furniture as `grid_measure what=seats` counts them; the line gives each floor's count | fewer |
 | `efficiency` | ARE-69: a percentage, the whole plan's lettable area over its gross internal area, as `grid_areas` gives it ([areas.md](areas.md)) | less |
-| `homes` | ARE-69: a whole number, the flats the plan lists (`flats`), else the homes its floors state | fewer |
+| `homes` | ARE-69: a whole number, the homes `grid_schedule of=homes` counts (CMD-129: the flats the plan lists and the houses no flat holds), with the homes massing floors state | fewer |
 | `storeys` | ARE-69: a whole number, exactly: the floors at or above the ground floor | other than asked |
 | `bays` | CMD-128: a whole number, the fewest parking bays the plan draws, as `grid_takeoff` counts them: in all, or only on the floor (`floor`, by id or name) or of the kind (`kind`: standard, ev, accessible, parent-child, motorcycle, compact or van; a bay stating none is standard) the figure names. One figure holds one wish: state the total, or one floor or kind | fewer |
 | `bed_side_clear`, `bed_foot_clear` | CNT-66: metres, the clear floor square out from each side (left and right) or the foot of every bed, over its whole length, to the nearest wall face, room edge, column or standing item, as `grid_measure what=beds` gives it; a line for each side short of it, naming the bed, its room and what bounds it | less |
