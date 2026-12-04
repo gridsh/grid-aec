@@ -1,6 +1,6 @@
 import { chmodSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'fs'
 import { homedir, tmpdir } from 'os'
-import { join, parse, resolve } from 'path'
+import { join, parse, relative, resolve, sep } from 'path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { NAME_MAX_BYTES, openProject, pathProblem, PathRefused, startProjectFolder, type Project } from '../projectFiles'
 import { LINK_CASES_SKIPPED_ON_WINDOWS, T5_TRACE_IMAGE_PATHS, T4_WINDOWS_NAMES } from './attackCases'
@@ -35,7 +35,10 @@ afterAll(() => {
   for (const path of made) rmSync(path, { recursive: true, force: true })
 })
 
-/** Refused with a PathRefused whose one-line message names the path and the project folder. */
+/**
+ * Refused with a PathRefused whose one-line message names the path and the project folder. An
+ * absolute path inside the project is named by its part below the project folder.
+ */
 function expectRefused(act: () => unknown, given: string, ...words: string[]): void {
   let caught: unknown
   try {
@@ -46,9 +49,12 @@ function expectRefused(act: () => unknown, given: string, ...words: string[]): v
   expect(caught).toBeInstanceOf(PathRefused)
   const message = (caught as Error).message
   expect(message.split('\n')).toHaveLength(1)
-  expect(message).toContain(JSON.stringify(given))
-  // CMD-29: a refusal never says where the project folder is on the disk.
+  const inside = [root, real].find((folder) => given.startsWith(folder + sep))
+  expect(message).toContain(JSON.stringify(inside ? relative(inside, given).split(sep).join('/') : given))
+  // CMD-29: a refusal never says where the project folder is on the disk, by either of its names
+  // (on macOS the temporary folder is reached through a link; on Linux the two are the same).
   expect(message).not.toContain(real)
+  expect(message).not.toContain(root)
   expect(message).toContain('the project folder')
   for (const word of words) expect(message).toContain(word)
 }
