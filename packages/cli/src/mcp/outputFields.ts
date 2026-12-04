@@ -367,7 +367,10 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   netPerBed: `Net floor for each bed, or null with no bed. ${M2}`,
   netToGross: `Net over gross. A ratio, no unit.`,
   new: 'What is new, as data.',
+  newRoom: 'The id of the room a split made.',
   noLonger: LIST('things no longer there'),
+  // CMD-79: grid_zone_lines.
+  noZone: LIST('the ids of the rooms in no zone'),
   noSkirting: 'True when there is no skirting.',
   north: `The plan's north, clockwise from up the page. ${DEG}`,
   notChecked: LIST('things that were not checked'),
@@ -380,6 +383,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   notLettable: 'Floor that is not lettable, in square metres, by kind.',
   notPlaced: LIST('things not placed, with why'),
   notPrinted: `The lines of the brief left off the sheet for room. ${COUNT}`,
+  notSplit: LIST('rooms a zone line runs through that were not split, each with the line and why'),
   notTakenOff: 'What the take-off leaves out, in words.',
   notUnderAir: 'Floor not under air, in square metres, by kind.',
   note: 'A note, in words.',
@@ -675,6 +679,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   y: `The y coordinate. ${M}, or picture pixels where its tool says.`,
   zone: 'The zone marked, drawn anew or taken out: its id, room, name, use, area, share of the room and what stands in it.',
   yaml: 'The path of a robot map\'s YAML file, inside the project folder.',
+  zoneLines: 'The zones drawn across the plan: each zone\'s rooms and area, the bulkheads between zones, the rooms split and not.',
   zoneOf: 'The zone it belongs to.',
   zones: LIST('zones'),
 }
