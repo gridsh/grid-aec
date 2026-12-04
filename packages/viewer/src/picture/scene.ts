@@ -278,6 +278,8 @@ export function paints(named: Look, mpp: number, paperScale: number | undefined)
     wallHatch: { fill: 'none', stroke: ink, 'stroke-width': width('hatch'), 'stroke-linecap': 'butt' } as Attrs,
     frame: { fill: look.paper, stroke: ink, 'stroke-width': width('frame'), 'stroke-linejoin': 'miter' } as Attrs,
     sill: { stroke: ink, 'stroke-width': width('sill'), 'stroke-linecap': 'butt' } as Attrs,
+    // CMD-87: a blocked-up opening's outline over the wall it is filled in to: dashed, in ink.
+    blocked: { fill: 'none', stroke: ink, 'stroke-width': width('demolished'), 'stroke-dasharray': dashes('demolished'), 'stroke-linejoin': 'miter' } as Attrs,
     // CNT-10: a wall or an opening to be demolished: a dashed outline, no fill.
     demolished: {
       fill: 'none',
@@ -1284,6 +1286,15 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     const span = opened === null ? opening : openingAt(opening, opened)
     const host = drawing.walls.find((wall) => wall.id === opening.wallId)
     const exposure = host?.exposure
+    // CMD-87: a blocked-up opening is the wall it is filled in to, with a dashed outline where it
+    // was: no door, no glass. It is still a target, so it can be picked and reopened.
+    if (opening.blocked === true) {
+      const strip = pathOf(openingStrip(opening))
+      const wallPaint = paint.wall(host === undefined ? 'inside' : wallDrawnKind(host), host?.phase, host !== undefined && hatched(host))
+      out.push(el('path', { d: strip, 'data-part': 'opening', 'data-type': opening.type, 'data-id': opening.id, 'data-phase': opening.phase, 'data-blocked': 'true', 'data-selectable': 'true', 'data-selected': selected(opening.id), ...live.marks(opening.id), ...live.hit(opening.id), ...wallPaint }, [], opening.id))
+      out.push(el('path', { d: strip, 'data-part': 'blocked-opening', 'data-id': opening.id, 'pointer-events': 'none', ...paint.blocked }, [], `blocked-${opening.id}`))
+      continue
+    }
     // VEW-22: a wide door that states no kind is drawn as Grid's guess, a pair or a sliding door.
     const handing = drawnHanding(opening, handings.get(opening.id))
     const guessed = handing !== handings.get(opening.id)

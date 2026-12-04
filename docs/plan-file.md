@@ -2255,6 +2255,32 @@ palette's place for that picture. `grid_set_colours` keeps a palette (a colour b
 code) and takes it out (`remove`). A list that cannot be read is read as if the plan kept none.
 No sheet colours by a field, so no sheet reads it.
 
+### A blocked-up opening (CMD-87)
+
+One fact Grid reads: `"blocked": true` on a door, window or doorless opening says it was blocked
+up, filled in to its wall, as a survey of an old building finds it; `"infill": "recessed"` beside
+it says the filling is set back in the reveal (else it is flush with the wall's face).
+
+```json
+{ "id": "w-old", "wall": "s", "type": "window", "offset": 3, "width": 1.2, "height": 1.5, "sill": 0.9,
+  "properties": { "blocked": true, "infill": "recessed" } }
+```
+
+- It is drawn as the wall it is filled in to, with a dashed outline where it was, in the plan and
+  in elevation (with its reveal's inner edge when it is recessed), never as a door leaf or glass.
+- It is no glass (the sun and window table, the eye view, the `glazed` field) and no way through
+  (the routes between rooms and the ways out), and the door and window schedules by type, the
+  lists a supplier reads, leave it out. The opening schedule lists it with its facts.
+- On a plan with phases, blocking it up or opening it again is work: `grid_set_facts` with
+  `blocked` set, or taken out, keeps the opening as it stood beside it, to be demolished, as a
+  widened door keeps its old self. The change take-off then counts a reopened opening as its
+  infill taken out (`demolish:infill:<kind>:<thickness>`, its hole in m²) and a new door or
+  window, never as a door or window demolished or a hole cut; one blocked up as work is the open
+  one demolished and its hole filled (`make_good:infill`), with no new door or window. A blocked
+  opening in a wall to be demolished comes down with the wall, as wall.
+- Rooms text does not state an opening's facts yet; a plan written again from its text keeps
+  them by the opening's id.
+
 ## What another tool calls a part
 
 A wall, a door, a window, a doorless opening, a room and a floor may keep what a consultant's

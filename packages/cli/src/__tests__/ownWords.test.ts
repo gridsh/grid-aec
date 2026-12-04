@@ -716,8 +716,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-94: six, the refusals of a boundary edge named as a measure's target.
   // ARE-102: two fewer, the new floor's rule and words now come from the message files.
   // CMD-94: the colouring by a field grid_view and grid draw share, its ramp's line.
+  // CMD-87: two more, the rule and the line of infill taken out of blocked-up openings.
   'packages/cli/src/quantities/boundaryEdge.ts': [6, 'notYet'],
-  'packages/cli/src/quantities/change.ts': [20, 'notYet'],
+  'packages/cli/src/quantities/change.ts': [22, 'notYet'],
   'packages/cli/src/quantities/colourBy.ts': [4, 'tools'],
   'packages/cli/src/quantities/compare.ts': [25, 'notYet'],
   // CNT-31: three more, the roof edges' rule and line and why a roof is left out.

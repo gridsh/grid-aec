@@ -3,7 +3,7 @@
  * listed once with the two rooms it joins. Sizes are the hole in the wall: the plan holds no
  * frame, leaf or clear width.
  */
-import { compareIds, openingTypeOf, partHeight, partWidth, phaseReading, planForFloor, roomNumbers, sideSeenFrom, statedKind, tolerance } from '@ongrid/floorplan/geometry'
+import { compareIds, openingBlockedUp, openingTypeOf, partHeight, partWidth, phaseReading, planForFloor, roomNumbers, sideSeenFrom, statedKind, tolerance } from '@ongrid/floorplan/geometry'
 import { factText, type DoorType, type Facts, type FloorPlan, type Opening, type OpeningKind, type Phase, type WindowType } from '@ongrid/floorplan/types/floorplan'
 import { DEFAULT_LANGUAGE, english, readLanguage, say, said, type Said } from '@ongrid/floorplan/messages'
 import { planFacts, type FloorFacts, type OpeningFacts, type PlanFacts } from '../describe/facts'
@@ -513,7 +513,8 @@ function namedFirst(a: string | null, b: string | null, order: ReadonlyMap<strin
 /** ARE-15: the doors, or the windows, grouped by type, each type with its openings' marks. */
 export function openingTypeSchedule(survey: Survey, of: 'door' | 'window', options: OpeningScheduleOptions = {}): OpeningTypeSchedule {
   const groups = new Map<string, { rows: OpeningScheduleRow[] }>()
-  const listed = openingSchedule(survey, options).rows.filter((row) => row.type === of)
+  // CMD-87: a blocked-up door or window is wall, not one to supply.
+  const listed = openingSchedule(survey, options).rows.filter((row) => row.type === of && !openingBlockedUp(row))
   for (const row of listed) {
     const key = JSON.stringify([row.typeKey, options.stated === undefined ? null : row.phase])
     const group = groups.get(key) ?? { rows: [] }
