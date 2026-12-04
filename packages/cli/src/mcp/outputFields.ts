@@ -169,7 +169,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   dryRun: 'True when nothing was written: the answer says what would happen.',
   dxfProfile: 'The profile the DXF was written to.',
   each: `The figure for each one. A number in the unit its tool names, in metres, square metres or a count.`,
-  edges: "The inner and outer edge of a ramp that turns, each with its length and slope; null for a straight ramp.",
+  edges: LIST(`the boundary's edges, each with its id, name, the way it faces and whether it is on a street, the distance from the thing to it and the person's set-back from it, how far short of that set-back it stands (null when not short), how far past the edge it reaches (0 when it does not), all in metres, and the nearest points on the thing and on the edge`) + ' For a ramp (grid_takeoff): its inner and outer edge where it turns, each with its length and slope; null for a straight ramp.',
   efficiency: `Net over gross floor. A ratio from 0 to 1, no unit.`,
   elevation: `The height above the plan's zero level. ${M}`,
   elsewhere: 'true when the drawing lies elsewhere: at another origin, nothing moved or turned to fit.',

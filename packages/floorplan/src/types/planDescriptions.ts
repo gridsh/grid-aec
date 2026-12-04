@@ -88,6 +88,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '(root).written.revision': "The plan's fingerprint as Grid wrote it, 16 hexadecimal digits.",
   '(root).written.boundaries': "Each room's boundary fingerprint, by room id. A boundary edited by hand no longer matches and is refused.",
   '(root).written.text': 'The rooms text Grid last wrote the plan from, as it was written.',
+  '(root).written.gridVersion': 'The version of Grid that wrote the plan, kept out of its fingerprint. Plans written earlier have none.',
 
   // A wall.
   'Wall.id': ID,

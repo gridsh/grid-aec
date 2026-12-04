@@ -194,6 +194,8 @@ export interface RampFigures {
   readonly oneIn: number
   /** The slope the plan states, in percent, or null. */
   readonly statedSlope: number | null
+  /** CMD-120: the inner and outer edge of a ramp that turns, or null. */
+  readonly edges: { readonly inner: { readonly length: number; readonly slope: number }; readonly outer: { readonly length: number; readonly slope: number } } | null
   /** LVL-45: how it climbs, stretch by stretch from its lower end, when the plan states a profile; else null. */
   readonly profile: RampProfileFigures | null
 }
@@ -216,8 +218,6 @@ export interface RampProfileFigures {
     /** Its length was left out of the plan and worked out from the rise. */
     readonly worked: boolean
   }[]
-  /** CMD-120: the inner and outer edge of a ramp that turns, or null. */
-  readonly edges: { readonly inner: { readonly length: number; readonly slope: number }; readonly outer: { readonly length: number; readonly slope: number } } | null
 }
 
 /** ARE-77: the retaining walls that hold the same height of earth, on the floors asked for. */

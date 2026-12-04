@@ -558,17 +558,6 @@ function rampFault(ramp: Ramp, counts: ReadonlyMap<string, number>, others: Read
  * ramp that goes down from `from` takes it in reverse. A stretch with no length takes what the
  * rise leaves after the others, at its slope; none left, it is given no length (`noRoom`).
  */
-function rampEdges(line: readonly Vec2[], half: number, rise: number): RampEdges | null {
-  let left = 0
-  let right = 0
-  let turned = false
-  const dirs: Vec2[] = []
-  for (let i = 1; i < line.length; i++) {
-    if (distance(line[i - 1]!, line[i]!) <= tolerance('noLength')) continue
-    dirs.push(normalize(sub(line[i]!, line[i - 1]!)))
-    const length = distance(line[i - 1]!, line[i]!)
-    left += length
-    right += length
 function layProfile(stated: readonly RampSegment[], rise: number, up: boolean): RampProfile {
   const ordered = up ? stated : [...stated].reverse()
   const known = ordered.reduce((sum, s) => sum + (s.length === undefined ? 0 : (s.length * s.slope) / 100), 0)
@@ -586,19 +575,6 @@ function layProfile(stated: readonly RampSegment[], rise: number, up: boolean): 
     along += length
     level += climbs
   }
-  if (!turned || !(left > tolerance('noLength')) || !(right > tolerance('noLength'))) return null
-  const edge = (length: number): RampEdge => ({ length, slope: (rise / length) * 100 })
-  return left <= right ? { inner: edge(left), outer: edge(right) } : { inner: edge(right), outer: edge(left) }
-  for (let i = 1; i < dirs.length; i++) {
-    const a = dirs[i - 1]!
-    const b = dirs[i]!
-    const turn = Math.atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y)
-    if (Math.abs(turn) < Math.PI / 180 * 0.5) continue
-    if (Math.abs(turn) > Math.PI * 0.95) return null
-    turned = true
-    const cut = 2 * half * Math.tan(turn / 2)
-    left -= cut
-    right += cut
   return { stretches, length: along, climbs: level, noRoom }
 }
 
@@ -626,9 +602,39 @@ export function rampGradeChanges(layout: Pick<RampLayout, 'slope' | 'length' | '
 /** CMD-107: whether people walk a ramp: one marked pedestrian or shared. */
 export function rampWalkable(ramp: Pick<RampLayout, 'use'>): boolean {
   return ramp.use !== 'vehicle'
+}
+
+/**
  * CMD-120: the two edges of a ramp whose middle line turns, each offset half the width with mitred
  * corners: a turn of angle t shortens the edge on its inside by 2·half·tan(t/2) and lengthens the
  * other. Null for a straight ramp, or one too wide for its bends to leave an edge any length.
+ */
+function rampEdges(line: readonly Vec2[], half: number, rise: number): RampEdges | null {
+  let left = 0
+  let right = 0
+  let turned = false
+  const dirs: Vec2[] = []
+  for (let i = 1; i < line.length; i++) {
+    if (distance(line[i - 1]!, line[i]!) <= tolerance('noLength')) continue
+    dirs.push(normalize(sub(line[i]!, line[i - 1]!)))
+    const length = distance(line[i - 1]!, line[i]!)
+    left += length
+    right += length
+  }
+  for (let i = 1; i < dirs.length; i++) {
+    const a = dirs[i - 1]!
+    const b = dirs[i]!
+    const turn = Math.atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y)
+    if (Math.abs(turn) < Math.PI / 180 * 0.5) continue
+    if (Math.abs(turn) > Math.PI * 0.95) return null
+    turned = true
+    const cut = 2 * half * Math.tan(turn / 2)
+    left -= cut
+    right += cut
+  }
+  if (!turned || !(left > tolerance('noLength')) || !(right > tolerance('noLength'))) return null
+  const edge = (length: number): RampEdge => ({ length, slope: (rise / length) * 100 })
+  return left <= right ? { inner: edge(left), outer: edge(right) } : { inner: edge(right), outer: edge(left) }
 }
 
 /**
