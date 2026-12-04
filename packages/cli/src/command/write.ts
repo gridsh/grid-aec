@@ -16,7 +16,7 @@
 import { GRID_VERSION } from '../gridVersion'
 import { doorsThatChangedRooms, expandPatterns, floorOf, floorsWithNoStair, indexPlan, itemKindWord, itemRoom, mergeBase, withBaseRooms, planBounds, planFloors, roomShapes, validatePlan, withPatterns, type FloorPlan, type TapedRow } from '@ongrid/floorplan/geometry'
 import { english, name, num, said, type Place, type Said } from '@ongrid/floorplan/messages'
-import { baseNamedIn, carryFacts, compileRoomsText, keptBuildUps, keptTypes, everyProblem, itemsFollowWalls, languageOfText, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
+import { baseNamedIn, carryFacts, compileRoomsText, keptBuildUps, keptReplaces, keptTypes, everyProblem, itemsFollowWalls, languageOfText, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
 import { FloorPlanSchema, safeParseFloorPlan, statedItem, statedOpening, statedWall, type Identity } from '@ongrid/floorplan/types/floorplan'
 import { inspectPlan } from '@ongrid/rules'
 import type { Project } from '../fs/projectFiles'
@@ -460,6 +460,8 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   if (carried !== null) plan = carried.plan
   // WRT-120: a text with no build-up line keeps the file's on its walls and floors, by id.
   if (own !== null) plan = keptBuildUps(own, plan)
+  // WRT-122: and with no replace line keeps each wall's `replaces`, by id.
+  if (own !== null) plan = keptReplaces(own, plan)
   // CMD-43: a drawing's sources on the parts rooms text cannot carry them on, by id.
   if (options.facts !== undefined) plan = withPartFacts(plan, options.facts)
   // Everything the rooms text does not hold stays as the file has it: its id, its picture.
@@ -487,6 +489,8 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   if (plan.buildUps !== undefined) next['buildUps'] = plan.buildUps
   // WRT-121: the colours lines replace the file's palettes; a text that writes none keeps the file's.
   if (plan.palettes !== undefined) next['palettes'] = plan.palettes
+  // WRT-122: the stage lines replace the file's stages; a text that writes none keeps the file's.
+  if (plan.stages !== undefined) next['stages'] = plan.stages
   // CNT-4: the flats a text places (a unit that is a flat type) replace the file's; a text that
   // places none keeps the file's, as it keeps its opening patterns.
   if (plan.flats !== undefined) {

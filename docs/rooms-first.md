@@ -804,6 +804,31 @@ each word in quotes, last; a kept text written before the colours were set has t
 at its end. A text with no `colours` line written over the same plan file keeps the file's
 colours; a text with `colours` lines replaces them.
 
+**Stages and replaced walls go both ways** (WRT-122). A plan's stages of the work
+([the plan file](plan-file.md), C39) are a line each, in the order the work is done, and a new
+wall that names the wall it replaces (C40) is a line too:
+
+```rooms
+stage strip "Strip out" start 2027-03-01 end 2027-03-12 removes w-bed-east
+stage build "Build the extension" start 2027-03-15 builds w-bed2-east d4
+replace w-bed-east with w-bed2-east
+```
+
+`stage <id> ["<name>"] [start <YYYY-MM-DD>] [end <YYYY-MM-DD>] [builds <id> ...] [removes <id>
+...]`: the days and the lists in that order, each once; with no name, the id is the name. `builds`
+and `removes` name walls, openings and rooms by the plan's ids; an id that names no part is kept
+and said by the stage reading, never refused. A day that is no day, an end before its start and a
+stage written twice are refused. `replace <old wall> with <new wall>` names both walls by the
+plan's ids, as `mark wall` does; a wall the plan does not have, or a new wall two lines name, is
+refused, and whether the pair makes sense (the old wall demolished, the new one new) is the plan
+check's to say (`wall/replaces`). In a phased text the two walls stand in different states of the
+work, so the line is set on the one plan they make. `grid describe --as rooms` writes these lines
+last; before, it named `stages` among what the text does not hold, and a wall with `replaces` sent
+its whole floor to Grid's own terms. A kept text written before either was given has the lines
+added at its end. A text with no `stage` line written over the same plan file keeps the file's
+stages, and one with no `replace` line keeps each wall's `replaces`; a text with such lines
+replaces them. `grid_set_stages` writes the stages into a plan already written.
+
 To try rooms text before writing it (to learn a line of the grammar, or to see what a change
 would do to the plan), add `--dry-run` (`dry_run=true` for `grid_write_rooms`) (CMD-54). Grid
 compiles the text against the plan as it is and answers as the write would, every problem of the

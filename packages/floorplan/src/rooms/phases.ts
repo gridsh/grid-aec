@@ -26,7 +26,8 @@ import { withGlazedType } from './glazedWalls'
 import type { Opening, Phase, Room } from '../types/floorplan'
 import { english, name, said } from '../messages/say'
 import { baseNamedIn } from './base'
-import { wordsOf } from './words'
+import { RoomsStop, wordsOf } from './words'
+import { REPLACE_LINE_WORDS, ReplaceLines } from './replaces'
 import type { CompileOptions, DerivedWallFacts, RoomsProblem, RoomsResult, WrittenPlan } from './compile'
 
 type State = 'before' | 'after'
@@ -184,6 +185,8 @@ const wordsOfMasked = (text: string): string[] => text.split(/[\s,]+/).filter((w
 /** Whether a line stands in a state, by its own phase or the one above it; a wall line's phase is said after. */
 function inState(line: PhaseLine, state: State, gone: ReadonlySet<string>, stated: boolean): boolean {
   if (line.alone) return false
+  // WRT-122: a replace line names a wall of each state, so it is set on the one plan they make.
+  if (REPLACE_LINE_WORDS.includes(line.first)) return false
   if (line.phase !== null && line.first !== 'wall' && !stands(line.phase, state)) return false
   // A line that names a room the state leaves out goes with it, unless the line states its own phase.
   if (!stated && line.names.some((id) => gone.has(id))) return false
@@ -367,6 +370,20 @@ export function compilePhased(text: string, phased: PhasedText, options: Compile
   const plan: WrittenPlan = phaseOf.size === 0 ? { ...merged.plan } : { ...merged.plan, walls: merged.plan.walls.map((w) => (phaseOf.has(w.id) ? { ...w, phase: phaseOf.get(w.id)! } : w)) }
   // WRT-104: a glass wall only the building before the work has still names the glazed type.
   withGlazedType(plan)
+  // WRT-122: each new wall a replace line names, given the wall it replaces, by the one plan's ids.
+  const replaces = new ReplaceLines()
+  const problems: RoomsProblem[] = []
+  phased.lines.forEach((line, i) => {
+    if (!REPLACE_LINE_WORDS.includes(line.first)) return
+    try {
+      replaces.read(line.text, i + 1)
+    } catch (e) {
+      if (!(e instanceof RoomsStop)) throw e
+      problems.push({ code: e.code, line: e.line, message: e.message })
+    }
+  })
+  if (replaces.written) problems.push(...replaces.finish(plan as unknown as Parameters<ReplaceLines['finish']>[0]))
+  if (problems.length > 0) return { ...after, plan: null, problems, warnings }
   const afterWalls = new Set(after.walls.map((w) => w.id))
   const afterRooms = new Set(after.rooms.map((r) => r.id))
   return {
