@@ -608,6 +608,7 @@ export const CODES = {
   'plan/ramp-end-off-centre': {},
   'plan/ramp-wider-than-opening': {},
   'plan/ramp-end-no-floor': {},
+  'plan/ramp-very-steep': {},
   // --- Named flows between rooms (CMD-99) ---------------------------------------------------
   // A door that flows of different kinds pass through, worth a look. The found is the check's own sentence.
   'plan/flows-share-door': {},

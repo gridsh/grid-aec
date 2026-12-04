@@ -513,7 +513,7 @@ describe('the tools on a two-bedroom flat', () => {
     grid_furnish_rooms: { out: 'furnished.json' },
     grid_lay_seats: { room: 'living', front: 'north', side_clear: 0.2, front_clear: 0.5, out: 'seats.json' },
     grid_place_bays: { plan: 'house.json', group: 'p', room: 'hall', along: 'west', kind: 'motorcycle', out: 'bays.json' },
-    grid_add_ramp: { plan: 'house.json', id: 'r', from: 'ground', to: 'first', width: 1.2, run: ['1.2,0.5', '1.2,4.5'], out: 'ramp.json' },
+    grid_add_ramp: { plan: 'house.json', id: 'r', from: 'ground', to: 'first', width: 1.2, run: ['1.2,0.5', '1.2,9.5'], out: 'ramp.json' },
     grid_place_modules: { plan: 'house.json', group: 'm', type: 'box', count: 2, x: 20, y: 0, width: 3, length: 6, height: 3, wall_thickness: 0.1, floor_thickness: 0.2, ceiling_thickness: 0.2, type_joint: 0.02, out: 'modules.json' },
     grid_set_site: { plot_width: 15, plot_depth: 20, streets: ['south'], setbacks: ['all 2'], north: 30, out: 'sited.json' },
     grid_change_site: { action: 'add', kind: 'tree', at: '1,-2', canopy: 4, out: 'treed.json' },

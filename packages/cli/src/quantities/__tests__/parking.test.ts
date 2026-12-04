@@ -31,6 +31,7 @@ describe('parking bays and ramps in the quantities and the description', () => {
         oneIn: expect.closeTo(6, 9),
         statedSlope: 16.7,
         profile: null,
+        edges: null,
       },
     ])
     expect(t.rules.at(-1)).toMatch(/^A parking bay is counted on its own floor/)

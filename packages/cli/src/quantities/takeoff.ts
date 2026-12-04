@@ -216,6 +216,8 @@ export interface RampProfileFigures {
     /** Its length was left out of the plan and worked out from the rise. */
     readonly worked: boolean
   }[]
+  /** CMD-120: the inner and outer edge of a ramp that turns, or null. */
+  readonly edges: { readonly inner: { readonly length: number; readonly slope: number }; readonly outer: { readonly length: number; readonly slope: number } } | null
 }
 
 /** ARE-77: the retaining walls that hold the same height of earth, on the floors asked for. */
@@ -634,6 +636,7 @@ export function parkingFigures(plan: FloorPlan, onFloor: (floor: string) => bool
               climbs: ramp.profile.climbs,
               stretches: ramp.profile.stretches.map((s) => ({ along: s.along, length: s.length, slope: s.slope, oneIn: s.slope > 0 ? 100 / s.slope : null, rise: s.rise, worked: s.worked })),
             },
+      edges: ramp.edges,
     }))
   return { bays, ramps }
 }

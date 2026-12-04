@@ -2364,6 +2364,17 @@ export const TOLERANCES = {
       'round it: a bay under a ramp with less than this between the ramp\'s underside and its deck ' +
       '(`plan/ramp-headroom`), and a bay, a wall or a column of the upper floor with less than ' +
       'this between it and the ramp below, are named.',
+      basis: own
+    },
+  // CMD-120: a ramp steeper than this is questioned whether or not it states a slope.
+  rampVerySteep: {
+    kind: 'limit',
+    value: 40,
+    unit: '%',
+    decides:
+      'Grid\'s own sanity bound, taken from no document. A ramp whose middle line, or whose inner edge ' +
+      'where it turns, climbs more than this per 100 m along it is worth a look even when the plan ' +
+      'states no slope (`plan/ramp-very-steep`); it is kept.',
     basis: own
   },
 
