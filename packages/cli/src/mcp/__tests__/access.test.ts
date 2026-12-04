@@ -51,13 +51,13 @@ afterEach(() => {
   b = null
 })
 
-const access = async (plan: Record<string, unknown>, brief?: unknown): Promise<{ text: string; data: AccessData }> => {
+const access = async (plan: Record<string, unknown>, brief?: unknown, more: Record<string, unknown> = {}): Promise<{ text: string; data: AccessData }> => {
   b = bench({ 'probe.json': plan })
   if (brief !== undefined) {
     const written = await b.call('grid_write_brief', { plan: 'probe.json', brief })
     expect(written.isError, written.text).toBe(false)
   }
-  const reply = await b.call('grid_measure', { plan: 'probe.json', what: 'access' })
+  const reply = await b.call('grid_measure', { plan: 'probe.json', what: 'access', ...more })
   expect(reply.isError, reply.text).toBe(false)
   return { text: reply.text, data: (reply.data as { answer: AccessData }).answer }
 }
@@ -140,7 +140,8 @@ describe('EL-15: the narrow flat, measured as numbers', () => {
 
 describe('the person\'s own figures, kept and labelled as theirs (BRF-1)', () => {
   it('sets every number against the brief\'s figures, each said as "your figure"', async () => {
-    const { text, data } = await access(labPlan(EL15), BRIEF)
+    // ARE-123: the shortfalls take this answer past the 20 KB an answer is kept to; whole=true lists every door.
+    const { text, data } = await access(labPlan(EL15), BRIEF, { whole: true })
     expect(text).toContain('Set against your figures, from the brief "probe.brief.json": door_width 0.80 m, corridor_width 1.20 m, turning_circle 1.50 m, step 0.00 m. They are yours, not a code\'s.')
     expect(text).toContain('door "door-bath", "Hall" to "Bathroom": 0.55 m hole, 0.50 m clear past the open leaf; under your figure of 0.80 m for its clear width.')
     expect(text).toContain('opening "pass-kitchen-living", "Kitchen" to "Living room": 1.20 m hole, 1.20 m clear; at least your figure of 0.80 m for its clear width.')
