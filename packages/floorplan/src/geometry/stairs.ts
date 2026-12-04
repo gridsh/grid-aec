@@ -245,7 +245,7 @@ function square(at: Vec2, dir: Vec2, half: number): Vec2[] {
 }
 
 /** Even-odd ray cast. */
-function contains(polygon: readonly Vec2[], point: Vec2): boolean {
+export function contains(polygon: readonly Vec2[], point: Vec2): boolean {
   let inside = false
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i]!

@@ -11,7 +11,7 @@
  * metres, or with its unit.
  */
 import { BAY_KINDS, BAY_ROWS, BAYS_MOST, PARKING_WAYS, type BayKind, type BayRows, type ParkingWay } from '@ongrid/floorplan/rooms'
-import { RAMP_RUN_MAX, type RampSegment } from '@ongrid/floorplan/types/floorplan'
+import { RAMP_RUN_MAX, RAMP_USES, type RampSegment, type RampUse } from '@ongrid/floorplan/types/floorplan'
 import { LengthRefused, readLength } from '@ongrid/floorplan/types/units'
 import { addRamp, placeBays, type BaysRequest, type RampRequest } from '../edit/parking'
 import { NAME_MAX } from '../command/planText'
@@ -172,6 +172,7 @@ export const addRampTool: GridTool = {
     fromPoint: { type: 'string', maxLength: NAME_MAX, description: 'The from end at the ground there (the word ground) or at the spot level the site labels so (a street point); not its floor\'s level.', examples: ['ground', 'kerb'] },
     toPoint: { type: 'string', maxLength: NAME_MAX, description: 'The to end at the ground there or at a labelled spot level, as fromPoint.', examples: ['ground'] },
     profile: { type: 'array', items: { maxLength: POINT_MAX }, minItems: 1, maxItems: RAMP_RUN_MAX, description: 'How it climbs, stretch by stretch from its from end: each "slope,length" (percent, then the length along it), or a slope alone for the one stretch whose length Grid works out from the rise. The answer and the check give the length it needs along its run.', examples: [['5,3.6', '10', '5,3.6']] },
+    use: { type: 'string', enum: RAMP_USES, description: 'Who the ramp is for: vehicle (when left out), pedestrian or shared. A pedestrian or shared ramp is a way through for people: routes and the way out go up and down it, with its slope on the way.', examples: ['pedestrian'] },
     out: OUT_ARG,
   },
   outputSchema: { ...EDIT_OUTPUT, properties: { ...(EDIT_OUTPUT['properties'] as Record<string, unknown>), ramp: STRING, rise: NUMBER, length: NUMBER, slope: NUMBER, points: NUMBER, profileLength: NUMBER } },
@@ -206,6 +207,7 @@ export const addRampTool: GridTool = {
       ...given<string>(args, 'fromPoint'),
       ...given<string>(args, 'toPoint'),
       ...(args['profile'] === undefined ? {} : { profile: (args['profile'] as string[]).map(stretchArg) }),
+      ...given<RampUse>(args, 'use'),
     }
     return writeChange(context, args, (survey) => addRamp(survey, request))
   },

@@ -17,7 +17,7 @@
  * Pure: a plan in, shapes, counts, figures and issues out. Never throws on a plan the schema reads.
  */
 
-import { BAY_KINDS_STATED, type Bay, type BayKindStated, type Ramp, type RampSegment } from '../types/floorplan'
+import { BAY_KINDS_STATED, type Bay, type BayKindStated, type Ramp, type RampSegment, type RampUse } from '../types/floorplan'
 import type { FloorPlan } from './plan'
 import { floorOf, floorsHoldingOnlyALevel, planFloors, wholePlan } from './floors'
 import { floorElevations } from './elevations'
@@ -194,6 +194,8 @@ export interface RampLayout {
   readonly lower: RampEnd
   readonly upper: RampEnd
   readonly width: number
+  /** CMD-107: who it is for; `vehicle` when the plan states none. */
+  readonly use: RampUse
   /** Its middle line, from the lower end to the upper end. */
   readonly line: readonly Vec2[]
   /** Its length along its middle line, on plan, in metres. */
@@ -510,6 +512,7 @@ export function planRamps(plan: FloorPlan): PlanRamps {
       lower,
       upper,
       width: ramp.width,
+      use: ramp.use ?? 'vehicle',
       line,
       length,
       rise,
@@ -579,6 +582,11 @@ export function rampGradeChanges(layout: Pick<RampLayout, 'slope' | 'length' | '
   const last = stretches[stretches.length - 1]!
   place(last.along + last.length, last.slope, 0)
   return changes
+}
+
+/** CMD-107: whether people walk a ramp: one marked pedestrian or shared. */
+export function rampWalkable(ramp: Pick<RampLayout, 'use'>): boolean {
+  return ramp.use !== 'vehicle'
 }
 
 /** The ramps that start or end on a floor, laid out. */

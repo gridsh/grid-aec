@@ -29,17 +29,18 @@ import type { FloorPlan } from './plan'
 import { indexPlan } from './plan'
 import { floorOf, planFloors, planForFloor } from './floors'
 import type { Vec2 } from './vec2'
-import { area } from './vec2'
+import { add, area, distance, normalize, scale, sub } from './vec2'
 import { tryRoomPolygon } from './room'
 import { multiArea } from './polygons'
 import { TOLERANCES, tolerance } from './tolerances'
 import type { BrokenOnFloor, StairLayout } from './stairs'
-import { planStairs } from './stairs'
+import { contains, planStairs } from './stairs'
+import { planRamps, rampWalkable, type RampLayout } from './parking'
 import { brokenOnFloor } from './validate'
 import { floorsUnder } from './halves'
 
-/** What joins two floors: a stair the plan states, rooms used as a stair, or a lift shaft. */
-export type JoinKind = 'stair' | 'stair-room' | 'lift'
+/** What joins two floors: a stair the plan states, rooms used as a stair, a lift shaft, or (CMD-107) a ramp people walk. */
+export type JoinKind = 'stair' | 'stair-room' | 'lift' | 'ramp'
 
 export interface FloorJoin {
   readonly kind: JoinKind
@@ -132,10 +133,27 @@ export interface FloorJoins {
   readonly shifted: readonly Shifted[]
   /** The stairs the plan states, laid out. */
   readonly stairs: readonly StairLayout[]
+  /** CMD-107: the ramps marked pedestrian or shared that join two rooms, laid out (a `ramp` join's `via` is its id). */
+  readonly ramps: readonly RampLayout[]
 }
 
 /** Room outlines by floor, then by room id: only rooms that can be drawn. */
 export type OutlinesByFloor = ReadonlyMap<string, ReadonlyMap<string, readonly Vec2[]>>
+
+/**
+ * CMD-107: the room an end of a ramp's middle line stands in, among the rooms that count on its
+ * floor: the smallest that holds the end, else the one a step past it, away from the ramp.
+ */
+function roomAtEnd(rooms: ReadonlyMap<string, readonly Vec2[]> | undefined, at: Vec2, inward: Vec2): string | null {
+  if (rooms === undefined) return null
+  const sorted = [...rooms].map(([id, outline]) => ({ id, outline, size: area(outline) })).sort((a, b) => a.size - b.size)
+  const away = distance(at, inward) > 0 ? normalize(sub(at, inward)) : { x: 0, y: 0 }
+  for (const point of [at, add(at, scale(away, tolerance('stepPastFace')))]) {
+    const room = sorted.find((r) => contains(r.outline, point))
+    if (room !== undefined) return room.id
+  }
+  return null
+}
 
 const GRIDS = TOLERANCES.overlapGrids.values
 
@@ -201,6 +219,17 @@ export function floorJoins(plan: FloorPlan, outlines: OutlinesByFloor = roomOutl
       lower: { floor: stair.lower.floor, room: stair.lower.room },
       upper: { floor: stair.upper.floor, room: stair.upper.room }
     })
+  }
+
+  // CMD-107: a ramp marked pedestrian or shared joins the room each end of its middle line stands in.
+  const ramps: RampLayout[] = []
+  for (const ramp of planRamps(plan).ramps) {
+    if (!rampWalkable(ramp) || ramp.line.length < 2) continue
+    const lower = roomAtEnd(outlines.get(ramp.lower.floor), ramp.lower.at, ramp.line[1]!)
+    const upper = roomAtEnd(outlines.get(ramp.upper.floor), ramp.upper.at, ramp.line[ramp.line.length - 2]!)
+    if (lower === null || upper === null) continue
+    ramps.push(ramp)
+    joins.push({ kind: 'ramp', via: ramp.id, lower: { floor: ramp.lower.floor, room: lower }, upper: { floor: ramp.upper.floor, room: upper } })
   }
 
   // Rooms used as a stair or a lift, level by level.
@@ -272,5 +301,5 @@ export function floorJoins(plan: FloorPlan, outlines: OutlinesByFloor = roomOutl
     }
   }
 
-  return { joins, outOfLine, shifted, stairs }
+  return { joins, outOfLine, shifted, stairs, ramps }
 }
