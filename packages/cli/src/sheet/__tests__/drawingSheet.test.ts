@@ -234,7 +234,8 @@ describe('US paper at imperial scales (SHT-38)', () => {
     expect(sheet.scaleBar).toMatchObject({ unit: 'ft', figure: 5 })
     expect(sheet.scaleBar.length).toBeCloseTo((5 * 304.8) / 48, 6)
     expect(sheet.words.scale).toBe(`1/4" = 1'-0" on ${sheet.paper.name}`)
-    expect(sheet.words.caption).toBe(`Floor plan of Ground floor, drawn at 1/4" = 1'-0" on ${sheet.paper.name}.`)
+    // MSG-44: a plan in feet is read as a US plan, which stands on its first floor.
+    expect(sheet.words.caption).toBe(`Floor plan of First floor, drawn at 1/4" = 1'-0" on ${sheet.paper.name}.`)
     const texts = readPdf(await drawingSheetPdf(sheet, 'test')).texts.map((t) => t.text)
     // The bar's figures read back as one line: 0 to 4, then 5 ft.
     expect(texts).toContain('012345 ft')
