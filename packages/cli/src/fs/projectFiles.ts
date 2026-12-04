@@ -477,10 +477,13 @@ export class Project {
     return path.relative(this.folder, real).split(path.sep).join('/')
   }
 
-  /** A real path as a person sees it: relative to the folder Grid runs in when it is inside it. */
+  /**
+   * A real path as a person sees it: relative to the folder Grid runs in when it is inside it,
+   * with `/` between names on every system, so Grid's answers read the same on Windows.
+   */
   shown(real: string): string {
     const rel = path.relative(this.cwd.real, real)
-    return rel && isInside(this.cwd.real, real) ? rel : real
+    return rel && isInside(this.cwd.real, real) ? rel.split(path.sep).join('/') : real
   }
 }
 

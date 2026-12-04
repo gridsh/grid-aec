@@ -328,6 +328,13 @@ describe('the project folder', () => {
   })
 })
 
+describe('a path as a person sees it', () => {
+  it('is relative to the folder Grid runs in, with / between names on every system', () => {
+    expect(project.shown(join(real, 'exports', 'walk', 'walk-01.png'))).toBe('exports/walk/walk-01.png')
+    expect(project.shown(real)).toBe(real)
+  })
+})
+
 describe('making new files and the project folder (CMD-6)', () => {
   it('createFile writes a new file and never replaces one', () => {
     const file = join(root, 'plan.json')
