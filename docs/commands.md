@@ -44,7 +44,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid sheet [<plan>] [--layout client\|check\|access\|works] [--sheet <sheet.json>] [--include revisions,brief,seen] [--date <date>] [--out <file.pdf>]` | Writes the plan as an A3 PDF for people: `--layout client`, with the words of `sheet.json`, `--layout check`, with ids and findings, `--layout access`, the access measurements drawn and tabled, or `--layout works`, the building work before and after (see below) |
 | `grid sheet [<plan>] --scale 1:N\|<in>=<ft> --paper A4\|A3\|A2\|A1\|A0\|Letter\|Legal\|Tabloid\|ARCH-A…ARCH-E [--floor <id> \| --view <name>] [--split] [--room-sizes on\|off] [--labels rooms\|units\|none] [--out <file.pdf>]` | Writes every floor (or one) at one true scale as a vector PDF of a page each, and an SVG and a PNG of each page, with a scale bar, caption, north and title block (`--layout drawing`, see below) |
 | `grid areas`, `grid schedule`, `grid takeoff`, `grid measure <what>`, `grid count`, `grid find`, `grid fields`, `grid compare <plan> <plan>...`, `grid brief` | Each runs the reading tool of that name (`grid brief` is `grid_write_brief` reading the brief, never writing it) with the tool's own arguments as options, and prints its text; `--json` prints exactly its structured answer, `--csv` a table where there is one, and `--fail-on` exits 3 when the answer holds a condition, for CI (see [below](#the-reading-tools-as-commands-grid-areas-grid-find-and-the-others)) |
-| `grid edit <verb> [<plan>] [options]` | Changes the plan, one sentence of request a command: `opening`, `wall` (one wall's thickness), `type` (one named wall, door or window type, which every part of it takes; a list option such as `--parts` takes its items split at commas), `move-side`, `merge`, `split`, `add-room`, `extend` (an extension across a side of the building), `stretch`, `rename`, `mirror` (`--how left-right`, or `--turn 90` to turn the plan a quarter, counter-clockwise as Grid draws it), `square` (squares a scanned plan and says how far each wall moved), `place` (a fixture, furniture or a typical room from the library by name, [library.md](library.md)), `add-opening` (a door, window or doorless opening in a side of a room or the wall between two rooms), `phase` (walls, doors, windows and rooms marked existing, demolished or new), `start-works` (the plan as it stands marked existing), `phase-from` (one plan with phases from `--before` and `--after`), `rebuild` (a wall taken down and rebuilt in its place, `--wall`, `--thickness`, `--keep`), `trace` (the trace image under the plan set, placed, scaled and turned) `fit-out` (a fit-out started on `--base`, the base's rooms as its own), `copy` (the plan copied to `--out`, as `grid copy`) `move` (buildings, flats or rooms moved by `--dx` and `--dy` or with a side on a line, `--ids` split at commas) and `read-back` (a DXF or IFC Grid exported, changed by a drafter, read back into the plan with `--from`, CMD-131), each the tool of that name in [the tool server](tool-server.md) with the same options (`grid edit <verb> --help`), and the same lines of [the brief](brief.md) |
+| `grid edit <verb> [<plan>] [options]` | Changes the plan, one sentence of request a command: `opening`, `wall` (one wall's thickness), `type` (one named wall, door or window type, which every part of it takes; a list option such as `--parts` takes its items split at commas), `move-side`, `merge`, `split`, `add-room`, `extend` (an extension across a side of the building), `stretch`, `rename`, `mirror` (`--how left-right`, or `--turn 90` to turn the plan a quarter, counter-clockwise as Grid draws it), `square` (squares a scanned plan and says how far each wall moved), `place` (a fixture, furniture or a typical room from the library by name, [library.md](library.md)), `fill` (a room or zone filled with desks, seats or tables at a pitch), `add-opening` (a door, window or doorless opening in a side of a room or the wall between two rooms), `phase` (walls, doors, windows and rooms marked existing, demolished or new), `start-works` (the plan as it stands marked existing), `phase-from` (one plan with phases from `--before` and `--after`), `rebuild` (a wall taken down and rebuilt in its place, `--wall`, `--thickness`, `--keep`), `trace` (the trace image under the plan set, placed, scaled and turned), `fit-out` (a fit-out started on `--base`, the base's rooms as its own), `copy` (the plan copied to `--out`, as `grid copy`), `move` (buildings, flats or rooms moved by `--dx` and `--dy` or with a side on a line, `--ids` split at commas) and `read-back` (a DXF or IFC Grid exported, changed by a drafter, read back into the plan with `--from`, CMD-131), each the tool of that name in [the tool server](tool-server.md) with the same options (`grid edit <verb> --help`), and the same lines of [the brief](brief.md) |
 | `grid copy [<plan>] --out <file.json> [--name <name>] [--replace] [--json]` | Copies the plan file, as written, to `--out` to start another option from it, and leaves the plan as it is: `grid edit <verb> <file.json>` then changes the copy. `--name` gives the copy a plan name of its own; the brief beside the plan is copied beside it. A plan already at `--out` is refused unless `--replace`. The tool `grid_copy_plan` (CMD-60) |
 | `grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list \| --remove \| --replace] [--who <name>] [--note <text>]` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside it, for `grid diff` to compare with: no git needed. A name the plan already has is refused unless `--replace` (CMD-81); `--list` says which markers there are and when each was set. The latest 20, the oldest rolling off (see below) |
 | `grid diff [<plan>] [--plan <plan.json>] [--since <version>] [--to <version>] [--against <other.json>] [--rooms <ids>] [--show all\|summary\|changes\|issues\|facts\|history] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Says what changed since a marker or the last commit, by what stands where, not by ids: issues first, then the verdict room by room, then each change (see below) |
@@ -734,7 +734,9 @@ the file says that too.
   `Not stated` when it states none. Each door and window holds its frame, its leaves (closed, hung from the face of the
   wall it opens toward) and its glass, styled as glass; the OBJ and GLB hold the same parts as
   `frame_`, `leaf_` and `glass_` objects.
-- **Flats** are not written as zones: the plan format holds no flats yet.
+- **Flats** (CNT-4). Each flat of the plan's flats list is an `IfcZone` grouping the spaces of its
+  rooms, on every storey it is on, named by the flat and typed by its type, with Grid's own set
+  `Grid_Flat`: its id, type, whether it is its type's mirror image and its net area with the rule.
 - **Where it stands.** A plan that reaches more than 500 m from the origin (`farFromOrigin`) is
   moved, in whole steps of that distance, to near the origin, and the move is the site's
   placement: everything keeps its place, and its own coordinates stay small. A plan that states
@@ -1185,12 +1187,13 @@ on `grid edit` may carry its unit (`--by "12'6\""`, `--width "900 mm"`) and, wit
 
 ## Grid's words in your language: `--lang`
 
-`grid check`, `grid describe`, `grid draw` and `grid sheet` take `--lang en|es`: the language
+`grid check`, `grid describe`, `grid draw` and `grid sheet` take `--lang en|es` (or `zh`, `de`,
+`fr` and `ja`, drafts in part): the language
 Grid writes its own words in, the label first. Left out, the plan's own `display.language`, or
 English. Spanish writes figures with a decimal comma unless the plan's `display.decimal` says
 `point`. Room names stay as the plan writes them, and the codes in brackets stay as they are. The
 Spanish words are a draft translation, not reviewed yet; see [Languages](languages.md). A
-language Grid lacks never fails the command: a tag with no words (`fr`) or a word that is no tag
+language Grid lacks never fails the command: a tag with no words (`it`) or a word that is no tag
 (`french`) gives the plan's own words, else English, and one line on standard error says so,
 naming the language. `grid draw --section` and `--facade` take it too:
 the section's title, level names, list of what Grid took and the line on standard error follow it,
@@ -1323,7 +1326,8 @@ look only strokes:
 The working look draws all three in thin lines, dashed 4 on 3 pixels; the technical look with its
 finest pen (the floor above with the fine pen), dashed 1.5 on 1 mm on paper. The key, where the
 picture has one, names the floor above. The app's 2D view and `grid draw` draw the same shapes.
-The DXF does not draw them yet.
+The DXF draws the stairs, lift shafts and voids ([what the DXF holds](#what-the-dxf-holds-hnd-1)),
+but not the floor above yet.
 
 ## What went wrong, on the drawing: `grid draw`
 
@@ -1979,7 +1983,7 @@ Open Font Licence 1.1, which ship with Grid in `fonts/`. A sheet needs the canva
 
 ### One floor at a true scale: `--layout drawing`
 
-`grid sheet [plan.json] --scale 1:100 --paper A4` (or `--layout drawing`) writes one floor as a
+`grid sheet [plan.json] --scale 1:100 --paper A3` (or `--layout drawing`) writes one floor as a
 drawing to print and measure: a vector PDF, an SVG and a PNG to share, into `exports/` beside the
 plan (`<name>-drawing-1-100-A3.pdf`, `.svg` and `.png`, the scale and paper in the name so
 drawings at other scales sit beside it; `<name>-floor-2-drawing-1-100-A3` for the second floor of a

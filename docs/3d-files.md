@@ -41,7 +41,7 @@ above, 0 along +X.
 | North | +y | +Y | -Z | +Y | +Y |
 | Up | height h | +Z | +Y | +Z | +Z |
 | A point (x, y) at height h | | `v x y h` | `(x, h, -y)` | `x, y, h` | `(x, y, h)` |
-| Unit | metres | metres | metres | metres, or the unit asked for (`--units`) | metres |
+| Unit | metres | metres | metres | the plan's display unit, or the one `dxf-layers.json` names ([an office's own layers](commands.md#an-offices-own-layers-and-pens-dxf-layersjson)) | the plan's display unit ([IFC4 and units](commands.md#ifc4-the-plans-units-and-layers-vew-121)) |
 
 A turn that is counter-clockwise on the plan stays counter-clockwise seen from above in every
 format. Work a position out by the point rule in the table, not by the sign of an angle in the
@@ -118,9 +118,8 @@ would give one name.
 In a GLB of the whole building the root node is `building`, with a child node per floor named by
 the floor's id (`extras.gridFloor`, `extras.gridElevation`), and each floor's parts under it,
 grouped by kind (VEW-82): `walls_<floor>`, `rooms_<floor>`, `linings_<floor>`, `ceilings_<floor>`, `stairs_<floor>`, `columns_<floor>`,
-`items_<floor>`, `doors_<floor>`, `windows_<floor>`, `shell_<floor>` (slab, roof, parapet) and, when asked, `walkable_<floor>`, each
-`items_<floor>`, `ramps_<floor>`, `bays_<floor>`, `doors_<floor>`, `windows_<floor>` and `shell_<floor>` (slab, roof, parapet), each
-with `extras.gridFloor` and `extras.gridKind`, and only the kinds the floor has. A GLB of one floor
+`items_<floor>`, `ramps_<floor>`, `bays_<floor>`, `doors_<floor>`, `windows_<floor>`, `shell_<floor>` (slab, roof, parapet) and, when
+asked, `walkable_<floor>`, each with `extras.gridFloor` and `extras.gridKind`, and only the kinds the floor has. A GLB of one floor
 has that floor's node as its root. CNT-60: a GLB of the whole building holds
 the site too, in one node `site` under `building`, at the datum: the ground at the site's level
 (`site.ground`, on a slope as the site states it) when the plot is stated, and the neighbours,
