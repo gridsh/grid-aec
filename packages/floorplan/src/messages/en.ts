@@ -4068,6 +4068,14 @@ export const en = {
   'rooms.mark.schema': 'the mark would not be read: {why}.',
   'rooms.mark.noPart': "Line {line}: the plan has no {part} '{id}'. The mark is kept, and grid check names it.",
   'rooms.mark.kept': '{count} marks of where values came from kept, {assumed} of them assumed: the working look draws what is assumed dashed, and grid check lists it to confirm.',
+  // WRT-120: a plan's build-ups, written in rooms text (`rooms/buildUps.ts`).
+  'rooms.buildUp.usage': 'Line {line}: write {form}: the layers last, each its material, its thickness and its kind when it states one, parted by commas.',
+  'rooms.buildUp.layer': "Line {line}: '{words}' is no layer: <material> <thickness> [<kind>], the kind one of {kinds}; a material with a number in it goes in quotes.",
+  'rooms.buildUp.schema': "Line {line}: build-up '{id}' would not be read: {why}.",
+  'rooms.buildUp.twice': "Line {line}: build-up '{id}' is written on line {first} too; a build-up has one line.",
+  'rooms.buildUp.noPart': "Line {line}: build-up '{id}' names {part} '{name}', which the plan does not have.",
+  'rooms.buildUp.noPart.nearest': "Line {line}: build-up '{id}' names {part} '{name}', which the plan does not have; '{nearest}' is the nearest it has.",
+  'rooms.buildUp.partTwice': "Line {line}: {part} '{name}' is named by build-up '{id}' and by '{other}'; a part has one build-up.",
   // WRT-107: what needs to be accessible, written in rooms text (`rooms/accessible.ts`).
   'rooms.accessible.atLine': 'Line {line}: {said}',
   'rooms.accessible.usage': "write {form} for rooms that need to be accessible, or {route} for a way that does, from the entrance when no room is named; or accessible at the end of a room line.",

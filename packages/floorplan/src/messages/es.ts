@@ -3969,6 +3969,14 @@ export const es: Messages = {
   'rooms.mark.schema': 'la marca no se leería: {why}.',
   'rooms.mark.noPart': "Línea {line}: el plano no tiene {part} '{id}'. La marca se guarda, y grid check la nombra.",
   'rooms.mark.kept': '{count} marcas de dónde vinieron los valores guardadas, {assumed} de ellas supuestas: el aspecto de trabajo dibuja lo supuesto a trazos, y grid check lo lista para confirmar.',
+  // WRT-120: las composiciones de capas de un plano, escritas en texto de estancias (`rooms/buildUps.ts`).
+  'rooms.buildUp.usage': 'Línea {line}: escriba {form}: las capas al final, cada una con su material, su espesor y su tipo cuando lo indica, separadas por comas.',
+  'rooms.buildUp.layer': "Línea {line}: '{words}' no es una capa: <material> <espesor> [<tipo>], el tipo uno de {kinds}; un material con un número va entre comillas.",
+  'rooms.buildUp.schema': "Línea {line}: la composición '{id}' no se leería: {why}.",
+  'rooms.buildUp.twice': "Línea {line}: la composición '{id}' también está escrita en la línea {first}; una composición tiene una sola línea.",
+  'rooms.buildUp.noPart': "Línea {line}: la composición '{id}' nombra {part} '{name}', que el plano no tiene.",
+  'rooms.buildUp.noPart.nearest': "Línea {line}: la composición '{id}' nombra {part} '{name}', que el plano no tiene; '{nearest}' es lo más parecido que tiene.",
+  'rooms.buildUp.partTwice': "Línea {line}: {part} '{name}' lo nombran la composición '{id}' y '{other}'; una parte tiene una sola composición.",
   // WRT-107: lo que debe ser accesible, escrito en texto de estancias (`rooms/accessible.ts`).
   'rooms.accessible.atLine': 'Línea {line}: {said}',
   'rooms.accessible.usage': "escriba {form} para las estancias que deben ser accesibles, o {route} para un recorrido que debe serlo, desde la entrada cuando no se nombra estancia; o accessible al final de una línea room.",

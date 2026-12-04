@@ -16,7 +16,7 @@
 import { GRID_VERSION } from '../gridVersion'
 import { doorsThatChangedRooms, expandPatterns, floorOf, floorsWithNoStair, indexPlan, itemKindWord, itemRoom, mergeBase, withBaseRooms, planBounds, planFloors, roomShapes, validatePlan, withPatterns, type FloorPlan, type TapedRow } from '@ongrid/floorplan/geometry'
 import { english, name, num, said, type Place, type Said } from '@ongrid/floorplan/messages'
-import { baseNamedIn, carryFacts, compileRoomsText, keptTypes, everyProblem, itemsFollowWalls, languageOfText, ownParts, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
+import { baseNamedIn, carryFacts, compileRoomsText, keptBuildUps, keptTypes, everyProblem, itemsFollowWalls, languageOfText, ownParts, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
 import { FloorPlanSchema, safeParseFloorPlan, statedItem, statedOpening, statedWall, type Identity } from '@ongrid/floorplan/types/floorplan'
 import { inspectPlan } from '@ongrid/rules'
 import type { Project } from '../fs/projectFiles'
@@ -458,6 +458,8 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   // CNT-9: the facts of the person's own and the rooms' numbers stay with their parts, by id.
   const carried = own === null ? null : carryFacts(own, plan)
   if (carried !== null) plan = carried.plan
+  // WRT-120: a text with no build-up line keeps the file's on its walls and floors, by id.
+  if (own !== null) plan = keptBuildUps(own, plan)
   // CMD-43: a drawing's sources on the parts rooms text cannot carry them on, by id.
   if (options.facts !== undefined) plan = withPartFacts(plan, options.facts)
   // Everything the rooms text does not hold stays as the file has it: its id, its picture.
@@ -481,6 +483,8 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   // WRT-104: the file's own part types stay, with Grid's glazed wall type put in when the text names it.
   const types = keptTypes(raw['types'], plan.types)
   if (types !== undefined) next['types'] = types
+  // WRT-120: the build-up lines replace the file's build-ups; a text that writes none keeps the file's.
+  if (plan.buildUps !== undefined) next['buildUps'] = plan.buildUps
   // CNT-4: the flats a text places (a unit that is a flat type) replace the file's; a text that
   // places none keeps the file's, as it keeps its opening patterns.
   if (plan.flats !== undefined) {
