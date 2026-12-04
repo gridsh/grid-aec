@@ -486,6 +486,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   read: 'True when it was read.',
   readAs: 'How it was read.',
   reason: 'Why, in words.',
+  reasons: 'Why a figure is give-or-take, each reason with its count, as data.',
   record: 'The result record, as the result contract writes it.',
   // WRT-97: grid_record_taped's entries recorded.
   recorded: LIST('lengths taped on site recorded, each as the plan keeps it, with its place in the list'),
@@ -583,6 +584,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   summary: 'A summary, in words.',
   sums: 'The sums of the figures, as data.',
   sureness: 'How sure Grid is, as data.',
+  grossSureness: 'How sure each gross total is, by measure, as data.',
   surface: 'The surface a finish covers.',
   surfaces: 'The surfaces and their areas in square metres.',
   svg: 'The picture as SVG text, or null.',

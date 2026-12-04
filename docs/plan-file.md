@@ -3376,6 +3376,15 @@ apart, in `plan.seen.json` beside the plan ([a note set aside as seen](tool-serv
   its wall's tolerance, added up, over the area: the most the area moves if every marked face
   moves its full tolerance one way. A scanned wall with no tolerance gives "how sure is not
   stated", never a figure. The floor and plan totals add up their rooms' the same way.
+- **A size or a thickness give or take (CMD-97).** A mark with a `tolerance` on a whole room
+  gives that room's area a range: each length of the room is give or take it, so each face moves
+  half of it. A mark on a wall's `thickness` (assumed, or given with a tolerance) moves each face
+  of the wall half of its tolerance, the centre line staying: it adds to the range of the rooms
+  against it and gives the gross internal and gross external areas their own, from the length of
+  the outside walls (`grossSureness` in `grid_areas`, per floor and in all). An assumed thickness
+  with no tolerance says the range is not stated. Each range names what it rests on ("rooms marked
+  give or take: 2; walls with an assumed thickness: 4"). Corners where marked walls meet are left
+  out, so it is a first figure, not a bound.
 - **Squaring a scan** is a step of its own: `grid_square_scan`, or `grid edit square`. It turns
   each wall marked scanned (every wall with `all`) that is within about 3 degrees of the plan's
   main directions (`squareWithin`, see [tolerances.md](tolerances.md)) onto them, about its

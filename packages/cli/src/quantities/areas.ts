@@ -20,6 +20,7 @@ import type { PartyWallArea } from '@ongrid/floorplan/geometry/partyWalls'
 import type { MarkSource, OutdoorKind } from '@ongrid/floorplan/types/floorplan'
 import type { Survey, SurveyRoom } from './survey'
 import { FIXTURE_RULES, planFixtures } from './fixtures'
+import { addReasons, grossRanges, RANGE_RULE, roomRange, type Range, type RangeReasonCount } from './areaRanges'
 import { doubted, joinStates, lessRooms, NOT_LOOKED_AT, roomDoubts, roomState, sumState, type AreaState, type NumberState } from './state'
 
 /** What each measure measures, in one sentence each. */
@@ -44,6 +45,8 @@ export interface AreaSureness {
   readonly source: MarkSource
   readonly plusMinus: number | null
   readonly percent: number | null
+  /** CMD-97: what the range rests on besides marked walls: rooms and wall thicknesses marked give or take. Only when some is. */
+  readonly reasons?: readonly RangeReasonCount[]
 }
 
 export interface RoomArea {
@@ -126,6 +129,8 @@ export interface FloorAreas {
   readonly massing?: true
   /** WRT-6: the net area's sureness, from its rooms'; only when one of them has one. */
   readonly sureness?: AreaSureness
+  /** CMD-97: the gross figures' ranges, from the thickness marked on the outside walls. */
+  readonly grossSureness?: GrossSureness
   /** ARE-14 (lab S-6), only on a floor with fixtures: the floor they take from the rooms its net counts, and the net less it. */
   readonly fixtures?: number
   /** CMD-96, only on a floor with furniture: the floor it takes beyond the fixtures'. */
@@ -221,6 +226,8 @@ export interface PlanAreas {
   readonly notes: readonly string[]
   /** WRT-6: the net total's sureness, from its rooms'; only when one of them has one. */
   readonly sureness?: AreaSureness
+  /** CMD-97: the gross totals' ranges, from the thickness marked on the outside walls; only when one is. */
+  readonly grossSureness?: GrossSureness
   /** ARE-14 (lab S-6), only on a plan with fixtures: the floor they take from the rooms the net counts, and the net less it. */
   readonly fixtures?: number
   /** CMD-96, only on a plan with furniture: the floor it takes beyond the fixtures'. */
@@ -306,8 +313,14 @@ function roomSureness(room: SurveyRoom | undefined, marks: ReturnType<typeof pla
     if (sure.tolerance !== null) plusMinus = plusMinus === null ? null : plusMinus + edge.length * sure.tolerance
     else if (sure.source === 'scanned') plusMinus = null
   }
+  // CMD-97: the room's own give or take and its walls' thickness add to it.
+  const range = roomRange(room, marks)
+  if (range !== undefined) {
+    if (source === null || range.source === 'scanned') source = range.source
+    plusMinus = plusMinus === null || range.plusMinus === null ? null : plusMinus + range.plusMinus
+  }
   if (source === null) return undefined
-  return { source, plusMinus, percent: plusMinus === null || net === null || net <= 0 ? null : (100 * plusMinus) / net }
+  return { source, plusMinus, percent: plusMinus === null || net === null || net <= 0 ? null : (100 * plusMinus) / net, ...(range === undefined || range.reasons.length === 0 ? {} : { reasons: range.reasons }) }
 }
 
 /** WRT-6: the sureness of a sum of rooms: their bands added up, over the sum. */
@@ -316,7 +329,29 @@ function sumSureness(rooms: readonly RoomArea[], total: number): AreaSureness | 
   if (sure.length === 0) return undefined
   const plusMinus = sure.some((room) => room.sureness!.plusMinus === null) ? null : sure.reduce((a, room) => a + room.sureness!.plusMinus!, 0)
   const source = sure.some((room) => room.sureness!.source === 'scanned') ? 'scanned' : sure[0]!.sureness!.source
-  return { source, plusMinus, percent: plusMinus === null || total <= 0 ? null : (100 * plusMinus) / total }
+  const reasons = addReasons(sure.map((room) => room.sureness!.reasons ?? []))
+  return { source, plusMinus, percent: plusMinus === null || total <= 0 ? null : (100 * plusMinus) / total, ...(reasons.length === 0 ? {} : { reasons }) }
+}
+
+/** CMD-97: the gross figures' ranges, by measure; only the measures that have one. */
+export type GrossSureness = Partial<Record<GrossMeasure, AreaSureness>>
+
+/** CMD-97: a gross range from the outside walls' thickness marks over each gross figure, or none. */
+function grossBoth(range: Range | undefined, internal: number | null, external: number | null): GrossSureness | undefined {
+  if (range === undefined) return undefined
+  const over = (area: number | null): AreaSureness | undefined => (area === null ? undefined : { source: range.source, plusMinus: range.plusMinus, percent: range.plusMinus === null || area <= 0 ? null : (100 * range.plusMinus) / area, reasons: range.reasons })
+  const sureInternal = over(internal)
+  const sureExternal = over(external)
+  if (sureInternal === undefined && sureExternal === undefined) return undefined
+  return { ...(sureInternal === undefined ? {} : { grossInternal: sureInternal }), ...(sureExternal === undefined ? {} : { grossExternal: sureExternal }) }
+}
+
+/** CMD-97: the gross ranges of several floors added up, over each total. */
+function sumGross(ranges: readonly Range[], internal: number | null, external: number | null): GrossSureness | undefined {
+  if (ranges.length === 0) return undefined
+  const plusMinus = ranges.some((r) => r.plusMinus === null) ? null : ranges.reduce((a, r) => a + r.plusMinus!, 0)
+  const source = ranges.some((r) => r.source === 'scanned') ? 'scanned' : ranges[0]!.source
+  return grossBoth({ source, plusMinus, reasons: addReasons(ranges.map((r) => r.reasons)) }, internal, external)
 }
 /**
  * CNT-27: why the net counts a room in no total. `shaft` is a stair or lift room over the lowest
@@ -393,6 +428,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
   const shapes = new Map(survey.rooms.map((room) => [key(room.facts.floor, room.facts.id), room.facts.shape] as const))
   const surveyed = new Map(survey.rooms.map((room) => [key(room.facts.floor, room.facts.id), room] as const))
   const marks = planMarks(survey.plan)
+  const grossByFloor = grossRanges(survey.plan, figures.floors.map((f) => f.floor))
 
   const floors: FloorAreas[] = figures.floors.map((f) => {
     const counted = new Map(f.rooms.map((room) => [room.id, room] as const))
@@ -455,6 +491,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
     const byTenure = groupedBy(inside, (room) => room.tenure)
     const headroom = inside.some((room) => room.headroom !== undefined) ? addBands(inside.flatMap((room) => (room.headroom ? [room.headroom.bands] : [])), request.headroom) : null
     const floorSure = sumSureness(inside, f.net)
+    const floorGross = grossBoth(grossByFloor.get(f.floor), f.grossInternal, f.grossExternal)
     // ARE-14 (lab S-6): the floor the fixtures take from the rooms the net counts, beside the net.
     const fitted = inside.filter((room) => room.fixtures !== undefined)
     const floorFixtures = sumTaken(fitted)
@@ -478,6 +515,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
       // BRF-4 (C17): only on a massing floor, an outline with no walls yet.
       ...(f.massing ? { massing: true as const } : {}),
       ...(floorSure === undefined ? {} : { sureness: floorSure }),
+      ...(floorGross === undefined ? {} : { grossSureness: floorGross }),
       ...(fitted.length === 0 ? {} : { ...floorFixtures, free: freeOf(f.net, floorFixtures) }),
       why: f.why,
       ...(headroom === null ? {} : { headroom }),
@@ -551,6 +589,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
   // WRT-6: the plan's band adds up the rooms its net counts, so no zone's band (CNT-8) and no
   // stair room's counted with the one below (SHT-11) is added twice.
   const sureness = sumSureness(floors.flatMap((f) => f.rooms.filter(inTotals)), net)
+  const grossSure = sumGross([...grossByFloor.values()], grossInternal, figures.grossExternal.area)
   // CNT-4: each flat's figure is the library's; its state is that of the rooms it counts and the
   // rooms of it Grid could not draw.
   const listed = new Map(floors.flatMap((f) => f.rooms).map((room) => [key(room.floor, room.id), room] as const))
@@ -620,10 +659,11 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
       ...(takenWithFurniture.size === 0 ? [] : [MEASURES.freeFloor]),
       ...(underAir.shown ? [MEASURES.conditioned, MEASURES.underRoof] : []),
     ],
-    rules: [...Object.values(AREA_RULES), ...(hasFlats ? [FLAT_RULE] : []), ...(takenWithFurniture.size === 0 ? [] : [FIXTURE_RULES.free]), ...(floorBands.length === 0 ? [] : [headroomMeasure(request.headroom).measures]), ...(sureness === undefined ? [] : [SURENESS_RULE])],
+    rules: [...Object.values(AREA_RULES), ...(hasFlats ? [FLAT_RULE] : []), ...(takenWithFurniture.size === 0 ? [] : [FIXTURE_RULES.free]), ...(floorBands.length === 0 ? [] : [headroomMeasure(request.headroom).measures]), ...(sureness === undefined ? [] : [SURENESS_RULE]), ...(grossSure === undefined && sureness?.reasons === undefined ? [] : [RANGE_RULE])],
     notes,
     ...(figures.outdoor === undefined ? {} : { outdoor: figures.outdoor }),
     ...(sureness === undefined ? {} : { sureness }),
+    ...(grossSure === undefined ? {} : { grossSureness: grossSure }),
     ...(fittedFloors.length === 0 ? {} : { ...planFixtureFloor, free: freeOf(net, planFixtureFloor), takenOff: standing }),
     ...(figures.apart === undefined ? {} : { apart: { ...figures.apart, state: sumState(floors.flatMap((f) => f.rooms.filter((room) => inTotals(room) && figures.apart!.rooms.includes(room.id)))) } }),
     states: {

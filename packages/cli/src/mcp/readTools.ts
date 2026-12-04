@@ -350,8 +350,10 @@ function briefCoefficientOf(context: ToolContext, file: string): number | null {
 function surenessText(sure: AreaSureness | undefined, units: Display, s: Speaker = ENGLISH_SPEAKER): string {
   if (sure === undefined) return ''
   const word = s.say(`tool.areas.source.${sure.source}`)
-  if (sure.plusMinus === null || sure.percent === null) return s.say('tool.areas.sureness.notStated', { source: word })
-  return s.say('tool.areas.sureness', { source: word, percent: num(sure.percent.toFixed(1)), area: areaText(sure.plusMinus, units) })
+  // CMD-97: what the range rests on, when a room or a thickness is marked give or take.
+  const reasons = sure.reasons === undefined || sure.reasons.length === 0 ? '' : s.say('tool.areas.sureness.why', { reasons: sure.reasons.map((r) => s.say(`tool.areas.sureness.why.${r.kind}`, { count: r.count })).join(s.say('join.comma')) })
+  if (sure.plusMinus === null || sure.percent === null) return s.say('tool.areas.sureness.notStated', { source: word }) + reasons
+  return s.say('tool.areas.sureness', { source: word, percent: num(sure.percent.toFixed(1)), area: areaText(sure.plusMinus, units) }) + reasons
 }
 
 /** A share as a percentage; MSG-34: in the speaker's language and decimal mark. */
@@ -642,7 +644,9 @@ const areasTool: GridTool = {
     // MSG-2: each total's state (proven, not-proven, not-looked-at) and the rooms it left out.
     states: { type: 'object' },
     // WRT-6: where the marked walls came from and the net total's give or take; null with no wall marks.
-    sureness: { type: ['object', 'null'], properties: { source: STRING, plusMinus: NULLABLE_NUMBER, percent: NULLABLE_NUMBER } },
+    sureness: { type: ['object', 'null'], properties: { source: STRING, plusMinus: NULLABLE_NUMBER, percent: NULLABLE_NUMBER, reasons: { type: 'array' } } },
+    // CMD-97: the gross totals' ranges from the thickness marked on the outside walls; only when one is.
+    grossSureness: { type: ['object', 'null'] },
     // BRF-4: the storeys at or above the ground floor and below it.
     storeys: objectSchema({ above: NUMBER, below: NUMBER, storeys: { type: 'array' }, empty: { type: 'array' } }, ['above', 'below']),
     // CNT-4, only on a plan that lists flats: each flat's net area from the list, and the rooms in no flat.
@@ -763,6 +767,7 @@ const areasTool: GridTool = {
       notes: areas.notes,
       states: areas.states,
       sureness: areas.sureness ?? null,
+      grossSureness: areas.grossSureness ?? null,
       // BRF-4 (lab FD-1): the storeys, counted by level from the floors that hold an outline or
       // walls that close one: massing counts before any wall.
       storeys: { above: storeys.above, below: storeys.below, storeys: storeys.storeys, empty: storeys.empty },
@@ -843,7 +848,7 @@ const areasTool: GridTool = {
     }
     if (several) {
       for (const f of areas.floors) {
-        const gross = areas.reader.gross.map((m) => grossWord(m, f[m] === null ? notKnown : areaText(f[m]!, units)))
+        const gross = areas.reader.gross.map((m) => grossWord(m, f[m] === null ? notKnown : `${areaText(f[m]!, units)}${surenessText(f.grossSureness?.[m], units, s)}`))
         const free = f.free === undefined ? '' : s.say('areas.free.floor', { area: areaText(f.free, units) })
         // ARE-60: the area under air and the total under roof, first where they lead.
         const air = !areas.underAir.shown ? [] : ([['conditioned', f.conditioned], ['underRoof', f.underRoof]] as const).map(([m, value]) => `${measureName(m, s).toLocaleLowerCase(language)} ${value === null ? notKnown : areaText(value, units)}`)
@@ -926,7 +931,7 @@ const areasTool: GridTool = {
       const state = value === null ? '' : stateText(areas.states[m], several, s)
       const part = areas.partial?.[m]
       const unknown = part === undefined ? notKnown : s.value(said(part.floors.length === 1 ? 'areas.partial.line.one' : 'areas.partial.line.many', { count: part.floors.length, area: areaText(part.area, units), left: joined(part.unmeasured.map((u) => said('tool.areas.partial.floor', { floor: name(u.floor), why: s.text(u.why) })), 'join.comma') }))
-      lines.push(s.say(m === 'grossInternal' ? 'tool.areas.grossInternal' : 'tool.areas.grossExternal', { area: `${value === null ? unknown : areaText(value, units)}${state}`, rule: s.text(AREA_RULES[m]) }))
+      lines.push(s.say(m === 'grossInternal' ? 'tool.areas.grossInternal' : 'tool.areas.grossExternal', { area: `${value === null ? unknown : areaText(value, units)}${value === null ? '' : surenessText(areas.grossSureness?.[m], units, s)}${state}`, rule: s.text(AREA_RULES[m]) }))
     }
     if (!areas.underAir.first) lines.push(...airLines)
     if (areas.headroom !== null) lines.push(s.say('tool.areas.headroom', { bands: bandsText(areas.headroom, units, s), rule: headroomRule(areas.headroomHeights, headroomHeights !== undefined, units, s) }))

@@ -326,7 +326,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-120: three more, a turning ramp's edges, inner and outer.
   // CMD-89: one more, what mixChange holds.
   // CMD-96: two more, the floor the furniture takes and what was taken off.
-  'packages/cli/src/mcp/outputFields.ts': [558, 'tools'],
+  // CMD-97: two more, the descriptions of grossSureness and of sureness's reasons.
+  'packages/cli/src/mcp/outputFields.ts': [560, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -715,6 +716,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-41: one fewer, the lift's car and doors now come from the message files.
   // CMD-107: two more, a ramp's note in the access answer.
   'packages/cli/src/quantities/access.ts': [50, 'notYet'],
+  'packages/cli/src/quantities/areaRanges.ts': [1, 'notYet'],
   'packages/cli/src/quantities/areas.ts': [9, 'notYet'],
   // ARE-94: six, the refusals of a boundary edge named as a measure's target.
   // ARE-102: two fewer, the new floor's rule and words now come from the message files.
