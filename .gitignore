@@ -17,3 +17,6 @@ dist/
 
 # Working notes a skill writes while building a feature: not documentation
 docs/superpowers/
+
+# Review notes for the owner: kept locally, not published
+reviews/
