@@ -57,6 +57,7 @@ import { diffPlans } from './diff'
 import { phaseWords } from './summary'
 import { floorChanges, type FloorChange } from './floors'
 import { compareMassing, type MassingComparison } from './massing'
+import { floorMotionLines, floorMotions, type FloorMotion } from './floorMotion'
 import { withPatterns } from '../patterns'
 import { changesOutsideScope } from './scope'
 import type { DiffIssue, EntityRef, IssueCode, PlanChange, PlanDiff } from './types'
@@ -110,6 +111,8 @@ export interface RoomVerdict {
   readonly mergedInto: string | null
   /** WRT-19: the walls its floor grew or shrank by, by later id, named in its text; empty when none is. */
   readonly walls: readonly string[]
+  /** CMD-116: the floor it turned or moved with, by later id, when its whole floor did; its floor's line says it. */
+  readonly withFloor?: string
   readonly text: string
 }
 
@@ -229,6 +232,8 @@ export interface BuildingComparison {
    * floors', and the figures side by side.
    */
   readonly massing: MassingComparison
+  /** CMD-116: the floors turned or moved whole, each with its turn and move; one line for each run of them, said with the floors. */
+  readonly floorMotions: readonly FloorMotion[]
   readonly verdict: string
   readonly rooms: readonly RoomVerdict[]
   readonly changes: readonly ChangeLine[]
@@ -742,6 +747,20 @@ export function compareBuildings(earlierStated: FloorPlan, laterStated: FloorPla
     verdicts.push({ room: room.id, name: room.name, status: 'removed', before: area, after: null, moved: null, walls: [], ...none, mergedInto: into, text })
   }
 
+  // CMD-116: the rooms of a floor turned or moved whole went with it: its one line says them.
+  const motions = floorMotions(aligned, later, diff)
+  const motionFloors = new Map(motions.map((m) => [m.floor, m] as const))
+  const motionOpenings = new Set(motions.flatMap((m) => m.openings))
+  const motionWalls = new Set(motions.flatMap((m) => m.walls))
+  verdicts.forEach((v, i) => {
+    const motion = v.status === 'added' || v.status === 'removed' ? undefined : motionFloors.get(floorOf(headRooms.get(v.room)!))
+    if (motion === undefined) return
+    moves.delete(v.room)
+    const key = motion.degrees === 0 ? 'diff.floorMotion.room.moved' : 'diff.floorMotion.room.turned'
+    const text = english(said(key, { room: name(v.name || v.room), floor: name(motion.name), area: areaWords(v.after) }))
+    verdicts[i] = { ...v, status: 'moved', moved: Math.hypot(motion.by[0], motion.by[1]), by: null, walls: [], withFloor: motion.floor, text }
+  })
+
   const wallsBefore = baseIndex.wallsById
   const wallsAfter = headIndex.wallsById
   const laterRoomsOf = roomsOfWall(later)
@@ -965,7 +984,9 @@ export function compareBuildings(earlierStated: FloorPlan, laterStated: FloorPla
   }
   for (const floor of floors) floorLines.push({ text: english(floor.said), entities: [{ type: 'floor', id: floor.floor }], rooms: [] })
   // MSG-27: the massing and the site, moved as the walls were, after the floors.
-  const massing = compareMassing(turn === null ? earlier : turnPlan(earlier, turn.id), later, alignment.shift)
+  const massingFound = compareMassing(turn === null ? earlier : turnPlan(earlier, turn.id), later, alignment.shift)
+  // CMD-116: a floor turned or moved whole: its outline went with it, and its line says so.
+  const massing = { ...massingFound, lines: massingFound.lines.filter((l) => !(l.said.key.startsWith('diff.massing.outline.') && l.entities.some((e) => e.type === 'floor' && motionFloors.has(e.id)))) }
   const massingLines: ChangeLine[] = massing.lines.map((line) => ({ text: english(line.said), entities: line.entities, rooms: [] }))
   // WRT-86: the types added, removed or changed, each with the parts that take it, after the massing.
   const types = compareTypes(aligned, later)
@@ -978,6 +999,26 @@ export function compareBuildings(earlierStated: FloorPlan, laterStated: FloorPla
     })
     return { text: english(type.said), entities: type.parts, rooms: [...new Set(rooms)].filter((id) => headRooms.has(id)).sort(compareText) }
   })
+  // CMD-116: a floor turned or moved whole is one line, said with the floors; its walls' and openings' lines are left out.
+  const onMovedFloor = (e: EntityRef): boolean => {
+    if (e.type === 'wall') return motionWalls.has(e.id)
+    if (e.type === 'opening') return motionOpenings.has(e.id)
+    if (e.type === 'room') return motionFloors.has(floorOf(headRooms.get(e.id) ?? { floor: '' }))
+    return false
+  }
+  const leaveOut = <T>(list: T[], about: (item: T) => readonly EntityRef[]): void => {
+    for (let i = list.length - 1; i >= 0; i--) if (about(list[i]!).length > 0 && about(list[i]!).every(onMovedFloor)) list.splice(i, 1)
+  }
+  leaveOut(wallLines, (l) => l.entities)
+  leaveOut(openingLines, (l) => l.entities)
+  leaveOut(movedWith, (m) => [{ type: 'opening', id: m.opening }])
+  leaveOut(stayed, (m) => [{ type: 'opening', id: m.opening }])
+  const motionLines: ChangeLine[] = floorMotionLines(motions, later).map((group) => ({
+    text: english(group.said),
+    entities: group.floors.map((id) => ({ type: 'floor' as const, id })),
+    rooms: later.rooms.filter((r) => group.floors.includes(floorOf(r))).map((r) => r.id).sort(compareText)
+  }))
+  floorLines.push(...motionLines)
   const changes: ChangeLine[] = [...floorLines, ...massingLines, ...typeLines, ...roomLines, ...wallLines, ...openingLines]
   // The rooms on a floor added or removed: its floor's line counts them, and the verdict does not say them again.
   const ofFloorLine = (v: RoomVerdict): boolean =>
@@ -1009,9 +1050,12 @@ export function compareBuildings(earlierStated: FloorPlan, laterStated: FloorPla
     const outOfScope = new Set((scope?.changes ?? []).map((c: PlanChange) => `${c.entity.type}:${c.entity.id}`))
     const site = new Set(massingLines)
     const typed = new Set(typeLines)
+    const turned = new Set(motionLines)
     outside = changes.filter((line) => {
       // MSG-27: the massing and the site are no room's.
       if (site.has(line)) return true
+      // CMD-116: a floor turned or moved whole is inside only when each of its rooms is named.
+      if (turned.has(line)) return line.rooms.length === 0 || line.rooms.some((id) => !named.has(id))
       // WRT-86: a type reaches every part of it: inside only when each of their rooms is named.
       if (typed.has(line)) return line.rooms.length === 0 || line.rooms.some((id) => !named.has(id))
       if (line.entities.some((e) => e.type === 'wall' || e.type === 'floor')) return line.entities.some((e) => outOfScope.has(`${e.type}:${e.id}`))
@@ -1201,6 +1245,7 @@ export function compareBuildings(earlierStated: FloorPlan, laterStated: FloorPla
     sameBuilding,
     floors,
     massing,
+    floorMotions: motions,
     verdict,
     rooms: verdicts,
     changes,

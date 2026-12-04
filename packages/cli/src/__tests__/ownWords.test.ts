@@ -66,7 +66,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-32: one fewer, --floor no longer needs --picture.
   // CMD-44: three more, the help of --to, --who and --note.
   // CMD-86: five more, the help of --against, --within, --layers and --units and their refusals.
-  'packages/cli/src/command/diff.ts': [22, 'command'],
+  // CMD-116: one more, the help of --plan.
+  'packages/cli/src/command/diff.ts': [23, 'command'],
   // SHT-10: one more, the refusal of --look dark for a file.
   // VEW-85: four more, the help of --site and --with-site and their refusals.
   // VEW-111: three more, the help of --from, --tilt and --distance.
@@ -104,7 +105,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-68: ten more, the help of --http, --port, --host, --open-to-network and --projects and their refusals.
   // VEW-103: one more, grid seats's summary.
   // CMD-98: two more, grid batch's usage and summary.
-  'packages/cli/src/command/main.ts': [81, 'command'],
+  // CMD-116: one more, grid diff's refusal of a plan named twice.
+  'packages/cli/src/command/main.ts': [82, 'command'],
   // VEW-103: grid export --format map's refusals.
   'packages/cli/src/command/mapCommand.ts': [3, 'command'],
   'packages/cli/src/command/options.ts': [9, 'command'],
@@ -312,7 +314,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-123: one more, grid_export's redacted.
   // VEW-122: two more, grid_save_view's floorView and floorViews.
   // CMD-78: two more, the openings' compare and proposed.
-  'packages/cli/src/mcp/outputFields.ts': [547, 'tools'],
+  // CMD-116: one more, grid_diff's floorMotions.
+  'packages/cli/src/mcp/outputFields.ts': [548, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
