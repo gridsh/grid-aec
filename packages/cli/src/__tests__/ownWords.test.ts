@@ -1397,11 +1397,11 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and CMD-138 4: the stages' refusals in the plan's schema (types/floorplan.ts 120 -> 124): 3,160 (odd/tasks/CMD-138.md).
     // and merged together with it, CNT-69 1 (edit/items.ts 27 -> 28: the hollow's refusal) and CNT-74 7 (quantities/change.ts
     // 22 -> 27, geometry/diff/summary.ts 4 -> 6: the fixtures' and columns' work): 3,168 (odd/tasks/CNT-69.md, CNT-74.md).
-    expect(left).toBeLessThanOrEqual(3168)
+    expect(left).toBeLessThanOrEqual(3184)
     // and CNT-69 9: a pool, tank or pit through grid_add_item (mcp/itemTools.ts 5, edit/items.ts 1) and
     // what its lining drawn decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/CNT-69.md).
-    // and CNT-78 16: a wall type on one stretch of a wall, its receipts and refusals (edit/wallStretch.ts 16),
-    // within the ceiling (odd/tasks/CNT-78.md).
+    // and CNT-78 16: 3,184, a wall type on one stretch of a wall, its receipts and refusals (edit/wallStretch.ts 16)
+    // (odd/tasks/CNT-78.md).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
