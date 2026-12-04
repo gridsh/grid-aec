@@ -1377,10 +1377,10 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and merged together, CMD-81 7 (command/diff.ts 23 -> 25, command/main.ts 82 -> 83, versions/words.ts 59 -> 63),
     // CMD-85 -1 (command/plan.ts 27 -> 26) and CMD-87 2 (quantities/change.ts 20 -> 22): 3,141 (odd/tasks/CMD-81.md,
     // CMD-85.md, CMD-87.md).
-    expect(left).toBeLessThanOrEqual(3141)
-    // and CNT-70 21: lights put in rooms (edit/lights.ts 13) and grid_add_item's lights (mcp/itemTools.ts 8),
-    // within the ceiling (odd/tasks/CNT-70.md).
-    // and LVL-57 2: a sloping ceiling's refusals (types/floorplan.ts 118 -> 120): 3,084 (odd/tasks/LVL-57.md).
+    // and merged together, CNT-70 13: lights put in rooms (edit/lights.ts 13; grid_add_item's lights in mcp/itemTools.ts are
+    // tools words, not counted here) and LVL-57 2: a sloping ceiling's refusals (types/floorplan.ts 118 -> 120): 3,156
+    // (odd/tasks/CNT-70.md, odd/tasks/LVL-57.md).
+    expect(left).toBeLessThanOrEqual(3156)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
