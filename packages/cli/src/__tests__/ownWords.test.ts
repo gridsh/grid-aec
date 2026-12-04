@@ -995,7 +995,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-65: nine more, the build-ups, their layers and the parts that name them.
   // SHT-60: one more, a railing's guard.
   // SHT-61: four more, a dividing line's carried wall and its from, to and thickness.
-  // CMD-106: two more, the version of Grid that wrote the plan.
+  // CMD-106: one more, the version of Grid that wrote the plan.
+  // CMD-107: one more, a ramp's use.
   'packages/floorplan/src/types/planDescriptions.ts': [563, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
@@ -1350,7 +1351,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and merged together, CMD-108 1 (command/describe.ts 10 -> 11), CMD-116 2 (command/diff.ts 22 -> 23, command/main.ts
     // 81 -> 82), CMD-83 3 (versions/words.ts 55 -> 59, versions/diff.ts 11 -> 10), CMD-79 11 (edit/zoneLines.ts) and CMD-107 2
     // (quantities/access.ts 48 -> 50): 3,101 (odd/tasks/CMD-108.md, CMD-116.md, CMD-83.md, CMD-79.md, CMD-107.md).
-    expect(left).toBeLessThanOrEqual(3101)
+    // and CMD-118 32: the review file's refusals and those of a note or an answer (review/notes.ts 32): 3,133
+    // (odd/tasks/CMD-118.md).
+    expect(left).toBeLessThanOrEqual(3133)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

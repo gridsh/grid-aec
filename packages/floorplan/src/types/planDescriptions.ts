@@ -355,6 +355,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Ramp.fromPoint': 'The label of a spot level of the site its start end meets.',
   'Ramp.toPoint': 'The label of a spot level of the site its far end meets.',
   'Ramp.profile': 'How it climbs, stretch by stretch from its edge on from along the run. One stretch may leave its length out for Grid to work out. Left out, it climbs at one slope.',
+  'Ramp.use': 'Who the ramp is for: vehicle (as a ramp that states none), pedestrian or shared, a pedestrian or shared ramp being a way through for people as a stair is.',
   'RampSegment.slope': 'Percent: metres of rise per 100 metres along the run; 0 for a level stretch.',
   'RampSegment.length': 'Metres along the run. Left out on one stretch, worked out from the rise the others leave.',
 

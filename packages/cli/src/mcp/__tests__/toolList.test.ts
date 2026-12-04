@@ -171,12 +171,11 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * CMD-117 (door approaches), CMD-119 (the brief's place and size_order), VEW-120, CMD-83, then CMD-79 (grid_zone_lines) and
  * CMD-107 (a ramp's use), merged together: every tool 700 more, to 65,800 (measured 65,771), view 100 more, to 12,100
  * (measured 12,016), areas 100 more, to 8,400 (measured 8,320), and edit 600 more, to 36,100 (measured 36,068).
- * CMD-114: MEASURE-ME
- * CMD-118: every tool 400 more, to 53,400 (measured 53,398), and view 400 more, to 9,400 (measured 9,329), for grid_review_notes
- * (numbered review notes beside the plan, pinned to parts).
- * CMD-120: grid_takeoff ramps edges (a turning ramp inner and outer edge) fits under these ceilings (measured all 59,545).
+ * CMD-114 (plan_json on the reading tools), CMD-118 (grid_review_notes) and CMD-120 (a turning ramp's edges in grid_takeoff),
+ * merged one after another: every tool 900 more, to 66,700 (measured 66,606), view 600 more, to 12,700 (measured 12,651), and
+ * areas 200 more, to 8,600 (measured 8,520).
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 66_200, view: 12_500, areas: 8_400, write: 10_700, edit: 36_100 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 66_700, view: 12_700, areas: 8_600, write: 10_700, edit: 36_100 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {
