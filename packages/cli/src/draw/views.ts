@@ -11,7 +11,7 @@ import type { Language } from '@ongrid/floorplan/messages'
 import { poleOfInaccessibility, type Bounds, type CameraRecord, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import type { Picture } from '@ongrid/viewer/src/picture'
 import { LOOKS as PICTURE_LOOKS, CAPTION_PX, DEFAULT_WIDTH, comparisonPicture, withRoomMarks, facadePicture, sitePlanPicture, fileHeight, fullHeight, pictureToSvg, planPicture, PICTURE_FONT, type ComparisonPictureOptions, type FaultLine, type PictureShow, type TracePicture } from '@ongrid/viewer/src/picture'
-import { planFacade, planFloors, planSection, resolveFloor, type BuildingComparison, type Facade, type FacadeSide, type PlanState, type RoofPlan, type SitePlan } from '@ongrid/floorplan/geometry'
+import { facadeChains, planFacade, planFloors, planSection, resolveFloor, type BuildingComparison, type Facade, type FacadeChain, type FacadeChainOptions, type FacadeSide, type PlanState, type RoofPlan, type SitePlan } from '@ongrid/floorplan/geometry'
 import { el, toSvg } from '@ongrid/viewer/src/picture/svgNode'
 import { sectionFraming, sectionPicture } from '@ongrid/viewer/src/picture/section'
 import type { LimitLineInput } from '@ongrid/viewer/src/picture/limitLines'
@@ -194,9 +194,11 @@ export async function interiorView(plan: FloorPlan, room: string, wall: string, 
   return { ...(await scaledView(picture, 'facade', size?.scale)), elevation: picture.elevation }
 }
 
-/** VEW-92: an elevation's pixels at 1:N, its frame's margin included, as the sheet sizes it. */
-export function facadePaperPixels(plan: FloorPlan, side: FacadeSide, scale: number, limits?: readonly LimitLineInput[], state?: PlanState): { readonly width: number; readonly height: number } {
-  return drawnPixels(facadeFraming(planFacade(plan, side, state), limits), 1 + 2 * FRAME_MARGIN, scale)
+/** VEW-92: an elevation's pixels at 1:N, its frame's margin included, as the sheet sizes it. SHT-33: with the room its chains take, when asked. */
+export function facadePaperPixels(plan: FloorPlan, side: FacadeSide, scale: number, limits?: readonly LimitLineInput[], state?: PlanState, dimensions?: FacadeChainOptions): { readonly width: number; readonly height: number } {
+  const facade = planFacade(plan, side, state)
+  const chained = dimensions === undefined ? undefined : { chains: facadeChains(facade, dimensions), metresPerPixel: DRAWING_PIXEL_PT / pointsPerMetre(scale) }
+  return drawnPixels(facadeFraming(facade, limits, chained), 1 + 2 * FRAME_MARGIN, scale)
 }
 
 /** VEW-92: a section's pixels at 1:N, its level marks beside it, as the sheet sizes it. */
@@ -209,17 +211,18 @@ export function sectionPaperPixels(plan: FloorPlan, line: SectionLine, scale: nu
  * LVL-8: one side of the building in elevation, every floor at its level. The core works out what
  * is seen (`planFacade`); the viewer draws it (`facadePicture`), in the look asked for.
  */
-export async function facadeView(plan: FloorPlan, options: { side: FacadeSide; look: LookName; language?: Language; display?: Display; size?: PictureSize; limits?: readonly LimitLineInput[]; colourBy?: 'use'; state?: PlanState }): Promise<PlanView & { readonly facade: Facade }> {
+export async function facadeView(plan: FloorPlan, options: { side: FacadeSide; look: LookName; language?: Language; display?: Display; size?: PictureSize; limits?: readonly LimitLineInput[]; colourBy?: 'use'; state?: PlanState; dimensions?: FacadeChainOptions }): Promise<PlanView & { readonly facade: Facade; readonly chains: readonly FacadeChain[] }> {
   // ARE-100: the person's height limit drawn on it, when given.
   // SHT-45: its faces by the use behind them when asked.
   // SHT-40: on a plan with phases, the building in the state asked, its work marked.
-  const own = { side: options.side, look: drawingLook(options.look), ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { display: options.display }), ...(options.limits === undefined || options.limits.length === 0 ? {} : { limits: options.limits }), ...(options.colourBy === undefined ? {} : { colourBy: options.colourBy }), ...(options.state === undefined ? {} : { state: options.state }) }
+  // SHT-33: its dimension chains, when asked.
+  const own = { side: options.side, look: drawingLook(options.look), ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { display: options.display }), ...(options.limits === undefined || options.limits.length === 0 ? {} : { limits: options.limits }), ...(options.colourBy === undefined ? {} : { colourBy: options.colourBy }), ...(options.state === undefined ? {} : { state: options.state }), ...(options.dimensions === undefined ? {} : { dimensions: options.dimensions }) }
   // VEW-92: at a paper scale, laid out at it, as the sheet lays an elevation out.
   const paper = options.size?.paperScale
   const picture = paper === undefined
     ? sizedPicture(options.size, (pixels) => facadePicture(plan, { ...own, ...pixels }))
-    : facadePicture(plan, { ...own, ...facadePaperPixels(plan, options.side, paper, options.limits, options.state), paperScale: paper, heading: { scale: paper } })
-  return { ...(await scaledView(picture, 'facade', options.size?.scale)), facade: picture.facade }
+    : facadePicture(plan, { ...own, ...facadePaperPixels(plan, options.side, paper, options.limits, options.state, options.dimensions), paperScale: paper, heading: { scale: paper } })
+  return { ...(await scaledView(picture, 'facade', options.size?.scale)), facade: picture.facade, chains: picture.chains }
 }
 
 /**

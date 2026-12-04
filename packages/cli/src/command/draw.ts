@@ -5,7 +5,8 @@
  * (SHT-7); `--hide`, `--colour` and `--key` choose what it shows.
  * With `--3d`, the 3D model as the app opens it, as a PNG, through `drawStill`; with `--view`, a
  * view saved with the plan (VEW-3), through its camera record. With `--facade` (LVL-8), one side of
- * the building in elevation, every floor at its level, through `drawFacade`. With `--section`, a
+ * the building in elevation, every floor at its level, through `drawFacade`, with its dimension
+ * chains (SHT-33). With `--section`, a
  * section along a line through every floor, through `drawSection` (LVL-9); `--marks` adds the
  * marks for the plan's other drawings to a floor plan. With `--site` (VEW-85), the site plan, through
  * `sitePlanPicture`; `--with-site` draws the site faint under a floor plan. With `--stack` (SHT-45),
@@ -16,7 +17,7 @@
 import { DISPLAY_UNITS, displayFor } from '../quantities/units'
 import { FILE_LOOK_NAMES, LOOK_NAMES, type LookName } from '@ongrid/viewer/src/picture/look'
 import { inspectPlan } from '@ongrid/rules'
-import { FACADE_SIDES, STACK_COLOURS, stackDiagram, type StackColour, cameraRecord, findView, planFloors, resolveFloor, sitePlan, traceFloor, viewSetting, type FacadeSide, type PlanState } from '@ongrid/floorplan/geometry'
+import { FACADE_SIDES, STACK_COLOURS, stackDiagram, type StackColour, cameraRecord, findView, planFloors, resolveFloor, sitePlan, traceFloor, viewSetting, type FacadeChainOptions, type FacadeSide, type PlanState } from '@ongrid/floorplan/geometry'
 import { pictureToPng } from '../draw/drawPlan'
 import { pixelTransform, type PixelTransform } from '../draw/pictureTransform'
 import { buildingPictureFrame, facadePicture, pictureToSvg, planPicture, sitePlanPicture, type Picture } from '@ongrid/viewer/src/picture'
@@ -50,13 +51,13 @@ export const DRAW_OPTIONS: OptionSpecs = {
   '--from': { takesValue: true, help: 'With --3d: the side or corner of the drawing the camera stands on (north, north-east, east, south-east, south, south-west, west, north-west), or above, as grid_view\'s from does. south-east when left out.' },
   '--tilt': { takesValue: true, help: 'With --3d: degrees the camera looks down at what it is pointed at; below 0 it looks up. 30 when left out (80 with --from above).' },
   '--distance': { takesValue: true, help: 'With --3d: metres from the camera to what it is pointed at. As far as the whole building needs when left out.' },
-  '--facade': { takesValue: true, help: 'Draw one side of the building in elevation instead of a floor plan: north, east, south or west, the sides of the drawing (north is its top). Every floor at its level. Not with --3d, --view or --floor.' },
+  '--facade': { takesValue: true, help: 'Draw one side of the building in elevation instead of a floor plan: north, east, south or west, the sides of the drawing (north is its top). Every floor at its level, with its levels, overall height and overall width dimensioned. Not with --3d, --view or --floor.' },
   '--view': { takesValue: true, help: 'Draw a view saved with the plan (grid_save_view), by name: the 3D model through its camera, as a PNG of 1200 by 800 pixels, or a floor view as its floor plan, with its own annotations and turned as it was saved.' },
   '--out': { takesValue: true, help: 'The file to write, inside the project, ending in .svg or .png: the format follows the ending when --png and --3d are left out. Standard output when left out.' },
   '--floor': { takesValue: true, help: 'The floor to draw (a floor id from the plan). The ground floor when left out. With --3d, that floor as a cutaway; the whole building when left out.' },
   '--frame': { takesValue: true, help: say('en', 'view.frame.flag') },
   '--look': { takesValue: true, help: 'How the plan is drawn: technical (the default: black on white, lines in millimetres on paper) or working (as on screen, on light paper). Not with --3d.' },
-  '--hide': { takesValue: true, help: 'Parts to leave off, joined by commas: title, key, notes, sketch, dimensions, areas, swings, warnings, above (the dashed outline of the floor above). With --section, only dimensions: its dimension chains. Not with --3d.' },
+  '--hide': { takesValue: true, help: 'Parts to leave off, joined by commas: title, key, notes, sketch, dimensions, areas, swings, warnings, above (the dashed outline of the floor above). With --section or --facade, only dimensions: its dimension chains. Not with --3d.' },
   '--colour': { takesValue: true, help: say('en', 'draw.colour.flag') },
   '--key': { takesValue: false, help: 'Add a key under the drawing, even where the plan asks for none. Not with --3d.' },
   '--ids': { takesValue: false, help: 'The check view: draw the id of every room, door and window, as the plan file holds them. Not with --3d.' },
@@ -69,7 +70,7 @@ export const DRAW_OPTIONS: OptionSpecs = {
   // SHT-40: an elevation or a section before or after the work.
   '--state': { takesValue: true, help: 'With --facade or --section, on a plan with phases: before draws the building before the work, its parts to be demolished dashed; after (the default) draws it after the work, its new parts toned. Each has a key naming the state.' },
   '--toward': { takesValue: true, help: 'With --section: the side of the line the section looks toward, walking from its first point to its second: left (the default) or right.' },
-  '--marks': { takesValue: true, help: 'Marks to add to a floor plan, joined by commas: levels (each room\'s floor level), elevations (where each side of the building is seen from), section (the line of --section and the way it looks, on the plan, instead of drawing the section), schedule (each room\'s and opening\'s mark in the schedules: the room\'s number, D1, W1, O1), access, for what grid_measure what=access measures (each way in and route marked, each room\'s turning circle, each door\'s clear width and sill, each step, a number short of your own figure saying so), setout (each fixture\'s centre line and its dimensions from the wall faces). Not with --3d, --view or --facade.' },
+  '--marks': { takesValue: true, help: 'Marks to add to a floor plan, joined by commas: levels (each room\'s floor level), elevations (where each side of the building is seen from), section (the line of --section and the way it looks, on the plan, instead of drawing the section), schedule (each room\'s and opening\'s mark in the schedules: the room\'s number, D1, W1, O1), access, for what grid_measure what=access measures (each way in and route marked, each room\'s turning circle, each door\'s clear width and sill, each step, a number short of your own figure saying so), setout (each fixture\'s centre line and its dimensions from the wall faces). With --facade, only openings: each door\'s and window\'s sides, sill and head added to its dimension chains. Not with --3d or --view.' },
   // VEW-85: the site plan, and the site faint under a floor.
   '--site': { takesValue: false, help: 'Draw the site plan instead of a floor plan: the plot, every building in solid fill with its name, storeys and height, the site\'s things with their labels, the set-back lines, the street edges, a scale bar and north. Takes --look, --png, --scale, --units, --decimal and --out.' },
   // SHT-45: the stacking diagram.
@@ -255,7 +256,7 @@ export function checkDrawRequest(request: DrawRequest): { scale: number; look: L
   paperAskOf(request)
   // SHT-45: a stacking diagram's colours are its own, checked above.
   drawShowOf(request.stack === true ? { ...request, colour: undefined } : ownColour(request))
-  const { section } = sectionAsked(request)
+  const { section } = request.facade !== undefined ? { section: null } : sectionAsked(request)
   if (request.frame !== undefined && ((request.frame !== 'building' && request.frame !== 'floor') || request.threeD || request.facade !== undefined || section !== null)) {
     throw new UsageError(say('en', 'view.frame.refusal'))
   }
@@ -319,10 +320,26 @@ function checkFacadeRequest(request: DrawRequest): void {
   if (request.threeD) throw new UsageError('--facade draws one side of the building and --3d the model: give one of them.')
   if ((request.section ?? request.sections?.[0]) !== undefined) throw new UsageError('--facade draws one side of the building and --section a cut through it: give one of them.')
   if (request.floor !== undefined) throw new UsageError('--floor picks a floor plan; a facade shows every floor at its level: leave --floor or --facade out.')
-  const planOnly: [unknown, string][] = [[request.ids || undefined, '--ids'], [request.labels, '--labels'], [request.hide, '--hide'], [request.key || undefined, '--key'], [request.units, '--units'], [request.decimal, '--decimal'], [request.marks, '--marks']]
+  const planOnly: [unknown, string][] = [[request.ids || undefined, '--ids'], [request.labels, '--labels'], [request.key || undefined, '--key'], [request.units, '--units'], [request.decimal, '--decimal']]
   for (const [given, flag] of planOnly) {
     if (given !== undefined) throw new UsageError(`${flag} is for a floor plan, not a facade: leave ${flag} or --facade out.`)
   }
+  facadeChainsAsked(request)
+}
+
+/**
+ * SHT-33: the dimension chains a facade is drawn with: its levels, height and width, with the
+ * doors' and windows' for `--marks openings`; none for `--hide dimensions`. Any other word is
+ * refused by name.
+ */
+export function facadeChainsAsked(request: Pick<DrawRequest, 'hide' | 'marks'>): FacadeChainOptions | null {
+  const words = (given: string | undefined): string[] => given === undefined ? [] : given.split(',').map((w) => w.trim()).filter((w) => w.length > 0)
+  const hide = words(request.hide)
+  const marks = words(request.marks)
+  if (request.hide !== undefined && hide.join(',') !== 'dimensions') throw new UsageError('--hide with --facade takes dimensions only, to leave its dimension chains off: the other parts are a floor plan\'s.')
+  if (request.marks !== undefined && marks.join(',') !== 'openings') throw new UsageError('--marks with --facade takes openings only, to add the doors\' and windows\' sizes, sills and heads to its dimension chains.')
+  if (hide.length > 0 && marks.length > 0) throw new UsageError('--marks openings adds to the dimension chains that --hide dimensions leaves off: give one of them.')
+  return hide.length > 0 ? null : marks.length > 0 ? { openings: true } : {}
 }
 
 /**
@@ -373,7 +390,9 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
     const side = request.facade as FacadeSide
     const tongue = language === 'en' && asked === undefined ? {} : { language }
     // SHT-45: each face tinted by the use of the room behind it, with --colour use.
-    return { ...await render(facadePicture(loaded.plan, { side, look, ...tongue, ...(request.colour === 'use' ? { colourBy: 'use' as const } : {}), ...stateOf(request) }), 'facade'), undecidedDoors: [] }
+    // SHT-33: its dimension chains unless --hide dimensions, the doors' and windows' with --marks openings.
+    const chains = facadeChainsAsked(request)
+    return { ...await render(facadePicture(loaded.plan, { side, look, ...tongue, ...(request.colour === 'use' ? { colourBy: 'use' as const } : {}), ...stateOf(request), ...(chains === null ? {} : { dimensions: chains }) }), 'facade'), undecidedDoors: [] }
   }
   // SHT-45: the stacking diagram, every floor a band at its level.
   if (request.stack === true) {

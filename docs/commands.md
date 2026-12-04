@@ -1692,10 +1692,23 @@ fixed pane beside it, a sliding window two sashes passing. The sill (`facadeSill
 past each side by `sillProjection`) and the head (`facadeHeadDepth`) are Grid's own drawing sizes,
 [tolerances.md](tolerances.md): the plan holds neither, and a window from the floor has no sill.
 
+It is dimensioned as a section is (SHT-33): under the ground line, the building's overall width,
+from its leftmost wall face to its rightmost (a roof's overhang is not counted); beside it, on
+its left and past any level marks there, a chain of its levels (the ground where the chain
+stands, each floor's level, a sloped roof's eaves, and its top: the facade's highest point,
+named after the ridge, the flat roof's top or the parapet's top under it) and, when it says more,
+the overall height from the ground to the top. On a slope the height starts from the ground at
+the building's left edge, and the width stands on the lowest ground under it. `--marks openings`
+adds two chains nearest the building: the sides of every door, window and doorless opening seen,
+under it, and their sills and heads, up its side. `--hide dimensions` leaves every chain off.
+Points closer than `chainSliver` are one, and a chain that says no more than the next one out is
+left out. The sheet's elevations page draws its elevations without chains, as it draws its
+sections, so they keep their scale.
+
 It takes `--png`, `--out`, `--look` and `--scale` (PNG only), as a plan does, and the label in its
-corner. It refuses `--3d`, `--view`, `--section` and `--floor` (a facade shows every floor) and
-what belongs to a floor plan (`--ids`, `--hide`, `--colour`, `--key`, `--units`, `--decimal`,
-`--marks`), by name. Stairs
+corner. It refuses `--3d`, `--view`, `--section` and `--floor` (a facade shows every floor),
+what belongs to a floor plan (`--ids`, `--labels`, `--key`, `--units`, `--decimal`), any
+`--hide` word but `dimensions` and any `--marks` word but `openings`, by name. Stairs
 stand inside and are not seen; a garden wall that bounds no room or outdoor space is not drawn. Under a roof a
 floor states (LVL-6), each outside wall is drawn up to the roof, whatever height it states
 (VEW-61): a gable end is drawn whole from the eaves to the verge, with no line at the walls'

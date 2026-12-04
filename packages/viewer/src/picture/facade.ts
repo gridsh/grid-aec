@@ -14,13 +14,16 @@
  * marked beside the building as a section's levels are (`levelMarks.ts`), each on a datum line
  * back to what it marks, on the side it stands, and staggered clear of the next.
  *
+ * SHT-33: asked for (`dimensions`), its dimension chains up its left side and under the ground line
+ * (`facadeDimensions.ts`).
+ *
  * Pure: no DOM, no React. `pictureToSvg` writes it out with the label (MSG-3), as it does a plan.
  */
 import type { Phase } from '@ongrid/floorplan/types/floorplan'
 import { PHASE_COLOURS } from './phaseColour'
 import { phaseSideOf, withFacadePhases } from './phaseSides'
-import type { Bounds } from '@ongrid/floorplan/geometry'
-import { facadeGroundAt, facadeGroundLine, hatchLines, levelText, limit, partPhases, planFacade, withPatterns, type Facade, type FacadeFace, type FacadeMarkKind, type FacadeOpening, type FacadeRect, type FacadeSide, type PlanState } from '@ongrid/floorplan/geometry'
+import type { Bounds, FacadeChain, FacadeChainOptions } from '@ongrid/floorplan/geometry'
+import { facadeChains, facadeGroundAt, facadeGroundLine, hatchLines, levelText, limit, partPhases, planFacade, withPatterns, type Facade, type FacadeFace, type FacadeMarkKind, type FacadeOpening, type FacadeRect, type FacadeSide, type PlanState } from '@ongrid/floorplan/geometry'
 import { curtainWallNodes } from './curtainWall'
 import { fitTo } from '../canvas2d/viewport'
 import type { LinePart, Look } from './look'
@@ -32,8 +35,9 @@ import { el } from './svgNode'
 import { guardNodes } from './guardShapes'
 import type { Language, MessageKey } from '@ongrid/floorplan/messages'
 import { openingMarkNodes } from './facadeOpeningMarks'
-import { levelMarksBeside, levelSides, type LevelMarkInput } from './levelMarks'
+import { levelMarksBeside, levelMarksWidth, levelSides, type LevelMarkInput } from './levelMarks'
 import { datumLevels, datumLineNodes, datumMarkInputs } from './datumLines'
+import { aroundChains, captionDrop, facadeChainGroup } from './facadeDimensions'
 import { said } from '@ongrid/floorplan/messages'
 import { ENGLISH_WORDS, drawingText, wordsOf, type DrawingWords } from './words'
 import { METRES, type Display } from '@ongrid/floorplan/types/units'
@@ -80,11 +84,22 @@ export interface FacadePictureOptions {
   readonly shadows?: boolean
   /** SHT-40: on a plan with phases, the building before the work or after it (the default), its work marked and keyed (`phaseSides.ts`). */
   readonly state?: PlanState
+  /** SHT-33: its dimension chains, with the doors' and windows' when asked; none when left out. */
+  readonly dimensions?: FacadeChainOptions
 }
 
-/** A facade laid out as a picture, with the facade it draws. */
+/** A facade laid out as a picture, with the facade it draws and SHT-33 the chains drawn on it. */
 export interface FacadePicture extends Picture {
   readonly facade: Facade
+  readonly chains: readonly FacadeChain[]
+}
+
+/** SHT-33: the chains a facade is framed for, at a zoom, with the words its level marks are written in. */
+export interface FacadeChained {
+  readonly chains: readonly FacadeChain[]
+  readonly metresPerPixel: number
+  readonly words?: DrawingWords
+  readonly units?: Display
 }
 
 /** The line part of a face's edges, by how far back it stands. */
@@ -121,9 +136,9 @@ const LIMIT_ROOM = 0.8
 
 /**
  * The parts of the drawing a facade frames, in plan screen terms (`u` across, `z` up). SHT-23: a
- * sheet reads it to draw every side at one scale.
+ * sheet reads it to draw every side at one scale. SHT-33: with the room its chains take, when given.
  */
-export function facadeFraming(facade: Facade, limits?: readonly LimitLineInput[]): Bounds {
+export function facadeFraming(facade: Facade, limits?: readonly LimitLineInput[], chained?: FacadeChained): Bounds {
   const extent = facade.extent ?? { u0: 0, u1: 10, bottom: facade.ground.level, top: facade.ground.level + 3 }
   const span = Math.max(extent.u1 - extent.u0, 1)
   const run = Math.max(span * GROUND_RUN, GROUND_RUN_LEAST)
@@ -137,7 +152,8 @@ export function facadeFraming(facade: Facade, limits?: readonly LimitLineInput[]
   // ARE-100: up to a height limit's line and its words, when one is drawn above the building.
   const highest = highestLimit(limits)
   const max = { x: extent.u1 + run + span * LEVEL_ROOM, y: Math.max(Math.max(extent.top, ...datums) + ABOVE, highest === null ? -Infinity : highest + LIMIT_ROOM) + gridHeadroomMetres(facade.gridMarks, span) }
-  return { min, max, width: max.x - min.x, height: max.y - min.y }
+  const base = { min, max, width: max.x - min.x, height: max.y - min.y }
+  return chained === undefined ? base : aroundChains(base, facade, chained.chains, levelMarksWidth(facadeSides(facade, chained.words, chained.units).left), chained.metresPerPixel)
 }
 
 /** Text in pixels, at a point of the picture: it reads the same at any size. */
@@ -161,7 +177,7 @@ export function facadeCaption(facade: Facade, words: DrawingWords = ENGLISH_WORD
  * The elements of a facade, in plan screen terms: `x` is `u`, across the facade, and `y` is minus
  * the height, as SVG runs down the page. Widths in metres from the look's lines at this zoom.
  */
-export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES, phases?: ReadonlyMap<string, Phase>, limits?: readonly LimitLineInput[], tints?: ReadonlyMap<string, string>, materials?: FacadeMaterialDrawing, shadows = false): SvgNode[] {
+export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES, phases?: ReadonlyMap<string, Phase>, limits?: readonly LimitLineInput[], tints?: ReadonlyMap<string, string>, materials?: FacadeMaterialDrawing, shadows = false, chains: readonly FacadeChain[] = []): SvgNode[] {
   const lines = lineMetres(look, metresPerPixel, paperScale)
   const width = (part: LinePart): string => lengthText(lines.width(part))
   const nodes: SvgNode[] = []
@@ -431,7 +447,8 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
   const building = { from: extent.u0, to: extent.u1 }
   // ARE-91: the site's named datums, a dashed line across the facade at each.
   if ((facade.datums ?? []).length > 0) nodes.push(el('g', { 'data-part': 'facade-datums' }, datumLineNodes(facade, extent.u0 - run, extent.u1 + run, metresPerPixel, look, lines.width('elevationLevel'))))
-  nodes.push(el('g', { 'data-part': 'facade-levels' }, levelMarksBeside(facadeSides(facade, words, units), building, metresPerPixel, look, lines.width('elevationLevel'))))
+  const sides = facadeSides(facade, words, units)
+  nodes.push(el('g', { 'data-part': 'facade-levels' }, levelMarksBeside(sides, building, metresPerPixel, look, lines.width('elevationLevel'))))
   // ARE-100: the person's height limit over the faces of the floors it is for.
   if (limits !== undefined && limits.length > 0) {
     const spanOf = (floors: readonly string[]): { from: number; to: number } | null => {
@@ -441,7 +458,9 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
     }
     nodes.push(el('g', { 'data-part': 'facade-height-limits' }, limitLineNodes(limits, spanOf, building, metresPerPixel, look, lines.width('elevationLevel'))))
   }
-  nodes.push(textNode(look, extent.u0 - run, -Math.min(facadeGroundAt(facade, extent.u0 - run), facade.ground.level) + metresPerPixel * 18, metresPerPixel, facadeCaption(facade, words), 'facade-caption'))
+  // SHT-33: the dimension chains, past the level marks on the left and under the ground line, the caption under them.
+  if (chains.length > 0) nodes.push(facadeChainGroup(chains, levelMarksWidth(sides.left), metresPerPixel, look, paperScale, units))
+  nodes.push(textNode(look, extent.u0 - run, -Math.min(facadeGroundAt(facade, extent.u0 - run), facade.ground.level) + metresPerPixel * (18 + captionDrop(chains)), metresPerPixel, facadeCaption(facade, words), 'facade-caption'))
   return nodes
 }
 
@@ -493,32 +512,37 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   const expanded = withPatterns(plan)
   const facade = planFacade(expanded, options.side, options.state)
   const look = lookOf(options.look)
-  const framed = facadeFraming(facade, options.limits)
+  const shown = displayOfPicture(plan, { ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { labels: { display: options.display } }) })
+  const words: DrawingWords = wordsOf(shown)
+  const units = { ...(shown ?? METRES), decimal: words.decimal }
+  const chains = options.dimensions === undefined ? [] : facadeChains(facade, options.dimensions)
+  const base = facadeFraming(facade, options.limits)
   const width = pixels('width', options.width ?? DEFAULT_WIDTH)
-  const shape = Math.min(Math.max(framed.height / framed.width, 0.4), 2.5)
+  const shape = Math.min(Math.max(base.height / base.width, 0.4), 2.5)
   // VEW-92: left to its own shape, a tall facade is framed no taller than a reader keeps its words readable at.
   const own = options.width === undefined ? Math.min(Math.round(width * shape), limit('drawingReadableSide')) : Math.round(width * shape)
   const height = options.height === undefined ? Math.max(1, own) : pixels('height', options.height)
+  // SHT-33: the chains take pixels and the frame metres: a few rounds settle how many metres they take.
+  let framed = base
+  for (let round = 0; chains.length > 0 && round < 4; round++) framed = facadeFraming(facade, options.limits, { chains, metresPerPixel: fitTo(framed, width / height).width / width, words, units })
   const view = fitTo(framed, width / height)
   if (options.paperScale !== undefined && !(Number.isFinite(options.paperScale) && options.paperScale > 0)) {
     throw new RangeError(`The paper scale is N in 1:N, a number above 0: got ${options.paperScale}`)
   }
-  const shown = displayOfPicture(plan, { ...(options.language === undefined ? {} : { language: options.language }), ...(options.display === undefined ? {} : { labels: { display: options.display } }) })
-  const words: DrawingWords = wordsOf(shown)
   // SHT-45: the faces' tints by the use behind each wall, and the uses drawn.
   const uses = options.colourBy === 'use' ? wallUses(expanded) : null
   const drawnUses = new Set<RoomUse>()
   for (const face of facade.faces) if (face.wall !== null && uses?.get(face.wall) !== undefined) drawnUses.add(uses.get(face.wall)!)
   const tints = uses === null ? undefined : new Map([...uses].map(([wall, use]) => [wall, look.tints.uses[use]] as const))
   const materials = facadeMaterialDrawing(expanded, facade, look, view.width / width, options.paperScale, words)
-  const nodes = facadeScene(facade, look, view.width / width, options.paperScale, words, { ...(shown ?? METRES), decimal: words.decimal }, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits, tints, materials, options.shadows ?? options.paperScale !== undefined)
+  const nodes = facadeScene(facade, look, view.width / width, options.paperScale, words, units, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits, tints, materials, options.shadows ?? options.paperScale !== undefined, chains)
   const floors = facade.levels.length
   const heading = options.heading === undefined ? null : elevationTitle(plan, facade, words, options.heading.scale)
   const title = heading ?? drawingText(words, floors === 1 ? 'drawing.facade.title.one' : 'drawing.facade.title.many', { facade: said(`drawing.facade.name.${facade.side}`), count: floors })
   const key = keysTogether(stackBands(heading === null || options.heading === undefined ? null : scaleBand(look, heading, view.width / width, options.heading.scale, width, words), materials.band(width)), usesKeyBand(drawnUses, look, words, width))
   // SHT-40: the work of its state marked, and keyed under it.
   const phased = withFacadePhases({ nodes, key, look, metresPerPixel: view.width / width, paperScale: options.paperScale, width, words }, phaseSideOf(expanded, options.state))
-  const picture = { width, height, view, look, rooms: 0, undecidedDoors: [], nodes: phased.nodes, key: phased.key, title, facade }
+  const picture = { width, height, view, look, rooms: 0, undecidedDoors: [], nodes: phased.nodes, key: phased.key, title, facade, chains }
   return words.language === 'en' ? picture : { ...picture, language: words.language }
 }
 

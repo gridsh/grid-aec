@@ -37,9 +37,10 @@ export function chainBands(chains: readonly DrawnChain[]): { readonly left: numb
 
 /**
  * The chains as SVG, at `mpp` metres a pixel: the vertical ones `marksPx` past the building's left
- * edge (the room its level marks take), in the look's dimension paint and the units given.
+ * edge (the room its level marks take), in the look's dimension paint and the units given. SHT-33:
+ * an elevation's are drawn here too, each group named by `part`.
  */
-export function sectionChainNodes(chains: readonly DrawnChain[], marksPx: number, mpp: number, look: Look, paperScale: number | undefined, units: Display): SvgNode[] {
+export function sectionChainNodes(chains: readonly DrawnChain[], marksPx: number, mpp: number, look: Look, paperScale: number | undefined, units: Display, part = 'section-chain'): SvgNode[] {
   const paint = paints(look, mpp, paperScale)
   const count = { vertical: 0, horizontal: 0 }
   const stub = STUB_PX * mpp
@@ -61,7 +62,7 @@ export function sectionChainNodes(chains: readonly DrawnChain[], marksPx: number
     chains.map((chain, i) =>
       el(
         'g',
-        { 'data-part': 'section-chain', 'data-chain': chain.kind, 'data-axis': chain.axis },
+        { 'data-part': part, 'data-chain': chain.kind, 'data-axis': chain.axis },
         setOut[i]!.map((dim) => {
           const labelAt = placeDimensionLabel(dim, [...placed, ...clutter], mpp)
           if (labelAt !== null) placed.push(dimensionTextBox(labelAt, dim, mpp))

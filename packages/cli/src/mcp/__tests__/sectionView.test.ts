@@ -97,7 +97,7 @@ describe('grid_view kind=plan with marks', () => {
     await expect(call({ kind: 'plan', cut: THROUGH_STAIR })).rejects.toThrow('kind=plan takes cut and toward only with marks section')
     await expect(call({ kind: 'plan', marks: ['section'] })).rejects.toThrow('marks section draws the line of a section on the plan: pass cut with the line.')
     await expect(call({ kind: 'plan', marks: ['levels', 'levels'] })).rejects.toThrow('marks names levels twice.')
-    await expect(call({ kind: 'plan', marks: ['north'] })).rejects.toThrow('each item of marks takes one of levels, elevations, section, schedule, access, setout.')
+    await expect(call({ kind: 'plan', marks: ['north'] })).rejects.toThrow('each item of marks takes one of levels, elevations, section, schedule, access, setout, openings.')
     await expect(call({ kind: '3d', marks: ['levels'] })).rejects.toThrow('kind=3d takes floor, from, bearing, tilt, distance, eye_height, lens, room, camera, view, turn, tilt_by, roof, fit, sun, look, not marks.')
   })
 
@@ -107,9 +107,9 @@ describe('grid_view kind=plan with marks', () => {
     await expect(call({ kind: '3d', cut: THROUGH_STAIR, toward: 'left' })).rejects.toThrow('kind=3d takes floor, from, bearing, tilt, distance, eye_height, lens, room, camera, view, turn, tilt_by, roof, fit, sun, look, not toward, cut.')
   })
 
-  it('refuses a side with a section, and a cut or marks with a facade (after LVL-8)', async () => {
+  it('refuses a side with a section, and a cut with a facade (after LVL-8)', async () => {
     await expect(call({ kind: 'section', cut: THROUGH_STAIR, side: 'south' })).rejects.toThrow('kind=section takes cut, cuts, toward, look, dimensions, colour, not side.')
-    await expect(call({ kind: 'facade', side: 'south', cut: THROUGH_STAIR, marks: ['levels'] })).rejects.toThrow('kind=facade takes side, look, colour, not marks, cut.')
+    await expect(call({ kind: 'facade', side: 'south', cut: THROUGH_STAIR, marks: ['levels'] })).rejects.toThrow('kind=facade takes side, look, colour, dimensions, marks, not cut.')
   })
 })
 

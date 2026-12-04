@@ -99,7 +99,30 @@ describe('grid_view kind=facade', () => {
     expect(plan.text).toContain('not side')
     const floor = await b.call('grid_view', { plan: 'house.json', kind: 'facade', side: 'north', floor: 'first' })
     expect(floor.isError).toBe(true)
-    expect(floor.text).toContain('kind=facade takes side, look, colour, not floor')
+    expect(floor.text).toContain('kind=facade takes side, look, colour, dimensions, marks, not floor')
+  })
+
+  // SHT-33: an elevation carries its levels, height and width; the doors' and windows' on request.
+  it('dimensions the elevation, in its picture, its words and its data', async () => {
+    type Chain = { kind: string; axis: string; figures: { value: number; ends: { kind: string; id: string }[] }[] }
+    const chainsOf = (reply: Reply): string[] => ((reply.data!['facade'] as { dimensions: Chain[] }).dimensions).map((c) => `${c.axis} ${c.kind}`)
+    const plain = await ok('grid_view', { plan: 'house.json', kind: 'facade', side: 'south' })
+    expect(chainsOf(plain)).toEqual(['vertical levels', 'vertical height', 'horizontal width'])
+    const levels = (plain.data!['facade'] as { dimensions: Chain[] }).dimensions[0]!
+    expect(levels.figures.map((f) => f.ends[1]!.kind)).toEqual(['floor', 'roof'])
+    expect(plain.text).toContain('Dimension chains, in metres, up the left side from the bottom and under the ground line from the left:')
+    expect(plain.text).toContain('  vertical height: 5.90 m (ground, roof first)')
+    const openings = await ok('grid_view', { plan: 'house.json', kind: 'facade', side: 'north', marks: ['openings'] })
+    expect(chainsOf(openings)).toEqual(['vertical openings', 'vertical levels', 'vertical height', 'horizontal openings', 'horizontal width'])
+    const off = await ok('grid_view', { plan: 'house.json', kind: 'facade', side: 'south', dimensions: false })
+    expect(chainsOf(off)).toEqual([])
+    expect(off.text).not.toContain('Dimension chains')
+    const plan = await b.call('grid_view', { plan: 'house.json', kind: 'facade', side: 'south', marks: ['levels'] })
+    expect(plan.isError).toBe(true)
+    expect(plan.text).toContain('kind=facade takes marks=["openings"] only')
+    const both = await b.call('grid_view', { plan: 'house.json', kind: 'facade', side: 'south', marks: ['openings'], dimensions: false })
+    expect(both.isError).toBe(true)
+    expect(both.text).toContain('give one of them')
   })
 })
 
