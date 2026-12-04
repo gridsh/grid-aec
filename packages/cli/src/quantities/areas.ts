@@ -184,6 +184,8 @@ export interface PlanAreas {
   readonly stairs: readonly StairShareFigure[]
   /** ARE-14: the rooms in no flat to the party walls, as a flat's are. Null when the plan lists no flats. */
   readonly notInFlatsToPartyWalls: PartyWallArea | null
+  /** ARE-126: a plan with no flats list that is one flat: all its rooms to the party walls. Null otherwise. */
+  readonly toPartyWalls: PartyWallArea | null
   /** CNT-6: each building the plan names, its own floors' figures; empty with none. */
   readonly buildings: PlanAreaFigures['buildings']
   readonly net: number
@@ -633,6 +635,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
     notInFlats: hasFlats ? figures.notInFlats : null,
     stairs: figures.stairs ?? [],
     notInFlatsToPartyWalls: hasFlats ? figures.notInFlatsToPartyWalls : null,
+    toPartyWalls: hasFlats ? null : figures.wholeToPartyWalls,
     buildings: figures.buildings,
     net,
     grossInternal,
