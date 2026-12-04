@@ -324,7 +324,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-116: one more, grid_diff's floorMotions.
   // CMD-79: four more, grid_zone_lines' answer fields.
   // CMD-120: three more, a turning ramp's edges, inner and outer.
-  'packages/cli/src/mcp/outputFields.ts': [555, 'tools'],
+  // CMD-89: one more, what mixChange holds.
+  'packages/cli/src/mcp/outputFields.ts': [556, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -937,7 +938,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-54: one more, what ceilingBoard decides.
   // CMD-115: four more, what the aisle tolerances decide.
   // CMD-117: three more, what doorApproachReach decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [734, 'developer'],
+  // CMD-89: six more, what compareResize and comparePlace decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [740, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

@@ -61,6 +61,7 @@ import { phaseAreasAnswer } from './phaseAreasAnswer'
 import { kindCounts } from '../quantities/compareParts'
 import { comparePlans, optionRow, type Comparison, type OptionRow } from '../quantities/compare'
 import { SHARED_BRIEF_ARG, SHARED_BRIEF_RULE, sharedBriefAnswer } from './sharedBriefAnswer'
+import { mixChange, mixLine, type MixChange } from '../quantities/compareMix'
 import {
   distanceBetween,
   wallsCrossed,
@@ -392,16 +393,26 @@ function some<T>(items: readonly T[], show: (item: T) => string, max = 6): strin
   return items.length > max ? `${shown}; and ${items.length - max} more in the data` : shown
 }
 
-function comparisonLines(c: Comparison): string[] {
+function comparisonLines(c: Comparison & { readonly mixChange?: MixChange }, area: (m2: number) => string): string[] {
   const lines = [c.verdict]
   if (c.likeness !== null) return lines
-  const rooms = c.rooms.filter((r) => r.before === null || r.after === null || Math.abs(r.before - r.after) >= 0.01)
+  // CMD-89: the change in the mix of the lettable rooms by type, and in the lettable area.
+  const mix = c.mixChange === undefined ? null : mixLine(c.mixChange, area)
+  if (mix !== null) lines.push(`  ${mix}`)
+  const changed = c.rooms.filter((r) => r.before === null || r.after === null || Math.abs(r.before - r.after) >= 0.01)
+  // CMD-89: a name that is two rooms, the one taken out and the new one, is said once as such.
+  const rooms = changed.flatMap((r, i) => {
+    const prior = changed[i - 1]
+    if (r.notSameRoom && prior?.notSameRoom && prior.name === r.name && prior.after === null && r.before === null) return []
+    const next = changed[i + 1]
+    return r.notSameRoom && next?.notSameRoom && next.name === r.name && r.after === null ? [{ ...r, after: next.after, swapped: true }] : [{ ...r, swapped: false }]
+  })
   if (rooms.length > 0) {
-    lines.push(`  Rooms by name, net m²: ${some(rooms, (r) => `${q(r.name)} ${r.before === null ? 'none' : r.before.toFixed(2)} → ${r.after === null ? 'none' : r.after.toFixed(2)}`, 10)}.`)
+    lines.push(`  Rooms by name, net m²: ${some(rooms, (r) => (r.swapped ? english(said('compare.room.swapped', { room: q(r.name), before: r.before!.toFixed(2), after: r.after!.toFixed(2) })) : `${q(r.name)} ${r.before === null ? 'none' : r.before.toFixed(2)} → ${r.after === null ? 'none' : r.after.toFixed(2)}`), 10)}.`)
   }
   // WRT-32: a room that moved as it was is said so, never counted as keeping its name and size in silence.
   if (c.roomsMoved.length > 0) lines.push(`  ${some(c.roomsMoved, (r) => r.text)}.`)
-  const unchanged = c.rooms.length - rooms.length - c.rooms.filter((r) => r.moved !== null).length
+  const unchanged = c.rooms.length - changed.length - c.rooms.filter((r) => r.moved !== null).length
   if (unchanged > 0) lines.push(`  ${unchanged} room${unchanged === 1 ? '' : 's'} keep their name and size.`)
   for (const [label, walls] of [['Walls out', c.wallsOut], ['Walls new', c.wallsNew]] as const) {
     if (walls.length === 0) continue
@@ -432,7 +443,7 @@ const compareTool: GridTool = {
   hint: 'read',
   description:
     'Use this when the person asks how two or more plans differ, which option is bigger, to see options side by side, or what a change did: "compare A, B and C", "what differs between A and B", "how much bigger than now", "what comes out and what is new". '
-    + 'It gives one table of the options (net, gross internal and gross external areas, the living area under air and the total under roof, which lead a US plan\'s row, circulation, net to gross, the lettable area, the core and efficiency, area by use, the openings by kind and by side, parking bays and columns, bedrooms for a home only, and with people or each plan\'s brief the area per pupil, key or cover) and, for each later plan against the first, what differs by room name, walls out and new with their lengths and face areas, and openings out, new or changed. '
+    + 'It gives one table of the options (net, gross internal and gross external areas, the living area under air and the total under roof, which lead a US plan\'s row, circulation, net to gross, the lettable area, the core and efficiency, area by use, the openings by kind and by side, parking bays and columns, bedrooms for a home only, and with people or each plan\'s brief the area per pupil, key or cover) and, for each later plan against the first, what differs by room name (a room of one name that changed in size by more than a quarter and stands elsewhere is listed as taken out and new, notSameRoom), the change in the mix of the lettable rooms by type and in the lettable area (mixChange), walls out and new with their lengths and face areas, and openings out, new or changed. '
     + say('en', 'tool.estimateChange.compareTool') + ' '
     + 'With brief, or when two or more options keep a brief (the first one\'s is used), it holds every option to that one brief: each wish met or missed per option, each option\'s count, and an option whose own brief has drifted from it named with the wishes it lacks and adds. '
     + 'A plan that is the first one moved, mirrored or turned is said to be so, not listed as moved walls. With picture true it also returns one sheet of the plans side by side at the same scale. '
@@ -467,7 +478,7 @@ const compareTool: GridTool = {
   },
   outputSchema: objectSchema({
     options: listSchema(objectSchema({ label: STRING, net: NUMBER, grossInternal: NULLABLE_NUMBER, grossExternal: NULLABLE_NUMBER, conditioned: NULLABLE_NUMBER, underRoof: NULLABLE_NUMBER, underAirFirst: { type: 'boolean' }, circulation: NUMBER, circulationShare: NULLABLE_NUMBER, netToGross: NULLABLE_NUMBER, rooms: NUMBER, bedrooms: NUMBER, openings: { type: 'object' }, bays: NUMBER, columns: NUMBER, beds: NUMBER, byUse: { type: 'object' }, byRoomType: { type: 'object' }, byTenure: { type: 'object' }, lettable: NUMBER, core: NUMBER, efficiency: NULLABLE_NUMBER, coreShare: NULLABLE_NUMBER, people: { type: 'array' } }, ['label', 'net', 'grossInternal', 'grossExternal', 'conditioned', 'underRoof', 'underAirFirst', 'circulation', 'circulationShare', 'netToGross', 'rooms', 'openings', 'bays', 'columns', 'beds', 'byUse'])),
-    comparisons: listSchema(objectSchema({ before: STRING, after: STRING, likeness: { type: ['string', 'null'] }, verdict: STRING, rooms: { type: 'array' }, wallsOut: { type: 'array' }, wallsNew: { type: 'array' }, wallsChanged: { type: 'array' }, openingsOut: { type: 'array' }, openingsNew: { type: 'array' }, openingsChanged: { type: 'array' }, massing: { type: 'object' }, estimateChange: ESTIMATE_CHANGE_SCHEMA }, ['before', 'after', 'likeness', 'verdict', 'rooms', 'wallsOut', 'wallsNew', 'wallsChanged', 'openingsOut', 'openingsNew', 'openingsChanged', 'massing'])),
+    comparisons: listSchema(objectSchema({ before: STRING, after: STRING, likeness: { type: ['string', 'null'] }, verdict: STRING, rooms: { type: 'array' }, wallsOut: { type: 'array' }, wallsNew: { type: 'array' }, wallsChanged: { type: 'array' }, openingsOut: { type: 'array' }, openingsNew: { type: 'array' }, openingsChanged: { type: 'array' }, massing: { type: 'object' }, mixChange: { type: 'object' }, estimateChange: ESTIMATE_CHANGE_SCHEMA }, ['before', 'after', 'likeness', 'verdict', 'rooms', 'wallsOut', 'wallsNew', 'wallsChanged', 'openingsOut', 'openingsNew', 'openingsChanged', 'massing'])),
     rules: listSchema(STRING),
     brief: { type: 'object' },
   }, ['options', 'comparisons', 'rules']),
@@ -479,13 +490,13 @@ const compareTool: GridTool = {
     const surveys = loaded.map((one) => one.survey)
     const choice = { ...(args['lettable_uses'] === undefined ? {} : { uses: args['lettable_uses'] as string[] }), ...(args['lettable_tenures'] === undefined ? {} : { tenures: args['lettable_tenures'] as RoomTenure[] }) }
     const options = surveys.map((survey, i) => optionRow(labels[i]!, survey, { choice, ...(args['people'] === undefined ? {} : { people: args['people'] as PeopleFigures }), ...briefPeopleOf(context, loaded[i]!.file) }))
-    const comparisons = surveys.slice(1).map((survey, i) => ({ before: labels[0]!, after: labels[i + 1]!, ...comparePlans(surveys[0]!, survey, [labels[0]!, labels[i + 1]!]) }))
+    const comparisons = surveys.slice(1).map((survey, i) => ({ before: labels[0]!, after: labels[i + 1]!, ...comparePlans(surveys[0]!, survey, [labels[0]!, labels[i + 1]!]), mixChange: mixChange(surveys[0]!, survey, choice) }))
     const letRules = lettableRules(Object.keys(choice).length === 0 ? null : choice)
     const lettingRules = [letRules.lettable, letRules.core, letRules.efficiency]
     // ARE-60: the area under air's rules, where an option leads with it.
     const rules = [...Object.values(AREA_RULES), ...(options.some((row) => row.underAirFirst) ? [MEASURES.conditioned.measures, MEASURES.underRoof.measures] : []), ...lettingRules, ...(options.some((row) => row.people !== undefined) ? [english(said('people.rule'))] : [])]
     // ARE-68: the lettable rules are in the data, so the table stays short.
-    const lines = ['Options:', ...options.map((row) => `  ${optionLine(row, displayFor(undefined, undefined, surveys[0]!.plan))}`), '', ...comparisons.flatMap(comparisonLines), '', ...rules.filter((rule) => !lettingRules.includes(rule))]
+    const lines = ['Options:', ...options.map((row) => `  ${optionLine(row, displayFor(undefined, undefined, surveys[0]!.plan))}`), '', ...comparisons.flatMap((c) => comparisonLines(c, (m2) => areaText(m2, displayFor(undefined, undefined, surveys[0]!.plan)))), '', ...rules.filter((rule) => !lettingRules.includes(rule))]
     // CMD-80: every option held to one brief, after the comparisons.
     const shared = sharedBriefAnswer(projectOf(context), loaded.map((one, i) => ({ label: labels[i]!, file: one.file, plan: one.survey.plan })), args['brief'] as string | undefined)
     if (shared !== null) {

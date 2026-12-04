@@ -22,6 +22,7 @@ import { lettableFigures, peopleRatios, type LettableChoice, type PeopleFigures,
 import { planBeds } from './beds'
 import { bayCount, columnCount, homeHasBedrooms, openingCounts, type OpeningCounts } from './compareParts'
 import { planSeating } from './seats'
+import { rowName, splitByPlace } from './compareMix'
 import { sideNames, type Survey } from './survey'
 import { areaOr, changeText, metresOr, thicknessText } from './units'
 
@@ -127,6 +128,11 @@ export interface RoomDelta {
   readonly moved: number | null
   /** WRT-32: which way, in metres east and north on the drawing; null when it did not move. */
   readonly by: readonly [number, number] | null
+  /**
+   * CMD-89: only on the two rows a name became between two options when its room changed in size
+   * by more than `compareResize` and stands somewhere else: the room taken out and the new one.
+   */
+  readonly notSameRoom?: true
 }
 
 /** WRT-32: a room that moved as it was, with its line. */
@@ -531,7 +537,7 @@ function roomDeltas(a: Survey, b: Survey): RoomDelta[] {
     const map = new Map<string, number>()
     // LVL-25: a name on several floors is summed floor by floor, each row named with its floor.
     for (const room of s.rooms) {
-      const called = room.facts.nameFloor === undefined ? room.facts.name : `${room.facts.name} (${room.facts.nameFloor})`
+      const called = rowName(room)
       map.set(called, (map.get(called) ?? 0) + (nets.get(`${room.facts.floor}\u0000${room.facts.id}`) ?? 0))
     }
     return map
@@ -698,7 +704,9 @@ export function comparePlans(a: Survey, b: Survey, labels: readonly [string, str
   // Said on its row by name only when no other room has the name: a row sums the rooms of its name.
   const named = (name: string): number => b.rooms.filter((room) => room.facts.name === name).length
   const movedByName = new Map(roomsMoved.filter((m) => named(m.name) === 1).map((m) => [m.name, m] as const))
-  const rooms = roomDeltas(a, b).map((r) => {
+  // CMD-89: between options, a name whose room changed much and stands elsewhere is two rooms.
+  const deltas = likeness === null && !inPlace ? splitByPlace(a, b, roomDeltas(a, b)) : roomDeltas(a, b)
+  const rooms = deltas.map((r) => {
     const m = movedByName.get(r.name)
     return m === undefined ? r : { ...r, moved: m.moved, by: m.by }
   })
