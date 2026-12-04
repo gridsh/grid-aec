@@ -595,7 +595,8 @@ another's printed text.
   where there is a bed, the area per bed (`beds`, `perBed`; a `beds` column in the CSV, ARE-83).
   On such a plan the room schedule
   gives each room's flat, and its CSV a `flat` column. `grid sheet --layout check` ends with the
-  flat schedule and the mix.
+  flat schedule and the mix. On a plan that says it is not homes (every floor states another
+  kind of building), the flat schedule says no bedrooms and points to the unit mix (ARE-125).
 - **Homes of every kind** (`grid_schedule` with `of=homes`, CMD-129): every home counted once,
   whether the plan lists it as a flat or not. A flat the plan lists is a home, with any rooms in
   no flat that stand over or under that one flat on floors it does not reach (a townhouse whose
@@ -612,6 +613,18 @@ another's printed text.
   and areas, counts each kind and each layout with its share, adds apart the homes massing
   floors state, and names the rooms used as a home's that are in no home counted. The brief's
   `homes` figure and its target `mix` read this count.
+- **The unit mix** (`grid_schedule` with `of=mix`, ARE-125): any building's units by type, in its
+  own words. The units are the plan's flats list (its lettable units, whatever the building calls
+  them: storage units, hotel suites, office suites, stands), else the rooms the totals count that
+  state their type (`type "King"` on a room line). For each type: how many, their share, their
+  area in all and on average, how many of them are mirrored (a flats list only) and their count
+  and area on each floor; then all of them. A unit on two floors is counted once, on the lowest
+  floor it has a room on, its area going to each floor by its rooms. They are called keys in a
+  hotel, suites in an office, stands in a hall for gatherings or culture, flats in homes or on a
+  plan that states no kind, and units in any other building or where its floors are different
+  kinds (`word` in the data); the bedrooms of each type are said for flats only. The CSV has one
+  row per type and the total, with a count and an area column for each floor. `grid_compare`
+  says no bedrooms in the line of a plan that is not homes (`homes` in its data).
 - **The opening schedule** (`grid_schedule` with `of=openings`): every door, window and doorless
   opening once, numbered by floor, then doors, doorless openings and windows, each by id, with
   its size (the hole in the wall) and what lies on its two sides: a room's name, `outside`,

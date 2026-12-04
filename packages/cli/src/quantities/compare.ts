@@ -40,6 +40,8 @@ export interface OptionRow {
   readonly openings: OpeningCounts
   readonly bays: number
   readonly columns: number
+  /** ARE-125: false when every floor of the plan states a kind of building that is not homes: its line then says no bedrooms. */
+  readonly homes: boolean
   /** ARE-83: the beds, as `planBeds` counts them: the bed items, else one per bedroom. */
   readonly beds: number
   readonly net: number
@@ -89,6 +91,7 @@ export function optionRow(label: string, survey: Survey, ask: OptionAsk = {}): O
     label,
     rooms: counted.length,
     ...(homeHasBedrooms(survey.plan, bedroomCount) ? { bedrooms: bedroomCount } : {}),
+    homes: holdsHomes(survey),
     openings: openingCounts(survey.plan),
     bays: bayCount(survey.plan),
     columns: columnCount(survey.plan),
@@ -111,6 +114,13 @@ export function optionRow(label: string, survey: Survey, ask: OptionAsk = {}): O
     coreShare: letting.coreShare,
     ...(people.length === 0 ? {} : { people }),
   }
+}
+
+/** ARE-125: whether the plan may be homes: some floor is homes or flats, or states no kind of building, its own or the plan's. */
+export function holdsHomes(survey: Survey): boolean {
+  const own = new Map(survey.facts.building.floors.map((f) => [f.floor, f.building] as const))
+  const kinds = survey.facts.floors.map((floor) => own.get(floor.id) ?? survey.facts.building.plan)
+  return kinds.length === 0 || kinds.some((kind) => kind === undefined || kind === 'home' || kind === 'flats')
 }
 
 /** How the second plan sits against the first, when it is the same building. */
