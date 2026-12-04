@@ -33,7 +33,7 @@ export interface LiftRow extends LiftCar {
   readonly bank: number
 }
 
-export interface LiftBank {
+export interface LiftZoningBank {
   /** Numbered from 1, by its lowest car. */
   readonly number: number
   /** Its cars, by id. */
@@ -59,7 +59,7 @@ export interface LiftFloor {
 
 export interface PlanLifts {
   readonly cars: readonly LiftRow[]
-  readonly banks: readonly LiftBank[]
+  readonly banks: readonly LiftZoningBank[]
   /** Every floor with a room or a lift, lowest first. */
   readonly floors: readonly LiftFloor[]
   /** The floors with a room other than a lift that no passenger lift stops at, lowest first; none when the plan draws no lift. */
@@ -137,7 +137,7 @@ export function liftZoning(plan: FloorPlan): PlanLifts {
     }
   })
 
-  const banks: LiftBank[] = [...new Set(rows.map((r) => r.bank))].map((number) => {
+  const banks: LiftZoningBank[] = [...new Set(rows.map((r) => r.bank))].map((number) => {
     const mine = rows.filter((r) => r.bank === number)
     const stops = [...new Set(mine.flatMap((r) => r.stops.map((s) => s.floor)))].sort(byFloor)
     const drawn = new Set(mine.flatMap((r) => r.rooms.map((p) => p.floor)))
