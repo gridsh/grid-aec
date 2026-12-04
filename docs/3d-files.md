@@ -5,8 +5,7 @@ Read this before you open a GLB or OBJ from Grid in a game engine, a renderer, a
 is called, the materials, the normals and UVs, and how to make the file lighter.
 
 `grid export --format glb|obj` and `grid_export` write them ([commands](commands.md)). Both hold
-what the 3D view draws, from the same triangles.
-A USDZ, for a phone's AR view, is the GLB's model written as USD ([USDZ](#usdz-for-a-phones-ar-view-vew-126)).
+what the 3D view draws, from the same triangles. A USDZ, for a phone's AR view, is the GLB's model written as USD ([USDZ](#usdz-for-a-phones-ar-view-vew-126)).
 
 ## Axes and units
 
@@ -202,6 +201,29 @@ whole. `--walls whole`, the default, keeps every wall one mesh.
 
 ### The walkable floor (ARE-117)
 
+`--walkable` (`walkable: true`) writes each floor's walkable floor, the one `grid_measure
+what=walkable` gives ([the tool server](tool-server.md#the-walkable-floor-as-polygons-are-117)), as
+one mesh, `navmesh_<floor>`, in a node `walkable_<floor>` under the floor, for an engine to build
+its navigation from. It faces up, each room's part at that room's floor level and each doorway's at
+the lower of its two rooms, `walkableLift` above the room floor so the two never flicker. Its
+material, `walkable`, is a see-through green, and its extras carry `gridKind` `walkable`,
+`gridFloor`, `gridArea` (m²) and `gridRooms`. It is written only when asked, and never into an
+OBJ: a viewer draws every mesh, so the floor would be drawn twice.
+
+### Colliders
+
+`--colliders` (`colliders: true` for `grid_export`) adds simple boxes to stand for what is solid,
+so an engine need not put a mesh collider on the whole model, which blocks every doorway with its
+closed leaf. Each floor gets one more group, `colliders_<floor>` (`gridKind: collider`), holding a
+box for:
+
+| Box | Where |
+|---|---|
+| `gridPart: wall` | Each stretch of a wall between its openings, its full height; at the wall's ends it reaches to the farther face's corner, so corners are closed |
+| `gridPart: sill`, `gridPart: head` | The wall under and over each opening, where it has height there; a door has no sill, so its doorway is open from the floor up to its head |
+| `gridKind: item` | Each fixture or piece of furniture, the tightest box round its blocks |
+| `gridKind: door`, `gridPart: leaf` | Each leaf of a closed door, with `--doors closed` (the default) only |
+
 A box is an empty node named `collider_<id>` (a wall piece's name with `--walls rooms`) with no
 mesh: its translation is the box's middle, its rotation a turn about up and its scale the box's
 size, so a unit cube collider (1 m each way, centred on the node) put on it in the engine is the
@@ -211,33 +233,16 @@ to its highest point; a curved wall is boxed by its straight pieces. A leaf's bo
 closed leaf stands and does not turn with the leaf's node: an engine that opens the door drops or
 moves it. No physics extension is written; the floors, stairs and columns get no box, so an engine
 gives those their own.
-| Box | Where |
-|---|---|
-| `gridPart: wall` | Each stretch of a wall between its openings, its full height; at the wall's ends it reaches to the farther face's corner, so corners are closed |
-| `gridPart: sill`, `gridPart: head` | The wall under and over each opening, where it has height there; a door has no sill, so its doorway is open from the floor up to its head |
-| `gridKind: item` | Each fixture or piece of furniture, the tightest box round its blocks |
-| `gridKind: door`, `gridPart: leaf` | Each leaf of a closed door, with `--doors closed` (the default) only |
-`--colliders` (`colliders: true` for `grid_export`) adds simple boxes to stand for what is solid,
-so an engine need not put a mesh collider on the whole model, which blocks every doorway with its
-closed leaf. Each floor gets one more group, `colliders_<floor>` (`gridKind: collider`), holding a
-box for:
+
+### Lights
+
 Each light item (CNT-70: a `ceiling-light`, a `pendant-light` or a `wall-light`) is a point light of
 `KHR_lights_punctual` on its own node, `item_<item id>`: the node stands at the light's point (the
 middle of its footprint, at its underside, or halfway up a wall light) and its mesh is written
 from there. The light is a warm white, its intensity in candela its output spread all round, and
 its output in lumens in the light's `extras.gridLumens`: Grid's own figure for its kind (800 for a
 ceiling light or a pendant, 400 for a wall light), so the model is lit when an engine opens it. A
-sun asked for (`--sun`) is listed after the lights. The OBJ has no lights.
-`--walkable` (`walkable: true`) writes each floor's walkable floor, the one `grid_measure
-what=walkable` gives ([the tool server](tool-server.md#the-walkable-floor-as-polygons-are-117)), as
-one mesh, `navmesh_<floor>`, in a node `walkable_<floor>` under the floor, for an engine to build
-its navigation from. It faces up, each room's part at that room's floor level and each doorway's at
-the lower of its two rooms, `walkableLift` above the room floor so the two never flicker. Its
-material, `walkable`, is a see-through green, and its extras carry `gridKind` `walkable`,
-`gridFloor`, `gridArea` (m²) and `gridRooms`. It is written only when asked, and never into an
-OBJ: a viewer draws every mesh, so the floor would be drawn twice.
-### Colliders
-### Lights
+sun asked for (`sun` on `grid_export`) is listed after the lights. The OBJ has no lights.
 
 ### Saved views as cameras
 
@@ -341,7 +346,13 @@ set above or below its floor (a stage, a sunken room) is raised from its own lev
   along the wall keep the finer outline, which runs into the wall, so no gap shows.
 
 Neither applies to DXF or IFC, and both are refused for them. `--doors`, `--walls` and `--walkable` apply
-GLB only.
+to a GLB and a USDZ only.
+
+## Where the model's zero is, and how big it is (VEW-97)
+
+A GLB is written from the plan's own coordinates, so its zero is the plan's (0, 0). A GLB asked
+for an origin or a scale carries both on its root node, and says them in `gridExport` in the
+root node's extras and in `asset.extras`.
 
 - `--origin <where>` (`origin`): `plan` (the default), `centre` or `corner` (the middle, or the
   lowest x and y, of the ground floor's walls), `door` (the middle of the widest door in an
@@ -351,44 +362,9 @@ GLB only.
   times. The root node's scale holds it, so a mesh keeps the plan's true size: read a size off a
   mesh and multiply by the factor. (`--scale` is the DXF's sheet scale and keeps that meaning.)
 - A saved view's camera moves and scales with the model. OBJ, DXF and IFC refuse both.
-A GLB is written from the plan's own coordinates, so its zero is the plan's (0, 0). A GLB asked
-for an origin or a scale carries both on its root node, and says them in `gridExport` in the
-root node's extras and in `asset.extras`.
-## Where the model's zero is, and how big it is (VEW-97)
-to a GLB only.
 
 ## USDZ for a phone's AR view (VEW-126)
 
-The walls stay closed solids with their linings a hair inside them, as in the plain OBJ: Grid
-does not say the room's surfaces are watertight. Both options apply to an OBJ only and are
-refused for any other format; `--seats` needs `--profile acoustic`.
-`--seats volumes` (`seats: volumes`) writes one closed seating volume per block of seats in
-place of each seat, as an acoustic model takes an audience: the seats standing nearer than
-`seatBlockGap` (0.6 m, [the tolerances](tolerances.md)) to each other at one level are one block,
-so the rows of a block join and an aisle wider than that parts two blocks; a tier's seats are a
-block of their own. A block's volume is the convex hull of its seats' footprints, from their
-floor to their top, after a `# grid-seating-block seats=<n> first="<id>"` line, named by its
-first seat. On a tight curve the hull also covers some floor on the rows' inner side. Left out,
-or `blocks`, each seat is written as its own blocks.
-The header says `# grid-profile acoustic seats=<mode>` and how many objects each class holds,
-`# grid-classes floor=<n> riser=<n> ...`. `grid.mtl` beside it adds `seating`. Left out, or
-`parts`, the OBJ is as above, by part.
-| Class | What it holds | Material |
-|---|---|---|
-| `floor` | each room's floor, its top only | the room's floor finish, else `floor` |
-| `riser` | the edge of a raised or sunk room's floor, down or up to the storey's floor: the steps of a raked hall laid out as tiers | the room's floor finish, else `floor` |
-| `wall` | each wall, a closed solid, and each finished wall face's lining | the wall's type, the lining's finish |
-| `ceiling` | each room's ceiling | its ceiling finish, else `ceiling` |
-| `seating` | the seats and pews | `seating` |
-| `opening` | each door's and window's frame, leaves and glass | as in the plain OBJ |
-| `stair`, `column` | the stairs and the columns | their kinds' |
-| `furniture` | every other fixture and piece of furniture | `item` |
-| `structure` | each floor's slab, roof and parapet | their kinds' |
-`--profile acoustic` (`profile: acoustic` for `grid_export`) writes an OBJ whose parts are grouped
-by what they are as surfaces, so an acoustic program or a renderer that reads groups as layers
-gets one layer per class and gives each its absorption or shader at once. Each object is an `o`
-with its class as its `g` and its material as its `usemtl`, the classes in this order, each floor
-by floor after its `# grid-floor` line:
 `grid export --format usdz` and `grid_export format=usdz` write a `.usdz`, the file a phone opens in
 its AR view (AR Quick Look on an iPhone or iPad opens it from Files, Messages or Mail as it is).
 Grid writes the GLB of the same request and writes it again as USD, so the two are one model:
@@ -406,11 +382,48 @@ Grid writes the GLB of the same request and writes it again as USD, so the two a
   the file leaves out, `gridNorth`, `gridExport`) in the layer's `customLayerData` as `gridAsset`,
   both as JSON text.
 - `--origin` and `--model-scale`, `--no-roofs`, `--arc-segments`, `--doors`, `--walls` and
-  `--walkable` shape it as they shape the GLB. `--sun` is the GLB's only: an AR view lights the
-  model with the room's own light, and the saved views' cameras are left out for the same reason.
+  `--walkable` shape it as they shape the GLB. `grid_export`'s `sun` is the GLB's only: an AR
+  view lights the model with the room's own light, and the saved views' cameras are left out for
+  the same reason.
   A model of a building at 1:1 is the building's size in the room; `--model-scale 1:50` puts it on
   a table.
 
 The package is a zip of the one layer, `model.usda`, stored and not compressed, its data on a
 64-byte boundary, as a USDZ must be.
+
 ## An OBJ by surface class, for acoustic and render tools (VEW-125)
+
+`--profile acoustic` (`profile: acoustic` for `grid_export`) writes an OBJ whose parts are grouped
+by what they are as surfaces, so an acoustic program or a renderer that reads groups as layers
+gets one layer per class and gives each its absorption or shader at once. Each object is an `o`
+with its class as its `g` and its material as its `usemtl`, the classes in this order, each floor
+by floor after its `# grid-floor` line:
+
+| Class | What it holds | Material |
+|---|---|---|
+| `floor` | each room's floor, its top only | the room's floor finish, else `floor` |
+| `riser` | the edge of a raised or sunk room's floor, down or up to the storey's floor: the steps of a raked hall laid out as tiers | the room's floor finish, else `floor` |
+| `wall` | each wall, a closed solid, and each finished wall face's lining | the wall's type, the lining's finish |
+| `ceiling` | each room's ceiling | its ceiling finish, else `ceiling` |
+| `seating` | the seats and pews | `seating` |
+| `opening` | each door's and window's frame, leaves and glass | as in the plain OBJ |
+| `stair`, `column` | the stairs and the columns | their kinds' |
+| `furniture` | every other fixture and piece of furniture | `item` |
+| `structure` | each floor's slab, roof and parapet | their kinds' |
+
+The header says `# grid-profile acoustic seats=<mode>` and how many objects each class holds,
+`# grid-classes floor=<n> riser=<n> ...`. `grid.mtl` beside it adds `seating`. Left out, or
+`parts`, the OBJ is as above, by part.
+
+`--seats volumes` (`seats: volumes`) writes one closed seating volume per block of seats in
+place of each seat, as an acoustic model takes an audience: the seats standing nearer than
+`seatBlockGap` (0.6 m, [the tolerances](tolerances.md)) to each other at one level are one block,
+so the rows of a block join and an aisle wider than that parts two blocks; a tier's seats are a
+block of their own. A block's volume is the convex hull of its seats' footprints, from their
+floor to their top, after a `# grid-seating-block seats=<n> first="<id>"` line, named by its
+first seat. On a tight curve the hull also covers some floor on the rows' inner side. Left out,
+or `blocks`, each seat is written as its own blocks.
+
+The walls stay closed solids with their linings a hair inside them, as in the plain OBJ: Grid
+does not say the room's surfaces are watertight. Both options apply to an OBJ only and are
+refused for any other format; `--seats` needs `--profile acoustic`.

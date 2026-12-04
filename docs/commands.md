@@ -237,20 +237,6 @@ out of every floor; a DXF of every floor names each floor's under that floor.
 
 ### A robot map: an occupancy grid (VEW-103)
 
-The copy is made from the plan as read: the plan file never changes. It is written beside the
-whole export, as `redacted.<format>` (one floor of several: `redacted-floor-2.<format>`) when names
-are left out, else as `<plan>-redacted.<format>`, and the command (on standard error) and the tool
-(as `redacted`) say in one line what it leaves out. Every copy keeps the building's true sizes and
-shape, which a reader can measure: leave out what must not be seen, and share only what may be.
-| Word | Left out of the copy |
-|---|---|
-| `names` | Every name, label, tag, title and note's text, the site's name, address, country, latitude and longitude, and the rooms text the plan was written from. Each room is named `Room 1`, `Room 2` ... in plan order, and floors, saved views and named types a plain word and a number. Every part's id becomes a plain word and its place (`room-3`, `wall-12`, `opening-4`) wherever the plan gives it, since ids often name what a part is. An IFC's project is named `redacted`. |
-| `openings` | Every door, window and plain opening. |
-| `doors`, `windows` | The doors, or the windows. |
-| `facts` | The facts of your own (`properties`) on every part, and each room's number. |
-| `dimensions` | A DXF's dimension lines and each room tag's area, and the taped lengths. A DXF only: any other format is refused. |
-`grid export --redact names,facts` (`grid_export` with `redact: ["names", "facts"]`) writes a copy
-of the export that leaves out what is named, for a building whose layout details should not travel:
 `grid export --format map` (and the tools `grid_map` and `grid_export format=map`) writes the
 plan as the map a robot navigates by: an occupancy grid, the image and YAML pair a navigation
 stack such as ROS `map_server` or Nav2 loads as it is.
@@ -276,7 +262,25 @@ stack such as ROS `map_server` or Nav2 loads as it is.
   so a door's opening may read a cell narrower on each side than drawn.
 - Stairs and ramps are not marked: each is the floor of the room it stands in. Keep a robot off
   one with `keep out` on that room.
+
 ### A copy to share: `--redact` (VEW-123)
+
+`grid export --redact names,facts` (`grid_export` with `redact: ["names", "facts"]`) writes a copy
+of the export that leaves out what is named, for a building whose layout details should not travel:
+
+| Word | Left out of the copy |
+|---|---|
+| `names` | Every name, label, tag, title and note's text, the site's name, address, country, latitude and longitude, and the rooms text the plan was written from. Each room is named `Room 1`, `Room 2` ... in plan order, and floors, saved views and named types a plain word and a number. Every part's id becomes a plain word and its place (`room-3`, `wall-12`, `opening-4`) wherever the plan gives it, since ids often name what a part is. An IFC's project is named `redacted`. |
+| `openings` | Every door, window and plain opening. |
+| `doors`, `windows` | The doors, or the windows. |
+| `facts` | The facts of your own (`properties`) on every part, and each room's number. |
+| `dimensions` | A DXF's dimension lines and each room tag's area, and the taped lengths. A DXF only: any other format is refused. |
+
+The copy is made from the plan as read: the plan file never changes. It is written beside the
+whole export, as `redacted.<format>` (one floor of several: `redacted-floor-2.<format>`) when names
+are left out, else as `<plan>-redacted.<format>`, and the command (on standard error) and the tool
+(as `redacted`) say in one line what it leaves out. Every copy keeps the building's true sizes and
+shape, which a reader can measure: leave out what must not be seen, and share only what may be.
 
 ### A table for a spreadsheet: CSV and XLSX (VEW-83)
 
@@ -603,6 +607,7 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
 | `label` | `GRID-LABELS` | the label "General guidance, not your local rules" |
 | `sheet` | `GRID-SHEET` | the paper layout's frame |
 | `viewport` | `GRID-VIEWPORT` | the layout's viewport, which does not plot |
+
 - Each takes `layer` (1 to 255 characters, none of `< > / \ " : ; ? * | = ,` or a backtick),
   `colour` (a drawing colour number, 1 to 255), `lineweight` (in millimetres, one of those the
   format holds: 0, 0.05, 0.09, 0.13, 0.15, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.53, 0.6, 0.7,
@@ -1755,28 +1760,6 @@ upper floor's evacuation map shows the assembly point outside. A street's name i
 
 ## A floor plan at a paper scale: `grid draw --paper-scale`
 
-`--colour use` also goes with `--section`, which fills each room the line cuts by its use, and
-with `--facade`, which tints each face by the use of the room behind its wall; each lists the
-uses in a key under the drawing. Any other colour is refused for them.
-It takes `--colour`, `--look`, `--png`, `--scale`, `--units`, `--decimal`, `--lang` and `--out`,
-and refuses what picks a floor or belongs to another picture by name. A plan with nothing drawn
-on any floor is refused.
-A floor's name and level stand to the left of its band; its area (gross external, else gross
-internal, else net) and its keys or units on it: keys on a hotel floor, units on any other, each
-the flats whose lowest room is on that floor, else the floor's stated `homes`, else a hotel
-floor's bedrooms. The lift banks stand to the right, each a bar from the lowest floor it serves
-to the highest, ticked at each floor, with how many lifts it holds: a bank is the lift shafts
-(rooms used as a lift, joined floor to floor) that serve the same floors. A plan that lists
-buildings draws a stack for each, side by side, under its name. The ground is a heavier line
-where a floor stands below it. Under the drawing: the title, the totals and the key.
-- `kind` (the default): the kind of building each floor is, its own `building` or the plan's;
-- `zone`: the `zone` fact on each room (any capitals), else the floor's own `zone` fact; past ten
-  zones the last colour stands for the others, and the key says how many;
-- `use`: each room's use, in the tints a floor plan coloured by use has.
-`grid draw --stack` draws the stacking diagram instead of a floor plan (SHT-45): every floor of
-the building as one band at its own level, as tall as its floor-to-floor (to the next level up,
-else its clear height), from the lowest floor up, to one scale up the page. Each band is cut
-left to right into its parts by their share of its area and coloured by `--colour`:
 `--paper-scale` (`1:50`, `1:100` or `1:200`) draws a floor plan at that scale (VEW-105): laid out
 as a sheet lays its drawings out, one picture pixel 0.6 pt on the paper, so it prints true at 120
 pixels to the inch (times `--scale` for a PNG), and in the technical look with that scale's pen
@@ -1788,16 +1771,50 @@ fits; alone, the largest of the three scales that fits is taken. What was drawn,
 the print size are written to standard error.
 
 ```bash
-grid draw plan.json --stack --colour zone --look working --png --out stack.png
-grid draw plan.json --section 6,-2:6,12 --colour use --out section-uses.svg
-grid draw plan.json --facade south --colour use --out south-uses.svg
 grid draw plan.json --paper-scale 1:100 --out ground-100.svg
 grid draw plan.json --floor first --paper A3 --png --out first-a3.png
 ```
 
 Both are for a floor plan only: `--3d`, `--view`, `--facade`, `--section` (unless `--marks
 section` draws its line on the plan) and `--site` are refused beside them by name.
+
 ## A stacking diagram: `grid draw --stack`
+
+`grid draw --stack` draws the stacking diagram instead of a floor plan (SHT-45): every floor of
+the building as one band at its own level, as tall as its floor-to-floor (to the next level up,
+else its clear height), from the lowest floor up, to one scale up the page. Each band is cut
+left to right into its parts by their share of its area and coloured by `--colour`:
+
+- `kind` (the default): the kind of building each floor is, its own `building` or the plan's;
+- `zone`: the `zone` fact on each room (any capitals), else the floor's own `zone` fact; past ten
+  zones the last colour stands for the others, and the key says how many;
+- `use`: each room's use, in the tints a floor plan coloured by use has.
+
+A floor's name and level stand to the left of its band; its area (gross external, else gross
+internal, else net) and its keys or units on it: keys on a hotel floor, units on any other, each
+the flats whose lowest room is on that floor, else the floor's stated `homes`, else a hotel
+floor's bedrooms. The lift banks stand to the right, each a bar from the lowest floor it serves
+to the highest, ticked at each floor, with how many lifts it holds: a bank is the lift shafts
+(rooms used as a lift, joined floor to floor) that serve the same floors. A plan that lists
+buildings draws a stack for each, side by side, under its name. The ground is a heavier line
+where a floor stands below it. Under the drawing: the title, the totals and the key.
+
+It takes `--colour`, `--look`, `--png`, `--scale`, `--units`, `--decimal`, `--lang` and `--out`,
+and refuses what picks a floor or belongs to another picture by name. A plan with nothing drawn
+on any floor is refused.
+
+```bash
+grid draw plan.json --stack --colour zone --look working --png --out stack.png
+```
+
+`--colour use` also goes with `--section`, which fills each room the line cuts by its use, and
+with `--facade`, which tints each face by the use of the room behind its wall; each lists the
+uses in a key under the drawing. Any other colour is refused for them.
+
+```bash
+grid draw plan.json --section 6,-2:6,12 --colour use --out section-uses.svg
+grid draw plan.json --facade south --colour use --out south-uses.svg
+```
 
 ## A sheet for people: `grid sheet`
 
