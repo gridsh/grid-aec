@@ -116,7 +116,7 @@ agent's, not a reviewed translation: they are the person's plan's, like its room
   record it is the one value that differs by language, since it is Grid's own word.
 - A language with a region, `es-MX` or `es-ES`, is its language (`readLanguage`), on the command
   line, in a tool's `language` and in the plan's `display.language`.
-- A room's use may be written in the person's own words, in Spanish, German, French or Chinese
+- A room's use may be written in the person's own words, in Spanish, German, French, Chinese or Japanese
   (`USE_WORDS_BY_LANGUAGE` in `uses.ts`), and is read as the use wherever a use is given. Each word
   means one use and nothing else; a word that means two things (`sala`, `entrée`) is left out.
   These words are Grid's own choice, not reviewed by a speaker of each language.
