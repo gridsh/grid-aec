@@ -2369,7 +2369,8 @@ data. A request line longer than 1 MiB is refused unread, with its `id` when the
 level names one (so a client waiting for that id is answered), and null when it cannot be read.
 A refusal for a path outside the project never prints the project folder's place on the disk.
 `what=route` takes `from` for the room it starts in (as `room`), and `what=narrow` takes `width`
-(as `under`).
+(as `under`). `what=corridors` (CMD-113), or `what=narrow` with `use=corridor`, lists each corridor's
+narrowest width against `under`, else the brief's `corridor_width`, in one short answer.
 
 ## Later calls on the same plan
 
