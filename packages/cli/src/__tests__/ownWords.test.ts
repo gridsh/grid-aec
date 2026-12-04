@@ -1435,6 +1435,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     expect(left).toBeLessThanOrEqual(3186)
     // and SHT-33 3: 3,080, a facade's --hide and --marks refusals in grid draw (command/draw.ts 53 -> 56).
     // and SHT-33 3: 3,085, a facade's --hide and --marks refusals in grid draw (command/draw.ts 56 -> 59).
+    // and SHT-33 3: 3,171, a facade's --hide and --marks refusals in grid draw (command/draw.ts 56 -> 59).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
