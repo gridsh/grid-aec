@@ -531,7 +531,7 @@ const sheetTool: GridTool = {
     split: { type: 'boolean', description: 'Drawing only: true to cut a floor too large for the paper at the scale over pages at that scale (A0 when no paper is given). false when left out: such a floor is refused with what fits.', examples: [true] },
     roomSizes: { type: 'boolean', description: 'Drawing only: each room\'s width and depth along its walls. true when left out.', examples: [true, false] },
     // SHT-64: the record beside the plan, on pages of its own.
-    include: { type: 'array', items: { enum: REVIEW_PARTS }, minItems: 1, maxItems: REVIEW_PARTS.length, description: 'Pages of the record beside the plan. Client, check or access only: revisions, a revision block from the start markers; brief, its lines met or missed; seen, the notes set aside as seen, with who and why.', examples: [['seen']] },
+    include: { type: 'array', items: { enum: REVIEW_PARTS }, minItems: 1, maxItems: REVIEW_PARTS.length, description: 'Pages of the record beside the plan. Client, check, access or works only: revisions, a revision block from the start markers; brief, its lines met or missed; seen, the notes set aside as seen, with who and why.', examples: [['seen']] },
     labels: { type: 'string', enum: [...LABELLED], description: 'Drawing only: which rooms get a label: every room, each unit once, or none.', examples: ['units'] },
     date: { type: 'string', maxLength: 40, description: 'The date on the sheet: 2026-01-31 or a time such as 2026-01-31T09:00:00Z. SOURCE_DATE_EPOCH when left out, else today. The same date gives the same bytes.', examples: ['2026-01-31'] },
     language: LANGUAGE_ARG,
@@ -555,7 +555,7 @@ const sheetTool: GridTool = {
     }
     if (args['scale'] !== undefined && !Number.isInteger(args['scale'])) throw new ToolRefusal('scale is N in 1:N, a whole number, such as 100.')
     if (args['options'] !== undefined && layout !== 'options') throw new ToolRefusal(`options is for layout options, not ${layout}: leave it out.`)
-    if (args['include'] !== undefined && (layout === 'drawing' || layout === 'options')) throw new ToolRefusal(`include is for layout client, check or access, not ${layout}: leave it out.`)
+    if (args['include'] !== undefined && (layout === 'drawing' || layout === 'options')) throw new ToolRefusal(`include is for layout client, check, access or works, not ${layout}: leave it out.`)
     try {
       if (layout === 'options') return await optionsSheetAnswer(args, context)
       const { project, file, loaded } = readPlan(context, args['plan'])
