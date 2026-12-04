@@ -167,10 +167,13 @@ describe('the tolerance table', () => {
     expect(TOLERANCES.areaEqual.value).toBe(1e-6)
   })
 
-  it('is stated in docs/tolerances.md, entry by entry, with the value Grid uses', () => {
+  it('is stated in docs/tolerances.md, entry by entry, with the value Grid uses, the arithmetic guards too (QAR-19)', () => {
     const readme = readFileSync(resolve(SOURCE, '../../../docs/tolerances.md'), 'utf8')
     for (const [name, entry] of Object.entries(TOLERANCES)) {
-      if (entry.kind === 'arithmetic' || !('value' in entry)) continue
+      if (!('value' in entry)) {
+        expect(readme, name).toContain(`| \`${name}\` | ${entry.kind} | ${entry.values.map(String).join(', ')} ${entry.unit} |`)
+        continue
+      }
       const figures = [
         ...('home' in entry ? [`${String((entry as ToleranceEntry).home)} in a home`] : []),
         ...('hall' in entry ? [`${String((entry as ToleranceEntry).hall)} in a hall`] : [])

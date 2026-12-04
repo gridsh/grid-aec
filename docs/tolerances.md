@@ -11,8 +11,8 @@ decides when Grid asks whether a size is meant.
 
 A survey or a scan is less exact than a drawing. `validatePlan(plan, index, { tolerances })`, or
 `withTolerances(changes, run)` around any other call, loosens the tolerances and limits for that
-run, each to a positive number. The arithmetic guards (below a nanometre, what floating-point
-numbers can tell apart) cannot be changed.
+run, each to a positive number. The arithmetic guards (what floating-point numbers can tell
+apart, and the grids a length is rounded to, at the end of the table) cannot be changed.
 
 Every number in a plan must be finite: JSON reads a number too large to hold, such as `1e400`, as
 infinity, and the schema refuses it. A coordinate or size past `largest` is refused with
@@ -400,3 +400,23 @@ is not asked whether it was typed in feet.
 | `ceilingBoard` | limit | 0.02 m | How thick a ceiling is drawn, in a section and in the IFC: a thin board over the room, its underside at the ceiling's height; the plan states no ceiling build-up (SHT-54) |
 | `describeGroupLeast` | limit | 4 count | The fewest parts alike (doors, windows, columns) that a description says as one group, "60 doors 3 m wide", and not one by one (CMD-95) |
 | `describeCentreEven` | tolerance | 0.02 m | How far the gaps between the centres of a group of parts may differ and the group still be described as evenly spaced (CMD-95) |
+| `noLength` | arithmetic | 1e-9 m | A length, a height or a distance along a line below this is none: rounding noise |
+| `sightTurn` | arithmetic | 0.000001 radian | How far either side of a corner a line of sight is turned when the floor seen from a point is swept (ARE-121) |
+| `lengthEqual` | arithmetic | 1e-9 m | A length this close to the figure it is checked against is that figure (ARE-7); areas use `areaEqual` |
+| `noArea` | arithmetic | 1e-12 m² | An area or a cross product below this is none: rounding noise |
+| `onLine` | arithmetic | 1e-9 m² | A cross product below this puts a point on the line through two others |
+| `parallel` | arithmetic | 1e-9 sine | Two directions whose sine is below this are parallel |
+| `samePoint` | arithmetic | 1e-9 m | Points closer than this are one vertex when floors are cut into triangles |
+| `sameAngle` | arithmetic | 1e-9 radian | Angles closer than this are one when floors are cut into triangles |
+| `noTurn` | arithmetic | 0.000001 sine | Below this, a wall that moved between two versions was reshaped, not turned |
+| `joint` | arithmetic | 0.000001 m | Ends of two walls closer than this are one joint, and two heights this close are one in the 3D build |
+| `roomsWritten` | arithmetic | 0.0001 m | Rooms text holds lengths to a tenth of a millimetre, so two that agree to this are the same when a read-back is written again |
+| `scanWritten` | arithmetic | 0.000001 m | A plan written from a phone room scan holds its walls to this (HND-12) |
+| `lineHalfWidth` | arithmetic | 1e-9 m | Half the width a dividing line is given near the origin when spaces are worked out; it grows with the distance from the origin |
+| `relativeNoise` | arithmetic | 1e-9 ratio | What a double can tell apart relative to the size it is measured against |
+| `farNoise` | arithmetic | 1e-14 ratio | The share of the plan's reach a dividing line is widened by, so far from the origin it still has a width |
+| `noSlope` | arithmetic | 1e-15 ratio | A slope below this is none when a segment is clipped |
+| `sliverArea` | arithmetic | 0.00001 m² | A hole in the joined cut of a section smaller than this is a hair, not a room, and is not drawn (VEW-57) |
+| `shellGrid` | arithmetic | 0.000001 m | The grid the corners of a slab, a roof and a parapet are rounded to, so each stays square |
+| `joinGrids` | arithmetic | 0, 1e-9, 1e-7, 0.000001, 0.00001 m | The grids a join of walls or rooms is tried again on, coarsest last, when the polygon library cannot close a ring |
+| `overlapGrids` | arithmetic | 0, 1e-9, 1e-7, 0.000001 m | The same, for cutting two rooms to see how much floor they share |
