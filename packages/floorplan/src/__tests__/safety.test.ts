@@ -1,5 +1,5 @@
 /**
- * What held when the lab tried to break Grid on purpose (lab entry T-9, which repeats EX-9 and
+ * What held when the lab tried to break Grid on purpose (the safety run, which repeats EX-9 and
  * SC-1): hostile names in the exports, deep nesting, ids named like the parts of every object,
  * and very many openings on one wall. A plan file is often written by an assistant, so its text
  * is not to be trusted.

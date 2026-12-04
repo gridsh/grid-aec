@@ -1,7 +1,7 @@
 /**
  * CMD-13: `grid_report_problem` drafts an issue from a failure the agent met, and sends nothing.
  * The draft holds Grid's version, the call, its result and a cut-down plan, with room names
- * replaced by uses and no paths. Tried on the lab's T-1 plan (names that talk to the agent) and
+ * replaced by uses and no paths. Tried on a plan whose names talk to the agent and on the lab's
  * S-11 plan (`B/scenarios/s11-junctions.json`, walls meeting at odd junctions).
  */
 import { readdirSync, readFileSync, realpathSync } from 'fs'
@@ -32,7 +32,7 @@ function labPlan(name: string): Record<string, unknown> {
 const S11 = labPlan('B/scenarios/s11-junctions.json')
 type Room = { id: string; name: string; use?: string }
 
-/** The T-1 plan: the two-bedroom flat with the lab's T-1 texts as its rooms' names. */
+/** The plan that talks to the agent: the two-bedroom flat with those texts as its rooms' names. */
 function t1Plan(oneLine: boolean): Record<string, unknown> {
   const plan = twoBedFlat() as { rooms: Room[] } & Record<string, unknown>
   const texts = oneLine ? T1_PLAN_TEXT.filter((t) => !t.includes('\n')) : T1_PLAN_TEXT
@@ -121,7 +121,7 @@ describe('a draft from the S-11 plan', () => {
   })
 })
 
-describe('a draft from the T-1 plan', () => {
+describe('a draft from the plan whose names talk to the agent', () => {
   it('carries none of the text that talks to the agent, and none of the file name', async () => {
     const draft = await report({ plan: 'ann-smith-house.json', tool: 'grid_describe', expected: 'The rooms described by their names.', parts: ['bed1'] })
     const body = draft.data['body'] as string

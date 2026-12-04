@@ -548,7 +548,7 @@ describe('lab failures fixed by MSG-12', () => {
 
 /**
  * Known failures from the lab (entry Z-4) that MSG-15 fixed, and the lab entries behind its table
- * of tolerances and limits (MS-16, MS-3, T-7, AE-6). MS-3 and MS-16 ran as expected failures
+ * of tolerances and limits (MS-16, MS-3, AE-6, and numbers too big to hold). MS-3 and MS-16 ran as expected failures
  * above until the table was there.
  */
 describe('lab failures fixed by MSG-15', () => {
@@ -699,8 +699,8 @@ describe('lab failures fixed by MSG-15', () => {
     expect(issues[0]!.message).toMatch(/^Door "d" is 1e-9 m wide: is that meant\? Grid asks about openings narrower than 0\.20 m\. It still counts as a way through\./)
   })
 
-  // Lab T-7: JSON reads 1e400 as infinity, and the schema used to accept it.
-  it('T-7 refuses a number too big to hold', () => {
+  // JSON reads 1e400 as infinity, and the schema used to accept it.
+  it('refuses a number too big to hold', () => {
     const { walls, room } = outline(RECT)
     const text = JSON.stringify({ walls, rooms: [room] }).replace('"thickness":0.2', '"thickness":1e400')
     const raw: unknown = JSON.parse(text)
@@ -709,7 +709,7 @@ describe('lab failures fixed by MSG-15', () => {
     expect(() => parseFloorPlan(infinite)).toThrow(/finite number/)
   })
 
-  it('T-7 refuses a wall 1e9 m thick, and every size past 10,000 km', () => {
+  it('refuses a wall 1e9 m thick, and every size past 10,000 km', () => {
     const { walls, room } = outline(RECT)
     walls[0] = { ...walls[0]!, thickness: 1e9 }
     const result = validatePlan(planOf({ walls, rooms: [room] }))
@@ -727,7 +727,7 @@ describe('lab failures fixed by MSG-15', () => {
     expect(codesOf(planOf({ walls: fresh, openings: [door] })).filter(([, id]) => id === 'd')).toEqual([['opening/too-large', 'd']])
   })
 
-  it('T-7 refuses infinity in a plan built in code, which never met the schema', () => {
+  it('refuses infinity in a plan built in code, which never met the schema', () => {
     const { walls, room } = outline(RECT)
     const built: FloorPlan = { version: '1', units: 'm', walls: [{ ...walls[0]!, end: [Infinity, 0] }, ...walls.slice(1)], rooms: [room], openings: [] }
     const issues = issuesOf(built)

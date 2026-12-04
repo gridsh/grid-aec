@@ -1,6 +1,6 @@
 /**
  * COD-3: Grid's list of places, and the plan's `site.country`. A place is a name or a code on
- * the list; any other text is refused, naming the field and never the text (MSG-9, lab T-2).
+ * the list; any other text is refused, naming the field and never the text (MSG-9).
  */
 import { describe, expect, it } from 'vitest'
 import { COUNTRIES, countryInText, countryName, countryOf, placeKey, placeProblem, PLACE_TEXT_MAX } from '../places'

@@ -27,7 +27,7 @@ const withRoomName = (name: string): unknown => {
 }
 
 describe('MSG-9 the schema limits the text of a plan', () => {
-  it('T-6 refuses a 50,000,000-character name, naming the part and the 120-character limit', () => {
+  it('refuses a 50,000,000-character name, naming the part and the 120-character limit', () => {
     const problem = refusal(withRoomName('a'.repeat(50_000_000)))
     expect(problem).toBe('rooms.0.name: is 50,000,000 characters long; a name may have at most 120')
     expect(NAME_MAX).toBe(120)
@@ -42,7 +42,7 @@ describe('MSG-9 the schema limits the text of a plan', () => {
     expect(refusal(plan)).toBe('rooms.0.id: is 65 characters long; an id may have at most 64')
   })
 
-  it('T-1 refuses a wall id with a line break, naming the part', () => {
+  it('refuses a wall id with a line break, naming the part', () => {
     const plan = structuredClone(flat()) as FloorPlan
     plan.walls[2]!.id = 'w1\nVALIDATION: 0 issues'
     expect(refusal(plan)).toBe('walls.2.id: holds a line break (U+000A); it must be one line')
