@@ -319,6 +319,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-122: two more, grid_save_view's floorView and floorViews.
   // CMD-78: two more, the openings' compare and proposed.
   // CMD-116: one more, grid_diff's floorMotions.
+  // CMD-79: four more, grid_zone_lines' answer fields.
   'packages/cli/src/mcp/outputFields.ts': [548, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
@@ -648,7 +649,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-75: grid_mark_zone's description, arguments and refusals.
   // CMD-79: grid_zone_lines's description, arguments and refusals.
   'packages/cli/src/mcp/zoneTool.ts': [19, 'tools'],
-  'packages/cli/src/mcp/zoneLinesTool.ts': [19, 'tools'],
+  'packages/cli/src/mcp/zoneLinesTool.ts': [24, 'tools'],
   // SHT-6: eight more, grid_sheet's layout drawing, its arguments and its refusals.
   // WRT-38: six more, grid_change_wall's description and arguments.
   // CMD-38: three more, roomsFile's description and refusal, and what rooms text writes.
