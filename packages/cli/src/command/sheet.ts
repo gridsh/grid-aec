@@ -18,7 +18,7 @@ export const SHEET_OPTIONS: OptionSpecs = {
   '--room-sizes': { takesValue: true, help: "Drawing: on or off, each room's width and depth along its walls. on when left out." },
   '--labels': { takesValue: true, help: `Drawing: ${LABELS_HELP}` },
   '--out': { takesValue: true, help: 'The PDF to write, inside the project (a drawing writes its SVG and PNG beside it). exports/ beside the plan when left out.' },
-  '--include': { takesValue: true, help: 'Client, check or access: pages of the record beside the plan, joined by commas: revisions (a revision block from the start markers: letter, day, who set each and its note), brief (the brief\'s lines, met or missed), seen (the notes set aside as seen, with who and why). None when left out.' },
+  '--include': { takesValue: true, help: 'Client, check, access or works: pages of the record beside the plan, joined by commas: revisions (a revision block from the start markers: letter, day, who set each and its note), brief (the brief\'s lines, met or missed), seen (the notes set aside as seen, with who and why). None when left out.' },
   '--date': { takesValue: true, help: 'The date on the sheet, a date (2026-01-31) or a time (2026-01-31T09:00:00Z). SOURCE_DATE_EPOCH when left out, else today. The same date gives the same file.' },
   ...LANG_OPTION,
   ...PROJECT_OPTION,

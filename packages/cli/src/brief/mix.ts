@@ -33,14 +33,15 @@ export interface MixWish {
 export class MixRefused extends Error {}
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-const KEYS = ['kind', 'bedrooms', 'homes', 'share', 'level', 'source', 'quote']
+// CMD-143: document and drawn_otherwise too, as every wish takes them since CMD-122.
+const KEYS = ['kind', 'bedrooms', 'homes', 'share', 'level', 'source', 'quote', 'document', 'drawn_otherwise']
 
-/** A mix wish's own fields read, every fault at once; its level, source and quote are the brief's to read. */
+/** A mix wish's own fields read, every fault at once; its level, source, quote, document and drawn_otherwise are the brief's to read. */
 export function mixFields(raw: unknown, where: string): { readonly wish: MixWish; readonly faults: readonly string[] } {
   if (!isObject(raw)) throw new MixRefused(`${where} must be an object with bedrooms or kind, and homes or share`)
   const faults: string[] = []
   const unknown = Object.keys(raw).filter((key) => !KEYS.includes(key))
-  if (unknown.length > 0) faults.push(`${where} holds a field Grid does not know: a mix wish takes only kind, bedrooms, homes, share, level, source and quote`)
+  if (unknown.length > 0) faults.push(`${where} holds a field Grid does not know: a mix wish takes only kind, bedrooms, homes, share, level, source, quote, document and drawn_otherwise`)
   const given = (key: string): boolean => raw[key] !== undefined && raw[key] !== null
   let kind: HomeKind | null = null
   if (given('kind')) {
@@ -67,7 +68,7 @@ export function mixFields(raw: unknown, where: string): { readonly wish: MixWish
   return { wish: { kind, bedrooms, homes, share }, faults }
 }
 
-/** A mix wish as the brief file holds it, without its level, source and quote. */
+/** A mix wish as the brief file holds it, without what `said` reads (level, source, quote, document, drawn_otherwise). */
 export function mixJson(wish: MixWish): Record<string, unknown> {
   return {
     ...(wish.kind === null ? {} : { kind: wish.kind }),

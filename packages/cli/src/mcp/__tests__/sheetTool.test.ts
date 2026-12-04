@@ -331,7 +331,11 @@ describe('a picture of each page (VEW-62)', () => {
 
 describe('the record pages, through the server (SHT-64)', () => {
   it.each(['drawing', 'options'])('refuses include with layout %s in one line', async (layout) => {
-    await expect(call({ plan: 'plan.json', layout, include: ['revisions'] })).rejects.toThrow(`include is for layout client, check or access, not ${layout}: leave it out.`)
+    await expect(call({ plan: 'plan.json', layout, include: ['revisions'] })).rejects.toThrow(`include is for layout client, check, access or works, not ${layout}: leave it out.`)
+  })
+  it('names the works sheet among those that take include (CMD-143)', () => {
+    expect((tool.args['include'] as { description: string }).description).toContain('Client, check, access or works only')
+    expect(() => readArgs(tool, { plan: 'plan.json', layout: 'works', include: ['brief'] })).not.toThrow()
   })
   it('refuses a part it does not know, at the toolkit', () => {
     expect(() => readArgs(tool, { plan: 'plan.json', layout: 'check', include: ['notes'] })).toThrow(/include/)

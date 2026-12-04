@@ -98,6 +98,18 @@ describe('CMD-129 the target mix in the brief', () => {
     expect([homes.state, homes.drawn]).toEqual(['met', '3'])
   })
 
+  it('takes a document and why the drawing differs, as every other wish does (CMD-143)', () => {
+    const fromDocument = { level: 'should', source: 'given', document: 'Brochure', drawn_otherwise: 'the villa was added later' } as const
+    const brief = parseBrief({ version: '1', mix: [{ kind: 'townhouse', homes: 2, ...fromDocument }] })
+    expect(brief.mix![0]).toMatchObject({ document: 'Brochure', drawnOtherwise: 'the villa was added later' })
+    expect(briefJson(brief)['mix']).toEqual([{ kind: 'townhouse', homes: 2, ...fromDocument }])
+    const line = briefLines(plan(), brief).find((l) => l.wish === 'mix')!
+    expect([line.document, line.drawnOtherwise]).toEqual(['Brochure', 'the villa was added later'])
+    expect(line.text).toContain('from "Brochure"')
+    expect(line.text).toContain('Drawn otherwise: the villa was added later.')
+    expect(() => parseBrief({ version: '1', mix: [{ kind: 'townhouse', homes: 2, level: 'must', source: 'assumed', document: 'Brochure' }] })).toThrow(/mix\[0\]\.document is for a given wish/)
+  })
+
   it('leaves a mix wish open on a plan with nothing drawn', () => {
     const brief = parseBrief({ version: '1', mix: [{ bedrooms: 2, homes: 2, ...said }] })
     const lines = briefLines(null, brief).filter((l) => l.wish === 'mix')

@@ -1868,7 +1868,7 @@ section` draws its line on the plan) and `--site` are refused beside them by nam
   ceilings by area, skirting by length) and the rooms it covers, then each room with the finishes
   it names and its floor area; the figures are `grid_schedule of=finishes`'. Then the plan's saved
   views (`grid_save_view`), 2 to 4 to a page, each with its caption.
-- `--include revisions,brief,seen` (SHT-64), on a client, check or access sheet, adds pages of
+- `--include revisions,brief,seen` (SHT-64), on a client, check, access or works sheet, adds pages of
   the record kept beside the plan, last and in that order: `revisions`, a revision block with one
   row per start marker (`grid mark`), oldest first, lettered A, B, C, each with the day it was set,
   who set it and its note (else its name); `brief`, the brief's lines against the drawing, each met,

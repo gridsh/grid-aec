@@ -112,6 +112,15 @@ describe('asking for it', () => {
     }
   })
 
+  it('adds the pages last on a works sheet too (CMD-143)', () => {
+    writeFileSync(join(dir, 'refurbishment.json'), readFileSync(resolve(__dirname, '../../../../floorplan/fixtures/refurbishment.json'), 'utf8'))
+    const loaded = loadPlan(project, 'refurbishment.json')
+    const sheet = sheetPages(loaded, null, 'works', { name: 'refurbishment', date, review: readReview(project, 'refurbishment.json', loaded, REVIEW_PARTS) })
+    expect(sheet.pages[0]!.title).toBe('Works')
+    expect(sheet.pages.map((p) => p.title).slice(-3)).toEqual(['Revisions', 'Brief', 'Notes seen'])
+    expect(includeOption('revisions,seen', 'works')).toEqual(['revisions', 'seen'])
+  })
+
   it('prints none of it on a sheet not asked', () => {
     setMarker(project, 'plan.json', 'start', FLAT, '2026-11-02T09:00:00.000Z', { by: 'A. Architect' })
     const loaded = loadPlan(project, 'plan.json')

@@ -138,7 +138,7 @@ export function checkDrawingRequest(request: SheetRequest): DrawingRequest {
  */
 export function includeOption(text: string | undefined, kind: SheetKind): ReviewPart[] {
   if (text === undefined) return []
-  if (kind === 'drawing') throw new UsageError('--include is for a client, check or access sheet, not a drawing at a scale: leave it out.')
+  if (kind === 'drawing') throw new UsageError('--include is for a client, check, access or works sheet, not a drawing at a scale: leave it out.')
   const words = text.split(',').map((word) => word.trim()).filter((word) => word !== '')
   const { parts, unknown } = reviewPartsOf(words)
   if (words.length === 0 || unknown !== null) throw new UsageError(`--include takes ${REVIEW_PARTS.slice(0, -1).join(', ')} or ${REVIEW_PARTS.at(-1)}, joined by commas, such as revisions,brief,seen.`)
