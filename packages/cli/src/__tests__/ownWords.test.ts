@@ -1316,8 +1316,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // sheet/sheetFile.ts 18 -> 19 over main's 3,038).
     // and SHT-40 3: draw's --state help and its two refusals (command/draw.ts 53 -> 56), and SHT-55 2: sheet.json's
     // page order refusals (types/sheet.ts 29 -> 31): 3,082 (odd/tasks/SHT-40.md, odd/tasks/SHT-55.md).
-    // and LVL-57 2: a sloping ceiling's refusals (types/floorplan.ts 2), within the ceiling (odd/tasks/LVL-57.md).
-    expect(left).toBeLessThanOrEqual(3082)
+    // and LVL-57 2: a sloping ceiling's refusals (types/floorplan.ts 118 -> 120): 3,084 (odd/tasks/LVL-57.md).
+    expect(left).toBeLessThanOrEqual(3084)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
