@@ -11,7 +11,7 @@ import { say } from '@ongrid/floorplan/messages'
 import { resolveFloor, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { historySay } from '../versions/words'
 import { GitUnread } from '../versions/git'
-import { DEFAULT_MARKER, MARKER_BY_MAX, MARKER_NAME, MARKER_NOTE_MAX, MARKERS_MAX, MarkerRefused, removeMarker, setMarker } from '../versions/markers'
+import { DEFAULT_MARKER, MARKER_BY_MAX, MARKER_NAME, MARKER_NOTE_MAX, MARKERS_MAX, MarkerRefused, listMarkers, markerListText, removeMarker, setMarker } from '../versions/markers'
 import { DIFF_SHOWS, diffByPhase, diffData, diffPictureTold, diffSince, diffText, type DiffShow } from '../versions/diff'
 import { loadedAtStage, stageData, stageLine, type StageRead } from '../stages/read'
 import { StagesRefused } from '../stages/model'
@@ -169,18 +169,20 @@ export const markStartTool: GridTool = {
   hint: 'write-file',
   description:
     'Use this when you are about to change the plan, to keep the version grid_diff compares with afterwards: "remember where we started", "mark this version", or before any edit. '
-    + `It copies the plan as it is now under a name, ${DEFAULT_MARKER} unless you name another, into the markers file beside the plan (plan.markers.json beside plan.json), never into the plan, with who set it, a note when given and the brief beside the plan. The first change Grid makes to a plan keeps it as start without being asked, unless a marker start is there. Setting a name again replaces it; a plan keeps the latest ${MARKERS_MAX} markers, and a new one past that rolls the oldest off. remove=true takes one off. grid_restore puts a marker's version back. `
+    + `It copies the plan as it is now under a name, ${DEFAULT_MARKER} unless you name another, into the markers file beside the plan (plan.markers.json beside plan.json), never into the plan, with who set it, a note when given and the brief beside the plan. The first change Grid makes to a plan keeps it as start without being asked, unless a marker start is there. Setting a name the plan already has is refused with that marker's date and who set it, so a marker is never lost unasked: pass replace=true to put the plan as it is now in its place, or choose another name. list=true says which markers the plan has and when each was set, and writes nothing. A plan keeps the latest ${MARKERS_MAX} markers, and a new one past that rolls the oldest off. remove=true takes one off. grid_restore puts a marker's version back. `
     + 'Do not use to save or undo the plan (every change already keeps the plan it replaced: grid_undo, grid_restore since=last), or where the person keeps the plan in git and wants the last commit (grid_diff since: git needs no marker).',
   args: {
     plan: PLAN_ARG,
     name: MARKER_ARG,
     remove: { type: 'boolean', description: 'true to take the marker off. false when left out.', examples: [true] },
+    list: { type: 'boolean', description: 'true to list the markers the plan keeps, each with its name, when it was set, who set it and why, and write nothing. name is not used with it. false when left out.', examples: [true] },
+    replace: { type: 'boolean', description: 'true to set the marker although the plan already has one of that name, replacing that version. Left out, a name that is there is refused.', examples: [true] },
     who: { type: 'string', maxLength: MARKER_BY_MAX, description: 'Who sets the marker, as you name yourself (an agent\'s role or a person\'s initials, never a full name). Left out, it names no one.', examples: ['reviewer-1'] },
     note: { type: 'string', maxLength: MARKER_NOTE_MAX, description: 'Why the marker is set, in a few words, kept with it and said by grid_diff.', examples: ['before the second review round'] },
   },
   outputSchema: objectSchema({
-    written: STRING,
-    name: STRING,
+    written: NULLABLE_STRING,
+    name: NULLABLE_STRING,
     at: NULLABLE_STRING,
     replaced: BOOLEAN,
     removed: BOOLEAN,
@@ -189,8 +191,20 @@ export const markStartTool: GridTool = {
     rolled: NULLABLE_STRING,
     // CMD-57: whether the marker keeps a brief.
     brief: BOOLEAN,
+    // CMD-81: with list=true, each marker the plan keeps, without its text; empty otherwise.
+    listed: listSchema(objectSchema({ name: STRING, at: STRING, by: NULLABLE_STRING, note: NULLABLE_STRING, brief: BOOLEAN })),
   }),
   run(args, context) {
+    if (args['list'] === true) {
+      if (args['remove'] === true || args['replace'] === true) throw new ToolRefusal('list only reads: pass it without remove or replace.')
+      try {
+        const project = projectOf(context)
+        const listed = listMarkers(project, planFileOf(project, args['plan']))
+        return { text: markerListText(listed), data: { written: null, name: null, at: null, replaced: false, removed: false, markers: listed.map((m) => m.name), rolled: null, brief: false, listed } }
+      } catch (error) {
+        throw refused(error)
+      }
+    }
     const name = (args['name'] as string | undefined) ?? DEFAULT_MARKER
     if (!MARKER_NAME.test(name)) throw new ToolRefusal('name is 1 to 40 letters, digits, dots, dashes or underscores, starting with a letter or digit, such as start.')
     try {
@@ -198,16 +212,16 @@ export const markStartTool: GridTool = {
         const project = projectOf(context)
         const file = planFileOf(project, args['plan'])
         const done = removeMarker(project, file, name)
-        return { text: `Took marker ${JSON.stringify(name)} off. Markers kept in ${done.file}: ${done.names.join(', ') || 'none'}.`, data: { written: done.file, name, at: null, replaced: false, removed: true, markers: [...done.names], rolled: null, brief: false } }
+        return { text: `Took marker ${JSON.stringify(name)} off. Markers kept in ${done.file}: ${done.names.join(', ') || 'none'}.`, data: { written: done.file, name, at: null, replaced: false, removed: true, markers: [...done.names], rolled: null, brief: false, listed: [] } }
       }
       const { project, file, loaded } = readPlan(context, args['plan'])
       const brief = briefForMarker(project, file)
-      const done = setMarker(project, file, name, loaded.text ?? JSON.stringify(loaded.plan), undefined, { by: args['who'] as string | undefined, note: args['note'] as string | undefined, brief })
+      const done = setMarker(project, file, name, loaded.text ?? JSON.stringify(loaded.plan), undefined, { by: args['who'] as string | undefined, note: args['note'] as string | undefined, brief, replace: args['replace'] === true })
       const rolled = done.rolled === null ? [] : [historySay('tool.history.markerRolled', { name: { name: done.rolled.name }, max: MARKERS_MAX })]
       const briefLine = historySay(typeof brief === 'string' ? 'tool.brief.markKept' : brief === null ? 'tool.brief.markNone' : 'tool.brief.markUnread', { name })
       return {
         text: [`${done.replaced ? 'Set marker' : 'Marked'} ${JSON.stringify(name)}: the plan as it is now, kept in ${done.file}${done.replaced ? ' in place of the one before' : ''}. Markers: ${done.names.join(', ')} (at most ${MARKERS_MAX}). After the edit, grid_diff since: ${name} says what changed.`, briefLine, ...rolled].join('\n'),
-        data: { written: done.file, name, at: done.marker.at, replaced: done.replaced, removed: false, markers: [...done.names], rolled: done.rolled?.name ?? null, brief: typeof brief === 'string' },
+        data: { written: done.file, name, at: done.marker.at, replaced: done.replaced, removed: false, markers: [...done.names], rolled: done.rolled?.name ?? null, brief: typeof brief === 'string', listed: [] },
       }
     } catch (error) {
       throw refused(error)

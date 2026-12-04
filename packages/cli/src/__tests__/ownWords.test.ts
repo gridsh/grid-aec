@@ -69,7 +69,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-44: three more, the help of --to, --who and --note.
   // CMD-86: five more, the help of --against, --within, --layers and --units and their refusals.
   // CMD-116: one more, the help of --plan.
-  'packages/cli/src/command/diff.ts': [23, 'command'],
+  // CMD-81: two more, the help of --list and --replace.
+  'packages/cli/src/command/diff.ts': [25, 'command'],
   // SHT-10: one more, the refusal of --look dark for a file.
   // VEW-85: four more, the help of --site and --with-site and their refusals.
   // VEW-111: three more, the help of --from, --tilt and --distance.
@@ -108,7 +109,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-103: one more, grid seats's summary.
   // CMD-98: two more, grid batch's usage and summary.
   // CMD-116: one more, grid diff's refusal of a plan named twice.
-  'packages/cli/src/command/main.ts': [82, 'command'],
+  // CMD-81: one more, grid mark's --list and --replace.
+  'packages/cli/src/command/main.ts': [83, 'command'],
   // VEW-103: grid export --format map's refusals.
   'packages/cli/src/command/mapCommand.ts': [3, 'command'],
   'packages/cli/src/command/options.ts': [9, 'command'],
@@ -343,7 +345,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
   // CMD-82: two more, stage's description and its refusal beside since.
   // CMD-86: grid_diff_drawing, the plan against a DXF or IFC drawing.
-  'packages/cli/src/mcp/diffTools.ts': [28, 'tools'],
+  'packages/cli/src/mcp/diffTools.ts': [31, 'tools'],
   'packages/cli/src/mcp/drawingDiffTool.ts': [12, 'tools'],
   // ARE-60: two more, grid_rename_room's conditioned.
   // CNT-43: +7, grid_place_item's own figures and the width-and-depth refusal.
@@ -814,7 +816,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-44: the change log's, undo's and restore's answers and refusals, kept out of en.ts while
   // one more block of keys there takes the message key type past what the type checker compares.
   // CMD-57: thirteen more, the brief kept with a marker and how it changed.
-  'packages/cli/src/versions/words.ts': [59, 'notYet'],
+  // CMD-83 and CMD-81: four more each.
+  'packages/cli/src/versions/words.ts': [63, 'notYet'],
   'packages/floorplan/src/geometry/areas.ts': [36, 'notYet'],
   'packages/floorplan/src/geometry/camera.ts': [1, 'agent'],
   'packages/floorplan/src/geometry/diff/building.ts': [28, 'notYet'],

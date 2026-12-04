@@ -72,6 +72,12 @@ const WORDS = {
   'tool.history.entry.restored': 'restored {name}',
   'tool.history.entry.more': 'and {count} more',
   'tool.history.markerRolled': 'Marker {name}, the oldest, rolled off: a plan keeps the latest {max}.',
+  // CMD-81: the list of markers, and a name already set.
+  'tool.history.markerListNone': 'The plan has no markers. Set one with grid mark (the tool grid_mark_start) before the edit.',
+  'tool.history.markerListHeading': 'The plan has {count} markers (at most {max}), oldest first:',
+  'tool.history.markerListLine': '{name}: set {at}{by}{note}{brief}',
+  'tool.history.markerListBrief': ', keeps the brief',
+  'tool.history.markerExists': 'The plan already has a marker {name}, set {at}{by}{note}. Setting it again would replace that version, so nothing was written: choose another name, or pass replace (grid mark --replace) to put the plan as it is now in its place. The markers there are {names}.',
   // CMD-57: the brief kept with a marker, and how it changed.
   'tool.brief.field': '{field} {before} → {after}',
   'tool.brief.added': '{where} added: {wish}',

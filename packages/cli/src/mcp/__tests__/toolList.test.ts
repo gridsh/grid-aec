@@ -174,6 +174,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * CMD-114 (plan_json on the reading tools), CMD-118 (grid_review_notes) and CMD-120 (a turning ramp's edges in grid_takeoff),
  * merged one after another: every tool 900 more, to 66,700 (measured 66,606), view 600 more, to 12,700 (measured 12,651), and
  * areas 200 more, to 8,600 (measured 8,520).
+ * CMD-81: MEASURE-ME
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 66_700, view: 12_700, areas: 8_600, write: 10_700, edit: 36_100 }
 

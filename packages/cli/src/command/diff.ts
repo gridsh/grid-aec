@@ -16,7 +16,7 @@ import { resolveFloor } from '@ongrid/floorplan/geometry'
 import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import type { Project } from '../fs/projectFiles'
 import { DIFF_SHOWS, diffData, diffPictureTold, diffSince, diffText, type DiffShow } from '../versions/diff'
-import { DEFAULT_MARKER, MARKERS_MAX, removeMarker, setMarker, type MarkerWords } from '../versions/markers'
+import { DEFAULT_MARKER, MARKERS_MAX, listMarkers, markerListText, removeMarker, setMarker, type MarkerWords } from '../versions/markers'
 import { briefForMarker } from '../versions/briefs'
 import { floorOption, loadPlan } from './plan'
 import { againstData, againstPicture, compareAgainst, withinRefusal } from '../versions/againstFile'
@@ -45,6 +45,9 @@ export const DIFF_OPTIONS: OptionSpecs = {
 export const MARK_OPTIONS: OptionSpecs = {
   '--plan': { takesValue: true, help: 'The plan file to mark, the same as naming it after the marker: grid mark <name> <plan.json>. The project\'s plan.json when left out, in a folder grid init made.' },
   '--remove': { takesValue: false, help: 'Take the marker off.' },
+  // CMD-81: which markers there are, and a name already set.
+  '--list': { takesValue: false, help: 'List the markers the plan keeps, each with when it was set, who set it and why. Writes nothing.' },
+  '--replace': { takesValue: false, help: 'Set the marker although the plan already has one of that name, replacing it. Left out, that is refused.' },
   // CMD-44: who set the marker and why.
   '--who': { takesValue: true, help: 'Who sets the marker, as you name yourself.' },
   '--note': { takesValue: true, help: 'Why the marker is set, kept with it.' },
@@ -148,7 +151,8 @@ async function runAgainst(project: Project, planFile: string, request: DiffReque
 }
 
 /** `grid mark [<name>]`: sets, or with `--remove` takes off, a start marker. */
-export function runMark(project: Project, planFile: string, name: string | undefined, remove: boolean, words: MarkerWords = {}): string {
+export function runMark(project: Project, planFile: string, name: string | undefined, remove: boolean, words: MarkerWords = {}, list = false): string {
+  if (list) return `${GENERAL_GUIDANCE_LABEL}\n${markerListText(listMarkers(project, planFile))}\n`
   const marker = name ?? DEFAULT_MARKER
   if (remove) {
     const done = removeMarker(project, planFile, marker)

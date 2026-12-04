@@ -156,7 +156,7 @@ describe('a plan mirrored or turned (WRT-4, lab Y-5)', () => {
       expect(firstLine(once.text)).toBe('The plan is mirrored left to right (east and west swap), and every room keeps its size.')
       expect(once.text).toContain('Changes: none.')
 
-      expect((await b.call('grid_mark_start', {})).isError).toBe(false)
+      expect((await b.call('grid_mark_start', { replace: true })).isError).toBe(false)
       const turned = await b.call('grid_mirror', { turn: 90 })
       expect(turned.isError, turned.text).toBe(false)
       expect(stated().opening.swing).toBe('right')
@@ -178,7 +178,7 @@ describe('a plan mirrored or turned (WRT-4, lab Y-5)', () => {
     expect(after.status, after.err).toBe(0)
     expect(firstLine(after.out)).toBe('The plan is turned a quarter counter-clockwise, and every room keeps its size.')
     expect(after.out).toContain('Changes: none.')
-    expect((await grid(dir, 'mark', 'start')).status).toBe(0)
+    expect((await grid(dir, 'mark', 'start', '--replace')).status).toBe(0)
     expect((await grid(dir, 'edit', 'mirror', '--turn', '-90')).status).toBe(0)
     expect(firstLine((await grid(dir, 'diff')).out)).toBe('The plan is turned a quarter clockwise, and every room keeps its size.')
   })
@@ -271,13 +271,32 @@ describe('a mezzanine written again lower down (WRT-25)', () => {
 })
 
 describe('the markers', () => {
+  it('CMD-81: lists the markers with their dates, and refuses a name that is set unless --replace is given', async () => {
+    const dir = project()
+    const none = await grid(dir, 'mark', '--list')
+    expect(none).toMatchObject({ status: 0, out: expect.stringContaining('The plan has no markers.') })
+    expect((await grid(dir, 'mark', 'start', '--who', 'lead', '--note', 'first')).status).toBe(0)
+    const stored = readMarkers(openProject(dir, dir), 'plan.json')
+    const again = await grid(dir, 'mark')
+    expect(again.status).not.toBe(0)
+    expect(again.err).toContain('The plan already has a marker "start", set ')
+    expect(readMarkers(openProject(dir, dir), 'plan.json')).toEqual(stored)
+    const listed = await grid(dir, 'mark', '--list')
+    expect(listed.status, listed.err).toBe(0)
+    expect(listed.out).toContain('The plan has 1 markers')
+    expect(listed.out).toContain('"start": set ')
+    expect(listed.out).toContain(' by lead (first)')
+    expect(listed.out).not.toContain('"version"')
+    expect((await grid(dir, 'mark', 'x', '--list')).status).not.toBe(0)
+  })
+
   it('keeps the latest few, rolling the oldest off, replaces one set again, takes one off, and names them when one is missing', async () => {
     const dir = project()
     for (let i = 1; i <= MARKERS_MAX; i++) expect((await grid(dir, 'mark', `m${i}`)).status).toBe(0)
     // CMD-44: one past the limit rolls the oldest off, and says so, where it used to be refused.
     const past = await grid(dir, 'mark', `m${MARKERS_MAX + 1}`)
     expect(past).toMatchObject({ status: 0, out: expect.stringContaining(`Marker "m1", the oldest, rolled off: a plan keeps the latest ${MARKERS_MAX}.`) })
-    expect(await grid(dir, 'mark', 'm2')).toMatchObject({ status: 0, out: expect.stringContaining('Set marker "m2"') })
+    expect(await grid(dir, 'mark', 'm2', '--replace')).toMatchObject({ status: 0, out: expect.stringContaining('Set marker "m2"') })
     expect((await grid(dir, 'mark', 'm3', '--remove')).status).toBe(0)
     const left = ['m2', ...Array.from({ length: MARKERS_MAX - 2 }, (_, i) => `m${i + 4}`)]
     expect(readMarkers(openProject(dir, dir), 'plan.json').map((m) => m.name)).toEqual(left)
