@@ -89,6 +89,8 @@ A garden's things (CNT-72), each of which may stand in the open, in no room: `fo
 things stand under it), `planter` 1.20 × 0.50 (0.50 high) and `garden-bench`, a bench 1.50 ×
 0.60 (0.45 high). `water feature` is read as a fountain, `raised bed` as a planter, `arbour` as a
 pergola and `garden bench` and `park bench` as a bench.
+A `deck` (CNT-77) 4.00 × 2.00 (0.45 high, the top of its boards), which may stand in the open;
+`decking` is read as it. Its joists, posts and steps are the item's own (`deck`).
 
 Points (CNT-52), which take no floor, one entry of each kind by its kind's name, the size its
 symbol is drawn at and the height it is shown at: `extinguisher` 0.40 × 0.40 (1.00 high), `aed`

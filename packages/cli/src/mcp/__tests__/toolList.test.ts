@@ -191,6 +191,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * ARE-123 (grid_measure's against=brief), ARE-124 (grid_takeoff's wall panels), ARE-125 (grid_schedule of=mix), ARE-126, ARE-127
  * (grid_measure's loop, deadends and carry), ARE-128, ARE-129 and ARE-130, merged one after another: every tool 300 more, to 67,500
  * (measured 67,424), and areas 200 more, to 8,800 (measured 8,751); write (10,373) and edit (36,976) fit.
+ * batch-24: MEASURE-ME
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 67_500, view: 12_700, areas: 8_800, write: 10_700, edit: 37_000 }
 

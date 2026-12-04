@@ -636,7 +636,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-68: four more, the shelves and double_sided arguments' help and refusals.
   // CNT-70: eight more, grid_add_item's lights in every room, its every_room and rooms and their refusals.
   // CNT-73: two more, grid_add_item's run argument and its line in the description.
-  'packages/cli/src/mcp/itemTools.ts': [118, 'tools'],
+  // CNT-77: five more, the deck's arguments' help and the steps_width refusal.
+  'packages/cli/src/mcp/itemTools.ts': [123, 'tools'],
   // ARE-68: the lettable_uses, lettable_tenures and people arguments and the brief's people schema.
   'packages/cli/src/mcp/lettableArgs.ts': [7, 'tools'],
   // ARE-120: grid_areas's by argument.
@@ -973,7 +974,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-54: three more, what inclinedLiftTrack decides.
   // ARE-127: two more, what loopRoundLeast and carryTurnStep decide.
   // ARE-129: four more, frontageTurn's description and farFromOrigin's, against the plan's size.
-  'packages/floorplan/src/geometry/tolerances.ts': [762, 'developer'],
+  // CNT-77: nine more, what the deck's drawing sizes decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [771, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1043,7 +1045,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-69: five more, an item's hollow, its depth, water, coping and outline.
   // CNT-73: fourteen more, an item's run, its legs, units, worktop, plinth and cornice.
   // ARE-130: one more, a site thing's piles.
-  'packages/floorplan/src/types/planDescriptions.ts': [593, 'agent'],
+  // CNT-77: six more, a deck's figures, its joists, posts and steps' side and width.
+  'packages/floorplan/src/types/planDescriptions.ts': [599, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

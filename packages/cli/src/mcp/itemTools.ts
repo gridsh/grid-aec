@@ -12,7 +12,8 @@ import { RUN_CORNERS, RUN_LEGS_MAX, RUN_UNIT_KINDS, RunSchema, type Run } from '
 import { ITEM_SIDES, type ItemSide, type RowWords } from '@ongrid/floorplan/rooms'
 import { NAME_MAX, PARTS_MAX } from '../command/planText'
 import { PathRefused } from '../fs/projectFiles'
-import { addItem, moveItem, removeItems, type ItemPlace } from '../edit/items'
+import { addItem, moveItem, removeItems, type DeckRequest, type ItemPlace } from '../edit/items'
+import { DECK_SIDES, type DeckSide } from '@ongrid/floorplan/types/floorplan'
 import { addFixtureSet, typicalRoomOf } from '../edit/fixtureSets'
 import { libraryFor } from '../library/office'
 import { FLOOR_ARG, roomIdOr, BOOLEAN, DECIMAL_IN_ARG, NUMBER, floorArg, ID_MAX, ID_PATTERN, listSchema, NULLABLE_STRING, objectSchema, PLAN_ARG, planFileOf, projectOf, roomArg, STRING, ToolRefusal, type ArgSpecs, type GridTool, type ToolContext } from './toolkit'
@@ -72,7 +73,7 @@ function placeOf(args: Record<string, unknown>): ItemPlace {
 }
 
 /** CNT-62: its curve, stools and pass from the call's arguments, each only when given. */
-function shapeOf(args: Record<string, unknown>): { curve?: { radius: number; centre?: 'behind' | 'front' }; stools?: number; pass?: string; shelving?: { shelves: number; sides?: 1 | 2 }; hollow?: { depth: number; water?: number; coping?: number }; run?: Run } {
+function shapeOf(args: Record<string, unknown>): { curve?: { radius: number; centre?: 'behind' | 'front' }; stools?: number; pass?: string; shelving?: { shelves: number; sides?: 1 | 2 }; hollow?: { depth: number; water?: number; coping?: number }; run?: Run; deck?: DeckRequest } {
   // CNT-69: a pool, a tank or a pit set into the floor, at its footprint.
   const hollow = args['hollow'] as number | undefined
   const water = args['water'] as number | undefined
@@ -90,6 +91,7 @@ function shapeOf(args: Record<string, unknown>): { curve?: { radius: number; cen
     ...shelvingOf(args),
     ...(hollow === undefined ? {} : { hollow: { depth: hollow, ...(water === undefined ? {} : { water }), ...(coping === undefined ? {} : { coping }) } }),
     ...(args['run'] === undefined ? {} : { run: runOf(args['run']) }),
+    ...deckOf(args),
   }
 }
 
@@ -111,6 +113,19 @@ function runOf(value: unknown): Run {
   if (read.success) return read.data
   const first = read.error.issues[0]!
   throw new ToolRefusal(`run.${first.path.join('.')}: ${first.message}.`)
+}
+
+/** CNT-77: a deck's joists, posts and steps from the call's arguments, only when given. */
+function deckOf(args: Record<string, unknown>): { deck?: DeckRequest } {
+  const side = args['steps'] as DeckSide | undefined
+  const width = args['steps_width'] as number | undefined
+  if (side === undefined && width !== undefined) throw new ToolRefusal('steps_width is the width of a deck\'s steps: give steps, the side they go down from, too.')
+  const deck: DeckRequest = {
+    ...(args['joists'] === undefined ? {} : { joists: args['joists'] as number }),
+    ...(args['posts'] === undefined ? {} : { posts: args['posts'] as number }),
+    ...(side === undefined ? {} : { steps: { side, ...(width === undefined ? {} : { width }) } }),
+  }
+  return Object.keys(deck).length === 0 ? {} : { deck }
 }
 
 /** CNT-47: the row from the call's arguments, or undefined for one item. */
@@ -147,6 +162,7 @@ export const addItemTool: GridTool = {
     + 'Counters and joinery: counter (bar-counter a bar), bench and joinery; curve bends one to a radius, stools sets stools along its front, pass names the opening it stands in as a serving pass. Shelving (shelving, shelving-double): width its run\'s length, shelves how many high, double_sided for both faces; grid_measure what=shelving totals the shelf metres. '
     + 'A pool, a pit or a tank set into the floor: pool, pit (or tank) with hollow, its depth, and water and coping; never a sunken room drawn inside another. A shaped outline is hollow.outline in the plan file. '
     + 'A kitchen run that turns its corners (an L or a U), with its units, worktop, plinth and cornice: run, on the first leg placed against its wall. '
+    + 'A deck (deck) at x and y, height the top of its boards; grid_measure what=deck counts it. '
     + 'A garden\'s things: fountain, pergola (posts, beams and slats; things stand under it), planter and garden-bench, placed at x and y in a garden, a courtyard or the open, never as walls. '
     + 'width, depth, height, elevation, clearance and label are its own figures in place of the entry\'s; elevation hangs it above the floor (a wall unit, a hood, a wall-hung WC): drawn dashed above the cut from 1 m up, and in its height checked against what stands under it; a kind with no size is Grid\'s first entry of that kind. facts gives it facts of the person\'s own (an extinguisher\'s type and service date). It answers with the room it stands in and whether it fits (a wall it runs into, an item it stands in, the clear floor kept on a side of one that something blocks; a point is in no one\'s way). Rooms text writes the same: item tub bath in bathroom against north, at west. '
     + 'repeat lays out that many side by side along their backs, every metres apart (their width unstated), and rows that many rows, row_every apart, in front of the first (behind with behind, at a point): 200 racks, 1,800 seats or a bank of kennels in one call, ids <id>-<n> or <id>-<row>-<n>; rooms text writes the same with row r rack in hall against north, repeat 20, 10 rows every 2.4. '
@@ -200,6 +216,10 @@ export const addItemTool: GridTool = {
       },
       read: (value) => value,
     },
+    joists: { type: 'number', length: true, description: 'A deck\'s joist spacing, metres.', examples: [0.4], minimum: 0.05, maximum: 10 },
+    posts: { type: 'number', length: true, description: 'A deck\'s farthest post span, metres.', examples: [1.8], minimum: 0.1, maximum: 20 },
+    steps: { type: 'string', enum: [...DECK_SIDES], description: 'A deck\'s steps: the side they go down from.', examples: ['front'] },
+    steps_width: { type: 'number', length: true, description: 'With steps: their width, metres.', examples: [1.2], minimum: 0.1, maximum: 100 },
     facts: {
       type: 'object',
       description: 'Facts of the person\'s own the item carries, by name: text, a number, or true or false (an extinguisher\'s type, a sensor\'s address). grid_find, grid_count and grid_schedule of=items read them.',
@@ -229,7 +249,7 @@ export const addItemTool: GridTool = {
       const set = args['room'] !== undefined && args['against'] === undefined && args['x'] === undefined && args['y'] === undefined ? typicalRoomOf(library, args['name'] as string) : undefined
       const roomId = args['room'] === undefined ? undefined : roomIdOr(survey.plan, args['room'] as string)
       if (set !== undefined) {
-        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided', 'every_room', 'rooms', 'hollow', 'water', 'coping', 'run'].filter((key) => args[key] !== undefined)
+        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided', 'every_room', 'rooms', 'hollow', 'water', 'coping', 'run', 'joists', 'posts', 'steps', 'steps_width'].filter((key) => args[key] !== undefined)
         if (own.length > 0) throw new ToolRefusal(`${JSON.stringify(args['name'])} is a typical room of several items, each set out where it fits, so it takes no ${own.join(', ')}: give name and room alone, or add its items one by one.`)
         return addFixtureSet(survey, library, { name: args['name'] as string, room: roomId as string })
       }

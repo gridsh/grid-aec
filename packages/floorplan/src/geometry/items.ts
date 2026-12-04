@@ -316,7 +316,7 @@ export function itemSymbol(item: Item): ItemSymbol | null {
   // CNT-73: a run that turns corners is drawn as its outline, the lines between its units and the
   // holes cut in its worktop; a straight run with units, its kind's symbol and the same.
   if (item.run !== undefined) return runSymbol(item, turnsCorners(item) ? { rings: [itemFootprint(item)], lines: [] } : definition.symbol(penOf(frameOf(item))))
-  const symbol = definition.symbol(penOf(frameOf(item)))
+  const symbol = definition.symbol(penOf(frameOf(item)), item)
   // CNT-62: and its stools in front of it.
   const stools = itemStools(item)
   return stools.length === 0 ? symbol : { rings: [...symbol.rings, ...stools], lines: symbol.lines }
@@ -358,7 +358,7 @@ export function itemSolid(item: Item): ItemBlock[] {
   // CNT-73: a run that turns corners, its kind's blocks in each leg.
   const pens = turnsCorners(item) ? runBoxes(item).map((b) => penOf(boxFrame(b))) : [penOf(frameOf(item))]
   const box = (): ItemBlock[] => (turnsCorners(item) ? itemPieces(item) : [itemFootprint(item)]).map((outline) => ({ outline, bottom: 0, top: item.height }))
-  const blocks = (definition.solid === undefined ? box() : pens.flatMap((pen) => definition.solid!(pen, item.height)))
+  const blocks = (definition.solid === undefined ? box() : pens.flatMap((pen) => definition.solid!(pen, item.height, item)))
     .map((b) => ({ outline: b.outline, bottom: Math.max(0, b.bottom), top: Math.min(item.height, b.top) }))
     .filter((b) => b.top > b.bottom && b.outline.length >= 3)
   const shaped = blocks.length > 0 || !(item.height > 0) ? blocks : box()

@@ -82,6 +82,10 @@
  *   of its `legs` turns a right angle at the far end of the one before, in or out; its `units`
  *   stand along its back by width, and it states its worktop, plinth and cornice. Unstated, it is
  *   one straight item, as before.
+ *   CNT-77: an item MAY state `deck`, a deck's own figures: `joists`, metres between its joists
+ *   middle to middle; `posts`, the farthest apart its posts stand; and `steps`, the `side` its
+ *   steps go down from (`front`, `left`, `right` or `back`) and their `width`. Each unstated is
+ *   Grid's own drawing size; with no `steps`, it has none. Unstated, nothing changes, as before.
  *
  * C7 · North, front and where the building is (CNT-3)
  *   C4 names the sides of the drawing (+Y is called north, as rooms text and the edits do); the
@@ -2499,6 +2503,8 @@ export const ITEM_KIND_WORDS: Readonly<Record<string, string>> = {
   plantbox: 'planter',
   arbour: 'pergola',
   arbor: 'pergola',
+  // CNT-77
+  decking: 'deck',
   wardrobe: 'storage',
   cupboard: 'storage',
   // CNT-68
@@ -2572,6 +2578,16 @@ export const HOLLOW_KINDS = ['pool', 'pit'] as const
  */
 export const GARDEN_KINDS = ['fountain', 'pergola', 'planter'] as const
 
+/**
+ * CNT-77 (C30): a timber deck, a raised platform of boards on joists and posts: furniture that
+ * may stand in the open, its height the top of its boards, its figures stated in `deck`.
+ */
+export const DECK_KINDS = ['deck'] as const
+
+/** CNT-77: the sides of a deck its steps may go down from, seen from its front. */
+export const DECK_SIDES = ['front', 'left', 'right', 'back'] as const
+export type DeckSide = (typeof DECK_SIDES)[number]
+
 export const POINT_KINDS = ['extinguisher', 'aed', 'call-point', 'first-aid', 'sensor', 'desk-point', 'spawn', 'camera', 'you-are-here', 'hose-reel', 'fire-door', 'exit', 'refuge', 'assembly-point'] as const
 
 /**
@@ -2582,7 +2598,7 @@ export const POINT_KINDS = ['extinguisher', 'aed', 'call-point', 'first-aid', 's
  */
 export const LIGHT_KINDS = ['ceiling-light', 'pendant-light', 'wall-light'] as const
 
-export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...HOLLOW_KINDS, ...POINT_KINDS, ...LIGHT_KINDS] as const
+export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...HOLLOW_KINDS, ...DECK_KINDS, ...POINT_KINDS, ...LIGHT_KINDS] as const
 
 export type ItemKind = (typeof ITEM_KINDS)[number]
 
@@ -2792,6 +2808,16 @@ export const ItemSchema = z.preprocess(
     // length, its units by width, its worktop, plinth and cornice. Optional and never
     // defaulted: unstated, it is one straight item, as before.
     run: RunSchema.optional(),
+    // CNT-77 (C6): a deck's own figures: its joists' spacing, its posts' farthest span and its
+    // steps' side and width. Optional and never defaulted: unstated, Grid's own drawing sizes.
+    deck: z
+      .object({
+        joists: finite().positive().optional(),
+        posts: finite().positive().optional(),
+        steps: z.object({ side: z.enum(DECK_SIDES), width: finite().positive().optional() }).strict().optional(),
+      })
+      .strict()
+      .optional(),
     // CNT-52 (C9): facts of the person's own: an extinguisher's type, a sensor's address.
     properties: PropertiesSchema.optional(),
     // CNT-74 (C16): what the work does to it: an old bath `demolished`, its replacement `new`.

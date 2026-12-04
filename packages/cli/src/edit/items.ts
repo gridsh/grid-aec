@@ -12,7 +12,7 @@
  * Pure: a survey in, a patch out.
  */
 import { floorOf, indexPlan, isPointKind, itemCurveFault, itemKindWord, itemRoom, roomShapes, validatePlan, type FloorPlan, type Item } from '@ongrid/floorplan/geometry'
-import type { FactValue, Run } from '@ongrid/floorplan/types/floorplan'
+import type { DeckSide, FactValue, Run } from '@ongrid/floorplan/types/floorplan'
 import type { Library } from '@ongrid/floorplan/library'
 import { itemsFollowWalls, ItemRefused, layRow, placeItem, rowItemId, type ClearSides, type ItemMade, type ItemSide, type ItemWords, type RowWords } from '@ongrid/floorplan/rooms'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
@@ -66,6 +66,15 @@ export interface AddItemRequest extends ItemPlace {
   readonly hollow?: { readonly depth: number; readonly water?: number; readonly coping?: number }
   /** CNT-73: a run of fitted units: its legs, units, worktop, plinth and cornice. */
   readonly run?: Run
+  /** CNT-77: a deck's joists' spacing, its posts' span and its steps. */
+  readonly deck?: DeckRequest
+}
+
+/** CNT-77: a deck's own figures, as an item's `deck` holds them. */
+export interface DeckRequest {
+  readonly joists?: number
+  readonly posts?: number
+  readonly steps?: { readonly side: DeckSide; readonly width?: number }
 }
 
 /** CNT-52: an item's record with the facts the call gives, when it gives any; CNT-62: and its curve, stools and pass. */
@@ -78,6 +87,7 @@ const withFacts = <T extends object>(record: T, request: AddItemRequest): T => {
     ...(request.shelving === undefined ? {} : { shelving: { ...request.shelving } }),
     ...(request.hollow === undefined ? {} : { hollow: { ...request.hollow } }),
     ...(request.run === undefined ? {} : { run: structuredClone(request.run) }),
+    ...(request.deck === undefined ? {} : { deck: { ...request.deck, ...(request.deck.steps === undefined ? {} : { steps: { ...request.deck.steps } }) } }),
   }
   return request.facts === undefined || Object.keys(request.facts).length === 0 ? shaped : { ...shaped, properties: { ...request.facts } }
 }

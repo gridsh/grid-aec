@@ -1701,6 +1701,14 @@ of that room that holds it. The answer gives the plan's total, each floor's, eac
 holds any and its zones', and with `room` one room or zone and each run it counted; a run of
 `shelving` that states no shelves is named as not counted, never read as none. `grid_add_item`
 places a run with its `shelves` and `double_sided`. These are Grid's own count of what is drawn.
+`grid_measure what=deck` (CNT-77) counts each deck (an item of kind `deck`) as drawn: its board
+area (its footprint) and its boards' rows and run, its joists (one at each end and as many
+between as keep each gap within its spacing), its posts (in rows, at each end of a row), each
+edge's length and how much of it lies along a wall's face on its floor, against the building,
+the open edges for a fascia and, less the steps' width, for a railing, and its steps' risers,
+rise, treads and reach. A figure the deck does not state is Grid's own drawing size, and said so.
+It says nothing about whether a railing or steps are needed. `grid_add_item` places a deck with
+its `joists`, `posts`, `steps` and `steps_width`.
 ## Places that fit a room, by a module
 
 ## Accessibility measurements, as numbers
