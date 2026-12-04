@@ -58,10 +58,10 @@ its own cache, so none can reach the network or any agent's configuration on the
   already holds that exact line; the tests run it against a local install of the tarball.
 - **The package's `"private": true`**, kept in the packed manifest too; publishing removes it.
 - **The registry entry**: `server.json` is generated, but the registry accepts it only once the
-  package is on npm, through `mcp-publisher` and a GitHub login for the `io.github.ongrid-arch`
+  package is on npm, through `mcp-publisher` and a GitHub login for the `io.github.ongrid-labs`
   namespace. Not tried.
-- **The plugin lines** (`/plugin marketplace add ongrid-arch/grid`, `codex plugin marketplace
-  add ongrid-arch/grid`) need `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`
+- **The plugin lines** (`/plugin marketplace add ongrid-labs/grid-aec`, `codex plugin marketplace
+  add ongrid-labs/grid-aec`) need `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`
   and `plugins/grid/` committed at the top of the repository, which this task was not to touch.
   `pack.mjs` writes that folder; copying it to the top is one step when publishing is approved.
 - **The `.mcpb` on releases**: one per platform, built where its canvas binary is, attached to a
@@ -84,7 +84,7 @@ its own cache, so none can reach the network or any agent's configuration on the
   2026-07-28 client that retried with one would be refused. They are named in every message.
 - **2025-11-25 is not added** to the `initialize` versions: nothing here needed it, and the
   answer to an unknown version (`2025-06-18`) is an expected figure of an existing test.
-- **The registry name is `io.github.ongrid-arch/grid`**, from the repository's GitHub owner. The
+- **The registry name is `io.github.ongrid-labs/grid`**, from the repository's GitHub owner. The
   plugin and server are named `grid`; the package `ongrid`.
 - **Codex gets the portable plugin format** (root `plugin.json` and `mcp.json`, read from
   developers.openai.com), beside Claude Code's `.claude-plugin/plugin.json` and `.mcp.json`, in

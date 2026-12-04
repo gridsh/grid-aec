@@ -49,7 +49,7 @@ not run into its text; `styles.css?v=4`. Checked in a browser at desktop width.
 `scripts/check-grid.mjs <grid checkout>` in the site, Node's own modules only (the site keeps no
 build step). It fails when:
 
-1. a link into `ongrid-arch/grid` or a Grid path in the page's text (a token under one of the
+1. a link into `ongrid-labs/grid-aec` or a Grid path in the page's text (a token under one of the
    checkout's top-level folders, or a file name with an extension) is missing from the checkout;
    files the person writes, such as `plan.json`, are listed apart;
 2. the licence (root `package.json`), the number of packages, the export formats (read from the

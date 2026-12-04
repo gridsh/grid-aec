@@ -81,7 +81,7 @@ Nothing was removed.
 ## For the owner
 
 1. **The repository URL.** The issue-form link is built from `REPOSITORY` in
-   `packages/cli/src/distribution/listing.ts` (`https://github.com/ongrid-arch/grid`), the
+   `packages/cli/src/distribution/listing.ts` (`https://github.com/ongrid-labs/grid-aec`), the
    address the package listing already uses. It needs the real repository's URL before
    release. The `agent-drafted` and `problem` labels must exist there for the link's `labels`
    to apply.

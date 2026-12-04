@@ -66,7 +66,7 @@ was made. Every `package.json` stays `"private": true`, and so does the packed o
 
 ## What you must decide before a real release
 
-1. **Where Grid lives.** `listing.ts` names `github.com/ongrid-arch/grid`, as the git remote
+1. **Where Grid lives.** `listing.ts` names `github.com/ongrid-labs/grid-aec`, as the git remote
    does. npm provenance needs that repository to be the one the workflow runs in, and public.
    If the home is to be elsewhere, change `REPOSITORY` and `MCP_NAME` before the first publish.
 2. **The npm side** (CMD-8): an npm account or organisation for `ongrid`, and trusted
