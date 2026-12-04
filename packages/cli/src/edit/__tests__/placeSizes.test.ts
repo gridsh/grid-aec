@@ -4,6 +4,7 @@ import { safeParseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floo
 import { surveyPlan } from '../../quantities/survey'
 import { addOpening } from '../addOpening'
 import { splitRoom } from '../split'
+import { zoneLines } from '../zoneLines'
 
 /**
  * MSG-44: a door, a window or a wall added with no size takes the plan's place's: 3 ft by 6 ft
@@ -40,5 +41,14 @@ describe('sizes left out of an edit, by the place (MSG-44)', () => {
     expect(inches(wall['thickness'])).toBe(4.5)
     const door = patch.addOpenings![0]!
     expect([inches(door['width']), inches(door['height'])]).toEqual([32, 80])
+  })
+
+  it('a zone line split in the United States draws the split\'s 4 1/2 in wall too', () => {
+    const plan = safeParseFloorPlan({ ...compileRoomsText('room hall "Hall" corridor 20 x 2').plan!, site: { country: 'US' } })!
+    const survey = surveyPlan(plan)
+    const xs = survey.rooms[0]!.polygon.map((p) => p.x)
+    const middle = (Math.min(...xs) + Math.max(...xs)) / 2
+    const patch = zoneLines(survey, { axis: 'x', zones: [{ id: 'a', to: middle }, { id: 'b', from: middle }] })
+    expect(patch.addWalls!.map((wall) => inches(wall['thickness']))).toEqual([4.5])
   })
 })
