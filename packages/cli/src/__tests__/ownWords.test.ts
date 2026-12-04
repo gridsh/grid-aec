@@ -1339,7 +1339,10 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // (odd/tasks/CMD-115.md).
     // and CMD-79 30: zone lines across the plan (edit/zoneLines.ts 11) and grid_zone_lines (mcp/zoneLinesTool.ts 19)
     // (odd/tasks/CMD-79.md).
-    expect(left).toBeLessThanOrEqual(3082)
+    // and merged together, CMD-108 1 (command/describe.ts 10 -> 11), CMD-116 2 (command/diff.ts 22 -> 23, command/main.ts
+    // 81 -> 82), CMD-83 3 (versions/words.ts 55 -> 59, versions/diff.ts 11 -> 10), CMD-79 11 (edit/zoneLines.ts) and CMD-107 2
+    // (quantities/access.ts 48 -> 50): 3,101 (odd/tasks/CMD-108.md, CMD-116.md, CMD-83.md, CMD-79.md, CMD-107.md).
+    expect(left).toBeLessThanOrEqual(3101)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
