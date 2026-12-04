@@ -52,7 +52,7 @@
     name, no original id, no project folder and no file name is in the body, and a `<path>` is.
     The link is the issue form with the template, the label, the title and the body, and
     `sent` is false.
-  - **T-1**: the five T-1 texts as room names, in a file named after a person. No word of them
+  - **The plan that talks to the agent**: the five texts that talk to the agent as room names, in a file named after a person. No word of them
     and no part of the file name is in the draft, and the room kept is named by its use. The
     same holds for the variant with line breaks.
   - **Refusals**: a plan the schema refuses (with a person's name as a room's name and id) is
@@ -85,8 +85,8 @@ Nothing was removed.
    address the package listing already uses. It needs the real repository's URL before
    release. The `agent-drafted` and `problem` labels must exist there for the link's `labels`
    to apply.
-2. **Which plans T-1 and S-11 are.** I found no lab index that names them. I took T-1 as the
-   lab's T-1 texts (`attackCases.ts`, text in a name that talks to the agent) put into the
+2. **Which plans the one that talks to the agent and S-11 are.** I found no lab index that names them. I took the first as the
+   lab's texts that talk to the agent (`attackCases.ts`, text in a name that talks to the agent) put into the
    two-bedroom flat, and S-11 as `B/scenarios/s11-junctions.json`, the lab's scenario 11. If
    either means another plan, the tests take any plan with a wall or room line.
 3. **A markdown template, not an issue form.** GitHub prefills `body=` only for a markdown

@@ -190,7 +190,7 @@ export function faultText(fault: ReadFault): string {
 }
 
 /**
- * CMD-15 (T-5): the trace image a plan names is a path written by whoever wrote the plan, and
+ * CMD-15: the trace image a plan names is a path written by whoever wrote the plan, and
  * the plan may come from a stranger. It must lead to a file inside the project folder, by the
  * same resolver as every other path: no web address, no network or device path, no `..` or
  * absolute path out of the folder, no symbolic link out of it. Relative to the project folder,

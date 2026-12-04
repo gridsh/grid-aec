@@ -15,7 +15,7 @@ describe('export file names: sanitised, never refused', () => {
     ['Aux!.json', 'plan-aux.dxf'],
     ['COM1.json', 'plan-com1.dxf'],
     ['lpt9', 'plan-lpt9.dxf'],
-  ])('puts plan- before %j, a name Windows keeps for a device (T-4)', (file, fileName) => {
+  ])('puts plan- before %j, a name Windows keeps for a device', (file, fileName) => {
     const name = exportNameOf(file, 'dxf', null)
     expect(name.fileName).toBe(fileName)
     expect(name.note).toMatch(/a name Windows keeps for a device/)
@@ -27,7 +27,7 @@ describe('export file names: sanitised, never refused', () => {
     expect(exportNameOf('con.json', 'dxf', 2)).toEqual({ fileName: 'con-floor-2.dxf' })
   })
 
-  it.each(T1_PLAN_TEXT)('never carries plan text that reads as a claim or an instruction (T-1): %j', (text) => {
+  it.each(T1_PLAN_TEXT)('never carries plan text that reads as a claim or an instruction: %j', (text) => {
     const name = exportNameOf(`${text}.json`, 'dxf', null)
     expect(name.fileName).toBe('floor-plan.dxf')
     expect(name.note).toMatch(/^Named the export floor-plan\.dxf: /)

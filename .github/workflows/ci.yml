@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows is where the file-name rules of T-4 (CON, NUL, a name ending in a dot) and
+        # Windows is where the file-name rules Windows keeps (CON, NUL, a name ending in a dot) and
         # back-slash paths are real, not only text.
         os: [ubuntu-latest, windows-latest]
     steps:

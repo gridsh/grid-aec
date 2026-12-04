@@ -53,7 +53,7 @@ function expectRefused(act: () => unknown, given: string, ...words: string[]): v
   for (const word of words) expect(message).toContain(word)
 }
 
-describe('the six T-5 trace-image paths', () => {
+describe('the six hostile trace-image paths', () => {
   it.each(T5_TRACE_IMAGE_PATHS)('%j is refused for reading, writing and checking, naming the path and the folder', (given, why) => {
     writeFileSync(join(root, 'plan.json'), '{}')
     expectRefused(() => project.readText(given), given, why)
@@ -79,7 +79,7 @@ describe('a path written inside a plan (CMD-15)', () => {
   })
 })
 
-describe('Windows names (T-4), refused on every system', () => {
+describe('Windows device names and names ending in a dot, refused on every system', () => {
   it.each(T4_WINDOWS_NAMES)('%j', (given, why) => {
     expect(pathProblem(given, 'linux')).toContain(why)
     expect(pathProblem(given, 'win32')).toContain(why)

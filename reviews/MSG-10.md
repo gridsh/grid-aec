@@ -150,7 +150,7 @@ dropped: each changed one checks the full report with `--full` / `{ full: true }
   read, so it has a note to mark).
 - `packages/cli/src/mcp/__tests__/server.test.ts`: `tools/list` has 22 tools (was 21).
 - `packages/cli/src/command/__tests__/everyPath.e2e.test.ts`: `TOOL_SLOTS` gains
-  `grid_mark_seen`'s `plan`, and `COMMAND_SLOTS.check` gains `check --seen`, so the T-5 paths and
+  `grid_mark_seen`'s `plan`, and `COMMAND_SLOTS.check` gains `check --seen`, so the hostile trace-image paths and
   links are refused there too. No expected value changed.
 - `scoreboard/__tests__/approvalWords.test.ts`: scans the full report as well as the short one,
   each led by the label. No expected value changed.

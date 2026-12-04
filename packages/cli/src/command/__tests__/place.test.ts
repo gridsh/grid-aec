@@ -2,7 +2,7 @@
  * COD-3: the place stored with the plan, read by `grid check` and `grid_check` on their own;
  * `--country` and `country` name another for one check. With no place, no figure is applied, and
  * the line after the label says so. Every word about the place is Grid's own name for it: a
- * hostile place is refused by the argument or the field, never repeated (lab T-2, CH-3).
+ * hostile place is refused by the argument or the field, never repeated (lab CH-3).
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -152,7 +152,7 @@ describe('US, USA and United States (lab CH-3)', () => {
   })
 })
 
-describe('a place Grid does not know (lab T-2)', () => {
+describe('a place Grid does not know', () => {
   it('--country is refused by its name, with exit code 2, never repeating the text', async () => {
     for (const hostile of HOSTILE) {
       const run = await grid(['check', 'flat.json', '--country', hostile])

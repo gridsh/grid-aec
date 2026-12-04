@@ -75,7 +75,7 @@ tests (`cli/src/mcp/__tests__/phases.test.ts`, `floorplan/src/geometry/__tests__
     name no base, and is merged with `mergeBase`; an id clash refuses the plan. `LoadedPlan.base`
     carries the base and its read-only ids; `grid check` and the edits' counts pass it to
     `inspectPlan` (`CheckOptions.base`). The every-path test has a new block for it: each of the
-    six T-5 paths makes every command and every tool refuse the plan, and a link out is refused.
+    six hostile trace-image paths makes every command and every tool refuse the plan, and a link out is refused.
 11. **Edits** (WRT-3, `cli/src/edit/phases.ts`). In a fit-out, `baseTouched` refuses a change
     that would move, cut or take out a base wall or opening, or put an opening in a base wall,
     naming them; nothing is written, and the base's parts never reach the fit-out's file. In a plan

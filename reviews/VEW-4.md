@@ -95,7 +95,7 @@ an unchanged plan answers "Nothing changed." without drawing anything.
   canvas's install line: the preview still moves, only the PNG is missing. The tool count goes
   from 30 to 31.
 - `packages/cli/src/command/__tests__/everyPath.e2e.test.ts`: `grid preview` and
-  `grid_preview_sync` join the commands and tools whose paths get the T-5 cases.
+  `grid_preview_sync` join the commands and tools whose paths get the six hostile trace-image paths.
 - `grid_preview` with no `floor`, `room` or `view` used to be refused ("Pass a floor id…"); it now
   reads the selection. No test held the refusal.
 

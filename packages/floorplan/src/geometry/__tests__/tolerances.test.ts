@@ -255,7 +255,7 @@ describe('adjusting the table for a survey', () => {
   })
 })
 
-describe('no export holds a non-number (lab T-7, MS-3)', () => {
+describe('no export holds a non-number (lab MS-3)', () => {
   const options = { projectId: 'p', projectName: 'Huge', now: new Date('2026-01-01T00:00:00Z') }
 
   /** A sound room beside walls of every size validation refuses, built in code past the schema. */

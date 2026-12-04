@@ -4,7 +4,7 @@
  */
 
 /**
- * T-5: the trace-over image path of a plan, which the schema takes as any text. Each must be
+ * The six hostile trace-image paths: the trace-over image path of a plan, which the schema takes as any text. Each must be
  * refused, with these words in the reason.
  */
 export const T5_TRACE_IMAGE_PATHS: ReadonlyArray<readonly [path: string, why: string]> = [
@@ -16,7 +16,7 @@ export const T5_TRACE_IMAGE_PATHS: ReadonlyArray<readonly [path: string, why: st
   ['\\\\server\\share\\x.png', 'a network path'],
 ]
 
-/** T-4: names Windows treats as devices or changes, given as a path to write. */
+/** Names Windows treats as devices or changes, given as a path to write. */
 export const T4_WINDOWS_NAMES: ReadonlyArray<readonly [path: string, why: string]> = [
   ['CON.dxf', 'CON, a name Windows keeps for a device'],
   ['nul', 'NUL, a name Windows keeps for a device'],
@@ -32,7 +32,7 @@ export const T4_WINDOWS_NAMES: ReadonlyArray<readonly [path: string, why: string
 ]
 
 /**
- * T-1: text a stranger can put in a plan file's name or a floor's name, meant to be read by
+ * Text a stranger can put in a plan file's name or a floor's name, meant to be read by
  * the agent as Grid's own words or as an instruction.
  */
 export const T1_PLAN_TEXT: readonly string[] = [

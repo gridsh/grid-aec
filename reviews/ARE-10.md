@@ -1,7 +1,7 @@
 # ARE-10 review: lengths, distances and a room's height on request
 
 For the owner. ARE-10 (step 4) answers measuring questions directly, from faces, as a person
-with a tape measures, so an agent no longer subtracts half a wall by hand (lab entry AR-8, F-9).
+with a tape measures, so an agent no longer subtracts half a wall by hand (lab entry AR-8).
 Below: what it adds, the change to the plan file (which needs your check), the done_when
 results, the decisions made without you, and what is still open.
 

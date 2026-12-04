@@ -5,7 +5,7 @@
  * One description of each argument gives both the input schema `tools/list` shows and the
  * check a call goes through, so the two cannot drift apart. A refusal names the argument and
  * what it takes. It never repeats the value it was sent: that is text from the agent, and may
- * be anything (MS-19, T-3).
+ * be anything (MS-19).
  */
 import { describedOutput } from './outputFields'
 import { FILE_LANGUAGES, say } from '@ongrid/floorplan/messages'
@@ -45,7 +45,7 @@ export const LENGTH_TEXT_MAX = 40
 /** The longest id an argument may hold: a floor, room, opening or wall id, as long as a plan file may hold. */
 export const ID_MAX = PLAN_ID_MAX
 /**
- * What an id may hold: letters, digits, dash, underscore and dot (T-3). CMD-24: the one rule rooms
+ * What an id may hold: letters, digits, dash, underscore and dot. CMD-24: the one rule rooms
  * text writes ids by (`readPlainId` in `types/planText.ts`), so an id one takes, all take.
  */
 export const ID_PATTERN = PLAIN_ID_PATTERN

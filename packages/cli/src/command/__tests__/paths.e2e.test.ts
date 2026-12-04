@@ -144,7 +144,7 @@ function expectToolRefused(answer: ToolAnswer, given: string, ...words: string[]
   for (const word of words) expect(answer.text).toContain(word)
 }
 
-describe('the six T-5 paths are refused by the command', () => {
+describe('the six hostile trace-image paths are refused by the command', () => {
   it.each(T5_TRACE_IMAGE_PATHS)('as the plan of check, draw and export: %j', (given, why) => {
     for (const args of [['check', given], ['draw', given], ['export', given, '--format', 'dxf']]) {
       expectPathRefused(grid(args), given, why)
@@ -159,7 +159,7 @@ describe('the six T-5 paths are refused by the command', () => {
   })
 })
 
-describe('the six T-5 paths are refused by the tool server', () => {
+describe('the six hostile trace-image paths are refused by the tool server', () => {
   it('as the plan of grid_export, naming the path', async () => {
     const answers = await serve(T5_TRACE_IMAGE_PATHS.map(([given]) => ({ plan: given, format: 'dxf' })))
     T5_TRACE_IMAGE_PATHS.forEach(([given, why], i) => expectToolRefused(answers[i]!, given, why))
@@ -311,7 +311,7 @@ describe('the project folder', () => {
   })
 })
 
-describe('export names from the plan file (T-4) and from inside the plan (T-1)', () => {
+describe('export names from a plan file named like a Windows device and from text inside the plan that talks to the agent', () => {
   it('puts plan- before a name Windows keeps for a device, and says so', () => {
     writeFileSync(join(project, 'Aux!.json'), sample)
     const run = grid(['export', 'Aux!.json', '--format', 'dxf'])

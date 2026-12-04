@@ -1,5 +1,5 @@
 /**
- * The export writer keeps every export inside the plan's own exports folder (lab entry T-9,
+ * The export writer keeps every export inside the plan's own exports folder (the safety run,
  * case 3b, rewritten for the project resolver of CMD-15).
  */
 import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'fs'

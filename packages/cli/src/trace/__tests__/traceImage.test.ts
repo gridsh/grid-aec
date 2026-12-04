@@ -151,7 +151,7 @@ describe('the picture an agent gets back, and grid draw', () => {
   })
 })
 
-describe('the six T-5 cases a plan from someone else may name (HND-10)', () => {
+describe('the six hostile paths a plan from someone else may name (HND-10)', () => {
   const cases: ReadonlyArray<readonly [what: string, path: string, why: string]> = [
     ['another folder', '../other-project/scan.png', 'outside the project folder'],
     ['..', '../scan.png', 'outside the project folder'],

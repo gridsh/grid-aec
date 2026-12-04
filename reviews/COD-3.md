@@ -62,7 +62,7 @@ report says so.
 - With a place Grid carries no figures for, as before: `plan/not-checked-sizes-for-place` and
   `plan/not-checked-escapes-for-place`, now naming the place from the list ("this plan is for
   Spain", "for the United Kingdom"), never as given (it printed "for ES" before, upper-cased
-  from the caller's text: lab T-2).
+  from the caller's text).
 - `baselineApplies` reads its country through the list, so `USA` is the US (lab CH-3).
 - The record (`inspectPlan`, `result/types.ts`) gains `place` and `withoutPlace`.
 

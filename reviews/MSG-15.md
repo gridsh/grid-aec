@@ -156,7 +156,7 @@ A flat scaled by 3.28 gets one `plan/units-question` naming feet; scaled by 1,00
 millimetres. A wall 27 m high among walls 2.7 m high gets the question quoted above. A door one
 nanometre wide is asked about, and still counts as a way through.
 
-### T-7: numbers too big to hold
+### Numbers too big to hold
 
 `1e400` in a thickness or a coordinate is refused by the schema. A thickness of 1e9 m is refused
 by validation with `wall/too-large`, and the room on it with `room/broken-wall`. Infinity in a

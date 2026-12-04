@@ -10,7 +10,7 @@ import { loadPlan, PlanRefused } from '../command/plan'
 import { openProject } from '../fs/projectFiles'
 
 /**
- * MSG-9: what held in the lab's safety run (T-9), kept so it keeps holding. Hostile names in the
+ * MSG-9: what held in the safety run's cases, kept so it keeps holding. Hostile names in the
  * exports, file names made from names, deep nesting, ids named like parts of an object, many
  * openings on one wall and the location in the lookup prompt. The export folder's own cases are
  * in `export/__tests__/projectExports.test.ts`; what the reader refuses is in
@@ -45,7 +45,7 @@ function text(data: string | Uint8Array): string {
   return typeof data === 'string' ? data : new TextDecoder().decode(data)
 }
 
-describe('T-9: what held', () => {
+describe('the safety run: what held', () => {
   it('keeps markup, forged lines and control characters in names out of the exports\' structure', () => {
     // Since MSG-9 the schema refuses these names on reading, as the command's reader does. A
     // library caller can still hand the writers a plan it built without reading it, so the

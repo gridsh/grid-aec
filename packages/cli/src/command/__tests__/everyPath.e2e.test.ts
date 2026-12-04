@@ -783,7 +783,7 @@ describe('the slots this file lists', () => {
 
 const commandCases = Object.values(COMMAND_SLOTS).flat()
 
-describe('the six T-5 paths, given to every command in every slot that takes a path', () => {
+describe('the six hostile trace-image paths, given to every command in every slot that takes a path', () => {
   it.each(T5_TRACE_IMAGE_PATHS)('%j', (path, why) => {
     for (const slot of commandCases) {
       expectCommandRefused(grid(slot.args(path)), slot.given(path), why)
@@ -793,7 +793,7 @@ describe('the six T-5 paths, given to every command in every slot that takes a p
   }, 120_000)
 })
 
-describe('the six T-5 paths, given to every tool in every argument that takes a path', () => {
+describe('the six hostile trace-image paths, given to every tool in every argument that takes a path', () => {
   it('are refused, naming the path and the project folder', async () => {
     const slots = Object.values(TOOL_SLOTS).flat()
     const calls = T5_TRACE_IMAGE_PATHS.flatMap(([path]) => slots.map((slot) => slot.call(path)))
@@ -830,7 +830,7 @@ describe('a symbolic link out of the project, in every slot', () => {
   }, 60_000)
 })
 
-describe('the trace image a plan names (T-5)', () => {
+describe('the trace image a plan names, set to each hostile path', () => {
   /** A copy of the sample plan whose trace image is `path`. */
   function tracePlan(name: string, path: string): string {
     writeFileSync(join(project, name), JSON.stringify({ ...JSON.parse(sample) as object, referenceImage: { path, opacity: 0.4 } }))
