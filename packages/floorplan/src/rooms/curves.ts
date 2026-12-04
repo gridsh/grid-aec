@@ -375,16 +375,33 @@ export function curveWalls<W extends PieceWall<W>>(walls: W[], edges: readonly P
     const alone = end && best === null && !walls.some((w) => !own.has(w) && (near(w.start, x) || near(w.end, x)))
     if (alone) {
       let reach: { from: P; to: P } | null = null
+      // WRT-118: unless a wall runs on from the end in line with the curve there: the wall between
+      // a rounded room and a room beside its straight stretch, thinner than the curve and so a
+      // little inside its line. The curve then stops where it is, its last piece running on into
+      // that wall as the room's straight side does. Carried on along the other wall's line, past
+      // the stretch, it would meet the wall along the stretch at an angle, and round a tight
+      // corner the room's outline would cross itself there. The other wall's end is still
+      // carried onto the curve along its own line.
+      let along = false
+      const r: P = [x[0] - c[0], x[1] - c[1]]
       for (const w of straight) {
         for (const [p, other] of [[w.start, w.end], [w.end, w.start]] as const) {
           if (dist(p, x) > tolerance('roomsWallWidest')) continue
+          // Square to the radius where the curve stops, and its line inside the curve's: a wall
+          // on the curve's own line (an apse's ends on the outside walls of the room it stands
+          // on) is one the curve is carried to.
+          const d: P = [p[0] - other[0], p[1] - other[1]]
+          const L = Math.hypot(d[0], d[1])
+          const square = Math.abs(d[0] * r[0] + d[1] * r[1]) < tolerance('nearlyParallel') * L * Math.hypot(r[0], r[1])
+          const off = L > none() ? Math.abs(d[0] * (c[1] - p[1]) - d[1] * (c[0] - p[0])) / L : rho
+          if (square && off < rho - tolerance('wallContact')) along = true
           const y = lineMeetsCircle(other, p, c, rho)
           if (y !== null && dist(y, x) <= tolerance('roomsWallWidest') && (reach === null || dist(y, p) < dist(reach.to, reach.from))) reach = { from: p, to: y }
         }
       }
       if (reach !== null) {
         snapped.push(reach)
-        best = reach.to
+        if (!along) best = reach.to
       }
     }
     const to = best ?? at(c, rho, angleOf(c, x))
@@ -439,7 +456,8 @@ export function curveWalls<W extends PieceWall<W>>(walls: W[], edges: readonly P
     }
   }
   // A curved wall is named as its first piece was, less the piece's number, when no other wall has that name.
-  const taken = new Set(straight.map((w) => w.id))
+  // WRT-118: and no piece left as it was (a run of no length) has that name either.
+  const taken = new Set(walls.filter((w) => !joined.has(w)).map((w) => w.id))
   for (const merged of curved.keys()) {
     const base = merged.id.replace(/-\d+$/, '')
     let id = base

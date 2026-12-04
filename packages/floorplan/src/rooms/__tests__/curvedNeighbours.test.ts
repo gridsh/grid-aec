@@ -3,6 +3,7 @@
  * with the curved room's straight stretch and the polygon that shares the curved wall; rooms that
  * share the curve, or stand along the straight stretch, are written as before. WRT-117: a room
  * exactly as long as a rounded corner's straight stretch shares it; one just over is refused.
+ * WRT-118: so does one beside a tight corner, a radius under twice the outside wall.
  */
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan } from '../../types/floorplan'
@@ -102,5 +103,40 @@ describe('a room exactly as long as a rounded corner\'s straight stretch (WRT-11
     expect(problem.message).toContain('(6.00, 1.00) to (6.00, 5.00), 4.00 m')
     refused(`${rounded(0.5)}room shop "Shop" - 3 x 5.02 east of hall align centre\n`)
     refused(`${rounded(1)}room low "Low" - polygon 0.99,-0.1 5,-0.1 5,-3 0.99,-3\n`)
+  })
+})
+
+/** A room along the east straight stretch of `rounded(r, walls)`, `past` metres longer than it. */
+const eastOf = (r: number, past = 0): string => `room shop "Shop" - 3 x ${+(6 - 2 * r + past).toFixed(4)} east of hall align centre\n`
+/** A room under the south straight stretch, `past` metres past its west end, the inside wall `gap` thick between. */
+const southOf = (r: number, gap: number, past = 0): string => `room low "Low" - polygon ${+(r - past).toFixed(4)},-${gap} ${6 - r},-${gap} ${6 - r},-3 ${+(r - past).toFixed(4)},-3\n`
+
+describe('a room exactly as long as a tight rounded corner\'s straight stretch (WRT-118)', () => {
+  it('shares it with a radius just under and just over twice the outside wall', () => {
+    for (const r of [0.59, 0.61]) {
+      writes(`${rounded(r)}${eastOf(r)}`)
+      writes(`${rounded(r)}${southOf(r, 0.1)}`)
+      refused(`${rounded(r)}${eastOf(r, 0.01)}`)
+      refused(`${rounded(r)}${southOf(r, 0.1, 0.01)}`)
+    }
+    for (const r of [0.99, 1.01]) {
+      writes(`${rounded(r, 'outside 0.5 inside 0.2')}${eastOf(r)}`)
+      refused(`${rounded(r, 'outside 0.5 inside 0.2')}${eastOf(r, 0.01)}`)
+    }
+  })
+
+  it('shares it with a radius well under twice the outside wall, where the curve used to meet the wall between at an angle', () => {
+    for (const r of [0.4, 0.35, 0.25, 0.1]) {
+      writes(`${rounded(r)}${eastOf(r)}`)
+      writes(`${rounded(r)}${southOf(r, 0.1)}`)
+      refused(`${rounded(r)}${eastOf(r, 0.01)}`)
+      refused(`${rounded(r)}${southOf(r, 0.1, 0.01)}`)
+    }
+    writes(`${rounded(0.5, 'outside 0.5 inside 0.2')}${eastOf(0.5)}`)
+    writes(`${rounded(0.45, 'outside 0.5 inside 0.2')}${southOf(0.45, 0.2)}`)
+    writes(`${rounded(0.4, 'outside 0.2 inside 0.1')}${eastOf(0.4)}`)
+    writes(`${rounded(0.25, 'outside 0.2 inside 0.1')}${southOf(0.25, 0.1)}`)
+    // Its curved wall once took the id of a piece of the curve left as it was (`rooms/duplicate-id`).
+    writes(`${rounded(0.3, 'outside 0.2 inside 0.1')}${southOf(0.3, 0.1)}`)
   })
 })
