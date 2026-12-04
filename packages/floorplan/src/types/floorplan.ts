@@ -2947,6 +2947,12 @@ export const SITE_THING_SHAPES: Readonly<Record<SiteThingKind, SiteThingShape>> 
   other: 'any',
 }
 
+/**
+ * ARE-130: the kinds that may say they stand on `piles`: the ground the site holds that people
+ * walk on or build on, which a check notes when it reaches over water unless it says so.
+ */
+export const PILE_KINDS: readonly SiteThingKind[] = ['deck', 'paving', 'courtyard', 'path', 'steps', 'pergola', 'bike-store']
+
 /** ARE-89: the ways a lane is driven: along its points only, or both ways. */
 export const LANE_DIRECTIONS = ['one-way', 'two-way'] as const
 export type LaneDirection = (typeof LANE_DIRECTIONS)[number]
@@ -2983,6 +2989,10 @@ export const RetainedSidesSchema = z.object({ left: finite(), right: finite() })
  * or more points with a `width`. `sides` on a retaining wall: the ground's level on its left and on
  * its right, looking from its first point to its second. `depth` on a pool: how deep it is under
  * its level.
+ *
+ * ARE-130: `piles`, true on a deck, paving, courtyard, path (a jetty), steps, pergola or bike store
+ * that stands on piles over water, not on a ground-bearing slab: the check does not note it for
+ * reaching over a water body.
  */
 export const SiteThingSchema = z.preprocess(
   withKnownThingKind,
@@ -3006,6 +3016,8 @@ export const SiteThingSchema = z.preprocess(
       risers: z.number().int().min(1).max(1000).optional(),
       sides: RetainedSidesSchema.optional(),
       depth: finite().positive().optional(),
+      // ARE-130: stands on piles over water, not on a ground-bearing slab.
+      piles: z.boolean().optional(),
     })
     .superRefine((thing, ctx) => {
       const need = (ok: boolean, message: string, path: string): void => {
@@ -3030,6 +3042,7 @@ export const SiteThingSchema = z.preprocess(
       only('risers', ['steps'])
       only('sides', ['retaining-wall'])
       only('depth', ['pool'])
+      if (thing.piles !== undefined && !PILE_KINDS.includes(thing.kind)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `is for ${PILE_KINDS.join(', ')} only, not a ${thing.kind}`, path: ['piles'] })
       if (thing.level !== undefined && thing.levels !== undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'is stated with levels: give one level, or the two it joins', path: ['level'] })
       if (thing.kind === 'tree') need(thing.at !== undefined, 'at, where its trunk stands', 'at')
       else if (shape === 'point') need(thing.at !== undefined, 'at, where it stands', 'at')

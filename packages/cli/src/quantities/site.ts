@@ -9,7 +9,7 @@
  * a distance is enough. The ways are read by the plan's north, and a plan that states none is
  * answered with north as the top of the drawing, said first (`northLine`).
  */
-import { areaText as areaFigure, frontageNearest, frontageOfEdge, isOutdoor, levelText, limit, metresText, outdoorRoofed, outdoorSteps, planFacing, retainingWalls, siteMeasures, siteThingMeasures, siteThingsText, streetFrontages, thingsOfGround, waterFigures, waterVolumeBetween, type BoundaryEdge, type BuildingSite, type BuildingsApart, type EdgeDistance, type Frontage, type SiteThingMeasures, type FloorPlan, type FootprintFace } from '@ongrid/floorplan/geometry'
+import { areaText as areaFigure, frontageNearest, frontageOfEdge, isOutdoor, levelText, limit, metresText, outdoorRoofed, outdoorSteps, planFacing, retainingWalls, siteMeasures, siteThingMeasures, siteThingsText, streetFrontages, thingsOfGround, waterFigures, waterPlacing, waterVolumeBetween, type BoundaryEdge, type BuildingSite, type BuildingsApart, type EdgeDistance, type Frontage, type SiteThingMeasures, type FloorPlan, type FootprintFace } from '@ongrid/floorplan/geometry'
 import { english, joined, name, said, type Said } from '@ongrid/floorplan/messages'
 import type { Display } from '@ongrid/floorplan/types/units'
 import { FIGURES_HEADING } from '../brief/brief'
@@ -230,6 +230,22 @@ export function siteAnswer(plan: FloorPlan, display: Display, options: { readonl
   // VEW-91: the ponds and lakes, measured.
   const water = waterAnswer(plan, display, options.levels)
   lines.push(...water.lines)
+  // ARE-130: the building and the things that stand in or over the water.
+  const placed = waterPlacing(plan, site.footprint?.pieces ?? null)
+  if (placed.length > 0) {
+    lines.push(english(said('site.waterPlacing.heading')))
+    for (const p of placed) {
+      const area = A(p.area)
+      const water = name(p.waterLabel)
+      if (p.what === 'building') {
+        lines.push(`  ${english(said('line.plan/building-in-water.says', { said: said('line.part.waterPlacing.footprint', { area, water }) }))}.`)
+        continue
+      }
+      const label = said('line.part.siteThing.named', { kind: said(`diff.massing.kind.${p.kind!}`), id: name(p.id) })
+      const how = said('line.part.waterPlacing.over', { area, water })
+      lines.push(`  ${english(p.piles ? said('site.waterPlacing.piles', { label, said: how }) : said('line.plan/site-thing-over-water.says', { label, said: how }))}.`)
+    }
+  }
   // ARE-90: the garden's levels.
   const levels = levelsAnswer(plan, display)
   lines.push(...levels.lines)
@@ -294,6 +310,7 @@ export function siteAnswer(plan: FloorPlan, display: Display, options: { readonl
           placing: measured.placing.map((p) => ({ id: p.id, kind: p.kind, what: p.what, amount: round(p.amount) })),
         }),
     ...(water.data.length === 0 ? {} : { water: water.data }),
+    ...(placed.length === 0 ? {} : { waterPlacing: placed.map((p) => ({ what: p.what, water: p.water, ...(p.what === 'thing' ? { id: p.id, kind: p.kind, piles: p.piles } : {}), area: round(p.area) })) }),
     ...(levels.data === null ? {} : { levels: levels.data }),
     ...(datums.data === null ? {} : { datums: datums.data }),
     // LVL-23: only on a plan that names buildings.

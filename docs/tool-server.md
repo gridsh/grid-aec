@@ -2190,6 +2190,11 @@ The answer says the levels and works out the steps' risers as a stair's (or keep
 given), the ramp's slope and the wall's height held back; `what=site` lists them all under "The
 garden's levels", with `levels` in its data. See [the plan file](plan-file.md).
 
+`piles` (ARE-130) on a deck, paving, courtyard, path, steps, pergola or bike store says it stands on
+piles over water. Without it, a thing reaching over a pond or lake is named by `grid_check`
+(`plan/site-thing-over-water`), as is the building itself inside the water
+(`plan/building-in-water`); `what=site` lists each overlap in `waterPlacing`.
+
 A pond, lake or basin (VEW-91) is `kind: "water"`: `points` round its shoreline at its normal water
 level, `level` (that level, in metres from the ground floor's floor level), and when known `bank`
 (the top of its bank), `bottom`, `slope` (metres across per metre up or down its sides: 3 for 3:1;

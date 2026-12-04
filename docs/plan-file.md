@@ -3333,6 +3333,13 @@ level), all optional:
 | `sides` | `retaining-wall` | `{ "left": m, "right": m }`: the ground on each side, looking from its first point to its second. The ground runs up to each face (its `width`, else `retainingWallDrawn`) and steps down across it |
 | `depth` | `pool` | How deep it is under its level |
 
+Standing on piles (ARE-130): `piles: true` on a `deck`, `paving`, `courtyard`, `path` (a jetty or
+boardwalk), `steps`, `pergola` or `bike-store` says it stands on piles over water, not on a
+ground-bearing slab. A thing of those kinds that reaches over a water body (`site.water`) without
+it is named by `plan/site-thing-over-water`; the building's own footprint inside a water body's
+shoreline is named by `plan/building-in-water`. Both are measured against the shoreline at the
+water's normal level, and the least overlap noted is `siteThingUnder`.
+
 Steps may be drawn by their walking line: `points`, two or more, with a `width`. A thing's levels
 are part of the ground with the spot levels, breaklines and pads: the sections, the elevations,
 the 3D ground and the ground-floor rule read them. When nothing else gives the ground a shape, the
@@ -3410,6 +3417,8 @@ it reaches; nothing outside the walls, such as eaves or steps, is drawn to measu
 | `plan/site-thing-under-building` | One of the site's things stands under the building (WRT-90) |
 | `plan/site-thing-past-boundary` | One of the site's things reaches past the plot's boundary (WRT-90) |
 | `plan/site-canopy-over-building` | A tree's canopy reaches over the building (WRT-90) |
+| `plan/building-in-water` | The building's footprint stands inside the shoreline of one of the site's water bodies, with how much (ARE-130) |
+| `plan/site-thing-over-water` | A deck, paving, path or other ground thing reaches over the site's water and is not said to stand on piles (ARE-130) |
 | `floor/below-flood-level` | A floor's finished floor is below the highest flood level the person named in `site.datums`, by how much (ARE-91) |
 
 ## The place

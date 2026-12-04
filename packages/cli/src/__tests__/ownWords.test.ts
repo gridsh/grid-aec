@@ -198,8 +198,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-88: eight more, the streets' names set, kept, dropped and refused.
   // VEW-91: fourteen more, a pond or lake added, moved, resized and removed, and its refusals.
   // LVL-30: five more, the breaklines' and pads' receipts and a level inside a pad not met.
-  'packages/cli/src/edit/site.ts': [71, 'notYet'],
   // ARE-95: the lots written, changed and taken out, and their refusals.
+  // ARE-130: one more, a deck on piles or not, and piles in the resize refusal.
+  'packages/cli/src/edit/site.ts': [72, 'notYet'],
   'packages/cli/src/edit/lots.ts': [8, 'notYet'],
   // VEW-67: the trace image's receipts and refusals.
   'packages/cli/src/edit/trace.ts': [21, 'notYet'],
@@ -568,7 +569,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-90: eight more, the garden's levels in grid_change_site.
   // ARE-95: grid_lots and grid_set_lots, their arguments and refusals.
   // ARE-129: one fewer, north refused with the others in northArg.ts; the canopy's words.
-  'packages/cli/src/mcp/siteTools.ts': [85, 'tools'],
+  // ARE-130: one more, a deck's piles.
+  'packages/cli/src/mcp/siteTools.ts': [86, 'tools'],
   'packages/cli/src/mcp/lotTools.ts': [41, 'tools'],
   // ARE-131: grid_fit_on_site, its arguments, its refusals and its picture's line.
   'packages/cli/src/mcp/siteFitTool.ts': [23, 'tools'],
@@ -1040,7 +1042,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-139: one more, a wall's replaces.
   // CNT-69: five more, an item's hollow, its depth, water, coping and outline.
   // CNT-73: fourteen more, an item's run, its legs, units, worktop, plinth and cornice.
-  'packages/floorplan/src/types/planDescriptions.ts': [592, 'agent'],
+  // ARE-130: one more, a site thing's piles.
+  'packages/floorplan/src/types/planDescriptions.ts': [593, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1406,14 +1409,16 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and CMD-138 4: the stages' refusals in the plan's schema (types/floorplan.ts 120 -> 124): 3,160 (odd/tasks/CMD-138.md).
     // and merged together with it, CNT-69 1 (edit/items.ts 27 -> 28: the hollow's refusal) and CNT-74 7 (quantities/change.ts
     // 22 -> 27, geometry/diff/summary.ts 4 -> 6: the fixtures' and columns' work): 3,168 (odd/tasks/CNT-69.md, CNT-74.md).
-    expect(left).toBeLessThanOrEqual(3168)
     // and CNT-69 9: a pool, tank or pit through grid_add_item (mcp/itemTools.ts 5, edit/items.ts 1) and
     // what its lining drawn decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/CNT-69.md).
-    // and ARE-125 1: the unit mix's CSV heading for area in square feet (quantities/unitMix.ts 1): 3,142
+    // and ARE-125 1: the unit mix's CSV heading for area in square feet (quantities/unitMix.ts 1)
     // (odd/tasks/ARE-125.md).
-
     // and ARE-127 11: grid_measure's laps, dead ends and a body carried (mcp/readTools.ts 9) and what
     // loopRoundLeast and carryTurnStep decide (geometry/tolerances.ts 2), within the ceiling (odd/tasks/ARE-127.md).
+    // and ARE-130 1: a resize's refusal that lists piles, and a deck said on piles or not (edit/site.ts 71 -> 72)
+    // (odd/tasks/ARE-130.md).
+    // ARE-125 and ARE-130, one each over main's 3,168: 3,170.
+    expect(left).toBeLessThanOrEqual(3170)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

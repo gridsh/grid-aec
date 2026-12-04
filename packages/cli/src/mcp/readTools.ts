@@ -1953,6 +1953,7 @@ const SCHEDULE_OUTPUT: Record<string, unknown> = {
       rule: STRING,
     }, ['rows', 'rule']),
     // of=mix (ARE-125): the units by type in the building's own words, with each type's count on each floor.
+    objectSchema({
       source: { type: 'string', enum: ['flats', 'rooms', 'none'] },
       word: { type: 'string', enum: ['units', 'suites', 'keys', 'stands', 'flats'] },
       rows: listSchema(objectSchema({ type: NULLABLE_STRING, name: STRING, count: NUMBER, share: NUMBER, area: NUMBER, each: NULLABLE_NUMBER, mirrored: NUMBER, bedrooms: NULLABLE_NUMBER, floors: { type: 'array' } }, ['type', 'name', 'count', 'share', 'area', 'each', 'floors'])),

@@ -30,6 +30,7 @@ import {
   siteMeasures,
   siteThingMeasures,
   siteThingsSaid,
+  waterPlacing,
   spokenIn,
   areaText,
   metresText,
@@ -977,6 +978,19 @@ function inspectRead(read: Extract<Read, { plan: FloorPlan }>, inspectOptions: I
               ? said('line.part.siteThing.underPoint')
               : said('line.part.siteThing.underArea', { area: num(areaText(p.amount)) })
       lines.push(line(CODES[p.what], 'worth-a-look', { kind: 'plan', id: '' }, null, { ...blank(label), also: [p.id], floors: names.floors, said: why }))
+    }
+  })
+  // ARE-130: the building standing in the site's water, and a thing reaching over it not said to stand on piles.
+  stage('site', () => {
+    for (const p of waterPlacing(plan, siteMeasures(plan).footprint?.pieces ?? null)) {
+      if (p.what === 'thing' && p.piles) continue
+      const water = name(p.waterLabel)
+      if (p.what === 'building') {
+        lines.push(line('plan/building-in-water', 'worth-a-look', { kind: 'plan', id: '' }, null, { ...blank(THE_PLAN), also: [p.water], floors: names.floors, said: said('line.part.waterPlacing.footprint', { area: num(areaText(p.area)), water }) }))
+        continue
+      }
+      const label = said('line.part.siteThing.named', { kind: said(`diff.massing.kind.${p.kind!}`), id: name(p.id) })
+      lines.push(line('plan/site-thing-over-water', 'worth-a-look', { kind: 'plan', id: '' }, null, { ...blank(label), also: [p.id, p.water], floors: names.floors, said: said('line.part.waterPlacing.over', { area: num(areaText(p.area)), water }) }))
     }
   })
   // ARE-91: a floor whose finished floor stands below the person's own flood level, by how much.
