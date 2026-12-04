@@ -2594,6 +2594,18 @@ edit type`); to set finishes, `grid_set_finishes`: many rooms at once (by id, `a
 `grid_rename_room` sets one room's four surfaces with `floor_finish`, `wall_finish`,
 `ceiling_finish` and `skirting_finish` (`none` takes one out there).
 
+A wall takes one type, so a partition that is glass beside one room and plasterboard beside the
+next is two walls. `grid_change_type` makes them (CNT-78): with `room` and `side` (named as
+`grid_move_room_side` names a side) the stretch along that side of the room takes the type, and
+with `wall` and `stretch` the n-th stretch of the wall between the walls that meet or cross it,
+counted from its start (left out, the answer lists them with their lengths and the rooms beside
+each). The wall is cut where the walls meeting it have their centre lines: the piece along the
+stretch takes the type, the other pieces keep what the wall states, the longest keeps the wall's
+id, the rooms name the pieces beside them (their feature faces and bands too) and each door and
+window moves to the piece it stands in. A stretch that is the whole wall is given the type with no
+cut. A curved wall, a dividing line, a wall with an opening pattern and a stretch whose end falls
+inside a door or window are refused.
+
 | Code | What it says |
 |---|---|
 | `type/unknown` | A wall, door or window names a type the plan's types do not hold, with the type most likely meant; or a default does. The part is read as naming no type |

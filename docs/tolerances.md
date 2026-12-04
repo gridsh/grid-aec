@@ -64,6 +64,7 @@ is not asked whether it was typed in feet.
 | `slit` | tolerance | 0.003 m | Half the width of a slit that does not join two spaces |
 | `lineInside` | tolerance | 0.05 m | The shortest stretch of a dividing line, or of a wall, inside a room that a message names |
 | `cutPieceShortest` | tolerance | 0.05 m | The shortest piece of a wall an edit keeps when it cuts the wall where a room's side ends; two rooms share a wall only along more than this (CMD-93) |
+| `stretchShortest` | tolerance | 0.05 m | The shortest stretch of a wall between the walls that meet it, and the shortest piece a stretch given its own type cuts off the wall; two junctions this close are one (CNT-78) |
 | `squareCorner` | tolerance | 0.0175 sine | Directions this close to a right angle are square: a room with four square corners is dimensioned by its width and depth, any other side by side, and a wall this close to one of the plan's main directions is dimensioned in the chains outside it (SHT-4) |
 | `chainPoint` | tolerance | 0.001 m | Two points of a chain of dimensions outside the plan closer than this are one point (SHT-4) |
 | `chainSliver` | tolerance | 0.01 m | Two points between a chain's ends closer than this are one point, so a wall a little off square leaves no sliver in it (VEW-22) |

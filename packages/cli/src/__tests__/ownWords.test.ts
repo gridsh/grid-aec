@@ -188,6 +188,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-92: massing outlines reshaped, its receipt and refusals.
   'packages/cli/src/edit/outline.ts': [10, 'notYet'],
   'packages/cli/src/edit/types.ts': [18, 'notYet'],
+  // CNT-78: a wall type on one stretch of a wall or one room's side: its receipts and refusals.
+  'packages/cli/src/edit/wallStretch.ts': [16, 'notYet'],
   'packages/cli/src/edit/phases.ts': [8, 'notYet'],
   'packages/cli/src/edit/rename.ts': [9, 'notYet'],
   'packages/cli/src/edit/seat.ts': [5, 'notYet'],
@@ -725,7 +727,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-100: one more, the dry run's closing line.
   // VEW-122: two more, grid_sheet's view and its refusal beside floor.
   // CMD-93: one more, grid_move_room_side's only.
-  'packages/cli/src/mcp/writeTools.ts': [245, 'tools'],
+  // CNT-78: nine more, grid_change_type's room, side, wall and stretch, their line in its description and their refusals.
+  'packages/cli/src/mcp/writeTools.ts': [254, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   // WRT-100: dry_run's one description.
   'packages/cli/src/mcp/dryRun.ts': [1, 'tools'],
@@ -975,7 +978,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-127: two more, what loopRoundLeast and carryTurnStep decide.
   // ARE-129: four more, frontageTurn's description and farFromOrigin's, against the plan's size.
   // CNT-77: nine more, what the deck's drawing sizes decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [771, 'developer'],
+  // CNT-78: two more, what stretchShortest decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [773, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1422,7 +1426,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and ARE-130 1: a resize's refusal that lists piles, and a deck said on piles or not (edit/site.ts 71 -> 72)
     // (odd/tasks/ARE-130.md).
     // ARE-125 and ARE-130, one each over main's 3,168: 3,170.
-    expect(left).toBeLessThanOrEqual(3170)
+    // and CNT-78 16: a wall type on one stretch of a wall, its receipts and refusals (edit/wallStretch.ts 16): 3,186
+    // (odd/tasks/CNT-78.md).
+    expect(left).toBeLessThanOrEqual(3186)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

@@ -13,6 +13,7 @@ import { planInMetres } from '@ongrid/floorplan/types/units'
 import { DOOR_KINDS, OPENING_KINDS, WINDOW_KINDS, WallKindSchema, type OpeningKind } from '@ongrid/floorplan/types/floorplan'
 import { changeType, TYPE_FIELDS, TYPE_OF, type TypeOf } from '../edit/types'
 import { ARC_SEGMENTS_RANGE, FACADE_SIDES, GLB_DOOR_MODES, GLB_WALL_MODES, limit, OBJ_PROFILES, SEATING_MODES, SURFACE_CLASSES, planFloors, phaseCounts, planHasPhases, planInState, polygonsOnCircles, validatePlan, type FloorPlan, type PlanState } from '@ongrid/floorplan/geometry'
+import { typeStretch } from '../edit/wallStretch'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
 import { keptDerived, LAYOUT_SHAPES, LayoutRefused, readOutline, type LayoutShape } from '@ongrid/floorplan/rooms'
 import { doorsThatChangedRooms } from '@ongrid/floorplan/geometry/rules/doors'
@@ -1012,6 +1013,7 @@ const changeTypeTool: GridTool = {
   description:
     'Use this when the person asks to change every wall, door or window of one kind at once, or to say what they are made of: "make every partition 120 mm", "all the internal doors are 0.9 m", "the glass partition is laminated glass", "raise the partitions to 2.6 m", "the party walls are 250 mm concrete". '
     + 'It changes one of the plan\'s named types (types in the plan: a wall type\'s thickness, height, kind, whether it is glazed and its material; a door or window type\'s size, kind and material), and every wall, door or window of the type takes it in the same change. With a new type id and a name it adds the type. parts gives the type to walls or openings by id, taking out their own values for what the type states; default makes it the type of every wall of its kind, or every door or window, that names none. clear takes a value out of the type. '
+    + 'A wall type can go on part of a wall: room with side gives it to the stretch along that side of the room, wall with stretch to the n-th stretch of a wall between the walls meeting it; the wall is cut there and the other pieces keep what they were. '
     + 'It answers with what changed, every part of the type and the area verdict. A part that states a value of its own keeps it, and the answer says so. '
     + 'Do not use for one door or window alone (grid_change_opening), or to move a wall (grid_move_room_side). Grid checks no material. It replaces the plan file unless out is given. Lengths are metres, or text with their unit (12\'6", 360 cm).',
   args: {
@@ -1032,13 +1034,19 @@ const changeTypeTool: GridTool = {
     clear: { type: 'array', description: 'Values to take out of the type, so its parts take their own or the default.', examples: [['height'], ['material']], items: { enum: TYPE_CLEARABLE }, minItems: 1, maxItems: TYPE_CLEARABLE.length },
     parts: { type: 'array', description: 'Walls (of=wall), doors or windows, by id, to give the type; each takes out its own values for what the type states.', examples: [['w-hall-bath', 'w-bed1-bed2'], ['door-bath']], items: { id: true }, minItems: 1, maxItems: 500 },
     default: { type: 'boolean', description: 'true makes it the type of every wall of its kind (or every door, or window) that names none: the template an office keeps.', examples: [true] },
+    room: { type: 'string', id: true, description: 'With side: the room whose side alone takes a wall type, the wall cut at the walls meeting it there.', examples: ['meeting-1'] },
+    side: { type: 'string', maxLength: 200, description: 'With room: which side, named as in grid_move_room_side.', examples: ['south', 'facing corridor'] },
+    wall: { type: 'string', id: true, description: 'With stretch: the wall one stretch of which takes a wall type.', examples: ['w-corridor'] },
+    stretch: { type: 'number', description: 'With wall: the stretch between the walls meeting it, 1 from its start; left out, the answer lists them.', examples: [2], minimum: 1, maximum: 500 },
     out: OUT_ARG,
   },
   outputSchema: EDIT_OUTPUT,
   run(args, context) {
     const set = Object.fromEntries(['name', 'thickness', 'height', 'width', 'sill', 'kind', 'glazed', 'mullionSpacing', 'transomSpacing', 'material'].filter((field) => args[field] !== undefined).map((field) => [field, args[field] as string | number | boolean]))
-    return writeChange(context, args, (survey) =>
-      changeType(survey, {
+    // CNT-78: one stretch of a wall, or one room's side, takes the type.
+    const stretch = stretchArgs(args)
+    return writeChange(context, args, (survey) => {
+      const patch = changeType(survey, {
         of: args['of'] as TypeOf,
         id: args['type'] as string,
         set,
@@ -1046,8 +1054,23 @@ const changeTypeTool: GridTool = {
         ...(args['parts'] === undefined ? {} : { parts: args['parts'] as string[] }),
         ...(args['default'] === true ? { makeDefault: true } : {}),
       })
-    )
+      return stretch === null ? patch : typeStretch(survey, patch, args['type'] as string, stretch)
+    })
   },
+}
+
+/** CNT-78: grid_change_type's room and side, or wall and stretch, checked; null when none is given. */
+function stretchArgs(args: Readonly<Record<string, unknown>>): { room?: string; side?: string; wall?: string; stretch?: number } | null {
+  const [room, side, wall, stretch] = [args['room'] as string | undefined, args['side'] as string | undefined, args['wall'] as string | undefined, args['stretch'] as number | undefined]
+  if (room === undefined && side === undefined && wall === undefined && stretch === undefined) return null
+  if (args['of'] !== 'wall') throw new ToolRefusal('room, side, wall and stretch place a wall type: pass of wall.')
+  if ((room !== undefined || side !== undefined) && (wall !== undefined || stretch !== undefined)) throw new ToolRefusal('Pass room with side, or wall with stretch, not both.')
+  if (room !== undefined || side !== undefined) {
+    if (room === undefined || side === undefined) throw new ToolRefusal('Pass room and side together: the side of that room takes the type.')
+    return { room, side }
+  }
+  if (wall === undefined) throw new ToolRefusal('stretch goes with wall: the wall whose stretch takes the type.')
+  return { wall, ...(stretch === undefined ? {} : { stretch }) }
 }
 
 const moveSideTool: GridTool = {
