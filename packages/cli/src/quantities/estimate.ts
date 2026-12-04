@@ -41,7 +41,7 @@ import { AREA_RULES, planAreas } from './areas'
 import { finishShares, type FinishSurface } from './finishes'
 import { roomCalled, type Survey } from './survey'
 import { retainingRuns, roomEarthFace, roomTakeoff, wallFaceOver } from './takeoff'
-import { english, said } from '@ongrid/floorplan/messages'
+import { capitalised, english, placeOf, said } from '@ongrid/floorplan/messages'
 
 /** ARE-77: `m3` for the excavation. */
 export type QuantityUnit = 'm2' | 'm' | 'nr' | 'm3'
@@ -223,12 +223,14 @@ export function planEstimate(survey: Survey, options: { floors?: readonly string
     skirting += left('skirting', t.skirting)
   }
   const uses = [...ROOM_USES, NO_USE].filter((use) => floorByUse.has(use))
+  // MSG-44: the skirting by the plan's place's word for it (a baseboard in the United States); its key stays.
+  const skirtingWord = placeOf(survey.plan).words.skirting
   const finishLines = (surface: FinishSurface): void => {
     const words: Record<FinishSurface, { key: string; what: string; unit: QuantityUnit }> = {
       floor: { key: 'floor', what: 'Floor finish', unit: 'm2' },
       walls: { key: 'wall_finish', what: 'Inside wall faces', unit: 'm2' },
       ceiling: { key: 'ceiling', what: 'Ceilings', unit: 'm2' },
-      skirting: { key: 'skirting', what: 'Skirting', unit: 'm' },
+      skirting: { key: 'skirting', what: capitalised(skirtingWord), unit: 'm' },
     }
     const of = [...byFinish.values()].filter((f) => f.surface === surface).sort((a, b) => (a.finish < b.finish ? -1 : a.finish > b.finish ? 1 : 0))
     for (const f of of) add({ key: `${words[surface].key}:finish:${f.finish}`, what: `${words[surface].what}, ${f.finish}`, quantity: f.quantity, unit: words[surface].unit, rule: ESTIMATE_RULES.finish, assumed: false })
@@ -241,7 +243,7 @@ export function planEstimate(survey: Survey, options: { floors?: readonly string
   for (const use of uses) add({ key: `wall_finish:${use}`, what: `Inside wall faces, ${USE_WORDS[use]}`, quantity: wallByUse.get(use)!, unit: 'm2', rule: ESTIMATE_RULES.wallFinish, assumed: false })
   finishLines('skirting')
   add({ key: 'retaining_face', what: english(said('estimate.retainingFace.what')), quantity: earthInside, unit: 'm2', rule: english(said('estimate.rule.retainingFace')), assumed: true })
-  add({ key: 'skirting', what: finished ? 'Skirting, every room that names no skirting' : 'Skirting, every room', quantity: skirting, unit: 'm', rule: ESTIMATE_RULES.skirting, assumed: false })
+  add({ key: 'skirting', what: finished ? `${capitalised(skirtingWord)}, every room that names no ${skirtingWord}` : `${capitalised(skirtingWord)}, every room`, quantity: skirting, unit: 'm', rule: ESTIMATE_RULES.skirting, assumed: false })
 
   // Openings, each once: the holes they take out of their walls, their reveals and their sizes.
   const holes = new Map<string, number>()

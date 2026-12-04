@@ -11,6 +11,7 @@
  * and only the openings at that height take up the wall's stretches.
  */
 import { dot, doorKindOf, floorOf, floorRise, floorStretchHeight, handingFromRooms, kindFits, kindWords, sub, swingNeeds, tolerance, wallAxis, wallLength, type HandSide, type Opening, type Wall } from '@ongrid/floorplan/geometry'
+import { placeOf } from '@ongrid/floorplan/messages'
 import { DOOR_KINDS, WINDOW_KINDS, type OpeningKind } from '@ongrid/floorplan/types/floorplan'
 import { quoted } from '../fs/projectFiles'
 import { surveyPlan, type Survey } from '../quantities/survey'
@@ -20,12 +21,14 @@ import { freshId, usedIds } from './merge'
 import { EditRefused } from './refused'
 import { COMPASS, r3, roomFaceAlong } from './seat'
 
-/** The size a new opening has when the request gives none: rooms text's own defaults. */
-const DEFAULTS = {
-  door: { width: 0.9, height: 2.1, sill: 0 },
-  window: { width: 1.2, height: 1.2, sill: 0.9 },
-  opening: { width: 0.9, height: 2.1, sill: 0 },
-} as const
+/**
+ * The size a new opening has when the request gives none: rooms text's own defaults, and MSG-44,
+ * the plan's place's (a 3 ft by 6 ft 8 in door in the United States).
+ */
+function defaultsFor(plan: Survey['plan']): Record<Opening['type'], { readonly width: number; readonly height: number; readonly sill: number }> {
+  const { door, window } = placeOf(plan).sizes
+  return { door: { ...door, sill: 0 }, window, opening: { ...door, sill: 0 } }
+}
 
 export interface AddOpeningRequest {
   readonly type: Opening['type']
@@ -105,7 +108,7 @@ export function addOpening(survey: Survey, request: AddOpeningRequest): Patch {
   const through = whole.through !== undefined && whole.through !== floorOf(whole)
   const rise = through ? floorRise(plan, whole, roomFloor) ?? 0 : 0
   const standing = through ? floorStretchHeight(plan, whole, rise === 0 ? floorOf(whole) : roomFloor) ?? wall.height : wall.height
-  const size = DEFAULTS[type]
+  const size = defaultsFor(plan)[type]
   const width = request.width ?? size.width
   const height = request.height ?? Math.min(size.height, standing)
   const sill = request.sill ?? size.sill

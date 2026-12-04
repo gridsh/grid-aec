@@ -176,6 +176,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * areas 200 more, to 8,600 (measured 8,520).
  * CMD-81 (grid_mark_start's list and replace), merged together with CMD-85, CMD-87 and WRT-118: edit 100 more, to 36,200
  * (measured 36,134); every tool fits (measured 66,672).
+ * batch-18: MEASURE-ME
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 66_700, view: 12_700, areas: 8_600, write: 10_700, edit: 36_200 }
 

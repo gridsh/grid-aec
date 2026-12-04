@@ -17,7 +17,7 @@
  * Pure: a survey in, a patch out.
  */
 import { curveExtremes, indexPlan, sub, tolerance, wallAxis, wallCurve, wallEndInOpening, wallPath, withPatterns, type Vec2, type Wall } from '@ongrid/floorplan/geometry'
-import { english, joined, name as idName, num, said as sentence } from '@ongrid/floorplan/messages'
+import { english, joined, name as idName, num, placeOf, said as sentence } from '@ongrid/floorplan/messages'
 import { countedFacts, heightStated, placeFacts } from '@ongrid/floorplan/types/floorplan'
 import { quoted } from '../fs/projectFiles'
 import { surveyPlan, type RoomEdge, type Survey } from '../quantities/survey'
@@ -132,7 +132,9 @@ export function splitRoom(survey: Survey, roomId: string, request: SplitRequest)
   if (request.wallId !== undefined && used.has(request.wallId)) throw new EditRefused(english(sentence('edit.idTaken.newWall', { id: idName(request.wallId), holder: idHolder(plan, request.wallId) })))
   const { box, sides } = rectangleSides(survey, roomId)
   const { side, size } = request
-  const t = request.thickness ?? SPLIT_WALL_THICKNESS
+  // MSG-44: what the request leaves out is the plan's place's: an inside wall, a door between rooms.
+  const sizes = placeOf(plan).sizes
+  const t = request.thickness ?? sizes.walls.inside
   const across = side === 'east' || side === 'west' // the new wall runs north-south
   const span = across ? box.x1 - box.x0 : box.y1 - box.y0
   if (size <= 0.3 || size + t >= span - 0.3) {
@@ -253,7 +255,7 @@ export function splitRoom(survey: Survey, roomId: string, request: SplitRequest)
   said.push(`New wall ${quoted(wallId)}, ${t.toFixed(2)} m thick and ${length.toFixed(2)} m long, ${size.toFixed(2)} m inside from the ${side} side of ${name}, from wall ${quoted(from.wall.id)} to wall ${quoted(to.wall.id)}.`)
 
   const addOpenings: Record<string, unknown>[] = []
-  const doorWidth = request.doorWidth ?? 0.8
+  const doorWidth = request.doorWidth ?? sizes.innerDoor.width
   if (doorWidth > 0) {
     const inside = across ? [box.y0, box.y1] : [box.x0, box.x1]
     const start = across ? from.at[1] : from.at[0]
@@ -273,7 +275,7 @@ export function splitRoom(survey: Survey, roomId: string, request: SplitRequest)
     // Swing "left" opens toward the face the new wall's normal points at: west or north.
     const opensTo = across ? 'west' : 'north'
     const opensInto = (opensTo === side ? request.newRoom.name : request.name ?? survey.byId.get(roomId)!.facts.name)
-    addOpenings.push({ id: doorId, wall: wallId, type: 'door', offset, width: doorWidth, sill: 0, height: 2.1, hinge: 'start', swing: 'left', ...(request.doorFrom !== undefined ? { anchor: { from: request.doorFrom, room: roomId } } : {}) })
+    addOpenings.push({ id: doorId, wall: wallId, type: 'door', offset, width: doorWidth, sill: 0, height: sizes.door.height, hinge: 'start', swing: 'left', ...(request.doorFrom !== undefined ? { anchor: { from: request.doorFrom, room: roomId } } : {}) })
     said.push(`New door ${quoted(doorId)}, ${doorWidth.toFixed(2)} m wide, in the new wall${request.doorFrom !== undefined ? `, ${(request.doorDistance ?? 0).toFixed(2)} m from the ${request.doorFrom} side` : ''}.`)
     guessed.push(`Door ${quoted(doorId)} hangs from its ${lo} end and opens into ${quoted(opensInto)}: grid_change_opening changes that.`)
   }

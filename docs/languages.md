@@ -124,6 +124,34 @@ agent's, not a reviewed translation: they are the person's plan's, like its room
   tool reads an id given with accents the same way (`plainId` in `types/planText.ts`). One rule,
   `readPlainId`, checks an id in rooms text, every tool argument and every option (CMD-24).
 
+## The plan's place
+
+What Grid fills in for a part the person left unsized, and a few of its words, follow the plan's
+place (MSG-44, `packages/floorplan/src/messages/place.ts`, `placeOf`). The place is the plan's
+`site.country`; a plan that names no country but reads its lengths or areas in feet (`display`
+`ft-in` or `ft2`) is read as the United States. Every other plan keeps Grid's metric defaults.
+
+| | Grid's metric default | The United States |
+|---|---|---|
+| A door, and a doorless opening | 0.9 × 2.1 m | 3 ft × 6 ft 8 in |
+| A door in a wall a split adds | 0.8 m wide | 2 ft 8 in wide |
+| A window | 1.2 × 1.2 m on a 0.9 m sill | 4 ft × 4 ft on a 3 ft sill |
+| Walls rooms text writes | 0.3 m outside, 0.1 m inside | 6 1/2 in outside, 4 1/2 in inside |
+| The floor at ground level, named by no floor list | Ground floor | First floor |
+| The trim at the foot of the walls | skirting | baseboard |
+
+These are plain conventions, Grid's own: never a figure from a building code, never a rule, and
+nothing is checked against them. A size the plan or the request states is kept. Rooms text with no
+`walls`, `doors` or `windows` line, written for the United States, is written with those lines put
+before its first line (`walls outside 6.5in inside 4.5in`, `doors height 6ft8in`, `windows sill 3ft
+height 4ft`), kept in the text the read-back gives, and the answer says so; problems still name the
+person's own lines. `grid_add_opening`, `grid_split_room` and `grid_add_room` take the place's door
+and window sizes. Rate keys keep their words (`skirting`); the estimate's and the take-off's text
+say baseboard. The rate card the estimate offers names the place's currency (USD in the United
+States, EUR in Germany, from a short list of countries and their currency codes), and is left for
+the person to fill in when the plan names no place. A plan in another language names its ground
+floor in that language, whatever its place.
+
 ## Adding or changing a sentence
 
 1. Add the key to `en.ts`, with its placeholders, in plain English. Never anything that reads as
