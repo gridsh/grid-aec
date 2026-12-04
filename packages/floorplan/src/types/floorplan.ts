@@ -517,6 +517,7 @@
  *   value it leaves out keeps Grid's own colour, and colours a call gives in its place are used
  *   instead. One palette a field. A list that cannot be read is read as unstated, never refused.
  *   Optional and never defaulted: a plan with none draws exactly as before (version 1).
+ *
  * C39 · Stages of the work, kept in the plan (CMD-82, CMD-138)
  *   A plan MAY list the stages its work is done in, in `stages`, in the order they are done: each
  *   an `id`, a `name`, the days it `start`s and `end`s (`YYYY-MM-DD`) when known, and the walls,
