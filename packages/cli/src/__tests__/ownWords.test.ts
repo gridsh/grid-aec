@@ -331,7 +331,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-96: two more, the floor the furniture takes and what was taken off.
   // CMD-97: two more, the descriptions of grossSureness and of sureness's reasons.
   // CNT-69: three more, the descriptions of grid_takeoff's hollows, coping and lining.
-  'packages/cli/src/mcp/outputFields.ts': [563, 'tools'],
+  // CNT-73: ten more, the fields of a run's units and its worktop's cut list.
+  'packages/cli/src/mcp/outputFields.ts': [573, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -623,7 +624,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-65: twenty-four more, grid_lay_seats.
   // CNT-68: four more, the shelves and double_sided arguments' help and refusals.
   // CNT-70: eight more, grid_add_item's lights in every room, its every_room and rooms and their refusals.
-  'packages/cli/src/mcp/itemTools.ts': [116, 'tools'],
+  // CNT-73: two more, grid_add_item's run argument and its line in the description.
+  'packages/cli/src/mcp/itemTools.ts': [118, 'tools'],
   // ARE-68: the lettable_uses, lettable_tenures and people arguments and the brief's people schema.
   'packages/cli/src/mcp/lettableArgs.ts': [7, 'tools'],
   // ARE-120: grid_areas's by argument.
@@ -1023,7 +1025,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-57: three more, a ceiling's slope and a mark's at and height.
   // CMD-139: one more, a wall's replaces.
   // CNT-69: five more, an item's hollow, its depth, water, coping and outline.
-  'packages/floorplan/src/types/planDescriptions.ts': [578, 'agent'],
+  // CNT-73: fourteen more, an item's run, its legs, units, worktop, plinth and cornice.
+  'packages/floorplan/src/types/planDescriptions.ts': [592, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

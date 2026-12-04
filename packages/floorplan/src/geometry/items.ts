@@ -37,6 +37,7 @@ import { BUILT_IN_ITEMS, builtInItem } from '../library/builtIn'
 import { likelyId } from '../types/nearest'
 import { sameSeatingSet, seatingSets, setClearanceZones } from './seatingSets'
 import { hollowFault, hollowOverflows, isHollow, itemHollow, type Hollow } from './hollows'
+import { boxCorners, runBoxes, runFootprint, runUnitLines, runWorktop, turnsCorners, type RunBox } from './kitchenRuns'
 
 export { ITEM_KINDS, type Item, type ItemKind } from '../types/floorplan'
 export { isItemKind, type ItemBlock, type ItemSymbol } from './itemKinds'
@@ -168,6 +169,8 @@ function boxOf(f: Frame, u0: number, v0: number, u1: number, v1: number): Vec2[]
  * item's back and front follow its curve, a point at every `arcStep` it turns.
  */
 export function itemFootprint(item: Item): Vec2[] {
+  // CNT-73: a run that turns corners covers the floor round all its legs.
+  if (turnsCorners(item)) return runFootprint(item)
   return boxOf(frameOf(item), -0.5, -0.5, 0.5, 0.5)
 }
 
@@ -177,6 +180,8 @@ export function itemFootprint(item: Item): Vec2[] {
  * across at every `arcStep` it turns.
  */
 export function itemPieces(item: Item): Vec2[][] {
+  // CNT-73: a run that turns corners, one straight box a leg.
+  if (turnsCorners(item)) return runBoxes(item).map(boxCorners)
   const f = frameOf(item)
   if (f.curve === undefined) return [itemFootprint(item)]
   const back = along(f, -0.5, -0.5, 0.5)
@@ -308,10 +313,24 @@ export function itemSymbol(item: Item): ItemSymbol | null {
   // CNT-69: a hollow set into the floor is drawn by its outline, whatever its kind.
   const hollow = itemHollow(item)
   if (hollow !== null) return hollowSymbol(item, hollow)
+  // CNT-73: a run that turns corners is drawn as its outline, the lines between its units and the
+  // holes cut in its worktop; a straight run with units, its kind's symbol and the same.
+  if (item.run !== undefined) return runSymbol(item, turnsCorners(item) ? { rings: [itemFootprint(item)], lines: [] } : definition.symbol(penOf(frameOf(item))))
   const symbol = definition.symbol(penOf(frameOf(item)))
   // CNT-62: and its stools in front of it.
   const stools = itemStools(item)
   return stools.length === 0 ? symbol : { rings: [...symbol.rings, ...stools], lines: symbol.lines }
+}
+
+/** CNT-73: a run's symbol with the lines between its units and its worktop's cut-outs, where their sizes are stated. */
+function runSymbol(item: Item, base: ItemSymbol): ItemSymbol {
+  const holes = runWorktop(item).cutouts.flatMap((c) => (c.outline === null ? [] : [c.outline]))
+  return { rings: [...base.rings, ...holes], lines: [...base.lines, ...runUnitLines(item)] }
+}
+
+/** CNT-73: a straight box of a run as an item's frame, so the kind's own drawing fills it. */
+function boxFrame(box: RunBox): Frame {
+  return { at: box.at, across: box.across, front: box.front, width: box.width, depth: box.depth }
 }
 
 /**
@@ -336,9 +355,10 @@ export function itemSolid(item: Item): ItemBlock[] {
   // CNT-69: a hollow set into the floor is raised below it, whatever its kind.
   const hollow = itemHollow(item)
   if (hollow !== null) return hollowSolid(hollow)
-  const pen = penOf(frameOf(item))
-  const box = (): ItemBlock[] => [{ outline: itemFootprint(item), bottom: 0, top: item.height }]
-  const blocks = (definition.solid?.(pen, item.height) ?? box())
+  // CNT-73: a run that turns corners, its kind's blocks in each leg.
+  const pens = turnsCorners(item) ? runBoxes(item).map((b) => penOf(boxFrame(b))) : [penOf(frameOf(item))]
+  const box = (): ItemBlock[] => (turnsCorners(item) ? itemPieces(item) : [itemFootprint(item)]).map((outline) => ({ outline, bottom: 0, top: item.height }))
+  const blocks = (definition.solid === undefined ? box() : pens.flatMap((pen) => definition.solid!(pen, item.height)))
     .map((b) => ({ outline: b.outline, bottom: Math.max(0, b.bottom), top: Math.min(item.height, b.top) }))
     .filter((b) => b.top > b.bottom && b.outline.length >= 3)
   const shaped = blocks.length > 0 || !(item.height > 0) ? blocks : box()

@@ -48,12 +48,13 @@ import {
 } from '@ongrid/floorplan/geometry'
 import { planAreas } from './areas'
 import { roomCalled, type Survey, type SurveyRoom } from './survey'
+import { fittedInRoom } from './kitchenRuns'
 import { english, said } from '@ongrid/floorplan/messages'
 
 export const TAKEOFF_RULES = {
   walls: 'Wall length is the length of each solid wall along its centre line, each wall counted once; gross is with openings, net takes off the width of every opening in it.',
   floor: 'Floor and ceiling area is the room between its wall faces (the net area); a void, open to the floor below, has none, nor skirting, and its edge with no wall is given as a guard length. A ceiling is the floor below it, at the room\'s height, its lowered zones at theirs.',
-  skirting: 'Skirting is the room\'s inside perimeter less the width of every door and doorless opening on it.',
+  skirting: 'Skirting is the room\'s inside perimeter less the width of every door and doorless opening on it and the backs of the fitted units (kitchen runs, tall units) against its walls.',
   freeWall: 'Free wall is the length of the room\'s solid wall faces that holds no door, window or opening, less the margin asked for at each opening and each corner of a stretch (none when no margin is given). Dividing lines are not wall.',
   plaster: 'Wall face is each inside side of the room times the height of the wall it is on, less every door, window and opening in it (width times height). Dividing lines are not plastered.',
   envelope: 'Slab and roof area is on plan, from each floor\'s outline to the outside face of its walls: a slab is the outline less its openings over stairs, lifts and voids; a roof is the outline less the floors on the level above, so every part with nothing above it is roofed.',
@@ -94,6 +95,12 @@ export interface RoomTakeoff {
   readonly lowered: readonly { readonly name: string; readonly height: number; readonly area: number }[]
   /** ARE-77: the inside face of its walls with earth behind them, below the ground: taken out of `wallFace`. Left out when none. */
   readonly earthFace?: number
+  /**
+   * CNT-73: what its fitted units take from its finishes: `back`, their backs' length against its
+   * wall faces, taken out of `skirting`, and `floor`, the floor they cover, which no floor finish
+   * runs under (`floorArea` stays the net area). Left out when none stands in it.
+   */
+  readonly fitted?: { readonly back: number; readonly floor: number }
 }
 
 /** What a slab is open over, in a line. */
@@ -404,6 +411,8 @@ export function roomTakeoff(
   heights.sort((a, b) => a - b)
   const height = heights.length > 0 ? heights[Math.floor(heights.length / 2)]! : null
   const { stated, lowered } = isVoid ? { stated: null, lowered: [] } : ceiling(room)
+  // CNT-73: skirting stops at fitted units, and no floor finish runs under them.
+  const fitted = isVoid || plan === undefined ? { back: 0, floor: 0 } : fittedInRoom(plan, room)
   return {
     id: room.facts.id,
     name: roomCalled(room.facts),
@@ -411,7 +420,7 @@ export function roomTakeoff(
     floorArea: area,
     ceiling: area,
     perimeter,
-    skirting: isVoid ? 0 : Math.max(0, perimeter - passages),
+    skirting: isVoid ? 0 : Math.max(0, perimeter - passages - fitted.back),
     freeWall: freeWallLength(room, margin),
     wallFace: Math.max(0, face - openingsOff),
     gable,
@@ -420,6 +429,7 @@ export function roomTakeoff(
     height,
     ceilingHeight: isVoid ? null : (stated ?? height),
     lowered,
+    ...(fitted.back > 0 || fitted.floor > 0 ? { fitted } : {}),
   }
 }
 

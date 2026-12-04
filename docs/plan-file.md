@@ -1775,6 +1775,20 @@ slab over its outline (an opening of kind `hollow`), is drawn in plan by its edg
 its outline comes off its rooms' net area ([areas.md](areas.md)). `item/hollow-outline` (an error)
 is an outline that crosses itself or holds no floor; `item/hollow-overflow` water above its coping;
 `item/hollow-missing` a pool or a pit with no `hollow`. Rooms text does not write a hollow yet.
+CNT-73: an item, a kitchen run most often, may state `run`, a run of fitted units along walls.
+The item is the run's first leg (`size` its length along its back and the run's depth), and each
+of `legs` (`length`, and `corner`: `in`, toward the run's front round a room's inside corner,
+unstated, or `out` round an outside one) turns a right angle at the far end of the one before.
+An L or a U is one item, its corners joined: the corner square is the earlier leg's. `units`
+stand along its back in order from its start, each a `width` and a `kind` (`cupboard`, unstated,
+`drawers`, `sink`, `hob`, `corner`, `appliance` for an appliance's slot, `filler`), a `label` and,
+for a sink or a hob, its worktop `cutout` (width along the run by depth); they fill each leg from
+past an inside corner's square to its far end. `worktop` gives its `thickness`, its `overhang`
+past the units' front (none, unstated) and `stock`, the longest length a piece is cut from;
+`plinth` its plinth's height and `cornice` the depth of the wall units a cornice runs along. It is
+drawn as its outline with a line between each two units and its cut-outs, and raised in 3D a
+block a leg. `grid_schedule of=worktops` is its cut list and `of=units` its units, and the
+take-off stops skirting and floor finish at it (`grid_takeoff`).
 An item may instead name
 a library entry in `library`, which gives what it leaves out (CNT-20, C30: [library.md](library.md)).
 Every other figure is the author's.

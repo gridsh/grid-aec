@@ -78,6 +78,10 @@
  *   towards its front, turned with it (unstated, its footprint). It opens its floor's slab and is
  *   no floor: its outline comes off its room's area. Its `height` is not read; with `size` it may
  *   be left out (read as its depth, and the box round its outline). Unstated, it has no hollow.
+ *   CNT-73: an item MAY state `run`, a run of fitted units: the item is its first leg, and each
+ *   of its `legs` turns a right angle at the far end of the one before, in or out; its `units`
+ *   stand along its back by width, and it states its worktop, plinth and cornice. Unstated, it is
+ *   one straight item, as before.
  *
  * C7 · North, front and where the building is (CNT-3)
  *   C4 names the sides of the drawing (+Y is called north, as rooms text and the edits do); the
@@ -2627,6 +2631,55 @@ export const LibraryItemSchema = z.object({
   source: text('name').optional(),
 })
 
+/** CNT-73 (C6): the most legs a run may turn into past its own length. */
+export const RUN_LEGS_MAX = 16
+
+/** CNT-73 (C6): what a unit along a run may be: an appliance is a slot for one (a dishwasher), a filler a strip. */
+export const RUN_UNIT_KINDS = ['cupboard', 'drawers', 'sink', 'hob', 'corner', 'appliance', 'filler'] as const
+export type RunUnitKind = (typeof RUN_UNIT_KINDS)[number]
+
+/** CNT-73 (C6): which way a leg turns from the leg before it: toward the run's front (in) or its back (out). */
+export const RUN_CORNERS = ['in', 'out'] as const
+
+/**
+ * CNT-73 (C6): a run of fitted units along walls. The item itself is its first leg: `size[0]` that
+ * leg's length along its back, `size[1]` the run's depth. Each of `legs` turns a right angle at the
+ * far end of the leg before it (its right, facing out of its front), `in` toward the run's front
+ * (a room's inside corner, unstated) or `out` toward its back, and runs `length` metres along its
+ * back. `units` stand along the run's back from its start, in order, each `width` wide; a sink or
+ * hob unit's `cutout` is the hole in the worktop over it, width along the run by depth. `worktop`:
+ * its `thickness`, its `overhang` past the units' front (none, unstated) and `stock`, the longest
+ * length a piece is cut from. `plinth` is the plinth's height and `cornice` the depth of the wall
+ * units a cornice runs along. Every figure is the author's: unstated, the cut list says so.
+ */
+export const RunSchema = z
+  .object({
+    legs: z
+      .array(z.object({ length: finite().positive(), corner: z.enum(RUN_CORNERS).optional() }).strict())
+      .max(RUN_LEGS_MAX)
+      .optional(),
+    units: z
+      .array(
+        z
+          .object({
+            width: finite().positive(),
+            kind: z.enum(RUN_UNIT_KINDS).optional(),
+            label: text('name').optional(),
+            cutout: z.tuple([finite().positive(), finite().positive()]).optional(),
+          })
+          .strict()
+      )
+      .max(PARTS_MAX)
+      .optional(),
+    worktop: z
+      .object({ thickness: finite().positive().optional(), overhang: finite().nonnegative().optional(), stock: finite().positive().optional() })
+      .strict()
+      .optional(),
+    plinth: finite().positive().optional(),
+    cornice: finite().positive().optional(),
+  })
+  .strict()
+
 /**
  * CNT-69 (C6): a hollow set into the floor of the room an item stands in: a pool, a tank, a pit.
  * `depth` is metres from the room's floor down to its bottom; `water` metres of water over its
@@ -2735,6 +2788,10 @@ export const ItemSchema = z.preprocess(
     // CNT-69 (C6): a hollow set into its room's floor: a pool, a tank in the floor, a pit. Optional
     // and never defaulted: unstated, the item stands on the floor as before.
     hollow: HollowSchema.optional(),
+    // CNT-73 (C6): a run of fitted units, a kitchen's: the legs it turns into past its own
+    // length, its units by width, its worktop, plinth and cornice. Optional and never
+    // defaulted: unstated, it is one straight item, as before.
+    run: RunSchema.optional(),
     // CNT-52 (C9): facts of the person's own: an extinguisher's type, a sensor's address.
     properties: PropertiesSchema.optional(),
     // CNT-20: what its library entry filled in (`withLibrary`). Grid's reading only, never written back.
@@ -4466,6 +4523,7 @@ export type OpeningAnchor = z.infer<typeof OpeningAnchorSchema>
 export type OpeningPart = z.infer<typeof OpeningPartSchema>
 export type ReferenceImage = z.infer<typeof ReferenceImageSchema>
 export type Item = z.infer<typeof ItemSchema>
+export type Run = z.infer<typeof RunSchema>
 export type LibraryItem = z.infer<typeof LibraryItemSchema>
 export type Annotation = z.infer<typeof AnnotationSchema>
 export type SketchItem = z.infer<typeof SketchItemSchema>
