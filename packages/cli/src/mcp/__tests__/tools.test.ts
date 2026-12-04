@@ -312,7 +312,9 @@ describe('tools/list', () => {
     // rewriting the plan file.
     // 105 since CMD-79: zones drawn across the plan by lines, which agents made by splitting each
     // room by hand and finding each room's zone door by door.
-    expect((await listed()).length).toBeLessThanOrEqual(105)
+    // 106 since CMD-118: numbered review notes beside the plan, which agents kept as a running log
+    // in the brief's open list, so no one could tell who said what or about which part.
+    expect((await listed()).length).toBeLessThanOrEqual(106)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
