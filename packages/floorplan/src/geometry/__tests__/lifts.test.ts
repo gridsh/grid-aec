@@ -74,7 +74,8 @@ describe('an inclined lift (LVL-54)', () => {
   it('is never asked about its going, as a stair is', () => {
     const issues = (p: FloorPlan) => validatePlan(p).issues.filter((i) => i.entity === 'stair').map((i) => i.code)
     expect(issues(house('inclined-lift', { risers: 40 }))).toEqual([])
-    expect(issues(house(undefined, { risers: 40 }))).toEqual(['stair/going-short'])
+    // A stair is asked about its going (and, since, about the stride its steps take).
+    expect(issues(house(undefined, { risers: 40 }))).toContain('stair/going-short')
   })
 
   it('is drawn as its outline, two rails and its car at its foot, with no treads or walking line', () => {
