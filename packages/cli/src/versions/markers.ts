@@ -181,7 +181,9 @@ export function setMarker(project: Project, planFile: string, name: string, text
   const markers = readMarkers(project, planFile)
   const replaced = markers.some((m) => m.name === name)
   const there = markers.find((m) => m.name === name)
-  if (there !== undefined && words.replace !== true) {
+  // The start marker Grid kept itself before the first change (CMD-83) gives way to one the person sets, as before CMD-81.
+  const keptByGrid = there !== undefined && there.note === historySay('tool.history.autoNote')
+  if (there !== undefined && words.replace !== true && !keptByGrid) {
     throw new MarkerRefused(historySay('tool.history.markerExists', { name: { name }, at: there.at, by: there.by === undefined ? '' : historySay('tool.history.words.by', { by: there.by }), note: there.note === undefined ? '' : historySay('tool.history.words.note', { note: there.note }), names: markers.map((m) => m.name).join(', ') }))
   }
   const rolled = !replaced && markers.length >= MARKERS_MAX ? markers[0]! : null

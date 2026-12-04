@@ -281,16 +281,16 @@ function placeLine(c: RelativeContext, wish: PlaceWish, where: string): Relative
   const asked = say('en', 'brief.place.asked', { word: askedWord(wish.source), aspects: aspects.map((a) => say('en', `brief.place.aspect.${a}`)).join(', ') })
   const base = { wish: 'place' as const, said: wish, asked: aspects.join(' '), unit: 'm', where }
   const words = { room: name(wish.room), asked }
-  const open = (body: string, rooms: readonly string[] = []): RelativeLine => ({ ...base, state: 'open', body, drawn: null, rooms })
-  if (c.empty) return open(say('en', 'brief.place.nothing', words))
+  const leftOpen = (body: string, rooms: readonly string[] = []): RelativeLine => ({ ...base, state: 'open', body, drawn: null, rooms })
+  if (c.empty) return leftOpen(say('en', 'brief.place.nothing', words))
   const one = oneRoom(c, wish.room)
   if ('missing' in one) return { ...base, state: 'missed', body: say('en', 'brief.place.notDrawn', words), drawn: null, rooms: [] }
-  if ('many' in one) return open(say('en', 'brief.place.many', { ...words, count: one.many.length, rooms: listed(one.many) }), one.many.map((r) => r.id))
+  if ('many' in one) return leftOpen(say('en', 'brief.place.many', { ...words, count: one.many.length, rooms: listed(one.many) }), one.many.map((r) => r.id))
   const room = c.survey.byId.get(one.room.id)
-  if (!isIndoor(room)) return open(say('en', 'brief.place.notMeasured', words), [one.room.id])
+  if (!isIndoor(room)) return leftOpen(say('en', 'brief.place.notMeasured', words), [one.room.id])
   const home = homeOf(c, one.room)
   const way = wayIn(c, home)
-  if (way === null) return open(say('en', 'brief.place.noWayIn', words), [one.room.id])
+  if (way === null) return leftOpen(say('en', 'brief.place.noWayIn', words), [one.room.id])
   const rooms = [one.room.id, way.room.facts.id]
   const drawn: string[] = []
   let holds = true
@@ -307,7 +307,7 @@ function placeLine(c: RelativeContext, wish: PlaceWish, where: string): Relative
       }
     }
     const mine = walked.get(room.facts.id)
-    if (mine === undefined) return open(say('en', 'brief.place.noWalk', { ...words, entry: name(roomCalled(way.room.facts)) }), rooms)
+    if (mine === undefined) return leftOpen(say('en', 'brief.place.noWalk', { ...words, entry: name(roomCalled(way.room.facts)) }), rooms)
     const lengths = [...walked.values()]
     const eq = tolerance('lengthEqual')
     const rank = 1 + lengths.filter((l) => l < mine - eq).length
@@ -351,21 +351,21 @@ function sizeOrderLine(c: RelativeContext, wish: SizeOrderWish, where: string): 
   const asked = say('en', askedKey, { word: askedWord(wish.source), among: amongWords, other: name(wish.than ?? '') })
   const base = { wish: 'size_order' as const, said: wish, asked: wish.than === null ? wish.order : `${wish.order} ${wish.than}`, unit: 'm²', where }
   const words = { room: name(wish.room), asked }
-  const open = (body: string, rooms: readonly string[] = []): RelativeLine => ({ ...base, state: 'open', body, drawn: null, rooms })
-  if (c.empty) return open(say('en', 'brief.place.nothing', words))
+  const leftOpen = (body: string, rooms: readonly string[] = []): RelativeLine => ({ ...base, state: 'open', body, drawn: null, rooms })
+  if (c.empty) return leftOpen(say('en', 'brief.place.nothing', words))
   const one = oneRoom(c, wish.room)
   if ('missing' in one) return { ...base, state: 'missed', body: say('en', 'brief.sizeOrder.notDrawn', { ...words, missing: name(wish.room) }), drawn: null, rooms: [] }
-  if ('many' in one) return open(say('en', 'brief.place.many', { ...words, count: one.many.length, rooms: listed(one.many) }), one.many.map((r) => r.id))
+  if ('many' in one) return leftOpen(say('en', 'brief.place.many', { ...words, count: one.many.length, rooms: listed(one.many) }), one.many.map((r) => r.id))
   const room = one.room
   const area = c.netArea(room)
-  if (area === null) return open(say('en', 'brief.sizeOrder.noArea', { ...words, missing: name(roomCalled(room)) }), [room.id])
+  if (area === null) return leftOpen(say('en', 'brief.sizeOrder.noArea', { ...words, missing: name(roomCalled(room)) }), [room.id])
   const eq = tolerance('areaEqual')
   if (wish.than !== null) {
     const others = c.roomsNamed(wish.than).filter((r) => r.id !== room.id)
     if (others.length === 0) return { ...base, state: 'missed', body: say('en', 'brief.sizeOrder.notDrawn', { ...words, missing: name(wish.than) }), drawn: m2(area), rooms: [room.id] }
     const areas = others.map((r) => ({ r, a: c.netArea(r) }))
     const unmeasured = areas.filter((x) => x.a === null)
-    if (unmeasured.length > 0) return open(say('en', 'brief.sizeOrder.noArea', { ...words, missing: name(roomCalled(unmeasured[0]!.r)) }), [room.id, ...others.map((r) => r.id)])
+    if (unmeasured.length > 0) return leftOpen(say('en', 'brief.sizeOrder.noArea', { ...words, missing: name(roomCalled(unmeasured[0]!.r)) }), [room.id, ...others.map((r) => r.id)])
     const holds = areas.every((x) => (wish.order === 'larger_than' ? area > x.a! + eq : area < x.a! - eq))
     const drawn = say('en', 'brief.sizeOrder.drawn.against', { area: m2(area), others: areas.map((x) => `${q(roomCalled(x.r))} ${m2(x.a!)}`).join(', ') })
     return { ...base, state: holdsAs(holds, wish.level), body: say('en', 'brief.sizeOrder', { ...words, drawn }), drawn: smallMetres(area), rooms: [room.id, ...others.map((r) => r.id)] }

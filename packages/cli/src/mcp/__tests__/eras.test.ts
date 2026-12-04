@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { GRID_VERSION } from '../../gridVersion'
 import { handleLine, PER_REQUEST_VERSIONS, PROTOCOL_VERSIONS, type ServerTool } from '../protocol'
 
 /**
@@ -63,7 +64,8 @@ describe('a 2026-07-28 client', () => {
       result: {
         resultType: 'complete',
         content: [{ type: 'text', text: 'got {"a":1}' }],
-        structuredContent: { ok: true },
+        // CMD-106: every structured answer records the Grid version.
+        structuredContent: { ok: true, gridVersion: GRID_VERSION },
         _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'grid', version: expect.any(String) } },
       },
     })

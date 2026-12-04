@@ -372,7 +372,7 @@ record is `structuredContent.error`. A change that is refused writes nothing. Th
 argument, a plan that is not there or cannot be read, and a plan changed since `based_on`.
 
 ```json
-{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"There is no file missing.json."}],"structuredContent":{"error":{"code":"call/plan-not-read","message":"There is no file missing.json.","line":null,"ids":[],"fix":"Run grid_check on the plan file: it says what the format refuses, and where.","retryable":false}},"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"There is no file missing.json."}],"structuredContent":{"error":{"code":"call/plan-not-read","message":"There is no file missing.json.","line":null,"ids":[],"fix":"Run grid_check on the plan file: it says what the format refuses, and where.","retryable":false},"gridVersion":"0.0.0"},"isError":true}}
 ```
 
 **A request the protocol cannot take** is a JSON-RPC error, `{"error": {"code", "message"}}`:

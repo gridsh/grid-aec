@@ -43,7 +43,7 @@ import {
 } from '@ongrid/floorplan/geometry'
 import { joined, name, say, type MessageKey, type Value, type Values } from '@ongrid/floorplan/messages'
 import type { Opening, Wall } from '@ongrid/floorplan/types/floorplan'
-import type { Survey, SurveyRoom } from './survey'
+import { roomCalledById, type Survey, type SurveyRoom } from './survey'
 import { fixturesOf } from './use'
 
 type Length = (metres: number) => string
@@ -384,7 +384,7 @@ const en = (key: MessageKey, values?: Values): string => say('en', key, values)
 /** The lines the access answer gives for the door approaches, the corridors with doors open and the doors in series, each list no longer than `cap`. */
 export function doorApproachLines(survey: Survey, data: DoorApproachData, L: Length, cap: number, more: (n: number) => string): string[] {
   const lines: string[] = []
-  const room = (id: string): Value => (id === 'outside' ? 'outside' : name(survey.byId.get(id)?.facts.name ?? id))
+  const room = (id: string): Value => (id === 'outside' ? 'outside' : name(roomCalledById(survey, id)))
   const list = <T>(head: string, items: readonly T[], line: (item: T) => string): void => {
     if (items.length === 0) return
     lines.push(head)
