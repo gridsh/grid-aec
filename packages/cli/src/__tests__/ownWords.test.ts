@@ -1019,7 +1019,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-106: one more, the version of Grid that wrote the plan.
   // CMD-107: one more, a ramp's use.
   // LVL-57: three more, a ceiling's slope and a mark's at and height.
-  'packages/floorplan/src/types/planDescriptions.ts': [566, 'agent'],
+  // CMD-139: one more, a wall's replaces.
+  'packages/floorplan/src/types/planDescriptions.ts': [567, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

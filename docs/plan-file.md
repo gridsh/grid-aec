@@ -35,7 +35,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [Kinds of door and window, their handing and the part that opens](#kinds-of-door-and-window-their-handing-and-the-part-that-opens): `opening/wide-single-leaf`, `opening/kind-not-for-type`, `opening/part-too-large`, `floor/not-checked-door-swings`
 - [Named wall, door and window types, and finishes](#named-wall-door-and-window-types-and-finishes): `type/unknown`, `type/duplicate-id`, `type/wrong-part`; materials, and the template an office keeps
 - [Build-ups, layer by layer](#build-ups-layer-by-layer): `plan/build-up-unknown`, `plan/build-up-duplicate-id`, `plan/build-up-thickness`; what a wall, a slab and a roof are made of
-- [Existing, demolished and new](#existing-demolished-and-new): `plan/read-after-work`, `opening/phase-wall`, `room/phase-wall`; a fit-out on a base plan
+- [Existing, demolished and new](#existing-demolished-and-new): `plan/read-after-work`, `opening/phase-wall`, `room/phase-wall`, `wall/replaces`, `wall/replaces-standing`; a fit-out on a base plan
 - [Wall faults, each with its fix](#wall-faults-each-with-its-fix): `wall/short`, `wall/gap`, `wall/overrun`, `wall/duplicate`, `wall/line-on-wall`, `room/wall-listed-twice`, `wall/crosses-room`, `wall/stands-in-room`
 - [Inside and outside walls](#inside-and-outside-walls): `wall/kind-differs`
 - [A wall placed by its face](#a-wall-placed-by-its-face): a survey drawn from its own numbers, the thickness known or not
@@ -2688,6 +2688,23 @@ What Grid does with each state:
   `keep`; its old self is kept as `<id>-before`, demolished; the doors and windows in it that
   state no phase are marked existing. `grid_phase_from` reads a wall that changed only in its
   place (its thickness) the same way, and keeps the rooms and doors on it existing.
+- **A wall that names the wall it replaces (CMD-139, C40).** A new wall may state `replaces`, the
+  id of the wall it takes the place of: `{"id": "wn", "phase": "new", "replaces": "wn-before", ...}`.
+  The pair it states is read before any pairing by place, and neither wall pairs by place with
+  another. In place (as above), the wall is rebuilt there. Away from its place (moved, longer or
+  shorter, curved), the rooms on the old wall are not carried, but `grid diff --since phase` reads
+  the two as one wall ("Wall "g-old" is taken down and wall "g" replaces it, from 0.20 to 0.25 m
+  thick.") and the take-off lists them under `demolish:wall:<kind>:<thickness>:replaced` ("Walls
+  taken down to be replaced", the floor where it stood made good) and
+  `new:wall:<kind>:<thickness>:replacing` ("Walls built to replace others"). The check says a `replaces` that cannot hold:
+
+  | Code | What it says |
+  |---|---|
+  | `wall/replaces` | An error: the wall names no wall the plan has, names itself, names a new wall or one another wall names before it, or is not new itself |
+  | `wall/replaces-standing` | A warning: the wall it names is existing, so it still stands after the work |
+
+  Rooms text does not write `replaces` yet: a floor with one is read back in Grid's own terms
+  (raw lines), so nothing is lost.
 - **Corrections.** To fix the survey rather than make work, pass `correction` (`--correction`) to
   a change of an opening or a wall, a side moved, a stretch, a mirror or turn, a merge, a split, a
   room or opening added, or a scan squared. The change is made in place and no part's phase

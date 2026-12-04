@@ -5,7 +5,9 @@
  * straight and solid, on one floor, their ends within `rebuiltEnds` of each other along one line,
  * either way round, and the thinner one's centre line inside the thicker one's thickness
  * (`rebuildsInPlace`). Each wall to be demolished pairs with one new wall at most, the first in the
- * plan's order. No field says so: a plan states the two walls and their phases, as it always did.
+ * plan's order. No field needs to say so: a plan states the two walls and their phases, as it
+ * always did. CMD-139 (C40): a new wall may name the wall it replaces (`replaces.ts`), and a pair
+ * it states in place is taken before the pairing by place.
  *
  * What stands against such a wall stands before and after the work: a room or a door that names
  * either wall of the pair is read, in each state, against the one that stands then
@@ -18,6 +20,7 @@ import type { FloorPlan, Opening, Room, Wall } from './plan'
 import type { Phase } from '../types/floorplan'
 import { floorOf } from './floors'
 import { tolerance } from './tolerances'
+import { wallReplacements, wallsStatedReplacing } from './replaces'
 
 /** A wall to be demolished and the new wall that rebuilds it in its place. */
 export interface WallRebuild {
@@ -68,14 +71,22 @@ export function rebuildsInPlace(old: PlacedWall, wall: PlacedWall): { readonly r
   return null
 }
 
-/** Each wall to be demolished paired with the new wall that rebuilds it, in the plan's order; none in a plan with no phases. */
+/**
+ * Each wall to be demolished paired with the new wall that rebuilds it; none in a plan with no
+ * phases. CMD-139 (C40): the pairs a plan states (`replaces`) and that stand in one place come
+ * first; then the rest pair by place, in the plan's order, leaving out every wall a `replaces`
+ * names or is stated on, so a stated pair is never split by the pairing by place.
+ */
 export function wallRebuilds(walls: readonly Wall[], phaseOf: (wall: Wall) => Phase): WallRebuild[] {
   const gone = walls.filter((w) => phaseOf(w) === 'demolished')
   if (gone.length === 0) return []
-  const made = walls.filter((w) => phaseOf(w) === 'new')
+  const stated = wallsStatedReplacing(walls)
+  const pairs: WallRebuild[] = wallReplacements(walls, phaseOf)
+    .filter((pair) => pair.inPlace)
+    .map((pair) => ({ old: pair.old, wall: pair.wall, reversed: pair.reversed }))
+  const made = walls.filter((w) => phaseOf(w) === 'new' && !stated.has(w.id))
   const taken = new Set<string>()
-  const pairs: WallRebuild[] = []
-  for (const old of gone) {
+  for (const old of gone.filter((w) => !stated.has(w.id))) {
     for (const wall of made) {
       if (taken.has(wall.id) || wall.id === old.id) continue
       const how = rebuildsInPlace(old, wall)

@@ -28,6 +28,7 @@ import type { Floor, FloorPlan, Opening, Room, Wall } from './plan'
 import type { WallEnds } from './wall'
 import { wallJoints } from './joints'
 import { rebuildPartners, rebuildsIn, wallsReadRebuilt, withRebuilds } from './rebuilds'
+import { withoutReplacesGone } from './replaces'
 import type { Phase } from '../types/floorplan'
 import { english, name, said, type Said } from '../messages/say'
 import type { MessageKey } from '../messages/en'
@@ -105,7 +106,8 @@ export function planInState<P extends FloorPlan>(plan: P, state: PlanState): P {
   const openings = plan.openings.filter((o) => standsIn(read.opening(o), state))
   const rooms = plan.rooms.filter((r) => standsIn(read.room(r), state))
   if (walls.length === plan.walls.length && openings.length === plan.openings.length && rooms.length === plan.rooms.length) return plan
-  return withRebuilds({ ...plan, walls, openings, rooms }, rebuildsIn(plan, read.wall))
+  // CMD-139 (C40): a wall that replaces one gone in this state names it no more here.
+  return withRebuilds({ ...plan, walls: withoutReplacesGone(walls), openings, rooms }, rebuildsIn(plan, read.wall))
 }
 
 /**
