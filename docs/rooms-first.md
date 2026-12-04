@@ -597,6 +597,14 @@ the ids it had.
   half together, lowest first, then the other half's, so that a core written `through` the top
   floor of its half stands on that half only: `through` follows the order the floors are written
   in. Each half is then checked against the same half below it (LVL-42).
+- A storey added on top (LVL-52): when the text written over a plan adds floors above a
+  building's top floor, Grid changes the text before writing it: rooms and columns of the building
+  written `through` the old top rise `through` the new top, each stair line from or to the old top
+  gets a flight `<stair>-<floor>` on up to each new floor, in the stair room of the floor below,
+  and the building line takes the new floors (a block is written in the `floors` form, each floor's
+  level stated). The answer says each change after a line of the storeys, height and homes before
+  and after; the plan keeps the changed text, so the read-back gives it. A change the compiler
+  would refuse is not made.
 - A stair or a lift that rises to a floor where no door is written into it (nor into the rising
   rooms its openings join it to) takes up its doors to rooms that do not rise, from the floor it
   is written on, in the same place, where its wall there is shared with a room of that floor (a
