@@ -1358,7 +1358,10 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // (quantities/access.ts 48 -> 50): 3,101 (odd/tasks/CMD-108.md, CMD-116.md, CMD-83.md, CMD-79.md, CMD-107.md).
     // and CMD-118 32: the review file's refusals and those of a note or an answer (review/notes.ts 32): 3,133
     // (odd/tasks/CMD-118.md).
-    expect(left).toBeLessThanOrEqual(3133)
+    // and merged together, CMD-81 7 (command/diff.ts 23 -> 25, command/main.ts 82 -> 83, versions/words.ts 59 -> 63),
+    // CMD-85 -1 (command/plan.ts 27 -> 26) and CMD-87 2 (quantities/change.ts 20 -> 22): 3,141 (odd/tasks/CMD-81.md,
+    // CMD-85.md, CMD-87.md).
+    expect(left).toBeLessThanOrEqual(3141)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
