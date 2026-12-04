@@ -563,7 +563,7 @@ function personRoom(floor: FloorFacts, room: RoomFacts, names: PersonNames, w: W
   const level = room.level === undefined ? '' : t(w, 'describe.room.level', { level: fig(w, room.level.floor), height: fig(w, room.level.height) })
   // LVL-57: a sloping ceiling, from its lowest to its highest.
   const slope = room.slope === undefined ? '' : t(w, 'describe.room.slope', { lowest: fig(w, room.slope.lowest), highest: fig(w, room.slope.highest) })
-  const lines = [`${t(w, 'describe.room', { room: `${name}${of}`, size, area: area(w, shape.area), at: point(w, shape.at.x, shape.at.y) })}${level}${slope}${personSteps(room, names, w)}${next.length > 0 ? t(w, 'describe.room.next', { rooms: listed(w, next.map((id) => names.room(id))) }) : ''}`]
+  const lines = [`${t(w, 'describe.room', { room: `${name}${of}`, size, area: area(w, shape.area), at: point(w, shape.at.x, shape.at.y) })}${level}${slope}${personFall(room, w)}${personSteps(room, names, w)}${next.length > 0 ? t(w, 'describe.room.next', { rooms: listed(w, next.map((id) => names.room(id))) }) : ''}`]
   const { openings, open } = roomOpenings(floor, room.id)
   for (const side of open) lines.push(`  ${t(w, 'describe.room.open', { room: names.room(side.other) })}`)
   for (const item of groupAlike(openings, groupKey)) {
@@ -587,6 +587,14 @@ function personSteps(room: RoomFacts, names: PersonNames, w: Words): string {
   if (room.steps === undefined) return ''
   const each = room.steps.map((step) => t(w, step.by < 0 ? 'describe.room.step.below' : 'describe.room.step.above', { drop: Math.round(Math.abs(step.by) * 1000), room: names.room(step.room) }))
   return t(w, 'describe.room.steps', { steps: listed(w, each) })
+}
+
+/** LVL-53: how far a sloping floor falls, in millimetres, and the height under its level ceiling; '' on a flat floor. */
+function personFall(room: RoomFacts, w: Words): string {
+  if (room.fall === undefined) return ''
+  const { by, least, most } = room.fall
+  const heights = least === null || most === null ? '' : t(w, 'describe.room.fall.heights', { least: fig(w, least), most: fig(w, most) })
+  return t(w, 'describe.room.fall', { fall: Math.round(by * 1000), heights })
 }
 
 /** VEW-112: the agent's token for the same: ` step:<room>+<m>` above it, ` step:<room>-<m>` below it. */
@@ -631,7 +639,7 @@ function agentRoomHead(room: RoomFacts): string {
   const use = room.use ?? '-'
   if (room.shape === null) return `${room.id} ${JSON.stringify(room.name)} ${use} LEFT OUT (grid check says why)`
   const { shape } = room
-  return `${room.id} ${JSON.stringify(room.name)} ${use} ${shape.rectangle ? '' : '~'}${m(shape.across)}x${m(shape.up)}${agentForm(shape.form)} @${m(shape.at.x)},${m(shape.at.y)} ${m(shape.area)}${room.zoneOf === undefined ? '' : ` zone-of:${room.zoneOf}`}${room.outdoor === undefined ? '' : ` outdoor:${room.outdoor}`}${room.level === undefined ? '' : ` floor@${m(room.level.floor)} h${m(room.level.height)}`}${room.slope === undefined ? '' : ` slope:${m(room.slope.lowest)}-${m(room.slope.highest)}`}${agentSteps(room)}`
+  return `${room.id} ${JSON.stringify(room.name)} ${use} ${shape.rectangle ? '' : '~'}${m(shape.across)}x${m(shape.up)}${agentForm(shape.form)} @${m(shape.at.x)},${m(shape.at.y)} ${m(shape.area)}${room.zoneOf === undefined ? '' : ` zone-of:${room.zoneOf}`}${room.outdoor === undefined ? '' : ` outdoor:${room.outdoor}`}${room.level === undefined ? '' : ` floor@${m(room.level.floor)} h${m(room.level.height)}`}${room.slope === undefined ? '' : ` slope:${m(room.slope.lowest)}-${m(room.slope.highest)}`}${room.fall === undefined ? '' : ` fall:${m(room.fall.by)}`}${agentSteps(room)}`
 }
 
 function agentRoom(floor: FloorFacts, room: RoomFacts): string {

@@ -23,6 +23,7 @@ import { wallFrameAt, wallLength } from '../wall'
 import { TOLERANCES, limit, tolerance } from '../tolerances'
 import { overFigure, underFigure } from '../rounding'
 import { roomFloorOffset } from '../steps'
+import { openingMiddle, roomFloorLevelAt } from '../floorFall'
 import { doorwayClearance } from '../use'
 import { isOutdoor, placesOfSafety } from '../outdoor'
 import { itemFootprint, standsInPass } from '../items'
@@ -274,13 +275,15 @@ export interface BetweenLevels {
  * neither room is a stair (the stair is how a person climbs between them), else `null`. Compared
  * as drawn (ARE-7): a rise of exactly `passableRise` is a step.
  */
-export function levelsAcross(opening: string, a: Room | undefined, b: Room | undefined): BetweenLevels | null {
+export function levelsAcross(opening: string, a: Room | undefined, b: Room | undefined, at: Vec2 | null = null): BetweenLevels | null {
   if (a === undefined || b === undefined) return null
   if (a.use === 'stair' || b.use === 'stair') return null
-  const [lower, upper] = roomFloorOffset(a) <= roomFloorOffset(b) ? [a, b] : [b, a]
-  const rise = roomFloorOffset(upper) - roomFloorOffset(lower)
+  // LVL-53: a sloping floor's level at the door's middle, when it is known.
+  const levelOf = (room: Room): number => (at === null ? roomFloorOffset(room) : roomFloorLevelAt(room, at))
+  const [lower, upper] = levelOf(a) <= levelOf(b) ? [a, b] : [b, a]
+  const rise = levelOf(upper) - levelOf(lower)
   if (!overFigure(rise, limit('passableRise'), 'm')) return null
-  return { opening, lower: lower.id, lowerAt: roomFloorOffset(lower), upper: upper.id, upperAt: roomFloorOffset(upper), rise }
+  return { opening, lower: lower.id, lowerAt: levelOf(lower), upper: upper.id, upperAt: levelOf(upper), rise }
 }
 
 /**
@@ -500,7 +503,7 @@ export function floorGraph(plan: FloorPlan, leftOut: ReadonlySet<string> = new S
     }
     // LVL-17: a door onto a floor much higher than its own is named, and is not a way through.
     const [left, right] = sides
-    const levels = left !== null && right !== null && left !== right ? levelsAcross(opening.id, roomsById.get(left), roomsById.get(right)) : null
+    const levels = left !== null && right !== null && left !== right ? levelsAcross(opening.id, roomsById.get(left), roomsById.get(right), openingMiddle(index, opening)) : null
     if (levels !== null) {
       betweenLevels.push(levels)
       continue

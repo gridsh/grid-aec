@@ -259,8 +259,9 @@ export function groundControls(plan: FloorPlan): GroundControl[] {
 /**
  * The gradient that fits the levels best: the least-squares solution of the plane through their
  * mean, the shortest one where they leave it open (levels along one line, or at one point).
+ * LVL-53 reads it for a room's sloping floor too.
  */
-function fitGradient(points: readonly GroundControl[], mean: Vec2, level: number): Vec2 {
+export function fitGradient(points: readonly { readonly at: Vec2; readonly level: number }[], mean: Vec2, level: number): Vec2 {
   let sxx = 0
   let sxy = 0
   let syy = 0

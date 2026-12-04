@@ -513,6 +513,8 @@ export const CODES = {
   'room/offset-question': {},
   'room/rake-front': {},
   'room/rake-deep': {},
+  'room/spot-off-plane': {},
+  'room/spot-outside': {},
   // --- Stairs (LVL-3) --------------------------------------------------------------------------
   'stair/unknown-floor': {},
   'stair/same-floor': {},

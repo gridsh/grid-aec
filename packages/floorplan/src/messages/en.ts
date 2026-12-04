@@ -292,6 +292,10 @@ export const en = {
   'issue.room/offset-question.below': 'below',
   'issue.room/offset-question.ceiling': 'which reaches the {storey} m its floor {floor} states it is high',
   'issue.room/offset-question.far': 'and Grid asks about a room set more than {limit} m off its storey',
+  'issue.room/spot-off-plane':
+    'The spot levels on room {room}\'s floor lie on no one even plane: Grid takes the plane that fits them best, and spot {spot} is {off} mm off it. Check the levels, or split the room where the floor bends.',
+  'issue.room/spot-outside':
+    'Spot level {spot} on room {room}\'s floor, at {x}, {y}, stands outside the room: Grid fits its floor through it all the same. Move it inside, or onto the room it belongs to.',
   'issue.room/rake-front':
     'Room {room} states a raked floor along {wall}, which is not one of its walls, so its rows are not drawn. Name a wall of the room as the rake\'s front: the rows run along it, the first nearest it.',
   'issue.room/rake-deep':
@@ -1509,6 +1513,12 @@ export const en = {
   'line.room/offset-question.says': '{label} stands far above or below its storey\'s floor',
   'line.room/offset-question.needed': 'a room\'s step within what a storey holds, or a floor of its own',
   'line.room/offset-question.fix': 'If it is meant, leave it. If the room is a level of its own, give it its own floor with its elevation.',
+  'line.room/spot-off-plane.says': '{label} has spot levels that lie on no one plane',
+  'line.room/spot-off-plane.needed': 'spot levels on one even plane, the floor Grid reads',
+  'line.room/spot-off-plane.fix': 'Check the levels against the survey, or split the room where its floor bends.',
+  'line.room/spot-outside.says': '{label} has a spot level outside the room',
+  'line.room/spot-outside.needed': 'every spot level on the room\'s own floor',
+  'line.room/spot-outside.fix': 'Move the spot level inside the room, or give it to the room it stands in.',
   'line.room/rake-front.says': '{label} states a raked floor along a wall that is not its own',
   'line.room/rake-front.needed': 'the id of one of the room\'s walls as the rake\'s front',
   'line.room/rake-front.fix': 'Set the rake\'s front to one of the room\'s walls with grid_set, the wall the rows run along.',
@@ -3181,6 +3191,8 @@ export const en = {
   'describe.room': '{room}: {size}, {area} m², at {at}.',
   'describe.room.level': ' Its floor is at {level} m and it is {height} m high to its ceiling.',
   'describe.room.slope': ' Its ceiling slopes from {lowest} m to {highest} m over its floor.',
+  'describe.room.fall': ' Its floor falls {fall} mm across it{heights}.',
+  'describe.room.fall.heights': ', under a level ceiling {least} to {most} m above it',
   'describe.room.steps': ' Its floor is {steps}.',
   'describe.room.step.below': '{drop} mm below {room}\'s',
   'describe.room.step.above': '{drop} mm above {room}\'s',

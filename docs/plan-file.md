@@ -10,6 +10,7 @@ section explains. Rooms text, the main way to write a plan, is in
 - [What kind of building it is, and what each room is for](#what-kind-of-building-it-is-and-what-each-room-is-for): `plan/not-checked-sizes-for-building`, `plan/not-checked-escapes-for-building`, `floor/not-checked-sizes-for-building`, `floor/not-checked-escapes-for-building`, `plan/unknown-use`
 - [Floor levels and heights](#floor-levels-and-heights): `plan/level-gap`, `plan/same-level`, `floor/empty-top`, `wall/above-storey`, `floor/wall-heights-differ`, `floor/height-past-next`, `floor/size-question`, `wall/same-space`, `wall/unknown-floor`, `room/unknown-floor`
 - [A step inside a floor](#a-step-inside-a-floor): `room/offset-question`
+- [A sloping floor](#a-sloping-floor): `room/spot-off-plane`, `room/spot-outside`
 - [A raked floor, in rows](#a-raked-floor-in-rows): `room/rake-front`, `room/rake-deep`
 - [Walls through floors, and floors that line up](#walls-through-floors-and-floors-that-line-up): `wall/through-floor`, `room/cross-floor`, `floor/out-of-line`, `floor/set-back`, `floor/split-level`, `floor/gap-under-slab`, `floor/walls-past-floor`, `floor/slab-in-storey`, `room/stair-shifted`, `room/lift-shifted`, `room/shaft-out-of-line`, `opening/floor-not-on-wall`
 - [Stairs that join two floors](#stairs-that-join-two-floors): `stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`, `stair/too-few-risers`, `stair/duplicate-id`, `stair/end-in-no-room`, `stair/arc-ends-apart`, `stair/arc-too-tight`, `stair/going-short`, `stair/headroom-short`, `stair/steps-off-stride`, `stair/crosses-wall`, `stair/outside-rooms`, `room/stair-out-of-line`, `room/lift-out-of-line`, `floor/no-stair`
@@ -375,6 +376,32 @@ display. `grid describe` says the step on both rooms' lines ("Its floor is 150 m
 file, the room's floor and space stand at its own level, and a raised room is solid down to the
 storey's floor. A room set more than 1.5 m off its storey, or raised to the height its floor
 states, is asked about (`room/offset-question`): so far off, it is more likely a floor of its own.
+
+## A sloping floor
+
+A room's floor may slope a little: a wet room falling to its drain, an old floor that has
+settled, a fall to a door onto a terrace. The room states spot levels on its floor,
+`spotLevels`, two or more, each a point of the plan and its level in metres above (positive) or
+below (negative) the room's own floor level, its storey's floor and any `floorOffset`.
+
+```json
+{ "id": "shower", "name": "Shower room", "boundary": ["s", "x", "n", "w"],
+  "spotLevels": [{ "at": [1.45, 1.45], "level": 0, "label": "door" }, { "at": [0.5, 1], "level": -0.04 }, { "at": [0.5, 2], "level": -0.04 }] }
+```
+
+Grid takes the one even plane that fits the spots best; spots along one line leave the floor
+level across that line. The floor's level at each door or doorless opening is the plane's at the
+middle of the way through, so a floor that falls away from a door at its neighbour's level has no
+step there, and the access measure counts none; where the two floors do differ at the door, the
+step is drawn and counted as in [A step inside a floor](#a-step-inside-a-floor). The ceiling is
+not moved: it stays level at the room's floor level and its height, so the room is lower over the
+highest part of its floor, and `grid describe` says the fall and the height under the ceiling at
+both ends ("Its floor falls 40 mm across it, under a level ceiling 2.36 to 2.4 m above it.";
+`fall:0.04` for an agent). Spots that lie on no one plane by more than 5 mm (`sameFloorLevel`)
+are said with the furthest one (`room/spot-off-plane`); a spot outside the room's outline is said
+too (`room/spot-outside`), and one on its edge, at a door, is inside. The 2D and 3D pictures draw
+the floor at the room's own level; rooms text does not write spot levels yet, so they are set on
+the plan file (`grid_set`).
 
 ## A raked floor, in rows
 

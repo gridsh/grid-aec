@@ -304,6 +304,10 @@ export const es: Messages = {
   'issue.room/offset-question.below': 'por debajo',
   'issue.room/offset-question.ceiling': 'con lo que llega a los {storey} m de altura que indica su planta {floor}',
   'issue.room/offset-question.far': 'y Grid pregunta por las estancias situadas a más de {limit} m de su planta',
+  'issue.room/spot-off-plane':
+    'Las cotas del suelo de la estancia {room} no están en un mismo plano: Grid toma el plano que mejor se ajusta a ellas, y la cota {spot} queda a {off} mm de él. Revise las cotas, o divida la estancia donde el suelo cambia de pendiente.',
+  'issue.room/spot-outside':
+    'La cota {spot} del suelo de la estancia {room}, en {x}, {y}, está fuera de la estancia: Grid ajusta su suelo con ella de todos modos. Muévala dentro, o a la estancia a la que pertenece.',
   'issue.room/rake-front':
     'La estancia {room} indica un suelo escalonado a lo largo de {wall}, que no es uno de sus muros, así que sus filas no se dibujan. Indique como frente del escalonado un muro de la estancia: las filas corren a lo largo de él, la primera la más cercana.',
   'issue.room/rake-deep':
@@ -1517,6 +1521,12 @@ export const es: Messages = {
   'line.room/offset-question.says': '{label} está muy por encima o por debajo del suelo de su planta',
   'line.room/offset-question.needed': 'un desnivel de la estancia dentro de lo que cabe en una planta, o una planta propia',
   'line.room/offset-question.fix': 'Si es lo que se quería, déjelo. Si la estancia es un nivel propio, dele su propia planta con su cota.',
+  'line.room/spot-off-plane.says': '{label} tiene cotas que no están en un mismo plano',
+  'line.room/spot-off-plane.needed': 'cotas en un mismo plano, el suelo que lee Grid',
+  'line.room/spot-off-plane.fix': 'Revise las cotas con el levantamiento, o divida la estancia donde su suelo cambia de pendiente.',
+  'line.room/spot-outside.says': '{label} tiene una cota fuera de la estancia',
+  'line.room/spot-outside.needed': 'todas las cotas sobre el suelo de la propia estancia',
+  'line.room/spot-outside.fix': 'Mueva la cota dentro de la estancia, o désela a la estancia en la que está.',
   'line.room/rake-front.says': '{label} indica un suelo escalonado a lo largo de un muro que no es suyo',
   'line.room/rake-front.needed': 'el id de uno de los muros de la estancia como frente del escalonado',
   'line.room/rake-front.fix': 'Indique con grid_set como frente del escalonado uno de los muros de la estancia, el muro a lo largo del cual corren las filas.',
@@ -3180,6 +3190,8 @@ export const es: Messages = {
   'describe.room': '{room}: {size}, {area} m², en {at}.',
   'describe.room.level': ' Su suelo está a {level} m y mide {height} m de alto hasta el techo.',
   'describe.room.slope': ' Su techo es inclinado, de {lowest} m a {highest} m sobre el suelo.',
+  'describe.room.fall': ' Su suelo cae {fall} mm de un lado a otro{heights}.',
+  'describe.room.fall.heights': ', bajo un techo horizontal a entre {least} y {most} m',
   'describe.room.steps': ' Su suelo está {steps}.',
   'describe.room.step.below': 'a {drop} mm por debajo del de {room}',
   'describe.room.step.above': 'a {drop} mm por encima del de {room}',

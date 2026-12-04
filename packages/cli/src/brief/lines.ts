@@ -15,7 +15,7 @@
  *
  * Pure: a plan and a brief in, lines out. Nothing here reads a file.
  */
-import { defaultFloor, floorElevations, floorJoins, planLifts, liftsOfPlan, floorOf, groundLevel, MEASURES, planBayCounts, outdoorRoofed, planBeams, planFloors, planForFloor, planSteps, roomFloorOffset, roomSoffit, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { defaultFloor, floorElevations, floorJoins, planLifts, liftsOfPlan, floorOf, groundLevel, MEASURES, planBayCounts, outdoorRoofed, planBeams, planFloors, planForFloor, planSteps, roomFloorOffset, roomSoffit, openingFloorLevel, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import { firmBriefLine } from '../firm/pointer'
 import { lettableFigures } from '../quantities/lettable'
 import { roomGroupValue } from '../quantities/roomGroups'
@@ -1004,7 +1004,7 @@ function figureWishLines(c: Context, wish: FigureWish): BriefLine[] {
         const door = c.plan.openings.find((o) => o.id === e.via)
         const own = door === undefined ? null : ground.doorGround(entrance.floor, door)
         if (!ground.stated && own?.from !== 'stated') continue
-        const above = (own !== null && own.from !== 'front' ? own.height : (ground.above.get(entrance.floor) ?? 0)) + (room === undefined ? 0 : roomFloorOffset(room))
+        const above = (own !== null && own.from !== 'front' ? own.height : (ground.above.get(entrance.floor) ?? 0)) + (room === undefined ? 0 : door === undefined ? roomFloorOffset(room) : openingFloorLevel(c.plan, room, door))
         if (Math.abs(above) <= wish.value + eps) continue
         miss(`${c.survey.facts.openings.get(e.via)?.type ?? 'door'} ${q(e.via)} step ${asked}, drawn ${n2(Math.abs(above))} m ${above > 0 ? 'up' : 'down'} from the ground outside to the floor inside.`, Math.abs(above), { kind: 'opening', id: e.via })
       }

@@ -1046,7 +1046,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-73: fourteen more, an item's run, its legs, units, worktop, plinth and cornice.
   // ARE-130: one more, a site thing's piles.
   // CNT-77: six more, a deck's figures, its joists, posts and steps' side and width.
-  'packages/floorplan/src/types/planDescriptions.ts': [599, 'agent'],
+  // LVL-53: four more, a room's spot levels, their point, level and label.
+  'packages/floorplan/src/types/planDescriptions.ts': [603, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

@@ -36,6 +36,7 @@ import {
   planInState,
   roomArea,
   roomFloorOffset,
+  roomFloorRange,
   roomStepPairs,
   planSteps,
   roomZones,
@@ -117,6 +118,12 @@ export interface RoomFacts {
    * this room's floor stands above it (negative: below), in metres.
    */
   readonly steps?: readonly { readonly room: string; readonly by: number }[]
+  /**
+   * LVL-53, only on a room whose floor slopes by its spot levels: how far it falls across the room,
+   * in metres, and its least and most height under its level ceiling (null when its storey's
+   * height is not known).
+   */
+  readonly fall?: { readonly by: number; readonly least: number | null; readonly most: number | null }
 }
 
 /** How far an opening's edge is from the inside corner at one end of the room's side. */
@@ -584,6 +591,15 @@ function floorFacts(plan: FloorPlan, floor: Floor, named: boolean): FloorFacts {
     return found === null ? {} : { slope: { lowest: found.lowest, highest: found.highest } }
   }
 
+  // LVL-53: a sloping floor's fall, and the height under its level ceiling at its highest and lowest.
+  const fallOf = (room: FloorPlan['rooms'][number]): RoomFacts['fall'] | null => {
+    const range = roomFloorRange(room, index)
+    if (range === null) return null
+    const offset = roomFloorOffset(room)
+    const ceiling = stacked === undefined ? null : offset + (room.height ?? stacked.clearHeight - offset)
+    return { by: range.fall, least: ceiling === null ? null : ceiling - range.high, most: ceiling === null ? null : ceiling - range.low }
+  }
+
   // VEW-112: the rooms each room meets at a step, and how far above or below them it stands.
   const stepsOf = new Map<string, { room: string; by: number }[]>()
   for (const pair of roomStepPairs(planSteps(storey, index, leftOut.rooms))) {
@@ -596,6 +612,7 @@ function floorFacts(plan: FloorPlan, floor: Floor, named: boolean): FloorFacts {
     const of = zoneOf.get(room.id)
     const level = levelOf(room)
     const steps = stepsOf.get(room.id)
+    const fall = fallOf(room)
     return {
       id: room.id,
       name: room.name,
@@ -609,6 +626,7 @@ function floorFacts(plan: FloorPlan, floor: Floor, named: boolean): FloorFacts {
       ...(level === null ? {} : { level }),
       ...slopeOf(room),
       ...(steps === undefined ? {} : { steps }),
+      ...(fall === null ? {} : { fall }),
     }
   })
 
