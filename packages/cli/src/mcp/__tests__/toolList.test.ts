@@ -188,10 +188,10 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * (a kitchen run, grid_schedule's units and worktops) and CNT-74, merged one after another with CMD-139: every tool 300 more,
  * to 67,200 (measured 67,140), and edit 600 more, to 37,000 (measured 36,976); write (measured 10,262) and areas (measured
  * 8,578) fit.
- * CNT-78: MEASURE-ME
- * CNT-78: MEASURE-ME
+ * CNT-78: grid_change_type's room, side, wall and stretch take every tool to 67,300 (measured 67,278) and edit to 37,200
+ * (measured 37,115).
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 67_200, view: 12_700, areas: 8_600, write: 10_700, edit: 37_000 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 67_300, view: 12_700, areas: 8_600, write: 10_700, edit: 37_200 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {
