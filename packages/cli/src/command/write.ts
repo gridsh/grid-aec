@@ -485,6 +485,8 @@ export function writeRoomsIntoProject(project: Project, text: string, planFile: 
   if (types !== undefined) next['types'] = types
   // WRT-120: the build-up lines replace the file's build-ups; a text that writes none keeps the file's.
   if (plan.buildUps !== undefined) next['buildUps'] = plan.buildUps
+  // WRT-121: the colours lines replace the file's palettes; a text that writes none keeps the file's.
+  if (plan.palettes !== undefined) next['palettes'] = plan.palettes
   // CNT-4: the flats a text places (a unit that is a flat type) replace the file's; a text that
   // places none keeps the file's, as it keeps its opening patterns.
   if (plan.flats !== undefined) {

@@ -4171,6 +4171,13 @@ export const en = {
   'rooms.buildUp.noPart': "Line {line}: build-up '{id}' names {part} '{name}', which the plan does not have.",
   'rooms.buildUp.noPart.nearest': "Line {line}: build-up '{id}' names {part} '{name}', which the plan does not have; '{nearest}' is the nearest it has.",
   'rooms.buildUp.partTwice': "Line {line}: {part} '{name}' is named by build-up '{id}' and by '{other}'; a part has one build-up.",
+  // WRT-121: a plan's own colours for a field, written in rooms text (`rooms/palettes.ts`).
+  'rooms.palette.usage': 'Line {line}: write {form}: the field, then each value and its colour as a hex code, parted by commas.',
+  'rooms.palette.value': "Line {line}: '{words}' is no value and colour: <value> <colour>, the colour a hex code in quotes (\"#c0392b\") or without its # (c0392b).",
+  'rooms.palette.valueTwice': "Line {line}: the colours for '{field}' name '{value}' twice; a value has one colour.",
+  'rooms.palette.schema': "Line {line}: the colours for '{field}' would not be read: {why}.",
+  'rooms.palette.twice': "Line {line}: the colours for '{field}' are written on line {first} too; a field has one colours line.",
+  'rooms.palette.most': 'Line {line}: a plan keeps colours for {most} fields at most.',
   // WRT-107: what needs to be accessible, written in rooms text (`rooms/accessible.ts`).
   'rooms.accessible.atLine': 'Line {line}: {said}',
   'rooms.accessible.usage': "write {form} for rooms that need to be accessible, or {route} for a way that does, from the entrance when no room is named; or accessible at the end of a room line.",

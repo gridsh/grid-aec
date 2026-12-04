@@ -82,7 +82,7 @@ function layersTail(line: string): string | null {
 }
 
 /** The layers' words, parted at each comma written outside quotes and followed by a space or the end (a decimal comma has none). */
-function layerPieces(tail: string): string[] {
+export function layerPieces(tail: string): string[] {
   const pieces: string[] = []
   let quote: string | null = null
   let piece = ''
