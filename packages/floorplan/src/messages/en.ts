@@ -1780,6 +1780,8 @@ export const en = {
   'brief.scope.noWay': "{what} for {way}: Grid finds no way along it on one floor, so its doors and rooms are not measured.",
   'brief.inner.with': "with {rooms} inside it",
   'brief.total': "{what} net area together {word} {asked}, drawn {drawn} m² in {count} rooms{rooms}",
+  // LVL-54: a count of lifts is a count of lifts, however many floors each one's rooms are drawn on.
+  'brief.lifts.once': ', each lift counted once: {rooms} lift rooms on floor after floor make {lifts}',
   'brief.total.unmeasured': "{count} of them can't be measured and add nothing: grid_check says why.",
   'brief.diameter': "{room} diameter {word} {asked}, drawn {drawn} m, the widest circle it holds.",
   'brief.diameter.open': "{room} diameter {word} {asked} m, but the room has no outline to measure: grid_check says why.",
@@ -2998,6 +3000,9 @@ export const en = {
   'describe.stairs.stair': '{name} from {lower} up to {upper}, {risers} risers of {rise} m, going {going} m, {width} m wide',
   'describe.stairs.rooms': 'the stair rooms lie one over the other from {from} to {to}',
   'describe.stairs.lift': 'the lift shaft runs from {from} to {to}',
+  // LVL-54: each lift once, by name, however many floors its rooms are drawn on.
+  'describe.stairs.liftNamed': 'the lift {name} runs from {from} to {to}',
+  'describe.stairs.inclinedLift': 'the inclined lift {name} runs on its slope from {lower} up to {upper}',
   'describe.stairs.apart.stair': 'the stair rooms on {a} and {b} do not line up',
   'describe.stairs.apart.lift': 'the lift shafts on {a} and {b} do not line up',
   'describe.stairs.serves.stair': 'the stair {name} serves {places}',

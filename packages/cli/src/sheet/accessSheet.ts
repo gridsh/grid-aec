@@ -146,12 +146,14 @@ export function accessBodies(loaded: LoadedPlan, name: string, w: Words, read: A
     const lifts = way.lifts.map((ride) => ride.car === null
       ? w.say('sheet.access.step.lift', { id: ride.board.room })
       : w.say('sheet.access.step.liftCar', { id: ride.board.room, width: units.length(ride.car.width), depth: units.length(ride.car.depth), door: ride.car.door === undefined ? '' : w.say('sheet.access.step.liftDoor', { door: units.length(ride.car.door) }) }))
+    // LVL-54: and each inclined lift, a stair kind the way rides.
+    const inclined = way.joins.filter((j) => j.lift === true).map((j) => w.say('sheet.access.step.lift', { id: j.via }))
     const stepText = way.steps.length === 0
       ? w.say('sheet.access.way.noStep')
       : w.say(way.steps.length === 1 ? 'sheet.access.way.steps.one' : 'sheet.access.way.steps.many', { count: way.steps.length, steps: join(way.steps.map(stepWords)) })
     return {
       name: head,
-      detail: join([vias.length === 0 ? w.say('sheet.access.way.already') : w.say('sheet.access.way.through', { doors: join(vias) }), stepText, ...lifts]),
+      detail: join([vias.length === 0 ? w.say('sheet.access.way.already') : w.say('sheet.access.way.through', { doors: join(vias) }), stepText, ...lifts, ...inclined]),
       area: way.narrowest === null ? DASH : units.length(way.narrowest.clear),
     }
   }

@@ -39,7 +39,10 @@ import { planRamps, rampWalkable, type RampLayout } from './parking'
 import { brokenOnFloor } from './validate'
 import { floorsUnder } from './halves'
 
-/** What joins two floors: a stair the plan states, rooms used as a stair, a lift shaft, or (CMD-107) a ramp people walk. */
+/**
+ * What joins two floors: a stair the plan states, rooms used as a stair, a lift shaft, or (CMD-107) a ramp people walk. LVL-54:
+ * `isWayOut` says whether a join may be taken on the way out: no lift is.
+ */
 export type JoinKind = 'stair' | 'stair-room' | 'lift' | 'ramp'
 
 export interface FloorJoin {
@@ -49,6 +52,16 @@ export interface FloorJoin {
   /** The room at each end, and its floor: the lower floor's first. */
   readonly lower: { readonly floor: string; readonly room: string }
   readonly upper: { readonly floor: string; readonly room: string }
+  /**
+   * LVL-54: on a stated stair that is a lift (an inclined lift, `isLiftKind`): it joins its floors
+   * as a lift does, never as a way out. Absent on every other join.
+   */
+  readonly lift?: true
+}
+
+/** LVL-54: whether a join may be taken on the way out: a lift shaft and an inclined lift never are. */
+export function isWayOut(join: Pick<FloorJoin, 'kind' | 'lift'>): boolean {
+  return join.kind !== 'lift' && join.lift !== true
 }
 
 /** Rooms used as a stair (or a lift) on two neighbouring levels, none over one on the other. */
@@ -217,7 +230,9 @@ export function floorJoins(plan: FloorPlan, outlines: OutlinesByFloor = roomOutl
       kind: 'stair',
       via: stair.id,
       lower: { floor: stair.lower.floor, room: stair.lower.room },
-      upper: { floor: stair.upper.floor, room: stair.upper.room }
+      upper: { floor: stair.upper.floor, room: stair.upper.room },
+      // LVL-54: an inclined lift is a lift (`isLiftKind` in `lifts.ts`, which reads this module).
+      ...(stair.kind === 'inclined-lift' ? { lift: true as const } : {})
     })
   }
 

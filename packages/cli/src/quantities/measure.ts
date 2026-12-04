@@ -15,6 +15,7 @@ import {
   cross,
   dot,
   floorJoins,
+  isWayOut,
   floorOf,
   groundLevel,
   indexPlan,
@@ -375,8 +376,8 @@ function waysAcrossFloors(survey: Survey, from: string, to: string, ends: { read
     const found = stairJoins(survey.plan, lifts)
     const off = [...new Set(found.joins.filter((j) => j.lower.floor === fromFloor || j.upper.floor === fromFloor).map((j) => j.via))].sort()
     const kindOf = (via: string): RouteStep['type'] => {
-      const kind = found.joins.find((j) => j.via === via)?.kind
-      return kind === 'lift' ? 'lift' : kind === 'ramp' ? 'ramp' : 'stair'
+      const j = found.joins.find((one) => one.via === via)
+      return j !== undefined && !isWayOut(j) ? 'lift' : j?.kind === 'ramp' ? 'ramp' : 'stair'
     }
     const leaves = new Map<Route, { via: string; type: RouteStep['type'] }>()
     for (const via of off) {
@@ -473,7 +474,7 @@ function routeSearch(survey: Survey, from: string, to: string, acrossFloors: boo
   const steps: RouteStep[] = []
   const stairWidth = new Map(found.stairs.map((s) => [s.id, s.width] as const))
   const rampWidth = new Map(found.ramps.map((r) => [r.id, r.width] as const))
-  const lift = new Set(found.joins.filter((j) => j.kind === 'lift').map((j) => j.via))
+  const lift = new Set(found.joins.filter((j) => !isWayOut(j)).map((j) => j.via))
   const rampSlope = new Map(found.ramps.map((r) => [r.id, r.slope] as const))
   for (let at = goalKey; at !== key({ floor: fromFloor, room: from });) {
     const prev = back.get(at)!
@@ -546,7 +547,8 @@ export function stairJoins(plan: FloorPlan, lifts = false): Joins {
   }
   if (outlines.size < 2) return { joins: [], stairs: [], ramps: [] }
   const found = floorJoins(plan, outlines, (slice) => leftOutOn.get(wholePlan(slice).floor ?? '') ?? new Set())
-  return { joins: lifts ? found.joins : found.joins.filter((j) => j.kind !== 'lift'), stairs: found.stairs, ramps: found.ramps }
+  // LVL-54: an inclined lift is a lift: taken only with the lifts.
+  return { joins: lifts ? found.joins : found.joins.filter(isWayOut), stairs: found.stairs, ramps: found.ramps }
 }
 
 /** Where each stair on a route is met in the rooms at its ends, and how long it is on plan. */

@@ -23,6 +23,8 @@ import {
   dot,
   floorElevations,
   floorJoins,
+  isWayOut,
+  liftsOfPlan,
   floorOf,
   servedBy,
   hasWallsThrough,
@@ -52,7 +54,7 @@ import {
   type Vec2,
   type Wall,
 } from '@ongrid/floorplan/geometry'
-import { DEFAULT_FLOOR_ID, heightByDefault, WALL_DEFAULTS, type BuildingType, type OutdoorKind, type RoomUse } from '@ongrid/floorplan/types/floorplan'
+import { DEFAULT_FLOOR_ID, heightByDefault, WALL_DEFAULTS, type BuildingType, type OutdoorKind, type RoomUse, type StairKind } from '@ongrid/floorplan/types/floorplan'
 import { outdoorKind } from '@ongrid/floorplan/geometry/outdoor'
 import { statedClearHeights, type StatedClearHeight } from '@ongrid/floorplan/geometry/clearHeight'
 import { drawable } from '@ongrid/floorplan/geometry/rules/check'
@@ -299,6 +301,8 @@ export interface WorkFacts {
 export interface StairFacts {
   readonly id: string
   readonly name: string
+  /** LVL-35, LVL-54: what it is, as the plan states it: a stair when it states none. */
+  readonly kind: StairKind
   readonly lower: string
   readonly upper: string
   readonly risers: number
@@ -314,6 +318,11 @@ export interface Connections {
   /** Pairs of floors whose rooms used as a stair (or a lift) lie one over the other, lower first. */
   readonly stairRooms: readonly (readonly [string, string])[]
   readonly lifts: readonly (readonly [string, string])[]
+  /**
+   * LVL-54: the plan's lifts (`liftsOfPlan`): each stack of lift rooms once, however many floors it
+   * serves, and each inclined lift, with its name and its floors, lowest first.
+   */
+  readonly liftList: readonly LiftFacts[]
   /** Pairs of floors whose stair rooms (or shafts) do not line up, lower first. */
   readonly outOfLine: readonly { readonly kind: 'stair' | 'lift'; readonly floors: readonly [string, string] }[]
   /** Floors with rooms that no stair, stated or drawn as a room, joins to another floor. */
@@ -322,9 +331,16 @@ export interface Connections {
   readonly served: readonly Served[]
 }
 
+export interface LiftFacts {
+  readonly id: string
+  readonly name: string
+  readonly kind: 'shaft' | 'inclined'
+  readonly floors: readonly string[]
+}
+
 /** How the floors are joined, from the one answer the way-out check reads (`floorJoins`). */
 function connectionsOf(plan: FloorPlan, floors: readonly FloorFacts[]): Connections {
-  const empty: Connections = { stairs: [], stairRooms: [], lifts: [], outOfLine: [], unjoined: [], served: servedBy(plan) }
+  const empty: Connections = { stairs: [], stairRooms: [], lifts: [], liftList: [], outOfLine: [], unjoined: [], served: servedBy(plan) }
   if (floors.length < 2) return empty
   const found = floorJoins(plan)
   const pairs = (kind: 'stair-room' | 'lift'): [string, string][] => {
@@ -332,11 +348,12 @@ function connectionsOf(plan: FloorPlan, floors: readonly FloorFacts[]): Connecti
     for (const join of found.joins) if (join.kind === kind) seen.set(`${join.lower.floor}|${join.upper.floor}`, [join.lower.floor, join.upper.floor])
     return [...seen.values()]
   }
-  const joined = new Set(found.joins.filter((j) => j.kind !== 'lift').flatMap((j) => [j.lower.floor, j.upper.floor]))
+  const joined = new Set(found.joins.filter(isWayOut).flatMap((j) => [j.lower.floor, j.upper.floor]))
   return {
     stairs: found.stairs.map((stair) => ({
       id: stair.id,
       name: stair.name,
+      kind: stair.kind,
       lower: stair.lower.floor,
       upper: stair.upper.floor,
       risers: stair.risers,
@@ -347,6 +364,7 @@ function connectionsOf(plan: FloorPlan, floors: readonly FloorFacts[]): Connecti
     })),
     stairRooms: pairs('stair-room'),
     lifts: pairs('lift'),
+    liftList: liftsOfPlan(plan, found).map(({ id, name, kind, floors }) => ({ id, name, kind, floors })),
     outOfLine: found.outOfLine.map((out) => ({ kind: out.kind, floors: [out.lower[0]!.floor, out.upper[0]!.floor] as const })),
     unjoined: floors.filter((floor) => floor.rooms.length > 0 && !joined.has(floor.id)).map((floor) => floor.id),
     served: empty.served,

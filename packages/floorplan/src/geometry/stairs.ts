@@ -110,7 +110,7 @@ export interface StairEnd {
 export interface StairLayout {
   readonly id: string
   readonly name: string
-  /** LVL-35: a stair, a ladder or an escalator, as the plan states it; a stair when it states none. */
+  /** LVL-35: a stair, a ladder or an escalator (LVL-54: or an inclined lift or a stair-lift), as the plan states it; a stair when it states none. */
   readonly kind: StairKind
   /** As stated: the floor the walking line starts on, and the one it ends on. */
   readonly from: string
@@ -612,7 +612,8 @@ export function planStairs(plan: FloorPlan, broken: BrokenOnFloor): PlanStairs {
     if (layout === null) continue
     laidOut.push(layout)
     // A ladder's rungs and an escalator's steps are not treads to walk: only a stair is asked.
-    if (layout.kind === 'stair' && layout.going < limit('stairGoingLeast')) {
+    // LVL-54: a stair-lift's treads are walked, so it is asked as a stair is.
+    if ((layout.kind === 'stair' || layout.kind === 'stair-lift') && layout.going < limit('stairGoingLeast')) {
       problems.push(
         problem(stair.id, 'stair/going-short', 'warning', said('issue.stair/going-short', { stair: idName(stair.id), going: num(metresText(layout.going)), least: num(metresText(limit('stairGoingLeast'))) }))
       )

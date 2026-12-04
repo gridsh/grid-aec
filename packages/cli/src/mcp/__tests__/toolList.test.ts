@@ -184,6 +184,7 @@ const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 66_900, vie
  * CNT-70 (grid_add_item's lights, every_room and rooms), CMD-96 (grid_areas' furniture and takenOff), CMD-97 (area ranges),
  * WRT-120 and LVL-57, merged together on top of the 66,800 above: every tool 100 more, to 66,900 (measured 66,840), and edit
  * 100 more, to 36,300 (measured 36,269); areas fits (measured 8,553).
+ * batch-20: MEASURE-ME
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {

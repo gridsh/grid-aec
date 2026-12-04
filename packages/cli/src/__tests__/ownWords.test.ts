@@ -951,7 +951,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-95: four more, what describeGroupLeast and describeCentreEven decide.
   // CMD-93: two more, what cutPieceShortest decides.
   // LVL-57: one more, what ceilingSlopeSpread decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [747, 'developer'],
+  // LVL-54: three more, what inclinedLiftTrack decides.
+  'packages/floorplan/src/geometry/tolerances.ts': [750, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

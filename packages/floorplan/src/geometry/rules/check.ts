@@ -18,7 +18,7 @@ import { metresText } from '../rounding'
 import { LIMITS, RULES } from './catalogue'
 import { floorGraph, roomOutlines } from './graph'
 import type { FloorGraph } from './graph'
-import { floorJoins } from '../floorJoins'
+import { floorJoins, isWayOut } from '../floorJoins'
 import { shaftsOffLine } from '../shafts'
 import { floorsWithNoStair } from './noStair'
 import { flatOfRoom, planFlats } from '../flats'
@@ -677,7 +677,7 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
   // lined up, never taken as a way out.
   const joins = floorJoins(plan, outlines, (slice) => leftOutOn.get(wholePlan(slice).floor ?? '') ?? new Set())
   const stairLinks: StairLink[] = joins.joins
-    .filter((j) => j.kind !== 'lift')
+    .filter(isWayOut)
     .map((j) => ({ ends: [j.lower, j.upper] as const, via: j.via }))
   const joined = new Set(stairLinks.flatMap((l) => l.ends.map((e) => at(e.floor, e.room))))
 

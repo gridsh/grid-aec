@@ -247,7 +247,8 @@ export function stairBlocks(stair: StairLayout, floorLevel: number): SceneStair 
       // Left to right across the flight, looking up it: counter-clockwise is right, up, left, down.
       const top = base + (flight.risersBelow + k + 1) * stair.riserHeight
       // LVL-35: a ladder's rung is a bar at its height, an escalator's step stands on its truss.
-      const bottom = stair.kind === 'stair' ? base : Math.max(base, top - flightWaist(stair))
+      // LVL-54: a stair-lift's treads are a stair's; an inclined lift's pieces stand on its track.
+      const bottom = stair.kind === 'stair' || stair.kind === 'stair-lift' ? base : Math.max(base, top - flightWaist(stair))
       blocks.push({ outline: [b, d, c, a], bottom, top })
     }
   }

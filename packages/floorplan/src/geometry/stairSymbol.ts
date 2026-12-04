@@ -17,6 +17,8 @@
  * walking line, and its edges are traced along their arcs, seen below the cut and dashed above.
  * A ladder is drawn as its stiles and rungs and an escalator as its steps between its two
  * handrails, each with the arrow up it and no walking line: neither is walked up as a stair is.
+ * LVL-54: an inclined lift is drawn as its outline, its two rails and its car at its foot, with
+ * the arrow and no risers or walking line; a stair-lift as a stair with its rail along one side.
  *
  * Pure, and never throws.
  */
@@ -87,23 +89,54 @@ function cutAt(stair: StairLayout, height: number): { flight: number; along: num
 export function stairSymbol(stair: StairLayout, end: 'lower' | 'upper'): StairSymbol {
   const drawn = stairOwnSymbol(stair, end)
   if (stair.kind === 'stair') return drawn
-  const lines = drawn.lines.filter((line) => line.kind !== 'walk')
-  if (stair.kind === 'escalator') {
-    // Its handrails, a share of its width in from each side, along every straight flight.
-    for (const flight of stair.flights) {
-      const first = flight.riserLines[0]
-      const last = flight.riserLines[flight.riserLines.length - 1]
-      if (first === undefined || last === undefined || flight.curve !== undefined) continue
-      for (const t of [HANDRAIL_INSET, 1 - HANDRAIL_INSET]) {
-        lines.push({ kind: 'outline', points: [lerp(first[0], first[1], t), lerp(last[0], last[1], t)], closed: false, above: false })
-      }
-    }
+  // LVL-54: a stair-lift is a stair with its rail along one side.
+  if (stair.kind === 'stair-lift') return { ...drawn, lines: [...drawn.lines, ...rails(stair, [RAIL_INSET])] }
+  // LVL-54: an inclined lift is its track and its car, with no treads to walk.
+  const lines = drawn.lines.filter((line) => line.kind !== 'walk' && (stair.kind !== 'inclined-lift' || line.kind !== 'riser'))
+  if (stair.kind === 'inclined-lift') {
+    lines.push(...rails(stair, [HANDRAIL_INSET, 1 - HANDRAIL_INSET]))
+    const car = carOutline(stair)
+    if (car !== null) lines.push({ kind: 'outline', points: car, closed: true, above: false })
   }
+  // An escalator's handrails, a share of its width in from each side, along every straight flight.
+  if (stair.kind === 'escalator') lines.push(...rails(stair, [HANDRAIL_INSET, 1 - HANDRAIL_INSET]))
   return { ...drawn, lines }
 }
 
 /** LVL-35: how far in from each side an escalator's handrails are drawn, as a share of its width. */
 const HANDRAIL_INSET = 1 / 8
+/** LVL-54: how far in from its side a stair-lift's rail is drawn, as a share of its width. */
+const RAIL_INSET = 1 / 10
+/** LVL-54: an inclined lift's car, drawn at its foot: as long as this share of its width, at most half its first flight. */
+const CAR_LENGTH = 3 / 4
+
+/** LVL-54: lines along every straight flight, each at a share of the width across it, from the first end of its riser lines. */
+function rails(stair: StairLayout, at: readonly number[]): StairSymbolLine[] {
+  const out: StairSymbolLine[] = []
+  for (const flight of stair.flights) {
+    const first = flight.riserLines[0]
+    const last = flight.riserLines[flight.riserLines.length - 1]
+    if (first === undefined || last === undefined || flight.curve !== undefined) continue
+    for (const t of at) out.push({ kind: 'outline', points: [lerp(first[0], first[1], t), lerp(last[0], last[1], t)], closed: false, above: false })
+  }
+  return out
+}
+
+/** LVL-54: an inclined lift's car, a box between its rails at the foot of its first straight flight. */
+function carOutline(stair: StairLayout): Vec2[] | null {
+  const flight = stair.flights[0]
+  const first = flight?.riserLines[0]
+  const last = flight?.riserLines[flight.riserLines.length - 1]
+  if (flight === undefined || first === undefined || last === undefined || flight.curve !== undefined) return null
+  const foot = lerp(first[0], first[1], 0.5)
+  const head = lerp(last[0], last[1], 0.5)
+  const stretch = distance(foot, head)
+  if (!(stretch > tolerance('noLength'))) return null
+  const along = scale(normalize(sub(head, foot)), Math.min(stair.width * CAR_LENGTH, stretch / 2))
+  const a = lerp(first[0], first[1], HANDRAIL_INSET)
+  const b = lerp(first[0], first[1], 1 - HANDRAIL_INSET)
+  return [a, b, add(b, along), add(a, along)]
+}
 
 /** The symbol of a stair as a stair of treads draws it, straight or curved. */
 function stairOwnSymbol(stair: StairLayout, end: 'lower' | 'upper'): StairSymbol {

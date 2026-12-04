@@ -2309,8 +2309,11 @@ export const StairArcSchema = z.object({
  * LVL-35: what a stair is: a `stair` of treads (unstated), a `ladder` of rungs, or an
  * `escalator`, moving steps on a truss. Each is laid out the same way and joins its floors for
  * routes; each has its own symbol, section and 3D, and only a stair is asked about its going.
+ * LVL-54: an `inclined-lift`, a car on a track up a slope, is a lift: drawn as its track and car,
+ * never a way out and never asked about its going; a `stair-lift` is a stair of treads with a
+ * chair on a rail along it, a stair in every other way.
  */
-export const STAIR_KINDS = ['stair', 'ladder', 'escalator'] as const
+export const STAIR_KINDS = ['stair', 'ladder', 'escalator', 'inclined-lift', 'stair-lift'] as const
 
 export const StairSchema = z.preprocess(withRunFromEnds, z.object({
   id: text('id'),

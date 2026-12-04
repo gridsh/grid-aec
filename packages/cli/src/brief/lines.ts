@@ -15,7 +15,7 @@
  *
  * Pure: a plan and a brief in, lines out. Nothing here reads a file.
  */
-import { defaultFloor, floorElevations, floorJoins, planLifts, floorOf, groundLevel, MEASURES, planBayCounts, outdoorRoofed, planBeams, planFloors, planForFloor, planSteps, roomFloorOffset, roomSoffit, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { defaultFloor, floorElevations, floorJoins, planLifts, liftsOfPlan, floorOf, groundLevel, MEASURES, planBayCounts, outdoorRoofed, planBeams, planFloors, planForFloor, planSteps, roomFloorOffset, roomSoffit, tolerance, wallPolygon, computeBounds, type FloorPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import { firmBriefLine } from '../firm/pointer'
 import { lettableFigures } from '../quantities/lettable'
 import { roomGroupValue } from '../quantities/roomGroups'
@@ -263,6 +263,26 @@ function innerRooms(c: Context, room: FloorPlan['rooms'][number]): FloorPlan['ro
   })
 }
 
+/**
+ * LVL-54: the lifts a count of lift rooms means (`liftsOfPlan`): each stack of lift rooms once, and
+ * the inclined lifts when the wish names no room, floor or fact. Null when the rooms are not all
+ * used as a lift.
+ */
+function liftCount(c: Context, wish: RoomWish, rooms: FloorPlan['rooms']): { count: number; names: string; once: string; rooms: FloorPlan['rooms'] } | null {
+  const lift = rooms.length > 0 ? rooms.every((room) => room.use === 'lift') : wish.use === 'lift'
+  if (!lift) return null
+  const meant = new Set(rooms.map((room) => key(floorOf(room), room.id)))
+  const whole = wish.name === null && wish.floor === null && wish.fact === null && wish.use === 'lift'
+  const lifts = liftsOfPlan(c.plan).filter((l) => (l.kind === 'inclined' ? whole : l.rooms.some((at) => meant.has(key(at.floor, at.room)))))
+  const byId = new Map(rooms.map((room) => [key(floorOf(room), room.id), room] as const))
+  // Each shaft by the lowest of its rooms the wish means.
+  const lowest = lifts.flatMap((l) => l.rooms.map((at) => byId.get(key(at.floor, at.room))).flatMap((room) => (room === undefined ? [] : [room])).slice(0, 1))
+  const shown = lifts.map((l) => l.name)
+  const names = shown.length === 0 ? '' : ` (${shown.slice(0, 12).join(', ')}${shown.length > 12 ? `, and ${shown.length - 12} more` : ''})`
+  const once = rooms.length > lifts.filter((l) => l.kind === 'shaft').length ? say('en', 'brief.lifts.once', { rooms: rooms.length, lifts: lifts.length }) : ''
+  return { count: lifts.length, names, once, rooms: lowest }
+}
+
 /** "about 30000", "at least 4.5", "4 to 6": a size asked, as written in the brief. */
 function sizeAsked(about: number | null, least: number | null, most: number | null): string {
   return about !== null ? asWritten(about) : least !== null && most !== null ? `${asWritten(least)} to ${asWritten(most)}` : least !== null ? `at least ${asWritten(least)}` : `at most ${asWritten(most!)}`
@@ -295,9 +315,13 @@ function roomWishLines(c: Context, wish: RoomWish): BriefLine[] {
     // ARE-33: a count asked as at least, at most, between or exactly, always in rooms and never in m².
     const least = wish.countAtLeast
     const most = wish.countAtMost
-    const holds = wish.count !== null ? named.length === wish.count : (least === null || named.length >= least) && (most === null || named.length <= most)
+    // LVL-54: lift rooms are counted as the lifts they make, however many floors each serves.
+    const lifts = liftCount(c, wish, all)
+    const n = lifts?.count ?? named.length
+    const holds = wish.count !== null ? n === wish.count : (least === null || n >= least) && (most === null || n <= most)
     const asked = wish.count !== null ? String(wish.count) : least !== null && most !== null ? `${least} to ${most}` : least !== null ? `at least ${least}` : `at most ${most}`
-    out.push(line(stateOf(holds, wish.level), wish, 'rooms', `${what}${taken}: ${word} ${asked}, drawn ${named.length}${counted(named)}${once}.`, { asked, drawn: String(named.length), unit: 'rooms', parts: named.map((r) => ({ kind: 'room', id: r.id })) }))
+    const tail = lifts === null ? `${counted(named)}${once}` : `${lifts.names}${lifts.once}`
+    out.push(line(stateOf(holds, wish.level), wish, 'rooms', `${what}${taken}: ${word} ${asked}, drawn ${n}${tail}.`, { asked, drawn: String(n), unit: 'rooms', parts: (lifts?.rooms ?? named).map((r) => ({ kind: 'room', id: r.id })) }))
   } else if ((!sized && !totalled && seated.length === 0 && !needs) || named.length === 0) {
     const holds = named.length > 0
     const drawn = holds ? `drawn${named.length > 1 ? ` ${named.length} times` : ''}` : 'not drawn'

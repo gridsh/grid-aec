@@ -28,6 +28,7 @@ import {
   type DoorwayClearance,
   floorElevations,
   floorJoins,
+  isWayOut,
   groundLevel,
   planLifts,
   limit,
@@ -246,7 +247,7 @@ export interface AccessWay {
   readonly found: boolean
   readonly legs: readonly WayLeg[]
   /** The stairs and lifts it goes between floors by. */
-  readonly joins: readonly { readonly kind: JoinKind; readonly via: string; readonly from: string; readonly to: string }[]
+  readonly joins: readonly { readonly kind: JoinKind; readonly via: string; readonly from: string; readonly to: string; readonly lift?: true }[]
   readonly steps: readonly WayStep[]
   /** The narrowest clear width of a door or opening on it, by id; null with none. */
   readonly narrowest: { readonly via: string; readonly clear: number } | null
@@ -385,7 +386,7 @@ function wayTo(c: WayContext, route: AccessRoute): AccessWay {
   // Between floors: by lifts alone if they reach, else by any stair or lift.
   let path: FloorJoin[] | null = []
   if (startFloor !== target.facts.floor) {
-    path = floorPath(c.joins.joins.filter((j) => j.kind === 'lift'), startFloor, target.facts.floor) ?? floorPath(c.joins.joins, startFloor, target.facts.floor)
+    path = floorPath(c.joins.joins.filter((j) => !isWayOut(j)), startFloor, target.facts.floor) ?? floorPath(c.joins.joins, startFloor, target.facts.floor)
     if (path === null) return none(`No stair or lift that Grid can see joins ${q(floorName(survey, startFloor))} to ${q(floorName(survey, target.facts.floor))}, so it cannot tell the way to ${q(roomCalled(target.facts))}.`)
   }
   const legs: WayLeg[] = []
@@ -434,7 +435,7 @@ function wayTo(c: WayContext, route: AccessRoute): AccessWay {
     })
     const join = path![li]
     if (join === undefined) return
-    if (join.kind === 'lift') return
+    if (!isWayOut(join)) return
     // CMD-107: a ramp people walk has no step; its slope is not judged here.
     if (join.kind === 'ramp') {
       const ramp = c.joins.ramps.find((r) => r.id === join.via)
@@ -457,7 +458,7 @@ function wayTo(c: WayContext, route: AccessRoute): AccessWay {
       if (clear !== null && (narrowest === null || clear < narrowest.clear)) narrowest = { via: v.via, clear }
     }
   }
-  const joins = path.map((j) => ({ kind: j.kind, via: j.via, from: j.lower.floor, to: j.upper.floor }))
+  const joins = path.map((j) => ({ kind: j.kind, via: j.via, from: j.lower.floor, to: j.upper.floor, ...(j.lift === true ? { lift: true as const } : {}) }))
   const landing = (via: string): { clear: number | null; doorless: boolean } => ({ clear: c.clear(via), doorless: survey.facts.openings.get(via)?.type === 'opening' })
   const lifts = liftRides(legs, path, c.shafts, landing, c.liftCar)
   return { from: route.from, to: route.to, entrance: startRoom === null ? (legs[0]?.vias[0]?.via ?? null) : null, found: true, legs, joins, steps, narrowest, cannotTell, lifts }
@@ -778,7 +779,7 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
     if (!w.found) return `${head}: ${w.cannotTell[0]}`
     const joinText = (j: AccessWay['joins'][number]): string => {
       const floors = `between ${q(floorName(survey, j.from))} and ${q(floorName(survey, j.to))}`
-      if (j.kind === 'stair') return `the stair ${q(j.via)} ${floors}`
+      if (j.kind === 'stair') return `${j.lift === true ? 'the inclined lift' : 'the stair'} ${q(j.via)} ${floors}`
       if (j.kind === 'ramp') return `the ramp ${q(j.via)} ${floors}`
       const [lower, upper] = j.via.split('|')
       return `${j.kind === 'lift' ? 'the lift' : 'the stair'} drawn as rooms ${q(lower ?? j.via)} and ${q(upper ?? j.via)}, ${floors}`
