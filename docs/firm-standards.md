@@ -8,6 +8,7 @@ plans, or needs to know what a `firm/` note in a check means.
 - [What the check says](#what-the-check-says)
 - [A file Grid cannot read](#a-file-grid-cannot-read)
 - [Skills a firm can own](#skills-a-firm-can-own)
+- [Where Grid points to the file](#where-grid-points-to-the-file)
 
 ## The file
 
@@ -69,8 +70,8 @@ A corridor's width, a doorway's clear width and a turning circle are the same nu
 `grid check`, and the access answer keeps its own figures, the person's and a confirmed code's.
 
 The room measures look at every room but zones, which are part of a room; `corridor_width` looks
-at the rooms used as `corridor` unless `uses` names others. Grid holds no desks or other
-furniture yet, so a standard about them cannot be measured.
+at the rooms used as `corridor` unless `uses` names others. No measure above is about desks or
+other furniture, so a standard about them cannot be measured.
 
 ## What the check says
 

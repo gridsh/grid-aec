@@ -664,6 +664,21 @@ A plan is refused when it is not JSON, not a JSON object, holds an unfinished gi
 does not fit the plan format at its top level (a version Grid does not read, a list of parts
 that is not a list).
 
+- In the record: `read: false`, and one `refused` line for each place the format refuses,
+  with the part it is in when its id can be read, the place (`walls[2].thickness`) and what
+  the format wants there. A refusal never repeats the text it found: that text is someone
+  else's.
+- `grid` commands: exit code 1 and one line on standard error that starts `grid: `. A wrong
+  command line is exit code 2.
+- The tool server: a refusal is a tool result marked as an error (`isError: true`) with one
+  line of text. That holds for every tool and every reason: arguments that are not an object,
+  an argument the tool does not take, a value out of range, a plan that is not there, a plan
+  the format refuses, a change that would break the drawing. JSON-RPC errors are kept for a
+  request that is malformed: text that is not JSON (-32700), JSON that is not a request
+  (-32600), a method the server does not have (-32601), a tool the server does not have and
+  bad parameters to the protocol itself (-32602), and a protocol version Grid does not speak
+  (-32022). `packages/cli/src/mcp/__tests__/contract.test.ts` holds the server to this.
+
 A fault inside a part refuses nothing (MSG-6). The plan is read part by part, with the
 format's own rules, and each wall, room, opening, floor and fixture that cannot be read as
 written gets a line by its id (or, with no id that can be read, its place) and its place in
@@ -689,21 +704,6 @@ the file:
   and otherwise the first in the order walls, rooms, openings, fixtures does. Two walls with one id are both left out (`plan/duplicate-id`): a room that
   names it could mean either. The lines name both parts, and `plan/id-clash` and
   `plan/duplicate-id` an id to rename one to.
-
-- In the record: `read: false`, and one `refused` line for each place the format refuses,
-  with the part it is in when its id can be read, the place (`walls[2].thickness`) and what
-  the format wants there. A refusal never repeats the text it found: that text is someone
-  else's.
-- `grid` commands: exit code 1 and one line on standard error that starts `grid: `. A wrong
-  command line is exit code 2.
-- The tool server: a refusal is a tool result marked as an error (`isError: true`) with one
-  line of text. That holds for every tool and every reason: arguments that are not an object,
-  an argument the tool does not take, a value out of range, a plan that is not there, a plan
-  the format refuses, a change that would break the drawing. JSON-RPC errors are kept for a
-  request that is malformed: text that is not JSON (-32700), JSON that is not a request
-  (-32600), a method the server does not have (-32601), a tool the server does not have and
-  bad parameters to the protocol itself (-32602), and a protocol version Grid does not speak
-  (-32022). `packages/cli/src/mcp/__tests__/contract.test.ts` holds the server to this.
 
 ### The error record
 

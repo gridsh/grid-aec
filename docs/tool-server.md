@@ -23,8 +23,8 @@ and `grid mcp` start the same server; the lines that install it in an agent are 
 
 `grid serve` is an MCP server over standard input and output, for an agent's host to start.
 Its tools are listed in a fixed order: first those that read the plan, in the order of the
-requests people make most, with the problem report last of them, then the preview and the preview page's own call, the export, the sheet, the start marker, the seen mark, the brief and Grid's words in the person's language, undo and restore, and last the twenty-eight that
-change the plan, writing it rooms first leading, then the facts, the stair's two, the buildings' five, the parking two, the site's two after them, the trace image and saving a view last. Every tool has a title, a read-only or destructive hint, an input schema with an example
+requests people make most, with the problem report last of them, then the preview and the preview page's own call, the marks the person drew, the export, the sheet, the robot map, the start marker, the seen mark, the review notes, the brief, the stages and Grid's words in the person's language, undo and restore, and last those that
+change the plan, writing it from rooms text first, then the room, wall and opening edits, the phases, the facts, the stairs, the buildings, the items, the parking, the site's tools after them, the trace image, the notes on the drawing and saving a view last. Every tool has a title, a read-only or destructive hint, an input schema with an example
 and the allowed values of each argument, and an output schema; `tools/list` gives each short,
 with no output schema, and `grid_help` gives it whole ([below](#a-short-tool-list-grid_help-and-tool-groups)). A call with several mistakes is
 refused with all of them (MSG-33): every argument the tool does not take, each required one left
@@ -48,7 +48,7 @@ the same facts as data; a view also returns its picture. A length argument is me
 | `grid_find` | The walls, doors, windows, openings, rooms or floors that meet every condition, by id, with only the fields asked for, and a `view` for `grid_view` that picks them out |
 | `grid_count` | The parts that meet every condition, grouped by a field or fact, each group with its count, its sums and its ids, and a `view` for `grid_view` that colours each group |
 | `grid_measure` | A room's sizes, height and widest circle; the clear distance between two walls, doors, windows or rooms, or to a point, from their faces; a wall's length; whether a box or a circle fits, with the margin on each side where it stands, the largest shape of the same proportions the room takes and the clear width at each doorway on the way out for a body as wide (CMD-104); the way between rooms with every door on it, walking distance and travel distance to the nearest exit for escape or evacuation, and whether a body or a trolley of a given width gets through, clear of the fixtures; a room's use indicators (turning circle, doorways' clear widths, the way through, the floor round each fixture, a window a fixture stands in front of); what is narrower than the person's own figure; which way each room, outside wall and window faces by the plan's north; which rooms get the sun, as a table of geometry per room (each window wall's way, the window area against the floor area, the depth from each window wall); the plot: how far the building stands from each edge of the site's boundary against the set-back the person asked for, each face's distance to the edge in front of it, and the plot coverage; and the accessibility measurements, as numbers (each door's clear width, each corridor's narrowest point, turning space, and the steps on the way in from the entrance); the library `grid_place_item` places from (`what=library`), and whether a library entry fits by its name (`what=fit` with `name`) ([library.md](library.md)); the seats, desks and covers the furniture gives, per plan, floor, room and zone (`what=seats`, [below](#seats-desks-and-covers-counted-from-the-furniture)); the shelf metres the shelving gives, per plan, floor, room and zone (`what=shelving`, [below](#shelf-metres-counted-from-the-shelving)); a shop's floor in bands of depth from its frontage, in m² and sq ft (`what=frontage`, [areas.md](areas.md#frontage-zones)); how many places a module fits on a room's floor, facing a wall or a bearing (`what=capacity`, [below](#places-that-fit-a-room-by-a-module)); every aisle between parallel rows of items, its narrowest point and kind from their facing, and the clear floor at each end of each row, against the person's figures (`what=aisles`, [below](#the-aisles-between-rows-of-items)) |
-| `grid_view` | A floor plan (in the working look or black and white, always on light paper: `look` `dark` draws the working look and says so (SHT-10); `look` `simple` for a picture to show a person and `large` for large print, VEW-76, [below](#a-picture-to-show-a-person), with or without sizes, in the `format` (png or svg), `width` or `scale` and `aspect` asked ([below](#a-pictures-format-size-and-shape)), and with `ids` the check view: every room, door and window id on the picture and in the text, with areas, what each door joins, counts and the drawing's problems; with `crop` just the parts named: a room, door, window, wall or item by id or a room's name, a flat by id or name, the rooms that meet a condition as `grid_find` writes one (`household = Rose`), or several of these joined by commas, framed together with `margin` metres round them (0.5 when left out) and, with no floor named, on the first floor that holds them all; with `crop_box` (`{ "from": [x, y], "to": [x, y] }` in metres) a box of the floor (VEW-74); with `floor` `all` every floor side by side in one picture, the lowest on the left, at one scale, each under its name and framed to the same part of the plan, with `look` and `dimensions` only and no part boxes (VEW-74); a floor far longer than it is wide, too long to read whole, is said to be drawn in pieces, and `tile` draws one piece at a time, each overlapping the next, at 12 px a metre or more (VEW-26); with `hide`, `colour` and `key` what it shows, as `grid draw --hide`, `--colour` and `--key`, and with `colour` set to a field or fact, or `highlight` set to ids, the parts picked out (see below); always with each part's box in image pixels; with `out`, a `.png`, `.svg` or `.pdf` name, the picture is also written inside the project, a bare name into `exports/` beside the plan, with a `.view.json` beside it giving its size, its pixels per metre and, for a plan, the plan's metres it covers, VEW-62), a facade (`kind=facade` with `side`: one side of the drawing in elevation, every floor at its level, as `grid draw --facade`, with the walls, openings and levels it shows in `facade`, each opening seen with its box on the picture in pixels (in `boxes` and `facade.openingFigures`), its width and height, its sill and head above the ground at its middle, its levels and its phase (SHT-57), and in `facade.leftOut` and the text the stated parts it does not draw: materials, dormers, floors below the ground, the site's things and context shapes, VEW-95; and the party walls it shows, saying so when every wall on the side is one, SHT-44), the model through a camera you set (a side or corner, or a bearing from the plan's north, with tilt, distance, eye height, lens and a room to point at), a saved view by name, or an eye-level view in a room with the window sills against the eye; every 3D picture with its camera record ([below](#a-camera-you-can-set-and-saved-views)); or with `kind` `site` the site plan, every building on the plot with its name, storeys and height ([below](#the-site-plan-kindsite)), or with `kind` `roof` every roof from above with its eaves, ridges, hips, valleys, parapets, rooflights and falls ([below](#the-roof-plan-kindroof)), with `with_site` on a plan the site faint under the floor; or with `kind` `section` a section along a line through every floor (`cut`, `toward`; drawn in the technical look unless `look` asks for the working one, VEW-60), its levels, room heights and what Grid takes dashed and listed in the picture, the text and `section` (LVL-9), the neighbours its line crosses cut with their footings dashed, underpinning and party walls drawn as shared, in `section.context` (SHT-44), and its dimension chains, up the left side and along the cut, in the picture, a line each in the text and `section.dimensions` (each chain's `kind`, `axis` and `figures`, with `value`, `from`, `to` and what each end is at), with the doors and windows cut in `section.openings`, all left off with `dimensions` false (VEW-89, [commands.md](commands.md#sections-and-the-marks-on-a-plan-grid-draw---section-and---marks)); with `cuts` in place of `cut` and `toward`, a set of sections in one call, each `{from, to}` with its own `toward`, `label` (its letter, the next free one of A, B, C… when left out) and `title`, answered one picture per section in order, each titled "Section B–B: Through the stair", with each section's data in `sections` (SHT-34); a plan takes `marks` (`levels`, `elevations`, `section`, `schedule`, `access`, `setout`) to mark them, as `grid draw --marks`; `setout` (CNT-67) draws each fixture's centre line and its dimensions from the wall faces; `section` with `cuts` marks every line with its own letter (SHT-34); `schedule` draws each room's and opening's mark in the schedules; `access` (SHT-27) draws what `grid_measure what=access` measures, each number short of the person's own figure naming it; a plan with a trace image has it drawn under the floor, and the text says where it lies, its scale and how a pixel of it maps to the plan, or why it is not drawn ([a trace image under the plan](plan-file.md#a-trace-image-under-the-plan)) |
+| `grid_view` | A floor plan (in the working look or black and white, always on light paper: `look` `dark` draws the working look and says so (SHT-10); `look` `simple` for a picture to show a person and `large` for large print, VEW-76, [below](#a-picture-to-show-a-person), with or without sizes, in the `format` (png or svg), `width` or `scale` and `aspect` asked ([below](#a-pictures-format-size-and-shape)), and with `ids` the check view: every room, door and window id on the picture and in the text, with areas, what each door joins, counts and the drawing's problems; with `crop` just the parts named: a room, door, window, wall or item by id or a room's name, a flat by id or name, the rooms that meet a condition as `grid_find` writes one (`household = Rose`), or several of these joined by commas, framed together with `margin` metres round them (0.5 when left out) and, with no floor named, on the first floor that holds them all; with `crop_box` (`{ "from": [x, y], "to": [x, y] }` in metres) a box of the floor (VEW-74); with `floor` `all` every floor side by side in one picture, the lowest on the left, at one scale, each under its name and framed to the same part of the plan, with `look` and `dimensions` only and no part boxes (VEW-74); a floor far longer than it is wide, too long to read whole, is said to be drawn in pieces, and `tile` draws one piece at a time, each overlapping the next, at 12 px a metre or more (VEW-26); with `hide`, `colour` and `key` what it shows, as `grid draw --hide`, `--colour` and `--key`, and with `colour` set to a field or fact, or `highlight` set to ids, the parts picked out (see below); always with each part's box in image pixels; with `out`, a `.png`, `.svg` or `.pdf` name, the picture is also written inside the project, a bare name into `exports/` beside the plan, with a `.view.json` beside it giving its size, its pixels per metre and, for a plan, the plan's metres it covers, VEW-62), a facade (`kind=facade` with `side`: one side of the drawing in elevation, every floor at its level, as `grid draw --facade`, with the walls, openings and levels it shows in `facade`, each opening seen with its box on the picture in pixels (in `boxes` and `facade.openingFigures`), its width and height, its sill and head above the ground at its middle, its levels and its phase (SHT-57), and in `facade.leftOut` and the text the stated parts it does not draw: materials, dormers, floors below the ground, the site's things and context shapes, VEW-95; and the party walls it shows, saying so when every wall on the side is one, SHT-44), the model through a camera you set (a side or corner, or a bearing from the plan's north, with tilt, distance, eye height, lens and a room to point at), a saved view by name, or an eye-level view in a room with the window sills against the eye; every 3D picture with its camera record ([below](#a-camera-you-can-set-and-saved-views)); or with `kind` `site` the site plan, every building on the plot with its name, storeys and height ([below](#the-site-plan-kindsite)), or with `kind` `roof` every roof from above with its eaves, ridges, hips, valleys, parapets, rooflights and falls ([below](#the-roof-plan-kindroof)), or with `kind` `stack` the stacking diagram ([below](#the-stacking-diagram-kindstack)), or with `kind` `elevation` one wall of a room from inside ([below](#one-wall-of-a-room-from-inside-kindelevation)), with `with_site` on a plan the site faint under the floor; or with `kind` `section` a section along a line through every floor (`cut`, `toward`; drawn in the technical look unless `look` asks for the working one, VEW-60), its levels, room heights and what Grid takes dashed and listed in the picture, the text and `section` (LVL-9), the neighbours its line crosses cut with their footings dashed, underpinning and party walls drawn as shared, in `section.context` (SHT-44), and its dimension chains, up the left side and along the cut, in the picture, a line each in the text and `section.dimensions` (each chain's `kind`, `axis` and `figures`, with `value`, `from`, `to` and what each end is at), with the doors and windows cut in `section.openings`, all left off with `dimensions` false (VEW-89, [commands.md](commands.md#sections-and-the-marks-on-a-plan-grid-draw---section-and---marks)); with `cuts` in place of `cut` and `toward`, a set of sections in one call, each `{from, to}` with its own `toward`, `label` (its letter, the next free one of A, B, C… when left out) and `title`, answered one picture per section in order, each titled "Section B–B: Through the stair", with each section's data in `sections` (SHT-34); a plan takes `marks` (`levels`, `elevations`, `section`, `schedule`, `access`, `setout`) to mark them, as `grid draw --marks`; `setout` (CNT-67) draws each fixture's centre line and its dimensions from the wall faces; `section` with `cuts` marks every line with its own letter (SHT-34); `schedule` draws each room's and opening's mark in the schedules; `access` (SHT-27) draws what `grid_measure what=access` measures, each number short of the person's own figure naming it; a plan with a trace image has it drawn under the floor, and the text says where it lies, its scale and how a pixel of it maps to the plan, or why it is not drawn ([a trace image under the plan](plan-file.md#a-trace-image-under-the-plan)) |
 | `grid_describe` | The plan in room terms, as `grid describe`; with `length=walk`, walked room by room from its way in, standing in each doorway, with `pictures` a picture at eye height from each ([below](#a-routes-length-and-a-walk-through)); with `length=front`, the home from its front door in front, back, left and right; with `as=rooms`, as rooms text to change and write again; with `as=rooms building=<id>`, one building of a site of many alone ([below](#one-building-of-a-site-of-many)); with `as=rooms floor=<id>` or `room=<id>`, one floor or one room's lines, to give back to `grid_write_rooms mode=patch` ([A line at a time](rooms-first.md#a-line-at-a-time)) |
 | `grid_check` | The check, short and about this plan unless `full`, always labelled "General guidance, not your local rules", then the place the figures were for (the plan's `site.country`, or `country`; with none, no figure is applied); the notes the person set aside are listed under Seen; with `firm-standards.json` beside the plan, the firm's own standards' notes (`firm/…`) under their own heading, apart from the code figures ([firm-standards.md](firm-standards.md)) |
 | `grid_lots` | The lots of a community (ARE-95): each lot's area, its status, type and view, and the house on it, with the house plan's storeys, bedrooms, net and gross internal area, its footprint and the share of the lot it covers, rolled up by status and by type ([below](#the-lots-of-a-community)) |
@@ -58,7 +58,7 @@ the same facts as data; a view also returns its picture. A length argument is me
 | `grid_preview_sync` | The preview page's own call, which a host that shows MCP Apps lists for the page only: the drawing, the shared record, and what the person did there. Not for an agent |
 | `grid_export` | Writes DXF, IFC, GLB, OBJ, GeoJSON or JSON into `exports/`, and says what the file leaves out of the plan (the file says it too); a file that would hold nothing of the plan is refused. A GLB or OBJ with no `floor` holds every floor at its elevation ([every floor in one 3D file](commands.md#every-floor-in-one-3d-file-vew-64)); `floors` lists the floors a file holds with their elevations and `floorsLeftOut` the plan's floors it does not hold. A DXF with no `floor` holds every floor, each on a layout of its own, at the largest standard scale it fits on A3 or at `scale`; `floor` takes a floor's id or name, or `all` for one file per floor (`files`), `out` names the file to write, and `sheets` says each sheet's scale and whether its floor fits ([every floor in one DXF](commands.md#every-floor-in-one-dxf-at-a-scale-that-fits-vew-72)). A DXF takes its layers and pens from `dxf-layers.json` in the project folder when there is one, and answers with it as `dxfProfile` ([what the DXF holds](commands.md#what-the-dxf-holds-hnd-1)). A GLB or OBJ takes `roofs: false` to leave the roofs out and `arcSegments`, the pieces a whole circle of curved wall is written with; an OBJ's `grid.mtl` is written beside it and answered as `materials` ([3D files](3d-files.md); where a plan point, an item and a door's hinge land in each format: [plan coordinates](3d-files.md#plan-coordinates-in-each-3d-format)). An OBJ with `profile: acoustic` is grouped by surface class, and `seats: volumes` writes one volume per block of seats ([an OBJ by surface class](3d-files.md#an-obj-by-surface-class-for-acoustic-and-render-tools-vew-125)). A GeoJSON or JSON is the plan's geometry as data, every floor in one frame: rooms, doors, walls and items as coordinates, clear widths, swing areas, glass, door states and keep-out zones ([the plan as data](plan-data.md)). A CSV or XLSX is one table, `what` (`estimate`, `takeoff`, `areas`, `doors`, `windows`, `rooms` or `finishes`), in `units` and the dialect of `decimal`, its header on line 1 and the label last, with the CSV text in the answer as `csv` ([a table for a spreadsheet](commands.md#a-table-for-a-spreadsheet-csv-and-xlsx-vew-83)). With `side` or `cut` (and `toward`) it writes that elevation or section instead, as a layered DXF or a PDF or SVG page at a true scale, answering with `drawing`, `scale`, `paper` and a section's `assumed` ([an elevation or a section as a file](commands.md#an-elevation-or-a-section-as-a-file-sht-29)). A `map` is `grid_map`'s robot map with its defaults, `doors` `open` or `closed`, its frame and files in `map` |
 | `grid_marks` | Reads the marks the person drew on the preview (areas, lines, arrows and notes), each with the room and parts it touches; answers one, and clears the ones acted on. Writes `<plan>.marks.json`, never the plan (see [below](#marks-the-person-draws-on-the-preview)) |
-| `grid_sheet` | Writes the plan as an A3 PDF into `exports/`, a client or check sheet answering with a small picture of each page (VEW-62): layout `client` (cover, a page per floor, the words as `sheet`) or `check` (every id, use and finding) or `access` (SHT-27: the access measurements drawn on each floor, then tabled against the person's figures, with what was not looked at) or `works` (SHT-32: a plan with phases before and after: each floor existing, demolition and proposed, the elevations before and after, the quantities of the work and its schedules, in the colours of the place), each of the four with `include` (SHT-64: `revisions`, `brief`, `seen`) adding pages of the record beside the plan; or layout `drawing`, every floor (or the `floor` asked for) at one true scale (`scale`, `paper`, `split`, `roomSizes`) as a vector PDF of a page each and an SVG and a PNG of each page, with the PNGs in the answer |
+| `grid_sheet` | Writes the plan as an A3 PDF into `exports/`, a client or check sheet answering with a small picture of each page (VEW-62): layout `client` (cover, a page per floor, the words as `sheet`) or `check` (every id, use and finding) or `access` (SHT-27: the access measurements drawn on each floor, then tabled against the person's figures, with what was not looked at) or `works` (SHT-32: a plan with phases before and after: each floor existing, demolition and proposed, the elevations before and after, the quantities of the work and its schedules, in the colours of the place), each of the four with `include` (SHT-64: `revisions`, `brief`, `seen`) adding pages of the record beside the plan; or layout `drawing`, every floor (or the `floor` asked for) at one true scale (`scale`, `paper`, `split`, `roomSizes`) as a vector PDF of a page each and an SVG and a PNG of each page, with the PNGs in the answer; or layout `options`, up to 4 plans of one brief (`options`) side by side on one A3 page at one scale |
 | `grid_map` | Writes a robot map, an occupancy grid, into `exports/` (VEW-103): per floor a PGM or PNG (`format`) and the YAML a navigation stack reads (ROS `map_server`, Nav2), every floor in one frame, at `resolution` (0.05 m) and `origin` (the building's corner less 0.5 m), walls, windows, columns and kept-out rooms occupied, fixtures and furniture too unless `obstacles` is `walls`, doors by their `door state` fact or `doors` `open` or `closed`; `floor` and `out` (a `.yaml`) for one floor ([a robot map](commands.md#a-robot-map-an-occupancy-grid-vew-103)) |
 | `grid_mark_start` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside the plan, for `grid_diff` to compare with, with `who` set it and a `note`; or takes one off. A name the plan already has is refused unless `replace` is true, and `list` answers the markers with their dates and writes nothing (CMD-81). The latest 20, the oldest rolling off |
 | `grid_mark_seen` | Sets a note of `grid_check` aside as seen, with the person's reason and the name or role they give, in `plan.seen.json` beside the plan; or takes the mark off (see below) |
@@ -68,7 +68,7 @@ the same facts as data; a view also returns its picture. A length argument is me
 | `grid_undo` | Takes back the last change in the plan's change log not undone yet, writing the plan back exactly as it was; again, one change further back. Refused when the plan changed outside the log (CMD-44) |
 | `grid_restore` | Puts back an earlier version of the plan by `since`: a marker, `last`, a revision, a date, `git~1` or a commit; refused when the plan changed outside the log unless `force` (CMD-44) |
 | `grid_write_rooms` | Writes the plan from rooms text, as `grid write`: the walls, their kinds, the room boundaries and the openings' places worked out. With `layout` (`tidy` or `sizes`) in place of `rooms`, a first layout from the brief beside the plan, with each size not kept and by how much ([brief.md](brief.md#a-first-layout-from-the-brief)); with `scan`, from a phone room scan, as `grid write --scan`, with what was assumed and the scan kept beside the plan ([commands.md](commands.md#a-plan-from-a-phone-room-scan-grid-write---scan)). It takes one of `rooms`, `layout` and `scan`. `dry_run: true` tries `rooms` or `roomsFile` and answers as the write would, with `dryRun` in the data, writing nothing ([rooms-first.md](rooms-first.md)). `mode=append` or `mode=patch` merges the lines given into the plan's rooms text and keeps every other line ([A line at a time](rooms-first.md#a-line-at-a-time)) |
-| `grid_change_opening` | Changes a door or window (width, height, sill, type, which room it opens into, which side it is hinged on as seen from a room, its kind), moves it to a side of a room, places it from a room's side or an end of its wall and keeps it there (its anchor), or removes it; for a door, states the level of the ground it; with `openings` (ids) or `floor` and `where` (as `grid_find` picks), gives each opening picked the same change in one call (CMD-91) opens onto (`onto_ground`) and names it the plan's front door (`front`, ARE-93) |
+| `grid_change_opening` | Changes a door or window (width, height, sill, type, which room it opens into, which side it is hinged on as seen from a room, its kind), moves it to a side of a room, places it from a room's side or an end of its wall and keeps it there (its anchor), or removes it; for a door, states the level of the ground it opens onto (`onto_ground`) and names it the plan's front door (`front`, ARE-93); with `openings` (ids) or `floor` and `where` (as `grid_find` picks), gives each opening picked the same change in one call (CMD-91) |
 | `grid_change_wall` | Sets one wall's thickness: a wall placed by its face keeps that face and grows or shrinks on its other side, any other wall keeps its centre line, and a wall that ended in a thinner wall is carried to its new centre line ([plan-file.md](plan-file.md)). Or its curve (CMD-135): `bulge` curves a straight wall between its ends, its middle that many metres off the line, `toward` a room along it or `outside`, curves a curved wall again (on its own side unless told) or with 0 makes it straight; `radius` or `offset` (positive away from the centre) move a curved wall round its own centre, its ends out along their radius and each straight wall ending on it carried along its own line. Doors and windows keep their share of a bulged wall's length, their place round a moved curve's centre, and their place in the building on a carried wall. One of the four per call |
 | `grid_change_type` | Changes one of the plan's named wall, door or window types (thickness, height, size, kind, glazed, material), and every part of it takes the change in the same call; adds a type, gives it to parts by id (taking out their own values for what it states), or makes it the default for parts that name none; a wall type goes on one room's side or one stretch of a wall, the wall cut there (CNT-78) ([plan-file.md](plan-file.md#named-wall-door-and-window-types-and-finishes)) |
 | `grid_move_room_side` | Moves one side of a room out or in, or to an inside size; walls ending on it, on its centre line or its face, follow, and openings keep their anchor or their place in the building. The side is named as rooms text names it: `north` (the top of the drawing), `east`, `south`, `west`, `ne`, `nw`, `se` or `sw` for an angled side, `east.2` for the second of two facing east (counted from the west, then the south), a wall id on the room's outline, or `facing <room>`; a side at an angle moves along its own normal, and a wall meeting it at an angle keeps its direction, its end sliding along its own line. A name the room has no side for is refused with its sides listed. A move that would leave the drawing with a new problem, or a room on the wall less than 0.30 m across, is refused with the largest move that way that fits. Where the side's wall runs on along other rooms on the same side, they move with it and the answer names them; `only: true` moves just this room's part: the wall is cut where the side ends and the wall there closes the step, a jog (CMD-93) |
@@ -145,6 +145,8 @@ the same facts as data; a view also returns its picture. A length argument is me
 
 In a plan that states a phase, an edit is building work. `correction` on `grid_change_opening`, `grid_change_wall`, `grid_move_room_side`, `grid_mirror`, `grid_merge_rooms`, `grid_split_room`, `grid_add_room`, `grid_stretch`, `grid_square_scan`, `grid_fill_room`, `grid_add_opening` and `grid_change_rooms` makes the change a correction of the survey instead: it is made in place and no part's phase changes ("the hall is on the right, actually"; [plan-file.md](plan-file.md#existing-demolished-and-new)). The first change on one of them that makes building work in a plan with none yet, made without `correction` (a surveyed door moved just after `grid_start_works`), says in `guessed` that it was taken as the work, and that `grid_undo` and the same change with `correction` make it a fix of the survey.
 
+`dry_run: true` (WRT-100) is on the tools that change a plan by one call: placing and moving fixtures, furniture, bays and modules, and the room, wall and opening edits. The change is worked out and refused as the real call would be, and answered with its verdict, drawing problems and brief lines, with `dryRun: true` in the data. No plan file, `out` copy, brief edit or change log entry is written.
+
 ### An extension across a side with grid_add_extension
 
 `grid_add_extension` (`grid edit extend`) builds a rear, side or front extension across a whole side
@@ -170,7 +172,6 @@ a party wall is measured to its centre line, any other wall to its outer face.
 
 A floor that states its outline, a side with no straight outside wall, a room already standing
 where it would go, and an opening a cut would run through are refused, with nothing written.
-`dry_run: true` (WRT-100) is on the tools that change a plan by one call: placing and moving fixtures, furniture, bays and modules, and the room, wall and opening edits. The change is worked out and refused as the real call would be, and answered with its verdict, drawing problems and brief lines, with `dryRun: true` in the data. No plan file, `out` copy, brief edit or change log entry is written.
 
 ### Outdoor space with grid_add_room
 
@@ -351,7 +352,7 @@ A host reads the tool list on every turn, so `tools/list` gives each tool short 
 sentence of its description and one short example; an argument that is an object lists its fields'
 names and types. Arguments many tools share (`plan`, `out`, `decimal`, `whole`, `page`, `language`,
 `based_on`, `who`) get a shorter line still. No output schema is listed: the answers carry the same
-`structuredContent`. The list of every tool is about 39,000 tokens, where it was about 185,000.
+`structuredContent`. The list of every tool is about 67,000 tokens, where it was about 185,000.
 
 `grid_help` gives the rest. With `tool`, that tool whole, from the same definition the list is made
 from: its whole description, every argument with its whole description and examples, and in its
@@ -365,10 +366,10 @@ and every tool when `--tools` is left out. A group Grid does not know is refused
 
 | Group | Its tools | About |
 |---|---|---|
-| `view` | describe, view, check, compare, diff, report a problem, the preview and its page's call, export, sheet, the seen mark, Grid's words and saved views | 7,900 tokens |
-| `areas` | areas, take-off, schedules, fields, find, count and measure | 5,800 tokens |
-| `write` | write rooms, the brief, set and write a building, levels, a fit-out, a copy of the plan, the plan's settings, the site and the trace image | 6,600 tokens |
-| `edit` | every other change: openings, walls, types, rooms, items, stairs, parking, phases, facts, finishes, tidy, the start marker, undo and restore | 20,200 tokens |
+| `view` | describe, view, check, compare, diff and the diff against a drawing, the lots, the stages, report a problem, the preview and its page's call, the person's marks, export, sheet, the robot map, the seen mark, review notes, Grid's words, the sizes read back and saved views | 12,700 tokens |
+| `areas` | areas, take-off, schedules, fields, find, count, measure and the test fit on the plot | 8,600 tokens |
+| `write` | write rooms, the brief, a fit-out, a copy of the plan, sizes, typical homes, a sweep of rooms text, set and write a building, levels, linked copies, the plan's settings, the site and its things, its datums and the trace image | 10,300 tokens |
+| `edit` | every other change: the start marker, the stages, undo and restore, openings, walls, types, rooms, items, stairs, buildings, parking, modules, phases, facts, finishes, build-ups, zones, tidy, lots, party walls, neighbours, colours, notes and flows | 37,000 tokens |
 
 A tool another change adds and the table does not name goes in the group of its hint: a reading
 tool in `view`, a file written beside the plan in `write`, a change to the plan in `edit`
@@ -428,6 +429,8 @@ is one call for one request.
   its shaft, a void or outdoor space. `notCounted` lists each left out with `why` (`zone`,
   `shaft`, `void`, `outdoor`) and, for a shaft room, `with`, so a sum of `area` is
   `grid_areas`' net. `stairs: "per floor"` counts each floor's stair and lift rooms instead.
+  An area groups as the answer prints it: to the hundredth of a square metre, or to the whole
+  square foot on a plan read in square feet, whose groups and sums the text gives in square feet.
 - Two-way counts and ratios (CMD-94). `then_by` splits each group of `by` again, so "area per
   department per floor" is `{ "by": "department", "then_by": "floor", "sum": ["area"] }`: each
   group gains `split`, its cells, each counted and summed as a group is. `per` divides each sum by
@@ -442,75 +445,6 @@ is one call for one request.
 - A date written the ISO way, `2026-05-01` or with a time after it, is compared as a date
   (CMD-94): `moved in < 2026-06-01` finds the parts whose fact is an earlier date; a value that is
   no date does not meet it, and `<` on text with something that is no date is still refused.
-  An area groups as the answer prints it: to the hundredth of a square metre, or to the whole
-  square foot on a plan read in square feet, whose groups and sums the text gives in square feet.
-
-### What stands in a room
-
-The fixtures, furniture and points (`kind` `fixture`, `furniture`, `point`, or `item` for all
-three) and (CMD-53) the columns (`kind: ["column"]`) are asked of as any other part. Each has
-`room`, the id of the room that holds its middle, and `room name` and `room use`, that room's name
-and use, so a question by the kind of room needs no ids: "how many basins in the toilets" is
-`grid_count` with `{ "kind": ["fixture"], "where": ["item kind = basin", "room use = toilet"] }`,
-and "which columns stand in the meeting rooms" `grid_find` with `{ "kind": ["column"], "where":
-["room use = meeting"] }`. A column gives its `column shape` (`square` or `round`), `width`,
-`depth`, `turn`, `label`, `height` (how high it rises above its own floor), `floors` (the floors
-it stands on: its own, then each it rises `through`) and `rooms` (every room it stands in on any
-of them; a column on a room line is in both). `floor` picks a column on every floor it stands on.
-A column carries no facts of the person's own, and one the drawing's checks leave out is not
-listed.
-
-### Doors and windows by kind, type and side
-
-Three fields ask of the doors and windows: `opening kind` (single, double, sliding, pocket,
-folding, roller, garage, fixed or high-level, as the plan states it or its type fills it; also
-asked as `door kind` or `window kind`), `opening type` (the name of the door or window type it
-takes, else the type's id; also `door type` or `window type`, since `type` alone is a room's) and
-`side` (the side of the building it faces, from `grid_measure what=facing`, from the plan's north
-or the top of the drawing; none for an opening not in an outside wall). `grid_count` with
-`{ "kind": ["door"], "by": "opening kind" }` counts the garage and roller doors,
-`{ "kind": ["door"], "where": ["opening type = dock door"], "by": "side" }` counts the docks on
-each side, and `by` `wall` groups openings by the wall they are in. Each group gives its ids and
-a `view` that colours it.
-
-### The rooms on each side of a door
-
-A door reads the rooms on its two sides by the way it opens (CMD-74): `from room` is the id of
-the room it opens from and `into room` the room it opens into, `outside` where no room is, by the
-swing the plan states, as the schedule's handing says it. Any room field or fact is read through
-it: `from.<name>` and `into.<name>` give that room's value, and `across.<name>` the value of the
-room it opens into less the value of the room it opens from. A pressure cascade is one call:
-`grid_find` with `{ "kind": ["door"], "fields": ["from room", "into room", "across.pressure"] }`,
-or `{ "where": ["across.pressure < 10"] }` for the doors with a small step; `grid_count` groups
-and sums by `across.pressure` as by any field. A fact written as text with a number and a unit
-(`"15 Pa"`) is read as its number when both sides give the same unit; a number on one side and
-text on the other, a side with no room or a value that is not a number has no difference. A door
-that states no swing, a window and a doorless opening have no direction, so all of these are
-missing on them: Grid never guesses which way a door opens. A field a room does not have, a field
-of coordinates, a second reading through a door or a difference of text Grid works out
-(`across.name`) is refused, saying why.
-
-`grid_schedule` takes `across`, a room field or fact by name, with `of=openings` or `of=doors`:
-each door's row (each door of a type, for `of=doors`) gains `across` (`field`, `from` and `into`,
-each `{ room, value }` or null for a door with no swing, `difference` and the field's `unit`), the
-text says it after the door's handing, `"pressure": from "Gowning" 15 into "Fill room" 30, a
-difference of +15`, and the CSV of `of=openings` adds the columns `opens from`, `<name> from`,
-`opens into`, `<name> into` and `<name> difference`. Grid checks nothing against the values.
-
-### Rooms in groups
-
-Rooms are grouped by what the plan already holds (CNT-57): the firm's room type (`roomType`,
-asked as `room type`, `roomType` or `type`), the tenure, the flat and its type, or a fact of the
-person's own: a household, a department, a zone, a wing. "Sixty bedrooms by household" is
-`grid_set_facts` with `{ "set": { "household": "Oak" } }` on each household's rooms, then
-`grid_count` with `{ "kind": ["room"], "by": "household", "sum": ["area"] }`. `type` is the room
-type unless a part carries a fact named `type`, which then wins; on a plan where no room states a
-room type, `type` is the `repeat type` (CMD-76). `grid_fields` gives the room
-type, the tenure and the flat type the values the rooms state and how many state one (`values`,
-`count`), as it does for facts. The same names colour (`colour`) and crop (`crop: "tenure =
-private"`) a `grid_view`, scope a brief's wish (`fact: { "name": "tenure", "value": "private" }`),
-and on a plan where a room states a room type or tenure, `grid_schedule of=rooms` and the sheet's
-room schedule give each room's (`roomType`, `tenure`, and their CSV columns).
 
 Both take `kind`, `floor` and `room` (the room, the walls beside it, the openings into it and the
 items and columns standing in it) to narrow what is looked at. A condition is one line, a field or fact and a test: `is missing`,
@@ -581,6 +515,73 @@ set, taken out and its number. Rooms text writes them on a room's line too
 ([rooms-first.md](rooms-first.md)).
 
 Parking bays are not among these kinds, and columns by shape and size, with their metres and volume, are `grid_takeoff`'s to give. On a plan that draws parking bays or columns, `grid_find`, `grid_count`, `grid_areas` and `grid_describe` (`for=agent`, by room or by wall) end their text with a line that says so.
+
+### What stands in a room
+
+The fixtures, furniture and points (`kind` `fixture`, `furniture`, `point`, or `item` for all
+three) and (CMD-53) the columns (`kind: ["column"]`) are asked of as any other part. Each has
+`room`, the id of the room that holds its middle, and `room name` and `room use`, that room's name
+and use, so a question by the kind of room needs no ids: "how many basins in the toilets" is
+`grid_count` with `{ "kind": ["fixture"], "where": ["item kind = basin", "room use = toilet"] }`,
+and "which columns stand in the meeting rooms" `grid_find` with `{ "kind": ["column"], "where":
+["room use = meeting"] }`. A column gives its `column shape` (`square` or `round`), `width`,
+`depth`, `turn`, `label`, `height` (how high it rises above its own floor), `floors` (the floors
+it stands on: its own, then each it rises `through`) and `rooms` (every room it stands in on any
+of them; a column on a room line is in both). `floor` picks a column on every floor it stands on.
+A column carries no facts of the person's own, and one the drawing's checks leave out is not
+listed.
+
+### Doors and windows by kind, type and side
+
+Three fields ask of the doors and windows: `opening kind` (single, double, sliding, pocket,
+folding, roller, garage, fixed or high-level, as the plan states it or its type fills it; also
+asked as `door kind` or `window kind`), `opening type` (the name of the door or window type it
+takes, else the type's id; also `door type` or `window type`, since `type` alone is a room's) and
+`side` (the side of the building it faces, from `grid_measure what=facing`, from the plan's north
+or the top of the drawing; none for an opening not in an outside wall). `grid_count` with
+`{ "kind": ["door"], "by": "opening kind" }` counts the garage and roller doors,
+`{ "kind": ["door"], "where": ["opening type = dock door"], "by": "side" }` counts the docks on
+each side, and `by` `wall` groups openings by the wall they are in. Each group gives its ids and
+a `view` that colours it.
+
+### The rooms on each side of a door
+
+A door reads the rooms on its two sides by the way it opens (CMD-74): `from room` is the id of
+the room it opens from and `into room` the room it opens into, `outside` where no room is, by the
+swing the plan states, as the schedule's handing says it. Any room field or fact is read through
+it: `from.<name>` and `into.<name>` give that room's value, and `across.<name>` the value of the
+room it opens into less the value of the room it opens from. A pressure cascade is one call:
+`grid_find` with `{ "kind": ["door"], "fields": ["from room", "into room", "across.pressure"] }`,
+or `{ "where": ["across.pressure < 10"] }` for the doors with a small step; `grid_count` groups
+and sums by `across.pressure` as by any field. A fact written as text with a number and a unit
+(`"15 Pa"`) is read as its number when both sides give the same unit; a number on one side and
+text on the other, a side with no room or a value that is not a number has no difference. A door
+that states no swing, a window and a doorless opening have no direction, so all of these are
+missing on them: Grid never guesses which way a door opens. A field a room does not have, a field
+of coordinates, a second reading through a door or a difference of text Grid works out
+(`across.name`) is refused, saying why.
+
+`grid_schedule` takes `across`, a room field or fact by name, with `of=openings` or `of=doors`:
+each door's row (each door of a type, for `of=doors`) gains `across` (`field`, `from` and `into`,
+each `{ room, value }` or null for a door with no swing, `difference` and the field's `unit`), the
+text says it after the door's handing, `"pressure": from "Gowning" 15 into "Fill room" 30, a
+difference of +15`, and the CSV of `of=openings` adds the columns `opens from`, `<name> from`,
+`opens into`, `<name> into` and `<name> difference`. Grid checks nothing against the values.
+
+### Rooms in groups
+
+Rooms are grouped by what the plan already holds (CNT-57): the firm's room type (`roomType`,
+asked as `room type`, `roomType` or `type`), the tenure, the flat and its type, or a fact of the
+person's own: a household, a department, a zone, a wing. "Sixty bedrooms by household" is
+`grid_set_facts` with `{ "set": { "household": "Oak" } }` on each household's rooms, then
+`grid_count` with `{ "kind": ["room"], "by": "household", "sum": ["area"] }`. `type` is the room
+type unless a part carries a fact named `type`, which then wins; on a plan where no room states a
+room type, `type` is the `repeat type` (CMD-76). `grid_fields` gives the room
+type, the tenure and the flat type the values the rooms state and how many state one (`values`,
+`count`), as it does for facts. The same names colour (`colour`) and crop (`crop: "tenure =
+private"`) a `grid_view`, scope a brief's wish (`fact: { "name": "tenure", "value": "private" }`),
+and on a plan where a room states a room type or tenure, `grid_schedule of=rooms` and the sheet's
+room schedule give each room's (`roomType`, `tenure`, and their CSV columns).
 
 ## The label, and retelling a report
 
@@ -978,6 +979,14 @@ clear floor and the answer says from what, and a `stand_at` inside one is refuse
 walls of the room stand their full height round the eye, though its floor is drawn as a
 cutaway. `from` is for kind=3d; kind=eye refuses it and names `at`.
 
+A room under a void, a void itself, or a room under rooflights is not cut away at all (VEW-124):
+the floors over it and the roof are drawn, so an atrium reads its whole height, and `tilt` below
+0 looks up it. The room's ceiling is open where the voids over it are and under its rooflights,
+and the still is lit from the rooflights over the top of the space. The answer names the voids
+the room rises through, how high above its floor the space reaches and the rooflights it is lit
+from. A `kind=3d` view named by such a room cuts the building at the top floor of the space, not
+at the room's own floor, and draws the floors the space rises through solid.
+
 ### One wall of a room from inside: kind=elevation
 
 Read this when the person asks for an interior elevation: a kitchen's or a bathroom's wall drawn
@@ -999,13 +1008,6 @@ false. The text and `elevation` give the same: the face's ends on the plan, its 
 (`heightStated`) and walls, each opening, item and finish with its span across (`u0`, `u1`, from
 the face's left end) and up (`bottom`, `top`, from the room's floor), and each chain's figures.
 A sloped roof over the room is not followed, and a curved wall's face is not drawn.
-A room under a void, a void itself, or a room under rooflights is not cut away at all (VEW-124):
-the floors over it and the roof are drawn, so an atrium reads its whole height, and `tilt` below
-0 looks up it. The room's ceiling is open where the voids over it are and under its rooflights,
-and the still is lit from the rooflights over the top of the space. The answer names the voids
-the room rises through, how high above its floor the space reaches and the rooflights it is lit
-from. A `kind=3d` view named by such a room cuts the building at the top floor of the space, not
-at the room's own floor, and draws the floors the space rises through solid.
 
 ## The preview, shared with the person
 
@@ -1230,6 +1232,10 @@ A room may state its height, floor to ceiling, in metres:
 A wall that states no height gets 2.7 m, which cannot be told from a stated 2.7 m. The plan
 comparison in `@ongrid/floorplan` (`diffPlans`) reports a room height stated, changed or taken out.
 
+`what=route` takes `from` for the room it starts in (as `room`), and `what=narrow` takes `width`
+(as `under`). `what=corridors` (CMD-113), or `what=narrow` with `use=corridor`, lists each corridor's
+narrowest width against `under`, else the brief's `corridor_width`, in one short answer.
+
 ## A route's length, and a walk-through
 
 `grid_measure what=route` (VEW-9) gives the rooms passed through in order (`rooms`), every door,
@@ -1278,6 +1284,7 @@ from its start and its length at its middle, drawn as the plan's own routes are,
 plan that is never written; a route that leaves that floor is listed and not drawn. `width` is set
 against each route's narrowest door or opening only. One table walks at most `routeTableMost`
 routes. `x`, `y`, `start` and `end` are for one route and are refused beside a table.
+
 ARE-107: `avoid` keeps the way out of rooms: each entry a room id (a zone's id keeps out of its
 room as a whole), a use (`treatment`, every room of it) or a group written `name=value`
 (`zone=clinical`, a room type, a tenure or a fact the rooms carry, read as `grid_find` reads it).
@@ -1290,6 +1297,7 @@ way is left, the answer says which rooms the plain way passed through. `compare`
 routes beside the one asked, each `from>to` by its plain way, and `shared` lists every route
 (`routes`, with `found`, `rooms` and `length`) and each room two or more of them pass with the
 routes that pass it, numbered from 1, the route asked first.
+
 ARE-132: a route across the site. With `to` one of the site's things (by id or its own label: a
 pool, a courtyard, a clubhouse drawn as a thing of its own), a building (by id or name), a room in
 another building or a door out, or with `room` (or `from`) a building or a door out, the route is
@@ -1538,6 +1546,17 @@ widest circle are the empty room's, and the route's rule says so beside the way 
 | Does a 0.7 m wheelchair get from the bedroom to the front door? | `what=route`, `room`, `to`, `width` | `use/passage-width` along the way: each doorway's clear width and the way through each room; when the way with the fewest rooms is too narrow, what stops it and another way that is wide enough, if one is |
 | Does that way meet a stair, or a refuge? | `what=route`, `room`, `to`, `width` | `meets` (CMD-102): a way that ends in a stair room or runs through one says a body this wide is followed on its floor only, so it does not go up or down the stair; a refuge mark (`grid_place_item` kind `refuge`) standing in a room on the way, a stair's landing or any room, ends the route there. `null` when the way meets neither |
 
+The way through a room is measured on a grid of points `useRaster` (2 cm) apart, so a width is
+found to within a few centimetres; where the way starts or ends it may start anywhere in the
+room. A room bigger than `useRasterCells` points is measured on a coarser grid. `grid_check`
+names a door whose leaf swings into a fixture (`opening/door-hits-item`, with the fixture's
+label, kind and id), and a fixture standing in front of a doorway (`item/blocks-doorway`) or in
+front of a window and higher than its sill (`item/blocks-window`), each with what it measured.
+
+A zone (CNT-8) is part of its room, and the room is the place: `what=use` on a zone, and
+`what=route` from or to one, measures its room as a whole, says so on its first line, and names
+the zone asked for in the data (`zone`, `fromZone`, `toZone`).
+
 ### Activity zones in front of fixtures, per kind
 
 `grid_measure what=activity` (ARE-73) answers "is there a 400 mm zone either side of the WC's
@@ -1618,13 +1637,6 @@ face the door?" in one call.
   `end`, `length`, `walls`, `openings`, `solid`, `open`, `behind`) and `beds` (each `id`, `head`
   with `side`, `gap`, `solid`, `breaks` and `behind`, and `facing`).
 
-The way through a room is measured on a grid of points `useRaster` (2 cm) apart, so a width is
-found to within a few centimetres; where the way starts or ends it may start anywhere in the
-room. A room bigger than `useRasterCells` points is measured on a coarser grid. `grid_check`
-names a door whose leaf swings into a fixture (`opening/door-hits-item`, with the fixture's
-label, kind and id), and a fixture standing in front of a doorway (`item/blocks-doorway`) or in
-front of a window and higher than its sill (`item/blocks-window`), each with what it measured.
-
 ## Seats, desks and covers, counted from the furniture
 
 `grid_measure what=seats` (ARE-67) counts the seats, desks and covers the plan's furniture gives,
@@ -1672,6 +1684,37 @@ form no rows. These are Grid's own measures of what is drawn, citing no document
 
 ## Shelf metres, counted from the shelving
 
+`grid_measure what=shelving` (CNT-68) gives the shelf metres a library, an archive or a shop
+holds, once, from the items that state their shelves (`shelving` on an item,
+[plan-file.md](plan-file.md)): each run's length (its width, along its middle line when curved)
+times its shelves times its sides, 2 for a double-sided run and 1 when no sides are stated, and
+said so. Each run is counted in the room that holds the middle of its footprint and in the zone
+of that room that holds it. The answer gives the plan's total, each floor's, each room's that
+holds any and its zones', and with `room` one room or zone and each run it counted; a run of
+`shelving` that states no shelves is named as not counted, never read as none. `grid_add_item`
+places a run with its `shelves` and `double_sided`. These are Grid's own count of what is drawn.
+
+`grid_measure what=deck` (CNT-77) counts each deck (an item of kind `deck`) as drawn: its board
+area (its footprint) and its boards' rows and run, its joists (one at each end and as many
+between as keep each gap within its spacing), its posts (in rows, at each end of a row), each
+edge's length and how much of it lies along a wall's face on its floor, against the building,
+the open edges for a fascia and, less the steps' width, for a railing, and its steps' risers,
+rise, treads and reach. A figure the deck does not state is Grid's own drawing size, and said so.
+It says nothing about whether a railing or steps are needed. `grid_add_item` places a deck with
+its `joists`, `posts`, `steps` and `steps_width`.
+
+## Places that fit a room, by a module
+
+`grid_measure what=capacity` (ARE-105) counts how many places fit a room's floor, so an agent
+never works it out by hand or places a hundred items one call at a time to find out. It tiles the
+room (`room`, a zone on its own outline) with a module: `module` names one of Grid's own,
+`prayer` (0.6 × 1.2 m), `seat` (0.5 × 0.9 m, a seat in a row or a place on a pew) or `desk`
+(1.6 × 1.8 m, a desk with the floor its chair takes), from the tolerance table
+([tolerances.md](tolerances.md), `capacity…`); or `width` (along a row) and `depth` (row to row)
+give the person's own. The places face `wall` (the room's longest side on it), or a compass
+`bearing` turned by the plan's north (the top of the drawing when it states none, and said so),
+or the room's longest side when neither is given.
+
 The rows run square to the way the places face: the first against the front of the room, each one
 module deep, back until the room ends. A place counts only where the whole module lies on the
 floor, clear of the room's fixtures and columns over the whole depth of its row. The rows are not
@@ -1683,33 +1726,6 @@ takes, and the fixtures and columns the rows kept clear of; in the data `places`
 (`bearing`, `point`, `wall`, `found`, `northStated`), `floor`, `perPlace` and `clearOf`. It is a
 count of what fits the floor, never how many people a room may hold, and no module is a code's
 occupancy figure.
-`grid_measure what=capacity` (ARE-105) counts how many places fit a room's floor, so an agent
-never works it out by hand or places a hundred items one call at a time to find out. It tiles the
-room (`room`, a zone on its own outline) with a module: `module` names one of Grid's own,
-`prayer` (0.6 × 1.2 m), `seat` (0.5 × 0.9 m, a seat in a row or a place on a pew) or `desk`
-(1.6 × 1.8 m, a desk with the floor its chair takes), from the tolerance table
-([tolerances.md](tolerances.md), `capacity…`); or `width` (along a row) and `depth` (row to row)
-give the person's own. The places face `wall` (the room's longest side on it), or a compass
-`bearing` turned by the plan's north (the top of the drawing when it states none, and said so),
-or the room's longest side when neither is given.
-`grid_measure what=shelving` (CNT-68) gives the shelf metres a library, an archive or a shop
-holds, once, from the items that state their shelves (`shelving` on an item,
-[plan-file.md](plan-file.md)): each run's length (its width, along its middle line when curved)
-times its shelves times its sides, 2 for a double-sided run and 1 when no sides are stated, and
-said so. Each run is counted in the room that holds the middle of its footprint and in the zone
-of that room that holds it. The answer gives the plan's total, each floor's, each room's that
-holds any and its zones', and with `room` one room or zone and each run it counted; a run of
-`shelving` that states no shelves is named as not counted, never read as none. `grid_add_item`
-places a run with its `shelves` and `double_sided`. These are Grid's own count of what is drawn.
-`grid_measure what=deck` (CNT-77) counts each deck (an item of kind `deck`) as drawn: its board
-area (its footprint) and its boards' rows and run, its joists (one at each end and as many
-between as keep each gap within its spacing), its posts (in rows, at each end of a row), each
-edge's length and how much of it lies along a wall's face on its floor, against the building,
-the open edges for a fascia and, less the steps' width, for a railing, and its steps' risers,
-rise, treads and reach. A figure the deck does not state is Grid's own drawing size, and said so.
-It says nothing about whether a railing or steps are needed. `grid_add_item` places a deck with
-its `joists`, `posts`, `steps` and `steps_width`.
-## Places that fit a room, by a module
 
 ## Accessibility measurements, as numbers
 
@@ -1857,10 +1873,6 @@ and by the sky alone with the sun down. `grid_export` of a glb takes the same `s
 as a directional light node named `sun` (`KHR_lights_punctual`), its bearing and elevation in the
 node's `extras.gridSun`; every glb of a plan that states its north or place carries them in
 `asset.extras.gridNorth`.
-
-A zone (CNT-8) is part of its room, and the room is the place: `what=use` on a zone, and
-`what=route` from or to one, measures its room as a whole, says so on its first line, and names
-the zone asked for in the data (`zone`, `fromZone`, `toZone`).
 
 ## The measures of the work
 
@@ -2310,6 +2322,22 @@ it, as for an upper floor's evacuation map that shows the assembly point outside
 
 ### The stacking diagram: kind=stack
 
+`grid_view kind=stack` draws the stacking diagram (SHT-45), as `grid draw --stack` does
+([commands.md](commands.md#a-stacking-diagram-grid-draw---stack)): every floor a band at its own
+level and floor-to-floor height, coloured by `colour` (`kind`, the default, `zone` or `use`),
+labelled with its name, level, area and keys or units, with the lift banks beside it and one stack
+for each building the plan lists. It takes `look` and `colour`, and `width` and `scale` for its
+size. Its text lists every band from the top down (its level, floor-to-floor, area and measure,
+keys or units and parts) and every lift bank; `stack` in the data holds the same (`colour`,
+`columns` with their `bands`, `colours` with each key's colour and words, `banks` and `totals`),
+and `ids` the floors drawn. A plan with nothing drawn on any floor is refused. `kind=section` and
+`kind=facade` take `colour use`: a section fills each room it cuts by its use, a facade tints
+each face by the use of the room behind it, each with the uses in a key. The geometry is
+`stackDiagram` in `@ongrid/floorplan` (`src/geometry/stackDiagram.ts`); the picture is the
+viewer's `stackPicture`.
+
+### The roof plan: kind=roof
+
 `grid_view kind=roof` draws every roof of the plan from above in one drawing (VEW-118), the lowest
 first, each on paper over the ones below it: its eaves, verges, ridges (heaviest), hips and valleys
 (lighter, a valley dashed), the steps between flat roofs at different heights, the lines where a
@@ -2328,20 +2356,6 @@ rooflights. A plan with no roof to draw is refused. The top floor's plan already
 edge dashed where it runs past the walls (LVL-29). The geometry is `roofPlan` in
 `@ongrid/floorplan` (`src/geometry/roofPlan.ts`), read from the roofs `planEnvelope` lays; the
 picture is the viewer's `roofPlanPicture`.
-`grid_view kind=stack` draws the stacking diagram (SHT-45), as `grid draw --stack` does
-([commands.md](commands.md#a-stacking-diagram-grid-draw---stack)): every floor a band at its own
-level and floor-to-floor height, coloured by `colour` (`kind`, the default, `zone` or `use`),
-labelled with its name, level, area and keys or units, with the lift banks beside it and one stack
-for each building the plan lists. It takes `look` and `colour`, and `width` and `scale` for its
-size. Its text lists every band from the top down (its level, floor-to-floor, area and measure,
-keys or units and parts) and every lift bank; `stack` in the data holds the same (`colour`,
-`columns` with their `bands`, `colours` with each key's colour and words, `banks` and `totals`),
-and `ids` the floors drawn. A plan with nothing drawn on any floor is refused. `kind=section` and
-`kind=facade` take `colour use`: a section fills each room it cuts by its use, a facade tints
-each face by the use of the room behind it, each with the uses in a key. The geometry is
-`stackDiagram` in `@ongrid/floorplan` (`src/geometry/stackDiagram.ts`); the picture is the
-viewer's `stackPicture`.
-### The roof plan: kind=roof
 
 ### How much fits: massing, storeys and the person's site limits
 
@@ -2545,9 +2559,6 @@ one `grid --version` prints, and so are `gridVersion` in the problem report and 
 data. A request line longer than 1 MiB is refused unread, with its `id` when the line's own top
 level names one (so a client waiting for that id is answered), and null when it cannot be read.
 A refusal for a path outside the project never prints the project folder's place on the disk.
-`what=route` takes `from` for the room it starts in (as `room`), and `what=narrow` takes `width`
-(as `under`). `what=corridors` (CMD-113), or `what=narrow` with `use=corridor`, lists each corridor's
-narrowest width against `under`, else the brief's `corridor_width`, in one short answer.
 
 ## Later calls on the same plan
 

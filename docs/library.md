@@ -5,6 +5,9 @@ office's own standard sizes, or add a kind of thing to Grid.
 
 - [What the library holds](#what-the-library-holds)
 - [Placing by name](#placing-by-name)
+- [Furnishing rooms](#furnishing-rooms)
+- [Filling a room at a pitch](#filling-a-room-at-a-pitch)
+- [Seat rows along an edge](#seat-rows-along-an-edge)
 - [An office's own library](#an-offices-own-library)
 - [In the plan file](#in-the-plan-file)
 - [What Grid checks](#what-grid-checks)
@@ -84,6 +87,7 @@ a counter 3.00 × 0.60 (1.10 high), `bench` 1.80 × 0.45 (0.45 high) and `joiner
 Shelving (CNT-68), a fixture: `shelving` a bay 0.90 × 0.30 (2.00 high) and `shelving-double` a
 double-sided bay 0.90 × 0.60 (1.50 high). A run is given its own width, its length; its shelves
 and sides are the item's own (`shelves` and `double_sided` with `grid_add_item`).
+
 A garden's things (CNT-72), each of which may stand in the open, in no room: `fountain` 1.50 ×
 1.50 (1.00 high, its jet), `pergola` 4.00 × 3.00 (2.50 high, to its slats; it takes no floor and
 things stand under it), `planter` 1.20 × 0.50 (0.50 high) and `garden-bench`, a bench 1.50 ×
@@ -91,6 +95,10 @@ things stand under it), `planter` 1.20 × 0.50 (0.50 high) and `garden-bench`, a
 pergola and `garden bench` and `park bench` as a bench.
 A `deck` (CNT-77) 4.00 × 2.00 (0.45 high, the top of its boards), which may stand in the open;
 `decking` is read as it. Its joists, posts and steps are the item's own (`deck`).
+
+A pool and a pit (CNT-69), each set into the floor: `pool` 8.00 × 4.00 and `pit` 1.20 × 1.20.
+How deep each is, its water and its coping are the item's own `hollow`
+([plan-file.md](plan-file.md#fixtures)).
 
 Points (CNT-52), which take no floor, one entry of each kind by its kind's name, the size its
 symbol is drawn at and the height it is shown at: `extinguisher` 0.40 × 0.40 (1.00 high), `aed`

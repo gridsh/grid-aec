@@ -246,7 +246,11 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   on average (`rooms/wall-from-gap`). The rooms keep their corners, and the answer says once a
   floor which rooms' sides are out of parallel, by how much and how far a wall's face is off them
   (`rooms/faces-turned`).
-  A room may wrap a neighbour (WRT-113): `room foyer "Foyer" reception wraps hall depth 12 [from
+  A bare `open` opens the room to the room it is placed beside, and the answer says which (WRT-55);
+  `open <room>` names it, also for a room placed `at x,y`, where a bare `open` is refused. On a
+  room cut out of a corner (`inside living corner ne open`), `open` opens it to the room it is cut
+  out of, with no wall between: a stair or a closet that is part of the room.
+- A room may wrap a neighbour (WRT-113): `room foyer "Foyer" reception wraps hall depth 12 [from
   <degrees>] [sweep <degrees>]` is a band round that room's outer edge, its inside face one wall
   off it (the wall the two have between them) and 12 m deep, so they share the curved walls.
   `from` and `sweep` keep the part of the way round seen from the room's middle (sweep 180 when
@@ -259,7 +263,13 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   WRT-114: `corners round <r>` after a polygon's points rounds every corner, its inside faces, to
   that radius: each an arc tangent to its two sides (an L's inside corner bowing into the room),
   its walls true curved walls. A radius some side cannot hold is refused with the largest every
-  side holds. A room beside a rounded room meets it along a straight stretch.
+  side holds. A room beside a rounded room meets it along a straight stretch. `around <room>
+  [<room> ...]` on a room line with its own outline (`30 x 20 at 0,0 around core`) makes it that
+  outline less each room named and the wall between them: a room standing free inside it is a
+  hole in it, its walls the hole's, as in `rest`, but only the rooms named are cut and others may
+  be placed by it. Pieces and nothing left are refused; so is `around` with `rest`, in a unit or
+  round itself. Rooms written overlapping, one standing free inside the other, are refused with
+  the `around` that writes the hole.
   WRT-116: a room whose straight side meets a curved room where its side curves (east of a
   `circle`, beside a rounded corner past its straight stretch or against a bowed side) is
   refused, `rooms/beside-curve`, as the walls between them would cross or leave slivers no room
@@ -269,17 +279,7 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   as before. WRT-117: a room exactly as long as the straight stretch, its corners where the curves
   start, shares it cleanly, at a radius under twice the outside wall (WRT-118) and at or below
   the outside wall's thickness, where the curve's pieces are shorter than the wall is thick
-  (WRT-119); a room past it by any length is refused as above. `around <room>
-  [<room> ...]` on a room line with its own outline (`30 x 20 at 0,0 around core`) makes it that
-  outline less each room named and the wall between them: a room standing free inside it is a
-  hole in it, its walls the hole's, as in `rest`, but only the rooms named are cut and others may
-  be placed by it. Pieces and nothing left are refused; so is `around` with `rest`, in a unit or
-  round itself. Rooms written overlapping, one standing free inside the other, are refused with
-  the `around` that writes the hole.
-  A bare `open` opens the room to the room it is placed beside, and the answer says which (WRT-55);
-  `open <room>` names it, also for a room placed `at x,y`, where a bare `open` is refused. On a
-  room cut out of a corner (`inside living corner ne open`), `open` opens it to the room it is cut
-  out of, with no wall between: a stair or a closet that is part of the room.
+  (WRT-119); a room past it by any length is refused as above.
 - A door or window line may say its kind (CNT-14): `sliding`, `double`, `folding`, `pocket`,
   `roller`, `garage`, `double-acting` or `single` for a door, `single`, `double`, `sliding`, `fixed` or
   `high-level` for a window; `part 0.9` (or `part 0.6 x 1.0`) for the part that opens. A door

@@ -97,8 +97,9 @@ window shopfront in sales south, 0.2 from west, 1.6 wide, sill 0.1, height 2.4
 ## A plot with a building on it
 
 The plot, its street edges, its set-backs and what stands on the ground are the plan file's
-`site`; rooms text has no line for it. Write the building first, then add the site to the plan
-file.
+`site`. Rooms text writes it with `plot`, `street`, `setback` and `site` lines
+([rooms-first.md](rooms-first.md#site)), and `grid_set_site` and `grid_change_site` change it on a
+plan as it is. Here the building is written first, then the site added to the plan file.
 
 ```rooms
 plan "House on a plot"
