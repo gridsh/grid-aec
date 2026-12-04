@@ -490,12 +490,19 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
     if (!stopped) timer = setTimeout(() => { void loop() }, every)
   }
 
-  /** One change the person made, sent at once, between the reads. */
-  const change = async (asked: Args): Promise<void> => {
-    while (busy) await new Promise((resolve) => setTimeout(resolve, 20))
-    busy = true
-    await sync(asked)
-    busy = false
+  /**
+   * One change the person made, sent at once, between the reads, and after the changes made
+   * before it: two quick clicks waiting on a slow read are sent in the order they were made.
+   */
+  let changes: Promise<void> = Promise.resolve()
+  const change = (asked: Args): Promise<void> => {
+    changes = changes.then(async () => {
+      while (busy) await new Promise((resolve) => setTimeout(resolve, 20))
+      busy = true
+      await sync(asked)
+      busy = false
+    })
+    return changes
   }
 
   // -- the person's hands --------------------------------------------------------------------------
