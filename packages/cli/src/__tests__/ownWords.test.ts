@@ -568,8 +568,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-90: eight more, the garden's levels in grid_change_site.
   // ARE-95: grid_lots and grid_set_lots, their arguments and refusals.
   // ARE-129: one fewer, north refused with the others in northArg.ts; the canopy's words.
-  // ARE-129: one fewer, north refused with the others in northArg.ts.
-  // ARE-129: north as a true-north bearing, its argument and its refusal.
   // ARE-130: one more, a deck's piles.
   'packages/cli/src/mcp/siteTools.ts': [86, 'tools'],
   'packages/cli/src/mcp/lotTools.ts': [41, 'tools'],
