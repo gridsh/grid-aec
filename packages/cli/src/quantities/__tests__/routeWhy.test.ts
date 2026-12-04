@@ -5,6 +5,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
+import { whyNoRoute } from '../routeWhy'
+import { surveyPlan } from '../survey'
 
 type Tuple = [number, number]
 const wall = (id: string, start: Tuple, end: Tuple, kind: string): Record<string, unknown> => ({ id, start, end, thickness: 0.2, height: 2.7, kind })
@@ -64,9 +66,14 @@ describe('why a route is not found (ARE-128)', () => {
         { id: 'ward', name: 'Ward', boundary: ['s', 'e', 'n', 'mid'], use: 'bedroom', floor: 'annex' },
       ],
     })
+    // ARE-132 walks a route between two buildings across the site, so the tool answers this pair
+    // with the site's reason; the reason a route inside is not found still names both buildings.
+    const why = whyNoRoute(surveyPlan(two), 'hall', 'ward')!
+    expect(why.reason).toBe('different_buildings')
+    expect(why.lines.join(' ')).toContain('"Hall" is in "Villa" and "Ward" is in "Lobby block"')
+    expect(why.buildings).toEqual({ from: 'villa', to: 'lobby' })
     b = bench({ 'resort.json': two })
     const reply = await b.call('grid_measure', { plan: 'resort.json', what: 'route', room: 'hall', to: 'ward' })
-    expect(reply.text).toContain('"Hall" is in "Villa" and "Ward" is in "Lobby block"')
-    expect(reply.data).toMatchObject({ answer: { found: false, why: 'different_buildings' } })
+    expect(reply.text).toContain('"Ward" has no door out on the ground that a route reaches')
   })
 })
