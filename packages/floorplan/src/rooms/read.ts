@@ -45,6 +45,8 @@ import { markLines } from './marks'
 import { accessibleLines } from './accessible'
 import { buildUpLines, hasBuildUps, withoutBuildUps } from './buildUps'
 import { hasPalettes, paletteLines, withoutPalettes } from './palettes'
+import { stageLines } from './stages'
+import { hasReplaces, replaceLines, withoutReplaces } from './replaces'
 import { roofHasLines, roofLines } from './roofs'
 import { columnLines } from './columns'
 import { gridLines } from './grids'
@@ -159,7 +161,8 @@ function wallDiffers(a: Wall, b: Wall, statesNone: (wall: Wall) => boolean): str
   if (a.kind !== b.kind) return 'is of another kind'
   if ((a.virtual === true) !== (b.virtual === true)) return 'is solid in one and a dividing line in the other'
   if (floorOf(a) !== floorOf(b)) return 'is on another floor'
-  return otherKeys(a, b, ['id', 'start', 'end', 'thickness', 'height', 'kind', 'virtual', 'floor', 'unstated', 'phase', ...FACTS_CARRIED])
+  // WRT-122: the wall a new wall replaces is said by its own line, after every floor, and compared with the whole text.
+  return otherKeys(a, b, ['id', 'start', 'end', 'thickness', 'height', 'kind', 'virtual', 'floor', 'unstated', 'phase', 'replaces', ...FACTS_CARRIED])
 }
 
 function roomDiffers(a: Room, b: Room): string | null {
@@ -899,7 +902,12 @@ function floorLine(plan: FloorPlan, floor: string): string | null {
   return [`floor ${f.id}`, quote(f.name), ...extra].join(' ')
 }
 
-function textOf(plan: FloorPlan, rule: Rule, name: string | undefined, floors: readonly FloorDraft[], raw: ReadonlySet<string>, why: ReadonlyMap<string, string>, local: ReadonlyMap<string, string> = new Map()): string {
+/**
+ * The text of the plan. WRT-122: `pairs` writes the replace lines too; the rounds that settle which
+ * floors are rooms first leave them out, as they name walls by ids a floor written rooms first may
+ * only take in a later round, and a wall's `replaces` is no difference between floors (`wallDiffers`).
+ */
+function textOf(plan: FloorPlan, rule: Rule, name: string | undefined, floors: readonly FloorDraft[], raw: ReadonlySet<string>, why: ReadonlyMap<string, string>, local: ReadonlyMap<string, string> = new Map(), pairs = false): string {
   const lines = headerLines(plan, rule, name)
   for (const d of floors) {
     lines.push('')
@@ -977,6 +985,9 @@ function textOf(plan: FloorPlan, rule: Rule, name: string | undefined, floors: r
   // WRT-121: the plan's own colours for a field.
   const palettes = paletteLines(plan)
   if (palettes.length > 0) lines.push('', ...palettes)
+  // WRT-122: the stages of the work, in order, and the walls that replace others, after every part they name.
+  const later = [...stageLines(plan), ...(pairs ? replaceLines(plan) : [])]
+  if (later.length > 0) lines.push('', ...later)
   return `${lines.join('\n')}\n`
 }
 
@@ -1267,7 +1278,7 @@ export function readRoomsText(file: FloorPlan, options: ReadOptions = {}): Rooms
   if (!decided && options.prefer !== 'rooms') unsettled(plan, rule, options.name, drafts, raw, why, fitted(), options.base, fit?.again)
   // WRT-111: zone lines a writing does not give back as they were are given in Grid's own terms.
   if (free !== null && !zonesBack) return readRoomsText(file, { ...options, zonesRaw: true })
-  const withZones = zoned(textOf(plan, rule, options.name, drafts, raw, why, local))
+  const withZones = zoned(textOf(plan, rule, options.name, drafts, raw, why, local, true))
   let text = withZones.text
   // WRT-87: what the text does not hold, named, so a text written to another plan file loses nothing unseen.
   const compiled = apart(compiledAgain(text, options.base), withZones.lineBefore)
@@ -1504,12 +1515,20 @@ function keptReading(kept: string | undefined, plan: FloorPlan, basedOn: string,
   const lacks = written !== null && written.buildUps === undefined && hasBuildUps(plan)
   // WRT-121: so are the colours a tool set since.
   const lacksColours = written !== null && written.palettes === undefined && hasPalettes(plan)
-  const compared = lacksColours ? withoutPalettes(plan) : plan
-  const held = heldBy(lacks ? withoutBuildUps(compared) : compared, written)
+  // WRT-122: and so are stages and walls that replace others.
+  const lacksStages = written !== null && written.stages === undefined && (plan.stages ?? []).length > 0
+  const lacksReplaces = written !== null && !hasReplaces(written) && hasReplaces(plan)
+  const lacking = lacks || lacksColours || lacksStages || lacksReplaces
+  let compared = lacks ? withoutBuildUps(plan) : plan
+  if (lacksColours) compared = withoutPalettes(compared)
+  if (lacksStages) compared = { ...compared, stages: undefined }
+  if (lacksReplaces) compared = withoutReplaces(compared)
+  const held = heldBy(compared, written)
   if (held === null || !held.holds) return null
-  if (held.missing.size === 0 && !lacks && !lacksColours) return { text, notHeld: held.notHeld }
+  if (held.missing.size === 0 && !lacking) return { text, notHeld: held.notHeld }
   const last = written!.floors?.at(-1)?.id ?? 'ground'
-  const added = `${text}\n${[...addedLines(plan, held.missing, last), ...(lacks ? buildUpLines(plan) : []), ...(lacksColours ? paletteLines(plan) : [])].join('\n')}\n`
+  const later = [...(lacksStages ? stageLines(plan) : []), ...(lacksReplaces ? replaceLines(plan) : [])]
+  const added = `${text}\n${[...addedLines(plan, held.missing, last), ...(lacks ? buildUpLines(plan) : []), ...(lacksColours ? paletteLines(plan) : []), ...later].join('\n')}\n`
   const again = compiledAgain(added)
   if (again === null) return null
   const after = heldBy(plan, asFile(again))

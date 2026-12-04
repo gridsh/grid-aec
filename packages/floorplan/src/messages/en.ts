@@ -4178,6 +4178,14 @@ export const en = {
   'rooms.palette.schema': "Line {line}: the colours for '{field}' would not be read: {why}.",
   'rooms.palette.twice': "Line {line}: the colours for '{field}' are written on line {first} too; a field has one colours line.",
   'rooms.palette.most': 'Line {line}: a plan keeps colours for {most} fields at most.',
+  // WRT-122: a plan's stages and a wall's replaces, written in rooms text (`rooms/stages.ts`, `rooms/replaces.ts`).
+  'rooms.stage.usage': 'Line {line}: write {form}: the days written YYYY-MM-DD, the parts by their ids.',
+  'rooms.stage.schema': "Line {line}: stage '{id}' would not be read: {why}.",
+  'rooms.stage.twice': "Line {line}: stage '{id}' is written on line {first} too; a stage has one line.",
+  'rooms.replace.usage': 'Line {line}: write {form}: the wall taken down first, then the new wall, each by its id.',
+  'rooms.replace.noWall': "Line {line}: wall '{wall}' is not a wall the plan has.",
+  'rooms.replace.noWall.nearest': "Line {line}: wall '{wall}' is not a wall the plan has; '{nearest}' is the nearest it has.",
+  'rooms.replace.twice': "Line {line}: wall '{wall}' is said on line {first} to replace a wall already; a new wall replaces one.",
   // WRT-107: what needs to be accessible, written in rooms text (`rooms/accessible.ts`).
   'rooms.accessible.atLine': 'Line {line}: {said}',
   'rooms.accessible.usage': "write {form} for rooms that need to be accessible, or {route} for a way that does, from the entrance when no room is named; or accessible at the end of a room line.",

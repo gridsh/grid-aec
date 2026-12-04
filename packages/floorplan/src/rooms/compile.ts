@@ -282,6 +282,11 @@
  *                                                      that name it (C35, WRT-120): `buildUps.ts`
  *   colours <field> <value> <colour>, <value> <colour>, ...
  *                                                      the plan's own colours for a field (C38, WRT-121): `palettes.ts`
+ *   stage <id> ["<name>"] [start <YYYY-MM-DD>] [end <YYYY-MM-DD>] [builds <id> ...] [removes <id> ...]
+ *                                                      a stage of the work, in the order done (C39,
+ *                                                      WRT-122): `stages.ts`
+ *   replace <old wall> with <new wall>                a new wall that replaces a wall taken down (C40,
+ *                                                      WRT-122): `replaces.ts`
  *
  *   pattern <id> in <room> <side>, [<n>] doors|windows|openings <w> x <h> [, sill <m>] [, every <m>] [, margins <m> [<m>]] [, <kind>] [, floors ...]
  *   raw pattern { ...Grid's own JSON... }             an opening pattern (LVL-8, C12) on a room's side
@@ -340,6 +345,8 @@ import { MARK_LINE_WORDS, MarkLines, takeMarkWords } from './marks'
 import { AccessibleLines, isAccessibleLine, takeAccessibleWord } from './accessible'
 import { BUILD_UP_LINE_WORDS, BuildUpLines } from './buildUps'
 import { PALETTE_LINE_WORDS, PaletteLines } from './palettes'
+import { STAGE_LINE_WORDS, StageLines } from './stages'
+import { REPLACE_LINE_WORDS, ReplaceLines } from './replaces'
 import { BASE_LINE_WORDS, BaseLine, restOnBase, type BasePlan } from './base'
 import { edgeWords, mirroredSide, OPEN_SIDES, outdoorWordKind, outsideEdge, type EdgeWord } from './edges'
 import { countedLabel, hasLevelMark, withLevel } from './levels'
@@ -1363,6 +1370,10 @@ class Compiler {
   private readonly buildUpLines = new BuildUpLines()
   /** WRT-121: the plan's own colours for a field (`palettes.ts`). */
   private readonly paletteLines = new PaletteLines()
+  /** WRT-122: the plan's stages of the work (`stages.ts`). */
+  private readonly stageLines = new StageLines()
+  /** WRT-122: the new walls that name the wall they replace (`replaces.ts`); a phased text sets them on its one plan instead. */
+  private readonly replaceLines = new ReplaceLines()
   /** WRT-97: the walls written by a face, by their record, set once every step has read their centre lines. */
   private readonly byFace = new WeakMap<WrittenWall, WallFace>()
   /** WRT-75: the base plan a fit-out names (`base.ts`). */
@@ -1785,6 +1796,9 @@ class Compiler {
     if (BUILD_UP_LINE_WORDS.includes(kw)) return this.buildUpLines.read(this.lines[at - 1] ?? '', at, this.plain)
     // WRT-121: a field's colours (`palettes.ts`), set on the plan once it is written.
     if (PALETTE_LINE_WORDS.includes(kw)) return this.paletteLines.read(this.lines[at - 1] ?? '', at)
+    // WRT-122: a stage of the work (`stages.ts`) and a wall that replaces another (`replaces.ts`).
+    if (STAGE_LINE_WORDS.includes(kw)) return this.stageLines.read(this.lines[at - 1] ?? '', at)
+    if (REPLACE_LINE_WORDS.includes(kw)) return this.replaceLines.read(this.lines[at - 1] ?? '', at)
     // WRT-75: the base plan a fit-out is written on (`base.ts`).
     if (BASE_LINE_WORDS.includes(kw)) return this.baseLine.read(this.lines[at - 1] ?? '', at)
     // WRT-88: a bay window on a room's side (`bayWindows.ts`); a parking bay line never has 'in' after 'bay'.
@@ -1907,7 +1921,7 @@ class Compiler {
         this.stop(
           'rooms/syntax',
           at,
-          `line ${at}: '${kw}' is not a word this way of writing knows. A line starts with one of: plan, building, based, walls, walltype, sizes, doors, windows, floor, room, rooms, wall, door, window, opening, hatch, pattern, unit, flat, place, repeat, copy, rename, remove, raw, plot, site, street, setback, north, stair, item, row, base, bay, bays, ramp, note, tag, symbol, key, route, sketch, column, projection, taped, overall, mark, accessible, buildup, colours, survey, rough.`
+          `line ${at}: '${kw}' is not a word this way of writing knows. A line starts with one of: plan, building, based, walls, walltype, sizes, doors, windows, floor, room, rooms, wall, door, window, opening, hatch, pattern, unit, flat, place, repeat, copy, rename, remove, raw, plot, site, street, setback, north, stair, item, row, base, bay, bays, ramp, note, tag, symbol, key, route, sketch, column, projection, taped, overall, mark, accessible, buildup, colours, stage, replace, survey, rough.`
         )
     }
   }
@@ -6902,6 +6916,9 @@ class Compiler {
     this.problems.push(...this.buildUpLines.finish(plan as unknown as Parameters<BuildUpLines['finish']>[0]))
     // WRT-121: the field colours.
     this.paletteLines.finish(plan as unknown as Parameters<PaletteLines['finish']>[0])
+    // WRT-122: the stages in the order written, and each wall's `replaces`, on the walls as written.
+    this.stageLines.finish(plan as unknown as Parameters<StageLines['finish']>[0])
+    this.problems.push(...this.replaceLines.finish(plan as unknown as Parameters<ReplaceLines['finish']>[0]))
     // WRT-103: each overall line checked against the rows as drawn; nothing is kept from it.
     if (this.problems.length === 0) {
       const checked = this.overallLines.finish(safeParseFloorPlan(plan))

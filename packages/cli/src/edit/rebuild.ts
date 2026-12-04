@@ -2,7 +2,8 @@
  * CMD-88 (C16): a wall taken down and rebuilt in its place, as building work, in one change.
  *
  * The wall with its id is new, at the thickness asked (its own when none is); its old self is kept
- * beside it as `<id>-before`, to be demolished, as its file states it. The two stand in one place
+ * beside it as `<id>-before`, to be demolished, as its file states it, and the new wall names it in
+ * `replaces` (C40, WRT-122). The two stand in one place
  * (`rebuildsInPlace` in the core), so the rooms on the wall stay existing, with their ids and the
  * walls they name, before and after the work, and the doors and windows in it that state no phase
  * are marked existing: they stay, in the wall as it is rebuilt. Its centre line stays, or the face
@@ -79,7 +80,8 @@ export function rebuildWall(survey: Survey, stated: FloorPlan, request: RebuildR
     walls = new Map(change.walls)
     for (const id of walls.keys()) if (id !== wall.id) carried.push(id)
   }
-  walls.set(wall.id, { ...(walls.get(wall.id) ?? {}), thickness, phase: 'new', ...(ends ?? {}) })
+  // WRT-122: the new wall names its old self (C40), which rooms text now carries.
+  walls.set(wall.id, { ...(walls.get(wall.id) ?? {}), thickness, phase: 'new', replaces: old, ...(ends ?? {}) })
 
   // Its old self, as its file states it, under its own id, to be demolished.
   const record: Record<string, unknown> = { ...statedWall(wall) }

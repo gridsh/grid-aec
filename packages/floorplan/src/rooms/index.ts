@@ -31,6 +31,8 @@ export { flatOfLine, FLAT_LINE_FORM, FLAT_LINE_WORDS, GROUP_FLAT_TOOL, type Flat
 export { markedIds, markLines, MarkLines, markOfLine, markOfWords, markRecords, MARK_LINE_FORM, MARK_LINE_WORDS, takeMarkWords, type MarkLineWords, type MarkWords } from './marks'
 export { buildUpLines, buildUpOfLine, BuildUpLines, BUILD_UP_LINE_FORM, BUILD_UP_LINE_WORDS, keptBuildUps, type BuildUpLine } from './buildUps'
 export { paletteLines, paletteOfLine, PaletteLines, PALETTE_LINE_FORM, PALETTE_LINE_WORDS } from './palettes'
+export { stageLines, stageOfLine, StageLines, STAGE_LINE_FORM, STAGE_LINE_WORDS } from './stages'
+export { keptReplaces, replaceLines, replaceOfLine, ReplaceLines, REPLACE_LINE_FORM, REPLACE_LINE_WORDS, type ReplaceLine } from './replaces'
 export { accessibleLines, AccessibleLines, accessibleOfLine, accessibleOfWords, ACCESSIBLE_LINE_FORM, ACCESSIBLE_ROUTE_FORM, isAccessibleLine, takeAccessibleWord, type AccessibleWords } from './accessible'
 // WRT-109: opening patterns on a room's side, for rooms text and grid_add_opening.
 export { patternOnStretch, patternPlaced, type SideStretch, type StretchPattern } from './sidePatterns'

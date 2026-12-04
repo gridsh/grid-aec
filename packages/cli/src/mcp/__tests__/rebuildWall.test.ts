@@ -11,7 +11,7 @@ import { phaseClashes } from '@ongrid/floorplan/geometry'
 import { runEdit } from '../../command/edit'
 import { bench, type Bench } from './replay/harness'
 
-type Part = { id: string; phase?: string; start?: number[]; end?: number[]; wall?: string; boundary?: string[]; thickness?: number }
+type Part = { id: string; phase?: string; replaces?: string; start?: number[]; end?: number[]; wall?: string; boundary?: string[]; thickness?: number }
 type PlanFile = { walls: Part[]; rooms: Part[]; openings: Part[] }
 
 const wall = (id: string, start: number[], end: number[], thickness = 0.2, kind = 'exterior') => ({ id, start, end, thickness, height: 2.7, kind })
@@ -56,6 +56,8 @@ describe('grid_rebuild_wall (CMD-88)', () => {
     const file = onDisk('r.json')
     expect(file.walls.find((w) => w.id === 'wn')).toMatchObject({ phase: 'new', thickness: 0.3, start: [10, 6], end: [0, 6] })
     expect(file.walls.find((w) => w.id === 'wn-before')).toMatchObject({ phase: 'demolished', thickness: 0.2, start: [10, 6], end: [0, 6] })
+    // WRT-122: the new wall names its old self.
+    expect(file.walls.find((w) => w.id === 'wn')?.replaces).toBe('wn-before')
     expect(file.rooms.map((r) => [r.id, r.phase, r.boundary])).toEqual([
       ['a', undefined, ['ws', 'wx', 'wn', 'ww']],
       ['b', undefined, ['ws', 'wy', 'wn', 'wx']],
@@ -64,6 +66,14 @@ describe('grid_rebuild_wall (CMD-88)', () => {
     expect(file.openings.find((o) => o.id === 'win-rear')).toMatchObject({ wall: 'wn', phase: 'existing' })
     const plan = parseFloorPlan(file)
     expect(phaseClashes(plan)).toEqual([])
+  })
+
+  it('reads back as rooms text with the pair on its own line, its floor rooms first (WRT-122)', async () => {
+    const reply = await ok('grid_describe', { plan: 'r.json', as: 'rooms' })
+    expect(reply.text).toContain('replace wn-before with wn')
+    // The rooms are written as rooms; only the old wall and the window kept in it are given raw, as before.
+    expect(reply.text).toContain('room a "Living room" living')
+    expect(reply.text).not.toMatch(/^raw room /m)
   })
 
   it('keeps every room in the check and the areas', async () => {

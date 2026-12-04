@@ -4077,6 +4077,14 @@ export const es: Messages = {
   'rooms.palette.schema': "Línea {line}: los colores de '{field}' no se leerían: {why}.",
   'rooms.palette.twice': "Línea {line}: los colores de '{field}' también están escritos en la línea {first}; un campo tiene una sola línea de colores.",
   'rooms.palette.most': 'Línea {line}: un plano guarda colores para {most} campos como mucho.',
+  // WRT-122: las etapas de un plano y el muro al que sustituye otro, en texto de estancias.
+  'rooms.stage.usage': 'Línea {line}: escribe {form}: los días como AAAA-MM-DD, las partes por sus ids.',
+  'rooms.stage.schema': "Línea {line}: la etapa '{id}' no se puede leer: {why}.",
+  'rooms.stage.twice': "Línea {line}: la etapa '{id}' está escrita también en la línea {first}; una etapa tiene una sola línea.",
+  'rooms.replace.usage': 'Línea {line}: escribe {form}: primero el muro que se derriba, luego el muro nuevo, cada uno por su id.',
+  'rooms.replace.noWall': "Línea {line}: el muro '{wall}' no es un muro del plano.",
+  'rooms.replace.noWall.nearest': "Línea {line}: el muro '{wall}' no es un muro del plano; el más parecido es '{nearest}'.",
+  'rooms.replace.twice': "Línea {line}: el muro '{wall}' ya sustituye a un muro según la línea {first}; un muro nuevo sustituye a uno solo.",
   // WRT-107: lo que debe ser accesible, escrito en texto de estancias (`rooms/accessible.ts`).
   'rooms.accessible.atLine': 'Línea {line}: {said}',
   'rooms.accessible.usage': "escriba {form} para las estancias que deben ser accesibles, o {route} para un recorrido que debe serlo, desde la entrada cuando no se nombra estancia; o accessible al final de una línea room.",
