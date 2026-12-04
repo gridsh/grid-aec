@@ -51,6 +51,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-122: one more, a wish's document and drawn_otherwise refusal.
   'packages/cli/src/brief/brief.ts': [109, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
+  // CMD-119: the place and size-order wishes' refusals.
+  'packages/cli/src/brief/relative.ts': [9, 'agent'],
   // CNT-27: one more, a shaft counted once in a count of rooms.
   // ARE-67: four more, the seats, desks and covers lines.
   // ARE-66: the corridor width wording now comes from the message files.
@@ -330,7 +332,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-42: one more, the clear_height figure's value.
   // CMD-122: two more, a wish's document and drawn_otherwise.
   // CMD-110: one more, the footprint's bound.
-  'packages/cli/src/mcp/briefTool.ts': [124, 'tools'],
+  // CMD-119: three more, the place and size-order wishes' fields.
+  'packages/cli/src/mcp/briefTool.ts': [127, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.

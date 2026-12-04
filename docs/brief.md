@@ -87,6 +87,27 @@ here too, as by every tool, and no brief is written.
   `grid_measure what=sightline` measures it; the line gives that width and the distance, or the
   overlap and the width seen when they are out of line. An opening the plan does not hold yet
   leaves the line open. Its place is `in_line[0]`.
+- **Where a room is** (`place`, CMD-119): one room, by name, and its `order` along the walk from
+  the way in (`first`, or `last`: at the end, the farthest walk) and its `side` as you come in
+  (`left` or `right` of the line in, `front` or `back` half, or one of each as a list): "the small
+  bedroom at the very end on the left" is `{ "room": "Bedroom 2", "order": "last", "side": "left" }`.
+  The way in is the flat's door to the outside or to a room not the flat's (the plan's front door
+  first), else the plan's entrance as `grid_measure what=access` finds it. Each room of the home on
+  that floor is walked from it as `grid_measure what=route` walks a route; corridors, stairs, lifts
+  and foyers are the way, not ranked. The side is read from the middle of the room (the centre of
+  its widest circle) against the line square through the way in; a plan whose y runs down is read
+  the right way round. The line gives the room's place in the walk order and its walk, how far left
+  or right of the line in it stands, and how deep into the home. A name meaning several rooms, or a
+  home with no way in, leaves it open. Its place is `place[0]`.
+- **How big beside the others** (`size_order`, CMD-119): one room `largest` or `smallest` (`true`)
+  of the rooms of its home, corridors and stairs left out, or of the rooms of a use or name
+  (`among`), or `larger_than` or `smaller_than` another room by name (every room the name means),
+  by net area as `grid_areas` gives it. The line gives its area, its rank and the next or the
+  largest room. Its place is `size_order[0]`.
+- **Words of place not yet measured** (CMD-119): a room wish whose quote says where the room is or
+  how big it is beside the others ("at the end", "on the left", "the biggest") and that no `place`
+  or `size_order` wish names gets an open line saying so, at the room wish's place: the room being
+  there does not show those words.
 - **Every wish has a level**: `must`, `should`, or `avoid`, a wish for the drawing not to hold
   it (no garage; the bathroom not next to the kitchen). The footprint and the figures take
   `must` or `should`.

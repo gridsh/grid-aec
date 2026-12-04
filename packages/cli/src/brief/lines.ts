@@ -33,6 +33,7 @@ import { METRES } from '@ongrid/floorplan/types/units'
 import { name as sayName, name, said, say } from '@ongrid/floorplan/messages'
 import { carAgainst, liftCarAsked, liftCarFigure, liftCarStated } from '../quantities/lifts'
 import { inLineOf } from '../quantities/sightline'
+import { relativeLines } from './relative'
 import { isSiteFigure, siteLimits } from '../quantities/limits'
 import { planSeating, type Seating } from '../quantities/seats'
 import { homeLacks, planHomes, usesInName, type UsualRoom } from '../quantities/homes'
@@ -633,6 +634,14 @@ function inLineLine(c: Context, wish: NonNullable<Brief['inLine']>[number]): Bri
   return line(stateOf(inLine, wish.level), wish, 'in_line', say('en', 'brief.inLine', { ...pair, asked, drawn }), { drawn: n2(found.seen), unit: 'm', parts })
 }
 
+// ---------------------------------------------------------------------------------------------
+// CMD-119: where a room is and how big beside the others (relative.ts)
+
+function placeLines(c: Context, brief: Brief): BriefLine[] {
+  const relative = { plan: c.plan, survey: c.survey, empty: c.empty, roomsNamed: (wanted: string) => roomsNamed(c.plan, wanted), netArea: (room: FloorPlan['rooms'][number]) => areaOf(c, room)?.net ?? null }
+  return relativeLines(relative, brief).map((r) => ({ ...line(r.state, r.said, r.wish, r.body, { asked: r.asked, drawn: r.drawn, unit: r.unit, parts: r.rooms.map((id): BriefPart => ({ kind: 'room', id })) }), where: r.where }))
+}
+
 interface Via {
   readonly id: string
   /** A door or opening of the plan; false for an open edge (a virtual wall). */
@@ -1182,7 +1191,7 @@ export function briefLines(plan: FloorPlan | null, brief: Brief | null): BriefLi
   const c = contextOf(plan ?? { version: '1', units: 'm', walls: [], rooms: [], openings: [] } as unknown as FloorPlan)
   const lines: BriefLine[] = []
   if (brief !== null) {
-    lines.push(...roomLines(c, brief), ...footprintLines(c, brief), ...touchLines(c, brief), ...inLineLines(c, brief), ...reachLines(c, brief), ...mixLines(c, brief))
+    lines.push(...roomLines(c, brief), ...footprintLines(c, brief), ...touchLines(c, brief), ...inLineLines(c, brief), ...reachLines(c, brief), ...mixLines(c, brief), ...placeLines(c, brief))
     for (const wish of brief.figures) if (!isSiteFigure(wish.figure)) lines.push(...figureLines(c, wish))
     // BRF-4: the person's site limits, measured on the plan as drawn, massing or walls.
     const site = brief.figures.filter((wish) => isSiteFigure(wish.figure))
