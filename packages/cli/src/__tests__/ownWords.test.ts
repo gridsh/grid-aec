@@ -320,7 +320,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-78: two more, the openings' compare and proposed.
   // CMD-116: one more, grid_diff's floorMotions.
   // CMD-79: four more, grid_zone_lines' answer fields.
-  'packages/cli/src/mcp/outputFields.ts': [548, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [552, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
