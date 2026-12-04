@@ -87,7 +87,8 @@ describe('the preview page (VEW-4)', { timeout: 20_000 }, () => {
   it('adds a shift-clicked part to the selection, takes it out on a second shift-click, and tells the agent every part', async () => {
     const click = (id: string, shiftKey: boolean) => part(id).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, shiftKey }))
     click('kitchen', false)
-    await until('the first part', () => (record()['selection'] as unknown[] | undefined)?.length === 1)
+    // The record already holds one part, the door the last test clicked: wait for the kitchen.
+    await until('the first part', () => (record()['selection'] as Array<{ id: string }> | undefined)?.map((s) => s.id).join() === 'kitchen')
     click('bed1', true)
     await until('the second part', () => (record()['selection'] as unknown[] | undefined)?.length === 2)
     await until('both drawn', () => part('kitchen').classList.contains('grid-sel') && part('bed1').classList.contains('grid-sel'))

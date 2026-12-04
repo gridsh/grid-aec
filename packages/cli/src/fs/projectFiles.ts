@@ -160,14 +160,29 @@ export class Project {
     this.base = relativeTo === 'cwd' ? cwd : project
   }
 
+  /**
+   * A path as a refusal names it: the caller's text, or, for an absolute path inside the project
+   * by its text, the part below the project folder with `/` between names. A refusal never says
+   * where the project folder is on the disk, whichever name the disk gives it (CMD-29).
+   */
+  private named(given: string): string {
+    const typed = separated(given)
+    if (!path.isAbsolute(typed)) return given
+    const absolute = path.resolve(typed)
+    for (const folder of [this.project.real, this.project.named]) {
+      if (isInside(folder, absolute)) return path.relative(folder, absolute).split(path.sep).join('/') || '.'
+    }
+    return given
+  }
+
   private refused(given: string, reason: string): PathRefused {
-    return new PathRefused(`${quoted(given)} is refused: ${reason}. Grid reads and writes only files inside the project folder.`)
+    return new PathRefused(`${quoted(this.named(given))} is refused: ${reason}. Grid reads and writes only files inside the project folder.`)
   }
 
   private outside(given: string, throughLink: boolean): PathRefused {
     const how = throughLink ? ', through a symbolic link' : ''
     return new PathRefused(
-      `${quoted(given)} is outside the project folder${how}. `
+      `${quoted(this.named(given))} is outside the project folder${how}. `
       + 'Grid reads and writes only files inside it; name another project folder with --project.',
     )
   }
@@ -462,10 +477,13 @@ export class Project {
     return path.relative(this.folder, real).split(path.sep).join('/')
   }
 
-  /** A real path as a person sees it: relative to the folder Grid runs in when it is inside it. */
+  /**
+   * A real path as a person sees it: relative to the folder Grid runs in when it is inside it,
+   * with `/` between names on every system, so Grid's answers read the same on Windows.
+   */
   shown(real: string): string {
     const rel = path.relative(this.cwd.real, real)
-    return rel && isInside(this.cwd.real, real) ? rel : real
+    return rel && isInside(this.cwd.real, real) ? rel.split(path.sep).join('/') : real
   }
 }
 

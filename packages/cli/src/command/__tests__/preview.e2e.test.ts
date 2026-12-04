@@ -59,9 +59,14 @@ beforeAll(async () => {
   port = Number(found![1])
 }, 30_000)
 
-afterAll(() => {
-  child?.kill()
-  rmSync(folder, { recursive: true, force: true })
+afterAll(async () => {
+  // Windows can't remove a folder a running process works in: wait for grid preview to end.
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const ended = new Promise((done) => child.once('exit', done))
+    child.kill()
+    await ended
+  }
+  rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
 })
 
 describe('grid preview (VEW-4)', () => {
