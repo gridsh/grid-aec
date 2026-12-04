@@ -20,6 +20,7 @@ import { floorGraph, roomOutlines } from './graph'
 import type { FloorGraph } from './graph'
 import { floorJoins, isWayOut } from '../floorJoins'
 import { shaftsOffLine } from '../shafts'
+import { liftCars, passingLiftRooms } from '../liftShafts'
 import { floorsWithNoStair } from './noStair'
 import { flatOfRoom, planFlats } from '../flats'
 import { indexPlan } from '../plan'
@@ -680,6 +681,8 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
     .filter(isWayOut)
     .map((j) => ({ ends: [j.lower, j.upper] as const, via: j.via }))
   const joined = new Set(stairLinks.flatMap((l) => l.ends.map((e) => at(e.floor, e.room))))
+  // LVL-55: a lift shaft drawn on a floor it passes without a door is no room without a door.
+  const passing = passingLiftRooms(liftCars(plan, joins.joins, new Map([...routes].map(([id, r]) => [id, r.graph] as const))))
 
   // Floors joined by stairs, as groups: each group is checked as one if it holds a ground floor.
   const group = new Map(floors.map((f) => [f.id, f.id] as const))
@@ -703,7 +706,7 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
     const checked = checkedGroups.has(find(floor.id))
     // CNT-7 (C26): an outdoor space is the outside to the building: it needs no door and no route
     // of its own, as a void needs none, though a route may pass through it.
-    const voids = new Set(planForFloor(plan, floor.id).rooms.filter((room) => room.void === true || isOutdoor(room)).map((room) => room.id))
+    const voids = new Set([...planForFloor(plan, floor.id).rooms.filter((room) => room.void === true || isOutdoor(room)).map((room) => room.id), ...(passing.get(floor.id) ?? [])])
     const outdoors = new Set(planForFloor(plan, floor.id).rooms.filter(isOutdoor).map((room) => room.id))
     const own = floorFindings(routes.get(floor.id)!, joined, roomName, !checked, voids, outdoors, openingIds)
     findings.push(...own.findings)

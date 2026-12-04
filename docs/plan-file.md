@@ -609,7 +609,14 @@ level, is set against none. A lift shaft is drawn with a cross in it, corner to 
 (SHT-11). A lift is never taken as a way out. LVL-54: lift rooms joined floor to floor this way
 are one lift, however many floors it serves, named by the name its rooms share (else its lowest
 room's name or id): `grid describe` says each lift once with its floors, and a brief's count of
-lifts counts lifts, not lift rooms, an inclined lift among them. A floor no stair joins to the ground floor
+lifts counts lifts, not lift rooms, an inclined lift among them. The lift rooms one over the other are one car
+(LVL-55): it stops at a floor where its room has a door, an opening or an open side, and passes a
+floor where it has none. A floor it passes needs no door and no route, so an express bank drawn
+through twenty floors says nothing on them; a car with no way in on any floor is still a room
+without a door. `grid_schedule of=lifts` gives each car's stops, the floors it passes and its
+travel, the banks (cars opening onto one landing room) and the floors no passenger lift stops at
+(a car is a passenger lift unless its name calls it a goods, service, freight or firefighting
+lift). A floor no stair joins to the ground floor
 is said not to be checked. A floor above the ground with nothing on it to reach it by (no room
 used as a stair or a lift, and no stair or ramp stated from or to it) is a finding,
 `floor/no-stair`, when the plan draws a ground floor; its fix is the rooms-text line that adds a

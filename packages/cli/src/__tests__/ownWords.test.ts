@@ -465,7 +465,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-80: one more, grid_compare's description of the one brief.
   // CMD-80: grid_compare's one brief for every option: its argument, refusals and lines.
   // CMD-108: four more, grid_describe's floors and its refusals, grid_areas' floors with by=type.
-  'packages/cli/src/mcp/readTools.ts': [506, 'tools'],
+  // LVL-55: fourteen more, grid_schedule of=lifts' argument, refusals and answer.
+  'packages/cli/src/mcp/readTools.ts': [520, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   'packages/cli/src/mcp/sharedBriefAnswer.ts': [16, 'tools'],
   // VEW-85: grid_view kind=site's answer.
