@@ -267,8 +267,8 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   room's own polygon with `follows <room>` on the edge beside the curve, which makes the two share
   the curved wall. Rooms on one curve (a band round a round room, `wraps`, `follows`) are written
   as before. WRT-117: a room exactly as long as the straight stretch, its corners where the curves
-  start, shares it cleanly when the radius is at least twice the outside wall; a room past
-  it by any length is refused as above. `around <room>
+  start, shares it cleanly, down to a radius of about the outside wall's thickness (WRT-118); a
+  room past it by any length is refused as above. `around <room>
   [<room> ...]` on a room line with its own outline (`30 x 20 at 0,0 around core`) makes it that
   outline less each room named and the wall between them: a room standing free inside it is a
   hole in it, its walls the hole's, as in `rest`, but only the rooms named are cut and others may
