@@ -1361,7 +1361,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and merged together, CMD-81 7 (command/diff.ts 23 -> 25, command/main.ts 82 -> 83, versions/words.ts 59 -> 63),
     // CMD-85 -1 (command/plan.ts 27 -> 26) and CMD-87 2 (quantities/change.ts 20 -> 22): 3,141 (odd/tasks/CMD-81.md,
     // CMD-85.md, CMD-87.md).
-    expect(left).toBeLessThanOrEqual(3141)
+    // and CMD-138 4: the stages' refusals in the plan's schema (types/floorplan.ts 118 -> 122): 3,145 (odd/tasks/CMD-138.md).
+    expect(left).toBeLessThanOrEqual(3145)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
