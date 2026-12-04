@@ -19,6 +19,7 @@
  * Pure: a survey in, a patch out.
  */
 import { centroid, floorOf, tolerance, type Wall } from '@ongrid/floorplan/geometry'
+import { placeOf } from '@ongrid/floorplan/messages'
 import { factKey, type FactValue } from '@ongrid/floorplan/types/floorplan'
 import { quoted } from '../fs/projectFiles'
 import { surveyPlan, type Survey, type SurveyRoom } from '../quantities/survey'
@@ -27,7 +28,7 @@ import { planAfter, roomNets } from './after'
 import { freshId, usedIds } from './merge'
 import { EditRefused } from './refused'
 import { thenPatch } from './sequence'
-import { rectangleSides, splitRoom, SPLIT_WALL_THICKNESS } from './split'
+import { rectangleSides, splitRoom } from './split'
 
 export interface ZoneBand {
   readonly id: string
@@ -163,7 +164,8 @@ export function zoneLines(survey: Survey, request: ZoneLinesRequest): Patch {
       const base = baseName.get(roomId) ?? room.facts.name
       try {
         const { box } = rectangleSides(now, roomId)
-        const t = request.thickness ?? SPLIT_WALL_THICKNESS
+        // The split's own wall, which follows the plan's place (MSG-44): the line sits on its centre.
+        const t = request.thickness ?? placeOf(plan).sizes.walls.inside
         const high = k === 0 ? box.x1 : box.y1
         const newId = freshId(usedIds(now), `${baseId.get(roomId) ?? roomId}-${above === null ? NO_ZONE : above.id}`)
         const step = splitRoom(now, roomId, {

@@ -29,9 +29,6 @@ import { EditRefused } from './refused'
 import { r3 } from './seat'
 import { withStanding, type StandingRequest } from './standing'
 
-/** The new wall's thickness when the call gives none, in metres (CMD-79 reads it to place a wall's centre line). */
-export const SPLIT_WALL_THICKNESS = 0.1
-
 export const OPPOSITE: Record<Direction, Direction> = { north: 'south', south: 'north', east: 'west', west: 'east' }
 const ORDER: readonly Direction[] = ['south', 'east', 'north', 'west']
 
