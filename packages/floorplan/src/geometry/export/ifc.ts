@@ -2414,7 +2414,7 @@ function writeStoreyContents(building: Context, storey: Storey): void {
  * middle, turned as the plan turns it, and its footprint extruded to its height from the floor of
  * the room it stands in (CNT-55: lifted by its elevation). CNT-55: a kind that states its flow
  * terminal type (a WC, a basin, a sink, a towel radiator) is an IfcFlowTerminal instead, typed by
- * one IfcSanitaryTerminalType or IfcSpaceHeaterType per kind. `ObjectType` is its kind and `Tag` its id. Written after everything else,
+ * one IfcSanitaryTerminalType or IfcSpaceHeaterType per kind (CNT-70: a light by an IfcLightFixtureType). `ObjectType` is its kind and `Tag` its id. Written after everything else,
  * in a containment relation of their own per storey, so a plan with no fixtures writes the same
  * file as before.
  */
@@ -2467,7 +2467,7 @@ function writeItems(building: Context, storeys: readonly Storey[]): void {
       relate(c, 'IFCRELCONTAINEDINSPATIALSTRUCTURE', `items:${floor.id}`, refs(written), ref(storey.id))
     }
   }
-  // IfcSanitaryTerminalType and IfcSpaceHeaterType: GlobalId, OwnerHistory, Name, Description,
+  // IfcSanitaryTerminalType, IfcSpaceHeaterType and IfcLightFixtureType: GlobalId, OwnerHistory, Name, Description,
   // ApplicableOccurrence, HasPropertySets, RepresentationMaps, Tag, ElementType, PredefinedType.
   for (const [key, { ifc, kind, elements }] of [...terminals].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const type = building.w.add(ifc.type, str(building.guid('item-type', key)), ref(building.owner), str(itemKindWord(kind)), NULL, NULL, NULL, NULL, str(kind), str(itemKindWord(kind)), en(ifc.predefined))

@@ -180,6 +180,10 @@ describe('Grid\'s built-in library', () => {
       pendant: ['pendant', 0.6, 0.6, 0.6, 0.6],
       'pendant-zone': ['pendant', 0.6, 0.6, 0.6, 0.6],
       'clinical-cot': ['bed', 0.5, 0.9, 0.9, 0.6],
+      // CNT-70: the lights.
+      'ceiling-light': ['ceiling-light', 0.3, 0.3, 0.1, 0],
+      'pendant-light': ['pendant-light', 0.4, 0.4, 0.7, 0],
+      'wall-light': ['wall-light', 0.25, 0.15, 0.25, 0],
     })
     expect(Object.fromEntries(BUILT_IN_ITEMS.filter((e) => e.clearSides !== undefined).map((e) => [e.name, e.clearSides]))).toEqual({
       'clinical-bed': { left: 1.2, right: 1.2 },
@@ -189,7 +193,7 @@ describe('Grid\'s built-in library', () => {
       'clinical-cot': { left: 0.6, right: 0.6 },
     })
     // CNT-55: what hangs, by its underside above the floor; every other entry stands on the floor.
-    expect(Object.fromEntries(BUILT_IN_ITEMS.filter((e) => e.elevation !== undefined).map((e) => [e.name, e.elevation]))).toEqual({ 'wall-hung-wc': 0.2, urinal: 0.35, 'towel-radiator': 0.15, sink: 0.7, hob: 0.88, 'wall-unit': 1.45, hood: 2, pendant: 1.6, 'pendant-zone': 1.6 })
+    expect(Object.fromEntries(BUILT_IN_ITEMS.filter((e) => e.elevation !== undefined).map((e) => [e.name, e.elevation]))).toEqual({ 'wall-hung-wc': 0.2, urinal: 0.35, 'towel-radiator': 0.15, sink: 0.7, hob: 0.88, 'wall-unit': 1.45, hood: 2, pendant: 1.6, 'pendant-zone': 1.6, 'wall-light': 1.8 })
   })
 
   it('holds the starter furniture, each counted by its own kind (CNT-42)', () => {

@@ -221,6 +221,13 @@ gives those their own.
 so an engine need not put a mesh collider on the whole model, which blocks every doorway with its
 closed leaf. Each floor gets one more group, `colliders_<floor>` (`gridKind: collider`), holding a
 box for:
+Each light item (CNT-70: a `ceiling-light`, a `pendant-light` or a `wall-light`) is a point light of
+`KHR_lights_punctual` on its own node, `item_<item id>`: the node stands at the light's point (the
+middle of its footprint, at its underside, or halfway up a wall light) and its mesh is written
+from there. The light is a warm white, its intensity in candela its output spread all round, and
+its output in lumens in the light's `extras.gridLumens`: Grid's own figure for its kind (800 for a
+ceiling light or a pendant, 400 for a wall light), so the model is lit when an engine opens it. A
+sun asked for (`--sun`) is listed after the lights. The OBJ has no lights.
 `--walkable` (`walkable: true`) writes each floor's walkable floor, the one `grid_measure
 what=walkable` gives ([the tool server](tool-server.md#the-walkable-floor-as-polygons-are-117)), as
 one mesh, `navmesh_<floor>`, in a node `walkable_<floor>` under the floor, for an engine to build
@@ -230,6 +237,7 @@ material, `walkable`, is a see-through green, and its extras carry `gridKind` `w
 `gridFloor`, `gridArea` (m²) and `gridRooms`. It is written only when asked, and never into an
 OBJ: a viewer draws every mesh, so the floor would be drawn twice.
 ### Colliders
+### Lights
 
 ### Saved views as cameras
 

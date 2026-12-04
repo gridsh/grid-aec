@@ -30,6 +30,7 @@ import { FITTING_KIND_DEFINITIONS } from './fittingKinds'
 import { JOINERY_KIND_DEFINITIONS } from './joineryKinds'
 import { SHELVING_KIND_DEFINITIONS } from './shelvingKinds'
 import { GARDEN_KIND_DEFINITIONS } from './gardenKinds'
+import { LIGHT_KIND_DEFINITIONS } from './lightKinds'
 
 /**
  * A fixture takes the floor it stands on from its room's free floor; furniture can be moved and
@@ -96,9 +97,9 @@ export interface ItemFinding {
   readonly said?: Said
 }
 
-/** CNT-55: a flow terminal's IFC type and its predefined kind, as IFC2X3 names them. */
+/** CNT-55: a flow terminal's IFC type and its predefined kind, as IFC2X3 names them. CNT-70: a light fixture's too. */
 export interface ItemIfcType {
-  readonly type: 'IFCSANITARYTERMINALTYPE' | 'IFCSPACEHEATERTYPE'
+  readonly type: 'IFCSANITARYTERMINALTYPE' | 'IFCSPACEHEATERTYPE' | 'IFCLIGHTFIXTURETYPE'
   readonly predefined: string
 }
 
@@ -385,6 +386,8 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   ...GARDEN_KIND_DEFINITIONS,
   // CNT-52: the points, last (`pointKinds.ts`).
   ...POINT_KIND_DEFINITIONS,
+  // CNT-70: the lights, after the points (`lightKinds.ts`).
+  ...LIGHT_KIND_DEFINITIONS,
 ]
 
 // ── The registry ─────────────────────────────────────────────────────────────────────────────

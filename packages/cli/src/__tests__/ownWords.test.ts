@@ -222,6 +222,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-52: one more, a point's receipt.
   // CNT-55: one more, how high an item hangs in its receipt.
   'packages/cli/src/edit/items.ts': [27, 'notYet'],
+  // CNT-70: lights put in every room or the rooms named, their receipt and refusals.
+  'packages/cli/src/edit/lights.ts': [13, 'notYet'],
   // SHT-22: the receipts and refusals of placing writing on the drawing.
   'packages/cli/src/edit/annotate.ts': [7, 'notYet'],
   // CMD-99: the receipts and refusals of drawing a named flow.
@@ -616,7 +618,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-61: eleven more, grid_furnish_rooms.
   // CNT-65: twenty-four more, grid_lay_seats.
   // CNT-68: four more, the shelves and double_sided arguments' help and refusals.
-  'packages/cli/src/mcp/itemTools.ts': [103, 'tools'],
+  // CNT-70: eight more, grid_add_item's lights in every room, its every_room and rooms and their refusals.
+  'packages/cli/src/mcp/itemTools.ts': [111, 'tools'],
   // ARE-68: the lettable_uses, lettable_tenures and people arguments and the brief's people schema.
   'packages/cli/src/mcp/lettableArgs.ts': [7, 'tools'],
   // ARE-120: grid_areas's by argument.
@@ -1371,6 +1374,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // CMD-85 -1 (command/plan.ts 27 -> 26) and CMD-87 2 (quantities/change.ts 20 -> 22): 3,141 (odd/tasks/CMD-81.md,
     // CMD-85.md, CMD-87.md).
     expect(left).toBeLessThanOrEqual(3141)
+    // and CNT-70 21: lights put in rooms (edit/lights.ts 13) and grid_add_item's lights (mcp/itemTools.ts 8),
+    // within the ceiling (odd/tasks/CNT-70.md).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

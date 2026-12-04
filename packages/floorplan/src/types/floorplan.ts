@@ -2422,6 +2422,17 @@ export const ITEM_KIND_WORDS: Readonly<Record<string, string>> = {
   bookshelf: 'shelving',
   bookshelves: 'shelving',
   shelves: 'shelving',
+  // CNT-70: the lights.
+  light: 'ceiling-light',
+  lamp: 'ceiling-light',
+  ceilinglamp: 'ceiling-light',
+  downlight: 'ceiling-light',
+  spotlight: 'ceiling-light',
+  pendantlight: 'pendant-light',
+  pendantlamp: 'pendant-light',
+  chandelier: 'pendant-light',
+  walllamp: 'wall-light',
+  sconce: 'wall-light',
 }
 
 /** CNT-55: a kind as `ITEM_KIND_WORDS` holds it: lower case, letters and digits only. */
@@ -2467,7 +2478,15 @@ export const GARDEN_KINDS = ['fountain', 'pergola', 'planter'] as const
 
 export const POINT_KINDS = ['extinguisher', 'aed', 'call-point', 'first-aid', 'sensor', 'desk-point', 'spawn', 'camera', 'you-are-here', 'hose-reel', 'fire-door', 'exit', 'refuge', 'assembly-point'] as const
 
-export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...POINT_KINDS] as const
+/**
+ * CNT-70 (C30): the lights an item may be: a fitting on the ceiling, a shade hung from it on a cord
+ * (`pendant-light`, its height its drop from the ceiling) and a fitting on a wall. Each is a point, as an
+ * extinguisher is: it takes no floor and is in no one's way; its `elevation` is its mounting
+ * height, metres from its room's floor to its underside.
+ */
+export const LIGHT_KINDS = ['ceiling-light', 'pendant-light', 'wall-light'] as const
+
+export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...POINT_KINDS, ...LIGHT_KINDS] as const
 
 export type ItemKind = (typeof ITEM_KINDS)[number]
 

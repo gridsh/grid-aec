@@ -181,6 +181,7 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * (measured 66,721); edit fits (measured 36,182), write fits (measured 10,694).
  */
 const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 66_800, view: 12_700, areas: 8_600, write: 10_700, edit: 36_200 }
+ * batch-19: MEASURE-ME
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {

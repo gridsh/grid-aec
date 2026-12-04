@@ -1690,7 +1690,13 @@ fire door; the door is an opening of its wall), `exit`, `refuge` and `assembly-p
 takes no floor and is in no item's way: Grid says nothing of a point on a wall, outside or on
 another item. Its `size` is the size its symbol is drawn at and its `height` the height it is
 shown at; its library entry, by its kind's name, gives both. A drawing that shows a point keys
-each kind by its symbol. Each has a `kind`, `at` (the middle of its footprint), a
+each kind by its symbol. Or a light (CNT-70), a point too: a `ceiling-light`, a `pendant-light`
+(a shade hung on a cord, its `height` its drop from the ceiling) and a `wall-light`; `light`,
+`lamp`, `downlight` and `spotlight` are read as a ceiling light, `chandelier` as a pendant and
+`sconce` as a wall light. A light's mounting height is its `elevation`, metres from its room's
+floor to its underside, and it is checked against its room's height as every item is. It is
+written to IFC as an `IfcFlowTerminal` typed by an `IfcLightFixtureType` (`POINTSOURCE`), and to
+a GLB as a point light (`KHR_lights_punctual`) on its own node. Each has a `kind`, `at` (the middle of its footprint), a
 `size` (its width along its back and its depth to its front), a `height`, and may have a `turn`
 (degrees, counter-clockwise; unturned, its back faces down the drawing), a `label`, a
 `floor`, a `clearance` (metres of clear floor kept in front of it) and `clearSides` (CNT-47:
