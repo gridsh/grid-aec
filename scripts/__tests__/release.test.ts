@@ -277,7 +277,7 @@ function packing(manifest: Record<string, unknown>) {
     return file
   }
 }
-const PACKED = { name: 'ongrid', version: '0.1.0', private: true, publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/ongrid-arch/grid.git' } }
+const PACKED = { name: 'ongrid', version: '0.1.0', private: true, publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/ongrid-labs/grid-aec.git' } }
 const quiet = () => {}
 
 describe('the release step', () => {
