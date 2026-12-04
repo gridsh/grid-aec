@@ -63,7 +63,8 @@ describe('EL-5: the lab\'s doors of 1.5 m or more (done when 1)', () => {
     let inUnit = 0
     for (const { name, plan, text, doors } of plans) {
       const result = inspectPlan(text)
-      const wide = new Set(result.lines.filter((l) => l.code === 'opening/wide-single-leaf').map((l) => l.thing.id))
+      // MSG-36: doors alike in one plan are said once, the others in the line's `also`.
+      const wide = new Set(result.lines.filter((l) => l.code === 'opening/wide-single-leaf').flatMap((l) => [l.thing.id, ...l.also]))
       const units = plan.units ?? 'm'
       if (units === 'm') {
         // Every door in a plan in metres is flagged, by id: asked about as one leaf this wide, or,
