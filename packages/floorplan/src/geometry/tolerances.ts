@@ -2673,6 +2673,8 @@ export const TOLERANCES = {
     value: 1.2,
     unit: 'm/s',
     decides: 'The walking speed a walk across the site is timed at when the call states none: Grid\'s own round figure for an unhurried walk, taken from no document, said as Grid\'s own wherever it is used (ARE-132).',
+    basis: own
+  },
 
   // ── The aisles between rows of items (CMD-115) ─────────────────────────────────────────────
   aisleRowJoin: {
