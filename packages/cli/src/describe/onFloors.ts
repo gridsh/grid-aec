@@ -28,6 +28,8 @@ function keptConnections(connections: Connections, kept: ReadonlySet<string>): C
     lifts: connections.lifts.filter((pair) => both([pair[0], pair[1]])),
     outOfLine: connections.outOfLine.filter((out) => both(out.floors)),
     unjoined: connections.unjoined.filter((floor) => kept.has(floor)),
+    // The stairs and lifts that stand on a floor kept, with the places they serve.
+    served: connections.served.filter((entry) => entry.standsOn.some((floor) => kept.has(floor))),
   }
 }
 
