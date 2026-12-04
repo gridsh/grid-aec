@@ -26,6 +26,8 @@ function keptConnections(connections: Connections, kept: ReadonlySet<string>): C
     stairs: connections.stairs.filter((stair) => both([stair.lower, stair.upper])),
     stairRooms: connections.stairRooms.filter((pair) => both([pair[0], pair[1]])),
     lifts: connections.lifts.filter((pair) => both([pair[0], pair[1]])),
+    // LVL-54: each lift with only the floors kept, and only when it still joins two of them.
+    liftList: connections.liftList.map((lift) => ({ ...lift, floors: lift.floors.filter((floor) => kept.has(floor)) })).filter((lift) => lift.floors.length > 1),
     outOfLine: connections.outOfLine.filter((out) => both(out.floors)),
     unjoined: connections.unjoined.filter((floor) => kept.has(floor)),
     // The stairs and lifts that stand on a floor kept, with the places they serve.
