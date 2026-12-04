@@ -1402,6 +1402,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     expect(left).toBeLessThanOrEqual(3168)
     // and CNT-69 9: a pool, tank or pit through grid_add_item (mcp/itemTools.ts 5, edit/items.ts 1) and
     // what its lining drawn decides (geometry/tolerances.ts 3), within the ceiling (odd/tasks/CNT-69.md).
+    // and ARE-125 1: the unit mix's CSV heading for area in square feet (quantities/unitMix.ts 1): 3,142
+    // (odd/tasks/ARE-125.md).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
