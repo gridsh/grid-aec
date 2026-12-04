@@ -745,6 +745,15 @@ export const en = {
   'route.commonParts.onward': 'This way out ends on the building\'s common parts, which the plan does not draw: the way on from there (the landing, the stair) is not followed or measured. grid_check takes it as the way out too (way_out_through_common_parts).',
   'route.doorOutAboveGround': 'The {kind} {via} from {room} leads outside {height} m above the ground, so it is not taken as a way out. If it is the front door onto the building\'s common landing, mark its wall {wall} separating (a party wall or a wall to the common parts) or beyond common, any number of walls in one grid_set call: it is then the way out.',
   'route.blockedDoorway': 'The {kind} {via} between {rooms} is closed: {items} leaves none of it clear.',
+  // ARE-128: why a route was not found, and the way out and back in.
+  'route.why.noDoor': 'No way through a door or opening joins {from} to {to}, on its own or through other rooms.',
+  'route.why.differentBuildings': '{from} is in {fromBuilding} and {to} is in {toBuilding}: no door joins two buildings, so no way between them is found inside.',
+  'route.why.outsideOnly': '{to} is reached only from outside, through the {kind} {via}: no way inside the building joins it to {from}.',
+  'route.why.leave': 'The way out of {room} is the {kind} {via}.',
+  'route.why.noWayOut': '{room} has no way out of its own.',
+  'route.why.enter': 'The way in to {room} from outside is the {kind} {via}.',
+  'route.why.noWayIn': '{room} has no way in from outside.',
+  'route.why.measureEach': 'Measure the two halves with what=route from {from} to outside, and from {to} to outside: each is walked by its own way.',
   // ARE-104: a door's state, said by a route that leaves the door out and by the change that sets it.
   'doorState.locked': 'locked',
   'doorState.out-of-use': 'out of use',

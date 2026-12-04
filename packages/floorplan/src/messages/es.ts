@@ -754,6 +754,15 @@ export const es: Messages = {
   'route.commonParts.onward': 'Esta salida termina en las zonas comunes del edificio, que el plano no dibuja: el camino desde allí (el rellano, la escalera) no se sigue ni se mide. grid_check también la toma como salida (way_out_through_common_parts).',
   'route.doorOutAboveGround': '{kind} {via} de {room} da al exterior a {height} m sobre el terreno, así que no se toma como salida. Si es la puerta de entrada al rellano común del edificio, marque su muro {wall} como separating (medianero o hacia las zonas comunes) o beyond common, con tantos muros como haga falta en una sola llamada a grid_set: entonces es la salida.',
   'route.blockedDoorway': '{kind} {via} entre {rooms} está cerrado: {items} no deja nada libre.',
+  // ARE-128: why a route was not found, and the way out and back in.
+  'route.why.noDoor': 'Ningún camino por puertas o aberturas une {from} con {to}, ni directamente ni por otras habitaciones.',
+  'route.why.differentBuildings': '{from} está en {fromBuilding} y {to} está en {toBuilding}: ninguna puerta une dos edificios, así que no hay camino entre ellos por dentro.',
+  'route.why.outsideOnly': 'A {to} solo se llega desde fuera, por la {kind} {via}: ningún camino por dentro del edificio la une con {from}.',
+  'route.why.leave': 'La salida de {room} es la {kind} {via}.',
+  'route.why.noWayOut': '{room} no tiene salida propia.',
+  'route.why.enter': 'La entrada a {room} desde fuera es la {kind} {via}.',
+  'route.why.noWayIn': '{room} no tiene entrada desde fuera.',
+  'route.why.measureEach': 'Mide las dos mitades con what=route de {from} a outside y de {to} a outside: cada una se recorre por su propio camino.',
   // ARE-104: el estado de una puerta.
   'doorState.locked': 'cerrada con llave',
   'doorState.out-of-use': 'fuera de uso',
