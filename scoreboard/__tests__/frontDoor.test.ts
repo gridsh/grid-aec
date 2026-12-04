@@ -18,6 +18,10 @@ const wordingOf = (message: string): string =>
     // LVL-5 (lab A-16): openings that could not be drawn are named by their kind, one slot of the
     // one wording, as the names and figures are.
     .replace(/\b(?:this|these) (?:doors?|windows?|doorless openings?)(?:(?:, | and | or )(?:doors|windows|doorless openings))* could not be drawn, so (?:it|they) and what rests on (?:it|them)/g, 'THESE could not be drawn, so THEY and what rests on THEM')
+    // MSG-36: a line alike on many parts or floors is said once, with the ones it holds for.
+    .replace(/ \(the same (?:for \d+ [a-z]+(?: on \d+ floors)?|on \d+ floors): [^()]*\)$/, '')
+    // ARE-50: a floor whose doors to the outside cannot be passed says so, in the one wording.
+    .replace(/has no door to the outside that a person can pass$/, 'has no door to the outside')
     .replace(/"(?:[^"\\]|\\.)*"(?:, "(?:[^"\\]|\\.)*")*/g, 'NAME')
     .replace(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/g, 'N')
     // MSG-6: a part whose id cannot be read is named by its place.
