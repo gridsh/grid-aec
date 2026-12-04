@@ -199,6 +199,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-91: fourteen more, a pond or lake added, moved, resized and removed, and its refusals.
   // LVL-30: five more, the breaklines' and pads' receipts and a level inside a pad not met.
   // ARE-95: the lots written, changed and taken out, and their refusals.
+  // ARE-130: one more, a deck on piles or not, and piles in the resize refusal.
   'packages/cli/src/edit/site.ts': [72, 'notYet'],
   'packages/cli/src/edit/lots.ts': [8, 'notYet'],
   // VEW-67: the trace image's receipts and refusals.
@@ -1416,6 +1417,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
 
     // and ARE-127 11: grid_measure's laps, dead ends and a body carried (mcp/readTools.ts 9) and what
     // loopRoundLeast and carryTurnStep decide (geometry/tolerances.ts 2), within the ceiling (odd/tasks/ARE-127.md).
+
+    // and ARE-130 1: a resize's refusal that lists piles, and a deck said on piles or not (edit/site.ts 71 -> 72): 3,143
+    // (odd/tasks/ARE-130.md).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
