@@ -43,6 +43,7 @@ import { noteLines } from './notes'
 import { tapedLines } from './taped'
 import { markLines } from './marks'
 import { accessibleLines } from './accessible'
+import { buildUpLines, hasBuildUps, withoutBuildUps } from './buildUps'
 import { roofHasLines, roofLines } from './roofs'
 import { columnLines } from './columns'
 import { gridLines } from './grids'
@@ -969,6 +970,9 @@ function textOf(plan: FloorPlan, rule: Rule, name: string | undefined, floors: r
   // WRT-107: what needs to be accessible, after every room it names.
   const access = accessibleLines(plan)
   if (access.length > 0) lines.push('', ...access)
+  // WRT-120: the build-ups, after every wall and floor they name.
+  const buildUps = buildUpLines(plan)
+  if (buildUps.length > 0) lines.push('', ...buildUps)
   return `${lines.join('\n')}\n`
 }
 
@@ -1492,11 +1496,13 @@ function keptReading(kept: string | undefined, plan: FloorPlan, basedOn: string,
   const compiled = compiledAgain(text)
   if (compiled === null) return null
   const written = asFile(compiled)
-  const held = heldBy(plan, written)
+  // WRT-120: build-ups given since the text was written are its lines added at its end, as an item is.
+  const lacks = written !== null && written.buildUps === undefined && hasBuildUps(plan)
+  const held = heldBy(lacks ? withoutBuildUps(plan) : plan, written)
   if (held === null || !held.holds) return null
-  if (held.missing.size === 0) return { text, notHeld: held.notHeld }
+  if (held.missing.size === 0 && !lacks) return { text, notHeld: held.notHeld }
   const last = written!.floors?.at(-1)?.id ?? 'ground'
-  const added = `${text}\n${addedLines(plan, held.missing, last).join('\n')}\n`
+  const added = `${text}\n${[...addedLines(plan, held.missing, last), ...(lacks ? buildUpLines(plan) : [])].join('\n')}\n`
   const again = compiledAgain(added)
   if (again === null) return null
   const after = heldBy(plan, asFile(again))

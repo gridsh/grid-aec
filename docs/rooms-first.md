@@ -764,6 +764,28 @@ it is not given: the plan is read back worked out, as above. Either way, what no
 like) is named by its key in one comment line at the top: `grid write` keeps it when the text is
 written over the same plan file, and a text written to another file goes without it.
 
+**Build-ups go both ways** (WRT-120). A plan's build-ups ([the plan file](plan-file.md), C35:
+named layer make-ups and the walls, slabs and roofs that name them) are a line each:
+
+```rooms
+buildup cavity "Cavity wall" walls ext-south ext-east layers "Facing brick" 0.1, "Cavity" 50mm cavity, "Mineral wool" 0.05 insulation, "Block" 0.1
+buildup slab "Ground slab" slabs ground layers "Screed" 0.05 screed, "Concrete" 0.25
+buildup warm "Warm roof" roofs first layers "Membrane" 0 membrane, "PIR board" 0.12 insulation, "Deck" 0.018
+```
+
+`buildup <id> ["<name>"] [walls <wall id> ...] [slabs <floor> ...] [roofs <floor> ...] layers
+<material> <thickness> [<kind>], ...`: the layers last, parted by commas, a wall's from its
+outside face in and a slab's or roof's from the top down; a kind is solid, cavity, insulation,
+screed, covering or membrane (only a membrane may be 0 thick); a material of more than one word,
+or with a number in it, goes in quotes. `walls` names walls by the plan's ids (as `mark wall`
+does), `slabs` and `roofs` floors by id; with no name, the id is the name. A wall or floor the
+plan does not have, or a part two lines name, is refused. `grid describe --as rooms` writes every
+build-up so, its materials and name in quotes, after the other lines; a kept text written before a
+build-up was given has the lines added at its end. A text with no `buildup` line written over the
+same plan file keeps the file's build-ups, and each wall and floor keeps the one it named; a text
+with `buildup` lines replaces them. A wall type's build-up stays with the part types, which rooms
+text does not hold. `grid_set_buildups` writes the same into a plan already written.
+
 To try rooms text before writing it (to learn a line of the grammar, or to see what a change
 would do to the plan), add `--dry-run` (`dry_run=true` for `grid_write_rooms`) (CMD-54). Grid
 compiles the text against the plan as it is and answers as the write would, every problem of the
