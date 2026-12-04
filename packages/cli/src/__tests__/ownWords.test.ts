@@ -937,7 +937,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-65: nine more, the build-ups, their layers and the parts that name them.
   // SHT-60: one more, a railing's guard.
   // SHT-61: four more, a dividing line's carried wall and its from, to and thickness.
-  'packages/floorplan/src/types/planDescriptions.ts': [561, 'agent'],
+  // CNT-69: five more, an item's hollow, its depth, water, coping and outline.
+  'packages/floorplan/src/types/planDescriptions.ts': [566, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
