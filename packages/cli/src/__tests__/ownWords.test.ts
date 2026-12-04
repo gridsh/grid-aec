@@ -78,7 +78,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-45: one fewer, the help of --colour now comes from the message files.
   // SHT-40: three more, the help of --state and its two refusals.
   // SHT-33: three more, a facade's --hide and --marks refused but for dimensions and openings, and both together.
-  'packages/cli/src/command/draw.ts': [56, 'command'],
+  'packages/cli/src/command/draw.ts': [59, 'command'],
   'packages/cli/src/command/drawCamera.ts': [5, 'command'],
   'packages/cli/src/command/labelsArg.ts': [2, 'command'],
   'packages/cli/src/command/drawShow.ts': [4, 'command'],
@@ -1434,6 +1434,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // (odd/tasks/CNT-78.md).
     expect(left).toBeLessThanOrEqual(3186)
     // and SHT-33 3: 3,080, a facade's --hide and --marks refusals in grid draw (command/draw.ts 53 -> 56).
+    // and SHT-33 3: 3,085, a facade's --hide and --marks refusals in grid draw (command/draw.ts 56 -> 59).
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
