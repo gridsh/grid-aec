@@ -50,7 +50,7 @@ describe('phases in rooms text (WRT-81)', () => {
 
   it('writes a survey as existing with one phase line', () => {
     const plan = planOf(`${head}phase existing\n${two.slice(head.length)}`)
-    expect(phaseCounts(plan).existing).toEqual({ walls: 5, rooms: 2, openings: 2 })
+    expect(phaseCounts(plan).existing).toEqual({ walls: 5, rooms: 2, openings: 2, columns: 0, items: 0 })
     expect(plan.walls.every((w) => w.phase === 'existing')).toBe(true)
     expect(plan.rooms.every((r) => r.phase === 'existing')).toBe(true)
   })
