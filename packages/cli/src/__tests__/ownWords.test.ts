@@ -1432,10 +1432,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // ARE-125 and ARE-130, one each over main's 3,168: 3,170.
     // and CNT-78 16: a wall type on one stretch of a wall, its receipts and refusals (edit/wallStretch.ts 16): 3,186
     // (odd/tasks/CNT-78.md).
-    expect(left).toBeLessThanOrEqual(3186)
-    // and SHT-33 3: 3,080, a facade's --hide and --marks refusals in grid draw (command/draw.ts 53 -> 56).
-    // and SHT-33 3: 3,085, a facade's --hide and --marks refusals in grid draw (command/draw.ts 56 -> 59).
-    // and SHT-33 3: 3,171, a facade's --hide and --marks refusals in grid draw (command/draw.ts 56 -> 59).
+    // and SHT-33 3: 3,189, a facade's --hide and --marks refusals in grid draw (command/draw.ts 56 -> 59).
+    expect(left).toBeLessThanOrEqual(3189)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
