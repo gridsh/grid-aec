@@ -4,7 +4,8 @@
  *
  * - a marker's name, when the plan has a marker of that name (`markers.ts`);
  * - `git`, `git~N` or a commit by 7 to 40 of its hex digits (`git.ts`);
- * - `last`: the plan before the last change in its log (`history.ts`);
+ * - `last` (or `previous`): the plan before the last change in its log (`history.ts`); CMD-83:
+ *   `first`, the plan before the first change of it in the log;
  * - a revision, 12 hex digits as answers give it in `planRevision`: the plan now, a checkpoint,
  *   or a marker's text;
  * - a date, `2026-11-26`, or a date and time, `2026-11-26T10:00` (UTC unless a zone is given):
@@ -21,6 +22,9 @@ import { GIT_VERSION, MarkerRefused, readMarkers } from './markers'
 
 /** The name of the plan before the last change in its log. */
 export const LAST_VERSION = 'last'
+/** CMD-83: `previous` is another word for `last`; `first` is the plan before the first change of it in the log. */
+export const PREVIOUS_VERSION = 'previous'
+export const FIRST_VERSION = 'first'
 
 /** A version named that Grid can't find. One line, naming what there is. */
 export class VersionRefused extends MarkerRefused {}
@@ -105,7 +109,12 @@ export function namedVersion(project: Project, planFile: string, name: string): 
     return { kind: 'git', ref: name, commit: committed.commit, branch: committed.branch, text: committed.text }
   }
   const entries = readHistory(project, planFile)
-  if (name === LAST_VERSION) {
+  if (name === FIRST_VERSION) {
+    const first = entries.find((e) => e.before !== null)
+    if (first === undefined) throw new VersionRefused(historySay('tool.history.noFirst'))
+    return atRevision(project, planFile, first.before!, name, entries)
+  }
+  if (name === LAST_VERSION || name === PREVIOUS_VERSION) {
     const last = entries[entries.length - 1]
     if (last === undefined) throw new VersionRefused(historySay('tool.history.noLog'))
     if (last.before === null) throw new VersionRefused(historySay('tool.history.lastWrote', { tool: last.tool }))

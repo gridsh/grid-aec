@@ -30,6 +30,9 @@ import { PathRefused, type Project } from '../fs/projectFiles'
 import { loadPlanText } from '../command/plan'
 import { readRevision, REVISION_DIGITS, revisionOfText, type PlanAtRevision } from '../edit/revision'
 import { fieldChangesOfTexts } from './fields'
+import { briefForMarker } from './briefs'
+import { DEFAULT_MARKER, MARKERS_MAX, readMarkers, setMarker } from './markers'
+import { historySay } from './words'
 
 /** What the file names add to the plan's name. */
 export const HISTORY_SUFFIX = '.history.jsonl'
@@ -213,6 +216,23 @@ function rollCheckpoints(project: Project, planFile: string, entries: readonly H
 }
 
 /**
+ * CMD-83: the first change of a plan that existed keeps the plan as it was as the marker `start`,
+ * so a comparison has a baseline without anyone setting a marker. Never replaces a marker, never
+ * rolls one off: nothing is written when `start` is there, when the markers can't be read or
+ * when the plan keeps `MARKERS_MAX` already. Never throws.
+ */
+function keepStart(project: Project, planFile: string, before: PlanAtRevision, entries: readonly HistoryEntry[], by: string | null, at: string): void {
+  try {
+    if (entries.some((e) => e.before !== null)) return
+    const markers = readMarkers(project, planFile)
+    if (markers.some((m) => m.name === DEFAULT_MARKER) || markers.length >= MARKERS_MAX) return
+    setMarker(project, planFile, DEFAULT_MARKER, before.text, at, { ...(by === null ? {} : { by }), note: historySay('tool.history.autoNote'), brief: briefForMarker(project, planFile) })
+  } catch {
+    // A marker Grid could not keep is no reason to refuse a change already written.
+  }
+}
+
+/**
  * Records a change to the plan file: when its text now differs from `before`, the text it had is
  * kept as a checkpoint and one entry is added to the log. Nothing is written when the file did not
  * change (a change written to another file). Never throws for the log: a change already written is
@@ -225,6 +245,7 @@ export function recordChange(project: Project, planFile: string, before: PlanAtR
     const entries = readHistory(project, planFile)
     if (before !== null && checkpointText(project, planFile, before.revision) === null) project.writeFile(checkpointFileOf(planFile, before.revision), before.text)
     const by = typeof made.by === 'string' && made.by.trim() !== '' ? made.by.trim().slice(0, BY_MAX) : null
+    if (before !== null) keepStart(project, planFile, before, entries, by, at)
     const entry: HistoryEntry = {
       seq: (entries[entries.length - 1]?.seq ?? 0) + 1,
       at,

@@ -101,7 +101,7 @@ describe('the change log beside the plan', () => {
     expect(sinceToday.text).toContain(`revision ${first}`)
     const unknown = await call('grid_diff', { since: 'nothing-here' })
     expect(unknown.isError).toBe(true)
-    expect(unknown.text).toContain('The plan has no marker "nothing-here": it has none.')
+    expect(unknown.text).toContain('The plan has no marker "nothing-here": it has start.')
   })
 })
 

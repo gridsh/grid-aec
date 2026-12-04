@@ -28,6 +28,14 @@ export const UNITS_RULE =
   'Work in the person\'s units: settle them with the brief, from their words (12 ft, 1,800 sq ft, 4 m) or their place, and ask only when neither says. '
   + 'Record them with a display line in the rooms text (display ft-in, display m): Grid\'s drawings, figures and sheets follow it, and the plan file stays in metres. A length may carry its unit in one word (360cm, 12ft, 12\'6").'
 
+/**
+ * CMD-83: what an agent does before its first change to a plan, so "what changed" has an answer
+ * from a fresh session. It comes after what a host shows first (MSG-32: that share is full); the
+ * descriptions of grid_diff and grid_mark_start, always shown, say it too.
+ */
+export const BASELINE_FIRST =
+  'Before the first change to a plan, check it has a version to compare with: Grid keeps the plan as it was as the marker start at the first change, unless a marker named start is there, and grid_diff with no since compares with it. since=first and since=last (or previous) name the plan before the first and the last change. To keep a version of your own, set a marker with grid_mark_start before the change; a marker is never replaced unasked.'
+
 /** WRT-1, WRT-2: rooms first is the main way to write a plan. */
 export const ROOMS_FIRST =
   'Write a plan rooms first, the main way to write one: name the rooms with their inside sizes and neighbours, and the doors and windows by the rooms they join, and grid_write_rooms works out the walls.'
@@ -78,6 +86,7 @@ export const SHARED: Readonly<Record<string, { readonly text: string; readonly i
   LABEL_AND_RETELLING: { text: LABEL_AND_RETELLING, in: ['instructions', 'skill', 'guide'] },
   ROOM_NAMES_TRAVEL: { text: ROOM_NAMES_TRAVEL, in: ['instructions', 'skill', 'guide'] },
   GUIDE_AND_SCHEMA: { text: GUIDE_AND_SCHEMA, in: ['instructions', 'skill'] },
+  BASELINE_FIRST: { text: BASELINE_FIRST, in: ['instructions', 'skill', 'guide'] },
   ROOMS_FIRST: { text: ROOMS_FIRST, in: ['instructions', 'skill', 'guide', 'readme'] },
   UNITS_RULE: { text: UNITS_RULE, in: ['instructions', 'skill', 'guide'] },
   SOURCE_OF_TRUTH: { text: SOURCE_OF_TRUTH, in: ['instructions', 'skill', 'guide'] },

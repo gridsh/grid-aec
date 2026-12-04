@@ -24,7 +24,7 @@ import { GitUnread, lastCommitted } from './git'
 import { DEFAULT_MARKER, findMarker, GIT_VERSION, MarkerRefused, PHASE_VERSION, readMarkers } from './markers'
 import { fieldChanges, fieldChangesOfTexts, type FieldChange } from './fields'
 import { readHistory, type HistoryEntry } from './history'
-import { isDateName, LAST_VERSION, momentOf, namedVersion, type NamedVersion } from './named'
+import { FIRST_VERSION, isDateName, LAST_VERSION, PREVIOUS_VERSION, momentOf, namedVersion, type NamedVersion } from './named'
 import { readBrief, type Brief } from '../brief/brief'
 import { briefChangeData, briefChangeText, briefOfText, compareBriefs, lessCount, type BriefChangeLine } from './briefs'
 import type { ComparisonPictureOptions, ComparisonVersion, NumberedLine, NumberedLines } from '@ongrid/viewer/src/picture'
@@ -120,7 +120,7 @@ function defaultVersion(project: Project, planFile: string): { text: string; ver
     if (error instanceof GitUnread) {
       // CMD-44: the change log keeps the plan before every change, so it is there to compare with.
       if (readHistory(project, planFile).some((e) => e.before !== null)) throw new MarkerRefused(historySay('tool.history.noStart', { why: error.message.replace(/\.$/, '') }))
-      throw new MarkerRefused(`There is nothing to compare the plan with: it has no start marker, and the last committed version can't be read (${error.message.replace(/\.$/, '')}). Set a marker with grid mark start (the tool grid_mark_start) before the edit.`)
+      throw new MarkerRefused(historySay('tool.history.noBaseline', { why: error.message.replace(/\.$/, '') }))
     }
     throw error
   }
@@ -262,7 +262,7 @@ export function sinceWords(since: EarlierVersion): string {
     return `the plan at marker ${JSON.stringify(since.name)}, set ${timeWords(since.at)}${by}${note}`
   }
   if (since.kind === 'revision') {
-    const asked = isDateName(since.asked) ? historySay('tool.history.words.date', { date: since.asked }) : since.asked === LAST_VERSION ? historySay('tool.history.words.last') : ''
+    const asked = isDateName(since.asked) ? historySay('tool.history.words.date', { date: since.asked }) : since.asked === LAST_VERSION || since.asked === PREVIOUS_VERSION ? historySay('tool.history.words.last') : since.asked === FIRST_VERSION ? historySay('tool.history.words.first') : ''
     return historySay(since.at === null ? 'tool.history.words.revision' : 'tool.history.words.replaced', { revision: since.revision, at: since.at === null ? '' : timeWords(since.at), asked })
   }
   if (since.kind === 'now') return historySay('tool.history.words.now', { revision: since.revision })
