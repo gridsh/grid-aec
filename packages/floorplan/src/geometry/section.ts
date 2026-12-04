@@ -1021,8 +1021,9 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
         ...(clipped === undefined ? {} : { slab: { floor: clipped.floor, height: snap(height) } }),
         ...sectionClear(room, floor, storey.clearHeight, base)
       })
-      // SHT-54: its stated ceiling, as the IFC writes it, with its bulkheads.
-      const ceilingPieces = room.void === true ? null : roomCeiling(room, index, storey.clearHeight, over)
+      // SHT-54: its stated ceiling, as the IFC writes it, with its bulkheads. LVL-57: a sloping ceiling
+      // is drawn as its line on the cut (`ceiling` above), not as flat boards.
+      const ceilingPieces = room.void === true || slope !== null ? null : roomCeiling(room, index, storey.clearHeight, over)
       const drawnCeiling =
         ceilingPieces === null
           ? null

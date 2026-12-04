@@ -21,12 +21,12 @@ const LINE = { from: { x: 4, y: -2 }, to: { x: 4, y: 8 }, toward: 'left' as cons
 describe('a sloping ceiling on a section picture (LVL-57)', () => {
   it('draws its line on the cut and its headroom bands', () => {
     const svg = pictureToSvg(sectionPicture(hall({ slope: [{ at: [0, 0], height: 2 }, { at: [0, 6], height: 3.2 }] }), LINE))
-    expect(tagsOf(svg, 'section-ceiling')).toHaveLength(1)
+    expect(tagsOf(svg, 'section-ceiling-slope')).toHaveLength(1)
     expect(tagsOf(svg, 'section-headroom').length).toBeGreaterThan(0)
   })
 
   it('draws none under a flat ceiling', () => {
     const svg = pictureToSvg(sectionPicture(hall({}), LINE))
-    expect(tagsOf(svg, 'section-ceiling')).toEqual([])
+    expect(tagsOf(svg, 'section-ceiling-slope')).toEqual([])
   })
 })

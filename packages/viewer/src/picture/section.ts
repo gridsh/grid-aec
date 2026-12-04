@@ -472,9 +472,9 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     nodes.push(
       el(
         'g',
-        { 'data-part': 'section-ceiling-group' },
+        { 'data-part': 'section-ceiling-slopes' },
         ceilingLines.map(({ room, line }) =>
-          el('path', { 'data-part': 'section-ceiling', 'data-id': room.room, d: polylineOf(line.map((p) => ({ x: p.at, y: p.level }))), fill: 'none', stroke: look.wallOutline ?? look.ink, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'miter' })
+          el('path', { 'data-part': 'section-ceiling-slope', 'data-id': room.room, d: polylineOf(line.map((p) => ({ x: p.at, y: p.level }))), fill: 'none', stroke: look.wallOutline ?? look.ink, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'miter' })
         )
       )
     )

@@ -24,7 +24,7 @@
   on any floor.
 - `grid_view kind=section`: a room under a sloping ceiling gives `height` as its highest,
   `ceiling` (one line of `{ at, level }` points per stretch of its floor the cut crosses) and
-  `headroom` along the line; the picture draws the line (`section-ceiling`).
+  `headroom` along the line; the picture draws the line (`section-ceiling-slope`), in place of the flat ceiling boards a stated ceiling is drawn with (SHT-54).
 - `grid_describe`: "Its ceiling slopes from <lowest> m to <highest> m over its floor."; the
   agent form adds `slope:<lowest>-<highest>` to the room's line.
 - The 3D view draws the ceiling tilted, and wall finishes stop at it. The IFC writes a sloping
