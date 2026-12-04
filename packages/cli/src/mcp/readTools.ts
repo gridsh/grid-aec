@@ -160,6 +160,7 @@ import { OPENING_CHANGE_STATUSES } from '../quantities/openingChanges'
 import { estimateCsv, priceEstimate, rateCard, RATE_UNITS, RATES_FILE, type PricedLine, type Pricing } from '../quantities/rates'
 import { columnRule, earthRule, hollowRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, type BayCount, type ColumnRun, type EarthTakeoff, type HollowFigures, type RampFigures, type RampProfileFigures } from '../quantities/takeoff'
 import { buildUpLines, buildUpRows, buildUpRule, buildUpRuns } from '../quantities/buildUps'
+import { PANEL_CORNERS, panelCsv, panelLines, planPanels, type PanelCorner } from '../quantities/panels'
 import { FINISH_RULE, FINISH_SURFACES, FINISH_UNITS, WALL_TYPE_RULE, planFinishes, wallTypeRuns, type FinishSurface } from '../quantities/finishes'
 import {
   askPlan,
@@ -1318,6 +1319,7 @@ const takeoffTool: GridTool = {
     + 'Every figure is worked out from the plan\'s walls and openings by a rule stated in the answer. '
     + 'It also gives each floor\'s slab and the roof over every part with nothing above, worked out from the outlines and marked assumed. '
     + 'On a plan that names wall types or room finishes (types and finishes in the plan), it also gives the walls of each named type (length and face, with its material) and each finish\'s quantity (floor, walls and ceiling by area, skirting by length), a zone\'s finish taking its part of its room, and each band (a splashback behind a kitchen run, tiles to a height) and wall face finished apart (grid_set_finishes) with its own area, taken off its room\'s walls finish; a room with no skirting has none. The estimate then prices them by type and by finish. '
+    + 'With for=panels and a module (the panel width), for a timber-frame or panelised kit, it splits every solid straight wall run at its corners by the corner rule (corner=long, short or centre) into whole panels and one cut panel, each marked with its width, height and openings, names the runs off the module, and with format=csv gives the panel schedule. '
     + 'On a plan with parking bays or ramps (bays and ramps in the plan), it also counts the bays on each floor, with their numbers, and gives each ramp\'s two levels in metres, its rise, its length and its slope in percent, as numbers. '
     + say('en', 'tool.takeoffPointer.takeoffTool') + ' '
     + 'Do not use for floor areas alone (grid_areas) or a list of doors and windows (grid_schedule). Figures are in the units argument, else the plan\'s display (how its person reads lengths), else metres.',
@@ -1328,7 +1330,9 @@ const takeoffTool: GridTool = {
     plans: { type: 'array', items: { maxLength: PATH_MAX }, minItems: 2, maxItems: 2, description: say('en', 'tool.estimateChange.plansArg'), examples: [['earlier.json', 'plan.json']] },
     rooms: { type: 'array', description: 'Only these rooms, by id. Every room when left out. Not with for=estimate.', examples: [['kitchen', 'bath']], items: { id: true }, minItems: 1, maxItems: 200 },
     margin: { type: 'number', length: true, minimum: 0, maximum: 5, description: 'Metres to keep clear at each opening and each corner when measuring a room\'s free wall (its wall faces with no door, window or opening). 0 when left out. Only in the take-off by room.', examples: [0.3] },
-    for: { type: 'string', enum: ['estimate', 'change'], description: 'estimate for the bill of quantities of a first estimate; change for a plan with existing, demolished and new parts, its work as three lists (demolish, make good, new). Each priced from the person\'s rates or as a rate card. The take-off by room when left out.', examples: ['estimate', 'change'] },
+    for: { type: 'string', enum: ['estimate', 'change', 'panels'], description: 'estimate for the bill of quantities of a first estimate; change for a plan with existing, demolished and new parts, its work as three lists (demolish, make good, new). Each priced from the person\'s rates or as a rate card. panels for the wall panels of a kit at a module. The take-off by room when left out.', examples: ['estimate', 'change', 'panels'] },
+    module: { type: 'number', length: true, minimum: 0.1, maximum: 20, description: 'The panel width of a kit, in metres, with for=panels: every wall run is laid in whole panels of it and one cut panel.', examples: [1.2] },
+    corner: { type: 'string', enum: PANEL_CORNERS, description: 'With for=panels, how a run is measured at a corner: long (the default) runs the longer wall on to the other\'s far face, short the shorter, centre every run to the crossing of the centre lines.', examples: ['long', 'centre'] },
     rates: {
       type: 'string',
       maxLength: PATH_MAX,
@@ -1388,6 +1392,8 @@ const takeoffTool: GridTool = {
     ] },
     orders: { type: 'array' },
     orderProblems: listSchema(STRING),
+    // ARE-124: the wall panels at a module, with for=panels.
+    panels: objectSchema({ module: NUMBER, corner: STRING, runs: { type: 'array' }, panels: { type: 'array' }, sizes: { type: 'array' }, totals: { type: 'object' }, offModule: listSchema(STRING), leftOut: { type: 'array' }, rule: STRING }),
   }, ['rules']),
   run(args, context) {
     const since = args['since'] as string | undefined
@@ -1396,6 +1402,17 @@ const takeoffTool: GridTool = {
       throw new ToolRefusal(english(said('tool.estimateChange.needsMode')))
     }
     if (plans !== undefined && args['plan'] !== undefined) throw new ToolRefusal(english(said('tool.estimateChange.needsPairOnly')))
+    // ARE-124: the wall panels of a kit at a module.
+    if (args['for'] !== 'panels' && (args['module'] !== undefined || args['corner'] !== undefined)) throw new ToolRefusal(english(said('takeoff.panels.needsPanels')))
+    if (args['for'] === 'panels') {
+      if (args['rooms'] !== undefined || args['margin'] !== undefined || args['rates'] !== undefined) throw new ToolRefusal(english(said('takeoff.panels.noRooms')))
+      if (args['module'] === undefined) throw new ToolRefusal(english(said('takeoff.panels.needsModule')))
+      const { survey, floor } = load(context, args['plan'], args['floor'])
+      const panels = planPanels(survey, args['module'] as number, (args['corner'] as PanelCorner | undefined) ?? 'long', floor === undefined ? undefined : [floor])
+      const data = { panels, rules: [panels.rule] }
+      if (args['format'] === 'csv') return { text: panelCsv(panels), data }
+      return { text: panelLines(panels, displayFor(args['units'], args['decimal'], survey.plan, toolLanguage(context, survey.plan)), false).join('\n'), data }
+    }
     if (args['for'] === 'estimate' || args['for'] === 'change') {
       const change = args['for'] === 'change'
       if (args['rooms'] !== undefined) throw new ToolRefusal(`for=${change ? 'change' : 'estimate'} takes no rooms: its walls, outside face, slab and roof belong to no one room. Pass floor for one floor.`)

@@ -367,6 +367,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   mix: LIST('the mix of homes'),
   mixChange: 'The change in the mix of the lettable rooms by type, the rooms in all and the lettable area, each before, after and change, as data.',
   modules: LIST('the ids of the modules'),
+  module: `The panel width the wall panels are laid at. ${M}`,
   more: `How many more there are. ${COUNT}`,
   moved: `What moved: a count, or the parts moved.`,
   movedWith: LIST('the parts that moved with it'),
@@ -408,6 +409,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   occupiedCells: `The cells a robot map marks occupied on a floor. ${COUNT}`,
   of: `The total the shown part is of. ${COUNT}`,
   off: `How far off. In the unit its tool names (metres, or a count).`,
+  offModule: LIST('the marks of the wall runs that need a cut panel'),
   oneIn: `A slope of one in this many. A ratio, no unit.`,
   oneSided: LIST('things that are one-sided'),
   opening: `Openings. ${COUNT}`,
@@ -432,8 +434,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   outside: LIST('things outside'),
   // WRT-107: a taped overall's faces, each its wall's outside face or not.
   outsideFaces: 'For each face of a taped overall, whether it is its wall\'s outside face.',
-  // WRT-107: a taped angle's corner.
-  corner: LIST('the two walls that meet at a corner, by id'),
+  // WRT-107: a taped angle's corner. ARE-124: the wall panels' corner rule.
+  corner: `${LIST('the two walls that meet at a corner, by id')} In the wall panels, how a wall run is measured at its corners: long, short or centre.`,
   overhang: `how far a worktop reaches past the units' front. ${M}`,
   overlaps: LIST('overlaps'),
   page: `The page of a long answer, from 1. ${COUNT}`,
@@ -527,6 +529,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   rule: 'The rule the figure comes from, in Grid\'s words.',
   ruleId: 'The id of a rule.',
   rules: LIST('rules'),
+  runs: LIST('wall runs, each with its mark, walls, lengths as drawn and as panelled, what its ends meet, its whole panels and its cut panel'),
   sameBuilding: 'True when both are in the same building.',
   scale: `The scale. A ratio with no unit (1 to this many), or metres per pixel for a trace.`,
   scan: 'The scan of a room, as data.',
@@ -564,6 +567,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   since: 'Since when: a version, or a date.',
   site: 'The site, as data.',
   size: LIST('the size: width and height in metres, or in pixels as its tool says'),
+  sizes: LIST('panel sizes, each with its width, height, whether it is cut and its count'),
   sketch: LIST('sketch lines'),
   skipped: LIST('things skipped, with why'),
   skippedCount: `Things skipped. ${COUNT}`,

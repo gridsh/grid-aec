@@ -739,6 +739,31 @@ when nothing is in the earth; `packages/floorplan/src/geometry/earth.ts`):
 - a room's inside face on a retaining wall, by the share of that wall below the ground, is
   `earthFace`, out of its wall face to plaster. Its skirting stays: a room with none states so.
 
+### Wall panels at a module
+
+ARE-124: `grid_takeoff for=panels module=1.2` counts the wall panels of a timber-frame or
+panelised kit (`packages/cli/src/quantities/panels.ts`; `panels` in its data):
+
+- every solid straight wall is taken into a run: the walls in a row on one line, of one kind,
+  thickness, height and wall type, joined end to end on one floor and carried on past the walls
+  that meet it from the side. Runs are marked `W1`, `W2`, ... in floor order, then the order of
+  the plan's walls; a dividing line, a railing, a garden wall and a fit-out's base walls hold no
+  panels, and a curved wall is named and left out;
+- a run is measured between its corners by `corner`: `long` (the default) runs the longer of the
+  two runs at a corner on to the far face of the other, which stops at its near face; `short` the
+  other way round; `centre` takes every run to the crossing of the centre lines. A run that ends
+  against the side of another (a T) stops at its face, except by `centre`; a free end stays where
+  it is drawn. The ends are worked out from where the lines of the walls cross, so a wall drawn to
+  a face is read as one drawn to a centre line;
+- each run is laid from its start (its left end, else its lower end) in whole panels of the module
+  and one cut panel for what is left, each marked `W1-1`, `W1-2`, ... with its width, its height
+  (the highest the wall's top stands over it, under the floor's roof, and `low`, the lowest) and
+  the doors, windows and openings in it. What is left at or under `panelFit` (1 mm) is no cut panel;
+- the answer gives the count, the panels by size, each run, and the runs off the module with the
+  nearest lengths that would be whole panels; `format=csv` is the schedule, one row per panel.
+
+A panel width stated on a wall type is not read yet: pass the module.
+
 ## Finishes and wall types
 
 A room or a zone may name its floor, wall, ceiling and skirting finishes, and a wall its named type

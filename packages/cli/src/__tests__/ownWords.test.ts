@@ -332,7 +332,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-97: two more, the descriptions of grossSureness and of sureness's reasons.
   // CNT-69: three more, the descriptions of grid_takeoff's hollows, coping and lining.
   // CNT-73: ten more, the fields of a run's units and its worktop's cut list.
-  'packages/cli/src/mcp/outputFields.ts': [573, 'tools'],
+  // ARE-124: four more, the wall panels' module, runs, sizes and runs off the module (its corner rule is in WRT-107's corner).
+  'packages/cli/src/mcp/outputFields.ts': [577, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -470,7 +471,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-55: fourteen more, grid_schedule of=lifts' argument, refusals and answer.
   // CNT-69: one more, the description of a hollow's water in grid_takeoff.
   // ARE-123: one more, grid_measure's against.
-  'packages/cli/src/mcp/readTools.ts': [522, 'tools'],
+  // ARE-124: three more, grid_takeoff's for=panels, module and corner.
+  'packages/cli/src/mcp/readTools.ts': [525, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   'packages/cli/src/mcp/sharedBriefAnswer.ts': [16, 'tools'],
   // VEW-85: grid_view kind=site's answer.
@@ -959,7 +961,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-93: two more, what cutPieceShortest decides.
   // LVL-57: one more, what ceilingSlopeSpread decides.
   // LVL-54: three more, what inclinedLiftTrack decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [753, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [756, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

@@ -924,6 +924,18 @@ export const TOLERANCES = {
     basis: own
   },
 
+  // ── A kit's wall panels (ARE-124) ─────────────────────────────────────────────────────────
+  panelFit: {
+    kind: 'tolerance',
+    value: 0.001,
+    unit: 'm',
+    decides:
+      'What is left of a wall run after its whole panels is no cut panel when it is this short or ' +
+      'shorter, and two runs this close in length are as long as each other at a corner: a run ' +
+      'held to a tenth of a millimetre in the file is still on the module.',
+    basis: own
+  },
+
   // ── The plot (BRF-3) ──────────────────────────────────────────────────────────────────────
   setbackShort: {
     kind: 'tolerance',
