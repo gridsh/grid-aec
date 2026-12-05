@@ -81,8 +81,9 @@ Run the type check, the tests and the scoreboard before calling a change done.
   names none, takes the next free number. `types/__tests__/conventions.test.ts` fails when two
   conventions share a number.
 - Grid is licensed under Apache-2.0. See `LICENSE` and `NOTICE`.
-- Every `package.json` has `"license": "Apache-2.0"` and keeps `"private": true` until
-  publishing is approved. A test checks both.
+- Every `package.json` has `"license": "Apache-2.0"` and keeps `"private": true`: the one
+  package published is `ongrid`, whose manifest `listing.ts` writes when it is packed. A test
+  checks both.
 - No dependency may be under a GPL, LGPL, AGPL, MPL or EPL licence. `npm run check:licenses`
   checks `package-lock.json`, and CI runs it. It also reads the parts list (`sbom.cdx.json`) a
   ready-built package ships beside its binary, and holds those parts to the same rule. The one

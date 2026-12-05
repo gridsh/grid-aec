@@ -53,7 +53,8 @@ function json(value: unknown): string {
 /**
  * The package.json of the package an install unpacks: the one bundled file as both commands,
  * and nothing to fetch but the canvas, which is native and optional (without it every tool
- * works except a picture). It stays private until publishing is approved (CMD-8).
+ * works except a picture). It is the one package Grid publishes (CMD-8): the workspace's own
+ * package.json files stay private.
  *
  * `publishConfig` holds the provenance settings (QAR-10): once published, from the release
  * workflow only, npm records which commit and which run built the package, and `repository`
@@ -63,7 +64,6 @@ export function packageManifest(version: string): Record<string, unknown> {
   return {
     name: PACKAGE_NAME,
     version,
-    private: true,
     description: DESCRIPTION,
     license: LICENSE,
     type: 'module',

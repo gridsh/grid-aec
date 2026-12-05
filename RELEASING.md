@@ -2,12 +2,14 @@
 
 This is the one way Grid is released (QAR-10). One step cuts a version, writes both changelogs,
 runs every gate, packs the package with its provenance settings and stops. Publishing is a
-separate step, and it waits on the owner's yes.
+separate job in the release workflow, and it waits on the owner's approval.
 
-**Nothing has been published.** Every outward step (a published package, a registry entry, a
-tag pushed, a new account, money, or anything the public can see) needs the owner's yes, one
-step at a time, recorded at the end of this file before it happens (CMD-8). Until then every
-`package.json` keeps `"private": true`, and a test checks it.
+**No release of Grid has been published.** `ongrid` 0.0.1 on npm is a placeholder that only
+holds the name (2026-12-05). Every outward step (a published package, a registry entry, a tag
+pushed, a new account, money, or anything the public can see) needs the owner's yes, one step at
+a time, recorded at the end of this file before it happens (CMD-8). The workspace's own
+`package.json` files keep `"private": true`, and a test checks it: the one package published is
+`ongrid`, whose manifest `packages/cli/src/distribution/listing.ts` writes when it is packed.
 
 ## Versions
 
@@ -93,8 +95,8 @@ npm run release -- 0.1.0 --dry-run
    tests and the scoreboard gate. The first that fails stops the release by name, and every
    file the release wrote is put back;
 4. packs the package with `packages/cli/pack.mjs` into `dist/release/<version>/pack/`, which git
-   ignores, and checks that the tarball holds the version, is still private, and has its
-   provenance settings;
+   ignores, and checks that the tarball holds the version, is not private (npm would refuse
+   it), and has its provenance settings;
 5. writes `dist/release/<version>/release.json`, and stops. Nothing is published, pushed or
    tagged.
 
@@ -105,8 +107,19 @@ for you to commit. `--date YYYY-MM-DD` sets the release's day (default today, UT
 `--out <folder>` packs elsewhere; `--max-workers <n>` runs the tests on fewer cores.
 
 The release workflow, [.github/workflows/release.yml](.github/workflows/release.yml), runs the
-same step as a dry run on GitHub. It starts only by hand (Actions, "Release (dry run)", Run
-workflow, on any branch, with the version), asks for no token and has no publish step.
+same step as a dry run on GitHub. It starts only by hand (Actions, "Release", Run workflow, with
+the version). On a branch it only checks and packs. Run on the tag `v<version>` with "publish"
+ticked, a second job then stages the tarball the dry run packed on npm, once the owner approves
+it in the `npm` environment. That job runs nothing from the repository: it installs npm 11
+(staged publishing needs 11.15.0 or later), downloads the tarball and `release.json`, and runs
+`npm stage publish <tarball> --provenance --access public --tag <tag>`, with `latest` for a
+version and `preview` for a preview. A staged version is not public: it goes out only when the
+owner approves it on npm, in the package's Staged Packages tab, with their own two-step sign-in.
+The trusted publisher allows staging only (neither "Allow npm publish" nor "Allow npm dist-tag"
+is ticked), so the workflow cannot publish on its own. No token is stored: npm trusts this
+workflow by name (trusted publishing), and the job asks GitHub for a short-lived identity
+(`id-token: write`) that npm checks and signs into the provenance. `scripts/__tests__/release.test.ts` holds the workflow to
+this.
 
 ## The checks on GitHub
 
@@ -156,32 +169,42 @@ Each release, in order. Tick each line in the release's issue or pull request.
 3. [ ] `npm run release -- <version> --dry-run` passes on a clean checkout of `main`: every gate,
    the scoreboard gate, the label test and the licence check among them.
 4. [ ] The release workflow's dry run passes on `main` for the same version.
-5. [ ] `npm run release -- <version>` on a clean checkout of `main`; read the diff, the deleted
-   fragments among it; commit it as `chore(release): <version>`.
-6. [ ] Tag the commit `v<version>`. Pushing the commit and the tag is an outward step: only with
-   the owner's yes for it.
-7. [ ] Publish from the release workflow only, once the publish job exists (below): an outward
-   step, only with the owner's yes for it.
-8. [ ] Check the package's page shows the provenance and the version, and `npm audit signatures`
+5. [ ] Tag that commit of `main` `v<version>` and push the tag: an outward step, only with the
+   owner's yes for it. The tag marks the commit the package is built from, before the cut: the
+   release step refuses a commit whose fragments are already in the changelogs.
+6. [ ] Run the release workflow on the tag with "publish" ticked, read the dry run's
+   `release.json`, approve the publish job in the `npm` environment, then approve the staged
+   version on npm (the package's Staged Packages tab): an outward step, only with the owner's
+   yes for it.
+7. [ ] Check the package's page shows the provenance and the version, and `npm audit signatures`
    passes in an empty folder that installed it.
+8. [ ] `npm run release -- <version>` on a clean checkout of the tag; read the diff, the deleted
+   fragments among it; commit it on `main` as `chore(release): <version>` and push it, with the
+   owner's yes.
 
 ## When publishing is approved (CMD-8)
 
-These wait on the owner, and none is done yet:
+Done: the npm account `ongrid_labs` and the organisation `ongrid-labs`, whose developers team
+can publish `ongrid` (2026-12-04 and 2026-12-05); the name claimed with the placeholder 0.0.1;
+`"private": true` taken out of the packed manifest; the publish job in the release workflow; the
+`npm` environment on GitHub, with the owner as its only reviewer and only `v*` tags (2026-12-05).
+
+These wait on the owner:
 
 - review the parts inside ready-built packages that are under MPL-2.0 (`ACCEPTED_BUNDLED` in
   `scripts/check-licenses.mjs`, named in `NOTICE`; four inside `@napi-rs/canvas` today),
   accepted on 2026-11-22 until this review. Decide, with legal advice if Grid is sold or built
   into another product, whether `NOTICE` is enough or the PNG library is replaced (for example
   by `canvaskit-wasm`, Skia as WebAssembly under BSD-3-Clause, once its own parts are checked);
-- remove `"private": true` from the packed manifest (`packageManifest` in `listing.ts`) and the
-  test that holds it, for `ongrid` only;
-- set up npm for the package (an account or organisation, and trusted publishing for this
-  repository's release workflow, so no token is stored);
-- add a publish job to the release workflow that runs after the dry-run job on a `v*` tag only,
-  in a protected GitHub environment that needs the owner's approval, with `permissions:
-  id-token: write` and `contents: read`, and runs the `publishing.command` that
-  `release.json` names (`npm publish <tarball> --provenance --access public --tag <tag>`).
+- on npm, the `ongrid` package's Settings, Trusted publisher: GitHub Actions, organisation
+  `ongrid-labs`, repository `grid-aec`, workflow `release.yml`, environment `npm`, with neither
+  "Allow npm publish" nor "Allow npm dist-tag" ticked, so the workflow can only stage. npm's
+  documentation says one that has not published within two days of being set up expires: if it
+  shows expired on release day, delete it and set it again with the same fields;
+- on npm, the package's Publishing access: "Require two-factor authentication and disallow
+  bypass 2fa tokens", so no stored key can publish (trusted publishing still works);
+- once a release is out, mark the placeholder `npm deprecate ongrid@0.0.1 "a placeholder: use
+  the latest version"`.
 
 ## The owner's yes
 
@@ -189,3 +212,5 @@ One row per outward step, written before the step happens. A step with no row do
 
 | Day | Version | Step | Recorded by |
 |---|---|---|---|
+| 2026-12-04 | none | Created the npm account `ongrid_labs` and the organisation `ongrid-labs`, by the owner | Claude, after the step, from the owner's words in chat |
+| 2026-12-05 | 0.0.1 | Published the placeholder `ongrid` 0.0.1 by hand from the owner's account, and gave the `ongrid-labs` developers team read and write | Claude, after the step, from the owner's words in chat ("help me with number 1") |

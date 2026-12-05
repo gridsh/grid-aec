@@ -277,7 +277,7 @@ function packing(manifest: Record<string, unknown>) {
     return file
   }
 }
-const PACKED = { name: 'ongrid', version: '0.1.0', private: true, publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/ongrid-labs/grid-aec.git' } }
+const PACKED = { name: 'ongrid', version: '0.1.0', publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/ongrid-labs/grid-aec.git' } }
 const quiet = () => {}
 
 describe('the release step', () => {
@@ -314,11 +314,11 @@ describe('the release step', () => {
     const pack = record['package'] as Record<string, unknown>
     expect(pack).toMatchObject({ name: 'ongrid', file: 'pack/ongrid-0.1.0.tgz', publishConfig: { access: 'public', provenance: true } })
     expect(pack['integrity']).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/)
-    expect((record['publishing'] as Record<string, string>)['command']).toBe('npm publish pack/ongrid-0.1.0.tgz --provenance --access public --tag latest')
+    expect((record['publishing'] as Record<string, string>)['command']).toBe('npm stage publish pack/ongrid-0.1.0.tgz --provenance --access public --tag latest')
     expect(JSON.parse(readFileSync(join(out, 'release.json'), 'utf8'))).toEqual(record)
     expect(readFileSync(join(out, 'CHANGELOG.md'), 'utf8')).toContain('## 0.1.0 (2026-11-22)')
     expect(readFileSync(join(out, 'result-contract.md'), 'utf8')).toContain('### Release 0.1.0 (2026-11-22): result version 1')
-    expect(lines.at(-1)).toBe("Stopped before publishing: publishing waits on the owner's yes (CMD-8). Nothing was published.")
+    expect(lines.at(-1)).toBe("Stopped before publishing: only the release workflow publishes, once the owner approves it (CMD-8). Nothing was published.")
   })
 
   it('combines the fragments into both changelogs, deletes them for the gates, and a dry run puts them back', () => {
@@ -345,9 +345,9 @@ describe('the release step', () => {
     for (const [path, before] of files) expect(readFileSync(join(dir, path), 'utf8'), path).toBe(before)
   })
 
-  it('refuses a tarball that is not private, or not set for provenance', () => {
+  it('refuses a tarball that is private, or not set for provenance', () => {
     for (const [manifest, reason] of [
-      [{ ...PACKED, private: false }, /not private/],
+      [{ ...PACKED, private: true }, /is private/],
       [{ ...PACKED, publishConfig: { access: 'public' } }, /provenance/],
       [{ ...PACKED, version: '0.0.9' }, /holds version 0\.0\.9/],
     ] as const) {
@@ -410,18 +410,36 @@ describe('the release workflow', () => {
     expect(on.match(/^ {2}\S/gm)).toHaveLength(1)
   })
 
-  it('runs the release step as a dry run, so every gate, and stops before any publish step', () => {
-    expect(body).toContain('run: node scripts/release.mjs "$VERSION" --dry-run')
-    expect(body).not.toMatch(/npm publish|pnpm publish|yarn publish|npm dist-tag|git push|git tag/)
+  const dryRun = body.slice(body.indexOf('\n  dry-run:\n'), body.indexOf('\n  publish:\n'))
+  const publish = body.slice(body.indexOf('\n  publish:\n'))
+
+  it('runs the release step as a dry run, so every gate, and publishes nothing in that job', () => {
+    expect(dryRun).toContain('run: node scripts/release.mjs "$VERSION" --dry-run')
+    expect(dryRun).not.toMatch(/npm publish|pnpm publish|yarn publish|npm dist-tag/)
+    expect(body).not.toMatch(/git push|git tag/)
     expect(body).not.toContain('continue-on-error')
-    expect(body).not.toMatch(/^\s+if:/m)
     // The version comes in through the environment, never into a script.
     for (const line of lines.filter((l) => /^\s+run:/.test(l))) expect(line).not.toContain('${{')
   })
 
-  it('asks for no token and holds no secret', () => {
+  it('stages only after the dry run, when asked, on the tag v<version>, once the owner approves (CMD-8)', () => {
+    expect(publish).toContain('\n    needs: dry-run\n')
+    expect(publish).toContain("\n    if: inputs.publish && github.ref == format('refs/tags/v{0}', inputs.version)\n")
+    expect(publish).toContain('\n    environment: npm\n')
+    expect(body.match(/^\s+if:/gm)).toHaveLength(1)
+    // It stages: the owner approves the version on npm before it is public.
+    expect(publish).not.toMatch(/^\s+npm publish/m)
+    expect(publish.match(/npm stage publish/g)).toHaveLength(1)
+    expect(publish).toContain('npm stage publish "release/$file" --provenance --access public --tag "$tag"')
+    expect(publish).not.toMatch(/npm stage approve|npm dist-tag/)
+    // It publishes the tarball the dry run packed, and runs nothing from the repository.
+    expect(publish).not.toContain('actions/checkout')
+  })
+
+  it('asks for no token and holds no secret: only the publish job gets an identity, for npm', () => {
     expect(body).toMatch(/^permissions:\n {2}contents: read\n/m)
-    expect(body).not.toContain('id-token')
+    expect(dryRun).not.toContain('id-token')
+    expect(publish).toContain('\n    permissions:\n      contents: read\n      id-token: write\n')
     expect(body).not.toMatch(/secrets\.|NODE_AUTH_TOKEN|NPM_TOKEN/)
   })
 })

@@ -9,10 +9,11 @@
  *      package.json and the lock file get the version;
  *   3. runs every gate in `release/gates.mjs`, in order, on what it wrote; the first that fails
  *      stops the release by name;
- *   4. packs the package (`packages/cli/pack.mjs`) and checks the tarball: the version, still
- *      private, and the provenance settings;
+ *   4. packs the package (`packages/cli/pack.mjs`) and checks the tarball: the version, not
+ *      private (npm would refuse it), and the provenance settings;
  *   5. writes `release.json` beside the tarball: the commit it was built from, the tarball's
- *      integrity, the gates passed, and the publish command that waits on the owner's yes.
+ *      integrity, the gates passed, and the publish command the release workflow runs once the
+ *      owner approves it.
  *
  * Nothing is published, pushed or tagged. With --dry-run every file it wrote or deleted in step 2
  * is put back at the end, and copies of the two changelogs go beside the tarball to read. A failed
@@ -232,7 +233,7 @@ export function release(options) {
     const manifest = packedManifest(bytes)
     const publishConfig = /** @type {Record<string, unknown> | undefined} */ (manifest['publishConfig'])
     if (manifest['version'] !== version) throw new Refused(`the tarball holds version ${String(manifest['version'])}, not ${version}.`)
-    if (manifest['private'] !== true) throw new Refused('the tarball is not private: it stays private until the owner says yes (CMD-8).')
+    if (manifest['private'] === true) throw new Refused('the tarball is private, so npm would refuse to publish it.')
     if (publishConfig?.['provenance'] !== true) throw new Refused('the tarball is not set to publish with provenance (publishConfig.provenance).')
 
     // 5. The record: where it came from, what it holds, and what waits on the owner.
@@ -255,9 +256,9 @@ export function release(options) {
       gates: passed,
       published: false,
       publishing: {
-        waitsOn: "the owner's yes, recorded in RELEASING.md (CMD-8)",
+        waitsOn: "the owner's approval of the release workflow's publish job, in the npm environment, then of the staged version on npm (CMD-8)",
         from: 'the release workflow only, so npm can record the run and the commit',
-        command: `npm publish ${file} --provenance --access public --tag ${distTag(version)}`,
+        command: `npm stage publish ${file} --provenance --access public --tag ${distTag(version)}`,
       },
     }
     writeFileSync(join(out, 'release.json'), `${JSON.stringify(record, null, 2)}\n`)
@@ -269,7 +270,7 @@ export function release(options) {
     log(dryRun
       ? 'Dry run: every file the release wrote is back as it was; the changelogs it wrote are beside the tarball.'
       : `Next: read the diff, commit it as "chore(release): ${version}" and tag it v${version}.`)
-    log("Stopped before publishing: publishing waits on the owner's yes (CMD-8). Nothing was published.")
+    log("Stopped before publishing: only the release workflow publishes, once the owner approves it (CMD-8). Nothing was published.")
     return record
   } finally {
     if (!keep) for (const [path, text] of [...originals, ...removed]) writeFileSync(join(root, path), text)

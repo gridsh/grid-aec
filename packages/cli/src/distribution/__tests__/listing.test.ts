@@ -52,8 +52,8 @@ describe('the one line', () => {
 describe('the package an install unpacks', () => {
   const manifest = packageManifest(VERSION)
 
-  it('stays private until publishing is approved (CMD-8), under Apache-2.0', () => {
-    expect(manifest['private']).toBe(true)
+  it('is publishable (CMD-8), under Apache-2.0', () => {
+    expect(manifest['private']).toBeUndefined()
     expect(manifest['license']).toBe('Apache-2.0')
     expect(manifest['name']).toBe(PACKAGE_NAME)
     expect(manifest['version']).toBe(VERSION)

@@ -231,7 +231,7 @@ describe('each install artefact installs and makes one call', () => {
     expect(readdirSync(join(installed, 'node_modules', 'ongrid', 'fonts'))).toEqual(expect.arrayContaining(['SourceSans3-Regular.otf', 'OFL-SourceSerif4.txt', 'OFL-SourceSans3.txt']))
     expect(readdirSync(join(installed, 'node_modules')).filter((name) => !name.startsWith('.'))).toEqual(['ongrid'])
     const manifest = JSON.parse(readFileSync(join(installed, 'node_modules', 'ongrid', 'package.json'), 'utf8')) as Record<string, unknown>
-    expect(manifest).toMatchObject({ name: 'ongrid', version, private: true, mcpName: 'io.github.ongrid-labs/grid' })
+    expect(manifest).toMatchObject({ name: 'ongrid', version, mcpName: 'io.github.ongrid-labs/grid' })
     const { stdout } = run('npx', ['ongrid', 'mcp', '--help'], installed)
     expect(stdout).toContain('grid mcp')
   }, 60_000)

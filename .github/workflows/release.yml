@@ -1,14 +1,22 @@
-name: Release (dry run)
+name: Release
 
-# QAR-10, RELEASING.md. Started by hand only, on any branch. It runs the release step on the
-# runner: it cuts the version, runs every gate (build, type check, lint, the label test, the
-# licence check, the data check, the full tests and the scoreboard gate), packs the tarball
-# with its provenance settings, writes release.json and stops. A failed gate fails the run and
-# nothing is packed.
+# QAR-10, CMD-8, RELEASING.md. Started by hand only. The first job runs the release step on the
+# runner as a dry run: it cuts the version, runs every gate (build, type check, lint, the label
+# test, the licence check, the data check, the full tests and the scoreboard gate), packs the
+# tarball with its provenance settings, writes release.json and stops. A failed gate fails the
+# run and nothing is packed.
 #
-# There is no publish step. Publishing waits on the owner's yes (CMD-8); RELEASING.md says
-# what the publish job will add then (the id-token permission npm provenance signs with, and
-# `npm publish --provenance`). Until then the run asks for no token and holds no secret.
+# The second job stages that tarball on npm, and only when all of these hold:
+# - the run was started with "publish" ticked;
+# - it runs on the tag v<version>, not on a branch;
+# - the owner approves it: the job waits in the "npm" environment, whose reviewers are the
+#   owner alone (Settings, Environments).
+# A staged version is not public. It goes out only when the owner approves it on npm, in the
+# package's Staged Packages tab, with their own two-step sign-in: this workflow cannot publish
+# on its own (the trusted publisher allows `npm stage publish` only).
+# npm trusts this workflow by name (trusted publishing, set on the package's page on npm), so
+# no token is stored anywhere: the job asks GitHub for a short-lived identity (id-token), which
+# npm checks and also signs into the package's provenance.
 on:
   workflow_dispatch:
     inputs:
@@ -16,6 +24,11 @@ on:
         description: The version to cut, such as 0.1.0 or 0.1.0-preview.1
         required: true
         type: string
+      publish:
+        description: Publish to npm after the checks (run it on the tag v<version>; the owner approves)
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -26,7 +39,7 @@ concurrency:
 
 jobs:
   dry-run:
-    name: Cut, check and pack ${{ inputs.version }} (nothing is published)
+    name: Cut, check and pack ${{ inputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -51,3 +64,46 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: cat "dist/release/$VERSION/release.json"
+
+      - name: Keep the tarball and release.json for the publish job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: dist/release/${{ inputs.version }}/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Stage ${{ inputs.version }} on npm, for the owner to approve there
+    needs: dry-run
+    if: inputs.publish && github.ref == format('refs/tags/v{0}', inputs.version)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # No checkout here: this job runs nothing from the repository, only npm on the tarball.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # Staged publishing needs npm 11.15.0 or later; Node 22 comes with npm 10.
+      - run: npm install --global npm@11.21.3
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release
+          path: release
+
+      # The tarball and its dist-tag come from the release.json the dry run wrote, which the
+      # owner read before approving.
+      - name: Stage the tarball the dry run packed
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          file=$(node -p "require('./release/release.json').package.file")
+          case "$VERSION" in *-*) tag=preview ;; *) tag=latest ;; esac
+          npm stage publish "release/$file" --provenance --access public --tag "$tag"
