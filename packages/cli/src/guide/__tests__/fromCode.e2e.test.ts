@@ -131,7 +131,10 @@ describe('what docs/from-code.md says of the tool server', () => {
   })
 
   it('shows a refused tool call as the server writes it', async () => {
-    const example = JSON.parse(block('json')) as unknown
+    // The page shows the version Grid had when it was written; the server says the one it runs,
+    // the package's, which each release raises.
+    const version = (JSON.parse(readFileSync(join(cli, 'package.json'), 'utf8')) as { version: string }).version
+    const example = JSON.parse(block('json').replace(/"gridVersion":"[^"]*"/, `"gridVersion":"${version}"`)) as unknown
     expect(await rpc('tools/call', { name: 'grid_check', arguments: { plan: 'missing.json' } })).toEqual(example)
   })
 

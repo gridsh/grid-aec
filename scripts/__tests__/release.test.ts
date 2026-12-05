@@ -38,6 +38,26 @@ const temp = (prefix: string): string => {
 
 const CUT = { version: '0.1.0', date: '2026-11-22', resultVersion: 1, planFormat: 1 }
 
+/*
+ * The tests below run the release step on the repository's own files. Those files change with
+ * each release: the release step's own tests gate runs on what it wrote, and after a release
+ * the version is higher and "Unreleased" may be empty. So these cut NEXT, the version after the
+ * one the repository carries now, on the changelogs with one line of their own added, and hold
+ * before a release, inside its gates and after it.
+ */
+const CURRENT = (JSON.parse(text('packages/cli/package.json')) as { version: string }).version
+const [MAJOR, MINOR] = CURRENT.split(/[.-]/).map(Number) as [number, number]
+const NEXT = `${MAJOR}.${MINOR + 1}.0`
+const AFTER = `${MAJOR}.${MINOR + 1}.1`
+const NEXT_CUT = { ...CUT, version: NEXT }
+/** A pattern or a text written for 0.1.0 and 0.1.1, for NEXT and AFTER. */
+const v = (pattern: RegExp): RegExp =>
+  new RegExp(pattern.source.replaceAll('0\\.1\\.0', NEXT.replaceAll('.', '\\.')).replaceAll('0\\.1\\.1', AFTER.replaceAll('.', '\\.')), pattern.flags)
+const t = (words: string): string => words.replaceAll('0.1.0', NEXT).replaceAll('0.1.1', AFTER)
+const SEED = readFragment('ZZZ-1.md', '# 2026-11-22: a line to cut (ZZZ-1)\n\n## For people\n\n- A line to cut (ZZZ-1).\n\n## For agents\n\n- An entry to ship (ZZZ-1).\n')
+const CHANGELOG = withPeopleEntries(text('CHANGELOG.md'), [SEED])
+const CONTRACT = withAgentEntries(text('docs/result-contract.md'), [SEED])
+
 describe('versions', () => {
   it('orders a preview before its release, and previews by number', () => {
     const order = ['0.0.0', '0.1.0-preview.1', '0.1.0-preview.2', '0.1.0-preview.10', '0.1.0', '0.1.1', '1.0.0']
@@ -81,53 +101,53 @@ describe('versions', () => {
 })
 
 describe('CHANGELOG.md, for people', () => {
-  const changelog = text('CHANGELOG.md')
+  const changelog = CHANGELOG
 
   it('turns Unreleased into the release, with the versions it carries', () => {
-    const cut = releaseChangelog(changelog, CUT)
-    expect(cut).toMatch(/^## Unreleased\n\n## 0\.1\.0 \(2026-11-22\)\n\nResult version 1, plan format version 1\.\n\n/m)
+    const cut = releaseChangelog(changelog, NEXT_CUT)
+    expect(cut).toMatch(v(/^## Unreleased\n\n## 0\.1\.0 \(2026-11-22\)\n\nResult version 1, plan format version 1\.\n\n/m))
     const entries = changelog.slice(changelog.indexOf('## Unreleased') + '## Unreleased'.length).trim()
     expect(cut).toContain(entries)
-    expect(lastRelease(cut)).toEqual(CUT)
-    expect(lastRelease(changelog)).toBeNull()
+    expect(lastRelease(cut)).toEqual(NEXT_CUT)
+    expect(lastRelease(changelog)).toEqual(lastRelease(text('CHANGELOG.md')))
   })
 
   it('refuses an empty Unreleased, a version twice and a day that is not one', () => {
-    const cut = releaseChangelog(changelog, CUT)
-    expect(() => releaseChangelog(cut, { ...CUT, version: '0.1.1' })).toThrow(/nothing under "## Unreleased"/)
+    const cut = releaseChangelog(changelog, NEXT_CUT)
+    expect(() => releaseChangelog(cut, { ...NEXT_CUT, version: AFTER })).toThrow(/nothing under "## Unreleased"/)
     const more = cut.replace('## Unreleased\n', '## Unreleased\n\n- Something new.\n')
-    expect(() => releaseChangelog(more, CUT)).toThrow(/already has a section for 0\.1\.0/)
-    expect(releaseChangelog(more, { ...CUT, version: '0.1.1' })).toMatch(/## 0\.1\.1 \(2026-11-22\)\n\nResult version 1, plan format version 1\.\n\n- Something new\.\n\n## 0\.1\.0/)
-    expect(() => releaseChangelog(changelog, { ...CUT, date: '22 November' })).toThrow(/YYYY-MM-DD/)
+    expect(() => releaseChangelog(more, NEXT_CUT)).toThrow(v(/already has a section for 0\.1\.0/))
+    expect(releaseChangelog(more, { ...NEXT_CUT, version: AFTER })).toMatch(v(/## 0\.1\.1 \(2026-11-22\)\n\nResult version 1, plan format version 1\.\n\n- Something new\.\n\n## 0\.1\.0/))
+    expect(() => releaseChangelog(changelog, { ...NEXT_CUT, date: '22 November' })).toThrow(/YYYY-MM-DD/)
   })
 })
 
 describe('the changelog for agents, in the result contract', () => {
-  const contract = text('docs/result-contract.md')
+  const contract = CONTRACT
 
   it('puts the release heading above the entries it ships, which keep theirs', () => {
-    const cut = releaseAgentChangelog(contract, CUT)
-    const at = cut.indexOf('### Release 0.1.0 (2026-11-22): result version 1')
+    const cut = releaseAgentChangelog(contract, NEXT_CUT)
+    const at = cut.indexOf(t('### Release 0.1.0 (2026-11-22): result version 1'))
     expect(at).toBeGreaterThan(cut.indexOf('## Changelog for agents'))
-    expect(cut.slice(at)).toMatch(/^### Release 0\.1\.0 \(2026-11-22\): result version 1\n\ngrid-aec 0\.1\.0 ships the entries below, down to the next release heading\.\n\n### \d{4}-\d{2}-\d{2}: /)
+    expect(cut.slice(at)).toMatch(v(/^### Release 0\.1\.0 \(2026-11-22\): result version 1\n\ngrid-aec 0\.1\.0 ships the entries below, down to the next release heading\.\n\n### \d{4}-\d{2}-\d{2}: /))
     // The contract test reads the dated entry for the version; it is still there.
     expect(cut).toMatch(/^### \d{4}-\d{2}-\d{2}: version 1\b/m)
     expect(cut.replace(/### Release 0\.1\.0 [^\n]*\n\n[^\n]*\n\n/, '')).toBe(contract)
   })
 
   it('ships a new entry in the next release, and says when there is none', () => {
-    const cut = releaseAgentChangelog(contract, CUT)
-    const none = releaseAgentChangelog(cut, { ...CUT, version: '0.1.1' })
-    expect(none).toMatch(/### Release 0\.1\.1 \(2026-11-22\): result version 1\n\nNo change for agents since the release below\.\n\n### Release 0\.1\.0/)
-    const entry = cut.replace('### Release 0.1.0', '### 2026-12-01: version 1 (XYZ-1)\n\n- A new code.\n\n### Release 0.1.0')
-    expect(releaseAgentChangelog(entry, { ...CUT, version: '0.1.1' })).toMatch(/### Release 0\.1\.1 [^\n]*\n\ngrid-aec 0\.1\.1 ships the entries below[^\n]*\n\n### 2026-12-01: version 1 \(XYZ-1\)\n\n- A new code\.\n\n### Release 0\.1\.0/)
-    expect(() => releaseAgentChangelog(cut, CUT)).toThrow(/already has a heading for 0\.1\.0/)
+    const cut = releaseAgentChangelog(contract, NEXT_CUT)
+    const none = releaseAgentChangelog(cut, { ...NEXT_CUT, version: AFTER })
+    expect(none).toMatch(v(/### Release 0\.1\.1 \(2026-11-22\): result version 1\n\nNo change for agents since the release below\.\n\n### Release 0\.1\.0/))
+    const entry = cut.replace(t('### Release 0.1.0'), t('### 2026-12-01: version 1 (XYZ-1)\n\n- A new code.\n\n### Release 0.1.0'))
+    expect(releaseAgentChangelog(entry, { ...NEXT_CUT, version: AFTER })).toMatch(v(/### Release 0\.1\.1 [^\n]*\n\ngrid-aec 0\.1\.1 ships the entries below[^\n]*\n\n### 2026-12-01: version 1 \(XYZ-1\)\n\n- A new code\.\n\n### Release 0\.1\.0/))
+    expect(() => releaseAgentChangelog(cut, NEXT_CUT)).toThrow(v(/already has a heading for 0\.1\.0/))
   })
 })
 
 describe('the fragments in changes/', () => {
-  const changelog = text('CHANGELOG.md')
-  const contract = text('docs/result-contract.md')
+  const changelog = CHANGELOG
+  const contract = CONTRACT
   const FRAGMENT = [
     '# 2026-12-01: a new thing (XYZ-1)',
     '',
@@ -182,8 +202,8 @@ describe('the fragments in changes/', () => {
     expect(combined.replace('- You can do a new thing (XYZ-1).\n- An older thing.\n\n', '')).toBe(changelog)
     expect(withPeopleEntries(changelog, [])).toBe(changelog)
     // An empty Unreleased is filled, so the release step has something to cut.
-    const empty = releaseChangelog(changelog, CUT)
-    expect(releaseChangelog(withPeopleEntries(empty, [older]), { ...CUT, version: '0.1.1' })).toMatch(/## 0\.1\.1 \(2026-11-22\)\n\nResult version 1, plan format version 1\.\n\n- An older thing\.\n\n## 0\.1\.0/)
+    const empty = releaseChangelog(changelog, NEXT_CUT)
+    expect(releaseChangelog(withPeopleEntries(empty, [older]), { ...NEXT_CUT, version: AFTER })).toMatch(v(/## 0\.1\.1 \(2026-11-22\)\n\nResult version 1, plan format version 1\.\n\n- An older thing\.\n\n## 0\.1\.0/))
   })
 
   it('puts the entry for agents at the top of their changelog and each code in the table by its kind', () => {
@@ -194,8 +214,8 @@ describe('the fragments in changes/', () => {
     expect(table[at - 1]).toMatch(/^\| `room\//)
     expect(table[at + 1]).not.toMatch(/^\| `room\//)
     expect(table.at(-1)).toBe('| `zone/first` | A zone | nothing |')
-    const cut = releaseAgentChangelog(combined, CUT)
-    expect(cut).toMatch(/### Release 0\.1\.0 \(2026-11-22\): result version 1\n\ngrid-aec 0\.1\.0 ships the entries below[^\n]*\n\n### 2026-12-01: a new thing \(XYZ-1\)/)
+    const cut = releaseAgentChangelog(combined, NEXT_CUT)
+    expect(cut).toMatch(v(/### Release 0\.1\.0 \(2026-11-22\): result version 1\n\ngrid-aec 0\.1\.0 ships the entries below[^\n]*\n\n### 2026-12-01: a new thing \(XYZ-1\)/))
     const listed = [...contract.matchAll(/^\| `([a-z]+\/[a-z0-9-]+)` \|/gm)].map((m) => m[1])
     const taken = FRAGMENT.replaceAll('room/new-thing', String(listed.find((code) => code?.startsWith('room/'))))
     expect(() => withAgentEntries(contract, [readFragment('XYZ-1.md', taken)])).toThrow(/is already in the contract's code table/)
@@ -206,14 +226,14 @@ describe('the fragments in changes/', () => {
     const names = existsSync(folder) ? readdirSync(folder) : []
     const fragments = readFragments(names.map((name) => [name, readFileSync(join(folder, name), 'utf8')] as [string, string]))
     // A version no release takes, so this holds inside the release step's own tests gate too.
-    expect(() => releaseAgentChangelog(withAgentEntries(contract, fragments), { ...CUT, version: '99.0.0' })).not.toThrow()
+    expect(() => releaseAgentChangelog(withAgentEntries(contract, fragments), { ...NEXT_CUT, version: '99.0.0' })).not.toThrow()
     expect(() => withPeopleEntries(changelog, fragments)).not.toThrow()
   })
 })
 
 it('writes the version into the lock file for the workspace packages only', () => {
   const lock = text('package-lock.json')
-  const cut = withVersion(lock, '0.1.0', true)
+  const cut = withVersion(lock, NEXT, true)
   const before = lock.split('\n')
   const after = cut.split('\n')
   expect(after).toHaveLength(before.length)
@@ -221,9 +241,9 @@ it('writes the version into the lock file for the workspace packages only', () =
   const parsed = JSON.parse(cut) as { version: string; packages: Record<string, { version?: string }> }
   const workspaces = Object.keys(parsed.packages).filter((key) => key === '' || /^packages\/[^/]+$/.test(key))
   expect(changed).toHaveLength(workspaces.length + 1)
-  for (const key of workspaces) expect(parsed.packages[key]!.version).toBe('0.1.0')
-  expect(parsed.version).toBe('0.1.0')
-  expect(withVersion(text('package.json'), '0.1.0', false)).toBe(text('package.json').replace('"version": "0.0.0"', '"version": "0.1.0"'))
+  for (const key of workspaces) expect(parsed.packages[key]!.version).toBe(NEXT)
+  expect(parsed.version).toBe(NEXT)
+  expect(withVersion(text('package.json'), NEXT, false)).toBe(text('package.json').replace(`"version": "${CURRENT}"`, `"version": "${NEXT}"`))
 })
 
 // A copy of what the release step reads and writes, to run it on.
@@ -250,6 +270,9 @@ function copy(fragments: Record<string, string> = {}): { dir: string; files: Map
     cpSync(join(root, path), join(dir, path))
     files.set(path, text(path))
   }
+  // A line under Unreleased, so there is something to cut after a release too.
+  writeFileSync(join(dir, 'CHANGELOG.md'), CHANGELOG)
+  files.set('CHANGELOG.md', CHANGELOG)
   return { dir, files }
 }
 
@@ -277,14 +300,14 @@ function packing(manifest: Record<string, unknown>) {
     return file
   }
 }
-const PACKED = { name: 'grid-aec', version: '0.1.0', publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/ongrid-labs/grid-aec.git' } }
+const PACKED = { name: 'grid-aec', version: NEXT, publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/ongrid-labs/grid-aec.git' } }
 const quiet = () => {}
 
 describe('the release step', () => {
   it.each(['scoreboard', 'label', 'licences'])('stops at a failed %s gate, packs nothing and puts every file back', (gate) => {
     const { dir, files } = copy()
-    const out = join(dir, 'dist', 'release', '0.1.0')
-    expect(() => release({ root: dir, ...CUT, dryRun: true, out, steps: steps(gate), pack: packing(PACKED), log: quiet })).toThrow(new RegExp(`the ${gate} gate failed`))
+    const out = join(dir, 'dist', 'release', NEXT)
+    expect(() => release({ root: dir, ...NEXT_CUT, dryRun: true, out, steps: steps(gate), pack: packing(PACKED), log: quiet })).toThrow(new RegExp(`the ${gate} gate failed`))
     const ran = readFileSync(join(dir, 'ran.txt'), 'utf8').trim().split('\n')
     expect(ran.at(-1)).toBe(gate)
     expect(ran).toEqual(GATES.map((g) => g.name).slice(0, ran.length))
@@ -299,25 +322,25 @@ describe('the release step', () => {
       "if (!fs.readFileSync('CHANGELOG.md', 'utf8').includes('## 0.1.0 (2026-11-22)')) process.exit(1)",
       "if (!fs.readFileSync('docs/result-contract.md', 'utf8').includes('### Release 0.1.0 (2026-11-22)')) process.exit(1)",
       "if (JSON.parse(fs.readFileSync('packages/cli/package.json', 'utf8')).version !== '0.1.0') process.exit(1)",
-    ].join('; '))
-    const record = release({ root: dir, ...CUT, dryRun: true, out: join(dir, 'out'), steps: [{ name: 'sees', ...check }], pack: packing(PACKED), log: quiet })
+    ].map(t).join('; '))
+    const record = release({ root: dir, ...NEXT_CUT, dryRun: true, out: join(dir, 'out'), steps: [{ name: 'sees', ...check }], pack: packing(PACKED), log: quiet })
     expect(record['gates']).toEqual(['sees'])
   })
 
   it('a dry run packs, records the provenance and stops before publishing, with every file as it was', () => {
     const { dir, files } = copy()
-    const out = join(dir, 'dist', 'release', '0.1.0')
+    const out = join(dir, 'dist', 'release', NEXT)
     const lines: string[] = []
-    const record = release({ root: dir, ...CUT, dryRun: true, out, steps: steps(), pack: packing(PACKED), log: (line) => lines.push(line) })
+    const record = release({ root: dir, ...NEXT_CUT, dryRun: true, out, steps: steps(), pack: packing(PACKED), log: (line) => lines.push(line) })
     for (const [path, before] of files) expect(readFileSync(join(dir, path), 'utf8'), path).toBe(before)
-    expect(record).toMatchObject({ release: '0.1.0', dryRun: true, published: false, gates: GATES.map((g) => g.name), resultVersion: 1, planFormat: 1 })
+    expect(record).toMatchObject({ release: NEXT, dryRun: true, published: false, gates: GATES.map((g) => g.name), resultVersion: 1, planFormat: 1 })
     const pack = record['package'] as Record<string, unknown>
-    expect(pack).toMatchObject({ name: 'grid-aec', file: 'pack/grid-aec-0.1.0.tgz', publishConfig: { access: 'public', provenance: true } })
+    expect(pack).toMatchObject({ name: 'grid-aec', file: t('pack/grid-aec-0.1.0.tgz'), publishConfig: { access: 'public', provenance: true } })
     expect(pack['integrity']).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/)
-    expect((record['publishing'] as Record<string, string>)['command']).toBe('npm stage publish pack/grid-aec-0.1.0.tgz --provenance --access public --tag latest')
+    expect((record['publishing'] as Record<string, string>)['command']).toBe(t('npm stage publish pack/grid-aec-0.1.0.tgz --provenance --access public --tag latest'))
     expect(JSON.parse(readFileSync(join(out, 'release.json'), 'utf8'))).toEqual(record)
-    expect(readFileSync(join(out, 'CHANGELOG.md'), 'utf8')).toContain('## 0.1.0 (2026-11-22)')
-    expect(readFileSync(join(out, 'result-contract.md'), 'utf8')).toContain('### Release 0.1.0 (2026-11-22): result version 1')
+    expect(readFileSync(join(out, 'CHANGELOG.md'), 'utf8')).toContain(t('## 0.1.0 (2026-11-22)'))
+    expect(readFileSync(join(out, 'result-contract.md'), 'utf8')).toContain(t('### Release 0.1.0 (2026-11-22): result version 1'))
     expect(lines.at(-1)).toBe("Stopped before publishing: only the release workflow publishes, once the owner approves it (CMD-8). Nothing was published.")
   })
 
@@ -329,10 +352,10 @@ describe('the release step', () => {
       "if (fs.existsSync('changes/XYZ-1.md') || !fs.existsSync('changes/README.md')) process.exit(1)",
       "if (!fs.readFileSync('CHANGELOG.md', 'utf8').includes('## 0.1.0 (2026-11-22)\\n\\nResult version 1, plan format version 1.\\n\\n- You can do a new thing (XYZ-1).\\n')) process.exit(1)",
       "if (!fs.readFileSync('docs/result-contract.md', 'utf8').includes('ships the entries below, down to the next release heading.\\n\\n### 2026-11-22: a new thing (XYZ-1)\\n\\n- No new code in the record.\\n\\n')) process.exit(1)",
-    ].join('; '))
+    ].map(t).join('; '))
     const out = join(dir, 'out')
     const lines: string[] = []
-    release({ root: dir, ...CUT, dryRun: true, out, steps: [{ name: 'sees', ...check }], pack: packing(PACKED), log: (line) => lines.push(line) })
+    release({ root: dir, ...NEXT_CUT, dryRun: true, out, steps: [{ name: 'sees', ...check }], pack: packing(PACKED), log: (line) => lines.push(line) })
     expect(lines).toContain('Combined and deleted 1 fragment: changes/XYZ-1.md.')
     for (const [path, before] of files) expect(readFileSync(join(dir, path), 'utf8'), path).toBe(before)
     expect(readFileSync(join(out, 'CHANGELOG.md'), 'utf8')).toContain('- You can do a new thing (XYZ-1).')
@@ -341,7 +364,7 @@ describe('the release step', () => {
 
   it('refuses a fragment it cannot read before writing anything', () => {
     const { dir, files } = copy({ 'XYZ-1.md': '# A new thing\n' })
-    expect(() => release({ root: dir, ...CUT, dryRun: true, steps: [], log: quiet })).toThrow(/changes\/XYZ-1\.md: the first line must be/)
+    expect(() => release({ root: dir, ...NEXT_CUT, dryRun: true, steps: [], log: quiet })).toThrow(/changes\/XYZ-1\.md: the first line must be/)
     for (const [path, before] of files) expect(readFileSync(join(dir, path), 'utf8'), path).toBe(before)
   })
 
@@ -352,15 +375,15 @@ describe('the release step', () => {
       [{ ...PACKED, version: '0.0.9' }, /holds version 0\.0\.9/],
     ] as const) {
       const { dir, files } = copy()
-      expect(() => release({ root: dir, ...CUT, dryRun: true, out: join(dir, 'out'), steps: [], pack: packing(manifest), log: quiet })).toThrow(reason)
+      expect(() => release({ root: dir, ...NEXT_CUT, dryRun: true, out: join(dir, 'out'), steps: [], pack: packing(manifest), log: quiet })).toThrow(reason)
       for (const [path, before] of files) expect(readFileSync(join(dir, path), 'utf8'), path).toBe(before)
     }
   })
 
   it('refuses a version against the rule before writing anything, and a real cut outside a clean checkout', () => {
     const { dir, files } = copy()
-    expect(() => release({ root: dir, ...CUT, version: '0.0.0', dryRun: true, steps: [], log: quiet })).toThrow(Refused)
-    expect(() => release({ root: dir, ...CUT, dryRun: false, steps: [], log: quiet })).toThrow(/working tree has changes/)
+    expect(() => release({ root: dir, ...NEXT_CUT, version: CURRENT, dryRun: true, steps: [], log: quiet })).toThrow(Refused)
+    expect(() => release({ root: dir, ...NEXT_CUT, dryRun: false, steps: [], log: quiet })).toThrow(/working tree has changes/)
     for (const [path, before] of files) expect(readFileSync(join(dir, path), 'utf8'), path).toBe(before)
   })
 
