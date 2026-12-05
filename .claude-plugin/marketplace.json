@@ -4,6 +4,9 @@
     "name": "The Grid authors",
     "url": "https://github.com/ongrid-labs/grid-aec"
   },
+  "metadata": {
+    "description": "Reads, measures, checks, draws and changes floor plans kept in one plan file."
+  },
   "plugins": [
     {
       "name": "grid",

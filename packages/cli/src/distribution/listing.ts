@@ -329,6 +329,7 @@ export function marketplaceFiles(version: string): Record<string, string> {
     '.claude-plugin/marketplace.json': json({
       name: SERVER_KEY,
       owner: AUTHOR,
+      metadata: { description: DESCRIPTION },
       plugins: [{ name: SERVER_KEY, source, description: DESCRIPTION, version, license: LICENSE }],
     }),
     '.agents/plugins/marketplace.json': json({
