@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
-import { join, resolve } from 'path'
+import { join, posix, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { extentOf, pdfPageCount, readPdf } from '../../sheet/__tests__/readPdf'
 
@@ -57,7 +57,7 @@ describe('grid sheet (VEW-7)', () => {
     expect(run.err).toBe('')
     expect(run.status).toBe(0)
     // QAR-4: the command prints the path as the system writes it, `exports\…` on Windows.
-    expect(run.out).toContain(`Wrote ${join('exports', 'two-floor-house-client.pdf')}`)
+    expect(run.out).toContain(`Wrote ${posix.join('exports', 'two-floor-house-client.pdf')}`)
     expect(readFileSync(join(dir, 'exports', 'two-floor-house-client.pdf')).subarray(0, 5).toString('latin1')).toBe('%PDF-')
   })
   it('writes a check sheet to --out', () => {

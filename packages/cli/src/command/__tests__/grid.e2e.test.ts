@@ -1,7 +1,7 @@
 import { spawn, spawnSync, type SpawnSyncReturns } from 'child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
-import { join, resolve } from 'path'
+import { join, posix, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { cameraRecord, storedView } from '@ongrid/floorplan/geometry'
@@ -98,8 +98,8 @@ describe('grid export: writing into exports/ beside the plan', () => {
     expect(run.err).toBe('')
     expect(run.status).toBe(0)
     // VEW-73: an OBJ's materials, beside it.
-    const mtl = format === 'obj' ? `Wrote ${join('exports', 'grid.mtl')}\n` : ''
-    expect(run.out).toBe(`Wrote ${join('exports', `two-bed-flat.${format}`)}\n${mtl}`)
+    const mtl = format === 'obj' ? `Wrote ${posix.join('exports', 'grid.mtl')}\n` : ''
+    expect(run.out).toBe(`Wrote ${posix.join('exports', `two-bed-flat.${format}`)}\n${mtl}`)
     const data = readFileSync(join(dir, 'exports', `two-bed-flat.${format}`))
     expect(data.length).toBeGreaterThan(100)
     looksRight(data)
@@ -123,7 +123,7 @@ describe('grid export: writing into exports/ beside the plan', () => {
     writeFileSync(join(dir, 'project', 'flat.json'), readFileSync(sample))
     const run = grid('export', join('project', 'flat.json'), '--format', 'dxf')
     expect(run.status).toBe(0)
-    expect(run.out).toBe(`Wrote ${join('project', 'exports', 'flat.dxf')}\n`)
+    expect(run.out).toBe(`Wrote ${posix.join('project', 'exports', 'flat.dxf')}\n`)
     expect(existsSync(join(dir, 'exports'))).toBe(false)
   })
 
@@ -139,12 +139,12 @@ describe('grid export: writing into exports/ beside the plan', () => {
     writeFileSync(join(dir, 'house.json'), readFileSync(join(cli, 'fixtures', 'two-floor-house.json')))
     const all = grid('export', 'house.json', '--format', 'dxf', '--floor', 'all')
     expect(all.status).toBe(0)
-    expect(all.out).toBe(`Wrote ${join('exports', 'house-ground-floor.dxf')}\nWrote ${join('exports', 'house-first-floor.dxf')}\n`)
+    expect(all.out).toBe(`Wrote ${posix.join('exports', 'house-ground-floor.dxf')}\nWrote ${posix.join('exports', 'house-first-floor.dxf')}\n`)
     const whole = grid('export', 'house.json', '--format', 'dxf')
-    expect(whole.out).toBe(`Wrote ${join('exports', 'house.dxf')}\n`)
+    expect(whole.out).toBe(`Wrote ${posix.join('exports', 'house.dxf')}\n`)
     expect(whole.err).toContain('Holds all 2 floors of the plan')
     const named = grid('export', 'house.json', '--format', 'dxf', '--floor', 'first floor', '--scale', '1:200')
-    expect(named.out).toBe(`Wrote ${join('exports', 'house-first-floor.dxf')}\n`)
+    expect(named.out).toBe(`Wrote ${posix.join('exports', 'house-first-floor.dxf')}\n`)
     expect(named.err).toContain('Its sheets are A3 at 1:200, the scale stated.')
   })
 

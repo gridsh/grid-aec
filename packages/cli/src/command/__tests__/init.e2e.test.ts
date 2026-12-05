@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
-import { join, resolve } from 'path'
+import { join, posix, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { starterPlanText } from '../init'
@@ -250,7 +250,7 @@ describe('inside a project grid init made', () => {
     const before = snapshot(demo)
     const run = grid(['export', '--format', 'dxf'], demo)
     expect(run.status).toBe(0)
-    expect(run.out).toBe(`Wrote ${join('exports', 'plan.dxf')}\n`)
+    expect(run.out).toBe(`Wrote ${posix.join('exports', 'plan.dxf')}\n`)
     expect(run.err).toBe('')
     expect(tree(demo)).toEqual([...LAYOUT, 'exports/plan.dxf'].sort())
     expect(snapshot(demo)).toMatchObject(before)
@@ -276,7 +276,7 @@ describe('inside a project grid init made', () => {
   it('finds the project with --project from another folder too, and writes into its exports/', () => {
     const run = grid(['export', '--format', 'dxf', '--project', 'demo'], base)
     expect(run.status).toBe(0)
-    expect(run.out).toBe(`Wrote ${join('demo', 'exports', 'plan.dxf')}\n`)
+    expect(run.out).toBe(`Wrote ${posix.join('demo', 'exports', 'plan.dxf')}\n`)
     expect(tree(base)).toEqual(['demo/', ...[...LAYOUT, 'exports/plan.dxf'].map((name) => `demo/${name}`)].sort())
     expect(grid(['check', '--project', 'demo'], base).status).toBe(0)
   })

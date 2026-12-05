@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
-import { join, resolve } from 'path'
+import { join, posix, resolve } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { runGrid } from '../main'
 
@@ -39,7 +39,7 @@ describe('grid export holds the whole building (VEW-64)', () => {
     const dir = folder()
     const run = await grid(dir, 'export', 'house.json', '--format', 'glb')
     expect(run.status).toBe(0)
-    expect(run.out).toBe(`Wrote ${join('exports', 'house.glb')}\n`)
+    expect(run.out).toBe(`Wrote ${posix.join('exports', 'house.glb')}\n`)
     expect(run.err).toContain('Holds all 2 floors of the plan, each a node named by its id and raised to its elevation, under one root node, "building".\n')
     expect(existsSync(join(dir, 'exports', 'house.glb'))).toBe(true)
   })
@@ -57,7 +57,7 @@ describe('grid export: materials, roofs and curves (VEW-73)', () => {
     const dir = folder()
     const run = await grid(dir, 'export', 'house.json', '--format', 'obj')
     expect(run.status).toBe(0)
-    expect(run.out).toContain(join('exports', 'grid.mtl'))
+    expect(run.out).toContain(posix.join('exports', 'grid.mtl'))
     expect(existsSync(join(dir, 'exports', 'grid.mtl'))).toBe(true)
     const out = await grid(dir, 'export', 'house.json', '--format', 'obj', '--out', 'model.obj')
     expect(out.status).toBe(0)

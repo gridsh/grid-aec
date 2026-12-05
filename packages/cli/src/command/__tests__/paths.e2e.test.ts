@@ -1,7 +1,7 @@
 import { spawn, spawnSync, type SpawnSyncReturns } from 'child_process'
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
-import { join, resolve } from 'path'
+import { join, posix, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { twoBedFlat } from '../../draw/__tests__/twoBedFlat'
 import { LINK_CASES_SKIPPED_ON_WINDOWS, T1_PLAN_TEXT, T5_TRACE_IMAGE_PATHS } from '../../fs/__tests__/attackCases'
@@ -242,7 +242,7 @@ describe('exports and --out land only under the project', () => {
 
   it('with the folder Grid runs in as the project', () => {
     const run = grid(['export', 'plans/flat.json', '--format', 'obj'])
-    expect([run.status, run.err, run.out]).toEqual([0, '', `Wrote ${join('plans', 'exports', 'flat.obj')}\nWrote ${join('plans', 'exports', 'grid.mtl')}\n`])
+    expect([run.status, run.err, run.out]).toEqual([0, '', `Wrote ${posix.join('plans', 'exports', 'flat.obj')}\nWrote ${posix.join('plans', 'exports', 'grid.mtl')}\n`])
     expect(tree(join(project, 'plans'))).toEqual(['.gitignore', 'exports/flat.obj', 'exports/grid.mtl', 'flat.json'])
   })
 
@@ -317,7 +317,7 @@ describe('export names from a plan file named like a Windows device and from tex
     const run = grid(['export', 'Aux!.json', '--format', 'dxf'])
     expect(run.status).toBe(0)
     expect(run.err).toBe('Named the export plan-aux.dxf: aux is a name Windows keeps for a device.\n')
-    expect(run.out).toBe(`Wrote ${join('exports', 'plan-aux.dxf')}\n`)
+    expect(run.out).toBe(`Wrote ${posix.join('exports', 'plan-aux.dxf')}\n`)
   })
 
   // VEW-72: a file is named after its floor now, made safe as the plan file's name is; a name that
@@ -333,7 +333,7 @@ describe('export names from a plan file named like a Windows device and from tex
     }))
     const run = grid(['export', 'house.json', '--format', 'dxf', '--floor', 'first'])
     expect(run.status).toBe(0)
-    expect(run.out).toBe(`Wrote ${join('exports', 'house-floor-2.dxf')}\n`)
+    expect(run.out).toBe(`Wrote ${posix.join('exports', 'house-floor-2.dxf')}\n`)
     const [answer] = await serve([{ plan: 'house.json', format: 'obj', floor: 'ground' }])
     expect(answer).toEqual({
       text: 'General guidance, not your local rules\nWrote "exports/house-ground.obj" in the project folder.\nWrote "exports/grid.mtl" in the project folder.\n'
@@ -352,7 +352,7 @@ describe('export names from a plan file named like a Windows device and from tex
   it('names the export floor-plan when the plan file\'s name reads as a claim or an instruction', async () => {
     writeFileSync(join(project, 'approved.json'), sample)
     const run = grid(['export', 'approved.json', '--format', 'glb'])
-    expect(run.out).toBe(`Wrote ${join('exports', 'floor-plan.glb')}\n`)
+    expect(run.out).toBe(`Wrote ${posix.join('exports', 'floor-plan.glb')}\n`)
     expect(run.err).toContain('reads as a claim about the plan or as an instruction')
     const [answer] = await serve([{ plan: 'approved.json', format: 'glb' }])
     // VEW-102: the GLB's contents line comes between the two.
@@ -412,6 +412,6 @@ describe('links the reviewer tried', () => {
     writeFileSync(join(project, 'data', 'abc.json'), sample)
     symlinkSync(join(project, 'data', 'abc.json'), join(project, 'house.json'))
     const run = grid(['export', 'house.json', '--format', 'dxf'])
-    expect(run.out).toBe(`Wrote ${join('exports', 'house.dxf')}\n`)
+    expect(run.out).toBe(`Wrote ${posix.join('exports', 'house.dxf')}\n`)
   })
 })
