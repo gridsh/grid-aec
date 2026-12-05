@@ -28,12 +28,11 @@ process of its own, in one of two ways:
 - **One command at a time**: run `grid <command> --json` and read what it prints
   ([commands](commands.md)). It suits a shell script or a build step.
 
-Grid needs Node 22. The package is not published yet, so there is nothing to install with `pip`
-or from the npm registry: build a copy of the repository (`npm ci`, then `npm run build`) and run
-the file it makes, `node packages/cli/dist/grid.mjs`, or install the package it packs
-(`npm run pack:local --workspace grid-aec`, then `npm install <the .tgz>`). Where the `grid` command
-is installed, `grid mcp` starts the same server. Do not let `npx` fetch a package by that name
-until Grid is published.
+Grid needs Node 22. It is on npm as `grid-aec`: `npm install grid-aec` installs the command and
+the library, and `npx -y grid-aec mcp` starts the server without installing it. There is nothing
+to install with `pip`: a Python program runs the command. Where the `grid` command is installed,
+`grid mcp` starts the same server. From a copy of the repository, build it (`npm ci`, then
+`npm run build`) and run the file it makes, `node packages/cli/dist/grid.mjs`.
 
 ## Importing Grid in Node
 

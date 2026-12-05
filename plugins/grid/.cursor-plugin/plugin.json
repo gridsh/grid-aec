@@ -1,0 +1,20 @@
+{
+  "name": "grid",
+  "displayName": "Grid",
+  "version": "0.1.0",
+  "description": "Reads, measures, checks, draws and changes floor plans kept in one plan file.",
+  "author": {
+    "name": "The Grid authors"
+  },
+  "homepage": "https://github.com/ongrid-labs/grid-aec",
+  "repository": "https://github.com/ongrid-labs/grid-aec",
+  "license": "Apache-2.0",
+  "keywords": [
+    "floor plan",
+    "architecture",
+    "mcp",
+    "cad"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

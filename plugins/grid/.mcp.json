@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "grid": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "grid-aec",
+        "mcp"
+      ]
+    }
+  }
+}

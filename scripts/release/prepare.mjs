@@ -201,3 +201,29 @@ export function withVersion(text, version, lock) {
   }
   return `${JSON.stringify(json, null, 2)}\n`
 }
+
+/**
+ * CMD-8: the files at the repository's top that carry the package's version, the marketplaces,
+ * the plugin's manifests and the registry's `server.json` (`npm run listing --workspace
+ * grid-aec` writes them). A test holds this list to the files that carry it.
+ */
+export const LISTED_FILES = [
+  '.agents/plugins/marketplace.json',
+  '.claude-plugin/marketplace.json',
+  'plugins/grid/.claude-plugin/plugin.json',
+  'plugins/grid/.cursor-plugin/plugin.json',
+  'plugins/grid/plugin.json',
+  'server.json',
+]
+
+/**
+ * One of LISTED_FILES with the release's version: every `"version"` that held the packages'
+ * version holds the release's, and every other byte stays.
+ * @param {string} text
+ * @param {string} current
+ * @param {string} version
+ * @returns {string}
+ */
+export function withListedVersion(text, current, version) {
+  return text.replaceAll(`"version": ${JSON.stringify(current)}`, `"version": ${JSON.stringify(version)}`)
+}

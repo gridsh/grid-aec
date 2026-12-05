@@ -74,10 +74,10 @@ Every command, with its options, is in [docs/commands.md](docs/commands.md).
 
 ## Installing Grid in an agent
 
-Not yet: the package is not published, and publishing waits on the owner's approval (CMD-8).
-Once it is, one line starts Grid's tool server for any agent that runs tools on the person's
-computer, and the lines below are the ones to type. They all come from one file,
-`packages/cli/src/distribution/listing.ts`, and a test fails when this list no longer matches it.
+Grid is on npm as [`grid-aec`](https://www.npmjs.com/package/grid-aec). One line starts its tool
+server for any agent that runs tools on the person's computer, and the lines below are the ones
+to type. They all come from one file, `packages/cli/src/distribution/listing.ts`, and a test fails
+when this list no longer matches it.
 
 Every way below starts Grid's tool server with `npx -y grid-aec mcp`.
 
@@ -90,20 +90,28 @@ Every way below starts Grid's tool server with `npx -y grid-aec mcp`.
 - Codex, as a plugin with a skill: `codex plugin marketplace add ongrid-labs/grid-aec`
 - Claude's desktop app: open the `.mcpb` file for your computer and pick the project folder.
 
-Until publishing, pack everything from a copy of the repository, and install from the tarball:
+The plugin lines name this repository: its top holds the marketplaces for Claude Code
+(`.claude-plugin/`), Codex (`.agents/plugins/`) and Cursor (`.cursor-plugin/`), and the plugin
+they list, `plugins/grid/`. The plugin starts the same tool server and carries Grid's skill, which
+tells an agent when to reach for Grid and how to start, and four skills a firm can copy and make
+its own: its standards, a room programme, a table of options and dimensioning. `server.json` is
+the MCP Registry's entry. `npm run listing --workspace grid-aec` writes these files from the
+listing, and the release step raises their version.
+
+To try a change before it is published, pack everything from a copy of the repository, and
+install from the tarball:
 
 ```bash
 npm run build
 npm run pack:local --workspace grid-aec
-npx -y --package=./packages/cli/dist/release/grid-aec-0.0.0.tgz grid-aec mcp
+npx -y --package=./packages/cli/dist/release/grid-aec-<version>.tgz grid-aec mcp
 ```
 
 `pack:local` publishes nothing. It writes into `packages/cli/dist/release/` the npm package as
 a tarball (the bundled command and nothing else; the canvas that draws PNGs is an optional
-package), the registry's `server.json`, the plugin for Claude Code and Codex with a marketplace
-folder that lists it, `install.md` with the lines above, and a `.mcpb` bundle for Claude's
-desktop app that carries the canvas for the computer it was packed on. The plugin lines above
-name the repository, so they work once its marketplace files are committed at the top (CMD-8).
+package), the registry's `server.json`, the plugin with a marketplace folder that lists it,
+`install.md` with the lines above, and a `.mcpb` bundle for Claude's desktop app that carries the
+canvas for the computer it was packed on.
 
 ## Documentation
 

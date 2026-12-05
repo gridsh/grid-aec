@@ -290,6 +290,21 @@ export function pluginFiles(version: string): Record<string, string> {
   const about = { name: SERVER_KEY, version, description: DESCRIPTION, author: AUTHOR, homepage: REPOSITORY, repository: REPOSITORY, license: LICENSE, keywords: KEYWORDS }
   return {
     '.claude-plugin/plugin.json': json(about),
+    // Cursor's manifest takes only its own fields: an author with no url, and where the skills
+    // and the server are (cursor.com/schemas/cursor-plugin/plugin.json).
+    '.cursor-plugin/plugin.json': json({
+      name: SERVER_KEY,
+      displayName: 'Grid',
+      version,
+      description: DESCRIPTION,
+      author: { name: AUTHOR.name },
+      homepage: REPOSITORY,
+      repository: REPOSITORY,
+      license: LICENSE,
+      keywords: KEYWORDS,
+      skills: './skills/',
+      mcpServers: './.mcp.json',
+    }),
     '.mcp.json': json({ mcpServers: { [SERVER_KEY]: { command: SERVER_COMMAND.command, args: [...SERVER_COMMAND.args] } } }),
     'plugin.json': json({ $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', ...about }),
     'mcp.json': json({
@@ -303,9 +318,9 @@ export function pluginFiles(version: string): Record<string, string> {
 }
 
 /**
- * A marketplace folder that lists the plugin, for Claude Code (`/plugin marketplace add`) and
- * Codex (`codex plugin marketplace add`), with the plugin under `plugins/grid/`. Committed at the
- * repository's top, it would let both add Grid by the repository's name (CMD-8).
+ * A marketplace folder that lists the plugin, for Claude Code (`/plugin marketplace add`), Codex
+ * (`codex plugin marketplace add`) and Cursor, with the plugin under `plugins/grid/`. It is
+ * committed at the repository's top, so each adds Grid by the repository's name (CMD-8).
  */
 export function marketplaceFiles(version: string): Record<string, string> {
   const source = `./plugins/${SERVER_KEY}`
@@ -321,8 +336,23 @@ export function marketplaceFiles(version: string): Record<string, string> {
       owner: AUTHOR,
       plugins: [{ name: SERVER_KEY, source: { source: 'local', path: source }, description: DESCRIPTION, version }],
     }),
+    '.cursor-plugin/marketplace.json': json({
+      name: SERVER_KEY,
+      owner: { name: AUTHOR.name },
+      metadata: { description: DESCRIPTION },
+      plugins: [{ name: SERVER_KEY, source: `plugins/${SERVER_KEY}`, description: DESCRIPTION }],
+    }),
     ...plugin,
   }
+}
+
+/**
+ * The files committed at the repository's top, path by path: the marketplaces with the plugin,
+ * and the registry's `server.json`. `npm run listing --workspace grid-aec` writes them, a test
+ * holds them to this, and the release step raises the version in each that carries it (CMD-8).
+ */
+export function repositoryFiles(version: string): Record<string, string> {
+  return { ...marketplaceFiles(version), 'server.json': json(serverJson(version)) }
 }
 
 /** Cursor's install link: the server's command as base64 JSON. */

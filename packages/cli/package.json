@@ -20,6 +20,7 @@
   "scripts": {
     "build": "node build.mjs",
     "pack:local": "node pack.mjs",
+    "listing": "node listing.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

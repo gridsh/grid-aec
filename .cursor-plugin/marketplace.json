@@ -1,0 +1,16 @@
+{
+  "name": "grid",
+  "owner": {
+    "name": "The Grid authors"
+  },
+  "metadata": {
+    "description": "Reads, measures, checks, draws and changes floor plans kept in one plan file."
+  },
+  "plugins": [
+    {
+      "name": "grid",
+      "source": "plugins/grid",
+      "description": "Reads, measures, checks, draws and changes floor plans kept in one plan file."
+    }
+  ]
+}

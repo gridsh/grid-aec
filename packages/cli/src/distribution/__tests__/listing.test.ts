@@ -1,5 +1,5 @@
 import { spawnSync } from 'child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { describe, expect, it } from 'vitest'
@@ -18,6 +18,7 @@ import {
   PACKAGE_NAME,
   pluginFiles,
   REPOSITORY,
+  repositoryFiles,
   SERVER_COMMAND,
   SERVER_KEY,
   serverJson,
@@ -110,12 +111,13 @@ describe('the registry entry (server.json)', () => {
   })
 })
 
-describe('the plugin folder, for Claude Code and Codex', () => {
+describe('the plugin folder, for Claude Code, Codex and Cursor', () => {
   const files = pluginFiles(VERSION)
 
   it('holds a manifest for each, the server for each, Grid\'s skill and the four a firm can own (COD-8)', () => {
     expect(Object.keys(files).sort()).toEqual([
       '.claude-plugin/plugin.json',
+      '.cursor-plugin/plugin.json',
       '.mcp.json',
       'mcp.json',
       'plugin.json',
@@ -200,6 +202,39 @@ describe('the marketplaces that list the plugin', () => {
   it('list it for Codex as a local source', () => {
     const market = json(files['.agents/plugins/marketplace.json'])
     expect(market['plugins']).toEqual([expect.objectContaining({ name: 'grid', source: { source: 'local', path: './plugins/grid' } })])
+  })
+
+  it('list it for Cursor with only the fields Cursor\'s schema takes', () => {
+    const market = json(files['.cursor-plugin/marketplace.json'])
+    expect(Object.keys(market).sort()).toEqual(['metadata', 'name', 'owner', 'plugins'])
+    expect(market['owner']).toEqual({ name: expect.any(String) })
+    expect(market['plugins']).toEqual([{ name: 'grid', source: 'plugins/grid', description: expect.any(String) }])
+    const plugin = json(files['plugins/grid/.cursor-plugin/plugin.json'])
+    expect(plugin).toMatchObject({ name: 'grid', version: VERSION, author: { name: expect.any(String) }, skills: './skills/', mcpServers: './.mcp.json' })
+    expect(Object.keys(plugin['author'] as object)).toEqual(['name'])
+    expect(json(files[`plugins/grid/${(plugin['mcpServers'] as string).replace(/^\.\//, '')}`])).toEqual({ mcpServers: { grid: { ...SERVER_COMMAND, args: [...SERVER_COMMAND.args] } } })
+  })
+})
+
+describe('the files at the repository\'s top (CMD-8)', () => {
+  const files = repositoryFiles(cliManifest.version)
+  const walk = (folder: string): string[] => readdirSync(join(repo, folder), { withFileTypes: true })
+    .flatMap((entry) => entry.isDirectory() ? walk(`${folder}/${entry.name}`) : [`${folder}/${entry.name}`])
+
+  it('are the marketplaces, the plugin and server.json, at the package\'s version', () => {
+    expect(Object.keys(files)).toEqual(expect.arrayContaining(['.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json', '.cursor-plugin/marketplace.json', 'server.json']))
+    expect(files['server.json']).toBe(`${JSON.stringify(serverJson(cliManifest.version), null, 2)}\n`)
+  })
+
+  it('are committed as the listing makes them: npm run listing --workspace grid-aec writes them', () => {
+    for (const [path, text] of Object.entries(files)) {
+      expect(existsSync(join(repo, path)), path).toBe(true)
+      expect(readFileSync(join(repo, path), 'utf8').replace(/\r\n/g, '\n'), path).toBe(text)
+    }
+  })
+
+  it('leave nothing in the plugin folder that the listing does not make', () => {
+    expect(walk('plugins').sort()).toEqual(Object.keys(files).filter((path) => path.startsWith('plugins/')).sort())
   })
 })
 

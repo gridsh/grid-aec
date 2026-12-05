@@ -1,0 +1,18 @@
+{
+  "name": "grid",
+  "owner": {
+    "name": "The Grid authors",
+    "url": "https://github.com/ongrid-labs/grid-aec"
+  },
+  "plugins": [
+    {
+      "name": "grid",
+      "source": {
+        "source": "local",
+        "path": "./plugins/grid"
+      },
+      "description": "Reads, measures, checks, draws and changes floor plans kept in one plan file.",
+      "version": "0.1.0"
+    }
+  ]
+}

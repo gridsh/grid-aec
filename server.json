@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ongrid-labs/grid-aec",
+  "description": "Reads, measures, checks, draws and changes floor plans kept in one plan file.",
+  "repository": {
+    "url": "https://github.com/ongrid-labs/grid-aec",
+    "source": "github",
+    "subfolder": "packages/cli"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "grid-aec",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

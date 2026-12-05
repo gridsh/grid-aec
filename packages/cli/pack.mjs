@@ -4,14 +4,14 @@
  *
  *   grid-aec-<version>.tgz      the npm package: the bundled command, as `npm pack` makes it
  *   server.json                 the official MCP Registry's entry
- *   marketplace/                the plugin for Claude Code and Codex, and the marketplaces listing it
+ *   marketplace/                the plugin for Claude Code, Codex and Cursor, and the marketplaces listing it
  *   install.md                  the Add to Cursor link and the set-up lines
  *   grid-<platform>-<arch>.mcpb the bundle for Claude's desktop app, with this computer's canvas
  *                               and the licences of the parts inside it (canvas-licenses.txt)
  *
  * Every one of them is made by `src/distribution/listing.ts`. Run `npm run build` first: this
- * packs the built `dist/grid.mjs`. Publishing the package, the registry entry and the plugin
- * waits on the owner's approval (CMD-8); until then the tarball installs from a path.
+ * packs the built `dist/grid.mjs`. Only the release workflow publishes the package, once the
+ * owner approves it (CMD-8); the tarball installs from a path to try a change before then.
  *
  * Usage: node pack.mjs [--out <folder>]   (default: dist/release)
  */

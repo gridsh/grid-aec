@@ -6,7 +6,8 @@
  *   2. writes it: the fragments in `changes/` go into both changelogs and are deleted
  *      (`release/fragments.mjs`), CHANGELOG.md's "Unreleased" becomes the release's section, the
  *      changelog for agents in docs/result-contract.md gets the release's heading, and every
- *      package.json and the lock file get the version;
+ *      package.json and the lock file get the version, and so do the marketplaces, the plugin and
+ *      server.json at the top (CMD-8);
  *   3. runs every gate in `release/gates.mjs`, in order, on what it wrote; the first that fails
  *      stops the release by name;
  *   4. packs the package (`packages/cli/pack.mjs`) and checks the tarball: the version, not
@@ -37,7 +38,9 @@ import {
   readResultVersion,
   releaseAgentChangelog,
   releaseChangelog,
+  LISTED_FILES,
   versionProblem,
+  withListedVersion,
   withVersion,
 } from './release/prepare.mjs'
 
@@ -205,6 +208,8 @@ export function release(options) {
     ['docs/result-contract.md', releaseAgentChangelog(withAgentEntries(contract, fragments), cut)],
     ...files.map((path) => /** @type {[string, string]} */ ([path, withVersion(read(path), version, false)])),
     ['package-lock.json', withVersion(read('package-lock.json'), version, true)],
+    // CMD-8: the marketplaces, the plugin and server.json, where the copy holds them.
+    ...LISTED_FILES.filter((path) => existsSync(join(root, path))).map((path) => /** @type {[string, string]} */ ([path, withListedVersion(read(path), current, version)])),
   ])
   /** @type {Map<string, string>} */
   const originals = new Map([...written.keys()].map((path) => [path, read(path)]))
