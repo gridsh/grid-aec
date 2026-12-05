@@ -14,13 +14,13 @@ inches. A geometry core reads it, validates it, draws it in 2D and 3D, and feeds
 
 ## Quick start
 
-Grid is not on npm yet: build it from a copy of this repository, then write a first plan.
+Grid is on npm as `grid-aec` and needs Node 22. Install it, then write a first plan.
 
-1. `npm ci && npm run build`, then `alias grid="node $PWD/packages/cli/dist/grid.mjs"`.
+1. `npm install -g grid-aec` installs the `grid` command. From a copy of this repository instead: `npm ci && npm run build`, then `alias grid="node $PWD/packages/cli/dist/grid.mjs"`.
 2. `grid init my-home && cd my-home` makes a project folder with a starter `plan.json` of two rooms.
 3. Write the rooms below in `plan.rooms`: each room with its use and inside size, the doors and windows by the rooms they join.
 4. `grid write plan.rooms` works out the walls into `plan.json`, `grid check` checks it, and `grid draw --out plan.svg` draws it.
-5. An agent gets the same as tools with `claude mcp add grid -- node <this folder>/packages/cli/dist/grid.mjs mcp`, and reads [the guide for agents](docs/agent-guide.md) first.
+5. An agent gets the same as tools with `claude mcp add grid -- npx -y grid-aec mcp` (the other agents are in [Installing Grid in an agent](#installing-grid-in-an-agent)), and reads [the guide for agents](docs/agent-guide.md) first.
 
 ```rooms
 room living  "Living room" living  4.0 x 3.5 at 0,0
@@ -36,8 +36,10 @@ A room's size is to the inside faces of its walls, unless its line says centre o
 
 ## Status
 
-This repository is being set up. The packages hold working code with tests, but nothing
-is published yet and there is no release to install.
+Grid 0.1.0 is released: the package [`grid-aec`](https://www.npmjs.com/package/grid-aec) on npm,
+and the [GitHub release](https://github.com/ongrid-labs/grid-aec/releases/tag/v0.1.0) with the
+bundle for Claude's desktop app on a Mac with Apple silicon. [CHANGELOG.md](CHANGELOG.md) says
+what each release changed.
 
 ## Layout
 
