@@ -1,6 +1,6 @@
 {
   "name": "grid-aec-workspace",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
   "description": "Grid (grid-aec): floor plans for AI agents",
