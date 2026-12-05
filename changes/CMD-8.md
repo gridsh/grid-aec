@@ -2,7 +2,7 @@
 
 ## For people
 
-- Grid's repository moved to `gridsh/grid-aec` on GitHub; the old address no longer leads to it.
+- Grid's repository moved to `gridsh/grid-aec` on GitHub; the old address leads there.
   The registry name is `io.github.gridsh/grid-aec` from this release on (CMD-8).
 - Claude Code, Codex and Cursor add Grid by the repository's name: its top now holds their
   marketplaces and the plugin they list, with Grid's tool server and its five skills. The lines
