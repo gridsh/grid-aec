@@ -41,10 +41,10 @@ function json(text: string | undefined): Record<string, unknown> {
 }
 
 describe('the one line', () => {
-  it('is npx -y ongrid mcp, and every artefact starts the server with it', () => {
-    expect(ONE_LINE).toBe('npx -y ongrid mcp')
+  it('is npx -y grid-aec mcp, and every artefact starts the server with it', () => {
+    expect(ONE_LINE).toBe('npx -y grid-aec mcp')
     expect([SERVER_COMMAND.command, ...SERVER_COMMAND.args].join(' ')).toBe(ONE_LINE)
-    expect(PACKAGE_NAME).toBe('ongrid')
+    expect(PACKAGE_NAME).toBe('grid-aec')
     expect(SERVER_KEY).toBe('grid')
   })
 })
@@ -60,7 +60,7 @@ describe('the package an install unpacks', () => {
   })
 
   it('runs from the one bundled file: both commands, no package of its own to fetch', () => {
-    expect(manifest['bin']).toEqual({ grid: 'grid.mjs', ongrid: 'grid.mjs' })
+    expect(manifest['bin']).toEqual({ grid: 'grid.mjs', 'grid-aec': 'grid.mjs' })
     expect(manifest['dependencies']).toBeUndefined()
     // The canvas draws the PNGs. It is native, so it stays outside the bundle, and optional:
     // without it everything but a picture works.
@@ -135,8 +135,8 @@ describe('the plugin folder, for Claude Code and Codex', () => {
   })
 
   it('starts the server with the one line, in Claude Code\'s file and the portable one', () => {
-    expect(json(files['.mcp.json'])).toEqual({ mcpServers: { grid: { command: 'npx', args: ['-y', 'ongrid', 'mcp'] } } })
-    expect(json(files['mcp.json'])).toMatchObject({ mcpServers: { grid: { type: 'stdio', command: 'npx', args: ['-y', 'ongrid', 'mcp'] } } })
+    expect(json(files['.mcp.json'])).toEqual({ mcpServers: { grid: { command: 'npx', args: ['-y', 'grid-aec', 'mcp'] } } })
+    expect(json(files['mcp.json'])).toMatchObject({ mcpServers: { grid: { type: 'stdio', command: 'npx', args: ['-y', 'grid-aec', 'mcp'] } } })
   })
 
   it('has a skill that says when to use the tools and keeps the label', () => {
@@ -208,7 +208,7 @@ describe('the Add to Cursor link', () => {
     const link = new URL(cursorLink())
     expect(`${link.protocol}//${link.host}${link.pathname}`).toBe('cursor://anysphere.cursor-deeplink/mcp/install')
     expect(link.searchParams.get('name')).toBe('grid')
-    expect(JSON.parse(atob(link.searchParams.get('config') as string))).toEqual({ command: 'npx', args: ['-y', 'ongrid', 'mcp'] })
+    expect(JSON.parse(atob(link.searchParams.get('config') as string))).toEqual({ command: 'npx', args: ['-y', 'grid-aec', 'mcp'] })
   })
 })
 
@@ -220,15 +220,15 @@ describe('the set-up lines', () => {
   })
 
   it('add the server under the name grid with the one line', () => {
-    expect(lines['Claude Code']).toBe('claude mcp add grid -- npx -y ongrid mcp')
-    expect(lines['Codex']).toBe('codex mcp add grid -- npx -y ongrid mcp')
-    expect(lines['Copilot CLI']).toBe('copilot mcp add grid -- npx -y ongrid mcp')
+    expect(lines['Claude Code']).toBe('claude mcp add grid -- npx -y grid-aec mcp')
+    expect(lines['Codex']).toBe('codex mcp add grid -- npx -y grid-aec mcp')
+    expect(lines['Copilot CLI']).toBe('copilot mcp add grid -- npx -y grid-aec mcp')
   })
 
   it('give VS Code its JSON in one quoted argument', () => {
     const line = lines['VS Code'] as string
     const quotedJson = /^code --add-mcp '(.+)'$/.exec(line)?.[1]
-    expect(JSON.parse(quotedJson as string)).toEqual({ name: 'grid', type: 'stdio', command: 'npx', args: ['-y', 'ongrid', 'mcp'] })
+    expect(JSON.parse(quotedJson as string)).toEqual({ name: 'grid', type: 'stdio', command: 'npx', args: ['-y', 'grid-aec', 'mcp'] })
   })
 
   it('are all in the README, with the Cursor link, so the two cannot drift apart', () => {

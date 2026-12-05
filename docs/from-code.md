@@ -31,18 +31,18 @@ process of its own, in one of two ways:
 Grid needs Node 22. The package is not published yet, so there is nothing to install with `pip`
 or from the npm registry: build a copy of the repository (`npm ci`, then `npm run build`) and run
 the file it makes, `node packages/cli/dist/grid.mjs`, or install the package it packs
-(`npm run pack:local --workspace ongrid`, then `npm install <the .tgz>`). Where the `grid` command
+(`npm run pack:local --workspace grid-aec`, then `npm install <the .tgz>`). Where the `grid` command
 is installed, `grid mcp` starts the same server. Do not let `npx` fetch a package by that name
 until Grid is published.
 
 ## Importing Grid in Node
 
-The package `ongrid` is a library as well as the command. Importing it starts no process, reads
+The package `grid-aec` is a library as well as the command. Importing it starts no process, reads
 and writes no file, and runs nothing on import; each call takes a plan in memory and answers in
 memory. Its types are in the package (`index.d.ts`) and need nothing else installed.
 
 ```ts
-import { checkPlan, compileRooms, mergeRooms, planAreas, planToSvg } from 'ongrid'
+import { checkPlan, compileRooms, mergeRooms, planAreas, planToSvg } from 'grid-aec'
 
 const written = compileRooms(`
 room living "Living room" living 4.4 x 4.2
@@ -76,7 +76,7 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `planAreas(plan, options)` | The areas of `grid_areas` |
 | `planToSvg(plan, options)` | One floor drawn as SVG, as `grid draw` writes it |
 | `planViewer(plan, options)` | The plan as one HTML page to embed, as the [viewer below](#grids-viewer-in-your-own-page) |
-| `planJsonSchema()` | The plan file's structure as a JSON Schema; also the file `ongrid/plan.schema.json` |
+| `planJsonSchema()` | The plan file's structure as a JSON Schema; also the file `grid-aec/plan.schema.json` |
 | `mergeRooms`, `splitRoom`, `addRoom`, `renameRoom`, `moveRoomSide` | The room changes, as `grid_merge_rooms`, `grid_split_room`, `grid_add_room`, `grid_rename_room`, `grid_move_room_side` |
 | `changeOpening`, `addOpening` | A door or window changed or added, as `grid_change_opening`, `grid_add_opening` |
 | `setFields`, `moveParts` | Any other field of parts set, parts moved, as `grid_set`, `grid_move` |

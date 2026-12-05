@@ -218,7 +218,7 @@ One note per module, in the order the packages build on each other. A note for a
   line weights in millimetres on paper from a pen set chosen by scale (1:50, 1:100, 1:200).
   The maps for a program, `minimap` and `bare` (VEW-109, `src/picture/minimap.ts`), are drawn
   apart from `planScene`, with no text, at a set pixels per metre and with rooms left out as wall.
-- `packages/cli`: the `grid` command (`ongrid` runs the same file): `init`, `write`, `edit`, `mark`, `diff`, `check`,
+- `packages/cli`: the `grid` command (`grid-aec` runs the same file): `init`, `write`, `edit`, `mark`, `diff`, `check`,
   `describe`, `draw`, `export`, `sheet`, `tidy`, `preview`, `serve` and `mcp`, in `src/command/`. `write`
   (WRT-2) writes a plan from rooms text, the main way to write one, or with `--scan` from a phone
   room scan (HND-12); `describe --as rooms` reads
@@ -232,7 +232,7 @@ One note per module, in the order the packages build on each other. A note for a
   (MSG-10) is short by default and whole with `--full`; `--seen <n>` sets a note aside as seen in
   `<plan>.seen.json` beside the plan (`src/seen/marks.ts`), keyed to the content of the parts the
   note is about, so a change to one of them makes it new again. A seen note is always listed. `npm run build` bundles it with esbuild into
-  `packages/cli/dist/grid.mjs`, which is git-ignored. The `grid` and `ongrid` bins point to
+  `packages/cli/dist/grid.mjs`, which is git-ignored. The `grid` and `grid-aec` bins point to
   `bin/grid.mjs`, a committed launcher that runs it, because npm links bins at install time. Its end-to-end tests run that file as a
   child process; `npm test` builds it first. Every option is strict: an unknown, repeated or
   meaningless one is refused by name.
@@ -338,12 +338,12 @@ One note per module, in the order the packages build on each other. A note for a
   drag of a wall, a room's side, a door or a window into a request on an arrow mark (`ask.ts`):
   the way the part can move, the distance rounded to `askStep` and the usual tool's call that
   would make it. The page never writes the plan.
-- The library (CMD-73, `packages/cli/src/api/`): `import { compileRooms, checkPlan } from 'ongrid'`,
+- The library (CMD-73, `packages/cli/src/api/`): `import { compileRooms, checkPlan } from 'grid-aec'`,
   each call in memory with no project folder (`loadPlanText` given no project) and a refusal
   returned as its error record. A change runs `writeChange`'s steps without the file
   (`api/change.ts`). `npm run build` bundles it into `dist/index.mjs` and writes its types whole,
   with no import of Grid's sources or `zod`, into `dist/index.d.ts` (`declarations.mjs`).
-- `grid mcp` is the same server under the name agents start it by: `npx -y ongrid mcp` (CMD-9).
+- `grid mcp` is the same server under the name agents start it by: `npx -y grid-aec mcp` (CMD-9).
   `src/mcp/protocol.ts` answers both eras of the protocol: `initialize` for older clients, and
   for 2026-07-28 clients the version in each request's `_meta` and `server/discover`; a version
   it does not speak is refused with the ones it does. It keeps no state between lines.
@@ -362,7 +362,7 @@ One note per module, in the order the packages build on each other. A note for a
 - Every way Grid is installed comes from one file, `packages/cli/src/distribution/listing.ts`:
   the npm package's manifest, the registry's `server.json`, the plugin folder for Claude Code
   and Codex with its marketplaces, the Cursor link, the set-up lines and the `.mcpb` manifest.
-  `npm run pack:local --workspace ongrid` (`pack.mjs`, after a build) writes them all into
+  `npm run pack:local --workspace grid-aec` (`pack.mjs`, after a build) writes them all into
   `packages/cli/dist/release/` and publishes nothing; `src/distribution/__tests__/install.e2e.test.ts`
   installs each from the packed tarball, offline, in an empty folder and makes a call. The README's
   install section must match `installText()`: a test checks it. Publishing waits on CMD-8.

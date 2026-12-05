@@ -1,8 +1,8 @@
 /**
- * The `grid` command, which `ongrid` runs too: `init`, `write`, `edit`, `copy` (CMD-60), `mark`, `diff`, `check`,
+ * The `grid` command, which `grid-aec` runs too: `init`, `write`, `edit`, `copy` (CMD-60), `mark`, `diff`, `check`,
  * `describe`, the reading tools' commands (`areas`, `schedule`, `takeoff`, `measure`, `count`, `find`,
  * `fields`, `compare` and `brief`, CMD-48, `read.ts`), `draw`, `export`, `tidy`, `occupancy`, `serve`
- * and `mcp`, the same server under the name an agent's host types (`npx -y ongrid mcp`, CMD-9).
+ * and `mcp`, the same server under the name an agent's host types (`npx -y grid-aec mcp`, CMD-9).
  *
  * A thin front end. Each command reads its own options strictly (see `options.ts`), reads the
  * plan, hands it to Grid's packages, and writes what comes back. `serve` starts the tool server
@@ -218,7 +218,7 @@ const COMMANDS = {
   },
   mcp: {
     usage: 'grid mcp [--project <folder>] [--tools <groups>] [--http [--port <n>] [--host <address> [--open-to-network]] [--projects <folder>]]',
-    summary: 'The same as serve, under the name agents start it by: npx -y ongrid mcp.',
+    summary: 'The same as serve, under the name agents start it by: npx -y grid-aec mcp.',
     options: SERVE_OPTIONS,
   },
 } as const satisfies Record<string, { usage: string; summary: string; options: OptionSpecs }>
@@ -230,7 +230,7 @@ function isCommand(name: string): name is CommandName {
 }
 
 const OVERVIEW = [
-  'Usage: grid <command> [options]   (ongrid does the same)',
+  'Usage: grid <command> [options]   (grid-aec does the same)',
   '',
   'Commands:',
   // A name of eight letters or more (describe) still gets a space before its summary.

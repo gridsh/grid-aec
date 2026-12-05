@@ -1,6 +1,6 @@
 /**
  * CMD-73: the built library as a program uses it. In an empty folder whose `node_modules/ongrid`
- * is this package, `import('ongrid')` gives the functions and runs no command, and a TypeScript
+ * is this package, `import('grid-aec')` gives the functions and runs no command, and a TypeScript
  * file that calls them type-checks against `dist/index.d.ts` with nothing else installed, while
  * one that reads a field the plan does not have is refused. Run after `npm run build`.
  */
@@ -18,7 +18,7 @@ beforeAll(() => {
   if (!existsSync(join(cli, 'dist', 'index.mjs')) || !existsSync(join(cli, 'dist', 'index.d.ts'))) throw new Error('Build first: npm run build')
   folder = mkdtempSync(join(tmpdir(), 'grid-library-'))
   mkdirSync(join(folder, 'node_modules'))
-  symlinkSync(cli, join(folder, 'node_modules', 'ongrid'), 'dir')
+  symlinkSync(cli, join(folder, 'node_modules', 'grid-aec'), 'dir')
   writeFileSync(join(folder, 'package.json'), '{ "type": "module", "private": true }\n')
   writeFileSync(join(folder, 'tsconfig.json'), `${JSON.stringify({ compilerOptions: { strict: true, noEmit: true, target: 'es2022', module: 'nodenext', moduleResolution: 'nodenext', types: [], skipLibCheck: false } })}\n`)
 })
@@ -33,7 +33,7 @@ function typeCheck(source: string): { status: number | null; out: string } {
   return { status: result.status, out: `${result.stdout}${result.stderr}` }
 }
 
-const USE = `import { checkPlan, compileRooms, mergeRooms, planAreas, type FloorPlan, type GridResult } from 'ongrid'
+const USE = `import { checkPlan, compileRooms, mergeRooms, planAreas, type FloorPlan, type GridResult } from 'grid-aec'
 const written = compileRooms('room living "Living room" living 4.4 x 4.2')
 if (written.ok) {
   const plan: FloorPlan = written.plan
@@ -49,7 +49,7 @@ if (written.ok) {
 describe('the built library', () => {
   it('imports in Node, runs no command, and answers in memory', () => {
     const program = [
-      "import * as grid from 'ongrid'",
+      "import * as grid from 'grid-aec'",
       "const written = grid.compileRooms('room living \"Living room\" living 4.4 x 4.2')",
       "const svg = grid.planToSvg(written.file)",
       "console.log(JSON.stringify({ names: Object.keys(grid).sort(), ok: written.ok, rooms: written.plan.rooms.length, svg: svg.ok && svg.svg.startsWith('<svg') }))",

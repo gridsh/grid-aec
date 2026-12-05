@@ -133,7 +133,7 @@ describe('file access in packages/cli', () => {
 
 describe('what the command and the tool server run', () => {
   it.each([
-    ['grid and ongrid', 'src/command/bin.ts'],
+    ['grid and grid-aec', 'src/command/bin.ts'],
     ['the tool server on its own', 'src/mcp/server.ts'],
   ])('%s reach Node\'s file and process modules only through the resolver', async (_, entry) => {
     const result = await build({

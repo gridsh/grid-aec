@@ -5,7 +5,7 @@
  * typed line, and the manifest of the bundle for Claude's desktop app all come from here, so
  * they name the same package, server and command. `pack.mjs` writes them; it publishes nothing.
  *
- * Every one of them starts the server with one line, `npx -y ongrid mcp`. That line fetches the
+ * Every one of them starts the server with one line, `npx -y grid-aec mcp`. That line fetches the
  * package from npm, which waits on publishing (CMD-8). Until then `pack.mjs` packs the same
  * package into a tarball, and the tests install it from there.
  *
@@ -30,11 +30,11 @@ import { DOC_PAGES } from '../guide/docPages'
 import { BASELINE_FIRST, FIRST_QUESTIONS, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, ROOM_NAMES_TRAVEL, ROOMS_FIRST, SOURCE_OF_TRUTH, UNITS_RULE } from '../guide/paragraphs'
 
 /** The npm package, and the command `npx` runs from it. */
-export const PACKAGE_NAME = 'ongrid'
+export const PACKAGE_NAME = 'grid-aec'
 /** The name every host lists the server and the plugin under. */
 export const SERVER_KEY = 'grid'
 /** The registry's name for the server, which the package names as `mcpName`. Its namespace is the GitHub owner's. */
-export const MCP_NAME = 'io.github.ongrid-labs/grid'
+export const MCP_NAME = 'io.github.ongrid-labs/grid-aec'
 export const REPOSITORY = 'https://github.com/ongrid-labs/grid-aec'
 const AUTHOR = { name: 'The Grid authors', url: REPOSITORY }
 const LICENSE = 'Apache-2.0'
@@ -67,8 +67,8 @@ export function packageManifest(version: string): Record<string, unknown> {
     description: DESCRIPTION,
     license: LICENSE,
     type: 'module',
-    bin: { grid: 'grid.mjs', ongrid: 'grid.mjs' },
-    // CMD-73: the library, `import ... from 'ongrid'`, and its types, which need nothing else installed.
+    bin: { grid: 'grid.mjs', 'grid-aec': 'grid.mjs' },
+    // CMD-73: the library, `import ... from 'grid-aec'`, and its types, which need nothing else installed.
     exports: { '.': { types: './index.d.ts', import: './index.mjs' }, './plan.schema.json': './plan.schema.json', './package.json': './package.json' },
     types: './index.d.ts',
     // CMD-7: the guide for agents and the plan's JSON Schema travel with the command.
@@ -90,9 +90,9 @@ export function packageManifest(version: string): Record<string, unknown> {
 export function packageReadme(): string {
   const pages = ['agent-guide', ...Object.keys(DOC_PAGES)]
   return [
-    '# Grid (ongrid)',
+    '# Grid (grid-aec)',
     '',
-    `${DESCRIPTION} The \`grid\` and \`ongrid\` commands do the same thing.`,
+    `${DESCRIPTION} The \`grid\` and \`grid-aec\` commands do the same thing.`,
     '',
     '## Start',
     '',

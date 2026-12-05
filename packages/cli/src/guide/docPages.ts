@@ -33,7 +33,7 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
   },
   commands: {
     title: 'Commands',
-    description: 'Each command of grid and ongrid, its options and exit codes, and the project folder it reads and writes.',
+    description: 'Each command of grid and grid-aec, its options and exit codes, and the project folder it reads and writes.',
     load: () => import('../../../../docs/commands.md'),
   },
   'tool-server': {

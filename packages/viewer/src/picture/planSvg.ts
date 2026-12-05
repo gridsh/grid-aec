@@ -6,7 +6,7 @@
  * and look (`planScene`), byte for byte; the file only adds its own `<svg>` root and a sheet
  * of paper behind them.
  *
- * Pure: no DOM, no React. For PNG, see `drawPlan` in the `ongrid` package.
+ * Pure: no DOM, no React. For PNG, see `drawPlan` in the `grid-aec` package.
  */
 import { METRES, showArea, shownAreaUnit, statedDisplay, type Display } from '@ongrid/floorplan/types/units'
 import { say, type Language } from '@ongrid/floorplan/messages'

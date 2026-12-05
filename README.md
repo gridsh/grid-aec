@@ -1,6 +1,6 @@
 # Grid
 
-Grid (ongrid): floor plans for AI agents
+Grid (grid-aec): floor plans for AI agents
 
 Grid is a floor-plan toolkit built for AI agents. Describe a home or a building to your agent
 and it draws, measures, checks and changes the plan with Grid. Anyone can use it: homeowners,
@@ -44,7 +44,7 @@ is published yet and there is no release to install.
 | `packages/floorplan` | `@ongrid/floorplan` | Plan schema, geometry, validation, plan checks and exporters |
 | `packages/rules` | `@ongrid/rules` | Checks that apply figures from building codes, with each figure's source |
 | `packages/viewer` | `@ongrid/viewer` | 2D and 3D views of a plan, `planToSvg` (a picture of a plan as an SVG file) and `planStill` (a still of the 3D model as pixels), with no browser |
-| `packages/cli` | `ongrid` | The `grid` command (`ongrid` does the same): `init`, `write`, `edit`, `check`, `describe`, the reading commands (`areas`, `find` and the others), `draw`, `export`, `sheet`, `tidy`, `mark`, `diff`, `preview` (the preview page in a browser), `serve` (the tool server an agent uses), `mcp` (the same server) and `batch`. Also CAD program lookup, `drawPlan` (a plan as SVG or PNG) and `drawStill` (the 3D model as PNG) |
+| `packages/cli` | `grid-aec` | The `grid` command (`grid-aec` does the same): `init`, `write`, `edit`, `check`, `describe`, the reading commands (`areas`, `find` and the others), `draw`, `export`, `sheet`, `tidy`, `mark`, `diff`, `preview` (the preview page in a browser), `serve` (the tool server an agent uses), `mcp` (the same server) and `batch`. Also CAD program lookup, `drawPlan` (a plan as SVG or PNG) and `drawStill` (the 3D model as PNG) |
 
 ## Development
 
@@ -66,7 +66,7 @@ npm run build
 npx --no grid check packages/cli/fixtures/two-bed-flat.json
 ```
 
-`npx --no ongrid` runs the same command, and so does `node packages/cli/dist/grid.mjs`. Keep
+`npx --no grid-aec` runs the same command, and so does `node packages/cli/dist/grid.mjs`. Keep
 the `--no`: without it, npx fetches a package of the same name from the registry when the
 local one is missing.
 
@@ -79,12 +79,12 @@ Once it is, one line starts Grid's tool server for any agent that runs tools on 
 computer, and the lines below are the ones to type. They all come from one file,
 `packages/cli/src/distribution/listing.ts`, and a test fails when this list no longer matches it.
 
-Every way below starts Grid's tool server with `npx -y ongrid mcp`.
+Every way below starts Grid's tool server with `npx -y grid-aec mcp`.
 
-- Claude Code: `claude mcp add grid -- npx -y ongrid mcp`
-- Codex: `codex mcp add grid -- npx -y ongrid mcp`
-- VS Code: `code --add-mcp '{"name":"grid","type":"stdio","command":"npx","args":["-y","ongrid","mcp"]}'`
-- Copilot CLI: `copilot mcp add grid -- npx -y ongrid mcp`
+- Claude Code: `claude mcp add grid -- npx -y grid-aec mcp`
+- Codex: `codex mcp add grid -- npx -y grid-aec mcp`
+- VS Code: `code --add-mcp '{"name":"grid","type":"stdio","command":"npx","args":["-y","grid-aec","mcp"]}'`
+- Copilot CLI: `copilot mcp add grid -- npx -y grid-aec mcp`
 - Cursor: [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=grid&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIm9uZ3JpZCIsIm1jcCJdfQ==)
 - Claude Code, as a plugin with a skill: `/plugin marketplace add ongrid-labs/grid-aec`, then `/plugin install grid@grid`
 - Codex, as a plugin with a skill: `codex plugin marketplace add ongrid-labs/grid-aec`
@@ -94,8 +94,8 @@ Until publishing, pack everything from a copy of the repository, and install fro
 
 ```bash
 npm run build
-npm run pack:local --workspace ongrid
-npx -y --package=./packages/cli/dist/release/ongrid-0.0.0.tgz ongrid mcp
+npm run pack:local --workspace grid-aec
+npx -y --package=./packages/cli/dist/release/grid-aec-0.0.0.tgz grid-aec mcp
 ```
 
 `pack:local` publishes nothing. It writes into `packages/cli/dist/release/` the npm package as

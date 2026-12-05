@@ -1,5 +1,5 @@
 /**
- * The file `grid` and `ongrid` run. Everything it does is in `main.ts`; this only connects
+ * The file `grid` and `grid-aec` run. Everything it does is in `main.ts`; this only connects
  * it to the process.
  */
 import { runGrid } from './main'

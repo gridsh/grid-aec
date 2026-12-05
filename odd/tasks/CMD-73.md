@@ -6,7 +6,7 @@ A program written in TypeScript or JavaScript imports Grid and calls it, with no
 start, no project folder and no file written:
 
 ```ts
-import { compileRooms, checkPlan, planAreas, planToSvg, mergeRooms } from 'ongrid'
+import { compileRooms, checkPlan, planAreas, planToSvg, mergeRooms } from 'grid-aec'
 const written = compileRooms('room living "Living room" living 4.4 x 4.2\n...')
 if (!written.ok) throw new Error(written.error.message)
 const check = checkPlan(written.plan)
@@ -16,7 +16,7 @@ Each function takes a plan as an object (or its JSON text) and gives a plain obj
 `.d.ts` files that need nothing else installed: no `zod`, no Grid source. A refusal is the same
 error record the tool server and the commands give (MSG-40), returned as `{ ok: false, error }`,
 never thrown. The plan's structure as a JSON Schema is `planJsonSchema()` and the file
-`ongrid/plan.schema.json`. Before this, `import('ongrid')` failed and importing `grid.mjs` ran the
+`grid-aec/plan.schema.json`. Before this, `import('grid-aec')` failed and importing `grid.mjs` ran the
 command, so an app spawned a process per call.
 
 ## Design
@@ -62,7 +62,7 @@ base or a trace image works in memory without them, and says so, since files are
 - `packages/cli/src/api/__tests__/api.test.ts`: rooms text compiled, checked, measured, drawn and
   edited in memory; a refusal as a record for bad text, a bad plan and a refused edit; a frozen
   plan passed in is unchanged; `planJsonSchema` matches `dist/plan.schema.json`'s shape.
-- `packages/cli/src/api/__tests__/library.e2e.test.ts` (after a build): `import('ongrid')` from a
+- `packages/cli/src/api/__tests__/library.e2e.test.ts` (after a build): `import('grid-aec')` from a
   scratch folder linked to the package gives the functions and runs no command; a consumer `.ts`
   file type-checks against `dist/index.d.ts` with `tsc --noEmit` and nothing but it, and fails on
   a wrong field.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * The file npm links as `grid` and `ongrid`. It runs the built command, `dist/grid.mjs`.
+ * The file npm links as `grid` and `grid-aec`. It runs the built command, `dist/grid.mjs`.
  *
  * npm makes the links when the repository is installed, before anything is built, and only
  * for a file that is already there; on Windows it also reads the file's first line to write

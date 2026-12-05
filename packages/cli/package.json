@@ -1,5 +1,5 @@
 {
-  "name": "ongrid",
+  "name": "grid-aec",
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
@@ -15,7 +15,7 @@
   "types": "./dist/index.d.ts",
   "bin": {
     "grid": "bin/grid.mjs",
-    "ongrid": "bin/grid.mjs"
+    "grid-aec": "bin/grid.mjs"
   },
   "scripts": {
     "build": "node build.mjs",

@@ -1,9 +1,9 @@
 {
-  "name": "ongrid-workspace",
+  "name": "grid-aec-workspace",
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Grid (ongrid): floor plans for AI agents",
+  "description": "Grid (grid-aec): floor plans for AI agents",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -12,7 +12,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspace ongrid",
+    "build": "npm run build --workspace grid-aec",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts && tsc -p scoreboard",
     "lint": "eslint packages scripts scoreboard",
     "pretest": "npm run build",

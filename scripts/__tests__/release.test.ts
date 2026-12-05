@@ -269,7 +269,7 @@ function packing(manifest: Record<string, unknown>) {
     mkdirSync(stage, { recursive: true })
     writeFileSync(join(stage, 'package.json'), JSON.stringify(manifest))
     writeFileSync(join(stage, 'grid.mjs'), '')
-    const file = join(folder, `ongrid-${String(manifest['version'])}.tgz`)
+    const file = join(folder, `grid-aec-${String(manifest['version'])}.tgz`)
     // Relative names, from the folder: GNU tar on Windows reads the `C:` of a path as a host (QAR-4).
     const tar = spawnSync('tar', ['-czf', basename(file), '-C', 'stage', 'package'], { cwd: folder })
     expect(tar.status, tar.stderr?.toString()).toBe(0)
@@ -277,7 +277,7 @@ function packing(manifest: Record<string, unknown>) {
     return file
   }
 }
-const PACKED = { name: 'ongrid', version: '0.1.0', publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/ongrid-labs/grid-aec.git' } }
+const PACKED = { name: 'grid-aec', version: '0.1.0', publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/ongrid-labs/grid-aec.git' } }
 const quiet = () => {}
 
 describe('the release step', () => {
@@ -312,9 +312,9 @@ describe('the release step', () => {
     for (const [path, before] of files) expect(readFileSync(join(dir, path), 'utf8'), path).toBe(before)
     expect(record).toMatchObject({ release: '0.1.0', dryRun: true, published: false, gates: GATES.map((g) => g.name), resultVersion: 1, planFormat: 1 })
     const pack = record['package'] as Record<string, unknown>
-    expect(pack).toMatchObject({ name: 'ongrid', file: 'pack/ongrid-0.1.0.tgz', publishConfig: { access: 'public', provenance: true } })
+    expect(pack).toMatchObject({ name: 'grid-aec', file: 'pack/grid-aec-0.1.0.tgz', publishConfig: { access: 'public', provenance: true } })
     expect(pack['integrity']).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/)
-    expect((record['publishing'] as Record<string, string>)['command']).toBe('npm stage publish pack/ongrid-0.1.0.tgz --provenance --access public --tag latest')
+    expect((record['publishing'] as Record<string, string>)['command']).toBe('npm stage publish pack/grid-aec-0.1.0.tgz --provenance --access public --tag latest')
     expect(JSON.parse(readFileSync(join(out, 'release.json'), 'utf8'))).toEqual(record)
     expect(readFileSync(join(out, 'CHANGELOG.md'), 'utf8')).toContain('## 0.1.0 (2026-11-22)')
     expect(readFileSync(join(out, 'result-contract.md'), 'utf8')).toContain('### Release 0.1.0 (2026-11-22): result version 1')

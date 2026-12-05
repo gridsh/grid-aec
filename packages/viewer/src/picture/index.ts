@@ -3,7 +3,7 @@
  *
  * `planToSvg(plan, options)` returns one floor as an SVG file with its colours, line widths
  * and font written in. Its elements are the ones the app's 2D view draws. For PNG, see
- * `drawPlan` in the `ongrid` package.
+ * `drawPlan` in the `grid-aec` package.
  */
 export { planToSvg, planPicture, pictureView, pictureFrame, buildingPictureFrame, pictureTiles, TILE_PX_PER_METRE, pictureToSvg, lookOf, fileLookOf, undecidedDoorsOf, fullHeight, fileHeight, CAPTION_PX, DEFAULT_WIDTH, footprintsShown } from './planSvg'
 export type { PictureOptions, Picture, PictureFileOptions, PictureShow, TracePicture } from './planSvg'

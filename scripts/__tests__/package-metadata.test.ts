@@ -20,7 +20,7 @@ describe.each(manifests)('%s', (file) => {
     expect(manifest.license).toBe('Apache-2.0')
   })
 
-  it('stays private: only the packed ongrid package is published', () => {
+  it('stays private: only the packed grid-aec package is published', () => {
     expect(manifest.private).toBe(true)
   })
 })

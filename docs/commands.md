@@ -1,7 +1,7 @@
 # Commands
 
 Read this to run Grid from a shell: what each command does, its options and exit codes, and the
-folder it reads and writes. `grid` and `ongrid` are the same command. To write a plan, start
+folder it reads and writes. `grid` and `grid-aec` are the same command. To write a plan, start
 with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 [tool-server.md](tool-server.md).
 
@@ -54,7 +54,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid preview [<plan>] [--port <n>]` | Serves the preview as a page on this computer only: the plan in 2D and 3D, the part you click shared with the agent, the room it frames and the parts it picks out; it draws again within 2 s of the plan changing (see below) |
 | `grid serve` | Starts the tool server on standard input and output, with the 106 tools in [the tool server](tool-server.md); `--tools view,areas,write,edit` lists only the groups named, with `grid_project` and `grid_help` ([tool groups](tool-server.md#a-short-tool-list-grid_help-and-tool-groups)) |
 | `grid batch [--tools <groups>]` | Reads one JSON tool call per line on standard input, `{"tool": "grid_check", "arguments": {}, "id": 1}` (`arguments` and `id` optional), and writes one JSON answer per line, `{"line", "id", "tool", "ok", "text", "data"}`: the tool server without the handshake, one process for many calls, for shells and CI. A refused call or a line that is no call is answered and the batch goes on; the exit code is 1 when any failed. Each call sees the files the one before changed |
-| `grid mcp` | The same as `grid serve`, under the name agents start it by (`npx -y ongrid mcp`), with the same `--tools` |
+| `grid mcp` | The same as `grid serve`, under the name agents start it by (`npx -y grid-aec mcp`), with the same `--tools` |
 | `grid mcp --http` | The same server over MCP's streamable HTTP at `http://127.0.0.1:4179/mcp` (`--port`, `--host` with `--open-to-network`, `--projects <folder>` for a project per session), exports and sheets linked for the client to fetch ([serving over HTTP](tool-server.md#serving-over-http)) |
 
 A plan is told by what it holds: a list of walls, rooms or openings, or the stamp Grid writes. `grid write` never
@@ -1398,7 +1398,7 @@ is one view of either kind: a floor view never takes a camera view's name. With 
 plan.png` as a PNG (`--png` is not needed: the file's ending names the format, and `--png` or
 `--3d` with an `--out` that ends in `.svg` is refused); each is a separate run, and the PNG is the same drawing as the SVG. Neither
 needs a browser or the app: both are plain function calls in Node, which a program can make too
-(`drawPlan` in the `ongrid` package; `planToSvg` in `@ongrid/viewer` for the SVG alone).
+(`drawPlan` in the `grid-aec` package; `planToSvg` in `@ongrid/viewer` for the SVG alone).
 
 Each uncropped floor plan uses the whole building's frame by default. Draw each floor
 with the same look, dimension settings and scale to align the pictures. Use

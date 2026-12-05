@@ -2545,7 +2545,7 @@ grid mcp --http --projects /srv/plans    # a project per session: ?project=<fold
 
 ## Starting the server faster
 
-`npx -y ongrid mcp` asks the registry whether there is a newer package on each start, which can
+`npx -y grid-aec mcp` asks the registry whether there is a newer package on each start, which can
 take several seconds of a cold start. Once the package is installed (or from a copy of the
 repository after `npm run build`), a host can start the bundled file directly, which does no
 lookup and starts at once:

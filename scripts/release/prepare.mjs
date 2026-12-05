@@ -176,7 +176,7 @@ export function releaseAgentChangelog(contract, release) {
   const shipped = first !== null && !body.slice(first.index).startsWith('### Release ')
   const heading = `### Release ${release.version} (${release.date}): result version ${release.resultVersion}`
   const says = shipped
-    ? `ongrid ${release.version} ships the entries below, down to the next release heading.`
+    ? `grid-aec ${release.version} ships the entries below, down to the next release heading.`
     : 'No change for agents since the release below.'
   const before = contract.slice(0, at)
   return `${before}${first ? '' : '\n\n'}${heading}\n\n${says}\n\n${contract.slice(at).replace(/^\n+/, '')}`

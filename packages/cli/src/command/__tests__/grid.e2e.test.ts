@@ -59,8 +59,8 @@ function grid(...args: string[]): Run {
   return result(spawnSync(process.execPath, [bundle, ...args], { cwd: dir, timeout: 30_000 }))
 }
 
-/** The `grid` or `ongrid` that npm linked into node_modules/.bin, as a shell runs it. */
-function shim(name: 'grid' | 'ongrid', ...args: string[]): Run {
+/** The `grid` or `grid-aec` that npm linked into node_modules/.bin, as a shell runs it. */
+function shim(name: 'grid' | 'grid-aec', ...args: string[]): Run {
   const command = join(shims, windows ? `${name}.cmd` : name)
   // A .cmd file only runs through the shell. The arguments here have no spaces or quotes.
   return result(spawnSync(command, args, { cwd: dir, timeout: 30_000, shell: windows }))
@@ -331,26 +331,26 @@ describe('grid check', () => {
     expect(never).toMatch(/^ {2}- Which walls carry load is not known\b/m)
   })
 
-  it('gives the same bytes through node, grid and ongrid', () => {
+  it('gives the same bytes through node, grid and grid-aec', () => {
     const direct = grid('check', 'two-bed-flat.json')
     const viaGrid = shim('grid', 'check', 'two-bed-flat.json')
-    const viaOngrid = shim('ongrid', 'check', 'two-bed-flat.json')
+    const viaGridAec = shim('grid-aec', 'check', 'two-bed-flat.json')
     expect(direct.status).toBe(0)
     expect(viaGrid.status).toBe(0)
-    expect(viaOngrid.status).toBe(0)
+    expect(viaGridAec.status).toBe(0)
     expect(viaGrid.stdout.equals(direct.stdout)).toBe(true)
-    expect(viaOngrid.stdout.equals(direct.stdout)).toBe(true)
+    expect(viaGridAec.stdout.equals(direct.stdout)).toBe(true)
   })
 
   // CMD-4: the lab's own two-bedroom flat, the one its bench and scoreboard use, not only the
   // drawing tests' flat above.
-  it('gives the same bytes through node, grid and ongrid on the lab\'s two-bedroom flat', () => {
+  it('gives the same bytes through node, grid and grid-aec on the lab\'s two-bedroom flat', () => {
     const bench = JSON.parse(readFileSync(resolve(cli, '../../scoreboard/data/bench-examples.json'), 'utf8')) as { twoBedFlat: unknown }
     writeFileSync(join(dir, 'lab-flat.json'), JSON.stringify(bench.twoBedFlat))
     const direct = grid('check', 'lab-flat.json')
     expect([direct.status, direct.err]).toEqual([0, ''])
     expect(direct.out.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
-    for (const name of ['grid', 'ongrid'] as const) {
+    for (const name of ['grid', 'grid-aec'] as const) {
       const run = shim(name, 'check', 'lab-flat.json')
       expect(run.status).toBe(0)
       expect(run.stdout.equals(direct.stdout)).toBe(true)
@@ -533,7 +533,7 @@ describe('options: each command refuses what it does not take, by name', () => {
       expect(run.status).toBe(0)
       expect(run.out.startsWith(`Usage: grid ${command}`)).toBe(true)
     }
-    expect(grid('--help').out).toContain('ongrid does the same')
+    expect(grid('--help').out).toContain('grid-aec does the same')
     expect(grid('--version').out).toMatch(/^\d+\.\d+\.\d+\n$/)
   })
 })
@@ -591,10 +591,10 @@ describe('speed', () => {
   }, 30_000)
 })
 
-describe('the launcher npm links as grid and ongrid', () => {
+describe('the launcher npm links as grid and grid-aec', () => {
   it('is named by both bins, and says so when the command is not built yet', () => {
     const manifest = JSON.parse(readFileSync(join(cli, 'package.json'), 'utf8')) as { bin: Record<string, string> }
-    expect(manifest.bin).toEqual({ grid: 'bin/grid.mjs', ongrid: 'bin/grid.mjs' })
+    expect(manifest.bin).toEqual({ grid: 'bin/grid.mjs', 'grid-aec': 'bin/grid.mjs' })
     mkdirSync(join(dir, 'bin'))
     writeFileSync(join(dir, 'bin', 'grid.mjs'), readFileSync(join(cli, 'bin', 'grid.mjs')))
     const run = result(spawnSync(process.execPath, [join(dir, 'bin', 'grid.mjs'), 'check', 'two-bed-flat.json'], { cwd: dir }))

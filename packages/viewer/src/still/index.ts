@@ -3,7 +3,7 @@
  *
  * `planStill(plan, options)` mounts the app's own 3D scene (`BuildingScene`) in plain Node,
  * takes it with the app's opening camera (`OPENING_CAMERA`), and draws it in software. It
- * returns RGBA pixels; for a PNG, see `drawStill` in the `ongrid` package.
+ * returns RGBA pixels; for a PNG, see `drawStill` in the `grid-aec` package.
  */
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { CameraRecord } from '@ongrid/floorplan/geometry'

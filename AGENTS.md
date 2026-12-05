@@ -4,8 +4,8 @@ Notes for agents and people changing this repository.
 
 ## Names
 
-- Write "Grid" in sentences and `ongrid` in code.
-- The commands will be `grid` and `ongrid`. They do the same thing.
+- Write "Grid" in sentences and `grid-aec` in code.
+- The commands will be `grid` and `grid-aec`. They do the same thing.
 - Internal packages use the `@ongrid/` scope. The scope is provisional. It appears in the
   package names under `packages/` and in imports between packages, and nowhere else.
 
@@ -23,7 +23,7 @@ The note on each module, what it holds and which test holds it, is in
   Read its `README.md` before adding or changing a rule.
 - `packages/viewer`: the 2D and 3D views. It draws what the core gives it and never computes
   geometry of its own.
-- `packages/cli`: the `grid` command (`ongrid` runs the same file, `src/command/`), the tool
+- `packages/cli`: the `grid` command (`grid-aec` runs the same file, `src/command/`), the tool
   server `grid serve` and `grid mcp` (`src/mcp/`), the edits (`src/edit/`), the measuring
   (`src/quantities/`), the sheet (`src/sheet/`), the library (`src/api/`) and every way Grid is
   installed (`src/distribution/listing.ts`).
@@ -82,7 +82,7 @@ Run the type check, the tests and the scoreboard before calling a change done.
   conventions share a number.
 - Grid is licensed under Apache-2.0. See `LICENSE` and `NOTICE`.
 - Every `package.json` has `"license": "Apache-2.0"` and keeps `"private": true`: the one
-  package published is `ongrid`, whose manifest `listing.ts` writes when it is packed. A test
+  package published is `grid-aec`, whose manifest `listing.ts` writes when it is packed. A test
   checks both.
 - No dependency may be under a GPL, LGPL, AGPL, MPL or EPL licence. `npm run check:licenses`
   checks `package-lock.json`, and CI runs it. It also reads the parts list (`sbom.cdx.json`) a

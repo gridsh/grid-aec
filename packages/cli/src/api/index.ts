@@ -1,5 +1,5 @@
 /**
- * CMD-73: Grid as a library, imported and called in memory: `import { compileRooms } from 'ongrid'`.
+ * CMD-73: Grid as a library, imported and called in memory: `import { compileRooms } from 'grid-aec'`.
  * No process to start, no project folder, no file read or written, and nothing runs on import.
  * `npm run build` bundles this file into `dist/index.mjs` and writes its types, `dist/index.d.ts`,
  * which need nothing else installed (`declarations.mjs`).

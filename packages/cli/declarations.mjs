@@ -256,7 +256,7 @@ export function declarationsOf(entry, tsconfig) {
     declared.set(name, `${docs.get(name) ?? ''}export type ${name} = ${print(type, true)};`)
   }
   const header = [
-    '// The types of Grid\'s library, `import ... from \'ongrid\'`, written by declarations.mjs from',
+    '// The types of Grid\'s library, `import ... from \'grid-aec\'`, written by declarations.mjs from',
     '// src/api/index.ts on every build. Self-contained: they need nothing else installed.',
     '',
   ]

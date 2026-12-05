@@ -2,7 +2,7 @@
 
 ## Outcome
 
-An agent or a person who installs `ongrid` from npm, with no copy of this repository, can read
+An agent or a person who installs `grid-aec` from npm, with no copy of this repository, can read
 every page of Grid's documentation and the plan file's JSON Schema, and does not need to read
 the bundle or the source to learn what a plan may hold (site, facts, finishes, phases, stairs,
 ramps). The tool server lists each documentation page as a resource (`grid://docs/<page>`)
