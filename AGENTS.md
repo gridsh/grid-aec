@@ -92,6 +92,12 @@ Run the type check, the tests and the scoreboard before calling a change done.
   their source is (today four, inside `@napi-rs/canvas`). The owner accepted them on
   2026-11-22, to be reviewed again before publishing (`RELEASING.md`). Adding a part to that
   list is the owner's decision, never an agent's.
+- Every library Grid passes on travels with its licence text and copyright notice (CMD-144). The
+  build writes `packages/cli/dist/LICENSE`, Grid's licence followed by those of the libraries it
+  bundles, and stops when one ships no licence file. The `.mcpb` bundle carries the licences of
+  the parts inside the canvas binary, `packages/cli/third-party/canvas-licenses.txt`, which
+  `scripts/canvas-licenses.mjs` writes and `npm run check:licenses` holds to the canvas
+  installed. `packages/cli/third-party/README.md` says what to do when either asks.
 - Never commit secrets, `.env` files, personal data or paths from your own machine.
 - A feature documents itself in the `docs/` page for its topic, or in a new page with a row in
   the README's documentation table, and never by appending a section to `README.md`.
