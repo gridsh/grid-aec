@@ -85,7 +85,7 @@ Every way below starts Grid's tool server with `npx -y grid-aec mcp`.
 - Codex: `codex mcp add grid -- npx -y grid-aec mcp`
 - VS Code: `code --add-mcp '{"name":"grid","type":"stdio","command":"npx","args":["-y","grid-aec","mcp"]}'`
 - Copilot CLI: `copilot mcp add grid -- npx -y grid-aec mcp`
-- Cursor: [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=grid&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIm9uZ3JpZCIsIm1jcCJdfQ==)
+- Cursor: [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=grid&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImdyaWQtYWVjIiwibWNwIl19)
 - Claude Code, as a plugin with a skill: `/plugin marketplace add ongrid-labs/grid-aec`, then `/plugin install grid@grid`
 - Codex, as a plugin with a skill: `codex plugin marketplace add ongrid-labs/grid-aec`
 - Claude's desktop app: open the `.mcpb` file for your computer and pick the project folder.

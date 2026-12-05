@@ -20,11 +20,11 @@ Grid uses it to join wall footprints into the spaces they enclose
 The build bundles more libraries into grid.mjs, index.mjs and the files in chunks/: three.js,
 React and its scheduler and reconciler, @react-three/fiber, zustand, its-fine,
 react-use-measure, suspend-react and zod, each under the MIT License today, beside polygon-clipping
-and splaytree above. The LICENSE file of the ongrid package and of the bundle for Claude's desktop
+and splaytree above. The LICENSE file of the grid-aec package and of the bundle for Claude's desktop
 app (.mcpb) carries, after Grid's own licence, the licence text and copyright notice of each
 library bundled, as packages/cli/build.mjs collects them from the libraries' own packages.
 
-The ongrid package draws its PNG pictures with @napi-rs/canvas 1.1.0
+The grid-aec package draws its PNG pictures with @napi-rs/canvas 1.1.0
 (https://github.com/Brooooooklyn/canvas), under the MIT License, Copyright (c) 2020 its author,
 as its LICENSE file states. It is a dependency, not copied code: the npm package lists it as
 optional and grid.mjs leaves it out (packages/cli/build.mjs), and the bundle for Claude's
@@ -74,7 +74,7 @@ This product includes a port of the ACES filmic tone mapping function of three.j
   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
   DEALINGS IN THE SOFTWARE.
 
-The ongrid package ships two fonts for `grid sheet` in its fonts/ folder, unchanged (in this
+The grid-aec package ships two fonts for `grid sheet` in its fonts/ folder, unchanged (in this
 repository they are in packages/cli/fonts/):
 
 - Source Serif 4 4.005R (https://github.com/adobe-fonts/source-serif), Copyright 2014 - 2023
@@ -85,7 +85,7 @@ repository they are in packages/cli/fonts/):
 Both are under the SIL Open Font License, Version 1.1, in fonts/OFL-SourceSerif4.txt and
 fonts/OFL-SourceSans3.txt, beside the fonts.
 
-The ongrid package also ships two fonts for names in Arabic and Hebrew on pictures and the sheet,
+The grid-aec package also ships two fonts for names in Arabic and Hebrew on pictures and the sheet,
 in the same fonts/ folder, unchanged (in this repository they are in packages/cli/fonts/):
 
 - Noto Sans Arabic 2.004 (https://github.com/notofonts/arabic), Copyright 2015-2020 Google LLC;

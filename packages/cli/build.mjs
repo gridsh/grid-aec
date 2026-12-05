@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Bundles the `grid` command into `dist/grid.mjs`, which `grid` and `ongrid` run.
+ * Bundles the `grid` command into `dist/grid.mjs`, which `grid` and `grid-aec` run.
  *
  * Grid's packages are TypeScript sources; esbuild (MIT) turns the command and everything it
  * imports into an ES module that plain Node runs. `@napi-rs/canvas` stays outside: it is a
@@ -53,7 +53,7 @@ const result = await build({
 // Runnable as ./dist/grid.mjs too. npm sets this itself when it links the bin.
 chmodSync(here('./dist/grid.mjs'), 0o755)
 
-// CMD-73: the library, `import ... from 'ongrid'`: one module that runs nothing on import, and its
+// CMD-73: the library, `import ... from 'grid-aec'`: one module that runs nothing on import, and its
 // types, written whole (declarations.mjs), so they need neither Grid's sources nor zod.
 const library = await build({
   entryPoints: { index: here('./src/api/index.ts') },

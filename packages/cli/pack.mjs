@@ -2,7 +2,7 @@
 /**
  * Packs everything Grid is installed from, into one folder, and publishes nothing (CMD-9).
  *
- *   ongrid-<version>.tgz        the npm package: the bundled command, as `npm pack` makes it
+ *   grid-aec-<version>.tgz      the npm package: the bundled command, as `npm pack` makes it
  *   server.json                 the official MCP Registry's entry
  *   marketplace/                the plugin for Claude Code and Codex, and the marketplaces listing it
  *   install.md                  the Add to Cursor link and the set-up lines

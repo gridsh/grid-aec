@@ -4,17 +4,19 @@ This is the one way Grid is released (QAR-10). One step cuts a version, writes b
 runs every gate, packs the package with its provenance settings and stops. Publishing is a
 separate job in the release workflow, and it waits on the owner's approval.
 
-**No release of Grid has been published.** `ongrid` 0.0.1 on npm is a placeholder that only
-holds the name (2026-12-05). Every outward step (a published package, a registry entry, a tag
+**No release of Grid has been published.** `grid-aec` 0.0.2 on npm is a placeholder that does
+nothing yet (2026-12-05). The package is named like the repository, so an agent that guesses
+the package from the repository's name finds Grid. `ongrid` is the family's name on npm and
+points to `grid-aec`; it is not Grid's package. Every outward step (a published package, a registry entry, a tag
 pushed, a new account, money, or anything the public can see) needs the owner's yes, one step at
 a time, recorded at the end of this file before it happens (CMD-8). The workspace's own
 `package.json` files keep `"private": true`, and a test checks it: the one package published is
-`ongrid`, whose manifest `packages/cli/src/distribution/listing.ts` writes when it is packed.
+`grid-aec`, whose manifest `packages/cli/src/distribution/listing.ts` writes when it is packed.
 
 ## Versions
 
 All the packages carry one version, written by the release step: the workspace, `@ongrid/floorplan`,
-`@ongrid/rules`, `@ongrid/viewer` and `ongrid`. A version is three numbers, `MAJOR.MINOR.PATCH`,
+`@ongrid/rules`, `@ongrid/viewer` and `grid-aec`. A version is three numbers, `MAJOR.MINOR.PATCH`,
 with an optional preview part, as in `0.1.0-preview.1`.
 
 The numbers keep the promise of the result contract ([docs/result-contract.md](docs/result-contract.md),
@@ -185,11 +187,12 @@ Each release, in order. Tick each line in the release's issue or pull request.
 ## When publishing is approved (CMD-8)
 
 Done: the npm account `ongrid_labs` and the organisation `ongrid-labs`, whose developers team
-can publish `ongrid` (2026-12-04 and 2026-12-05); the name claimed with the placeholder 0.0.1;
-`"private": true` taken out of the packed manifest; the publish job in the release workflow; the
-`npm` environment on GitHub, with the owner as its only reviewer and only `v*` tags (2026-12-05);
-the trusted publisher on npm for `release.yml` in that environment, allowed `npm stage publish`
-only (2026-12-05, to be used by 2026-12-07 18:18 UTC or set again).
+can publish `grid-aec` (2026-12-04 and 2026-12-05); the name `grid-aec` claimed with the
+placeholders 0.0.1 and 0.0.2 (2026-12-05); `"private": true` taken out of the packed manifest; the publish
+job in the release workflow; the `npm` environment on GitHub, with the owner as its only reviewer
+and only `v*` tags (2026-12-05); the trusted publisher on `grid-aec` for `release.yml` in that
+environment, allowed `npm stage publish` only, and its Publishing access set as on `ongrid`
+(2026-12-05, to be used within two days or set again).
 
 These wait on the owner:
 
@@ -201,13 +204,15 @@ These wait on the owner:
   The licence texts of every part inside the canvas, these four among them, travel in the `.mcpb`
   bundle as `canvas-licenses.txt` (CMD-144);
 - if the trusted publisher shows expired on release day (npm drops one that has not published
-  within two days of being set up), delete it on the `ongrid` package's Settings and set it
+  within two days of being set up), delete it on the `grid-aec` package's Settings and set it
   again: GitHub Actions, organisation `ongrid-labs`, repository `grid-aec`, workflow
   `release.yml`, environment `npm`, with neither "Allow npm publish" nor "Allow npm dist-tag"
   ticked, so the workflow can only stage;
-- on npm, the package's Publishing access: "Require two-factor authentication and disallow
-  bypass 2fa tokens", so no stored key can publish (trusted publishing still works);
-- once a release is out, mark the placeholder `npm deprecate ongrid@0.0.1 "a placeholder: use
+- check that `grid-aec`'s Publishing access on npm reads "Require two-factor authentication and
+  disallow bypass 2fa tokens", so no stored key can publish (trusted publishing still works);
+- the trusted publisher on `ongrid`, set on 2026-12-05 before the package was renamed, has
+  nothing to publish: delete it on `ongrid`'s Settings, or let it expire;
+- once a release is out, mark the placeholder `npm deprecate grid-aec@"<0.1.0" "a placeholder: use
   the latest version"`.
 
 ## The owner's yes
@@ -218,3 +223,6 @@ One row per outward step, written before the step happens. A step with no row do
 |---|---|---|---|
 | 2026-12-04 | none | Created the npm account `ongrid_labs` and the organisation `ongrid-labs`, by the owner | Claude, after the step, from the owner's words in chat |
 | 2026-12-05 | 0.0.1 | Published the placeholder `ongrid` 0.0.1 by hand from the owner's account, and gave the `ongrid-labs` developers team read and write | Claude, after the step, from the owner's words in chat ("help me with number 1") |
+| 2026-12-05 | 0.0.1 | Published the placeholder `grid-aec` 0.0.1, and placeholders holding other names of the Grid family, by hand from the owner's account; gave the `ongrid-labs` developers team read and write on `grid-aec`; set its trusted publisher (staging only) and its Publishing access | Claude, after the step, from the owner's words in chat ("Published them", "done") |
+| 2026-12-05 | none | Published `ongrid` 0.0.2 by hand from the owner's account: the family's name, pointing to `grid-aec` | Claude, after the step, from the owner's words in chat ("done") |
+| 2026-12-05 | 0.0.2 | Published `grid-aec` 0.0.2 (the line without "not released"), `ongrid` 0.0.3 ("parent package for grid") and new wording for the other names of the Grid family, by hand from the owner's account | Claude, after the step, from the owner's words in chat ("remove the not released, we will release it", "parent package for grid") |

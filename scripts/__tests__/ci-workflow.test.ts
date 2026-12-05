@@ -14,6 +14,9 @@ const workflows = join(root, '.github/workflows')
 const ci = readFileSync(join(workflows, 'ci.yml'), 'utf8')
 const scripts = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts
 
+/** The release workflow's publish job's permissions, the one place a workflow may ask for more. */
+const PUBLISH_IDENTITY = '\n    permissions:\n      contents: read\n      id-token: write'
+
 /** The lines of a YAML file that are not comments. */
 function code(text: string): string[] {
   return text.split('\n').filter((line) => !/^\s*#/.test(line)).map((line) => line.replace(/\s+#.*$/, ''))
@@ -58,9 +61,12 @@ describe('every workflow', () => {
   it.each(files)('%s reads the repository and nothing more', (name) => {
     const text = code(readFileSync(join(workflows, name), 'utf8')).join('\n')
     expect(text).toMatch(/^permissions:\n {2}contents: read$/m)
-    // No other permission, at the top or in a job, and no secret.
-    expect(text.match(/permissions:/g)).toHaveLength(1)
-    expect(text).not.toMatch(/: write\b/)
+    // No other permission, at the top or in a job, and no secret. The one exception is the
+    // release workflow's publish job, which asks GitHub for its identity so npm can trust it
+    // (CMD-8); release.test.ts holds that job to it.
+    const rest = name === 'release.yml' ? text.replace(PUBLISH_IDENTITY, '') : text
+    expect(rest.match(/permissions:/g)).toHaveLength(1)
+    expect(rest).not.toMatch(/: write\b/)
     expect(text).not.toMatch(/secrets\./)
     expect(text).not.toMatch(/pull_request_target/)
   })

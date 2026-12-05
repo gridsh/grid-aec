@@ -126,16 +126,16 @@ beforeAll(() => {
   out = join(root, 'release')
   const packed = spawnSync(process.execPath, [join(cli, 'pack.mjs'), '--out', out], { encoding: 'utf8', env: { ...process.env, npm_config_cache: join(root, 'npm-cache') } })
   if (packed.status !== 0) throw new Error(`pack.mjs failed: ${packed.stderr}`)
-  tarball = join(out, `ongrid-${version}.tgz`)
+  tarball = join(out, `grid-aec-${version}.tgz`)
 }, 180_000)
 
 afterAll(() => {
   if (root) rmSync(root, { recursive: true, force: true })
 })
 
-describe('npx -y ongrid mcp, from the packed tarball in an empty folder', () => {
+describe('npx -y grid-aec mcp, from the packed tarball in an empty folder', () => {
   // The line before publishing: the same npx run, told where the package is (CMD-8).
-  const npx = (): [string, string[]] => ['npx', ['-y', `--package=${tarball}`, 'ongrid', 'mcp']]
+  const npx = (): [string, string[]] => ['npx', ['-y', `--package=${tarball}`, 'grid-aec', 'mcp']]
 
   it('answers a client that opens with initialize', async () => {
     const dir = withPlans(folder('empty-initialize'))
@@ -218,34 +218,34 @@ describe('each install artefact installs and makes one call', () => {
   let installed: string
 
   beforeAll(() => {
-    // An agent's host starts `npx -y ongrid mcp`; with the package installed in the folder,
+    // An agent's host starts `npx -y grid-aec mcp`; with the package installed in the folder,
     // npx runs that copy and asks no registry. Here it is the packed tarball's.
     installed = withPlans(folder('installed'))
     run('npm', ['install', '--no-package-lock', tarball], installed)
   }, 120_000)
 
   it('installs the one bundled file and nothing else', () => {
-    const files = readdirSync(join(installed, 'node_modules', 'ongrid')).sort()
+    const files = readdirSync(join(installed, 'node_modules', 'grid-aec')).sort()
     // CMD-7: with the guide for agents and the plan's JSON Schema. CMD-73: and the library with its types.
     expect(files).toEqual(['LICENSE', 'NOTICE', 'README.md', 'chunks', 'docs', 'fonts', 'grid.mjs', 'guide.md', 'index.d.ts', 'index.mjs', 'package.json', 'plan.schema.json'])
-    expect(readdirSync(join(installed, 'node_modules', 'ongrid', 'fonts'))).toEqual(expect.arrayContaining(['SourceSans3-Regular.otf', 'OFL-SourceSerif4.txt', 'OFL-SourceSans3.txt']))
+    expect(readdirSync(join(installed, 'node_modules', 'grid-aec', 'fonts'))).toEqual(expect.arrayContaining(['SourceSans3-Regular.otf', 'OFL-SourceSerif4.txt', 'OFL-SourceSans3.txt']))
     // CMD-144: the licence carries those of the libraries bundled into grid.mjs after Grid's own.
-    const licence = readFileSync(join(installed, 'node_modules', 'ongrid', 'LICENSE'), 'utf8')
+    const licence = readFileSync(join(installed, 'node_modules', 'grid-aec', 'LICENSE'), 'utf8')
     expect(licence).toMatch(/^\s*Apache License/)
     expect(licence).toMatch(/^- three \d/m)
-    expect(readdirSync(join(installed, 'node_modules')).filter((name) => !name.startsWith('.'))).toEqual(['ongrid'])
-    const manifest = JSON.parse(readFileSync(join(installed, 'node_modules', 'ongrid', 'package.json'), 'utf8')) as Record<string, unknown>
-    expect(manifest).toMatchObject({ name: 'ongrid', version, mcpName: 'io.github.ongrid-labs/grid' })
-    const { stdout } = run('npx', ['ongrid', 'mcp', '--help'], installed)
+    expect(readdirSync(join(installed, 'node_modules')).filter((name) => !name.startsWith('.'))).toEqual(['grid-aec'])
+    const manifest = JSON.parse(readFileSync(join(installed, 'node_modules', 'grid-aec', 'package.json'), 'utf8')) as Record<string, unknown>
+    expect(manifest).toMatchObject({ name: 'grid-aec', version, mcpName: 'io.github.ongrid-labs/grid-aec' })
+    const { stdout } = run('npx', ['grid-aec', 'mcp', '--help'], installed)
     expect(stdout).toContain('grid mcp')
   }, 60_000)
 
   it('imports as a library, runs no command on import, and calls in memory (CMD-73)', () => {
     const program = [
-      "import * as grid from 'ongrid'",
+      "import * as grid from 'grid-aec'",
       "const written = grid.compileRooms('room living \"Living room\" living 4.4 x 4.2')",
       'const check = grid.checkPlan(written.file)',
-      "const schema = (await import('ongrid/plan.schema.json', { with: { type: 'json' } })).default",
+      "const schema = (await import('grid-aec/plan.schema.json', { with: { type: 'json' } })).default",
       'console.log(JSON.stringify({ names: Object.keys(grid).sort(), ok: written.ok, read: check.read, schema: schema.$schema }))',
     ].join('\n')
     // A file, not --eval: on Windows the command goes through cmd.exe, which ends the
@@ -260,9 +260,9 @@ describe('each install artefact installs and makes one call', () => {
 
   it('the registry entry names the package that was packed', () => {
     const entry = JSON.parse(readFileSync(join(out, 'server.json'), 'utf8')) as { name: string; packages: Array<{ identifier: string; version: string }> }
-    const manifest = JSON.parse(readFileSync(join(installed, 'node_modules', 'ongrid', 'package.json'), 'utf8')) as { mcpName: string }
+    const manifest = JSON.parse(readFileSync(join(installed, 'node_modules', 'grid-aec', 'package.json'), 'utf8')) as { mcpName: string }
     expect(entry.name).toBe(manifest.mcpName)
-    expect(entry.packages[0]).toMatchObject({ identifier: 'ongrid', version })
+    expect(entry.packages[0]).toMatchObject({ identifier: 'grid-aec', version })
   })
 
   it('the plugin folder: the server in its .mcp.json and in its portable mcp.json', async () => {
