@@ -132,7 +132,7 @@ describe('the changelog for agents, in the result contract', () => {
     expect(cut.slice(at)).toMatch(v(/^### Release 0\.1\.0 \(2026-11-22\): result version 1\n\ngrid-aec 0\.1\.0 ships the entries below, down to the next release heading\.\n\n### \d{4}-\d{2}-\d{2}: /))
     // The contract test reads the dated entry for the version; it is still there.
     expect(cut).toMatch(/^### \d{4}-\d{2}-\d{2}: version 1\b/m)
-    expect(cut.replace(/### Release 0\.1\.0 [^\n]*\n\n[^\n]*\n\n/, '')).toBe(contract)
+    expect(cut.replace(v(/### Release 0\.1\.0 [^\n]*\n\n[^\n]*\n\n/), '')).toBe(contract)
   })
 
   it('ships a new entry in the next release, and says when there is none', () => {
