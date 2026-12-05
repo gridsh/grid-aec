@@ -15,9 +15,10 @@
  * Usage: node build.mjs [--metafile]
  */
 import { build } from 'esbuild'
-import { chmodSync, cpSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { declarationsOf } from './declarations.mjs'
+import { bundledPackageFolders, licenceWithBundled, readBundledLicences } from './licenses.mjs'
 
 const here = (/** @type {string} */ path) => fileURLToPath(new URL(path, import.meta.url))
 
@@ -44,7 +45,8 @@ const result = await build({
   legalComments: 'eof',
   minify: true,
   sourcemap: false,
-  metafile: process.argv.includes('--metafile'),
+  // CMD-144: the metafile names the packages bundled, whose licences dist/LICENSE carries.
+  metafile: true,
   logLevel: 'warning',
 })
 
@@ -53,7 +55,7 @@ chmodSync(here('./dist/grid.mjs'), 0o755)
 
 // CMD-73: the library, `import ... from 'ongrid'`: one module that runs nothing on import, and its
 // types, written whole (declarations.mjs), so they need neither Grid's sources nor zod.
-await build({
+const library = await build({
   entryPoints: { index: here('./src/api/index.ts') },
   outdir: here('./dist'),
   outExtension: { '.js': '.mjs' },
@@ -65,6 +67,7 @@ await build({
   define: { 'process.env.NODE_ENV': '"production"' },
   legalComments: 'eof',
   minify: true,
+  metafile: true,
   logLevel: 'warning',
 })
 writeFileSync(here('./dist/index.d.ts'), declarationsOf(here('./src/api/index.ts'), here('./tsconfig.json')))
@@ -86,4 +89,12 @@ writeFileSync(here('./dist/plan.schema.json'), `${JSON.stringify(schemaModule.pl
 // The sheet's fonts (VEW-7), read by the canvas beside grid.mjs.
 cpSync(here('./fonts'), here('./dist/fonts'), { recursive: true })
 
-if (result.metafile) writeFileSync(here('./dist/meta.json'), JSON.stringify(result.metafile))
+// CMD-144: Grid's licence, then the licence of every library bundled above, which pack.mjs ships
+// as the package's LICENSE.
+const bundled = readBundledLicences(
+  bundledPackageFolders([result.metafile, library.metafile], process.cwd()),
+  here('./third-party/licenses'),
+)
+writeFileSync(here('./dist/LICENSE'), licenceWithBundled(readFileSync(here('../../LICENSE'), 'utf8'), bundled))
+
+if (process.argv.includes('--metafile')) writeFileSync(here('./dist/meta.json'), JSON.stringify(result.metafile))

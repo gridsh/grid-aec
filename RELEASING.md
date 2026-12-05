@@ -197,7 +197,9 @@ These wait on the owner:
   `scripts/check-licenses.mjs`, named in `NOTICE`; four inside `@napi-rs/canvas` today),
   accepted on 2026-11-22 until this review. Decide, with legal advice if Grid is sold or built
   into another product, whether `NOTICE` is enough or the PNG library is replaced (for example
-  by `canvaskit-wasm`, Skia as WebAssembly under BSD-3-Clause, once its own parts are checked);
+  by `canvaskit-wasm`, Skia as WebAssembly under BSD-3-Clause, once its own parts are checked).
+  The licence texts of every part inside the canvas, these four among them, travel in the `.mcpb`
+  bundle as `canvas-licenses.txt` (CMD-144);
 - if the trusted publisher shows expired on release day (npm drops one that has not published
   within two days of being set up), delete it on the `ongrid` package's Settings and set it
   again: GitHub Actions, organisation `ongrid-labs`, repository `grid-aec`, workflow

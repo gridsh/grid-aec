@@ -17,7 +17,12 @@ Grid uses it to join wall footprints into the spaces they enclose
 - robust-predicates (https://github.com/mourner/robust-predicates), by Vladimir Agafonkin,
   released into the public domain under the Unlicense.
 
-Their full licence texts are in their packages.
+The build bundles more libraries into grid.mjs, index.mjs and the files in chunks/: three.js,
+React and its scheduler and reconciler, @react-three/fiber, zustand, its-fine,
+react-use-measure, suspend-react and zod, each under the MIT License today, beside polygon-clipping
+and splaytree above. The LICENSE file of the ongrid package and of the bundle for Claude's desktop
+app (.mcpb) carries, after Grid's own licence, the licence text and copyright notice of each
+library bundled, as packages/cli/build.mjs collects them from the libraries' own packages.
 
 The ongrid package draws its PNG pictures with @napi-rs/canvas 1.1.0
 (https://github.com/Brooooooklyn/canvas), under the MIT License, Copyright (c) 2020 its author,
@@ -25,7 +30,14 @@ as its LICENSE file states. It is a dependency, not copied code: the npm package
 optional and grid.mjs leaves it out (packages/cli/build.mjs), and the bundle for Claude's
 desktop app (.mcpb) carries it unchanged, with its LICENSE, under server/node_modules/. Its
 ready-built binary holds Skia and other libraries, each under its own licence, which the
-binary's package lists in its sbom.cdx.json.
+binary's package lists in its sbom.cdx.json. The .mcpb bundle carries their licence texts and
+copyright notices in canvas-licenses.txt, beside this file (in this repository,
+packages/cli/third-party/canvas-licenses.txt, which scripts/canvas-licenses.mjs writes). Among
+them:
+
+- Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org).
+  All rights reserved. (FreeType 2.14.2, under the FreeType License.)
+- This software is based in part on the work of the Independent JPEG Group. (libjpeg-turbo.)
 
 Four of the parts inside that binary are under the Mozilla Public License, Version 2.0
 (MPL-2.0, https://mozilla.org/MPL/2.0/). Grid does not change them and ships them only inside
@@ -36,9 +48,10 @@ the binary, as @napi-rs/canvas builds it. Their source code is published on crat
 - dtoa-short 0.3.5, https://crates.io/crates/dtoa-short/0.3.5
 - selectors 0.41.0, https://crates.io/crates/selectors/0.41.0
 
-The MPL-2.0 applies to those parts' own files only. It does not apply to Grid's code, which
-stays under the Apache License, Version 2.0. The versions above are the ones in
-@napi-rs/canvas 1.1.0; the binary's sbom.cdx.json lists the parts of the version installed.
+The MPL-2.0 applies to those parts' own files only, and its text is in canvas-licenses.txt
+too. It does not apply to Grid's code, which stays under the Apache License, Version 2.0. The
+versions above are the ones in @napi-rs/canvas 1.1.0; the binary's sbom.cdx.json lists the parts
+of the version installed.
 
 This product includes a port of the ACES filmic tone mapping function of three.js
 (packages/viewer/src/still/toneMap.ts), under the MIT License:

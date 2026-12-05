@@ -229,6 +229,10 @@ describe('each install artefact installs and makes one call', () => {
     // CMD-7: with the guide for agents and the plan's JSON Schema. CMD-73: and the library with its types.
     expect(files).toEqual(['LICENSE', 'NOTICE', 'README.md', 'chunks', 'docs', 'fonts', 'grid.mjs', 'guide.md', 'index.d.ts', 'index.mjs', 'package.json', 'plan.schema.json'])
     expect(readdirSync(join(installed, 'node_modules', 'ongrid', 'fonts'))).toEqual(expect.arrayContaining(['SourceSans3-Regular.otf', 'OFL-SourceSerif4.txt', 'OFL-SourceSans3.txt']))
+    // CMD-144: the licence carries those of the libraries bundled into grid.mjs after Grid's own.
+    const licence = readFileSync(join(installed, 'node_modules', 'ongrid', 'LICENSE'), 'utf8')
+    expect(licence).toMatch(/^\s*Apache License/)
+    expect(licence).toMatch(/^- three \d/m)
     expect(readdirSync(join(installed, 'node_modules')).filter((name) => !name.startsWith('.'))).toEqual(['ongrid'])
     const manifest = JSON.parse(readFileSync(join(installed, 'node_modules', 'ongrid', 'package.json'), 'utf8')) as Record<string, unknown>
     expect(manifest).toMatchObject({ name: 'ongrid', version, mcpName: 'io.github.ongrid-labs/grid' })
@@ -299,6 +303,9 @@ describe('each install artefact installs and makes one call', () => {
       mkdirSync(dirname(join(unpacked, path)), { recursive: true })
       writeFileSync(join(unpacked, path), entry.data)
     }
+    // CMD-144: the licences of what the bundle carries: the bundled libraries', and the canvas parts'.
+    expect(readFileSync(join(unpacked, 'LICENSE'), 'utf8')).toMatch(/^- three \d/m)
+    expect(readFileSync(join(unpacked, 'canvas-licenses.txt'), 'utf8')).toMatch(/^Part: skia@/m)
     const manifest = JSON.parse(readFileSync(join(unpacked, 'manifest.json'), 'utf8')) as { server: { mcp_config: { command: string; args: string[] } } }
     const project = withPlans(folder('desktop-project'))
     const args = manifest.server.mcp_config.args.map((arg) => arg.replace('${__dirname}', unpacked).replace('${user_config.project}', project))

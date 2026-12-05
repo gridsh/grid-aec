@@ -19,10 +19,16 @@
  * It then reads the parts list (`sbom.cdx.json`, CycloneDX) that a ready-built package ships
  * beside its binary, for every package of the lock file that is installed, and checks each part
  * the same way. A part under a blocked licence fails unless it is in `ACCEPTED_BUNDLED`.
+ *
+ * CMD-144: the bundle for Claude's desktop app carries the canvas's binary, so the licences of the
+ * parts inside it travel with it, from `packages/cli/third-party/canvas-licenses.txt`. It fails
+ * when an installed canvas binary holds a part that file does not name, or the file is for
+ * another version: then run `node scripts/canvas-licenses.mjs` and commit what it writes.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { CANVAS_LICENSES, namedParts } from './canvas-licenses.mjs'
 
 /** The licence families Grid does not accept in its dependencies. */
 export const BLOCKED_FAMILIES = ['GPL', 'LGPL', 'AGPL', 'MPL', 'EPL']
@@ -261,6 +267,41 @@ export function checkBundled(lock, root) {
 }
 
 /**
+ * The parts inside the installed canvas binaries that the canvas licences file does not name.
+ *
+ * @param {string} root the folder the lock file is in, where its packages are installed
+ * @param {string} text the canvas licences file's contents
+ * @returns {{ lists: number, version: string | undefined, stale: boolean, missing: string[] }} how
+ *   many binaries' parts lists were read, the canvas version installed, whether the file is for
+ *   another version, and the parts it does not name
+ */
+export function checkCanvasNotices(root, text) {
+  const scope = join(root, 'node_modules', '@napi-rs')
+  const canvas = join(scope, 'canvas', 'package.json')
+  if (!existsSync(canvas)) return { lists: 0, version: undefined, stale: false, missing: [] }
+  const version = String(JSON.parse(readFileSync(canvas, 'utf8')).version)
+  // A checkout on Windows may end its lines with \r\n.
+  const heading = `Licences of the parts inside @napi-rs/canvas ${version}`
+  const stale = !text.split('\n').some((line) => line.trimEnd() === heading)
+  const named = namedParts(text)
+  /** @type {string[]} */
+  const missing = []
+  let lists = 0
+  for (const name of readdirSync(scope)) {
+    const file = join(scope, name, 'sbom.cdx.json')
+    if (!name.startsWith('canvas-') || !existsSync(file)) continue
+    lists++
+    const sbom = JSON.parse(readFileSync(file, 'utf8'))
+    for (const component of Array.isArray(sbom?.components) ? sbom.components : []) {
+      if (component?.type === 'file') continue
+      const ref = String(component?.['bom-ref'])
+      if (!named.has(ref) && !missing.includes(ref)) missing.push(ref)
+    }
+  }
+  return { lists, version, stale, missing }
+}
+
+/**
  * @param {string} lockPath
  * @returns {number} the exit code
  */
@@ -286,7 +327,19 @@ export function main(lockPath) {
       console.error(`  ${f.name}${f.version ? `@${f.version}` : ''}  ${f.license}  (inside ${f.package})`)
     }
   }
-  return findings.length === 0 && bundled.findings.length === 0 ? 0 : 1
+  const notices = checkCanvasNotices(dirname(resolve(lockPath)), existsSync(CANVAS_LICENSES) ? readFileSync(CANVAS_LICENSES, 'utf8') : '')
+  const noticesFail = notices.version !== undefined && (notices.stale || notices.missing.length > 0)
+  if (notices.version !== undefined && !noticesFail) {
+    console.log(`The licences of every part inside @napi-rs/canvas ${notices.version} are in packages/cli/third-party/canvas-licenses.txt.`)
+  } else if (noticesFail) {
+    if (notices.stale) console.error(`packages/cli/third-party/canvas-licenses.txt is not for @napi-rs/canvas ${notices.version}, the version installed.`)
+    if (notices.missing.length > 0) {
+      console.error(`packages/cli/third-party/canvas-licenses.txt does not name ${notices.missing.length} parts inside @napi-rs/canvas ${notices.version}:`)
+      for (const ref of notices.missing) console.error(`  ${ref}`)
+    }
+    console.error('Run node scripts/canvas-licenses.mjs and commit what it writes.')
+  }
+  return findings.length === 0 && bundled.findings.length === 0 && !noticesFail ? 0 : 1
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

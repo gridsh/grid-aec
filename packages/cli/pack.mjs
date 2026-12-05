@@ -7,6 +7,7 @@
  *   marketplace/                the plugin for Claude Code and Codex, and the marketplaces listing it
  *   install.md                  the Add to Cursor link and the set-up lines
  *   grid-<platform>-<arch>.mcpb the bundle for Claude's desktop app, with this computer's canvas
+ *                               and the licences of the parts inside it (canvas-licenses.txt)
  *
  * Every one of them is made by `src/distribution/listing.ts`. Run `npm run build` first: this
  * packs the built `dist/grid.mjs`. Publishing the package, the registry entry and the plugin
@@ -88,7 +89,9 @@ try {
   cpSync(join(cli, 'dist', 'plan.schema.json'), join(stage, 'plan.schema.json'))
   // CMD-40: the documentation pages, so the README's links read in the unpacked package.
   cpSync(join(repo, 'docs'), join(stage, 'docs'), { recursive: true })
-  cpSync(join(repo, 'LICENSE'), join(stage, 'LICENSE'))
+  // CMD-144: Grid's licence followed by those of the libraries bundled into grid.mjs, as the build
+  // wrote it.
+  cpSync(join(cli, 'dist', 'LICENSE'), join(stage, 'LICENSE'))
   cpSync(join(repo, 'NOTICE'), join(stage, 'NOTICE'))
   writeAll(stage, {
     'package.json': `${JSON.stringify(listing.packageManifest(version), null, 2)}\n`,
@@ -126,7 +129,7 @@ try {
   entries.push({ path: 'server/grid.mjs', data: readFileSync(built), executable: true })
   addTree(join(cli, 'dist', 'chunks'), 'server/chunks')
   addTree(join(cli, 'dist', 'fonts'), 'server/fonts')
-  entries.push({ path: 'LICENSE', data: readFileSync(join(repo, 'LICENSE')) }, { path: 'NOTICE', data: readFileSync(join(repo, 'NOTICE')) })
+  entries.push({ path: 'LICENSE', data: readFileSync(join(cli, 'dist', 'LICENSE')) }, { path: 'NOTICE', data: readFileSync(join(repo, 'NOTICE')) })
   const require = createRequire(join(cli, 'package.json'))
   let canvas = null
   try {
@@ -141,6 +144,8 @@ try {
     for (const name of readdirSync(scope)) {
       if (name.startsWith(`canvas-${process.platform}-${process.arch}`)) addTree(join(scope, name), `server/node_modules/@napi-rs/${name}`)
     }
+    // CMD-144: the licences and copyright notices of the parts inside its binary, which travel with it.
+    entries.push({ path: 'canvas-licenses.txt', data: readFileSync(join(cli, 'third-party', 'canvas-licenses.txt')) })
   }
   const manifest = listing.mcpbManifest(version, listing.mcpbTools(listing.GRID_TOOLS), process.platform)
   entries.push({ path: 'manifest.json', data: Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`) })
