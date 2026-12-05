@@ -1,5 +1,7 @@
 # Grid
 
+[![npm downloads](https://img.shields.io/npm/dt/grid-aec?label=npm%20downloads)](https://www.npmjs.com/package/grid-aec)
+
 Grid (grid-aec): floor plans for AI agents
 
 Grid is a floor-plan toolkit built for AI agents. Describe a home or a building to your agent
