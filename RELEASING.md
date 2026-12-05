@@ -187,7 +187,9 @@ Each release, in order. Tick each line in the release's issue or pull request.
 Done: the npm account `ongrid_labs` and the organisation `ongrid-labs`, whose developers team
 can publish `ongrid` (2026-12-04 and 2026-12-05); the name claimed with the placeholder 0.0.1;
 `"private": true` taken out of the packed manifest; the publish job in the release workflow; the
-`npm` environment on GitHub, with the owner as its only reviewer and only `v*` tags (2026-12-05).
+`npm` environment on GitHub, with the owner as its only reviewer and only `v*` tags (2026-12-05);
+the trusted publisher on npm for `release.yml` in that environment, allowed `npm stage publish`
+only (2026-12-05, to be used by 2026-12-07 18:18 UTC or set again).
 
 These wait on the owner:
 
@@ -196,11 +198,11 @@ These wait on the owner:
   accepted on 2026-11-22 until this review. Decide, with legal advice if Grid is sold or built
   into another product, whether `NOTICE` is enough or the PNG library is replaced (for example
   by `canvaskit-wasm`, Skia as WebAssembly under BSD-3-Clause, once its own parts are checked);
-- on npm, the `ongrid` package's Settings, Trusted publisher: GitHub Actions, organisation
-  `ongrid-labs`, repository `grid-aec`, workflow `release.yml`, environment `npm`, with neither
-  "Allow npm publish" nor "Allow npm dist-tag" ticked, so the workflow can only stage. npm's
-  documentation says one that has not published within two days of being set up expires: if it
-  shows expired on release day, delete it and set it again with the same fields;
+- if the trusted publisher shows expired on release day (npm drops one that has not published
+  within two days of being set up), delete it on the `ongrid` package's Settings and set it
+  again: GitHub Actions, organisation `ongrid-labs`, repository `grid-aec`, workflow
+  `release.yml`, environment `npm`, with neither "Allow npm publish" nor "Allow npm dist-tag"
+  ticked, so the workflow can only stage;
 - on npm, the package's Publishing access: "Require two-factor authentication and disallow
   bypass 2fa tokens", so no stored key can publish (trusted publishing still works);
 - once a release is out, mark the placeholder `npm deprecate ongrid@0.0.1 "a placeholder: use
