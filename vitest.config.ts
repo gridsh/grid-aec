@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 /**
  * QAR-4: a test's own time limit, when it sets none. 5 s on a person's computer, as Vitest's
@@ -22,5 +22,8 @@ export default defineConfig({
     globals: true,
     testTimeout: limit,
     hookTimeout: Math.max(limit, 10_000),
+    // An agent's worktree under .claude/ is a second copy of the repository: its tests are not
+    // this checkout's, and running them too doubles the suite.
+    exclude: [...configDefaults.exclude, '.claude/**'],
   },
 })
