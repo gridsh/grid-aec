@@ -192,17 +192,14 @@ placeholders 0.0.1 and 0.0.2 (2026-12-05); `"private": true` taken out of the pa
 job in the release workflow; the `npm` environment on GitHub, with the owner as its only reviewer
 and only `v*` tags (2026-12-05); the trusted publisher on `grid-aec` for `release.yml` in that
 environment, allowed `npm stage publish` only, and its Publishing access set as on `ongrid`
-(2026-12-05, to be used within two days or set again).
+(2026-12-05, to be used within two days or set again); the review of the four MPL-2.0 parts
+inside `@napi-rs/canvas` (`ACCEPTED_BUNDLED` in `scripts/check-licenses.mjs`, named in `NOTICE`):
+the owner keeps the canvas, with `NOTICE` and the licence texts of every part inside it, which
+travel in the `.mcpb` bundle as `canvas-licenses.txt` (CMD-144, 2026-12-05). Ask for legal advice
+again if Grid is sold or built into another product.
 
 These wait on the owner:
 
-- review the parts inside ready-built packages that are under MPL-2.0 (`ACCEPTED_BUNDLED` in
-  `scripts/check-licenses.mjs`, named in `NOTICE`; four inside `@napi-rs/canvas` today),
-  accepted on 2026-11-22 until this review. Decide, with legal advice if Grid is sold or built
-  into another product, whether `NOTICE` is enough or the PNG library is replaced (for example
-  by `canvaskit-wasm`, Skia as WebAssembly under BSD-3-Clause, once its own parts are checked).
-  The licence texts of every part inside the canvas, these four among them, travel in the `.mcpb`
-  bundle as `canvas-licenses.txt` (CMD-144);
 - if the trusted publisher shows expired on release day (npm drops one that has not published
   within two days of being set up), delete it on the `grid-aec` package's Settings and set it
   again: GitHub Actions, organisation `ongrid-labs`, repository `grid-aec`, workflow
@@ -226,3 +223,4 @@ One row per outward step, written before the step happens. A step with no row do
 | 2026-12-05 | 0.0.1 | Published the placeholder `grid-aec` 0.0.1, and placeholders holding other names of the Grid family, by hand from the owner's account; gave the `ongrid-labs` developers team read and write on `grid-aec`; set its trusted publisher (staging only) and its Publishing access | Claude, after the step, from the owner's words in chat ("Published them", "done") |
 | 2026-12-05 | none | Published `ongrid` 0.0.2 by hand from the owner's account: the family's name, pointing to `grid-aec` | Claude, after the step, from the owner's words in chat ("done") |
 | 2026-12-05 | 0.0.2 | Published `grid-aec` 0.0.2 (the line without "not released"), `ongrid` 0.0.3 ("parent package for grid") and new wording for the other names of the Grid family, by hand from the owner's account | Claude, after the step, from the owner's words in chat ("remove the not released, we will release it", "parent package for grid") |
+| 2026-12-05 | 0.1.0 | The first release, `grid-aec` 0.1.0 under `latest`: push `main`; tag the release commit `v0.1.0` and push the tag; run the release workflow on the tag with "publish" ticked; the owner approves the publish job in the `npm` environment and then the staged version on npm; commit the cut as `chore(release): 0.1.0` and push it | Claude, before the steps, from the owner's words in chat ("Yes, release 0.1.0") |
