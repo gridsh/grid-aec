@@ -196,7 +196,7 @@ environment, allowed `npm stage publish` only, and its Publishing access set as 
 inside `@napi-rs/canvas` (`ACCEPTED_BUNDLED` in `scripts/check-licenses.mjs`, named in `NOTICE`):
 the owner keeps the canvas, with `NOTICE` and the licence texts of every part inside it, which
 travel in the `.mcpb` bundle as `canvas-licenses.txt` (CMD-144, 2026-12-05). Ask for legal advice
-again if Grid is sold or built into another product. After the first release: the placeholders
+again before Grid's licence or the way it is distributed changes. After the first release: the placeholders
 `grid-aec@"<0.1.0"` deprecated (2026-12-05); the first version, 0.0.1, of the other Grid
 modules unpublished, leaving 0.0.2; and the trusted publisher on `ongrid`,
 set before the package was renamed, deleted (2026-12-06).
