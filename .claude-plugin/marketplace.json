@@ -2,7 +2,7 @@
   "name": "grid",
   "owner": {
     "name": "The Grid authors",
-    "url": "https://github.com/ongrid-labs/grid-aec"
+    "url": "https://github.com/gridsh/grid-aec"
   },
   "metadata": {
     "description": "Reads, measures, checks, draws and changes floor plans kept in one plan file."

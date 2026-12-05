@@ -37,7 +37,7 @@ A room's size is to the inside faces of its walls, unless its line says centre o
 ## Status
 
 Grid 0.1.0 is released: the package [`grid-aec`](https://www.npmjs.com/package/grid-aec) on npm,
-and the [GitHub release](https://github.com/ongrid-labs/grid-aec/releases/tag/v0.1.0) with the
+and the [GitHub release](https://github.com/gridsh/grid-aec/releases/tag/v0.1.0) with the
 bundle for Claude's desktop app on a Mac with Apple silicon. [CHANGELOG.md](CHANGELOG.md) says
 what each release changed.
 
@@ -90,8 +90,8 @@ Every way below starts Grid's tool server with `npx -y grid-aec mcp`.
 - VS Code: `code --add-mcp '{"name":"grid","type":"stdio","command":"npx","args":["-y","grid-aec","mcp"]}'`
 - Copilot CLI: `copilot mcp add grid -- npx -y grid-aec mcp`
 - Cursor: [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=grid&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImdyaWQtYWVjIiwibWNwIl19)
-- Claude Code, as a plugin with a skill: `/plugin marketplace add ongrid-labs/grid-aec`, then `/plugin install grid@grid`
-- Codex, as a plugin with a skill: `codex plugin marketplace add ongrid-labs/grid-aec`
+- Claude Code, as a plugin with a skill: `/plugin marketplace add gridsh/grid-aec`, then `/plugin install grid@grid`
+- Codex, as a plugin with a skill: `codex plugin marketplace add gridsh/grid-aec`
 - Claude's desktop app: open the `.mcpb` file for your computer and pick the project folder.
 
 The plugin lines name this repository: its top holds the marketplaces for Claude Code

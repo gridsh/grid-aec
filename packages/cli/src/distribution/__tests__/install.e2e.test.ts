@@ -235,7 +235,7 @@ describe('each install artefact installs and makes one call', () => {
     expect(licence).toMatch(/^- three \d/m)
     expect(readdirSync(join(installed, 'node_modules')).filter((name) => !name.startsWith('.'))).toEqual(['grid-aec'])
     const manifest = JSON.parse(readFileSync(join(installed, 'node_modules', 'grid-aec', 'package.json'), 'utf8')) as Record<string, unknown>
-    expect(manifest).toMatchObject({ name: 'grid-aec', version, mcpName: 'io.github.ongrid-labs/grid-aec' })
+    expect(manifest).toMatchObject({ name: 'grid-aec', version, mcpName: 'io.github.gridsh/grid-aec' })
     const { stdout } = run('npx', ['grid-aec', 'mcp', '--help'], installed)
     expect(stdout).toContain('grid mcp')
   }, 60_000)

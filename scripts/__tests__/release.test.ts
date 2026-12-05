@@ -300,7 +300,7 @@ function packing(manifest: Record<string, unknown>) {
     return file
   }
 }
-const PACKED = { name: 'grid-aec', version: NEXT, publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/ongrid-labs/grid-aec.git' } }
+const PACKED = { name: 'grid-aec', version: NEXT, publishConfig: { access: 'public', provenance: true }, repository: { type: 'git', url: 'git+https://github.com/gridsh/grid-aec.git' } }
 const quiet = () => {}
 
 describe('the release step', () => {

@@ -203,9 +203,11 @@ set before the package was renamed, deleted (2026-12-06).
 
 These wait on the owner:
 
-- if the trusted publisher shows expired on release day (npm drops one that has not published
-  within two days of being set up), delete it on the `grid-aec` package's Settings and set it
-  again: GitHub Actions, organisation `ongrid-labs`, repository `grid-aec`, workflow
+- before the next release, set the trusted publisher on `grid-aec` again: the repository moved to
+  `gridsh/grid-aec` on GitHub (2026-12-06), and the one set on 2026-12-05 names `ongrid-labs`,
+  which no longer holds Grid (npm also drops one that has not published within two days of
+  being set up). Delete it on the `grid-aec` package's Settings and set: GitHub Actions,
+  organisation `gridsh`, repository `grid-aec`, workflow
   `release.yml`, environment `npm`, with neither "Allow npm publish" nor "Allow npm dist-tag"
   ticked, so the workflow can only stage;
 - check that `grid-aec`'s Publishing access on npm reads "Require two-factor authentication and
@@ -224,3 +226,4 @@ One row per outward step, written before the step happens. A step with no row do
 | 2026-12-05 | 0.0.2 | Published `grid-aec` 0.0.2 (the line without "not released"), `ongrid` 0.0.3 ("parent package for grid") and new wording for the other Grid modules, by hand from the owner's account | Claude, after the step, from the owner's words in chat ("remove the not released, we will release it", "parent package for grid") |
 | 2026-12-05 | 0.1.0 | The first release, `grid-aec` 0.1.0 under `latest`: push `main`; tag the release commit `v0.1.0` and push the tag; run the release workflow on the tag with "publish" ticked; the owner approves the publish job in the `npm` environment and then the staged version on npm; commit the cut as `chore(release): 0.1.0` and push it | Claude, before the steps, from the owner's words in chat ("Yes, release 0.1.0") |
 | 2026-12-06 | none | Unpublished 0.0.1 of the other Grid modules, leaving 0.0.2, and deleted the trusted publisher on `ongrid`, from the owner's account in the owner's terminal | Claude, before the steps, from the owner's words in chat ("lets do n1 and n2") |
+| 2026-12-06 | none | Renamed the GitHub organisation `ongrid-labs` to `gridsh`, with Grid's repository in it, and created empty organisations `ongrid-labs` and `grid-sh` to hold those names, by the owner | Claude, after the step, from the owner's words in chat ("ok lets go with gridsh", "the rename is done") |

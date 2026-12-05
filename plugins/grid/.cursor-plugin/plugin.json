@@ -6,8 +6,8 @@
   "author": {
     "name": "The Grid authors"
   },
-  "homepage": "https://github.com/ongrid-labs/grid-aec",
-  "repository": "https://github.com/ongrid-labs/grid-aec",
+  "homepage": "https://github.com/gridsh/grid-aec",
+  "repository": "https://github.com/gridsh/grid-aec",
   "license": "Apache-2.0",
   "keywords": [
     "floor plan",

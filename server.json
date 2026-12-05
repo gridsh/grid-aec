@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.ongrid-labs/grid-aec",
+  "name": "io.github.gridsh/grid-aec",
   "description": "Reads, measures, checks, draws and changes floor plans kept in one plan file.",
   "repository": {
-    "url": "https://github.com/ongrid-labs/grid-aec",
+    "url": "https://github.com/gridsh/grid-aec",
     "source": "github",
     "subfolder": "packages/cli"
   },

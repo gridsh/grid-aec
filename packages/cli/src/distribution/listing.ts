@@ -34,8 +34,10 @@ export const PACKAGE_NAME = 'grid-aec'
 /** The name every host lists the server and the plugin under. */
 export const SERVER_KEY = 'grid'
 /** The registry's name for the server, which the package names as `mcpName`. Its namespace is the GitHub owner's. */
-export const MCP_NAME = 'io.github.ongrid-labs/grid-aec'
-export const REPOSITORY = 'https://github.com/ongrid-labs/grid-aec'
+export const MCP_NAME = 'io.github.gridsh/grid-aec'
+/** The repository on GitHub, as owner/name: the plugin lines name it. */
+export const GITHUB_REPO = 'gridsh/grid-aec'
+export const REPOSITORY = `https://github.com/${GITHUB_REPO}`
 const AUTHOR = { name: 'The Grid authors', url: REPOSITORY }
 const LICENSE = 'Apache-2.0'
 /** What Grid is, as a fact, in at most 100 characters (the registry's limit). */
@@ -381,8 +383,8 @@ export function installText(): string {
     '',
     ...installLines().map(({ agent, line }) => `- ${agent}: \`${line}\``),
     `- Cursor: [Add to Cursor](${cursorLink()})`,
-    `- Claude Code, as a plugin with a skill: \`/plugin marketplace add ongrid-labs/grid-aec\`, then \`/plugin install grid@grid\``,
-    '- Codex, as a plugin with a skill: `codex plugin marketplace add ongrid-labs/grid-aec`',
+    `- Claude Code, as a plugin with a skill: \`/plugin marketplace add ${GITHUB_REPO}\`, then \`/plugin install grid@grid\``,
+    `- Codex, as a plugin with a skill: \`codex plugin marketplace add ${GITHUB_REPO}\``,
     "- Claude's desktop app: open the `.mcpb` file for your computer and pick the project folder.",
     '',
   ].join('\n')

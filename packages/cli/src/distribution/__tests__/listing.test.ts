@@ -100,7 +100,7 @@ describe('the registry entry (server.json)', () => {
       transport: { type: 'stdio' },
       packageArguments: [{ type: 'positional', value: 'mcp' }],
     }])
-    expect(entry['repository']).toMatchObject({ url: 'https://github.com/ongrid-labs/grid-aec', source: 'github' })
+    expect(entry['repository']).toMatchObject({ url: 'https://github.com/gridsh/grid-aec', source: 'github' })
   })
 
   it('states a fact in at most 100 characters', () => {
