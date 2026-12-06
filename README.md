@@ -36,8 +36,9 @@ A room's size is to the inside faces of its walls, unless its line says centre o
 
 ## Status
 
-Grid 0.1.0 is released: the package [`grid-aec`](https://www.npmjs.com/package/grid-aec) on npm,
-and the [GitHub release](https://github.com/gridsh/grid-aec/releases/tag/v0.1.0) with the
+Grid 0.1.1 is released: the package [`grid-aec`](https://www.npmjs.com/package/grid-aec) on npm,
+listed in the official MCP Registry as `io.github.gridsh/grid-aec`, and the
+[GitHub release](https://github.com/gridsh/grid-aec/releases/tag/v0.1.1) with the
 bundle for Claude's desktop app on a Mac with Apple silicon. [CHANGELOG.md](CHANGELOG.md) says
 what each release changed.
 
