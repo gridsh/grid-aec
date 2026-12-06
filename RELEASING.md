@@ -199,17 +199,13 @@ travel in the `.mcpb` bundle as `canvas-licenses.txt` (CMD-144, 2026-12-05). Ask
 again before Grid's licence or the way it is distributed changes. After the first release: the placeholders
 `grid-aec@"<0.1.0"` deprecated (2026-12-05); the first version, 0.0.1, of the other Grid
 modules unpublished, leaving 0.0.2; and the trusted publisher on `ongrid`,
-set before the package was renamed, deleted (2026-12-06).
+set before the package was renamed, deleted (2026-12-06). The repository moved to `gridsh/grid-aec` on GitHub (2026-12-06),
+and the trusted publisher on `grid-aec` was set again for it, with the same workflow, environment
+and staging only (2026-12-06). The npm organisation `gridsh` was created to match it (2026-12-06);
+`ongrid-labs` on npm keeps publishing access, since npm cannot rename an organisation.
 
 These wait on the owner:
 
-- before the next release, set the trusted publisher on `grid-aec` again: the repository moved to
-  `gridsh/grid-aec` on GitHub (2026-12-06), and the one set on 2026-12-05 names `ongrid-labs`,
-  which no longer holds Grid (npm also drops one that has not published within two days of
-  being set up). Delete it on the `grid-aec` package's Settings and set: GitHub Actions,
-  organisation `gridsh`, repository `grid-aec`, workflow
-  `release.yml`, environment `npm`, with neither "Allow npm publish" nor "Allow npm dist-tag"
-  ticked, so the workflow can only stage;
 - check that `grid-aec`'s Publishing access on npm reads "Require two-factor authentication and
   disallow bypass 2fa tokens", so no stored key can publish (trusted publishing still works).
 
@@ -227,3 +223,4 @@ One row per outward step, written before the step happens. A step with no row do
 | 2026-12-05 | 0.1.0 | The first release, `grid-aec` 0.1.0 under `latest`: push `main`; tag the release commit `v0.1.0` and push the tag; run the release workflow on the tag with "publish" ticked; the owner approves the publish job in the `npm` environment and then the staged version on npm; commit the cut as `chore(release): 0.1.0` and push it | Claude, before the steps, from the owner's words in chat ("Yes, release 0.1.0") |
 | 2026-12-06 | none | Unpublished 0.0.1 of the other Grid modules, leaving 0.0.2, and deleted the trusted publisher on `ongrid`, from the owner's account in the owner's terminal | Claude, before the steps, from the owner's words in chat ("lets do n1 and n2") |
 | 2026-12-06 | none | Renamed the GitHub organisation `ongrid-labs` to `gridsh`, with Grid's repository in it, and created empty organisations `ongrid-labs` and `grid-sh` to hold those names, by the owner | Claude, after the step, from the owner's words in chat ("ok lets go with gridsh", "the rename is done") |
+| 2026-12-06 | 0.1.1 | Set the trusted publisher on `grid-aec` again for `gridsh/grid-aec`, from the owner's account in the owner's terminal; then release `grid-aec` 0.1.1 under `latest` as 0.1.0 was: tag `main` `v0.1.1` and push the tag, run the release workflow on the tag with "publish" ticked, the owner approves the publish job and then the staged version on npm, commit the cut as `chore(release): 0.1.1` and push it; then publish `server.json` to the MCP Registry as `io.github.gridsh/grid-aec` with the owner's GitHub sign-in | Claude, before the steps, from the owner's words in chat ("lets continue, lets do it all today") |
