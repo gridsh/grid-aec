@@ -903,6 +903,21 @@ A change that would add a problem that leaves a part out is refused, and nothing
 
 ## Changelog for agents
 
+### Release 0.1.1 (2026-12-06): result version 1
+
+grid-aec 0.1.1 ships the entries below, down to the next release heading.
+
+### 2026-12-05: the plugin and its marketplaces are at the repository's top (CMD-8)
+
+- `.github/workflows/registry.yml` lists a version that npm serves in the MCP Registry, from
+  `server.json`, with GitHub's identity (OIDC); started by hand on `main`. No new code in the record.
+- `repositoryFiles(version)` in `listing.ts` makes the files at the top: the marketplaces for
+  Claude Code (`.claude-plugin/`), Codex (`.agents/plugins/`) and Cursor (`.cursor-plugin/`), the
+  plugin under `plugins/grid/` and the registry's `server.json`. `npm run listing --workspace
+  grid-aec` writes them, a test holds the committed files to them, and the release step raises
+  the version in each that carries it (`LISTED_FILES`). `GITHUB_REPO` (`gridsh/grid-aec`) is the
+  repository the plugin lines name; `REPOSITORY` and `MCP_NAME` follow the owner. No new code in the record.
+
 ### Release 0.1.0 (2026-12-05): result version 1
 
 grid-aec 0.1.0 ships the entries below, down to the next release heading.

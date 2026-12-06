@@ -1,7 +1,7 @@
 {
   "name": "grid",
   "displayName": "Grid",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reads, measures, checks, draws and changes floor plans kept in one plan file.",
   "author": {
     "name": "The Grid authors"

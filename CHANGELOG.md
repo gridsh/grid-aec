@@ -15,6 +15,22 @@ Grid say that a plan complies with anything.
 
 ## Unreleased
 
+## 0.1.1 (2026-12-06)
+
+Result version 1, plan format version 1.
+
+- Grid is listed in the official MCP Registry as `io.github.gridsh/grid-aec` (CMD-8).
+- Grid's repository moved to `gridsh/grid-aec` on GitHub; the old address leads there.
+  The registry name is `io.github.gridsh/grid-aec` from this release on (CMD-8).
+- Claude Code, Codex and Cursor add Grid by the repository's name: its top now holds their
+  marketplaces and the plugin they list, with Grid's tool server and its five skills. The lines
+  are `/plugin marketplace add gridsh/grid-aec`, then `/plugin install grid@grid` (Claude
+  Code), and `codex plugin marketplace add gridsh/grid-aec` (Codex) (CMD-8).
+- The plugin has a manifest for Cursor too, `.cursor-plugin/plugin.json`, beside the ones for
+  Claude Code and Codex (CMD-8).
+- The README and `docs/from-code.md` say Grid is on npm as `grid-aec`, and no longer that it is
+  not published (CMD-8).
+
 ## 0.1.0 (2026-12-05)
 
 Result version 1, plan format version 1.
