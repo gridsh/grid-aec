@@ -123,6 +123,17 @@ workflow by name (trusted publishing), and the job asks GitHub for a short-lived
 (`id-token: write`) that npm checks and signs into the provenance. `scripts/__tests__/release.test.ts` holds the workflow to
 this.
 
+## The MCP Registry
+
+Once a version is public on npm, the registry workflow,
+[.github/workflows/registry.yml](.github/workflows/registry.yml), lists it in the official MCP
+Registry as `io.github.gridsh/grid-aec` (CMD-8). Start it by hand on `main` (Actions, "Registry",
+Run workflow, with the version). It sets that version in `server.json`, stops unless npm serves
+the version under the same registry name (`mcpName`), and publishes with GitHub's short-lived
+identity, which the registry trusts for the `gridsh` organisation: no token is stored. The
+browser sign-in of `mcp-publisher` cannot publish under an organisation, because it cannot read
+the owner's role there.
+
 ## The checks on GitHub
 
 Every pull request, and every push to `main`, runs one workflow (QAR-4),

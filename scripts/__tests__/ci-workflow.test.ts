@@ -14,8 +14,12 @@ const workflows = join(root, '.github/workflows')
 const ci = readFileSync(join(workflows, 'ci.yml'), 'utf8')
 const scripts = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts
 
-/** The release workflow's publish job's permissions, the one place a workflow may ask for more. */
+/**
+ * The permissions of the release workflow's publish job and of the registry workflow's job, the
+ * two places a workflow may ask for more: GitHub's identity, which npm and the MCP Registry trust.
+ */
 const PUBLISH_IDENTITY = '\n    permissions:\n      contents: read\n      id-token: write'
+const WITH_IDENTITY = ['release.yml', 'registry.yml']
 
 /** The lines of a YAML file that are not comments. */
 function code(text: string): string[] {
@@ -61,10 +65,11 @@ describe('every workflow', () => {
   it.each(files)('%s reads the repository and nothing more', (name) => {
     const text = code(readFileSync(join(workflows, name), 'utf8')).join('\n')
     expect(text).toMatch(/^permissions:\n {2}contents: read$/m)
-    // No other permission, at the top or in a job, and no secret. The one exception is the
-    // release workflow's publish job, which asks GitHub for its identity so npm can trust it
-    // (CMD-8); release.test.ts holds that job to it.
-    const rest = name === 'release.yml' ? text.replace(PUBLISH_IDENTITY, '') : text
+    // No other permission, at the top or in a job, and no secret. The exceptions are the
+    // release workflow's publish job and the registry workflow's job, which ask GitHub for their
+    // identity so npm and the MCP Registry can trust them (CMD-8); release.test.ts and the tests
+    // below hold them to it.
+    const rest = WITH_IDENTITY.includes(name) ? text.replace(PUBLISH_IDENTITY, '') : text
     expect(rest.match(/permissions:/g)).toHaveLength(1)
     expect(rest).not.toMatch(/: write\b/)
     expect(text).not.toMatch(/secrets\./)
@@ -81,6 +86,28 @@ describe('every workflow', () => {
     const text = readFileSync(join(workflows, name), 'utf8')
     const checkouts = text.match(/uses: actions\/checkout@/g)?.length ?? 0
     expect(text.match(/persist-credentials: false/g)?.length ?? 0).toBe(checkouts)
+  })
+})
+
+describe('the registry workflow (CMD-8)', () => {
+  const registry = readFileSync(join(workflows, 'registry.yml'), 'utf8')
+
+  it('starts only by hand, and runs only on main', () => {
+    expect(registry).toMatch(/^on:\n {2}workflow_dispatch:\n/m)
+    expect(code(registry).join('\n')).not.toMatch(/^ {2}(push|pull_request|schedule|release):/m)
+    expect(registry).toContain("if: github.ref == 'refs/heads/main'")
+  })
+
+  it('lists only a version npm serves under the same registry name', () => {
+    expect(registry).toContain('npm view "$package@$VERSION" mcpName')
+    expect(registry).toMatch(/if \[ "\$published" != "\$name" \]; then/)
+  })
+
+  it('runs the publisher pinned to a release and checked against its checksum, and signs in with the run\'s identity', () => {
+    expect(registry).toMatch(/PUBLISHER: v\d+\.\d+\.\d+\n/)
+    expect(registry).toMatch(/PUBLISHER_SHA256: [0-9a-f]{64}\n/)
+    expect(registry).toContain('sha256sum --check')
+    expect(registry).toContain('./mcp-publisher login github-oidc')
   })
 })
 

@@ -1,0 +1,83 @@
+name: Registry
+
+# CMD-8, RELEASING.md. Started by hand only, once a version is public on npm. It lists that
+# version in the official MCP Registry under Grid's registry name, from the repository's
+# server.json with the version set to the one asked for.
+#
+# It runs only when both of these hold:
+# - it runs on main, so the workflow is the one reviewed there (a release tag points to a commit
+#   from before this file, and tags never move);
+# - npm already serves that version of the package, under the same registry name (mcpName),
+#   which the registry checks too. The entry only points at what npm serves, whose publishing
+#   the owner approved there; only people who can write to the repository can start a run.
+# No token is stored anywhere: the registry trusts a run of a workflow in the GitHub organisation
+# its name starts with (io.github.<owner>/...), which the job proves with GitHub's short-lived
+# identity (id-token). The publisher program is pinned to a release and checked against its
+# published checksum before it runs.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to list, such as 0.1.1, already public on npm
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: List ${{ inputs.version }} in the MCP Registry
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      # The version comes in through the environment, never pasted into the script.
+      - name: The entry for this version, checked against npm
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          node -e '
+            const fs = require("fs")
+            const entry = JSON.parse(fs.readFileSync("server.json", "utf8"))
+            entry.version = process.env.VERSION
+            for (const pkg of entry.packages) pkg.version = process.env.VERSION
+            fs.writeFileSync("server.json", JSON.stringify(entry, null, 2) + "\n")
+          '
+          name=$(node -p "require('./server.json').name")
+          package=$(node -p "require('./server.json').packages[0].identifier")
+          published=$(npm view "$package@$VERSION" mcpName)
+          if [ "$published" != "$name" ]; then
+            echo "npm serves $package@$VERSION with mcpName \"$published\", not \"$name\"." >&2
+            exit 1
+          fi
+          cat server.json
+
+      - name: The registry's publisher, pinned and checked
+        env:
+          PUBLISHER: v1.8.21
+          PUBLISHER_SHA256: ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59
+        run: |
+          curl -fsSL -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER/mcp-publisher_linux_amd64.tar.gz"
+          echo "$PUBLISHER_SHA256  mcp-publisher.tar.gz" | sha256sum --check
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
+
+      - name: Sign in with this run's identity, and publish
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
