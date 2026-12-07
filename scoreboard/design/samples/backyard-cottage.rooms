@@ -1,0 +1,17 @@
+# A one-storey backyard cottage for the sample brief backyard-cottage: one room for cooking and
+# living facing the garden to the south, a bedroom and a bathroom off it, doors 0.9 m wide.
+plan "Backyard cottage"
+walls outside 0.3 inside 0.1 height 2.6
+windows sill 0.9 height 1.4
+
+room living "Kitchen and living" living   4.2 x 4.8  at 0.15,0.15
+room bed    "Bedroom"            bedroom  2.9 x 3.0  east of living
+room bath   "Bathroom"           bathroom 2.9 x 1.7  north of bed
+
+door front     in living south, 0.5 from west, 0.95 wide, opens in, hinged west
+door d-bed     between living and bed, 0.4 from south, 0.9 wide, opens into bed, hinged south
+door d-bath    between living and bath, 0.4 from north, 0.9 wide, opens into bath, hinged north
+window w-garden in living south, 1.8 from west, 2.0 wide, sill 0.5, height 1.8
+window w-kitchen in living west, 1.0 from north, 1.4 wide, sill 1.0, height 1.0
+window w-bed   in bed south, 0.7 from west, 1.4 wide
+window w-bath  in bath east, centred, 0.6 wide, sill 1.5, height 0.6

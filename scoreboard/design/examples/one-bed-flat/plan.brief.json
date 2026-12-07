@@ -1,0 +1,17 @@
+{
+  "version": "1",
+  "rooms": [
+    { "use": "bedroom", "count": 1, "at_least": 11, "level": "must", "source": "given", "quote": "one good double bedroom, at least 11 square metres" },
+    { "use": "bathroom", "count": 1, "level": "must", "source": "given", "quote": "a bathroom with a shower" },
+    { "use": "kitchen", "count": 1, "level": "must", "source": "assumed" },
+    { "use": "living", "count": 1, "level": "must", "source": "assumed" },
+    { "use": "storage", "count_at_least": 1, "level": "should", "source": "given", "quote": "as much storage as you can fit" }
+  ],
+  "footprint": { "width": 6, "depth": 9, "measure": "inside", "level": "should", "source": "given", "quote": "about 55 square metres inside, roughly 6 by 9 metres" },
+  "touch": [
+    { "rooms": ["Kitchen", "Bathroom"], "level": "avoid", "source": "given", "quote": "please not the bathroom door straight off the kitchen" }
+  ],
+  "open": [
+    { "quote": "Somewhere for a desk would be nice", "about": "where the desk goes, and how much room it needs" }
+  ]
+}

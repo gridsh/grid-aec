@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design review</title>
+<!-- The template of a design-evals round's review page. npm run design-evals -- --review <round>
+     writes it into the round's folder with the round's data in place of the mark below. -->
+<style>
+  :root { --ink: #1d1d1b; --muted: #6b6b66; --line: #d9d8d2; --paper: #fbfaf7; --card: #ffffff; --keep: #1f7a4d; --drop: #b3362c; --pick: #1d1d1b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  header { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--line); padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+  header h1 { font-size: 16px; margin: 0; }
+  .counter { color: var(--muted); }
+  .counter b { color: var(--ink); }
+  .filters button, .filters select, header input, header .copy { font: inherit; padding: 5px 10px; border: 1px solid var(--line); background: var(--card); border-radius: 6px; cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  header .copy { background: var(--ink); color: #fff; border-color: var(--ink); }
+  main { padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card.accept { border-color: var(--keep); }
+  .card.reject { border-color: var(--drop); }
+  .card h2 { font-size: 15px; margin: 0; display: flex; justify-content: space-between; gap: 8px; }
+  .card h2 small { color: var(--muted); font-weight: normal; }
+  .pictures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pictures a { display: block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; text-decoration: none; color: var(--muted); font-size: 11px; }
+  .pictures a:first-child { grid-column: 1 / -1; }
+  .pictures img { display: block; width: 100%; height: 110px; object-fit: contain; background: #fff; }
+  .pictures a:first-child img { height: 260px; }
+  .pictures span { display: block; padding: 2px 6px; }
+  ul.figures { margin: 0; padding-left: 18px; }
+  details summary { cursor: pointer; color: var(--muted); }
+  details pre { white-space: pre-wrap; font: inherit; margin: 6px 0 0; padding: 8px; background: var(--paper); border-radius: 6px; max-height: 320px; overflow: auto; }
+  .decide { display: flex; gap: 8px; }
+  .decide button { flex: 1; font: inherit; font-weight: 600; padding: 8px; border-radius: 6px; border: 2px solid var(--line); background: #fff; cursor: pointer; }
+  .decide .keep[aria-pressed="true"] { background: var(--keep); border-color: var(--keep); color: #fff; }
+  .decide .drop[aria-pressed="true"] { background: var(--drop); border-color: var(--drop); color: #fff; }
+  table.scores { border-collapse: collapse; width: 100%; }
+  table.scores td { padding: 3px 0; }
+  table.scores td:last-child { text-align: right; white-space: nowrap; }
+  .step { font: inherit; width: 30px; height: 28px; margin-left: 2px; border: 1px solid var(--line); background: #fff; border-radius: 5px; cursor: pointer; }
+  .step[aria-pressed="true"] { background: var(--pick); color: #fff; border-color: var(--pick); }
+  textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+  .state { font-size: 12px; color: var(--muted); }
+  #out { display: none; margin: 0 20px 20px; }
+  #out textarea { height: 200px; font-family: ui-monospace, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Design review, <span id="round"></span></h1>
+  <span class="counter" id="counter"></span>
+  <span class="filters">
+    <button data-filter="all" aria-pressed="true">All</button>
+    <button data-filter="open" aria-pressed="false">Not finished</button>
+    <button data-filter="accept" aria-pressed="false">Accepted</button>
+    <button data-filter="reject" aria-pressed="false">Rejected</button>
+    <select id="brief"><option value="">Every brief</option></select>
+  </span>
+  <label>Reviewer <input id="reviewer" placeholder="name or role" size="14"></label>
+  <button class="copy" id="copy">Copy my scores</button>
+</header>
+<div id="out"><p>Copy the scores below (the browser did not allow copying them for you):</p><textarea readonly></textarea></div>
+<main id="cards"></main>
+<script id="data" type="application/json">__DESIGN_EVALS_DATA__</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('data').textContent);
+  var key = 'design-evals:' + data.round;
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { saved = {}; }
+  saved.runs = saved.runs || {};
+  var filter = 'all';
+  var briefFilter = '';
+  function save() { try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) { /* private window: kept for this visit only */ } }
+  function idOf(card) { return card.brief + ' ' + card.run; }
+  function entry(card) { var id = idOf(card); if (!saved.runs[id]) saved.runs[id] = { decision: null, scores: {}, first_fix: '', notes: '' }; return saved.runs[id]; }
+  function finished(e) { return e.decision !== null && data.criteria.every(function (c) { return e.scores[c.id] >= 1; }) && e.first_fix.trim().length > 0; }
+  function el(tag, attrs, text) { var n = document.createElement(tag); for (var k in attrs || {}) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; }
+
+  document.getElementById('round').textContent = data.round;
+  document.getElementById('reviewer').value = saved.reviewer || '';
+  document.getElementById('reviewer').addEventListener('input', function (ev) { saved.reviewer = ev.target.value; save(); });
+  var briefs = [];
+  data.cards.forEach(function (c) { if (briefs.indexOf(c.brief) < 0) briefs.push(c.brief); });
+  briefs.forEach(function (b) { document.getElementById('brief').appendChild(el('option', { value: b }, b)); });
+  document.getElementById('brief').addEventListener('change', function (ev) { briefFilter = ev.target.value; render(); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-filter]'), function (b) {
+    b.addEventListener('click', function () {
+      filter = b.getAttribute('data-filter');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-filter]'), function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      render();
+    });
+  });
+
+  function count() {
+    var all = data.cards.map(entry);
+    var done = all.filter(finished).length;
+    var keep = all.filter(function (e) { return e.decision === 'accept'; }).length;
+    var drop = all.filter(function (e) { return e.decision === 'reject'; }).length;
+    document.getElementById('counter').innerHTML = '<b>' + done + '</b> of ' + all.length + ' finished · <b>' + keep + '</b> accepted · <b>' + drop + '</b> rejected';
+  }
+
+  function cardNode(card) {
+    var e = entry(card);
+    var node = el('section', { class: 'card' + (e.decision ? ' ' + e.decision : '') });
+    var h = el('h2', {}, card.brief + ', run ' + card.run);
+    if (card.place) h.appendChild(el('small', {}, card.place));
+    node.appendChild(h);
+
+    var words = el('details'); words.appendChild(el('summary', {}, 'What the person wrote')); words.appendChild(el('pre', {}, card.words)); node.appendChild(words);
+
+    if (card.pictures.length > 0) {
+      var pics = el('div', { class: 'pictures' });
+      card.pictures.forEach(function (p) {
+        var a = el('a', { href: p.src, target: '_blank', rel: 'noopener' });
+        a.appendChild(el('img', { src: p.src, alt: p.caption, loading: 'lazy' }));
+        a.appendChild(el('span', {}, p.caption));
+        pics.appendChild(a);
+      });
+      node.appendChild(pics);
+    }
+
+    var figs = el('ul', { class: 'figures' });
+    card.figures.forEach(function (f) { figs.appendChild(el('li', {}, f)); });
+    node.appendChild(figs);
+    if (card.missed.length > 0) {
+      var missed = el('details'); missed.appendChild(el('summary', {}, 'Lines of the brief missed (' + card.missed.length + ')')); missed.appendChild(el('pre', {}, card.missed.join('\n'))); node.appendChild(missed);
+    }
+    var answer = el('details'); answer.appendChild(el('summary', {}, card.answer ? 'The agent’s report' : 'The agent gave no report')); if (card.answer) answer.appendChild(el('pre', {}, card.answer)); node.appendChild(answer);
+
+    var decide = el('div', { class: 'decide' });
+    [['accept', 'keep', 'Accept'], ['reject', 'drop', 'Reject']].forEach(function (d) {
+      var b = el('button', { class: d[1], 'aria-pressed': String(e.decision === d[0]) }, d[2]);
+      b.addEventListener('click', function () { e.decision = e.decision === d[0] ? null : d[0]; save(); render(); });
+      decide.appendChild(b);
+    });
+    node.appendChild(decide);
+
+    var table = el('table', { class: 'scores' });
+    data.criteria.forEach(function (c) {
+      var tr = el('tr'); tr.appendChild(el('td', {}, c.title));
+      var td = el('td');
+      [1, 2, 3, 4, 5].forEach(function (n) {
+        var b = el('button', { class: 'step', 'aria-pressed': String(e.scores[c.id] === n), title: c.title + ': ' + n }, String(n));
+        b.addEventListener('click', function () { e.scores[c.id] = n; save(); render(); });
+        td.appendChild(b);
+      });
+      tr.appendChild(td); table.appendChild(tr);
+    });
+    node.appendChild(table);
+
+    var fix = el('textarea', { rows: '2', placeholder: 'The first thing I would fix' }); fix.value = e.first_fix;
+    fix.addEventListener('input', function () { e.first_fix = fix.value; save(); count(); state.textContent = finished(e) ? 'Finished' : 'Not finished'; });
+    node.appendChild(fix);
+    var notes = el('textarea', { rows: '1', placeholder: 'Notes (optional)' }); notes.value = e.notes;
+    notes.addEventListener('input', function () { e.notes = notes.value; save(); });
+    node.appendChild(notes);
+    var state = el('div', { class: 'state' }, finished(e) ? 'Finished' : 'Not finished');
+    node.appendChild(state);
+    return node;
+  }
+
+  function shown(card) {
+    var e = entry(card);
+    if (briefFilter && card.brief !== briefFilter) return false;
+    if (filter === 'open') return !finished(e);
+    if (filter === 'accept' || filter === 'reject') return e.decision === filter;
+    return true;
+  }
+
+  function render() {
+    var main = document.getElementById('cards');
+    main.textContent = '';
+    data.cards.filter(shown).forEach(function (c) { main.appendChild(cardNode(c)); });
+    count();
+  }
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var runs = data.cards.filter(function (c) { return finished(entry(c)); }).map(function (c) {
+      var e = entry(c);
+      var scores = {};
+      data.criteria.forEach(function (k) { scores[k.id] = e.scores[k.id]; });
+      return { brief: c.brief, run: c.run, decision: e.decision, scores: scores, first_fix: e.first_fix.trim(), notes: e.notes.trim() };
+    });
+    var text = JSON.stringify({ version: '1', round: data.round, reviewer: saved.reviewer || '', date: new Date().toISOString().slice(0, 10), runs: runs }, null, 2) + '\n';
+    var out = document.getElementById('out');
+    function show() { out.style.display = 'block'; out.querySelector('textarea').value = text; }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { document.getElementById('copy').textContent = 'Copied ' + runs.length + ' of ' + data.cards.length; }, show);
+    else show();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

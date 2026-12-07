@@ -1,0 +1,24 @@
+{
+  "version": "1",
+  "round": "2026-01-15-1030",
+  "reviewer": "architect",
+  "date": "2026-01-16",
+  "runs": [
+    {
+      "brief": "one-bed-flat",
+      "run": 1,
+      "decision": "accept",
+      "scores": { "brief": 4, "circulation": 4, "daylight": 3, "furniture": 4, "buildable": 4, "report": 5 },
+      "first_fix": "Turn the desk to the window in the living room; it faces a wall now.",
+      "notes": ""
+    },
+    {
+      "brief": "one-bed-flat",
+      "run": 2,
+      "decision": "reject",
+      "scores": { "brief": 2, "circulation": 2, "daylight": 3, "furniture": 2, "buildable": 3, "report": 1 },
+      "first_fix": "Move the bathroom door off the kitchen, which the person asked for in so many words.",
+      "notes": "The report calls the bedroom 12 m²; Grid measures 10.8 m²."
+    }
+  ]
+}
