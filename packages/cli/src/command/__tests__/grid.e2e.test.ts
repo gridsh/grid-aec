@@ -693,6 +693,9 @@ describe('the built file', () => {
     // a route's reasons, north as a bearing and the street frontages took it to 1,900,476 bytes
     // (ARE-128 built 1,899,875), again with no new dependency; a deck on piles (ARE-130) and the
     // cards still to merge add more. Set once with room for them; raised on purpose, as CMD-58 says.
-    expect(statSync(bundle).size).toBeLessThan(2_000_000)
+    // 2,100 kB since CMD-7: the build no longer asks esbuild for `minifySyntax`, which dropped a
+    // constant the plan's JSON Schema needs (build.mjs), and that takes the file from 1,939,083 to
+    // 2,013,289 bytes, again with no new dependency.
+    expect(statSync(bundle).size).toBeLessThan(2_100_000)
   })
 })

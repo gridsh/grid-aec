@@ -43,7 +43,11 @@ const result = await build({
   banner: { js: '#!/usr/bin/env node' },
   // The licence comments of what is bundled stay, at the end of the file.
   legalComments: 'eof',
-  minify: true,
+  // CMD-7: not `minify`, whose `minifySyntax` breaks a bundle split into chunks: esbuild 0.21 puts a
+  // constant's value where it is used and drops the constant, though a module read whole
+  // (`import * as`) still names it, so reading `grid://schema/plan` ended the tool server.
+  minifyWhitespace: true,
+  minifyIdentifiers: true,
   sourcemap: false,
   // CMD-144: the metafile names the packages bundled, whose licences dist/LICENSE carries.
   metafile: true,

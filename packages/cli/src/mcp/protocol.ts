@@ -157,6 +157,8 @@ const APPS_EXTENSION = 'io.modelcontextprotocol/ui'
 const APP_PROFILE = 'profile=mcp-app'
 /** MCP's error for a resource it does not have. */
 const RESOURCE_NOT_FOUND = -32002
+/** JSON-RPC's error for a fault of the server's own. */
+const INTERNAL_ERROR = -32603
 
 /** What the server can do: tools, and with a resource handed in, resources and the MCP Apps extension. */
 function capabilitiesOf(resources: readonly ServerResource[]): Record<string, unknown> {
@@ -171,7 +173,13 @@ async function readResource(id: Id, params: Record<string, unknown>, resources: 
   const resource = resources.find((r) => r.definition.uri === params['uri'])
   // The uri sent is text from the client: it is not repeated back.
   if (!resource) return fail(id, RESOURCE_NOT_FOUND, `Resource not found. Grid offers ${listOf(resources.map((r) => r.definition.uri))}.`)
-  const read = await resource.read()
+  let read: ResourceContent
+  try {
+    read = await resource.read()
+  } catch (error) {
+    // CMD-7: one resource that fails is one error answer, as a tool's is: the server goes on.
+    return fail(id, INTERNAL_ERROR, internalFault(error))
+  }
   const body = 'blob' in read ? { blob: read.blob } : { text: read.text }
   return reply(id, wrap({ contents: [{ uri: resource.definition.uri, mimeType: resource.definition.mimeType, ...body, ...(read._meta ? { _meta: read._meta } : {}) }] }))
 }
@@ -248,12 +256,17 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
+/** What a fault inside Grid is answered with, a tool's or a resource's. */
+function internalFault(error: unknown): string {
+  return `Something went wrong inside Grid: ${oneLine(String((error as Error)?.message ?? error))}`
+}
+
 async function runTool(id: Id, tool: ServerTool, args: unknown, wrap: (result: Record<string, unknown>) => Record<string, unknown> = (result) => result, request: CallRequest = {}): Promise<string> {
   let answer: ToolAnswer
   try {
     answer = await tool.call(args, request)
   } catch (error) {
-    const text = `Something went wrong inside Grid: ${oneLine(String((error as Error)?.message ?? error))}`
+    const text = internalFault(error)
     answer = { text, isError: true, data: { [REFUSAL_DATA_NAME]: { ...refusalRecord(error, text, 'call/internal'), code: 'call/internal', retryable: false } } }
   }
   return reply(id, wrap(toolResult(answer)))

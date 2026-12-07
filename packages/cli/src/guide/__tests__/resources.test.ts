@@ -33,4 +33,10 @@ describe('the tool server, for an agent with no copy of the repository', () => {
     expect(read.contents[0]?.mimeType).toBe('application/schema+json')
     expect(JSON.parse(read.contents[0]?.text as string)).toEqual(planJsonSchema())
   })
+
+  it('answers a resource that fails with an error, and does not throw', async () => {
+    const broken = { definition: { uri: 'grid://broken', mimeType: 'text/plain' }, read: () => Promise.reject(new Error('not there')) }
+    const line = await handleLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri: 'grid://broken' } }), [], [broken])
+    expect(JSON.parse(line as string)).toEqual({ jsonrpc: '2.0', id: 1, error: { code: -32603, message: 'Something went wrong inside Grid: not there' } })
+  })
 })
