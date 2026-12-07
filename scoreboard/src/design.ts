@@ -12,7 +12,7 @@
  * owner runs and CI never does.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { planAreaFigures } from '@ongrid/floorplan/geometry'
 import { readPlanText } from '@ongrid/floorplan/types/jsonText'
 import { readPlanParts } from '@ongrid/floorplan/types/readParts'
@@ -456,7 +456,7 @@ export function roundSummary(round: RoundRecord): Array<{ brief: string; runs: n
 }
 
 // ---------------------------------------------------------------------------------------------
-// The reviewer's scores, as the review page copies them (`scoreboard/design/scores.template.json`).
+// The reviewer's scores, as the review page copies or downloads them (`scoreboard/design/scores.template.json`).
 
 export interface ReviewedRun {
   readonly brief: string
@@ -524,4 +524,62 @@ export function parseReviewScores(raw: unknown): ReviewScores {
   }
   if (faults.length > 0) throw new Error(faults.join('; '))
   return { version: '1', round: String(raw['round']), reviewer: String(raw['reviewer']), date: String(raw['date']), runs }
+}
+
+/** What of a kept round the scores are held to: its name, its briefs and the runs it holds. */
+export type KeptRound = Pick<RoundRecord, 'round' | 'briefs'> & { readonly runs: readonly Pick<RunRecord, 'brief' | 'run'>[] }
+
+/** What in the scores does not match the kept round they say they score, each named; empty when they match. */
+export function scoresAgainstRound(scores: ReviewScores, round: KeptRound): string[] {
+  const faults: string[] = []
+  if (scores.round !== round.round) faults.push(`the scores are for round ${scores.round}, the kept round is ${round.round}`)
+  for (const r of scores.runs) {
+    if (!round.briefs.includes(r.brief)) faults.push(`round ${round.round} has no brief ${r.brief}`)
+    else if (!round.runs.some((kept) => kept.brief === r.brief && kept.run === r.run)) faults.push(`round ${round.round} has no run ${r.run} of ${r.brief}`)
+  }
+  return [...new Set(faults)]
+}
+
+/**
+ * A reviewer's scores file, read and held to the rubric, to its own name when that is the
+ * review page's `scores-<round>.json`, and, when the round is kept in `roundDir(round)`, to that
+ * round's briefs and runs. Refused naming every fault; `against` is the round folder it was held
+ * to, or null when there is none.
+ */
+export function readScoresFile(file: string, roundDir: (round: string) => string): { scores: ReviewScores; against: string | null } {
+  const name = basename(file)
+  let raw: unknown
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    throw new Error(`${name}: ${existsSync(file) ? 'not JSON' : 'no such file'}`)
+  }
+  let scores: ReviewScores
+  try {
+    scores = parseReviewScores(raw)
+  } catch (error) {
+    throw new Error(`${name}: ${error instanceof Error ? error.message : String(error)}`)
+  }
+  const faults: string[] = []
+  const named = /^scores-(.+)\.json$/.exec(name)
+  if (named !== null && named[1] !== scores.round) faults.push(`the file is named for round ${named[1]}, its scores are for round ${scores.round}`)
+  const dir = roundDir(scores.round)
+  const kept = existsSync(dir)
+  if (kept) {
+    const roundFile = join(dir, 'round.json')
+    if (!existsSync(roundFile)) faults.push(`${dir} holds no round.json`)
+    else faults.push(...scoresAgainstRound(scores, JSON.parse(readFileSync(roundFile, 'utf8')) as KeptRound))
+  }
+  if (faults.length > 0) throw new Error(`${name}: ${faults.join('; ')}`)
+  return { scores, against: kept ? dir : null }
+}
+
+/** The reviewer's scores in figures: the mean of each criterion over the runs scored (null when none is), and the plans accepted. */
+export function scoresSummary(scores: ReviewScores): { scored: number; accepted: number; means: Record<CriterionId, number | null> } {
+  const mean = (values: readonly number[]): number | null => (values.length === 0 ? null : round2(values.reduce((a, b) => a + b, 0) / values.length))
+  return {
+    scored: scores.runs.length,
+    accepted: scores.runs.filter((r) => r.decision === 'accept').length,
+    means: Object.fromEntries(DESIGN_CRITERIA.map((c) => [c.id, mean(scores.runs.map((r) => r.scores[c.id]))])) as Record<CriterionId, number | null>,
+  }
 }

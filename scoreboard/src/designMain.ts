@@ -17,12 +17,15 @@
 //   --check                  read the set and say what a round would run; call nothing
 //   --score <round>          score a kept round's plans again, offline, and write its review page
 //   --review <round>         write a kept round's review page
+//   --scores <file>          check a reviewer's scores (scores-<round>.json) against the rubric and,
+//                            when it is kept (in --out, else .design-evals/<round>), the round; then
+//                            print each criterion's mean and the plans accepted
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defaultAgent, readAgentOutput, readBriefSet, rescoreRound, roundSummary, runDesignEvals, type AgentCommand, type AgentOutcome, type DesignBrief, type DesignJob, type RoundRecord, type RunAgent } from './design'
+import { DESIGN_CRITERIA, defaultAgent, readAgentOutput, readBriefSet, readScoresFile, rescoreRound, roundSummary, runDesignEvals, scoresSummary, type AgentCommand, type AgentOutcome, type DesignBrief, type DesignJob, type RoundRecord, type RunAgent } from './design'
 import { reviewData, reviewPage } from './designReview'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
@@ -148,7 +151,21 @@ function printSummary(round: RoundRecord): void {
 
 const stamp = (now: Date): string => now.toISOString().slice(0, 16).replace('T', '-').replace(':', '')
 
+/** A reviewer's scores file, checked, in figures: the mean of each criterion and the plans accepted. */
+function printScores(file: string, out: string | undefined): void {
+  const { scores, against } = readScoresFile(file, (round) => resolve(out ?? join(ROOT, '.design-evals', round)))
+  const { scored, accepted, means } = scoresSummary(scores)
+  console.log(`Round ${scores.round}, scored by ${scores.reviewer} on ${scores.date}${against === null ? ' (the round is not kept here, so its briefs and runs were not checked)' : ''}:`)
+  for (const c of DESIGN_CRITERIA) console.log(`  ${c.title}: ${means[c.id]?.toFixed(2) ?? 'none scored'}`)
+  console.log(`Accepted: ${accepted} of the ${scored} plan(s) scored.`)
+}
+
 async function main(argv: readonly string[]): Promise<number> {
+  const scoresFile = argument(argv, '--scores')
+  if (scoresFile !== undefined) {
+    printScores(resolve(scoresFile), argument(argv, '--out'))
+    return 0
+  }
   const scoreDir = argument(argv, '--score')
   const reviewDir = argument(argv, '--review')
   if (scoreDir !== undefined || reviewDir !== undefined) {

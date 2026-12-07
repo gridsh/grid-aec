@@ -19,11 +19,14 @@ import {
   readAgentOutput,
   readBriefSet,
   readBriefWords,
+  readScoresFile,
   rescoreRound,
   roundSummary,
   runDesignEvals,
   scoreDesign,
   scoreReport,
+  scoresAgainstRound,
+  scoresSummary,
   type DesignBrief,
 } from '../src/design'
 import { DATA_MARK, pictureCaption, reviewData, reviewPage } from '../src/designReview'
@@ -229,5 +232,64 @@ describe("the rubric and a reviewer's scores", () => {
     expect(() => parseReviewScores({ ...base, runs: [{ ...run, decision: 'maybe', first_fix: '' }] })).toThrow(/decision must be accept or reject; .*first_fix/)
     expect(() => parseReviewScores({ ...base, runs: [run, run] })).toThrow(/b run 1 is scored twice/)
     expect(() => parseReviewScores({ ...base, date: 'today', runs: [] })).toThrow(/date must be YYYY-MM-DD/)
+  })
+
+  it('the review page downloads the scores as scores-<round>.json and still copies them', () => {
+    const page = readFileSync(join(DESIGN, 'review.html'), 'utf8')
+    expect(page).toContain('Copy my scores')
+    expect(page).toContain('Download my scores')
+    expect(page).toContain("download: 'scores-' + data.round + '.json'")
+  })
+})
+
+describe("a reviewer's scores file, checked and summed up (--scores)", () => {
+  const template = (): Record<string, unknown> => JSON.parse(readFileSync(join(DESIGN, 'scores.template.json'), 'utf8')) as Record<string, unknown>
+  const kept = { round: '2026-01-15-1030', briefs: ['one-bed-flat'], runs: [{ brief: 'one-bed-flat', run: 1 }, { brief: 'one-bed-flat', run: 2 }] }
+  const writeScores = (dir: string, name: string, value: unknown): string => {
+    const file = join(dir, name)
+    writeFileSync(file, JSON.stringify(value))
+    return file
+  }
+
+  it('gives the mean of each criterion and the plans accepted out of those scored', () => {
+    const summary = scoresSummary(parseReviewScores(template()))
+    expect(summary).toEqual({ scored: 2, accepted: 1, means: { brief: 3, circulation: 3, daylight: 3, furniture: 3, buildable: 3.5, report: 3 } })
+    expect(scoresSummary(parseReviewScores({ ...template(), runs: [] })).means.brief).toBeNull()
+  })
+
+  it('holds the scores to the kept round: its name, its briefs and its runs, naming each fault', () => {
+    const scores = parseReviewScores(template())
+    expect(scoresAgainstRound(scores, kept)).toEqual([])
+    expect(scoresAgainstRound(scores, { ...kept, round: 'other' })).toEqual(['the scores are for round 2026-01-15-1030, the kept round is other'])
+    expect(scoresAgainstRound(scores, { ...kept, runs: [{ brief: 'one-bed-flat', run: 1 }] })).toEqual(['round 2026-01-15-1030 has no run 2 of one-bed-flat'])
+    expect(scoresAgainstRound(scores, { ...kept, briefs: ['backyard-cottage'], runs: [] })).toEqual(['round 2026-01-15-1030 has no brief one-bed-flat'])
+  })
+
+  it('reads a file with no kept round, held to the rubric and to its name', () => {
+    const dir = folder()
+    const nowhere = (): string => join(dir, 'no-round')
+    const file = writeScores(dir, 'scores-2026-01-15-1030.json', template())
+    expect(readScoresFile(file, nowhere)).toMatchObject({ against: null, scores: { round: '2026-01-15-1030' } })
+    expect(readScoresFile(writeScores(dir, 'mine.json', template()), nowhere).against).toBeNull()
+    expect(() => readScoresFile(writeScores(dir, 'scores-2026-02-01-0900.json', template()), nowhere)).toThrow('scores-2026-02-01-0900.json: the file is named for round 2026-02-01-0900, its scores are for round 2026-01-15-1030')
+    expect(() => readScoresFile(writeScores(dir, 'v2.json', { ...template(), version: '2' }), nowhere)).toThrow(/^v2\.json: version must be "1"$/)
+    const [one, two] = template()['runs'] as Array<Record<string, unknown>>
+    const extra = { ...one, scores: { ...(one!['scores'] as object), cost: 3 } }
+    expect(() => readScoresFile(writeScores(dir, 'extra.json', { ...template(), runs: [extra, two] }), nowhere)).toThrow(/runs\[0\]\.scores takes brief, circulation, daylight, furniture, buildable, report, not cost/)
+    expect(() => readScoresFile(join(dir, 'missing.json'), nowhere)).toThrow('missing.json: no such file')
+    writeFileSync(join(dir, 'broken.json'), '{ not json')
+    expect(() => readScoresFile(join(dir, 'broken.json'), nowhere)).toThrow('broken.json: not JSON')
+  })
+
+  it('holds a file to the round kept in its folder', () => {
+    const dir = folder()
+    const roundDir = join(dir, '2026-01-15-1030')
+    mkdirSync(roundDir)
+    const file = writeScores(dir, 'scores-2026-01-15-1030.json', template())
+    expect(() => readScoresFile(file, () => roundDir)).toThrow(`scores-2026-01-15-1030.json: ${roundDir} holds no round.json`)
+    writeFileSync(join(roundDir, 'round.json'), JSON.stringify({ ...kept, runsPerBrief: 2 }))
+    expect(readScoresFile(file, () => roundDir).against).toBe(roundDir)
+    writeFileSync(join(roundDir, 'round.json'), JSON.stringify({ ...kept, runsPerBrief: 1, runs: [{ brief: 'one-bed-flat', run: 1 }] }))
+    expect(() => readScoresFile(file, () => roundDir)).toThrow('scores-2026-01-15-1030.json: round 2026-01-15-1030 has no run 2 of one-bed-flat')
   })
 })

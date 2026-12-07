@@ -60,6 +60,7 @@
   </span>
   <label>Reviewer <input id="reviewer" placeholder="name or role" size="14"></label>
   <button class="copy" id="copy">Copy my scores</button>
+  <button class="copy" id="download">Download my scores</button>
 </header>
 <div id="out"><p>Copy the scores below (the browser did not allow copying them for you):</p><textarea readonly></textarea></div>
 <main id="cards"></main>
@@ -177,18 +178,31 @@
     count();
   }
 
-  document.getElementById('copy').addEventListener('click', function () {
+  function scoresText() {
     var runs = data.cards.filter(function (c) { return finished(entry(c)); }).map(function (c) {
       var e = entry(c);
       var scores = {};
       data.criteria.forEach(function (k) { scores[k.id] = e.scores[k.id]; });
       return { brief: c.brief, run: c.run, decision: e.decision, scores: scores, first_fix: e.first_fix.trim(), notes: e.notes.trim() };
     });
-    var text = JSON.stringify({ version: '1', round: data.round, reviewer: saved.reviewer || '', date: new Date().toISOString().slice(0, 10), runs: runs }, null, 2) + '\n';
+    return { runs: runs, text: JSON.stringify({ version: '1', round: data.round, reviewer: saved.reviewer || '', date: new Date().toISOString().slice(0, 10), runs: runs }, null, 2) + '\n' };
+  }
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var scores = scoresText(), runs = scores.runs, text = scores.text;
     var out = document.getElementById('out');
     function show() { out.style.display = 'block'; out.querySelector('textarea').value = text; }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { document.getElementById('copy').textContent = 'Copied ' + runs.length + ' of ' + data.cards.length; }, show);
     else show();
+  });
+
+  // The same scores as a file, scores-<round>.json, for npm run design-evals -- --scores <file> to check.
+  document.getElementById('download').addEventListener('click', function () {
+    var scores = scoresText();
+    var a = el('a', { href: URL.createObjectURL(new Blob([scores.text], { type: 'application/json' })), download: 'scores-' + data.round + '.json' });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    document.getElementById('download').textContent = 'Downloaded ' + scores.runs.length + ' of ' + data.cards.length;
   });
 
   render();

@@ -20,7 +20,7 @@ There are three parts:
 |---|---|
 | `RUBRIC.md` | The six criteria, each scored 1 to 5 with an example for each step, the accept or reject decision and the first fix. |
 | `review.html` | The review page's template. A round's page is written from it with the round's data inside. |
-| `scores.template.json` | The form of a reviewer's scores, as the review page copies them. |
+| `scores.template.json` | The form of a reviewer's scores, as the review page copies or downloads them. |
 | `examples/` | Two sample briefs, the set a round runs when no other is named. |
 | `samples/` | Plans for the sample briefs (with the rooms text they are written from), which the tests score. |
 | `../src/design.ts` | The set reader, the prompt, the score, the round and the scores' reader. |
@@ -56,6 +56,7 @@ npm run design-evals -- --set <dir> --runs 3 --out <dir>
 npm run design-evals -- --only one-bed-flat --runs 1   # one brief, once
 npm run design-evals -- --score <round>                # score a kept round again, offline
 npm run design-evals -- --review <round>               # write its review page again
+npm run design-evals -- --scores <file>                # check a reviewer's scores and sum them up
 ```
 
 The agent is Claude Code run headless (`claude -p`), with Grid's tool server as its only tools
@@ -125,4 +126,11 @@ runs are finished, accepted and rejected, and the filters show the runs not fini
 rejected, or one brief's. Nothing is marked before the reviewer marks it, so the decision is
 theirs and not Grid's score read back. What is marked is kept in the browser, so the page can be
 closed and opened again; "Copy my scores" gives every finished run as `scores.template.json`
-holds them, for `parseReviewScores` to read.
+holds them, for `parseReviewScores` to read, and "Download my scores" saves the same as
+`scores-<round>.json`.
+
+`npm run design-evals -- --scores scores-<round>.json` checks that file and calls nothing: its
+version, the six criteria and each score against the rubric, the round its name gives against
+the round inside it, and, when the round is kept (`.design-evals/<round>`, or `--out`), every
+brief and run it scores against that round. It refuses the file naming each fault, and otherwise
+prints the mean of each criterion and how many of the plans scored were accepted.
