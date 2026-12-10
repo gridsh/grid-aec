@@ -24,7 +24,7 @@ import { planFloors } from './floors'
 import { gridLineSpans, gridsOn } from './structuralGrid'
 import { directionOfTurn, planOrientation } from './orientation'
 import { poleOfInaccessibility } from './innerPoint'
-import { limit } from './tolerances'
+import { limit, tolerance } from './tolerances'
 import type { Vec2 } from './vec2'
 
 /** A beam as a plan draws it: its line, its width and the two lines it is drawn with, its width apart. */
@@ -156,7 +156,8 @@ function chord(ring: readonly Vec2[], p: Vec2, d: Vec2): { back: number; ahead: 
     const b = ring[(i + 1) % ring.length]!
     const e = { x: b.x - a.x, y: b.y - a.y }
     const denom = d.x * e.y - d.y * e.x
-    if (Math.abs(denom) < 1e-12) continue
+    // An edge along the line meets it nowhere it can cross.
+    if (Math.abs(denom) < tolerance('parallel') * Math.hypot(e.x, e.y)) continue
     const w = { x: a.x - p.x, y: a.y - p.y }
     const t = (w.x * e.y - w.y * e.x) / denom
     const s = (w.x * d.y - w.y * d.x) / denom

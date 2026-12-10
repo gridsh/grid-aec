@@ -31,6 +31,10 @@ function halfRound(p: SymbolPen, ru: number, rv: number, steps = 12): Vec2[] {
   return out
 }
 
+/** A switch's circle: its middle's share back from the item's middle, and its radius in shares. */
+const SWITCH_V = -0.2
+const SWITCH_R = 0.25
+
 /** A service kind: every one's group and its words. */
 const service = (kind: ServiceKind, word: string, symbol: (p: SymbolPen) => ItemSymbol): ItemKindDefinition => ({
   kind,
@@ -49,8 +53,8 @@ const service = (kind: ServiceKind, word: string, symbol: (p: SymbolPen) => Item
  * - data point: a triangle, its base along its back and its tip at its front.
  */
 export const SERVICE_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
-  service('switch', 'light switch', (p) => ({ rings: [p.ellipse(0, -0.2, 0.25, 0.25)], lines: [line(p, [0.18, -0.02], [0.45, 0.45])] })),
-  service('socket', 'socket', (p) => ({ rings: [halfRound(p, 0.45, 0.6)], lines: [line(p, [-0.2, 0.05], [-0.2, 0.5]), line(p, [0.2, 0.05], [0.2, 0.5])] })),
+  service('switch', 'light switch', (p) => ({ rings: [p.ellipse(0, SWITCH_V, SWITCH_R, SWITCH_R)], lines: [line(p, [SWITCH_R * Math.SQRT1_2, SWITCH_V + SWITCH_R * Math.SQRT1_2], [0.45, 0.45])] })),
+  service('socket', 'socket', (p) => ({ rings: [halfRound(p, 0.45, 0.6)], lines: [line(p, [-0.2, 0.1], [-0.2, 0.5]), line(p, [0.2, 0.1], [0.2, 0.5])] })),
   service('data-point', 'data point', (p) => ({ rings: [line(p, [-0.5, -0.5], [0.5, -0.5], [0, 0.5])], lines: [] })),
 ]
 
