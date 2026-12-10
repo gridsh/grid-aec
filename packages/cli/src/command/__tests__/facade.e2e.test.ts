@@ -59,12 +59,12 @@ function grid(...args: string[]): { status: number | null; out: string; err: str
 }
 
 describe('grid draw --facade', () => {
-  it('draws a side of the building as an SVG in the technical look, with the label, every floor and the pattern\'s windows', () => {
+  it('draws a side of the building as an SVG in the technical look, with every floor and the pattern\'s windows, and no label (SHT-66)', () => {
     const run = grid('draw', 'plan.json', '--facade', 'south')
     expect(run.status, run.err).toBe(0)
     expect(run.out.startsWith('<svg')).toBe(true)
     expect(run.out).toContain('aria-label="South facade of the plan, 2 floors at their levels"')
-    expect(run.out).toContain(GENERAL_GUIDANCE_LABEL)
+    expect(run.out).not.toContain(GENERAL_GUIDANCE_LABEL)
     expect(run.out).toContain('data-part="facade-ground"')
     expect(run.out).toContain('stroke="#000000"')
     for (const id of ['front', 'row-first-1', 'row-first-2', 'row-first-3']) expect(run.out).toContain(`data-id="${id}"`)

@@ -18,10 +18,15 @@
   (SHT-66).
 - A brief with `renders: false` keeps the 3D still off the client sheet's cover and its saved 3D
   views out (SHT-66).
+- `grid sheet --set construction` names the construction set, the default with no `--layout`;
+  `--paper` takes ANSI A to ANSI E as well. A side drawing from `grid export` carries no label in
+  its title block. The access sheet's notes no longer name Grid (SHT-66).
 
 ## For agents
 
 - `grid_sheet` takes no `layout` for the construction set, or `set: "construction"`; its pages
   carry `number`, the sheet number. `layout` is no longer required. The plan's JSON Schema has
   `sheets` (C47). A picture from `grid_view` or `grid_export` has no caption band and no label in
-  its PNG metadata; the label stays in the answers' words. No new code in the record.
+  its PNG metadata; the label stays in the answers' words. `grid_write_brief` takes `renders`
+  (false for no renders), in `brief` and in `add`. `grid://docs/construction-set` is new. No new
+  code in the record.
