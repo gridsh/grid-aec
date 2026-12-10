@@ -98,8 +98,9 @@ describe('the structure sheet', () => {
     // Every figure in the drawing itself (outside the title block's date and scale) is a grid
     // spacing or the setting out along the walls: overall 9.00 + 0.20 by 6.00 + 0.20 to their
     // outside faces, and the chain across each room inside, 4.50 - 0.20 = 4.30 by 6.00 - 0.20 = 5.80.
+    // FIX-3: and the 0.20 walls of that chain, whose figures are led out beside it, no longer left off.
     const figures = [...walk(page.nodes)].filter((node) => node.attrs['data-part'] === 'side-drawing' || node.tag === 'svg').flatMap((node) => [...walk(node.children)]).filter((node) => node.tag === 'text').map((node) => node.children.join('')).filter((text) => /\d/.test(text))
-    expect([...new Set(figures.filter((text) => /\d\.\d/.test(text)))].sort()).toEqual(['4.30', '4.500', '5.80', '6.000', '6.20', '9.000', '9.20'])
+    expect([...new Set(figures.filter((text) => /\d\.\d/.test(text)))].sort()).toEqual(['0.20', '4.30', '4.500', '5.80', '6.000', '6.20', '9.000', '9.20'])
   }, 120_000)
 
   it('is left out of the set when the plan states no structure', async () => {

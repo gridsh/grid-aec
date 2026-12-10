@@ -43,7 +43,7 @@ your local rules".
 | Rooms of the brief in the plan | `brief/room-missing`: a room the brief must have is not drawn, or fewer than it asks for | `brief/room-missing` for a room it should have; `brief/not-read`: the brief beside the plan cannot be read |
 | The sheets the firm lists | `set/sheet-missing`: a family the list names that the set cannot hold | `set/sheets-not-read`: the list cannot be read |
 | The building inside its set-backs | `plan/setback-short`: nearer an edge of the plot than the set-back asked from it; `plan/over-boundary`: past the edge. Unless accepted | |
-| Dimension chains close | `dimension/chain-not-closed`: a chain of a floor plan, an elevation or a section whose parts do not add up to the overall size it is drawn against, or a plan's overall size that is not the building's extent, within 0.005 m (`setLength`) | `dimension/chains-not-checked`: a plan of more than 600 walls (`chainDrawingsWallsMost`), whose elevations' and sections' chains are not added up |
+| Dimension chains close | `dimension/chain-not-closed`: a chain of a floor plan, an elevation or a section whose parts do not add up to the overall size it is drawn against, or a plan's overall size that is not the building's extent, within 0.005 m (`setLength`); or whose printed figures do not add up to the printed overall | `dimension/chains-not-checked`: a plan of more than 600 walls (`chainDrawingsWallsMost`), whose elevations' and sections' chains are not added up |
 | Wall junctions closed | `wall/short`: a wall that stops short of its corner; `wall/gap`: two pieces of one straight side with a gap between; `wall/overrun`: a wall that runs on past its corner | |
 | Every room reached from an entrance | `room/no-route-out` (`room/no-route-to-door-out` where the way out is not drawn): a room no route reaches from a way out; `room/no-door`: a room with no way in; `floor/no-exit`: a ground floor with no door to the outside; `floor/no-stair`: a floor above it nothing joins to it. Unless accepted | |
 | The construction set made | | `sheet/not-built`: the set cannot be made here, so its sheets are not checked |
@@ -147,7 +147,9 @@ are checked by `grid ci` and `grid_ci`.
 `ciPlan(plan, { brief, project: { firmStandards } })` gives the same answer in memory: the plan as
 an object or JSON text, the brief as `plan.brief.json` holds it and the firm's standards as
 `firm-standards.json` holds them, each optional. It reads no file, and builds no construction
-set: [the sheets](#the-sheets) are checked by `grid ci` and `grid_ci`. See
+set: [the sheets](#the-sheets) are checked by `grid ci` and `grid_ci`. Its answer holds `pass`,
+`fails`, `warns`, `accepted` (how many findings the plan accepts as design choices), `findings`,
+`checks` and `text`. See
 [using Grid from code](from-code.md).
 
 ## A room's stated area
@@ -215,6 +217,17 @@ A chain that does not close fails, `dimension/chain-not-closed`, with both numbe
 
 ```
 fail dimension/chain-not-closed The walls chain below the plan of Floor "Ground": parts 10.89 m, overall 11.85 m; parts adding up to 11.85 m
+```
+
+A chain that closes is then added up as the drawing prints it: its printed parts against its
+printed overall. A drawing prints the chains of a line and their overall with the fewest decimals
+at which every chain adds up (two 3.275 m parts print 3.275, 3.275 and 6.550, not 3.28, 3.28 and
+6.55), and leads a figure with no room between its ticks out beside the chain, so every part has
+its figure. A chain whose printed figures still do not add up, which only a length in feet and
+inches finer than a thirty-second of an inch can make, fails the same way, its printed sum first:
+
+```
+fail dimension/chain-not-closed The openings chain below the plan of Floor "Ground": printed parts adding up to 0'-0", printed overall 0'-1"; parts adding up to 0'-1"
 ```
 
 A plan of more than 600 walls (`chainDrawingsWallsMost`) has its floor plans' chains added up, and
