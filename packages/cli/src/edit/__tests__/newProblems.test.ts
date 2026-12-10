@@ -62,7 +62,8 @@ describe('a change that would write a new drawing problem', () => {
     expect(by).toBeLessThan(0)
     expect(by).toBeGreaterThan(-5)
     const inside = Number(/to (\d+\.\d+) m inside/.exec(message)![1])
-    expect(inside).toBeGreaterThanOrEqual(0.3)
+    // WRT-123: a move may leave a room as narrow as 0.01 m (NARROWEST_ACROSS), warned under 0.50 m.
+    expect(inside).toBeGreaterThanOrEqual(0.01)
     const answer = await tool('grid_move_room_side').run({ plan: 'plan.json', room: 'bed2', side: 'north', by, out: 'fits.json' }, { project: openProject(dir, dir) })
     expect((answer.data as { drawingProblems: { after: number } }).drawingProblems.after).toBe(0)
   })

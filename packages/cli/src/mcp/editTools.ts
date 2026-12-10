@@ -13,6 +13,7 @@ import { addOpening } from '../edit/addOpening'
 import { addPatternOpening } from '../edit/patternOpening'
 import { addRoom, IN_THE_WAY, OUTDOOR_EDGES, SIZE_BASES } from '../edit/addRoom'
 import { DIRECTIONS, type Direction } from '../edit/edits'
+import { NARROWEST_ACROSS } from '../edit/fit'
 import { mergeRooms } from '../edit/merge'
 import { convertRoom, DOOR_CHOICES, ENSUITE_CHOICES, type DoorChoice, type EnsuiteChoice } from '../edit/convert'
 import type { UseOrNone } from '../edit/rename'
@@ -215,10 +216,10 @@ const addRoomTool: GridTool = {
     use: USE('The new room\'s use.'),
     against: { type: 'string', id: true, required: true, description: 'The room it is built against.', examples: ['living'] },
     side: { type: 'string', enum: DIRECTIONS, description: 'Which side of that room: north is the top of the drawing. Unless curve is given.', examples: ['south'] },
-    width: { type: 'number', length: true, description: 'Its size along that side, in metres. With curve: along the curve between its side walls\' centre lines.', examples: [3], minimum: 0.5, maximum: 1000 },
+    width: { type: 'number', length: true, description: 'Its size along that side, in metres. With curve: along the curve between its side walls\' centre lines.', examples: [3], minimum: NARROWEST_ACROSS, maximum: 1000 },
     curve: { type: 'string', id: true, description: 'Instead of side: a curved wall of that room to build along.', examples: ['front'] },
     at: { type: 'number', length: true, description: 'With curve: metres along it from its start to the first side wall\'s centre line. Centred when left out.', examples: [2], minimum: 0, maximum: 1000 },
-    depth: { type: 'number', length: true, required: true, description: 'Its size out from that side, in metres.', examples: [4], minimum: 0.5, maximum: 100 },
+    depth: { type: 'number', length: true, required: true, description: 'Its size out from that side, in metres.', examples: [4], minimum: NARROWEST_ACROSS, maximum: 100 },
     size: { type: 'string', enum: SIZE_BASES, description: 'inside (the default) or centre: what width and depth measure to.', examples: ['inside', 'centre'] },
     from: { type: 'string', enum: DIRECTIONS, description: 'Its place along the side: which side of the room it is built against it is measured from. Centred when left out.', examples: ['west'] },
     distance: { type: 'number', length: true, description: 'Metres from that side\'s inside face to the new room\'s inside face.', examples: [0.8], minimum: 0, maximum: 100 },

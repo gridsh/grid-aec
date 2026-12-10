@@ -86,6 +86,16 @@ describe('a design choice is made, and worth a look', () => {
     expect(written('nook.json').rooms.map((r) => r.id)).toContain('nook')
   })
 
+  it('takes a room 0.42 m wide inside through the tool\'s own sizes, and warns edit/room-narrow', async () => {
+    // Inside sizes, as asked: 0.42 by 1.70 m, under the 0.50 m that warns; the schema takes any width above 0.
+    const reply = await b.call('grid_add_room', { plan: 'house.json', room: 'nook', name: 'Nook', against: 'living', side: 'south', width: 0.42, depth: 1.7, out: 'nook-inside.json' })
+    expect(reply.isError, reply.text).toBe(false)
+    const [look] = looks(reply.data)
+    expect(look?.code).toBe('edit/room-narrow')
+    expect(look?.message).toContain('0.42 by 1.70 m inside')
+    expect(written('nook-inside.json').rooms.map((r) => r.id)).toContain('nook')
+  })
+
   it('moves a room side to leave the room 0.40 m across, a change once refused for the room\'s size, and warns', async () => {
     // The store is 1.00 m across east to west: its east side 0.60 m back leaves 0.40 m.
     const reply = await b.call('grid_move_room_side', { plan: 'house.json', room: 'store', side: 'east', by: -0.6, out: 'narrow.json' })
