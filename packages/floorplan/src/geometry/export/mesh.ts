@@ -332,10 +332,22 @@ export function floorMesh(floor: SceneSlab, part: 'both' | 'top' | 'sides' = 'bo
 }
 
 /**
+ * a point on the grid of `samePoint`. A room's corners are worked out from its walls, and the order
+ * its walls are listed in can leave their last digits a hair apart: on the grid they are one point,
+ * so the floor's texture coordinates are the same whatever the order (a coordinate a hair off zero
+ * would otherwise be stored in the file as a number of its own).
+ */
+function onPointGrid(p: Vec2): Vec2 {
+  const steps = Math.round(1 / tolerance('samePoint'))
+  return { x: Math.round(p.x * steps) / steps, y: Math.round(p.y * steps) / steps }
+}
+
+/**
  * a floor's texture coordinates: u along the room's longest side, v across it, counted
  * from the room's corner there, so a board runs along the room and a tile starts square to it.
  */
-export function floorFrame(ring: readonly Vec2[]): (p: Vec2) => UV {
+export function floorFrame(outline: readonly Vec2[]): (p: Vec2) => UV {
+  const ring = outline.map(onPointGrid)
   let along: Vec2 = { x: 1, y: 0 }
   let longest = 0
   for (let i = 0; i < ring.length; i++) {
@@ -352,12 +364,19 @@ export function floorFrame(ring: readonly Vec2[]): (p: Vec2) => UV {
   return frameOn(ring, along, 1)
 }
 
-/** Coordinates from the corner of `ring` lowest on both axes of `along` and its left: u on `along`, v across, v stretched by `scale`. */
-function frameOn(ring: readonly Vec2[], along: Vec2, scale: number): (p: Vec2) => UV {
+/**
+ * Coordinates from the corner of `outline` lowest on both axes of `along` and its left: u on `along`, v across, v stretched by `scale`.
+ * The corners and the points are taken on the grid of `samePoint` (`onPointGrid`).
+ */
+function frameOn(outline: readonly Vec2[], along: Vec2, scale: number): (p: Vec2) => UV {
+  const ring = outline.map(onPointGrid)
   const across = { x: -along.y, y: along.x }
   const lowU = ring.length === 0 ? 0 : Math.min(...ring.map((p) => p.x * along.x + p.y * along.y))
   const lowV = ring.length === 0 ? 0 : Math.min(...ring.map((p) => p.x * across.x + p.y * across.y))
-  return (p) => [p.x * along.x + p.y * along.y - lowU, (p.x * across.x + p.y * across.y - lowV) * scale]
+  return (point) => {
+    const p = onPointGrid(point)
+    return [p.x * along.x + p.y * along.y - lowU, (p.x * across.x + p.y * across.y - lowV) * scale]
+  }
 }
 
 /** Distance along a ring from its first point to each point, and once round to the first again. */
