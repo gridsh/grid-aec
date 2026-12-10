@@ -19,9 +19,14 @@ import type { SetPage } from '../../sheet/set/page'
 const HOUSE = readFileSync(resolve(__dirname, '../../../fixtures/two-floor-house.json'), 'utf8')
 const gitThere = spawnSync('git', ['--version']).status === 0
 
-type Plan = { walls: { id: string; start: number[]; end: number[] }[]; rooms: { id: string; name: string; properties?: Record<string, unknown> }[] }
+type Plan = { accepted?: { code: string; where: string; reason: string }[]; walls: { id: string; start: number[]; end: number[] }[]; rooms: { id: string; name: string; properties?: Record<string, unknown> }[] }
 
-const house = (): Plan => JSON.parse(HOUSE) as Plan
+/** The two-floor house, with the missing stair between its floors accepted as a choice, so grid ci passes. */
+function house(): Plan {
+  const plan = JSON.parse(HOUSE) as Plan
+  plan.accepted = [{ code: 'floor/no-stair', where: 'first', reason: 'The stair is not drawn in this test plan' }]
+  return plan
+}
 
 /** Bed 2 widened by 0.30 m: the wall between it and the bathroom moved from x = 5.00 to 5.30 m, the walls it meets cut there. */
 function widened(): Plan {
