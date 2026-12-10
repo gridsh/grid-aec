@@ -35,7 +35,7 @@ export const issueTool: GridTool = {
     earlier: { ...NULLABLE_STRING, description: 'The issue before it, whose plan the clouds compare with; null for the first.' },
     written: { ...STRING, description: 'The construction set written, relative to the project folder.' },
     pages: NUMBER,
-    warns: { ...NUMBER, description: 'What grid_ci warns of: choices to look at, which never stop an issue.' },
+    warns: NUMBER,
   }),
   async run(args, context) {
     const { project, file, loaded } = readPlan(context, args['plan'])
