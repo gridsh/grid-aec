@@ -18,7 +18,7 @@ export function ciSetOfFile(project: Project, file: string, plan: FloorPlan): Ci
   const shown = project.relative(project.resolve(firm))
   // No firm's file is no list; one Grid cannot read is the firm checks' to name.
   const text = readOrNull(project, firm)
-  const sheets: CiSheets = text === null ? { sheets: null, problem: null, file: shown } : { ...declaredSheetsOfText(text), file: shown }
+  const sheets: CiSheets = text === null ? { families: null, problem: null, file: shown } : { ...declaredSheetsOfText(text), file: shown }
   return { plan, brief, sheets }
 }
 
@@ -53,7 +53,7 @@ export function ciSetInMemory(plan: FloorPlan, given: CiGiven = {}): CiSet {
   const firm = given.project?.firmStandards
   const sheets: CiSheets =
     firm === undefined || firm === null
-      ? { sheets: null, problem: null, file: FIRM_FILE }
+      ? { families: null, problem: null, file: FIRM_FILE }
       : { ...(typeof firm === 'string' ? declaredSheetsOfText(firm) : declaredSheets(firm)), file: FIRM_FILE }
   return { plan, brief, sheets }
 }

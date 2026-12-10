@@ -29,7 +29,7 @@ fails. It checks no building code and says nothing of one: that is `grid check`'
 | Openings fit their walls | `opening/out-of-wall`: a door or window runs past its wall's end; `opening/crosses-wall`, `wall/ends-in-opening`: it runs into a wall that meets its wall | |
 | Items clear of the walls | `item/into-wall`: a fixture drawn into a wall's body | |
 | Rooms of the brief in the plan | `brief/room-missing`: a room the brief must have is not drawn, or fewer than it asks for | `brief/room-missing` for a room it should have; `brief/not-read`: the brief beside the plan cannot be read |
-| The sheets the firm lists | `set/sheet-missing`: a sheet the list names that the set cannot hold | `set/sheets-not-read`: the list cannot be read |
+| The sheets the firm lists | `set/sheet-missing`: a family the list names that the set cannot hold | `set/sheets-not-read`: the list cannot be read |
 
 The totals are Grid's own sums: a `set/total-mismatch` is Grid's fault, and its line says to
 report the plan with `grid_report_problem`.
@@ -128,24 +128,22 @@ room's facts is read the same way. Grid's own `area` is the one it measures, ins
 
 ## The firm's sheet list
 
-The firm's `firm-standards.json` may list the sheets of its set under `sheets`, each with its
-number, what it shows and, for a plan, its floor:
+The firm's `firm-standards.json` may keep its construction set under `sheets`, and in it `list`:
+the families the set prints, in the firm's order (the [construction set](construction-set.md)
+reads the same list; [the firm's standards](firm-standards.md) says how to write it):
 
 ```json
 {
-  "sheets": [
-    { "number": "A-000", "title": "Cover", "shows": "cover" },
-    { "number": "A-101", "title": "Ground floor", "shows": "plans", "floor": "ground" },
-    { "number": "A-201", "shows": "elevations" },
-    { "number": "A-301", "shows": "sections" },
-    { "number": "A-601", "shows": "schedules" }
-  ]
+  "version": "1",
+  "sheets": { "list": ["cover", "plans", "elevations", "sections", "schedules"] }
 }
 ```
 
-`shows` is one of `cover`, `site`, `setting-out`, `plans`, `roof`, `elevations`, `sections`,
-`interior-elevations`, `wall-types`, `details`, `structure`, `schedules` and `take-off`. The set
-holds a cover always; a plan of each floor the plan has (named by its id or its name); elevations
-where it has outside walls; sections where it has walls; and schedules where it has rooms, doors or
-windows. Grid draws none of the other families from a plan, so a list that names one fails, with
-why. With no `sheets` in the file, or no file, the set is held to no list.
+`grid sheet` prints the families on the list it draws and leaves the others out without a word;
+`grid ci` says so. A family on the list fails, `set/sheet-missing`, when Grid draws no sheet of it
+from a plan (it draws the cover, plans, elevations, sections and schedules), or when the
+plan holds nothing it shows: walls or rooms for the plans, an outside wall for the elevations, a
+wall for the sections, rooms, doors or windows for the schedules. A list Grid refuses (a family
+it does not know, one named twice) warns, `set/sheets-not-read`, with why, and the set is held to
+no list. With no `list`, no `sheets` or no file, the set prints every family Grid draws and is
+held to no list.

@@ -6,7 +6,7 @@
   that states an area its walls do not enclose, totals that do not add up, a door or window type
   the schedule cannot list, a take-off that leaves a wall out, a room that is not closed, an
   opening that does not fit its wall, an item drawn into a wall, a room the brief asks for that
-  the plan does not draw, or a sheet the firm's sheet list names that the set does not hold. Each
+  the plan does not draw, or a family the firm's sheet list (`sheets.list`) names that the set does not hold. Each
   line says the figure that would fit ("2.28 m fits", "move 0.03 m"); the last line is `ci: pass`
   or `ci: fail (n)`, and the command exits 3 when anything fails. It checks no building code
   (QAR-22).
@@ -41,7 +41,7 @@
 | `set/count-mismatch` | {thing} holds {held} {what}, but the schedule counts {counted} | each one the plan holds in the schedule |
 | `set/type-unused` | {thing} is in the plan's types, but no {part} names it | each type in the plan's types named by a part |
 | `set/takeoff-mismatch` | {thing}: the take-off gives {takenOff} of {kind} wall, but the plan's {kind} walls are {drawn} long | the take-off's wall the same length as the plan's, kind by kind, to {within} |
-| `set/sheet-missing` | {thing} names sheet {number}{title}, {family}, which the set does not hold | every sheet the firm's sheet list names in the set |
-| `set/sheets-not-read` | {thing} in {file} could not be read, so the set was not checked against it | a list of sheets, each with its number and what it shows |
+| `set/sheet-missing` | {thing} lists {family}, which the set does not hold | every family the firm's sheet list names held by the set |
+| `set/sheets-not-read` | {thing} in {file} could not be read, so the set was not checked against it | a sheet list Grid reads: the set's families, each named once |
 | `brief/room-missing` | {thing} asks for {room}, which the plan does not draw | every room the brief asks for drawn in the plan |
 | `brief/not-read` | {thing} in {file} could not be read, so the rooms it asks for were not checked | a brief Grid reads |

@@ -13,7 +13,7 @@ import type { Brief } from '../brief/brief'
 import { planAreas, type PlanAreas } from '../quantities/areas'
 import { surveyPlan, type Survey } from '../quantities/survey'
 import type { CiFinding } from './finding'
-import type { DeclaredSheet } from './sheets'
+import type { SetFamilyName } from '../sheet/set/names'
 
 /** The brief as read: null when there is none; `problem` says why one there could not be read. */
 export interface CiBrief {
@@ -23,9 +23,9 @@ export interface CiBrief {
   readonly problem: string | null
 }
 
-/** The firm's sheet list as read: null when the firm declares none. */
+/** The firm's sheet list as read: the families it lists, null when the firm lists none. */
 export interface CiSheets {
-  readonly sheets: readonly DeclaredSheet[] | null
+  readonly families: readonly SetFamilyName[] | null
   /** The firm's file, as the project names it, or its name in memory. */
   readonly file: string
   readonly problem: string | null

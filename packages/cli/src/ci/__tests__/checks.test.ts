@@ -267,28 +267,33 @@ describe('rooms of the brief in the plan', () => {
 })
 
 describe('the sheets the firm lists', () => {
-  const firm = (sheets: unknown) => ({ project: { firmStandards: { sheets } } })
+  const firm = (list: unknown) => ({ project: { firmStandards: { version: '1', sheets: { template: 'us', list } } } })
 
-  it('passes a list of the sheets the plan makes', () => {
-    const sheets = [
-      { number: 'A-000', shows: 'cover' },
-      { number: 'A-101', title: 'Ground floor plan', shows: 'plans', floor: 'ground' },
-      { number: 'A-201', shows: 'elevations' },
-      { number: 'A-301', shows: 'sections' },
-      { number: 'A-601', shows: 'schedules' },
-    ]
-    expect(ci(flat(), firm(sheets)).pass).toBe(true)
+  it('passes a list of the families the set makes of the plan', () => {
+    expect(ci(flat(), firm(['cover', 'plans', 'elevations', 'sections', 'schedules'])).pass).toBe(true)
+    // No list: the set prints every family Grid draws, and is held to none.
+    expect(ci(flat(), { project: { firmStandards: { version: '1', sheets: { template: 'us' } } } }).pass).toBe(true)
   })
 
-  it('fails a sheet of a floor the plan does not have', () => {
-    const result = ci(flat(), firm([{ number: 'A-102', shows: 'plans', floor: 'third' }]))
+  it('fails a family Grid draws no sheet of, which the set would leave out', () => {
+    const result = ci(flat(), firm(['cover', 'plans', 'details']))
+    expect(codes(result)).toEqual(['set/sheet-missing'])
     const [f] = only(result, 'set/sheet-missing')
     expect(f!['severity']).toBe('fail')
-    expect(String(f!['found'])).toMatch(/^sheet "A-102", /)
+    expect(f!['line']).toBe('fail set/sheet-missing The firm\'s sheet list: the details: Grid draws no sheet of this kind from a plan; a sheet of the details in the set')
   })
 
-  it('warns of a sheet list it cannot read', () => {
-    const result = ci(flat(), firm([{ number: 'A-101', shows: 'floor plans' }]))
+  it('fails a family the plan holds nothing for: elevations of a plan with no outside wall', () => {
+    const inside = edit(flat(), (plan) => {
+      for (const w of plan.walls) w.kind = 'interior'
+    })
+    const [f] = only(ci(inside, firm(['plans', 'elevations'])), 'set/sheet-missing')
+    expect(f!['found']).toBe('the elevations: the plan holds nothing it shows')
+  })
+
+  it('warns of a sheet list it cannot read, as the construction set refuses it', () => {
+    const result = ci(flat(), firm(['cover', 'floor plans']))
     expect([result.pass, codes(result)]).toEqual([true, ['set/sheets-not-read']])
+    expect(String(result.findings[0]!['found'])).toContain('sheets.list')
   })
 })

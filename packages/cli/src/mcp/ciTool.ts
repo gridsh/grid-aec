@@ -40,7 +40,7 @@ export const ciTool: GridTool = {
     findings: { ...listSchema(FINDING_SCHEMA), description: 'Each finding, the ones that fail first.' },
     checks: { ...listSchema(STRING), description: 'The checks that ran, by name, in order.' },
     brief: { ...NULLABLE_STRING, description: 'The brief file read beside the plan, relative to the project; null when there is none.' },
-    sheets: { ...NULLABLE_STRING, description: 'The firm\'s file whose sheet list the set was held to, relative to the project; null when it declares none.' },
+    sheets: { ...NULLABLE_STRING, description: 'The firm\'s file whose sheet list (sheets.list) the set was held to, relative to the project; null when it lists none.' },
   }),
   run(args, context) {
     const { loaded, project, file } = readPlan(context, args['plan'])
@@ -56,7 +56,7 @@ export const ciTool: GridTool = {
         findings: result.findings.map(findingData),
         checks: [...result.checks],
         brief: set.brief.brief === null && set.brief.problem === null ? null : set.brief.file,
-        sheets: set.sheets.sheets === null && set.sheets.problem === null ? null : set.sheets.file,
+        sheets: set.sheets.families === null && set.sheets.problem === null ? null : set.sheets.file,
       },
     }
   },

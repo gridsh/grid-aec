@@ -29,7 +29,7 @@ function stated(): FloorPlan {
 }
 
 const brief = { version: '1', rooms: [{ name: 'Study', level: 'must', source: 'given', quote: 'a study' }] }
-const firm = { sheets: [{ number: 'A-101', shows: 'plans' }, { number: 'A-501', shows: 'details' }] }
+const firm = { version: '1', sheets: { list: ['cover', 'plans', 'details'] } }
 
 function project(files: Record<string, string | object>): string {
   const dir = mkdtempSync(join(tmpdir(), 'grid-ci-'))
