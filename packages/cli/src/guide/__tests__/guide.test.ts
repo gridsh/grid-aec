@@ -13,12 +13,17 @@ import { compileRoomsText } from '@ongrid/floorplan/rooms'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { indexPlan, roomArea } from '@ongrid/floorplan/geometry'
 import { validatePlan } from '@ongrid/floorplan/geometry/validate'
-import { agentGuide, quickStart, SMALLEST_PLAN_FILE, SMALLEST_ROOMS } from '../guide'
+import { agentGuide, GUIDE_SCRIPT, quickStart, roomUsesPage, SMALLEST_PLAN_FILE, SMALLEST_ROOMS } from '../guide'
 
 const repo = resolve(__dirname, '../../../../..')
 const page = join(repo, 'docs', 'agent-guide.md')
 
-if (process.env['GRID_WRITE_GUIDE'] === '1') writeFileSync(page, agentGuide())
+const usesPage = join(repo, 'docs', 'room-uses.md')
+
+if (process.env['GRID_WRITE_GUIDE'] === '1') {
+  writeFileSync(page, agentGuide())
+  writeFileSync(usesPage, roomUsesPage())
+}
 
 /** The fenced blocks of a markdown text tagged `tag`. */
 function blocks(markdown: string, tag: string): string[] {
@@ -29,20 +34,40 @@ describe('the guide for agents', () => {
   it('says a word that is not a use is refused by rooms text, with the uses the writer lists', () => {
     const refused = compileRoomsText('room k "Kennel" kennel 3 x 3').problems[0]
     expect(refused?.code).toBe('rooms/unknown-use')
-    const guide = agentGuide()
-    expect(guide).toContain('Rooms text, the way to write a plan, refuses it on its line, lists the uses it takes and writes nothing')
+    expect(agentGuide()).toContain('A word that is not a use is refused on its line, with the uses Grid takes listed')
+    const guide = roomUsesPage()
+    expect(guide).toContain('Rooms text refuses it on its line, lists the uses it takes and writes nothing')
     const listed = /Use one of: ([^;]+);/.exec(refused?.message ?? '')?.[1]?.split(', ') ?? []
     expect(listed.length).toBeGreaterThan(20)
     for (const use of listed) expect(guide, use).toContain('| `' + use + '` |')
   })
 
-  it('is docs/agent-guide.md, word for word', () => {
+  it('is docs/agent-guide.md, word for word, and its uses page is docs/room-uses.md', () => {
     expect(readFileSync(page, 'utf8'), 'write it again: GRID_WRITE_GUIDE=1 npx vitest run packages/cli/src/guide').toBe(agentGuide())
+    expect(readFileSync(usesPage, 'utf8'), 'write it again: GRID_WRITE_GUIDE=1 npx vitest run packages/cli/src/guide').toBe(roomUsesPage())
+  })
+
+  it('is one page: at most 160 lines, opening with a script that imports grid-aec and links from-code.md and library.md in its first 30 lines (CMD-145)', () => {
+    const lines = agentGuide().split('\n')
+    expect(lines.length).toBeLessThanOrEqual(160)
+    const first = lines.slice(0, 30).join('\n')
+    expect(first).toContain('import')
+    expect(first).toContain('grid-aec')
+    expect(first).toContain('](from-code.md')
+    expect(first).toContain('](library.md')
+    expect(blocks(agentGuide(), 'js')).toEqual([GUIDE_SCRIPT.join('\n')])
+  })
+
+  it('tells the model to take the plot\'s location from the brief or ask once, to suggest the template, units and sheets only, with ISO and metric by default (CMD-145)', () => {
+    const guide = agentGuide().replace(/\s+/g, ' ')
+    expect(guide).toContain('Take the plot\'s location (a country, or a town) from the brief, or ask the person once when the brief has none')
+    expect(guide).toContain('Use it only to suggest the drawing template (ISO or US), the display units and the list of sheets')
+    expect(guide).toContain('With no answer, take ISO and metric. The location switches no rule')
   })
 
   it('writes a plan from every rooms text it gives, with no drawing problem', () => {
     const texts = blocks(agentGuide(), 'rooms')
-    expect(texts.length).toBeGreaterThanOrEqual(8)
+    expect(texts.length).toBeGreaterThanOrEqual(5)
     for (const text of texts) {
       const result = compileRoomsText(text)
       expect(result.problems, text).toEqual([])
@@ -51,8 +76,7 @@ describe('the guide for agents', () => {
     }
   })
 
-  it('reads its plan file by hand: one room of 4.0 by 3.0 inside, as it says, with no drawing problem', () => {
-    expect(blocks(agentGuide(), 'json')).toEqual([SMALLEST_PLAN_FILE])
+  it('reads the smallest plan file by hand: one room of 4.0 by 3.0 inside, with no drawing problem', () => {
     const plan = parseFloorPlan(JSON.parse(SMALLEST_PLAN_FILE))
     expect(validatePlan(plan).issues).toEqual([])
     expect(roomArea(plan.rooms[0]!, indexPlan(plan))).toBeCloseTo(12, 6)
