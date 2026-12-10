@@ -8696,6 +8696,7 @@ export const es: Messages = {
   'ci.fits.trace': 'los nombres del plano y las palabras del estudio, sin id ni nombre del programa',
   'ci.found.bytesDiffer': 'dos versiones del mismo plano se separan en el byte {at}, de {first} y {second} bytes',
   'ci.fits.bytesDiffer': 'los mismos bytes en cada versión',
+  'ci.warnsMore': '… y {count} más de {code}: los hallazgos de grid ci --json y de grid_ci los dan todos.',
   'line.sheet/tag-unscheduled.says': '{label}: dibujada en una hoja, pero en ninguna fila de su cuadro',
   'line.sheet/tag-unscheduled.found': 'dibujada, no en el cuadro',
   'line.sheet/tag-unscheduled.needed': 'cada etiqueta que dibuja una hoja en una fila de su cuadro',

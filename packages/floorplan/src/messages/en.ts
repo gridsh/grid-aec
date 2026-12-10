@@ -8762,6 +8762,7 @@ export const en = {
   'ci.fits.trace': 'the plan\'s names and the firm\'s words, with no id or software name',
   'ci.found.bytesDiffer': 'two builds of the same plan part at byte {at}, of {first} and {second} bytes',
   'ci.fits.bytesDiffer': 'the same bytes from every build',
+  'ci.warnsMore': '… and {count} more {code}: the findings of grid ci --json and of grid_ci list every one.',
   'line.sheet/tag-unscheduled.says': '{label}: drawn on a sheet, but in no row of its schedule',
   'line.sheet/tag-unscheduled.found': 'drawn, not scheduled',
   'line.sheet/tag-unscheduled.needed': 'every tag a sheet draws in a row of its schedule',

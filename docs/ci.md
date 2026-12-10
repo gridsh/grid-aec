@@ -72,6 +72,9 @@ ci: fail (4)
 ```
 
 The last line is `ci: pass` when nothing fails, or `ci: fail (n)` with how many findings fail.
+Every finding that fails has its line. A code that warns more than three times gives its first
+three lines and one counting the rest (`… and 21 more sheet/text-over-line`); the findings of
+`--json` and of `grid_ci`'s data hold every one.
 Lengths and areas are in the plan's display (how its person reads lengths), else metres. A door
 or window that is wider than the clear stretch it stands on is told the stretch's length; one
 that fits the stretch but stands off it is told the offsets that keep it on it ("an offset from

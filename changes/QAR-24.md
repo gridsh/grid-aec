@@ -14,6 +14,8 @@
 - A text printed over a line, a filled shape or another text warns, naming the sheet, the text
   and the move that clears it: "move it 1.2 mm up". A text printed less than 2.5 mm high warns
   with its height: "2.0 mm, 2.5 mm needed". `--fail-on warn` fails on them (QAR-24).
+- A code that warns more than three times gives its first three lines and one line counting the
+  rest; `grid ci --json` lists every one (QAR-24).
 - `grid ci --repeat` also builds the construction set's PDF, the DXF, the IFC and the SVG twice
   from the plan at one time stamp, and fails on a file whose two builds differ (QAR-24).
 
@@ -25,6 +27,9 @@
   read", with the `sheet/` codes below. A sheet finding's `where` is the sheet, as `sheet:A-03`;
   a tag's is the part's id. `ciPlan` and the check after every change build no set: their `checks`
   do not list these, and their findings are as before.
+- The answer's text gives at most three warnings of one code, then "… and n more <code>"; the
+  data's `findings` hold every one, and `fails`, `warns` and the last line count them all. The
+  same holds for `ciPlan`'s text.
 - `sheet/text-over-line` and `sheet/text-small` warn; the other sheet codes fail. When the set
   cannot be made (no canvas, a words file or sheet settings refused) `sheet/not-built` warns and
   the sheets are not checked.

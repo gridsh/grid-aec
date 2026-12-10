@@ -16,7 +16,7 @@ import { constructionOf } from '../construction'
 import type { CiConstruction, CiSheet } from '../context'
 import { ciSetInMemory } from '../read'
 import { firstDifference, repeatFindingsOf } from '../repeat'
-import { runCi, type CiResult } from '../run'
+import { ciLines, runCi, type CiResult } from '../run'
 
 /**
  * QAR-24: grid ci's checks of the construction set's sheets, each on a page whose answer is worked
@@ -204,6 +204,23 @@ describe('the sheet checks in grid ci', () => {
       'warn sheet/not-built The construction set: not made: no canvas here; a set grid sheet can make, for its sheets to be checked',
     ])
     expect(unmade.pass).toBe(true)
+  })
+
+  it('gives three warnings of one code in the answer\'s lines and counts the rest, with every one in the findings', () => {
+    // Five sheets, each with the note 1.2 mm too low over its wall line: five warnings of one code.
+    const five = ['A-01', 'A-02', 'A-03', 'A-04', 'A-05'].map((number) => sheet([wallLine(), note(90, 100.5, 2.5)], { number }))
+    const result = ci(five)
+    expect([result.warns, lines(result, 'sheet/text-over-line').length]).toEqual([5, 5])
+    const over = (number: string): string => `warn sheet/text-over-line Sheet ${number} "Ground floor plan": the text "Note" is over a wall's line; move it 1.2 mm up, clear of every line and text`
+    expect(ciLines(result)).toEqual([
+      over('A-01'),
+      over('A-02'),
+      over('A-03'),
+      '… and 2 more sheet/text-over-line: the findings of grid ci --json and of grid_ci list every one.',
+      'ci: pass',
+    ])
+    // Three are given whole, with no line counting none.
+    expect(ciLines(ci(five.slice(0, 3)))).toEqual([over('A-01'), over('A-02'), over('A-03'), 'ci: pass'])
   })
 })
 
