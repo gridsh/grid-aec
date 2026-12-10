@@ -13,9 +13,9 @@
  *
  * Pure: no DOM, no React.
  */
-import type { CompassPoint, DrawingMarks, ScheduleMark, SetOutMark, Vec2 } from '@ongrid/floorplan/geometry'
+import type { CompassPoint, DrawingMarks, InteriorMark, LevelMark, ScheduleMark, SetOutMark, Vec2 } from '@ongrid/floorplan/geometry'
 import { levelText } from '@ongrid/floorplan/geometry'
-import { dimensionText, estimateTextWidth, overlaps, type Box } from '../canvas2d/labelPlacement'
+import { dimensionText, estimateTextWidth, labelTextBottom, overlaps, type Box, type LabelKept, type PlacedLabel } from '../canvas2d/labelPlacement'
 import type { Look } from './look'
 import { TEXT_PX, lengthText, lineMetres } from './look'
 import type { Attrs, SvgNode } from './svgNode'
@@ -149,14 +149,7 @@ export function drawingMarkNodes(marks: DrawingMarks, look: Look, mpp: number, p
   }
 
   const level: Attrs = { fill: look.colors.labelSoft, 'font-family': look.colors.font, 'font-size': TEXT_PX.dimension }
-  for (const mark of marks.levels) {
-    nodes.push(
-      el('g', { 'data-part': 'level-mark', 'data-id': mark.room, 'data-level': n(mark.level), 'data-stated': String(mark.stated), transform: pixelGroup(mark.at, mpp) }, [
-        el('path', { d: `M-22,${LEVEL_DY_PX - 8}L-14,${LEVEL_DY_PX - 8}L-18,${LEVEL_DY_PX - 2}Z`, fill: look.colors.labelSoft }),
-        el('text', { x: -10, y: LEVEL_DY_PX, ...level }, [levelText(mark.level)])
-      ])
-    )
-  }
+  for (const mark of marks.levels) nodes.push(levelMarkNode(mark, mark.at, LEVEL_DY_PX, look, mpp))
 
   // ARE-90: a spot level on the site: a small cross at its point, its level beside it.
   for (const spot of marks.spots ?? []) {
@@ -183,13 +176,7 @@ export function drawingMarkNodes(marks: DrawingMarks, look: Look, mpp: number, p
   // SHT-72: under the room's name and level, kept inside the room where it is deep enough.
   for (const mark of marks.interiors ?? []) {
     const dy = Math.max(INTERIOR_MIN_DY_PX, Math.min(INTERIOR_DY_PX, mark.below / mpp - INTERIOR_REACH_PX))
-    nodes.push(
-      el('g', { 'data-part': 'interior-mark', 'data-id': mark.room, transform: pixelGroup({ x: mark.at.x, y: mark.at.y - dy * mpp }, mpp) }, [
-        ...mark.views.map((view) => el('path', { d: arrow(view.look, INTERIOR_DISC_PX - 1, INTERIOR_ARROW_PX, 4), fill: ink })),
-        el('circle', { r: INTERIOR_DISC_PX, fill: look.colors.paper, stroke: ink, 'stroke-width': n(lines.width('mark') / mpp) }),
-        ...mark.views.map((view) => el('text', { 'data-part': 'interior-mark-view', x: n(view.look.x * INTERIOR_NUMBER_PX), y: n(-view.look.y * INTERIOR_NUMBER_PX + 3), ...name, 'font-size': TEXT_PX.dimension }, [view.label]))
-      ])
-    )
+    nodes.push(interiorMarkNode(mark, { x: mark.at.x, y: mark.at.y - dy * mpp }, look, mpp, paperScale))
   }
 
   if (marks.access !== null) nodes.push(...accessMarkNodes(marks.access, look, mpp, lines))
@@ -197,6 +184,104 @@ export function drawingMarkNodes(marks: DrawingMarks, look: Look, mpp: number, p
 
   // ARE-15's schedule marks are drawn by the scene, over the room labels where it placed them
   // (`scheduleMarkNodes`).
+  return nodes
+}
+
+/** A room's level: a small triangle and the level from ±0.000, its words' baseline `dy` pixels under `at` and starting `x` pixels across, turned with a label turned `angle` degrees. */
+function levelMarkNode(mark: LevelMark, at: Vec2, dy: number, look: Look, mpp: number, x = -10, angle = 0): SvgNode {
+  const level: Attrs = { fill: look.colors.labelSoft, 'font-family': look.colors.font, 'font-size': TEXT_PX.dimension }
+  const transform = `${pixelGroup(at, mpp)}${angle === 0 ? '' : ` rotate(${n(-angle)})`}`
+  return el('g', { 'data-part': 'level-mark', 'data-id': mark.room, 'data-level': n(mark.level), 'data-stated': String(mark.stated), transform }, [
+    el('path', { d: `M${n(x - 12)},${n(dy - 8)}L${n(x - 4)},${n(dy - 8)}L${n(x - 8)},${n(dy - 2)}Z`, fill: look.colors.labelSoft }),
+    el('text', { x: n(x), y: n(dy), ...level }, [levelText(mark.level)])
+  ])
+}
+
+/** SHT-72: an interior elevation mark: a disc with an arrow at each wall drawn and that view's number beyond it, centred on `at`. */
+function interiorMarkNode(mark: InteriorMark, at: Vec2, look: Look, mpp: number, paperScale: number | undefined): SvgNode {
+  const lines = lineMetres(look, mpp, paperScale)
+  const ink = look.ink
+  const name: Attrs = { 'text-anchor': 'middle', fill: look.colors.label, 'font-family': look.colors.font, 'font-size': TEXT_PX.dimension, 'font-weight': 'bold' }
+  return el('g', { 'data-part': 'interior-mark', 'data-id': mark.room, transform: pixelGroup(at, mpp) }, [
+    ...mark.views.map((view) => el('path', { d: arrow(view.look, INTERIOR_DISC_PX - 1, INTERIOR_ARROW_PX, 4), fill: ink })),
+    el('circle', { r: INTERIOR_DISC_PX, fill: look.colors.paper, stroke: ink, 'stroke-width': n(lines.width('mark') / mpp) }),
+    ...mark.views.map((view) => el('text', { 'data-part': 'interior-mark-view', x: n(view.look.x * INTERIOR_NUMBER_PX), y: n(-view.look.y * INTERIOR_NUMBER_PX + 3), ...name }, [view.label]))
+  ])
+}
+
+/**
+ * SHT-68: under a placed label, in pixels: the level's baseline under the label's text, the depth
+ * the level's line takes, and how far an interior mark's numbers reach from its middle.
+ */
+const PLACED_LEVEL_DY_PX = TEXT_PX.dimension + 2
+const LEVEL_LINE_PX = PLACED_LEVEL_DY_PX + 5
+const INTERIOR_HALF_PX = INTERIOR_NUMBER_PX + 6
+/** SHT-68: the triangle before a level's words and the gap after it, in pixels. */
+const LEVEL_SIGN_PX = 12
+
+/** SHT-68: how wide a room's level is drawn, its triangle and its words, in pixels. */
+function levelWidth(mark: LevelMark): number {
+  return LEVEL_SIGN_PX + estimateTextWidth(levelText(mark.level), TEXT_PX.dimension)
+}
+
+/**
+ * SHT-68: the room a room's label keeps by its text, in pixels: over it for its schedule mark
+ * (`scheduleMarkNodes`, its tag's top `ROOM_MARK_DY_PX` and half a tag over the label's baseline,
+ * less the name's own height `nameTop`), under it for its level and its interior elevation mark
+ * (`roomMarkNodes`); none when it has none of them.
+ */
+export function roomMarksKept(nameTop: number, schedule: ScheduleMark | undefined, level: LevelMark | undefined, interior: InteriorMark | undefined): LabelKept | undefined {
+  if (schedule === undefined && level === undefined && interior === undefined) return undefined
+  return {
+    above: schedule === undefined ? 0 : Math.max(0, ROOM_MARK_DY_PX + TAG_HEIGHT_PX / 2 - nameTop),
+    below: (level === undefined ? 0 : LEVEL_LINE_PX) + (interior === undefined ? 0 : 2 * INTERIOR_HALF_PX),
+    width: Math.max(
+      schedule === undefined ? 0 : estimateTextWidth(schedule.mark, TEXT_PX.note) + TAG_PAD_PX,
+      level === undefined ? 0 : levelWidth(level),
+      interior === undefined ? 0 : 2 * INTERIOR_HALF_PX
+    )
+  }
+}
+
+/**
+ * SHT-68: each room's level and SHT-72's interior elevation mark under the room's label where the
+ * scene placed it (`placed`, by room): the level centred just under the label's text and turned
+ * with it, the interior mark under the level, upright, its arrows to the walls it draws. The label
+ * kept room for both where it could (`roomMarksBelow`). A room whose label was not placed keeps
+ * them under its label point, as `drawingMarkNodes` draws them.
+ */
+export function roomMarkNodes(
+  levels: readonly LevelMark[],
+  interiors: readonly InteriorMark[],
+  placed: ReadonlyMap<string, PlacedLabel>,
+  look: Look,
+  mpp: number,
+  paperScale?: number
+): SvgNode[] {
+  const nodes: SvgNode[] = []
+  const levelled = new Set<string>()
+  for (const mark of levels) {
+    const label = placed.get(mark.room)
+    if (label === undefined) {
+      nodes.push(levelMarkNode(mark, mark.at, LEVEL_DY_PX, look, mpp))
+      continue
+    }
+    levelled.add(mark.room)
+    const x = -levelWidth(mark) / 2 + LEVEL_SIGN_PX
+    nodes.push(levelMarkNode(mark, label.at, labelTextBottom(label.form) + PLACED_LEVEL_DY_PX, look, mpp, x, label.form.angle))
+  }
+  for (const mark of interiors) {
+    const label = placed.get(mark.room)
+    if (label === undefined) {
+      const dy = Math.max(INTERIOR_MIN_DY_PX, Math.min(INTERIOR_DY_PX, mark.below / mpp - INTERIOR_REACH_PX))
+      nodes.push(interiorMarkNode(mark, { x: mark.at.x, y: mark.at.y - dy * mpp }, look, mpp, paperScale))
+      continue
+    }
+    // Straight down the label's own lines, past its text and its level.
+    const down = labelTextBottom(label.form) + (levelled.has(mark.room) ? LEVEL_LINE_PX : 0) + INTERIOR_HALF_PX
+    const angle = (label.form.angle * Math.PI) / 180
+    nodes.push(interiorMarkNode(mark, { x: label.at.x + Math.sin(angle) * down * mpp, y: label.at.y - Math.cos(angle) * down * mpp }, look, mpp, paperScale))
+  }
   return nodes
 }
 
