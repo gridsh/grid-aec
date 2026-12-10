@@ -68,3 +68,27 @@ describe('grid_help (CMD-52)', () => {
     expect(reply.text).not.toContain('grid_mesure')
   })
 })
+
+describe('grid_help with a topic, as data (CMD-145)', () => {
+  it('gives the page, its section and its sections in the data, the text in the answer', async () => {
+    const reply = await help({ topic: 'areas#free-floor' })
+    expect(reply.isError, reply.text).toBe(false)
+    const topic = reply.data['topic'] as { page: string; title: string; section: string | null; sections: { anchor: string; title: string }[] }
+    expect(topic.page).toBe('areas')
+    expect(topic.title).toBe('Measuring areas')
+    expect(topic.section).toBe('free-floor')
+    expect(topic.sections.map((one) => one.anchor)).toContain('free-floor')
+    expect(reply.text).toContain('## Free floor')
+    expect(reply.text).not.toContain('## Lettable area')
+  })
+
+  it('gives a page from its start with no section, and lists every topic with no tool', async () => {
+    const page = await help({ topic: 'areas' })
+    expect((page.data['topic'] as { section: string | null }).section).toBeNull()
+    const all = await help({})
+    const topics = (all.data['topics'] as { name: string }[]).map((one) => one.name)
+    expect(topics[0]).toBe('guide')
+    expect(topics).toContain('construction-set')
+    expect(topics).toContain('ci')
+  })
+})

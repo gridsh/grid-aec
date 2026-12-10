@@ -22,7 +22,7 @@ import type { OpeningChange, Patch, RoomChange } from './edits'
 import { idHolder } from './holder'
 import { ccwBoundary, freshId, pieceIds, usedIds } from './merge'
 import { checkOutdoor, RAILING_THICKNESS } from './addRoom'
-import { designWarning, EditRefused, LEAST_ROOM_SIDE, warned, type DesignWarning, type EditRefusalCode } from './refused'
+import { designWarning, EditRefused, leastRoomSide, warned, type DesignWarning, type EditRefusalCode } from './refused'
 import { r3 } from './seat'
 
 type Pair = [number, number]
@@ -419,7 +419,7 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   // WRT-123: a room with no inside cannot exist; a narrow or shallow one is the person's choice, made and warned.
   const warnings: DesignWarning[] = []
   if (width - tn <= tolerance('noLength')) refuse('edit.curveRoom.refused.narrow', { width: m2(width), thickness: m2(tn) }, 'edit/no-inside')
-  if (width - tn < LEAST_ROOM_SIDE - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.curveNarrow', { room: name(request.name), width: m2(width - tn), least: m2(LEAST_ROOM_SIDE) }))
+  if (width - tn < leastRoomSide() - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.curveNarrow', { room: name(request.name), width: m2(width - tn), least: m2(leastRoomSide()) }))
   const sLo = Math.max(0, lo)
   const sHi = Math.min(curve.length, hi)
   // The new room lies on the centre's side when the host is on the other.
@@ -428,7 +428,7 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   const far = request.size === 'centre' ? request.depth : tw / 2 + request.depth + tn / 2
   const inside = request.size === 'centre' ? request.depth - tw / 2 - tn / 2 : request.depth
   if (inside <= tolerance('noLength')) refuse('edit.curveRoom.refused.shallow', { depth: m2(request.depth) }, 'edit/no-inside')
-  if (inside < LEAST_ROOM_SIDE - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.curveShallow', { room: name(request.name), depth: m2(inside), least: m2(LEAST_ROOM_SIDE) }))
+  if (inside < leastRoomSide() - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.curveShallow', { room: name(request.name), depth: m2(inside), least: m2(leastRoomSide()) }))
   const radius = curve.radius + (towardCentre ? -far : far)
   if (radius <= tn) refuse('edit.curveRoom.refused.tooDeep', { wall: name(wall.id), depth: m2(request.depth), radius: m2(curve.radius), fits: m2(Math.max(0, (request.size === 'centre' ? curve.radius - tn : curve.radius - tw / 2 - tn / 2 - tn))) }, 'edit/curve-radius')
 

@@ -377,6 +377,7 @@ is not asked whether it was typed in feet.
 | `homeRoomNarrowest` | limit | 1.8 m | Grid's own size, not a code figure: a bedroom, living room or dining room of a home whose widest circle is narrower is asked about (ARE-72) |
 | `homeWetRoomSmallest` | limit | 0.8 m² | Grid's own size, not a code figure: a kitchen, bathroom or toilet of a home with less net floor is asked about (ARE-72) |
 | `homeWetRoomNarrowest` | limit | 0.6 m | Grid's own size, not a code figure: a kitchen, bathroom or toilet of a home whose widest circle is narrower is asked about (ARE-72) |
+| `roomLeastSide` | limit | 0.5 m | Grid's own size, not a code figure: the least a room is inside, across either way, that an edit makes without a warning; a narrower one is made as asked and warned `edit/room-narrow` (WRT-123) |
 | `typicalHeightLowest` | limit | 1.8 m | The units question: the typical wall height of a building, from this… |
 | `typicalHeightHighest` | limit | 6 m (30 in a hall) | …to this |
 | `typicalThicknessLowest` | limit | 0.08 m | The typical wall thickness that agrees with a unit, from this… |

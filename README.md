@@ -140,8 +140,11 @@ Each page answers one kind of question, so read only the one you need.
 | Set a document's access or small-home figures, with their clauses, against a plan, each not yet checked until a named person checks it | [docs/figure-packs.md](docs/figure-packs.md) |
 | Place a fixture, furniture or a typical room by name; keep an office's own library; add a kind of thing | [docs/library.md](docs/library.md) |
 | Know what an area figure means: net, gross internal and gross external, and which comes first where; the room schedule and the door and window schedule | [docs/areas.md](docs/areas.md) |
+| Make the construction set: numbered sheets, ISO and US templates, settings in the plan | [docs/construction-set.md](docs/construction-set.md) |
 | Open a GLB or OBJ in a game engine, a renderer or a headset: its axes, units, node and object names, materials, normals and UVs, and leaving the roofs out | [docs/3d-files.md](docs/3d-files.md) |
 | Read the plan's geometry as data (GeoJSON or JSON): rooms, doors and walls as coordinates in one frame, clear widths, swing areas, glass, door states and keep-out zones | [docs/plan-data.md](docs/plan-data.md) |
+| Check the whole set against itself before a commit or a handover, and the git hook that runs it | [docs/ci.md](docs/ci.md) |
+| Keep a project in git: version, design option, merge, review, issue, blame and undo in git's words; what a commit holds; Grid's history between commits | [docs/git.md](docs/git.md) |
 | Know the figure behind a check, and when Grid asks whether a size is meant | [docs/tolerances.md](docs/tolerances.md) |
 | Read what `grid check` and `grid_check` return: the record and every message code | [docs/result-contract.md](docs/result-contract.md) |
 | Add or change a sentence Grid writes, or add a language: the message files, `--lang`, room uses by language | [docs/languages.md](docs/languages.md) |

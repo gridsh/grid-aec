@@ -179,7 +179,6 @@ async function sidePageOf(loaded: LoadedPlan, planFile: string, checked: SideChe
     scale: say(language, 'sheet.block.scaleOn', { scale: scaleText(scale), paper }),
     date,
     status: say(language, 'sheet.status.draft'),
-    label: say(language, 'label'),
     notes: assumed,
   })
   const tooLarge = (scale: number) => (paper: PaperName): string => english(said('drawing.export.side.tooLarge', { paper, scale: scaleText(scale) }))

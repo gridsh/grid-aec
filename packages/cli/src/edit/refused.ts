@@ -7,6 +7,7 @@
  * and every refusal carries a code of `REFUSAL_CODES` (`refusal/record.ts`): `edit/refused` when
  * it is no more than "not as asked", else the code of what cannot exist (`edit/opening-fit`).
  */
+import { limit } from '@ongrid/floorplan/geometry'
 import { english, name, said as sentence, type MessageKey, type Value } from '@ongrid/floorplan/messages'
 import type { RefusalCodeName } from '../refusal/record'
 import type { Patch } from './edits'
@@ -32,9 +33,12 @@ export function refusedWith(code: EditRefusalCode, key: MessageKey, values?: Rec
 
 /**
  * WRT-123: the least a room is inside, across either way, that Grid draws a room at without a
- * word: a narrower one is made and warned (`edit/room-narrow`). Grid's own size, not a code figure.
+ * word: a narrower one is made and warned (`edit/room-narrow`). Grid's own size, not a code figure,
+ * read from the table of tolerances (`roomLeastSide`) when the edit runs.
  */
-export const LEAST_ROOM_SIDE = 0.5
+export function leastRoomSide(): number {
+  return limit('roomLeastSide')
+}
 
 /** The warning codes of the edits: a design choice made as asked, and worth a look. */
 export const WARNING_CODES = ['edit/room-narrow', 'edit/door-wider-than-room', 'edit/opening-above-wall'] as const

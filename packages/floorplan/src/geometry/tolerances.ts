@@ -3230,6 +3230,15 @@ export const TOLERANCES = {
       'is narrower than this is asked about after the check (ARE-72).',
     basis: own
   },
+  roomLeastSide: {
+    kind: 'limit',
+    value: 0.5,
+    unit: 'm',
+    decides:
+      "Grid's own size, not a code figure. The least a room is inside, across either way, that an edit " +
+      'makes without a warning: a narrower one is made as asked and warned edit/room-narrow (WRT-123).',
+    basis: own
+  },
   typicalHeightLowest: {
     kind: 'limit',
     value: 1.8,
