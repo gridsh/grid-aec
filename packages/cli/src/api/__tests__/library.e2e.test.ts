@@ -97,6 +97,6 @@ if (written.ok) {
     expect(run.status).toBe(0)
     const start = page.indexOf('\n## Importing Grid in Node\n')
     const section = page.slice(start, page.indexOf('\n## ', start + 4))
-    for (const name of ['addOpening', 'addRoom', 'changeOpening', 'checkPlan', 'compileRooms', 'mergeRooms', 'moveParts', 'moveRoomSide', 'planAreas', 'planJsonSchema', 'planToSvg', 'planViewer', 'readPlan', 'renameRoom', 'setFields', 'settingOut', 'splitRoom', 'wallTags']) expect(section).toContain(`\`${name}`)
+    for (const name of ['addOpening', 'addRoom', 'changeOpening', 'checkPlan', 'compileRooms', 'mergeRooms', 'moveParts', 'moveRoomSide', 'planAreas', 'planJsonSchema', 'planToSvg', 'planViewer', 'readPlan', 'renameRoom', 'setFields', 'settingOut', 'splitRoom', 'wallTags', 'wallTakeoff']) expect(section).toContain(`\`${name}`)
   }, 120_000)
 })

@@ -17,6 +17,15 @@ describe('roundedData', () => {
     expect(roundedData({ rooms: [{ area: 15.75 }, { floorArea: 20.295 }] })).toEqual({ rooms: [{ area: 15.75 }, { floorArea: 20.3 }] })
     expect(roundedData({ width: 1.8749999999999982, shift: -1.875 })).toEqual({ width: 1.875, shift: -1.875 })
   })
+  it('rounds the take-off by wall\'s gross, net and face areas to 0.01 m2, and its lengths to the millimetre', () => {
+    const segment = { length: 5.12345, gross: 13.8333, net: 12.00499, faces: [{ length: 4.9876, gross: 13.4667, net: 11.6149 }] }
+    const total = { length: 18.8004, gross: 50.12345, net: 45.6789, faceGross: 100.24691, faceNet: 91.35781 }
+    expect(roundedData({ segments: [segment], byKind: [total] })).toEqual({
+      segments: [{ length: 5.123, gross: 13.83, net: 12, faces: [{ length: 4.988, gross: 13.47, net: 11.61 }] }],
+      byKind: [{ length: 18.8, gross: 50.12, net: 45.68, faceGross: 100.25, faceNet: 91.36 }],
+    })
+  })
+
   it('keeps a length at the millimetre and a wall line\'s net as a length', () => {
     expect(roundedData({ walls: [{ gross: 12.3456789, net: 11.0004999 }], net: 20.12345 })).toEqual({ walls: [{ gross: 12.346, net: 11 }], net: 20.12 })
   })

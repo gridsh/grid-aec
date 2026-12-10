@@ -79,6 +79,7 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `planToSvg(plan, options)` | One floor drawn as SVG, as `grid draw` writes it |
 | `wallTags(plan)` | A tag on every wall segment, `W01a`, as the floor plans print them ([setting out](construction-set.md#setting-out)) |
 | `settingOut(plan, options)` | E and N of the building's corners and every wall segment's ends from a corner of the plot, and each outside wall's distance to the boundary ([setting out](construction-set.md#setting-out)) |
+| `wallTakeoff(plan, options)` | Every wall segment by its tag: its centre line, height, gross and net area, the openings off it by their marks and each face, with the totals by kind and by wall type, as `grid_takeoff by=wall` ([wall by wall](areas.md#wall-by-wall)) |
 | `revisionChanges(earlier, later)` | What changed between two versions of a plan, drawing by drawing, as the construction set's revision clouds mark it: boxes on each floor's plan, each elevation and each section, and the marks of the schedules' changed rows ([revisions](construction-set.md#revisions)) |
 | `planViewer(plan, options)` | The plan as one HTML page to embed, as the [viewer below](#grids-viewer-in-your-own-page) |
 | `planJsonSchema()` | The plan file's structure as a JSON Schema; also the file `grid-aec/plan.schema.json` |
