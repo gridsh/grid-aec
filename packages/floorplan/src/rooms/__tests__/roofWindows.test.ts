@@ -55,9 +55,10 @@ describe('a window whose top follows the roof', () => {
     const plan = written(`${CHALET}window g1 in living west, centred, 4 wide, sill 0, height to roof, fixed\n`)
     const about = validatePlan(plan).issues.filter((i) => i.id === 'g1').map((i) => i.code)
     expect(about).toEqual([])
-    // As high a rectangle is refused: it would stand above its wall.
+    // As high a rectangle would stand above its wall: WRT-123 makes it as tall as the wall and warns.
     const square = compileRoomsText(`${CHALET}window g1 in living west, centred, 4 wide, sill 0, height ${glazing(plan).height}, fixed\n`)
-    expect(square.problems.map((p) => p.code)).toContain('rooms/opening-too-high')
+    expect(square.problems.map((p) => p.code)).toEqual([])
+    expect(square.warnings.map((p) => p.code)).toContain('rooms/opening-too-high')
   })
 
   it('counts its shape\'s area as glass, and the wall\'s hole is that shape', () => {

@@ -139,7 +139,7 @@ export const ja: Partial<Messages> = {
   'sheet.months': '1月 2月 3月 4月 5月 6月 7月 8月 9月 10月 11月 12月',
   'sheet.progress.page': '{total} ページ中 {done} ページ',
   'sheet.continued': '{title}（続き）',
-  'sheet.limits': '計画のデータのみから作図。表示していないもの：{left}。',
+  'sheet.limits': '表示していないもの：{left}。',
   'sheet.limits.furniture': '家具',
   'sheet.limits.stairs': '階段',
   'sheet.limits.structure': '構造',

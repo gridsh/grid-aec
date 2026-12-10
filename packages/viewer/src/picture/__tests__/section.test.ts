@@ -77,7 +77,7 @@ describe('a section in the technical look', () => {
     expect(svg).not.toContain('<pattern')
     const listed = textsOf(svg, 'section-taken').join(' ')
     for (const taken of picture.section.assumed) expect(listed.replace(/\s+/g, ' ')).toContain(taken.words.split(' ').slice(0, 6).join(' '))
-    expect(svg).toContain('Dashed outline: taken by Grid, not stated in the plan')
+    expect(svg).toContain('Dashed outline: assumed, not stated in the plan')
   })
 
   it('marks every floor\'s level, the roof and the ground beside the drawing', () => {
@@ -93,9 +93,9 @@ describe('a section in the technical look', () => {
     expect(textsOf(svg, 'section-room')).toContain('Bedroom 1 2.50 m')
   })
 
-  it('is labelled as a section, with the guidance label', () => {
+  it('is labelled as a section, with no guidance label (SHT-66)', () => {
     expect(svg).toContain('aria-label="Section A–A through 9 rooms, and a key of what to look at"')
-    expect(svg).toContain('General guidance, not your local rules')
+    expect(svg).not.toContain('General guidance, not your local rules')
   })
 })
 

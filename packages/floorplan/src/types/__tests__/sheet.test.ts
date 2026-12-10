@@ -71,7 +71,8 @@ describe('sheet.json (VEW-7)', () => {
   it('the JSON Schema walker throws on a zod type it does not handle, instead of skipping it', () => {
     expect(() => jsonSchemaOf(z.date())).toThrow(/ZodDate is not handled/)
     expect(() => jsonSchemaOf(z.number().multipleOf(2))).toThrow(/multipleOf/)
-    expect(() => jsonSchemaOf(z.object({ a: z.boolean() }).strict())).toThrow(/ZodBoolean/)
+    // SHT-66: a boolean is handled now (the sheet settings' north); a bigint is not.
+    expect(() => jsonSchemaOf(z.object({ a: z.bigint() }).strict())).toThrow(/ZodBigInt/)
     expect(() => jsonSchemaOf(z.object({ a: z.string() }))).toThrow(/strict/)
     expect(() => jsonSchemaOf(z.string().transform((t) => t.trim()))).toThrow(/effect/)
   })

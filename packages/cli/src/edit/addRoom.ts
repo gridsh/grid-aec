@@ -16,14 +16,14 @@
  * Pure: a survey in, a patch out.
  */
 import { add, dot, limit, planHasPhases, scale, signedArea, sub, tolerance, wallAxis, type Vec2 } from '@ongrid/floorplan/geometry'
-import { english, joined, name as idName, num, placeOf, said as sentence } from '@ongrid/floorplan/messages'
+import { english, joined, name as idName, num, placeOf, said as sentence, type Value } from '@ongrid/floorplan/messages'
 import { heightStated, ROOFED_BY_KIND, type OutdoorKind } from '@ongrid/floorplan/types/floorplan'
 import { quoted } from '../fs/projectFiles'
 import type { Survey } from '../quantities/survey'
 import { refuseCurved, type Direction, type OpeningChange, type Patch, type RoomChange } from './edits'
 import { cutWall, freshId, pieceIds, piecesBeside, spanOn, usedIds } from './merge'
 import { idHolder } from './holder'
-import { EditRefused } from './refused'
+import { designWarning, EditRefused, LEAST_ROOM_SIDE, refusedWith, warned, type DesignWarning } from './refused'
 import { COMPASS, r3, roomFaceAlong } from './seat'
 import { facing } from './split'
 
@@ -90,6 +90,8 @@ function postPlaces(low: number, high: number, near: number, far: number): [numb
   ]
 }
 
+const m2 = (value: number): Value => num(value.toFixed(2))
+
 export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const plan = survey.plan
   const used = usedIds(survey)
@@ -98,11 +100,11 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const hostName = quoted(host.facts.name)
   const out = COMPASS[request.side]
   const edges = host.edges.filter((edge) => edge.wall !== null && facing(edge) === request.side)
-  if (edges.length === 0) throw new EditRefused(`${hostName} has no wall on its ${request.side} side.`)
+  if (edges.length === 0) throw new EditRefused(english(sentence('edit.addRoom.sideNoWall', { room: idName(host.facts.name), side: request.side })))
   const hostWalls = [...new Set(edges.map((edge) => edge.wall!))]
-  if (hostWalls.length > 1) throw new EditRefused(`The ${request.side} side of ${hostName} is ${hostWalls.length} walls (${hostWalls.map((w) => quoted(w.id)).join(', ')}); this tool builds against one wall.`)
+  if (hostWalls.length > 1) throw new EditRefused(english(sentence('edit.addRoom.sideManyWalls', { side: request.side, room: idName(host.facts.name), count: hostWalls.length, walls: joined(hostWalls.map((w) => idName(w.id)), 'join.comma') })))
   const wall = hostWalls[0]!
-  if (wall.virtual === true) throw new EditRefused(`The ${request.side} side of ${hostName} is a dividing line, not a wall.`)
+  if (wall.virtual === true) throw new EditRefused(english(sentence('edit.addRoom.sideDividingLine', { side: request.side, room: idName(host.facts.name) })))
   refuseCurved([wall], 'addRoom')
   const axis = wallAxis(wall)
   const span = spanOn(host, wall)!
@@ -115,12 +117,16 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const basis = request.size ?? 'inside'
   const wIn = basis === 'centre' ? request.width - t : request.width
   const dIn = basis === 'centre' ? request.depth - tw / 2 - t / 2 : request.depth
-  if (wIn < 0.5 || dIn < 0.5) throw new EditRefused(`A room ${request.width.toFixed(2)} by ${request.depth.toFixed(2)} m on ${basis === 'centre' ? 'centre lines' : 'inside faces'} is ${wIn.toFixed(2)} by ${dIn.toFixed(2)} m inside with ${t.toFixed(2)} m walls; each side needs at least 0.50 m.`)
+  // WRT-123: a room with no inside cannot exist; a narrow one is the person's choice, made and warned.
+  const sizes = { width: m2(request.width), depth: m2(request.depth), basis: sentence(basis === 'centre' ? 'edit.refused.noInside.centre' : 'edit.refused.noInside.inside'), inWidth: m2(wIn), inDepth: m2(dIn), thickness: m2(t) }
+  if (wIn <= tolerance('noLength') || dIn <= tolerance('noLength')) throw refusedWith('edit/no-inside', 'edit.refused.noInside', sizes)
+  const warnings: DesignWarning[] = []
+  if (Math.min(wIn, dIn) < LEAST_ROOM_SIDE - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.roomNarrow', { room: idName(request.name), width: m2(wIn), depth: m2(dIn), least: m2(LEAST_ROOM_SIDE) }))
 
   // Its inside along the wall, in metres from the wall's start.
   let low: number
   if (request.from !== undefined) {
-    if (Math.abs(dot(axis.dir, COMPASS[request.from])) < 0.3) throw new EditRefused(`The ${request.side} side of ${hostName} runs ${Math.abs(axis.dir.x) > 0.5 ? 'east-west' : 'north-south'}: place the new room from the ${Math.abs(axis.dir.x) > 0.5 ? 'east or west' : 'north or south'}.`)
+    if (Math.abs(dot(axis.dir, COMPASS[request.from])) < 0.3) throw new EditRefused(english(sentence(Math.abs(axis.dir.x) > 0.5 ? 'edit.addRoom.sideRuns.ew' : 'edit.addRoom.sideRuns.ns', { side: request.side, room: idName(host.facts.name) })))
     const face = roomFaceAlong(survey, request.against, wall, request.from, (span.lo + span.hi) / 2)!
     const high = dot(axis.dir, COMPASS[request.from]) > 0
     const d = request.distance ?? 0
@@ -131,12 +137,12 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const high = low + wIn
   const sLow = low - t / 2
   const sHigh = high + t / 2
-  if (sLow < -0.02 || sHigh > axis.length + 0.02) throw new EditRefused(`The new room would reach past the end of wall ${quoted(wall.id)}, which runs ${axis.length.toFixed(2)} m; Grid builds a room along one wall. Make it narrower or move it along.`)
+  if (sLow < -0.02 || sHigh > axis.length + 0.02) throw new EditRefused(english(sentence('edit.addRoom.pastWallEnd', { wall: idName(wall.id), length: m2(axis.length) })))
   // Nothing may stand on the other face of the stretch it covers.
   for (const other of survey.rooms) {
     if (other.facts.id === request.against) continue
     const s = spanOn(other, wall)
-    if (s && s.sign !== span.sign && Math.min(s.hi, high) - Math.max(s.lo, low) > 0.02) throw new EditRefused(`${quoted(other.facts.name)} is already on the other side of that wall there; a new room can only go where it faces outside.`)
+    if (s && s.sign !== span.sign && Math.min(s.hi, high) - Math.max(s.lo, low) > 0.02) throw new EditRefused(english(sentence('edit.addRoom.otherSideTaken', { room: idName(other.facts.name) })))
   }
 
   // Cut the wall where the new side walls meet it: what lies between has a room on both faces now.
@@ -210,13 +216,13 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const removeOpenings = new Set<string>()
   const inWay = plan.openings.filter((o) => o.wall === wall.id && o.offset + o.width > sLow - t / 2 + tolerance('joint') && o.offset < sHigh + t / 2 - tolerance('joint'))
   if (inWay.length > 0 && request.inTheWay === undefined) {
-    throw new EditRefused(`${inWay.map((o) => `${o.type} ${quoted(o.id)}`).join(', ')} ${inWay.length === 1 ? 'is' : 'are'} in the stretch of wall the new room covers: pass in_the_way remove to take ${inWay.length === 1 ? 'it' : 'them'} out, or keep to keep ${inWay.length === 1 ? 'it' : 'them'} between the two rooms.`)
+    throw new EditRefused(english(sentence(inWay.length === 1 ? 'edit.addRoom.inWay.one' : 'edit.addRoom.inWay.many', { openings: joined(inWay.map((o) => sentence(`edit.edits.opening.${o.type}`, { id: idName(o.id) })), 'join.comma') })))
   }
   for (const o of plan.openings) {
     if (o.wall !== wall.id) continue
     if (inWay.includes(o)) {
       const within = o.offset >= low - tolerance('joint') && o.offset + o.width <= high + tolerance('joint')
-      if (request.inTheWay === 'keep' && !within) throw new EditRefused(`${o.type} ${quoted(o.id)} would meet a wall of the new room, so it can't be kept: pass in_the_way remove, or move it first.`)
+      if (request.inTheWay === 'keep' && !within) throw new EditRefused(english(sentence('edit.addRoom.cannotKeep', { opening: sentence(`edit.edits.opening.${o.type}`, { id: idName(o.id) }) })))
       if (request.inTheWay === 'keep') {
         openings.set(o.id, { wall: covered.id, offset: r3(o.offset - covered.lo) })
         said.push(`${o.type} ${quoted(o.id)} is kept, now between ${hostName} and ${quoted(request.name)}.`)
@@ -231,22 +237,34 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   }
 
   const addOpenings: Record<string, unknown>[] = []
-  const openingWidth = request.openingWidth ?? 0
-  if (openingWidth > 0) {
-    if (openingWidth > wIn + tolerance('joint')) throw new EditRefused(`An opening ${openingWidth.toFixed(2)} m wide does not fit the new room's ${wIn.toFixed(2)} m inside.`)
-    const offset = r3((low + high) / 2 - openingWidth / 2 - covered.lo)
-    const clash = request.inTheWay === 'keep' && inWay.some((o) => o.offset - covered.lo < offset + openingWidth && offset < o.offset - covered.lo + o.width)
-    if (clash) throw new EditRefused(`The opening between the rooms would overlap what is kept there: pass in_the_way remove, or a narrower opening_width.`)
+  // WRT-123: a door or opening wider than the new room is the person's choice: made as wide as the
+  // room's inside, which is what fits between its side walls, and warned with the width asked.
+  const held = (asked: number, kind: 'door' | 'opening', id: string): number => {
+    if (asked <= wIn + tolerance('joint')) return asked
+    warnings.push(designWarning('edit/door-wider-than-room', id, 'edit.warn.doorWider', { kind: sentence(`edit.warn.doorWider.${kind}`), id: idName(id), asked: m2(asked), room: idName(request.name), inside: m2(wIn) }))
+    return r3(wIn)
+  }
+  const openingAsked = request.openingWidth ?? 0
+  if (openingAsked > 0) {
     const id = freshId(used, `pass-${request.id}`)
     used.add(id)
+    const openingWidth = held(openingAsked, 'opening', id)
+    const offset = r3((low + high) / 2 - openingWidth / 2 - covered.lo)
+    const clash = request.inTheWay === 'keep' && inWay.some((o) => o.offset - covered.lo < offset + openingWidth && offset < o.offset - covered.lo + o.width)
+    if (clash) {
+      // The widest opening centred there that stands clear of what is kept.
+      const middle = (low + high) / 2 - covered.lo
+      const fits = Math.max(0, 2 * Math.min(...inWay.map((o) => Math.max(o.offset - covered.lo - middle, middle - (o.offset - covered.lo + o.width), 0))))
+      throw refusedWith('edit/openings-overlap', 'edit.refused.openingsOverlap', { width: m2(openingWidth), openings: joined(inWay.map((o) => idName(o.id)), 'join.comma', 'join.and'), fits: m2(fits) })
+    }
     addOpenings.push({ id, wall: covered.id, type: 'opening', offset, width: openingWidth, sill: 0, height: Math.min(placeOf(plan).sizes.door.height, wall.height) })
     said.push(`New opening ${quoted(id)}, ${openingWidth.toFixed(2)} m wide, centred between ${hostName} and ${quoted(request.name)}.`)
   }
-  const doorWidth = request.doorWidth ?? 0
-  if (doorWidth > 0) {
-    if (doorWidth > wIn + tolerance('joint')) throw new EditRefused(`A door ${doorWidth.toFixed(2)} m wide does not fit the new room's ${wIn.toFixed(2)} m inside.`)
+  const doorAsked = request.doorWidth ?? 0
+  if (doorAsked > 0) {
     const id = freshId(used, `door-${request.id}`)
     used.add(id)
+    const doorWidth = held(doorAsked, 'door', id)
     const s = farWall['start'] as [number, number]
     const e = farWall['end'] as [number, number]
     const len = Math.hypot(e[0] - s[0], e[1] - s[1])
@@ -285,7 +303,7 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
     if (posts.length > 0 && planHasPhases(plan)) notKept.push(english(sentence('edit.addRoom.posts.noPhase')))
   }
   const addRooms = [{ id: request.id, name: request.name, ...(request.use !== undefined ? { use: request.use } : {}), ...(outdoor !== undefined ? { outdoor } : {}), ...(request.roofed !== undefined ? { roofed: request.roofed } : {}), boundary, ...(wall.floor !== undefined ? { floor: wall.floor } : {}) }]
-  return {
+  return warned({
     walls: change ? new Map([[wall.id, change]]) : new Map(),
     openings,
     removeOpenings,
@@ -298,5 +316,5 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
     addRooms,
     addOpenings,
     ...(posts.length > 0 ? { lists: new Map([['columns', { remove: new Set<string>(), add: posts }]]) } : {}),
-  }
+  }, warnings)
 }

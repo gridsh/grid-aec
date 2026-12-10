@@ -2222,6 +2222,27 @@ element's identity from it, with the element's kind, floor and id, so a re-expor
 the same model whatever the file is called ([the project folder](commands.md#the-project-folder)). Keep it, and the parts'
 ids, stable: a new id reads as a new element. A plan with none falls back to the file's name.
 
+## The construction set's settings
+
+`sheets` (C47, SHT-66) keeps the settings of the construction set `grid sheet` makes with the
+design, so they travel with the plan: `template` (`iso`, A sizes, metres, sheets numbered A-01;
+or `us`, ANSI sizes, feet and inches, A-101), `paper` (such as `A3`, `A1`, `ANSI B` or `ARCH D`),
+`scales` (N in 1:N for `plan`, `elevation` and `section`), `north` (whether the plans carry a
+north arrow), `dimensions` (`overall` and `rooms`, the dimension chains the plans carry),
+`schedules` (`doors-windows`, `rooms`), and the title block's `status`, `drawnBy` and `checkedBy`.
+Every field may be left out. A status left out prints `Draft`; the client, check and other
+sheets print the status too.
+
+```json
+"sheets": { "template": "us", "paper": "ARCH D", "scales": { "plan": 48 }, "status": "For permit", "drawnBy": "AB" }
+```
+
+The words file beside the plan, `<plan>.sheet.json`, may hold the same `sheets` and still reads;
+so may the firm's `firm-standards.json`. **The plan's own `sheets` wins**, field by field: a field
+the plan states is taken from the plan, one it leaves out from the words file, then from the
+firm's file, then from the template ([the construction set](construction-set.md#the-settings-and-which-wins)).
+A field Grid cannot read is left out of the plan and named, as any other (`plan/value-left-out`).
+
 ## Written from rooms text
 
 `written` records that the plan was last written from rooms text (WRT-2): `revision`, the plan's

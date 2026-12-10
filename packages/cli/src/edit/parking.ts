@@ -17,7 +17,7 @@ import { metresText } from '@ongrid/floorplan/geometry/rounding'
 import { english, num, said } from '@ongrid/floorplan/messages'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, type Patch } from './edits'
-import { EditRefused } from './refused'
+import { EditRefused, refusedWith } from './refused'
 
 /** What a `grid_place_bays` call says: a row along a side of a room, or the room filled. */
 export interface BaysRequest {
@@ -87,9 +87,9 @@ export function placeBays(survey: Survey, request: BaysRequest): Patch {
   const replaced = all.filter((b) => ofGroup(b, request.group))
   const kept = all.filter((b) => !ofGroup(b, request.group))
   const sized = request.width !== undefined || request.length !== undefined
-  if (sized && request.kind !== undefined) throw new EditRefused('Give the bay\'s size (width and length) or its kind, not both.')
-  if (request.along === undefined && (request.offset !== undefined || request.inset !== undefined)) throw new EditRefused('offset and inset are for a row along a side: give along, or leave them out to fill the room.')
-  if (request.along !== undefined && (request.aisle !== undefined || request.rows !== undefined)) throw new EditRefused('aisle and rows are for a room filled with rows: leave out along to fill the room, or them for one row.')
+  if (sized && request.kind !== undefined) throw refusedWith('edit/refused', 'edit.parking.sizeOrKind')
+  if (request.along === undefined && (request.offset !== undefined || request.inset !== undefined)) throw refusedWith('edit/refused', 'edit.parking.offsetNeedsAlong')
+  if (request.along !== undefined && (request.aisle !== undefined || request.rows !== undefined)) throw refusedWith('edit/refused', 'edit.parking.aisleNeedsFill')
   const words = (numbered: string | undefined) => ({
     group: request.group,
     how: request.along === undefined ? ('fill' as const) : ('along' as const),
@@ -115,7 +115,7 @@ export function placeBays(survey: Survey, request: BaysRequest): Patch {
   const taken = otherIds(plan)
   const keptIds = new Set(kept.map((b) => b.id))
   const clash = made.bays.find((b) => taken.has(b.id) || keptIds.has(b.id))
-  if (clash !== undefined) throw new EditRefused(`The id ${clash.id} is another part's already: give the bays a group of their own.`)
+  if (clash !== undefined) throw refusedWith('edit/refused', 'edit.parking.bayIdTaken', { id: clash.id })
   const said = [
     `${replaced.length === 0 ? 'Placed' : `Placed again (replacing ${replaced.length})`} ${baysSummary(made)}.`,
     ...made.guesses.map(sentence),
@@ -133,11 +133,11 @@ const twice = (level: number | undefined, point: string | undefined): boolean =>
 /** LVL-39: the ramp laid out with the levels of its own ends, or refused with the check's sentence. */
 function ownEnds(plan: FloorPlan, ramp: Ramp): RampLayout {
   const checked = RampSchema.safeParse(ramp)
-  if (!checked.success) throw new ParkingRefused(`the ramp would not be read: ${checked.error.issues[0]!.message}.`)
+  if (!checked.success) throw new ParkingRefused(english(said('edit.parking.rampUnread', { problem: checked.error.issues[0]!.message })))
   const withRamp: FloorPlan = { ...plan, ramps: [...(plan.ramps ?? []).filter((r) => r.id !== ramp.id), ramp] }
   const error = parkingIssues(withRamp).find((issue) => issue.id === ramp.id && issue.severity === 'error')
   const layout = planRamps(withRamp).ramps.find((r) => r.id === ramp.id)
-  if (error !== undefined || layout === undefined) throw new ParkingRefused(error === undefined ? `ramp ${ramp.id} could not be laid out.` : `${error.message.charAt(0).toLowerCase()}${error.message.slice(1)}`)
+  if (error !== undefined || layout === undefined) throw new ParkingRefused(error === undefined ? english(said('edit.parking.rampNotLaid', { id: ramp.id })) : `${error.message.charAt(0).toLowerCase()}${error.message.slice(1)}`)
   return layout
 }
 
@@ -150,11 +150,11 @@ export function addRamp(survey: Survey, request: RampRequest): Patch {
     let n = ramps.length + 1
     while (ramps.some((r) => r.id === `ramp-${n}`)) n++
     id = `ramp-${n}`
-  } else if (ramps.some((r) => r.id === id)) throw new EditRefused(`The plan has a ramp with the id ${id} already: give the new one its own.`)
-  else if (otherIds(plan).has(id) || (plan.bays ?? []).some((b) => b.id === id)) throw new EditRefused(`The id ${id} is another part's already: give the ramp its own.`)
+  } else if (ramps.some((r) => r.id === id)) throw refusedWith('edit/refused', 'edit.parking.rampIdTaken', { id })
+  else if (otherIds(plan).has(id) || (plan.bays ?? []).some((b) => b.id === id)) throw refusedWith('edit/refused', 'edit.parking.rampIdOther', { id })
   const { fromLevel, toLevel, fromPoint, toPoint, profile, use, ...laid } = request
   const states = (level: number | undefined, point: string | undefined): boolean => level !== undefined || point !== undefined
-  if (twice(fromLevel, fromPoint) || twice(toLevel, toPoint)) throw new EditRefused('Give an end its level or its point (a spot level\'s label, or ground), not both.')
+  if (twice(fromLevel, fromPoint) || twice(toLevel, toPoint)) throw refusedWith('edit/refused', 'edit.parking.levelOrPoint')
   const words: RampWords = { ...laid, id }
   const made: RampMade = refusedAs(() => layRamp(plan, words))
   // The ends' own levels are put on the ramp as it is laid out, and the whole is checked again.
