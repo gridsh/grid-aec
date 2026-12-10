@@ -21,6 +21,7 @@ import { callTool, PLAN_IN_MEMORY, type FilesBeside, type ToolAnswered } from '.
 import { FOLDER_FUNCTIONS, TOOL_FUNCTIONS } from '../tools'
 import { roundedData } from '../../mcp/figures'
 import type { Refused } from '../read'
+import { CI_CHECKS } from '../../ci/checks'
 
 const samples = resolve(__dirname, '../../../../../docs/samples')
 const SAMPLES = ['flat', 'house', 'open-plan'] as const
@@ -317,7 +318,14 @@ describe('every tool, through the library, the tool server and the command', () 
       const ci = grid.ciPlan(text(sample))
       const set = await callTool('grid_ci', text(sample))
       if (!ci.ok || !set.ok) throw new Error('ci refused')
-      expect({ pass: ci.pass, fails: ci.fails, warns: ci.warns, findings: ci.findings, checks: ci.checks }).toEqual({ pass: set.data['pass'], fails: set.data['fails'], warns: set.data['warns'], findings: set.data['findings'], checks: set.data['checks'] })
+      // ciPlan builds no construction set (it stays synchronous and reads no file), so it runs every check but
+      // the sheet checks grid_ci runs on the set it builds; the rest agree finding for finding.
+      const sheetChecks = new Set(CI_CHECKS.filter((check) => check.sheets === true).map((check) => check.name))
+      const setFindings = (set.data['findings'] as { code: string }[]).filter((finding) => !finding.code.startsWith('sheet/'))
+      expect(ci.checks).toEqual((set.data['checks'] as string[]).filter((name) => !sheetChecks.has(name)))
+      expect(ci.findings).toEqual(setFindings)
+      expect(ci.fails).toBe(ci.findings.filter((finding) => finding['severity'] === 'fail').length)
+      expect(ci.pass).toBe(ci.fails === 0)
       // A change made by the function and by its tool leaves the same plan.
       const renamedHere = grid.renameRoom(text(sample), { room: 'kitchen', name: 'Cook' })
       const renamedByTool = await callTool('grid_rename_room', text(sample), { room: 'kitchen', name: 'Cook' })
