@@ -1,0 +1,265 @@
+{
+  "recipe": "figure/child",
+  "version": 1,
+  "name": "A child",
+  "family": "figure",
+  "inputs": {
+    "turn": {
+      "start": 0,
+      "least": -180,
+      "most": 180,
+      "unit": "deg"
+    }
+  },
+  "design": {
+    "stature": {
+      "uniform": [
+        0.98,
+        1.42
+      ],
+      "unit": "m"
+    },
+    "hip": {
+      "uniform": [
+        0.46,
+        0.5
+      ],
+      "unit": "share"
+    },
+    "knee": {
+      "uniform": [
+        0.25,
+        0.28
+      ],
+      "unit": "share"
+    },
+    "breadth": {
+      "uniform": [
+        0.25,
+        0.27
+      ],
+      "unit": "share"
+    },
+    "build": {
+      "uniform": [
+        0.92,
+        1.08
+      ],
+      "unit": "share"
+    },
+    "act": {
+      "pick": [
+        [
+          "stand",
+          3
+        ],
+        [
+          "walk",
+          3
+        ],
+        [
+          "talk",
+          1
+        ]
+      ]
+    },
+    "phase": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "weight": {
+      "uniform": [
+        -1,
+        1
+      ]
+    },
+    "hand": {
+      "pick": [
+        [
+          1,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ]
+    },
+    "lower": {
+      "pick": [
+        [
+          "trousers",
+          3
+        ],
+        [
+          "skirt",
+          1
+        ],
+        [
+          "dress",
+          1
+        ]
+      ]
+    },
+    "upper": {
+      "pick": [
+        [
+          "none",
+          4
+        ],
+        [
+          "coat",
+          1
+        ]
+      ]
+    },
+    "headwear": {
+      "pick": [
+        [
+          "hair",
+          5
+        ],
+        [
+          "hat",
+          1
+        ]
+      ]
+    },
+    "hem": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "hair": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "carry": {
+      "pick": [
+        [
+          "none",
+          4
+        ],
+        [
+          "backpack",
+          1
+        ]
+      ]
+    }
+  },
+  "steps": [
+    {
+      "let": "head",
+      "be": "0.29 - 0.1 * stature"
+    },
+    {
+      "part": "skeleton",
+      "name": "body",
+      "values": {
+        "stature": "stature",
+        "eye": "1 - head * 0.48",
+        "shoulder": "1 - head - 0.045",
+        "hip": "hip",
+        "knee": "knee",
+        "breadth": "breadth",
+        "build": "build",
+        "head": "head"
+      },
+      "place": {
+        "on": "floor"
+      }
+    },
+    {
+      "part": "pose",
+      "name": "pose",
+      "values": {
+        "act": "act",
+        "phase": "phase",
+        "weight": "weight",
+        "hand": "hand",
+        "turn": "turn"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "legs",
+      "values": {
+        "kind": "lower",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "over",
+      "values": {
+        "kind": "upper",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "head",
+      "values": {
+        "kind": "headwear",
+        "length": "hair"
+      },
+      "place": {
+        "on": "body"
+      }
+    },
+    {
+      "part": "carry",
+      "name": "thing",
+      "values": {
+        "thing": "carry",
+        "hand": "hand"
+      },
+      "place": {
+        "beside": "body",
+        "side": "right"
+      }
+    },
+    {
+      "op": "join",
+      "name": "figure",
+      "of": "body",
+      "with": [
+        "pose",
+        "legs",
+        "over",
+        "head",
+        "thing"
+      ]
+    }
+  ],
+  "checks": [
+    [
+      "stature",
+      0.95,
+      1.45
+    ],
+    [
+      "head",
+      0.14,
+      0.2
+    ]
+  ],
+  "out": "figure"
+}
