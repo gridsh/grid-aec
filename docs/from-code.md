@@ -78,6 +78,7 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `ciPlan(plan, { brief, project })` | The set checked against itself, as `grid_ci` and [`grid ci`](ci.md): the brief and `project.firmStandards` given, never read |
 | `planToSvg(plan, options)` | One floor drawn as SVG, as `grid draw` writes it |
 | `wallTags(plan)` | A tag on every wall segment, `W01a`, as the floor plans print them ([setting out](construction-set.md#setting-out)) |
+| `wallTakeoff(plan, { floor })` | The take-off by wall, as `grid_takeoff by=wall`: every wall segment by its tag, its faces, gross and net areas and the openings off it, with the totals |
 | `settingOut(plan, options)` | E and N of the building's corners and every wall segment's ends from a corner of the plot, and each outside wall's distance to the boundary ([setting out](construction-set.md#setting-out)) |
 | `revisionChanges(earlier, later)` | What changed between two versions of a plan, drawing by drawing, as the construction set's revision clouds mark it: boxes on each floor's plan, each elevation and each section, and the marks of the schedules' changed rows ([revisions](construction-set.md#revisions)) |
 | `planViewer(plan, options)` | The plan as one HTML page to embed, as the [viewer below](#grids-viewer-in-your-own-page) |
@@ -87,9 +88,60 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `placeItem` | A fixture or a piece of furniture put against a side or in a corner of a room, `gap` off the wall, as `grid_add_item` |
 | `setFields`, `moveParts` | Any other field of parts set, parts moved, as `grid_set`, `grid_move` |
 
-The library does not read a plan's files: a fit-out, whose base plan is a file, is refused, and a
-trace image is neither followed nor drawn. It draws no PNG, which needs the optional canvas; the
-command and the tool server do. For everything else, use the tool server.
+The functions above read no file of the plan's: a fit-out, whose base plan is a file, is refused,
+and a trace image is neither followed nor drawn. The functions below take such files in `files`.
+
+### Every tool as a function
+
+Every tool that reads or changes a plan is a function too, and it is the tool itself: the library
+runs the tool server's own call on a project folder held in memory, so its answer is the tool's
+answer, word for word and field for field, and no file is read or written. The command that runs
+the same tool (`grid find --json`, `grid edit merge --json`) prints the same data, less
+`gridVersion`.
+
+```js
+const doors = await findInPlan(plan, { kind: ['door'] })  // grid_find's arguments, less plan
+if (doors.ok) console.log(doors.data.ids)                  // grid_find's structuredContent
+const moved = await stretchPlan(plan, { side: 'east', by: 0.3 })
+if (moved.ok) plan = moved.file                            // the plan after the change: keep it
+```
+
+- Each takes the plan, then the tool's arguments as the [tool server](tool-server.md) takes them,
+  less `plan`, then `{ files }`: the files the call reads beside the plan, by path inside the
+  folder (the brief as `plan.brief.json`, a fit-out's base plan, a DXF to compare with), text or
+  bytes.
+- Each answers `{ ok: true, text, data, file, written, images }` or `{ ok: false, error }`, and
+  returns a promise. `data` is the tool's `structuredContent`, whole; `text` its answer in words;
+  `file` the plan after a change, absent when the plan did not change; `written` every other file
+  the call wrote, by path (an export, the change log, a marker), to pass back in `files` on a later
+  call; `images` the pictures.
+- A PNG, a 3D picture and the sheet need the optional canvas, as the command does.
+- `callTool(name, plan, args, { files })` runs any tool by its name, the same way.
+
+| Function | The tool it runs |
+|---|---|
+| `describePlan`, `planSchedule`, `planTakeoff`, `measurePlan`, `countPlan`, `findInPlan`, `planFields` | `grid_describe`, `grid_schedule`, `grid_takeoff`, `grid_measure`, `grid_count`, `grid_find`, `grid_fields` |
+| `viewPlan`, `planLots`, `planStages`, `fitOnSite`, `diffDrawing`, `problemReport`, `planMarks` | `grid_view`, `grid_lots`, `grid_stages`, `grid_fit_on_site`, `grid_diff_drawing`, `grid_report_problem`, `grid_marks` |
+| `exportPlan(plan, { format })` | `grid_export`: the file's `bytes` and `name`, the same bytes `grid export` writes; `exportFile` gives the tool's answer as it is |
+| `drawPlan(plan, options)` | `grid_view`: the picture's `bytes`, SVG unless `format: 'png'`, `kind: 'plan'` unless named |
+| `planSheet(plan, options)` | `grid_sheet`: the PDF's `bytes`; `sheetFile` gives the tool's answer as it is |
+| `diffPlans(earlier, later, options)` | `grid_diff`, the later plan against the earlier one kept as its start marker |
+| `comparePlans([a, b, ...], options)` | `grid_compare`: the first plan against each of the others |
+| `planMap`, `copyPlan`, `startFitOut`, `markStart`, `markSeen`, `reviewNotes`, `writeBrief` | `grid_map`, `grid_copy_plan`, `grid_start_fit_out`, `grid_mark_start`, `grid_mark_seen`, `grid_review_notes`, `grid_write_brief`: what they write is in `written` |
+| `writeRooms`, `setStages`, `writeWords`, `undoChange`, `restoreVersion` | `grid_write_rooms`, `grid_set_stages`, `grid_words`, `grid_undo`, `grid_restore` |
+| `changeWall`, `changeType`, `mirrorPlan`, `respaceRow`, `stretchPlan`, `squareScan`, `placeFromLibrary`, `fillRoom`, `addExtension` | `grid_change_wall`, `grid_change_type`, `grid_mirror`, `grid_respace_row`, `grid_stretch`, `grid_square_scan`, `grid_place_item`, `grid_fill_room`, `grid_add_extension` |
+| `setPhase`, `startWorks`, `rebuildWall`, `tidyPlan`, `renameId`, `setFacts`, `recordTaped`, `groupFlat`, `markSource`, `markAccessible` | `grid_set_phase`, `grid_start_works`, `grid_rebuild_wall`, `grid_tidy`, `grid_rename_id`, `grid_set_facts`, `grid_record_taped`, `grid_group_flat`, `grid_mark_source`, `grid_mark_accessible` |
+| `setFinishes`, `setBuildUps`, `markZone`, `setDoorState`, `changeRooms`, `zoneLines` | `grid_set_finishes`, `grid_set_buildups`, `grid_mark_zone`, `grid_set_door_state`, `grid_change_rooms`, `grid_zone_lines` |
+| `addStair`, `changeStair`, `setBuilding`, `writeBuilding`, `addStorey`, `removeBuilding`, `placeBuilding`, `readBack`, `shapeOutline`, `setLevels`, `linkParts` | `grid_add_stair`, `grid_change_stair`, `grid_set_building`, `grid_write_building`, `grid_add_storey`, `grid_remove_building`, `grid_place_building`, `grid_read_back`, `grid_shape_outline`, `grid_set_levels`, `grid_link` |
+| `moveItem`, `removeItem`, `furnishRooms`, `laySeats`, `placeBays`, `addRamp`, `placeModules` | `grid_move_item`, `grid_remove_item`, `grid_furnish_rooms`, `grid_lay_seats`, `grid_place_bays`, `grid_add_ramp`, `grid_place_modules` |
+| `setSite`, `changeSite`, `setDatums`, `setLots`, `setPartyWall`, `changeNeighbour` | `grid_set_site`, `grid_change_site`, `grid_set_datums`, `grid_set_lots`, `grid_set_party_wall`, `grid_change_neighbour` |
+| `setPlan`, `setColours`, `placeTrace`, `annotatePlan`, `drawFlow`, `saveView` | `grid_set_plan`, `grid_set_colours`, `grid_place_trace`, `grid_annotate`, `grid_draw_flow`, `grid_save_view` |
+| `phaseFrom(options)`, `writeSizes`, `planSizes`, `startHomes`, `sweepRooms` | `grid_phase_from`, `grid_write_sizes`, `grid_sizes`, `grid_start_homes`, `grid_sweep_rooms`, which read no one plan: their files in `files`, the plans they write in `written` |
+
+The functions of the first table answer in their own shapes, as they always have; the same tool's
+function above gives its `structuredContent` (`callTool('grid_check', plan)` for `checkPlan`'s).
+`grid_preview` moves a person's live preview, which the library has none of: `planViewer` is its
+page.
 
 ### Grid's viewer in your own page
 
@@ -333,6 +385,9 @@ grid find plan.json --kind door --json
 - The reading commands (`areas`, `schedule`, `takeoff`, `measure`, `count`, `find`, `fields`,
   `compare` and `brief`) print their tool's `structuredContent`, never shortened
   ([the reading tools as commands](commands.md#the-reading-tools-as-commands-grid-areas-grid-find-and-the-others)).
+  `grid edit <verb> --json` prints its change tool's, and `grid diff --json` the data of
+  `grid_diff` less the picture it draws only with `--picture`: each with the plan's
+  `planRevision`, its figures written as the tool writes them, and no `gridVersion`.
 - `grid check --json` holds the [result record](result-contract.md#the-record) in `result`:
   `result.count` and `result.lines`. The tool `grid_check` gives `count` and `lines` at the top of
   its data instead.

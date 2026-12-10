@@ -136,7 +136,7 @@ floor is at its foot. Fixtures take the floor they stand on from a room's free f
 
 ## Placing by name
 
-In a script that imports `grid-aec` ([the guide for agents](agent-guide.md) opens with one), put `item` lines in the rooms text `compileRooms` takes, such as `item bed1 double-bed in bed against north, at west` ([rooms-first.md](rooms-first.md#items)); the plan it gives back holds the fixture and furniture, and `checkPlan` finds any that stands where it should not. The calls below are the same thing as tools and commands.
+In a script that imports `grid-aec` ([the guide for agents](agent-guide.md) opens with one), put `item` lines in the rooms text `compileRooms` takes, such as `item bed1 double-bed in bed against north, at west` ([rooms-first.md](rooms-first.md#items)); the plan it gives back holds the fixture and furniture, and `checkPlan` finds any that stands where it should not. The calls below are the same thing as tools and commands, and as functions of the script: `placeItem` and `callTool('grid_add_item', ...)` for `grid_add_item`, `placeFromLibrary` for `grid_place_item`, `furnishRooms` for `grid_furnish_rooms`, `fillRoom` for `grid_fill_room`, `laySeats` for `grid_lay_seats`, `moveItem` and `removeItem` for `grid_move_item` and `grid_remove_item`, and `measurePlan(plan, { what: 'library' })` for the entries ([every tool as a function](from-code.md#every-tool-as-a-function)).
 
 `grid_add_item` with a typical room's name and a room, and no side or point, sets out that room's
 usual fixtures in it in one call (CNT-48): each item against a side of the room, longest side

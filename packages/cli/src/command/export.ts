@@ -726,6 +726,18 @@ export function exportNameInState(fileName: string, state: PlanState): string {
 }
 
 /**
+ * CMD-147: the export written to the file `--out` names (`out` of `grid_export`), with an OBJ's
+ * materials beside it: one `ExportDone`, the same for the command and the tool. `write` writes the
+ * file's bytes and gives the real path, refusing in the caller's own words.
+ */
+export function exportToOut(project: Project, loaded: LoadedPlan, planFile: string, format: ExportFormat, request: ExportRequest, write: (data: string | Uint8Array) => string): ExportDone {
+  const made = exportFile(project, loaded, planFile, format, request)
+  const written = write(made.data)
+  const done = { loaded, written, leftOut: made.leftOut, approximated: made.approximated, dxfProfile: made.dxfProfile, floors: made.floors, floorsLeftOut: made.floorsLeftOut, sheets: made.sheets, materials: writeMaterialsBeside(project, written, made) }
+  return made.redacted === undefined ? done : { ...done, redacted: made.redacted }
+}
+
+/**
  * VEW-73: an OBJ's `grid.mtl` written into the folder of the file written at `written` (a real
  * path, inside the project), for `--out`; null when the export has none.
  */

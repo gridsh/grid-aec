@@ -17,9 +17,6 @@ export type PlanCall = (plan: PlanInput, options?: ToolOptions, call?: CallOptio
 /** A library function over a tool that reads no one plan, such as one that writes new plan files. */
 export type FolderCall = (options?: ToolOptions, call?: CallOptions) => Promise<ToolAnswered | Refused>
 
-const planCall = (tool: string): PlanCall => (plan, options = {}, call = {}) => callTool(tool, plan, options, call)
-const folderCall = (tool: string): FolderCall => (options = {}, call = {}) => callTool(tool, null, options, call)
-
 /** Every library function over a tool, by its name, with the tool it runs; the parity test runs each. */
 export const TOOL_FUNCTIONS = {
   // --- Reading: they change nothing. ---
@@ -121,181 +118,357 @@ export const FOLDER_FUNCTIONS = {
 } as const
 
 /** The plan described in words: `grid_describe`. */
-export const describePlan: PlanCall = planCall(TOOL_FUNCTIONS.describePlan)
+export function describePlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.describePlan, plan, options, call)
+}
 /** A schedule of rooms, doors, windows, flats, finishes or fixtures: `grid_schedule`. */
-export const planSchedule: PlanCall = planCall(TOOL_FUNCTIONS.planSchedule)
+export function planSchedule(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.planSchedule, plan, options, call)
+}
 /** The quantities to build it, and with `for` a bill: `grid_takeoff`. */
-export const planTakeoff: PlanCall = planCall(TOOL_FUNCTIONS.planTakeoff)
+export function planTakeoff(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.planTakeoff, plan, options, call)
+}
 /** A room, a wall, a distance, a fit, a route and more, measured: `grid_measure`. */
-export const measurePlan: PlanCall = planCall(TOOL_FUNCTIONS.measurePlan)
+export function measurePlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.measurePlan, plan, options, call)
+}
 /** Parts counted by kind, field or fact, in groups: `grid_count`. */
-export const countPlan: PlanCall = planCall(TOOL_FUNCTIONS.countPlan)
+export function countPlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.countPlan, plan, options, call)
+}
 /** The parts that meet every condition, with the fields asked for: `grid_find`. */
-export const findInPlan: PlanCall = planCall(TOOL_FUNCTIONS.findInPlan)
+export function findInPlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.findInPlan, plan, options, call)
+}
 /** The fields and facts each kind of part has: `grid_fields`. */
-export const planFields: PlanCall = planCall(TOOL_FUNCTIONS.planFields)
+export function planFields(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.planFields, plan, options, call)
+}
 /** A view drawn, with the numbers that made it: `grid_view` (`drawPlan` gives the picture's bytes). */
-export const viewPlan: PlanCall = planCall(TOOL_FUNCTIONS.viewPlan)
+export function viewPlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.viewPlan, plan, options, call)
+}
 /** The lots of a community and the houses on them: `grid_lots`. */
-export const planLots: PlanCall = planCall(TOOL_FUNCTIONS.planLots)
+export function planLots(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.planLots, plan, options, call)
+}
 /** The stages of the work: `grid_stages`. */
-export const planStages: PlanCall = planCall(TOOL_FUNCTIONS.planStages)
+export function planStages(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.planStages, plan, options, call)
+}
 /** A pool or an outbuilding test-fitted on the plot: `grid_fit_on_site`. */
-export const fitOnSite: PlanCall = planCall(TOOL_FUNCTIONS.fitOnSite)
+export function fitOnSite(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.fitOnSite, plan, options, call)
+}
 /** The plan against a DXF or IFC drawing given in `files`: `grid_diff_drawing`. */
-export const diffDrawing: PlanCall = planCall(TOOL_FUNCTIONS.diffDrawing)
+export function diffDrawing(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.diffDrawing, plan, options, call)
+}
 /** A report of a wrong answer drafted for Grid's makers, sent nowhere: `grid_report_problem`. */
-export const problemReport: PlanCall = planCall(TOOL_FUNCTIONS.problemReport)
+export function problemReport(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.problemReport, plan, options, call)
+}
 /** The marks a person drew on the preview, from the marks file in `files`: `grid_marks`. */
-export const planMarks: PlanCall = planCall(TOOL_FUNCTIONS.planMarks)
+export function planMarks(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.planMarks, plan, options, call)
+}
 /** A file for another program, in `written` (`exportPlan` gives its bytes): `grid_export`. */
-export const exportFile: PlanCall = planCall(TOOL_FUNCTIONS.exportFile)
+export function exportFile(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.exportFile, plan, options, call)
+}
 /** The sheet, in `written` (`planSheet` gives the PDF's bytes): `grid_sheet`. */
-export const sheetFile: PlanCall = planCall(TOOL_FUNCTIONS.sheetFile)
+export function sheetFile(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.sheetFile, plan, options, call)
+}
 /** A robot map, an occupancy grid, in `written`: `grid_map`. */
-export const planMap: PlanCall = planCall(TOOL_FUNCTIONS.planMap)
+export function planMap(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.planMap, plan, options, call)
+}
 /** The plan copied to a new option file, in `written`: `grid_copy_plan`. */
-export const copyPlan: PlanCall = planCall(TOOL_FUNCTIONS.copyPlan)
+export function copyPlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.copyPlan, plan, options, call)
+}
 /** A fit-out started on the plan as its base, in `written`: `grid_start_fit_out`. */
-export const startFitOut: PlanCall = planCall(TOOL_FUNCTIONS.startFitOut)
+export function startFitOut(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.startFitOut, plan, options, call)
+}
 /** The plan as it is now kept as a marker, in `written`: `grid_mark_start`. */
-export const markStart: PlanCall = planCall(TOOL_FUNCTIONS.markStart)
+export function markStart(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.markStart, plan, options, call)
+}
 /** A note of the check set aside as seen, in the marks file in `written`: `grid_mark_seen`. */
-export const markSeen: PlanCall = planCall(TOOL_FUNCTIONS.markSeen)
+export function markSeen(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.markSeen, plan, options, call)
+}
 /** Numbered review notes beside the plan, in `written`: `grid_review_notes`. */
-export const reviewNotes: PlanCall = planCall(TOOL_FUNCTIONS.reviewNotes)
+export function reviewNotes(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.reviewNotes, plan, options, call)
+}
 /** The brief written beside the plan, or read with no brief sent: `grid_write_brief`. */
-export const writeBrief: PlanCall = planCall(TOOL_FUNCTIONS.writeBrief)
+export function writeBrief(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.writeBrief, plan, options, call)
+}
 /** Rooms text written over the plan: `grid_write_rooms` (`compileRooms` writes a new one). */
-export const writeRooms: PlanCall = planCall(TOOL_FUNCTIONS.writeRooms)
+export function writeRooms(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.writeRooms, plan, options, call)
+}
 /** The stages of the work written into the plan: `grid_set_stages`. */
-export const setStages: PlanCall = planCall(TOOL_FUNCTIONS.setStages)
+export function setStages(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setStages, plan, options, call)
+}
 /** Grid's words in a language written into the plan's display: `grid_words`. */
-export const writeWords: PlanCall = planCall(TOOL_FUNCTIONS.writeWords)
+export function writeWords(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.writeWords, plan, options, call)
+}
 /** The last change undone, from the change log in `files`: `grid_undo`. */
-export const undoChange: PlanCall = planCall(TOOL_FUNCTIONS.undoChange)
+export function undoChange(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.undoChange, plan, options, call)
+}
 /** An earlier version put back, from the files given: `grid_restore`. */
-export const restoreVersion: PlanCall = planCall(TOOL_FUNCTIONS.restoreVersion)
+export function restoreVersion(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.restoreVersion, plan, options, call)
+}
 /** One wall's thickness or curve changed: `grid_change_wall`. */
-export const changeWall: PlanCall = planCall(TOOL_FUNCTIONS.changeWall)
+export function changeWall(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.changeWall, plan, options, call)
+}
 /** A named wall, door or window type changed: `grid_change_type`. */
-export const changeType: PlanCall = planCall(TOOL_FUNCTIONS.changeType)
+export function changeType(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.changeType, plan, options, call)
+}
 /** The plan mirrored or turned: `grid_mirror`. */
-export const mirrorPlan: PlanCall = planCall(TOOL_FUNCTIONS.mirrorPlan)
+export function mirrorPlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.mirrorPlan, plan, options, call)
+}
 /** A row of rooms written again with a new count: `grid_respace_row`. */
-export const respaceRow: PlanCall = planCall(TOOL_FUNCTIONS.respaceRow)
+export function respaceRow(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.respaceRow, plan, options, call)
+}
 /** The building made wider or longer: `grid_stretch`. */
-export const stretchPlan: PlanCall = planCall(TOOL_FUNCTIONS.stretchPlan)
+export function stretchPlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.stretchPlan, plan, options, call)
+}
 /** A scanned plan's walls squared: `grid_square_scan`. */
-export const squareScan: PlanCall = planCall(TOOL_FUNCTIONS.squareScan)
+export function squareScan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.squareScan, plan, options, call)
+}
 /** Library items or a typical room's set placed by name: `grid_place_item`. */
-export const placeFromLibrary: PlanCall = planCall(TOOL_FUNCTIONS.placeFromLibrary)
+export function placeFromLibrary(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.placeFromLibrary, plan, options, call)
+}
 /** A room filled with desks or seats at a pitch: `grid_fill_room`. */
-export const fillRoom: PlanCall = planCall(TOOL_FUNCTIONS.fillRoom)
+export function fillRoom(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.fillRoom, plan, options, call)
+}
 /** An extension across a side of the building: `grid_add_extension`. */
-export const addExtension: PlanCall = planCall(TOOL_FUNCTIONS.addExtension)
+export function addExtension(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.addExtension, plan, options, call)
+}
 /** Parts marked existing, demolished or new: `grid_set_phase`. */
-export const setPhase: PlanCall = planCall(TOOL_FUNCTIONS.setPhase)
+export function setPhase(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setPhase, plan, options, call)
+}
 /** The plan as it stands set as existing, to start the works: `grid_start_works`. */
-export const startWorks: PlanCall = planCall(TOOL_FUNCTIONS.startWorks)
+export function startWorks(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.startWorks, plan, options, call)
+}
 /** A wall taken down and rebuilt in its place: `grid_rebuild_wall`. */
-export const rebuildWall: PlanCall = planCall(TOOL_FUNCTIONS.rebuildWall)
+export function rebuildWall(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.rebuildWall, plan, options, call)
+}
 /** The fixes where walls meet: `grid_tidy`. */
-export const tidyPlan: PlanCall = planCall(TOOL_FUNCTIONS.tidyPlan)
+export function tidyPlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.tidyPlan, plan, options, call)
+}
 /** A part's id changed with every place that names it: `grid_rename_id`. */
-export const renameId: PlanCall = planCall(TOOL_FUNCTIONS.renameId)
+export function renameId(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.renameId, plan, options, call)
+}
 /** Facts of the person's own: `grid_set_facts`. */
-export const setFacts: PlanCall = planCall(TOOL_FUNCTIONS.setFacts)
+export function setFacts(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setFacts, plan, options, call)
+}
 /** Lengths taped on site, kept as checks: `grid_record_taped`. */
-export const recordTaped: PlanCall = planCall(TOOL_FUNCTIONS.recordTaped)
+export function recordTaped(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.recordTaped, plan, options, call)
+}
 /** Rooms grouped into a flat: `grid_group_flat`. */
-export const groupFlat: PlanCall = planCall(TOOL_FUNCTIONS.groupFlat)
+export function groupFlat(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.groupFlat, plan, options, call)
+}
 /** Where values came from: `grid_mark_source`. */
-export const markSource: PlanCall = planCall(TOOL_FUNCTIONS.markSource)
+export function markSource(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.markSource, plan, options, call)
+}
 /** The rooms and routes that need to be accessible: `grid_mark_accessible`. */
-export const markAccessible: PlanCall = planCall(TOOL_FUNCTIONS.markAccessible)
+export function markAccessible(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.markAccessible, plan, options, call)
+}
 /** The finishes of many rooms: `grid_set_finishes`. */
-export const setFinishes: PlanCall = planCall(TOOL_FUNCTIONS.setFinishes)
+export function setFinishes(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setFinishes, plan, options, call)
+}
 /** The plan's build-ups, and the parts made of them: `grid_set_buildups`. */
-export const setBuildUps: PlanCall = planCall(TOOL_FUNCTIONS.setBuildUps)
+export function setBuildUps(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setBuildUps, plan, options, call)
+}
 /** A zone marked inside one open room: `grid_mark_zone`. */
-export const markZone: PlanCall = planCall(TOOL_FUNCTIONS.markZone)
+export function markZone(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.markZone, plan, options, call)
+}
 /** Doors marked locked, out of use or exit only: `grid_set_door_state`. */
-export const setDoorState: PlanCall = planCall(TOOL_FUNCTIONS.setDoorState)
+export function setDoorState(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setDoorState, plan, options, call)
+}
 /** One change over many rooms: `grid_change_rooms`. */
-export const changeRooms: PlanCall = planCall(TOOL_FUNCTIONS.changeRooms)
+export function changeRooms(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.changeRooms, plan, options, call)
+}
 /** Zones across the plan by lines: `grid_zone_lines`. */
-export const zoneLines: PlanCall = planCall(TOOL_FUNCTIONS.zoneLines)
+export function zoneLines(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.zoneLines, plan, options, call)
+}
 /** A stair between two floors: `grid_add_stair`. */
-export const addStair: PlanCall = planCall(TOOL_FUNCTIONS.addStair)
+export function addStair(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.addStair, plan, options, call)
+}
 /** A stair changed or removed: `grid_change_stair`. */
-export const changeStair: PlanCall = planCall(TOOL_FUNCTIONS.changeStair)
+export function changeStair(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.changeStair, plan, options, call)
+}
 /** A building of the plan added, changed or removed: `grid_set_building`. */
-export const setBuilding: PlanCall = planCall(TOOL_FUNCTIONS.setBuilding)
+export function setBuilding(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setBuilding, plan, options, call)
+}
 /** A building written as rooms text into the plan: `grid_write_building`. */
-export const writeBuilding: PlanCall = planCall(TOOL_FUNCTIONS.writeBuilding)
+export function writeBuilding(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.writeBuilding, plan, options, call)
+}
 /** A storey added on top of a building: `grid_add_storey`. */
-export const addStorey: PlanCall = planCall(TOOL_FUNCTIONS.addStorey)
+export function addStorey(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.addStorey, plan, options, call)
+}
 /** A building taken out with everything on its floors: `grid_remove_building`. */
-export const removeBuilding: PlanCall = planCall(TOOL_FUNCTIONS.removeBuilding)
+export function removeBuilding(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.removeBuilding, plan, options, call)
+}
 /** A copy of a building placed on another lot: `grid_place_building`. */
-export const placeBuilding: PlanCall = planCall(TOOL_FUNCTIONS.placeBuilding)
+export function placeBuilding(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.placeBuilding, plan, options, call)
+}
 /** A drafter's changes to an exported drawing, given in `files`, read back: `grid_read_back`. */
-export const readBack: PlanCall = planCall(TOOL_FUNCTIONS.readBack)
+export function readBack(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.readBack, plan, options, call)
+}
 /** Massing floors' outlines moved, turned and resized: `grid_shape_outline`. */
-export const shapeOutline: PlanCall = planCall(TOOL_FUNCTIONS.shapeOutline)
+export function shapeOutline(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.shapeOutline, plan, options, call)
+}
 /** The floors' floor-to-floor heights: `grid_set_levels`. */
-export const setLevels: PlanCall = planCall(TOOL_FUNCTIONS.setLevels)
+export function setLevels(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setLevels, plan, options, call)
+}
 /** Typical floors and unit types linked: `grid_link`. */
-export const linkParts: PlanCall = planCall(TOOL_FUNCTIONS.linkParts)
+export function linkParts(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.linkParts, plan, options, call)
+}
 /** A fixture or piece of furniture moved: `grid_move_item`. */
-export const moveItem: PlanCall = planCall(TOOL_FUNCTIONS.moveItem)
+export function moveItem(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.moveItem, plan, options, call)
+}
 /** Fixtures or furniture taken out: `grid_remove_item`. */
-export const removeItem: PlanCall = planCall(TOOL_FUNCTIONS.removeItem)
+export function removeItem(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.removeItem, plan, options, call)
+}
 /** Rooms furnished with their usual sets: `grid_furnish_rooms`. */
-export const furnishRooms: PlanCall = planCall(TOOL_FUNCTIONS.furnishRooms)
+export function furnishRooms(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.furnishRooms, plan, options, call)
+}
 /** Seat rows laid along a room's edge: `grid_lay_seats`. */
-export const laySeats: PlanCall = planCall(TOOL_FUNCTIONS.laySeats)
+export function laySeats(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.laySeats, plan, options, call)
+}
 /** Rows of parking bays placed: `grid_place_bays`. */
-export const placeBays: PlanCall = planCall(TOOL_FUNCTIONS.placeBays)
+export function placeBays(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.placeBays, plan, options, call)
+}
 /** A ramp between two floors: `grid_add_ramp`. */
-export const addRamp: PlanCall = planCall(TOOL_FUNCTIONS.addRamp)
+export function addRamp(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.addRamp, plan, options, call)
+}
 /** A row of volumetric modules placed: `grid_place_modules`. */
-export const placeModules: PlanCall = planCall(TOOL_FUNCTIONS.placeModules)
+export function placeModules(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.placeModules, plan, options, call)
+}
 /** The plot, its streets and set-backs, and north: `grid_set_site`. */
-export const setSite: PlanCall = planCall(TOOL_FUNCTIONS.setSite)
+export function setSite(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setSite, plan, options, call)
+}
 /** A thing on the site added, changed or taken out: `grid_change_site`. */
-export const changeSite: PlanCall = planCall(TOOL_FUNCTIONS.changeSite)
+export function changeSite(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.changeSite, plan, options, call)
+}
 /** The site's named datums: `grid_set_datums`. */
-export const setDatums: PlanCall = planCall(TOOL_FUNCTIONS.setDatums)
+export function setDatums(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setDatums, plan, options, call)
+}
 /** The lots of a community: `grid_set_lots`. */
-export const setLots: PlanCall = planCall(TOOL_FUNCTIONS.setLots)
+export function setLots(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setLots, plan, options, call)
+}
 /** A party wall marked, with a neighbour or a common part beyond it: `grid_set_party_wall`. */
-export const setPartyWall: PlanCall = planCall(TOOL_FUNCTIONS.setPartyWall)
+export function setPartyWall(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setPartyWall, plan, options, call)
+}
 /** A neighbouring building added, moved, resized or removed: `grid_change_neighbour`. */
-export const changeNeighbour: PlanCall = planCall(TOOL_FUNCTIONS.changeNeighbour)
+export function changeNeighbour(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.changeNeighbour, plan, options, call)
+}
 /** The plan's name, site name and address, language, units and north: `grid_set_plan`. */
-export const setPlan: PlanCall = planCall(TOOL_FUNCTIONS.setPlan)
+export function setPlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setPlan, plan, options, call)
+}
 /** The colours kept for a field's values: `grid_set_colours`. */
-export const setColours: PlanCall = planCall(TOOL_FUNCTIONS.setColours)
+export function setColours(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.setColours, plan, options, call)
+}
 /** The trace image under the plan, given in `files`: `grid_place_trace`. */
-export const placeTrace: PlanCall = planCall(TOOL_FUNCTIONS.placeTrace)
+export function placeTrace(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.placeTrace, plan, options, call)
+}
 /** Writing on the drawing: `grid_annotate`. */
-export const annotatePlan: PlanCall = planCall(TOOL_FUNCTIONS.annotatePlan)
+export function annotatePlan(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.annotatePlan, plan, options, call)
+}
 /** A named flow through rooms and doors: `grid_draw_flow`. */
-export const drawFlow: PlanCall = planCall(TOOL_FUNCTIONS.drawFlow)
+export function drawFlow(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.drawFlow, plan, options, call)
+}
 /** A view saved with the plan: `grid_save_view`. */
-export const saveView: PlanCall = planCall(TOOL_FUNCTIONS.saveView)
+export function saveView(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(TOOL_FUNCTIONS.saveView, plan, options, call)
+}
 
 /** One plan from two, the before and after given in `files`: `grid_phase_from`. */
-export const phaseFrom: FolderCall = folderCall(FOLDER_FUNCTIONS.phaseFrom)
+export function phaseFrom(options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(FOLDER_FUNCTIONS.phaseFrom, null, options, call)
+}
 /** One design written in several sizes, as new plan files in `written`: `grid_write_sizes`. */
-export const writeSizes: FolderCall = folderCall(FOLDER_FUNCTIONS.writeSizes)
+export function writeSizes(options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(FOLDER_FUNCTIONS.writeSizes, null, options, call)
+}
 /** The sizes of a design, read back from `files`: `grid_sizes`. */
-export const planSizes: FolderCall = folderCall(FOLDER_FUNCTIONS.planSizes)
+export function planSizes(options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(FOLDER_FUNCTIONS.planSizes, null, options, call)
+}
 /** Typical homes started as new plan files in `written`: `grid_start_homes`. */
-export const startHomes: FolderCall = folderCall(FOLDER_FUNCTIONS.startHomes)
+export function startHomes(options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(FOLDER_FUNCTIONS.startHomes, null, options, call)
+}
 /** One plan per row of a rooms-text template, in `written`: `grid_sweep_rooms`. */
-export const sweepRooms: FolderCall = folderCall(FOLDER_FUNCTIONS.sweepRooms)
+export function sweepRooms(options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  return callTool(FOLDER_FUNCTIONS.sweepRooms, null, options, call)
+}
 
 export type { CallOptions, FilesBeside, ToolAnswered, ToolOptions }

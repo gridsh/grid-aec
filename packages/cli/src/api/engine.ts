@@ -7,7 +7,6 @@
  */
 import { GRID_VERSION } from '../gridVersion'
 import { lockFileOf } from '../edit/revision'
-import { GRID_TOOLS, serverTool } from '../mcp/serveTools'
 import type { GridTool } from '../mcp/toolkit'
 import { REFUSAL_DATA_NAME, type RefusalRecord } from '../refusal/record'
 import { memoryProject } from './memoryProject'
@@ -48,9 +47,12 @@ export interface ToolAnswered {
   readonly resource?: { readonly uri: string; readonly mimeType: string; readonly text: string }
 }
 
-/** The tool by its name, or a refusal naming the nearest. */
-export function gridTool(name: string): GridTool {
-  const tool = GRID_TOOLS.find((each) => each.name === name)
+/** The tool server's tools, read on the first call: importing the library loads none of them. */
+const toolServer = async (): Promise<typeof import('../mcp/serveTools')> => import('../mcp/serveTools')
+
+/** The tool by its name, or refused. */
+function gridTool(tools: readonly GridTool[], name: string): GridTool {
+  const tool = tools.find((each) => each.name === name)
   if (tool === undefined) throw Object.assign(new RangeError(`Grid has no tool ${JSON.stringify(name)}.`), { code: 'call/arguments' })
   return tool
 }
@@ -66,10 +68,11 @@ const LOCK = lockFileOf(PLAN_IN_MEMORY)
  * after a change and the files written. A refusal is returned as its record, never thrown.
  */
 export async function callTool(name: string, plan: PlanInput | null, args: ToolOptions = {}, options: CallOptions = {}): Promise<ToolAnswered | Refused> {
+  const { GRID_TOOLS, serverTool } = await toolServer()
   let tool: GridTool
   let given: Record<string, string | Uint8Array>
   try {
-    tool = gridTool(name)
+    tool = gridTool(GRID_TOOLS, name)
     if (Object.hasOwn(args, 'plan') || Object.hasOwn(args, 'plan_json')) throw Object.assign(new RangeError('The library gives the plan itself: leave plan and plan_json out of the arguments.'), { code: 'call/arguments' })
     given = { ...(options.files ?? {}), ...(plan === null ? {} : { [PLAN_IN_MEMORY]: planText(plan) }) }
   } catch (error) {

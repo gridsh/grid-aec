@@ -63,14 +63,21 @@ const library = await build({
   entryPoints: { index: here('./src/api/index.ts') },
   outdir: here('./dist'),
   outExtension: { '.js': '.mjs' },
+  // CMD-147: the tool server the library runs its tools on is loaded on the first such call, from its chunk.
+  chunkNames: 'chunks/[name]-[hash]',
+  splitting: true,
   bundle: true,
   platform: 'node',
   format: 'esm',
   target: 'node22',
   external: ['@napi-rs/canvas'],
+  // CMD-147: the library runs the tool server's tools in memory, and they serve the pages of docs/.
+  loader: { '.md': 'text' },
   define: { 'process.env.NODE_ENV': '"production"' },
   legalComments: 'eof',
-  minify: true,
+  // Not `minify`: its `minifySyntax` breaks a bundle split into chunks (CMD-7, above).
+  minifyWhitespace: true,
+  minifyIdentifiers: true,
   metafile: true,
   logLevel: 'warning',
 })
