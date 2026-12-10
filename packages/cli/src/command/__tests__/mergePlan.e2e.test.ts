@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
-import { join, resolve } from 'path'
+import { dirname, join, resolve } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { bedWidened, changed, doorInW04, fileText, fiveRoomFlat, kitchenWindow, movedWall, studyRemoved, withKitchenWindow } from '../../versions/__tests__/fiveRoomFlat'
 
@@ -24,8 +24,14 @@ beforeAll(() => {
   if (!existsSync(bundle)) throw new Error('dist/grid.mjs is missing: run npm run build first (npm test does it)')
 })
 
+/** No git settings of this computer's: an empty global config and no system one. */
+const settings = mkdtempSync(join(tmpdir(), 'grid-merge-plan-config-'))
+made.push(settings)
+writeFileSync(join(settings, 'gitconfig'), '')
+const gitEnv = { ...process.env, GIT_CONFIG_GLOBAL: join(settings, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', LC_ALL: 'C' }
+
 function git(dir: string, ...args: string[]): { status: number; out: string } {
-  const run = spawnSync('git', ['-c', 'user.name=Grid test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, timeout: 60_000 })
+  const run = spawnSync('git', ['-c', 'user.name=Grid test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false', ...args], { cwd: dir, env: gitEnv, timeout: 60_000 })
   return { status: run.status ?? -1, out: `${run.stdout.toString()}${run.stderr.toString()}` }
 }
 
@@ -33,31 +39,36 @@ function git(dir: string, ...args: string[]): { status: number; out: string } {
 const quotedForShell = (path: string): string => `'${path.replace(/'/g, `'\\''`)}'`
 
 /**
- * A repository whose plan.json is `base` on its first commit, `ours` on the branch checked out and
- * `theirs` on another; then `git merge` of theirs into ours. Returns what git said, its exit code
- * and the plan file after.
+ * A repository whose plan file (`at`, plan.json unless named) is `base` on its first commit, `ours`
+ * on the branch checked out and `theirs` on another; then `git merge` of theirs into ours, run in
+ * the folder `from` (the top unless named). Returns what git said, its exit code and the plan file
+ * after.
  */
-function merged(base: unknown, ours: unknown, theirs: unknown): { status: number; out: string; plan: unknown; unmerged: string } {
+function merged(base: unknown, ours: unknown, theirs: unknown, where: { at?: string; from?: string } = {}): { status: number; out: string; plan: unknown; unmerged: string } {
+  const at = where.at ?? 'plan.json'
   const dir = mkdtempSync(join(tmpdir(), 'grid-merge-plan-'))
   made.push(dir)
+  const plan = join(dir, at)
+  mkdirSync(dirname(plan), { recursive: true })
   git(dir, 'init', '-q')
+  // The two git config lines and the merge half of the .gitattributes lines docs/git.md gives, with `grid` the built file.
   git(dir, 'config', 'merge.grid.name', 'Grid plan, merged by its parts')
   git(dir, 'config', 'merge.grid.driver', `${quotedForShell(process.execPath)} ${quotedForShell(bundle)} merge-plan %O %A %B %P`)
-  writeFileSync(join(dir, '.gitattributes'), 'plan.json merge=grid\n')
-  writeFileSync(join(dir, 'plan.json'), fileText(base))
-  git(dir, 'add', '.gitattributes', 'plan.json')
+  writeFileSync(join(dir, '.gitattributes'), '*.plan.json merge=grid\nplan.json merge=grid\n')
+  writeFileSync(plan, fileText(base))
+  git(dir, 'add', '.gitattributes', at)
   expect(git(dir, 'commit', '-q', '-m', 'base').status).toBe(0)
   git(dir, 'branch', 'theirs')
   git(dir, 'checkout', '-q', '-b', 'ours')
-  writeFileSync(join(dir, 'plan.json'), fileText(ours))
+  writeFileSync(plan, fileText(ours))
   expect(git(dir, 'commit', '-q', '-a', '-m', 'ours').status).toBe(0)
   git(dir, 'checkout', '-q', 'theirs')
-  writeFileSync(join(dir, 'plan.json'), fileText(theirs))
+  writeFileSync(plan, fileText(theirs))
   expect(git(dir, 'commit', '-q', '-a', '-m', 'theirs').status).toBe(0)
   git(dir, 'checkout', '-q', 'ours')
-  const run = git(dir, 'merge', '--no-edit', 'theirs')
+  const run = git(join(dir, where.from ?? '.'), 'merge', '--no-edit', 'theirs')
   const unmerged = git(dir, 'diff', '--name-only', '--diff-filter=U').out.trim()
-  return { ...run, plan: JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')) as unknown, unmerged }
+  return { ...run, plan: JSON.parse(readFileSync(plan, 'utf8')) as unknown, unmerged }
 }
 
 /** The lines the driver printed for its conflicts, each indented under its first line. */
@@ -108,6 +119,20 @@ describe.skipIf(!gitThere)('grid merge-plan, git merge driver', () => {
     expect(run.unmerged).toBe('')
     expect(run.plan).toEqual(withKitchenWindow(bedWidened(base)))
     expect((run.plan as { walls: { id: string }[] }).walls.filter((w) => w.id === 'W07')).toHaveLength(1)
+  })
+
+  it('merges a plan in a folder, with git run in a folder below the top, and names the plan by its path', () => {
+    const base = fiveRoomFlat()
+    const where = { at: 'jobs/flat/plan.json', from: 'jobs' }
+    const clean = merged(base, bedWidened(base), withKitchenWindow(base), where)
+    expect(clean.status).toBe(0)
+    expect(clean.out).toContain('Merged jobs/flat/plan.json part by part, with 1 of their changes.')
+    expect(clean.plan).toEqual(withKitchenWindow(bedWidened(base)))
+    const stopped = merged(base, movedWall(base, 'W07', 0.3, 0), movedWall(base, 'W07', -0.2, 0), where)
+    expect(stopped.status).not.toBe(0)
+    expect(stopped.out).toContain('jobs/flat/plan.json: 1 conflict that a merge part by part cannot settle.')
+    expect(conflictLines(stopped.out)).toEqual(['Wall "W07": ours moved 0.30 m east, theirs moved 0.20 m west'])
+    expect(stopped.unmerged).toBe('jobs/flat/plan.json')
   })
 
   it('is left out of grid --help, and still answers grid merge-plan --help', () => {

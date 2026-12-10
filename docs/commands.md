@@ -2152,9 +2152,9 @@ the project folder or cannot be read.
 When two branches change one plan file, git merges it line by line, and where both changed the
 same lines it leaves conflict markers inside the JSON, which no program reads, Grid included.
 `grid merge-plan` is a merge driver git runs in its place: it merges the plan part by part (CMD-152).
-`grid init` writes the `.gitattributes` that names it for plan files ([the diff and merge
-drivers](git.md#the-diff-and-merge-drivers)). Turn it on in the repository's config, in its top
-folder:
+`grid init` writes the `.gitattributes` that names it for plan files, and `grid init --git` turns
+it on in the repository's config ([the diff and merge drivers](git.md#the-diff-and-merge-drivers)).
+By hand, in the repository's top folder:
 
 ```
 git config merge.grid.name "Grid plan, merged by its parts"
