@@ -96,7 +96,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-123: four more, the help of --redact and its refusals.
   // VEW-125: five more, the help of --profile and --seats and their refusals.
   'packages/cli/src/command/export.ts': [64, 'command'],
-  'packages/cli/src/command/init.ts': [18, 'command'],
+  // CMD-150: nine more, the help of --git and its two refusals, what .gitattributes and the drivers are for, the
+  // attributes' note, the merge driver's name and what --git says in a project already.
+  'packages/cli/src/command/init.ts': [27, 'command'],
   // MSG-39: one fewer, a word that is no language tag is answered, not refused.
   'packages/cli/src/command/language.ts': [1, 'command'],
   // CMD-98: grid batch's help and refusals.
@@ -286,11 +288,13 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-90: two more, the sizes page's title and line.
   // QAR-12: one more, the architecture page's line.
   // CMD-145: one more, the room uses page's line.
-  'packages/cli/src/guide/docPages.ts': [31, 'agent'],
+  // CMD-150: one more, the git page's line.
+  'packages/cli/src/guide/docPages.ts': [32, 'agent'],
   // CNT-46: ten more, the car park's question.
   // CMD-63: eight more, the guide's section on structure and the site.
   // CMD-145: thirty-two fewer, the guide is one page now: the car park, site and raw-wall sections went, and the uses table is its own page.
-  'packages/cli/src/guide/guide.ts': [66, 'agent'],
+  // CMD-150: one more, the git page in where to read more.
+  'packages/cli/src/guide/guide.ts': [67, 'agent'],
   // CMD-145: the topics of grid help and grid_help: the refusals and the lists.
   'packages/cli/src/guide/helpTopics.ts': [9, 'agent'],
   'packages/cli/src/guide/paragraphs.ts': [17, 'agent'],
@@ -870,7 +874,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/versions/againstFile.ts': [1, 'notYet'],
   'packages/cli/src/versions/diff.ts': [10, 'notYet'],
   // CMD-44: three more, the refusals of an earlier commit not found and of git~N past the first.
-  'packages/cli/src/versions/git.ts': [22, 'notYet'],
+  // CMD-150: one fewer, the plan's path looked up once; one more, an object that is not a file: one fewer in all.
+  'packages/cli/src/versions/git.ts': [21, 'notYet'],
   // CMD-44: one fewer, the refusal of a marker past the limit: markers roll now.
   'packages/cli/src/versions/markers.ts': [18, 'notYet'],
   // CMD-44: the change log's, undo's and restore's answers and refusals, kept out of en.ts while
@@ -1458,7 +1463,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and SHT-33 3: 3,189, a facade's --hide and --marks refusals in grid draw (command/draw.ts 56 -> 59).
     // and QAR-22 2: 3,191, grid ci's summary and its --fail-on warn (command/read.ts 34 -> 36); its own
     // findings, check names and hook are said from the message files.
-    expect(left).toBeLessThanOrEqual(3191)
+    // and CMD-150 8: grid init --git, its refusals and the lines on .gitattributes (command/init.ts 18 -> 27, versions/git.ts
+    // 22 -> 21): 3,199.
+    expect(left).toBeLessThanOrEqual(3199)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

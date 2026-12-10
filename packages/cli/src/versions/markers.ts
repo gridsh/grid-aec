@@ -21,6 +21,11 @@
  * revisions`). Every change keeps the plan it replaced as well, without a marker
  * (`history.ts`). CMD-57: a marker keeps the brief beside the plan too (`brief`, the text
  * `briefJson` writes, or null when there was none); a marker without it was set before.
+ *
+ * CMD-150: in a project inside a git repository the markers file is kept under `.git/grid/`
+ * instead (`kept.ts`), so it is never committed; one kept beside the plan before is read until the
+ * next marker is set, which writes them all in the new place. A marker becomes a git tag only
+ * when the person asks for one, never by itself.
  */
 import path from 'path'
 import { PathRefused, type Project } from '../fs/projectFiles'
@@ -28,6 +33,7 @@ import { TextNotDecoded } from '../fs/textEncoding'
 import { PLAN_FILE_MAX_BYTES } from '../command/planText'
 import { BRIEF_FILE_MAX_BYTES } from '../brief/brief'
 import { historySay } from './words'
+import { besideFileOf, keptFileOf, keptShown } from './kept'
 
 /** What the file name adds to the plan's name. */
 export const MARKERS_SUFFIX = '.markers.json'
@@ -65,11 +71,12 @@ export interface Marker {
   readonly brief?: string | null
 }
 
-/** The markers file of a plan file: beside it, its name without `.json` and `.markers.json` after. */
-export function markersFileOf(planFile: string): string {
-  const name = path.basename(planFile)
-  const base = name.toLowerCase().endsWith('.json') ? name.slice(0, -'.json'.length) : name
-  return path.join(path.dirname(planFile), `${base}${MARKERS_SUFFIX}`)
+/**
+ * The markers file of a plan file: beside it, its name without `.json` and `.markers.json` after;
+ * CMD-150: under `.git/grid/` in a git repository.
+ */
+export function markersFileOf(project: Project, planFile: string): string {
+  return keptFileOf(project, planFile, MARKERS_SUFFIX)
 }
 
 /** A marker name, checked: refused by its rule, never repeated back when it is long. */
@@ -102,7 +109,10 @@ function parseMarkers(raw: unknown, shown: string): Marker[] {
 
 /** The plan file's markers, oldest first; none when there is no markers file. */
 export function readMarkers(project: Project, planFile: string): Marker[] {
-  const file = markersFileOf(planFile)
+  const kept = markersFileOf(project, planFile)
+  const beside = besideFileOf(planFile, MARKERS_SUFFIX)
+  // CMD-150: a markers file kept beside the plan before the project was in git, until one is written in the new place.
+  const file = kept !== beside && !project.exists(kept) && project.exists(beside) ? beside : kept
   const shown = path.basename(file)
   let text: string
   try {
@@ -127,9 +137,9 @@ export function readMarkers(project: Project, planFile: string): Marker[] {
 }
 
 function writeMarkers(project: Project, planFile: string, markers: readonly Marker[]): string {
-  const file = markersFileOf(planFile)
+  const file = markersFileOf(project, planFile)
   const real = project.writeFile(file, `${JSON.stringify({ version: '1', markers }, null, 2)}\n`)
-  return project.relative(real)
+  return keptShown(project, real)
 }
 
 export interface MarkerSet {
