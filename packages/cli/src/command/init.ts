@@ -40,7 +40,10 @@ export const PROJECT_FILE = 'grid.json'
 /** The plan of a Grid project, beside `grid.json`. */
 export const PROJECT_PLAN = 'plan.json'
 
-export const INIT_OPTIONS: OptionSpecs = {
+export const INIT_OPTIONS: OptionSpecs = {}
+
+/** CMD-150: `--git`, taken by `grid init` once the command passes it on as `InitAsked.git`. */
+export const INIT_GIT_OPTION: OptionSpecs = {
   '--git': { takesValue: false, help: 'Also turn on Grid\'s diff and merge drivers in the git repository\'s own config. In a Grid project already, does only that.' },
 }
 
