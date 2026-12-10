@@ -1,7 +1,7 @@
 /**
  * The reading commands (CMD-48): `grid areas`, `schedule`, `takeoff`, `measure`, `count`, `find`,
- * `fields`, `compare` and `brief`, each one of the tool server's reading tools, run the way the
- * server runs it, so a shell, a script or CI gets the answer an agent gets.
+ * `fields`, `compare`, `brief` and `ci` (QAR-22), each one of the tool server's reading tools, run
+ * the way the server runs it, so a shell, a script or CI gets the answer an agent gets.
  *
  * A command's options are its tool's arguments, with dashes for underscores, as `grid edit`'s
  * verbs take theirs; the plan file is the one file it names, or the project's own plan. It prints
@@ -14,6 +14,8 @@ import { serverTool, GRID_TOOLS } from '../mcp/serveTools'
 import { readArgs, ToolRefusal, type GridTool } from '../mcp/toolkit'
 import { csv } from '../quantities/units'
 import { REFUSAL_DATA_NAME } from '../refusal/record'
+import { CI_OPTIONS, runCiOptions } from '../ci/command'
+import { HookRefused } from '../ci/hook'
 import { asOptions, optionOf, valueOf, withBooleanWords } from './edit'
 import { helpText, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
 
@@ -58,6 +60,10 @@ interface ReadCommand {
   /** How the answer is a table: the tool's own CSV, the command's own, or none. */
   readonly csv?: 'tool' | ((data: Data) => string)
   readonly failOn: Readonly<Record<string, Condition>>
+  /** QAR-22: what makes it exit 3 with no `--fail-on` given: `grid ci`'s contradictions. */
+  readonly fails?: (data: Data) => boolean
+  /** QAR-22: options of the command's own, beside its tool's: `grid ci`'s. */
+  readonly own?: OptionSpecs
 }
 
 const list = (value: unknown): readonly Record<string, unknown>[] => (Array.isArray(value) ? (value as Record<string, unknown>[]) : [])
@@ -187,6 +193,16 @@ export const READ_COMMANDS: Readonly<Record<string, ReadCommand>> = {
       open: { help: 'a line of the brief is still open', holds: (data) => list(data['lines']).some((line) => line['state'] === 'open') },
     },
   },
+  ci: {
+    tool: 'grid_ci',
+    usage: 'grid ci [<plan.json>] [--json] [--fail-on warn] [--project <folder>] | grid ci <file>... --plans-only | grid ci --install-hook',
+    summary: 'Checks the whole set against itself, the plan, the brief beside it and the firm\'s sheet list, as grid_ci does, and exits 3 when a finding fails, with no --fail-on.',
+    failOn: {
+      warn: { help: 'a finding warns, as well as when one fails', holds: (data) => Number(data['warns']) > 0 },
+    },
+    fails: (data) => data['pass'] === false,
+    own: CI_OPTIONS,
+  },
 }
 
 export const READ_COMMAND_NAMES = Object.keys(READ_COMMANDS)
@@ -224,7 +240,7 @@ export function readOptions(command: ReadCommand): OptionSpecs {
   if (command.csv !== undefined) specs['--csv'] = { takesValue: false, help: 'Print the table as comma-separated values, its header on line 1 and the label in its last row.' }
   const conditions = Object.entries(command.failOn)
   if (conditions.length > 0) specs['--fail-on'] = { takesValue: true, help: `Exit 3, after printing the answer, when ${conditions.map(([word, condition]) => `${word}: ${condition.help}`).join('; ')}.` }
-  return { ...specs, ...PROJECT_OPTION, '--help': { takesValue: false, help: 'Show this help.' } }
+  return { ...specs, ...(command.own ?? {}), ...PROJECT_OPTION, '--help': { takesValue: false, help: 'Show this help.' } }
 }
 
 /** The plan files and the rest of the arguments the positionals give. */
@@ -270,6 +286,24 @@ export async function runRead(name: string, args: readonly string[], cwd: string
   if (failWord !== undefined && (condition === undefined || !Object.hasOwn(command.failOn, failWord))) {
     throw new UsageError(`--fail-on takes ${Object.keys(command.failOn).join(' or ')}.`)
   }
+  if (name === 'ci') {
+    const run = (file: string) => serverTool(tool, { project: openProject(textOf(parsed, '--project'), cwd, 'project') }).call({ plan: file, whole: true })
+    const ran = await runCiOptions(
+      parsed,
+      () => openProject(textOf(parsed, '--project'), cwd, 'project'),
+      async (file) => {
+        const answer = await run(file)
+        if (answer.isError === true) throw new ReadCommandRefused(spelt(answer.text, tool).replace(/\s+/g, ' ').trim(), refusalOf(answer.data))
+        return { text: answer.text, data: answer.data ?? {} }
+      },
+      (data) => condition?.holds(data) ?? false,
+      stdout
+    ).catch((error: unknown) => {
+      if (error instanceof HookRefused) throw new ReadCommandRefused(error.message)
+      throw error
+    })
+    if (ran !== null) return ran
+  }
   const given: Record<string, unknown> = {}
   for (const [arg, spec] of argsOf(command, tool)) {
     const value = parsed.values.get(optionOf(arg))
@@ -297,5 +331,5 @@ export async function runRead(name: string, args: readonly string[], cwd: string
   if (json) stdout(`${JSON.stringify(data, null, 2)}\n`)
   else if (asCsv && typeof command.csv === 'function') stdout(command.csv(data))
   else stdout(answer.text.endsWith('\n') ? answer.text : `${answer.text}\n`)
-  return condition?.holds(data) ?? false
+  return (condition?.holds(data) ?? false) || (command.fails?.(data) ?? false)
 }

@@ -2934,6 +2934,27 @@ export const TOLERANCES = {
     basis: own
   },
 
+  // ── The set checked against itself (QAR-22) ───────────────────────────────────────────────
+  setArea: {
+    kind: 'tolerance',
+    value: 0.005,
+    unit: 'm²',
+    decides:
+      'How far apart two areas grid ci sets side by side may be and still agree: the area a room states and the area it ' +
+      'measures, a floor\'s total and the sum of its rooms, the plan\'s total and the sum of its floors. Half the hundredth ' +
+      'of a square metre areas are written to, so two areas that print the same agree.',
+    basis: own
+  },
+  setLength: {
+    kind: 'tolerance',
+    value: 0.005,
+    unit: 'm',
+    decides:
+      'How far apart two lengths grid ci sets side by side may be and still agree: the metres of wall of a kind the ' +
+      'take-off gives and those of the plan\'s walls of that kind. Half the centimetre lengths are written to.',
+    basis: own
+  },
+
   // ── Limits: refused ───────────────────────────────────────────────────────────────────────
   largest: {
     kind: 'limit',

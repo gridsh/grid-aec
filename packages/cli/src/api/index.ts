@@ -27,6 +27,8 @@ import { fileLookOf, pictureToSvg, planPicture } from '@ongrid/viewer/src/pictur
 import { planTextProblem } from '../command/planText'
 import { planAreas as areasOfSurvey, type PlanAreas } from '../quantities/areas'
 import { surveyPlan } from '../quantities/survey'
+import { ciLines, findingData, runCi } from '../ci/run'
+import { ciSetInMemory } from '../ci/read'
 import { addOpening as addOpeningPatch, type AddOpeningRequest } from '../edit/addOpening'
 import { addRoom as addRoomPatch, type AddRoomRequest } from '../edit/addRoom'
 import { changeOpening as changeOpeningPatch, moveRoomSide as moveRoomSidePatch, type OpeningChangeRequest } from '../edit/edits'
@@ -201,6 +203,42 @@ export function wallTags(plan: PlanInput): ({ readonly ok: true; readonly tags: 
   try {
     const loaded = readInMemory(plan)
     return { ok: true, tags: deepFreeze([...tagsOfPlan(loaded.plan)]) }
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
+  }
+}
+
+/** What `ciPlan` takes beside the plan: the brief and the firm's standards, each an object or its JSON text. */
+export interface CiPlanOptions {
+  /** The brief, as `plan.brief.json` holds it; no brief when left out. */
+  readonly brief?: unknown
+  /** The project's own files: the firm's standards, as `firm-standards.json` holds them, with their sheet list. */
+  readonly project?: { readonly firmStandards?: unknown }
+}
+
+/** What `ciPlan` answers: the findings as `grid_ci` gives them, and its text. */
+export interface CiPlanResult {
+  readonly ok: true
+  /** True when no finding fails. */
+  readonly pass: boolean
+  readonly fails: number
+  readonly warns: number
+  readonly findings: readonly Readonly<Record<string, unknown>>[]
+  readonly checks: readonly string[]
+  /** The answer's lines, the last `ci: pass` or `ci: fail (n)`. */
+  readonly text: string
+}
+
+/**
+ * QAR-22: the set checked against itself, as `grid ci` and `grid_ci` check it: each finding with
+ * the figure that would fit. It reads no file: the brief and the firm's standards are given.
+ */
+export function ciPlan(plan: PlanInput, options: CiPlanOptions = {}): CiPlanResult | Refused {
+  try {
+    const loaded = readInMemory(plan)
+    const result = runCi(ciSetInMemory(loaded.plan, options))
+    const text = ciLines(result).join('\n')
+    return deepFreeze({ ok: true as const, pass: result.pass, fails: result.fails, warns: result.warns, findings: result.findings.map(findingData), checks: [...result.checks], text })
   } catch (error) {
     return refused(error, 'call/plan-not-read')
   }

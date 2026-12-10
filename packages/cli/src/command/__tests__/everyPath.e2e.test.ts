@@ -201,6 +201,11 @@ const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
   ],
   // Its brief is the plan's name beside the plan, never a path of its own.
   brief: [{ label: 'the plan', args: (p) => ['brief', p], given: asIs }],
+  // QAR-22: the plan, or each file the git hook hands it; --install-hook writes in the project's .git only.
+  ci: [
+    { label: 'the plan', args: (p) => ['ci', p], given: asIs },
+    { label: 'a file of --plans-only', args: (p) => ['ci', '--plans-only', PLAN, p], given: asIs },
+  ],
   // HND-9: its occupancy file is the plan's name beside the plan, never a path of its own.
   // VEW-103: seats is its name now, occupancy its earlier one.
   seats: [{ label: 'the plan', args: (p) => ['seats', p], given: asIs }],
@@ -295,6 +300,8 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
   grid_set_stages: [{ arg: 'plan', call: tool('grid_set_stages', { plan: '@', stages: [{ id: 'one', name: 'Stage one' }] }), given: asIs }],
   // ARE-131: a test fit reads the plan only.
   grid_fit_on_site: [{ arg: 'plan', call: tool('grid_fit_on_site', { plan: '@', width: 3, length: 6 }), given: asIs }],
+  // QAR-22: the brief and the firm's sheet list are read from beside the plan, never by a path of their own.
+  grid_ci: [{ arg: 'plan', call: tool('grid_ci', { plan: '@' }), given: asIs }],
   grid_view: [
     { arg: 'plan', call: tool('grid_view', { plan: '@', kind: 'plan' }), given: asIs },
     // VEW-62: the picture's own path, written inside the project only.

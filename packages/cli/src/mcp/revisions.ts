@@ -28,6 +28,7 @@ import { BY_MAX, recordChange } from '../versions/history'
 import { RECORDS_ITSELF } from '../versions/restore'
 import type { ArgSpec, GridTool, ToolContext } from './toolkit'
 import { givesPlanData } from './planDataArg'
+import { ciAfterChange } from '../ci/afterChange'
 
 export const BASED_ON_ARG_NAME = 'based_on'
 
@@ -179,7 +180,13 @@ export async function guardedRun<T>(tool: Pick<GridTool, 'args' | 'name'>, args:
         const answer = await run()
         // CMD-44: the change in the plan's log, with the plan it replaced, before the lock is let go.
         if (!RECORDS_ITSELF.has(tool.name)) recordChange(project, file, before, { tool: tool.name, via: VIA_SERVER, by: typeof who === 'string' ? who : null })
-        return { answer, revision: readRevision(project, file)?.revision ?? null, file }
+        const after = readRevision(project, file)
+        // QAR-22: a change that makes the set contradict itself ends its answer with grid ci's line.
+        if (after !== null && after.revision !== before?.revision) {
+          const ci = ciAfterChange(project, file, before?.text ?? null, after.text)
+          if (ci !== null) remember(ciKey(file, after.revision), ci)
+        }
+        return { answer, revision: after?.revision ?? null, file }
       })
     } catch (error) {
       if (error instanceof PlanBusy) throw new RevisionRefused(error.message, { cause: error })
@@ -188,7 +195,21 @@ export async function guardedRun<T>(tool: Pick<GridTool, 'args' | 'name'>, args:
   })
 }
 
-/** The line after an answer about a plan. */
+/** QAR-22: grid ci's lines for a change that made the set fail, by plan file and revision, until said. */
+const ciLines = new Map<string, string>()
+const ciKey = (file: string, revision: string): string => `${file}\u0000${revision}`
+/** The most kept unsaid: a change whose answer was refused after it wrote never says its lines. */
+const CI_LINES_KEPT = 64
+function remember(key: string, lines: string): void {
+  if (ciLines.size >= CI_LINES_KEPT) ciLines.delete(ciLines.keys().next().value!)
+  ciLines.set(key, lines)
+}
+
+/** The line after an answer about a plan; after a change that made the set fail, grid ci's lines after it. */
 export function revisionLine(file: string, revision: string): string {
-  return say('en', 'tool.revision.line', { file: { name: path.basename(file) }, revision })
+  const line = say('en', 'tool.revision.line', { file: { name: path.basename(file) }, revision })
+  const ci = ciLines.get(ciKey(file, revision))
+  if (ci === undefined) return line
+  ciLines.delete(ciKey(file, revision))
+  return `${line}\n${ci}`
 }
