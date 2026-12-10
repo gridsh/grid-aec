@@ -989,6 +989,13 @@ compared storey by storey, each with the floor of its name, else its elevation, 
 difference ringed in red by its number. `--since`, `--to`, `--rooms` and `--show` are refused
 beside it. The tool is `grid_diff_drawing`.
 
+### `git diff` in the building's words: `--git` and `--textconv` (CMD-151)
+
+`grid diff --git` and `grid diff --textconv` are git's diff driver and textconv for plan files:
+git runs them, not you, once they are turned on. With them, `git diff` says what changed in the
+building, one line per change in the plan's units, and `git log -p` and `git blame` read a plan
+as rooms text. [git.md](git.md) gives the lines that turn them on and what each prints.
+
 ### The change log and the versions it keeps (CMD-44)
 
 Every change Grid makes to a plan file (`grid edit`, `grid write`, `grid tidy` and every tool of
