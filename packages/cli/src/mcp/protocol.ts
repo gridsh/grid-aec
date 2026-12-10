@@ -24,6 +24,7 @@ import {
   FIRST_QUESTIONS,
   GUIDE_AND_SCHEMA,
   LABEL_AND_RETELLING,
+  LIBRARY_FIRST,
   ROOM_NAMES_TRAVEL,
   ROOMS_FIRST,
   SOURCE_OF_TRUTH,
@@ -71,6 +72,8 @@ export const VERSIONS_SPOKEN = `Grid's tool server speaks MCP ${listOf(PER_REQUE
  * brief comes first, from the person's words. CMD-7: the answers to what every agent asks before
  * its first plan, and where the guide and the plan's JSON Schema are. Every paragraph is written
  * once, in `guide/paragraphs.ts`, and carried by the skill, the guide and the README too.
+ * CMD-145: it opens with the library, the one script that does the work of many calls, and where the
+ * guide starts with it.
  * CMD-7 (T-app-integrator-4, T-estate-agent-listings-3): sent on `initialize` as well as on
  * `server/discover`, so the hosts of both eras show it.
  * MSG-32: a host may show only the opening (`INSTRUCTIONS_SHOWN`), so what Grid makes, the brief,
@@ -78,11 +81,12 @@ export const VERSIONS_SPOKEN = `Grid's tool server speaks MCP ${listOf(PER_REQUE
  * and in `grid_write_rooms`'s own description.
  */
 export const INSTRUCTIONS = [
+  LIBRARY_FIRST,
+  GUIDE_AND_SCHEMA,
   TOOLS_WORK_ON_PLANS,
   BRIEF_FIRST,
   LABEL_AND_RETELLING,
   ROOM_NAMES_TRAVEL,
-  GUIDE_AND_SCHEMA,
   BASELINE_FIRST,
   ROOMS_FIRST,
   UNITS_RULE,
