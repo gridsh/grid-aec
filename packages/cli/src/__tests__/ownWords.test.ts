@@ -1023,7 +1023,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // QAR-22: five more, what setArea and setLength decide.
   // QAR-23: five more, what setLength decides of a chain and chainDrawingsWallsMost.
   // MOD-2: twenty-five more, what the site things' drawing sizes decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [816, 'developer'],
+  // QAR-24: three more, what sheetTextLeast and sheetTextTouch decide, moved here from sheet/checks (FIX-4).
+  'packages/floorplan/src/geometry/tolerances.ts': [819, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

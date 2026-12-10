@@ -3,28 +3,28 @@
  * prints it (`sheet/set/printed.ts`):
  *
  * - `sheet/text-over-line`: a text whose ink a line drawn on its sheet, the edge of a shape filled
- *   in ink, or a text drawn before it reaches into by more than `SHEET_TEXT_TOUCH_MM`. A line a
+ *   in ink, or a text drawn before it reaches into by more than `sheetTextTouch`. A line a
  *   white shape drawn after it hides there (the box round a tag) is not seen and does not count,
  *   nor what a drawing's box clips. Each finding names the sheet and the text, what it is over,
  *   and the shortest move straight up, down, left or right, in tenths of a millimetre, that clears
  *   it of every line, shape and text on the sheet inside the frame; a tag moves with its box.
- * - `sheet/text-small`: a text printed less than `SHEET_TEXT_LEAST_MM` high: its size on the paper,
+ * - `sheet/text-small`: a text printed less than `sheetTextLeast` high: its size on the paper,
  *   at its drawing's scale. A sheet's texts of one height are one finding.
  *
  * Both are Grid's layout, and warn (`SHEET_LAYOUT_SEVERITY`).
  */
-import { tolerance } from '@ongrid/floorplan/geometry'
+import { limit, tolerance } from '@ongrid/floorplan/geometry'
 import { joined, name, said, type MessageKey, type Value } from '@ongrid/floorplan/messages'
 import type { Clip, Point, PrintedLine, PrintedPage, PrintedShape, PrintedTag, PrintedText } from '../../sheet/set/printed'
 import type { CiCheck, CiSheet } from '../context'
 import { finding, fixOf, words, type CiFinding } from '../finding'
-import { builtSheets, paperMm, sheetLabel, sheetWhere, SHEET_LAYOUT_SEVERITY, SHEET_TEXT_LEAST_MM, SHEET_TEXT_TOUCH_MM, textsSaid } from './sheetCommon'
+import { builtSheets, paperMm, sheetLabel, sheetWhere, SHEET_LAYOUT_SEVERITY, textsSaid } from './sheetCommon'
 
-const TOUCH = SHEET_TEXT_TOUCH_MM
+const TOUCH = tolerance('sheetTextTouch')
 /** The rounding of the figures worked out here, far below any length on paper: what reaches in by the touch and this is clear. */
 const NOISE = tolerance('noLength')
 /** How finely a line is walked to see whether a white shape hides it, in millimetres on the paper. */
-const STEP = SHEET_TEXT_TOUCH_MM
+const STEP = tolerance('sheetTextTouch')
 /** The side of a cell of the index the page's parts are found by, in millimetres on the paper. */
 const CELL = 10
 /** A move is given in tenths of a millimetre. */
@@ -394,7 +394,7 @@ function overLines(sheet: CiSheet): CiFinding[] {
 }
 
 function tooSmall(sheet: CiSheet): CiFinding[] {
-  const least = SHEET_TEXT_LEAST_MM
+  const least = limit('sheetTextLeast')
   const byHeight = new Map<string, { height: number; texts: string[] }>()
   for (const text of sheet.printed.texts) {
     // Half a hundredth under is the rounding of a size worked out through a drawing's scale.

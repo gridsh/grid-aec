@@ -3144,6 +3144,23 @@ export const TOLERANCES = {
       'floor plans\' chains added up, and a warning says its elevations\' and sections\' were not.',
     basis: own
   },
+  // QAR-24: the figures the sheets' text is held to, in millimetres on the paper.
+  sheetTextLeast: {
+    kind: 'limit',
+    value: 2.5,
+    unit: 'mm',
+    decides: 'The least height a text on a sheet may print at, on the paper (QAR-24).',
+    basis: own
+  },
+  sheetTextTouch: {
+    kind: 'tolerance',
+    value: 0.05,
+    unit: 'mm',
+    decides:
+      'How far a line or another text may reach into a text\'s ink on a sheet and still be read as clear of it, ' +
+      'a twentieth of a millimetre on the paper, under the finest pen (QAR-24).',
+    basis: own
+  },
 
   // ── Limits: refused ───────────────────────────────────────────────────────────────────────
   largest: {

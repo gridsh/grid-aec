@@ -10,7 +10,8 @@
  * Which figures are areas is told by their name, because the answers hold metres and square
  * metres side by side: `area`, anything in m2, the net, gross and circulation figures of the
  * floor areas, the take-off's ceiling, wall face and slab. Under the take-off's wall lines a
- * `net` and a `gross` are lengths. Any other figure is a length, or a plain number, and keeps
+ * `net` and a `gross` are lengths; in the take-off by wall they are areas, as are a wall's faces' and the totals'
+ * `faceGross` and `faceNet`. Any other figure is a length, or a plain number, and keeps
  * three decimals.
  */
 import { rounded } from '@ongrid/floorplan/geometry'
@@ -21,7 +22,7 @@ const LENGTH_DECIMALS = 3
 /** Decimals of an area in square metres. */
 const AREA_DECIMALS = 2
 /** A key that holds an area, or a whole list or record of them. */
-const AREA_KEY = /area|m2|sqm|wallface|byuse|^(walls|unclaimed|net|grossInternal|grossExternal|circulation|ceiling|openingsOff|slab|roof|freeFloor)$/i
+const AREA_KEY = /area|m2|sqm|wallface|byuse|faceGross|faceNet|^(walls|unclaimed|net|gross|grossInternal|grossExternal|circulation|ceiling|openingsOff|slab|roof|freeFloor)$/i
 /** Under these a `net` or a `gross` is a length: only a name that says area or face is an area. */
 const LENGTH_PARENTS = new Set(['walls', 'wallTypes', 'columns'])
 const AREA_WORD = /area|m2|sqm|face/i

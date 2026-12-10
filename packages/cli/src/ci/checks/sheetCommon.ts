@@ -11,15 +11,6 @@ import { joined, name, num, said, type Value } from '@ongrid/floorplan/messages'
 import type { CiCheck, CiContext, CiSheet } from '../context'
 import { finding, fixOf, words, type CiFinding, type CiSeverity } from '../finding'
 
-/** The least height a text may print at, in millimetres on the paper: its size, at its drawing's scale. */
-export const SHEET_TEXT_LEAST_MM = 2.5
-
-/**
- * How far a text's ink may reach into a line, a filled shape or another text and still be read
- * as clear of it, in millimetres on the paper: a twentieth of a millimetre, under the finest pen.
- */
-export const SHEET_TEXT_TOUCH_MM = 0.05
-
 /** How a text over a line and a text too small are told: the layout is Grid's own. */
 export const SHEET_LAYOUT_SEVERITY: CiSeverity = 'warn'
 
