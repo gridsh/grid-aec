@@ -107,11 +107,16 @@ describe('the site in 3D', () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1.2)
   })
 
-  it('lifts a thing to the ground at its middle on a slope', () => {
+  it('lifts a thing to the ground on a slope, each tile at the ground at its own middle', () => {
     const plan = sited({ ground: 0, fall: { slope: 10, toward: 'south' }, things: [{ id: 'low', kind: 'paving', points: [[0, -20], [4, -20], [4, -16], [0, -16]] }] })
-    const [low] = blocksOf(plan, 'low')
-    // 10 % falling south, 22 m south of the building's middle (y 4) is 2.2 m down.
-    expect(low!.bottom).toBeCloseTo(-2.2, 1)
+    const tiles = blocksOf(plan, 'low')
+    // 10 % falling south from the building's middle (y 4): the ground at y is 0.1 * (y - 4), 2.2 m down at the middle of the paving.
+    for (const tile of tiles) {
+      const y = (Math.min(...tile.outline.map((p) => p.y)) + Math.max(...tile.outline.map((p) => p.y))) / 2
+      expect(tile.bottom).toBeCloseTo(0.1 * (y - 4), 5)
+    }
+    expect(Math.min(...tiles.map((t) => t.bottom))).toBeLessThan(-2.2)
+    expect(Math.max(...tiles.map((t) => t.bottom))).toBeGreaterThan(-2.2)
   })
 
   it('gives every block a counter-clockwise outline, and a plan with no site none', () => {

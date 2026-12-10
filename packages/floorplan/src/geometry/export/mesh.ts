@@ -57,7 +57,33 @@ export const MESH_MATERIALS = [
   { name: 'site', colour: [0.68, 0.66, 0.62], opacity: 1 },
   { name: 'planting', colour: [0.36, 0.5, 0.3], opacity: 1 },
   { name: 'water', colour: [0.3, 0.55, 0.75], opacity: 0.7 },
-  { name: 'context', colour: [0.8, 0.8, 0.8], opacity: 1 }
+  { name: 'context', colour: [0.8, 0.8, 0.8], opacity: 1 },
+  // MOD-2: each kind of site thing has a material of its own.
+  { name: 'fence', colour: [0.54, 0.5, 0.44], opacity: 1 },
+  { name: 'gate', colour: [0.44, 0.39, 0.34], opacity: 1 },
+  { name: 'path', colour: [0.74, 0.71, 0.66], opacity: 1 },
+  { name: 'paving', colour: [0.79, 0.76, 0.71], opacity: 1 },
+  { name: 'courtyard', colour: [0.72, 0.68, 0.62], opacity: 1 },
+  { name: 'grass', colour: [0.4, 0.62, 0.28], opacity: 1 },
+  { name: 'hedge', colour: [0.2, 0.4, 0.18], opacity: 1 },
+  { name: 'soil', colour: [0.3, 0.21, 0.14], opacity: 1 },
+  { name: 'deck', colour: [0.62, 0.47, 0.32], opacity: 1 },
+  { name: 'steps', colour: [0.7, 0.68, 0.64], opacity: 1 },
+  { name: 'pergola', colour: [0.45, 0.33, 0.22], opacity: 1 },
+  { name: 'road', colour: [0.28, 0.28, 0.3], opacity: 1 },
+  { name: 'street', colour: [0.32, 0.32, 0.34], opacity: 1 },
+  { name: 'lane', colour: [0.36, 0.36, 0.37], opacity: 1 },
+  { name: 'marking', colour: [0.95, 0.95, 0.9], opacity: 1 },
+  { name: 'parking', colour: [0.4, 0.4, 0.42], opacity: 1 },
+  { name: 'bike-store', colour: [0.35, 0.4, 0.45], opacity: 1 },
+  { name: 'retaining-wall', colour: [0.55, 0.52, 0.48], opacity: 1 },
+  { name: 'kerb', colour: [0.72, 0.72, 0.7], opacity: 1 },
+  { name: 'edging', colour: [0.5, 0.5, 0.48], opacity: 1 },
+  { name: 'light', colour: [0.3, 0.3, 0.32], opacity: 1 },
+  { name: 'lamp', colour: [0.98, 0.93, 0.7], opacity: 1 },
+  { name: 'assembly-point', colour: [0.1, 0.55, 0.3], opacity: 1 },
+  { name: 'pond', colour: [0.25, 0.5, 0.62], opacity: 0.7 },
+  { name: 'trunk', colour: [0.42, 0.33, 0.25], opacity: 1 }
 ] as const satisfies readonly { readonly name: string; readonly colour: readonly [number, number, number]; readonly opacity: number }[]
 
 export type MeshMaterial = (typeof MESH_MATERIALS)[number]['name']
@@ -431,12 +457,43 @@ export function bayMesh(bay: SceneBay): Mesh | null {
   return shellMesh([bay.solid])
 }
 
-/** CNT-60: the material a block of the site is drawn in, by its kind. */
+/**
+ * CNT-60: the material a block of the site is drawn in, by its kind. MOD-2: each kind has its own.
+ */
+const SITE_MATERIALS: Readonly<Record<SiteBlockKind, MeshMaterial>> = {
+  neighbour: 'context',
+  fence: 'fence',
+  gate: 'gate',
+  path: 'path',
+  paving: 'paving',
+  water: 'water',
+  pond: 'pond',
+  trunk: 'trunk',
+  crown: 'planting',
+  hedge: 'hedge',
+  lawn: 'grass',
+  planting: 'soil',
+  courtyard: 'courtyard',
+  deck: 'deck',
+  steps: 'steps',
+  pergola: 'pergola',
+  road: 'road',
+  street: 'street',
+  lane: 'lane',
+  marking: 'marking',
+  parking: 'parking',
+  bay: 'bay',
+  'bike-store': 'bike-store',
+  'retaining-wall': 'retaining-wall',
+  kerb: 'kerb',
+  edging: 'edging',
+  light: 'light',
+  lamp: 'lamp',
+  'assembly-point': 'assembly-point'
+}
+
 export function siteMaterial(kind: SiteBlockKind): MeshMaterial {
-  if (kind === 'neighbour') return 'context'
-  if (kind === 'water') return 'water'
-  if (kind === 'trunk' || kind === 'crown') return 'planting'
-  return 'site'
+  return SITE_MATERIALS[kind]
 }
 
 /** CNT-60: blocks of the site as one mesh of closed solids, in the floors' own datum. */
@@ -472,26 +529,32 @@ export function groundMesh(ground: Pick<SceneGround, 'level' | 'tilt' | 'pieces'
   return faces.length === 0 ? null : storable({ points, faces })
 }
 
-/** Upright blocks, each its outline (counter-clockwise) solid from its bottom to its top, as one mesh of closed solids. */
-function blocksMesh(blocks: readonly { readonly outline: readonly Vec2[]; readonly bottom: number; readonly top: number }[]): Mesh | null {
+/**
+ * Upright blocks, each its outline (counter-clockwise) solid from its bottom to its top, as one mesh of closed
+ * solids. MOD-2: a block open where it has holes (VEW-93's paving round a pool) is open there, with a wall round each.
+ */
+function blocksMesh(blocks: readonly { readonly outline: readonly Vec2[]; readonly bottom: number; readonly top: number; readonly holes?: readonly (readonly Vec2[])[] }[]): Mesh | null {
   const points: Vec3[] = []
   const faces: Face[] = []
   for (const block of blocks) {
-    const { vertices, triangles } = triangulate(block.outline)
+    const holes = block.holes ?? []
+    const { vertices, triangles } = triangulate(block.outline, holes)
     if (triangles.length === 0) continue
     const top = points.length
     for (const v of vertices) points.push({ x: v.x, y: v.y, z: block.top })
     const bottom = points.length
     for (const v of vertices) points.push({ x: v.x, y: v.y, z: block.bottom })
     for (const [a, b, c] of triangles) faces.push([top + a, top + b, top + c], [bottom + a, bottom + c, bottom + b])
-    // The outline winds counter-clockwise, so its outside lies to the right of each edge.
-    const n = block.outline.length
-    const side = points.length
-    for (const p of block.outline) points.push({ x: p.x, y: p.y, z: block.bottom }, { x: p.x, y: p.y, z: block.top })
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n
-      const [p0, p1, q0, q1] = [side + 2 * i, side + 2 * i + 1, side + 2 * j, side + 2 * j + 1]
-      faces.push([p0, q0, q1], [p0, q1, p1])
+    // The outline winds counter-clockwise and a hole clockwise, so the outside of the solid lies to the right of each edge of both.
+    for (const ring of [block.outline, ...holes]) {
+      const n = ring.length
+      const side = points.length
+      for (const p of ring) points.push({ x: p.x, y: p.y, z: block.bottom }, { x: p.x, y: p.y, z: block.top })
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n
+        const [p0, p1, q0, q1] = [side + 2 * i, side + 2 * i + 1, side + 2 * j, side + 2 * j + 1]
+        faces.push([p0, q0, q1], [p0, q1, p1])
+      }
     }
   }
   return faces.length === 0 ? null : storable({ points, faces })

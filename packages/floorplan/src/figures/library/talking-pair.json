@@ -1,0 +1,65 @@
+{
+  "recipe": "figure/talking-pair",
+  "version": 1,
+  "name": "Two people talking",
+  "family": "figure",
+  "design": {
+    "apart": {
+      "uniform": [
+        0.46,
+        1.22
+      ],
+      "unit": "m"
+    }
+  },
+  "steps": [
+    {
+      "use": "figure/standing",
+      "name": "one",
+      "values": {
+        "act": "'talk'",
+        "turn": -90
+      },
+      "place": {
+        "on": "floor",
+        "gap": [
+          "-(apart + 0.25) / 2",
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "use": "figure/standing",
+      "name": "two",
+      "values": {
+        "act": "'talk'",
+        "turn": 90
+      },
+      "place": {
+        "on": "floor",
+        "gap": [
+          "(apart + 0.25) / 2",
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "op": "join",
+      "name": "pair",
+      "of": "one",
+      "with": [
+        "two"
+      ]
+    }
+  ],
+  "checks": [
+    [
+      "apart",
+      0.46,
+      1.22
+    ]
+  ],
+  "out": "pair"
+}

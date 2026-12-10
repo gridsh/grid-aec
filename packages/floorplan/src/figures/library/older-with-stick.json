@@ -1,0 +1,261 @@
+{
+  "recipe": "figure/older-with-stick",
+  "version": 1,
+  "name": "An older person with a stick",
+  "family": "figure",
+  "design": {
+    "stature": {
+      "normal": [
+        1.64,
+        0.07
+      ],
+      "low": 1.5,
+      "high": 1.85,
+      "unit": "m"
+    },
+    "eye": {
+      "uniform": [
+        0.93,
+        0.94
+      ],
+      "unit": "share"
+    },
+    "shoulder": {
+      "uniform": [
+        0.815,
+        0.825
+      ],
+      "unit": "share"
+    },
+    "hip": {
+      "uniform": [
+        0.51,
+        0.53
+      ],
+      "unit": "share"
+    },
+    "knee": {
+      "uniform": [
+        0.28,
+        0.29
+      ],
+      "unit": "share"
+    },
+    "breadth": {
+      "uniform": [
+        0.28,
+        0.29
+      ],
+      "unit": "share"
+    },
+    "build": {
+      "uniform": [
+        0.92,
+        1.12
+      ],
+      "unit": "share"
+    },
+    "act": {
+      "pick": [
+        [
+          "stand",
+          1
+        ],
+        [
+          "walk",
+          2
+        ]
+      ]
+    },
+    "phase": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "stoop": {
+      "uniform": [
+        6,
+        14
+      ],
+      "unit": "deg"
+    },
+    "hand": {
+      "pick": [
+        [
+          1,
+          3
+        ],
+        [
+          -1,
+          1
+        ]
+      ]
+    },
+    "lower": {
+      "pick": [
+        [
+          "trousers",
+          6
+        ],
+        [
+          "skirt",
+          2
+        ],
+        [
+          "dress",
+          2
+        ],
+        [
+          "robe",
+          1
+        ]
+      ]
+    },
+    "upper": {
+      "pick": [
+        [
+          "none",
+          2
+        ],
+        [
+          "coat",
+          3
+        ]
+      ]
+    },
+    "headwear": {
+      "pick": [
+        [
+          "hair",
+          5
+        ],
+        [
+          "hat",
+          2
+        ],
+        [
+          "headscarf",
+          1
+        ]
+      ]
+    },
+    "hem": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "hair": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    }
+  },
+  "steps": [
+    {
+      "part": "skeleton",
+      "name": "body",
+      "values": {
+        "stature": "stature",
+        "eye": "eye",
+        "shoulder": "shoulder",
+        "hip": "hip",
+        "knee": "knee",
+        "breadth": "breadth",
+        "build": "build",
+        "head": 0.13
+      },
+      "place": {
+        "on": "floor"
+      }
+    },
+    {
+      "part": "pose",
+      "name": "pose",
+      "values": {
+        "act": "act",
+        "phase": "phase",
+        "stoop": "stoop",
+        "hand": "hand"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "legs",
+      "values": {
+        "kind": "lower",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "over",
+      "values": {
+        "kind": "upper",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "head",
+      "values": {
+        "kind": "headwear",
+        "length": "hair"
+      },
+      "place": {
+        "on": "body"
+      }
+    },
+    {
+      "part": "carry",
+      "name": "thing",
+      "values": {
+        "thing": "'stick'",
+        "hand": "hand"
+      },
+      "place": {
+        "beside": "body",
+        "side": "right"
+      }
+    },
+    {
+      "op": "join",
+      "name": "figure",
+      "of": "body",
+      "with": [
+        "pose",
+        "legs",
+        "over",
+        "head",
+        "thing"
+      ]
+    }
+  ],
+  "checks": [
+    [
+      "stature",
+      1.5,
+      1.85
+    ],
+    [
+      "stoop",
+      6,
+      14
+    ]
+  ],
+  "out": "figure"
+}
