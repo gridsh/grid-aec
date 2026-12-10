@@ -536,6 +536,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/reportTool.ts': [30, 'tools'],
   // QAR-22: grid_ci's description and its findings' fields.
   'packages/cli/src/mcp/ciTool.ts': [14, 'tools'],
+  // CMD-153: grid_issue's description and its arguments' and answers' descriptions.
+  'packages/cli/src/mcp/issueTool.ts': [14, 'tools'],
   'packages/cli/src/mcp/retelling.ts': [3, 'agent'],
   // CMD-41: based_on's description and planRevision's.
   // CMD-44: one more, the description of who.
