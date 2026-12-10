@@ -161,7 +161,7 @@ import { namedVersion, VersionRefused } from '../versions/named'
 import { comparedOpenings, openingChangeAnswer } from './openingChangeAnswer'
 import { OPENING_CHANGE_STATUSES } from '../quantities/openingChanges'
 import { estimateCsv, priceEstimate, rateCard, RATE_UNITS, RATES_FILE, type PricedLine, type Pricing } from '../quantities/rates'
-import { columnRule, earthRule, hollowRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, type BayCount, type ColumnRun, type EarthTakeoff, type HollowFigures, type RampFigures, type RampProfileFigures } from '../quantities/takeoff'
+import { columnRule, earthRule, hollowRule, parkingRule, planTakeoff, takeoffCounts, TAKEOFF_RULES, wallTakeoff, type BayCount, type ColumnRun, type EarthTakeoff, type HollowFigures, type RampFigures, type RampProfileFigures, type WallSegmentTotal, type WallTakeoff } from '../quantities/takeoff'
 import { buildUpLines, buildUpRows, buildUpRule, buildUpRuns } from '../quantities/buildUps'
 import { PANEL_CORNERS, panelCsv, panelLines, planPanels, type PanelCorner } from '../quantities/panels'
 import { FINISH_RULE, FINISH_SURFACES, FINISH_UNITS, WALL_TYPE_RULE, planFinishes, wallTypeRuns, type FinishSurface } from '../quantities/finishes'
@@ -1304,6 +1304,67 @@ function finishLines(totals: readonly { readonly surface: FinishSurface; readonl
   ]
 }
 
+/** SHT-68: the take-off by wall in lines: each floor's segments by their tags, then the totals by kind and by named type. */
+function wallTakeoffLines(t: WallTakeoff, survey: Survey, units: Display): string[] {
+  const roomName = (id: string): string => survey.byId.get(id)?.facts.name || id
+  const several = new Set(t.segments.map((row) => row.floor)).size > 1
+  const lines: string[] = [english(said('takeoff.byWall.heading'))]
+  t.segments.forEach((row, i) => {
+    if (several && t.segments[i - 1]?.floor !== row.floor) lines.push(english(said('takeoff.byWall.floor', { floor: name(row.floorName) })))
+    const faces = row.faces.map((face) => said('takeoff.byWall.face', {
+      faces: face.rooms.length > 0 ? face.rooms.map((room) => q(roomName(room))).join(', ') : said(face.outside ? 'takeoff.byWall.outside' : 'takeoff.byWall.noRoom'),
+      length: num(lengthText(face.length, units)),
+      net: num(areaText(face.net, units)),
+    }))
+    const openings = row.openings.length === 0 ? '' : said('takeoff.byWall.openings', { list: joined(row.openings.map((o) => said('takeoff.byWall.opening', { mark: o.mark, area: num(areaText(o.area, units)) })), 'join.comma') })
+    lines.push(english(said('takeoff.byWall.segment', {
+      tag: row.tag ?? said('takeoff.byWall.noTag'),
+      type: row.typeName === null ? row.kind : name(row.typeName),
+      thickness: num(lengthText(row.thickness, units)),
+      height: num(lengthText(row.height, units, 'height')),
+      length: num(lengthText(row.length, units)),
+      netLength: num(lengthText(row.netLength, units)),
+      gross: num(areaText(row.gross, units)),
+      openings,
+      faces: joined(faces, 'join.semicolon'),
+    })))
+  })
+  const total = (what: string | Said | ReturnType<typeof name>, sum: WallSegmentTotal): Said => said('takeoff.byWall.total', {
+    what,
+    length: num(lengthText(sum.length, units)),
+    netLength: num(lengthText(sum.netLength, units)),
+    count: sum.count,
+    segments: sum.segments,
+    faceGross: num(areaText(sum.faceGross, units)),
+    faceNet: num(areaText(sum.faceNet, units)),
+  })
+  if (t.byKind.length > 0) lines.push(english(said('takeoff.byWall.kinds', { list: joined(t.byKind.map((k) => total(k.kind, k)), 'join.semicolon') })))
+  if (t.byType.length > 0) lines.push(english(said('takeoff.byWall.types', { list: joined(t.byType.map((k) => total(name(k.name), k)), 'join.semicolon') })))
+  return [...lines, ...t.rules]
+}
+
+/** SHT-68: the take-off by wall as a spreadsheet: a row a segment, then a row a kind and a row a named type. */
+function wallTakeoffCsv(t: WallTakeoff): string {
+  const totalRow = (row: string, what: string, sum: WallSegmentTotal): (string | number | null)[] => [row, null, null, null, what, null, null, null, sum.length, sum.netLength, sum.gross, sum.net, null, null, sum.faceNet, null, null, null, `${sum.count} / ${sum.segments}`]
+  return csv(['row', 'floor', 'tag', 'wall', 'kind', 'type', 'thickness m', 'height m', 'length m', 'netLength m', 'gross m2', 'net m2', 'left rooms', 'left m', 'leftNet m2', 'right rooms', 'right m', 'rightNet m2', 'openings'], [
+    ...t.segments.map((row) => ['segment', row.floor, row.tag, row.wall, row.kind, row.type, row.thickness, row.height, row.length, row.netLength, row.gross, row.net, row.faces[0].rooms.join(' ') || (row.faces[0].outside ? 'outside' : null), row.faces[0].length, row.faces[0].net, row.faces[1].rooms.join(' ') || (row.faces[1].outside ? 'outside' : null), row.faces[1].length, row.faces[1].net, row.openings.map((o) => o.mark).join(' ')]),
+    ...t.byKind.map((k) => totalRow('kind', k.kind, k)),
+    ...t.byType.map((k) => totalRow('type', k.type, k)),
+  ])
+}
+
+/** SHT-68: the output schema of a total of the take-off by wall. */
+const WALL_SEGMENT_TOTAL = {
+  count: NUMBER,
+  segments: { type: 'number', description: say('en', 'tool.takeoff.field.segmentCount') },
+  length: NUMBER,
+  netLength: NUMBER,
+  gross: { type: 'number', description: say('en', 'tool.takeoff.field.wallGross') },
+  net: { type: 'number', description: say('en', 'tool.takeoff.field.wallNet') },
+  faceGross: NUMBER,
+  faceNet: NUMBER,
+}
+
 function takeoffBaseline(project: ReturnType<typeof projectOf>, file: string, since: string): LoadedPlan {
   try {
     if (MARKER_NAME.test(since)) {
@@ -1336,6 +1397,7 @@ const takeoffTool: GridTool = {
     + 'With for=panels and a module (the panel width), for a timber-frame or panelised kit, it splits every solid straight wall run at its corners by the corner rule (corner=long, short or centre) into whole panels and one cut panel, each marked with its width, height and openings, names the runs off the module, and with format=csv gives the panel schedule. '
     + 'On a plan with parking bays or ramps (bays and ramps in the plan), it also counts the bays on each floor, with their numbers, and gives each ramp\'s two levels in metres, its rise, its length and its slope in percent, as numbers. '
     + say('en', 'tool.takeoffPointer.takeoffTool') + ' '
+    + say('en', 'tool.takeoff.byWallTool') + ' '
     + 'Do not use for floor areas alone (grid_areas) or a list of doors and windows (grid_schedule). Figures are in the units argument, else the plan\'s display (how its person reads lengths), else metres.',
   args: {
     plan: PLAN_ARG,
@@ -1357,9 +1419,45 @@ const takeoffTool: GridTool = {
     decimal: DECIMAL_ARG,
     format: FORMAT_ARG,
     data: DATA_ARG,
+    // SHT-68: the take-off by wall segment.
+    by: { type: 'string', enum: ['room', 'wall'], description: say('en', 'takeoff.byWall.byArg'), examples: ['wall'] },
   },
   outputSchema: objectSchema({
     walls: listSchema(objectSchema({ kind: STRING, count: NUMBER, gross: NUMBER, net: NUMBER })),
+    // SHT-68: with by=wall, every wall segment by its tag, and the totals by kind and by named type.
+    segments: listSchema(objectSchema({
+      tag: NULLABLE_STRING,
+      wall: STRING,
+      floor: STRING,
+      floorName: STRING,
+      kind: STRING,
+      type: { type: ['string', 'null'], description: say('en', 'tool.takeoff.field.wallType') },
+      typeName: { type: ['string', 'null'], description: say('en', 'tool.takeoff.field.wallTypeName') },
+      thickness: NUMBER,
+      height: NUMBER,
+      length: NUMBER,
+      netLength: NUMBER,
+      gross: { type: 'number', description: say('en', 'tool.takeoff.field.wallGross') },
+      net: { type: 'number', description: say('en', 'tool.takeoff.field.wallNet') },
+      faces: { ...listSchema(objectSchema({
+        side: STRING,
+        outside: { type: 'boolean', description: say('en', 'tool.takeoff.field.faceOutside') },
+        rooms: { ...listSchema(STRING), description: say('en', 'tool.takeoff.field.faceRooms') },
+        length: NUMBER,
+        gross: { type: 'number', description: say('en', 'tool.takeoff.field.wallGross') },
+        net: { type: 'number', description: say('en', 'tool.takeoff.field.wallNet') },
+      })), description: say('en', 'tool.takeoff.field.faces') },
+      openings: { ...listSchema(objectSchema({
+        mark: { type: 'string', description: say('en', 'tool.takeoff.field.openingMark') },
+        opening: { type: 'string', description: say('en', 'tool.takeoff.field.openingId') },
+        type: { type: 'string', description: say('en', 'tool.takeoff.field.openingType') },
+        width: NUMBER,
+        height: NUMBER,
+        area: NUMBER,
+      })), description: say('en', 'tool.takeoff.field.segmentOpenings') },
+    })),
+    byKind: { ...listSchema(objectSchema({ kind: STRING, ...WALL_SEGMENT_TOTAL })), description: say('en', 'tool.takeoff.field.byKind') },
+    byType: { ...listSchema(objectSchema({ type: { type: 'string', description: say('en', 'tool.takeoff.field.wallType') }, name: STRING, ...WALL_SEGMENT_TOTAL })), description: say('en', 'tool.takeoff.field.byType') },
     // CNT-16: the columns by shape and size, on a plan that states any.
     columns: listSchema(objectSchema({ shape: STRING, width: NUMBER, depth: NULLABLE_NUMBER, count: NUMBER, length: NUMBER, volume: NUMBER })),
     // CNT-69: the pools, tanks and pits set into the floors, on a plan that states any.
@@ -1416,6 +1514,8 @@ const takeoffTool: GridTool = {
       throw new ToolRefusal(english(said('tool.estimateChange.needsMode')))
     }
     if (plans !== undefined && args['plan'] !== undefined) throw new ToolRefusal(english(said('tool.estimateChange.needsPairOnly')))
+    // SHT-68: the take-off by wall segment stands apart from the estimate, the change and the panels.
+    if (args['by'] === 'wall' && (args['for'] !== undefined || args['rooms'] !== undefined || args['margin'] !== undefined)) throw new ToolRefusal(english(said('takeoff.byWall.refused')))
     // ARE-124: the wall panels of a kit at a module.
     if (args['for'] !== 'panels' && (args['module'] !== undefined || args['corner'] !== undefined)) throw new ToolRefusal(english(said('takeoff.panels.needsPanels')))
     if (args['for'] === 'panels') {
@@ -1461,6 +1561,13 @@ const takeoffTool: GridTool = {
     if (args['margin'] !== undefined && args['for'] !== undefined) throw new ToolRefusal('margin goes with the take-off by room: for=estimate and for=change hold no free wall.')
     if (args['rates'] !== undefined) throw new ToolRefusal('rates goes with for=estimate or for=change: the take-off by room holds no cost.')
     const { survey, floor } = load(context, args['plan'], args['floor'])
+    // SHT-68: every wall segment by the tag the plans give it.
+    if (args['by'] === 'wall') {
+      const byWall = wallTakeoff(survey, floor === undefined ? undefined : [floor])
+      const data = { segments: byWall.segments, byKind: byWall.byKind, byType: byWall.byType, rules: byWall.rules }
+      if (args['format'] === 'csv') return { text: wallTakeoffCsv(byWall), data }
+      return { text: wallTakeoffLines(byWall, survey, displayFor(args['units'], args['decimal'], survey.plan, toolLanguage(context, survey.plan))).join('\n'), data }
+    }
     const rooms = args['rooms'] as string[] | undefined
     for (const id of rooms ?? []) roomArg(survey.plan, id, 'rooms item')
     // MSG-34: the decimal mark of the call's language, else the plan's, on every figure.

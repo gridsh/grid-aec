@@ -35,7 +35,7 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Cover and index | the project, the drawing index (every sheet that follows by its number, title, scale and revision), and the symbols and abbreviations the set uses | A-00 | A-000 |
 | Site plan | the plot with each side's length and bearing, the set-backs drawn and dimensioned, the building tied to the boundary, the ways in, the spot levels and the neighbours in grey ([below](#the-site-plan)) | A-01 | A-001 |
 | Setting-out | the building's outline on its plot with the origin, the numbered points and each outside wall's distance to the boundary, and the tables of the points and the distances ([below](#setting-out)) | A-01 | A-101 |
-| Plans | a plan of each floor, lowest first, with its dimension chains, room names and numbers, door and window marks, section marks, the wall segments' tags and north | A-02, A-03 … | A-102, A-103 … |
+| Plans | a plan of each floor, lowest first: its three dimension chains on each side and each room's inside sizes, room names, numbers, areas and floor levels, door and window marks, the wall segments' tags, section and elevation marks, the furniture and fixtures, the walls hatched by their type at 1:50, and north ([below](#the-plans-at-150)) | A-02, A-03 … | A-102, A-103 … |
 | Roof plan | every roof from above with its overhangs, ridges, hips and valleys, an arrow down each slope with its pitch, the gutters and downpipes, the eaves dimensions and the walls below dashed ([below](#the-roof-plan)) | on from the plans | A-1xx, after the plans |
 | Lighting and sockets | each floor with a light, a switch, a socket or a data point on it, at the plans' scale, with a legend beside the title block: each of those kinds placed on the floor, its symbol, its name and how many | on from the plans | A-1xx, after the plans |
 | Elevations | the four sides of the building on one sheet, more when they do not fit | on from the plans | A-201 … |
@@ -43,9 +43,10 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Interior elevations | every wall of each kitchen, bathroom, toilet and utility room seen from inside, one view a wall ([below](#interior-elevations)) | on | A-401 … |
 | Structure | each floor drawn for the engineer: the structural grid with its axes and the chain between them, the walls that carry load hatched, the columns, the beams overhead dashed, the way each slab spans and the foundations dashed, with a note that the sizes and calculations are the engineer's | S-01 … | S-101 … |
 | Schedules | the door and window schedule (mark, type, width, height, sill, the rooms either side, the floor) and the room schedule (number, name, use, floor, net area, height, and the totals; with each room's floor, walls, ceiling and skirting finishes when a room of the plan states one) | on | A-601 … |
+| Take-off | every wall segment by its tag: its centre line, height, gross area, the openings off it by their marks and each face's length and net area, then the totals by kind and by wall type ([below](#the-take-off-sheets)) | on | A-6xx, after the schedules |
 
 The registry in `packages/cli/src/sheet/set/families.ts` also holds a place for the families
-other work fills: wall types, details and the take-off.
+other work fills: wall types and details.
 A family with nothing to draw prints no sheet, and a sheet
 too full goes on over the next (a long schedule says "continued").
 
@@ -209,8 +210,8 @@ plot fits, turned the way the plot fits best, under the drawing sheets' own titl
 
 ### From code
 
-The library (`import { wallTags, settingOut } from 'grid-aec'`, [Using Grid from code](from-code.md))
-gives both as data:
+The library (`import { wallTags, settingOut, wallTakeoff } from 'grid-aec'`, [Using Grid from code](from-code.md))
+gives them as data:
 
 - `wallTags(plan)`: `{ ok: true, tags }`, each tag with its wall's id (for the code that reads
   it; it never prints), its floor, its stretch of the wall (`from`, `to`, `length`), its centre
@@ -219,6 +220,8 @@ gives both as data:
   the corner it is, whether it is the plot's), the boundary, the outline, every point with its E
   and N and what it is, and each outside wall's distance to the boundary with the points it is
   measured between.
+- `wallTakeoff(plan, { floor })`: `{ ok: true, takeoff }`, every wall segment by its tag with its
+  lengths, areas and openings, and the totals by kind and type ([wall by wall](areas.md#wall-by-wall)).
 
 In the core the same are `wallTags`, `wallTagsOn(plan, floor)` and `settingOut` in
 `packages/floorplan/src/geometry/wallTags.ts` and `settingOut.ts`.
@@ -380,6 +383,61 @@ The views are drawn at the largest of 1:20, 1:25 and 1:50 (on the US template 1/
 fit. On A3 a 2.40 × 1.80 m bathroom's four walls fit at 1:50; on A1 at 1:20. A room too large for
 a sheet at 1:50 gets a sheet a view. A firm's `list` that leaves out `interior-elevations` leaves
 out both the sheets and the marks on the plans.
+
+## The plans at 1:50
+
+SHT-68: a plan drawn at 1:50 is a working plan, as full as the one an architect builds from:
+
+- three dimension chains outside each side: the openings nearest the wall, then the walls and
+  the corners, then the overall. Each chain closes: its pieces add up to its overall, and the
+  overall is the building's outside face to face. The sample house's are 8.30 m across and
+  8.70 m deep;
+- each room's inside sizes across it;
+- each room's name 3.5 mm high, its number in its tag above the name and its area under it, and
+  under those its finished floor level from the ground floor's: `±0.000`, and on the sample
+  house's first floor `+2.850`;
+- each door and window by its mark, as the schedule lists it, and each wall segment by its tag
+  ([wall tags](#wall-tags));
+- the section marks where the sections cut, and an elevation mark outside each side of the
+  building, a disc with an arrow pointing at the side and the side's letter;
+- the furniture and the fixtures the plan places, the furniture with the finest pen;
+- the walls hatched by the material of their type, as the key beside the plan lists them.
+
+The plans at 1:100 and 1:200 carry the same, the hatching left out. The plans are drawn at the
+scale `sheets.scales.plan` asks (`50`), else at 1:100 when it fits the paper; a floor too large
+for its paper at that scale goes on over as many sheets as it takes.
+
+Every view on a sheet has its scale written under its title and a scale bar beside it: the
+plans, the lighting and sockets, the site plan, the roof plan, the setting-out and the structure
+beside their north or title, each elevation, section and interior view beside its own scale under
+its title.
+
+## The take-off sheets
+
+The take-off follows the schedules: a sheet, or as many as it takes, of every wall segment by its
+tag on the plans, floor by floor, each with its wall type, its height, its centre line, its gross
+area, the openings off it by their marks and their areas, then a line for each face: the rooms it
+faces (or outside), its length and its net area. The last sheet totals them by kind of wall and
+by named wall type, under the rule they are measured by. The figures are those of
+`grid_takeoff by=wall` ([wall by wall](areas.md#wall-by-wall)), so each one can be found on the
+plans by the tag beside it. A plan with no wall prints no take-off sheet.
+
+## The drafting standard
+
+One table, `packages/floorplan/src/geometry/drafting.ts`, holds the drafting standard the sheets
+and the technical look are drawn to.
+
+| Pen | 1:50 | 1:100 | 1:200 | What it draws |
+|---|---|---|---|---|
+| Cut | 0.70 mm | 0.50 mm | 0.35 mm | walls and columns the plan cuts |
+| Medium | 0.35 mm | 0.25 mm | 0.18 mm | doors, window frames, jambs, steps and edges in view |
+| Fine | 0.25 mm | 0.18 mm | 0.13 mm | fixtures, the glass, stairs |
+| Finest | 0.18 mm | 0.13 mm | 0.10 mm | furniture, dimensions, door swings and hatching |
+
+A scale between those takes the pens of the nearest. Hatching is drawn from 1:50 up, 1.5 mm
+apart on paper, each wall material with its own hatch in the key's order. Text is 2.5 mm high
+for notes and figures, 3.5 mm for room names and 5 mm for titles, in one typeface, Source Sans 3
+(Helvetica, Arial and then any sans-serif where it is missing).
 
 ## How it looks
 

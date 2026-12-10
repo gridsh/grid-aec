@@ -597,6 +597,8 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
     ...(above === undefined ? {} : { above }),
     // ARE-15: the schedules' marks go by the room labels, which the scene places.
     ...(marks === null || marks.schedule.length === 0 ? {} : { scheduleMarks: marks.schedule }),
+    // SHT-68: and each room's level and interior elevation mark, under its label.
+    ...(marks === null || (marks.levels.length === 0 && (marks.interiors ?? []).length === 0) ? {} : { roomMarks: { levels: marks.levels, interiors: marks.interiors ?? [] } }),
     ...(footprints ? { footprints: footprintNodes(whole, flats, types, look, mpp, options.paperScale) } : {}),
     // SHT-67: the wall segments' tags, on a drawing to build from unless asked otherwise.
     ...((show.wallTags ?? look.name === 'technical') ? { wallTags: wallTagsOn(plan, floor) } : {}),
@@ -613,7 +615,9 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
     }
   })
   // CNT-3: a plan that states its north gets a north arrow in the corner of the view.
-  const withMarkNodes = marks === null ? scene : [...scene, ...drawingMarkNodes(marks, look, view.width / width, options.paperScale, words, markObstacles(drawing, layoutMarks(drawing, dimensions), view.width / width, look.draftedDimensions))]
+  // SHT-68: the scene drew the rooms' levels and interior marks under their labels.
+  const outside = marks === null ? null : { ...marks, levels: [], interiors: [] }
+  const withMarkNodes = outside === null ? scene : [...scene, ...drawingMarkNodes(outside, look, view.width / width, options.paperScale, words, markObstacles(drawing, layoutMarks(drawing, dimensions), view.width / width, look.draftedDimensions))]
   const withNorth = drawing.north === null ? withMarkNodes : [...withMarkNodes, northArrowNode(drawing.north, view, view.width / width, look.colors)]
   // HND-10: the trace image over the rooms' fills, which would hide it, and under every line the
   // plan draws: walls, openings, dimensions and labels.
