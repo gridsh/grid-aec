@@ -59,7 +59,7 @@ import { worldFileText } from '../draw/pictureTransform'
 import { DEFAULT_LANGUAGE, isLanguage, listenForKeys, readLanguage, say } from '@ongrid/floorplan/messages'
 import { findFloorView, readFloorViews, type FloorView } from '../draw/floorViews'
 import { checkDrawRequest, DRAW_OPTIONS, drawFormat, drawFile, drawsPng, PNG_TO_TERMINAL, undecidedNote } from './draw'
-import { ALL_FLOORS, approximatedText, checkExportRequest, dxfProfileLine, emptyFloorsText, EXPORT_OPTIONS, exportFile, exportsIntoProject, ExportWriteFailed, floorsText, leftOutText, sheetsText, writeMaterialsBeside } from './export'
+import { ALL_FLOORS, approximatedText, checkExportRequest, dxfProfileLine, emptyFloorsText, EXPORT_OPTIONS, exportsIntoProject, exportToOut, ExportWriteFailed, floorsText, leftOutText, sheetsText } from './export'
 import { DxfProfileRefused } from '../export/dxfProfile'
 import { asksForSide, checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
 import type { LeftOutPart } from '@ongrid/floorplan/export'
@@ -825,9 +825,10 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     if (nothing !== null) io.stderr(`${nothing}\n`)
     return EXIT_OK
   }
-  const loaded = loadPlan(project, planFile)
-  const made = exportFile(project, loaded, planFile, format, request)
-  warnLeftOut(io, loaded, made.leftOut)
+  const out = request.out
+  // CMD-147: written as grid_export writes out; its notes said before the file is named.
+  const made = exportToOut(project, loadPlan(project, planFile), planFile, format, request, (data) => write(project, out, data))
+  warnLeftOut(io, made.loaded, made.leftOut)
   const held = floorsText(made, format)
   if (held !== null) io.stderr(`${held}\n`)
   const sheets = sheetsText(made.sheets)
@@ -836,11 +837,9 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
   if (curves !== null) io.stderr(`${curves}\n`)
   if (made.dxfProfile !== null) io.stderr(`${dxfProfileLine(made.dxfProfile)}\n`)
   if (made.redacted !== undefined) io.stderr(`${made.redacted}\n`)
-  const written = write(project, request.out, made.data)
-  io.stdout(`Wrote ${project.shown(written)}\n`)
+  io.stdout(`Wrote ${project.shown(made.written)}\n`)
   // VEW-73: the OBJ's materials, beside the file named.
-  const materials = writeMaterialsBeside(project, written, made)
-  if (materials !== null) io.stdout(`Wrote ${project.shown(materials)}\n`)
+  if (made.materials !== null) io.stdout(`Wrote ${project.shown(made.materials)}\n`)
   return EXIT_OK
 }
 

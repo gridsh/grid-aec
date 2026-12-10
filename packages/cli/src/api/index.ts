@@ -51,6 +51,18 @@ export type { DrawnBox, DrawnChanges }
 // VEW-110: the plan as one page to embed, its drawings and its 3D model with the preview's picking.
 export { planViewer, type PlanViewerOptions } from './viewer'
 export type { AddItemRequest, AddOpeningRequest, AddRoomRequest, MergeRequest, MoveRequest, OpeningChangeRequest, SetRequest, SplitRequest }
+// CMD-147: every tool that reads or changes a plan, run in memory as the tool server runs it.
+export { callTool, type CallOptions, type FilesBeside, type ToolAnswered, type ToolOptions } from './engine'
+export { comparePlans, diffPlans, drawPlan, exportPlan, planSheet, type DrawPlanOptions, type Drawn, type FileMade } from './files'
+export {
+  addExtension, addRamp, addStair, addStorey, annotatePlan, changeNeighbour, changeRooms, changeSite, changeStair, changeType, changeWall, copyPlan, countPlan, describePlan,
+  diffDrawing, drawFlow, exportFile, fillRoom, findInPlan, fitOnSite, furnishRooms, groupFlat, laySeats, linkParts, markAccessible, markSeen, markSource, markStart, markZone,
+  measurePlan, mirrorPlan, moveItem, phaseFrom, placeBays, placeBuilding, placeFromLibrary, placeModules, placeTrace, planFields, planLots, planMap, planMarks, planSchedule,
+  planSizes, planStages, planTakeoff, problemReport, readBack, rebuildWall, recordTaped, removeBuilding, removeItem, renameId, respaceRow, restoreVersion, reviewNotes,
+  saveView, setBuilding, setBuildUps, setColours, setDatums, setDoorState, setFacts, setFinishes, setLevels, setLots, setPartyWall, setPhase, setPlan, setSite, setStages,
+  shapeOutline, sheetFile, squareScan, startFitOut, startHomes, startWorks, stretchPlan, sweepRooms, tidyPlan, undoChange, viewPlan, writeBrief, writeBuilding, writeRooms,
+  writeSizes, writeWords, zoneLines, type FolderCall, type PlanCall,
+} from './tools'
 
 /** A plan read: Grid's reading of it, frozen, with what the drawing check found. */
 export interface PlanRead {
