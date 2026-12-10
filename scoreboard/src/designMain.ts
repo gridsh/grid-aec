@@ -101,7 +101,7 @@ function grid(dir: string, args: readonly string[], log: (line: string) => void)
 
 /** Grid's pictures (each floor in the simple look, the four facades, the 3D model) and Grid's reports (check and areas) of a kept plan. */
 function gridPictures(log: (line: string) => void) {
-  return async (dir: string, _brief: DesignBrief): Promise<string[]> => {
+  return async (dir: string): Promise<string[]> => {
     mkdirSync(join(dir, 'pictures'), { recursive: true })
     mkdirSync(join(dir, 'figures'), { recursive: true })
     let floors: string[] = []
