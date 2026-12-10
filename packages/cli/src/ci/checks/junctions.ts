@@ -9,7 +9,7 @@
  * `grid check` warns of each, and measures the room as if the walls met; the set does not
  * agree with itself until they do. The plan's own wall faults find each (`wallFaults`).
  */
-import { pointSaid, wallFaults, type WallEdit, type WallFault } from '@ongrid/floorplan/geometry'
+import { pointSaid, tolerance, wallFaults, type WallEdit, type WallFault } from '@ongrid/floorplan/geometry'
 import { name, said } from '@ongrid/floorplan/messages'
 import type { Wall } from '@ongrid/floorplan/types/floorplan'
 import { showLength } from '@ongrid/floorplan/types/units'
@@ -37,7 +37,7 @@ const thicknessOf = (wall: Wall | undefined): number => (wall === undefined || w
  */
 function seenGap(fault: WallFault, wall: Wall | undefined, other: Wall | undefined): number {
   if (fault.kind === 'gap' || wall === undefined || other === undefined) return fault.distance
-  const sine = Math.max(sineOf(wall, other), 1e-6)
+  const sine = Math.max(sineOf(wall, other), tolerance('parallel'))
   return Math.max(0, fault.distance - thicknessOf(other) / (2 * sine))
 }
 

@@ -9,7 +9,7 @@
  * by its code and its edge, as `edge:north` or `edge:3`. The plan's own checks find each
  * (`checkPlanSanity`), and `reach.ts` reads the same report.
  */
-import { boundaryEdgeSaid, checkPlanSanity, plotBoundary, type RuleFinding, type RulesReport } from '@ongrid/floorplan/geometry'
+import { boundaryEdgeSaid, checkPlanSanity, plotBoundary, tolerance, type RuleFinding, type RulesReport } from '@ongrid/floorplan/geometry'
 import { said, type MessageKey } from '@ongrid/floorplan/messages'
 import { COMPASS_POINTS } from '@ongrid/floorplan/geometry/orientation'
 import { showLength, type Display } from '@ongrid/floorplan/types/units'
@@ -37,7 +37,7 @@ function awayFrom(way: string): string | null {
 /** A length rounded up to the figure it is written to, so moving it is enough. */
 function upTo(metres: number, display: Display): number {
   const step = display.length === 'm' ? 10 ** -(display.precision ?? 2) : display.length === 'cm' ? 10 ** -(2 + (display.precision ?? 1)) : 0.001
-  return Math.ceil(metres / step - 1e-6) * step
+  return Math.ceil((metres - tolerance('lengthEqual')) / step) * step
 }
 
 /** A distance short of the set-back, written so it never reads as the set-back itself. */
