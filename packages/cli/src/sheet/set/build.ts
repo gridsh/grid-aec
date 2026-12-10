@@ -1,0 +1,113 @@
+/**
+ * SHT-66: the construction set: every family of `families.ts` that draws something, in the set's
+ * order, on one paper, each sheet numbered and under the one title block, with the cover's index
+ * made last from the sheets that follow it. Black on white, true to scale, and nothing on any
+ * sheet that says what drew it.
+ *
+ * The set depends on the plan, its settings, the words beside it and the date, and nothing else:
+ * the same plan gives the same pages, and the same PDF.
+ */
+import { say, type Language } from '@ongrid/floorplan/messages'
+import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
+import type { SheetWords } from '@ongrid/floorplan/types/sheet'
+import type { LoadedPlan } from '../../command/plan'
+import { projectWithPlace } from '../../describe/site'
+import type { MeasureText } from '../drawingSheet'
+import { sheetDate } from '../pages'
+import { placeDate } from '../titleFields'
+import type { SetContext } from './context'
+import { SET_FAMILIES, type SetSlot } from './families'
+import { monochrome } from './look'
+import { setNumbers } from './numbering'
+import { numbered, setPaperOf, type SetPage } from './page'
+import { setSettings, type FirmSheets, type SetSettings } from './settings'
+import { setTitleBlock, SET_BLOCK_WIDTH } from './titleBlock'
+
+export interface SetOptions {
+  /** The project's name, before the site's name and address. */
+  readonly name: string
+  readonly words: SheetWords | null
+  readonly firm: FirmSheets | null
+  readonly language: Language
+  readonly date: Date
+  readonly measure: MeasureText
+}
+
+export interface ConstructionSet {
+  readonly pages: readonly SetPage[]
+  readonly settings: SetSettings
+  /** The plan as the set drew it, in the set's units. */
+  readonly plan: FloorPlan
+}
+
+/**
+ * The plan as the set draws it: in the units the plan states, else the template's (feet and
+ * inches and square feet for the US template, metres for ISO). Only how lengths are shown changes.
+ */
+export function setPlan(plan: FloorPlan, settings: Pick<SetSettings, 'template'>): FloorPlan {
+  if (plan.display?.length !== undefined || settings.template !== 'us') return plan
+  return { ...plan, display: { ...(plan.display ?? {}), length: 'ft-in', area: plan.display?.area ?? 'ft2' } }
+}
+
+/** The slots the set prints, in order: the firm's list when it gives one, else every slot; only those with a family. */
+function slotsOf(settings: SetSettings): (SetSlot & { family: NonNullable<SetSlot['family']> })[] {
+  const listed = settings.list === null ? SET_FAMILIES : settings.list.flatMap((name) => SET_FAMILIES.filter((slot) => slot.name === name))
+  return listed.filter((slot): slot is SetSlot & { family: NonNullable<SetSlot['family']> } => slot.family !== null)
+}
+
+export async function constructionSet(loaded: LoadedPlan, options: SetOptions): Promise<ConstructionSet> {
+  const { language, measure, date, words } = options
+  const settings = setSettings(loaded.plan, words?.sheets, options.firm, language)
+  const plan = setPlan(loaded.plan, settings)
+  const drawn: LoadedPlan = plan === loaded.plan ? loaded : { ...loaded, plan }
+  const paper = setPaperOf(settings.paper)
+  const project = projectWithPlace(options.name, plan, language)
+  const dateText = placeDate(date, plan) ?? sheetDate(date, language)
+  const status = settings.status ?? say(language, 'sheet.status.draft')
+  let context: SetContext = {
+    loaded: drawn, settings, paper, language, measure, date, project, words, planScale: null,
+    block: (title, scale, width) => setTitleBlock(measure, {
+      project,
+      client: words?.client ?? null,
+      architect: words?.architect ?? null,
+      title,
+      scale: scale ?? say(language, 'sheet.set.index.noScale'),
+      date: dateText,
+      revision: words?.revision ?? '',
+      status,
+      drawnBy: settings.drawnBy ?? '',
+      checkedBy: settings.checkedBy ?? '',
+    }, width ?? SET_BLOCK_WIDTH, language),
+  }
+  const slots = slotsOf(settings)
+  const made = new Map<SetSlot, SetPage[]>()
+  for (const slot of slots.filter((one) => one.index !== true)) {
+    const pages = await (await slot.family()).pages(context, [])
+    made.set(slot, pages)
+    const planScale = pages.find((page) => page.family === 'plans')?.ratio
+    if (planScale !== undefined && context.planScale === null) context = { ...context, planScale }
+  }
+  // The index is made from the numbered sheets; an index that takes more pages moves the numbers
+  // after it, so it is made again with them.
+  const indexers = slots.filter((slot) => slot.index === true)
+  for (const slot of indexers) made.set(slot, [{ family: slot.name, title: '', scale: null, paper, nodes: [], number: '' }])
+  let pages: SetPage[] = []
+  for (let pass = 0; pass < 3; pass++) {
+    const order = slots.flatMap((slot) => (made.get(slot) ?? []).map((page) => ({ slot, page })))
+    const numbers = setNumbers(order.map(({ slot }) => slot), settings.template)
+    pages = order.map(({ page }, i) => numbered(page, numbers[i]!))
+    const others = pages.filter((page) => !indexers.some((slot) => slot.name === page.family))
+    let moved = false
+    for (const slot of indexers) {
+      const before = made.get(slot)!.length
+      const index = await (await slot.family()).pages(context, others)
+      made.set(slot, index)
+      if (index.length !== before) moved = true
+    }
+    if (!moved) {
+      pages = slots.flatMap((slot) => made.get(slot) ?? []).map((page, i) => numbered(page, numbers[i]!))
+      break
+    }
+  }
+  return { pages: pages.map((page) => ({ ...page, nodes: monochrome(page.nodes) })), settings, plan }
+}

@@ -20,7 +20,7 @@
  */
 import { indexPlan, metresText, planFloors, wallSides } from '@ongrid/floorplan/geometry'
 import { ContextShapeSchema, type ContextShape, type FloorPlan, type Wall } from '@ongrid/floorplan/types/floorplan'
-import { joined, name, num, say } from '@ongrid/floorplan/messages'
+import { joined, name, num, said, say, type MessageKey, type Value } from '@ongrid/floorplan/messages'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, type Patch } from './edits'
 import { EditRefused } from './refused'
@@ -50,13 +50,13 @@ const BEYOND_WORDS: Readonly<Record<PartyBeyond, string>> = { neighbour: 'a neig
 function partyWalls(survey: Survey, request: PartyWallRequest): { walls: Wall[]; called: string | null } {
   const plan = survey.plan
   if (request.walls !== undefined && request.walls.length > 0) {
-    if (request.room !== undefined || request.side !== undefined) throw new EditRefused('Name the walls by id, or a room and its side, not both.')
+    if (request.room !== undefined || request.side !== undefined) throw new EditRefused(say('en', 'edit.context.wallsBoth'))
     const walls = [...new Set(request.walls)].map((id) => plan.walls.find((w) => w.id === id)!)
     return { walls, called: null }
   }
-  if (request.room === undefined || request.side === undefined) throw new EditRefused('Name the walls by id, or a room and its side: room hall, side west.')
+  if (request.room === undefined || request.side === undefined) throw new EditRefused(say('en', 'edit.context.wallsNone'))
   const room = survey.byId.get(request.room)
-  if (room === undefined || room.polygon.length < 3) throw new EditRefused('That room has no outline Grid can measure; grid_check says why.')
+  if (room === undefined || room.polygon.length < 3) throw new EditRefused(say('en', 'edit.context.noOutline'))
   const found = roomSide(survey, request.room, request.side)
   const ids = [...new Set(found.edges.flatMap((edge) => (edge.wall === null ? [] : [edge.wall.id])))]
   return { walls: ids.map((id) => plan.walls.find((w) => w.id === id)!).filter((w) => w !== undefined), called: `${found.called} of ${JSON.stringify(room.facts.name)}` }
@@ -66,12 +66,12 @@ function partyWalls(survey: Survey, request: PartyWallRequest): { walls: Wall[];
 export function setPartyWall(survey: Survey, request: PartyWallRequest): Patch {
   const { walls, called } = partyWalls(survey, request)
   const virtual = walls.filter((w) => w.virtual === true)
-  if (virtual.length > 0) throw new EditRefused(`${virtual.map((w) => w.id).join(', ')} ${virtual.length === 1 ? 'is a dividing line' : 'are dividing lines'}, not a wall: a party wall is a solid wall.`)
+  if (virtual.length > 0) throw new EditRefused(say('en', virtual.length === 1 ? 'edit.context.dividingOne' : 'edit.context.dividingMany', { ids: joined(virtual.map((w) => w.id), 'join.comma') }))
   const ids = walls.map((w) => w.id).join(', ')
   const where = called === null ? '' : ` (${called})`
   const changes = new Map<string, { kind?: Wall['kind'] | null; beyond?: Wall['beyond'] | null; underpinning?: number }>()
   if (request.clear === true) {
-    if (request.beyond !== undefined) throw new EditRefused('clear makes the walls ordinary walls: give beyond to make them party walls instead.')
+    if (request.beyond !== undefined) throw new EditRefused(say('en', 'edit.context.beyondClear'))
     if (request.underpinning !== undefined) throw new EditRefused(say('en', 'edit.context.underpinningClear'))
     // Read with the party wall taken out, so the rooms alone say which kind each is.
     const plain: FloorPlan = { ...survey.plan, walls: survey.plan.walls.map((w) => (walls.includes(w) ? { ...w, kind: 'interior' as const, beyond: undefined } : w)) }
@@ -119,6 +119,13 @@ export interface NeighbourRequest {
   readonly to?: Pair
 }
 
+/** The refusal when a neighbour to move, resize or take out is not named. */
+const NO_ID: Readonly<Record<Exclude<NeighbourAction, 'add'>, MessageKey>> = {
+  move: 'edit.context.noIdMove',
+  resize: 'edit.context.noIdResize',
+  remove: 'edit.context.noIdRemove',
+}
+
 const M = (v: number): string => `${metresText(v)} m`
 const round = (v: number): number => Math.round(v * 1e6) / 1e6 + 0
 
@@ -135,11 +142,11 @@ function checkedShape(shape: Record<string, unknown>): ContextShape {
   const checked = ContextShapeSchema.safeParse(shape)
   if (checked.success) return checked.data
   const issue = checked.error.issues[0]!
-  throw new EditRefused(`The neighbour would not be read: ${issue.path.length === 0 ? '' : `${issue.path.join('.')} `}${issue.message}.`)
+  throw new EditRefused(issue.path.length === 0 ? say('en', 'edit.context.unreadable', { reason: issue.message }) : say('en', 'edit.context.unreadableAt', { field: issue.path.join('.'), reason: issue.message }))
 }
 
 function outlineOf(request: NeighbourRequest): Pair[] | undefined {
-  if (request.points !== undefined && request.box !== undefined) throw new EditRefused('Give the outline by points or by a box (at, width and depth), not both.')
+  if (request.points !== undefined && request.box !== undefined) throw new EditRefused(say('en', 'edit.context.outlineBoth'))
   if (request.points !== undefined) return request.points.map(([x, y]) => [x, y])
   if (request.box === undefined) return undefined
   const { at: [x, y], width, depth } = request.box
@@ -163,22 +170,26 @@ function shapeText(shape: ContextShape): string {
 export function changeNeighbour(survey: Survey, request: NeighbourRequest): Patch {
   const plan = survey.plan
   const shapes = plan.context ?? []
-  const listed = (): string => (shapes.length === 0 ? 'The plan has none.' : `Its neighbours: ${shapes.slice(0, 20).map((s) => s.id).join(', ')}${shapes.length > 20 ? ` and ${shapes.length - 20} more` : ''}.`)
+  const listed = (): Value => {
+    if (shapes.length === 0) return said('edit.context.noneListed')
+    const ids = joined(shapes.slice(0, 20).map((s) => s.id), 'join.comma')
+    return shapes.length > 20 ? said('edit.context.neighboursMore', { ids, more: shapes.length - 20 }) : said('edit.context.neighbours', { ids })
+  }
   const withShapes = (list: readonly ContextShape[]): Patch['plan'] => ({ context: list.length === 0 ? null : list })
   if (request.floor !== undefined && !planFloors(plan).some((f) => f.id === request.floor)) {
-    throw new EditRefused(`The plan has no floor ${request.floor}. Its floors: ${planFloors(plan).map((f) => f.id).join(', ')}.`)
+    throw new EditRefused(say('en', 'edit.context.noFloor', { floor: request.floor, floors: joined(planFloors(plan).map((f) => f.id), 'join.comma') }))
   }
   const outline = outlineOf(request)
 
   if (request.action === 'add') {
-    if (outline === undefined) throw new EditRefused('To add a neighbour, give its outline: points round it, or a box by at, width and depth.')
-    if (request.by !== undefined || request.to !== undefined) throw new EditRefused('by and to move a neighbour already on the plan; a new one is placed by its outline.')
+    if (outline === undefined) throw new EditRefused(say('en', 'edit.context.addNoOutline'))
+    if (request.by !== undefined || request.to !== undefined) throw new EditRefused(say('en', 'edit.context.addMoved'))
     let id = request.id
     if (id === undefined) {
       let n = shapes.length + 1
       while (shapes.some((s) => s.id === `neighbour-${n}`)) n++
       id = `neighbour-${n}`
-    } else if (shapes.some((s) => s.id === id)) throw new EditRefused(`The plan has a neighbour with the id ${id} already: give the new one its own, or move or resize that one.`)
+    } else if (shapes.some((s) => s.id === id)) throw new EditRefused(say('en', 'edit.context.idTaken', { id }))
     const shape = checkedShape({
       id,
       points: outline,
@@ -191,21 +202,21 @@ export function changeNeighbour(survey: Survey, request: NeighbourRequest): Patc
     return { ...emptyPatch([`Added the neighbour ${shapeText(shape)}. It is drawn only: no wall, room or area.`]), plan: withShapes([...shapes, shape]), extra: { neighbour: id } }
   }
 
-  if (request.id === undefined) throw new EditRefused(`To ${request.action} a neighbour, name it by id. ${listed()}`)
+  if (request.id === undefined) throw new EditRefused(say('en', NO_ID[request.action], { listed: listed() }))
   const shape = shapes.find((s) => s.id === request.id)
-  if (shape === undefined) throw new EditRefused(`The plan has no neighbour with the id ${request.id}. ${listed()}`)
+  if (shape === undefined) throw new EditRefused(say('en', 'edit.context.noNeighbour', { id: request.id, listed: listed() }))
   if (request.action === 'remove') {
     return { ...emptyPatch([`Took the neighbour ${shape.id} off the plan.`]), plan: withShapes(shapes.filter((s) => s !== shape)), extra: { neighbour: shape.id } }
   }
   let next: Record<string, unknown>
   if (request.action === 'move') {
-    if ((request.by === undefined) === (request.to === undefined)) throw new EditRefused('To move a neighbour, give by (how far, x,y) or to (where its middle goes, x,y), one of them.')
-    if (outline !== undefined) throw new EditRefused('A move keeps the outline: give by or to, or resize it with its new points.')
+    if ((request.by === undefined) === (request.to === undefined)) throw new EditRefused(say('en', 'edit.context.moveHow'))
+    if (outline !== undefined) throw new EditRefused(say('en', 'edit.context.moveOutline'))
     const middle = middleOf(shape.points)
     const [dx, dy] = request.by ?? [request.to![0] - middle[0], request.to![1] - middle[1]]
     next = { ...shape, points: shape.points.map(([x, y]) => [round(x + dx), round(y + dy)]) }
   } else {
-    if (outline === undefined && request.height === undefined && request.floor === undefined && request.name === undefined && request.base === undefined && request.footing === undefined) throw new EditRefused('To resize a neighbour, give its new outline (points or a box), height, floor, name, base or footing: what changes.')
+    if (outline === undefined && request.height === undefined && request.floor === undefined && request.name === undefined && request.base === undefined && request.footing === undefined) throw new EditRefused(say('en', 'edit.context.resizeWhat'))
     next = {
       ...shape,
       ...(outline === undefined ? {} : { points: outline }),

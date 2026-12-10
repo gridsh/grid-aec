@@ -25,6 +25,12 @@ export const US_PAPERS = {
   'ARCH C': inches(18, 24),
   'ARCH D': inches(24, 36),
   'ARCH E': inches(36, 48),
+  // SHT-66: the ANSI series a US construction set is printed on (ANSI A is Letter, ANSI B Tabloid).
+  'ANSI A': inches(8.5, 11),
+  'ANSI B': inches(11, 17),
+  'ANSI C': inches(17, 22),
+  'ANSI D': inches(22, 34),
+  'ANSI E': inches(34, 44),
 } as const
 export type UsPaperName = keyof typeof US_PAPERS
 export const US_PAPER_NAMES = Object.keys(US_PAPERS) as UsPaperName[]

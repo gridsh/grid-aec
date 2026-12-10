@@ -4,7 +4,7 @@ import { join } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { CAPTION_PX, DARK_LOOK, LIGHT_LOOK, fileHeight, planPicture, planToSvg } from '@ongrid/viewer/src/picture'
+import { DARK_LOOK, LIGHT_LOOK, fileHeight, planPicture, planToSvg } from '@ongrid/viewer/src/picture'
 import { drawPlan } from '../drawPlan'
 import { twoBedFlat } from './twoBedFlat'
 
@@ -92,7 +92,8 @@ describe('drawPlan', () => {
 
   it('takes the picture options: size, look, dimensions', async () => {
     const png = await drawPlan(twoBedFlat(), { format: 'png', width: 640, height: 480, look: 'technical' })
-    expect(pngSize(png)).toEqual({ width: 640, height: 480 + CAPTION_PX })
+    // SHT-66: no caption band under the picture.
+    expect(pngSize(png)).toEqual({ width: 640, height: 480 })
     expect(await pixelAt(png, 2, 2)).toBe('#ffffff')
     expect(await drawPlan(twoBedFlat(), { format: 'svg', look: 'technical', showDimensions: false })).toBe(
       planToSvg(twoBedFlat(), { look: 'technical', showDimensions: false })

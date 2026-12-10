@@ -361,7 +361,11 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   Two doors or windows that share a stretch of one wall, a window over a door too, are refused
   (`rooms/openings-overlap`), as is a door or window that would run off its wall
   (`rooms/opening-fit`) or anything else the check would leave out (`rooms/check`, in the check's
-  own words). What the check would still note is said in the answer: floor the rooms close round
+  own words). A door or window whose sill and height reach above its walls is not refused
+  (WRT-123): it is made as tall as fits at its sill, and the warning `rooms/opening-too-high`
+  names that height and says to raise the walls if the storey is taller; only a sill at or above
+  the top of its wall, which leaves it no height, is refused. What the check would still note is
+  said in the answer: floor the rooms close round
   that no room claims (`rooms/hole`, with where it is: write it as a room, `-` for no use, or
   `outdoor courtyard`), a wall only as thick as the gap two rooms leave when no line states that
   thickness (`rooms/wall-from-gap`), and any other note (`rooms/check`). Between two indoor rooms

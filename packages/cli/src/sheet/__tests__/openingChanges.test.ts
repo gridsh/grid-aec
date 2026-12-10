@@ -21,10 +21,12 @@ describe('the openings existing and proposed on the check set (CMD-78)', () => {
     const page = sheet.pages[sheet.pages.length - 1]!
     expect(page.title).toBe('Openings, existing and proposed')
     const rows = page.table!.rows
-    const bath = rows.find((r) => r.name.endsWith(' d-bath'))!
+    // SHT-66: rows name each opening by its mark and type, never its id.
+    const bath = rows.find((r) => r.detail?.startsWith('inside, 0.70 m × 2.10 m'))!
     expect(bath.detail).toBe('inside, 0.70 m × 2.10 m → 0.90 m × 2.10 m; hole 1.5 → 1.9; widened')
     expect(bath.area).toBe('+0.4')
-    expect(rows.find((r) => r.name.endsWith(' win-south-old'))!.detail).toContain('blocked')
+    expect(rows.some((r) => r.detail?.includes('blocked'))).toBe(true)
+    expect(rows.some((r) => / (d-bath|win-south-old)$/.test(r.name))).toBe(false)
     expect(rows.some((r) => r.name === 'south face')).toBe(true)
     expect(page.table!.total!.name).toBe('In all')
     expect(page.table!.heading).toBe('Openings, existing and proposed / change in hole area, m²')
