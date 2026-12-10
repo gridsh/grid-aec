@@ -37,7 +37,7 @@ import { SET_INK } from './look'
 import { areaOf, framedNodes, type SetPage } from './page'
 import { PANELLED_WIDTH, withPanel, type SetPanel } from './panel'
 import { labelColumn, layerHatches, layerThickness, pensAt, piecesNodes, type Labelled, type LayerPiece, type MembraneLine } from './types'
-import { packed } from './viewport'
+import { packed, withScaleBar } from './viewport'
 
 /** The scales the details are drawn at, in turn while one does not fit the paper: ISO, then US. */
 export const DETAIL_SCALES = { iso: [10, 20], us: [12, 24] } as const
@@ -262,7 +262,7 @@ function detailsPages(context: SetContext): SetPage[] {
   const scales = DETAIL_SCALES[settings.template]
   for (const scale of scales) {
     const block = withPanel(PANELLED_WIDTH, (width) => context.block(title, scaleText(scale), width), notePanel(context, scale))
-    const area = areaOf(paper, block)
+    const { area, bar } = withScaleBar(areaOf(paper, block), scale, plan, language)
     const laid = packed(junctions.map((junction) => detailCell(junction, plan, scale, language, measure, display, floorName)), area)
     if (laid.tooLarge.length > 0 && scale !== scales.at(-1)) continue
     return laid.pages.map((placed) => ({
@@ -272,7 +272,7 @@ function detailsPages(context: SetContext): SetPage[] {
       ratio: scale,
       paper,
       number: '',
-      nodes: framedNodes(paper, block, placed.flatMap((one) => one.item.nodes(area.x + one.x, area.y + one.y))),
+      nodes: framedNodes(paper, block, [...placed.flatMap((one) => one.item.nodes(area.x + one.x, area.y + one.y)), ...bar]),
     }))
   }
   return []

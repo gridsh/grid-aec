@@ -16,10 +16,10 @@
  */
 import { tolerance, type Vec2 } from '@ongrid/floorplan/geometry'
 import { say, type Language } from '@ongrid/floorplan/messages'
-import type { Viewport, ViewportWeight } from '@ongrid/floorplan/types/floorplan'
-import { PAPER_PENS, penSetFor } from '@ongrid/viewer/src/picture/look'
+import type { FloorPlan, Viewport, ViewportWeight } from '@ongrid/floorplan/types/floorplan'
+import { draftingScaleFor, PEN_WIDTHS } from '@ongrid/floorplan/geometry/drafting'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
-import { lead, scaleText, textNode, TEXT_MM, wrap, type MeasureText } from '../drawingSheet'
+import { inFeet, lead, scaleBarNodes, scaleText, textNode, TEXT_MM, wrap, type MeasureText } from '../drawingSheet'
 import type { SetContext } from './context'
 import { SET_FAMILY_NAMES, type SetFamilyName } from './names'
 import { areaOf, framedNodes, type SetArea, type SetPage } from './page'
@@ -283,9 +283,9 @@ export interface DrawnViewport {
   readonly said: readonly string[]
 }
 
-/** The pen of a weight at a scale, in paper millimetres: the set's pens for that scale. */
+/** The pen of a weight at a scale, in paper millimetres: the drafting standard's for that scale (`drafting.ts`). */
 export function viewportPen(weight: ViewportWeight, scale: number): number {
-  return PAPER_PENS[penSetFor(scale)][weight]
+  return PEN_WIDTHS[draftingScaleFor(scale)][weight]
 }
 
 /** A viewport laid out: its paths read and cut to its frame, its notes kept or left off, true to its scale. */
@@ -391,6 +391,19 @@ export function packed<T extends { readonly width: number; readonly height: numb
   return { pages, tooLarge }
 }
 
+/** How much of a page's foot a scale bar takes, in millimetres. */
+const BAR_SPACE_MM = 8
+
+/**
+ * SHT-70: a page drawn to one scale carries a scale bar at the foot of its drawing area, as every
+ * sheet of the set drawn to a scale does: the area left for the drawings, and the bar's elements.
+ */
+export function withScaleBar(area: SetArea, scale: number | null, plan: FloorPlan, language: Language): { area: SetArea; bar: SvgNode[] } {
+  const left: SetArea = { ...area, height: area.height - BAR_SPACE_MM }
+  if (scale === null) return { area: left, bar: [] }
+  return { area: left, bar: scaleBarNodes(scale, area.x, area.y + area.height - BAR_SPACE_MM + 2, language, inFeet(plan)).nodes }
+}
+
 /**
  * The pages a family's viewports are printed on, after the family's own, and what the set's
  * report says of them. The pages carry the family's name, so they are numbered in its series.
@@ -409,7 +422,7 @@ export function viewportPages(context: SetContext, family: SetFamilyName, viewpo
     return titles.length === 1 ? titles[0]! : say(language, 'sheet.set.viewport.page', { titles: titles.join(', ') })
   }
   const probe = context.block(title(drawn), null)
-  const area = areaOf(paper, probe)
+  const { area } = withScaleBar(areaOf(paper, probe), null, context.loaded.plan, language)
   const { pages, tooLarge } = packed(drawn, area)
   for (const item of tooLarge) {
     const viewport = mine.find((one) => one.id === item.id)!
@@ -421,7 +434,8 @@ export function viewportPages(context: SetContext, family: SetFamilyName, viewpo
     const pageTitle = title(items)
     const scales = [...new Set(placed.map((one) => mine.find((viewport) => viewport.id === one.item.id)!.scale))]
     const scale = scales.length === 1 ? scaleText(scales[0]!) : say(language, 'sheet.set.viewport.scales')
-    const content = placed.flatMap((one) => one.item.nodes(area.x + one.x, area.y + one.y))
+    const bar = withScaleBar(areaOf(paper, probe), scales.length === 1 ? scales[0]! : null, context.loaded.plan, language).bar
+    const content = [...placed.flatMap((one) => one.item.nodes(area.x + one.x, area.y + one.y)), ...bar]
     return {
       family,
       title: pageTitle,

@@ -1,0 +1,3052 @@
+{
+ "cases": [
+  {
+   "name": "a box seen from above",
+   "why": "Four outlines at the top, 7.5 m below the eye; the bottom edges lie under them and the sides are seen edge-on.",
+   "scene": {
+    "contract": "grid-line-scene",
+    "version": 1,
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "faces": [
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         0,
+         3000000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         2500000
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ],
+        [
+         0,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         3000000,
+         0
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     }
+    ],
+    "curves": []
+   },
+   "ask": {
+    "camera": {
+     "id": "view",
+     "kind": "parallel",
+     "position": [
+      2,
+      1.5,
+      10
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "focalLength": 50,
+     "shift": [
+      0,
+      0
+     ],
+     "projection": {
+      "kind": "perspective"
+     },
+     "verticals": 1,
+     "span": 20,
+     "focus": 10,
+     "aperture": 0,
+     "near": 0.1,
+     "width": 1000,
+     "height": 1000,
+     "exposure": null,
+     "showing": null,
+     "cutFloor": null
+    },
+    "kind": "plan",
+    "cut": null,
+    "lift": {},
+    "sun": null,
+    "figures": null
+   },
+   "lines": {
+    "lines": [
+     {
+      "part": "site/item/box",
+      "kind": "outline",
+      "depth": 7500,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "site/item/box",
+      "kind": "outline",
+      "depth": 7500,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        4000,
+        0
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "site/item/box",
+      "kind": "outline",
+      "depth": 7500,
+      "points": [
+       [
+        0,
+        3000
+       ],
+       [
+        4000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "site/item/box",
+      "kind": "outline",
+      "depth": 7500,
+      "points": [
+       [
+        4000,
+        0
+       ],
+       [
+        4000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     }
+    ],
+    "fills": [],
+    "anchors": {}
+   }
+  },
+  {
+   "name": "the same box 500 km from its datum",
+   "why": "Every point of the box is moved 500 km east and 300 km north, 5e11 and 3e11 micrometres, which a double holds exactly. The camera stays, and a parallel view does not care how far away it is: the lines move by exactly as much on paper, 500,000,000 mm and 300,000,000 mm, and their depth does not change.",
+   "scene": {
+    "contract": "grid-line-scene",
+    "version": 1,
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "faces": [
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         500000000000,
+         300000000000,
+         0
+        ],
+        [
+         500004000000,
+         300000000000,
+         0
+        ],
+        [
+         500004000000,
+         300003000000,
+         0
+        ],
+        [
+         500000000000,
+         300003000000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         500000000000,
+         300000000000,
+         2500000
+        ],
+        [
+         500004000000,
+         300000000000,
+         2500000
+        ],
+        [
+         500004000000,
+         300003000000,
+         2500000
+        ],
+        [
+         500000000000,
+         300003000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         500000000000,
+         300000000000,
+         0
+        ],
+        [
+         500004000000,
+         300000000000,
+         0
+        ],
+        [
+         500004000000,
+         300000000000,
+         2500000
+        ],
+        [
+         500000000000,
+         300000000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         500000000000,
+         300003000000,
+         0
+        ],
+        [
+         500004000000,
+         300003000000,
+         0
+        ],
+        [
+         500004000000,
+         300003000000,
+         2500000
+        ],
+        [
+         500000000000,
+         300003000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         500000000000,
+         300000000000,
+         0
+        ],
+        [
+         500000000000,
+         300003000000,
+         0
+        ],
+        [
+         500000000000,
+         300003000000,
+         2500000
+        ],
+        [
+         500000000000,
+         300000000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         500004000000,
+         300000000000,
+         0
+        ],
+        [
+         500004000000,
+         300003000000,
+         0
+        ],
+        [
+         500004000000,
+         300003000000,
+         2500000
+        ],
+        [
+         500004000000,
+         300000000000,
+         2500000
+        ]
+       ]
+      ]
+     }
+    ],
+    "curves": []
+   },
+   "ask": {
+    "camera": {
+     "id": "view",
+     "kind": "parallel",
+     "position": [
+      2,
+      1.5,
+      10
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "focalLength": 50,
+     "shift": [
+      0,
+      0
+     ],
+     "projection": {
+      "kind": "perspective"
+     },
+     "verticals": 1,
+     "span": 20,
+     "focus": 10,
+     "aperture": 0,
+     "near": 0.1,
+     "width": 1000,
+     "height": 1000,
+     "exposure": null,
+     "showing": null,
+     "cutFloor": null
+    },
+    "kind": "plan",
+    "cut": null,
+    "lift": {},
+    "sun": null,
+    "figures": null
+   },
+   "lines": {
+    "lines": [
+     {
+      "part": "site/item/box",
+      "kind": "outline",
+      "depth": 7500,
+      "points": [
+       [
+        500000000,
+        300000000
+       ],
+       [
+        500000000,
+        300003000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "site/item/box",
+      "kind": "outline",
+      "depth": 7500,
+      "points": [
+       [
+        500000000,
+        300000000
+       ],
+       [
+        500004000,
+        300000000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "site/item/box",
+      "kind": "outline",
+      "depth": 7500,
+      "points": [
+       [
+        500000000,
+        300003000
+       ],
+       [
+        500004000,
+        300003000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "site/item/box",
+      "kind": "outline",
+      "depth": 7500,
+      "points": [
+       [
+        500004000,
+        300000000
+       ],
+       [
+        500004000,
+        300003000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     }
+    ],
+    "fills": [],
+    "anchors": {}
+   }
+  },
+  {
+   "name": "a box behind a wall, hidden lines asked",
+   "why": "The box stands 4 m tall behind a wall 3 m tall: above the wall its edges are seen, below it they are hidden by the wall's two faces; its foot lies along the wall's foot, which is nearer.",
+   "scene": {
+    "contract": "grid-line-scene",
+    "version": 1,
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "faces": [
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         0
+        ],
+        [
+         1000000,
+         4000000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         2000000,
+         4000000
+        ],
+        [
+         3000000,
+         2000000,
+         4000000
+        ],
+        [
+         3000000,
+         4000000,
+         4000000
+        ],
+        [
+         1000000,
+         4000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         2000000,
+         4000000
+        ],
+        [
+         1000000,
+         2000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         4000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         4000000
+        ],
+        [
+         1000000,
+         4000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         2000000,
+         0
+        ],
+        [
+         1000000,
+         4000000,
+         0
+        ],
+        [
+         1000000,
+         4000000,
+         4000000
+        ],
+        [
+         1000000,
+         2000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         3000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         4000000
+        ],
+        [
+         3000000,
+         2000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         6000000,
+         0,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         0
+        ],
+        [
+         0,
+         200000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         3000000
+        ],
+        [
+         6000000,
+         0,
+         3000000
+        ],
+        [
+         6000000,
+         200000,
+         3000000
+        ],
+        [
+         0,
+         200000,
+         3000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         6000000,
+         0,
+         0
+        ],
+        [
+         6000000,
+         0,
+         3000000
+        ],
+        [
+         0,
+         0,
+         3000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         200000,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         3000000
+        ],
+        [
+         0,
+         200000,
+         3000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         200000,
+         0
+        ],
+        [
+         0,
+         200000,
+         3000000
+        ],
+        [
+         0,
+         0,
+         3000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         6000000,
+         0,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         3000000
+        ],
+        [
+         6000000,
+         0,
+         3000000
+        ]
+       ]
+      ]
+     }
+    ],
+    "curves": []
+   },
+   "ask": {
+    "camera": {
+     "id": "view",
+     "kind": "parallel",
+     "position": [
+      3,
+      -10,
+      1.5
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ],
+     "focalLength": 50,
+     "shift": [
+      0,
+      0
+     ],
+     "projection": {
+      "kind": "perspective"
+     },
+     "verticals": 1,
+     "span": 20,
+     "focus": 10,
+     "aperture": 0,
+     "near": 0.1,
+     "width": 1000,
+     "height": 1000,
+     "exposure": null,
+     "showing": null,
+     "cutFloor": null
+    },
+    "kind": "elevation",
+    "cut": null,
+    "lift": {},
+    "sun": null,
+    "figures": null,
+    "show": [
+     "outline",
+     "crease",
+     "border",
+     "hidden"
+    ]
+   },
+   "lines": {
+    "lines": [
+     {
+      "part": "ground/item/box",
+      "kind": "outline",
+      "depth": 12000,
+      "points": [
+       [
+        1000,
+        3000
+       ],
+       [
+        1000,
+        4000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "outline",
+      "depth": 12000,
+      "points": [
+       [
+        1000,
+        4000
+       ],
+       [
+        3000,
+        4000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "outline",
+      "depth": 12000,
+      "points": [
+       [
+        3000,
+        3000
+       ],
+       [
+        3000,
+        4000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "hidden",
+      "depth": 12000,
+      "points": [
+       [
+        1000,
+        0
+       ],
+       [
+        1000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 2,
+      "hiddenBy": [
+       "ground/wall/w1"
+      ],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "hidden",
+      "depth": 12000,
+      "points": [
+       [
+        3000,
+        0
+       ],
+       [
+        3000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 2,
+      "hiddenBy": [
+       "ground/wall/w1"
+      ],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "outline",
+      "depth": 10000,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "outline",
+      "depth": 10000,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        6000,
+        0
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "outline",
+      "depth": 10000,
+      "points": [
+       [
+        0,
+        3000
+       ],
+       [
+        6000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "outline",
+      "depth": 10000,
+      "points": [
+       [
+        6000,
+        0
+       ],
+       [
+        6000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     }
+    ],
+    "fills": [],
+    "anchors": {}
+   }
+  },
+  {
+   "name": "a box behind a wall, hidden lines not asked",
+   "why": "The same, without the hidden stretches.",
+   "scene": {
+    "contract": "grid-line-scene",
+    "version": 1,
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "faces": [
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         0
+        ],
+        [
+         1000000,
+         4000000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         2000000,
+         4000000
+        ],
+        [
+         3000000,
+         2000000,
+         4000000
+        ],
+        [
+         3000000,
+         4000000,
+         4000000
+        ],
+        [
+         1000000,
+         4000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         2000000,
+         4000000
+        ],
+        [
+         1000000,
+         2000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         4000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         4000000
+        ],
+        [
+         1000000,
+         4000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         2000000,
+         0
+        ],
+        [
+         1000000,
+         4000000,
+         0
+        ],
+        [
+         1000000,
+         4000000,
+         4000000
+        ],
+        [
+         1000000,
+         2000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         3000000,
+         2000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         0
+        ],
+        [
+         3000000,
+         4000000,
+         4000000
+        ],
+        [
+         3000000,
+         2000000,
+         4000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         6000000,
+         0,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         0
+        ],
+        [
+         0,
+         200000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         3000000
+        ],
+        [
+         6000000,
+         0,
+         3000000
+        ],
+        [
+         6000000,
+         200000,
+         3000000
+        ],
+        [
+         0,
+         200000,
+         3000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         6000000,
+         0,
+         0
+        ],
+        [
+         6000000,
+         0,
+         3000000
+        ],
+        [
+         0,
+         0,
+         3000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         200000,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         3000000
+        ],
+        [
+         0,
+         200000,
+         3000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         200000,
+         0
+        ],
+        [
+         0,
+         200000,
+         3000000
+        ],
+        [
+         0,
+         0,
+         3000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "wall",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         6000000,
+         0,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         0
+        ],
+        [
+         6000000,
+         200000,
+         3000000
+        ],
+        [
+         6000000,
+         0,
+         3000000
+        ]
+       ]
+      ]
+     }
+    ],
+    "curves": []
+   },
+   "ask": {
+    "camera": {
+     "id": "view",
+     "kind": "parallel",
+     "position": [
+      3,
+      -10,
+      1.5
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ],
+     "focalLength": 50,
+     "shift": [
+      0,
+      0
+     ],
+     "projection": {
+      "kind": "perspective"
+     },
+     "verticals": 1,
+     "span": 20,
+     "focus": 10,
+     "aperture": 0,
+     "near": 0.1,
+     "width": 1000,
+     "height": 1000,
+     "exposure": null,
+     "showing": null,
+     "cutFloor": null
+    },
+    "kind": "elevation",
+    "cut": null,
+    "lift": {},
+    "sun": null,
+    "figures": null
+   },
+   "lines": {
+    "lines": [
+     {
+      "part": "ground/item/box",
+      "kind": "outline",
+      "depth": 12000,
+      "points": [
+       [
+        1000,
+        3000
+       ],
+       [
+        1000,
+        4000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "outline",
+      "depth": 12000,
+      "points": [
+       [
+        1000,
+        4000
+       ],
+       [
+        3000,
+        4000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "outline",
+      "depth": 12000,
+      "points": [
+       [
+        3000,
+        3000
+       ],
+       [
+        3000,
+        4000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "outline",
+      "depth": 10000,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "outline",
+      "depth": 10000,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        6000,
+        0
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "outline",
+      "depth": 10000,
+      "points": [
+       [
+        0,
+        3000
+       ],
+       [
+        6000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/wall/w1",
+      "kind": "outline",
+      "depth": 10000,
+      "points": [
+       [
+        6000,
+        0
+       ],
+       [
+        6000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     }
+    ],
+    "fills": [],
+    "anchors": {}
+   }
+  },
+  {
+   "name": "a box behind glass",
+   "why": "The glass does not hide the box: the box is seen through it and marked so; the glass's own edges are glazing; the box's foot lies along the glass's, which is nearer.",
+   "scene": {
+    "contract": "grid-line-scene",
+    "version": 1,
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "faces": [
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         1000000,
+         0
+        ],
+        [
+         2000000,
+         1000000,
+         0
+        ],
+        [
+         2000000,
+         2000000,
+         0
+        ],
+        [
+         1000000,
+         2000000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         1000000,
+         1000000
+        ],
+        [
+         2000000,
+         1000000,
+         1000000
+        ],
+        [
+         2000000,
+         2000000,
+         1000000
+        ],
+        [
+         1000000,
+         2000000,
+         1000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         1000000,
+         0
+        ],
+        [
+         2000000,
+         1000000,
+         0
+        ],
+        [
+         2000000,
+         1000000,
+         1000000
+        ],
+        [
+         1000000,
+         1000000,
+         1000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         2000000,
+         0
+        ],
+        [
+         2000000,
+         2000000,
+         0
+        ],
+        [
+         2000000,
+         2000000,
+         1000000
+        ],
+        [
+         1000000,
+         2000000,
+         1000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         1000000,
+         1000000,
+         0
+        ],
+        [
+         1000000,
+         2000000,
+         0
+        ],
+        [
+         1000000,
+         2000000,
+         1000000
+        ],
+        [
+         1000000,
+         1000000,
+         1000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         2000000,
+         1000000,
+         0
+        ],
+        [
+         2000000,
+         2000000,
+         0
+        ],
+        [
+         2000000,
+         2000000,
+         1000000
+        ],
+        [
+         2000000,
+         1000000,
+         1000000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/window/w1/glass",
+      "kind": "glass",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         3000000
+        ],
+        [
+         0,
+         0,
+         3000000
+        ]
+       ]
+      ]
+     }
+    ],
+    "curves": []
+   },
+   "ask": {
+    "camera": {
+     "id": "view",
+     "kind": "parallel",
+     "position": [
+      2,
+      -10,
+      1.5
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ],
+     "focalLength": 50,
+     "shift": [
+      0,
+      0
+     ],
+     "projection": {
+      "kind": "perspective"
+     },
+     "verticals": 1,
+     "span": 20,
+     "focus": 10,
+     "aperture": 0,
+     "near": 0.1,
+     "width": 1000,
+     "height": 1000,
+     "exposure": null,
+     "showing": null,
+     "cutFloor": null
+    },
+    "kind": "elevation",
+    "cut": null,
+    "lift": {},
+    "sun": null,
+    "figures": null
+   },
+   "lines": {
+    "lines": [
+     {
+      "part": "ground/item/box",
+      "kind": "outline",
+      "depth": 11000,
+      "points": [
+       [
+        1000,
+        0
+       ],
+       [
+        1000,
+        1000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": true
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "outline",
+      "depth": 11000,
+      "points": [
+       [
+        1000,
+        1000
+       ],
+       [
+        2000,
+        1000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": true
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "outline",
+      "depth": 11000,
+      "points": [
+       [
+        2000,
+        0
+       ],
+       [
+        2000,
+        1000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": true
+     },
+     {
+      "part": "ground/window/w1/glass",
+      "kind": "glazing",
+      "depth": 10000,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/window/w1/glass",
+      "kind": "glazing",
+      "depth": 10000,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        4000,
+        0
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/window/w1/glass",
+      "kind": "glazing",
+      "depth": 10000,
+      "points": [
+       [
+        0,
+        3000
+       ],
+       [
+        4000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/window/w1/glass",
+      "kind": "glazing",
+      "depth": 10000,
+      "points": [
+       [
+        4000,
+        0
+       ],
+       [
+        4000,
+        3000
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     }
+    ],
+    "fills": [],
+    "anchors": {}
+   }
+  },
+  {
+   "name": "a box cut by a section",
+   "why": "The plane 1 m in cuts the top, the bottom and both ends: four cut lines 11 m from the eye; the back face's edges lie under them and are farther.",
+   "scene": {
+    "contract": "grid-line-scene",
+    "version": 1,
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "faces": [
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         0,
+         3000000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         2500000
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ],
+        [
+         0,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         3000000,
+         0
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     }
+    ],
+    "curves": []
+   },
+   "ask": {
+    "camera": {
+     "id": "view",
+     "kind": "parallel",
+     "position": [
+      2,
+      -10,
+      1
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ],
+     "focalLength": 50,
+     "shift": [
+      0,
+      0
+     ],
+     "projection": {
+      "kind": "perspective"
+     },
+     "verticals": 1,
+     "span": 20,
+     "focus": 10,
+     "aperture": 0,
+     "near": 0.1,
+     "width": 1000,
+     "height": 1000,
+     "exposure": null,
+     "showing": null,
+     "cutFloor": null
+    },
+    "kind": "section",
+    "cut": {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "toward": [
+      0,
+      1,
+      0
+     ]
+    },
+    "lift": {},
+    "sun": null,
+    "figures": null
+   },
+   "lines": {
+    "lines": [
+     {
+      "part": "ground/item/box",
+      "kind": "cut",
+      "depth": 11000,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        2500
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "cut",
+      "depth": 11000,
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        4000,
+        0
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "cut",
+      "depth": 11000,
+      "points": [
+       [
+        0,
+        2500
+       ],
+       [
+        4000,
+        2500
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     },
+     {
+      "part": "ground/item/box",
+      "kind": "cut",
+      "depth": 11000,
+      "points": [
+       [
+        4000,
+        0
+       ],
+       [
+        4000,
+        2500
+       ]
+      ],
+      "arc": null,
+      "qi": 0,
+      "hiddenBy": [],
+      "behindGlass": false
+     }
+    ],
+    "fills": [],
+    "anchors": {}
+   }
+  },
+  {
+   "name": "a perspective, not drawn by this version",
+   "why": "Only parallel views are drawn so far: the kind is named in the refusal.",
+   "scene": {
+    "contract": "grid-line-scene",
+    "version": 1,
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "faces": [
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         0,
+         3000000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         2500000
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ],
+        [
+         0,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         3000000,
+         0
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     }
+    ],
+    "curves": []
+   },
+   "ask": {
+    "camera": {
+     "id": "view",
+     "kind": "parallel",
+     "position": [
+      2,
+      1.5,
+      10
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "focalLength": 50,
+     "shift": [
+      0,
+      0
+     ],
+     "projection": {
+      "kind": "perspective"
+     },
+     "verticals": 1,
+     "span": 20,
+     "focus": 10,
+     "aperture": 0,
+     "near": 0.1,
+     "width": 1000,
+     "height": 1000,
+     "exposure": null,
+     "showing": null,
+     "cutFloor": null
+    },
+    "kind": "perspective",
+    "cut": null,
+    "lift": {},
+    "sun": null,
+    "figures": null
+   },
+   "error": {
+    "code": "lines/not-built",
+    "ids": [],
+    "values": {
+     "kind": "perspective"
+    }
+   }
+  },
+  {
+   "name": "a line scene of a version not known",
+   "why": "Refused before anything is drawn, as the contract says.",
+   "scene": {
+    "contract": "grid-line-scene",
+    "version": 2,
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "faces": [
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         0,
+         3000000,
+         0
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         2500000
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ],
+        [
+         0,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         3000000,
+         0
+        ],
+        [
+         0,
+         3000000,
+         2500000
+        ],
+        [
+         0,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     },
+     {
+      "part": "site/item/box",
+      "kind": "item",
+      "material": null,
+      "phase": "new",
+      "rings": [
+       [
+        [
+         4000000,
+         0,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         0
+        ],
+        [
+         4000000,
+         3000000,
+         2500000
+        ],
+        [
+         4000000,
+         0,
+         2500000
+        ]
+       ]
+      ]
+     }
+    ],
+    "curves": []
+   },
+   "ask": {
+    "camera": {
+     "id": "view",
+     "kind": "parallel",
+     "position": [
+      2,
+      1.5,
+      10
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "focalLength": 50,
+     "shift": [
+      0,
+      0
+     ],
+     "projection": {
+      "kind": "perspective"
+     },
+     "verticals": 1,
+     "span": 20,
+     "focus": 10,
+     "aperture": 0,
+     "near": 0.1,
+     "width": 1000,
+     "height": 1000,
+     "exposure": null,
+     "showing": null,
+     "cutFloor": null
+    },
+    "kind": "plan",
+    "cut": null,
+    "lift": {},
+    "sun": null,
+    "figures": null
+   },
+   "error": {
+    "code": "engine/wrong-version",
+    "ids": [],
+    "values": {
+     "contract": "grid-line-scene",
+     "found": 2,
+     "known": 1
+    }
+   }
+  }
+ ]
+}

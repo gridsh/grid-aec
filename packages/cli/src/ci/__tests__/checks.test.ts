@@ -5,6 +5,8 @@ import { statedDisplay } from '@ongrid/floorplan/types/units'
 import { ciPlan, type CiPlanOptions, type CiPlanResult } from '../../api'
 import { totalFindings, totalSums } from '../checks/areas'
 import { CI_CHECKS } from '../checks'
+import { sheetGap } from '../checks/sheetList'
+import { SET_FAMILIES } from '../../sheet/set/families'
 
 /**
  * QAR-22: each check of `grid ci`, on a set that contradicts itself and on one that does not,
@@ -280,12 +282,11 @@ describe('the sheets the firm lists', () => {
   })
 
   it('fails a family Grid draws no sheet of, which the set would leave out', () => {
-    // SHT-70: Grid draws the details now; the take-off is still a family it draws no sheet of.
-    const result = ci(flat(), firm(['cover', 'plans', 'take-off']))
-    expect(codes(result)).toEqual(['set/sheet-missing'])
-    const [f] = only(result, 'set/sheet-missing')
-    expect(f!['severity']).toBe('fail')
-    expect(f!['line']).toBe('fail set/sheet-missing The firm\'s sheet list: the take-off: Grid draws no sheet of this kind from a plan; a sheet of the take-off in the set')
+    // SHT-70: with the types, the details and the take-off drawn, every family has its sheet; one
+    // whose slot were empty would fail "Grid draws no sheet of this kind from a plan".
+    expect(SET_FAMILIES.filter((slot) => slot.family === null)).toEqual([])
+    expect(sheetGap(flat(), 'take-off')).toBeNull()
+    expect(codes(ci(flat(), firm(['cover', 'plans', 'take-off'])))).toEqual([])
   })
 
   it('fails the types and the details of a plan that states no type and no build-up (SHT-70)', () => {

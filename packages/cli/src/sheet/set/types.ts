@@ -26,7 +26,7 @@ import {
 import { say, type Language, type MessageKey } from '@ongrid/floorplan/messages'
 import type { BuildUpLayer, FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { showLength, statedDisplay, type Display } from '@ongrid/floorplan/types/units'
-import { PAPER_PENS, penSetFor } from '@ongrid/viewer/src/picture/look'
+import { draftingScaleFor, PEN_WIDTHS } from '@ongrid/floorplan/geometry/drafting'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import { buildUpRuns } from '../../quantities/buildUps'
 import { wallTypeRuns } from '../../quantities/finishes'
@@ -38,7 +38,7 @@ import type { SetContext, SetFamily } from './context'
 import { SET_INK, SET_LOOK, SET_PAPER } from './look'
 import { areaOf, framedNodes, type SetPage } from './page'
 import { PANELLED_WIDTH, withPanel, type SetPanel } from './panel'
-import { packed } from './viewport'
+import { packed, withScaleBar } from './viewport'
 
 /** The scales the types are drawn at, in turn while one does not fit the paper: ISO, then US. */
 export const TYPE_SCALES = { iso: [10, 20], us: [12, 24] } as const
@@ -78,9 +78,9 @@ export interface MembraneLine {
   readonly of: string
 }
 
-/** The pens a drawing at a scale is drawn with, in paper millimetres. */
-export function pensAt(scale: number): (typeof PAPER_PENS)[keyof typeof PAPER_PENS] {
-  return PAPER_PENS[penSetFor(scale)]
+/** The pens a drawing at a scale is drawn with, in paper millimetres: the drafting standard's (`drafting.ts`). */
+export function pensAt(scale: number): (typeof PEN_WIDTHS)[keyof typeof PEN_WIDTHS] {
+  return PEN_WIDTHS[draftingScaleFor(scale)]
 }
 
 /**
@@ -326,7 +326,7 @@ function typesPages(context: SetContext): SetPage[] {
   for (const scale of TYPE_SCALES[settings.template]) {
     const panel = notePanel(context, scale)
     const block = withPanel(PANELLED_WIDTH, (width) => context.block(title, scaleText(scale), width), panel)
-    const area = areaOf(paper, block)
+    const { area, bar } = withScaleBar(areaOf(paper, block), scale, plan, language)
     const cells = entries.map((entry) => typeCell(entry, plan, scale, language, measure, display, hatchOf, quantityOf(entry)))
     const laid = packed(cells, area)
     if (laid.tooLarge.length > 0 && scale !== TYPE_SCALES[settings.template].at(-1)) continue
@@ -337,7 +337,7 @@ function typesPages(context: SetContext): SetPage[] {
       ratio: scale,
       paper,
       number: '',
-      nodes: framedNodes(paper, block, placed.flatMap((one) => one.item.nodes(area.x + one.x, area.y + one.y))),
+      nodes: framedNodes(paper, block, [...placed.flatMap((one) => one.item.nodes(area.x + one.x, area.y + one.y)), ...bar]),
     }))
   }
   return []

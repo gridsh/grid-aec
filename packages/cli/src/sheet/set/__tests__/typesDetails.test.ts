@@ -119,6 +119,8 @@ describe('the wall, floor and roof types sheet (SHT-70)', () => {
     expect(types).toBeDefined()
     expect(types!.scale).toBe('1:10')
     expect(types!.title).toBe('Wall, floor and roof types')
+    // A scale bar at the foot, as on every sheet drawn to a scale.
+    expect(parts(types!, 'scale-bar')).toHaveLength(1)
     const strips = parts(types!, 'type-strip')
     const width = (type: string, group = 'walls'): number => Number(strips.find((s) => s.attrs['data-type'] === type && s.attrs['data-group'] === group)!.attrs['width'])
     expect(width('stud')).toBe(11.5)
@@ -300,6 +302,7 @@ describe('the plan\'s own drawings in viewports (SHT-70, C51)', () => {
     expect(parts(page, 'viewport-note').map(textOf)).toEqual(['Gutter bracket'])
     expect(parts(page, 'viewport-title').map(textOf)).toEqual(['Gutter at the eaves'])
     expect(parts(page, 'viewport-scale').map(textOf)).toEqual(['Scale 1:5'])
+    expect(parts(page, 'scale-bar')).toHaveLength(1)
     expect(set.notes).toEqual([
       'Viewport "Gutter at the eaves": paths that run past its frame, cut to it: 1.',
       'Viewport "Gutter at the eaves": notes that start outside its frame, left off: 1.',

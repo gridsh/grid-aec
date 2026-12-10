@@ -39,15 +39,26 @@ import {
   itemHollow,
   hollowRoom,
   roomShapes,
+  dot,
+  sub,
+  tolerance,
+  wallCurve,
+  wallFrameAt,
+  wallJoints,
+  wallTypeOf,
   type FloorEnvelope,
   type PlanEarth,
   type FloorPlan,
   type RoofShape,
   type SlabOpeningKind,
+  type Vec2,
   type Wall,
+  type WallEnds,
 } from '@ongrid/floorplan/geometry'
+import { wallTags, type WallTag } from '@ongrid/floorplan/geometry/wallTags'
 import { planAreas } from './areas'
-import { roomCalled, type Survey, type SurveyRoom } from './survey'
+import { scheduleMarkLabels } from './schedule'
+import { roomCalled, type RoomEdge, type Survey, type SurveyRoom } from './survey'
 import { fittedInRoom } from './kitchenRuns'
 import { english, said } from '@ongrid/floorplan/messages'
 
@@ -742,4 +753,270 @@ function columnRuns(plan: FloorPlan, onFloor: (floor: string) => boolean): Colum
     runs.set(key, run)
   }
   return [...runs.values()]
+}
+
+/** SHT-68: one face of a wall segment, in the take-off by wall. */
+export interface SegmentFace {
+  /** The side of the wall it is on: `left` the side its normal points at, seen from the wall's start. */
+  readonly side: 'left' | 'right'
+  /** Whether it is the outside face of an outside wall. */
+  readonly outside: boolean
+  /** The rooms it faces, by id, in plan order; none on an outside face or one that faces no room. */
+  readonly rooms: readonly string[]
+  /** Its length, in metres: along the rooms' sides on it, else from end to end as the joints cut the wall. */
+  readonly length: number
+  /** Its length times the wall's height over the segment (what the roof leaves it), in square metres. */
+  readonly gross: number
+  /** `gross` less every opening in the segment (its width in the segment times its height in the wall). */
+  readonly net: number
+}
+
+/** SHT-68: an opening taken off a wall segment, by its mark in the opening schedule. */
+export interface SegmentOpening {
+  /** Its mark in the opening schedule (`D1`, `W2`); its id when the schedule gives it none. */
+  readonly mark: string
+  readonly opening: string
+  readonly type: 'door' | 'window' | 'opening'
+  /** Its width within the segment, in metres: all of it unless it runs across a junction. */
+  readonly width: number
+  /** Its height within the wall, in metres: from its sill up to its head or the wall's top. */
+  readonly height: number
+  /** `width` times `height`: taken off each face of the segment, in square metres. */
+  readonly area: number
+}
+
+/** SHT-68: one wall segment's line of the take-off by wall. */
+export interface WallSegmentTakeoff {
+  /** Its tag on the plans (`W03a`); null for a wall the tags leave out (a railing, or a curve Grid cannot draw). */
+  readonly tag: string | null
+  readonly wall: string
+  readonly floor: string
+  readonly floorName: string
+  readonly kind: WallRun['kind']
+  /** Its named wall type, by id and name; null when it has none. */
+  readonly type: string | null
+  readonly typeName: string | null
+  readonly thickness: number
+  readonly height: number
+  /** Along its centre line, in metres: the take-off's wall length. */
+  readonly length: number
+  /** `length` less the width of every opening in it. */
+  readonly netLength: number
+  /** Its centre line times its height (under the roof), in square metres. */
+  readonly gross: number
+  /** `gross` less its openings. */
+  readonly net: number
+  /** Its two faces: the left first. */
+  readonly faces: readonly [SegmentFace, SegmentFace]
+  readonly openings: readonly SegmentOpening[]
+}
+
+/** SHT-68: the take-off by wall's totals for a kind of wall, or a named wall type. */
+export interface WallSegmentTotal {
+  /** Walls, each counted once however many segments it has. */
+  readonly count: number
+  readonly segments: number
+  /** Centre-line metres: for a kind, the take-off's `gross` wall length. */
+  readonly length: number
+  /** Centre-line metres less openings: for a kind, the take-off's `net` wall length. */
+  readonly netLength: number
+  /** Centre line times height, and less openings, in square metres. */
+  readonly gross: number
+  readonly net: number
+  /** Both faces' gross and net areas, added up, in square metres. */
+  readonly faceGross: number
+  readonly faceNet: number
+}
+
+/** SHT-68: the take-off by wall: every wall segment by its tag, and its totals by kind and by named type. */
+export interface WallTakeoff {
+  readonly segments: readonly WallSegmentTakeoff[]
+  readonly byKind: readonly (WallSegmentTotal & { readonly kind: WallRun['kind'] })[]
+  readonly byType: readonly (WallSegmentTotal & { readonly type: string; readonly name: string })[]
+  readonly rules: readonly string[]
+}
+
+/** SHT-68: how the take-off by wall measures, in Grid's words. */
+export const wallSegmentRule = (): string => english(said('takeoff.rule.segments'))
+
+/**
+ * SHT-68: the walls of the floors given (every floor when left out), segment by segment, by the
+ * tags the plans print (`wallTags`): each with its centre-line length, its two faces' lengths, its
+ * height, its gross area, the openings in it by their schedule marks, and its net areas. The same
+ * walls as `planTakeoff`'s, so its totals by kind are the take-off's wall lengths; a wall the tags
+ * leave out (a railing) is one line with no tag.
+ *
+ * A face's length runs along the sides of the rooms it faces; a face with no room on it (the
+ * outside face of an outside wall) runs from end to end as the joints cut the wall. An opening
+ * comes off the segments it lies in, by its width in each; its area is its width there times its
+ * height in the wall, off each face.
+ */
+export function wallTakeoff(survey: Survey, floors?: readonly string[]): WallTakeoff {
+  const plan = survey.plan
+  const onFloor = (floor: string): boolean => floors === undefined || floors.includes(floor)
+  const wallFloor = new Map(survey.facts.floors.flatMap((f) => f.walls.map((w) => [w.id, f.id] as const)))
+  const floorName = new Map(survey.facts.floors.map((f) => [f.id, f.name ?? f.id] as const))
+  const reading = plan.base === undefined ? null : phaseReading(plan)
+  const shellWall = (wall: Wall): boolean => reading !== null && reading.wall(wall) === 'existing'
+  const walls = plan.walls.filter((wall) => wall.virtual !== true && !shellWall(wall) && wallFloor.has(wall.id) && onFloor(wallFloor.get(wall.id)!))
+  const landscape = landscapeWalls(plan)
+  const allTags = wallTags(plan)
+  const tagsOf = new Map<string, WallTag[]>()
+  for (const tag of allTags) tagsOf.set(tag.wall, [...(tagsOf.get(tag.wall) ?? []), tag])
+  const marks = scheduleMarkLabels(survey).openings
+  const joints = wallJoints(plan.walls)
+  // The rooms' sides on each wall (a zone's are its room's), for the faces.
+  const sidesOf = new Map<string, { room: string; edge: RoomEdge }[]>()
+  for (const room of survey.rooms) {
+    if (room.facts.zoneOf !== undefined) continue
+    for (const edge of room.edges) {
+      if (edge.wall === null) continue
+      sidesOf.set(edge.wall.id, [...(sidesOf.get(edge.wall.id) ?? []), { room: room.facts.id, edge }])
+    }
+  }
+  const rows: { row: WallSegmentTakeoff; rank: number }[] = []
+  const tagRank = new Map(allTags.map((tag, i) => [tag, i] as const))
+  for (const [w, wall] of walls.entries()) {
+    const floor = wallFloor.get(wall.id)!
+    const length = wall.arc !== undefined ? (curveFault(wall) === null ? wallLength(wall) : 0) : wallAxis(wall).length
+    const tags = (tagsOf.get(wall.id) ?? []).slice().sort((a, b) => a.from - b.from)
+    const pieces = tags.length === 0
+      ? [{ tag: null, from: 0, to: length, outward: null, rank: allTags.length + w }]
+      : tags.map((tag) => ({ tag: tag.tag, from: tag.from, to: tag.to, outward: tag.outward, rank: tagRank.get(tag)! }))
+    const type = wallTypeOf(plan, wall)
+    const openings = plan.openings.filter((o) => o.wall === wall.id)
+    const ends = joints.get(wall.id)
+    pieces.forEach((piece, i) => {
+      const first = i === 0
+      const last = i === pieces.length - 1
+      // The first and last segments take what runs past the wall's ends, so all of each opening comes off.
+      const from = first ? -Infinity : piece.from
+      const to = last ? Infinity : piece.to
+      const span = Math.max(0, piece.to - piece.from)
+      const taken: SegmentOpening[] = openings.flatMap((o) => {
+        // All of it where it lies in the segment, as stated; else the part in it.
+        const whole = from <= o.offset && o.offset + o.width <= to
+        const width = whole ? o.width : Math.max(0, Math.min(to, o.offset + o.width) - Math.max(from, o.offset))
+        if (!(width > 0)) return []
+        const height = o.sill + o.height <= wall.height ? o.height : Math.max(0, wall.height - o.sill)
+        return [{ mark: marks.get(o.id) ?? o.id, opening: o.id, type: o.type, width, height, area: width * height }]
+      })
+      const holeWidth = taken.reduce((sum, o) => sum + o.width, 0)
+      const holeArea = taken.reduce((sum, o) => sum + o.area, 0)
+      // Under the roof the floor states, the segment's face is what the roof leaves the wall.
+      const cut = wall.arc !== undefined || !(span > 0) ? { face: span * wall.height } : wallFaceCut(plan, wall, piece.from, piece.to)
+      const meanHeight = span > 0 ? cut.face / span : wall.height
+      const outwardLeft = piece.outward === null ? null : dot(piece.outward, wallFrameAt(wall, (piece.from + piece.to) / 2).normal) > 0
+      const face = (side: 'left' | 'right'): SegmentFace => {
+        const outside = outwardLeft !== null && outwardLeft === (side === 'left')
+        const rooms: string[] = []
+        let along = 0
+        if (!outside) {
+          for (const { room, edge } of sidesOf.get(wall.id) ?? []) {
+            const part = edgeOnSegment(wall, edge, side, first ? -Infinity : piece.from, last ? Infinity : piece.to)
+            if (!(part > 0)) continue
+            along += part
+            if (!rooms.includes(room)) rooms.push(room)
+          }
+        }
+        const faceLength = rooms.length > 0 ? along : endToEnd(wall, side, piece.from, piece.to, length, ends)
+        const gross = faceLength * meanHeight
+        return { side, outside, rooms, length: faceLength, gross, net: Math.max(0, gross - holeArea) }
+      }
+      rows.push({
+        rank: piece.rank,
+        row: {
+          tag: piece.tag,
+          wall: wall.id,
+          floor,
+          floorName: floorName.get(floor) ?? floor,
+          kind: landscape.has(wall.id) ? 'garden' : wall.kind,
+          type: type?.id ?? null,
+          typeName: type?.name ?? null,
+          thickness: wall.thickness,
+          height: wall.height,
+          length: span,
+          netLength: span - holeWidth,
+          gross: cut.face,
+          net: Math.max(0, cut.face - holeArea),
+          faces: [face('left'), face('right')],
+          openings: taken,
+        },
+      })
+    })
+  }
+  // Floor by floor; on each, the tagged segments in their tags' order, then the rest in the plan's.
+  const floorOrder = survey.facts.floors.map((f) => f.id)
+  const segments = rows
+    .sort((a, b) => floorOrder.indexOf(a.row.floor) - floorOrder.indexOf(b.row.floor) || a.rank - b.rank)
+    .map(({ row }) => row)
+  const total = (of: readonly WallSegmentTakeoff[]): WallSegmentTotal => ({
+    count: new Set(of.map((row) => row.wall)).size,
+    segments: of.length,
+    length: of.reduce((sum, row) => sum + row.length, 0),
+    netLength: of.reduce((sum, row) => sum + row.netLength, 0),
+    gross: of.reduce((sum, row) => sum + row.gross, 0),
+    net: of.reduce((sum, row) => sum + row.net, 0),
+    faceGross: of.reduce((sum, row) => sum + row.faces[0].gross + row.faces[1].gross, 0),
+    faceNet: of.reduce((sum, row) => sum + row.faces[0].net + row.faces[1].net, 0),
+  })
+  const byKind = [...KINDS, 'garden' as const].flatMap((kind) => {
+    const of = segments.filter((row) => row.kind === kind)
+    return of.length === 0 ? [] : [{ kind, ...total(of) }]
+  })
+  const byType = (plan.types?.walls ?? [])
+    .filter((type, i, all) => all.findIndex((t) => t.id === type.id) === i)
+    .flatMap((type) => {
+      const of = segments.filter((row) => row.type === type.id)
+      return of.length === 0 ? [] : [{ type: type.id, name: type.name, ...total(of) }]
+    })
+  return { segments, byKind, byType, rules: [TAKEOFF_RULES.walls, wallSegmentRule()] }
+}
+
+/** Where `p` lies along `wall`'s centre line, in metres from its start: along a curve, by its angle. */
+function alongWall(wall: Wall, p: Vec2): number {
+  const curve = wallCurve(wall)
+  if (curve === null) {
+    const axis = wallAxis(wall)
+    return dot(sub(p, axis.start), axis.dir)
+  }
+  const turn = Math.atan2(p.y - curve.centre.y, p.x - curve.centre.x) - curve.startAngle
+  const sign = curve.sweep >= 0 ? 1 : -1
+  const around = (((turn * sign) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
+  return around * curve.radius
+}
+
+/**
+ * The length of a room's side `edge` on `side` of `wall` that lies between `from` and `to` along
+ * it, or 0 when the side is on the other face. The room lies on the left of its side, so it is on
+ * the wall's left when the side's left points the way the wall's normal does.
+ */
+function edgeOnSegment(wall: Wall, edge: RoomEdge, side: 'left' | 'right', from: number, to: number): number {
+  const middle = { x: (edge.from.x + edge.to.x) / 2, y: (edge.from.y + edge.to.y) / 2 }
+  const frame = wallFrameAt(wall, alongWall(wall, middle))
+  const into = { x: -(edge.to.y - edge.from.y), y: edge.to.x - edge.from.x }
+  if ((dot(into, frame.normal) > 0) !== (side === 'left')) return 0
+  const a = alongWall(wall, edge.from)
+  const b = alongWall(wall, edge.to)
+  const lo = Math.min(a, b)
+  const hi = Math.max(a, b)
+  if (!(hi > lo)) return 0
+  const inside = Math.max(0, Math.min(hi, to) - Math.max(lo, from))
+  return (edge.length * inside) / (hi - lo)
+}
+
+/**
+ * A face's length from end to end as the joints cut the wall: the segment along the centre line,
+ * and past each end of the wall it reaches as far as that face does there; along a curve, at the
+ * face's own radius.
+ */
+function endToEnd(wall: Wall, side: 'left' | 'right', from: number, to: number, length: number, ends: WallEnds | undefined): number {
+  const none = tolerance('noLength')
+  const reach = (from <= none ? ends?.start[side] ?? 0 : 0) + (to >= length - none ? ends?.end[side] ?? 0 : 0)
+  const curve = wallCurve(wall)
+  if (curve === null || !(curve.radius > 0)) return Math.max(0, to - from + reach)
+  // The centre is on the left of a curve turning counter-clockwise.
+  const inner = (curve.sweep >= 0) === (side === 'left')
+  const radius = curve.radius + (inner ? -wall.thickness / 2 : wall.thickness / 2)
+  return Math.max(0, ((to - from) * radius) / curve.radius + reach)
 }

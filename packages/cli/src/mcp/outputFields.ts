@@ -12,6 +12,7 @@
  *
  * Pure: words only.
  */
+import { say } from '@ongrid/floorplan/messages'
 
 /** The sentence every structured answer's schema opens with. */
 export const UNITS_STATEMENT = 'Every length in this answer\'s data is in metres, every area in square metres and every angle in degrees, whatever units (m, cm, mm, ft-in) the plan shows its text in: ft-in changes the words of the text, never a number here.'
@@ -188,6 +189,9 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   eyeHeight: `The height of the eye above the floor. ${M}`,
   facade: 'A side of the building seen in elevation, as data.',
   face: `A wall face's figure. ${FIG}`,
+  // SHT-68: the take-off by wall's sums of both faces of a wall segment.
+  faceGross: say('en', 'tool.takeoff.field.faceGross'),
+  faceNet: say('en', 'tool.takeoff.field.faceNet'),
   faces: LIST('wall faces'),
   factName: 'The name of a fact the person keeps on a part.',
   facts: LIST('facts the person keeps on parts'),
@@ -380,6 +384,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   neighbour: 'The neighbouring property, in words.',
   net: `Net area. ${M2}, or the net figures.`,
   netEach: `The floor inside its own walls of one. ${M2}`,
+  // SHT-68: a wall segment's length less its openings.
+  netLength: say('en', 'tool.takeoff.field.netLength'),
   netPerBed: `Net floor for each bed, or null with no bed. ${M2}`,
   netToGross: `Net over gross. A ratio, no unit.`,
   new: 'What is new, as data.',
@@ -548,6 +554,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   seenNew: LIST('notes that are new since they were set aside'),
   selected: 'What is selected in the preview.',
   selection: LIST('the parts selected in the preview, each by its id (with its kind, name and floor where the answer gives them)'),
+  // SHT-68: grid_takeoff by=wall's wall segments.
+  segments: say('en', 'tool.takeoff.field.segments'),
   sensor: 'The camera sensor: its size in millimetres.',
   sent: 'True when it was sent.',
   separator: 'The character that separates the columns.',
@@ -564,6 +572,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   shared: LIST('doors passed by flows of different kinds, each with the flows through it'),
   shift: LIST('the shift in x and y, in metres'),
   shown: `How many are shown. ${COUNT}, or whether it is shown.`,
+  // SHT-68: the side of a wall a face of the take-off by wall is on.
+  side: say('en', 'tool.takeoff.field.side'),
   sideBySide: 'The one it is set beside.',
   sill: `The height of the sill above the floor. ${M}`,
   sills: LIST('sill heights, each in metres'),
@@ -609,6 +619,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   surfaces: 'The surfaces and their areas in square metres.',
   svg: 'The picture as SVG text, or null.',
   svgs: LIST('pictures as SVG text'),
+  // SHT-68: a wall segment's tag on the plans.
+  tag: say('en', 'tool.takeoff.field.tag'),
   // CMD-96: grid_areas' items taken off the free floor.
   takenOff: `How many of each kind are taken off the free floor, by kind. ${COUNT}`,
   taped: `A length taped on site. ${M}, or the list of them.`,
