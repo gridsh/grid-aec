@@ -129,7 +129,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
   // VEW-122: one more, the help of --view.
-  'packages/cli/src/command/sheet.ts': [12, 'command'],
+  'packages/cli/src/command/sheet.ts': [13, 'command'],
   'packages/cli/src/command/tidy.ts': [12, 'command'],
   // WRT-57: one less, the count of problems now said from the messages.
   // CMD-30: one more, the refusal of a read-only plan.
@@ -1087,8 +1087,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-77: six more, a deck's figures, its joists, posts and steps' side and width.
   // LVL-53: four more, a room's spot levels, their point, level and label.
   // SHT-73: 18 more, the descriptions of loadBearing and the structure's beams, spans and foundations.
-  // SHT-66: 15 more, the descriptions of the construction set's settings (sheets).
-  'packages/floorplan/src/types/planDescriptions.ts': [637, 'agent'],
+  // SHT-66: 15 more, the descriptions of the construction set's settings (sheets). SHT-69: 4 more, a roof's drainage.
+  'packages/floorplan/src/types/planDescriptions.ts': [640, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1474,7 +1474,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // sheet/sheetFile.ts 19 -> 23, firm/standards.ts 19 -> 22) and grid sheet's --set (command/sheet.ts 11 -> 12).
     // and CMD-151 14: 3,224, git's diff driver: its help and refusals (command/diff.ts 25 -> 30) and its
     // sentences (versions/words.ts 63 -> 72).
-    expect(left).toBeLessThanOrEqual(3224)
+    // and SHT-74 1: 3,225, grid sheet's --since (command/sheet.ts 12 -> 13).
+    expect(left).toBeLessThanOrEqual(3225)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

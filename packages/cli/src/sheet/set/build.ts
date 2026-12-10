@@ -5,7 +5,8 @@
  * sheet that says what drew it.
  *
  * The set depends on the plan, its settings, the words beside it and the date, and nothing else:
- * the same plan gives the same pages, and the same PDF.
+ * the same plan gives the same pages, and the same PDF. SHT-74: and on the plan's issues, when it
+ * has some (`revisions.ts`): the revision table, each sheet's letter and the clouds.
  */
 import { say, type Language } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
@@ -21,7 +22,8 @@ import { monochrome } from './look'
 import { setNumbers } from './numbering'
 import { numbered, setPaperOf, type SetPage } from './page'
 import { setSettings, type FirmSheets, type SetSettings } from './settings'
-import { setTitleBlock, SET_BLOCK_WIDTH } from './titleBlock'
+import { setTitleBlock, REVISION_PLACEHOLDER, SET_BLOCK_WIDTH, type SetRevisionRow } from './titleBlock'
+import { latestLetter, revisedPage, revisedPages, type SetRevisions } from './revisions'
 
 export interface SetOptions {
   /** The project's name, before the site's name and address. */
@@ -31,6 +33,8 @@ export interface SetOptions {
   readonly language: Language
   readonly date: Date
   readonly measure: MeasureText
+  /** SHT-74: the plan's issues and what each changed (`setRevisions`); none leaves the revision as the words give it. */
+  readonly revisions?: SetRevisions | null
 }
 
 export interface ConstructionSet {
@@ -64,8 +68,16 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
   const project = projectWithPlace(options.name, plan, language)
   const dateText = placeDate(date, plan) ?? sheetDate(date, language)
   const status = settings.status ?? say(language, 'sheet.status.draft')
+  // SHT-74: each issue's day, as the sheet writes its own date.
+  const revisions = options.revisions === undefined || options.revisions === null || options.revisions.issues.length === 0 ? null : options.revisions
+  const dayOf = (at: string | null): string => {
+    if (at === null) return ''
+    const day = new Date(`${at.slice(0, 10)}T00:00:00Z`)
+    return Number.isNaN(day.getTime()) ? '' : placeDate(day, plan) ?? sheetDate(day, language)
+  }
+  const table: SetRevisionRow[] = (revisions?.issues ?? []).map((issue) => ({ letter: issue.letter, date: dayOf(issue.at), description: issue.description, by: issue.by ?? '' }))
   let context: SetContext = {
-    loaded: drawn, settings, paper, language, measure, date, project, words, planScale: null,
+    loaded: drawn, settings, paper, language, measure, date, project, words, planScale: null, revisions,
     block: (title, scale, width) => setTitleBlock(measure, {
       project,
       client: words?.client ?? null,
@@ -73,16 +85,19 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
       title,
       scale: scale ?? say(language, 'sheet.set.index.noScale'),
       date: dateText,
-      revision: words?.revision ?? '',
+      revision: revisions === null ? words?.revision ?? '' : REVISION_PLACEHOLDER,
       status,
       drawnBy: settings.drawnBy ?? '',
       checkedBy: settings.checkedBy ?? '',
+      revisions: table,
     }, width ?? SET_BLOCK_WIDTH, language),
   }
   const slots = slotsOf(settings)
   const made = new Map<SetSlot, SetPage[]>()
+  const titles = { openings: say(language, 'sheet.set.schedule.openings'), rooms: say(language, 'sheet.set.schedule.rooms') }
   for (const slot of slots.filter((one) => one.index !== true)) {
-    const pages = await (await slot.family()).pages(context, [])
+    const drawnPages = await (await slot.family()).pages(context, [])
+    const pages = revisions === null ? drawnPages : revisedPages(drawnPages, revisions, titles)
     made.set(slot, pages)
     const planScale = pages.find((page) => page.family === 'plans')?.ratio
     if (planScale !== undefined && context.planScale === null) context = { ...context, planScale }
@@ -98,9 +113,12 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
     pages = order.map(({ page }, i) => numbered(page, numbers[i]!))
     const others = pages.filter((page) => !indexers.some((slot) => slot.name === page.family))
     let moved = false
+    // SHT-74: the index changes with any sheet it lists: its letter is the latest of theirs.
+    const indexLetter = revisions === null ? null : latestLetter(others.map((page) => page.revision ?? ''), revisions)
     for (const slot of indexers) {
       const before = made.get(slot)!.length
-      const index = await (await slot.family()).pages(context, others)
+      const drawnIndex = await (await slot.family()).pages(context, others)
+      const index = indexLetter === null ? drawnIndex : drawnIndex.map((page) => revisedPage(page, indexLetter))
       made.set(slot, index)
       if (index.length !== before) moved = true
     }

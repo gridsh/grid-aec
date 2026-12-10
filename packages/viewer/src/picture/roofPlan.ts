@@ -11,9 +11,10 @@
  *
  * Pure: no DOM, no React.
  */
-import { computeBounds, roofPlan, type RoofLineKind, type RoofPlan, type Vec2 } from '@ongrid/floorplan/geometry'
+import { computeBounds, roofDimensions, roofPlan, type RoofLineKind, type RoofPlan, type Vec2 } from '@ongrid/floorplan/geometry'
 import type { Language, MessageKey } from '@ongrid/floorplan/messages'
 import { METRES, type Display } from '@ongrid/floorplan/types/units'
+import { siteDimensionNodes } from './siteFitMarks'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { fitTo } from '../canvas2d/viewport'
 import type { LinePart, Look } from './look'
@@ -132,6 +133,47 @@ export function roofPlanNodes(drawn: RoofPlan, look: Look, mpp: number, words: D
   }
   return nodes
 }
+
+/** SHT-69: a gutter's width past its eaves, a downpipe's radius, and the step between rows of dimensions, in pixels. */
+const GUTTER_PX = 4
+const DOWNPIPE_PX = 3.5
+const DIMENSION_ROW_PX = 22
+
+/**
+ * SHT-69: what the roof plan sheet draws over the roof plan, in plan screen terms: the outline of
+ * the walls below dashed, each gutter as a band along its eaves, each downpipe as a circle, and the
+ * eaves dimensions set out from the roof's south and west edges, the chain nearer and the overall
+ * length beyond it.
+ */
+export function roofPlanSheetNodes(drawn: RoofPlan, look: Look, mpp: number, units: Display, paperScale?: number): SvgNode[] {
+  const line = lineMetres(look, mpp, paperScale)
+  const nodes: SvgNode[] = []
+  for (const roof of drawn.roofs) {
+    if (roof.walls.length === 0) continue
+    const d = roof.walls.map((piece) => ring(piece.outline) + piece.holes.map(ring).join('')).join('')
+    nodes.push(el('path', { 'data-part': 'roof-walls-below', 'data-floor': roof.floor, d, fill: 'none', stroke: look.ink, 'stroke-width': n(line.width('elevationBack')), 'stroke-dasharray': line.dash('above').map(n).join(' ') }, [], `walls:${roof.floor}`))
+  }
+  drawn.gutters.forEach((gutter, i) => {
+    const out = { x: gutter.outward.x * GUTTER_PX * mpp, y: gutter.outward.y * GUTTER_PX * mpp }
+    const band = [gutter.from, gutter.to, { x: gutter.to.x + out.x, y: gutter.to.y + out.y }, { x: gutter.from.x + out.x, y: gutter.from.y + out.y }]
+    nodes.push(el('path', { 'data-part': 'roof-gutter', 'data-side': gutter.side, d: ring(band), fill: look.colors.paper, stroke: look.ink, 'stroke-width': n(line.width('elevationBack')) }, [], `gutter:${i}`))
+  })
+  drawn.downpipes.forEach((pipe, i) => {
+    nodes.push(el('circle', { 'data-part': 'roof-downpipe', cx: n(pipe.at.x), cy: n(-pipe.at.y), r: n(DOWNPIPE_PX * mpp), fill: look.colors.paper, stroke: look.ink, 'stroke-width': n(line.width('elevationNear')) }, [], `downpipe:${i}`))
+  })
+  const rows = new Map(drawn.roofs.map((roof, i) => [roof.floor, i]))
+  roofDimensions(drawn).forEach((dimension, i) => {
+    const row = 2 * (rows.get(dimension.floor) ?? 0) + (dimension.row === 'chain' ? 1 : 2)
+    const away = row * DIMENSION_ROW_PX * mpp
+    const shift = dimension.side === 'south' ? { x: 0, y: -away } : { x: -away, y: 0 }
+    const moved = { from: { x: dimension.from.x + shift.x, y: dimension.from.y + shift.y }, to: { x: dimension.to.x + shift.x, y: dimension.to.y + shift.y } }
+    nodes.push(el('g', { 'data-part': 'roof-dimension', 'data-row': dimension.row, 'data-side': dimension.side, 'data-metres': n(dimension.length) }, siteDimensionNodes([moved], look, mpp, units, line.width('dimension')), `dimension:${i}`))
+  })
+  return nodes
+}
+
+/** SHT-69: how far the roof plan sheet's dimensions stand out from the roofs, in pixels: the rows of every roof. */
+export const roofDimensionsReach = (drawn: RoofPlan): number => (2 * drawn.roofs.length + 1) * DIMENSION_ROW_PX
 
 /** The key under a roof plan: each kind of line it draws, its rooflights and its falls. */
 function roofKey(drawn: RoofPlan, look: Look, words: DrawingWords): KeyEntry[] {

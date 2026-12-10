@@ -8,6 +8,7 @@ import type { SheetWords } from '@ongrid/floorplan/types/sheet'
 import type { LoadedPlan } from '../../command/plan'
 import type { MeasureText, TitleBlock } from '../drawingSheet'
 import type { SetPage, SetPaper } from './page'
+import type { SetRevisions } from './revisions'
 import type { SetSettings } from './settings'
 
 export interface SetContext {
@@ -26,6 +27,8 @@ export interface SetContext {
   readonly block: (title: string, scale: string | null, width?: number) => TitleBlock
   /** N in 1:N of the plans, once they are laid out; the other views start from it. Null before. */
   readonly planScale: number | null
+  /** SHT-74: the plan's issues and what each changed, for the schedules' marked rows; null when it has none. */
+  readonly revisions?: SetRevisions | null
 }
 
 /** What a family's index needs of each sheet: the pages made, numbered, in the set's order. */

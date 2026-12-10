@@ -1,0 +1,25 @@
+# The engine's Rust crates. Rust is for people who work on the engine: anyone who installs Grid, or
+# builds it from npm, needs only Node. LICENCES.md says which crates may be added, and how they are
+# checked; every member crate keeps a `license`, and Cargo.lock is committed.
+[workspace]
+resolver = "3"
+# Every crate in crates/, so a new crate needs no line here.
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+rust-version = "1.100"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+# float_roundtrip: a number is read to the nearest float, as TypeScript's JSON.parse reads it, so
+# both languages read one file to the same values.
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+serde_path_to_error = "0.1"
+
+# Line numbers only, which halves the size of the build folder.
+[profile.dev]
+debug = "line-tables-only"
