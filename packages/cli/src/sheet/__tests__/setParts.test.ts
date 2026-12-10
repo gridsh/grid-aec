@@ -23,7 +23,8 @@ describe('sheet numbers', () => {
   it('the families registry names every slot once, in the set\'s order, with the cover first', () => {
     const names = SET_FAMILIES.map((one) => one.name)
     expect(names).toEqual(['cover', 'site', 'setting-out', 'plans', 'roof', 'services', 'elevations', 'sections', 'interior-elevations', 'wall-types', 'details', 'structure', 'schedules', 'take-off'])
-    expect(SET_FAMILIES.filter((one) => one.family !== null).map((one) => one.name)).toEqual(['cover', 'setting-out', 'plans', 'services', 'elevations', 'sections', 'interior-elevations', 'structure', 'schedules'])
+    // SHT-68: the take-off filled.
+    expect(SET_FAMILIES.filter((one) => one.family !== null).map((one) => one.name)).toEqual(['cover', 'site', 'setting-out', 'plans', 'roof', 'services', 'elevations', 'sections', 'interior-elevations', 'structure', 'schedules', 'take-off'])
   })
 })
 

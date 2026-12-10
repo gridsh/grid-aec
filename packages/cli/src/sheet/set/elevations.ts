@@ -28,6 +28,7 @@ function elevations(context: SetContext): SetPage[] {
       frame: () => facadeFraming(facade),
       grow,
       stands: true,
+      view: `elevation:${side}`,
       draw: (scale) => {
         const { width, height } = drawnPixels(facadeFraming(facade), grow, scale)
         return keptFacadePicture(plan, { side, width, height, look: SET_LOOK, paperScale: scale, shadows: false, language })

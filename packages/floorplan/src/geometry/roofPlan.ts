@@ -29,6 +29,37 @@ import { planeAt, type RoofPlane } from './roofs'
 import { tolerance } from './tolerances'
 import type { Vec2 } from './vec2'
 import type { RoofShape } from './plan'
+import { COMPASS_SIDES, type Roof } from '../types/floorplan'
+
+type CompassSide = (typeof COMPASS_SIDES)[number]
+
+/** The side of the drawing (C4) a direction on plan faces most: north up the drawing. */
+function sideOf(direction: Vec2): CompassSide {
+  if (Math.abs(direction.y) >= Math.abs(direction.x)) return direction.y >= 0 ? 'north' : 'south'
+  return direction.x >= 0 ? 'east' : 'west'
+}
+
+/**
+ * SHT-69 (C50): a roof's gutters, along its eaves lines facing the sides its drainage names, and
+ * the sides named where it has no eaves. An eaves line's outward side is the one a step off its
+ * middle leaves the roof by.
+ */
+function roofGutters(floor: string, lines: readonly RoofPlanLine[], pieces: MultiPolygon, drainage: NonNullable<Roof['drainage']>): { gutters: RoofGutter[]; noEaves: CompassSide[] } {
+  const named = new Set(drainage.gutters ?? [])
+  const step = tolerance('roofPlanSameLine') * 10
+  const gutters: RoofGutter[] = []
+  for (const line of lines) {
+    if (line.kind !== 'eaves' || line.floor !== floor) continue
+    const length = Math.hypot(line.to.x - line.from.x, line.to.y - line.from.y)
+    if (!(length > 0)) continue
+    const left = { x: -(line.to.y - line.from.y) / length, y: (line.to.x - line.from.x) / length }
+    const middle = lerp(line.from, line.to, 0.5)
+    const outward = inPieces(pieces, { x: middle.x + left.x * step, y: middle.y + left.y * step }) ? { x: -left.x, y: -left.y } : left
+    const side = sideOf(outward)
+    if (named.has(side)) gutters.push({ floor, side, from: line.from, to: line.to, outward })
+  }
+  return { gutters, noEaves: COMPASS_SIDES.filter((side) => named.has(side) && !gutters.some((g) => g.side === side)) }
+}
 
 /** The kinds of line a roof plan draws. */
 export const ROOF_LINE_KINDS = ['ridge', 'hip', 'valley', 'eaves', 'verge', 'step', 'abutment', 'parapet', 'edge'] as const
@@ -75,6 +106,24 @@ export interface RoofPlanRoof {
   readonly parts: readonly { readonly id: string; readonly kind: string; readonly outline: readonly Vec2[] }[]
   /** Dormers the floor states on it: counted only, not drawn. */
   readonly dormers: number
+  /** SHT-69: the outline of the floor under it, its walls' outside faces, as the roof plan draws it dashed. */
+  readonly walls: readonly { readonly outline: readonly Vec2[]; readonly holes: readonly (readonly Vec2[])[] }[]
+}
+
+/** SHT-69 (C50): a gutter along one eaves line of a roof, on the side of the drawing it faces. */
+export interface RoofGutter {
+  readonly floor: string
+  readonly side: CompassSide
+  readonly from: Vec2
+  readonly to: Vec2
+  /** The unit normal pointing out of the roof, across the eaves. */
+  readonly outward: Vec2
+}
+
+/** SHT-69 (C50): a downpipe, where the roof's drainage states it drops. */
+export interface RoofDownpipe {
+  readonly floor: string
+  readonly at: Vec2
 }
 
 export interface RoofPlan {
@@ -86,6 +135,11 @@ export interface RoofPlan {
   readonly unknown: readonly { readonly floor: string; readonly why: string }[]
   /** Round every roof; null when there is none. */
   readonly bounds: Bounds | null
+  /** SHT-69 (C50): the gutters the roofs' drainage states, one along each eaves line facing a side it names. */
+  readonly gutters: readonly RoofGutter[]
+  readonly downpipes: readonly RoofDownpipe[]
+  /** SHT-69 (C50): each side a roof's drainage names for a gutter where the roof has no eaves facing it. */
+  readonly noEaves: readonly { readonly floor: string; readonly side: CompassSide }[]
 }
 
 type Pair = [number, number]
@@ -312,13 +366,16 @@ export function roofPlan(plan: FloorPlan): RoofPlan {
     floors = planFloors(plan)
     levels = floorElevations(plan).floors
   } catch {
-    return { roofs: [], lines: [], falls: [], unknown: [], bounds: null }
+    return { roofs: [], lines: [], falls: [], unknown: [], bounds: null, gutters: [], downpipes: [], noEaves: [] }
   }
   const levelOf = (id: string): number => levels.get(id)?.floorLevel ?? 0
   const roofs: RoofPlanRoof[] = []
   const lines: RoofPlanLine[] = []
   const falls: RoofPlanFall[] = []
   const unknown: { floor: string; why: string }[] = []
+  const gutters: RoofGutter[] = []
+  const downpipes: RoofDownpipe[] = []
+  const noEaves: { floor: string; side: CompassSide }[] = []
   const ordered = [...envelope.floors].sort((a, b) => levelOf(a.floor) - levelOf(b.floor))
   for (const env of ordered) {
     if (!env.roofKnown) {
@@ -335,6 +392,13 @@ export function roofPlan(plan: FloorPlan): RoofPlan {
     const own = roof.facets.filter((facet) => facet.part === undefined)
     const heights = own.flatMap((facet) => facet.pieces.flatMap((polygon) => polygon.flatMap((ring) => (ring as Pair[]).map(([x, y]) => floorLevel + planeAt(facet.plane, { x, y })))))
     const stated = floors.find((f) => f.id === env.floor)
+    const drainage = stated?.roof?.drainage
+    if (drainage !== undefined) {
+      const drained = roofGutters(env.floor, drawn.lines, roof.pieces, drainage)
+      gutters.push(...drained.gutters)
+      noEaves.push(...drained.noEaves.map((side) => ({ floor: env.floor, side })))
+      downpipes.push(...(drainage.downpipes ?? []).map(([x, y]) => ({ floor: env.floor, at: { x, y } })))
+    }
     roofs.push({
       floor: env.floor,
       name: stated?.name ?? env.floor,
@@ -348,8 +412,52 @@ export function roofPlan(plan: FloorPlan): RoofPlan {
       rooflights: roof.rooflights.map((r) => ({ id: r.rooflight.id, outline: r.outline })),
       parts: roof.facets.flatMap((facet) => (facet.part === undefined ? [] : facet.pieces.map((polygon) => ({ id: facet.part!.id, kind: facet.part!.kind, outline: openRing(polygon[0] as Pair[]) })))),
       dormers: stated?.roof?.dormers?.length ?? 0,
+      walls: env.outline === null ? [] : piecesAsRings(env.outline),
     })
   }
   const points = roofs.flatMap((r) => r.pieces.flatMap((piece) => piece.outline))
-  return { roofs, lines, falls, unknown, bounds: points.length === 0 ? null : computeBounds(points) }
+  return { roofs, lines, falls, unknown, bounds: points.length === 0 ? null : computeBounds(points), gutters, downpipes, noEaves }
+}
+
+/** SHT-69: one dimension of a roof plan: its two ends on plan and its length. */
+export interface RoofDimension {
+  readonly floor: string
+  readonly from: Vec2
+  readonly to: Vec2
+  readonly length: number
+  /** `chain`: the overhang, the walls, the overhang; `overall`: the roof's whole length. */
+  readonly row: 'chain' | 'overall'
+  /** The side of the roof it is drawn on: along its south edge, or up its west edge. */
+  readonly side: 'south' | 'west'
+}
+
+/**
+ * SHT-69: the eaves dimensions of each roof, along the drawing's axes: under its south edge the
+ * chain from the roof's edge to the walls' outside face, across the walls, and on to the roof's
+ * other edge, and its overall length; up its west edge the same. A roof with no overhang has a
+ * chain of the walls alone. The points lie on the roof's own edge line; a drawing sets them out
+ * from it.
+ */
+export function roofDimensions(drawn: RoofPlan): RoofDimension[] {
+  const near = tolerance('roofPlanSameLine')
+  return drawn.roofs.flatMap((roof): RoofDimension[] => {
+    const cover = roof.pieces.flatMap((piece) => piece.outline)
+    if (cover.length === 0) return []
+    const box = computeBounds(cover)
+    const walls = roof.walls.flatMap((piece) => piece.outline)
+    const under = walls.length === 0 ? null : computeBounds(walls)
+    const out: RoofDimension[] = []
+    for (const side of ['south', 'west'] as const) {
+      const axis = side === 'south' ? 'x' : 'y'
+      const lo = box.min[axis]
+      const hi = box.max[axis]
+      const at = (t: number): Vec2 => (side === 'south' ? { x: t, y: box.min.y } : { x: box.min.x, y: t })
+      // The walls' faces that stand inside the roof's length, in order, none closer than a joint to the last.
+      const faces = under === null ? [] : [under.min[axis], under.max[axis]].filter((t) => t > lo + near && t < hi - near)
+      const stops = [lo, ...faces, hi].reduce<number[]>((kept, t) => (kept.length > 0 && t - kept[kept.length - 1]! <= near ? kept : [...kept, t]), [])
+      for (let i = 0; i + 1 < stops.length; i++) out.push({ floor: roof.floor, from: at(stops[i]!), to: at(stops[i + 1]!), length: stops[i + 1]! - stops[i]!, row: 'chain', side })
+      if (stops.length > 2) out.push({ floor: roof.floor, from: at(lo), to: at(hi), length: hi - lo, row: 'overall', side })
+    }
+    return out
+  })
 }

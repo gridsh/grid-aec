@@ -7114,6 +7114,7 @@ class Compiler {
     if (!this.itemLines.written) return
     const made = this.itemLines.finish(this.problems.length > 0 ? null : safeParseFloorPlan(plan))
     this.problems.push(...made.problems.map((note): RoomsProblem => ({ ...note, message: note.message.charAt(0).toUpperCase() + note.message.slice(1) })))
+    this.warnings.push(...made.warnings.map((note): RoomsProblem => ({ ...note, message: note.message.charAt(0).toUpperCase() + note.message.slice(1) })))
     this.guesses.push(...made.guesses)
     if (made.items !== undefined) plan.items = made.items as unknown as WrittenPlan['items']
     for (const id of this.itemLines.rawIds()) this.rawIds.add(id)

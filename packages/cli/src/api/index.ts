@@ -30,10 +30,13 @@ import { surveyPlan } from '../quantities/survey'
 import { wallTakeoff as takeoffByWall, type WallTakeoff } from '../quantities/takeoff'
 import { ciLines, findingData, runCi } from '../ci/run'
 import { ciSetInMemory } from '../ci/read'
+import { drawnChanges, type DrawnBox, type DrawnChanges } from '../sheet/set/revisions'
 import { addOpening as addOpeningPatch, type AddOpeningRequest } from '../edit/addOpening'
 import { addRoom as addRoomPatch, type AddRoomRequest } from '../edit/addRoom'
 import { changeOpening as changeOpeningPatch, moveRoomSide as moveRoomSidePatch, type OpeningChangeRequest } from '../edit/edits'
 import { onlyThisRoom } from '../edit/jog'
+import { addItem as addItemPatch, type AddItemRequest } from '../edit/items'
+import { planLibrary } from '@ongrid/floorplan/library'
 import { mergeRooms as mergeRoomsPatch, type MergeRequest } from '../edit/merge'
 import { moveParts as movePartsPatch, type MoveRequest } from '../edit/move'
 import { renameRoom as renameRoomPatch } from '../edit/rename'
@@ -44,9 +47,10 @@ import { partNamed, readInMemory, refused, type PlanFile, type PlanInput, type R
 
 export type { Changed, ChangeOptions, FloorPlan, GridResult, PlanAreas, PlanFile, PlanInput, Refused, SettingOut, SettingOutOptions, WallTag, WallTakeoff }
 export type { RefusalRecord } from '../refusal/record'
+export type { DrawnBox, DrawnChanges }
 // VEW-110: the plan as one page to embed, its drawings and its 3D model with the preview's picking.
 export { planViewer, type PlanViewerOptions } from './viewer'
-export type { AddOpeningRequest, AddRoomRequest, MergeRequest, MoveRequest, OpeningChangeRequest, SetRequest, SplitRequest }
+export type { AddItemRequest, AddOpeningRequest, AddRoomRequest, MergeRequest, MoveRequest, OpeningChangeRequest, SetRequest, SplitRequest }
 
 /** A plan read: Grid's reading of it, frozen, with what the drawing check found. */
 export interface PlanRead {
@@ -291,6 +295,19 @@ export function settingOut(plan: PlanInput, options: SettingOutOptions = {}): ({
   }
 }
 
+/**
+ * SHT-74: what changed between two versions of a plan, drawing by drawing, as the construction
+ * set's revision clouds mark it: boxes on each floor's plan (plan metres), each side's elevation
+ * and each section (along and up), and the marks of the schedules' rows that changed.
+ */
+export function revisionChanges(earlier: PlanInput, later: PlanInput): ({ readonly ok: true; readonly changes: DrawnChanges }) | Refused {
+  try {
+    return { ok: true, changes: deepFreeze(drawnChanges(readInMemory(earlier).plan, readInMemory(later).plan)) }
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
+  }
+}
+
 /** The plan file's structure as a draft-07 JSON Schema, as `plan.schema.json` holds it. */
 export function planJsonSchema(): Record<string, unknown> {
   return schemaOfPlan() as Record<string, unknown>
@@ -346,6 +363,22 @@ export function changeOpening(plan: PlanInput, request: { readonly opening: stri
 export function addOpening(plan: PlanInput, request: AddOpeningRequest & ChangeOptions): Changed | Refused {
   const { correction, ...rest } = request
   return changeInMemory(plan, { correction }, (survey) => addOpeningPatch(survey, { ...rest, room: roomArg(survey.plan, rest.room) }))
+}
+
+/** What `placeItem` takes: an item by its library name or kind, and where it goes. */
+export type PlaceItemRequest = Omit<AddItemRequest, 'name'> & { readonly item: string } & ChangeOptions
+
+/**
+ * Puts a fixture or a piece of furniture against a side of a room or in a corner of it, as
+ * `grid_add_item` does: `against` a side, `corner` a corner (`north-east`), `gap` the metres left
+ * between the wall's inside face and the item, 0 when left out. Its back lies on the inside face,
+ * not the wall's middle line, and the clear floor it keeps in front of it is checked: where a wall,
+ * another item or a door's swing cuts it short, the item is placed all the same and `worthALook`
+ * says the room it needs.
+ */
+export function placeItem(plan: PlanInput, request: PlaceItemRequest): Changed | Refused {
+  const { correction, item, room, ...rest } = request
+  return changeInMemory(plan, { correction }, (survey) => addItemPatch(survey, planLibrary(survey.plan), { ...rest, name: item, ...(room === undefined ? {} : { room: roomArg(survey.plan, room) }) }))
 }
 
 /** Sets any other field of parts by id, as `grid_set`. */

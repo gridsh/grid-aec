@@ -67,8 +67,8 @@ file never reaches the exports with its letters turned into question marks. A fi
 
 | Text | At most | Also refused |
 |---|---|---|
-| a room, floor or stair name, a fixture's label, the plan's name or title, a note's or a sketch's text, a lowered zone's name, a saved view's name, a flat's or a flat type's name, a building's or a context shape's name, a column's label, a structural grid's name or a grid line's name, a ramp's name | 120 characters | line breaks of any kind, control characters, characters that change the direction text is shown in, characters that show nothing (a zero-width space, a word joiner, a soft hyphen, a byte-order mark inside the text, a Hangul filler, a tag character; the zero-width joiner and non-joiner stay, since scripts and emoji need them), and half of a character pair |
-| an id: of a wall, room, opening, floor, stair, rooflight or opening pattern, a wall a room, an opening or a pattern names, a part's floor, the floors a stair joins or a pattern repeats on, the room a zone is part of, a flat's id, type and rooms, a flat type's id, a building's id and floors, a context shape's id and floor, a column's id, floor and `through`, a structural grid's id and floors, a parking bay's id, number and floor, a ramp's id and the floors it joins | 64 characters | the same |
+| a room, floor or stair name, a fixture's label, the plan's name or title, a note's or a sketch's text, a lowered zone's name, a saved view's name, a flat's or a flat type's name, a building's or a context shape's name, a column's label, a structural grid's name or a grid line's name, a ramp's name, an accepted choice's reason | 120 characters | line breaks of any kind, control characters, characters that change the direction text is shown in, characters that show nothing (a zero-width space, a word joiner, a soft hyphen, a byte-order mark inside the text, a Hangul filler, a tag character; the zero-width joiner and non-joiner stay, since scripts and emoji need them), and half of a character pair |
+| an id: of a wall, room, opening, floor, stair, rooflight or opening pattern, a wall a room, an opening or a pattern names, a part's floor, the floors a stair joins or a pattern repeats on, the room a zone is part of, a flat's id, type and rooms, a flat type's id, a building's id and floors, a context shape's id and floor, a column's id, floor and `through`, a structural grid's id and floors, a parking bay's id, number and floor, a ramp's id and the floors it joins, an accepted choice's code and where | 64 characters | the same |
 | the trace image's path, the base plan's path | 1,024 characters | the same |
 | the place, `site.country` | 120 characters, and then a name or a code on Grid's list ([the place](#the-place)) | the same |
 | the site's address and its own name, `site.address` and `site.name` (CNT-50) | 120 characters each | the same |
@@ -77,7 +77,7 @@ file never reaches the exports with its letters turned into question marks. A fi
 | the wall types, door types or window types | 50,000 of each | |
 | the facts one wall, opening, room or floor carries | 100 | |
 | a thing on the site: its id; its label | 64 characters; 120 | the same |
-| walls, rooms, openings, floors, items, stairs, opening patterns, annotations, sketch items, saved views, things on the site, taped lengths, flats, flat types, typical floors, unit types, buildings, context shapes, columns, structural grids, beams, slab spans, foundations, parking bays, ramps, module types or modules | 50,000 of each | |
+| walls, rooms, openings, floors, items, stairs, opening patterns, annotations, sketch items, saved views, things on the site, taped lengths, flats, flat types, typical floors, unit types, buildings, context shapes, columns, structural grids, beams, slab spans, foundations, parking bays, ramps, module types, modules or accepted choices | 50,000 of each | |
 | the floors one building lists | 50,000, and at least one | |
 | the rooms one flat lists | 50,000, and at least one | |
 | the floors one opening pattern repeats on | 200 | |
@@ -1886,7 +1886,7 @@ Rooms text writes an item in an `item` line, against a side of a room with its t
 at a point (CNT-45, [rooms-first.md](rooms-first.md#items)), and `grid_add_item`, `grid_move_item`
 and `grid_remove_item` add, move and take one out. An item whose back stands against a wall's
 face (to within `itemIntoWall`) moves with that wall when a change or a rewrite moves it, and
-one in a corner keeps to both walls. `grid_find` and `grid_count` take `fixture` and `furniture`
+one in a corner keeps to both walls. An item put against a side or in a `corner`, with a `gap` of 0 when none is said, lies on the wall's inside face, not its centre line, and where the clear floor it keeps in front of it is cut short by a wall, another item or a door's swing it is placed all the same and answered with a line worth a look that gives the room it needs (WRT-124). `grid_find` and `grid_count` take `fixture` and `furniture`
 as kinds of part, `grid_view` gives each item's box, and `grid_schedule of=fixtures` lists them.
 A phone scan's furniture and appliances come in as items too (a fridge or a stove as storage,
 labelled with what the scan calls it), and each scanned door keeps whether the scan saw it open
@@ -2283,6 +2283,34 @@ so may the firm's `firm-standards.json`. **The plan's own `sheets` wins**, field
 the plan states is taken from the plan, one it leaves out from the words file, then from the
 firm's file, then from the template ([the construction set](construction-set.md#the-settings-and-which-wins)).
 A field Grid cannot read is left out of the plan and named, as any other (`plan/value-left-out`).
+
+## Accepted design choices
+
+`accepted` (C48, QAR-23) lists the design findings the plan's person keeps on purpose, so
+`grid ci` reports them as accepted instead of failing on them. Each entry gives the finding's
+`code`, `where` it is and the `reason`, in the person's words:
+
+```json
+"accepted": [
+  { "code": "plan/setback-short", "where": "edge:north", "reason": "The neighbour agreed to the garage 2.96 m from the line" },
+  { "code": "room/no-route-out", "where": "plant", "reason": "The plant room is entered from the roof hatch" }
+]
+```
+
+- `code` is the code `grid ci` gives the finding. Only design findings can be accepted:
+  `plan/setback-short`, `plan/over-boundary`, `room/no-route-out`, `room/no-route-to-door-out`,
+  `room/no-door`, `floor/no-exit` and `floor/no-stair`. A contradiction (a dimension chain that does not add up,
+  an open wall junction, a door or window past its wall) is not a choice: listed here, it still
+  fails, and `grid ci` says it cannot be accepted.
+- `where` is what the finding is about, as `grid ci` names it in its `where`: the id of the room
+  or floor, or an edge of the plot's boundary as `edge:<number>` or `edge:<way it faces>`
+  (`edge:2`, `edge:north`), the way `grid_measure` names an edge.
+- `reason` is one line, at most 120 characters. `grid ci` repeats it on the accepted line.
+
+An entry changes nothing else: no geometry, no drawing and no figure, and one that matches no
+finding accepts nothing. A change's warning that names a choice to keep ("To keep this, list it
+in accepted: edit/room-narrow on bed2") is written the same way, with that code and id. An entry
+Grid cannot read is left out on its own, with its line, and the rest are kept.
 
 ## Written from rooms text
 

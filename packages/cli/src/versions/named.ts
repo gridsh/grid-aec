@@ -20,13 +20,16 @@
  * oldest commit that holds the plan, `last` the latest committed version that differs from the
  * plan now, and a date the plan as committed then. The commits are those along the first parents
  * of `HEAD`, the latest `COMMITS_LOOKED_MAX`.
+ *
+ * SHT-74: the plan's issues, which the construction set's revisions are read from (`planIssues`):
+ * the tags in git on commits that hold the plan, oldest first; with none, the start markers.
  */
 import { historySay } from './words'
 import type { Project } from '../fs/projectFiles'
 import { readRevision, REVISION_DIGITS, revisionOfText } from '../edit/revision'
-import { blobIdOfText, COMMIT_DIGITS, committedVersion, GIT_BACK, planCommits, type PlanCommit, type PlanCommits } from './git'
+import { blobIdOfText, COMMIT_DIGITS, committedVersion, GIT_BACK, planCommits, planTags, type PlanCommit, type PlanCommits } from './git'
 import { checkpointText, readHistory, type HistoryEntry } from './history'
-import { GIT_VERSION, MarkerRefused, readMarkers } from './markers'
+import { GIT_VERSION, MarkerRefused, readMarkers, type Marker } from './markers'
 
 /** The name of the plan before the last change in its log. */
 export const LAST_VERSION = 'last'
@@ -213,4 +216,58 @@ export function namedVersion(project: Project, planFile: string, name: string): 
   }
   const there = markers.length === 0 ? historySay('tool.history.noMarkers') : historySay('tool.history.markers', { names: markers.map((m) => m.name).join(', ') })
   throw new VersionRefused(historySay('tool.history.unknown', { name: JSON.stringify(name), there }))
+}
+
+/** SHT-74: one issue of the plan: a tag on a commit that holds it, or with no tag a start marker. */
+export interface PlanIssue {
+  /** Its name as the person gave it: the tag's (`rev-A`, `permit`) or the marker's. */
+  readonly name: string
+  /** When it was issued: ISO, at the offset it was written with; null when not known. */
+  readonly at: string | null
+  /** What it says of itself: an annotated tag's message, else its commit's first line; a marker's note, else its name. */
+  readonly description: string
+  /** Who issued it, as they are named there; null when not known. */
+  readonly by: string | null
+  /** The plan file's text at the issue. */
+  readonly text: string
+}
+
+/** SHT-74: where the issues were read from. */
+export type IssuesFrom = 'tags' | 'markers'
+
+/**
+ * SHT-74: the plan's issues, oldest first. The tags in the project's own repository on the
+ * commits along the first parents of `HEAD` that hold the plan; where there is none (no
+ * repository, one Grid can't read, or no tag), the start markers beside the plan. A version Grid
+ * can't read is left out: the sheet is made either way.
+ */
+export function planIssues(project: Project, planFile: string): { readonly from: IssuesFrom; readonly issues: readonly PlanIssue[] } {
+  let tagged: ReturnType<typeof planTags> | null = null
+  try {
+    tagged = planTags(project, planFile)
+  } catch {
+    // No repository, or one Grid can't read: the markers give the issues.
+  }
+  const fromTags: PlanIssue[] = []
+  const texts = new Map<string, string | null>()
+  for (const tag of tagged?.tags ?? []) {
+    if (!texts.has(tag.blob)) {
+      try {
+        texts.set(tag.blob, tagged!.text(tag.blob))
+      } catch {
+        texts.set(tag.blob, null)
+      }
+    }
+    const text = texts.get(tag.blob)
+    if (text === null || text === undefined) continue
+    fromTags.push({ name: tag.name, at: tag.at, description: tag.message ?? tag.subject, by: tag.by, text })
+  }
+  if (fromTags.length > 0) return { from: 'tags', issues: fromTags }
+  let markers: readonly Marker[] = []
+  try {
+    markers = readMarkers(project, planFile)
+  } catch (error) {
+    if (!(error instanceof MarkerRefused)) throw error
+  }
+  return { from: 'markers', issues: markers.map((m) => ({ name: m.name, at: m.at, description: m.note ?? m.name, by: m.by ?? null, text: m.text })) }
 }

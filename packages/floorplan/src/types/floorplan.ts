@@ -592,6 +592,31 @@
  *   template; a field the plan states wins over both. The settings change no geometry and no
  *   figure. One that cannot be read is read as unstated. Optional and never defaulted: a plan
  *   with none reads exactly as before (version 1).
+ *
+ * C48 · Accepted design choices (QAR-23)
+ *   A plan MAY list, in `accepted`, the design findings its person keeps on purpose: each the
+ *   `code` of the finding, `where` it is (the id of the room, floor, wall or opening it names, or
+ *   an edge of the plot's boundary as `edge:<number>` or `edge:<way it faces>`) and the `reason`,
+ *   in the person's words. `grid ci` reports a design finding that matches one as accepted, with
+ *   its reason, and it does not fail: a set-back kept short (`plan/setback-short`), a building over
+ *   its boundary (`plan/over-boundary`), a room or floor reached by choice from no entrance
+ *   (`room/no-route-out`, `room/no-route-to-door-out`, `room/no-door`, `floor/no-exit`,
+ *   `floor/no-stair`). A contradiction (a chain that does not add up, an open wall junction, an
+ *   opening past its wall) is never a choice: listed, it still fails, and `grid ci` says it
+ *   cannot be accepted. An entry is a note about the plan: it changes no geometry, no drawing and
+ *   no figure, and one matching no finding accepts nothing. An entry that cannot be read is left
+ *   out on its own. Optional and never defaulted: a plan with none reads exactly as before
+ *   (version 1).
+ *
+ * C50 · Roof drainage (SHT-69)
+ *   A floor's roof (LVL-6) MAY state its `drainage`: the `gutters`, by the sides of the drawing
+ *   (C4: north, east, south, west) whose eaves carry one, and the `downpipes`, each a point of the
+ *   plan (C4) where one drops. A gutter runs along every eaves line of the roof that faces its
+ *   side; a side with no eaves carries none, and the roof plan says so. A downpipe is drawn where
+ *   it is stated. They are drawn on the roof plan only: no area, no check and no export reads
+ *   them, and nothing is placed or sized from them. The site's levels are C7's `site.spotLevels`,
+ *   so this adds none. Optional and never defaulted: a roof with none reads exactly as before
+ *   (version 1).
  */
 import { z } from 'zod'
 import { SheetSettingsSchema } from './sheet'
@@ -958,6 +983,23 @@ export const TowerSchema = z
   })
 
 /**
+ * SHT-69 (C50): a roof's drainage, drawn on the roof plan: the sides of the drawing whose eaves
+ * carry a gutter, and the points of the plan where a downpipe drops.
+ */
+export const RoofDrainageSchema = z
+  .object({
+    gutters: z.array(z.enum(COMPASS_SIDES)).min(1).max(COMPASS_SIDES.length).optional(),
+    downpipes: z.array(Vec2).min(1).max(PARTS_MAX).optional(),
+  })
+  .superRefine((drainage, ctx) => {
+    const sides = drainage.gutters ?? []
+    sides.forEach((side, i) => {
+      if (sides.indexOf(side) !== i) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['gutters', i], message: english(said('read.roof.drainage.twice')) })
+    })
+    if (drainage.gutters === undefined && drainage.downpipes === undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['gutters'], message: english(said('read.roof.drainage.none')) })
+  })
+
+/**
  * LVL-6: the roof over a floor, as planes its walls and rooms are cut to. Heights are metres
  * above the floor's level, to the roof's underside (the ceiling under it), measured on the lines
  * of the floor's outside walls: the roof's eaves lie along the sides of the smallest rectangle
@@ -983,6 +1025,9 @@ export const TowerSchema = z
  *
  * LVL-47: `vaults` (`VaultSchema`) raise a dome or a barrel vault over a room, and `towers`
  * (`TowerSchema`) rise past the roof. Optional and never defaulted (version 1).
+ *
+ * SHT-69 (C50): `drainage` (`RoofDrainageSchema`) states its gutters and downpipes, drawn on the
+ * roof plan only. Optional and never defaulted (version 1).
  */
 export const RoofSchema = z
   .object({
@@ -999,6 +1044,8 @@ export const RoofSchema = z
     over: RoofOverSchema.optional(),
     vaults: parts(VaultSchema, 'vaults in one roof').optional(),
     towers: parts(TowerSchema, 'towers in one roof').optional(),
+    // SHT-69 (C50): its gutters and downpipes, drawn on the roof plan. Optional and never defaulted.
+    drainage: RoofDrainageSchema.optional(),
   })
   .superRefine((roof, ctx) => {
     const add = (path: string, message: string): void => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
@@ -4470,6 +4517,19 @@ export const PaletteSchema = z.object({
   }, { message: `A palette colours 1 to ${PALETTE_VALUES_MOST} values` }),
 })
 
+/** QAR-23 (C48): how a finding's code is written, as the result contract lists it: `plan/setback-short`. */
+export const ACCEPTED_CODE = /^[a-z]+\/[a-z0-9-]+$/
+
+/**
+ * QAR-23 (C48): a design finding the plan's person keeps on purpose: its code, where it is (an
+ * id the finding names, or a boundary edge as `edge:2` or `edge:north`) and why, in their words.
+ */
+export const AcceptedChoiceSchema = z.object({
+  code: text('id').pipe(z.string().regex(ACCEPTED_CODE, { message: 'is not a finding\'s code: write it as grid ci gives it, such as plan/setback-short' })),
+  where: text('id').pipe(z.string().refine((where) => where.trim().length > 0, { message: 'is blank: name the room, floor, wall, opening or boundary edge the finding is about' })),
+  reason: text('name').pipe(z.string().refine((reason) => reason.trim().length > 0, { message: 'is blank: say why the choice is kept' })),
+})
+
 /** The plan's fields, as an object. Read a plan with `FloorPlanSchema`, which also applies `withFloorHeights`. */
 export const FloorPlanFieldsSchema = z.object({
   version: z.literal('1').default('1'),
@@ -4608,6 +4668,10 @@ export const FloorPlanFieldsSchema = z.object({
   // SHT-66 (C47): the construction set's settings (`SheetSettingsSchema`). Optional and never
   // defaulted (version 1). One that cannot be read is read as unstated.
   sheets: SheetSettingsSchema.optional().catch(undefined),
+  // QAR-23 (C48): the design findings kept on purpose (`AcceptedChoiceSchema`), which `grid ci`
+  // reports as accepted. Optional and never defaulted (version 1). An entry that cannot be read is
+  // left out on its own (MSG-20).
+  accepted: parts(AcceptedChoiceSchema, 'accepted choices').optional(),
   written: z
     .object({
       from: z.literal('rooms'),

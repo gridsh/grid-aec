@@ -17,6 +17,10 @@
  * CMD-150: git is the plan's history, so the named versions read it too (`named.ts`): the commits
  * along the first parents of `HEAD` with the plan in each (`planCommits`), found by the id git
  * gives the plan's text (`blobIdOfText`) without reading every version.
+ *
+ * SHT-74: the plan's issues are git tags, annotated or lightweight, loose or in `packed-refs`, on
+ * the commits along the first parents of `HEAD` that hold the plan (`planTags`): the sheets'
+ * revisions are read from them.
  */
 import { createHash } from 'crypto'
 import { inflateSync } from 'zlib'
@@ -32,6 +36,9 @@ export class GitUnread extends Error {
 export const GIT_FILE_MAX_BYTES = 512 * 1024 * 1024
 /** A delta chain longer than this is refused: git keeps them to 50 by default. */
 const DELTA_DEPTH_MAX = 4096
+/** SHT-74: how deep tag names are read into folders (`release/permit/rev-A`), and how many tags of tags are followed to a commit. */
+const TAG_FOLDERS_MAX = 8
+const TAG_PEELS_MAX = 8
 
 export interface CommittedVersion {
   readonly text: string
@@ -95,6 +102,34 @@ class Repository {
       if (name === ref && sha !== undefined && SHA.test(sha)) return sha
     }
     return null
+  }
+
+  /** SHT-74: every tag by its name and the object it names, from `packed-refs` and the loose refs (which win). */
+  tagRefs(): Map<string, string> {
+    const out = new Map<string, string>()
+    for (const line of (this.text('packed-refs') ?? '').split('\n')) {
+      const m = /^([0-9a-f]{40}) refs\/tags\/(.+)$/.exec(line.trim())
+      if (m !== null) out.set(m[2]!, m[1]!)
+    }
+    const walk = (under: string, depth: number): void => {
+      for (const name of this.project.folderNames(`${this.folder}/refs/tags${under}`)) {
+        const at = `${under}/${name}`
+        if (this.project.folderNames(`${this.folder}/refs/tags${at}`).length > 0) {
+          if (depth < TAG_FOLDERS_MAX) walk(at, depth + 1)
+          continue
+        }
+        let sha: string | undefined
+        try {
+          sha = this.text(`refs/tags${at}`)?.trim()
+        } catch {
+          // An empty folder, or a file Grid can't read, names no tag.
+          continue
+        }
+        if (sha !== undefined && SHA.test(sha)) out.set(at.slice(1), sha)
+      }
+    }
+    walk('', 0)
+    return out
   }
 
   private loadPacks(): void {
@@ -384,12 +419,15 @@ export function planCommits(project: Project, planFile: string, max: number = CO
   return {
     branch: repo.branch,
     commits,
-    text: (blob) => {
-      const object = repo.objects.object(blob)
-      if (object.type !== 'blob') throw new GitUnread('A git object is not a file.')
-      return decodeText(object.data).text
-    },
+    text: (blob) => blobText(repo, blob),
   }
+}
+
+/** A file's text from its object: the one way a plan's bytes become text (MSG-9). */
+function blobText(repo: Commits, blob: string): string {
+  const object = repo.objects.object(blob)
+  if (object.type !== 'blob') throw new GitUnread('A git object is not a file.')
+  return decodeText(object.data).text
 }
 
 /** CMD-150: the id git gives a file of this text, written as UTF-8: to find a version among the commits without reading each one. */
@@ -432,4 +470,113 @@ export function committedVersion(project: Project, planFile: string, ref: string
   if (blob.type !== 'blob') throw new GitUnread(`${JSON.stringify(path)} is not a file in ${where}.`)
   // The one way a plan's bytes become text (MSG-9).
   return { text: decodeText(blob.data).text, commit, branch }
+}
+
+/** SHT-74: who and when, from a commit's or a tag's line: a name, never the email, and the time at its own offset. */
+interface Signed {
+  readonly name: string
+  /** ISO, at the offset it was written with: `2026-12-01T09:30:00+02:00`. */
+  readonly at: string
+}
+
+function signedBy(data: string, field: 'author' | 'committer' | 'tagger'): Signed | null {
+  const m = new RegExp(`^${field} (.*?) ?<[^>]*> (\\d+) ([+-])(\\d\\d)(\\d\\d)$`, 'm').exec(data)
+  if (m === null) return null
+  const [, name, seconds, sign, hours, minutes] = m as unknown as [string, string, string, string, string, string]
+  const offset = (sign === '-' ? -1 : 1) * (Number(hours) * 60 + Number(minutes))
+  const local = new Date((Number(seconds) + offset * 60) * 1000)
+  if (Number.isNaN(local.getTime())) return null
+  return { name: name.trim(), at: `${local.toISOString().slice(0, 19)}${sign}${hours}:${minutes}` }
+}
+
+/** The message of a commit or a tag: what follows its header, without a signature. */
+function messageOf(data: string): string {
+  const start = data.indexOf('\n\n')
+  const body = start < 0 ? '' : data.slice(start + 2)
+  const signed = body.search(/^-----BEGIN [A-Z ]*SIGNATURE-----$/m)
+  return (signed < 0 ? body : body.slice(0, signed)).trim()
+}
+
+/** SHT-74: a tag on a commit that holds the plan: an issue of it. */
+export interface PlanTag {
+  /** The tag's name, as the person gave it (`rev-A`, `permit`). */
+  readonly name: string
+  readonly commit: string
+  /** How many first parents back from `HEAD` its commit is: 0 for `HEAD` itself. */
+  readonly back: number
+  /** An annotated tag's message, its lines joined; null for a lightweight tag, or one with no message. */
+  readonly message: string | null
+  /** The first line of the commit's message. */
+  readonly subject: string
+  /** Who tagged it (an annotated tag), else who wrote the commit: as git names them, never their email. */
+  readonly by: string | null
+  /** When it was tagged (an annotated tag), else committed: ISO at its own offset. */
+  readonly at: string | null
+  /** The plan file's object in the commit. */
+  readonly blob: string
+}
+
+/**
+ * SHT-74: the tags on the commits along the first parents of `HEAD` (the latest `max`) that hold
+ * the plan file, oldest first; tags on one commit by their names. A tag of a tag is followed to
+ * its commit; a tag on anything else is no issue. Throws `GitUnread` as `committedVersion` does.
+ */
+export function planTags(project: Project, planFile: string, max: number = COMMITS_WALKED_MAX): { readonly tags: readonly PlanTag[]; text(blob: string): string } {
+  const repo = openCommits(project)
+  const parts = planParts(project, planFile)
+  const refs = repo.objects.tagRefs()
+  const backOf = new Map<string, number>()
+  if (refs.size > 0) {
+    let back = 0
+    for (let at: string | null = repo.head; at !== null && back < max; at = repo.parentOf(at)) backOf.set(at, back++)
+  }
+  const tags: PlanTag[] = []
+  for (const [name, sha] of refs) {
+    let target = sha
+    let tag: string | null = null
+    let commit: string | null = null
+    for (let peel = 0; peel <= TAG_PEELS_MAX; peel++) {
+      let object: GitObject
+      try {
+        object = repo.objects.object(target)
+      } catch {
+        break
+      }
+      if (object.type === 'commit') {
+        commit = target
+        break
+      }
+      if (object.type !== 'tag') break
+      const data = decoder.decode(object.data)
+      tag ??= data
+      const next = /^object ([0-9a-f]{40})$/m.exec(data)?.[1]
+      if (next === undefined) break
+      target = next
+    }
+    if (commit === null) continue
+    const back = backOf.get(commit)
+    if (back === undefined) continue
+    const entry = repo.entryAt(commit, parts)
+    if (entry === null || entry.mode === '40000') continue
+    const data = repo.commitData(commit)
+    const tagger = tag === null ? null : signedBy(tag, 'tagger')
+    const written = signedBy(data, 'author')
+    const committed = signedBy(data, 'committer')
+    const message = tag === null ? '' : messageOf(tag).replace(/\s+/g, ' ')
+    tags.push({
+      name,
+      commit,
+      back,
+      message: message === '' ? null : message,
+      subject: messageOf(data).split('\n')[0]!.trim(),
+      by: (tagger ?? written)?.name || null,
+      at: (tagger ?? committed ?? written)?.at ?? null,
+      blob: entry.sha,
+    })
+  }
+  tags.sort((a, b) => b.back - a.back || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+  return {
+    tags,
+    text: (blob) => blobText(repo, blob),
+  }
 }

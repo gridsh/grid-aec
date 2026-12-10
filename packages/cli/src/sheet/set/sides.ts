@@ -28,6 +28,8 @@ export interface SideItem {
   readonly draw: (scale: number) => Picture
   /** An elevation stands on its cell's foot, so the grounds of a row line up; a section hangs from its top. */
   readonly stands: boolean
+  /** SHT-74: what it draws, for the clouds of what changed: `elevation:<side>` or `section:<letter>`. */
+  readonly view?: string
 }
 
 const TITLE_SIZE = 3.5
@@ -76,7 +78,7 @@ function placed(context: SetContext, item: SideItem, scale: number, x: number, y
   // SHT-68: the bar's top level with the written scale's letters, a little right of them.
   const bar = scaleBarNodes(scale, left + context.measure(written, SCALE_SIZE) + SCALE_BAR_GAP, scaleY - SCALE_SIZE * 0.7, context.language, inFeet(context.loaded.plan))
   return [
-    el('svg', { 'data-part': 'side-drawing', x: n(left), y: n(top), width: n(drawn.width), height: n(drawn.height), viewBox: viewBoxOf(picture.view), preserveAspectRatio: 'xMidYMid meet' }, picture.nodes),
+    el('svg', { 'data-part': 'side-drawing', ...(item.view === undefined ? {} : { 'data-view': item.view }), x: n(left), y: n(top), width: n(drawn.width), height: n(drawn.height), viewBox: viewBoxOf(picture.view), preserveAspectRatio: 'xMidYMid meet' }, picture.nodes),
     textNode(left, titleY, TITLE_SIZE, item.title, { 'font-weight': 600, 'data-part': 'view-title' }),
     textNode(left, scaleY, SCALE_SIZE, written, { 'data-part': 'view-scale' }),
     ...bar.nodes,
