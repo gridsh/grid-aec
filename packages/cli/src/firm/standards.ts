@@ -39,7 +39,7 @@ import { reasonProblem } from '../seen/marks'
 import { readLanguage } from '@ongrid/floorplan/messages'
 import { settingsProblem, SheetSettingsSchema } from '@ongrid/floorplan/types/sheet'
 import type { FirmSheets } from '../sheet/set/settings'
-import { SET_FAMILY_NAMES } from '../sheet/set/families'
+import { SET_FAMILY_NAMES } from '../sheet/set/names'
 
 /** The firm's file, in the plan's folder. */
 export const FIRM_FILE = 'firm-standards.json'

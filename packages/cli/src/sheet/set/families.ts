@@ -1,6 +1,6 @@
 /**
  * SHT-66: the sheet families of the construction set, in the set's order, each in a slot of its
- * own. A slot whose family is null is held for the ticket that draws it, which fills it with one
+ * own. A slot whose family is null is held for the work that draws it, which fills it with one
  * line: `family: () => import('./<family>').then((m) => m.<family>Family)`.
  *
  * `prefix` and `series` number the family's sheets: the ISO template counts every sheet of a
@@ -11,9 +11,10 @@
  * The modules load only when a set is made, so this list costs nothing to read.
  */
 import type { SetFamily } from './context'
+import type { SetFamilyName } from './names'
 
 export interface SetSlot {
-  readonly name: string
+  readonly name: SetFamilyName
   readonly prefix: 'A' | 'S'
   readonly series: number
   readonly first?: number
@@ -37,5 +38,4 @@ export const SET_FAMILIES: readonly SetSlot[] = [
   { name: 'take-off', prefix: 'A', series: 6, family: null },
 ]
 
-/** Every family's name, in the set's order: the names a firm's sheet list may give. */
-export const SET_FAMILY_NAMES: readonly string[] = SET_FAMILIES.map((slot) => slot.name)
+export { SET_FAMILY_NAMES } from './names'
