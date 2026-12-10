@@ -117,6 +117,8 @@ describe('exports whatever the order of the file (QAR-5)', () => {
       'frame_d1', 'leaf_d1', 'frame_d2', 'leaf_d2', 'frame_win1', 'glass_win1', 'frame_win2', 'glass_win2', 'frame_win10', 'glass_win10',
       // LVL-4: the floor's slab, after the parts of the plan; the floor above covers all of it, so no roof.
       'slab_ground',
+      // The sides of the slab that lie on an outside wall, a part for each wall, in id order.
+      'strip_w1', 'strip_w2', 'strip_w3', 'strip_w4', 'strip_w5', 'strip_w6', 'strip_w7', 'strip_w8',
     ])
   })
 })

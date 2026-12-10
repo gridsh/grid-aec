@@ -108,6 +108,7 @@ would give one name.
 | `bay_<bay id>` | A parking bay's painted lines, `bayLineDrawn` wide inside its footprint, a thin ring on the floor (VEW-101) |
 | `frame_<opening id>`, `leaf_<opening id>`, `glass_<opening id>` | A door's or window's frame, its leaves and its glass |
 | `slab_<floor id>`, `roof_<floor id>`, `parapet_<floor id>` | The slab a floor stands on, its roof and the parapet round it |
+| `strip_<wall id>` | The sides of the slab, roof and parapet that lie on that outside wall, in the wall's material (a glass wall's: the frame's) |
 | `ground_site` | The ground, cut to the plot, over every pool and over the floors that go down into it (GLB of the whole building, with a plot stated) |
 | `neighbour_<id>` | A neighbouring building or other shape of context, from the ground or its floor to its height |
 | `fence_<id>`, `gate_<id>`, `path_<id>`, `paving_<id>` | The site's fences and gates at their height, its paths and paving on the ground |
@@ -118,7 +119,7 @@ would give one name.
 In a GLB of the whole building the root node is `building`, with a child node per floor named by
 the floor's id (`extras.gridFloor`, `extras.gridElevation`), and each floor's parts under it,
 grouped by kind (VEW-82): `walls_<floor>`, `rooms_<floor>`, `linings_<floor>`, `ceilings_<floor>`, `stairs_<floor>`, `columns_<floor>`,
-`items_<floor>`, `ramps_<floor>`, `bays_<floor>`, `doors_<floor>`, `windows_<floor>`, `shell_<floor>` (slab, roof, parapet) and, when
+`items_<floor>`, `ramps_<floor>`, `bays_<floor>`, `doors_<floor>`, `windows_<floor>`, `shell_<floor>` (slab, roof, parapet, strip) and, when
 asked, `walkable_<floor>`, each with `extras.gridFloor` and `extras.gridKind`, and only the kinds the floor has. A GLB of one floor
 has that floor's node as its root. CNT-60: a GLB of the whole building holds
 the site too, in one node `site` under `building`, at the datum: the ground at the site's level
@@ -140,7 +141,7 @@ A GLB carries what Grid knows of each part in its node's `extras` (VEW-82), whic
 | Key | What it is |
 |---|---|
 | `gridId` | The part's id in the plan; a door's or window's frame, leaves and glass carry the opening's, a slab, roof or parapet its floor's |
-| `gridKind` | `wall`, `room` (a room's floor), `lining`, `ceiling`, `door`, `window`, `stair`, `column`, `item`, `ramp`, `bay`, `slab`, `roof` or `parapet` |
+| `gridKind` | `wall`, `room` (a room's floor), `lining`, `ceiling`, `door`, `window`, `stair`, `column`, `item`, `ramp`, `bay`, `slab`, `roof`, `parapet` or `strip` |
 | `gridFloor` | The floor it stands on |
 | `gridRooms` | The rooms it stands in (a room, an item, a column) or between: a wall's and an opening's as `{ "left": [...], "right": [...] }`, by the wall's faces, `left` the face 90 degrees counter-clockwise from its start to its end |
 | `gridPart` | A door's or window's `frame`, `leaf` or `glass` |
@@ -321,10 +322,17 @@ Every GLB primitive has `POSITION`, `NORMAL` and `TEXCOORD_0`:
 
 - Normals are flat: each face's corners carry the face's normal, so a wall's edge stays sharp and
   a flat face shades flat. A point is written once for each plane it lies on.
-- UVs are box-projected in metres from the axis each face is nearest to, so a texture made for 1 m
-  repeats once a metre on every wall, floor and roof, and two walls at a corner meet at the same
-  scale. On a wall the texture stands upright and is not mirrored seen from outside; on a floor
-  or roof north is up the texture.
+- UVs are in metres, so a texture made for 1 m repeats once a metre, and each part has axes of its
+  own. On a wall, u runs along the wall from its start and v up from the floor it stands on, so
+  courses start level at a corner. Where outside walls meet, the next wall's u starts where the
+  last one ended, once round the building; the join falls at the back corner, the one farthest
+  from the default camera. Reveals carry on from the face. On a curved wall u is the length along
+  the face. A roof has u along the eaves and v up the slope; a floor has u along the room's
+  longest side from its lowest corner; a barrel vault has u along its length and v along its arc.
+  A texture is not mirrored seen from outside.
+- Where a slab's or a roof's edge lies on an outside wall (within 20 mm), that edge is a part of
+  its own, `strip_<wall id>`, in the wall's material (a glass wall's in the frame's), so the
+  wall's colour runs unbroken from the ground to the roof. A wall type with `exposedSlabs: true` keeps the slab's colour there. A side that lies 20 to 150 mm off a wall's face is not flush with it and keeps its own colour; the OBJ names it in a comment line (`Edges left in their own colour`) and the GLB in `asset.extras.gridEdgesLeft`.
 
 The OBJ writes no normals or UVs: an OBJ reader works out flat normals itself.
 

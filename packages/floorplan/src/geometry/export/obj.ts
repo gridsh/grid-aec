@@ -20,7 +20,7 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rampMesh, rakeMesh, shellMesh, stairMesh, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rampMesh, rakeMesh, shellPartMesh, stairMesh, stripMeshes, wallMesh } from './mesh'
 import { NO_SURFACES, floorMaterial, openingPartMaterial, wallMaterial, type PlanMaterial, type StoreySurfaces } from './surfaces'
 import type { Mesh } from './mesh'
 import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
@@ -63,6 +63,16 @@ export interface ObjOptions {
  */
 export function objComment(text: string): string {
   return `# ${text.replace(/[\p{Cc}\u2028\u2029]/gu, '')}`
+}
+
+/**
+ * the material of a slab's, roof's or parapet's side that lies on an outside wall: that wall's,
+ * or the frame's where the wall is glass, a spandrel.
+ */
+export function stripMaterial(scene: Pick<Scene3D, 'walls'>, strip: { readonly wall: string; readonly glazed: boolean }, surfaces: StoreySurfaces): string {
+  if (strip.glazed) return 'frame'
+  const wall = scene.walls.find((w) => w.id === strip.wall)
+  return wall === undefined ? 'wall' : wallMaterial(wall, surfaces)
 }
 
 /** The objects of one scene, appended to `lines`: its points raised by `lift`, its faces after `offset` points. */
@@ -109,9 +119,12 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
   // LVL-4: the slab the floor stands on, its roof and its parapet.
   const shell = scene.shell
   if (shell !== null) {
-    write('slab', shell.floor, shellMesh(shell.slab))
-    if (shell.roof) write('roof', shell.floor, shellMesh([shell.roof]))
-    if (shell.parapet) write('parapet', shell.floor, shellMesh([shell.parapet]))
+    write('slab', shell.floor, shellPartMesh(shell, 'slab'))
+    if (shell.roof) write('roof', shell.floor, shellPartMesh(shell, 'roof'))
+    if (shell.parapet) write('parapet', shell.floor, shellPartMesh(shell, 'parapet'))
+    // the sides that lie on an outside wall, each wall's in an object of its own, in that wall's material
+    // (a glass wall's: the frame's).
+    for (const strip of stripMeshes(shell)) write('strip', strip.wall, strip.mesh, stripMaterial(scene, strip, surfaces))
     // LVL-47: each dome, barrel vault and tower on the roof.
     for (const vault of shell.vaults ?? []) write('roof', vault.id, vault.mesh)
   }
@@ -119,13 +132,27 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
 }
 
 /** The header, and what the file leaves out and writes as pieces, as comments. VEW-125: the acoustic OBJ's too. */
-export function headerOf(options: ObjOptions): string[] {
+export function headerOf(options: ObjOptions, edges: readonly string[] = []): string[] {
   const lines = [`# ${GENERAL_GUIDANCE_LABEL}`, '# Grid floor plan', '# Units: metres. X and Y are the plan, Z is up.', `mtllib ${OBJ_MATERIALS_FILE}`]
   // HND-6: what the file leaves out, as comments after the header. Only when something is.
   const leftOut = options.leftOut ?? []
   if (leftOut.length > 0) lines.push(...[leftOutSummary(leftOut), ...leftOutLines(leftOut)].map(objComment))
+  lines.push(...edges.map(objComment))
   if (options.approximations !== undefined) lines.push(...approximationLines(options.approximations).map(objComment))
   return lines
+}
+
+/**
+ * The note for the sides of a slab, a roof or a parapet that lie near an outside wall's face but
+ * not on it, so they keep their own colour: one line, none when there are none. Each is named by
+ * its part, the wall and the floor.
+ */
+export function edgeLines(scenes: readonly Scene3D[]): string[] {
+  const names = new Set<string>()
+  for (const scene of scenes) {
+    for (const gap of scene.shell?.stripsLeft ?? []) names.add(JSON.stringify(`${gap.part} of ${gap.wall} on ${scene.shell!.floor}`))
+  }
+  return names.size === 0 ? [] : [`Edges left in their own colour (${names.size}): ${[...names].sort().join(', ')}`]
 }
 
 /**
@@ -137,7 +164,7 @@ export function headerOf(options: ObjOptions): string[] {
  * part that is sound — the same graceful degradation the canvases apply.
  */
 export function toObj(scene: Scene3D, options: ObjOptions = {}): string {
-  const lines = headerOf(options)
+  const lines = headerOf(options, edgeLines([scene]))
   writeScene(scene, lines, makeNamer(), 0, 0)
   return `${lines.join('\n')}\n`
 }
@@ -161,7 +188,7 @@ export interface StoreyScene {
  * building's. One namer serves the file, so the parts of every floor keep names of their own.
  */
 export function toBuildingObj(storeys: readonly StoreyScene[], options: ObjOptions = {}): string {
-  const lines = headerOf(options)
+  const lines = headerOf(options, edgeLines(storeys.map((storey) => storey.scene)))
   // MSG-11: a file's own words are the English of their keys.
   lines.push(objComment(english(said('drawing.obj.stacked'))))
   const nameOf = makeNamer()

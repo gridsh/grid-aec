@@ -6,6 +6,7 @@ import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { refurbishment } from '@ongrid/floorplan/test-support/phases'
 import { PHASE_COLOURS } from '../../picture/phaseColour'
 import { buildScene, sceneShell } from '@ongrid/floorplan/geometry'
+import { stripMeshes } from '@ongrid/floorplan/geometry/export/mesh'
 import { toGlb } from '@ongrid/floorplan/geometry/export/gltf'
 import * as Three from 'three'
 import { DARK_COLORS_3D, LIGHT_COLORS_3D, planStill, stillScene, type RasterImage } from '..'
@@ -72,8 +73,11 @@ describe('planStill', () => {
       // CNT-14: and every box of each door's and window's frame, leaves and glass.
       const parts = model.openings.reduce((sum, opening) => sum + opening.parts.length, 0)
       expect(parts).toBeGreaterThan(0)
+      // The sides of the slab that lie on an outside wall are each wall's own mesh, in place of the slab's side there.
+      const strips = stripMeshes({ ...model.shell!, strips: model.shell!.strips!.filter((strip) => strip.part === 'slab') }).length
+      expect(strips).toBeGreaterThan(0)
       // VEW-66: and the ground round it.
-      expect(meshes.length).toBe(model.walls.length + model.slabs.length + model.shell!.slab.length + parts + 1)
+      expect(meshes.length).toBe(model.walls.length + model.slabs.length + model.shell!.slab.length + strips + parts + 1)
       // Its lights are the app's, read from the scene rather than written down twice.
       const lights = still.scene.children.filter((object) => (object as THREE.Light).isLight)
       expect(lights.map((light) => light.type).sort()).toEqual(['DirectionalLight', 'HemisphereLight'])
@@ -140,9 +144,10 @@ describe('planStill', () => {
       try {
         let count = 0
         still.scene.traverseVisible((object) => {
-          if ((object as THREE.Mesh).isMesh && object.parent?.name.startsWith('shell:') === true) count++
+          if ((object as THREE.Mesh).isMesh && object.parent?.name.startsWith('shell:') === true && !object.name.startsWith('strip:')) count++
         })
-        return count - sceneShell(plan)!.slab.length
+        // The slab is one mesh; what is left is the roof's.
+        return count - 1
       } finally {
         still.close()
       }
@@ -150,8 +155,23 @@ describe('planStill', () => {
 
     it('draws a stated gable over one storey from the opening camera, and leaves it off when asked', () => {
       expect(sceneShell(gabled)!.roof!.pieces.length).toBeGreaterThan(1)
-      expect(roofMeshes(gabled, true)).toBe(sceneShell(gabled)!.roof!.pieces.length)
+      // The roof's pieces are drawn as one joined mesh; the sides on the walls are meshes of their own, `strip:`.
+      expect(roofMeshes(gabled, true)).toBe(1)
       expect(roofMeshes(gabled, false)).toBe(0)
+      const strips = (roof: boolean): number => {
+        const still = stillScene(gabled, { colors: LIGHT_COLORS_3D, width: 300, height: 200, roof })
+        try {
+          let count = 0
+          still.scene.traverseVisible((object) => {
+            if ((object as THREE.Mesh).isMesh && object.name.startsWith('strip:')) count++
+          })
+          return count
+        } finally {
+          still.close()
+        }
+      }
+      expect(strips(true)).toBeGreaterThan(strips(false))
+      expect(strips(false)).toBeGreaterThan(0)
       const closed = planStill(gabled, { width: 300, height: 200 })
       const open = planStill(gabled, { width: 300, height: 200, roof: false })
       expect(Buffer.from(closed.data).equals(Buffer.from(open.data))).toBe(false)
