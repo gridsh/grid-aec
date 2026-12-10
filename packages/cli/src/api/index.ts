@@ -29,6 +29,7 @@ import { planAreas as areasOfSurvey, type PlanAreas } from '../quantities/areas'
 import { surveyPlan } from '../quantities/survey'
 import { ciLines, findingData, runCi } from '../ci/run'
 import { ciSetInMemory } from '../ci/read'
+import { drawnChanges, type DrawnBox, type DrawnChanges } from '../sheet/set/revisions'
 import { addOpening as addOpeningPatch, type AddOpeningRequest } from '../edit/addOpening'
 import { addRoom as addRoomPatch, type AddRoomRequest } from '../edit/addRoom'
 import { changeOpening as changeOpeningPatch, moveRoomSide as moveRoomSidePatch, type OpeningChangeRequest } from '../edit/edits'
@@ -43,6 +44,7 @@ import { partNamed, readInMemory, refused, type PlanFile, type PlanInput, type R
 
 export type { Changed, ChangeOptions, FloorPlan, GridResult, PlanAreas, PlanFile, PlanInput, Refused, SettingOut, SettingOutOptions, WallTag }
 export type { RefusalRecord } from '../refusal/record'
+export type { DrawnBox, DrawnChanges }
 // VEW-110: the plan as one page to embed, its drawings and its 3D model with the preview's picking.
 export { planViewer, type PlanViewerOptions } from './viewer'
 export type { AddOpeningRequest, AddRoomRequest, MergeRequest, MoveRequest, OpeningChangeRequest, SetRequest, SplitRequest }
@@ -261,6 +263,19 @@ export function settingOut(plan: PlanInput, options: SettingOutOptions = {}): ({
     return { ok: true, settingOut: deepFreeze(settingOutOf(loaded.plan, { ...options, ...(floor === undefined ? {} : { floor }) })) }
   } catch (error) {
     return refused(error, 'call/arguments')
+  }
+}
+
+/**
+ * SHT-74: what changed between two versions of a plan, drawing by drawing, as the construction
+ * set's revision clouds mark it: boxes on each floor's plan (plan metres), each side's elevation
+ * and each section (along and up), and the marks of the schedules' rows that changed.
+ */
+export function revisionChanges(earlier: PlanInput, later: PlanInput): ({ readonly ok: true; readonly changes: DrawnChanges }) | Refused {
+  try {
+    return { ok: true, changes: deepFreeze(drawnChanges(readInMemory(earlier).plan, readInMemory(later).plan)) }
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
   }
 }
 
