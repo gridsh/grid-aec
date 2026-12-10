@@ -54,10 +54,28 @@ jobs:
 
       - run: npm ci
 
-      # The version comes in through the environment, never pasted into the script.
+      # The line crate's WebAssembly file, which grid-aec ships so that nobody who installs Grid
+      # needs Rust: built as lines.yml builds and checks it, from the pinned compiler and the
+      # locked crates, before the release step packs. load.test.ts keeps the two builds equal.
+      - name: Build the line crate's WebAssembly file
+        working-directory: engine
+        env:
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: '3'
+          CARGO_PROFILE_RELEASE_LTO: 'true'
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '1'
+          CARGO_PROFILE_RELEASE_STRIP: 'true'
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+          cargo build --locked --release -p grid-lines --target wasm32-unknown-unknown
+
+      # The version comes in through the environment, never pasted into the script. The full
+      # tests load the line crate's file just built, and fail if it is missing.
       - name: Release step, as a dry run
         env:
           VERSION: ${{ inputs.version }}
+          GRID_LINES_WASM: engine/target/wasm32-unknown-unknown/release/grid_lines.wasm
+          GRID_REQUIRE_LINES_WASM: '1'
         run: node scripts/release.mjs "$VERSION" --dry-run
 
       - name: What was packed
