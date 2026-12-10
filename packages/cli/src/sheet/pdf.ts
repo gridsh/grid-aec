@@ -304,8 +304,8 @@ function footer(ctx: Ctx, page: SheetPage, f: PageFrame = A3_FRAME, brand: Brand
   ctx.textAlign = 'left'
   // SHT-46: the logo, the author and the disclaimer.
   // An elevations or sections page's title block stands where A3 always had it: the disclaimer keeps to its left.
-  const labelAt = brand === null ? MARGIN : footerBrand(ctx, brand, brand.logo, f, y, page.picture?.kind === 'drawings' ? f.textWidth - BLOCK.width - 24 : f.textWidth)
-  ctx.fillText(page.footer.label, labelAt, y)
+  // SHT-66: no label after them, and nothing that says what drew the sheet.
+  if (brand !== null) footerBrand(ctx, brand, brand.logo, f, y, page.picture?.kind === 'drawings' ? f.textWidth - BLOCK.width - 24 : f.textWidth)
   ctx.textAlign = 'right'
   ctx.fillText(`${String(page.footer.page).padStart(2, '0')} / ${String(page.footer.pages).padStart(2, '0')}  ·  ${page.footer.date}`, f.width - MARGIN, y)
   ctx.textAlign = 'left'
@@ -585,7 +585,8 @@ export async function sheetPdf(plan: FloorPlan, sheet: Sheet, options: { readonl
   const laid = await layoutSheet(sheet)
   const box = await floorPictureBox(laid)
   const canvas = await loadCanvas()
-  const doc = new canvas.PDFDocument({ title: laid.name, creator: 'Grid', producer: 'Grid' })
+  // SHT-66: the PDF's metadata holds its title and nothing of the program that wrote it.
+  const doc = new canvas.PDFDocument({ title: laid.name, creator: '', producer: '' })
   const previews: Uint8Array[] = []
   // SHT-46: the sheet's paper, and its branding with the logo loaded once.
   const f = pageFrame(laid)

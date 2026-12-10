@@ -1,4 +1,5 @@
 /**
+ * `grid sheet <plan>`: the construction set, every sheet numbered in one vector PDF (SHT-66).
  * `grid sheet <plan> --layout client|check`: the plan as an A3 PDF for people (VEW-7), or
  * `--layout drawing` (`--scale 1:100 --paper A4`): every floor, or one, at a true scale as a PDF,
  * an SVG and a PNG (SHT-6, SHT-20). The work is in `src/sheet/`; this file holds the options.
@@ -8,7 +9,7 @@ import { PROJECT_OPTION, type OptionSpecs } from './options'
 import { LABELS_HELP } from './labelsArg'
 
 export const SHEET_OPTIONS: OptionSpecs = {
-  '--layout': { takesValue: true, help: 'client (a presentation, with the words of <plan>.sheet.json; when left out), check (a working set with ids and findings), access, for the access measurements (drawn on each floor, then their tables against your own figures from the brief), works, for the building work of a plan with phases (each floor existing, demolition and proposed, the elevations before and after, the quantities and schedules of the work) or drawing (one floor at a true scale; --scale or --paper alone means it).' },
+  '--layout': { takesValue: true, help: 'Left out: the construction set, every sheet numbered in one PDF (SHT-66). client (a presentation, with the words of <plan>.sheet.json), check (a working set with findings), access, for the access measurements (drawn on each floor, then their tables against your own figures from the brief), works, for the building work of a plan with phases (each floor existing, demolition and proposed, the elevations before and after, the quantities and schedules of the work) or drawing (one floor at a true scale; --scale or --paper alone means it).' },
   '--sheet': { takesValue: true, help: 'Client and drawing: the words, as a sheet.json file inside the project (a drawing takes its name). <plan>.sheet.json beside the plan when left out.' },
   '--scale': { takesValue: true, help: 'Drawing: 1:N, such as 1:50, 1:100 or 1:200, or an imperial scale, such as 1/4"=1\'-0" (1:48) or 1"=20\' (1:240). The largest of 1:100, 1:200 and 1:500 the floor fits when left out; for a plan in feet and inches, of 1/4", 1/8" and 1/16" to the foot and 1"=40\'.' },
   '--paper': { takesValue: true, help: 'Drawing: A4, A3, A2, A1 or A0, or Letter, Legal, Tabloid and ARCH A to ARCH E (ARCH-D or archd as well), turned the way the floor fits. The smallest that fits when left out: of A4 to A0, or for a plan in feet and inches of Letter, Tabloid and ARCH C to ARCH E.' },

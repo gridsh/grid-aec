@@ -9,7 +9,7 @@
  * Pure: no DOM, no React. For PNG, see `drawPlan` in the `grid-aec` package.
  */
 import { METRES, showArea, shownAreaUnit, statedDisplay, type Display } from '@ongrid/floorplan/types/units'
-import { say, type Language } from '@ongrid/floorplan/messages'
+import type { Language } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { Bounds, Dimension, DrawingMarks, DrawingMarksAsked, PlanDrawing } from '@ongrid/floorplan/geometry'
 import {
@@ -672,49 +672,38 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
 /** How a picture is written as a file. */
 export interface PictureFileOptions {
   /**
-   * MSG-3: the label "General guidance, not your local rules" in the top-left corner. On by
-   * default; off only where the page round the picture carries it already (a sheet).
+   * MSG-3 once wrote the label "General guidance, not your local rules" in a caption band under
+   * the picture. SHT-66: a drawing carries nothing that says what drew it, so no picture has the
+   * band; the option is still taken and changes nothing. The label stays in the answers' words.
    */
   readonly label?: boolean
 }
 
-/** The label's text size in pixels, as a dimension's. */
-const LABEL_PX = 11
-
 /**
- * VEW-17: the height of the caption band the label is written in, under the drawing and its key,
- * in pixels. A picture's file is this much taller than `fullHeight` when it carries the label.
+ * VEW-17: the height the caption band under a picture took, in pixels. SHT-66: no picture has
+ * the band now; the figure stays for the callers that leave room for a band a picture has not.
  */
-export const CAPTION_PX = LABEL_PX + 15
+export const CAPTION_PX = 26
 
-/** The picture's file height in pixels: the drawing, its key and, with the label (the default), the caption band. */
-export function fileHeight(picture: Pick<Picture, 'height' | 'key'> & Pick<Partial<Picture>, 'plain'>, label = true): number {
-  // VEW-109: a plain picture has no caption band.
-  return fullHeight(picture) + (label && picture.plain === undefined ? CAPTION_PX : 0)
-}
-
-/**
- * The label in a caption band of its own under everything else, in pixels from the band's
- * top-left corner, so it never covers a drawn part. The paper is the band's own.
- */
-function captionNode(look: Look, language: Language, y: number): SvgNode {
-  return el('g', { 'data-part': 'guidance-label', transform: `translate(0 ${lengthText(y)})` }, [
-    el('text', { x: 16, y: LABEL_PX + 8, fill: look.colors.labelSoft, 'font-family': look.colors.font, 'font-size': LABEL_PX }, [say(language, 'label')])
-  ])
+/** The picture's file height in pixels: the drawing and its key. SHT-66: no caption band, whatever `label` says. */
+export function fileHeight(picture: Pick<Picture, 'height' | 'key'> & Pick<Partial<Picture>, 'plain'>, _label = true): number {
+  void _label
+  return fullHeight(picture)
 }
 
 /**
  * The picture as an SVG file. `scale` multiplies its size in pixels and nothing else: the
- * drawing is the same, only finer. It carries the label in a caption band under the drawing (MSG-3, VEW-17).
+ * drawing is the same, only finer. SHT-66: no label under it.
  */
 export function pictureToSvg(picture: Picture, scale = 1, options: PictureFileOptions = {}): string {
   const { view, look, key } = picture
-  const stamp = options.label !== false && picture.plain === undefined
+  // The file keeps the frame the label's band once asked for, so a reader of its parts finds them where it did.
+  const framed = options.label !== false && picture.plain === undefined
   const language = picture.language ?? 'en'
   const words = { ...ENGLISH_WORDS, language }
-  if (key || stamp) {
-    // The plan in its own frame at the top, in plan metres; the key under it, then the caption, in pixels.
-    const total = fileHeight(picture, stamp)
+  if (key || framed) {
+    // The plan in its own frame at the top, in plan metres; the key under it, in pixels.
+    const total = fileHeight(picture)
     const plan = el(
       'svg',
       { x: 0, y: 0, width: picture.width, height: picture.height, viewBox: viewBoxOf(view), preserveAspectRatio: 'xMidYMid meet' },
@@ -738,8 +727,6 @@ export function pictureToSvg(picture: Picture, scale = 1, options: PictureFileOp
         el('rect', { 'data-part': 'paper', x: 0, y: 0, width: picture.width, height: total, fill: look.colors.paper }),
         plan,
         ...(key ? [el('g', { 'data-part': 'key', transform: `translate(0 ${picture.height})` }, key.nodes)] : []),
-        // In this frame a unit is a pixel already.
-        ...(stamp ? [captionNode(look, language, fullHeight(picture))] : [])
       ]
     )
     return `${toSvg(root)}\n`

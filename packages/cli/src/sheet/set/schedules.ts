@@ -1,0 +1,111 @@
+/**
+ * SHT-66: the schedules of the construction set, from the same rows as `grid_schedule`: the door
+ * and window schedule (each opening by the mark the plans give it, its type, size, sill and the
+ * rooms either side) and the room schedule (each room by its number on the plans, its name, use,
+ * floor, net area and height). Every figure in the set's display units; no id of the plan's.
+ * A schedule longer than a sheet goes on over the next.
+ */
+import { planFloors } from '@ongrid/floorplan/geometry'
+import { say, type Language, type MessageKey } from '@ongrid/floorplan/messages'
+import { areaIn, shownAreaUnit, showLength, statedDisplay, type Display } from '@ongrid/floorplan/types/units'
+import { labelOfUse } from '@ongrid/floorplan/messages'
+import { ROOM_USES, type RoomUse } from '@ongrid/floorplan/types/floorplan'
+import { openingSchedule, roomSchedule } from '../../quantities/schedule'
+import { surveyPlan } from '../../quantities/survey'
+import type { SetContext, SetFamily } from './context'
+import { areaOf, framedNodes, type SetPage } from './page'
+import { tableAreas, type SetColumn, type SetRow } from './table'
+
+const capital = (text: string): string => (text === '' ? text : text[0]!.toUpperCase() + text.slice(1))
+
+/** An area in the display's unit, as a figure without its unit, and the unit's word. */
+function areaWords(display: Display): { figure: (squareMetres: number) => string; unit: string } {
+  const unit = shownAreaUnit(display)
+  const decimals = unit === 'ft2' ? 0 : unit === 'tsubo' ? 2 : 1
+  const mark = (text: string): string => (display.decimal === 'comma' ? text.replace('.', ',') : text)
+  return { figure: (a) => mark(areaIn(a, display).toFixed(decimals)), unit: unit === 'm2' ? 'm²' : unit === 'ft2' ? 'sq ft' : unit }
+}
+
+function useWord(use: string | null, language: Language): string {
+  if (use === null) return ''
+  return capital((ROOM_USES as readonly string[]).includes(use) ? labelOfUse(language, use as RoomUse) : use)
+}
+
+function schedules(context: SetContext): SetPage[] {
+  const { loaded, language, measure, settings } = context
+  const plan = loaded.plan
+  const display = statedDisplay({ ...(plan.display ?? {}), language })
+  const length = (metres: number, kind: 'length' | 'height' = 'length'): string => showLength(metres, display, { kind })
+  const several = planFloors(plan).length > 1
+  const survey = surveyPlan(plan)
+  const s = (key: MessageKey, values?: Parameters<typeof say>[2]): string => say(language, key, values)
+  const pages: SetPage[] = []
+  const tabled = (title: string, columns: readonly SetColumn[], rows: readonly SetRow[]): void => {
+    const probe = context.block(title, null)
+    const area = areaOf(context.paper, probe)
+    for (const content of tableAreas(measure, title, s('sheet.set.continued', { title }), columns, rows, area)) {
+      pages.push({ family: 'schedules', title, scale: null, paper: context.paper, number: '', nodes: framedNodes(context.paper, context.block(title, null), content) })
+    }
+  }
+
+  if (settings.schedules.includes('doors-windows')) {
+    const openings = openingSchedule(survey)
+    if (openings.rows.length > 0) {
+      const columns: SetColumn[] = [
+        { heading: s('sheet.set.col.mark'), share: 1 },
+        { heading: s('sheet.set.col.type'), share: 2.4 },
+        { heading: s('sheet.set.col.width'), share: 1.3, align: 'end' },
+        { heading: s('sheet.set.col.height'), share: 1.3, align: 'end' },
+        { heading: s('sheet.set.col.sill'), share: 1.3, align: 'end' },
+        { heading: s('sheet.set.col.from'), share: 2.4 },
+        { heading: s('sheet.set.col.to'), share: 2.4 },
+        ...(several ? [{ heading: s('sheet.set.col.floor'), share: 2 }] : []),
+      ]
+      const rows: SetRow[] = openings.rows.map((r) => ({
+        cells: [
+          r.mark,
+          capital(s((r.type === 'opening' || r.kind === null ? `sheet.type.${r.type}` : `sheet.kind.${r.type}.${r.kind}`) as MessageKey)),
+          length(r.width),
+          length(r.height, 'height'),
+          r.type === 'window' ? length(r.sill, 'height') : s('sheet.set.notKnown'),
+          r.between[0],
+          r.between[1],
+          ...(several ? [r.floorName] : []),
+        ],
+      }))
+      const c = openings.counts
+      rows.push({ total: true, cells: [s('sheet.set.total'), s('sheet.set.total.openings', { doors: c.door, windows: c.window, openings: c.opening })] })
+      tabled(s('sheet.set.schedule.openings'), columns, rows)
+    }
+  }
+
+  if (settings.schedules.includes('rooms')) {
+    const rooms = roomSchedule(survey)
+    if (rooms.rows.length > 0) {
+      const area = areaWords(display)
+      const columns: SetColumn[] = [
+        { heading: s('sheet.set.col.number'), share: 1 },
+        { heading: s('sheet.set.col.name'), share: 3.5 },
+        { heading: s('sheet.set.col.use'), share: 2.5 },
+        ...(several ? [{ heading: s('sheet.set.col.floor'), share: 2.2 }] : []),
+        { heading: s('sheet.set.col.area', { unit: area.unit }), share: 1.6, align: 'end' as const },
+        { heading: s('sheet.set.col.height'), share: 1.6, align: 'end' as const },
+      ]
+      const rows: SetRow[] = rooms.rows.map((r) => ({
+        cells: [
+          r.mark,
+          r.name,
+          useWord(r.use, language),
+          ...(several ? [r.floorName] : []),
+          r.area === null ? s('sheet.set.notKnown') : area.figure(r.area),
+          r.height === null ? s('sheet.set.notKnown') : length(r.height, 'height'),
+        ],
+      }))
+      rows.push({ total: true, cells: [s('sheet.set.total'), s('sheet.set.total.rooms', { count: rooms.total.rooms }), '', ...(several ? [''] : []), area.figure(rooms.total.area), ''] })
+      tabled(s('sheet.set.schedule.rooms'), columns, rows)
+    }
+  }
+  return pages
+}
+
+export const schedulesFamily: SetFamily = { pages: schedules }

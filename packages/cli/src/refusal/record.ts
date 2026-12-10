@@ -31,10 +31,15 @@ export interface RefusalRecord {
   readonly retryable: boolean
 }
 
-/** One refusal code of Grid's own: its fix and whether the same call may succeed later. */
+/**
+ * One refusal code of Grid's own: its fix and whether the same call may succeed later. WRT-123: a
+ * code for geometry that cannot exist names the sentence it is said with (`says`), which gives the
+ * figure that would fit.
+ */
 interface RefusalCode {
   readonly fix: MessageKey
   readonly retryable: boolean
+  readonly says?: MessageKey
 }
 
 /** Every refusal code Grid gives a refusal that has none of its own. */
@@ -53,6 +58,16 @@ export const REFUSAL_CODES = {
   'call/write-failed': { fix: 'refusal.writeFailed.fix', retryable: false },
   'call/internal': { fix: 'refusal.internal.fix', retryable: false },
   'edit/refused': { fix: 'refusal.edit.fix', retryable: false },
+  // WRT-123: what cannot exist, each said with the figure that would fit. A design choice is never refused.
+  'edit/opening-fit': { fix: 'refusal.edit.openingFit.fix', retryable: false, says: 'edit.refused.openingFit' },
+  'edit/sill-above-wall': { fix: 'refusal.edit.sillAboveWall.fix', retryable: false, says: 'edit.refused.sillAboveWall' },
+  'edit/no-shared-wall': { fix: 'refusal.edit.noSharedWall.fix', retryable: false, says: 'edit.refused.noSharedWall' },
+  'edit/dividing-line': { fix: 'refusal.edit.dividingLine.fix', retryable: false, says: 'edit.refused.dividingLine' },
+  'edit/curve-radius': { fix: 'refusal.edit.curveRadius.fix', retryable: false, says: 'edit.curveRoom.refused.tooDeep' },
+  'edit/zero-length': { fix: 'refusal.edit.zeroLength.fix', retryable: false, says: 'edit.refused.zeroLength' },
+  'edit/openings-overlap': { fix: 'refusal.edit.openingsOverlap.fix', retryable: false, says: 'edit.refused.openingsOverlap' },
+  'edit/no-inside': { fix: 'refusal.edit.noInside.fix', retryable: false, says: 'edit.refused.noInside' },
+  'edit/no-room-to-stand': { fix: 'refusal.edit.noRoomToStand.fix', retryable: false, says: 'edit.refused.noRoomToStand' },
 } as const satisfies Record<string, RefusalCode>
 
 export type RefusalCodeName = keyof typeof REFUSAL_CODES

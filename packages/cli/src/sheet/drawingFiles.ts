@@ -36,12 +36,18 @@ export interface DrawingFiles {
   readonly pngs: readonly Uint8Array[]
 }
 
-/** The sheet's PDF: one page of the paper's size for each sheet (SHT-20), every line and letter vector. */
-export async function drawingSheetPdf(sheet: DrawingSheet | readonly DrawingSheet[], title: string): Promise<Uint8Array> {
+/** SHT-66: what a page of the PDF needs: its paper, in millimetres, and its elements. A sheet of the construction set is one too. */
+export type VectorPage = Pick<DrawingSheet, 'nodes'> & { readonly paper: Pick<DrawingSheet['paper'], 'width' | 'height'> }
+
+/**
+ * The sheet's PDF: one page of the paper's size for each sheet (SHT-20), every line and letter
+ * vector. SHT-66: its metadata holds its title and nothing of the program that wrote it.
+ */
+export async function drawingSheetPdf(sheet: VectorPage | readonly VectorPage[], title: string): Promise<Uint8Array> {
   const canvas = await loadCanvas()
   registerSheetFonts(canvas)
-  const doc = new canvas.PDFDocument({ title, creator: 'Grid', producer: 'Grid' })
-  for (const page of Array.isArray(sheet) ? sheet : [sheet as DrawingSheet]) {
+  const doc = new canvas.PDFDocument({ title, creator: '', producer: '' })
+  for (const page of Array.isArray(sheet) ? sheet : [sheet as VectorPage]) {
     const ctx = doc.beginPage(page.paper.width * POINTS_PER_MM, page.paper.height * POINTS_PER_MM) as SKRSContext2D
     ctx.scale(POINTS_PER_MM, POINTS_PER_MM)
     drawVector(ctx, canvas, page.nodes)
@@ -51,16 +57,16 @@ export async function drawingSheetPdf(sheet: DrawingSheet | readonly DrawingShee
 }
 
 /** The PNG's pixels per millimetre: `PNG_DPI`, less on a paper so large its longer side would pass `PNG_MAX_SIDE`. */
-export function pngPixelsPerMm(sheet: DrawingSheet): number {
+export function pngPixelsPerMm(sheet: VectorPage): number {
   const longer = Math.max(sheet.paper.width, sheet.paper.height)
   return Math.min(PNG_DPI / 25.4, PNG_MAX_SIDE / longer)
 }
 
-/** The sheet as a PNG to share: the same drawing, on white. */
-export async function drawingSheetPng(sheet: DrawingSheet): Promise<Uint8Array> {
+/** The sheet as a PNG to share: the same drawing, on white. SHT-66: `widthPx`, the PNG's width, for a small preview. */
+export async function drawingSheetPng(sheet: VectorPage, widthPx?: number): Promise<Uint8Array> {
   const canvas = await loadCanvas()
   registerSheetFonts(canvas)
-  const k = pngPixelsPerMm(sheet)
+  const k = widthPx === undefined ? pngPixelsPerMm(sheet) : widthPx / sheet.paper.width
   const surface = canvas.createCanvas(Math.round(sheet.paper.width * k), Math.round(sheet.paper.height * k))
   const ctx = surface.getContext('2d')
   ctx.fillStyle = '#ffffff'

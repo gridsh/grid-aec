@@ -29,7 +29,7 @@ describe('the US papers (SHT-38)', () => {
     expect(paperOption('ARCHD')).toBe('ARCH D')
     expect(paperOption('Arch E')).toBe('ARCH E')
     expect(paperOption('a3')).toBe('A3')
-    expect(() => paperOption('B4')).toThrow(/^--paper takes A4, A3, A2, A1, A0, Letter, Legal, Tabloid, ARCH A, ARCH B, ARCH C, ARCH D or ARCH E\.$/)
+    expect(() => paperOption('B4')).toThrow(/^--paper takes A4, A3, A2, A1, A0, Letter, Legal, Tabloid, ARCH A, ARCH B, ARCH C, ARCH D, ARCH E, ANSI A, ANSI B, ANSI C, ANSI D or ANSI E\.$/)
   })
 })
 

@@ -156,7 +156,7 @@ describe('grid_sheet (VEW-7)', () => {
     expect(pages[0]).not.toHaveProperty('floor')
     expect(pages.filter((p) => p.kind === 'floor').map((p) => p.floor)).toEqual(['ground'])
     const schema = tool.outputSchema as { properties: { pages: { items: { properties: Record<string, unknown>; required: string[] } } } }
-    expect(Object.keys(schema.properties.pages.items.properties).sort()).toEqual(['floor', 'kind', 'part', 'parts', 'title'])
+    expect(Object.keys(schema.properties.pages.items.properties).sort()).toEqual(['floor', 'kind', 'number', 'part', 'parts', 'title'])
     expect(schema.properties.pages.items.required.sort()).toEqual(['kind', 'title'])
   }, 60_000)
 
@@ -230,7 +230,7 @@ describe('grid_sheet layout drawing (SHT-6)', () => {
   it.each([
     [{ scale: `5/16" = 1'-0"` }, `scale "5/16\\" = 1'-0\\"" is not taken: it is 1:38.40, not a whole 1:N.`],
     [{ scale: 'a quarter inch' }, `scale is N in 1:N, such as 100, or an imperial scale as text, such as 1/4"=1'-0" or 1"=20'.`],
-    [{ paper: 'B4' }, 'paper takes one of A4, A3, A2, A1, A0, Letter, Legal, Tabloid, ARCH A, ARCH B, ARCH C, ARCH D, ARCH E.'],
+    [{ paper: 'B4' }, 'paper takes one of A4, A3, A2, A1, A0, Letter, Legal, Tabloid, ARCH A, ARCH B, ARCH C, ARCH D, ARCH E, ANSI A, ANSI B, ANSI C, ANSI D, ANSI E.'],
   ])('refuses %j in one line (SHT-38)', async (args, line) => {
     await expect(call({ plan: 'plan.json', layout: 'drawing', ...args })).rejects.toThrow(line)
   })

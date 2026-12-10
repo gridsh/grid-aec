@@ -45,7 +45,7 @@ describe('an options sheet', () => {
     expect(svg).toContain('Option B: plan-option-b.json')
     expect(svg).toContain('The brief: ')
     expect(svg).toContain('Hillside School, 1 Example Lane, Testville')
-    expect(svg).toContain('General guidance, not your local rules')
+    expect(svg).not.toContain('General guidance, not your local rules')
     expect(svg.match(/data-part="floor-drawing"/g)).toHaveLength(2)
   }, 120_000)
 

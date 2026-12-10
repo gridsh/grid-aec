@@ -38,7 +38,7 @@ import { bulgeWall, moveCurve, OUTSIDE } from '../edit/curveWall'
 import { NARROWEST_ACROSS, newProblems, problemsText, sideMoveThatFits, type ProblemsOf } from '../edit/fit'
 import { parseSheetWordsChecked } from '../sheet/claims'
 import { SheetWordsRefused, sheetWordsJsonSchema, sheetWordsProblem } from '@ongrid/floorplan/types/sheet'
-import { checkSheetRequest, drawingIntoProject, drawingLine, readSheetWords, sheetIntoProject, type SheetKind, type SheetMaking } from '../sheet/sheetFile'
+import { checkSheetRequest, drawingIntoProject, drawingLine, readSheetWords, SHEET_SETS, sheetIntoProject, type SheetKind, type SheetMaking } from '../sheet/sheetFile'
 import { EVERY_PAPER, SCALE_MAX } from '../sheet/drawingPapers'
 import { readImperialScale, ScaleRefused } from '../sheet/usPapers'
 import { REVIEW_PARTS, type ReviewPart } from '../sheet/reviewPages'
@@ -495,23 +495,30 @@ const sheetTool: GridTool = {
   title: 'Make a PDF sheet',
   hint: 'write-file',
   description:
-    'Use this when the person wants the plan as a PDF to read, print or send: layout client for the person the house is for (a cover with the 3D model and key figures, then a page per floor with its drawing and room areas), or layout check for whoever checks the plan (every id, every room\'s use, and what grid check finds on each floor). Both then have an elevations page (every side) and a sections page (A along the building, B across it, cut where Grid chooses and marked on every floor plan), all at one true scale on A3 with a scale bar and a title block; the check sheet lists what the sections took that the plan does not state. '
+    'Use this when the person wants the plan as a PDF to read, print or send. With no layout (or set construction, SHT-66) it makes the construction set, what a builder or a permit office reads: one vector PDF, black on white and true to scale, of numbered sheets under one title block (project, sheet title and number, scale, date, revision, status, drawn by, checked by): a cover with the drawing index and the symbols and abbreviations used, a plan of each floor with its dimensions and north, the four elevations, the sections, and the door and window and the room schedules. The plan\'s sheets settings (template iso, numbered A-01 on A3 in metres, or us, numbered A-101 on ANSI B in feet and inches; paper, scales, north, dimensions, schedules, status, drawnBy, checkedBy) win over <plan>.sheet.json\'s, and those over firm-standards.json\'s sheets, which may also list the sheets in the firm\'s order. '
+    + 'Layout client is for the person the house is for (a cover with the 3D model and key figures, then a page per floor with its drawing and room areas; a brief with renders false keeps every 3D picture out), layout check for whoever checks the plan (every room\'s use, and what grid check finds on each floor). Both then have an elevations page (every side) and a sections page (A along the building, B across it, cut where Grid chooses and marked on every floor plan), all at one true scale on A3 with a scale bar and a title block; the check sheet says when the sections took something the plan does not state. '
     + 'The access layout (SHT-27) is the access sheet, for whoever reviews wheelchair and step-free access: what grid_measure what=access measures, printed: the person\'s own figures with their words from the brief, a page per floor drawing each way in and marked route, each room\'s turning circle, each door\'s clear width and sill and each step, with the floor\'s doors in a table, then the corridors and turning spaces, the ways in with their steps, and what Grid did not look at; a number short of the person\'s figure says so. It says no room or way is accessible. '
     + 'The works layout (SHT-32) is the works sheet of a plan with phases, a builder\'s pack in one call (never piece it together from grid_view pictures): the floor area before, after and gained, then for each floor its existing plan, its demolition plan and its proposed plan at one scale, each with its key and the floor\'s walls, doors, windows and rooms to be demolished or new; the elevations before and after; the quantities of the work in three lists (demolish, make good, new); the rooms before and after, the doors and windows of the work, and notes. It draws in the colours of the place: on a plan built in Spain, or in Spanish with no country, demolition yellow and new work red; else black and grey. A plan with no phases is refused. '
-    + 'The words of a client sheet (name, headline, intro, a few paragraphs per floor, and pages, the order of the pages by name: site, cover, floors, elevations, sections, areas) are yours to write: pass them as sheet, or Grid reads <plan>.sheet.json beside the plan. The name is the one the person gave the building, else the plan\'s; never a name from an example. A drawing reads the same words: name is the project in its title block, and drawing is its title there (Grid\'s own, such as "Ground floor plan", when left out). Its title block also prints client, architect, number (the drawing number), revision with revisionDate (YYYY-MM-DD) and phase when given, labelled in the sheet\'s language, with its dates in the form of the plan\'s site country; the elevations and sections pages of a client sheet print them too. Grid draws only what the plan holds: no furniture or landscape. Every page carries "General guidance, not your local rules". '
+    + 'The words of a client sheet (name, headline, intro, a few paragraphs per floor, and pages, the order of the pages by name: site, cover, floors, elevations, sections, areas) are yours to write: pass them as sheet, or Grid reads <plan>.sheet.json beside the plan. The name is the one the person gave the building, else the plan\'s; never a name from an example. A drawing reads the same words: name is the project in its title block, and drawing is its title there (Grid\'s own, such as "Ground floor plan", when left out). Its title block also prints client, architect, number (the drawing number), revision with revisionDate (YYYY-MM-DD) and phase when given, labelled in the sheet\'s language, with its dates in the form of the plan\'s site country; the elevations and sections pages of a client sheet print them too. Grid draws only what the plan holds: no furniture or landscape. No sheet says what drew it. '
     + 'It writes the PDF into the exports folder beside the plan, replacing an earlier sheet of the same name and layout, and answers with the path and what is on each page. It never changes the plan. '
     + `${ROOM_NAMES_TRAVEL} `
-    + 'Layout drawing (SHT-6, SHT-20) is the building to print and measure: every floor, one page each (or the one floor asked for), all drawn at one true scale (scale, N in 1:N, or an imperial scale such as 1/4"=1\'-0") on one paper (A4 to A0, Letter, Legal, Tabloid or ARCH A to E), in black on white with walls joined, dimensions along the walls and room sizes, each page with a scale bar, a caption, north, a title block and the label; it writes one vector PDF, an SVG and a PNG of each page, and returns the PNGs to look at. Left out, the scale is the largest of 1:100, 1:200 and 1:500 every floor fits and the paper the smallest; a plan in feet and inches gets US paper, an imperial scale and a scale bar in feet; a floor too large for the paper asked for is refused naming it, with a paper and a scale that fit and the pages split would take. With split true, a long floor is cut over pages at the scale, each part saying which it is, with a dashed line where the next continues. '
+    + 'Layout drawing (SHT-6, SHT-20) is the building to print and measure: every floor, one page each (or the one floor asked for), all drawn at one true scale (scale, N in 1:N, or an imperial scale such as 1/4"=1\'-0") on one paper (A4 to A0, Letter, Legal, Tabloid or ARCH A to E), in black on white with walls joined, dimensions along the walls and room sizes, each page with a scale bar, a caption, north and a title block; it writes one vector PDF, an SVG and a PNG of each page, and returns the PNGs to look at. Left out, the scale is the largest of 1:100, 1:200 and 1:500 every floor fits and the paper the smallest; a plan in feet and inches gets US paper, an imperial scale and a scale bar in feet; a floor too large for the paper asked for is refused naming it, with a paper and a scale that fit and the pages split would take. With split true, a long floor is cut over pages at the scale, each part saying which it is, with a dashed line where the next continues. '
     + 'Layout options (CMD-72) prints up to 4 plans of one brief side by side on one A3 page at one scale, to choose between: each option\'s floors (floors alike drawn once, as a typical floor with how many), the brief\'s lines met and missed, the person\'s own figures as measured, and a title block with the site\'s name and address. The options are the files in options, else the option files grid_write_rooms options= wrote beside the plan. '
-    + 'A client or check sheet comes back with a small picture of each page, in order, to look at before you hand it over. Do not use for a single picture (grid_view) or a file for another program (grid_export).',
+    + 'A construction set, client or check sheet comes back with a small picture of each page, in order, to look at before you hand it over. Do not use for a single picture (grid_view) or a file for another program (grid_export).',
   args: {
     plan: { type: 'string', maxLength: PATH_MAX, required: true, description: 'The plan file, as a path inside the project folder.', examples: ['plan.json'] },
-    layout: { type: 'string', required: true, enum: ['client', 'check', 'access', 'works', 'drawing', 'options'], description: 'client, check, access for the access measurements drawn and tabled, works for the building work before and after, drawing for one floor at a true scale, or options for up to 4 options of one brief side by side.', examples: ['client', 'check', 'access', 'works', 'drawing', 'options'] },
+    layout: { type: 'string', enum: ['client', 'check', 'access', 'works', 'drawing', 'options'], description: 'client, check, access for the access measurements drawn and tabled, works for the building work before and after, drawing for one floor at a true scale, or options for up to 4 options of one brief side by side. Left out: the construction set.', examples: ['client', 'check', 'access', 'works', 'drawing', 'options'] },
+    // SHT-66: the construction set, the default with no layout.
+    set: {
+      type: 'string', enum: [...SHEET_SETS],
+      description: 'construction: the construction set, as when layout is left out. Not with layout.',
+      examples: ['construction'],
+    },
     // CMD-72: the options printed side by side.
     options: { type: 'array', items: { maxLength: PATH_MAX }, minItems: 1, maxItems: 4, description: 'Options only: the plan files to print side by side, in order (A, B, ...). The option files beside the plan (<plan>-option-a.json and on) when left out.', examples: [['plan-option-a.json', 'plan-option-b.json']] },
     sheet: {
       type: 'object',
-      description: 'Client and drawing (a check, access or works sheet takes none): the words, as the sheet file holds them. A drawing uses name as the project and drawing as its title in the title block. <plan>.sheet.json beside the plan is read when left out.',
+      description: 'Client and drawing (a construction set, check, access or works sheet takes none: a set reads <plan>.sheet.json and the plan\'s sheets): the words, as the sheet file holds them. A drawing uses name as the project and drawing as its title in the title block. <plan>.sheet.json beside the plan is read when left out.',
       examples: [{ version: '1', name: 'Example House', drawing: 'Ground floor, as built', headline: 'A private retreat for one', intro: ['A two-storey home for work and rest.'], floors: { ground: ['The study sits beside the entry.'] } }],
       schema: sheetWordsJsonSchema(),
       // The shape and limits here; the plan's floor ids in run(), where the plan is known.
@@ -538,7 +545,7 @@ const sheetTool: GridTool = {
     language: LANGUAGE_ARG,
   },
   outputSchema: objectSchema({
-    written: STRING, layout: STRING, pages: { type: 'array', items: objectSchema({ kind: STRING, title: NULLABLE_STRING, floor: STRING, part: { type: 'number' }, parts: { type: 'number' } }, ['kind', 'title']) }, leftOut: { type: 'number' }, note: { type: ['string', 'null'] },
+    written: STRING, layout: STRING, pages: { type: 'array', items: objectSchema({ kind: STRING, title: NULLABLE_STRING, floor: STRING, number: STRING, part: { type: 'number' }, parts: { type: 'number' } }, ['kind', 'title']) }, leftOut: { type: 'number' }, note: { type: ['string', 'null'] },
     // SHT-6: a drawing's other files, its scale and its paper; null for a client or check sheet.
     // SHT-20: svg and png are the first page's; svgs and pngs every page's, in order.
     svg: NULLABLE_STRING, png: NULLABLE_STRING, scale: { type: ['number', 'null'] }, paper: NULLABLE_STRING,
@@ -548,7 +555,9 @@ const sheetTool: GridTool = {
   }),
   async run(args, context) {
     // Already read: layout is one of the four, and words with a check or access sheet were refused there.
-    const layout = args['layout'] as SheetKind | 'options'
+    // SHT-66: no layout is the construction set.
+    if (args['set'] !== undefined && args['layout'] !== undefined) throw new ToolRefusal(`set ${String(args['set'])} makes the construction set and layout ${String(args['layout'])} another sheet: give one of them.`)
+    const layout = (args['layout'] as SheetKind | 'options' | undefined) ?? 'construction'
     const given = args['sheet'] as Record<string, unknown> | undefined
     const drawingAsked = DRAWING_ARGS.filter((name) => args[name] !== undefined)
     if (layout !== 'drawing' && drawingAsked.length > 0) {
@@ -556,7 +565,7 @@ const sheetTool: GridTool = {
     }
     if (args['scale'] !== undefined && !Number.isInteger(args['scale'])) throw new ToolRefusal('scale is N in 1:N, a whole number, such as 100.')
     if (args['options'] !== undefined && layout !== 'options') throw new ToolRefusal(`options is for layout options, not ${layout}: leave it out.`)
-    if (args['include'] !== undefined && (layout === 'drawing' || layout === 'options')) throw new ToolRefusal(`include is for layout client, check, access or works, not ${layout}: leave it out.`)
+    if (args['include'] !== undefined && (layout === 'drawing' || layout === 'options' || layout === 'construction')) throw new ToolRefusal(`include is for layout client, check, access or works, not ${layout}: leave it out.`)
     try {
       if (layout === 'options') return await optionsSheetAnswer(args, context)
       const { project, file, loaded } = readPlan(context, args['plan'])
@@ -589,7 +598,7 @@ const sheetTool: GridTool = {
           ...(images.length > 0 ? { images } : {}),
         }
       }
-      const words = layout === 'check'
+      const words = layout === 'check' || layout === 'construction'
         ? null
         : given !== undefined
           ? parseSheetWordsChecked(given, planFloors(loaded.plan).map((floor) => floor.id))
@@ -598,6 +607,7 @@ const sheetTool: GridTool = {
       const done = await sheetIntoProject(project, file, layout, words, askedLanguage(args['language']), args['date'] as string | undefined, true, { ...sheetMaking(context, loaded), ...include })
       const written = project.relative(done.written)
       const lines = [`Wrote ${quoted(written)} in the project folder: ${done.pages.length} pages.`]
+      if (layout === 'construction') lines.push('Print the PDF at 100%, not fitted to the page, to keep the scales.')
       if (done.note) lines.push(done.note)
       const leftOut = done.loaded.broken.size
       if (leftOut > 0) lines.push(leftOutLine(leftOut))

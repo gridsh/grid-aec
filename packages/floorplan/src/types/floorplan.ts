@@ -566,8 +566,21 @@
  *   names, or one stated on a wall that is not new, is an error; one naming a wall that stays
  *   (existing) is a warning. Optional and never defaulted: a plan with none reads exactly as
  *   before (version 1).
+ *
+ * C47 · Sheet settings in the plan file (SHT-66)
+ *   A plan MAY keep `sheets`, the settings of its construction set, versioned with the design:
+ *   the `template` (`iso`: A sizes, metric, sheets numbered `A-01`; `us`: ANSI sizes, feet and
+ *   inches, `A-101`), the `paper`, the `scales` of plans, elevations and sections (N in 1:N),
+ *   whether plans carry a `north` arrow, which `dimensions` the plans carry (`overall`, `rooms`),
+ *   which `schedules` the set prints (`doors-windows`, `rooms`), and the title block's `status`,
+ *   `drawnBy` and `checkedBy`. A field the plan leaves out is taken from the words file beside the
+ *   plan (`<plan>.sheet.json`), then from the project's `firm-standards.json`, then from the
+ *   template; a field the plan states wins over both. The settings change no geometry and no
+ *   figure. One that cannot be read is read as unstated. Optional and never defaulted: a plan
+ *   with none reads exactly as before (version 1).
  */
 import { z } from 'zod'
+import { SheetSettingsSchema } from './sheet'
 import { limit, tolerance } from '../geometry/tolerances'
 import { BOUNDARY_MAX, PARTS_MAX, PROPERTIES_MAX, textProblem, type TextKind } from './planText'
 import { isOutsideGuid } from './identity'
@@ -4473,6 +4486,9 @@ export const FloorPlanFieldsSchema = z.object({
     .refine((list) => new Set(list.map((p) => factKey(p.field))).size === list.length, { message: 'Two palettes name one field' })
     .optional()
     .catch(undefined),
+  // SHT-66 (C47): the construction set's settings (`SheetSettingsSchema`). Optional and never
+  // defaulted (version 1). One that cannot be read is read as unstated.
+  sheets: SheetSettingsSchema.optional().catch(undefined),
   written: z
     .object({
       from: z.literal('rooms'),

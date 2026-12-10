@@ -357,6 +357,8 @@ export interface Brief {
   readonly place?: readonly PlaceWish[]
   /** CMD-119: rooms by their size beside others; left out when the brief holds none. */
   readonly sizeOrder?: readonly SizeOrderWish[]
+  /** SHT-66: false when the person wants no renders: no 3D still or view on any sheet. Left out otherwise. */
+  readonly renders?: false
 }
 
 /** The brief file of a plan file: beside it, its name without `.json` and `.brief.json` after. */
@@ -837,7 +839,7 @@ function briefPeople(raw: unknown): Pick<Brief, 'people'> {
 /** The brief's contents, checked. Refused with the first place that is wrong. A file's `version` must be "1"; a tool call's may be left out. */
 export function parseBrief(raw: unknown, options: { readonly versionNeeded?: boolean } = {}): Brief {
   if (!isObject(raw)) throw new BriefRefused('it must be a JSON object with rooms, footprint, touch, figures or open')
-  onlyKeys(raw, ['version', 'rooms', 'footprint', 'touch', 'in_line', 'figures', 'open', 'people', 'reach', 'mix', 'place', 'size_order'], 'the brief')
+  onlyKeys(raw, ['version', 'rooms', 'footprint', 'touch', 'in_line', 'figures', 'open', 'people', 'reach', 'mix', 'place', 'size_order', 'renders'], 'the brief')
   if ((options.versionNeeded !== false || raw['version'] !== undefined) && raw['version'] !== '1') throw new BriefRefused('version must be "1"')
   const brief: Brief = {
     version: '1',
@@ -851,11 +853,20 @@ export function parseBrief(raw: unknown, options: { readonly versionNeeded?: boo
     ...reachOf(list(raw['reach'], 'reach').map((wish, i) => reachWish(wish, `reach[${i}]`))),
     ...mixOf(list(raw['mix'], 'mix').map((wish, i) => mixWish(wish, `mix[${i}]`))),
     ...withRelative(list(raw['place'], 'place').map((wish, i) => placeWish(wish, `place[${i}]`)), list(raw['size_order'], 'size_order').map((wish, i) => sizeOrderWish(wish, `size_order[${i}]`))),
+    ...rendersOf(raw['renders']),
   }
+  if (brief.renders === false) return brief
   if (brief.rooms.length + brief.touch.length + (brief.inLine?.length ?? 0) + brief.figures.length + brief.open.length + (brief.reach?.length ?? 0) + (brief.mix?.length ?? 0) + (brief.place?.length ?? 0) + (brief.sizeOrder?.length ?? 0) === 0 && brief.footprint === null && brief.people === undefined) {
     throw new BriefRefused('it holds no wish: give rooms, footprint, touch, figures or open')
   }
   return brief
+}
+
+/** SHT-66: `renders`, only `false` said (no renders); true or left out is the same, so it is kept out. */
+function rendersOf(value: unknown): Pick<Brief, 'renders'> {
+  if (value === undefined || value === null || value === true) return {}
+  if (value !== false) throw new BriefRefused('renders must be false (no renders on any sheet), or left out')
+  return { renders: false }
 }
 
 /** ARE-98: the reach wishes, left out of the brief when there are none. */
@@ -892,7 +903,7 @@ export function parseBriefLines(raw: unknown, options: { readonly versionNeeded?
   if (!isObject(raw)) throw new BriefRefused('it must be a JSON object with rooms, footprint, touch, figures or open')
   if ((options.versionNeeded !== false || raw['version'] !== undefined) && raw['version'] !== '1') throw new BriefRefused('version must be "1"')
   const refused: RefusedLine[] = []
-  const top = ['version', 'rooms', 'footprint', 'touch', 'in_line', 'figures', 'open', 'people', 'reach', 'mix', 'place', 'size_order']
+  const top = ['version', 'rooms', 'footprint', 'touch', 'in_line', 'figures', 'open', 'people', 'reach', 'mix', 'place', 'size_order', 'renders']
   for (const key of Object.keys(raw).filter((k) => !top.includes(k))) {
     try {
       onlyKeys({ [key]: raw[key] }, top, 'the brief')
@@ -960,7 +971,15 @@ export function parseBriefLines(raw: unknown, options: { readonly versionNeeded?
     if (!(error instanceof BriefRefused)) throw error
     refused.push({ where: 'people', problem: error.message, line: lineText(raw['people']) })
   }
-  const brief: Brief = { version: '1', rooms, footprint, touch, ...withInLine(inLine), figures, open, ...people, ...reachOf(reach), ...mixOf(mix), ...withRelative(place, sizeOrder) }
+  let renders: Pick<Brief, 'renders'> = {}
+  try {
+    renders = rendersOf(raw['renders'])
+  } catch (error) {
+    if (!(error instanceof BriefRefused)) throw error
+    refused.push({ where: 'renders', problem: error.message, line: lineText(raw['renders']) })
+  }
+  const brief: Brief = { version: '1', rooms, footprint, touch, ...withInLine(inLine), figures, open, ...people, ...reachOf(reach), ...mixOf(mix), ...withRelative(place, sizeOrder), ...renders }
+  if (brief.renders === false) return { brief, refused }
   if (rooms.length + touch.length + inLine.length + figures.length + open.length + reach.length + mix.length + place.length + sizeOrder.length === 0 && footprint === null && people.people === undefined) {
     if (refused.length === 0) throw new BriefRefused('it holds no wish: give rooms, footprint, touch, figures or open')
     throw new BriefRefused(refused.map((r) => r.problem).join('; and '))
@@ -1014,6 +1033,7 @@ export function briefJson(brief: Brief): Record<string, unknown> {
   if (brief.mix !== undefined && brief.mix.length > 0) out['mix'] = brief.mix.map((w) => ({ ...mixJson(w), ...s(w) }))
   if ((brief.place?.length ?? 0) > 0) out['place'] = brief.place!.map(placeJson)
   if ((brief.sizeOrder?.length ?? 0) > 0) out['size_order'] = brief.sizeOrder!.map(sizeOrderJson)
+  if (brief.renders === false) out['renders'] = false
   if (brief.people !== undefined) out['people'] = Object.fromEntries(Object.entries(brief.people).map(([kind, f]) => [kind, f.rooms === undefined ? f.count : { count: f.count, rooms: [...f.rooms] }]))
   return out
 }
