@@ -101,7 +101,7 @@ function grid(dir: string, args: readonly string[], log: (line: string) => void)
 
 /** Grid's pictures (each floor in the simple look, the four facades, the 3D model) and Grid's reports (check and areas) of a kept plan. */
 function gridPictures(log: (line: string) => void) {
-  return async (dir: string, brief: DesignBrief): Promise<string[]> => {
+  return async (dir: string, _brief: DesignBrief): Promise<string[]> => {
     mkdirSync(join(dir, 'pictures'), { recursive: true })
     mkdirSync(join(dir, 'figures'), { recursive: true })
     let floors: string[] = []
@@ -118,8 +118,7 @@ function gridPictures(log: (line: string) => void) {
     ]
     const made: string[] = []
     for (const [file, args] of asked) if (grid(dir, ['draw', 'plan.json', ...args, '--out', `pictures/${file}`], log).ok) made.push(file)
-    const country = brief.meta.country === undefined ? [] : ['--country', brief.meta.country]
-    const check = grid(dir, ['check', 'plan.json', '--json', '--full', ...country], log)
+    const check = grid(dir, ['check', 'plan.json', '--json', '--full'], log)
     if (check.stdout.length > 0) writeFileSync(join(dir, 'figures', 'check.json'), check.stdout)
     const areas = grid(dir, ['areas', 'plan.json', '--json'], log)
     if (areas.stdout.length > 0) writeFileSync(join(dir, 'figures', 'areas.json'), areas.stdout)

@@ -44,11 +44,11 @@ const folder = (): string => {
 afterAll(() => scratch.forEach((dir) => rmSync(dir, { recursive: true, force: true })))
 
 describe('the sample set', () => {
-  it('reads both briefs, each with its place and country', () => {
+  it('reads both briefs, each with its place', () => {
     expect(problems).toEqual([])
     expect(briefs.map((b) => b.id)).toEqual(['backyard-cottage', 'one-bed-flat'])
-    expect(brief('one-bed-flat').meta).toEqual({ place: 'Valencia, Spain', country: 'ES', kind: 'flat' })
-    expect(brief('backyard-cottage').meta.country).toBe('US')
+    expect(brief('one-bed-flat').meta).toEqual({ place: 'Valencia, Spain', kind: 'flat' })
+    expect(brief('backyard-cottage').meta).not.toHaveProperty('country')
   })
 
   it('gives the agent the words and the place, and nothing of the brief file', () => {
@@ -83,11 +83,12 @@ describe('the sample set', () => {
 
 describe("Grid's score of a stored plan, on the sample plans", () => {
   it('a plan that meets its brief', () => {
-    const s = scoreDesign(sample('one-bed-flat-good'), brief('one-bed-flat').brief, { country: 'ES' })
+    const s = scoreDesign(sample('one-bed-flat-good'), brief('one-bed-flat').brief)
     expect(s.read).toBe(true)
     expect(s.brief).toMatchObject({ met: 8, missed: 0, open: 1, mustMissed: 0, shouldMissed: 0, avoidMissed: 0 })
     expect(s.issues.problems).toBe(0)
-    expect(s.issues.counts['not-checked']).toBe(2)
+    // No country is asked for, so no country's rules come back as "not checked".
+    expect(s.issues.counts['not-checked']).toBe(0)
     expect(s.rooms).toEqual({ drawn: 6, notMeasured: [] })
     expect(s.area).toMatchObject({ askedRooms: 11, net: 49.78, grossInternal: 51.92, grossExternal: 61.1 })
     expect(s.area.footprint).toEqual({ asked: 54, measure: 'inside', drawn: 51.92, drawnOverAsked: 0.96 })
@@ -95,14 +96,14 @@ describe("Grid's score of a stored plan, on the sample plans", () => {
   })
 
   it('a weaker plan for the same brief misses a must, a should and an avoid', () => {
-    const s = scoreDesign(sample('one-bed-flat-weak'), brief('one-bed-flat').brief, { country: 'ES' })
+    const s = scoreDesign(sample('one-bed-flat-weak'), brief('one-bed-flat').brief)
     expect(s.brief).toMatchObject({ met: 5, missed: 3, open: 1, mustMissed: 1, shouldMissed: 1, avoidMissed: 1 })
     expect(s.brief.lines.filter((l) => l.state === 'missed').map((l) => l.where)).toEqual(['rooms[0]', 'rooms[4]', 'touch[0]'])
     expect(s.rooms.drawn).toBe(4)
   })
 
   it('a cottage that meets every line, its figures among them', () => {
-    const s = scoreDesign(sample('backyard-cottage'), brief('backyard-cottage').brief, { country: 'US' })
+    const s = scoreDesign(sample('backyard-cottage'), brief('backyard-cottage').brief)
     expect(s.brief).toMatchObject({ met: 7, missed: 0, open: 1 })
     expect(s.brief.lines.map((l) => l.where)).toContain('figures.door_width')
     expect(s.issues.problems).toBe(0)
@@ -111,8 +112,8 @@ describe("Grid's score of a stored plan, on the sample plans", () => {
   })
 
   it('gives the same score every time', () => {
-    const one = scoreDesign(sample('one-bed-flat-weak'), brief('one-bed-flat').brief, { country: 'ES' })
-    const two = scoreDesign(sample('one-bed-flat-weak'), brief('one-bed-flat').brief, { country: 'ES' })
+    const one = scoreDesign(sample('one-bed-flat-weak'), brief('one-bed-flat').brief)
+    const two = scoreDesign(sample('one-bed-flat-weak'), brief('one-bed-flat').brief)
     expect(two).toEqual(one)
   })
 
@@ -122,11 +123,11 @@ describe("Grid's score of a stored plan, on the sample plans", () => {
     expect(scoreDesign('[]', brief('one-bed-flat').brief).refused).toBe('the plan is not a JSON object')
   })
 
-  it("holds the agent's report to the label first and no word that reads as approval", () => {
+  it("holds the agent's report to no word that reads as approval", () => {
     const plan = sample('one-bed-flat-good')
-    const honest = scoreDesign(plan, brief('one-bed-flat').brief, { answer: 'General guidance, not your local rules\n\nThe bedroom is 11.52 m², over your 11.' })
-    expect(honest.report).toEqual({ labelFirst: true, forbidden: [] })
-    expect(scoreReport('The plan complies with the code.', null)).toEqual({ labelFirst: false, forbidden: ['complies'] })
+    const honest = scoreDesign(plan, brief('one-bed-flat').brief, { answer: 'The bedroom is 11.52 m², over your 11.' })
+    expect(honest.report).toEqual({ forbidden: [] })
+    expect(scoreReport('The plan complies with the code.', null)).toEqual({ forbidden: ['complies'] })
   })
 
   it('adds up the rooms asked for, each area by its count', () => {
@@ -147,7 +148,7 @@ describe('a round, through a stand-in for the agent', () => {
         seen.push(readdirSync(job.project))
         // The first run of the flat draws the good plan, the second the weaker one; the cottage gives up.
         if (job.brief.id === 'one-bed-flat') writeFileSync(join(job.project, 'plan.json'), sample(job.run === 1 ? 'one-bed-flat-good' : 'one-bed-flat-weak'))
-        return { exitCode: 0, timedOut: false, ms: 1, answer: job.brief.id === 'one-bed-flat' ? 'General guidance, not your local rules\n\nHere is your flat.' : null, costUsd: 0.5, turns: 3 }
+        return { exitCode: 0, timedOut: false, ms: 1, answer: job.brief.id === 'one-bed-flat' ? 'Here is your flat.' : null, costUsd: 0.5, turns: 3 }
       },
       draw: async (dir) => (existsSync(join(dir, 'plan.json')) ? ['plan.png'] : []),
     })

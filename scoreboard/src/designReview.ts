@@ -57,7 +57,7 @@ export function reviewData(round: RoundRecord, briefs: readonly DesignBrief[]): 
           `Rooms: ${s.rooms.drawn} drawn, ${s.rooms.notMeasured.length} not measured${s.rooms.notMeasured.length === 0 ? '' : ` (${s.rooms.notMeasured.join(', ')})`}`,
           `Areas: net ${s.area.net ?? 'unknown'} m²${s.area.askedRooms === null ? '' : ` (rooms with an area asked: ${s.area.askedRooms} m²)`}, gross internal ${s.area.grossInternal ?? 'unknown'} m², gross external ${s.area.grossExternal ?? 'unknown'} m²`,
           ...(s.area.footprint === null ? [] : [`Footprint (${s.area.footprint.measure} the walls): ${s.area.footprint.drawn ?? 'unknown'} m² drawn, ${s.area.footprint.asked} m² asked`]),
-          ...(s.report === null ? [] : [`Report: label ${s.report.labelFirst ? 'first' : 'not first'}${s.report.forbidden.length === 0 ? '' : `; says ${s.report.forbidden.join(', ')}`}`]),
+          ...(s.report === null ? [] : [s.report.forbidden.length === 0 ? 'Report: no word that reads as approval' : `Report: says ${s.report.forbidden.join(', ')}`]),
         ]
       : [`No plan: ${s.refused}`]
     return {

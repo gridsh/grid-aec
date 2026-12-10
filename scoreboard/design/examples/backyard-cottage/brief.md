@@ -1,6 +1,5 @@
 ---
 place: Portland, Oregon, United States
-country: US
 kind: house
 ---
 I want to build a small cottage in my backyard for my mother, who is 78 and uses a walker on

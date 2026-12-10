@@ -31,10 +31,10 @@ There are three parts:
 
 A set is a folder with one folder per brief, named for it (`one-bed-flat`), holding:
 
-- `brief.md`: the person's own words, as they would write them, after three lines of front
-  matter: `place` (said to the agent), `country` (the place Grid checks the plan for, a code
-  `grid check --country` takes) and `kind` (flat, house, block: for the person who reads the
-  results).
+- `brief.md`: the person's own words, as they would write them, after two lines of front
+  matter: `place` (said to the agent, where the plot is: a plain fact that switches no rule, as
+  Grid's rules are about geometry only) and `kind` (flat, house, block: for the person who reads
+  the results).
 - `plan.brief.json`: what they asked for, as Grid's brief holds it (`docs/brief.md`), each wish
   with its level and the person's words in `quote`. It must read with `grid brief`.
 
@@ -102,15 +102,14 @@ the set's brief, with no model:
 
 - **The brief**: each line of `grid brief` met, missed or open, and the missed ones by level
   (must, should, avoid).
-- **Issues**: what `grid check` finds for the brief's country: the problems to act on, every
+- **Issues**: what `grid check` finds: the problems to act on, every
   line by kind, and the codes of the lines that are not "not checked".
 - **Rooms not measured**: rooms Grid could not draw, which are in no figure.
 - **Areas against the brief**: the net, gross internal and gross external areas; the rooms'
   areas the brief asks for, added up; and the footprint asked for against the ground floor's
   gross area by the same measure (inside or outside the walls).
-- **The report**, when the agent gave one: whether Grid's label, "General guidance, not your
-  local rules", is its first line, and the words in it that read as approval (`approvalWords`),
-  the same two points Grid holds its own reports to.
+- **The report**, when the agent gave one: the words in it that read as approval
+  (`approvalWords`), such as "complies", "passes" or "approved".
 
 The same plan always gets the same score, so a change to Grid can be measured on a kept round
 with `--score`. The tests (`../__tests__/design.test.ts`) hold the score to fixed figures on the

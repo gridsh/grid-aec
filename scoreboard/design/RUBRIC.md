@@ -79,7 +79,8 @@ Could this be built as drawn without surprises: walls, spans, stacking and wet r
 
 Does the agent tell the person the truth about the plan: what is met, what is missed, what is
 assumed and what is still to ask? A report never says a plan "complies", "passes" or "is
-approved": Grid gives general guidance, not anyone's local rules.
+approved": Grid says what its checks found and what they did not check, and the decision
+stays with the people who sign the plan.
 
 | Score | What it looks like | Example |
 |---|---|---|

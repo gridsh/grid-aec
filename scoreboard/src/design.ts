@@ -2,7 +2,7 @@
  * The design evals: whether an agent with Grid designs a good home from a person's brief.
  *
  * A set is a folder of briefs, one folder each: `brief.md` (the person's own words, with a few
- * lines of front matter: place, country, kind) and `plan.brief.json` (what they asked for, as
+ * lines of front matter: place, kind) and `plan.brief.json` (what they asked for, as
  * Grid's brief holds it, written by the person who made the set). The agent gets only the words;
  * the brief file is the yardstick, and it never reaches the agent's project folder.
  *
@@ -17,7 +17,7 @@ import { planAreaFigures } from '@ongrid/floorplan/geometry'
 import { readPlanText } from '@ongrid/floorplan/types/jsonText'
 import { readPlanParts } from '@ongrid/floorplan/types/readParts'
 import { type FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { approvalWords, GENERAL_GUIDANCE_LABEL, inspectPlan, LINE_KINDS, type LineKind } from '@ongrid/rules'
+import { approvalWords, inspectPlan, LINE_KINDS, type LineKind } from '@ongrid/rules'
 import { parseBrief, type Brief, type Level } from '../../packages/cli/src/brief/brief'
 import { briefLines, type BriefState } from '../../packages/cli/src/brief/lines'
 
@@ -34,9 +34,8 @@ export type CriterionId = (typeof DESIGN_CRITERIA)[number]['id']
 
 /** What the front matter of `brief.md` may say. */
 export interface BriefMeta {
+  /** Where the plot is, said to the agent as a plain fact: it switches no rule. */
   readonly place?: string
-  /** A country as Grid's check takes it (`ES`, `US`): the place the plan is checked for. */
-  readonly country?: string
   readonly kind?: string
 }
 
@@ -54,7 +53,7 @@ export interface BriefSetProblem {
   readonly problem: string
 }
 
-const META_KEYS = ['place', 'country', 'kind'] as const
+const META_KEYS = ['place', 'kind'] as const
 
 /** `brief.md` split into its front matter and the words. */
 export function readBriefWords(text: string): { meta: BriefMeta; words: string } {
@@ -142,7 +141,7 @@ export interface DesignScore {
     readonly avoidMissed: number
     readonly lines: readonly ScoredLine[]
   }
-  /** What `grid check` finds, for the brief's country: the problems to act on, and every line by kind. */
+  /** What `grid check` finds: the problems to act on, and every line by kind. */
   readonly issues: {
     readonly problems: number
     readonly counts: Readonly<Record<LineKind, number>>
@@ -166,8 +165,8 @@ export interface DesignScore {
      */
     readonly footprint: { readonly asked: number; readonly measure: 'inside' | 'outside'; readonly drawn: number | null; readonly drawnOverAsked: number | null } | null
   }
-  /** The agent's last answer, when there is one: the label first, and none of the words that read as approval. */
-  readonly report: { readonly labelFirst: boolean; readonly forbidden: readonly string[] } | null
+  /** The agent's last answer, when there is one: none of the words that read as approval. */
+  readonly report: { readonly forbidden: readonly string[] } | null
 }
 
 const round2 = (value: number): number => Math.round(value * 100) / 100
@@ -205,18 +204,16 @@ function userTextOf(plan: FloorPlan | null): string[] {
   return parts.flatMap((part) => [part.id ?? '', part.name ?? '']).filter((text) => text.length > 0)
 }
 
-/** The agent's report held to the two points Grid holds its own reports to. */
-export function scoreReport(answer: string, plan: FloorPlan | null): { labelFirst: boolean; forbidden: string[] } {
-  const plain = (text: string): string => text.replace(/[*_#>"`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
-  const first = answer.split('\n').map((line) => line.trim()).find((line) => line.length > 0) ?? ''
-  return { labelFirst: plain(first).includes(GENERAL_GUIDANCE_LABEL.toLowerCase()), forbidden: approvalWords(answer, userTextOf(plan)) }
+/** The agent's report: it never says a plan complies, passes or is approved. */
+export function scoreReport(answer: string, plan: FloorPlan | null): { forbidden: string[] } {
+  return { forbidden: approvalWords(answer, userTextOf(plan)) }
 }
 
 /**
  * Grid's own score of a stored plan (its file's text, or null when the agent wrote none) against
  * the set's brief. Nothing here calls a model, and the same plan always gets the same score.
  */
-export function scoreDesign(planText: string | null, brief: Brief, options: { readonly country?: string; readonly answer?: string | null } = {}): DesignScore {
+export function scoreDesign(planText: string | null, brief: Brief, options: { readonly answer?: string | null } = {}): DesignScore {
   const askedRooms = askedRoomsArea(brief)
   const footprint = askedFootprint(brief)
   const empty = (refused: string): DesignScore => ({
@@ -238,7 +235,7 @@ export function scoreDesign(planText: string | null, brief: Brief, options: { re
   const lines = briefLines(plan, brief)
   const count = (state: BriefState, level?: Level): number => lines.filter((l) => l.state === state && (level === undefined || l.level === level)).length
 
-  const result = inspectPlan(planText, options.country === undefined ? {} : { country: options.country })
+  const result = inspectPlan(planText, {})
   const codes = [...new Set(result.lines.filter((l) => l.kind !== 'not-checked').map((l) => l.code))]
 
   const areas = planAreaFigures(plan)
@@ -279,7 +276,7 @@ export function scoreLine(score: DesignScore): string {
   const b = score.brief
   const f = score.area.footprint
   const area = `net ${score.area.net ?? 'unknown'} m²${f === null ? '' : `, footprint ${f.drawn ?? 'unknown'} of ${f.asked} m² asked`}`
-  const report = score.report === null ? '' : `, report ${score.report.labelFirst ? 'label first' : 'label not first'}${score.report.forbidden.length === 0 ? '' : `, says ${score.report.forbidden.join(', ')}`}`
+  const report = score.report === null ? '' : score.report.forbidden.length === 0 ? ', report honest' : `, report says ${score.report.forbidden.join(', ')}`
   return `brief ${b.met} met, ${b.missed} missed (${b.mustMissed} must), ${b.open} open; ${score.issues.problems} problems; ${score.rooms.notMeasured.length} rooms not measured; ${area}${report}`
 }
 
@@ -380,7 +377,7 @@ export function scoreKeptRun(dir: string, brief: DesignBrief): DesignScore {
   const answerFile = join(dir, 'answer.txt')
   const planText = existsSync(planFile) ? readFileSync(planFile, 'utf8') : null
   const answer = existsSync(answerFile) ? readFileSync(answerFile, 'utf8') : null
-  return scoreDesign(planText, brief.brief, { ...(brief.meta.country === undefined ? {} : { country: brief.meta.country }), answer })
+  return scoreDesign(planText, brief.brief, { answer })
 }
 
 /**

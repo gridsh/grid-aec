@@ -1,6 +1,5 @@
 ---
 place: Valencia, Spain
-country: ES
 kind: flat
 ---
 We have bought a flat on the third floor of an old block and want to redo the inside. It is
