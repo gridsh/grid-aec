@@ -26,6 +26,9 @@ import { COMMON_SCALES, GAP, INK, inFeet, lead, LINE, MARGIN, PAD, PAPER_FILL, Q
 import { paperSize, type PaperName } from '../drawingPapers'
 import { sheetDate } from '../pages'
 import { placeDate, titleFieldRows } from '../titleFields'
+import type { SetContext, SetFamily } from './context'
+import type { SetPage } from './page'
+import { SET_BLOCK_WIDTH } from './titleBlock'
 
 /** What the setting-out sheet is asked. */
 export interface SettingOutRequest {
@@ -246,22 +249,27 @@ export function settingOutSheets(loaded: LoadedPlan, request: SettingOutRequest,
     }
   }
 
+  // SHT-66: in the construction set, the set's own title block and width, and no caption in the foot.
+  const blockWidth = options.blockWidth ?? COLUMN
+
   /** The first page's parts on a paper turned one way: where the drawing, the foot and the table go. */
-  const layoutOf = (paperName: PaperName, orientation: 'portrait' | 'landscape', words: DrawingWords) => {
+  const layoutOf = (paperName: PaperName, orientation: 'portrait' | 'landscape', words: DrawingWords, scale: number) => {
     const size = paperSize(paperName)
     const width = orientation === 'portrait' ? size.width : size.height
     const height = orientation === 'portrait' ? size.height : size.width
-    const block = titleBlock(measure, words, COLUMN, language)
-    const blockX = width - MARGIN - COLUMN
+    const block = options.block === undefined ? titleBlock(measure, words, blockWidth, language) : options.block(words, blockWidth, out.floor, scale)
+    const blockX = width - MARGIN - blockWidth
     const blockY = height - MARGIN - block.height
     const left = MARGIN + PAD
     const sideWidth = blockX - GAP - left
-    const captionLines = wrap(measure, words.caption, TEXT_MM.caption, sideWidth)
+    // The table's column stands at the right above the title block, as wide as the wider of the two.
+    const columnX = width - MARGIN - Math.max(blockWidth, COLUMN)
+    const captionLines = options.plain === true ? [] : wrap(measure, words.caption, TEXT_MM.caption, sideWidth)
     const noteLines = words.notes.flatMap((note) => wrap(measure, note, TEXT_MM.note, sideWidth))
     const footHeight = captionLines.length * lead(TEXT_MM.caption) + 1 + noteLines.length * lead(TEXT_MM.note) + 2 + BAR_ROW + 1
     const footTop = height - MARGIN - PAD - footHeight
-    const area = { x: left, y: MARGIN + PAD, width: sideWidth, height: footTop - GAP - (MARGIN + PAD) }
-    const table: Slot = { x: blockX, y: MARGIN + PAD, height: blockY - GAP - (MARGIN + PAD) }
+    const area = { x: left, y: MARGIN + PAD, width: columnX - GAP - left, height: footTop - GAP - (MARGIN + PAD) }
+    const table: Slot = { x: width - MARGIN - COLUMN, y: MARGIN + PAD, height: blockY - GAP - (MARGIN + PAD) }
     return { paper: { name: paperName, width, height, orientation }, block, blockX, blockY, captionLines, noteLines, footTop, area, table }
   }
 
@@ -273,9 +281,10 @@ export function settingOutSheets(loaded: LoadedPlan, request: SettingOutRequest,
   const fallback = COMMON_SCALES.filter((s) => s > scales[scales.length - 1]!)
   const tryLay = (scale: number, paper: PaperName) => {
     const size = drawnSize(scale)
-    const ways = size.width >= size.height ? (['landscape', 'portrait'] as const) : (['portrait', 'landscape'] as const)
+    // SHT-66: a set binds every sheet one way round.
+    const ways = options.orientation !== undefined ? [options.orientation] : size.width >= size.height ? (['landscape', 'portrait'] as const) : (['portrait', 'landscape'] as const)
     for (const orientation of ways) {
-      const laid = layoutOf(paper, orientation, wordsFor(scale, paper, null, { index: 99, count: 99 }).words)
+      const laid = layoutOf(paper, orientation, wordsFor(scale, paper, null, { index: 99, count: 99 }).words, scale)
       if (size.width <= laid.area.width && size.height <= laid.area.height) return { scale, paper, orientation }
     }
     return null
@@ -296,13 +305,13 @@ export function settingOutSheets(loaded: LoadedPlan, request: SettingOutRequest,
       chosen = tryLay(scale, paper)
       if (chosen !== null) break
     }
-    chosen ??= { scale: fallback[fallback.length - 1] ?? scales[scales.length - 1]!, paper, orientation: 'landscape' }
+    chosen ??= { scale: fallback[fallback.length - 1] ?? scales[scales.length - 1]!, paper, orientation: options.orientation ?? 'landscape' }
     asked = scales[0]!
   }
   const { scale, paper: paperName, orientation } = chosen
 
   // How many pages the table takes: measured with words as long as any page's.
-  const first = layoutOf(paperName, orientation, wordsFor(scale, paperName, asked, { index: 99, count: 99 }).words)
+  const first = layoutOf(paperName, orientation, wordsFor(scale, paperName, asked, { index: 99, count: 99 }).words, scale)
   // Each further page: the table in columns across it, above the title block.
   const moreSlots = (() => {
     const slots: Slot[] = []
@@ -423,7 +432,7 @@ export function settingOutSheets(loaded: LoadedPlan, request: SettingOutRequest,
   const pages: DrawingSheet[] = []
   for (let page = 0; page < pageCount; page++) {
     const { words } = wordsFor(scale, paperName, asked, pageCount > 1 ? { index: page + 1, count: pageCount } : null)
-    const laid = layoutOf(paperName, orientation, words)
+    const laid = layoutOf(paperName, orientation, words, scale)
     const slots = flowed.filter((f) => pageOfSlot(f.slot) === page)
     const tablesDrawn = slots.flatMap((f) => tableNodes(measure, f.pieces, slotAt(f.slot)))
     const nodes: SvgNode[] = [...frameOf(laid.paper)]
@@ -434,7 +443,8 @@ export function settingOutSheets(loaded: LoadedPlan, request: SettingOutRequest,
     const barTop = notesTop + laid.noteLines.length * lead(TEXT_MM.note) + 2
     const bar = scaleBarNodes(scale, sideX + 2, barTop + NORTH_RADIUS - 1, language, inFeet(plan))
     const northAt = { x: sideX + bar.length + 22 + NORTH_RADIUS, y: barTop + NORTH_RADIUS + 1.5 }
-    const trueNorth = out.frame.trueNorth
+    // SHT-66: a set's settings may leave the north arrow off.
+    const trueNorth = options.north === false ? null : out.frame.trueNorth
     const turn = trueNorth === null ? null : Math.atan2(-trueNorth.x, trueNorth.y)
     if (page === 0) nodes.push(el('g', { 'data-part': 'setting-out-drawing' }, drawing))
     nodes.push(...tablesDrawn, ...caption, ...notes)
@@ -455,3 +465,35 @@ export function settingOutSheets(loaded: LoadedPlan, request: SettingOutRequest,
   }
   return pages
 }
+
+/**
+ * SHT-66's slot for the setting-out: the sheet in the construction set, on the set's paper turned
+ * as the set binds it, under the set's title block, with the set's settings for its north arrow.
+ */
+function settingOutPages(context: SetContext): SetPage[] {
+  const { loaded, settings, measure, language, date } = context
+  const sheets = settingOutSheets(loaded, { paper: context.paper.name }, {
+    project: context.project,
+    date,
+    language,
+    measure,
+    plain: true,
+    north: settings.north,
+    orientation: context.paper.orientation,
+    blockWidth: SET_BLOCK_WIDTH,
+    block: (words, width, _floor, scale) => context.block(words.drawing, scaleText(scale), width),
+  })
+  return sheets.map((sheet) => ({
+    family: 'setting-out',
+    title: sheet.words.drawing,
+    scale: scaleText(sheet.scale),
+    ratio: sheet.scale,
+    paper: sheet.paper,
+    nodes: sheet.nodes,
+    number: '',
+    floor: sheet.floor,
+    ...(sheet.part === null ? {} : { part: sheet.part }),
+  }))
+}
+
+export const settingOutFamily: SetFamily = { pages: settingOutPages }

@@ -25,7 +25,7 @@ export interface SetSlot {
 export const SET_FAMILIES: readonly SetSlot[] = [
   { name: 'cover', prefix: 'A', series: 0, first: 0, index: true, family: () => import('./cover').then((m) => m.coverFamily) },
   { name: 'site', prefix: 'A', series: 0, family: null },
-  { name: 'setting-out', prefix: 'A', series: 1, family: null },
+  { name: 'setting-out', prefix: 'A', series: 1, family: () => import('./settingOut').then((m) => m.settingOutFamily) },
   { name: 'plans', prefix: 'A', series: 1, family: () => import('./plans').then((m) => m.plansFamily) },
   { name: 'roof', prefix: 'A', series: 1, family: null },
   { name: 'elevations', prefix: 'A', series: 2, family: () => import('./elevations').then((m) => m.elevationsFamily) },

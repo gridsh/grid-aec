@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { validatePlan } from '@ongrid/floorplan/geometry'
 import { loadLanguage } from '@ongrid/floorplan/messages'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import type { SvgChild, SvgNode } from '@ongrid/viewer/src/picture/svgNode'
+import { el, type SvgChild, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import { drawingSheetPdf, sheetMeasure } from '../../drawingFiles'
 import { drawingSheetSvg, type DrawingSheet } from '../../drawingSheet'
 import { VECTOR_TAGS, vectorAttribute, vectorIgnores } from '../../vector'
@@ -132,6 +132,26 @@ describe('the setting-out sheet', () => {
     const [sheet] = sheetsOf(boxHouse(), {}, 'es')
     expect(sheet!.words.drawing).toBe('Plano de replanteo')
     expect(cells(sheet!)).toContain('esquina exterior, cara exterior de W01, W04')
+  })
+
+  it('in the construction set, takes the set\'s paper the way the set binds it, its title block and its north, with no caption', () => {
+    const asked: { title: string; width: number; scale: number }[] = []
+    const plan = { ...boxHouse(), north: 30 } as FloorPlan
+    const options = (north: boolean) => ({
+      project: 'Test house', date, measure, plain: true, north, orientation: 'landscape' as const, blockWidth: 120,
+      block: (words: { drawing: string }, width: number, _floor: string, scale: number) => {
+        asked.push({ title: words.drawing, width, scale })
+        return { width, height: 30, nodes: (x: number, y: number): SvgNode[] => [el('rect', { 'data-part': 'set-block', x, y, width, height: 30 })] }
+      },
+    })
+    const [sheet] = settingOutSheets({ file: 'plan.json', plan, ...validatePlan(plan) }, { paper: 'A3' }, options(true))
+    expect(sheet!.paper).toMatchObject({ name: 'A3', orientation: 'landscape', width: 420, height: 297 })
+    expect(part(sheet!, 'set-block')).toHaveLength(1)
+    expect(asked.at(-1)).toEqual({ title: 'Setting-out plan', width: 120, scale: sheet!.scale })
+    expect(part(sheet!, 'caption')).toEqual([])
+    expect(sheet!.north).not.toBeNull()
+    const [plain] = settingOutSheets({ file: 'plan.json', plan, ...validatePlan(plan) }, { paper: 'A3' }, options(false))
+    expect(plain!.north).toBeNull()
   })
 
   it('draws only what the PDF writer draws, and prints', async () => {

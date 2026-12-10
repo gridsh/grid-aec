@@ -285,8 +285,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-90: two more, the sizes page's title and line.
   // QAR-12: one more, the architecture page's line.
   // CMD-145: one more, the room uses page's line.
-  // SHT-67: two more, the setting-out page's title and line.
-  'packages/cli/src/guide/docPages.ts': [33, 'agent'],
+  'packages/cli/src/guide/docPages.ts': [31, 'agent'],
   // CNT-46: ten more, the car park's question.
   // CMD-63: eight more, the guide's section on structure and the site.
   // CMD-145: thirty-two fewer, the guide is one page now: the car park, site and raw-wall sections went, and the uses table is its own page.
