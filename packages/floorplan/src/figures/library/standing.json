@@ -1,0 +1,302 @@
+{
+  "recipe": "figure/standing",
+  "version": 1,
+  "name": "Standing",
+  "family": "figure",
+  "inputs": {
+    "turn": {
+      "start": 0,
+      "least": -180,
+      "most": 180,
+      "unit": "deg"
+    }
+  },
+  "design": {
+    "stature": {
+      "normal": [
+        1.7,
+        0.075
+      ],
+      "low": 1.5,
+      "high": 1.92,
+      "unit": "m"
+    },
+    "eye": {
+      "uniform": [
+        0.93,
+        0.94
+      ],
+      "unit": "share"
+    },
+    "shoulder": {
+      "uniform": [
+        0.815,
+        0.825
+      ],
+      "unit": "share"
+    },
+    "hip": {
+      "uniform": [
+        0.51,
+        0.53
+      ],
+      "unit": "share"
+    },
+    "knee": {
+      "uniform": [
+        0.28,
+        0.29
+      ],
+      "unit": "share"
+    },
+    "breadth": {
+      "uniform": [
+        0.28,
+        0.29
+      ],
+      "unit": "share"
+    },
+    "build": {
+      "uniform": [
+        0.92,
+        1.12
+      ],
+      "unit": "share"
+    },
+    "act": {
+      "pick": [
+        [
+          "stand",
+          5
+        ],
+        [
+          "talk",
+          3
+        ],
+        [
+          "reach",
+          1
+        ]
+      ]
+    },
+    "weight": {
+      "uniform": [
+        -1,
+        1
+      ]
+    },
+    "hand": {
+      "pick": [
+        [
+          1,
+          3
+        ],
+        [
+          -1,
+          1
+        ]
+      ]
+    },
+    "lower": {
+      "pick": [
+        [
+          "trousers",
+          6
+        ],
+        [
+          "skirt",
+          2
+        ],
+        [
+          "dress",
+          2
+        ],
+        [
+          "robe",
+          1
+        ]
+      ]
+    },
+    "upper": {
+      "pick": [
+        [
+          "none",
+          5
+        ],
+        [
+          "coat",
+          2
+        ]
+      ]
+    },
+    "headwear": {
+      "pick": [
+        [
+          "hair",
+          8
+        ],
+        [
+          "hat",
+          1
+        ],
+        [
+          "headscarf",
+          1
+        ]
+      ]
+    },
+    "hem": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "hair": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "carry": {
+      "pick": [
+        [
+          "none",
+          6
+        ],
+        [
+          "bag",
+          2
+        ],
+        [
+          "backpack",
+          1
+        ],
+        [
+          "phone",
+          1
+        ],
+        [
+          "cup",
+          1
+        ],
+        [
+          "umbrella",
+          1
+        ],
+        [
+          "suitcase",
+          1
+        ]
+      ]
+    }
+  },
+  "steps": [
+    {
+      "part": "skeleton",
+      "name": "body",
+      "values": {
+        "stature": "stature",
+        "eye": "eye",
+        "shoulder": "shoulder",
+        "hip": "hip",
+        "knee": "knee",
+        "breadth": "breadth",
+        "build": "build",
+        "head": 0.13
+      },
+      "place": {
+        "on": "floor"
+      }
+    },
+    {
+      "part": "pose",
+      "name": "pose",
+      "values": {
+        "act": "act",
+        "weight": "weight",
+        "hand": "hand",
+        "turn": "turn"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "legs",
+      "values": {
+        "kind": "lower",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "over",
+      "values": {
+        "kind": "upper",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "head",
+      "values": {
+        "kind": "headwear",
+        "length": "hair"
+      },
+      "place": {
+        "on": "body"
+      }
+    },
+    {
+      "part": "carry",
+      "name": "thing",
+      "values": {
+        "thing": "carry",
+        "hand": "hand"
+      },
+      "place": {
+        "beside": "body",
+        "side": "right"
+      }
+    },
+    {
+      "op": "join",
+      "name": "figure",
+      "of": "body",
+      "with": [
+        "pose",
+        "legs",
+        "over",
+        "head",
+        "thing"
+      ]
+    }
+  ],
+  "checks": [
+    [
+      "stature",
+      1.5,
+      1.92
+    ],
+    [
+      "stature * eye",
+      1.38,
+      1.81
+    ],
+    [
+      "stature * breadth",
+      0.4,
+      0.56
+    ]
+  ],
+  "out": "figure"
+}

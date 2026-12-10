@@ -1,0 +1,378 @@
+{
+  "answers": {
+    "medium axonometric": {
+      "blake3": "e0f1a68b947c243734728c55cb096b5e26d099fe29b36d1773c10172b1a2d28b",
+      "bytes": 259536,
+      "faces": 14262,
+      "lines": 1239
+    },
+    "medium elevation": {
+      "blake3": "bbee2c2393d904e93e1da00090492c10559fdb93c1189f2ddbaa6ff7947c0001",
+      "bytes": 90296,
+      "faces": 14262,
+      "lines": 580
+    },
+    "medium hidden": {
+      "blake3": "89dffa83cb91d3d2d2bf514fc8e71d0d2618e67d78fe8f757c527ebb90e6c6d1",
+      "bytes": 223142,
+      "faces": 14262,
+      "lines": 1324
+    },
+    "medium plan": {
+      "blake3": "3d52552e77d6537cbc6d35e5c5a25251ebacef9f064d3e3e86b377ab57ea9e56",
+      "bytes": 214163,
+      "faces": 14262,
+      "lines": 1395
+    },
+    "medium section": {
+      "blake3": "02ed4d7ef6113b65c8e8b727275b0708d5044fac738a0804e7a655fafa1b1dfc",
+      "bytes": 158526,
+      "faces": 14262,
+      "lines": 1030
+    },
+    "small axonometric": {
+      "blake3": "f362a823f0f1143486a32d8b8d213065135715360d9858f1b9e114bdcfb9a5ee",
+      "bytes": 110845,
+      "faces": 1994,
+      "lines": 534
+    },
+    "small elevation": {
+      "blake3": "551ef3daecd681d5828e8104f750b7c3b3e6c3147c0177a4c92139f5da616765",
+      "bytes": 36314,
+      "faces": 1994,
+      "lines": 235
+    },
+    "small hidden": {
+      "blake3": "5e1ab49fc56a06070ce2a0a75a217c49bde30772b4721b9f37554fc2c55401d0",
+      "bytes": 85812,
+      "faces": 1994,
+      "lines": 515
+    },
+    "small plan": {
+      "blake3": "0a64366dd51fcd7d09b205b50fc4e83f47e2e7877a1e065ba0d309b4071abbbf",
+      "bytes": 28963,
+      "faces": 1994,
+      "lines": 191
+    },
+    "small section": {
+      "blake3": "bbfcbe1b7dc125756bf265f42354d58227370405bce1823b19ee7ed7ca91fd1f",
+      "bytes": 66741,
+      "faces": 1994,
+      "lines": 438
+    },
+    "tower axonometric": {
+      "blake3": "4f522dc6170e950fbb0643a846edb1d4f40bf13c3d934b77dcf466ccbcfc2908",
+      "bytes": 1324985,
+      "faces": 47406,
+      "lines": 6359
+    },
+    "tower elevation": {
+      "blake3": "8bb5912ad712fae0aded326d74a75a23271687a40ef0e546dd30a6c474d6a8ec",
+      "bytes": 400434,
+      "faces": 47406,
+      "lines": 2554
+    },
+    "tower plan": {
+      "blake3": "cc8a612898f2b36fdf8faea523ae2353a626ce4ad2f2c97a89ac9a65a2810b94",
+      "bytes": 88535,
+      "faces": 47406,
+      "lines": 579
+    },
+    "tower section": {
+      "blake3": "80bef8e45c802f4f43b44eaddb907e3d610b740e2f29464b48d0c56ce1d62588",
+      "bytes": 705559,
+      "faces": 47406,
+      "lines": 4554
+    }
+  },
+  "buildings": {
+    "medium": {
+      "floors": 6,
+      "nx": 10,
+      "ny": 5,
+      "views": [
+        "plan",
+        "elevation",
+        "section",
+        "axonometric",
+        "hidden"
+      ]
+    },
+    "small": {
+      "floors": 7,
+      "nx": 3,
+      "ny": 2,
+      "views": [
+        "plan",
+        "elevation",
+        "section",
+        "axonometric",
+        "hidden"
+      ]
+    },
+    "tower": {
+      "floors": 50,
+      "nx": 5,
+      "ny": 4,
+      "views": [
+        "plan",
+        "elevation",
+        "section",
+        "axonometric"
+      ]
+    }
+  },
+  "views": {
+    "axonometric": {
+      "camera": {
+        "aperture": 0,
+        "cutFloor": null,
+        "direction": [
+          0.6,
+          0.48,
+          -0.64
+        ],
+        "exposure": null,
+        "focalLength": 50,
+        "focus": 50,
+        "height": 3000,
+        "id": "view",
+        "kind": "parallel",
+        "near": 0.1,
+        "position": [
+          -60,
+          -45,
+          80
+        ],
+        "projection": {
+          "kind": "perspective"
+        },
+        "shift": [
+          0,
+          0
+        ],
+        "showing": null,
+        "span": 100,
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "verticals": 1,
+        "width": 4000
+      },
+      "cut": null,
+      "figures": null,
+      "kind": "axonometric",
+      "lift": {},
+      "sun": null
+    },
+    "elevation": {
+      "camera": {
+        "aperture": 0,
+        "cutFloor": null,
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "exposure": null,
+        "focalLength": 50,
+        "focus": 50,
+        "height": 3000,
+        "id": "view",
+        "kind": "parallel",
+        "near": 0.1,
+        "position": [
+          0,
+          -100,
+          0
+        ],
+        "projection": {
+          "kind": "perspective"
+        },
+        "shift": [
+          0,
+          0
+        ],
+        "showing": null,
+        "span": 100,
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "verticals": 1,
+        "width": 4000
+      },
+      "cut": null,
+      "figures": null,
+      "kind": "elevation",
+      "lift": {},
+      "sun": null
+    },
+    "hidden": {
+      "camera": {
+        "aperture": 0,
+        "cutFloor": null,
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "exposure": null,
+        "focalLength": 50,
+        "focus": 50,
+        "height": 3000,
+        "id": "view",
+        "kind": "parallel",
+        "near": 0.1,
+        "position": [
+          0,
+          -100,
+          0
+        ],
+        "projection": {
+          "kind": "perspective"
+        },
+        "shift": [
+          0,
+          0
+        ],
+        "showing": null,
+        "span": 100,
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "verticals": 1,
+        "width": 4000
+      },
+      "cut": null,
+      "figures": null,
+      "kind": "elevation",
+      "lift": {},
+      "show": [
+        "outline",
+        "crease",
+        "border",
+        "material",
+        "cut",
+        "glazing",
+        "hidden"
+      ],
+      "sun": null
+    },
+    "plan": {
+      "camera": {
+        "aperture": 0,
+        "cutFloor": null,
+        "direction": [
+          0,
+          0,
+          -1
+        ],
+        "exposure": null,
+        "focalLength": 50,
+        "focus": 50,
+        "height": 3000,
+        "id": "view",
+        "kind": "parallel",
+        "near": 0.1,
+        "position": [
+          0,
+          0,
+          500
+        ],
+        "projection": {
+          "kind": "perspective"
+        },
+        "shift": [
+          0,
+          0
+        ],
+        "showing": null,
+        "span": 100,
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "verticals": 1,
+        "width": 4000
+      },
+      "cut": {
+        "point": [
+          0,
+          0,
+          1.5
+        ],
+        "toward": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "figures": null,
+      "kind": "plan",
+      "lift": {},
+      "sun": null
+    },
+    "section": {
+      "camera": {
+        "aperture": 0,
+        "cutFloor": null,
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "exposure": null,
+        "focalLength": 50,
+        "focus": 50,
+        "height": 3000,
+        "id": "view",
+        "kind": "parallel",
+        "near": 0.1,
+        "position": [
+          0,
+          -100,
+          0
+        ],
+        "projection": {
+          "kind": "perspective"
+        },
+        "shift": [
+          0,
+          0
+        ],
+        "showing": null,
+        "span": 100,
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "verticals": 1,
+        "width": 4000
+      },
+      "cut": {
+        "point": [
+          0,
+          9,
+          0
+        ],
+        "toward": [
+          0,
+          1,
+          0
+        ]
+      },
+      "figures": null,
+      "kind": "section",
+      "lift": {},
+      "sun": null
+    }
+  }
+}

@@ -310,6 +310,31 @@ is not asked whether it was typed in feet.
 | `poolDrawnDepth` | limit | 1.5 m | How deep a pool is drawn below the ground in 3D (CNT-60) |
 | `poolWaterBelowEdge` | limit | 0.15 m | How far below the ground a pool's water is drawn in 3D, so it reads as sunk (CNT-60) |
 | `waterDrawnDepth` | limit | 1 m | How deep a pond or lake is drawn below its water level in the sections and 3D when the site states no bottom; never measured (VEW-91) |
+| `hedgeDrawnHeight` | limit | 1.5 m | How high a hedge that states no height is drawn in 3D (MOD-2) |
+| `hedgeDrawnWidth` | limit | 0.6 m | How thick a hedge that states no width is drawn in 3D (MOD-2) |
+| `plantingDrawnHeight` | limit | 0.1 m | How high a planting bed's soil is drawn above the ground in 3D (MOD-2) |
+| `deckDrawnHeight` | limit | 0.3 m | How high a deck that states no height is drawn above the ground in 3D (MOD-2) |
+| `deckBoardGap` | limit | 0.01 m | How wide the gap between a deck's boards is drawn in 3D (MOD-2) |
+| `deckBoardThickness` | limit | 0.03 m | How thick each board of a deck is drawn in 3D (MOD-2) |
+| `siteSlatsMost` | limit | 500 count | The most boards, rafters or bay lines one site thing is drawn with in 3D (MOD-2) |
+| `stepRisersDrawn` | limit | 3 count | How many risers steps are drawn with in 3D when the site states neither levels nor risers (MOD-2) |
+| `pergolaDrawnHeight` | limit | 2.4 m | How high a pergola that states no height is drawn in 3D (MOD-2) |
+| `kerbDrawnWidth` | limit | 0.15 m | How wide a kerb is drawn in 3D, and the kerb down each side of a road (MOD-2) |
+| `kerbDrawnHeight` | limit | 0.12 m | How high a kerb that states no height is drawn above the ground in 3D, and the kerb down each side of a road (MOD-2) |
+| `edgingDrawnWidth` | limit | 0.05 m | How wide edging is drawn in 3D when the site states no width (MOD-2) |
+| `edgingDrawnHeight` | limit | 0.05 m | How high edging that states no height is drawn above the ground in 3D (MOD-2) |
+| `markingDrawnWidth` | limit | 0.1 m | How wide a painted marking and a road's centre line are drawn in 3D (MOD-2) |
+| `markingDashLength` | limit | 3 m | How long each dash of a road's centre line is drawn in 3D (MOD-2) |
+| `parkingBayWidth` | limit | 2.5 m | How wide a car park's bay is drawn in 3D when no number of bays is stated (MOD-2) |
+| `bikeHoopPitch` | limit | 0.9 m | How far apart a bike store's hoops are drawn in 3D (MOD-2) |
+| `bikeHoopSpan` | limit | 0.6 m | How wide each bike store hoop is drawn in 3D (MOD-2) |
+| `bikeHoopHeight` | limit | 0.8 m | How high each bike store hoop is drawn in 3D (MOD-2) |
+| `bikeRoofHeight` | limit | 2.4 m | How high a bike store that states no height has its roof drawn in 3D (MOD-2) |
+| `lightDrawnHeight` | limit | 4 m | How high a site light that states no height is drawn in 3D (MOD-2) |
+| `lightLampSize` | limit | 0.3 m | How wide a site light's lamp is drawn in 3D (MOD-2) |
+| `signDrawnHeight` | limit | 2.2 m | How high the top of an assembly point's sign is drawn in 3D when it states no height (MOD-2) |
+| `signDrawnWidth` | limit | 0.6 m | How wide and high an assembly point's sign is drawn in 3D (MOD-2) |
+| `siteDrawnStep` | limit | 2 m | The longest piece a site line is drawn in on a sloping site, each on the ground at its middle (MOD-2) |
 | `waterCornerSteps` | limit | 16 count | How many straight pieces a full turn of a water body's rounded corner is drawn and measured with, where its bank or bed is worked out from its shoreline, and how many steps a section draws its bed in (VEW-91) |
 | `waterVolumeSteps` | limit | 8 count | How many even steps of level a water body's volume is summed over in each stretch of its sides, by Simpson's rule (VEW-91) |
 | `porchPostSize` | limit | 0.2 m | How wide a square post is drawn under a roofed outdoor space's own edges in a presentation still, and the size of the posts grid_add_room stands along a new outdoor room's edges (VEW-93) |
