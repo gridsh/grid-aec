@@ -706,6 +706,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'WallType.height': 'Metres, or the word floor: as high as a wall on its floor that states none.',
   'WallType.kind': 'exterior, interior, partition or separating.',
   'WallType.glazed': GLAZED,
+  'WallType.exposedSlabs': 'True when the edge of a slab or roof on a wall of this type keeps its own colour, not the wall\'s. Left out, the wall\'s colour runs unbroken from the ground to the roof.',
   'WallType.material': MATERIAL,
   'WallType.mullionSpacing': 'A glazed wall only: metres between its upright members (mullions), as its elevation draws them. Left out, the curtainMullion tolerance.',
   'WallType.transomSpacing': 'A glazed wall only: metres between its cross members (transoms), as its elevation draws them. Left out, the curtainTransom tolerance.',

@@ -94,6 +94,18 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
     description: 'What an area figure measures: net, gross internal and gross external, which comes first where, the schedules and the quantities for a first estimate.',
     load: () => import('../../../../docs/areas.md'),
   },
+  // SHT-66: the numbered sheets of the plan in one PDF.
+  'construction-set': {
+    title: 'The construction set',
+    description: 'The plan as the numbered sheets a builder or a permit office reads, true to scale in one PDF: what is in it and in what order, setting out, the title block, ISO and US templates, and the settings in the plan.',
+    load: () => import('../../../../docs/construction-set.md'),
+  },
+  // QAR-22: one check of the whole project before a commit.
+  ci: {
+    title: 'grid ci: the set checked against itself',
+    description: 'One check of the whole project before a commit: what grid ci, grid_ci and ciPlan check, their lines, the git hook and the line after a change.',
+    load: () => import('../../../../docs/ci.md'),
+  },
   tolerances: {
     title: 'Tolerances and limits',
     description: 'The exact figure behind each drawing check, and when Grid asks whether a size is meant.',

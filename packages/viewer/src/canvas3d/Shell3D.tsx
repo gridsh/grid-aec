@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import type { SceneShell, SceneSolid, SceneVault } from '@ongrid/floorplan/geometry'
+import type { SceneShell, SceneSolid, SceneVault, ShellPart } from '@ongrid/floorplan/geometry'
+import { shellPartMesh, stripMeshes, type Mesh } from '@ongrid/floorplan/geometry/export/mesh'
 import { MODEL_TO_THREE } from './convert'
 
 /**
@@ -51,11 +52,30 @@ export function vaultGeometry(vault: SceneVault): THREE.BufferGeometry {
   return geometry
 }
 
+/**
+ * a mesh of the core's (`shellPartMesh`, `stripMeshes`) as a geometry in Three's frame with flat
+ * normals: each face's corners written on their own, so an edge between two planes stays sharp.
+ */
+export function meshGeometry(mesh: Mesh): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry()
+  const position = mesh.faces.flatMap((face) =>
+    face.flatMap((i) => {
+      const p = mesh.points[i]!
+      return [p.x, p.y, p.z]
+    })
+  )
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+  geometry.applyMatrix4(MODEL_TO_THREE)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
 export function Shell3D({
   shell,
   roof,
   color,
   roofColor = color,
+  stripColor,
   castShadow = false,
   glow = 0
 }: {
@@ -65,16 +85,37 @@ export function Shell3D({
   color: string
   /** VEW-93: the roof and its parapet in a colour of their own; the slab's when left out. */
   roofColor?: string
+  /**
+   * the colour of a wall's strip, the part of a slab's, roof's or parapet's side that lies on
+   * that wall's outside face: the wall's own colour, so the wall runs on unbroken. Left out, the strips
+   * keep the colour of the solid they are cut from.
+   */
+  stripColor?: (wall: string, glazed: boolean) => string
   castShadow?: boolean
   glow?: number
 }): JSX.Element {
-  const slab = useMemo(() => shell.slab.flatMap(shellGeometries), [shell])
-  const top = useMemo(
-    () => (roof ? [...(shell.roof ? shellGeometries(shell.roof) : []), ...(shell.parapet ? shellGeometries(shell.parapet) : []), ...(shell.vaults ?? []).map(vaultGeometry)] : []),
-    [shell, roof]
-  )
+  // With strips, the solids are the core's meshes less those stretches; without, extruded as before.
+  const stripped = shell.strips !== undefined && shell.strips.length > 0
+  const slab = useMemo(() => (stripped ? [shellPartMesh(shell, 'slab')].flatMap((m) => (m === null ? [] : [meshGeometry(m)])) : shell.slab.flatMap(shellGeometries)), [shell, stripped])
+  const top = useMemo(() => {
+    if (!roof) return []
+    const vaults = (shell.vaults ?? []).map(vaultGeometry)
+    if (!stripped) return [...(shell.roof ? shellGeometries(shell.roof) : []), ...(shell.parapet ? shellGeometries(shell.parapet) : []), ...vaults]
+    const parts = [shell.roof ? shellPartMesh(shell, 'roof') : null, shell.parapet ? shellPartMesh(shell, 'parapet') : null]
+    return [...parts.flatMap((m) => (m === null ? [] : [meshGeometry(m)])), ...vaults]
+  }, [shell, roof, stripped])
+  const strips = useMemo(() => {
+    if (!stripped) return []
+    // The slab's strips and the roof's and parapet's apart: with no colour for the wall, each keeps its solid's.
+    // A cutaway has no roof, so none of the strips on its edge either.
+    const groups: readonly (readonly [boolean, readonly ShellPart[]])[] = roof ? [[false, ['slab']], [true, ['roof', 'parapet']]] : [[false, ['slab']]]
+    return groups.flatMap(([onRoof, parts]) =>
+      stripMeshes({ ...shell, strips: shell.strips!.filter((strip) => parts.includes(strip.part)) }).map((s) => ({ wall: s.wall, glazed: s.glazed, onRoof, geometry: meshGeometry(s.mesh) }))
+    )
+  }, [shell, stripped, roof])
   useEffect(() => () => slab.forEach((g) => g.dispose()), [slab])
   useEffect(() => () => top.forEach((g) => g.dispose()), [top])
+  useEffect(() => () => strips.forEach((s) => s.geometry.dispose()), [strips])
   return (
     <group name={`shell:${shell.floor}`}>
       {slab.map((geometry, i) => (
@@ -88,6 +129,14 @@ export function Shell3D({
           <meshStandardMaterial color={roofColor} emissive={roofColor} emissiveIntensity={glow} roughness={1} />
         </mesh>
       ))}
+      {strips.map(({ wall, glazed, onRoof, geometry }) => {
+        const tone = stripColor === undefined ? (onRoof ? roofColor : color) : stripColor(wall, glazed)
+        return (
+          <mesh key={`strip:${onRoof ? 'roof' : 'slab'}:${wall}`} name={`strip:${wall}`} geometry={geometry} receiveShadow castShadow={castShadow}>
+            <meshStandardMaterial color={tone} emissive={tone} emissiveIntensity={glow} roughness={0.85} />
+          </mesh>
+        )
+      })}
     </group>
   )
 }

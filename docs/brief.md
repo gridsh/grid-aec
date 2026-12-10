@@ -635,7 +635,7 @@ at the largest usual scale every option fits its panel at: the files in `options
 option files beside the plan. Each panel is an option's floors, floors alike drawn once as a
 typical floor with how many, then the brief against it: how many lines are met and missed, the
 person's own figures as measured and the lines it misses (as many as the panel holds, then how
-many more). The title block carries the project with the site's name and address and the label.
+many more). The title block carries the project with the site's name and address.
 It writes `<plan>-options.pdf`, `.svg` and `.png` into the exports folder beside the plan and
 answers `options` (each `label`, `file`, `drawn`, `met`, `missed` and `notPrinted`).
 

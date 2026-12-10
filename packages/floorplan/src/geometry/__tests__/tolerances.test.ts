@@ -124,6 +124,8 @@ describe('the tolerance table', () => {
       guardHeight: 1,
       homeRoomNarrowest: 1.8,
       homeWetRoomNarrowest: 0.6,
+      // WRT-123: the least a room is inside that an edit makes without a warning.
+      roomLeastSide: 0.5,
       // ARE-118: the floor kept clear of bays in front of a doorway.
       bayDoorwayDepth: 1,
       // CMD-125: the clear height kept between a ramp and the floors round it.

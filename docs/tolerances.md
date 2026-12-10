@@ -377,6 +377,7 @@ is not asked whether it was typed in feet.
 | `homeRoomNarrowest` | limit | 1.8 m | Grid's own size, not a code figure: a bedroom, living room or dining room of a home whose widest circle is narrower is asked about (ARE-72) |
 | `homeWetRoomSmallest` | limit | 0.8 m² | Grid's own size, not a code figure: a kitchen, bathroom or toilet of a home with less net floor is asked about (ARE-72) |
 | `homeWetRoomNarrowest` | limit | 0.6 m | Grid's own size, not a code figure: a kitchen, bathroom or toilet of a home whose widest circle is narrower is asked about (ARE-72) |
+| `roomLeastSide` | limit | 0.5 m | Grid's own size, not a code figure: the least a room is inside, across either way, that an edit makes without a warning; a narrower one is made as asked and warned `edit/room-narrow` (WRT-123) |
 | `typicalHeightLowest` | limit | 1.8 m | The units question: the typical wall height of a building, from this… |
 | `typicalHeightHighest` | limit | 6 m (30 in a hall) | …to this |
 | `typicalThicknessLowest` | limit | 0.08 m | The typical wall thickness that agrees with a unit, from this… |
@@ -400,6 +401,12 @@ is not asked whether it was typed in feet.
 | `markReach` | limit | 0.3 m | How near a line, an arrow or a note the person draws on the preview must come to a wall, a door, a window, an opening or an item for the mark to be about it (CMD-133) |
 | `askStep` | limit | 0.1 m | The step a move the person asks for by dragging a part in the preview is rounded to; a drag that rounds to nothing asks for nothing (CMD-134) |
 | `ceilingBoard` | limit | 0.02 m | How thick a ceiling is drawn, in a section and in the IFC: a thin board over the room, its underside at the ceiling's height; the plan states no ceiling build-up (SHT-54) |
+| `stripReach` | limit | 0.02 m | How far the side of a slab, a roof or a parapet may lie from an outside wall's face and still be the wall's surface: that stretch is drawn in the wall's material, so the wall's colour runs unbroken (MOD-1). |
+| `stripNear` | limit | 0.15 m | How far a side may lie from an outside wall's face and still be named as a near miss in the left-out lines: it keeps its own colour, because it is not flush with the wall (MOD-1). |
+| `stripLeast` | limit | 0.001 m | The shortest stretch of a slab's, roof's or parapet's side worth drawing as part of a wall: a shorter one is left as it is (MOD-1). |
+| `ringReach` | limit | 0.6 m | How far the end of one outside wall may lie from the start of the next and still be one run round the building, so the texture goes on from the first wall to the second (MOD-1). |
+| `stripAlign` | limit | 0.999 ratio | How nearly parallel the side of a slab, a roof or a parapet must run to an outside wall to be on its face (MOD-1). |
+| `stripMatch` | limit | 0.00001 m | How far a drawn strip's end may lie from the edge of the solid it was cut from and still cover that edge, where the solid's side is left out for the strip (MOD-1). |
 | `describeGroupLeast` | limit | 4 count | The fewest parts alike (doors, windows, columns) that a description says as one group, "60 doors 3 m wide", and not one by one (CMD-95) |
 | `describeCentreEven` | tolerance | 0.02 m | How far the gaps between the centres of a group of parts may differ and the group still be described as evenly spaced (CMD-95) |
 | `noLength` | arithmetic | 1e-9 m | A length, a height or a distance along a line below this is none: rounding noise |
