@@ -126,6 +126,7 @@ if (moved.ok) plan = moved.file                            // the plan after the
 | `drawPlan(plan, options)` | `grid_view`: the picture's `bytes`, SVG unless `format: 'png'`, `kind: 'plan'` unless named |
 | `planSheet(plan, options)` | `grid_sheet`: the PDF's `bytes`; `sheetFile` gives the tool's answer as it is |
 | `diffPlans(earlier, later, options)` | `grid_diff`, the later plan against the earlier one kept as its start marker |
+| `clientChanges(before, after, options)` | `grid_diff` with `client: true`: the client's `changes.pdf` of what changed between the two plans, as the file's `bytes` and `name` (CMD-148) |
 | `comparePlans([a, b, ...], options)` | `grid_compare`: the first plan against each of the others |
 | `planMap`, `copyPlan`, `startFitOut`, `markStart`, `markSeen`, `reviewNotes`, `writeBrief` | `grid_map`, `grid_copy_plan`, `grid_start_fit_out`, `grid_mark_start`, `grid_mark_seen`, `grid_review_notes`, `grid_write_brief`: what they write is in `written` |
 | `writeRooms`, `setStages`, `writeWords`, `undoChange`, `restoreVersion` | `grid_write_rooms`, `grid_set_stages`, `grid_words`, `grid_undo`, `grid_restore` |

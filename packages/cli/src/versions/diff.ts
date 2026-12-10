@@ -20,11 +20,12 @@ import { loadPlan, loadPlanText, type LoadedPlan } from '../command/plan'
 import { roomsAsTheyStood } from '../edit/phases'
 import { seenBefore, seenMadeNew, seenNewData, seenNewLines } from '../edit/seen'
 import type { MadeNew } from '../seen/marks'
-import { GitUnread, lastCommitted } from './git'
+import { GitUnread, lastCommitted, planTags } from './git'
 import { DEFAULT_MARKER, findMarker, GIT_VERSION, MarkerRefused, PHASE_VERSION, readMarkers } from './markers'
 import { fieldChanges, fieldChangesOfTexts, type FieldChange } from './fields'
 import { readHistory, type HistoryEntry } from './history'
-import { FIRST_VERSION, isDateName, LAST_VERSION, PREVIOUS_VERSION, momentOf, namedVersion, type NamedVersion } from './named'
+import { FIRST_VERSION, isDateName, LAST_VERSION, PREVIOUS_VERSION, VersionRefused, momentOf, namedVersion, planIssues, type NamedVersion } from './named'
+import { revisionLetter } from '../sheet/reviewPages'
 import { readBrief, type Brief } from '../brief/brief'
 import { storeysLines } from '../command/storeysRaised'
 import { briefChangeData, briefChangeText, briefOfText, compareBriefs, lessCount, type BriefChangeLine } from './briefs'
@@ -152,6 +153,64 @@ function versionTime(version: EarlierVersion, entries: readonly HistoryEntry[]):
   return null
 }
 
+/**
+ * CMD-148: an issue of the plan as a version: a tag on a commit that holds the plan, by its name
+ * (`rev-A`) or its letter (`A`), as the construction set letters them (`planIssues`). Null when
+ * the plan has no such issue, or no repository Grid reads.
+ */
+function issueVersion(project: Project, planFile: string, name: string): NamedVersion | null {
+  const { from, issues } = planIssues(project, planFile)
+  if (from !== 'tags') return null
+  const byName = issues.findIndex((issue) => issue.name === name)
+  const byLetter = /^[A-Za-z]{1,3}$/.test(name) ? issues.findIndex((_, i) => revisionLetter(i) === name.toUpperCase()) : -1
+  const found = issues[byName >= 0 ? byName : byLetter]
+  if (found === undefined) return null
+  let tagged: ReturnType<typeof planTags>
+  try {
+    tagged = planTags(project, planFile)
+  } catch {
+    return null
+  }
+  const tag = tagged.tags.find((one) => one.name === found.name)
+  return tag === undefined ? null : { kind: 'git', ref: found.name, commit: tag.commit, branch: null, text: found.text }
+}
+
+/** The version a name gives: a marker, git, a revision or a date as `namedVersion` reads it, else CMD-148: an issue by its name or letter. */
+function versionNamed(project: Project, planFile: string, name: string): NamedVersion {
+  try {
+    return namedVersion(project, planFile, name)
+  } catch (error) {
+    if (!(error instanceof VersionRefused)) throw error
+    const issue = issueVersion(project, planFile, name)
+    if (issue === null) throw error
+    return issue
+  }
+}
+
+/**
+ * CMD-148: what `grid diff --client` compares with when it is not told: the latest issue whose
+ * plan differs from the plan now, by its name; undefined when the plan has none, and the usual
+ * start marker or last commit is compared with.
+ */
+export function clientSince(project: Project, planFile: string): string | undefined {
+  const { from, issues } = planIssues(project, planFile)
+  if (from !== 'tags') return undefined
+  let now: string
+  try {
+    now = JSON.stringify(JSON.parse(project.readText(planFile).text))
+  } catch {
+    return undefined
+  }
+  const same = (text: string): boolean => {
+    try {
+      return JSON.stringify(JSON.parse(text)) === now
+    } catch {
+      return false
+    }
+  }
+  return issues.findLast((issue) => !same(issue.text))?.name
+}
+
 /** The plan file against the version `since` names: a marker, `git`, or the default; CMD-44: up to `to`. */
 export function diffSince(project: Project, planFile: string, since: string | undefined, rooms?: readonly string[], to?: string, against?: string): PlanDiffRun {
   if (against !== undefined) return diffAgainst(project, planFile, against, since, rooms, to)
@@ -161,7 +220,7 @@ export function diffSince(project: Project, planFile: string, since: string | un
   if (to === undefined) later = loadPlan(project, planFile)
   else {
     if (to === PHASE_VERSION) throw new MarkerRefused(historySay('tool.history.toPhase'))
-    const named = namedVersion(project, planFile, to)
+    const named = versionNamed(project, planFile, to)
     toVersion = versionOf(named)
     const shown = versionName(toVersion, planFile)
     later = named.kind === 'now' ? loadPlan(project, planFile) : loadPlanText(project, shown, named.text, shown)
@@ -176,7 +235,7 @@ export function diffSince(project: Project, planFile: string, since: string | un
   let earlierBrief: BriefOf
   if (since === undefined) ({ text, version, brief: earlierBrief } = defaultVersion(project, planFile))
   else {
-    const named = namedVersion(project, planFile, since)
+    const named = versionNamed(project, planFile, since)
     text = named.text
     version = versionOf(named)
     earlierBrief = briefOfVersion(named, planFile)
