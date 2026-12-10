@@ -592,6 +592,20 @@
  *   template; a field the plan states wins over both. The settings change no geometry and no
  *   figure. One that cannot be read is read as unstated. Optional and never defaulted: a plan
  *   with none reads exactly as before (version 1).
+ *
+ * C48 · Accepted design choices (QAR-23)
+ *   A plan MAY list, in `accepted`, the design findings its person keeps on purpose: each the
+ *   `code` of the finding, `where` it is (the id of the room, floor, wall or opening it names, or
+ *   an edge of the plot's boundary as `edge:<number>` or `edge:<way it faces>`) and the `reason`,
+ *   in the person's words. `grid ci` reports a design finding that matches one as accepted, with
+ *   its reason, and it does not fail: a set-back kept short (`plan/setback-short`), a building over
+ *   its boundary (`plan/over-boundary`), a room or floor reached by choice from no entrance
+ *   (`room/no-route-out`, `room/no-door`, `floor/no-exit`, `floor/no-stair`). A contradiction
+ *   (a chain that does not add up, an open wall junction, an opening past its wall) is never a
+ *   choice: listed, it still fails, and `grid ci` says it cannot be accepted. An entry is a note
+ *   about the plan: it changes no geometry, no drawing and no figure, and one matching no finding
+ *   accepts nothing. An entry that cannot be read is left out on its own. Optional and never
+ *   defaulted: a plan with none reads exactly as before (version 1).
  */
 import { z } from 'zod'
 import { SheetSettingsSchema } from './sheet'
@@ -4470,6 +4484,19 @@ export const PaletteSchema = z.object({
   }, { message: `A palette colours 1 to ${PALETTE_VALUES_MOST} values` }),
 })
 
+/** QAR-23 (C48): how a finding's code is written, as the result contract lists it: `plan/setback-short`. */
+export const ACCEPTED_CODE = /^[a-z]+\/[a-z0-9-]+$/
+
+/**
+ * QAR-23 (C48): a design finding the plan's person keeps on purpose: its code, where it is (an
+ * id the finding names, or a boundary edge as `edge:2` or `edge:north`) and why, in their words.
+ */
+export const AcceptedChoiceSchema = z.object({
+  code: text('id').pipe(z.string().regex(ACCEPTED_CODE, { message: 'is not a finding\'s code: write it as grid ci gives it, such as plan/setback-short' })),
+  where: text('id').pipe(z.string().refine((where) => where.trim().length > 0, { message: 'is blank: name the room, floor, wall, opening or boundary edge the finding is about' })),
+  reason: text('name').pipe(z.string().refine((reason) => reason.trim().length > 0, { message: 'is blank: say why the choice is kept' })),
+})
+
 /** The plan's fields, as an object. Read a plan with `FloorPlanSchema`, which also applies `withFloorHeights`. */
 export const FloorPlanFieldsSchema = z.object({
   version: z.literal('1').default('1'),
@@ -4608,6 +4635,10 @@ export const FloorPlanFieldsSchema = z.object({
   // SHT-66 (C47): the construction set's settings (`SheetSettingsSchema`). Optional and never
   // defaulted (version 1). One that cannot be read is read as unstated.
   sheets: SheetSettingsSchema.optional().catch(undefined),
+  // QAR-23 (C48): the design findings kept on purpose (`AcceptedChoiceSchema`), which `grid ci`
+  // reports as accepted. Optional and never defaulted (version 1). An entry that cannot be read is
+  // left out on its own (MSG-20).
+  accepted: parts(AcceptedChoiceSchema, 'accepted choices').optional(),
   written: z
     .object({
       from: z.literal('rooms'),

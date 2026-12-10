@@ -5,10 +5,14 @@
 import type { CiCheck } from '../context'
 import { areasCheck } from './areas'
 import { briefRoomsCheck } from './briefRooms'
+import { chainsCheck } from './chains'
 import { closedCheck } from './closed'
 import { itemsCheck } from './items'
+import { junctionsCheck } from './junctions'
 import { openingsFitCheck } from './openingsFit'
+import { reachCheck } from './reach'
 import { schedulesCheck } from './schedules'
+import { setbacksCheck } from './setbacks'
 import { sheetListCheck } from './sheetList'
 import { takeoffCheck } from './takeoff'
 
@@ -21,4 +25,9 @@ export const CI_CHECKS: readonly CiCheck[] = [
   itemsCheck,
   briefRoomsCheck,
   sheetListCheck,
+  // QAR-23: the geometry that contradicts itself, and the design the plan may accept (C48).
+  setbacksCheck,
+  chainsCheck,
+  junctionsCheck,
+  reachCheck,
 ]
