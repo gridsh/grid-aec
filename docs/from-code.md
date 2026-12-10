@@ -99,7 +99,7 @@ answer, word for word and field for field, and no file is read or written. The c
 the same tool (`grid find --json`, `grid edit merge --json`) prints the same data, less
 `gridVersion`.
 
-```js
+```text
 const doors = await findInPlan(plan, { kind: ['door'] })  // grid_find's arguments, less plan
 if (doors.ok) console.log(doors.data.ids)                  // grid_find's structuredContent
 const moved = await stretchPlan(plan, { side: 'east', by: 0.3 })
