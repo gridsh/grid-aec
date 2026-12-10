@@ -1,0 +1,308 @@
+{
+  "version": "1",
+  "units": "m",
+  "walls": [
+    {
+      "id": "ext-south",
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        9.1,
+        0
+      ],
+      "thickness": 0.3,
+      "height": 2.7,
+      "kind": "exterior"
+    },
+    {
+      "id": "w-hall-west",
+      "start": [
+        4.4,
+        0
+      ],
+      "end": [
+        4.4,
+        6.2
+      ],
+      "thickness": 0.1,
+      "height": 2.7,
+      "kind": "interior"
+    },
+    {
+      "id": "w-kitchen-living",
+      "start": [
+        0,
+        3.8
+      ],
+      "end": [
+        4.4,
+        3.8
+      ],
+      "thickness": 0.1,
+      "height": 2.7,
+      "kind": "interior"
+    },
+    {
+      "id": "w-bed-north",
+      "start": [
+        5.7,
+        3.8
+      ],
+      "end": [
+        9.1,
+        3.8
+      ],
+      "thickness": 0.1,
+      "height": 2.7,
+      "kind": "interior"
+    },
+    {
+      "id": "ext-west",
+      "start": [
+        0,
+        6.2
+      ],
+      "end": [
+        0,
+        0
+      ],
+      "thickness": 0.3,
+      "height": 2.7,
+      "kind": "exterior"
+    },
+    {
+      "id": "ext-north",
+      "start": [
+        9.1,
+        6.2
+      ],
+      "end": [
+        0,
+        6.2
+      ],
+      "thickness": 0.3,
+      "height": 2.7,
+      "kind": "exterior"
+    },
+    {
+      "id": "w-hall-east",
+      "start": [
+        5.7,
+        0
+      ],
+      "end": [
+        5.7,
+        6.2
+      ],
+      "thickness": 0.1,
+      "height": 2.7,
+      "kind": "interior"
+    },
+    {
+      "id": "ext-east",
+      "start": [
+        9.1,
+        0
+      ],
+      "end": [
+        9.1,
+        6.2
+      ],
+      "thickness": 0.3,
+      "height": 2.7,
+      "kind": "exterior"
+    },
+    {
+      "id": "w-bath-store",
+      "start": [
+        7.8,
+        3.8
+      ],
+      "end": [
+        7.8,
+        6.2
+      ],
+      "thickness": 0.1,
+      "height": 2.7,
+      "kind": "interior"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "living",
+      "name": "Living room",
+      "boundary": [
+        "ext-south",
+        "w-hall-west",
+        "w-kitchen-living",
+        "ext-west"
+      ],
+      "use": "living"
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "boundary": [
+        "w-kitchen-living",
+        "w-hall-west",
+        "ext-north",
+        "ext-west"
+      ],
+      "use": "kitchen"
+    },
+    {
+      "id": "hall",
+      "name": "Hall",
+      "boundary": [
+        "ext-south",
+        "w-hall-east",
+        "ext-north",
+        "w-hall-west"
+      ],
+      "use": "corridor"
+    },
+    {
+      "id": "bed",
+      "name": "Bedroom",
+      "boundary": [
+        "ext-south",
+        "ext-east",
+        "w-bed-north",
+        "w-hall-east"
+      ],
+      "use": "bedroom"
+    },
+    {
+      "id": "bath",
+      "name": "Bathroom",
+      "boundary": [
+        "w-bed-north",
+        "w-bath-store",
+        "ext-north",
+        "w-hall-east"
+      ],
+      "use": "bathroom"
+    },
+    {
+      "id": "store",
+      "name": "Store",
+      "boundary": [
+        "w-bed-north",
+        "ext-east",
+        "ext-north",
+        "w-bath-store"
+      ],
+      "use": "storage"
+    }
+  ],
+  "openings": [
+    {
+      "id": "front",
+      "wall": "ext-north",
+      "type": "door",
+      "offset": 3.6,
+      "width": 0.9,
+      "sill": 0,
+      "height": 2.1,
+      "hinge": "end",
+      "swing": "left"
+    },
+    {
+      "id": "d-living",
+      "wall": "w-hall-west",
+      "type": "door",
+      "offset": 0.55,
+      "width": 0.8,
+      "sill": 0,
+      "height": 2.1,
+      "hinge": "start",
+      "swing": "left"
+    },
+    {
+      "id": "d-bed",
+      "wall": "w-hall-east",
+      "type": "door",
+      "offset": 0.55,
+      "width": 0.8,
+      "sill": 0,
+      "height": 2.1,
+      "hinge": "start",
+      "swing": "right"
+    },
+    {
+      "id": "d-bath",
+      "wall": "w-hall-east",
+      "type": "door",
+      "offset": 5.05,
+      "width": 0.7,
+      "sill": 0,
+      "height": 2.1,
+      "hinge": "end",
+      "swing": "right"
+    },
+    {
+      "id": "d-store",
+      "wall": "w-bed-north",
+      "type": "door",
+      "offset": 2.35,
+      "width": 0.7,
+      "sill": 0,
+      "height": 2.1,
+      "hinge": "end",
+      "swing": "left"
+    },
+    {
+      "id": "pass",
+      "wall": "w-kitchen-living",
+      "type": "opening",
+      "offset": 0.75,
+      "width": 2.4,
+      "sill": 0,
+      "height": 2.1
+    },
+    {
+      "id": "w-living",
+      "wall": "ext-south",
+      "type": "window",
+      "offset": 0.95,
+      "width": 2.4,
+      "sill": 0.4,
+      "height": 1.9
+    },
+    {
+      "id": "w-bed",
+      "wall": "ext-south",
+      "type": "window",
+      "offset": 6.55,
+      "width": 1.6,
+      "sill": 0.9,
+      "height": 1.4
+    },
+    {
+      "id": "w-kitchen",
+      "wall": "ext-north",
+      "type": "window",
+      "offset": 6.35,
+      "width": 1.4,
+      "sill": 1,
+      "height": 1
+    }
+  ],
+  "name": "One-bedroom flat",
+  "written": {
+    "from": "rooms",
+    "revision": "c4fd3071dd356b9b",
+    "boundaries": {
+      "living": "f5948d12",
+      "kitchen": "b3857b14",
+      "hall": "10a9b6e7",
+      "bed": "8c186439",
+      "bath": "76e7be09",
+      "store": "3f0d634d"
+    },
+    "text": "# A one-bedroom flat for the sample brief one-bed-flat: the hall runs north to south between\n# the living room and kitchen on the west and the bedroom and bathroom on the east.\nplan \"One-bedroom flat\"\nwalls outside 0.3 inside 0.1 height 2.7\nwindows sill 0.9 height 1.4\n\nroom living  \"Living room\" living   4.2 x 3.6  at 0.15,0.15\nroom kitchen \"Kitchen\"     kitchen  4.2 x 2.2  north of living\nroom hall    \"Hall\"        corridor 1.2 x *    east of living until kitchen\nroom bed     \"Bedroom\"     bedroom  3.2 x 3.6  east of hall\nroom bath    \"Bathroom\"    bathroom 2.0 x 2.2  north of bed\nroom store   \"Store\"       storage  1.1 x 2.2  east of bath\n\ndoor front      in hall north, centred, 0.9 wide, opens in, hinged west\ndoor d-living   between hall and living, 0.4 from south, 0.8 wide, opens into living, hinged south\ndoor d-bed      between hall and bed, 0.4 from south, 0.8 wide, opens into bed, hinged south\ndoor d-bath     between hall and bath, 0.3 from north, 0.7 wide, opens into bath, hinged north\ndoor d-store    between bed and store, centred, 0.7 wide, opens into store, hinged east\nopening pass    between kitchen and living, 0.6 from west, 2.4 wide\nwindow w-living in living south, 0.8 from west, 2.4 wide, sill 0.4, height 1.9\nwindow w-bed    in bed south, 0.8 from west, 1.6 wide\nwindow w-kitchen in kitchen north, 1.2 from west, 1.4 wide, sill 1.0, height 1.0\n",
+    "gridVersion": "0.1.1"
+  }
+}

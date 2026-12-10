@@ -1,0 +1,18 @@
+{
+  "version": "1",
+  "rooms": [
+    { "use": "bedroom", "count": 1, "level": "must", "source": "given", "quote": "one bedroom with room for a queen bed" },
+    { "use": "bathroom", "count": 1, "level": "must", "source": "given", "quote": "a bathroom she can get into with the walker" },
+    { "name": "Kitchen and living", "level": "must", "source": "given", "quote": "a kitchen and living area in one room where she can see the garden" }
+  ],
+  "footprint": { "area": 41.8, "level": "should", "source": "given", "quote": "around 450 square feet on one floor" },
+  "figures": {
+    "heading": "The person's own figures: theirs, not from any code or standard.",
+    "door_width": { "value": 0.81, "level": "must", "source": "given", "quote": "doors of at least 32 inches" },
+    "step": { "value": 0, "level": "must", "source": "given", "quote": "No steps at the doors, please" },
+    "storeys": { "value": 1, "level": "must", "source": "given", "quote": "on one floor" }
+  },
+  "open": [
+    { "quote": "A small porch at the front would be lovely", "about": "how deep the porch is, and whether it is roofed" }
+  ]
+}
