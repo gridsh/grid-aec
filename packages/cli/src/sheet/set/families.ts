@@ -31,7 +31,7 @@ export const SET_FAMILIES: readonly SetSlot[] = [
   { name: 'services', prefix: 'A', series: 1, family: () => import('./services').then((m) => m.servicesFamily) },
   { name: 'elevations', prefix: 'A', series: 2, family: () => import('./elevations').then((m) => m.elevationsFamily) },
   { name: 'sections', prefix: 'A', series: 3, family: () => import('./sections').then((m) => m.sectionsFamily) },
-  { name: 'interior-elevations', prefix: 'A', series: 4, family: null },
+  { name: 'interior-elevations', prefix: 'A', series: 4, family: () => import('./interiors').then((m) => m.interiorsFamily) },
   { name: 'wall-types', prefix: 'A', series: 5, family: null },
   { name: 'details', prefix: 'A', series: 5, family: null },
   { name: 'structure', prefix: 'S', series: 1, family: () => import('./structure').then((m) => m.structureFamily) },

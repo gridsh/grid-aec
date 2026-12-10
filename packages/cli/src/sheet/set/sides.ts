@@ -74,6 +74,12 @@ function placed(item: SideItem, scale: number, x: number, y: number, cell: { wid
   ]
 }
 
+/** SHT-72: whether every item fits one sheet of that title together at the scale. */
+export function fitOneSheet(context: SetContext, title: string, items: readonly SideItem[], scale: number): boolean {
+  const area = areaOf(context.paper, context.block(title, scaleText(scale)))
+  return items.length > 0 && gridOf(items.map((item) => sizeAt(item, scale)), area) !== null
+}
+
 /** The family's sheets: every item on one sheet at the largest scale tried that fits them all, else one a sheet. */
 export function sidePages(context: SetContext, family: string, title: string, items: readonly SideItem[], scales: readonly number[]): SetPage[] {
   if (items.length === 0) return []

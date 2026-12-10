@@ -3,8 +3,8 @@
  * listed once with the two rooms it joins. Sizes are the hole in the wall: the plan holds no
  * frame, leaf or clear width.
  */
-import { compareIds, openingBlockedUp, openingTypeOf, partHeight, partWidth, phaseReading, planForFloor, roomNumbers, sideSeenFrom, statedKind, tolerance } from '@ongrid/floorplan/geometry'
-import { factText, type DoorType, type Facts, type FloorPlan, type Opening, type OpeningKind, type Phase, type WindowType } from '@ongrid/floorplan/types/floorplan'
+import { compareIds, roomFinishes, roomHasNoSkirting, openingBlockedUp, openingTypeOf, partHeight, partWidth, phaseReading, planForFloor, roomNumbers, sideSeenFrom, statedKind, tolerance } from '@ongrid/floorplan/geometry'
+import { factText, FINISH_SURFACES, type Room, type DoorType, type Facts, type FloorPlan, type Opening, type OpeningKind, type Phase, type WindowType } from '@ongrid/floorplan/types/floorplan'
 import { DEFAULT_LANGUAGE, english, readLanguage, say, said, type Said } from '@ongrid/floorplan/messages'
 import { planFacts, type FloorFacts, type OpeningFacts, type PlanFacts } from '../describe/facts'
 import { AREA_RULES, FLAT_RULE, notCounted, planAreas, type RoomNotCounted } from './areas'
@@ -132,6 +132,20 @@ export interface RoomScheduleRow {
    * against the outside (`to` null, `name` "outside"), longest first.
    */
   readonly frontage?: readonly RoomScheduleFrontage[]
+  /**
+   * SHT-72, only on a plan where a room states a floor, walls, ceiling or skirting finish (C24):
+   * the room's own four, by the person's names; null where it states none, and a skirting of
+   * false where it states it has none.
+   */
+  readonly finishes?: RoomScheduleFinishes
+}
+
+/** SHT-72: a room's four finishes in the room schedule, as the plan states them. */
+export interface RoomScheduleFinishes {
+  readonly floor: string | null
+  readonly walls: string | null
+  readonly ceiling: string | null
+  readonly skirting: string | false | null
 }
 
 /** One neighbour in a room's frontage (ARE-111): a room, or the outside when `to` is null. */
@@ -253,6 +267,8 @@ export function roomSchedule(survey: Survey, options: { floors?: readonly string
   // CNT-57: on a plan where a room states its room type or tenure, each row gives its own.
   const listsTypes = survey.plan.rooms.some((r) => r.roomType !== undefined)
   const listsTenures = survey.plan.rooms.some((r) => r.tenure !== undefined)
+  // SHT-72: on a plan where a room states one of its four finishes, each row gives its own.
+  const listsFinishes = survey.plan.rooms.some((r) => FINISH_SURFACES.some((surface) => r.finishes?.[surface] !== undefined))
   const rows: RoomScheduleRow[] = []
   const floors: RoomScheduleTotal[] = []
   for (const floor of order) {
@@ -289,6 +305,7 @@ export function roomSchedule(survey: Survey, options: { floors?: readonly string
         ...(listsFlats ? { flat: flatOf.get(room.id) ?? null } : {}),
         ...(listsTypes ? { roomType: own.get(id)?.roomType ?? null } : {}),
         ...(listsTenures ? { tenure: own.get(id)?.tenure ?? null } : {}),
+        ...(listsFinishes ? { finishes: scheduleFinishes(own.get(id)) } : {}),
         ...(zones.length === 0 ? {} : { zones }),
         ...(why === null ? {} : { notCounted: { why, ...(room.countedWith === undefined ? {} : { with: room.countedWith }) } }),
         ...(options.frontage === true ? { frontage: frontageOf(survey, room.id) } : {}),
@@ -302,6 +319,12 @@ export function roomSchedule(survey: Survey, options: { floors?: readonly string
     total: { floor: null, floorName: null, rooms: rows.filter((row) => row.notCounted === undefined).length, area: areas.net, state: areas.states.net },
     rules: [ROOM_SCHEDULE_RULE, AREA_RULES.net, HEIGHT_RULE, ...(options.frontage === true ? [FRONTAGE_RULE] : [])],
   }
+}
+
+/** SHT-72: a room's four finishes as it states them: null for one it does not state. */
+function scheduleFinishes(room: Pick<Room, 'finishes'> | undefined): RoomScheduleFinishes {
+  const named = roomFinishes(room ?? {})
+  return { floor: named.floor, walls: named.walls, ceiling: named.ceiling, skirting: room !== undefined && roomHasNoSkirting(room) ? false : named.skirting }
 }
 
 /** ARE-111: a room's frontage with its neighbours' names; the outside is named `outside`. */
@@ -647,6 +670,8 @@ export function roomScheduleCsv(schedule: RoomSchedule, display?: Pick<Display, 
   const stated = schedule.rows.some((r) => r.roomNumber !== null)
   // ARE-111: a frontage column only when it was asked for.
   const frontage = schedule.rows.some((r) => r.frontage !== undefined)
+  // SHT-72: the four finishes only on a plan where a room states one.
+  const finishes = schedule.rows.some((r) => r.finishes !== undefined)
   const rows: Cell[][] = schedule.rows.map((r, i) => {
     const n = i + 1
     const area = numberCell(name, n, 'area', r.area, r.state === 'not-looked-at')
@@ -659,14 +684,15 @@ export function roomScheduleCsv(schedule: RoomSchedule, display?: Pick<Display, 
       ...(tenures ? [r.tenure ?? null] : []),
       ...(left ? [r.notCounted?.why ?? null] : []),
       ...(frontage ? [(r.frontage ?? []).map((f) => `${f.name} ${Math.round(csvLengths(display, [f.length])[0]! * 1000) / 1000}`).join('; ')] : []),
+      ...(finishes ? [r.finishes?.floor ?? null, r.finishes?.walls ?? null, r.finishes?.ceiling ?? null, r.finishes?.skirting === false ? 'none' : (r.finishes?.skirting ?? null)] : []),
       ...factCells(r.properties, columns),
     ]
   })
   const totals = [...schedule.floors, schedule.total].map((t): Cell[] => {
     const area = numberCell(name, rows.length + 1, 'total area', t.area, false)!
-    return [null, ...(stated ? [null] : []), '', t.floor === null ? 'Total, all floors' : `Total, ${t.floorName}`, null, area, sqFt(area), null, t.floorName ?? 'all', t.state.state, ...(flats ? [null] : []), ...(types ? [null] : []), ...(tenures ? [null] : []), ...(left ? [null] : []), ...(frontage ? [null] : []), ...columns.map(() => null)]
+    return [null, ...(stated ? [null] : []), '', t.floor === null ? 'Total, all floors' : `Total, ${t.floorName}`, null, area, sqFt(area), null, t.floorName ?? 'all', t.state.state, ...(flats ? [null] : []), ...(types ? [null] : []), ...(tenures ? [null] : []), ...(left ? [null] : []), ...(frontage ? [null] : []), ...(finishes ? [null, null, null, null] : []), ...columns.map(() => null)]
   })
-  return csv(['number', ...(stated ? ['count'] : []), 'room id', 'name', 'use', 'area m2', 'area sq ft', `height ${csvLengthUnit(display)}`, 'floor', 'state', ...(flats ? ['flat'] : []), ...(types ? ['room type'] : []), ...(tenures ? ['tenure'] : []), ...(left ? ['not in totals'] : []), ...(frontage ? [`frontage ${csvLengthUnit(display)}`] : []), ...columns], [...rows, ...totals])
+  return csv(['number', ...(stated ? ['count'] : []), 'room id', 'name', 'use', 'area m2', 'area sq ft', `height ${csvLengthUnit(display)}`, 'floor', 'state', ...(flats ? ['flat'] : []), ...(types ? ['room type'] : []), ...(tenures ? ['tenure'] : []), ...(left ? ['not in totals'] : []), ...(frontage ? [`frontage ${csvLengthUnit(display)}`] : []), ...(finishes ? ['floor finish', 'wall finish', 'ceiling finish', 'skirting'] : []), ...columns], [...rows, ...totals])
 }
 
 /** The opening schedule as CSV: one row per opening, each listed once. */

@@ -20,7 +20,7 @@ const GLYPH = 10
 const GAP = 10
 const n = (value: number): string => String(Math.round(value * 1000) / 1000)
 
-type SetSymbol = 'section' | 'north' | 'door' | 'window' | 'room' | 'scaleBar'
+type SetSymbol = 'section' | 'interior' | 'north' | 'door' | 'window' | 'room' | 'scaleBar'
 
 /** A symbol as the set draws it, in a `GLYPH`-millimetre box from (`x`, `y`). */
 function glyph(symbol: SetSymbol, x: number, y: number): SvgNode[] {
@@ -34,6 +34,13 @@ function glyph(symbol: SetSymbol, x: number, y: number): SvgNode[] {
         el('circle', { cx: n(cx - 1), cy: n(cy), r: 3, fill: SET_PAPER, ...stroke }),
         el('path', { d: `M${n(cx + 2)},${n(cy - 2)}L${n(cx + 4.5)},${n(cy)}L${n(cx + 2)},${n(cy + 2)}Z`, fill: SET_INK }),
         textNode(cx - 1, cy + 0.9, TABLE_TEXT, 'A', { 'text-anchor': 'middle', 'font-weight': 600 }),
+      ]
+    case 'interior':
+      // SHT-72: a disc with an arrow at each wall drawn, each with its view's number.
+      return [
+        ...[[0, -1], [1, 0], [0, 1], [-1, 0]].map(([dx, dy]) => el('path', { d: `M${n(cx + dx! * 3.4)},${n(cy + dy! * 3.4)}L${n(cx + dx! * 1.2 - dy! * 1.2)},${n(cy + dy! * 1.2 + dx! * 1.2)}L${n(cx + dx! * 1.2 + dy! * 1.2)},${n(cy + dy! * 1.2 - dx! * 1.2)}Z`, fill: SET_INK })),
+        el('circle', { cx: n(cx), cy: n(cy), r: 1.5, fill: SET_PAPER, ...stroke }),
+        textNode(cx, cy - 3.9, TABLE_TEXT * 0.7, '1', { 'text-anchor': 'middle', 'font-weight': 600 }),
       ]
     case 'north':
       return [
@@ -50,7 +57,7 @@ function glyph(symbol: SetSymbol, x: number, y: number): SvgNode[] {
 }
 
 /** The symbols the set's sheets use, in the order the key lists them. */
-function symbolsUsed(context: SetContext): SetSymbol[] {
+function symbolsUsed(context: SetContext, others: readonly SetPage[]): SetSymbol[] {
   const { plan } = context.loaded
   const floors = planFloors(plan)
   const north = context.settings.north && floors.length > 0 && buildFloorPlan(planForFloor(withPatterns(plan), floors[0]!.id)).north !== null
@@ -58,6 +65,7 @@ function symbolsUsed(context: SetContext): SetSymbol[] {
   const windows = plan.openings.some((o) => o.type === 'window')
   return [
     ...(sheetSectionLines(plan).length > 0 ? ['section' as const] : []),
+    ...(others.some((page) => page.family === 'interior-elevations') ? ['interior' as const] : []),
     ...(north ? ['north' as const] : []),
     ...(doors ? ['door' as const] : []),
     ...(windows ? ['window' as const] : []),
@@ -72,7 +80,7 @@ function keyNodes(context: SetContext, others: readonly SetPage[], x: number, y:
   const { plan } = context.loaded
   const out: SvgNode[] = [textNode(x, y + HEADING, HEADING, s('sheet.set.symbols'), { 'font-weight': 600 })]
   let top = y + lead(HEADING) + 2
-  for (const symbol of symbolsUsed(context)) {
+  for (const symbol of symbolsUsed(context, others)) {
     out.push(...glyph(symbol, x, top))
     const lines = wrap(context.measure, s(`sheet.set.symbol.${symbol}` as MessageKey), TABLE_TEXT, width - GLYPH - 3)
     lines.forEach((line, i) => out.push(textNode(x + GLYPH + 3, top + GLYPH / 2 + 0.9 + i * lead(TABLE_TEXT), TABLE_TEXT, line)))

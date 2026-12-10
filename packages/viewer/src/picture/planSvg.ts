@@ -128,7 +128,8 @@ export interface PictureOptions {
    * LVL-9: the marks for the plan's other drawings: `section`, a section's cut line with the way it
    * looks; `elevations`, a mark outside each main side looking at the building; `levels`, each
    * room's floor level; ARE-15's `schedule`, each room's and opening's mark in the schedules, by
-   * id. None by default.
+   * id; SHT-72's `interiors`, a mark in each room whose walls are drawn in interior elevation.
+   * None by default.
    */
   readonly marks?: DrawingMarksAsked
   /**
@@ -416,7 +417,7 @@ function marksOf(plan: FloorPlan, floor: string, drawing: PlanDrawing, around: B
   // VEW-117: the ground at each outside door, unless the picture says otherwise, on a plan of more than one floor.
   const doorLevels = given?.doorLevels ?? titlesNameLevels(plan)
   const asked = given === undefined ? (doorLevels ? { doorLevels } : undefined) : { ...given, doorLevels }
-  if (asked === undefined || (asked.section == null && (asked.sections ?? []).length === 0 && asked.elevations !== true && asked.levels !== true && asked.schedule == null && asked.access == null && asked.setOut !== true)) {
+  if (asked === undefined || (asked.section == null && (asked.sections ?? []).length === 0 && asked.elevations !== true && asked.levels !== true && asked.schedule == null && asked.access == null && asked.setOut !== true && (asked.interiors ?? []).length === 0)) {
     if (asked !== undefined && asked.doorLevels === true) {
       const doors = drawingMarks(plan, floor, drawing, around, asked)
       return (doors.doorLevels ?? []).length > 0 ? doors : null

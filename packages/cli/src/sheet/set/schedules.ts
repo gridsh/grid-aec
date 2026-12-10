@@ -2,7 +2,9 @@
  * SHT-66: the schedules of the construction set, from the same rows as `grid_schedule`: the door
  * and window schedule (each opening by the mark the plans give it, its type, size, sill and the
  * rooms either side) and the room schedule (each room by its number on the plans, its name, use,
- * floor, net area and height). Every figure in the set's display units; no id of the plan's.
+ * floor, net area and height, and SHT-72's floor, walls, ceiling and skirting finishes beside them
+ * on a plan where a room states one, a dash where a room states none). Every figure in the set's
+ * display units; no id of the plan's.
  * A schedule longer than a sheet goes on over the next.
  */
 import { planFloors } from '@ongrid/floorplan/geometry'
@@ -83,6 +85,9 @@ function schedules(context: SetContext): SetPage[] {
     const rooms = roomSchedule(survey)
     if (rooms.rows.length > 0) {
       const area = areaWords(display)
+      // SHT-72: the room's own finishes, by the person's names, on a plan where a room states one.
+      const finishes = rooms.rows.some((r) => r.finishes !== undefined)
+      const named = (finish: string | false | null | undefined): string => (finish === false ? s('sheet.set.finish.none') : finish == null ? s('sheet.set.finish.notStated') : finish)
       const columns: SetColumn[] = [
         { heading: s('sheet.set.col.number'), share: 1 },
         { heading: s('sheet.set.col.name'), share: 3.5 },
@@ -90,6 +95,7 @@ function schedules(context: SetContext): SetPage[] {
         ...(several ? [{ heading: s('sheet.set.col.floor'), share: 2.2 }] : []),
         { heading: s('sheet.set.col.area', { unit: area.unit }), share: 1.6, align: 'end' as const },
         { heading: s('sheet.set.col.height'), share: 1.6, align: 'end' as const },
+        ...(finishes ? (['floorFinish', 'wallFinish', 'ceilingFinish', 'skirting'] as const).map((column) => ({ heading: s(`sheet.set.col.${column}`), share: 2.4 })) : []),
       ]
       const rows: SetRow[] = rooms.rows.map((r) => ({
         cells: [
@@ -99,9 +105,10 @@ function schedules(context: SetContext): SetPage[] {
           ...(several ? [r.floorName] : []),
           r.area === null ? s('sheet.set.notKnown') : area.figure(r.area),
           r.height === null ? s('sheet.set.notKnown') : length(r.height, 'height'),
+          ...(finishes ? [named(r.finishes?.floor), named(r.finishes?.walls), named(r.finishes?.ceiling), named(r.finishes?.skirting)] : []),
         ],
       }))
-      rows.push({ total: true, cells: [s('sheet.set.total'), s('sheet.set.total.rooms', { count: rooms.total.rooms }), '', ...(several ? [''] : []), area.figure(rooms.total.area), ''] })
+      rows.push({ total: true, cells: [s('sheet.set.total'), s('sheet.set.total.rooms', { count: rooms.total.rooms }), '', ...(several ? [''] : []), area.figure(rooms.total.area), '', ...(finishes ? ['', '', '', ''] : [])] })
       tabled(s('sheet.set.schedule.rooms'), columns, rows)
     }
   }
