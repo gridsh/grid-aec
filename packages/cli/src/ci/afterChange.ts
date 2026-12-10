@@ -19,7 +19,7 @@ const keyOf = (f: CiFinding): string => `${f.code}\u0000${f.where.join('\u0000')
 /** The plan in a text, or null when Grid cannot read it. */
 function planOf(project: Project, file: string, text: string): FloorPlan | null {
   try {
-    return loadPlanText(project, file, text, file).plan
+    return loadPlanText(project, file, text, project.resolve(file)).plan
   } catch {
     return null
   }

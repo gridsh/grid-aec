@@ -8135,7 +8135,7 @@ export const en = {
   'ci.hook.written': 'Wrote {file}: each commit now runs grid ci on the plan files it holds, and stops when one fails.',
   'ci.hook.rewritten': 'Wrote {file} again: Grid\'s own hook, now running this Grid.',
   'ci.hook.foreign': '{file} is a pre-commit hook of its own, and Grid leaves it as it is. To run grid ci from it, add this line to it: {line}',
-  'ci.hook.noGit': 'There is no .git folder in {folder}: run grid ci --install-hook in the folder at the top of the repository.',
+  'ci.hook.noGit': 'There is no .git folder in the project folder: run grid ci --install-hook in the folder at the top of the repository, or name it with --project.',
   'ci.hook.gitFile': '{file} is a file, not a folder: the repository keeps its hooks elsewhere, where Grid does not write. To run grid ci at each commit, add this line to its pre-commit hook: {line}',
   'ci.hook.alone': '--install-hook writes the hook and checks nothing: give it with --project at most.',
   'ci.option.installHook': 'Write a git pre-commit hook in the project\'s .git folder that runs grid ci on the plan files each commit holds and stops the commit when one fails. A hook of the repository\'s own is left as it is.',

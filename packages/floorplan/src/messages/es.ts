@@ -8069,7 +8069,7 @@ export const es: Messages = {
   'ci.hook.written': 'Escrito {file}: cada commit ejecuta ahora grid ci sobre los planos que lleva, y se detiene si uno falla.',
   'ci.hook.rewritten': 'Escrito de nuevo {file}: el gancho propio de Grid, ahora con este Grid.',
   'ci.hook.foreign': '{file} es un gancho pre-commit propio, y Grid lo deja como está. Para ejecutar grid ci desde él, añádele esta línea: {line}',
-  'ci.hook.noGit': 'No hay carpeta .git en {folder}: ejecuta grid ci --install-hook en la carpeta raíz del repositorio.',
+  'ci.hook.noGit': 'No hay carpeta .git en la carpeta del proyecto: ejecuta grid ci --install-hook en la carpeta raíz del repositorio, o nómbrala con --project.',
   'ci.hook.gitFile': '{file} es un archivo, no una carpeta: el repositorio guarda sus ganchos en otro lugar, donde Grid no escribe. Para ejecutar grid ci en cada commit, añade esta línea a su gancho pre-commit: {line}',
   'ci.hook.alone': '--install-hook escribe el gancho y no comprueba nada: dalo con --project como mucho.',
   'ci.option.installHook': 'Escribe en la carpeta .git del proyecto un gancho pre-commit de git que ejecuta grid ci sobre los planos de cada commit y lo detiene si uno falla. Un gancho propio del repositorio se deja como está.',

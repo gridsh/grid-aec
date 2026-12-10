@@ -54,7 +54,7 @@ export function hookText(command: string = gridCommand()): string {
 
 /** Writes the hook in the project's `.git` folder; the line to print says what was written. */
 export function installHook(project: Project, command: string = gridCommand()): string {
-  if (!project.exists('.git')) throw new HookRefused(words('ci.hook.noGit', { folder: name(project.shown(project.resolve('.'))) }))
+  if (!project.exists('.git')) throw new HookRefused(words('ci.hook.noGit'))
   if (project.folderNames('.git').length === 0) throw new HookRefused(words('ci.hook.gitFile', { file: name('.git'), line: hookLine(command) }))
   const text = hookText(command)
   const there = project.readTextIfThere(HOOK_FILE)

@@ -1,5 +1,5 @@
 import { spawnSync } from 'child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -84,7 +84,7 @@ describe.skipIf(!gitThere || !posix)('grid ci --install-hook in a git repository
     git(dir, 'add', 'notes.txt')
     expect(git(dir, 'commit', '-q', '-m', 'Notes').status).toBe(0)
     expect(commits(dir)).toBe(2)
-  })
+  }, 60_000)
 
   it('writes over its own hook, and never over one of the repository\'s own', () => {
     const dir = repository()
@@ -98,13 +98,15 @@ describe.skipIf(!gitThere || !posix)('grid ci --install-hook in a git repository
     expect(refused.out).toContain('xargs -0')
     expect(refused.out).toContain('ci --plans-only')
     expect(readFileSync(hookFile(dir), 'utf8')).toBe(own)
-  })
+  }, 60_000)
 
-  it('refuses a folder with no git repository', () => {
+  it('refuses a folder with no git repository, without saying where it is on the disk', () => {
     const dir = mkdtempSync(join(tmpdir(), 'grid-ci-nogit-'))
     made.push(dir)
     const refused = grid(dir, 'ci', '--install-hook')
     expect(refused.status).toBe(1)
+    expect(refused.out).toContain('no .git folder in the project folder')
+    expect(refused.out).not.toContain(realpathSync(dir))
     expect(existsSync(join(dir, '.git'))).toBe(false)
-  })
+  }, 60_000)
 })

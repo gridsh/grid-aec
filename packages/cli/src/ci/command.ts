@@ -9,7 +9,7 @@ import { joined, name } from '@ongrid/floorplan/messages'
 import { gridFileKind, holdsAPlan } from '../command/planFile'
 import { PLAN_FILE_MAX_BYTES } from '../command/planText'
 import { UsageError, type OptionSpecs, type ParsedArgs } from '../command/options'
-import type { Project } from '../fs/projectFiles'
+import { PathRefused, type Project } from '../fs/projectFiles'
 import { words } from './finding'
 import { installHook } from './hook'
 import { ciLastLine } from './run'
@@ -26,13 +26,17 @@ export interface CiAnswer {
   readonly data: Readonly<Record<string, unknown>>
 }
 
-/** Whether a file of the project holds a plan, by its name and what it holds; a file not there holds none. */
+/**
+ * Whether a file of the project holds a plan, by its name and what it holds; a file not there, or
+ * not JSON, holds none. A path outside the project is refused, as every command refuses it.
+ */
 function holdsPlan(project: Project, file: string): boolean {
   if (gridFileKind(file) !== null) return false
   let raw: unknown
   try {
     raw = JSON.parse(project.readText(file, PLAN_FILE_MAX_BYTES).text)
-  } catch {
+  } catch (error) {
+    if (error instanceof PathRefused) throw error
     return false
   }
   return typeof raw === 'object' && raw !== null && !Array.isArray(raw) && holdsAPlan(raw as Record<string, unknown>)
