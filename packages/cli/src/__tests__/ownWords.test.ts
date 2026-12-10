@@ -33,7 +33,11 @@ const WHY = {
 const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-73: the library's refusals of what a program passes it, read by the program's author.
   'packages/cli/src/api/change.ts': [1, 'developer'],
+  // CMD-147: the library's refusals of a call made in code: no tool, a plan given twice, a path outside the folder in memory.
+  'packages/cli/src/api/engine.ts': [2, 'developer'],
+  'packages/cli/src/api/files.ts': [3, 'developer'],
   'packages/cli/src/api/index.ts': [4, 'developer'],
+  'packages/cli/src/api/memoryProject.ts': [11, 'developer'],
   'packages/cli/src/api/read.ts': [3, 'developer'],
   'packages/cli/src/apps/cadApps.ts': [1, 'developer'],
   'packages/cli/src/brief/answer.ts': [2, 'notYet'],

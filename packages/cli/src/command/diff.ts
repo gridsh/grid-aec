@@ -22,6 +22,9 @@ import { briefForMarker } from '../versions/briefs'
 import { floorOption, loadPlan } from './plan'
 import { againstData, againstPicture, compareAgainst, withinRefusal } from '../versions/againstFile'
 import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
+import { roundedData } from '../mcp/figures'
+import { REVISION_DATA_NAME } from '../mcp/revisions'
+import { readRevision } from '../edit/revision'
 import { gitDiffText, gitUnmergedText, textconvText } from '../versions/gitDriver'
 
 export const DIFF_OPTIONS: OptionSpecs = {
@@ -121,7 +124,9 @@ export async function runDiff(project: Project, planFile: string, request: DiffR
       floor = view.floor
     }
   }
-  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify({ label: GENERAL_GUIDANCE_LABEL, ...data }, null, 2)}\n`, png, floor }
+  // CMD-147: its figures written as grid_diff's data writes them (CMD-22), with the plan's revision.
+  const revision = readRevision(project, planFile)?.revision
+  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify(roundedData({ label: GENERAL_GUIDANCE_LABEL, ...data, ...(revision === undefined ? {} : { [REVISION_DATA_NAME]: revision }) }), null, 2)}\n`, png, floor }
 }
 
 /**

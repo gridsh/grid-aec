@@ -33,6 +33,16 @@ function typeCheck(source: string): { status: number | null; out: string } {
   return { status: result.status, out: `${result.stdout}${result.stderr}` }
 }
 
+/** Every function the library exports, by name. */
+const LIBRARY_FUNCTIONS = [
+  'addExtension', 'addOpening', 'addRamp', 'addRoom', 'addStair', 'addStorey', 'annotatePlan', 'callTool', 'changeNeighbour', 'changeOpening', 'changeRooms', 'changeSite', 'changeStair', 'changeType', 'changeWall', 'checkPlan', 'ciPlan', 'comparePlans', 'compileRooms', 'copyPlan',
+  'countPlan', 'describePlan', 'diffDrawing', 'diffPlans', 'drawFlow', 'drawPlan', 'exportFile', 'exportPlan', 'fillRoom', 'findInPlan', 'fitOnSite', 'furnishRooms', 'groupFlat', 'laySeats', 'linkParts', 'markAccessible', 'markSeen', 'markSource', 'markStart', 'markZone',
+  'measurePlan', 'mergeRooms', 'mirrorPlan', 'moveItem', 'moveParts', 'moveRoomSide', 'phaseFrom', 'placeBays', 'placeBuilding', 'placeFromLibrary', 'placeItem', 'placeModules', 'placeTrace', 'planAreas', 'planFields', 'planJsonSchema', 'planLots', 'planMap', 'planMarks', 'planSchedule',
+  'planSheet', 'planSizes', 'planStages', 'planTakeoff', 'planToSvg', 'planViewer', 'problemReport', 'readBack', 'readPlan', 'rebuildWall', 'recordTaped', 'removeBuilding', 'removeItem', 'renameId', 'renameRoom', 'respaceRow', 'restoreVersion', 'reviewNotes', 'revisionChanges', 'saveView',
+  'setBuildUps', 'setBuilding', 'setColours', 'setDatums', 'setDoorState', 'setFacts', 'setFields', 'setFinishes', 'setLevels', 'setLots', 'setPartyWall', 'setPhase', 'setPlan', 'setSite', 'setStages', 'settingOut', 'shapeOutline', 'sheetFile', 'splitRoom', 'squareScan',
+  'startFitOut', 'startHomes', 'startWorks', 'stretchPlan', 'sweepRooms', 'tidyPlan', 'undoChange', 'viewPlan', 'wallTags', 'wallTakeoff', 'writeBrief', 'writeBuilding', 'writeRooms', 'writeSizes', 'writeWords', 'zoneLines',
+]
+
 const USE = `import { checkPlan, compileRooms, mergeRooms, planAreas, type FloorPlan, type GridResult } from 'grid-aec'
 const written = compileRooms('room living "Living room" living 4.4 x 4.2')
 if (written.ok) {
@@ -61,8 +71,25 @@ describe('the built library', () => {
     const lines = result.stdout.trim().split('\n')
     expect(lines).toHaveLength(1)
     const said = JSON.parse(lines[0]!) as { names: string[]; ok: boolean; rooms: number; svg: boolean }
-    expect(said.names).toEqual(['addOpening', 'addRoom', 'changeOpening', 'checkPlan', 'ciPlan', 'compileRooms', 'mergeRooms', 'moveParts', 'moveRoomSide', 'placeItem', 'planAreas', 'planJsonSchema', 'planToSvg', 'planViewer', 'readPlan', 'renameRoom', 'revisionChanges', 'setFields', 'settingOut', 'splitRoom', 'wallTags', 'wallTakeoff'])
+    // CMD-147: every tool that reads or changes a plan has its function too.
+    expect(said.names).toEqual(LIBRARY_FUNCTIONS)
     expect(said).toMatchObject({ ok: true, rooms: 1, svg: true })
+  }, 60_000)
+
+  it('runs a tool in memory from the built file, its tool server loaded on the first call', () => {
+    const program = [
+      "import { compileRooms, describePlan, setPlan } from 'grid-aec'",
+      "const written = compileRooms('room living \"Living room\" living 4.4 x 4.2')",
+      "const described = await describePlan(written.file, { length: 'line' })",
+      "const named = await setPlan(written.file, { name: 'Studio' })",
+      "console.log(JSON.stringify({ line: described.ok && described.text, name: named.ok && named.file.name }))",
+    ].join('\n')
+    const result = spawnSync(process.execPath, ['--input-type=module', '--eval', program], { cwd: folder, encoding: 'utf8', timeout: 60_000 })
+    expect(result.stderr).toBe('')
+    expect(result.status).toBe(0)
+    const said = JSON.parse(result.stdout.trim()) as { line: string; name: string }
+    expect(said.line).toMatch(/^PLAN 1 floor, 1 room, 18\.48 m2 inside/)
+    expect(said.name).toBe('Studio')
   }, 60_000)
 
   it('is typed by its own .d.ts, with nothing else installed', () => {
@@ -97,6 +124,6 @@ if (written.ok) {
     expect(run.status).toBe(0)
     const start = page.indexOf('\n## Importing Grid in Node\n')
     const section = page.slice(start, page.indexOf('\n## ', start + 4))
-    for (const name of ['addOpening', 'addRoom', 'changeOpening', 'checkPlan', 'compileRooms', 'mergeRooms', 'moveParts', 'moveRoomSide', 'planAreas', 'planJsonSchema', 'planToSvg', 'planViewer', 'readPlan', 'renameRoom', 'setFields', 'settingOut', 'splitRoom', 'wallTags']) expect(section).toContain(`\`${name}`)
+    for (const name of LIBRARY_FUNCTIONS) expect(section, name).toContain(`\`${name}`)
   }, 120_000)
 })

@@ -19,7 +19,7 @@ import { keptDerived, LAYOUT_SHAPES, LayoutRefused, readOutline, type LayoutShap
 import { doorsThatChangedRooms } from '@ongrid/floorplan/geometry/rules/doors'
 import { inspectPlan } from '@ongrid/rules'
 import { REDACT_WHATS } from '../export/redact'
-import { ALL_FLOORS, approximatedText, checkExportRequest, GRID_EXPORT_FORMATS, isGridExportFormat, dxfProfileLine, emptyFloorsText, exportFile, exportFloorId, ExportWriteFailed, exportsIntoProject, floorsText, leftOutText, sheetsText, writeMaterialsBeside, type ExportDone } from '../command/export'
+import { ALL_FLOORS, approximatedText, checkExportRequest, GRID_EXPORT_FORMATS, isGridExportFormat, dxfProfileLine, emptyFloorsText, exportFloorId, ExportWriteFailed, exportsIntoProject, exportToOut, floorsText, leftOutText, sheetsText, type ExportDone } from '../command/export'
 import { DXF_PROFILE_FILE, DxfProfileRefused } from '../export/dxfProfile'
 import { checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
 import { IFC_SCHEMAS } from '@ongrid/floorplan/geometry/export/ifcFile'
@@ -272,15 +272,16 @@ const exportTool: GridTool = {
       else {
         // VEW-72: out, as grid export --out writes it.
         const loaded = loadedFor(loadPlan(project, plan), state)
-        const made = exportFile(project, loaded, plan, format, request)
-        let written: string
-        try {
-          written = project.writeFile(out, made.data)
-        } catch (error) {
-          if (error instanceof PathRefused) throw error
-          throw new ExportWriteFailed(`Can't write ${quoted(out)}: ${(error as NodeJS.ErrnoException).code === 'ENOENT' ? 'its folder does not exist' : 'it cannot be written there'}. Nothing was written.`)
-        }
-        files = [{ loaded, written, leftOut: made.leftOut, approximated: made.approximated, dxfProfile: made.dxfProfile, floors: made.floors, floorsLeftOut: made.floorsLeftOut, sheets: made.sheets, materials: writeMaterialsBeside(project, written, made), ...(made.redacted === undefined ? {} : { redacted: made.redacted }) }]
+        files = [
+          exportToOut(project, loaded, plan, format, request, (data) => {
+            try {
+              return project.writeFile(out, data)
+            } catch (error) {
+              if (error instanceof PathRefused) throw error
+              throw new ExportWriteFailed(`Can't write ${quoted(out)}: ${(error as NodeJS.ErrnoException).code === 'ENOENT' ? 'its folder does not exist' : 'it cannot be written there'}. Nothing was written.`)
+            }
+          }),
+        ]
       }
       const each = floor === ALL_FLOORS && files.length > 1
       const opening = state === undefined ? null : stateLine(readPlan(context, plan).loaded.plan, state, ENGLISH_SPEAKER)

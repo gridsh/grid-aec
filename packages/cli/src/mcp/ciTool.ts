@@ -5,6 +5,7 @@
  */
 import { ciLines, findingData, runCi } from '../ci/run'
 import { ciSetOfFile } from '../ci/read'
+import { withConstruction } from '../ci/construction'
 import { BOOLEAN, listSchema, NULLABLE_STRING, NUMBER, objectSchema, PLAN_ARG, readPlan, STRING, type GridTool } from './toolkit'
 
 export const CI_TOOL_NAME = 'grid_ci'
@@ -42,9 +43,10 @@ export const ciTool: GridTool = {
     brief: { ...NULLABLE_STRING, description: 'The brief file read beside the plan, relative to the project; null when there is none.' },
     sheets: { ...NULLABLE_STRING, description: 'The firm\'s file whose sheet list (sheets.list) the set was held to, relative to the project; null when it lists none.' },
   }),
-  run(args, context) {
+  async run(args, context) {
     const { loaded, project, file } = readPlan(context, args['plan'])
-    const set = ciSetOfFile(project, file, loaded.plan)
+    // QAR-24: with the construction set built in memory, for the sheet checks.
+    const set = await withConstruction(ciSetOfFile(project, file, loaded.plan), project, file, loaded)
     const result = runCi(set)
     return {
       text: ciLines(result).join('\n'),
