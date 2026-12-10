@@ -56,7 +56,6 @@ import { partyWallArea, toWallOutline, type PartyWallArea, type PartyWallRoom } 
 import { landscapeWalls } from './landscape'
 import { keptFor } from './kept'
 import { keptByContent } from './sameContent'
-import { outsideFaceFirst } from './placeMeasures'
 
 /**
  * The three measures, the floor by headroom band (LVL-6), outdoor space (CNT-7), a flat's area
@@ -154,17 +153,6 @@ export const MEASURES: Readonly<Record<Measure, MeasureRule>> = {
   },
 }
 
-/**
- * The gross measure Grid gives first, by the country the plan will be built in (ARE-8): the inside
- * face in the UK and most of Europe, the outside face for homes in the US. Elsewhere there is no
- * usual one, and both are given. This is the decision recorded on ARE-8, not a figure read from
- * any document; it names no standard.
- */
-const INSIDE_FACE: ReadonlySet<string> = new Set([
-  'GB', 'IE', 'FR', 'ES', 'PT', 'IT', 'NL', 'BE', 'LU', 'DK', 'SE', 'NO', 'FI',
-  'IS', 'PL', 'CZ', 'SK', 'HU', 'SI', 'HR', 'RO', 'BG', 'GR', 'CY', 'MT', 'EE', 'LV', 'LT',
-])
-const OUTSIDE_FACE: ReadonlySet<string> = new Set(['US'])
 
 
 /**
@@ -176,15 +164,6 @@ export function headroomMeasure(heights?: readonly number[]): MeasureRule {
   return { ...MEASURES.headroom, measures: english(said('areas.measure.headroom.asked', { heights: [...new Set(heights)].sort((a, b) => a - b).map((h) => `${h} m`).join(', ') })) }
 }
 
-/** The gross measure usual where the plan will be built, or null when Grid has none for that place. */
-export function usualGross(country: string | undefined): GrossMeasure | null {
-  const code = (country ?? '').trim().toUpperCase()
-  // ARE-116: Germany, Austria and Switzerland quote the outside face first (`placeMeasures.ts`).
-  if (outsideFaceFirst(code)) return 'grossExternal'
-  if (INSIDE_FACE.has(code)) return 'grossInternal'
-  if (OUTSIDE_FACE.has(code)) return 'grossExternal'
-  return null
-}
 
 /**
  * ARE-60: whether a room is heated or cooled, so in the living area under air: as it states, else
@@ -362,8 +341,12 @@ export interface ApartAreaFigure {
 export interface ReaderMeasure {
   /** The measures to give, in order. Both when none is usual or both were asked for. */
   readonly gross: readonly GrossMeasure[]
-  /** `asked`: the caller named it. `country`: usual where the plan will be built. `none`: no country, or none usual there. */
-  readonly chosen: 'asked' | 'country' | 'none'
+  /** `asked`: the caller named it. `none`: the caller named none, and both are given. */
+  readonly chosen: 'asked' | 'none'
+  /**
+   * COD-9: always null. Grid reads no country to choose a measure. The field stays only so the
+   * the per-country area methods still compile; they find nothing to read here.
+   */
   readonly country: string | null
   /** In a sentence. */
   readonly why: string
@@ -549,9 +532,7 @@ export interface AreaOptions {
   readonly outside?: ReadonlySet<string>
   /** Only these floors, in plan order. Every floor when not given. */
   readonly floors?: readonly string[]
-  /** Where the plan will be built, as a two-letter country code. */
-  readonly country?: string
-  /** The gross measure asked for. The usual one for `country` when not given. */
+  /** The gross measure asked for. Both, the inside face first, when not given. */
   readonly gross?: GrossMeasure | 'both'
   /** CNT-7: the share of each kind of outdoor space a rule the caller states counts. None when not given. */
   readonly outdoorWeights?: Readonly<Partial<Record<OutdoorKind, OutdoorWeight>>>
@@ -1126,28 +1107,18 @@ function stairStacks(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<stri
   return stacks
 }
 
+/** The places whose homes are measured to the outside face first: none now, for no place picks a measure (COD-9; the per-country area methods that call this find nothing to read). */
+export type OutsideFaceFirstPlace = 'DE' | 'AT' | 'CH'
+export function outsideFaceFirstPlace(_country: string | null | undefined): OutsideFaceFirstPlace | null {
+  void _country
+  return null
+}
+
 function readerMeasure(options: AreaOptions): ReaderMeasure {
-  const country = options.country === undefined || options.country.trim() === '' ? null : options.country.trim().toUpperCase()
-  const usual = usualGross(country ?? undefined)
-  // ARE-60: where homes are measured to the outside face, the area under air leads.
-  const placeFirst = outsideFaceFirst(country)
-  const underAirFirst = usual === 'grossExternal' && !placeFirst
-  if (options.gross === 'both') return { gross: placeFirst ? ['grossExternal', 'grossInternal'] : ['grossInternal', 'grossExternal'], chosen: 'asked', country, why: 'Both gross areas were asked for.', underAirFirst }
-  if (options.gross !== undefined) return { gross: [options.gross], chosen: 'asked', country, why: `${MEASURES[options.gross].name} was asked for.`, underAirFirst }
-  // ARE-116: both, the outside face first, so the inside face's shares stay in the answer.
-  if (placeFirst) return { gross: ['grossExternal', 'grossInternal'], chosen: 'country', country, why: english(said('areas.why.outsideFirst', { country: country ?? '' })), underAirFirst }
-  if (usual === 'grossInternal') return { gross: [usual], chosen: 'country', country, why: `For ${country} Grid gives the inside face of the outer walls first; gross external can be asked for.`, underAirFirst }
-  if (usual === 'grossExternal') return { gross: [usual], chosen: 'country', country, why: `For homes in ${country} Grid gives the outside face of the walls first; gross internal can be asked for.`, underAirFirst }
-  const usualWhere = 'the inside face is usual in the UK and most of Europe, the outside face for homes in the US'
-  return {
-    gross: ['grossInternal', 'grossExternal'],
-    chosen: 'none',
-    country,
-    underAirFirst,
-    why: country === null
-      ? `No country was given, so both gross areas are given: ${usualWhere}.`
-      : `Grid has no usual gross measure for ${country}, so both are given: ${usualWhere}.`,
-  }
+  // COD-9: no place picks a gross measure. The person asks for one, or for both; asked for none, both are given, the inside face first.
+  if (options.gross === 'both') return { gross: ['grossInternal', 'grossExternal'], chosen: 'asked', country: null, why: 'Both gross areas were asked for.', underAirFirst: false }
+  if (options.gross !== undefined) return { gross: [options.gross], chosen: 'asked', country: null, why: `${MEASURES[options.gross].name} was asked for.`, underAirFirst: false }
+  return { gross: ['grossInternal', 'grossExternal'], chosen: 'none', country: null, why: 'No gross measure was asked for, so both gross areas are given: the inside face of the outer walls and the outside face.', underAirFirst: false }
 }
 
 const total = (measure: Measure, floors: readonly FloorAreaFigures[], pick: (f: FloorAreaFigures) => number | null, whyOf: (f: FloorAreaFigures) => string | null = (f) => f.why): AreaFigure => {
@@ -1168,11 +1139,11 @@ const total = (measure: Measure, floors: readonly FloorAreaFigures[], pick: (f: 
  */
 export function planAreaFigures(stated: FloorPlan, given: AreaOptions = {}): PlanAreaFigures {
   // MSG-38: the figures every floor of a frozen plan gives for a plain asking (rooms listed apart
-  // and the country at most) are kept with it, and by its content, so a change works out its
+  // at most) are kept with it, and by its content, so a change works out its
   // plan's figures once and the next change reads the plan before it from what was kept.
-  const plain = Object.keys(given).every((key) => (key === 'outside' || key === 'country') && (given as Record<string, unknown>)[key] !== undefined)
+  const plain = Object.keys(given).every((key) => key === 'outside' && (given as Record<string, unknown>)[key] !== undefined)
   if (plain) {
-    const key = `areas ${JSON.stringify([given.country ?? null, [...(given.outside ?? [])].sort()])}`
+    const key = `areas ${JSON.stringify([...(given.outside ?? [])].sort())}`
     return keptFor(stated, key, () => keptByContent(stated, key, () => areaFigures(stated, given)))
   }
   return areaFigures(stated, given)

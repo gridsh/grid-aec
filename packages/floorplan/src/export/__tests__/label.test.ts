@@ -1,11 +1,9 @@
 /**
- * MSG-3: every export file carries the label "General guidance, not your local rules", in a
- * place its own format keeps it, one test per file type. A broken or empty plan's file carries
- * it too, since the label is about Grid's output, not about the plan.
+ * COD-9: no export file carries a fixed label. Each format is read for the words the label once
+ * used, so a label cannot come back into a header, a layer, a description or an extra.
  */
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan } from '../../types/floorplan'
-import { GENERAL_GUIDANCE_LABEL } from '../../geometry'
 import { parseGlb, samplePlan } from '../../geometry/export/__tests__/glb-reader'
 import { exportPlan, type ExportFormat } from '../planExport'
 
@@ -17,28 +15,29 @@ const text = (plan: FloorPlan, format: ExportFormat): string => bytes(plan, form
 describe.each([
   ['a plan', samplePlan()],
   ['an empty plan', EMPTY]
-])('the label in every export of %s', (_name, plan) => {
-  it('DXF: a text entity on the labels layer, with the label as its value', () => {
-    const lines = text(plan, 'dxf').split('\r\n')
-    const at = lines.indexOf(GENERAL_GUIDANCE_LABEL)
-    expect(at).toBeGreaterThan(0)
-    expect(lines[at - 1]).toBe('1')
-    const entity = lines.lastIndexOf('TEXT', at)
-    expect(lines.slice(entity, at)).toContain('GRID-LABELS')
+])('no label in any export of %s', (_name, plan) => {
+  it('DXF: no text on a labels layer and no guidance words', () => {
+    const dxf = text(plan, 'dxf')
+    expect(dxf).not.toContain('General guidance')
+    expect(dxf).not.toContain('GRID-LABELS')
   })
 
-  it('IFC: in the header, beside the view definition, and as the project description', () => {
+  it('IFC: the header and the project description hold no guidance words', () => {
     const ifc = text(plan, 'ifc')
-    expect(ifc).toMatch(/^FILE_DESCRIPTION\(\('ViewDefinition \[CoordinationView_V2\.0\]','General guidance, not your local rules'\),'2;1'\);$/m)
-    expect(ifc).toMatch(/^#\d+=IFCPROJECT\('[^']+',#\d+,'Label','General guidance, not your local rules',/m)
+    expect(ifc).not.toContain('General guidance')
+    expect(ifc).toMatch(/^FILE_DESCRIPTION\(\('ViewDefinition \[CoordinationView_V2\.0\]'\),'2;1'\);$/m)
+    expect(ifc).toMatch(/^#\d+=IFCPROJECT\('[^']+',#\d+,'Label',\$,/m)
   })
 
-  it('GLB: in asset.extras', () => {
+  it('GLB: asset.extras holds no label', () => {
     const glb = parseGlb(bytes(plan, 'glb') as Uint8Array)
-    expect((glb.json.asset as { extras?: { label?: string } }).extras?.label).toBe(GENERAL_GUIDANCE_LABEL)
+    expect((glb.json.asset as { extras?: { label?: string } }).extras?.label).toBeUndefined()
+    expect(JSON.stringify(glb.json)).not.toContain('General guidance')
   })
 
-  it('OBJ: as its first line, a comment', () => {
-    expect(text(plan, 'obj').split('\n')[0]).toBe(`# ${GENERAL_GUIDANCE_LABEL}`)
+  it('OBJ: no first-line comment of guidance words', () => {
+    const obj = text(plan, 'obj')
+    expect(obj).not.toContain('General guidance')
+    expect(obj.split('\n')[0]).not.toMatch(/^# General/)
   })
 })

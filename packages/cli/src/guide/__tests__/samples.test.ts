@@ -45,7 +45,7 @@ describe('the sample plans', () => {
 
       it('has every check look at more than none of its parts, and nothing to look at', () => {
         const result = inspectPlan(raw)
-        expect(result.coverage.length).toBeGreaterThanOrEqual(9)
+        expect(result.coverage.length).toBeGreaterThanOrEqual(7)
         expect(result.coverage.filter((check) => check.lookedAtCount === 0).map((check) => check.ruleId)).toEqual([])
         expect(result.lines.filter((line) => line.kind !== 'not-checked')).toEqual([])
       })

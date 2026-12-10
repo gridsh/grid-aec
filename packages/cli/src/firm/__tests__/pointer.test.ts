@@ -1,4 +1,4 @@
-/** MSG-50: the check with no place, and the brief with a figure the person gave, point to firm-standards.json. */
+/** MSG-50: the brief with a figure the person gave points to firm-standards.json; the check says nothing of a place (COD-9). */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openProject, type Project } from '../../fs/projectFiles'
 import { GRID_TOOLS } from '../../mcp/serveTools'
 import { runGrid } from '../../command/main'
-import { firmBriefLine, firmPlaceLine } from '../pointer'
+import { firmBriefLine } from '../pointer'
 import { briefText } from '../../brief/lines'
 
 const LOFT = readFileSync(resolve(__dirname, '../../../fixtures/tiny-loft.json'), 'utf8')
@@ -28,20 +28,17 @@ async function grid(args: string[]): Promise<string> {
   return out
 }
 
-describe('the check with no place', () => {
-  it('names firm-standards.json on the line after the place line, in grid check and grid_check', async () => {
-    const lines = (await grid(['check', 'loft.json'])).split('\n')
-    expect(lines[1]).toMatch(/^No place is stated/)
-    expect(lines[2]).toContain('firm-standards.json')
-    const tool = GRID_TOOLS.find((t) => t.name === 'grid_check')!
-    const answer = await tool.run({ plan: 'loft.json' }, { project })
-    expect(answer.text.split('\n')[2]).toContain('firm-standards.json')
-  })
-
-  it('says nothing of it when a place is stated', async () => {
-    expect(await grid(['check', 'placed.json'])).not.toContain('firm-standards.json')
-    expect(firmPlaceLine({ place: { country: 'US', name: 'United States', from: 'plan' } } as never)).toBeNull()
-    expect(firmPlaceLine({ place: null })).toContain('firm-standards.json')
+describe('the check', () => {
+  it('has no line about a place and no pointer to firm-standards.json, whether a place is stated or not', async () => {
+    for (const file of ['loft.json', 'placed.json']) {
+      const out = await grid(['check', file])
+      expect(out).not.toContain('firm-standards.json')
+      expect(out).not.toMatch(/No place is stated/)
+      const tool = GRID_TOOLS.find((t) => t.name === 'grid_check')!
+      const answer = await tool.run({ plan: file }, { project })
+      expect(answer.text).not.toContain('firm-standards.json')
+      expect(answer.text).not.toMatch(/No place is stated/)
+    }
   })
 })
 

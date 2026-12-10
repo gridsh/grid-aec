@@ -52,7 +52,7 @@ door d-kitchen between living and kitchen, centred, 0.9 wide, opens into kitchen
 `)
 if (!written.ok) throw new Error(`${written.error.code}: ${written.error.message}`)
 
-const check = checkPlan(written.file)            // grid_check's record: count, lines, label
+const check = checkPlan(written.file)            // grid_check's record: count, lines
 const areas = planAreas(written.file)            // grid_areas's figures, per floor and room
 const svg = planToSvg(written.file, { width: 800 })
 const merged = mergeRooms(written.file, { room: 'living', with: 'kitchen', use: 'living' })
@@ -200,8 +200,8 @@ the preview's tools are the ones that do not take it. An answer about a plan car
 `planRevision`. Pass it as `based_on` with a change, and the change is refused if the plan changed
 in between ([changes that come at once](tool-server.md#changes-that-come-at-once-the-plans-revision-and-based_on)).
 
-Every report is labelled "General guidance, not your local rules". A program that shows a
-report to a person keeps the label with it.
+A report gives what the checks found and what they did not look at, never a verdict. A
+program that shows a report to a person shows it as it is, without adding one.
 
 ## Python
 
@@ -268,7 +268,6 @@ window w-living in living west, centred, 1.8 wide, sill 0.6, height 1.5
 """
 tool("grid_write_rooms", rooms=ROOMS, plan="plan.json")
 check = tool("grid_check", plan="plan.json")
-print(check["label"])
 print("to look at:", check["count"])
 for line in check["lines"]:
     print(line["code"], "-", line["message"])
@@ -342,7 +341,6 @@ window w-living in living west, centred, 1.8 wide, sill 0.6, height 1.5
 `
 await tool('grid_write_rooms', { rooms, plan: 'plan.json' })
 const check = await tool('grid_check', { plan: 'plan.json' })
-console.log(check.label)
 console.log('to look at:', check.count)
 for (const line of check.lines) console.log(line.code, '-', line.message)
 const doors = await tool('grid_find', { plan: 'plan.json', kind: ['door'] })

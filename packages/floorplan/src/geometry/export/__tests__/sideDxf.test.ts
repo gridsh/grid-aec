@@ -22,7 +22,7 @@ describe('a section as a DXF (SHT-29)', () => {
 
   it('puts the cut, its fill, what is seen, the ground, the words and the chains on their own layers', () => {
     const layers = layersOf(made.data)
-    for (const category of ['cut', 'cut-fill', 'seen', 'ground', 'side-text', 'dimensions', 'label'] as const) expect(layers, category).toContain(pens[category].layer)
+    for (const category of ['cut', 'cut-fill', 'seen', 'ground', 'side-text', 'dimensions'] as const) expect(layers, category).toContain(pens[category].layer)
   })
 
   it('names each cut part\'s fill by its wall in the extended data', () => {
@@ -37,7 +37,7 @@ describe('a section as a DXF (SHT-29)', () => {
     expect(words.some((w) => w?.includes('Ground floor'))).toBe(true)
     expect(words.some((w) => w?.includes('First floor'))).toBe(true)
     expect(words).toContain('Section A')
-    expect(words).toContain('General guidance, not your local rules')
+    expect(words.some((w) => w?.includes('General guidance'))).toBe(false)
   })
 
   it('takes the largest standard scale it fits at on A3, or the one stated', () => {

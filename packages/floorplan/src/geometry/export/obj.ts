@@ -23,7 +23,6 @@ import type { Scene3D } from '../scene3d'
 import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, drawnPieces, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rampMesh, rakeMesh, shellPartMesh, stairMesh, stripMeshes, wallMesh } from './mesh'
 import { NO_SURFACES, floorMaterial, openingPartMaterial, wallMaterial, type PlanMaterial, type StoreySurfaces } from './surfaces'
 import type { Mesh } from './mesh'
-import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
 import { approximationLines, leftOutLines, leftOutSummary, type Approximations, type LeftOutPart } from './leftOut'
 import { english, said } from '../../messages/say'
 
@@ -36,7 +35,7 @@ export const OBJ_MATERIALS_FILE = 'grid.mtl'
  * (`planMaterials`), in their order. The same plan gives the same text every time.
  */
 export function toMtl(own: readonly Pick<PlanMaterial, 'name' | 'colour' | 'opacity'>[] = []): string {
-  const lines = [`# ${GENERAL_GUIDANCE_LABEL}`]
+  const lines = ['# Grid materials']
   for (const material of [...MESH_MATERIALS, ...own]) {
     const [r, g, b] = material.colour.map((c) => c.toFixed(3))
     lines.push('', `newmtl ${material.name}`, 'Ka 0.000 0.000 0.000', `Kd ${r} ${g} ${b}`, 'Ks 0.000 0.000 0.000', `d ${material.opacity.toFixed(3)}`, 'illum 1')
@@ -146,7 +145,7 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
 
 /** The header, and what the file leaves out and writes as pieces, as comments. VEW-125: the acoustic OBJ's too. */
 export function headerOf(options: ObjOptions, edges: readonly string[] = []): string[] {
-  const lines = [`# ${GENERAL_GUIDANCE_LABEL}`, '# Grid floor plan', '# Units: metres. X and Y are the plan, Z is up.', `mtllib ${OBJ_MATERIALS_FILE}`]
+  const lines = ['# Grid floor plan', '# Units: metres. X and Y are the plan, Z is up.', `mtllib ${OBJ_MATERIALS_FILE}`]
   // HND-6: what the file leaves out, as comments after the header. Only when something is.
   const leftOut = options.leftOut ?? []
   if (leftOut.length > 0) lines.push(...[leftOutSummary(leftOut), ...leftOutLines(leftOut)].map(objComment))

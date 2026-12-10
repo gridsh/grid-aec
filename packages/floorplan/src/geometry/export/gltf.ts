@@ -33,7 +33,6 @@ import type { Mesh } from './mesh'
 import type { SceneItem, Vec3 } from '../scene3d'
 import type { ItemLight } from '../lightKinds'
 import { edgeLines, stripMaterial, wallMaterialOf, type StoreyScene } from './obj'
-import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
 import { english, name, said } from '../../messages/say'
 import { approximationLines, leftOutLines, leftOutSummary, NO_APPROXIMATIONS, type Approximations, type LeftOutPart } from './leftOut'
 import type { GlbFacts, GlbPartFacts } from './glbFacts'
@@ -551,8 +550,7 @@ const movedBy = (origin: readonly [number, number] | undefined): readonly [numbe
  * application's own, which every reader keeps and none acts on. JSON escapes the ids.
  */
 function assetOf(leftOut: readonly LeftOutPart[], origin: readonly [number, number] | null, approximations: Approximations, holder: string = GLB_ORIGIN_NODE, north?: GlbNorth, placement?: Placement, edges: readonly string[] = []): object {
-  // MSG-3: the label travels in the file, where glTF keeps data of the file's own.
-  const extras: Record<string, unknown> = { label: GENERAL_GUIDANCE_LABEL }
+  const extras: Record<string, unknown> = {}
   // CNT-58: the plan's north and place, so a renderer can turn the model to the compass.
   if (north !== undefined) extras['gridNorth'] = north
   // VEW-97: a placed model says where its zero is and its scale; the offset note would no longer hold.

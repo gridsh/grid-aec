@@ -3,32 +3,21 @@
  * problems, the door sweeps, the findings and what was not checked, in one list with one count,
  * as text for a person or as JSON for a program.
  *
- * Every report starts with the label "General guidance, not your local rules". No line says a
- * plan complies, passes or is approved: no findings only means these checks found nothing.
+ * No line says a plan complies, passes or is approved: no findings only means these checks found
+ * nothing. Grid applies no figure from a building code (COD-9): the checks are about the drawing,
+ * and the firm's own figures are set against it from `firm-standards.json`.
  */
-import { firmPlaceLine } from '../firm/pointer'
 import { floorOf, LIMITS as PLAN_LIMITS, PLAN_LIMIT_KEYS, spokenIn, type FloorPlan, type Issue } from '@ongrid/floorplan/geometry'
 import {
-  buildingKindsSaid,
-  buildingTypeSaid,
   checkLocalRules,
-  FIGURE_CHECK_SUBJECTS,
-  FIGURE_RULES,
-  RULE_READ_FOR,
-  noPlaceSaid,
-  PlaceRefused,
-  requestedPlace,
+  FIRM_MEASURES,
   coverageOnFloor,
-  figureUsedSaid,
   holdsOnFloor,
   inspectPlan,
   isFirmLine,
   problemsIn,
   roomsLookedAt,
-  FIGURE_LIMIT_KEYS,
-  FIGURE_LIMITS,
   LINE_KINDS,
-  type AppliedFigure,
   type Cause,
   type CheckCoverage,
   type FirmInput,
@@ -38,7 +27,7 @@ import {
   type ResultLine,
   type RulesReport,
 } from '@ongrid/rules'
-import { en, english, joined, labelOfUse, name, said, type Language, type MessageKey, type Said, type Value } from '@ongrid/floorplan/messages'
+import { en, english, joined, labelOfUse, name, said, type Language, type MessageKey, type Said } from '@ongrid/floorplan/messages'
 import { ROOM_USES, type RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { floorOption } from './plan'
 import { inLanguage, reportLanguage, t, tv } from './words'
@@ -51,10 +40,6 @@ import { tapedTable } from '../taped/table'
 
 export const CHECK_OPTIONS: OptionSpecs = {
   '--floor': { takesValue: true, help: 'Only show what was found on this floor (a floor id from the plan).' },
-  '--country': {
-    takesValue: true,
-    help: 'Where the plan will be built, for this check, in place of the plan\'s site.country: a country\'s name or its two- or three-letter code, such as US, USA, United States or Spain.',
-  },
   '--json': { takesValue: false, help: 'Print the report as JSON.' },
   // CMD-48: what fails a build: exit 3 after the report.
   '--fail-on': { takesValue: true, help: 'Exit 3, after printing the report, when problems: there is a problem to act on; notes: there is a note not set aside as seen.' },
@@ -71,7 +56,6 @@ export const CHECK_OPTIONS: OptionSpecs = {
 
 export interface CheckRequest {
   readonly floor?: string
-  readonly country?: string
   readonly json: boolean
   /** MSG-11: the language the record and the report are written in; English when not given. Its messages must be loaded. */
   readonly language?: Language
@@ -80,8 +64,6 @@ export interface CheckRequest {
 }
 
 export interface CheckResult {
-  /** The label, in the report's language. */
-  readonly label: string
   /** MSG-11: the language the report is written in, and its decimal mark, when it is not English. */
   readonly language?: Language
   readonly decimal?: 'point' | 'comma'
@@ -192,10 +174,7 @@ export function markNote(project: Project, planFile: string, loaded: LoadedPlan,
     const text = removed === null ? t('report.mark.none', { number: ask.number, note }) : t('report.mark.off', { number: ask.number, file, note })
     return { text, number: ask.number, code: line.code, file, mark: removed, unmarked: removed !== null }
   }
-  // MSG-29: the country the check was given, so a change counts the note again with it.
-  const place = whole.report.place
-  const country = place !== null && place.from === 'request' ? { country: place.country } : {}
-  const { file, mark } = markSeen(project, planFile, loaded, line, { reason: ask.reason, by: ask.by, ...(ask.at ? { at: ask.at } : {}), ...country }, whole.result.lines)
+  const { file, mark } = markSeen(project, planFile, loaded, line, { reason: ask.reason, by: ask.by, ...(ask.at ? { at: ask.at } : {}) }, whole.result.lines)
   const parts = mark.parts.slice(0, 4).map(partText).join(', ')
   const when = mark.parts.length === 1 ? parts : mark.parts.length > 4 ? t('report.mark.oneOfMore', { parts, more: mark.parts.length - 4 }) : t('report.mark.oneOf', { parts })
   const text = t('report.mark.seen', { number: ask.number, by: seenByText(mark), file, note, when })
@@ -235,73 +214,12 @@ function floorsById(plan: FloorPlan): Map<string, string> {
   return floors
 }
 
-/**
- * COD-3: the place a caller named, as its two-letter code, or undefined when none was named. A
- * place not on Grid's list is refused, naming `argument` and never the text given (MSG-9).
- */
-export function countryOption(country: string | undefined, argument = '--country'): string | undefined {
-  try {
-    return requestedPlace(country, argument)?.country
-  } catch (error) {
-    if (error instanceof PlaceRefused) throw new UsageError(`${error.message}.`)
-    throw error
-  }
-}
-
-/**
- * What a request to check is told about where the place came from, for the report's first line:
- * from the command (`--country`), the tool (`the country argument`) or the sheet, by its words
- * (`report.place.request.*`, `report.place.give.*`; never "pass": MSG-3).
- */
-export type PlaceWords = 'command' | 'tool' | 'sheet'
-
-/**
- * COD-3: the report's first line after the label: the place the figure checks were for, from
- * Grid's list, where it came from and which figures were applied; or, with no place, that no
- * figure was applied and how many lines the US figures would have given.
- */
-export function placeText(report: Pick<RulesReport, 'place' | 'withoutPlace' | 'figures' | 'notChecked'>, words: PlaceWords = 'command'): string {
-  const { place } = report
-  if (place === null) return t('report.place.none', { noPlace: noPlaceSaid(), give: said(`report.place.give.${words}`) })
-  const from =
-    place.from === 'request'
-      ? said('report.place.from.request', { request: said(`report.place.request.${words}`) })
-      : said(place.from === 'plan' ? 'report.place.from.plan' : 'report.place.from.assumed')
-  const where = [...new Set(report.figures.flatMap((figure) => (figure.origin === 'baseline' ? [figure.jurisdiction] : [])))]
-  const lookedUp = report.figures.some((figure) => figure.origin === 'lookup')
-  const applied: Value[] = [...where.map((w) => said('report.place.appliedFrom', { where: w })), ...(lookedUp ? [said('report.place.lookedUp')] : [])]
-  // COD-2: the kind of building the figures were read for, by its word alone: the notes that used one give it in full.
-  const kinds = [...new Set(report.figures.map((figure) => figure.readFor))].map((kind) => said(`check.kindWord.${kind}`))
-  // CNT-5: the place has figures, and the kind of building the plan states is not one they were read for.
-  const notFor = report.notChecked.filter((n) => n.reason === 'not_for_building' && n.building !== undefined)
-  const readFor = [...new Set(FIGURE_RULES.flatMap((rule) => RULE_READ_FOR[rule.id]))].map((kind) => said(`check.kindWord.${kind}`))
-  const building =
-    notFor.length === 0
-      ? null
-      : notFor.some((n) => n.floor === '')
-        ? said('report.place.building.plan', { building: buildingTypeSaid(notFor.find((n) => n.floor === '')!.building!) })
-        : said('report.place.building.floors')
-  const figures =
-    applied.length > 0
-      ? said('report.place.figures', { applied: joined(applied, 'join.and'), kinds: joined(kinds, 'join.and') })
-      : place.country !== 'US'
-        ? said('report.place.noFigures')
-        : report.notChecked.some((n) => n.reason === 'kind_not_said')
-          ? said('report.place.kindNotSaid')
-          : building !== null
-          ? said('report.place.notForBuilding', { readFor: joined(readFor, 'join.and'), building })
-          : said('report.place.nothingToLook')
-  return t('report.place', { place: place.name, from, figures })
-}
-
-export function checkPlan(loaded: LoadedPlan, request: Omit<CheckRequest, 'json'>, argument = '--country'): CheckResult {
+export function checkPlan(loaded: LoadedPlan, request: Omit<CheckRequest, 'json'>): CheckResult {
   // MSG-22: the floor the plan names in no list, named in the language of the check.
   const plan = spokenIn(loaded.plan, request.language ?? loaded.plan.display?.language)
-  const country = countryOption(request.country, argument)
   const floor = floorOption(plan, request.floor)
-  const options = country === undefined ? {} : { country }
   // MSG-5: with what the reader left out, so the report holds back what the record holds back.
-  const full = checkLocalRules(plan, { ...options, leftOut: loaded.leftOut ?? [] })
+  const full = checkLocalRules(plan, { leftOut: loaded.leftOut ?? [] })
   // MSG-11: the language asked for, else the plan's, with the plan's decimal mark when it states one.
   const language = request.language ?? plan.display?.language
   const decimal = plan.display?.decimal
@@ -312,13 +230,12 @@ export function checkPlan(loaded: LoadedPlan, request: Omit<CheckRequest, 'json'
   // fit-out's base, which the record reads in as the command did. MSG-20: the trace image the
   // command could not follow in the project folder.
   const result = inspectPlan(loaded.text ?? plan, {
-    ...options,
     ...speech,
     ...(request.firm === undefined ? {} : { firm: request.firm }),
     ...(loaded.base === undefined ? {} : { base: loaded.base.plan }),
     ...(loaded.trace === undefined ? {} : { trace: loaded.trace }),
   })
-  const whole: CheckResult = { label: result.label, ...speech, issues: loaded.issues, report: full, result, rooms: roomsLookedAt(plan, result.coverage), numbers: result.lines.map((_, index) => index + 1) }
+  const whole: CheckResult = { ...speech, issues: loaded.issues, report: full, result, rooms: roomsLookedAt(plan, result.coverage), numbers: result.lines.map((_, index) => index + 1) }
   return floor === undefined ? whole : checkOnFloor(loaded, whole, floor)
 }
 
@@ -335,7 +252,7 @@ export function checkOnFloor(loaded: LoadedPlan, whole: CheckResult, floor: stri
   const result = resultOnFloor(whole.result, floor)
   const numbers = result.lines.map((line) => whole.numbers[whole.result.lines.indexOf(line)] ?? 0)
   const speech = whole.language === undefined ? {} : { language: whole.language, ...(whole.decimal === undefined ? {} : { decimal: whole.decimal }) }
-  return { label: whole.label, ...speech, floor, issues: floorIssues(loaded, floor), report, result, rooms: roomsLookedAt(loaded.plan, result.coverage, floor), numbers }
+  return { ...speech, floor, issues: floorIssues(loaded, floor), report, result, rooms: roomsLookedAt(loaded.plan, result.coverage, floor), numbers }
 }
 
 /**
@@ -393,7 +310,7 @@ export const kindWord = (kind: LineKind): string => t(`report.kind.${kind}`)
 
 /** How many lines of each kind, as "2 worth a look, 1 finding". */
 export function countsText(result: GridResult): string {
-  // COD-8: how many of the findings are the firm's own, so they are never read as a code's.
+  // COD-8: how many of the findings are the firm's own.
   const firm = result.lines.filter((line) => line.kind === 'finding' && isFirmLine(line)).length
   const firmWords = (kind: LineKind): string => (kind !== 'finding' || firm === 0 ? '' : firm === result.counts[kind] ? t('report.count.firm.all') : t('report.count.firm.some', { count: firm }))
   return LINE_KINDS.filter((kind) => result.counts[kind] > 0)
@@ -401,7 +318,7 @@ export function countsText(result: GridResult): string {
     .join(', ')
 }
 
-/** COD-8: the firm's lines' heading: whose figures they are, from which file, and that no place limits them. */
+/** COD-8: the firm's lines' heading: whose figures they are, and from which file. */
 export function firmHeadingText(firm: FirmUsed, notes: number): string {
   return t('report.firm.heading', { title: said('report.firm.title'), count: notes, file: name(firm.file), note: said('report.firm.note') })
 }
@@ -428,7 +345,7 @@ const useWord = (use: string, language: Language): string => (language === 'en' 
 export function firmStandardsText(firm: FirmUsed): string[] {
   const language = reportLanguage()
   return firm.standards.map((s) =>
-    t('report.firm.standard', {
+    t(FIRM_MEASURES[s.measure].bound === 'most' ? 'report.firm.standard.most' : 'report.firm.standard', {
       what: said(`line.part.firm.what.${s.measure}`),
       named: s.name === null ? '' : said('line.part.firm.named', { name: name(s.name) }),
       value: s.value,
@@ -474,9 +391,9 @@ export function ruleText(rule: { readonly id: string; readonly title: string; re
 
 /** MSG-11: the limits, in the report's language: the record keeps them by place, in the order of their keys. */
 export function limitsText(limits: readonly string[]): string[] {
-  const keys = [...PLAN_LIMIT_KEYS, ...FIGURE_LIMIT_KEYS]
+  const keys = [...PLAN_LIMIT_KEYS]
   return limits.map((limit) => {
-    const at = [...PLAN_LIMITS, ...FIGURE_LIMITS].indexOf(limit)
+    const at = [...PLAN_LIMITS].indexOf(limit)
     return at === -1 ? limit : t(keys[at]!)
   })
 }
@@ -498,19 +415,6 @@ function lineText(result: CheckResult, index: number, floorCount: number, detail
     `${indent}      ${t('report.fix')}: ${line.fix}`,
     ...heldText(line).map((held) => `${indent}      ${t('report.heldBack')}: ${held}`),
   ]
-}
-
-/** MSG-10: the figures the lines used, once each, as the figure used here with its basis and status. */
-export function figuresOfLines(lines: readonly ResultLine[]): AppliedFigure[] {
-  const figures: AppliedFigure[] = []
-  const taken = new Set<string>()
-  for (const figure of lines.flatMap((line) => line.figures ?? [])) {
-    const key = JSON.stringify(figure)
-    if (taken.has(key)) continue
-    taken.add(key)
-    figures.push(figure)
-  }
-  return figures
 }
 
 /** MSG-10: where the rest of a short report is: what `--full` (the command) or `full=true` (the tool) adds. */
@@ -538,11 +442,7 @@ export function checkText(result: CheckResult, floorCount: number, options: Text
 function reportText(result: CheckResult, floorCount: number, options: TextOptions): string {
   const full = options.full === true
   const { report } = result
-  // COD-3: right after the label, the place and the figures applied, or that none was.
-  const lines: string[] = [result.label, placeText(report)]
-  const firmLine = firmPlaceLine(report)
-  if (firmLine !== null) lines.push(firmLine)
-  if (report.lookupNotice) lines.push(t('check.lookupNotice'))
+  const lines: string[] = []
   if (result.floor !== undefined) lines.push(t('report.floorOnly', { floor: result.floor }))
 
   if (full) {
@@ -567,7 +467,7 @@ function reportText(result: CheckResult, floorCount: number, options: TextOption
     // seen one is under Seen with the others (MSG-10), so the heading comes before the first open one.
     const confirmSeen = record.lines.filter((line, index) => line.kind === 'to-confirm' && states[index]?.state === 'seen').length
     let confirmHeading = false
-    // COD-8: the firm's own standards under their own heading, apart from the code figures.
+    // COD-8: the firm's own standards under their own heading.
     const firmOpen = record.lines.filter((line, index) => isFirmLine(line) && states[index]?.state !== 'seen').length
     let firmHeading = false
     record.lines.forEach((line, index) => {
@@ -607,18 +507,15 @@ function reportText(result: CheckResult, floorCount: number, options: TextOption
 
   if (full) {
     lines.push(...coverageText(result))
-    // MSG-3: each as the figure used here, with its basis and its status.
-    if (report.figures.length > 0) lines.push(...section(t('report.figuresUsed'), report.figures.map((figure) => tv(figureUsedSaid(figure)))))
-    // COD-8: the firm's own standards, apart from the code figures: the firm's, not a code's.
+    // COD-8: the firm's own standards: the firm's, not a code's.
     if (record.firm !== undefined && record.firm.read) lines.push(...section(firmSectionTitle(record.firm), firmStandardsText(record.firm)))
     lines.push(...section(t('report.neverLooked'), limitsText(report.limits)))
   } else {
-    // MSG-10: only the figures a line used, each still with its document, edition, clause and status.
-    const used = figuresOfLines(record.lines)
-    if (used.length > 0) lines.push(...section(t('report.figuresNotesUsed'), used.map((figure) => tv(figureUsedSaid(figure)))))
     lines.push(...coverageSummary(result))
     lines.push('', checksRunText(report))
   }
+  // The report opens on its first line: the lines above hold nothing before a section's blank line.
+  while (lines[0] === '') lines.shift()
   return `${lines.join('\n')}\n`
 }
 
@@ -646,19 +543,6 @@ const findingsText = (count: number): string => t(count === 1 ? 'report.count.fi
  * check with the parts it looked at and the parts it skipped, with the reason and a count. An
  * empty list of lines is read with it: it only says what these parts gave.
  */
-/** COD-2: a line held to a figure check, whose `needed` names the kind of building it was read for. */
-export function usedFigures(line: ResultLine): boolean {
-  return (line.figures?.length ?? 0) > 0 || line.code === 'room/no-escape-opening'
-}
-
-/**
- * COD-2: for a check that applied figures, the kind of building they were read for, after its
- * count of findings, so a pass with none still says it: "; its figures were read for homes (…)".
- */
-export function readForText(check: Pick<CheckCoverage, 'readFor'>): string {
-  return check.readFor === undefined || check.readFor.length === 0 ? '' : t('report.itsFiguresFor', { kinds: buildingKindsSaid(check.readFor) })
-}
-
 export function coverageText(result: CheckResult): string[] {
   const coverage = result.result.coverage
   if (coverage.length === 0) return []
@@ -666,8 +550,8 @@ export function coverageText(result: CheckResult): string[] {
   const several = new Set(coverage.flatMap((check) => [...check.lookedAt, ...check.skipped].map((group) => group.floor))).size > 1
   const lines = ['', t('report.lookedAtByOne', { summary }), t('report.eachCheck', { count: coverage.length })]
   for (const check of coverage) {
-    if (check.lookedAtCount === 0) lines.push(`  - ${nothingCheckedText(checkTitle(check), check.looksAt)}${readForText(check)}.`)
-    else lines.push(`  - ${t('report.checkLookedAt', { title: checkTitle(check), parts: partsText(check.lookedAtCount, check.looksAt), findings: findingsText(check.findings), readFor: readForText(check) })}`)
+    if (check.lookedAtCount === 0) lines.push(`  - ${nothingCheckedText(checkTitle(check), check.looksAt)}.`)
+    else lines.push(`  - ${t('report.checkLookedAt', { title: checkTitle(check), parts: partsText(check.lookedAtCount, check.looksAt), findings: findingsText(check.findings) })}`)
     if (check.lookedAtCount > 0 && check.lookedAtCount <= 8) lines.push(`      ${t('report.lookedAtIds', { ids: idsText(check.lookedAt.flatMap((group) => group.ids)) })}`)
     for (const skip of check.skipped) {
       const where = several && skip.floor !== '' ? t('report.on', { floor: name(skip.floor) }) : ''
@@ -680,38 +564,22 @@ export function coverageText(result: CheckResult): string[] {
 /**
  * MSG-10: what each check looked at, in counts: the rooms looked at by at least one check (and
  * those none did), then each check's count, the parts it could not look at with the reason,
- * its findings when it gave any, and the kind of building its figures were read for (COD-2).
- * A part a check is not about (`use_not_covered`) is no gap and is left to the full report.
+ * and its findings when it gave any. A part a check is not about (`use_not_covered`) is no gap and is left to the full report.
  */
 export function coverageSummary(result: CheckResult): string[] {
   // BRF-3: the check of the building against its plot, on a plan that states no plot, looked at
   // nothing and could not have: the short report leaves it to the full one.
   const coverage = result.result.coverage.filter((check) => !(check.looksAt === 'edge' && check.lookedAtCount === 0 && check.skipped.length === 0))
   if (coverage.length === 0) return []
-  // COD-2: the kind of building, once when every check that used figures read them for the same.
-  const withFigures = coverage.filter((check) => check.lookedAtCount > 0 && (check.readFor?.length ?? 0) > 0)
-  const kinds = [...new Set(withFigures.map((check) => tv(buildingKindsSaid(check.readFor!))))]
-  const once = kinds.length === 1
   const lines = ['', t('report.lookedAtByOne', { summary: roomsSummary(result) }), t('report.eachCheck', { count: coverage.length })]
-  // COD-3: the checks that did not run because no place is stated, in one line.
-  const unplaced = coverage.filter((check) => check.lookedAtCount === 0 && check.skipped.length > 0 && check.skipped.every((skip) => skip.reason === 'no_place'))
   for (const check of coverage) {
-    if (unplaced.includes(check)) {
-      if (check === unplaced[0]) {
-        const names = unplaced.map((c, i) => subjectOf(c, i > 0))
-        lines.push(t('report.notRun', { names: joined(names, 'join.comma', 'join.and'), why: whyText(check.skipped[0]!) }))
-      }
-      continue
-    }
     const gaps = check.skipped.filter((skip) => skip.reason !== 'use_not_covered')
     const gap = gapText(gaps)
     const findings = check.findings === 0 ? '' : `; ${findingsText(check.findings)}`
     lines.push(check.lookedAtCount === 0
       ? `  - ${nothingCheckedText(checkTitle(check), check.looksAt)}${gap}.`
-      : `  - ${checkTitle(check)}: ${partsText(check.lookedAtCount, check.looksAt)}${gap}${findings}${once ? '' : readForText(check)}.`)
+      : `  - ${checkTitle(check)}: ${partsText(check.lookedAtCount, check.looksAt)}${gap}${findings}.`)
   }
-  // COD-3: when every check that used figures read them for the same kind of building, the
-  // report's first line says it (`placeText`), so it is not said again here.
   return lines
 }
 
@@ -728,14 +596,6 @@ function gapText(gaps: readonly { readonly ids: readonly string[]; readonly why:
   if (byReason.size === 1) return t('report.gap', { count, whys: [...byReason.keys()][0]! })
   const each = [...byReason].map(([why, n]) => t('report.gap.reason', { count: n, why })).join('; ')
   return t('report.gap.byReason', { count, whys: each })
-}
-
-/** What a figure check is called in one word or two: `Room sizes`; any other check by its title. */
-function subjectOf(check: CheckCoverage, inner: boolean): string {
-  const subject = Object.hasOwn(FIGURE_CHECK_SUBJECTS, check.ruleId) ? FIGURE_CHECK_SUBJECTS[check.ruleId as keyof typeof FIGURE_CHECK_SUBJECTS] : null
-  if (subject === null) return inner ? checkTitle(check).toLowerCase() : checkTitle(check)
-  const key = subject === 'Room sizes' ? 'sizes' : 'escapes'
-  return t(inner ? `check.subject.${key}.inner` : `check.subject.${key}`)
 }
 
 /** "6 of 6 rooms", with the rooms no check looked at. */

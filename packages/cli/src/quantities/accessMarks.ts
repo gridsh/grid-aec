@@ -11,7 +11,6 @@ import { tolerance } from '@ongrid/floorplan/geometry'
 import type { AccessMarkLabels, DrawingMarksAsked } from '@ongrid/floorplan/geometry/drawingMarks'
 import { say, type Language } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
-import { confirmedFigure } from '@ongrid/rules'
 import { readBrief, type FigureWish } from '../brief/brief'
 import type { Project } from '../fs/projectFiles'
 import { accessAnswer, most, YOUR_FIGURE, type AccessData, type AccessWay, type Against } from './access'
@@ -50,12 +49,11 @@ export function readAccess(project: Project | undefined, planFile: string, plan:
     }
   }
   const survey = surveyPlan(plan)
-  const where = { ...(survey.plan.site?.country === undefined ? {} : { country: survey.plan.site.country }), ...(survey.plan.building === undefined ? {} : { building: survey.plan.building }) }
-  const { data } = accessAnswer(survey, { yours, code: (key) => confirmedFigure(key, where) }, (m) => String(m), brief)
+  const { data } = accessAnswer(survey, { yours }, (m) => String(m), brief)
   return { data, yours: yours.filter((w) => ACCESS_FIGURE_NAMES.has(w.figure)), brief, unread }
 }
 
-/** The first of the person's own figures a number falls short of; a code's is said in the sheet's tables. */
+/** The first of the person's own figures a number falls short of. */
 const shortOfYours = (against: readonly Against[]): Against | undefined => against.find((a) => a.short && a.figure.from === 'yours')
 
 /** A way's stops in walking order: its rooms and the doors or openings between them, by id. */

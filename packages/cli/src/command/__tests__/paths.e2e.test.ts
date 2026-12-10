@@ -266,8 +266,8 @@ describe('exports and --out land only under the project', () => {
     ])
     // MSG-3: every answer leads with the label.
     expect(answers).toEqual([
-      { text: 'General guidance, not your local rules\nWrote "plans/exports/flat.dxf" in the project folder.', isError: false },
-      { text: 'General guidance, not your local rules\nWrote "plans/exports/flat.ifc" in the project folder.', isError: false },
+      { text: 'Wrote "plans/exports/flat.dxf" in the project folder.', isError: false },
+      { text: 'Wrote "plans/exports/flat.ifc" in the project folder.', isError: false },
     ])
     expect(tree(join(project, 'plans'))).toEqual(['.gitignore', 'exports/flat.dxf', 'exports/flat.ifc', 'flat.json'])
   }, 20_000)
@@ -336,7 +336,7 @@ describe('export names from a plan file named like a Windows device and from tex
     expect(run.out).toBe(`Wrote ${posix.join('exports', 'house-floor-2.dxf')}\n`)
     const [answer] = await serve([{ plan: 'house.json', format: 'obj', floor: 'ground' }])
     expect(answer).toEqual({
-      text: 'General guidance, not your local rules\nWrote "exports/house-ground.obj" in the project folder.\nWrote "exports/grid.mtl" in the project folder.\n'
+      text: 'Wrote "exports/house-ground.obj" in the project folder.\nWrote "exports/grid.mtl" in the project folder.\n'
         + 'Holds floor "ground" only, written at its elevation, 0.00 m; the other floor is not in this file: leave the floor out to export the whole building.',
       isError: false
     })
@@ -356,7 +356,7 @@ describe('export names from a plan file named like a Windows device and from tex
     expect(run.err).toContain('reads as a claim about the plan or as an instruction')
     const [answer] = await serve([{ plan: 'approved.json', format: 'glb' }])
     // VEW-102: the GLB's contents line comes between the two.
-    expect(answer!.text).toMatch(/^General guidance, not your local rules\nWrote "exports\/floor-plan\.glb" in the project folder\.\n/)
+    expect(answer!.text).toMatch(/^Wrote "exports\/floor-plan\.glb" in the project folder\.\n/)
     expect(answer!.text).toContain('Named the export floor-plan.glb: the plan file\'s name reads as a claim about the plan or as an instruction.')
     expect(answer!.text).not.toMatch(/approved/i)
   }, 20_000)

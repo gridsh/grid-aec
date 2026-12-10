@@ -28,12 +28,11 @@ export const NOT_LOOKED_AT_KEYS: readonly MessageKey[] = [1, 2, 3, 4, 5, 6, 7, 8
 
 const DASH = '–'
 
-/** The person's own figure, and a confirmed code's, each said as whose it is: under it or not. */
+/** The person's own figure, said as theirs: under it or not. */
 function againstWords(against: readonly Against[], units: SheetUnits, w: Words, step = false): string[] {
   return against.map((a) => {
     const figure = units.length(a.figure.value)
-    if (a.figure.from === 'yours') return w.say(step ? (a.short ? 'sheet.access.over' : 'sheet.access.noHigher') : a.short ? 'sheet.access.under' : 'sheet.access.atLeast', { figure })
-    return w.say(a.short ? 'sheet.access.codeUnder' : 'sheet.access.codeAtLeast', { figure, source: a.figure.label })
+    return w.say(step ? (a.short ? 'sheet.access.over' : 'sheet.access.noHigher') : a.short ? 'sheet.access.under' : 'sheet.access.atLeast', { figure })
   })
 }
 
@@ -86,7 +85,6 @@ export function accessBodies(loaded: LoadedPlan, name: string, w: Words, read: A
     table: yoursTable,
     notes: [
       ...(read.unread ? [w.say('sheet.access.figures.notRead')] : read.yours.length === 0 ? [w.say('sheet.access.figures.none')] : []),
-      data.figures.code.length === 0 ? w.say('sheet.access.code.none') : w.say('sheet.access.code', { figures: join(data.figures.code.map((c) => `${units.length(c.value)}, ${c.label}`)) }),
       w.say('sheet.access.rule'),
     ],
   })

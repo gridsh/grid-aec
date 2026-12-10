@@ -24,8 +24,7 @@ async function grid(...args: string[]): Promise<{ status: number; out: string; e
 async function tool(args: Record<string, unknown>): Promise<{ text: string; isError: boolean }> {
   const line = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'grid_help', arguments: args } })
   const out = JSON.parse((await handleLine(line, projectTools(new PathRefused('no project in this test')))) as string) as { result: { isError?: boolean; content: { type: string; text?: string }[]} }
-  // The server heads every answer with its label, which is not the page.
-  const text = (out.result.content.find((c) => c.type === 'text')?.text ?? '').replace(/^General guidance, not your local rules\n/, '')
+  const text = out.result.content.find((c) => c.type === 'text')?.text ?? ''
   return { text, isError: out.result.isError === true }
 }
 

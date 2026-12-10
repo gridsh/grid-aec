@@ -24,22 +24,22 @@ describe('the plan\'s own words (MSG-24)', () => {
     expect(say('it', 'check.passage.door.width', { size: num('0.80') }, { decimal: 'comma' })).toBe('Die Tür ist 0,80 m breit')
     expect(say('es', 'check.passage.door.width', { size: num('0.80') })).toBe('La puerta mide 0,80 m')
     // A key the plan gives no word for: the language's file, else English.
-    expect(say('es', 'label')).toBe(es.label)
-    expect(say('it', 'label')).toBe(en.label)
+    expect(say('es', 'sheet.roomSchedule')).toBe(es['sheet.roomSchedule'])
+    expect(say('it', 'sheet.roomSchedule')).toBe(en['sheet.roomSchedule'])
     expect(say('en', 'check.passage.door.width', { size: num('0.80') })).toBe('The door is 0.80 m wide')
     expect(sayParts('it', 'check.passage.door.width', { size: num('0.80') })).toEqual([{ text: 'Die Tür ist 0.80 m breit' }])
   })
 
   it('are one plan\'s at a time', () => {
-    setPlanWords({ it: { label: 'Allgemeine Hinweise' } })
-    expect(say('it', 'label')).toBe('Allgemeine Hinweise')
+    setPlanWords({ it: { 'sheet.roomSchedule': 'Allgemeine Hinweise' } })
+    expect(say('it', 'sheet.roomSchedule')).toBe('Allgemeine Hinweise')
     setPlanWords(undefined)
-    expect(say('it', 'label')).toBe(en.label)
+    expect(say('it', 'sheet.roomSchedule')).toBe(en['sheet.roomSchedule'])
   })
 
   it('tell which keys a language has a wording for', () => {
-    setPlanWords({ it: { label: 'Allgemeine Hinweise' } })
-    expect(hasWording('it', 'label')).toBe(true)
+    setPlanWords({ it: { 'sheet.roomSchedule': 'Allgemeine Hinweise' } })
+    expect(hasWording('it', 'sheet.roomSchedule')).toBe(true)
     expect(hasWording('it', 'join.and')).toBe(false)
     expect(hasWording('es', 'join.and')).toBe(true)
     expect(hasWording('en', 'join.and')).toBe(true)
@@ -50,13 +50,13 @@ describe('the plan\'s own words (MSG-24)', () => {
     expect(wordProblem('check.passage.door.width', 'Die Tür ist {breite} m breit')).toEqual({ kind: 'placeholders', needed: ['size'], found: ['breite'] })
     expect(wordProblem('check.passage.door.width', 'Die Tür')).toEqual({ kind: 'placeholders', needed: ['size'], found: [] })
     expect(wordProblem('no.such.key', 'x')).toEqual({ kind: 'unknown-key' })
-    expect(wordProblem('label', 'a\nb')).toMatchObject({ kind: 'text' })
-    expect(wordProblem('label', 3)).toEqual({ kind: 'not-text' })
+    expect(wordProblem('sheet.roomSchedule', 'a\nb')).toMatchObject({ kind: 'text' })
+    expect(wordProblem('sheet.roomSchedule', 3)).toEqual({ kind: 'not-text' })
   })
 
   it('keep the sound words and leave out the rest, English and a language tag that is not one', () => {
-    const read = readPlanWords({ it: { label: 'Hinweise', 'check.passage.door.width': 'Tür {width}' }, en: { label: 'x' }, 'it-IT': { label: 'y' } })
-    expect(read.words).toEqual({ it: { label: 'Hinweise' } })
+    const read = readPlanWords({ it: { 'sheet.roomSchedule': 'Hinweise', 'check.passage.door.width': 'Tür {width}' }, en: { 'sheet.roomSchedule': 'x' }, 'it-IT': { 'sheet.roomSchedule': 'y' } })
+    expect(read.words).toEqual({ it: { 'sheet.roomSchedule': 'Hinweise' } })
     expect(read.leftOut.map((left) => [left.at, left.problem.kind])).toEqual([
       [['it', 'check.passage.door.width'], 'placeholders'],
       [['en'], 'language'],
@@ -69,11 +69,11 @@ describe('the plan\'s own words (MSG-24)', () => {
 
   it('are listened for: the keys an output said in a language other than English', async () => {
     const { keys } = await listenForKeys(() => {
-      say('it', 'label')
+      say('it', 'sheet.roomSchedule')
       say('en', 'join.and')
       say('it', 'check.passage.door.width', { size: num('1') })
     })
-    expect([...keys.get('it')!].sort()).toEqual(['check.passage.door.width', 'label'])
+    expect([...keys.get('it')!].sort()).toEqual(['check.passage.door.width', 'sheet.roomSchedule'])
     expect(keys.has('en')).toBe(false)
   })
 
@@ -94,15 +94,15 @@ describe('display.words in the plan file (C32)', () => {
   const plan = (display: unknown): Record<string, unknown> => ({ ...JSON.parse(JSON.stringify(flat())), display })
 
   it('takes any language and its words', () => {
-    const read = parseFloorPlan(plan({ language: 'it-IT', decimal: 'comma', words: { it: { label: 'Allgemeine Hinweise' } } }))
-    expect(read.display).toEqual({ language: 'it', decimal: 'comma', words: { it: { label: 'Allgemeine Hinweise' } } })
+    const read = parseFloorPlan(plan({ language: 'it-IT', decimal: 'comma', words: { it: { 'sheet.roomSchedule': 'Allgemeine Hinweise' } } }))
+    expect(read.display).toEqual({ language: 'it', decimal: 'comma', words: { it: { 'sheet.roomSchedule': 'Allgemeine Hinweise' } } })
   })
 
   it('leaves out a word with a wrong placeholder, with a line that names it, and keeps the rest of the display', () => {
-    const result = readPlanParts(plan({ language: 'it', words: { it: { label: 'Hinweise', 'check.passage.door.width': 'Tür {breite}' } } }))
+    const result = readPlanParts(plan({ language: 'it', words: { it: { 'sheet.roomSchedule': 'Hinweise', 'check.passage.door.width': 'Tür {breite}' } } }))
     expect(result.plan).not.toBeNull()
     if (result.plan === null) return
-    expect(result.plan.display).toEqual({ language: 'it', words: { it: { label: 'Hinweise' } } })
+    expect(result.plan.display).toEqual({ language: 'it', words: { it: { 'sheet.roomSchedule': 'Hinweise' } } })
     expect(result.faults).toEqual([
       {
         kind: 'value-left-out',

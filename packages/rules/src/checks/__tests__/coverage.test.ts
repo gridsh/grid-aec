@@ -8,7 +8,7 @@ import { edit, flat, twoFloorHouse, withoutOpening } from '@ongrid/floorplan/tes
 import { checkLocalRules, LOOKS_AT, RULES, skipWhy } from '..'
 import type { SkipReason } from '../types'
 
-const REASONS: SkipReason[] = ['no_place', 'cannot_be_drawn', 'no_stairs', 'way_out_not_drawn', 'no_use', 'no_figures_for_place', 'above_escape_storeys', 'no_rooms', 'alone_off_ground', 'use_not_covered']
+const REASONS: SkipReason[] = ['cannot_be_drawn', 'no_stairs', 'way_out_not_drawn', 'no_rooms', 'alone_off_ground', 'use_not_covered']
 
 describe('what each check looked at', () => {
   it('knows what every check looks at, the core plan checks among them', () => {
@@ -18,33 +18,19 @@ describe('what each check looked at', () => {
 
   it('words every reason, plainly, never as a pass', () => {
     for (const reason of REASONS) {
-      for (const rule of RULES) {
-        const why = skipWhy(reason, rule.id)
-        expect(why.length).toBeGreaterThan(0)
-        expect(why).not.toMatch(/\b(comply|complies|approved|passes|fine|ok)\b/i)
-      }
+      const why = skipWhy(reason)
+      expect(why.length).toBeGreaterThan(0)
+      expect(why).not.toMatch(/\b(comply|complies|approved|passes|fine|ok)\b/i)
     }
   })
 
-  it('in a country with no figures, says every room was skipped by the figure checks for that reason', () => {
-    const report = checkLocalRules(flat(), { country: 'ES' })
-    for (const id of ['habitable-room-area', 'escape-opening']) {
-      const c = report.coverage.find((x) => x.ruleId === id)!
-      expect(c.lookedAtCount).toBe(0)
-      expect(c.skipped.map((s) => s.reason)).toEqual(['no_figures_for_place'])
-      expect(c.skippedCount).toBe(flat().rooms.length)
-    }
-  })
-
-  it('with no place stated, says every room was skipped by the figure checks for that reason (COD-3)', () => {
+  it('lists no check that applies a figure, and no skip for a place, a use or a building (COD-9)', () => {
     const report = checkLocalRules(flat())
-    for (const id of ['habitable-room-area', 'escape-opening']) {
-      const c = report.coverage.find((x) => x.ruleId === id)!
-      expect(c.lookedAtCount).toBe(0)
-      expect(c.skipped.map((s) => [s.reason, s.why])).toEqual([['no_place', 'no place is stated, so no figure was applied']])
-      expect(c.skippedCount).toBe(flat().rooms.length)
-      expect(c.readFor).toBeUndefined()
-    }
+    expect(report.coverage.map((c) => c.ruleId)).toEqual(PLAN_RULES.map((r) => r.id))
+    const reasons = new Set(report.coverage.flatMap((c) => c.skipped.map((s) => s.reason)))
+    for (const gone of ['no_place', 'no_use', 'no_figures_for_place', 'above_escape_storeys']) expect(reasons.has(gone as never)).toBe(false)
+    expect(report).not.toHaveProperty('place')
+    for (const c of report.coverage) expect(c).not.toHaveProperty('readFor')
   })
 
   it('upstairs with no stairs: the routes skip the floor, the doors are still looked at', () => {
@@ -59,8 +45,7 @@ describe('what each check looked at', () => {
     const broken = edit(flat(), (copy) => {
       copy.walls.find((w) => w.id === 'bb')!.thickness = 0
     })
-    // COD-3: the US stated, so the figure checks run and skip the room too.
-    const report = checkLocalRules(broken, { country: 'US' })
+    const report = checkLocalRules(broken)
     const left = report.notChecked.find((n) => n.reason === 'cannot_be_drawn')!.rooms
     expect(left.length).toBeGreaterThan(0)
     for (const c of report.coverage.filter((x) => x.looksAt === 'room')) {

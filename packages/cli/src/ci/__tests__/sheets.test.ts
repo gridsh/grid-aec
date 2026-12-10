@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { FILE_LANGUAGES, loadLanguage, say } from '@ongrid/floorplan/messages'
+import { FILE_LANGUAGES, loadLanguage } from '@ongrid/floorplan/messages'
 import { flat } from '@ongrid/floorplan/test-support/plans'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
@@ -180,10 +180,10 @@ describe('sheet/software-trace', () => {
     for (const language of FILE_LANGUAGES) await loadLanguage(language)
   })
 
-  it('fails an id, Grid\'s name, a tool\'s name and the label, each by the text that prints it', () => {
-    const texts = ['Door d_hk', 'Drawn with Grid', 'See grid_view', say('es', 'label')].map((text, i) => note(20, 20 + 6 * i, 2.5, text))
+  it('fails an id, Grid\'s name and a tool\'s name, each by the text that prints it', () => {
+    const texts = ['Door d_hk', 'Drawn with Grid', 'See grid_view'].map((text, i) => note(20, 20 + 6 * i, 2.5, text))
     expect(lines(ci([sheet(texts)]), 'sheet/software-trace')).toEqual([
-      'fail sheet/software-trace Sheet A-03 "Ground floor plan": prints the id "d_hk" in "Door d_hk", Grid\'s name in "Drawn with Grid", the tool name "grid_view" in "See grid_view" and 1 more; the plan\'s names and the firm\'s words, with no id or software name',
+      'fail sheet/software-trace Sheet A-03 "Ground floor plan": prints the id "d_hk" in "Door d_hk", Grid\'s name in "Drawn with Grid" and the tool name "grid_view" in "See grid_view"; the plan\'s names and the firm\'s words, with no id or software name',
     ])
   })
 

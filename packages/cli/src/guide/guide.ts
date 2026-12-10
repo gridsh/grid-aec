@@ -18,11 +18,10 @@
  */
 import { ROOM_USES, USE_WORDS } from '@ongrid/floorplan/types/floorplan'
 import { USE_LABELS, USE_WORDS_BY_LANGUAGE } from '@ongrid/floorplan/messages'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import {
   BRIEF_FIRST,
   FIRST_QUESTIONS,
-  LABEL_AND_RETELLING,
+  NO_VERDICT,
   LIBRARY_FIRST,
   ROOM_NAMES_TRAVEL,
   ROOMS_FIRST,
@@ -146,7 +145,6 @@ export const GUIDE_SCRIPT: readonly string[] = [
   'save(\'plan.json\', JSON.stringify(plan, null, 2))',
   'save(\'plan.svg\', ok(planToSvg(plan)).svg)',
   'const check = checkPlan(plan)',
-  'console.log(check.label)',
   'console.log(`${check.count} to look at; ${ok(planAreas(plan)).areas.net} m2 net`)',
 ]
 
@@ -172,7 +170,7 @@ export function agentGuide(): string {
     ...GUIDE_SCRIPT,
     '```',
     '',
-    'It prints `General guidance, not your local rules`, then `0 to look at; 22.75 m2 net`: the two rooms measured inside, 4.0 x 3.5 and 2.5 x 3.5 metres. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan`, `planAreas` and `planToSvg` read it. A script that needs a tool Grid has only as a tool, a sheet or an export, runs the command (`grid sheet`, `grid export`) or starts the tool server ([from-code.md](from-code.md#two-ways-in)).',
+    'It prints `0 to look at; 22.75 m2 net`: the two rooms measured inside, 4.0 x 3.5 and 2.5 x 3.5 metres. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan`, `planAreas` and `planToSvg` read it. A script that needs a tool Grid has only as a tool, a sheet or an export, runs the command (`grid sheet`, `grid export`) or starts the tool server ([from-code.md](from-code.md#two-ways-in)).',
     '',
     '## The plan file is the single source',
     '',
@@ -247,7 +245,7 @@ export function agentGuide(): string {
     '',
     '## Retelling what Grid says',
     '',
-    LABEL_AND_RETELLING,
+    NO_VERDICT,
     '',
     ROOM_NAMES_TRAVEL,
     '',
@@ -260,8 +258,6 @@ export function agentGuide(): string {
     `- The plan's structure as a JSON Schema (draft-07): the resource \`${SCHEMA_URI}\` and \`plan.schema.json\` beside the built command. Grid reads past a field it does not know and names it in a note; \`checkPlan\` checks what JSON Schema cannot say.`,
     '- [tool-server.md](tool-server.md) and [commands.md](commands.md): every tool and every command.',
     '- [git.md](git.md): in a project kept in git, a version is a commit, a design option a branch, combining options a merge, a proposal for the client\'s review a pull request, an issue a tag, who changed a wall and why is blame, and undoing a change a revert. The person never types git; you run it, and a commit holds the plan and the brief, never what Grid makes from them.',
-    '',
-    `Every report keeps the label "${GENERAL_GUIDANCE_LABEL}".`,
     '',
   ].join('\n')
 }

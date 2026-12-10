@@ -40,7 +40,7 @@ describe('the draft Japanese file (MSG-51)', () => {
   it('is loaded when asked for, by its tag with or without a region', async () => {
     expect(readLanguage('ja-JP')).toBe('ja')
     await loadLanguage('ja')
-    expect(say('ja', 'label')).toBe('一般的な目安であり、地域の規定ではありません')
+    expect(say('ja', 'sheet.roomSchedule')).toBe('室面積表')
   })
 
   it('says its own words in Japanese and any other key in English, without changing English', async () => {

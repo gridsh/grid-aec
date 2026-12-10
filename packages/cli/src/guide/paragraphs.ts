@@ -8,8 +8,6 @@
  *
  * Plain text, no markdown: the instructions are one line of text. Pure: no file, no network.
  */
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
-import { RETELLING_RULE } from '../mcp/retelling'
 
 /**
  * CMD-145: the library first. An agent that writes one Node script that imports `grid-aec` does
@@ -77,8 +75,8 @@ export const ROOM_NAMES_TRAVEL =
   'Room names and ids go into every export (DXF, IFC, OBJ, GLB) and sheet, and travel with the plan file: put a person\'s name in one only when the person asks, and then say so once. '
   + 'Who sits where belongs in the occupancy file beside the plan (plan.occupancy.json), which no export carries.'
 
-/** The label every report carries, and how a report is retold (MSG-3). */
-export const LABEL_AND_RETELLING = `Every report carries the label ${GENERAL_GUIDANCE_LABEL}. ${RETELLING_RULE} The answers that apply no figure from a code (reading the plan, a picture, a count, a comparison) carry the label in their data and do not repeat it in their text: give it once, where you first give a figure or a check, and not at the head of every message.`
+/** How a report is retold: no verdict on the plan, only what the checks found and did not check (COD-9: Grid applies no code, so no label is carried). */
+export const NO_VERDICT = 'When you retell what Grid said, never give a verdict on the plan, such as that it is allowed, signed off or up to code: say what the checks found and what they did not check. The checks are about the drawing (doors, stairs, passages, rooms with no way in), and the figures a firm sets against it are the firm\'s own, from its firm-standards file.'
 
 /** Where a shared paragraph is carried. */
 export type GuidePlace = 'instructions' | 'skill' | 'guide' | 'readme'
@@ -92,7 +90,7 @@ export const SHARED: Readonly<Record<string, { readonly text: string; readonly i
   GUIDE_AND_SCHEMA: { text: GUIDE_AND_SCHEMA, in: ['instructions', 'skill'] },
   TOOLS_WORK_ON_PLANS: { text: TOOLS_WORK_ON_PLANS, in: ['instructions', 'guide'] },
   BRIEF_FIRST: { text: BRIEF_FIRST, in: ['instructions', 'guide'] },
-  LABEL_AND_RETELLING: { text: LABEL_AND_RETELLING, in: ['instructions', 'skill', 'guide'] },
+  NO_VERDICT: { text: NO_VERDICT, in: ['instructions', 'skill', 'guide'] },
   ROOM_NAMES_TRAVEL: { text: ROOM_NAMES_TRAVEL, in: ['instructions', 'skill', 'guide'] },
   BASELINE_FIRST: { text: BASELINE_FIRST, in: ['instructions', 'skill'] },
   ROOMS_FIRST: { text: ROOMS_FIRST, in: ['instructions', 'skill', 'guide', 'readme'] },

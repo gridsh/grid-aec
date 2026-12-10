@@ -8,9 +8,9 @@ writes its entry, and any new code's row of the code table, in its own file in `
 table, and the release's heading above the entries it ships, so an entry under a release
 heading shipped in that release (QAR-10, RELEASING.md).
 
-Every record, every rendering of it and every report starts with the label "General
-guidance, not your local rules". No line says a plan complies, passes or is approved: a
-record with no lines only means these checks found nothing.
+No line says a plan complies, passes or is approved: a record with no lines only means these
+checks found nothing. The checks apply no figure from a building code or standard: they look at
+the drawing itself, the firm's own standards and the brief.
 
 The code is `packages/rules/src/result/` (`types.ts` for the record, `catalogue.ts` for the
 codes, `inspect.ts` for the front door). Tests hold the code to this file:
@@ -22,14 +22,12 @@ the other.
 ```ts
 import { inspectPlan } from '@ongrid/rules'
 
-const result = inspectPlan(raw, { country: 'ES' })
+const result = inspectPlan(raw)
 ```
 
 `inspectPlan(raw, options?)` takes the plan as parsed JSON, or as its text, and the options of
-the full check (`country`, `figures`, `withoutPlace`). It reads the plan, runs every check, and
-returns one record. The figure checks are for the place the plan states (`site.country`), or
-the `country` given here in its place: a name or a code on Grid's list, such as `US`, `USA`,
-`United States` or `Spain` (COD-3). With no place stated, no figure is applied; see "The
+the full check (`language`, `decimal`, `firm`). It reads the plan, runs every check, and
+returns one record. It takes no `country`: no check goes by the place the plan states; see "The
 place". It never throws: a check that fails inside Grid becomes a line
 (`plan/check-failed`), and the other checks still run. Run over the 3,000 damaged plans and
 442 sound plans of the scoreboard, it gives 0 exceptions and 0 failed checks
@@ -44,21 +42,15 @@ default, and the whole one on request (MSG-10, see "The short report, and seen n
 | Field | What it holds |
 |---|---|
 | `resultVersion` | `1`. Raised only when a field changes meaning or is taken away. |
-| `label` | "General guidance, not your local rules", in the record's language (MSG-11). |
 | `language` | Only when the record is not in English: `es`. See "Languages". |
 | `read` | `false` when the plan was refused. Then the lines are its refusals and nothing else ran. |
 | `count` | How many lines there are: the one number for how much there is to look at. |
 | `counts` | The same lines by kind. They add up to `count`. |
 | `problems` | How many lines follow from no other line and are not `not-checked`: the problems to act on (MSG-5). See "Causes and follow-ons". |
 | `lines` | Every line, in the order of the kinds below. Lines of one kind keep the order their check gave them. A line that follows from another comes right under it, whatever its kind (MSG-5). |
-| `basis` | `general-baseline`, or `local-lookup` once a looked-up figure was applied. |
-| `lookupNotice` | Only with `local-lookup`: the figures were found by an AI and not checked by a person. |
-| `checks` | Every check that ran and looked at something, with where its figures come from. A check that looked at no room, floor or door is not listed (MSG-2). Empty when the plan was refused. |
+| `checks` | Every check that ran and looked at something. A check that looked at no room, floor or door is not listed (MSG-2). Empty when the plan was refused. |
 | `coverage` | What each check looked at and skipped, one entry per check Grid has, whether it ran or not. See "What each check looked at". Empty when the plan was refused. |
-| `figures` | Every figure a check applied, with its document, edition, clause, place, day read, status and `readFor`, the kind of building it was read for (`homes` for every figure today). The figures of a check that looked at nothing are not listed. |
 | `limits` | What these checks never look at, whatever the plan. The same lines every time. |
-| `place` | The place the figure checks were for (COD-3): `country`, its two-letter code; `name`, Grid's name for it; `from`, `request` (the caller's `country`), `plan` (`site.country`) or `assumed` (`withoutPlace: "us-figures"`). `null` when no place is stated, and then no figure was applied; `null` too when the plan was refused. |
-| `withoutPlace` | Only on a plan that was read and states no place: `{ usLines }`, how many lines the figure checks would have given with the US figures. |
 | `taped` | Only on a plan that keeps taped lengths (HND-11): each one, in the plan's order, taped against drawn. See "Taped against drawn". |
 | `firm` | Only when the plan has a firm's standards file beside it (COD-8): `{ heading, file, read, standards }`, each standard with its `measure`, `value`, `unit`, `name`, `note`, `uses`, `kinds`, `width` (only for a fixture clearance that states one, ARE-73), `lookedAt` (the parts it was set against) and `notes` (those short of it). See "The firm's own standards". |
 
@@ -75,13 +67,12 @@ default, and the whole one on request (MSG-10, see "The short report, and seen n
 | `found` | What was found, in words and figures. For a problem in the drawing it is the check's own sentence. |
 | `needed` | What would be right. |
 | `fix` | What to change. A suggestion: the plan is the author's. |
-| `figures` | Only on a finding that compared the plan with a figure: those figures, as in `figures` above. |
 | `values` | Only when the line's words name a figure, a name, an id or a place (MSG-11): those values, by the names its wording gives them, the same in every language, but for the name Grid gives the floor of a plan with no floor list, which is Grid's own word in the record's language ("Planta baja", MSG-22). A figure is a number, rounded as the words give it. |
 | `causedBy` | Only on a line that follows from another (MSG-5): that line, as `{ code, id }`, the id of the part it is about (`""` for the plan; for `plan/duplicate-id`, the id it names). The line is listed under it and goes away when it is fixed. |
 | `each` | Only on a line that stands for the same note on several parts (MSG-5) or floors (MSG-36): each of them, `{ kind, id }`, `thing` first. Its message lists their names, or their ids or floors as runs. |
 | `floors` | Only on a line said once for alike lines on more than one floor (MSG-36): the id of each floor it holds for, `floor` first. A view of one floor (`grid check --floor`, a floor's drawing, a sheet's floor page) shows the line on each of them. |
 | `held` | Only on `floor/not-checked-rooms-not-drawn` and `floor/not-checked-doors-not-drawn` (MSG-5): the notes held back because they rest on what the line names, each `{ code, thing, floor, also, waitsFor }`. `waitsFor` holds the ids of the rooms and openings that could not be drawn. |
-| `firm` | Only on a `firm/` line (COD-8): the firm's own figure it was set against, `{ standard, measure, value, unit, name, note, file }`, `standard` its place in the file's list from 0 and `note` the firm's own note on where the figure comes from, or null (ARE-27). Never a code's: such a line has no `figures`. |
+| `firm` | Only on a `firm/` line (COD-8): the firm's own figure it was set against, `{ standard, measure, value, unit, name, note, file }`, `standard` its place in the file's list from 0 and `note` the firm's own note on where the figure comes from, or null (ARE-27). |
 | `fixes` | Only where a change to one part would clear the line (MSG-7): each such change as data, `{ part: "opening", id, width \| offset \| height \| sill \| wall }`. Several when more than one would do. `width` keeps the opening's start; `wall` is the id most likely meant. In `grid_check`, each line with fixes also carries `calls`: the same changes as calls to `grid_change_opening`, with the plan argument, ready to send. A `wall` fix has no call: no tool sets an opening's wall. |
 
 ### The kinds, in list order
@@ -90,7 +81,7 @@ default, and the whole one on request (MSG-10, see "The short report, and seen n
 2. `left-out`: a part that cannot be drawn. Every view, measure and export skips it.
 3. `worth-a-look`: a part that is drawn and is very likely a mistake, door sweeps among them;
    and first, what the file says that Grid does not read (below).
-4. `finding`: what a plan check found: a way out, a door, a room's size, an escape window.
+4. `finding`: what a plan check found: a way out, a door, a stair out of line.
 5. `not-checked`: what a check could not look at in this plan, and why.
 6. `to-confirm`: a value the plan marks assumed, for the person to confirm (WRT-6). Last, so the
    other lines keep their numbers when an agent marks what it assumed.
@@ -113,26 +104,24 @@ rooms beside it (lab MS-4, MS-5, W-6, W-7). Since MSG-5:
   `room/space-mismatch`, `room/not-enclosed` and `room/overlap` lines, and the walls found
   standing in it, follow from that wall's line. A plan with no walls gives `plan/no-walls`, and
   every room and opening line follows from it. A plan that may not be in metres
-  (`plan/units-question`) files under it what is measured against a size (`plan/far-from-origin`,
-  the size questions, `room/too-small` and the escape-window findings), and it follows from the
+  (`plan/units-question`) files under it what is measured against a size (`plan/far-from-origin`
+  and the size questions), and it follows from the
   reader's `plan/value-left-out` for a stated unit Grid reads as metres.
 - **A note that rests on a part that could not be drawn is held back.** The rule: a way out or
   a route, when any room or opening on its floors could not be drawn; "no door", when the room
   shares a wall with a room or an opening that could not be drawn, or an opening could be placed
   on no wall; a door into a space not drawn, when a room that could not be drawn rests on its
-  wall; an escape note, when an opening on one of the room's walls could not be drawn, or could
-  be placed on no wall. The floor's `floor/not-checked-rooms-not-drawn` or
+  wall. The floor's `floor/not-checked-rooms-not-drawn` or
   `floor/not-checked-doors-not-drawn` line names the parts and carries each note held back
   under `held`. "Could not be drawn" covers what the drawing check leaves out and what the reader
   left out. A held note comes back once the part is drawn, if it still holds; a note that
   happens to be true is held too.
 - **Identical notes are one line.** Findings of one code on one floor that say the same in every
-  word but the room's name (`found`, `needed`, `fix` and `figures`) are one line that lists the
-  rooms where the one name goes, the verb agreeing ("The windows of "Room 301", "Room 302" are
-  too high to escape through"). `each` and `also` keep every id. The notes a person reads on the
+  word but the room's name (`found`, `needed` and `fix`) are one line that lists the
+  rooms where the one name goes, the verb agreeing. `each` and `also` keep every id. The notes a person reads on the
   plan stay one per room.
 - **A note alike on many parts or floors is one line** (MSG-36). After that, lines of one code,
-  kind, kind of thing, cause, figures and firm standard whose `message`, `found`, `needed`, `fix`
+  kind, kind of thing, cause and firm standard whose `message`, `found`, `needed`, `fix`
   and `fixes` are the same once the numbers inside quoted names and ids are set aside are one line
   when there are at least three of them (`alikeLines` in [tolerances.md](tolerances.md)). Its
   `message` is the first line's with the floors it holds for, "(the same on 5 floors: "l00" to
@@ -153,7 +142,7 @@ A line's number is its place in `lines`, counting from 1. `grid check` prints it
 and keeps it when only one floor is shown (`--floor`), so a floor's lines can skip numbers.
 `grid draw` and `grid_view` mark each line with the same number on the part it is about, and
 list them under the drawing (MSG-8). The numbers follow the record the drawing was made from:
-`grid check --country` can add or take away lines, and with them change the numbers after them.
+A change to the plan can add or take away lines, and with them change the numbers after them.
 
 ### One wording per code
 
@@ -165,31 +154,21 @@ values each takes. A finding's wording is its check's own (`check.*` keys, said 
 notes a person reads and the record say the same words. A test fails when one code is worded two
 ways (AU4-1).
 
-### The label, and words no line uses
-
-The label "General guidance, not your local rules" is the first line of every report and every
-list Grid prints or a tool answers, and every tool answer carries it as `label` in its data
-(MSG-3). Drawings carry it in their top-left corner, and every export file in a place its
-format keeps: a text over the plan in DXF, the header and the project's description in IFC,
-`asset.extras.label` in GLB, the first comment in OBJ, the last row of a CSV or XLSX table (whose
-header is its first row, VEW-83), a comment on
-the first line of rooms text, and the footer of every sheet page.
+### Words no line uses
 
 No line Grid writes holds pass, complies, compliant, approved, meets code or their kin, outside
 the user's own quoted text (`approvalWords` in `@ongrid/rules`; message codes in brackets are
-identifiers and are left out). A figure is given as the figure used here, with its basis (the
-document, edition and clause, or where it was looked up) and its status, never as what the
+identifiers and are left out). A figure is given as the figure used here, never as what the
 plan or the reader needs. A check that looked at nothing says "Nothing was checked for …".
 `scoreboard/__tests__/approvalWords.test.ts` holds the reports and the exports of the lab's
-plans to this, and `src/__tests__/label.test.ts` in `packages/cli` holds every output to the
-label.
+plans to this.
 
 ## Languages
 
 A record is said in one language (MSG-11): English unless the call asks for another
 (`inspectPlan(raw, { language: 'es' })`, `grid check --lang es`, `language` on `grid_check`) or
 the plan states one (`display.language`). The codes, the kinds, the things, the figures, `fixes`
-and `values` do not change with the language; `label`, `message`, `found`, `needed` and `fix`
+and `values` do not change with the language; `message`, `found`, `needed` and `fix`
 do, and so do the checks' titles, the coverage reasons and the limits. A wording comes from the
 message files, one per language (`docs/languages.md`), never written twice. Spanish is a draft
 translation no person has reviewed yet, and its figures have a decimal comma unless the plan's
@@ -350,11 +329,16 @@ display chooses a point. Names from the plan are never translated.
 | `item/unknown-library` | {thing} names a library entry no library holds | a name from the plan's own library or Grid's built-in one |
 | `item/overlap` | {thing} stands in another item | every item clear of the others, against them at most |
 | `item/clearance-blocked` | Something stands in the floor {thing} keeps clear | the floor in front of it, as wide as it and as deep as its clearance, clear of walls and other items |
-| `firm/corridor-width` | {thing}: the way through is {width} m wide at its narrowest, under the firm's own figure of {figure} m for corridor width ("{name}") | at least {figure} m: the firm's figure used here ("{name}"), from "{file}", the firm's own and not from any code or standard |
+| `firm/corridor-width` | {thing}: the way through is {width} m wide at its narrowest, under the firm's own figure of {figure} m for corridor width ("{name}") | at least {figure} m: the firm's figure used here ("{name}"), from "{file}", the firm's own |
 | `firm/door-clear-width` | {thing}: it leaves {width} m clear, under the firm's own figure of {figure} m for clear width of a doorway | at least {figure} m: the firm's figure used here, from "{file}", … |
 | `firm/turning-circle` | {thing}: the widest circle its free floor holds is {width} m across, under the firm's own figure of {figure} m for turning circle | at least {figure} m: the firm's figure used here, from "{file}", … |
 | `firm/fixture-clearance` | {thing}: the clear floor in front of it is {width} m, under the firm's own figure of {figure} m for clear floor in front of a fixture | at least {figure} m: the firm's figure used here, from "{file}", … |
 | `firm/room-area` | {thing}: its net area is {area} m², under the firm's own figure of {figure} m² for room area | at least {figure} m²: the firm's figure used here, from "{file}", … |
+| `firm/entrance-door-clear-width` | {thing}: it leaves {width} m clear, under the firm's own figure of {figure} m for clear width of the entrance door | at least {figure} m: the firm's figure used here, from "{file}", … |
+| `firm/exit-door-clear-width` | {thing}: it leaves {width} m clear, under the firm's own figure of {figure} m for clear width of a door out of the building | at least {figure} m: the firm's figure used here, from "{file}", … |
+| `firm/exit-door-height` | {thing}: it is {height} m high, under the firm's own figure of {figure} m for height of a door out of the building | at least {figure} m: the firm's figure used here, from "{file}", … |
+| `firm/door-step` | {thing}: its sill is {height} m above the floor, over the firm's own figure of {figure} m for step at a door | at most {figure} m: the firm's figure used here, from "{file}", … |
+| `firm/ceiling-height` | {thing}: it is {height} m high, under the firm's own figure of {figure} m for ceiling height | at least {figure} m: the firm's figure used here, from "{file}", … |
 | `firm/room-width` | {thing}: the widest circle it holds is {width} m across, under the firm's own figure of {figure} m for room width | at least {figure} m: the firm's figure used here, from "{file}", … |
 | `firm/not-read` | The firm's standards in "{file}" were not read, so none of them was set against the plan | a firm's standards file Grid reads: version "1" and a list of standards, as docs/firm-standards.md sets out |
 | `floor/unclaimed` | {thing} has enclosed floor that no room claims | every enclosed floor in a room |
@@ -387,24 +371,12 @@ display chooses a point. Names from the plan are never translated.
 | `opening/between-levels` | {wording} | floors no more than {step} m apart, Grid's own size for a step and not a code figure, or a stair between them |
 | `opening/between-homes` | {wording} | each home left through its own front door, never through another home |
 | `opening/into-closed-court` | {wording} | a way on from that space to the open air, or another door to the outside |
-| `room/too-small` | "{name}" is under {minimum} m² | the figure used here, at least {minimum} m² ({basis}, status {status}); this check's figures were read for {kinds} |
-| `room/no-escape-opening` | "{name}" has no window or door to escape through | a window or door to the outside that someone can climb through |
-| `room/escape-window-too-small` | The window of "{name}" is too small to escape through | the figures used here, at least {area} m², {width} m wide, {height} m high ({basis}, status {status}); a window someone can climb through when no figure applied; this check's figures were read for {kinds} |
-| `room/escape-window-too-high` | The window of "{name}" is too high to escape through | the figure used here, a sill at most {maximum} m above the floor ({basis}, status {status}); a lower sill when no figure applied; this check's figures were read for {kinds} |
 | `floor/not-checked-no-stairs` | The way out of "{floor}" was not checked: no stair joins it to the ground floor | a stair joining it, through the floors between, to the ground floor |
 | `floor/not-checked-way-out-not-drawn` | The way out of "{floor}" was not checked: its only door out leads to a space that is not drawn | the space beyond its doors drawn as a room, or a door to the outside |
 | `floor/not-checked-rooms-not-drawn` | On "{floor}", these rooms could not be drawn, so they and what rests on them were not checked: "{room}", … | rooms that can be drawn |
 | `floor/not-checked-doors-not-drawn` | On "{floor}", {this window, these doors, these doors and windows} could not be drawn, so {it, they} and what rests on {it, them} were not checked: "{id}", … | {a window, doors, doors and windows} that can be drawn |
 | `floor/not-checked-door-swings` | On "{floor}", {count} doors state no swing, so whether they open clear was not checked: {doors} | the hinge ("start" or "end") and the swing ("left" or "right") of each door that swings or folds; a sliding, pocket, roller or garage door ("kind") needs neither |
 | `floor/sketch-drawn-only` | On "{floor}", the sketch is drawn only: {count} sketch items, not measured or checked, and never taken as a wall or a room | nothing: a sketch is for the drawing. A part Grid understands is written as one: a wall, a room, a door, a fixture |
-| `floor/not-checked-no-use` | On "{floor}", room sizes were not checked in rooms with no use stated: {count} | a use on every room (bedroom, living, dining and so on) |
-| `plan/not-checked-sizes-for-place` | Room sizes were not checked: the figures here are from US model codes, and this plan is for {place} | figures for the place, looked up and given to the check |
-| `plan/not-checked-escapes-for-place` | Escape openings were not checked: the figures here are from US model codes, and this plan is for {place} | figures for the place, looked up and given to the check |
-| `plan/not-checked-sizes-for-building` | Room sizes were not checked: the figures here were read for homes (houses and flats people live in), and the plan says this is {an office} | figures read for {an office}; the ones here were read for homes (…) |
-| `plan/not-checked-escapes-for-building` | Escape openings were not checked: the figures here were read for homes (houses and flats people live in), and the plan says this is {an office} | figures read for {an office}; the ones here were read for homes (…) |
-| `floor/not-checked-sizes-for-building` | On "{floor}", room sizes were not checked: the figures here were read for homes (houses and flats people live in), and the plan says this floor is {a shop} | figures read for {a shop}; the ones here were read for homes (…) |
-| `floor/not-checked-escapes-for-building` | On "{floor}", escape openings were not checked: the figures here were read for homes (houses and flats people live in), and the plan says this floor is {a shop} | figures read for {a shop}; the ones here were read for homes (…) |
-| `floor/not-checked-above-escape-storeys` | On "{floor}", escape openings were not checked in bedrooms: the figures here cover bedrooms up to the third storey: {count} | figures for escape from bedrooms above the third storey, which these checks do not carry |
 | `floor/loft-in-roof` | {thing} is read as a loft under the roof of the floor below it | a floor over a sloped roof standing at or over its ridge, or under it as a loft |
 | `floor/in-roof-below` | {thing} stands inside the roof of the floor below it and is not read as a loft under it | a floor inside a sloped roof below it stating no roof of its own, with its walls under that roof, or standing at or over the ridge |
 | `floor/facade-part-misplaced` | {thing} has a part of its facade with no place to stand | a fascia, sign band, pilaster, stall riser or louvre whose width, round its at point, takes in the outside walls on the side it names, and a chimney whose top is above its foot |
@@ -425,7 +397,7 @@ display chooses a point. Names from the plan are never translated.
 | `floor/gap-under-slab` | {thing} stops short of the slab of the floor over it | walls that meet the slab of the floor over them: their top at that floor's level less its slab |
 | `floor/walls-past-floor` | {thing} has walls that rise past the floor over it | walls that stop at or under the level of the floor over them |
 | `floor/not-checked-way-out-common-parts` | The way out of "{floor}" was not checked: it goes on through the building's common parts, which are not drawn | the common parts drawn as rooms, as far as a way out |
-| `plan/not-checked-access` | What the plan marks as needing to be accessible ({count} rooms and {count} routes) was not checked: Grid holds no figure for it that a named person has confirmed | figures for the widths of doors and corridors, turning space and steps that a named person has confirmed against their source, or the person's own figures in the brief beside the plan |
+| `plan/not-checked-access` | What the plan marks as needing to be accessible ({count} rooms and {count} routes) was not checked: Grid applies no figure of its own for it | the person's own figures for the widths of doors and corridors, turning space and steps, in the brief beside the plan |
 | `plan/not-checked-no-rooms` | No check that looks at rooms ran: the plan has no rooms | the rooms drawn on the walls, each with the walls round it and its use |
 | `plan/read-after-work` | The plan holds work: {existing, demolished and new counts}. Its sizes, areas and checks are for the building as it will be after the work | nothing: the parts to be demolished are drawn dashed and checked as they stand before the work, and grid diff --since phase lists what the work does |
 | `plan/value-assumed` | The {value} of {thing} was assumed, not given or measured (or {thing} was assumed, for a whole part) | the person's word on it: this value confirmed, or the right one |
@@ -474,7 +446,6 @@ display chooses a point. Names from the plan are never translated.
 | `plan/ramp-profile-rise-differs` | The stretches of a ramp's profile do not climb the rise between its two floors | stretches whose rises add up to the difference between the two floors' levels |
 | `plan/ramp-profile-length-differs` | The stretches of a ramp's profile take another length than its run on plan | a run on plan as long as the stretches of its profile |
 | `plan/ramp-grade-change` | A ramp changes grade sharply at one place | a change of slope within Grid's own figure at each place, the level floors at its ends included |
-| `plan/not-checked-building-kind` | What is this building? {count} rooms are written as a home's but named as no home's room is, such as "{name}" and "{name}", and the plan states no kind of building | the kind of building, stated for the plan or for each floor |
 | `plan/site-thing-under-building` | The site's {kind "id"} stands under the building: {it stands inside the footprint} | the site's things outside the building's footprint |
 | `plan/site-thing-past-boundary` | The site's {kind "id"} reaches {4.00 m} past the plot's boundary | the site's things inside the plot's boundary |
 | `plan/site-canopy-over-building` | The canopy of the site's {tree "id"} reaches over the building: {3.01 m² of the crown over the footprint} | a tree's canopy clear of the building, or the overlap known |
@@ -527,8 +498,8 @@ data, `found` for a problem in the drawing is the check's own sentence, and figu
 
 ## What each check looked at
 
-`coverage` has one entry for each check Grid has (MSG-2), in the order of `checks`, the plan
-checks first, then the figure checks, whether it ran or not:
+`coverage` has one entry for each check Grid has (MSG-2), in the order of `checks`,
+whether it ran or not:
 
 | Field | What it holds |
 |---|---|
@@ -539,9 +510,6 @@ checks first, then the figure checks, whether it ran or not:
 | `skipped` | The parts it did not look at, by floor and reason: `{ floor, ids, reason, why }`. `floor` is `""` for the whole plan. |
 | `skippedCount` | How many parts that is. |
 | `findings` | How many findings it gave. |
-| `readFor` | Only on a figure check that looked at something: the kinds of building its figures were read for, as `["homes"]` (COD-2). |
-| `uses`, `buildings` | Only on a figure check: the room uses it looks at, as `["bedroom"]`, and the kinds of building it runs in, as `["home"]` (CNT-5). It runs too where the plan does not say what kind of building it is. |
-| `wholeRooms` | Only on a figure check that looked at a room with zones (CNT-8): each such room as `{ floor, room, use, zone }`, the use the check applied to the room as a whole, and the zone it read that use from (`null` for the room's own). |
 
 A check that looks at rooms has every room of the plan under `lookedAt` or under `skipped`,
 so a record with no findings says what it is: these parts were looked at and nothing was
@@ -549,23 +517,17 @@ found in them. A `reason` is one of:
 
 | Reason | Why |
 |---|---|
-| `no_place` | no place is stated, so no figure was applied |
-| `kind_not_said` | rooms written as a home's are named as no home's room is, and the plan does not say what kind of building this is, so no figure was applied (ARE-85) |
-| `not_for_building` | the figures were read for homes (houses and flats people live in), and the plan says this is {an office}: the plan, or that floor, is a kind of building the check does not run in (CNT-5) |
-| `no_figures_for_place` | no figures for the place the plan is for: the ones here are from US model codes |
 | `no_rooms` | no rooms on the floor |
 | `cannot_be_drawn` | could not be drawn |
 | `waits_for_part` | beside a part that could not be drawn: held until it can be (MSG-5). Its finding is under the floor's `held` |
 | `no_stairs` | on a floor Grid cannot follow down to the ground floor |
 | `way_out_not_drawn` | the floor's only door out leads to a space that is not drawn |
 | `alone_off_ground` | the only room on a floor off the ground, reached by a stair the plan does not draw |
-| `above_escape_storeys` | above the third storey, where the figures here stop |
 | `no_ground_level` | the plan states no ground level for the site, with the `ground <m>` line and `grid_set_site ground` that state it (LVL-4: the check of doors and windows below the ground; ARE-62) |
 | `no_building_outline` | the building has no outline to measure from (BRF-3: the distances to the plot's boundary) |
 | `boundary_not_closed` | the boundary is not one closed shape (BRF-3) |
-| `no_use` | no use stated |
-| `use_not_covered` | the check is not about rooms of its use: only bedrooms are checked for escape, and only bedrooms, living and dining rooms for size |
-| `part_of_room` | a zone (CNT-8), looked at as part of its room, with its use: the size and escape checks and the route checks look at the room as a whole |
+| `use_not_covered` | the check is not about rooms of its use, such as a stair or a lift room |
+| `part_of_room` | a zone (CNT-8), looked at as part of its room: the route checks look at the room as a whole |
 
 Every reason but `use_not_covered` and `part_of_room` is something the check could not look at. Where a whole
 floor or plan was skipped for one of those, a `not-checked` line says so too; `coverage` holds
@@ -608,44 +570,14 @@ A total that left a room out names it, in `leftOut`, in its text ("not proven: l
 
 ## The place
 
-The figure checks apply figures from building codes, and a figure holds only where its code
-does (COD-3). The plan states where it will be built in `site.country`
-([plan-file.md](plan-file.md#the-place)); `grid check --country` and `grid_check`'s `country`
-name another for one check, and that one is used. A place is a country's name or its two- or
-three-letter code (ISO 3166-1) on Grid's list (`packages/floorplan/src/types/places.ts`), in any
-case, with spaces round it: `US`, `usa`, ` United States ` and `U.S.A.` are one place. Anything
-else is refused, by the argument or the field and never by the text: `the moon` given as
-`country` is refused (exit code 2 from `grid check`, an error result from the tool), and in a
-plan file it is left out with a `plan/value-left-out` line at `site.country`, the rest of the
-site kept. Every word a report says about the place is Grid's own name for it, from the list.
-
-- **The US.** The figure checks run on the figures carried here, from US model codes.
-- **Another place.** No carried figure is applied; a check runs on figures looked up for the
-  place, and `plan/not-checked-sizes-for-place` and `plan/not-checked-escapes-for-place` say
-  which did not run, naming the place from the list.
-- **No place stated.** No figure is applied (lab W-12): neither figure check runs, `place` is
-  `null`, and `withoutPlace.usLines` counts the lines the US figures would have given. Their
-  `coverage` skips every room with the reason `no_place`. No line is added for it, so the short
-  report of a small plan still fits (see below); the first line after the label says it.
-  `withoutPlace: "us-figures"` (or `WITHOUT_PLACE` in `packages/rules/src/checks/place.ts`)
-  applies the US figures to a plan that states no place, as before COD-3, with `place.from`
-  `assumed`.
-
-- **The place and the kind of building.** A figure applies only where both hold: the place is
-  one Grid carries figures for, and the building (or its floor) is a kind they were read for, or
-  the plan does not say (CNT-5). Each says so its own way: the place in the line after the
-  label and in `place`, the kind of building in its own `not-checked` lines
-  (`plan/not-checked-sizes-for-building`, …) and the coverage reason `not_for_building`. The US
-  stated for an office gives "Place: United States, from the plan; no figure was applied: its
-  figures were read for homes, and the plan says this is an office." and the two
-  `…-for-building` lines; no place stated for an office gives the no-place line and the same two.
-
-The first line of every report after the label says the place and the figures applied:
-"Place: United States, from the plan; figures from US model codes, read for homes." ("from
---country" in `grid check`, "from the country argument" in `grid_check`), or "Place: Spain, from
-the plan; Grid carries no figures for it, so none was applied.", or with no place "No place is
-stated, so no code figure was applied. State it in the plan
-as site.country, or give --country."
+The plan states where it will be built in `site.country`
+([plan-file.md](plan-file.md#the-place)). It is a plain fact the plan keeps: it guides units,
+default words and the currency, and switches no check. No check applies a figure from a building
+code or standard, so the record has no `place`, `basis`, `lookupNotice` or `figures`, and a line
+has no `figures`. There is no country switch: `grid check --country` is refused as an unknown
+option, naming the options, and `grid_check`, `grid_mark_seen` and `grid_areas` refuse `country`
+as an unknown argument. What the checks look at is the drawing itself, the firm's own standards
+and the brief.
 
 ## Taped against drawn
 
@@ -683,21 +615,15 @@ the plan ([firm-standards.md](firm-standards.md)). `grid check` and `grid_check`
 the plan for each standard by the same measures as the use indicators (CNT-13) and the net area
 (ARE-9), and give a line for each part short of the firm's figure (COD-8):
 
-- **A finding with a `firm/` code**, after the code figures' findings and before what was not
+- **A finding with a `firm/` code**, after the other findings and before what was not
   checked. It counts in `count`, `counts.finding` and `problems`, as every finding does. Its
-  `needed` is "the firm's figure used here", from the file, "the firm's own and not from any code
-  or standard"; its `firm` holds that figure. It never has `figures`, and the firm's figures are
-  never in the record's `figures`, `checks` or `basis`.
+  `needed` is "the firm's figure used here", from the file, "the firm's own"; its `firm` holds that figure.
 - **Under its own heading.** Every report sets the firm's lines under "The firm's own standards
-  (N), from "firm-standards.json": the firm's own figures, from its file beside the plan: not
-  from any code or standard, and not tied to a place, so they are set against the plan wherever
-  that file is." The count says how many findings are the firm's ("2 findings of the firm's
+  (N), from "firm-standards.json": the firm's own figures, from its file beside the plan." The count says how many findings are the firm's ("2 findings of the firm's
   own"; "3 findings, 2 of them the firm's own"). With no other finding, "No findings outside the
   firm's own standards." A file whose standards gave no note is one line that says it was read.
   The full report lists each standard: "the firm's figure used here is at least 1.5 m", the
   parts it was set against and how many are short of it.
-- **Not tied to a place.** The firm's figures are set against the plan whatever place it states,
-  or none (COD-3): with no place, the code figures are not applied and the firm's still are.
 - **A file Grid cannot read** is one `firm/not-read` line, `not-checked`, about the plan, whose
   `found` says where the file is wrong and never repeats its text; the record's `firm.read` is
   `false`. The plan is checked as without the file. A file that is a link out of the project is
@@ -706,21 +632,15 @@ the plan for each standard by the same measures as the use indicators (CNT-13) a
 
 ## The short report, and seen notes
 
-`grid check` and `grid_check` print a short report by default, sized to the plan (MSG-10): the
-label first, then the place (COD-3); the lines, each with what was found and needed and the fix; the figures those
-lines used, each as the figure used here with its document, edition, clause and status; what
+`grid check` and `grid_check` print a short report by default, sized to the plan (MSG-10): the seen-marks
+problem line if there is one, then "N to look at; ..."; the lines, each with what was found and needed and the fix; what
 each check looked at, in counts (the rooms looked at by at least one check, each check's count,
 and the parts it could not look at, with the reason); and one line on what the whole report
 adds. A check that looked at nothing still says "Nothing was checked for …". `grid check --full`
-and `grid_check` with `full: true` add the checks run, every figure the checks applied, each
+and `grid_check` with `full: true` add the checks run, each
 check's parts one by one, and what these checks never look at (`limits`). The data is the same
 either way: `grid check --json` gives the whole check, and `grid_check`'s data keeps `coverage`
-and `limits`. For the lab's 62.65 m² flat, which states no place, the short text is 1,224 bytes
-from `grid check` and 1,207 from `grid_check`, 947 and 932 without the line saying the plan
-states no ground level (LVL-4); with the US stated it is 1,265 from `grid check`, 988 without
-that line (`packages/cli/src/command/__tests__/shortReport.test.ts`). The figure checks that did
-not run because no place is stated are said together in one line of the counts, and when every
-check that used figures read them for one kind of building, the place line says it.
+and `limits`.
 
 A person can set a note aside as seen, with a reason and the name or role they give, through
 `grid check --seen <n> --reason <text> --by <name>` or `grid_mark_seen`. A seen note is never left
@@ -754,7 +674,7 @@ listed as new, and no mark is written over it.
   "version": "1",
   "marks": [
     {
-      "code": "room/too-small",
+      "code": "firm/room-area",
       "thing": { "kind": "room", "id": "bed2" },
       "also": [],
       "parts": [{ "kind": "room", "id": "bed2", "hash": "…" }, { "kind": "wall", "id": "w3", "hash": "…" }],
@@ -774,12 +694,12 @@ the same as `seen` (`file`, `problem`, and `states`, one per line of `result.lin
 has a mark or the marks file cannot be read, and `marked` after `--seen` or `--unseen`; a plan
 no one has marked gives the same JSON as before.
 
-A mark made from a check given a country keeps it, as its code, in `country` (MSG-29); a mark
-without one was made from a check counted by the plan's own place. Each change to the plan and
-`grid_diff` count the report again for each mark's country, on the version before and the plan
-after, and give in `seenNew` each note whose mark held before and holds no more after: `number`
-(the note's number in that country's report after the change), `code`, `thing` (`{ kind, id }`),
-`country` (null for the plan's own place), `by`, `at`, `reason`, `changed` (each part as
+A mark records no country: a marks file an older Grid wrote, with a `country` on a mark, is
+still read, and the key is ignored. Each change to the plan and
+`grid_diff` count the report again, on the version before and the plan
+after, and give in `seenNew` (MSG-29) each note whose mark held before and holds no more after: `number`
+(the note's number in the report after the change), `code`, `thing` (`{ kind, id }`),
+`by`, `at`, `reason`, `changed` (each part as
 `{ kind, id }`) and `text`, the line the answer prints. A note the change took away is gone, not
 new again, and is not listed. A change written to another file (`out`) lists none: the marks stay
 beside their own plan. `seenNew` is empty when no mark came back.

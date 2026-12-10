@@ -51,7 +51,8 @@ describe('grid with --lang ja (MSG-51)', () => {
   it('checks in Japanese words, with no line saying Grid lacks the language', async () => {
     const { out, err } = await grid('check', 'plan.json', '--lang', 'ja')
     expectTaken(err)
-    expect(out.split('\n')[0]).toBe('一般的な目安であり、地域の規定ではありません')
+    expect(out).not.toContain('一般的な目安であり、地域の規定ではありません')
+    expect(out.split('\n')[0]).toMatch(/\S/)
     expect(approvalWords(out, ['台所', '洋室'])).toEqual([])
   })
 

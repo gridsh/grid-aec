@@ -26,7 +26,7 @@ const written = (text: string): FloorPlan => {
 }
 
 const measured = (text: string): { text: string; data: AccessData } => {
-  const found = accessAnswer(surveyPlan(written(text)), { yours: [], code: () => null }, L, null)
+  const found = accessAnswer(surveyPlan(written(text)), { yours: [] }, L, null)
   return { text: found.lines.join('\n'), data: found.data }
 }
 

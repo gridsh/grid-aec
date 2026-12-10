@@ -192,7 +192,7 @@ a file only for a language Grid supports and a named person will review:
 ## Who checks a language
 
 A language is marked reviewed only when a named person has read every line of it: an architect
-for the building terms and for the label "General guidance, not your local rules". Until then
+for the building terms. Until then
 its status stays `draft translation, not reviewed`, in the file and here. An AI is never
 recorded as a language's reviewer.
 
@@ -212,7 +212,6 @@ Draft, not reviewed.
 
 | English | Spanish |
 |---|---|
-| General guidance, not your local rules | Orientación general, no sus normas locales |
 | the plan | el plano |
 | floor (storey) | planta |
 | floor (surface) | suelo |

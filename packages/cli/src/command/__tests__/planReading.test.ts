@@ -82,7 +82,7 @@ describe('text in a name or id that talks to the agent', () => {
     const about = data.findings.filter((finding) => finding.rooms.length > 0)
     expect(about.length).toBeGreaterThan(0)
     for (const finding of about) expect(finding.rooms).toEqual([{ id: 'r1', name }])
-    expect(answer.text.split('\n')[0]).toBe('General guidance, not your local rules')
+    expect(answer.text).not.toContain('General guidance')
   })
 
   it('quotes the ids of the drawing\'s problems in grid check', () => {

@@ -26,7 +26,7 @@
  */
 import { tolerance } from '@ongrid/floorplan/geometry/tolerances'
 import { BUILDING_TYPES, ITEM_KINDS, ROOM_TENURES, ROOM_USES, Y_AXES, readBuilding, readUse } from '@ongrid/floorplan/types/floorplan'
-import { GENERAL_GUIDANCE_LABEL, RESULT_VERSION, type GridResult, type ResultLine } from '@ongrid/rules'
+import { RESULT_VERSION, type GridResult, type ResultLine } from '@ongrid/rules'
 import { planTextProblem } from '../command/planText'
 
 /** The label of every report an agent drafted, on the issue and in the issue template. */
@@ -494,7 +494,7 @@ export function buildDraft(request: DraftRequest, context: DraftContext): Draft 
       fence('json', planJson(plan)),
     )
   }
-  sections.push('', '---', '', `Drafted by an agent with \`grid_report_problem\`. Grid sent nothing: a person read this and chose to file it. ${GENERAL_GUIDANCE_LABEL}.`)
+  sections.push('', '---', '', `Drafted by an agent with \`grid_report_problem\`. Grid sent nothing: a person read this and chose to file it.`)
   const body = sections.join('\n')
 
   const query = (withBody: boolean): string => {

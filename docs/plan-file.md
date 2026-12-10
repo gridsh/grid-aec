@@ -7,7 +7,7 @@ section explains. Rooms text, the main way to write a plan, is in
 [tolerances.md](tolerances.md).
 
 - [What a plan file may hold](#what-a-plan-file-may-hold)
-- [What kind of building it is, and what each room is for](#what-kind-of-building-it-is-and-what-each-room-is-for): `plan/not-checked-sizes-for-building`, `plan/not-checked-escapes-for-building`, `floor/not-checked-sizes-for-building`, `floor/not-checked-escapes-for-building`, `plan/unknown-use`
+- [What kind of building it is, and what each room is for](#what-kind-of-building-it-is-and-what-each-room-is-for): `plan/unknown-use`
 - [Floor levels and heights](#floor-levels-and-heights): `plan/level-gap`, `plan/same-level`, `floor/empty-top`, `wall/above-storey`, `floor/wall-heights-differ`, `floor/height-past-next`, `floor/size-question`, `wall/same-space`, `wall/unknown-floor`, `room/unknown-floor`
 - [A step inside a floor](#a-step-inside-a-floor): `room/offset-question`
 - [A sloping floor](#a-sloping-floor): `room/spot-off-plane`, `room/spot-outside`
@@ -153,22 +153,10 @@ checked as before.
 | `vessel` | a ship or boat |
 | `other` | another kind of building |
 
-A check that applies a figure runs only in the kinds of building its figures were read for, or
-where the plan does not say. Every figure Grid carries today was read for homes, so the room-size
-and escape checks run on a floor that is a `home` or says nothing, and on no other: their rooms
-are skipped (`not_for_building`), and one line says so. It is about the whole plan when the
-plan's own kind is the reason on every floor (`plan/not-checked-sizes-for-building`,
-`plan/not-checked-escapes-for-building`), and about the floor otherwise
-(`floor/not-checked-sizes-for-building`, `floor/not-checked-escapes-for-building`). Each check in
-the record's `coverage` says the uses it looks at and the kinds of building it runs in. A floor
-the plan says is a home gets the figure checks, and their notes say the plan says it is a home.
-
-Where the plan does not say, one thing holds the figures back. A bedroom, living or dining room
-named as no home's room is (a bed bay, an ICU, HDU or UCI room, a ward, an isolation or patient
-room, triage or resuscitation) makes the check ask what the building is
-(`plan/not-checked-building-kind`). Until the plan, or the floor, states a kind, neither figure
-check runs on a floor that states none (`kind_not_said`), nothing is asked about homes, and every
-change's answer asks again. A home with such a room says `building home` and is read as before.
+The kind of building switches no check: Grid applies no figure of its own from any code, so no
+check runs in one kind of building and not in another. The kind guides what Grid asks about
+homes ("Worth a look in the homes") and the words it uses, and the person's own figures in the
+brief and the firm's standards file are set against every floor alike.
 
 A room says what it is for with `use`, one of 27:
 
@@ -752,10 +740,8 @@ street door's level, with `site.ground` at either. `grid_change_opening` takes `
 `front`. Rooms text does not write it yet: a plan that states it reads back in Grid's own terms
 for that floor.
 
-The escape check excludes every window or door named by `opening/below-ground`. Grid accounts
-for a light well whose floor reaches the opening's foot and for an opening at the foot of a ramp
-before giving that note. If the escape check finds no other candidate, `room/no-escape-opening`
-names the excluded openings so their below-ground notes can be found.
+Grid accounts for a light well whose floor reaches the opening's foot and for an opening at the
+foot of a ramp before giving the `opening/below-ground` note.
 
 On a slope (CNT-49), Grid takes the one even slope that fits every level the site states: the sides
 at the two ends of that face of the building, each plot edge at its corners, `ground` at the middle
@@ -2207,7 +2193,7 @@ is a number.
   when the text writes none. `grid_place_bays` and `grid_add_ramp` write the same through the tools.
 - Whether a car can turn into a bay or up a ramp is a swept-path check: bays and ramps make one
   possible, and Grid does not make it. Nothing here says a bay or a ramp is large enough or not
-  too steep: General guidance, not your local rules.
+  too steep.
 
 ## Volumetric modules
 
@@ -3358,7 +3344,7 @@ before, with no north and y up the page.
 | `north` | Where north lies on the drawing, in degrees counter-clockwise from its top (+y), as a north symbol's `turn` is: 0 is up the drawing, 90 to the left (-x), -90 or 270 to the right (+x). Rooms text writes it as `north 30`, `north 30 clockwise` or `north up-left`, and `grid_set_site` as `north` or `north_points` (CNT-41) |
 | `yAxis` | Which way +y runs on the page with +x to the right: `up`, as Grid draws every plan, or `down`, as a screen or an image's pixels run. Unstated, it is `up` |
 | `front` | The part whose outside face is the front of the building: `wall`, a wall's id, or `opening`, an opening's id such as the front door, by the wall it is in. One of the two |
-| `site` | Where the building sits: `origin`, a point of the plan in metres, and, if known, where that point is on the earth: `latitude` and `longitude` in degrees (north and east positive, given together) and `elevation`, metres above sea level. Each is optional; `latitude`, `longitude` and `elevation` stated without `origin` are where (0, 0) is (ARE-129); a field Grid does not hold is named and read without. A plan kept at survey coordinates states a point near the building as `origin`, and is measured and exported from it ([survey coordinates at a stored origin](#survey-coordinates-at-a-stored-origin)). `site` also holds `ground`, the level of the ground outside ([slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground)), which needs no `origin`. `country` is [the place](#the-place) the figure checks are for, and `boundary`, `streets`, `setbacks` and `things` are [the plot](#the-plot-its-boundary-set-backs-and-what-is-on-it). `address` and `name` (CNT-50) are the site's address and its own name ("Harbour House") in the person's words, one line each, kept as written: Grid never looks an address up or checks it against a map, and only `latitude` and `longitude` place the building on the earth. `grid describe`, the sheets and the band under a drawing show them; `grid_set_plan` and `grid_set_site` set them, and rooms text writes them as `site address "..."` and `site name "..."` |
+| `site` | Where the building sits: `origin`, a point of the plan in metres, and, if known, where that point is on the earth: `latitude` and `longitude` in degrees (north and east positive, given together) and `elevation`, metres above sea level. Each is optional; `latitude`, `longitude` and `elevation` stated without `origin` are where (0, 0) is (ARE-129); a field Grid does not hold is named and read without. A plan kept at survey coordinates states a point near the building as `origin`, and is measured and exported from it ([survey coordinates at a stored origin](#survey-coordinates-at-a-stored-origin)). `site` also holds `ground`, the level of the ground outside ([slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground)), which needs no `origin`. `country` is [the place](#the-place), a plain fact that switches no check, and `boundary`, `streets`, `setbacks` and `things` are [the plot](#the-plot-its-boundary-set-backs-and-what-is-on-it). `address` and `name` (CNT-50) are the site's address and its own name ("Harbour House") in the person's words, one line each, kept as written: Grid never looks an address up or checks it against a map, and only `latitude` and `longitude` place the building on the earth. `grid describe`, the sheets and the band under a drawing show them; `grid_set_plan` and `grid_set_site` set them, and rooms text writes them as `site address "..."` and `site name "..."` |
 
 North is drawn and written where the plan states it:
 
@@ -3640,34 +3626,31 @@ it reaches; nothing outside the walls, such as eaves or steps, is drawn to measu
 
 ## The place
 
-The figure checks apply figures from building codes, and a figure holds only where its code
-does. So the plan says where it will be built, in `site.country` (COD-3):
+A plan may say where it will be built, in `site.country` (COD-3):
 
 ```json
 { "site": { "country": "United States" } }
 ```
 
-The place is a country's name or its two- or three-letter code (ISO 3166-1), as Grid's own list
+The country is a plain fact. It guides the units a guide suggests, the words Grid uses for a
+floor and the currency of a quantity sheet, and it switches no check: Grid applies no figure of
+its own from any code, so a plan that states one country gets the same checks as a plan that
+states another and as one that states none. The figures a check is set against are the person's
+own, from the brief, and the firm's, from its standards file ([the firm's
+standards](firm-standards.md)).
+
+The country is a name or its two- or three-letter code (ISO 3166-1), as Grid's own list
 has it (`packages/floorplan/src/types/places.ts`): every country and territory with a code, its
 short English name, and a few other names people use, such as `USA`, `United States of America`,
 `UK`, `Great Britain`, `Holland` or `Ivory Coast`. Capitals, accents, dots and the spaces round
 it do not matter: `US`, `usa`, ` United States ` and `U.S.A.` are one place. A name that could
 mean two places (`Congo`, `Korea`) and a part of a country (`England`) are not on the list:
-write the code. It is kept as written, and every report names it by Grid's name for it, never
-by the text in the file. Anything else is not a place: the plan is read without it, the rest of
+write the code. It is kept as written. Anything else is not a place: the plan is read without it, the rest of
 the `site` kept, and `grid check` says so with a `plan/value-left-out` line at `site.country`
 that names the field and never repeats the text.
 
-- **The US.** The figure checks run on the figures carried here, from US model codes.
-- **Another place.** No US figure is applied; `grid check` says which checks did not run for
-  want of figures for the place.
-- **No place stated.** No figure is applied, and the report says so on its first line after the
-  label.
-
-`grid check --country` and `grid_check`'s `country` name another place for one check, in place
-of the plan's; the report says which was used ("from the plan", "from --country"). `grid write`
-keeps `site` as the file has it, so rooms text, which holds the walls, rooms and openings, loses
-nothing of the place. The sheet does not print it.
+`grid write` keeps `site` as the file has it, so rooms text, which holds the walls, rooms and
+openings, loses nothing of the place. The sheet does not print it.
 
 ## Where a value came from
 
@@ -3827,7 +3810,8 @@ line and a `route accessible [from <room>] to <room>` line, and `grid_mark_acces
 already written (WRT-107); the read-back writes it as those lines.
 
 `grid check` gives a plan that marks anything one line, `plan/not-checked-access`: what is
-marked was not checked, as Grid holds no figure for it that a named person has confirmed. No
+marked was not checked, as Grid sets no figure of its own against it: the person's own figures
+in the brief, and the firm's, are what a number is set against. No
 line says a room, a route or the plan is accessible. The sheet draws no mark. Grid's edits do
 not carry the mark yet: a room merged or split away is named in the answer as no room.
 

@@ -380,7 +380,7 @@ export function previewPageMain(win: Window & typeof globalThis, given?: Preview
   const take = (result: Result): void => {
     const data = result.structuredContent ?? {}
     if (result.isError) {
-      status.textContent = textOf(result).split('\n').filter((line) => !line.startsWith('General guidance')).join(' ')
+      status.textContent = textOf(result).split('\n').join(' ')
       return
     }
     if (typeof data['planFile'] === 'string') plan = data['planFile'] as string

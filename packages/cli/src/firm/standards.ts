@@ -6,7 +6,7 @@
  *
  *   {
  *     "version": "1",
- *     "heading": "The firm's own standards: the firm's figures, not from any code or standard.",
+ *     "heading": "The firm's own standards",
  *     "standards": [
  *       { "measure": "corridor_width", "value": 1.5, "unit": "m", "name": "Corridors" },
  *       { "measure": "door_clear_width", "value": 850, "unit": "mm", "note": "Our office guide, part 3" },
@@ -23,9 +23,9 @@
  *
  *   { "version": "1", "sheets": { "template": "us", "paper": "ARCH D", "list": ["cover", "plans", "elevations", "schedules"] } }
  *
- * Every figure in it is the firm's own: a least size, never a code's, so it cites no document,
- * has no status and is never `ai-found`. A field a code's figure carries (a document, a clause,
- * a status) is refused and says so. A measure Grid does not know is refused with the ones it
+ * Every figure in it is the firm's own: a least size (a most, for a door's step), so it cites no
+ * document and has no status. A field that names a source (a document, a clause, a status) is
+ * refused and says so; where a figure comes from goes in `note`, in the firm's words. A measure Grid does not know is refused with the ones it
  * knows. A refusal names the place and the limit, and never repeats the text (MSG-9).
  */
 import path from 'path'
@@ -57,7 +57,7 @@ export const FIRM_FILE_HEADING = "The firm's own standards: the firm's figures, 
 const LENGTH_UNITS = ['m', 'mm'] as const
 const AREA_UNITS = ['m²', 'm2'] as const
 
-/** The fields a code's figure carries and a firm's standard never does: it cites no code. */
+/** The fields that name a source or a status, which a firm's standard never carries: where it comes from is its `note`. */
 const CITATION_FIELDS = ['document', 'edition', 'clause', 'section', 'source', 'sources', 'citation', 'citations', 'status', 'verified', 'verifiedBy', 'verified_by', 'readOn', 'read_on', 'jurisdiction', 'country', 'place']
 
 /** Why a firm's file was refused. One line, naming the place, never repeating the text. */
@@ -84,7 +84,7 @@ function onlyKeys(value: Record<string, unknown>, keys: readonly string[], where
   if (unknown.length === 0) return
   const cited = unknown.find((key) => CITATION_FIELDS.includes(key))
   if (cited !== undefined) {
-    throw new FirmRefused(`${where} holds ${quoted(cited)}, which a code's figure carries: a firm's standard is the firm's own and cites no code. Say where it comes from, in the firm's words, in note`)
+    throw new FirmRefused(`${where} holds ${quoted(cited)}, which a firm's standard does not carry: it is the firm's own, with no source and no status. Say where it comes from, in the firm's words, in note`)
   }
   const named = unknown.length === 1 && KEY.test(unknown[0]!) ? ` (${quoted(unknown[0]!)})` : ''
   throw new FirmRefused(`${where} holds a field Grid does not know${named}: it may hold only ${listOf(keys)}`)

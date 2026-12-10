@@ -5,7 +5,7 @@
  * and the refusal of an argument it does not take.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { approvalWords, GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
+import { approvalWords } from '@ongrid/rules'
 import { bench, type Bench, type Reply } from './replay/harness'
 import type { BriefLine } from '../../brief/lines'
 
@@ -39,7 +39,7 @@ afterAll(() => b.close())
 async function beds(args: Record<string, unknown> = {}): Promise<Reply> {
   const reply = await b.call('grid_measure', { plan: 'unit.json', what: 'beds', ...args })
   expect(reply.isError, reply.text).toBe(false)
-  expect(reply.text.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+  expect(reply.text).not.toContain('General guidance')
   expect(approvalWords(reply.text)).toEqual([])
   return reply
 }

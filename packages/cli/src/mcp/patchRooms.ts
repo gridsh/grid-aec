@@ -30,14 +30,10 @@ export const PATCH_OUTPUT = {
   required: ['mode', 'replaced', 'added', 'same'],
 } as const
 
-/** The plan's rooms text as the read-back gives it, without the label line, or '' with no plan. */
+/** The plan's rooms text as the read-back gives it, or '' with no plan. */
 export function currentRoomsText(loaded: LoadedPlan | null): string {
   if (loaded === null) return ''
-  const label = `# ${say('en', 'label')}`
   return describeRooms(spokenPlan(loaded, 'en'), { language: 'en' })
-    .split('\n')
-    .filter((line, i) => !(i === 0 && line === label))
-    .join('\n')
 }
 
 /** The lines given merged into the plan's rooms text, or a refusal naming the line. */
@@ -82,9 +78,7 @@ export function roomsPart(text: string, part: { readonly floor?: string; readonl
     throw error
   }
   const head = part.room !== undefined ? say(language, 'rooms.patch.part.room', { room: part.room }) : say(language, 'rooms.patch.part.floor', { floor: part.floor ?? '' })
-  const [label, ...rest] = body.split('\n')
-  // The label stays the first line: the answer's budget reads it there.
-  return label?.startsWith('#') === true ? [label, `# ${head}`, ...rest].join('\n') : [`# ${head}`, body].join('\n')
+  return [`# ${head}`, body].join('\n')
 }
 
 /** The floors of the plan's rooms text, for the answer's data: each with its rooms and lines. */

@@ -38,7 +38,7 @@ import { wallFrameAt, wallLength } from '../wall'
 import { roomWallIds } from '../plan'
 import type { LeftOutPart } from '../../types/readParts'
 import { damaged, doorWaitsFor, leadsWaitsFor, planDamage, routeWaitsFor, type DrawnFloor, type FloorDamage } from './held'
-import { GENERAL_GUIDANCE_LABEL, RULES_REPORT_SCHEMA_VERSION } from './types'
+import { RULES_REPORT_SCHEMA_VERSION } from './types'
 
 /** Whether the middle of an opening lies within a ramp's width of the foot of a ramp on its floor. */
 function atRampFoot(floor: string, wall: Wall | undefined, opening: Opening | undefined, ramps: readonly RampLayout[]): boolean {
@@ -1011,8 +1011,6 @@ export function checkPlanSanity(plan: FloorPlan, options: SanityOptions = {}): R
 
   return {
     schemaVersion: RULES_REPORT_SCHEMA_VERSION,
-    basis: 'general-baseline',
-    label: GENERAL_GUIDANCE_LABEL,
     rules: RULES,
     findings: given.sort(
       (a, b) =>

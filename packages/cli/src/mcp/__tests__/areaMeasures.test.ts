@@ -123,7 +123,7 @@ describe('ARE-14 an area per flat to the middle of the party walls (lab R-1)', (
   })
 
   it('gives only the face the reader asked for in the text, and both in the data', async () => {
-    const reply = await ok({ plan: 'four.json', country: 'GB' })
+    const reply = await ok({ plan: 'four.json', gross: 'internal' })
     expect(reply.text).toContain('68.27 m²; to the party walls 72.95 m² to the inside face of the outer walls')
     expect(reply.text).not.toContain('to the outside face of the outer walls')
     const flats = reply.data!['flats'] as { toPartyWalls: { grossExternal: number } }[]
@@ -131,16 +131,24 @@ describe('ARE-14 an area per flat to the middle of the party walls (lab R-1)', (
   })
 })
 
-describe('ARE-59 the plan\'s own country is read, and the argument only overrides it', () => {
-  it('gives the gross measure usual where the plan says it stands, with no country argument', async () => {
+describe('COD-9 a plan\'s country switches no area reading', () => {
+  it('gives both gross measures, the inside face first, with no country given or read', async () => {
     const reply = await ok({ plan: 'stated-gb.json' })
-    expect(reply.text).not.toContain('No country was given')
-    expect(reply.text).toContain('For GB Grid gives the inside face')
+    expect(reply.text).not.toMatch(/No country was given|For GB Grid gives|For homes in/)
+    expect((reply.data!['gross'] as { measures: string[]; chosen: string }).chosen).toBe('none')
+    expect((reply.data!['gross'] as { measures: string[] }).measures).toEqual(['grossInternal', 'grossExternal'])
   })
 
-  it('lets the country argument override the plan\'s', async () => {
-    const us = await ok({ plan: 'stated-gb.json', country: 'US' })
-    expect(us.text).toContain('For homes in US Grid gives the outside face')
+  it('refuses a country argument: grid_areas takes no country', async () => {
+    const reply = await b.call('grid_areas', { plan: 'stated-gb.json', country: 'US' })
+    expect(reply.isError).toBe(true)
+    expect(reply.text).toContain('not "country"')
+  })
+
+  it('gives the same areas for a plan that states a country as for one that states none', async () => {
+    const stated = await ok({ plan: 'stated-gb.json' })
+    const plain = await ok({ plan: 'balcony.json' })
+    for (const key of ['net', 'grossInternal', 'grossExternal']) expect(stated.data![key]).toEqual(plain.data![key])
   })
 })
 
@@ -152,55 +160,10 @@ describe('ARE-14 a balcony left out, or counted by the person\'s rule (CNT-7)', 
     expect((reply.data!['outdoor'] as { weighted: unknown }).weighted).toBeNull()
   })
 
-  it('counts the share the rule states, beside the net and never in it, and names the rule as the person\'s', async () => {
-    const plain = await ok({ plan: 'balcony.json' })
-    const rule = 'Half of each balcony, as the lender counts it'
-    const reply = await ok({ plan: 'balcony.json', outdoor_rules: { balcony: { share: 0.5, rule } } })
-    expect(reply.data!['net']).toBe(plain.data!['net'])
-    expect(reply.text).toContain(`Your rule counts 50% of each balcony, and Grid has not checked it (${rule}): 2.25 m².`)
-    expect(reply.text).toContain('Net with the outdoor space your rules count: 78.59 m². Every other figure here leaves it out.')
-    expect(reply.text).toContain('outdoor space 4.50 m², of which your rules count 2.25 m²: 78.59 m² with it')
-    expect(reply.text).not.toContain('No rule you stated counts any of it')
-    const weighted = (reply.data!['outdoor'] as { weighted: { kinds: { kind: string; share: number }[]; withNet: number } }).weighted
-    expect(weighted.kinds.map((k) => [k.kind, k.share])).toEqual([['balcony', 0.5]])
-  })
-
-  it('adds the share to the gross areas, taken of the outline, when the rule asks, and says so', async () => {
-    const plain = await ok({ plan: 'balcony.json' })
-    const rule = 'Half of each balcony, as the lender counts it'
-    const reply = await ok({ plan: 'balcony.json', outdoor_rules: { balcony: { share: 0.5, rule, into: 'gross', measured_to: 'outline' } } })
-    expect(reply.data!['net']).toBe(plain.data!['net'])
-    expect(reply.text).toContain(`Your rule counts 50% of each balcony, measured to its outline, and Grid has not checked it (${rule}):`)
-    expect(reply.text).toContain('The share of balcony is added to the gross areas, not to the net.')
-    expect(reply.text).toContain('Gross external with the outdoor space your rules count into it:')
-    expect(reply.text).not.toContain('Net with the outdoor space your rules count')
-    const weighted = (reply.data!['outdoor'] as { weighted: { kinds: { measured: number; area: number; into: string }[]; withGross: { external: number } } }).weighted
-    expect(weighted.kinds[0]!.into).toBe('gross')
-    expect(weighted.kinds[0]!.measured).toBeGreaterThan(weighted.kinds[0]!.area)
-    expect(weighted.withGross.external).toBeGreaterThan(0)
-  })
-
-  it('says which kinds no stated rule counts, and that none is counted when its rule names a kind the plan has none of', async () => {
-    const reply = await ok({ plan: 'house.json', outdoor_rules: { garden: { share: 0.1, rule: 'A tenth of a garden, as the person counts it' } } })
-    expect(reply.text).toMatch(/Your rule counts 10% of each garden, and Grid has not checked it \(A tenth of a garden, as the person counts it\): \d+\.\d\d m²\./)
-    expect(reply.text).toContain('No rule you stated counts any outdoor space, so that space is left out of every total.')
-    const none = await ok({ plan: 'balcony.json', outdoor_rules: { terrace: { share: 1, rule: 'All of a terrace, as the person counts it' } } })
-    expect(none.text).toContain('No rule you stated counts any of it, so it is left out of every total.')
-  })
-
-  it('refuses a kind Grid does not know, a share past 1 and a rule left empty, by name', async () => {
-    for (const [rules, said] of [
-      [{ roof: { share: 0.5, rule: 'x' } }, 'outdoor_rules names a kind of outdoor space Grid does not know'],
-      [{ balcony: { share: 2, rule: 'Twice a balcony' } }, 'outdoor_rules.balcony.share takes a number from 0 to 1'],
-      [{ balcony: { share: 0.5, rule: ' ' } }, 'outdoor_rules.balcony.rule takes the rule'],
-      [{ balcony: { share: 0.5, rule: 'Half', into: 'roof' } }, 'outdoor_rules.balcony.into takes net, gross or both'],
-      [{ balcony: { share: 0.5, rule: 'Half', measured_to: 'edge' } }, 'outdoor_rules.balcony.measured_to takes floor or outline'],
-      [{ balcony: { share: 0.5, rule: 'Half', note: 'x' } }, 'outdoor_rules.balcony takes share, rule, into and measured_to only'],
-    ] as const) {
-      const reply = await b.call('grid_areas', { plan: 'balcony.json', outdoor_rules: rules })
-      expect(reply.isError).toBe(true)
-      expect(reply.text).toContain(said)
-    }
+  it('refuses outdoor_rules: Grid counts no share of outdoor space, whoever states the rule', async () => {
+    const reply = await b.call('grid_areas', { plan: 'balcony.json', outdoor_rules: { balcony: { share: 0.5, rule: 'Half of each balcony' } } })
+    expect(reply.isError).toBe(true)
+    expect(reply.text).toContain('not "outdoor_rules"')
   })
 })
 

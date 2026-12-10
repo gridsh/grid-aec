@@ -8,11 +8,11 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { loadLanguage, say } from '@ongrid/floorplan/messages'
+import { loadLanguage } from '@ongrid/floorplan/messages'
 import { labPlan } from '@ongrid/floorplan/test-support/lab'
 import { stairWindowAsWritten, stairWindowThrough } from '@ongrid/floorplan/test-support/through'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { approvalWords, GENERAL_GUIDANCE_LABEL, inspectPlan as inspectInLanguage, type GridResult } from '../..'
+import { approvalWords, inspectPlan as inspectInLanguage, type GridResult } from '../..'
 import { GROUND_FLOOR_NAME, groundFloorName } from '@ongrid/floorplan/messages'
 
 /**
@@ -52,7 +52,7 @@ function userText(text: string): string[] {
   }
 }
 
-const words = (result: GridResult): string[] => [result.label, ...result.lines.flatMap((line) => [line.message, line.found, line.needed, line.fix])]
+const words = (result: GridResult): string[] => [...result.lines.flatMap((line) => [line.message, line.found, line.needed, line.fix])]
 
 beforeAll(async () => {
   await loadLanguage('es')
@@ -64,15 +64,13 @@ describe('the record in Spanish (MSG-11)', () => {
     expect(labPlans.length).toBeGreaterThan(25)
   })
 
-  it('keeps every code, kind, thing, figure and value, and says the words in Spanish', () => {
+  it('keeps every code, kind, thing and value, and says the words in Spanish', () => {
     for (const { name, text } of [...fixturePlans, ...labPlans]) {
       const english = inspectPlan(text)
       const spanish = inspectPlan(text, { language: 'es' })
-      expect(english.label, name).toBe(GENERAL_GUIDANCE_LABEL)
       expect(english.language, name).toBeUndefined()
-      expect(spanish.label, name).toBe(say('es', 'label'))
       expect(spanish.language, name).toBe('es')
-      const shape = (r: GridResult): unknown[] => r.lines.map((l) => [l.code, l.kind, l.thing, l.floor, l.also, l.figures ?? null, l.fixes ?? null, l.values ?? null])
+      const shape = (r: GridResult): unknown[] => r.lines.map((l) => [l.code, l.kind, l.thing, l.floor, l.also, l.fixes ?? null, l.values ?? null])
       expect(shape(spanish), name).toEqual(shape(english))
       expect(spanish.count, name).toBe(english.count)
     }
@@ -128,13 +126,10 @@ describe('the record in Spanish (MSG-11)', () => {
     const bedroom = flat.rooms.find((room) => room.use === 'bedroom')!
     bedroom.use = 'dormitorio'
     bedroom.name = 'dormitorio'
-    // COD-3: the room sizes are checked only with a place stated.
-    const asSpanish = inspectPlan(JSON.stringify(flat), { language: 'es', country: 'US' })
-    const asEnglish = inspectPlan(JSON.stringify({ ...flat, rooms: flat.rooms.map((r) => (r.id === bedroom.id ? { ...r, use: 'bedroom' } : r)) }), { country: 'US' })
+    const asSpanish = inspectPlan(JSON.stringify(flat), { language: 'es' })
+    const asEnglish = inspectPlan(JSON.stringify({ ...flat, rooms: flat.rooms.map((r) => (r.id === bedroom.id ? { ...r, use: 'bedroom' } : r)) }))
     expect(asSpanish.lines.map((l) => l.code)).toEqual(asEnglish.lines.map((l) => l.code))
     expect(asSpanish.lines.some((l) => l.code === 'plan/unknown-use')).toBe(false)
-    const coverage = asSpanish.coverage.find((c) => c.ruleId === 'habitable-room-area')!
-    expect(coverage.lookedAt.flatMap((g) => g.ids)).toContain(bedroom.id)
   })
 })
 
@@ -156,7 +151,7 @@ describe('what the plan marks as needing to be accessible, in Spanish (CNT-17, a
   it('says the line in Spanish, with the same code, thing and ids, and no word of approval', () => {
     const english = inspectPlan(room).lines.find((l) => l.code === 'plan/not-checked-access')!
     const spanish = inspectPlan(room, { language: 'es' }).lines.find((l) => l.code === 'plan/not-checked-access')!
-    expect(spanish.message).toBe('Lo que el plano marca como que debe ser accesible (1 estancia y 2 recorridos) no se ha comprobado: Grid no tiene para ello ningún valor confirmado por una persona con nombre')
+    expect(spanish.message).toBe('Lo que el plano marca como que debe ser accesible (1 estancia y 2 recorridos) no se ha comprobado: Grid no aplica para ello ningún valor propio')
     expect(spanish.found).toBe('marcado como que debe ser accesible: 1 estancia y 2 recorridos')
     expect([spanish.kind, spanish.thing, spanish.also]).toEqual([english.kind, english.thing, english.also])
     for (const text of [spanish.message, spanish.found, spanish.needed, spanish.fix]) {
@@ -192,7 +187,7 @@ describe("the firm's own standards, in Spanish (COD-8, after merging main at 4fe
     expect(english.found).toMatch(/^1\.23 m, the widest circle the empty room holds; measured as /)
     expect(spanish.message).toBe('Estancia "Hall": el paso tiene 1,23 m de ancho en su punto más estrecho, por debajo del valor propio del estudio de 1,5 m para ancho de pasillo ("Pasillos")')
     expect(spanish.found).toMatch(/^1,23 m, el mayor círculo que admite la estancia vacía; medido como el punto más estrecho/)
-    expect(spanish.needed).toContain('propio del estudio y no de ningún código ni norma')
+    expect(spanish.needed).toContain('propio del estudio')
     expect([spanish.kind, spanish.thing, spanish.firm, spanish.values]).toEqual([english.kind, english.thing, english.firm, english.values])
     expect(spanish.values).toMatchObject({ figure: 1.5, measured: 1.23, file: 'firm-standards.json' })
     for (const text of [spanish.message, spanish.found, spanish.needed, spanish.fix]) {

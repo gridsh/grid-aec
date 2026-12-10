@@ -1,6 +1,6 @@
 # Measuring areas
 
-Read this to know what an area figure measures, which gross area comes first where, how the
+Read this to know what an area figure measures, which gross area comes first, how the
 room and opening schedules are made, and how the quantities for a first estimate are measured
 and priced from your own rates.
 
@@ -9,8 +9,7 @@ outdoor space apart; a flat's area to the middle of its party walls and the free
 floor area (ARE-14), and the living area under air and the total under roof (ARE-60), are
 measured from the same rooms. Each is
 described in Grid's own words by what it measures, and no figure is said to follow a published
-standard: a standard's rule would come in only as a figure record, with its document, edition,
-clause, place, day read and status, and none is carried yet.
+standard.
 
 | Measure | What it measures | Not taken off | What the plan cannot say |
 |---|---|---|---|
@@ -109,15 +108,11 @@ or room named outside. `grid_count` leaves those rooms out of its groups and lis
 and lift rooms instead. The room schedule marks them, the brief counts a shaft once when it counts
 rooms, and `grid_compare`'s room count and the verdict of every change count a shaft once.
 
-Which gross area comes first follows the country the plan will be built in: the inside face of
-the outer walls in the UK and most of Europe, the outside face for homes in the US. In Germany,
-Austria and Switzerland (ARE-116) a building of any kind is quoted to the outside face, so both
-are given there, the outside face first, and the answer leads with the area table people there
-quote ([the area table by use group](#the-area-table-by-use-group)). With no country, or one Grid
-has no usual measure for, both are given; either or both can be asked for. In the library:
-`planAreaFigures(plan, options)`, `MEASURES`, `usualGross(country)` and `outsideFaceFirst(country)`. The
+No country decides which gross area comes first. With no `gross` asked, both are given, the
+inside face of the outer walls first; `gross` asks for internal, external or both. In the
+library: `planAreaFigures(plan, options)` and `MEASURES`. The
 `grid_areas` tool ([tool-server.md](tool-server.md)) prints each figure with its rule, takes
-`country` and `gross`, and marks each figure's state ([result-contract.md](result-contract.md)).
+`gross`, and marks each figure's state ([result-contract.md](result-contract.md)).
 
 A flat's area (CNT-4, lab EL-1) is read from the plan's own list of flats
 ([plan-file.md](plan-file.md#flats-and-flat-types)), never from the rooms' names: the net area of
@@ -169,10 +164,9 @@ drawn as a room is in until it is marked unconditioned.
   outdoor spaces a roof covers (a porch, a carport, a roofed lanai), each to its own edges.
 
 `grid_areas` gives both on every floor and in all (`conditioned`, `underRoof`), marks each room
-not under air (`unconditioned`) and lists them (`notUnderAir`). For a plan built in the US, where
-homes are measured to the outside face (the plan's `site.country`, or `country`), its answer, the
-client sheet's cover and `grid_compare`'s rows lead with these two figures, so a home is never
-headlined with its garage in; elsewhere `grid_areas` says them where a room states `conditioned`.
+not under air (`unconditioned`) and lists them (`notUnderAir`). Where a room states
+`conditioned`, `grid_areas` says them, and its answer, the client sheet's cover and
+`grid_compare`'s rows lead with these two figures, so a home is never headlined with its garage in.
 In the library: `planAreaFigures(plan).conditioned`, `.underRoof` and `.reader.underAirFirst`.
 
 ### One building measured apart
@@ -331,9 +325,9 @@ apart (lab EL-8).
 
 No share of an outdoor space is counted by Grid. A local rule may count part of a balcony or a
 terrace; the person can state one per kind, its share and the rule in their words with where it
-comes from: `grid_areas` with `outdoor_rules` (ARE-14), such as
-`{ "balcony": { "share": 0.5, "rule": "Half of each balcony, as my lender counts it" } }`, and in
-the library `planAreaFigures(plan, { outdoorWeights })`. The weighted figure is then given beside
+comes from, in the library: `planAreaFigures(plan, { outdoorWeights })` (ARE-14), such as
+`{ "balcony": { "share": 0.5, "rule": "Half of each balcony, as my lender counts it" } }`. The `grid_areas`
+tool takes no such rule. The weighted figure is then given beside
 the outdoor area (`outdoor.weighted`, with each kind's share and what it counts, and `withNet`,
 the net with that floor added), and each flat that holds outdoor space gives its own
 (`outdoor`), never in the net or a gross figure. The answer always says which: with no rule, that
@@ -416,11 +410,10 @@ In the library: `workMeasures(plan)`.
 
 ### The figures a country quotes
 
-Where the plan will be built (its `site.country`, or `country`), `grid_areas` also gives the
-figures people there quote for a home, before the net line and under `local` in its data (ARE-79).
-They are Grid's own measures, named as people there name them, and follow no published standard;
-a local rule may count otherwise, such as part of a covered terrace, which only `outdoor_rules`
-counts.
+No input chooses these measures: the plan's `site.country` is a plain fact and selects none of
+them, and `grid_areas` takes no `country`. They are Grid's own measures, named as people in a
+place name them (ARE-79), and follow no published standard; a local rule may count otherwise,
+such as part of a covered terrace, which Grid does not count.
 
 - Spain (`ES`): the useful area, the net area less the floor with under 1.5 m of height over it
   where a floor states its roof; the built area without the shared parts, each flat to the
@@ -433,12 +426,10 @@ counts.
   heated basement is not in the headline, beside the area under air with it.
 - China (`CN`): each flat's unit floor area and building area, [below](#a-flat-in-china).
 
-Elsewhere there is none.
-
 #### A flat in China
 
-For a plan built in China (CMD-130) `grid_areas` gives, under `local` and before the net line,
-the figures a buyer there asks for first, by the names people there give them. The names come
+The figures a buyer asks for first (CMD-130) are `local` in the data, before the net line, by the
+names people there give them. The names come
 from the record of the document people quote them by (`HOME_AREA_DOCUMENTS` in `packages/rules`),
 named only: its text was not read, an AI found it and no person has checked it (`ai-found`). The
 figures are Grid's own, made from the flats' figures above and nothing measured again:
@@ -447,8 +438,8 @@ figures are Grid's own, made from the flats' figures above and nothing measured 
 - **walls**: its area to the party walls in the outside-face kind less its net, so its walls to
   the outside face of its outer walls and the middle of each wall it shares with another flat,
   the common parts or a neighbour;
-- **balconies**: the floor of the outdoor spaces it holds, counted only by the share the person
-  states in `outdoor_rules`; with none, none of it, and the answer gives the floor apart;
+- **balconies**: the floor of the outdoor spaces it holds, counted at no share, so
+  none of it, and the answer gives the floor apart;
 - **unit floor area**: the three together;
 - **share of the common parts**: the unit floor area times the person's shared-area coefficient
   (`shared_coefficient` in the call, else the one the brief's `gross_area` carries,
@@ -465,9 +456,8 @@ none. In the library: `chinaAreas(areas, coefficient)` in `packages/cli/src/quan
 
 ### The area table by use group
 
-For a plan built in Germany, Austria or Switzerland (`DE`, `AT`, `CH`) `grid_areas` leads with the
-area table people there quote, per floor when there are several and in all, before the net line
-and under `areaTable` in its data (ARE-116). Its rows carry the names people there give them, from
+The area table by use group (ARE-116) is given per floor when there are several and in all, before
+the net line and under `areaTable` in its data. Its rows carry the names people there give them, from
 the document the place measures by; that document is named only from its record in
 `packages/rules` (`MEASURING_DOCUMENTS`), which says its text was not read and no person has
 checked the record. The figures are Grid's own, made from the figures above and nothing measured
@@ -484,21 +474,18 @@ again:
 
 A floor whose gross area is not known has no construction figure, and a massing floor has neither
 a net room floor nor a construction figure; a total over such a floor is not known. A local rule
-may count otherwise, such as part of a balcony or a covered terrace, which only `outdoor_rules`
-counts. In the library: `areaTableOf(areas)` in `packages/cli/src/quantities/useGroups.ts`.
+may count otherwise, such as part of a balcony or a covered terrace, which Grid does not count. In the library: `areaTableOf(areas)` in `packages/cli/src/quantities/useGroups.ts`.
 
 ### France: the habitable, lot and floor areas
 
-For a plan built in France (`FR`) `grid_areas` gives the three figures people there quote for a
-home, each by its own measure and never one for another, before the net line and under
-`frenchAreas` in its data (CMD-132): the habitable area of each home, the area of each lot in a
+Three figures people quote for a home, each by its own measure and never one for another, are given
+before the net line and under `frenchAreas` in its data (CMD-132): the habitable area of each home, the area of each lot in a
 co-owned building (`carrez`) and the floor area of each level. The habitable and lot areas are
 given per flat (`homes`; with no flats listed, the plan's rooms are one home), and all three per
 level, per building the plan names and in all.
 
 Grid holds none of the figures these measures turn on, and takes none from a law, a code or a
-standard. The person gives them on the call, in `french_figures`, from the document they measure
-by, with `source`, where they come from:
+standard. They are the person's own figures, each with where it comes from in their words:
 
 - `lowest_height`, in metres: floor with less height over it is not counted. All three need it.
 - `smallest_lot`, in square metres: a lot under it has no lot area. The lot area needs it.

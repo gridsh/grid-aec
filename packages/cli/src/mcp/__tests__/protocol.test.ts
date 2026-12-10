@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BRIEF_FIRST, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, LIBRARY_FIRST, ROOM_NAMES_TRAVEL, TOOLS_WORK_ON_PLANS } from '../../guide/paragraphs'
+import { BRIEF_FIRST, GUIDE_AND_SCHEMA, NO_VERDICT, LIBRARY_FIRST, ROOM_NAMES_TRAVEL, TOOLS_WORK_ON_PLANS } from '../../guide/paragraphs'
 import { GRID_VERSION } from '../../gridVersion'
 import { handleLine, INSTRUCTIONS, INSTRUCTIONS_SHOWN, LINE_MAX_BYTES, REQUEST_ID_MAX, type ServerTool } from '../protocol'
 
@@ -45,7 +45,7 @@ describe('the tool server protocol', () => {
 
   it('keeps what Grid makes, the brief, the label and retelling rule, room names and the guide inside the share a host shows (MSG-32)', () => {
     const shown = INSTRUCTIONS.slice(0, INSTRUCTIONS_SHOWN)
-    for (const paragraph of [LIBRARY_FIRST, GUIDE_AND_SCHEMA, TOOLS_WORK_ON_PLANS, BRIEF_FIRST, LABEL_AND_RETELLING, ROOM_NAMES_TRAVEL]) expect(shown).toContain(paragraph)
+    for (const paragraph of [LIBRARY_FIRST, GUIDE_AND_SCHEMA, TOOLS_WORK_ON_PLANS, BRIEF_FIRST, NO_VERDICT, ROOM_NAMES_TRAVEL]) expect(shown).toContain(paragraph)
     // CMD-145: it opens with the library-first paragraph, then says where the guide that opens with its script is.
     expect(INSTRUCTIONS.startsWith(`${LIBRARY_FIRST} ${GUIDE_AND_SCHEMA} ${TOOLS_WORK_ON_PLANS}`)).toBe(true)
   })

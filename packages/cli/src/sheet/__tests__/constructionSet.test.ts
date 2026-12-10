@@ -2,7 +2,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { say } from '@ongrid/floorplan/messages'
 import { runGrid } from '../../command/main'
 import { pdfPageCount, readPdf, type PdfPage } from './readPdf'
 
@@ -113,7 +112,7 @@ describe('the construction set (SHT-66)', () => {
   })
 
   it('leaves no software trace: no label in any language, no "Grid", no id of the plan and no tool name; no Grid in the PDF metadata', () => {
-    const labels = ['en', 'es', 'fr', 'de', 'ja', 'zh'].map((language) => say(language, 'label'))
+    const labels = ['General guidance, not your local rules', 'Orientación general, no sus normas locales', 'Orientation générale, pas vos règles locales', 'Allgemeine Orientierung, nicht Ihre örtlichen Vorschriften', '一般的な目安であり、地域の規定ではありません', '一般性指引，并非您当地的规定']
     for (const page of iso.pages) {
       const words = textOf(page)
       for (const text of words) {
@@ -212,7 +211,7 @@ describe('no software trace on the other sheets (SHT-66)', () => {
     const run = await grid('sheet', 'house.json', '--layout', 'check', '--date', '2026-12-01', '--out', 'check.pdf')
     expect(run.status).toBe(0)
     const pdf = new Uint8Array(readFileSync(join(dir, 'check.pdf')))
-    const label = say('en', 'label')
+    const label = 'General guidance, not your local rules'
     for (let i = 0; i < pdfPageCount(pdf); i++) {
       for (const text of textOf(readPdf(pdf, i))) {
         expect(text).not.toContain(label)

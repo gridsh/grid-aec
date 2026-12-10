@@ -6,7 +6,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { english, en, setPlanWords, type MessageKey } from '@ongrid/floorplan/messages'
+import { en, setPlanWords, type MessageKey } from '@ongrid/floorplan/messages'
 import { openProject } from '../../fs/projectFiles'
 import { makeDrawing, makeSheet } from '../../sheet/sheetFile'
 import { bench, type Bench } from './replay/harness'
@@ -14,7 +14,8 @@ import { twoBedFlat } from './replay/plans'
 
 /** A German word for each key, made from the English: a marker before it, every placeholder kept. */
 const german = (key: MessageKey): string => `DE ${en[key]}`
-const LABEL_DE = 'Allgemeine Hinweise, nicht Ihre örtlichen Vorschriften'
+const WORD_KEY = 'report.checksRun'
+const WORD_DE = 'Prüfungen durchgeführt: {count}.'
 
 interface KeysData { keys: { key: MessageKey; english: string; placeholders: string[]; word: string | null; from: string | null }[]; toWrite: number; written: string | null; wordsInPlan: number }
 
@@ -37,7 +38,7 @@ describe('grid_words (MSG-24)', () => {
     expect(reply.isError, reply.text).toBe(false)
     const data = reply.data as unknown as KeysData
     expect(data.keys.length).toBeGreaterThan(5)
-    expect(data.keys.some((row) => row.key === 'label')).toBe(true)
+    expect(data.keys.some((row) => row.key === WORD_KEY)).toBe(true)
     expect(data.keys.every((row) => row.from === null && row.word === null)).toBe(true)
     expect(data.toWrite).toBe(data.keys.length)
     const door = data.keys.find((row) => row.placeholders.length > 0)!
@@ -50,7 +51,7 @@ describe('grid_words (MSG-24)', () => {
 
   it('refuses every word when one has a placeholder the English key does not, and writes none', async () => {
     const before = readFileSync(join(b.folder, 'plan.json'), 'utf8')
-    const reply = await b.call('grid_words', { plan: 'plan.json', language: 'it', words: { label: LABEL_DE, 'check.passage.door.width': 'Die Tür ist {breite} m breit', 'no.such.key': 'x' } })
+    const reply = await b.call('grid_words', { plan: 'plan.json', language: 'it', words: { [WORD_KEY]: WORD_DE, 'check.passage.door.width': 'Die Tür ist {breite} m breit', 'no.such.key': 'x' } })
     expect(reply.isError).toBe(true)
     expect(reply.text).toContain('No word was written: 2 of the 3 sent cannot be taken')
     expect(reply.text).toContain('"check.passage.door.width" must hold the placeholders {size}, as the English does, not {breite}.')
@@ -59,7 +60,7 @@ describe('grid_words (MSG-24)', () => {
   })
 
   it('refuses a word that reads as an approval, and English', async () => {
-    const approved = await b.call('grid_words', { plan: 'plan.json', language: 'it', words: { label: 'Approved plan' } })
+    const approved = await b.call('grid_words', { plan: 'plan.json', language: 'it', words: { [WORD_KEY]: 'Approved plan: {count}' } })
     expect(approved).toMatchObject({ isError: true })
     expect(approved.text).toContain('reads as a pass or an approval')
     const englishToo = await b.call('grid_words', { plan: 'plan.json', language: 'en-GB', output: 'check' })
@@ -74,7 +75,7 @@ describe('grid_words (MSG-24)', () => {
       expect(reply.isError, reply.text).toBe(false)
       for (const row of (reply.data as unknown as KeysData).keys) listed.add(row.key)
     }
-    const words = Object.fromEntries([...listed].map((key) => [key, key === 'label' ? LABEL_DE : german(key)]))
+    const words = Object.fromEntries([...listed].map((key) => [key, key === WORD_KEY ? WORD_DE : german(key)]))
     const wrote = await b.call('grid_words', { plan: 'plan.json', language: 'it-IT', words, plan_language: true, decimal: 'comma', output: 'check' })
     expect(wrote.isError, wrote.text).toBe(false)
     expect(wrote.text).toContain(`Wrote ${listed.size} words in "it" into "plan.json"`)
@@ -87,7 +88,7 @@ describe('grid_words (MSG-24)', () => {
     // The check: the plan's own language is German now, so no language need be asked.
     const check = await b.call('grid_check', { plan: 'plan.json' })
     expect(check.isError, check.text).toBe(false)
-    expect(check.text).toContain(LABEL_DE)
+    expect(check.text).toContain('Prüfungen durchgeführt: ')
     expect(check.text).toMatch(/\bDE /)
     expect(check.text).not.toContain('grid_words')
 
@@ -119,13 +120,13 @@ describe('grid_words (MSG-24)', () => {
     const text = (rooms.data as { text: string }).text
     const again = await b.call('grid_write_rooms', { plan: 'plan.json', rooms: text.includes('\ndisplay ') ? text : `display m decimal comma\n${text}` })
     expect(again.isError, again.text).toBe(false)
-    expect(planFile('plan.json').display.words.it.label).toBe(LABEL_DE)
+    expect(planFile('plan.json').display.words.it[WORD_KEY]).toBe(WORD_DE)
   }, 60_000)
 
   it('writes a language with no words in English, and says so once', async () => {
     const reply = await b.call('grid_check', { plan: 'bare.json', language: 'it' })
     expect(reply.isError, reply.text).toBe(false)
-    expect(reply.text).toContain(english({ key: 'label' }))
+    expect(reply.text).toContain('Checks run: ')
     const hints = reply.text.split('\n').filter((line) => line.includes('grid_words'))
     expect(hints).toEqual(['Grid has no words in "it" for this plan, so its own words here are in English (Grid has words in en, es, zh (a draft, in part), de (a draft, in part), fr (a draft, in part), ja (a draft, in part)): grid_words with language "it" and an output lists them to translate, and writes yours into the plan.'])
     // English and Spanish need no words.
@@ -133,9 +134,9 @@ describe('grid_words (MSG-24)', () => {
   })
 
   it('says how many words were in English when the plan gives some', async () => {
-    await b.call('grid_words', { plan: 'bare.json', language: 'it', words: { label: 'Indications générales, pas vos règles locales' } })
+    await b.call('grid_words', { plan: 'bare.json', language: 'it', words: { [WORD_KEY]: 'Contrôles faits : {count}.' } })
     const reply = await b.call('grid_check', { plan: 'bare.json', language: 'it' })
-    expect(reply.text).toContain('Indications générales, pas vos règles locales')
+    expect(reply.text).toContain('Contrôles faits : ')
     expect(reply.text).toMatch(/\d+ of the \d+ words of Grid's here have no word in "it" and are in English/)
   })
 })

@@ -38,7 +38,6 @@ exports[`a dividing line (ARE-2) > is one dashed line on its own layer, over the
       "2 GRID-ROOMS | 70 0 | 62 7 | 6 Continuous | 370 13",
       "2 GRID-ROOM-TAGS | 70 0 | 62 7 | 6 Continuous | 370 18",
       "2 GRID-DIMENSIONS | 70 0 | 62 7 | 6 Continuous | 370 13",
-      "2 GRID-LABELS | 70 0 | 62 7 | 6 Continuous | 370 18",
       "2 GRID-SHEET | 70 0 | 62 7 | 6 Continuous | 370 35",
       "2 GRID-VIEWPORT | 70 0 | 62 7 | 6 Continuous | 370 13 | 290 0",
     ],

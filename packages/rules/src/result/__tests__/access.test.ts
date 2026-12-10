@@ -3,7 +3,7 @@
  * were not checked, never a line that says they are accessible or that the plan complies.
  */
 import { describe, expect, it } from 'vitest'
-import { approvalWords, GENERAL_GUIDANCE_LABEL, inspectPlan } from '../..'
+import { approvalWords, inspectPlan } from '../..'
 
 const ROOM = {
   version: '1',
@@ -27,13 +27,13 @@ describe('what the plan marks as needing to be accessible (CNT-17)', () => {
     expect(line).toMatchObject({
       kind: 'not-checked',
       thing: { kind: 'plan', id: '' },
-      message: 'What the plan marks as needing to be accessible (1 room and 2 routes) was not checked: Grid holds no figure for it that a named person has confirmed',
+      message: 'What the plan marks as needing to be accessible (1 room and 2 routes) was not checked: Grid sets no figure of its own against it',
       found: '1 room and 2 routes marked as needing to be accessible',
       fix: 'Nothing to change in the plan: grid_measure what=access measures the doors, corridors, turning space and steps of what is marked, as numbers, against the person\'s own figures.',
     })
     expect(line.also).toEqual(['bath'])
     expect(marked.lines.filter((l) => l.code !== 'plan/not-checked-access')).toEqual(plain.lines)
-    expect(marked.label).toBe(GENERAL_GUIDANCE_LABEL)
+    expect(marked).not.toHaveProperty('label')
   })
 
   it('says nothing for an empty mark', () => {

@@ -152,10 +152,11 @@ describe('a USDZ for a phone\'s AR view (VEW-126)', () => {
     for (const [, name] of usda.matchAll(/def \w+ "([^"]+)"/g)) expect(name).toMatch(/^[A-Za-z_][A-Za-z0-9_]*$/)
   })
 
-  it('carries each part\'s extras and what the file leaves out as customData, the label among them', () => {
+  it('carries each part\'s extras and what the file leaves out as customData, with no label among them', () => {
     const usda = layerOf(exportPlan(plan, 'usdz', ids).data as Uint8Array)
     expect(usda).toContain('string gridExtras = "{\\"gridId\\":\\"w1\\",\\"gridKind\\":\\"wall\\"')
-    expect(usda).toMatch(/customLayerData = \{\n {8}string gridAsset = "\{\\"label\\":/)
+    expect(usda).toMatch(/customLayerData = \{\n {8}string gridAsset = "\{/)
+    expect(usda).not.toContain('label')
   })
 
   it('writes no light and no camera', () => {

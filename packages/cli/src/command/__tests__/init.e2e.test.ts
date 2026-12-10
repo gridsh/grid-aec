@@ -3,7 +3,6 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'os'
 import { join, posix, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { starterPlanText } from '../init'
 
 /**
@@ -91,7 +90,7 @@ describe('grid init <folder>', () => {
     const lines = run.out.split('\n')
     expect(lines[0]).toBe('Made a Grid project in demo:')
     for (const name of LAYOUT) expect(run.out).toMatch(new RegExp(`^  ${name.replace('.', '\\.')} `, 'm'))
-    expect(run.out).toContain('rules store')
+    expect(run.out).not.toContain('rules store')
     expect(run.out).toContain('Next: cd demo && grid check')
   })
 
@@ -232,7 +231,7 @@ describe('inside a project grid init made', () => {
   it('grid check reads plan.json with no path: the label first, no problems, and every room checked', () => {
     const run = grid(['check'], demo)
     expect(run.status).toBe(0)
-    expect(run.out.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+    expect(run.out).not.toContain('General guidance')
     expect(run.out).toContain('To look at: nothing.')
     expect(run.out).not.toContain('Not checked')
     expect(run.out).not.toContain('Problems in the drawing')
@@ -291,13 +290,14 @@ describe('inside a project grid init made', () => {
   })
 
   it('a plan named on the command line still wins', () => {
-    const other = JSON.parse(starterPlanText()) as { rooms: Array<{ use?: string }> }
-    for (const room of other.rooms) delete room.use
+    const other = JSON.parse(starterPlanText()) as { openings: unknown[] }
+    other.openings = []
     writeFileSync(join(demo, 'other.json'), JSON.stringify(other))
-    // COD-3: the US stated, so the room-size check's "no use stated" line is there to name.
-    const run = grid(['check', 'other.json', '--country', 'US'], demo)
-    expect(run.status).toBe(0)
-    expect(run.out).toContain('not checked, floor')
+    const own = grid(['check'], demo)
+    const run = grid(['check', 'other.json'], demo)
+    expect(own.out).toContain('To look at: nothing')
+    expect(run.out).not.toContain('To look at: nothing')
+    expect(run.out).toContain('room/no-door')
   })
 
   it('says so when plan.json was removed', () => {

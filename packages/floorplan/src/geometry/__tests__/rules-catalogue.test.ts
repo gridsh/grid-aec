@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan } from '../plan'
-import { GENERAL_GUIDANCE_LABEL, LIMITS, RULES, checkPlanSanity } from '../rules'
+import { LIMITS, RULES, checkPlanSanity } from '../rules'
 
 const empty = (): FloorPlan => ({ version: '1', units: 'm', walls: [], rooms: [], openings: [] })
 
@@ -38,8 +38,7 @@ describe('the rules', () => {
 describe('sources', () => {
   it('say each rule is a check on the drawing, and cite no document', () => {
     for (const rule of RULES) {
-      expect(rule.source).toEqual({ kind: 'plan-sanity', label: 'Plan sanity check, not a code citation' })
-      expect(rule.source.citations).toBeUndefined()
+      expect(rule.source).toEqual({ kind: 'plan-sanity', label: 'Plan sanity check' })
     }
   })
 
@@ -49,12 +48,11 @@ describe('sources', () => {
 })
 
 describe('the report', () => {
-  it('is plain data, labelled as general guidance, with every rule it applied', () => {
+  it('is plain data, with no label or basis, and every rule it applied', () => {
     const report = checkPlanSanity(empty())
     expect(JSON.parse(JSON.stringify(report))).toEqual(report)
-    expect(report.basis).toBe('general-baseline')
-    expect(report.label).toBe('General guidance, not your local rules')
-    expect(GENERAL_GUIDANCE_LABEL).toBe(report.label)
+    expect(report).not.toHaveProperty('basis')
+    expect(report).not.toHaveProperty('label')
     expect(report.rules.map((r) => r.id)).toEqual(RULES.map((r) => r.id))
     expect(report.findings).toEqual([])
     expect(report.notChecked).toEqual([])

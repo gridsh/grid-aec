@@ -44,7 +44,7 @@ describe('a door onto a floor much higher than its own, in grid check (LVL-17)',
       'A door joins "Foyer", its floor at 0.00 m, and "Back row", its floor at 3.00 m: 3.00 m apart, more than a step, so it is not a way through without a stair'
     )
     expect(line.found).toBe('floors 3.00 m apart on its two sides')
-    expect(line.needed).toBe("floors no more than 0.30 m apart, Grid's own size for a step and not a code figure, or a stair between them")
+    expect(line.needed).toBe("floors no more than 0.30 m apart, Grid's own size for a step, or a stair between them")
     expect(line.fix).toContain('draw it as a room used as a stair')
     expect(result.lines.map((l) => l.code)).toContain('room/no-route-out')
   })

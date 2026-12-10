@@ -67,7 +67,7 @@ describe('ARE-72: the homes after the check', () => {
     b = bench({ 'p.json': noKitchen(['room tiny "Box" bedroom 0.7 x 0.7 east of ba', 'room b2 "Bedroom 2" living 3 x 3 east of bed']) })
     const check = await b.call('grid_check', { plan: 'p.json' })
     expect(check.isError, check.text).toBe(false)
-    expect(check.text).toContain("Worth a look in the homes (3): Grid's own questions, with no place needed")
+    expect(check.text).toContain("Worth a look in the homes (3): Grid's own questions about the drawing")
     expect(check.text).toContain('  No kitchen in the home: no room in it is used as one or named so.')
     expect(check.text).toContain('  "Box" in the home, used as bedroom, has 0.49 m² of net floor, under the 4 m² Grid asks about: is the size meant?')
     expect(check.text).toContain('  "Bedroom 2" in the home is named as bedroom but used as living')

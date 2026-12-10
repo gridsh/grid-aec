@@ -159,7 +159,7 @@ describe('the text a plan was written from (WRT-87)', () => {
   it('writes its own comment lines once when the kept text was a read-back written back', () => {
     const text = readFileSync(resolve(FIXTURES, 'l-house.rooms'), 'utf8')
     const note = '# Not in this text, and kept by grid write only when the text is written over this plan file: walls facts.'
-    const plan = written(`# General guidance, not your local rules\n${note}\n# my own note\n${text}`, (file) => {
+    const plan = written(`${note}\n# my own note\n${text}`, (file) => {
       const walls = file['walls'] as Array<Record<string, unknown>>
       walls[0]!['properties'] = { handle: '2F' }
       return file
@@ -167,7 +167,6 @@ describe('the text a plan was written from (WRT-87)', () => {
     const back = read(plan)
     expect(back.kept).toBe(true)
     expect(back.text.split('\n').filter((line) => line === note)).toHaveLength(1)
-    expect(back.text).not.toContain('General guidance')
     expect(back.text).toContain('# my own note')
   })
 

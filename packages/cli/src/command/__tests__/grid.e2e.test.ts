@@ -3,7 +3,6 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'os'
 import { join, posix, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { cameraRecord, storedView } from '@ongrid/floorplan/geometry'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { twoBedFlat } from '../../draw/__tests__/twoBedFlat'
@@ -296,38 +295,30 @@ describe('grid draw --out: writing a picture', () => {
 })
 
 describe('grid check', () => {
-  it('prints the report with its label first, and says no plan meets any rule', () => {
-    // COD-3: the US stated, so the figure checks run and say what they could not look at.
-    const run = grid('check', 'two-bed-flat.json', '--country', 'US')
+  it('prints the report with no label, and says no plan meets any rule', () => {
+    const run = grid('check', 'two-bed-flat.json')
     expect(run.err).toBe('')
     expect(run.status).toBe(0)
-    const lines = run.out.split('\n')
-    expect(lines[0]).toBe(GENERAL_GUIDANCE_LABEL)
-    // Its rooms state no use, so the two figure checks look at no room and are not listed as run (MSG-2).
-    // The plan check that stairs line up (LVL-3) looks at no room here: it has no stair room.
-    // MSG-10: the short report counts them; --full lists them, part by part.
+    expect(run.out).not.toContain('General guidance')
+    expect(run.out.startsWith('To look at: nothing. That only means these checks found nothing')).toBe(true)
+    // MSG-10: the short report counts the checks; --full lists them, part by part.
     expect(run.out).toContain('Checks run: 4. --full lists the checks')
-    expect(run.out).toContain('No findings. That only means these checks found nothing')
     expect(run.out).toContain('Looked at by at least one check: 5 of 5 rooms.')
-    expect(run.out).toContain('Nothing was checked for "Rooms people live or sleep in have a minimum floor area": it looked at no rooms; not looked at 5: no use stated.')
     expect(run.out).not.toMatch(/\b(compl(y|ies|iant|iance)|approved?|passe[sd])\b/i)
-    const full = grid('check', 'two-bed-flat.json', '--full', '--country', 'US')
-    expect(full.out.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+    const full = grid('check', 'two-bed-flat.json', '--full')
+    expect(full.out).not.toContain('General guidance')
     expect(full.out).toContain('Checks run (4):')
-    expect(full.out).toContain('Nothing was checked for "Rooms people live or sleep in have a minimum floor area": it looked at no rooms.')
-    expect(full.out).toContain('not looked at, 5 rooms: no use stated: "bath", "bed1", "bed2", "kitchen", "lounge"')
     expect(full.out).toContain('What these checks never look at')
     expect(full.out).not.toMatch(/\b(compl(y|ies|iant|iance)|approved?|passe[sd])\b/i)
   })
 
-  it('lists ceiling height and load-bearing walls among what the checks never look at', () => {
+  it('lists load-bearing walls among what the checks never look at', () => {
     // MSG-10: in the full report; the short one says how many there are and where. LVL-4 adds
     // the line on the ground level, which the checks set no door or window against.
-    expect(grid('check', 'two-bed-flat.json').out).toContain('what is never looked at (11).')
+    expect(grid('check', 'two-bed-flat.json').out).toContain('what is never looked at (7).')
     const run = grid('check', 'two-bed-flat.json', '--full')
     expect(run.status).toBe(0)
     const never = run.out.slice(run.out.indexOf('What these checks never look at'))
-    expect(never).toMatch(/^ {2}- Ceiling height is not checked\b/m)
     expect(never).toMatch(/^ {2}- Which walls carry load is not known\b/m)
   })
 
@@ -349,7 +340,7 @@ describe('grid check', () => {
     writeFileSync(join(dir, 'lab-flat.json'), JSON.stringify(bench.twoBedFlat))
     const direct = grid('check', 'lab-flat.json')
     expect([direct.status, direct.err]).toEqual([0, ''])
-    expect(direct.out.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+    expect(direct.out).not.toContain('General guidance')
     for (const name of ['grid', 'grid-aec'] as const) {
       const run = shim(name, 'check', 'lab-flat.json')
       expect(run.status).toBe(0)
@@ -357,12 +348,12 @@ describe('grid check', () => {
     }
   })
 
-  it('prints JSON with the label with --json', () => {
+  it('prints JSON with no label with --json', () => {
     const run = grid('check', 'two-bed-flat.json', '--json')
     expect(run.status).toBe(0)
-    const parsed = JSON.parse(run.out) as { label: string; issues: unknown[]; report: { label: string; findings: unknown[] } }
-    expect(parsed.label).toBe(GENERAL_GUIDANCE_LABEL)
-    expect(parsed.report.label).toBe(GENERAL_GUIDANCE_LABEL)
+    const parsed = JSON.parse(run.out) as { issues: unknown[]; report: { findings: unknown[] } }
+    expect(parsed).not.toHaveProperty('label')
+    expect(parsed.report).not.toHaveProperty('label')
     expect(parsed.issues).toEqual([])
     expect(parsed.report.findings).toEqual([])
   })
@@ -372,7 +363,7 @@ describe('grid check', () => {
     writeFileSync(join(dir, 'shut.json'), JSON.stringify({ ...plan, openings: plan.openings.filter((o) => o.id !== 'bed2-door') }))
     const run = grid('check', 'shut.json')
     expect(run.status).toBe(0)
-    expect(run.out.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+    expect(run.out).not.toContain('General guidance')
     expect(run.out).toMatch(/^To look at \(\d+\): 1 finding\b/m)
     expect(run.out).toContain('Bedroom 2')
   })
@@ -505,7 +496,7 @@ describe('options: each command refuses what it does not take, by name', () => {
     [['check', 'two-bed-flat.json', '--floor', 'upstairs'], '--floor "upstairs" is not a floor of this plan'],
     [['draw', 'two-bed-flat.json', '--floor', 'upstairs'], '--floor "upstairs" is not a floor of this plan'],
     [['export', 'two-bed-flat.json', '--format', 'obj', '--floor', 'upstairs'], '--floor "upstairs" is not a floor of this plan'],
-    [['check', 'two-bed-flat.json', '--country', 'the moon'], '--country names no place Grid knows'],
+    [['check', 'two-bed-flat.json', '--country', 'US'], 'check has no option "--country"'],
     [['check', 'two-bed-flat.json', 'other.json'], 'check takes one plan file'],
     [['serve', 'two-bed-flat.json'], 'serve takes no arguments'],
     [['inspect', 'two-bed-flat.json'], 'There is no command "inspect"'],

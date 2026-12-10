@@ -48,10 +48,10 @@ describe('no door to the outside', () => {
   })
 })
 
-describe('no place stated', () => {
-  it('says so without naming other figures', () => {
+describe('no place in the record (COD-9)', () => {
+  it('holds no place, and no line names a country\'s figures', () => {
     const record = inspectPlan(flat())
-    expect(record.place).toBeNull()
+    expect(record).not.toHaveProperty('place')
     const text = JSON.stringify(record.lines) + JSON.stringify(record.coverage ?? '')
     expect(text).not.toMatch(/US figures|United States/)
   })

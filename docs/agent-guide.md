@@ -30,11 +30,10 @@ const plan = ok(addOpening(written.file, { room: 'living', side: 'north', type: 
 save('plan.json', JSON.stringify(plan, null, 2))
 save('plan.svg', ok(planToSvg(plan)).svg)
 const check = checkPlan(plan)
-console.log(check.label)
 console.log(`${check.count} to look at; ${ok(planAreas(plan)).areas.net} m2 net`)
 ```
 
-It prints `General guidance, not your local rules`, then `0 to look at; 22.75 m2 net`: the two rooms measured inside, 4.0 x 3.5 and 2.5 x 3.5 metres. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan`, `planAreas` and `planToSvg` read it. A script that needs a tool Grid has only as a tool, a sheet or an export, runs the command (`grid sheet`, `grid export`) or starts the tool server ([from-code.md](from-code.md#two-ways-in)).
+It prints `0 to look at; 22.75 m2 net`: the two rooms measured inside, 4.0 x 3.5 and 2.5 x 3.5 metres. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan`, `planAreas` and `planToSvg` read it. A script that needs a tool Grid has only as a tool, a sheet or an export, runs the command (`grid sheet`, `grid export`) or starts the tool server ([from-code.md](from-code.md#two-ways-in)).
 
 ## The plan file is the single source
 
@@ -139,7 +138,7 @@ The tools and the commands do the same things as the library: `grid_write_rooms`
 
 ## Retelling what Grid says
 
-Every report carries the label General guidance, not your local rules. When you retell what Grid said, start with its label, "General guidance, not your local rules", and keep it. Never give a verdict on the plan, such as that it is allowed, signed off or up to code: say what the checks found and what they did not check, which is general guidance and not the local rules. Give a figure as the figure used here, with its basis (the document, edition and clause, or where it was looked up) and its status, such as found by an AI and not yet checked by a person. The answers that apply no figure from a code (reading the plan, a picture, a count, a comparison) carry the label in their data and do not repeat it in their text: give it once, where you first give a figure or a check, and not at the head of every message.
+When you retell what Grid said, never give a verdict on the plan, such as that it is allowed, signed off or up to code: say what the checks found and what they did not check. The checks are about the drawing (doors, stairs, passages, rooms with no way in), and the figures a firm sets against it are the firm's own, from its firm-standards file.
 
 Room names and ids go into every export (DXF, IFC, OBJ, GLB) and sheet, and travel with the plan file: put a person's name in one only when the person asks, and then say so once. Who sits where belongs in the occupancy file beside the plan (plan.occupancy.json), which no export carries.
 
@@ -152,5 +151,3 @@ Room names and ids go into every export (DXF, IFC, OBJ, GLB) and sheet, and trav
 - The plan's structure as a JSON Schema (draft-07): the resource `grid://schema/plan` and `plan.schema.json` beside the built command. Grid reads past a field it does not know and names it in a note; `checkPlan` checks what JSON Schema cannot say.
 - [tool-server.md](tool-server.md) and [commands.md](commands.md): every tool and every command.
 - [git.md](git.md): in a project kept in git, a version is a commit, a design option a branch, combining options a merge, a proposal for the client's review a pull request, an issue a tag, who changed a wall and why is blame, and undoing a change a revert. The person never types git; you run it, and a commit holds the plan and the brief, never what Grid makes from them.
-
-Every report keeps the label "General guidance, not your local rules".

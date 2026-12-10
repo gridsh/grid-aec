@@ -5,7 +5,6 @@
  * One plan file and no such option is the reading command as every other runs, `grid_ci`'s answer.
  * QAR-24: `--repeat` is that answer, and the plan's files built twice and compared (`repeat.ts`).
  */
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/floorplan/geometry'
 import { joined, name } from '@ongrid/floorplan/messages'
 import { gridFileKind, holdsAPlan } from '../command/planFile'
 import { PLAN_FILE_MAX_BYTES } from '../command/planText'
@@ -65,7 +64,7 @@ function withRepeat(answer: CiAnswer, repeated: readonly CiFinding[]): CiAnswer 
   lines.pop()
   const failWord = `${words('ci.severity.fail')} `
   const after = lines.findLastIndex((line) => line.startsWith(failWord))
-  lines.splice(after >= 0 ? after + 1 : lines[0] === GENERAL_GUIDANCE_LABEL ? 1 : 0, 0, ...repeated.map((f) => f.line))
+  lines.splice(after >= 0 ? after + 1 : 0, 0, ...repeated.map((f) => f.line))
   lines.push(ciLastLine({ fails }))
   return { text: lines.join('\n'), data }
 }
@@ -116,10 +115,8 @@ export async function runCiOptions(
   if (json) {
     stdout(`${JSON.stringify({ pass: fails === 0, fails, warns, plans: answers.map(({ answer: a }) => a.data), skipped }, null, 2)}\n`)
   } else {
-    // The label each answer leads with, said once for them all, before the first.
-    const leads = (text: string): boolean => text.startsWith(`${GENERAL_GUIDANCE_LABEL}\n`)
-    const lines: string[] = answers.some(({ answer: a }) => leads(a.text)) ? [GENERAL_GUIDANCE_LABEL] : []
-    for (const { file, answer: a } of answers) lines.push(words('ci.file', { file: name(file) }), leads(a.text) ? a.text.slice(GENERAL_GUIDANCE_LABEL.length + 1) : a.text)
+    const lines: string[] = []
+    for (const { file, answer: a } of answers) lines.push(words('ci.file', { file: name(file) }), a.text)
     if (skipped.length > 0) lines.push(words('ci.plansOnly.skipped', { files: joined(skipped.map((file) => name(file)), 'join.comma', 'join.and') }))
     if (plans.length === 0) lines.push(words('ci.plansOnly.none'))
     lines.push(ciLastLine({ fails }))

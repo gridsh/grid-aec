@@ -29,12 +29,10 @@ import {
   planFloors,
   planStoreys,
   siteMeasures,
-  usualGross,
   type FloorPlan,
   type GrossMeasure,
   type PlanStoreys,
 } from '@ongrid/floorplan/geometry'
-import { countryOf } from '@ongrid/floorplan/types/places'
 import type { Display } from '@ongrid/floorplan/types/units'
 import { FIGURES, type FigureName, type FigureWish, type HeightDatumFrom, type RatioMeasure } from '../brief/brief'
 import { heightLimitRows, marginWords, rowWho } from './heightLimits'
@@ -97,13 +95,10 @@ const fixed = (value: number, places: number): string => round(value, places).to
 /** A figure as the person wrote it. */
 const asWritten = (value: number): string => String(value)
 
-/** The gross measure a ratio is set by: as the person named it, else the usual one for the place, else gross external. */
-function ratioMeasure(plan: FloorPlan, named: RatioMeasure | null): { measure: GrossMeasure; assumed: string | null } {
+/** The gross measure a ratio is set by: as the person named it, else gross external, said as assumed (COD-9: no place picks one). */
+function ratioMeasure(named: RatioMeasure | null): { measure: GrossMeasure; assumed: string | null } {
   if (named !== null) return { measure: named === 'gross_internal' ? 'grossInternal' : 'grossExternal', assumed: null }
-  const place = plan.site?.country === undefined ? null : countryOf(plan.site.country)
-  const usual = place === null ? null : usualGross(place.code)
-  if (usual !== null) return { measure: usual, assumed: `the ratio names no measure, so ${MEASURES[usual].name.toLowerCase()}, the one usual for ${place!.name}, is used; ask the person which their figure is set by` }
-  return { measure: 'grossExternal', assumed: 'the ratio names no measure and Grid has none usual for the plan\'s place, so gross external area is used; ask the person which their figure is set by' }
+  return { measure: 'grossExternal', assumed: 'the ratio names no measure, so gross external area is used; ask the person which their figure is set by' }
 }
 
 interface Measured {
@@ -137,7 +132,7 @@ export function siteLimits(plan: FloorPlan, figures: readonly FigureWish[], disp
       return { used: site.coverage * 100, unit: '%', rule: `${rule}: ${A(site.covered)} over ${A(plot)}`, why: null, assumed: null }
     }
     if (wish.figure === 'floor_area_ratio') {
-      const { measure: m, assumed } = ratioMeasure(plan, wish.measure)
+      const { measure: m, assumed } = ratioMeasure(wish.measure)
       const named = `${MEASURES[m].name} (${MEASURES[m].measures.replace(/\.$/, '')})`
       const rule = `${named}, of every floor at or above the ground floor, over the plot's area`
       if (plot === null) return { used: null, unit: '', rule, why: noPlot, assumed }

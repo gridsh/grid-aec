@@ -37,7 +37,7 @@ describe('adding to and changing a plan rooms text a line at a time', () => {
   it('adds a room and its door with append, keeping every other room', async () => {
     const done = await b.call('grid_write_rooms', { plan: 'house.json', mode: 'append', rooms: 'room foyer "Foyer" corridor 2 x 4 east of kitchen\ndoor d3 between foyer and kitchen, centred, 0.9 wide' })
     expect(done.isError, done.text).toBe(false)
-    expect(done.text.split('\n')[1]).toBe("Merged into the plan's rooms text by append: 0 changed, 2 added, 0 as they were; every other line kept as it stands.")
+    expect(done.text.split('\n')[0]).toBe("Merged into the plan's rooms text by append: 0 changed, 2 added, 0 as they were; every other line kept as it stands.")
     expect(done.data!['patch']).toMatchObject({ mode: 'append', added: [{ key: 'room foyer', floor: 'ground' }, { key: 'opening d3', floor: 'ground' }], replaced: [], same: 0 })
     expect(plan().rooms.map((r) => r.id).sort()).toEqual(['bath', 'bed', 'foyer', 'kitchen', 'living'])
   })

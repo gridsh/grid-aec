@@ -547,14 +547,31 @@ describe('the tools on a two-bedroom flat', () => {
       expect(reply.isError, `${name}: ${reply.text}`).toBe(false)
       expect(reply.text.length, name).toBeGreaterThan(0)
       expect(conforms(schemas.get(name)!, reply.data), name).toEqual([])
-      // MSG-3: the label leads every answer and is in its data.
-      // MSG-30: except where no figure from a code is applied, which carries it in its data only.
-      const silent = ['grid_describe', 'grid_view', 'grid_compare', 'grid_fields', 'grid_find', 'grid_count'].includes(name)
-      if (silent) expect(reply.text, name).not.toContain('General guidance, not your local rules')
-      else expect(reply.text.split('\n')[0], name).toContain('General guidance, not your local rules')
-      expect((reply.data as { label?: string }).label, name).toBe('General guidance, not your local rules')
+      // COD-9: no answer carries a label, in its text or its data.
+      expect(reply.text, name).not.toContain('General guidance')
+      expect(reply.data as object, name).not.toHaveProperty('label')
     }
   }, 60_000)
+
+  // COD-9: one test over every tool, in every language Grid ships: no answer holds the label it once carried.
+  it('gives no answer of any tool the label, in any language Grid ships', async () => {
+    const OLD_LABELS = [
+      'General guidance, not your local rules',
+      'Orientación general, no sus normas locales',
+      'Orientation générale, pas vos règles locales',
+      'Allgemeine Orientierung, nicht Ihre örtlichen Vorschriften',
+      '一般的な目安であり、地域の規定ではありません',
+      '一般性指引，并非您当地的规定',
+    ]
+    for (const language of ['en', 'es', 'fr', 'de', 'ja', 'zh']) {
+      for (const [name, args] of Object.entries(CALLS)) {
+        const reply = await b.call(name, { ...args, language })
+        const said = `${reply.text}\n${JSON.stringify(reply.data ?? null)}`
+        for (const label of OLD_LABELS) expect(said, `${name} in ${language}: ${label}`).not.toContain(label)
+        expect(said, `${name} in ${language}`).not.toMatch(/General guidance/i)
+      }
+    }
+  }, 600_000)
 
   // COD-8: with a firm's standards file beside the plan, grid_check's data still fits its schema, with the firm's own.
   it('answers grid_check with a firm\'s standards file beside the plan within its output schema', async () => {

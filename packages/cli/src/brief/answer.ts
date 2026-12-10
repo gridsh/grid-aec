@@ -4,8 +4,7 @@
  * with no brief beside it. Neither ever refuses a change: a brief that can't be read is said in
  * one line, and the change is written as asked.
  */
-import { planInState, roomsNamedAsNoHome, type FloorPlan } from '@ongrid/floorplan/geometry'
-import { figureMessages } from '@ongrid/rules'
+import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { name as sayName, say } from '@ongrid/floorplan/messages'
 import type { Project } from '../fs/projectFiles'
 import { FIGURES, readBrief } from './brief'
@@ -28,23 +27,11 @@ export interface BriefData {
 }
 
 /**
- * ARE-85: the question every change's answer asks while rooms written as a home's are named as no
- * home's room is and the plan states no kind of building, in the check's own words. Null otherwise.
- */
-export function kindAskText(plan: FloorPlan): string | null {
-  const asking = roomsNamedAsNoHome(planInState(plan, 'after'))
-  return asking.length === 0 ? null : figureMessages.kindNotSaid(asking.map((room) => room.name))
-}
-
-/**
  * The brief beside `planFile`, against `plan` as it now is: the lines for the text, and the data.
- * Every change's answer takes its text from here, so the question about the building's kind
- * (`kindAskText`) leads it.
+ * Every change's answer takes its text from here.
  */
 export function briefAnswer(project: Project, planFile: string, plan: FloorPlan, before?: FloorPlan): { readonly text: readonly string[]; readonly data: BriefData } {
-  const ask = kindAskText(plan)
-  const answer = briefOnly(project, planFile, plan, before)
-  return ask === null ? answer : { ...answer, text: [`${ask}.`, ...answer.text] }
+  return briefOnly(project, planFile, plan, before)
 }
 
 /** CMD-91: a line is as it was when its wish, its place in the brief and its words are the same. */

@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { approvalWords, GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
+import { approvalWords } from '@ongrid/rules'
 import { bench, type Bench, type Reply } from './replay/harness'
 
 const flat = JSON.parse(readFileSync(resolve(__dirname, '../../../../floorplan/fixtures/two-bed-flat.json'), 'utf8')) as Record<string, unknown>
@@ -62,9 +62,9 @@ describe('which rooms get the sun, as a table (grid_measure what=sun)', () => {
     expect(reply.data!['answer']).toMatchObject({ measures: 'geometry, not a daylight result', north: { stated: true, degrees: 30 } })
 
     const lines = reply.text.split('\n')
-    // MSG-3's label first, then the north the directions are from, then the table.
-    expect(lines[0]).toBe(GENERAL_GUIDANCE_LABEL)
-    expect(lines[1]).toBe('North, as the plan states it: 30° counter-clockwise from the top of the drawing (north 30).')
+    // The north the directions are from first, then the table.
+    expect(lines.join('\n')).not.toContain('General guidance')
+    expect(lines[0]).toBe('North, as the plan states it: 30° counter-clockwise from the top of the drawing (north 30).')
     expect(lines).toContain('Geometry, "Living room" ("living"): floor 18.48 m², windows 4.52 m², 24.5% of the floor area, in 2 window walls.')
     expect(lines).toContain('Geometry, "Living room" ("living"), window wall "ext-south": faces south-west (bearing 210°); windows "win-living-south" 1.80 m wide × 1.50 m high, 2.70 m²; the room runs 4.20 m deep from its inside face.')
     expect(lines).toContain('Geometry, "Hall" ("hall"): floor 5.33 m², no window in an outside wall.')
@@ -81,8 +81,8 @@ describe('which rooms get the sun, as a table (grid_measure what=sun)', () => {
   it('says first that north is the top of the drawing when the plan states none', async () => {
     const reply = await ok({ plan: 'flat.json' })
     const lines = reply.text.split('\n')
-    expect(lines[0]).toBe(GENERAL_GUIDANCE_LABEL)
-    expect(lines[1]).toMatch(/^The plan states no north, so these directions take north as the top of the drawing \(\+y\)/)
+    expect(lines.join('\n')).not.toContain('General guidance')
+    expect(lines[0]).toMatch(/^The plan states no north, so these directions take north as the top of the drawing \(\+y\)/)
     expect(lines).toContain('Geometry, "Living room" ("living"), window wall "ext-south": faces south if the top of the drawing is north (bearing 180°); windows "win-living-south" 1.80 m wide × 1.50 m high, 2.70 m²; the room runs 4.20 m deep from its inside face.')
     expect(reply.data!['answer']).toMatchObject({ north: { stated: false, assumed: 'the top of the drawing, +y' } })
     for (const line of lines) expect(approvalWords(line), line).toEqual([])

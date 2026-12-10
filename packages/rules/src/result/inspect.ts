@@ -40,7 +40,6 @@ import {
   withPatterns,
   LIMITS as PLAN_LIMITS,
   PLAN_LIMIT_KEYS,
-  GENERAL_GUIDANCE_LABEL,
   type FloorPlan,
   type Issue,
   type TapedRow
@@ -49,10 +48,8 @@ import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
 import { DEFAULT_LANGUAGE, en, joined, name, num, said, say, sayValue, withSentence, type Language, type MessageKey, type SayOptions, type Value } from '@ongrid/floorplan/messages'
 import { DEFAULT_FLOOR_ID, FloorPlanSchema, quoted, textProblem } from '@ongrid/floorplan/types/floorplan'
 import { readPlanText, type TextMark, type TextRead } from '@ongrid/floorplan/types/jsonText'
-import { countryInText, countryName } from '@ongrid/floorplan/types/places'
 import { readPlanParts, type LeftOutPart, type PartRef, type ReadFault } from '@ongrid/floorplan/types/readParts'
 import { readingNotes, type ReadingNote } from '@ongrid/floorplan/types/reading'
-import { FIGURE_LIMIT_KEYS, FIGURE_LIMITS } from '../checks/catalogue'
 import { checkLocalRules, type CheckOptions } from '../checks/check'
 import type { CheckCoverage, FindingCode, NotChecked, Rule, RuleFinding, RulesReport } from '../checks/types'
 import { alikeLines } from './alike'
@@ -87,10 +84,6 @@ const FINDING_CODES: Record<FindingCode, string> = {
   // LVL-17: a door onto a floor much higher than its own.
   door_between_levels: 'opening/between-levels',
   let_through_another_let: 'room/through-another-let',
-  room_too_small: 'room/too-small',
-  no_escape_opening: 'room/no-escape-opening',
-  escape_window_too_small: 'room/escape-window-too-small',
-  escape_window_too_high: 'room/escape-window-too-high',
   stair_out_of_line: 'room/stair-out-of-line',
   lift_out_of_line: 'room/lift-out-of-line',
   stair_shifted: 'room/stair-shifted',
@@ -115,7 +108,7 @@ function errorText(error: unknown): string {
 let speaking: { readonly language: Language; readonly options: SayOptions } = { language: DEFAULT_LANGUAGE, options: {} }
 
 /** One line from its code and what the code is told, in the record's language. */
-function line(code: string, kind: LineKind, thing: Thing, floor: string | null, subject: Subject, extra: Partial<Pick<ResultLine, 'figures' | 'fixes' | 'each' | 'held' | 'firm'>> = {}): ResultLine {
+function line(code: string, kind: LineKind, thing: Thing, floor: string | null, subject: Subject, extra: Partial<Pick<ResultLine, 'fixes' | 'each' | 'held' | 'firm'>> = {}): ResultLine {
   const words = wordLine(code, subject, speaking.language, speaking.options)
   return {
     code,
@@ -132,7 +125,7 @@ function line(code: string, kind: LineKind, thing: Thing, floor: string | null, 
   }
 }
 
-const blank = (label: Value): Subject => ({ label, name: '', floorName: '', said: '', also: [], names: [], floors: 0, country: '' })
+const blank = (label: Value): Subject => ({ label, name: '', floorName: '', said: '', also: [], names: [], floors: 0 })
 
 // ---------------------------------------------------------------------------------------------
 // Reading
@@ -476,7 +469,7 @@ const CAUSE_LINES = new WeakMap<ResultLine, ResultLine>()
 /** MSG-5: the reader's line for a plan's stated unit, which it reads as metres. */
 const UNITS_READ = new WeakSet<ResultLine>()
 /** MSG-5: what is measured against a size, and so follows from a plan that may not be in metres. */
-const SIZED = new Set(['plan/far-from-origin', 'wall/size-question', 'opening/size-question', 'room/size-question', 'floor/size-question', 'room/too-small', 'room/escape-window-too-small', 'room/escape-window-too-high', 'opening/wide-single-leaf'])
+const SIZED = new Set(['plan/far-from-origin', 'wall/size-question', 'opening/size-question', 'room/size-question', 'floor/size-question', 'opening/wide-single-leaf'])
 
 function issueLine(issue: Issue & { readonly hits?: readonly string[] }, names: Names): ResultLine {
   const { thing, also } = issueThing(issue)
@@ -544,7 +537,7 @@ const findingKind = (finding: RuleFinding): LineKind => (finding.code === 'door_
 
 function findingLine(finding: RuleFinding, names: Names, wayOutNotDrawn: ReadonlySet<string>): ResultLine {
   const { code, thing } = findingThing(finding, wayOutNotDrawn)
-  return line(code, findingKind(finding), thing, finding.floor, findingSubject(finding, names, thing), finding.figures ? { figures: finding.figures } : {})
+  return line(code, findingKind(finding), thing, finding.floor, findingSubject(finding, names, thing))
 }
 
 /** MSG-5 (lab MS-14): the findings whose notes may stand as one line for several rooms. */
@@ -555,11 +548,7 @@ const GROUPED = new Set([
   'opening/to-undrawn-space',
   'opening/door-out-above-ground',
   'opening/too-small-to-pass',
-  'opening/into-closed-court',
-  'room/too-small',
-  'room/no-escape-opening',
-  'room/escape-window-too-small',
-  'room/escape-window-too-high'
+  'opening/into-closed-court'
 ])
 
 /**
@@ -578,7 +567,7 @@ function groupedFindings(findings: readonly RuleFinding[], names: Names, wayOutN
       order.push([one])
       continue
     }
-    const key = JSON.stringify([l.code, l.floor, l.found, l.needed, l.fix, l.figures ?? null])
+    const key = JSON.stringify([l.code, l.floor, l.found, l.needed, l.fix])
     const group = groups.get(key)
     if (group === undefined) {
       const fresh = [one]
@@ -593,7 +582,7 @@ function groupedFindings(findings: readonly RuleFinding[], names: Names, wayOutN
     const each = group.map((one) => one.line.thing)
     const also = [...new Set(group.flatMap((one) => [one.line.thing.id, ...one.line.also]))].filter((id) => id !== thing.id)
     const subject: Subject = { ...findingSubject(first.finding, names, thing), also, group: group.map((one) => findingSubject(one.finding, names, one.line.thing).name) }
-    return line(code, findingKind(first.finding), thing, first.finding.floor, subject, { ...(first.line.figures ? { figures: first.line.figures } : {}), each })
+    return line(code, findingKind(first.finding), thing, first.finding.floor, subject, { each })
   })
 }
 
@@ -607,22 +596,10 @@ function noticeCode(notice: NotChecked): string {
       return notice.host === true ? 'floor/not-checked-way-out-host' : 'floor/not-checked-way-out-common-parts'
     case 'cannot_be_drawn':
       return notice.rooms.length > 0 ? 'floor/not-checked-rooms-not-drawn' : 'floor/not-checked-doors-not-drawn'
-    case 'no_use':
-      return 'floor/not-checked-no-use'
-    case 'no_figures_for_place':
-      return notice.ruleId === 'habitable-room-area' ? 'plan/not-checked-sizes-for-place' : 'plan/not-checked-escapes-for-place'
-    case 'above_escape_storeys':
-      return 'floor/not-checked-above-escape-storeys'
     case 'no_rooms':
       return 'plan/not-checked-no-rooms'
-    case 'kind_not_said':
-      return 'plan/not-checked-building-kind'
     case 'boundary_not_measured':
       return 'plan/not-checked-boundary'
-    case 'not_for_building': {
-      const what = notice.ruleId === 'habitable-room-area' ? 'sizes' : 'escapes'
-      return notice.floor === '' ? `plan/not-checked-${what}-for-building` : `floor/not-checked-${what}-for-building`
-    }
   }
 }
 
@@ -635,10 +612,7 @@ const HELD_KEYS: Record<string, { readonly key: string; readonly many: boolean }
   'room/no-door': { key: 'line.part.held.noDoor', many: true },
   'room/no-route-out': { key: 'line.part.held.routeOut', many: true },
   'room/no-route-to-door-out': { key: 'line.part.held.routeOut', many: true },
-  'opening/to-undrawn-space': { key: 'line.part.held.undrawnSpace', many: true },
-  'room/no-escape-opening': { key: 'line.part.held.noEscape', many: true },
-  'room/escape-window-too-small': { key: 'line.part.held.escapeWindow', many: true },
-  'room/escape-window-too-high': { key: 'line.part.held.escapeWindow', many: true }
+  'opening/to-undrawn-space': { key: 'line.part.held.undrawnSpace', many: true }
 }
 
 /** The notes a "could not be drawn" notice holds back, as data and in words ('' when none). */
@@ -666,7 +640,7 @@ function heldNotes(notice: NotChecked, names: Names, wayOutNotDrawn: ReadonlySet
   return { held, said: joined(phrases, 'join.semicolon') }
 }
 
-function noticeLine(notice: NotChecked, names: Names, country: string, wayOutNotDrawn: ReadonlySet<string> = new Set()): ResultLine {
+function noticeLine(notice: NotChecked, names: Names, wayOutNotDrawn: ReadonlySet<string> = new Set()): ResultLine {
   const thing: Thing = notice.floor === '' ? { kind: 'plan', id: '' } : { kind: 'floor', id: notice.floor }
   const { held, said: heldSaid } = heldNotes(notice, names, wayOutNotDrawn)
   const subject: Subject = {
@@ -676,7 +650,6 @@ function noticeLine(notice: NotChecked, names: Names, country: string, wayOutNot
     also: [...notice.rooms, ...notice.openings],
     names: notice.rooms.map(names.roomName),
     floors: names.floors,
-    country,
     notice,
     said: notice.message,
     heldSaid
@@ -749,21 +722,15 @@ function record(lines: readonly ResultLine[], read: boolean, report: RulesReport
   const counts = Object.fromEntries(LINE_KINDS.map((kind) => [kind, sorted.filter((l) => l.kind === kind).length])) as Record<LineKind, number>
   return {
     resultVersion: RESULT_VERSION,
-    label: language === DEFAULT_LANGUAGE ? GENERAL_GUIDANCE_LABEL : say(language, 'label'),
     ...(language === DEFAULT_LANGUAGE ? {} : { language }),
     read,
     count: sorted.length,
     counts,
     problems: problemsIn(sorted),
     lines: sorted,
-    basis: report?.basis ?? 'general-baseline',
-    ...(report?.lookupNotice ? { lookupNotice: report.lookupNotice } : {}),
     checks: inLanguage(report?.rules ?? [], language),
     coverage: coverageIn(report?.coverage ?? [], language),
-    figures: report?.figures ?? [],
-    limits: limitsIn(report?.limits ?? [...PLAN_LIMITS, ...FIGURE_LIMITS], language),
-    place: report?.place ?? null,
-    ...(report?.withoutPlace ? { withoutPlace: report.withoutPlace } : {}),
+    limits: limitsIn(report?.limits ?? [...PLAN_LIMITS], language),
     ...(taped === null ? {} : { taped }),
     ...(firm === null ? {} : { firm: firmUsed(firm) })
   }
@@ -803,16 +770,15 @@ function coverageIn(coverage: readonly CheckCoverage[], language: Language): rea
 /** What these checks never look at, in the record's language. */
 function limitsIn(limits: readonly string[], language: Language): readonly string[] {
   if (language === DEFAULT_LANGUAGE) return limits
-  const english = [...PLAN_LIMITS, ...FIGURE_LIMITS]
-  const keys = [...PLAN_LIMIT_KEYS, ...FIGURE_LIMIT_KEYS]
+  const english = [...PLAN_LIMITS]
+  const keys = [...PLAN_LIMIT_KEYS]
   return limits.map((limit) => (english.indexOf(limit) === -1 ? limit : say(language, keys[english.indexOf(limit)]!)))
 }
 
 /**
  * COD-8: the firm's own standards as lines: each part measured short of the firm's figure is a
- * finding with its `firm/` code, after the code figures' findings, and a file that could not be
- * read is one `firm/not-read` line. The firm's figures are not tied to a place, so they are set
- * against the plan whatever place it states, or none.
+ * finding with its `firm/` code, after the drawing checks' findings, and a file that could not be
+ * read is one `firm/not-read` line.
  */
 function firmLines(firm: FirmInput, names: Names): ResultLine[] {
   if (firm.problem !== null) {
@@ -910,17 +876,14 @@ function inspectRead(read: Extract<Read, { plan: FloorPlan }>, inspectOptions: I
     report = checkLocalRules(plan, { ...options, leftOut: read.leftOut })
     // CNT-6: a floor whose way out goes on through the common parts words its cut-off rooms so too.
     const wayOutNotDrawn = new Set(report.notChecked.filter((n) => n.reason === 'way_out_not_drawn' || n.reason === 'way_out_through_common_parts').map((n) => n.floor))
-    // COD-3: the place by Grid's name for it, never the text it was given.
-    // MSG-11: in English with its article (`the United States`); in another language by Grid's name for it.
-    const country = report.place === null ? '' : speaking.language === DEFAULT_LANGUAGE ? countryInText(report.place.country) : countryName(report.place.country)
     lines.push(...groupedFindings(report.findings, names, wayOutNotDrawn))
     // LVL-14: a floor with no stair at all is a finding, which says why its way out was not
     // followed; the notice stays in the report (the coverage reads it) but is not a line beside it.
     const noStair = new Set(report.findings.filter((f) => f.code === 'no_stair').map((f) => f.floor))
     const notices = report.notChecked.filter((notice) => !(notice.reason === 'no_stairs' && noStair.has(notice.floor)))
-    lines.push(...notices.map((notice) => noticeLine(notice, names, country, wayOutNotDrawn)))
+    lines.push(...notices.map((notice) => noticeLine(notice, names, wayOutNotDrawn)))
   })
-  // COD-8: the firm's own standards, after the code figures' findings, apart from them.
+  // COD-8: the firm's own standards, after the findings of the drawing checks.
   if (firm !== undefined) {
     stage('firm', () => {
       lines.push(...firmLines(firm, names))

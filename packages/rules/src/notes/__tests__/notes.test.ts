@@ -1,22 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan, Opening } from '@ongrid/floorplan/types/floorplan'
-import {
-  GENERAL_GUIDANCE_LABEL,
-  LOOKUP_NOTICE,
-  RULES,
-  resolveFigure,
-  type FigureKey,
-  type RuleFinding,
-  type RulesReport
-} from '../../checks'
+import { RULES, type RuleFinding, type RulesReport } from '../../checks'
 import { planNotes, type NoteText } from '../notes'
-
-/** COD-2: every note that used a figure says which kind of building its figures were read for. */
-const READ_FOR =
-  " This check's figures were read for homes (houses and flats people live in); the plan does not say what kind of building it is, so Grid applied them as they are."
-
-/** The figure as a check applies it when nothing was looked up. */
-const baseline = (key: FigureKey) => resolveFigure(key)!
 
 const plain = (text: readonly NoteText[]): string => text.map((t) => t.text).join('')
 const names = (text: readonly NoteText[]): string[] => text.filter((t) => t.name).map((t) => t.text)
@@ -54,7 +39,7 @@ function finding(code: RuleFinding['code'], rooms: string[], extra: Partial<Rule
 }
 
 function report(findings: RuleFinding[], notChecked: RulesReport['notChecked'] = []): RulesReport {
-  return { schemaVersion: 1, basis: 'general-baseline', label: GENERAL_GUIDANCE_LABEL, rules: RULES, findings, notChecked, limits: [], figures: [], coverage: [], place: { country: 'US', name: 'United States', from: 'request' } }
+  return { schemaVersion: 1, rules: RULES, findings, notChecked, limits: [], coverage: [] }
 }
 
 const one = (p: FloorPlan, f: RuleFinding) => planNotes(p, report([f])).notes[0]!
@@ -158,7 +143,7 @@ describe('planNotes', () => {
     expect(planNotes(plan(), r).notes.map((n) => n.id)).toEqual(ids)
   })
 
-  it('keeps the check order, ends with the guidance label, and says what was not checked', () => {
+  it('keeps the check order, and says what was not checked', () => {
     const view = planNotes(
       plan(),
       report(
@@ -168,7 +153,7 @@ describe('planNotes', () => {
     )
     expect(view.notes.map((n) => plain(n.title))).toEqual(['Storage has no door or opening to another space', 'Ground floor has no door to the outside'])
     expect(view.notChecked).toEqual(['The way out of First floor was not checked: the plan has no stairs.'])
-    expect(view.label).toBe('General guidance, not your local rules.')
+    expect(view).not.toHaveProperty('label')
   })
 
   it('has no notes when the check found nothing', () => {
@@ -176,144 +161,28 @@ describe('planNotes', () => {
   })
 })
 
-describe('the room-size note', () => {
-  const small = finding('room_too_small', ['bedroom'], {
-    ruleId: 'habitable-room-area',
-    area: 5.8,
-    minimum: 6.5,
-    figures: [baseline('habitableRoomMinArea')]
-  })
-
-  it('says the room is under 6.5 m², with its area to two decimals, where the figure is from and that nobody checked it', () => {
-    const note = one(plan(), small)
-    expect(plain(note.title)).toBe('Back bedroom is under 6.5 m²')
-    expect(names(note.title)).toEqual(['Back bedroom'])
-    expect(plain(note.detail)).toBe(
-      'It measures 5.80 m². The figure used here for a room people sleep or live in is at least 6.5 m². ' +
-        'Basis: US model codes (IBC 2024 1208.4, IRC 2024 R312.1). Found by an AI and not yet checked by a person.' +
-        READ_FOR
-    )
-    expect(note.tag).toBe('Size')
-    expect(note.room).toBe('bedroom')
-  })
-
-  it('names the floor in a plan with more than one', () => {
-    const twoFloors = plan({
-      floors: [
-        { id: 'ground', name: 'Ground floor', level: 0 },
-        { id: 'first', name: 'First floor', level: 1 }
-      ]
-    })
-    expect(one(twoFloors, { ...small, floor: 'first' }).floorName).toBe('First floor')
-  })
-
-  it('keeps the rooms without a use in what was not checked, never as a note', () => {
-    const view = planNotes(
-      plan(),
-      report([], [
-        { reason: 'no_use', floor: 'ground', rooms: ['hall', 'store', 'r9'], openings: [], message: "Room sizes weren't checked for 3 rooms that don't say what they're for" }
-      ])
-    )
-    expect(view.notes).toEqual([])
-    expect(view.notChecked).toEqual(["Room sizes weren't checked for 3 rooms that don't say what they're for."])
-  })
-})
-
-describe('the escape notes', () => {
-  it('says a bedroom with no window or door outside has no window or door to escape through', () => {
-    const note = one(plan(), finding('no_escape_opening', ['bedroom'], { ruleId: 'escape-opening' }))
-    expect(plain(note.title)).toBe('Back bedroom has no window or door to escape through')
-    expect(names(note.title)).toEqual(['Back bedroom'])
-    expect(plain(note.detail)).toBe('The check looks for a window or a door to the outside that someone can climb through, and finds none.' + READ_FOR)
-    expect(note.tag).toBe('Escape')
-    expect(note.room).toBe('bedroom')
-  })
-
-  it('says a window is too small, with its area and the floor’s minimum to two decimals', () => {
-    const note = one(
-      plan(),
-      finding('escape_window_too_small', ['bedroom'], {
-        ruleId: 'escape-opening',
-        area: 0.4,
-        minimum: 0.53,
-        width: 0.8,
-        height: 0.5,
-        figures: [baseline('escapeOpeningMinArea'), baseline('escapeOpeningMinWidth'), baseline('escapeOpeningMinHeight')]
-      })
-    )
-    expect(plain(note.title)).toBe('The window of Back bedroom is too small to escape through')
-    expect(names(note.title)).toEqual(['Back bedroom'])
-    expect(plain(note.detail)).toBe(
-      'It opens 0.40 m² as drawn. The figures used here for a bedroom on this floor: at least 0.53 m², 50.8 cm wide, 61 cm tall. ' +
-        'Basis: US model codes (IBC 2024 1031.3.1, IRC 2024 R319.2.1, IBC 2024 1031.3.2, IRC 2024 R319.2.2). ' +
-        'Found by an AI and not yet checked by a person.' +
-        READ_FOR
-    )
-    expect(note.tag).toBe('Escape')
-  })
-
-  it('says a sill is too high, with its height and the limit to the millimetre', () => {
-    const note = one(
-      plan(),
-      finding('escape_window_too_high', ['bedroom'], {
-        ruleId: 'escape-opening',
-        sill: 1.2,
-        maximum: 1.118,
-        figures: [baseline('escapeOpeningMaxSill')]
-      })
-    )
-    expect(plain(note.title)).toBe('The window of Back bedroom is too high to escape through')
-    expect(plain(note.detail)).toBe(
-      'Its sill is 1.20 m above the floor as drawn. The figure used here is a sill 1.118 m or lower. ' +
-        'Basis: US model codes (IBC 2024 1031.3.3, IRC 2024 R319.2.3). Found by an AI and not yet checked by a person.' +
-        READ_FOR
-    )
-    expect(note.tag).toBe('Escape')
-  })
-})
-
-describe('a report with findings of both kinds', () => {
+describe('a report with findings of several kinds', () => {
   it('keeps the report order, each note written for its own finding', () => {
     const view = planNotes(
       plan(),
       report([
         finding('room_without_door', ['store']),
-        finding('no_escape_opening', ['bedroom'], { ruleId: 'escape-opening' }),
         finding('no_exit', []),
-        finding('room_too_small', ['bedroom'], { ruleId: 'habitable-room-area', area: 5.8, minimum: 6.5 }),
         finding('door_to_undrawn_space', ['kitchen'], { openings: ['d1'] })
       ])
     )
     expect(view.notes.map((n) => [plain(n.title), n.tag])).toEqual([
       ['Storage has no door or opening to another space', 'Exit'],
-      ['Back bedroom has no window or door to escape through', 'Escape'],
       ['Ground floor has no door to the outside', 'Exit'],
-      ['Back bedroom is under 6.5 m²', 'Size'],
       ['A door from Kitchen leads to a space that is not drawn as a room', 'Exit']
     ])
-    expect(new Set(view.notes.map((n) => n.id)).size).toBe(5)
+    expect(new Set(view.notes.map((n) => n.id)).size).toBe(3)
   })
 
-  it('always ends with the general-guidance label, and carries the lookup line beside it', () => {
-    const lookedUp: RulesReport = { ...report([]), basis: 'local-lookup', lookupNotice: LOOKUP_NOTICE }
-    const view = planNotes(plan(), lookedUp)
-    expect(view.label).toBe('General guidance, not your local rules.')
-    expect(view.lookupNotice).toBe(
-      'Some figures were found online by an AI and have not been checked by a person. Check their sources.'
-    )
-    expect(planNotes(plan(), report([])).lookupNotice).toBeNull()
-  })
-
-  it('says a looked-up figure was found online and not checked, with its address', () => {
-    const source = { url: 'https://example.org/rules', quote: 'at least 9 m2', retrievedAt: '2026-11-14T10:00:00.000Z' }
-    const lookedUp = resolveFigure('habitableRoomMinArea', { habitableRoomMinArea: { value: 9, source } }, 'IT')!
-    const note = one(plan(), finding('room_too_small', ['bedroom'], { area: 8, minimum: 9, figures: [lookedUp] }))
-    expect(plain(note.title)).toBe('Back bedroom is under 9 m²')
-    expect(plain(note.detail)).toBe(
-      'It measures 8.00 m². The figure used here for a room people sleep or live in is at least 9 m². ' +
-        'Basis: figures found online for this place. Found by an AI and not yet checked by a person. Source: https://example.org/rules.' +
-        READ_FOR
-    )
+  it('carries no label and no lookup line (COD-9)', () => {
+    const view = planNotes(plan(), report([]))
+    expect(view).not.toHaveProperty('label')
+    expect(view).not.toHaveProperty('lookupNotice')
   })
 
   it('passes on what the checks never look at', () => {

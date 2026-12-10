@@ -53,7 +53,7 @@ describe('grid edit', () => {
     const ran = await grid(dir, 'edit', 'move-side', 'plan.json', '--room', 'kitchen', '--side', 'south', '--to', '4', '--out', 'deeper.json', '--json')
     expect(ran.status).toBe(0)
     const data = JSON.parse(ran.out) as { label: string; written: string; couldNotKeep: string[] }
-    expect(data.label).toBe('General guidance, not your local rules')
+    expect(data).not.toHaveProperty('label')
     expect(data.written).toBe('deeper.json')
     expect(data.couldNotKeep).toHaveLength(1)
   })

@@ -1,17 +1,15 @@
 /**
  * A room renamed, or given another use (WRT-3, lab AB-8): "the front room is a let now", "the
- * rooms in Spanish for the guests". The answer says which of Grid's checks now look at the room
- * that did not before, and which no longer do, because the checks go by a room's stated use and
- * never by its name. ARE-60: it also says whether the room is heated or cooled, so in the living
+ * rooms in Spanish for the guests". No check goes by a room's use or by its name (COD-9), so the
+ * answer's lists of checks that now look at the room, and no longer do, stay empty. ARE-60: it also says whether the room is heated or cooled, so in the living
  * area under air. CNT-63: a new use names the items standing in the room, and `items` keeps them
  * or takes them out (`standing.ts`).
  *
  * Pure: a survey in, a patch out.
  */
-import { FINISH_SURFACES, buildingKind, floorBuilding, floorOf, isConditioned, isOutdoor, roomFinishes, type FinishSurface } from '@ongrid/floorplan/geometry'
+import { FINISH_SURFACES, floorOf, isConditioned, isOutdoor, roomFinishes, type FinishSurface } from '@ongrid/floorplan/geometry'
 import { english, name as sayName, said as said_ } from '@ongrid/floorplan/messages'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
-import { rulesForUse } from '@ongrid/rules'
 import { quoted } from '../fs/projectFiles'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, type Patch, type RoomChange } from './edits'
@@ -88,25 +86,14 @@ export function renameRoom(survey: Survey, roomId: string, request: { readonly n
     return { ...patch, extra: { checks: { now: [], noLonger: [] } } }
   }
 
-  // Which checks look at the room before and after: they go by its use, never its name, and
-  // run only in the kinds of building they read (CNT-5).
-  const building = floorBuilding(survey.plan, floorOf(room))
-  const before = rulesForUse(was, building)
-  const after = rulesForUse(is, building)
-  const now = after.filter((rule) => !before.some((r) => r.id === rule.id))
-  const noLonger = before.filter((rule) => !after.some((r) => r.id === rule.id))
+  // COD-9: no check goes by a room's use any more, so none starts or stops looking at it: the
+  // answer keeps its two lists, empty.
   const lines: string[] = []
-  if (now.length > 0) lines.push(`Checks that now look at it: ${now.map((r) => r.title).join('; ')}.`)
-  if (noLonger.length > 0) lines.push(`Checks that no longer do: ${noLonger.map((r) => r.title).join('; ')}.`)
-  if (is === undefined && was !== undefined) lines.push('With no use stated, grid check names it as not checked.')
+  if (is === undefined && was !== undefined) lines.push('With no use stated, the room is read as any other room: no check goes by use.')
   if (is !== was && lines.length === 0) lines.push('The same checks look at it as before.')
-  const plan = survey.plan
-  const kindBefore = buildingKind(plan)
-  const kindAfter = buildingKind({ ...plan, rooms: plan.rooms.map((r) => (r.id === roomId ? { ...r, use: is } : r)) })
-  if (kindBefore !== kindAfter) lines.push(kindAfter === 'home' ? 'Grid now reads the plan as a home, and asks about sizes far from a home\'s.' : 'Grid no longer reads the plan as a home: it asks about sizes far from any building\'s.')
   const patch = emptyPatch([...said, ...lines])
   ;(patch.rooms as Map<string, RoomChange>).set(roomId, change)
-  const answered = { ...patch, extra: { checks: { now: now.map((r) => r.id), noLonger: noLonger.map((r) => r.id) } } }
+  const answered = { ...patch, extra: { checks: { now: [], noLonger: [] } } }
   // CNT-63: a room given another use names what stands in it, kept or taken out as asked.
   return is === was ? answered : withStanding(survey, answered, [roomId], request)
 }

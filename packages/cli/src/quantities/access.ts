@@ -1,6 +1,6 @@
 /**
- * CNT-17 (lab EL-15, C-14, J-15): accessibility measurements, as numbers only until figures are
- * confirmed.
+ * CNT-17 (lab EL-15, C-14, J-15): accessibility measurements, as numbers, set against the
+ * person's own figures only.
  *
  * The plan may mark the rooms and routes that need to be accessible (`accessible`, C14). For
  * those (or, with no mark, for every room) this lists what Grid measures on the plan: each door's
@@ -15,12 +15,10 @@
  * LVL-3's (`floorJoins`).
  *
  * A number is set against a figure only when the figure is the person's own, from the brief
- * beside the plan (BRF-1), labelled "your figure" wherever it is said, or a figure from a code
- * that a named person has confirmed against its source (`confirmedFigure`, `@ongrid/rules`). No
- * figure Grid holds is confirmed yet (COD-6), so today only the person's own are used. No line
- * says a room, a route or the plan is accessible, or that it complies.
+ * beside the plan (BRF-1), labelled "your figure" wherever it is said (COD-9: Grid holds no
+ * figure of a code). No line says a room, a route or the plan is accessible, or that it complies.
  *
- * Pure: a survey, the person's figures and the code's in, lines and data out.
+ * Pure: a survey and the person's figures in, lines and data out.
  */
 import {
   type DoorJudgedBy,
@@ -50,7 +48,6 @@ import {
   type Vec2,
 } from '@ongrid/floorplan/geometry'
 import { say } from '@ongrid/floorplan/messages'
-import type { ConfirmedFigure, FigureKey } from '@ongrid/rules'
 import type { FigureName, FigureWish } from '../brief/brief'
 import { OUTSIDE, entryWays, wayGraph } from './measure'
 import { roomCalled, roomCalledById, type Survey, type SurveyRoom } from './survey'
@@ -74,7 +71,7 @@ export const ACCESS_HEAD = 'Accessibility measurements: what Grid measured on th
 
 /** Said under every answer. */
 export const ACCESS_RULE =
-  'Measured on the plan between wall faces, clear of the fixtures and columns it holds. A door\'s clear width is its hole less Grid\'s own allowance for an open leaf; a corridor is measured on a grid of points, to within a few centimetres. A number is set only against your own figures, from the brief beside the plan, and against a figure from a code only once a named person has confirmed it against its source.'
+  'Measured on the plan between wall faces, clear of the fixtures and columns it holds. A door\'s clear width is its hole less Grid\'s own allowance for an open leaf; a corridor is measured on a grid of points, to within a few centimetres. A number is set only against your own figures, from the brief beside the plan or the firm\'s standards file.'
 
 /** What the answer never looks at, said every time. */
 export const NOT_LOOKED_AT: readonly string[] = [
@@ -85,24 +82,15 @@ export const NOT_LOOKED_AT: readonly string[] = [
   'fittings and furniture the plan does not hold: a WC, basin, bath, grab rail or bed is measured round only when the plan holds it as a fixture;',
   'surfaces, lighting, colour contrast, and the height of switches, sockets, handles and worktops;',
   'the way to the entrance outside the building: paths, parking and the slope of the ground;',
-  'whether any number here is enough: that is for your own figures, a code\'s and the people who decide.',
+  'whether any number here is enough: that is for your own figures and the people who decide.',
 ]
 
 // ---------------------------------------------------------------------------------------------
 // Figures
 
-/** The code figure each measure may be set against once a named person has confirmed it. */
-export const ACCESS_CODE_FIGURES: { readonly entranceDoor: FigureKey; readonly corridor: FigureKey } = {
-  // The main door out of a home, measured clear with the door open.
-  entranceDoor: 'exitDoorClearWidth',
-  // A hallway inside a home.
-  corridor: 'routeMinWidth',
-}
-
-/** A figure a number is set against: the person's own, or a code's that a named person confirmed. */
+/** A figure a number is set against: the person's own. */
 export type AccessFigure =
   | { readonly from: 'yours'; readonly label: typeof YOUR_FIGURE; readonly figure: FigureName; readonly value: number; readonly quote: string | null }
-  | { readonly from: 'code'; readonly label: string; readonly key: FigureKey; readonly value: number; readonly confirmed: ConfirmedFigure }
 
 /** One number set against one figure. `short` is true when it falls short: under a least, or over a most (a step). */
 export interface Against {
@@ -115,14 +103,6 @@ export interface Against {
 export interface AccessFigures {
   /** The person's own, from the brief beside the plan. */
   readonly yours: readonly FigureWish[]
-  /** A code figure, only when a named person has confirmed it (`confirmedFigure`); else null. */
-  readonly code: (key: FigureKey) => ConfirmedFigure | null
-}
-
-function codeLabel(c: ConfirmedFigure): string {
-  const cites = c.citations.map((x) => `${x.document} ${x.edition} ${x.clause}`).join(', ')
-  const who = c.verifiedBy.map((v) => `${v.by} on ${v.on}`).join(' and ')
-  return `${cites} (${c.jurisdiction}, read for ${c.readFor}), checked by ${who}`
 }
 
 function yoursFor(figures: AccessFigures, name: FigureName, room?: SurveyRoom): AccessFigure | null {
@@ -138,11 +118,6 @@ function yoursFor(figures: AccessFigures, name: FigureName, room?: SurveyRoom): 
 /** ARE-27: the width the person's door figure is for: clear unless the brief says leaf or hole. */
 function doorMeasureOf(figures: AccessFigures): DoorMeasure {
   return figures.yours.find((w) => w.figure === 'door_width')?.door ?? 'clear'
-}
-
-function codeFor(figures: AccessFigures, key: FigureKey): AccessFigure | null {
-  const confirmed = figures.code(key)
-  return confirmed === null ? null : { from: 'code', label: codeLabel(confirmed), key, value: confirmed.value, confirmed }
 }
 
 const near = (): number => tolerance('joint')
@@ -521,8 +496,8 @@ export interface AccessData {
   readonly corridors: readonly AccessCorridor[]
   readonly turning: readonly AccessTurning[]
   readonly ways: readonly AccessWay[]
-  /** The figures the numbers were set against: the person's own, and the code's a named person confirmed. */
-  readonly figures: { readonly yours: readonly { readonly figure: FigureName; readonly value: number; readonly label: typeof YOUR_FIGURE }[]; readonly code: readonly { readonly key: FigureKey; readonly value: number; readonly label: string }[] }
+  /** The figures the numbers were set against: the person's own. */
+  readonly figures: { readonly yours: readonly { readonly figure: FigureName; readonly value: number; readonly label: typeof YOUR_FIGURE }[] }
   readonly notLookedAt: readonly string[]
   /** CMD-117: each door's clear floor on both faces and beside its latch edge. */
   readonly approaches: DoorApproachData['approaches']
@@ -645,8 +620,7 @@ export const ACCESS_LINES_MAX = 40
 /**
  * The accessibility measurements of a plan: for the rooms and routes it marks (or every room),
  * every door's hole and clear width, each corridor's narrowest point, each room's turning space
- * and the way in from the entrance with its steps, each set against the person's own figure and
- * a code's only once confirmed.
+ * and the way in from the entrance with its steps, each set against the person's own figure.
  */
 export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, brief: string | null): AccessAnswer {
   const scope = accessScope(survey)
@@ -698,10 +672,7 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
       // ARE-27: the person's figure against the width it is for (clear unless the brief says leaf or hole), as the brief sets it.
       const measure = doorMeasureOf(figures)
       const yours = agreed(least(doorWidthFor(d, measure), yoursFor(figures, 'door_width')), 'door_width', opening.id).map((a) => ({ ...a, measure }))
-      const against = [
-        ...yours,
-        ...(isEntrance ? least(d.clear, codeFor(figures, ACCESS_CODE_FIGURES.entranceDoor)) : []),
-      ]
+      const against = [...yours]
       doors.push({ id: opening.id, type: opening.type, floor: opening.floor, between: sides, hole: d.hole, leaf: d.leaf, clear: d.clear, leaves: d.leaves, judgedBy: d.judgedBy, sill: opening.sill, entrance: isEntrance, against })
     }
   }
@@ -712,10 +683,7 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
     const blocks = obstacles(room.facts.floor)
     if (room.facts.use === 'corridor') {
       const found = corridorNarrowest(room, blocks)
-      const against = [
-        ...agreed(least(found.narrowest ?? found.widest, yoursFor(figures, 'corridor_width')), 'corridor_width', room.facts.id),
-        ...least(found.narrowest ?? found.widest, codeFor(figures, ACCESS_CODE_FIGURES.corridor)),
-      ]
+      const against = agreed(least(found.narrowest ?? found.widest, yoursFor(figures, 'corridor_width')), 'corridor_width', room.facts.id)
       corridors.push({ room: room.facts.id, ...found, against })
     }
     const circle = turningSpace(room.polygon, room.holes, blocks)
@@ -739,18 +707,12 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
   const yours = figures.yours.filter((w) => w.figure !== 'ceiling_height' && w.figure !== 'clear_height')
   const liftCar = context.liftCar
   const yourValue = (w: FigureWish): string => (w.figure === 'lift_car' && liftCar !== null ? liftCarAsked(liftCar, L) : L(w.value, true))
-  const codeUsed = [ACCESS_CODE_FIGURES.entranceDoor, ACCESS_CODE_FIGURES.corridor].map((key) => codeFor(figures, key)).filter((f): f is Extract<AccessFigure, { from: 'code' }> => f !== null)
   lines.push(
     yours.length === 0
       ? `Set against none of your own figures: ${brief === null ? 'no brief is kept beside the plan' : `the brief ${q(brief)} gives none`} (door_width, corridor_width, turning_circle, step, lift_car; grid_write_brief keeps them).`
-      : `Set against ${YOUR_FIGURE}s, from the brief ${q(brief ?? '')}: ${yours.map((w) => `${w.figure} ${yourValue(w)}`).join(', ')}. They are yours, not a code's.`
+      : `Set against ${YOUR_FIGURE}s, from the brief ${q(brief ?? '')}: ${yours.map((w) => `${w.figure} ${yourValue(w)}`).join(', ')}. They are yours.`
   )
   if (figures.yours.length > 0) lines.push(say('en', 'shortfall.count', { count: shortfalls.length }))
-  lines.push(
-    codeUsed.length === 0
-      ? 'No figure from a code is used: none that Grid holds for these measures has been confirmed by a named person against its source.'
-      : `Figures from a code, each confirmed by a named person: ${codeUsed.map((f) => `${L(f.value)}, ${f.label}`).join('; ')}.`
-  )
 
   const capped = <T>(heading: string, list: readonly T[], line: (item: T) => string): void => {
     if (list.length === 0) return
@@ -831,7 +793,6 @@ export function accessAnswer(survey: Survey, figures: AccessFigures, L: Length, 
       ways,
       figures: {
         yours: yours.map((w) => ({ figure: w.figure, value: w.value, label: YOUR_FIGURE })),
-        code: codeUsed.map((f) => ({ key: f.key, value: f.value, label: f.label })),
       },
       notLookedAt: NOT_LOOKED_AT,
       ...approach,

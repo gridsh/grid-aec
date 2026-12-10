@@ -5,12 +5,11 @@
  * The faults and their fixes are `wallFaults` and `tidyPlan` in `@ongrid/floorplan`. A fix is
  * offered only after it was tried, and `tidyPlan` looks for the faults again before each one, so
  * a fix an earlier one made needless is skipped and said so. The plan file is changed as read:
- * every key it had is kept. Nothing here checks a building rule; the list carries the label.
+ * every key it had is kept. Nothing here checks a building rule.
  */
 import { keptDerived } from '@ongrid/floorplan/rooms'
 import { planHasPhases, planInState, tidyPlan, wallFaults, type EditablePlan, type WallFault } from '@ongrid/floorplan/geometry'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import type { Project } from '../fs/projectFiles'
 import { outsideLines } from '../quantities/outside'
 import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
@@ -65,12 +64,10 @@ export interface TidyFault {
 }
 
 export interface TidyList {
-  readonly label: typeof GENERAL_GUIDANCE_LABEL
   readonly faults: readonly TidyFault[]
 }
 
 export interface TidyApplied {
-  readonly label: typeof GENERAL_GUIDANCE_LABEL
   readonly applied: readonly TidyFault[]
   readonly skipped: readonly { readonly id: string; readonly why: string }[]
   /** The faults the tidied plan still has. */
@@ -97,7 +94,7 @@ function shown(fault: WallFault): TidyFault {
 /** The faults of a plan, as read, leaving out what validation could not draw. */
 export function tidyList(loaded: LoadedPlan): TidyList {
   // CNT-10: the walls of a plan with phases meet as they will after the work.
-  return { label: GENERAL_GUIDANCE_LABEL, faults: wallFaults(planInState(loaded.plan, 'after'), { broken: loaded.broken }).map(shown) }
+  return { faults: wallFaults(planInState(loaded.plan, 'after'), { broken: loaded.broken }).map(shown) }
 }
 
 /**
@@ -138,11 +135,11 @@ function section(title: string, lines: readonly string[]): string[] {
   return ['', `${title} (${lines.length}):`, ...lines.map((line) => `  - ${line}`)]
 }
 
-/** The list as text. It starts with the label; ids from the plan are quoted. */
+/** The list as text; ids from the plan are quoted. */
 export function tidyListText(list: TidyList): string {
-  const lines: string[] = [list.label]
+  const lines: string[] = []
   if (list.faults.length === 0) {
-    lines.push('', 'Wall faults: none found where walls meet.')
+    lines.push('Wall faults: none found where walls meet.')
     return `${lines.join('\n')}\n`
   }
   lines.push(...section('Wall faults', list.faults.map((f) => `${q(f.id)}: ${f.message}${f.fix ? '' : ' (No fix is offered.)'}`)))
@@ -154,8 +151,7 @@ export function tidyListText(list: TidyList): string {
 }
 
 export function tidyAppliedText(result: TidyApplied): string {
-  const lines: string[] = [result.label]
-  lines.push(...section('Applied', result.applied.map((f) => `${q(f.id)}: ${f.fix ?? f.message}`)))
+  const lines: string[] = [`Applied (${result.applied.length}):`, ...result.applied.map((f) => `  - ${q(f.id)}: ${f.fix ?? f.message}`)]
   if (result.skipped.length > 0) lines.push(...section('Skipped', result.skipped.map((s) => `${q(s.id)}: ${s.why}`)))
   if (result.outside.length > 0) lines.push('', ...result.outside)
   lines.push('', `Wall faults left: ${result.left.length === 0 ? 'none' : result.left.length}.`)

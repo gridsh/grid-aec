@@ -113,10 +113,13 @@ describe('a total area in the brief', () => {
     expect(none!.text).toContain('ask the person which their total is')
   })
 
-  it('takes the measure usual for the plan\'s place when none is named', () => {
+  it('takes no measure from the plan\'s place when none is named: the country is a plain fact', () => {
     const us = parseFloorPlan({ ...HOUSE, site: { ...(HOUSE.site ?? {}), country: 'US' } })
     const [l] = linesFor(us, { value: 100 })
-    expect(l!.text).toMatch(/gross (external|internal) area, the one usual for/)
+    const [plain] = linesFor(HOUSE, { value: 100 })
+    expect(l!.text).toBe(plain!.text)
+    expect(l!.text).toContain('gross internal area of the whole plan')
+    expect(l!.text).toContain('The figure names no measure')
   })
 
   it('is open with nothing drawn, and listed under the person\'s own figures', () => {

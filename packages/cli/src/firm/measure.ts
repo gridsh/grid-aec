@@ -3,7 +3,8 @@
  * has. Where CNT-17's accessibility numbers measure the same thing, the same measure: a
  * corridor's narrowest point from end to end (`corridorEnds`), a doorway's clear width and a
  * room's turning space (CNT-13's `doorwayClearance` and `turningSpace`, as CNT-17 reads them).
- * Then CNT-13's floor in front of a fixture (`quantities/use.ts` and the library's `use.ts`),
+ * A door out of the building, the entrance and a door's step and height are read as the plan states
+ * them or as CNT-17 measures them; a room's height is its own or its floor's. Then CNT-13's floor in front of a fixture (`quantities/use.ts` and the library's `use.ts`),
  * ARE-9's net area (`planAreas`) and the widest circle an empty room holds (`measureRoom`). The
  * firm's figures go to the front door (`inspectPlan`'s `firm`), which says which parts are short
  * of them, under their own heading.
@@ -17,7 +18,9 @@ import type { Project } from '../fs/projectFiles'
 import { planAreas } from '../quantities/areas'
 import { measureRoom } from '../quantities/measure'
 import { surveyPlan, type Survey, type SurveyRoom } from '../quantities/survey'
-import { corridorEnds } from '../quantities/access'
+import { corridorEnds, entranceOf } from '../quantities/access'
+import { doorClearanceOf } from '../quantities/doorWidth'
+import { entryWays, roomHeight, wayGraph } from '../quantities/measure'
 import { fixturesOf } from '../quantities/use'
 import { activityZones, type ZoneFigure } from '../quantities/activity'
 import { readFirm } from './standards'
@@ -53,6 +56,21 @@ function corridorWay(survey: Survey, room: SurveyRoom, i: number): FirmMeasured 
   if (way === null) return { ...base, measured: widest, precision: 0, ...where(said('line.part.firm.at.noEnds')), also: [] }
   const beside = way.atDoorway ? '' : besideSaid(way, items)
   return { ...base, measured: way.width, precision: way.step, ...where(said('line.part.firm.at.corridor', { at: point(way.at), beside })), also: [...way.beside.fixtures] }
+}
+
+/** The doors out of the building on every floor: to the outside, or into an outdoor space that leads there. */
+function exitDoorsOf(survey: Survey): string[] {
+  const out = new Set<string>()
+  for (const floor of survey.facts.floors) for (const way of entryWays(survey, wayGraph(survey, floor.id).next)) out.add(way.via)
+  return [...out]
+}
+
+/** One opening measured for a standard; an opening Grid cannot measure gives no part. */
+function openingFigure(survey: Survey, out: FirmMeasured[], standard: number, id: string, measure: (id: string) => number | null): void {
+  const facts = survey.facts.openings.get(id)
+  const measured = measure(id)
+  if (facts === undefined || measured === null) return
+  out.push({ standard, thing: { kind: 'opening', id }, floor: facts.floor, measured, precision: 0, said: '', also: [] })
 }
 
 /** Every part each standard looks at, measured. */
@@ -107,6 +125,26 @@ export function firmMeasures(plan: FloorPlan, standards: readonly FirmStandard[]
         }
         return
       }
+      case 'entrance_door_clear_width':
+        for (const id of entranceOf(survey)?.doors ?? []) openingFigure(survey, out, i, id, (o) => doorClearanceOf(survey, o)?.clear ?? null)
+        return
+      case 'exit_door_clear_width':
+        for (const id of exitDoorsOf(survey)) openingFigure(survey, out, i, id, (o) => doorClearanceOf(survey, o)?.clear ?? null)
+        return
+      case 'exit_door_height':
+        for (const id of exitDoorsOf(survey)) openingFigure(survey, out, i, id, (o) => plan.openings.find((x) => x.id === o)?.height ?? null)
+        return
+      case 'door_step':
+        for (const floor of survey.facts.floors) for (const facts of floor.openings) if (facts.type !== 'window') openingFigure(survey, out, i, facts.id, (o) => plan.openings.find((x) => x.id === o)?.sill ?? null)
+        return
+      case 'ceiling_height':
+        for (const room of roomsFor(survey, standard)) {
+          if (room.facts.outdoor !== undefined || room.facts.void !== undefined) continue
+          const height = roomHeight(survey.plan, room.facts.id).value
+          if (height === null || height === undefined) continue
+          out.push({ standard: i, thing: { kind: 'room', id: room.facts.id }, floor: room.facts.floor, measured: height, precision: 0, said: '', also: [] })
+        }
+        return
       case 'fixture_clearance': {
         if (standard.width !== undefined) {
           // ARE-73: the zone on each fixture's centre line, as wide as the firm's width and as deep as its figure.

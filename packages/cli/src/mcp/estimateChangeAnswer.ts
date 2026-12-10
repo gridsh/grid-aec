@@ -1,5 +1,4 @@
 import { placeOf, say } from '@ongrid/floorplan/messages'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import type { Display } from '@ongrid/floorplan/types/units'
 import { PATH_MAX, type Project } from '../fs/projectFiles'
 import { planEstimate, type QuantityUnit } from '../quantities/estimate'
@@ -54,7 +53,6 @@ export function estimateChangeAnswer(
   const later = planEstimate(after, floors)
   const { lines, cost, notes } = estimateChange(earlier, later, rates)
   const data = {
-    label: GENERAL_GUIDANCE_LABEL,
     baseline, target, lines, notes,
     rules: [...new Set(lines.map((line) => line.rule))],
     ...(cost === null ? { rateCard: rateCard({ lines }, placeOf(after.plan).currency) } : { cost }),

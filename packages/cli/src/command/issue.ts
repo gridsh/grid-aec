@@ -4,7 +4,6 @@
  * with `--message`, and writes the construction set into `exports/`. Never pushes, never moves a tag.
  */
 import { say } from '@ongrid/floorplan/messages'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { openProject } from '../fs/projectFiles'
 import { issueSet, type IssueDone } from '../versions/issue'
 import { askedLanguage, LANG_OPTION } from './language'
@@ -47,7 +46,7 @@ export async function runIssue(parsed: ParsedArgs, cwd: string, out: (text: stri
   const date = textOf(parsed, '--date')
   const language = askedLanguage(textOf(parsed, '--lang'))
   const done = await issueSet(project, planFile, { name: names[0]!, ...(message === undefined ? {} : { message }), ...(date === undefined ? {} : { date }), ...(language === undefined ? {} : { language }) })
-  if (parsed.values.has('--json')) out(`${JSON.stringify({ label: GENERAL_GUIDANCE_LABEL, ...issueData(done) }, null, 2)}\n`)
+  if (parsed.values.has('--json')) out(`${JSON.stringify(issueData(done), null, 2)}\n`)
   else out(`${done.lines.join('\n')}\n`)
   return 0
 }

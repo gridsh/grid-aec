@@ -407,7 +407,7 @@ describe('grid_takeoff with for=estimate', () => {
     expect(r.text).toContain('Rate card: no rates given, so no cost.')
     expect(r.text).toContain('  door:0.8x2.1: Door 0.80 × 2.10 m, 15 nr; rate per nr')
     expect(r.text).toContain('  roof: Roof, taken as flat, wherever no floor is above ("Ground floor" 483.52 m²), 483.52 m², assumed; rate per m2')
-    expect(r.text).toContain('General guidance, not your local rules')
+    expect(r.text).not.toContain('General guidance')
     expect(r.text).not.toMatch(/ = \d|Total/)
     const card = r.data!['rateCard'] as { currency: string; rates: Record<string, { rate: null; unit: string }> }
     expect(card.currency).toBe('')
@@ -461,7 +461,7 @@ describe('grid_takeoff with for=estimate', () => {
     own.close()
     const rows = r.text.trimEnd().split('\n')
     // MSG-3, VEW-83: every CSV opens with its header and closes with the label.
-    expect(rows.at(-1)).toBe('"General guidance, not your local rules"')
+    expect(rows.join('\n')).not.toContain('General guidance')
     expect(rows[0]).toBe('section,key,what,quantity,unit,assumed,rate,per,waste,amount,rate key,state,rule')
     expect(rows).toContain('line,door:0.9x2.1,Door 0.90 × 2.10 m,1,nr,,,,,,,no rate,"Counted once per opening, not once per room, by the size of its hole in the wall, width by height; the plan holds no frames, leaves or types."')
     expect(rows.find((row) => row.startsWith('line,roof,'))).toMatch(/^line,roof,"Roof, taken as flat, wherever no floor is above \(""Ground floor"" 14\.19 m²\)",14\.19,m2,assumed,/)

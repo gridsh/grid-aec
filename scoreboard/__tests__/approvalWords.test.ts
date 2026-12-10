@@ -2,7 +2,7 @@
  * MSG-3: no line Grid writes reads as a pass or as the reader's law. Over every fixture and
  * every 20th lab plan the schema reads (56 of them): the report `grid check` prints, the result
  * record's lines, the notes a person reads and both descriptions. Over every fixture and every
- * 100th lab plan: every export file and the drawing, each of which carries the label. Quoted
+ * 100th lab plan: every export file and the drawing, none of which carries a fixed label. Quoted
  * text and the plan's own names are the user's (`approvalWords`), so they are left out.
  *
  * A sample, because all 1,100 lab plans take about ten minutes here and the sample a few
@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { validatePlan } from '@ongrid/floorplan/geometry'
 import { EXPORT_FORMATS, exportPlan } from '@ongrid/floorplan/export'
 import { FloorPlanSchema, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { approvalWords, GENERAL_GUIDANCE_LABEL, planNotes, type NoteText } from '@ongrid/rules'
+import { approvalWords, planNotes, type NoteText } from '@ongrid/rules'
 import { planToSvg } from '@ongrid/viewer/src/picture'
 import { checkPlan, checkText } from '../../packages/cli/src/command/check'
 import { describePlan } from '../../packages/cli/src/command/describe'
@@ -23,6 +23,9 @@ import { firmMeasures } from '../../packages/cli/src/firm/measure'
 import { parseFirmStandards } from '../../packages/cli/src/firm/standards'
 import type { LoadedPlan } from '../../packages/cli/src/command/plan'
 import * as data from '../src/data'
+
+/** The fixed label every answer once carried: no answer, file or drawing holds it now (COD-9). */
+const OLD_LABEL = 'General guidance, not your local rules'
 
 /** Every name and id a plan holds: the user's text, which an export writes unquoted. */
 function userText(plan: FloorPlan): string[] {
@@ -80,10 +83,10 @@ describe('no line Grid writes reads as a pass (MSG-3)', () => {
       const result = checkPlan(one, {})
       // MSG-10: the short report, the default, and the whole one.
       const text = checkText(result, 1)
-      expect(text.split('\n')[0], name).toBe(GENERAL_GUIDANCE_LABEL)
+      expect(text, name).not.toContain(OLD_LABEL)
       say('grid check', text)
       const full = checkText(result, 1, { full: true })
-      expect(full.split('\n')[0], name).toBe(GENERAL_GUIDANCE_LABEL)
+      expect(full, name).not.toContain(OLD_LABEL)
       say('grid check --full', full)
       for (const line of result.result.lines) say(line.code, [line.message, line.found, line.needed, line.fix].join(' | '))
       const notes = planNotes(plan, result.report)
@@ -101,6 +104,11 @@ describe('no line Grid writes reads as a pass (MSG-3)', () => {
       standards: [
         { measure: 'corridor_width', value: 1.8, unit: 'm', name: 'Corridors' },
         { measure: 'door_clear_width', value: 1000, unit: 'mm', name: 'Doors' },
+        { measure: 'entrance_door_clear_width', value: 1.2, unit: 'm' },
+        { measure: 'exit_door_clear_width', value: 1.2, unit: 'm' },
+        { measure: 'exit_door_height', value: 2.4, unit: 'm' },
+        { measure: 'door_step', value: 0.01, unit: 'm' },
+        { measure: 'ceiling_height', value: 3.2, unit: 'm' },
         { measure: 'turning_circle', value: 2, unit: 'm' },
         { measure: 'fixture_clearance', value: 1.5, unit: 'm' },
         { measure: 'room_area', value: 15, unit: 'm²' },
@@ -128,7 +136,7 @@ describe('no line Grid writes reads as a pass (MSG-3)', () => {
     expect(found).toEqual([])
   }, 300_000)
 
-  it('over every export file and the drawing of the fixtures and every 100th lab plan; the files carry the label, the drawing (SHT-66) none', () => {
+  it('over every export file and the drawing of the fixtures and every 100th lab plan; none carries a fixed label', () => {
     const sample = [...fixturePlans, ...every(100)]
     const found: string[] = []
     for (const { name, plan } of sample) {
@@ -139,8 +147,7 @@ describe('no line Grid writes reads as a pass (MSG-3)', () => {
       ])
       files.push(['svg', planToSvg(plan)])
       for (const [format, text] of files) {
-        if (format === 'svg') expect(text, `${name} ${format}`).not.toContain(GENERAL_GUIDANCE_LABEL)
-        else expect(text, `${name} ${format}`).toContain(GENERAL_GUIDANCE_LABEL)
+        expect(text, `${name} ${format}`).not.toContain(OLD_LABEL)
         const words = approvalWords(text, users)
         if (words.length > 0) found.push(`${name} ${format}: ${words.join(', ')}`)
       }

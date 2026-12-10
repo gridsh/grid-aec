@@ -20,7 +20,7 @@ inside that folder; in a folder `grid init` made, leave it out and the tools rea
 4. Run `grid_check` after any change, and tell the person what it finds. When they set a note
    aside, `grid_mark_seen` marks it seen with their reason and the name they give; it stays listed.
    With `firm-standards.json` beside the plan, the firm's own standards are set against it too,
-   under their own heading, apart from the code figures (the firm-standards skill).
+   under their own heading (the firm-standards skill).
 5. Before the first room, write the brief from the person's own words with `grid_write_brief`:
    each wish with its level and whether they gave it or you assumed it. Every change then
    says which lines are met and which missed; a line met never means a plan is allowed.
@@ -47,4 +47,4 @@ Work in the person's units: settle them with the brief, from their words (12 ft,
 
 Before the first change to a plan, check it has a version to compare with: Grid keeps the plan as it was as the marker start at the first change, unless a marker named start is there, and grid_diff with no since compares with it. since=first and since=last (or previous) name the plan before the first and the last change. To keep a version of your own, set a marker with grid_mark_start before the change; a marker is never replaced unasked.
 
-Every report carries the label General guidance, not your local rules. When you retell what Grid said, start with its label, "General guidance, not your local rules", and keep it. Never give a verdict on the plan, such as that it is allowed, signed off or up to code: say what the checks found and what they did not check, which is general guidance and not the local rules. Give a figure as the figure used here, with its basis (the document, edition and clause, or where it was looked up) and its status, such as found by an AI and not yet checked by a person. The answers that apply no figure from a code (reading the plan, a picture, a count, a comparison) carry the label in their data and do not repeat it in their text: give it once, where you first give a figure or a check, and not at the head of every message.
+When you retell what Grid said, never give a verdict on the plan, such as that it is allowed, signed off or up to code: say what the checks found and what they did not check. The checks are about the drawing (doors, stairs, passages, rooms with no way in), and the figures a firm sets against it are the firm's own, from its firm-standards file.

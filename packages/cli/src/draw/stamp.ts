@@ -1,9 +1,8 @@
 /**
- * MSG-3, VEW-17 once wrote the label "General guidance, not your local rules" on a picture Grid
- * draws straight onto a canvas (a 3D still, a view from inside a room, plans side by side), in a
- * caption band under it and in the PNG's own metadata. SHT-66: a drawing carries nothing that
- * says what drew it, so a picture has neither; the label stays in the answers' words. These keep
- * their names so the pictures that called them are drawn as before, less the band.
+ * VEW-17 once wrote a caption band under a picture Grid draws straight onto a canvas (a 3D
+ * still, a view from inside a room, plans side by side) and in the PNG's own metadata. SHT-66: a
+ * drawing carries nothing that says what drew it, so a picture has neither. These keep their
+ * names so the pictures that called them are drawn as before, less the band.
  */
 import type { Canvas } from '@napi-rs/canvas'
 import { DEFAULT_LANGUAGE, type Language } from '@ongrid/floorplan/messages'

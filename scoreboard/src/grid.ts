@@ -43,7 +43,7 @@ export interface GridRun {
   readonly parseProblems: readonly string[]
   readonly issues: readonly Line[]
   readonly sweeps: readonly Line[]
-  /** Per country asked ("US" and "ES", COD-3): the note titles and the "not checked" lines. */
+  /** The check's report (COD-9: one, no country picks a figure): the note titles and the "not checked" lines. */
   readonly reports: Readonly<Record<string, { readonly notes: readonly string[]; readonly details: readonly string[]; readonly notChecked: readonly string[]; readonly sha1: string }>>
   /** The ids of the things the rules report's findings are about (rooms and openings). */
   readonly findingIds: readonly string[]
@@ -158,22 +158,18 @@ export function runGrid(raw: unknown, options: { exports?: boolean } = {}): Grid
     const e = floorElevations(plan)
     return { floors: Object.fromEntries(e.floors), roof: e.roof }
   })
-  // COD-3: with no place stated no figure applies, so the place is stated: the US, whose figures
-  // the scoreboard measures, and Spain, for which Grid carries none.
-  for (const country of ['US', 'ES'] as const) {
-    const key = country
-    stage(`report-${key}`, () => {
-      const report = checkLocalRules(plan, { country })
-      const view = planNotes(plan, report)
-      for (const finding of report.findings) run.findingIds.push(...finding.rooms, ...finding.openings)
-      run.reports[key] = {
-        notes: view.notes.map((n) => `[${n.tag}] ${n.title.map((p) => p.text).join('')}`),
-        details: view.notes.map((n) => `${n.tag}|${n.title.map((p) => p.text).join('')}|${n.detail.map((p) => p.text).join('')}`),
-        notChecked: [...view.notChecked, ...doorsNotChecked],
-        sha1: sha1(JSON.stringify(report)),
-      }
-    })
-  }
+  // COD-9: no country picks a figure, so the one report is the plan's.
+  stage('report', () => {
+    const report = checkLocalRules(plan)
+    const view = planNotes(plan, report)
+    for (const finding of report.findings) run.findingIds.push(...finding.rooms, ...finding.openings)
+    run.reports['report'] = {
+      notes: view.notes.map((n) => `[${n.tag}] ${n.title.map((p) => p.text).join('')}`),
+      details: view.notes.map((n) => `${n.tag}|${n.title.map((p) => p.text).join('')}|${n.detail.map((p) => p.text).join('')}`),
+      notChecked: [...view.notChecked, ...doorsNotChecked],
+      sha1: sha1(JSON.stringify(report)),
+    }
+  })
   const exportsSig: Record<string, string> = {}
   if (options.exports !== false) {
     for (const format of EXPORT_FORMATS) {

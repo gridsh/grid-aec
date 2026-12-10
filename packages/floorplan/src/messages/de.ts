@@ -19,7 +19,6 @@ export const STATUS = 'draft translation, not reviewed'
 
 export const de: Partial<Messages> = {
   // --- The label, and the words lists are joined with ---------------------------------------
-  label: 'Allgemeine Orientierung, nicht Ihre örtlichen Vorschriften',
   'schedule.mark.door': 'T',
   'schedule.mark.window': 'F',
   'schedule.mark.opening': 'O',
@@ -113,14 +112,10 @@ export const de: Partial<Messages> = {
   'check.passage.opening.width': 'Die Öffnung ist {size} m breit',
   'check.passage.opening.height': 'Die Öffnung ist {size} m hoch',
   'check.passage.opening.sill': 'Die Öffnung hat ihre Brüstung {size} m über dem Boden',
-  'check.roomTooSmall': '{room} ist kleiner als {minimum} m²',
-  'check.roomTooSmall.many': '{rooms} sind kleiner als {minimum} m²',
   'check.title.floor-has-exit': 'Das Erdgeschoss hat mindestens einen Ausgang aus dem Gebäude',
   'check.title.room-has-door': 'Jeder Raum hat eine Tür oder eine Öffnung zu einem anderen Bereich',
   'check.title.room-reaches-exit': 'Von jedem Raum führt ein Weg zu einem Ausgang aus dem Gebäude',
   'check.title.door-leads-somewhere': 'Jede Tür führt in einen Raum oder ins Freie',
-  'check.title.habitable-room-area': 'Aufenthaltsräume haben eine Mindestfläche',
-  'check.title.escape-opening': 'Schlafzimmer haben ein Fenster oder eine Tür ins Freie, durch die man sich retten kann',
 
   // --- A drawing's title block, caption and north (SHT-41) ----------------------------------
   'sheet.months': 'JAN FEB MÄR APR MAI JUN JUL AUG SEP OKT NOV DEZ',

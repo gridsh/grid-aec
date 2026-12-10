@@ -70,7 +70,7 @@ describe('one list of shortfalls against the person\'s figures (ARE-123)', () =>
 
   it('keeps the access measure to the same verdict: no door outside the figure\'s rooms is set under it', () => {
     const plan = written()
-    const access = accessAnswer(surveyPlan(plan), { yours: BRIEF.figures, code: () => null }, (v) => `${v.toFixed(2)} m`, 'plan.brief.json')
+    const access = accessAnswer(surveyPlan(plan), { yours: BRIEF.figures }, (v) => `${v.toFixed(2)} m`, 'plan.brief.json')
     const short = access.data.doors.filter((d) => d.against.some((a) => a.short)).map((d) => d.id)
     expect(short).toEqual(['d1'])
     expect(access.data.shortfalls.map((s: Shortfall) => s.wish).sort()).toEqual(['corridor_width', 'door_width'])

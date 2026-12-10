@@ -119,7 +119,7 @@ describe('grid describe --length front and grid_describe length=front', () => {
     let out = ''
     const code = await runGrid(['describe', 'house.json', '--length', 'front'], { stdout: (d) => { out += String(d) }, stderr: () => {}, stdoutIsTerminal: false, cwd: b.folder })
     expect(code).toBe(0)
-    expect(out.split('\n')[0]).toBe('General guidance, not your local rules')
+    expect(out).not.toContain('General guidance')
     expect(out).toContain('1. Kitchen, at the front, on the right.')
   })
 

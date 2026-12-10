@@ -2,13 +2,14 @@
  * COD-8: a firm's own standards as checks. A file of the firm's figures beside the plan
  * (`firm-standards.json`) is read by `grid check` and `grid_check`, measured by CNT-13's
  * indicators and ARE-9's net area, and each part short of a figure is a `firm/` note under the
- * heading "The firm's own standards", apart from the code figures, with no word of approval.
+ * heading "The firm's own standards", with no word of approval. COD-9: they are the only
+ * minimums a check sets against a plan.
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { approvalWords, FIRM_HEADING, GENERAL_GUIDANCE_LABEL, isFirmLine, type GridResult, type ResultLine } from '@ongrid/rules'
+import { approvalWords, FIRM_HEADING, isFirmLine, type GridResult, type ResultLine } from '@ongrid/rules'
 import { runGrid } from '../../command/main'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 import { FIRM_FILE } from '../standards'
@@ -91,16 +92,15 @@ describe('a corridor narrower than the firm\'s 1.5 m', () => {
     expect(corridor).toMatchObject({ kind: 'finding', thing: { kind: 'room', id: 'hall' }, floor: 'ground' })
     expect(corridor.message).toBe('Room "Hall": the way through is 1.15 m wide at its narrowest, under the firm\'s own figure of 1.5 m for corridor width ("Corridors")')
     // ARE-27: the firm's own note on where its figure comes from stays with the figure.
-    expect(corridor.needed).toBe('at least 1.5 m: the firm\'s figure used here ("Corridors"), from "firm-standards.json" (the firm\'s note: "Our office guide, part 3"), the firm\'s own and not from any code or standard')
+    expect(corridor.needed).toBe('at least 1.5 m: the firm\'s figure used here ("Corridors"), from "firm-standards.json" (the firm\'s note: "Our office guide, part 3"), the firm\'s own')
     expect(corridor.firm).toEqual({ standard: 0, measure: 'corridor_width', value: 1.5, unit: 'm', name: 'Corridors', note: 'Our office guide, part 3', file: 'firm-standards.json' })
-    // Apart from the code figures: a firm's line carries no code figure, and the figures list holds none of the firm's.
-    expect(corridor.figures).toBeUndefined()
-    expect(JSON.stringify(check.data?.['figures'] ?? [])).not.toContain('firm')
+    // A firm's line carries no figure of any code, and the record lists none.
+    expect(check.data).not.toHaveProperty('figures')
 
     // The text: the heading, said once, right before the firm's notes, after every other note.
     const text = check.text.split('\n')
     const heading = text.findIndex((t) => t.startsWith(FIRM_HEADING))
-    expect(text[heading]).toBe('The firm\'s own standards (1), from "firm-standards.json": the firm\'s own figures, from its file beside the plan: not from any code or standard, and not tied to a place, so they are set against the plan wherever that file is.')
+    expect(text[heading]).toBe('The firm\'s own standards (1), from "firm-standards.json": the firm\'s own figures, from its file beside the plan.')
     expect(text[heading + 1]).toMatch(/^ {2}\d+\. finding, room "hall": Room "Hall": the way through is 1\.15 m/)
     expect(text.filter((t) => t.startsWith(FIRM_HEADING))).toHaveLength(1)
     for (const t of text.slice(0, heading)) expect(t).not.toContain('[firm/')
@@ -152,6 +152,41 @@ describe('a corridor narrower than the firm\'s 1.5 m', () => {
   })
 })
 
+describe('a door minimum of the firm (COD-9)', () => {
+  it('flags a 0.80 m door as a warning with the firm\'s 0.85 m, in the file\'s real format', async () => {
+    const standards = { version: '1', standards: [{ measure: 'door_clear_width', value: 0.85, unit: 'm' }] }
+    b = bench({ 'flat.json': flat(), [FIRM_FILE]: standards })
+    const check = await b.call('grid_check', { plan: 'flat.json' })
+    const lines = linesOf(check.data).filter(isFirmLine)
+    expect(lines.map((l) => [l.code, l.thing.id])).toEqual([
+      ['firm/door-clear-width', 'door-bath'],
+      ['firm/door-clear-width', 'door-bed'],
+    ])
+    // The 0.80 m hole leaves 0.75 m clear, under 0.85 m; the 0.90 m front door leaves 0.85 m.
+    expect(lines[0]!.message).toBe('Door "door-bath": it leaves 0.75 m clear, under the firm\'s own figure of 0.85 m for clear width of a doorway')
+    expect(lines[0]!.needed).toContain('at least 0.85 m')
+    expect(lines[0]!.firm).toMatchObject({ measure: 'door_clear_width', value: 0.85, unit: 'm' })
+    expect(check.text).toContain('0.85 m')
+  })
+
+  it('flags a ceiling under the firm\'s least and an exit door under its height', async () => {
+    const standards = { version: '1', standards: [
+      { measure: 'ceiling_height', value: 2.8, unit: 'm' },
+      { measure: 'exit_door_height', value: 2.2, unit: 'm' },
+    ] }
+    b = bench({ 'flat.json': flat(), [FIRM_FILE]: standards })
+    const check = await b.call('grid_check', { plan: 'flat.json' })
+    const lines = linesOf(check.data).filter(isFirmLine)
+    expect(new Set(lines.map((l) => l.code))).toEqual(new Set(['firm/ceiling-height', 'firm/exit-door-height']))
+    const ceiling = lines.find((l) => l.code === 'firm/ceiling-height')!
+    expect(ceiling.message).toContain('it is 2.70 m high')
+    expect(ceiling.message).toContain('under the firm\'s own figure of 2.8 m')
+    const exit = lines.find((l) => l.code === 'firm/exit-door-height')!
+    expect(exit.thing.id).toBe('front')
+    expect(exit.message).toContain('it is 2.10 m high, under the firm\'s own figure of 2.2 m')
+  })
+})
+
 describe('a plan that is not short of the firm\'s figures', () => {
   it('gives no firm note, and one line saying the firm\'s file was read', async () => {
     const roomy = { version: '1', standards: [{ measure: 'corridor_width', value: 1.1, unit: 'm' }, { measure: 'room_width', value: 1, unit: 'm' }] }
@@ -170,38 +205,31 @@ describe('a plan that is not short of the firm\'s figures', () => {
   })
 })
 
-describe('the code figures, with and without the firm\'s file', () => {
-  it('are unaffected: the same code lines, figures and place, the firm\'s notes after them', async () => {
-    const us = { country: 'US' }
-    const without = bench({ 'flat.json': flat([CUPBOARD], us) })
+describe('the firm\'s file, with and without a country on the plan (COD-9)', () => {
+  it('gives the same lines (apart from a floor\'s name), whatever country the plan states: a country switches no rule', async () => {
+    const without = bench({ 'flat.json': flat([CUPBOARD]), [FIRM_FILE]: FIRM })
     let before: Record<string, unknown> | undefined
     try {
       before = (await without.call('grid_check', { plan: 'flat.json' })).data
     } finally {
       without.close()
     }
-    b = bench({ 'flat.json': flat([CUPBOARD], us), [FIRM_FILE]: FIRM })
+    b = bench({ 'flat.json': flat([CUPBOARD], { country: 'US' }), [FIRM_FILE]: FIRM })
     const after = (await b.call('grid_check', { plan: 'flat.json' })).data
-    const code = (data: Record<string, unknown> | undefined) => linesOf(data).filter((l) => !isFirmLine(l))
-    expect(code(after)).toEqual(code(before))
-    // The bedroom has no window: the US escape check gives its finding, before the firm's and as before.
-    expect(code(after).some((l) => l.kind === 'finding')).toBe(true)
-    expect(after?.['place']).toEqual(before?.['place'])
+    // The country is a plain fact: it names a floor in the words of the place (MSG-44), and no more.
+    const strip = (data: Record<string, unknown> | undefined) => linesOf(data).map((l) => [l.code, l.kind, l.thing.id])
+    expect(strip(after)).toEqual(strip(before))
     expect(after?.['coverage']).toEqual(before?.['coverage'])
     expect(linesOf(after).filter(isFirmLine).length).toBeGreaterThan(0)
-    // The firm's notes come after the code figures' findings.
-    const kinds = linesOf(after).map((l) => (isFirmLine(l) ? 'firm' : l.kind))
-    expect(kinds.lastIndexOf('finding')).toBeLessThan(kinds.indexOf('firm'))
     // Counted in the one count, as findings.
-    expect(after?.['count']).toBe((before?.['count'] as number) + linesOf(after).filter(isFirmLine).length)
+    expect(after?.['count']).toBe(linesOf(after).length)
   })
 
-  it('run with no place stated, and say they are tied to no place', async () => {
+  it('names no place and no code in the answer', async () => {
     b = bench({ 'flat.json': flat(), [FIRM_FILE]: FIRM })
     const check = await b.call('grid_check', { plan: 'flat.json' })
-    expect(check.text).toContain('No place is stated, so no code figure was applied')
+    expect(check.text).not.toMatch(/No place is stated|no code figure|not tied to a place|from any code or standard/)
     expect(linesOf(check.data).filter(isFirmLine)).toHaveLength(1)
-    expect(check.text).toContain('not tied to a place, so they are set against the plan wherever that file is')
   })
 })
 
@@ -215,14 +243,14 @@ describe('a firm\'s file Grid cannot read', () => {
     expect(firm).toHaveLength(1)
     expect(firm[0]).toMatchObject({ code: 'firm/not-read', kind: 'not-checked', thing: { kind: 'plan', id: '' } })
     expect(firm[0]!.message).toBe('The firm\'s standards in "firm-standards.json" were not read, so none of them was set against the plan')
-    expect(firm[0]!.found).toMatch(/^firm-standards\.json: standards\[0\] holds "clause", which a code's figure carries/)
+    expect(firm[0]!.found).toMatch(/^firm-standards\.json: standards\[0\] holds "clause", which a firm's standard does not carry/)
     expect(check.text).not.toContain('Approved Document')
     expect(firmOf(check.data)).toMatchObject({ read: false, standards: [] })
   })
 })
 
 describe('no word of approval (MSG-3)', () => {
-  it('holds every firm line, the short and the full report, to the forbidden words, with the label first', async () => {
+  it('holds every firm line, the short and the full report, to the forbidden words', async () => {
     const everything = { version: '1', standards: [
       { measure: 'corridor_width', value: 2, unit: 'm', name: 'Corridors' },
       { measure: 'door_clear_width', value: 0.9, unit: 'm', name: 'Doors' },
@@ -235,7 +263,7 @@ describe('no word of approval (MSG-3)', () => {
     for (const full of [false, true]) {
       // CMD-39: every standard on every room is more than an answer is kept to; whole=true lists every line.
       const check = await b.call('grid_check', { plan: 'flat.json', whole: true, ...(full ? { full } : {}) })
-      expect(check.text.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+      expect(check.text).not.toContain('General guidance')
       expect(approvalWords(check.text)).toEqual([])
       const firm = linesOf(check.data).filter(isFirmLine)
       expect(new Set(firm.map((l) => l.code))).toEqual(new Set(['firm/corridor-width', 'firm/door-clear-width', 'firm/turning-circle', 'firm/fixture-clearance', 'firm/room-area', 'firm/room-width']))

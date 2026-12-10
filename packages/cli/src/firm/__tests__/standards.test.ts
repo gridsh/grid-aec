@@ -29,7 +29,7 @@ describe('the firm\'s standards file (COD-8)', () => {
   it('reads every measure, each a least size in its unit, with the firm\'s own name and note', () => {
     const standards = parseFirmStandards({
       version: '1',
-      heading: "The firm's own standards: the firm's figures, not from any code or standard.",
+      heading: "The firm's own standards",
       standards: [
         { measure: 'corridor_width', value: 1.5, unit: 'm', name: 'Corridors', note: 'Office guide, part 3' },
         { measure: 'door_clear_width', value: 850, unit: 'mm' },
@@ -38,9 +38,14 @@ describe('the firm\'s standards file (COD-8)', () => {
         { measure: 'room_area', value: 9, unit: 'm²', uses: ['office'] },
         { measure: 'room_width', value: 2.4, unit: 'm' },
         { measure: 'room_area', value: 12, unit: 'm2', uses: ['meeting'] },
+        { measure: 'entrance_door_clear_width', value: 900, unit: 'mm' },
+        { measure: 'exit_door_clear_width', value: 0.85, unit: 'm' },
+        { measure: 'exit_door_height', value: 2, unit: 'm' },
+        { measure: 'door_step', value: 15, unit: 'mm' },
+        { measure: 'ceiling_height', value: 2.4, unit: 'm' },
       ],
     })
-    expect(standards.map((s) => s.measure)).toEqual(['corridor_width', 'door_clear_width', 'turning_circle', 'fixture_clearance', 'room_area', 'room_width', 'room_area'])
+    expect(standards.map((s) => s.measure)).toEqual(['corridor_width', 'door_clear_width', 'turning_circle', 'fixture_clearance', 'room_area', 'room_width', 'room_area', 'entrance_door_clear_width', 'exit_door_clear_width', 'exit_door_height', 'door_step', 'ceiling_height'])
     expect(standards[0]).toEqual({ measure: 'corridor_width', value: 1.5, written: 'm', name: 'Corridors', note: 'Office guide, part 3', uses: [], kinds: [] })
     // Millimetres are read as metres; m2 as m².
     expect(standards[1]).toMatchObject({ value: 0.85, written: 'mm' })
@@ -51,16 +56,16 @@ describe('the firm\'s standards file (COD-8)', () => {
 
   it('refuses a measure Grid does not know, with the ones it knows', () => {
     expect(refusal(one({ measure: 'desk_width', value: 1.6, unit: 'm' }))).toBe(
-      'standards[0].measure names a measure Grid does not know "desk_width". The measures it knows: corridor_width, door_clear_width, turning_circle, fixture_clearance, room_area and room_width'
+      'standards[0].measure names a measure Grid does not know "desk_width". The measures it knows: corridor_width, door_clear_width, turning_circle, fixture_clearance, room_area, entrance_door_clear_width, exit_door_clear_width, exit_door_height, door_step, ceiling_height and room_width'
     )
     // A measure that is not a plain key is not repeated.
     expect(refusal(one({ measure: SECRET, value: 1, unit: 'm' }))).not.toContain(SECRET)
   })
 
-  it('refuses a field a code\'s figure carries: a firm\'s standard cites no code and has no status', () => {
+  it('refuses a field that names a source or a status: a firm\'s standard is the firm\'s own', () => {
     for (const field of ['document', 'edition', 'clause', 'status', 'source', 'readOn']) {
       const message = refusal(one({ measure: 'corridor_width', value: 1.5, unit: 'm', [field]: SECRET }))
-      expect(message).toContain(`standards[0] holds "${field}", which a code's figure carries: a firm's standard is the firm's own and cites no code`)
+      expect(message).toContain(`standards[0] holds "${field}", which a firm's standard does not carry: it is the firm's own, with no source and no status`)
       expect(message).not.toContain(SECRET)
     }
     expect(refusal(one({ measure: 'corridor_width', value: 1.5, unit: 'm', status: 'ai-found' }))).not.toContain('ai-found')

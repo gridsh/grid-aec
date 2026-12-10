@@ -8,9 +8,8 @@
  *   is also a mark Grid prints (`D1`) or a word the person wrote (a room named `WC`) is no trace;
  * - Grid's name, past the words the person wrote (a firm called "Grid Studio" keeps its name);
  * - a tool's name (`grid_view`) or the package's (`@ongrid/cli`);
- * - the label Grid's answers carry, in any language it has words for.
  */
-import { FILE_LANGUAGES, joined, name, said, say, type Value } from '@ongrid/floorplan/messages'
+import { joined, name, said, type Value } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { CiCheck, CiSheet } from '../context'
 import { finding, fixOf, words, type CiFinding } from '../finding'
@@ -58,7 +57,7 @@ function pastWords(text: string, given: readonly string[]): string {
 
 const TOOL = /\bgrid_[a-z_]+|@ongrid\b/
 
-function traces(sheet: CiSheet, ids: ReadonlySet<string>, given: readonly string[], labels: readonly string[]): CiFinding[] {
+function traces(sheet: CiSheet, ids: ReadonlySet<string>, given: readonly string[]): CiFinding[] {
   const printed = sheet.printed.texts
   // The marks Grid prints for the schedules' rows and the walls are the sheet's own words.
   const marks = new Set(printed.filter((text) => text.tag !== undefined || text.parts[0] === SCHEDULE_ROW_MARK).map((text) => text.text))
@@ -66,11 +65,9 @@ function traces(sheet: CiSheet, ids: ReadonlySet<string>, given: readonly string
   const found: Value[] = []
   for (const text of printed) {
     const rest = pastWords(text.text, given)
-    const label = labels.find((l) => text.text.includes(l))
     const id = text.tag === undefined ? idIn(rest, ids, own) : null
     const tool = TOOL.exec(rest)?.[0]
-    if (label !== undefined) found.push(said('ci.trace.label', { text: name(text.text) }))
-    else if (tool !== undefined) found.push(said('ci.trace.tool', { tool: name(tool), text: name(text.text) }))
+    if (tool !== undefined) found.push(said('ci.trace.tool', { tool: name(tool), text: name(text.text) }))
     else if (/\bGrid\b/.test(rest)) found.push(said('ci.trace.grid', { text: name(text.text) }))
     else if (id !== null) found.push(said('ci.trace.id', { id: name(id), text: name(text.text) }))
   }
@@ -97,9 +94,8 @@ export const sheetTracesCheck: CiCheck = {
     const built = context.set.construction
     if (sheets === null || built === undefined || 'problem' in built) return []
     const ids = idsOf(context.plan)
-    const labels = [...new Set(FILE_LANGUAGES.map((language) => say(language, 'label')))]
     // The longest first, so a name holding a shorter one is taken whole.
     const given = [...new Set(built.given)].sort((a, b) => b.length - a.length)
-    return sheets.flatMap((sheet) => traces(sheet, ids, given, labels))
+    return sheets.flatMap((sheet) => traces(sheet, ids, given))
   },
 }

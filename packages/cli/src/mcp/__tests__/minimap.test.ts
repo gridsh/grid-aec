@@ -50,7 +50,7 @@ describe('grid_view look=minimap and look=bare', () => {
     const answer = await call({ look: 'minimap', px_per_metre: 10 })
     expect(answer.text).toContain('Minimap of floor "ground"')
     expect(answer.text).toContain('1 m = 10 px exactly')
-    expect(answer.text).toContain('General guidance, not your local rules')
+    expect(answer.text).not.toContain('General guidance')
     expect(answer.data['pxPerMetre']).toBe(10)
     const size = pngSize(answer.image!.data)
     expect(answer.text).toContain(`${size.width} × ${size.height} px`)

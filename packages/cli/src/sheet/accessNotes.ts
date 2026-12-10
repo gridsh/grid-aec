@@ -4,7 +4,6 @@
  * what=access` gives, against the person's figures only: no code figure is used here. Nothing
  * says a room or the building is accessible; a number is listed only when it is short.
  */
-import { confirmedFigure } from '@ongrid/rules'
 import { readBrief } from '../brief/brief'
 import type { LoadedPlan } from '../command/plan'
 import type { Project } from '../fs/projectFiles'
@@ -36,8 +35,7 @@ export function accessNotes(project: Project, planFile: string, loaded: LoadedPl
   }
   if (read.brief === null || read.brief.figures.length === 0) return []
   const survey = surveyPlan(loaded.plan)
-  const where = { ...(survey.plan.site?.country === undefined ? {} : { country: survey.plan.site.country }), ...(survey.plan.building === undefined ? {} : { building: survey.plan.building }) }
-  const { data } = accessAnswer(survey, { yours: read.brief.figures, code: (key) => confirmedFigure(key, where) }, (m) => String(m), read.file)
+  const { data } = accessAnswer(survey, { yours: read.brief.figures }, (m) => String(m), read.file)
   const nameOf = (id: string): string | null => (id === 'outside' ? null : survey.byId.get(id)?.facts.name ?? id)
   const notes: AccessNote[] = []
   for (const c of data.corridors) {

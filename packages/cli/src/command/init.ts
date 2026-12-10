@@ -19,11 +19,6 @@
  * A folder is a Grid project when it holds `grid.json`. Inside one, `check`, `draw` and
  * `export` read `plan.json` when no plan file is named, and `export` writes into `exports/`.
  *
- * The rules store (`@ongrid/rules/store`) keeps a project's build location and rules sheet on
- * this computer, outside the project folder, so a copy of the project never carries them. It
- * names them by the project's id, which is why `grid.json` holds one. Nothing of the store is
- * written into the folder.
- *
  * `init` never replaces a file. It refuses a folder that already holds `grid.json` or
  * `plan.json`, and writes into any other folder, empty or not, adding only its own files.
  */
@@ -219,13 +214,13 @@ export function initProject(folder: string | undefined, cwd: string, asked: Init
       writeFailed(project, at(name), error)
     }
   }
-  // One id for the project, in the plan (for its exports) and in grid.json (for the rules store).
+  // One id for the project, in the plan (for its exports) and in grid.json.
   const projectId = randomUUID()
   create(PROJECT_PLAN, starterPlanText(projectId), 'the plan: a starter two-room flat to change')
   writeGitFiles(project, config, written)
   // Last, so a folder is a project only once everything else is there.
   const marker = { version: '1', projectId }
-  create(PROJECT_FILE, `${JSON.stringify(marker, null, 2)}\n`, 'marks the folder as a Grid project, with the id the rules store names it by')
+  create(PROJECT_FILE, `${JSON.stringify(marker, null, 2)}\n`, 'marks the folder as a Grid project, with its id')
   return { project, madeFolder: made, written }
 }
 
@@ -252,9 +247,6 @@ export function initText(done: InitDone, given: string | undefined): string {
   return [
     `${done.madeFolder ? 'Made' : 'Started'} a Grid project in ${project.shown(project.folder)}:`,
     ...lines,
-    '',
-    'The rules store keeps the build location and rules sheet on this computer, outside the',
-    `project folder, under the id in ${PROJECT_FILE}.`,
     '',
     given === undefined || /^\.[\\/]*$/.test(given) ? 'Next: grid check' : `Next: cd ${typed(given)} && grid check`,
     '',

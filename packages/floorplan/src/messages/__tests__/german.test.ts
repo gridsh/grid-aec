@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { de, STATUS } from '../de'
 import { en } from '../en'
 import { DRAFT_LANGUAGES, DRAFT_STATUS, GROUND_FLOOR_NAME, LANGUAGE_DECIMAL, LANGUAGES, readLanguage } from '../languages'
-import { loadLanguage, name, num, placeholders, say, type MessageKey } from '../say'
+import { loadLanguage, num, placeholders, say, type MessageKey } from '../say'
 import { groundFloorName } from '../words'
 import { labelOfUse, languageOfNames, roomUseOfLabel, USE_LABELS } from '../uses'
 import { ROOM_USES } from '../../types/floorplan'
@@ -39,9 +39,7 @@ describe('the German message file (MSG-42)', () => {
     await loadLanguage('de')
     expect(readLanguage('de-DE')).toBe('de')
     expect(LANGUAGE_DECIMAL.de).toBe('comma')
-    expect(say('de', 'label')).toBe('Allgemeine Orientierung, nicht Ihre örtlichen Vorschriften')
     expect(say('de', 'check.passage.door.width', { size: num('0.80') })).toBe('Die Tür ist 0,80 m breit')
-    expect(say('de', 'check.roomTooSmall', { room: name('Küche'), minimum: num('6.5') })).toBe('"Küche" ist kleiner als 6,5 m²')
     const lacking = Object.keys(en).find((key) => !(key in de)) as MessageKey
     expect(say('de', lacking)).toBe(say('en', lacking))
   })

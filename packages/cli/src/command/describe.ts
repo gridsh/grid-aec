@@ -101,25 +101,23 @@ export function checkDescribeRequest(request: DescribeRequest): { length: Descri
 }
 
 /**
- * The plan as rooms text, losing nothing: what `grid write` writes back as it is. Its first line
- * is the label as a comment (MSG-3), which writing it back ignores.
+ * The plan as rooms text, losing nothing: what `grid write` writes back as it is.
  */
 export function describeRooms(loaded: LoadedPlan, options: DescribeOptions = {}): string {
   // LVL-8: the openings the file states, not the ones its patterns place; WRT-109: the patterns
   // are written as pattern lines, so their openings written here would be placed twice.
   const plan = loaded.stated ?? loaded.plan
   const language = options.language ?? DEFAULT_LANGUAGE
-  const kept = ''
   // CMD-24: ids with no plain form (written before ids were plain) are read back plain, names as
   // written, and the text stays based on the plan as the file holds it, so it writes back over it.
   // WRT-75: a fit-out is read back from its own parts, on its base.
   const base = loaded.base
   const plain = withPlainIds(base === undefined ? plan : fitOutOwn(plan, base))
   const read = readRoomsText(plain.plan, { ...(plan.name === undefined ? {} : { name: plan.name }), ...(base === undefined ? {} : { base: { file: base.file, plan: base.plan } }) }).text
-  if (plain.renamed.length === 0) return `# ${say(language, 'label')}\n${kept}${read}`
+  if (plain.renamed.length === 0) return read
   const list = joined(plain.renamed.map(([written, id]) => said('rooms.idFolded.id', { written, id })), 'join.comma', 'join.and')
   const based = read.replace(`based on ${planRevision(plain.plan)}`, `based on ${planRevision(base === undefined ? plan : fitOutOwn(plan, base))}`)
-  return `# ${say(language, 'label')}\n${kept}# ${say(language, 'describe.rooms.plainIds', { list })}\n${based}`
+  return `# ${say(language, 'describe.rooms.plainIds', { list })}\n${based}`
 }
 
 /** The floors the plan has, for the line that says only some are described. */
@@ -130,7 +128,6 @@ function planFloorCount(loaded: LoadedPlan): number {
 /** The description, in the language of `options` (MSG-11; English when left out), ending in a new line. */
 export function describePlan(loaded: LoadedPlan, length: DescribeLength, audience: DescribeAudience, options: DescribeOptions = {}): string {
   const w: Words = { language: options.language ?? DEFAULT_LANGUAGE, options: { decimal: loaded.plan.display?.decimal } }
-  // MSG-3: the label is the first line of every description, the one-line one too.
   if (length === 'walk') {
     const { survey, walk } = walkOf(loaded)
     return describeWalk(survey, walk, audience, new Map(), options)
@@ -138,11 +135,11 @@ export function describePlan(loaded: LoadedPlan, length: DescribeLength, audienc
   // MSG-49: the home from its front door, always in a person's words.
   if (length === 'front') {
     const { survey, walk } = walkOf(loaded)
-    return `${say(w.language, 'label')}\n${frontText(survey, walk, w)}`
+    return frontText(survey, walk, w)
   }
   // CMD-108: said first when only some floors are described, so no one takes them for the whole plan.
   const only = options.floors === undefined ? '' : `${say(w.language, 'describe.floors.only', { floors: joined(options.floors, 'join.comma', 'join.and'), count: planFloorCount(loaded) })}\n`
-  return `${say(w.language, 'label')}\n${only}${describeBody(loaded, length, audience, w, options.floors)}`
+  return `${only}${describeBody(loaded, length, audience, w, options.floors)}`
 }
 
 /** VEW-9: the plan surveyed and walked, every floor or the one given (an id already checked). */
@@ -151,10 +148,10 @@ export function walkOf(loaded: LoadedPlan, floor?: string): { survey: Survey; wa
   return { survey, walk: planWalk(survey, floor) }
 }
 
-/** VEW-9: the walk in words, after the label, naming each stop's picture when it has one; in the language of `options` (MSG-11). */
+/** VEW-9: the walk in words, naming each stop's picture when it has one; in the language of `options` (MSG-11). */
 export function describeWalk(survey: Survey, walk: PlanWalk, audience: DescribeAudience, pictures: ReadonlyMap<WalkStop, string> = new Map(), options: DescribeOptions = {}): string {
   const w: Words = { language: options.language ?? DEFAULT_LANGUAGE, options: { decimal: survey.plan.display?.decimal } }
-  return `${say(w.language, 'label')}\n${walkText(survey, walk, audience, pictures, w)}`
+  return walkText(survey, walk, audience, pictures, w)
 }
 
 /**

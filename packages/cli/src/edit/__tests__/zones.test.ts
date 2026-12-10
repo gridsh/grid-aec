@@ -96,12 +96,14 @@ describe('merging two rooms of different uses (CNT-8, lab AB-9)', () => {
     expect(schedule.rows.reduce((sum, r) => sum + (r.area ?? 0), 0)).toBeCloseTo(zoned.net, 9)
   })
 
-  it('checks the open-plan room as a whole, with the living room\'s use, never the zones on their own', () => {
-    // COD-3: with no place stated no figure applies, so the check runs for a stated place.
-    const result = inspectPlan(written('zones.json'), { country: 'US' })
-    const size = result.coverage.find((c) => c.ruleId === 'habitable-room-area')!
-    expect(size.lookedAt.flatMap((g) => g.ids)).toContain('kitchen-living')
-    expect(size.wholeRooms).toEqual([{ floor: 'ground', room: 'kitchen-living', use: 'living', zone: 'living' }])
+  it('checks the open-plan room as a whole, never the zones on their own', () => {
+    const result = inspectPlan(written('zones.json'))
+    for (const ruleId of ['room-has-door', 'room-reaches-exit']) {
+      const ids = result.coverage.find((c) => c.ruleId === ruleId)!.lookedAt.flatMap((g) => g.ids)
+      expect(ids, ruleId).toContain('kitchen-living')
+      expect(ids, ruleId).not.toContain('kitchen')
+      expect(ids, ruleId).not.toContain('living')
+    }
     expect(result.lines.filter((l) => l.code === 'room/overlap' || l.code === 'room/zone-not-in-room')).toEqual([])
   })
 
@@ -110,8 +112,8 @@ describe('merging two rooms of different uses (CNT-8, lab AB-9)', () => {
     const room = await b.call('grid_measure', { plan: 'zones.json', what: 'use', room: 'kitchen-living' })
     expect(zone.isError, zone.text).toBe(false)
     const said = '"Kitchen" is a zone of "Kitchen and living": measured as part of it, the room as a whole.'
-    // The label comes first, as on every answer; then the line that says it is the room's.
-    const withSaid = (text: string): string => text.replace(/^(.*?)\n/, `$1\n${said}\n`)
+    // The line that says it is the room's comes first.
+    const withSaid = (text: string): string => `${said}\n${text}`
     expect(zone.text).toBe(withSaid(room.text))
     const answer = (reply: { data: unknown }) => (reply.data as { answer: Record<string, unknown> }).answer
     expect(answer(zone)).toEqual({ ...answer(room), zone: 'kitchen' })

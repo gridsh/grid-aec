@@ -20,9 +20,10 @@ function letHouse(): FloorPlan {
 }
 
 describe('MSG-17 in grid check', () => {
-  it('names a let reached only through another let, with the country set or not (AB-1)', () => {
+  it('names a let reached only through another let, whatever country the plan states (AB-1)', () => {
     for (const country of [undefined, 'GB', 'US', 'ES']) {
-      const result = inspectPlan(JSON.stringify(letHouse()), country === undefined ? {} : { country })
+      const house = letHouse()
+      const result = inspectPlan(JSON.stringify(country === undefined ? house : { ...house, site: { country } }))
       const lets = result.lines.filter((l) => l.code === 'room/through-another-let')
       expect(lets.map((l) => [l.kind, l.thing, l.also, l.message]), String(country)).toEqual([
         ['finding', { kind: 'room', id: 'bathroom' }, ['bedroom'], 'The only way out of "Room 3" goes through "Room 2", private to another let']

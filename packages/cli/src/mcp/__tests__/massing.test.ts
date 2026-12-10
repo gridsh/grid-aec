@@ -9,7 +9,7 @@
  * 6.50 m, parking 3 / 4 = 0.75 a home, and 3.00 m from the west edge (x 0 to x 3) and from the slanted east edge at both corners.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { approvalWords, GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
+import { approvalWords } from '@ongrid/rules'
 import { bench, type Bench, type Reply } from './replay/harness'
 
 const OUTLINE = [[3, 5], [15.762, 5], [18.482, 22], [3, 22]]
@@ -64,7 +64,7 @@ describe('FD-1: the plot with a massing outline, before any wall', () => {
   it('measures the plot against the massing (grid_measure what=site)', async () => {
     const reply = await call('grid_measure', { what: 'site', plan: 'bare.json' })
     const lines = reply.text.split('\n')
-    expect(lines[0]).toBe(GENERAL_GUIDANCE_LABEL)
+    expect(lines.join('\n')).not.toContain('General guidance')
     expect(reply.text).toContain("Plot coverage: 48%, the building's 240.07 m² on the 500.00 m² plot.")
     expect(reply.text).toContain('  Edge 4: 3.00 m from the west boundary; you asked for 3.00 m.')
     expect(reply.text).toContain('Storeys: 2 storeys at or above the ground floor')
@@ -102,7 +102,7 @@ describe('FD-1: the person\'s own site limits, used, allowed, and met or not', (
   it('names the measure it assumed for a ratio that names none, for the person to confirm', async () => {
     const reply = await call('grid_measure', { what: 'site', plan: 'ratio.json' })
     expect(reply.text).toContain('Floor area ratio: used 0.96, your limit at most 1, assumed for you to confirm: met.')
-    expect(reply.text).toContain("Assumed: the ratio names no measure and Grid has none usual for the plan's place, so gross external area is used; ask the person which their figure is set by.")
+    expect(reply.text).toContain("Assumed: the ratio names no measure, so gross external area is used; ask the person which their figure is set by.")
   })
 
   it('says a ratio set by gross internal area is not measured on massing, and why', async () => {

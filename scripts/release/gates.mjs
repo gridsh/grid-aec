@@ -17,7 +17,7 @@ export const GATES = [
   { name: 'lint', what: 'the lint', npm: 'lint' },
   {
     name: 'label',
-    what: 'the label test: every report keeps "General guidance, not your local rules" and no line reads as approval',
+    what: 'the wording test: no answer carries a fixed label and no line reads as approval',
     vitest: ['packages/cli/src/__tests__/label.test.ts'],
   },
   { name: 'licences', what: 'the licence check: no dependency under a GPL, LGPL, AGPL, MPL or EPL licence', npm: 'check:licenses' },

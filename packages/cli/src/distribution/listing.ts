@@ -22,12 +22,10 @@
  * - VS Code `code --add-mcp`: code.visualstudio.com/docs/agents/reference/mcp-configuration.
  * - Copilot CLI `copilot mcp add`: docs.github.com, Copilot CLI, add MCP servers.
  */
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
-import { RETELLING_RULE } from '../mcp/retelling'
 import { dependencies } from '../../package.json'
 import type { GridTool } from '../mcp/toolkit'
 import { DOC_PAGES, INTERNAL_PAGES } from '../guide/docPages'
-import { BASELINE_FIRST, FIRST_QUESTIONS, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, LIBRARY_FIRST, ROOM_NAMES_TRAVEL, ROOMS_FIRST, SOURCE_OF_TRUTH, UNITS_RULE } from '../guide/paragraphs'
+import { BASELINE_FIRST, FIRST_QUESTIONS, GUIDE_AND_SCHEMA, LIBRARY_FIRST, NO_VERDICT, ROOM_NAMES_TRAVEL, ROOMS_FIRST, SOURCE_OF_TRUTH, UNITS_RULE } from '../guide/paragraphs'
 
 /** The npm package, and the command `npx` runs from it. */
 export const PACKAGE_NAME = 'grid-aec'
@@ -87,7 +85,7 @@ export function packageManifest(version: string): Record<string, unknown> {
 
 /**
  * The README the package carries (CMD-40): what Grid is, how an agent starts it, where its
- * documentation is (in the package, and as resources of the tool server) and the label.
+ * documentation is (in the package, and as resources of the tool server).
  */
 export function packageReadme(): string {
   const pages = ['agent-guide', ...Object.keys(DOC_PAGES), ...INTERNAL_PAGES]
@@ -114,8 +112,6 @@ export function packageReadme(): string {
     ...Object.entries(DOC_PAGES).map(([page, { title, description }]) => `| \`grid://docs/${page}\` | [docs/${page}.md](docs/${page}.md) | ${title}: ${description} |`),
     '',
     `The \`docs/\` folder holds ${pages.length} pages, each opening with one line on when to read it. ${INTERNAL_PAGES.map((page) => `[docs/${page}.md](docs/${page}.md)`).join(', ')} only explains Grid's own code, so it is neither a resource nor a topic of \`grid help\`. \`grid help <topic>\` gives any page above, or one section of it as \`page#section\`.`,
-    '',
-    `Every report is labelled "${GENERAL_GUIDANCE_LABEL}".`,
     '',
     `Source and issues: ${REPOSITORY}`,
     '',
@@ -169,7 +165,7 @@ function skill(): string {
     '4. Run `grid_check` after any change, and tell the person what it finds. When they set a note',
     '   aside, `grid_mark_seen` marks it seen with their reason and the name they give; it stays listed.',
     '   With `firm-standards.json` beside the plan, the firm\'s own standards are set against it too,',
-    '   under their own heading, apart from the code figures (the firm-standards skill).',
+    '   under their own heading (the firm-standards skill).',
     '5. Before the first room, write the brief from the person\'s own words with `grid_write_brief`:',
     '   each wish with its level and whether they gave it or you assumed it. Every change then',
     '   says which lines are met and which missed; a line met never means a plan is allowed.',
@@ -197,7 +193,7 @@ function skill(): string {
     '',
     BASELINE_FIRST,
     '',
-    LABEL_AND_RETELLING,
+    NO_VERDICT,
     '',
   ].join('\n')
 }
@@ -205,9 +201,9 @@ function skill(): string {
 /** COD-8: said in each of the skills a firm can own: they are plain text, theirs to copy and change. */
 const OWN_IT = 'This skill is plain text. A firm can copy it into its own repository, keep it in git and change it to its own ways of working.'
 
-/** COD-8: a skill as the plugin carries it: its frontmatter, then its lines, then the label rule. */
+/** COD-8: a skill as the plugin carries it: its frontmatter, then its lines, then the retelling rule. */
 function ownSkill(name: string, description: string, title: string, body: readonly string[]): string {
-  return ['---', `name: ${name}`, `description: ${description}`, '---', '', `# ${title}`, '', ...body, '', OWN_IT, '', `Keep the label every report carries, "${GENERAL_GUIDANCE_LABEL}".`, RETELLING_RULE, ''].join('\n')
+  return ['---', `name: ${name}`, `description: ${description}`, '---', '', `# ${title}`, '', ...body, '', OWN_IT, '', NO_VERDICT, ''].join('\n')
 }
 
 /**
@@ -218,20 +214,20 @@ function firmSkills(): Record<string, string> {
   return {
     'skills/firm-standards/SKILL.md': ownSkill(
       'firm-standards',
-      "Use when a firm or a person wants their own standards, such as corridors at least 1.5 m or offices at least 9 m², set against a Grid plan, or asks what the firm's standards file holds. Not for what a building code asks: grid_check's code figures are apart from these.",
+      "Use when a firm or a person wants their own standards, such as corridors at least 1.5 m or offices at least 9 m², set against a Grid plan, or asks what the firm's standards file holds. Grid applies no figure of its own from any code: these are the only minimums a check sets against a plan. Not for a verdict on a plan.",
       "A firm's own standards",
       [
         "A firm's own standards live in `firm-standards.json`, in the plan's folder, beside the plan. Every",
-        "plan in that folder is set against them. They are the firm's own figures, not from any code or",
-        'standard, and not tied to a place: they hold wherever the file is.',
+        "plan in that folder is set against them. They are the firm's own figures.",
         '',
         '1. Write the file with the firm, from their words: `version` "1" and a list of `standards`, each',
         '   with a `measure`, a least `value` and its `unit`, and the firm\'s own `name` and `note` if',
-        '   they give them. The measures are `corridor_width`, `door_clear_width`, `turning_circle`,',
-        '   `fixture_clearance` (with `kinds`), `room_area` (m²) and `room_width`; a room measure can take',
-        '   `uses`. A standard cites no document and has no status: it is the firm\'s.',
+        '   they give them. The measures are `corridor_width`, `door_clear_width`, `entrance_door_clear_width`,',
+        '   `exit_door_clear_width`, `exit_door_height`, `door_step` (a most), `turning_circle`,',
+        '   `fixture_clearance` (with `kinds`), `ceiling_height`, `room_area` (m²) and `room_width`; a room',
+        '   measure can take `uses`. A standard cites no document and has no status: it is the firm\'s.',
         '2. Run `grid_check`. Each part short of a figure is a note with a `firm/` code, listed under the',
-        "   heading \"The firm's own standards\", apart from the code figures. `full=true` lists every",
+        "   heading \"The firm's own standards\". `full=true` lists every",
         '   standard, the figure used here and how many parts it looked at.',
         '3. A file Grid cannot read is one note that says where it is wrong. Correct it and check again.',
         '4. Tell the person what the firm\'s notes found, as the firm\'s own figures. A part with no',

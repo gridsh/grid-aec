@@ -682,9 +682,8 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
 /** How a picture is written as a file. */
 export interface PictureFileOptions {
   /**
-   * MSG-3 once wrote the label "General guidance, not your local rules" in a caption band under
-   * the picture. SHT-66: a drawing carries nothing that says what drew it, so no picture has the
-   * band; the option is still taken and changes nothing. The label stays in the answers' words.
+   * A picture once had a caption band under it. SHT-66: a drawing carries nothing that says what
+   * drew it, so no picture has the band; `false` leaves the frame out of the file.
    */
   readonly label?: boolean
 }

@@ -18,7 +18,6 @@ export const STATUS = 'draft translation, not reviewed'
 
 export const zh: Partial<Messages> = {
   // --- The label, and the words lists are joined with ---------------------------------------
-  label: '一般性指引，并非您当地的规定',
   'join.and': '和',
   'join.or': '或',
   'join.comma': '，',

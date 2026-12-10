@@ -39,7 +39,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid write <plan.rooms> \| --layout tidy\|sizes [--plan <plan.json>] [--replace] [--dry-run] [--json]` | Writes a plan from rooms text, the main way to write one: Grid works out the walls (see [Writing a plan rooms first](rooms-first.md)). `--dry-run` tries the rooms text and answers as the write would, writing nothing (CMD-54). With a brief beside the plan, it says each line met or missed ([the brief](brief.md)). `--layout`, in place of the rooms file, writes a first layout from the brief, in a rectangle (`tidy`) or keeping every size (`sizes`), with each size not kept and by how much ([A first layout from the brief](brief.md#a-first-layout-from-the-brief)) |
 | `grid write --scan <scan.json> [--plan <plan.json>] [--replace] [--json]` | Writes a plan from a phone room scan, and keeps the scan beside it as `<plan>.scan.json` (see below) |
 | `grid write --from <drawing.dxf\|.ifc> [--layers <map>] [--units <unit>] [--plan <plan.json>] [--replace] [--json]` | Reads a DXF or IFC drawing into rooms text beside the plan (`<plan>.rooms`) and writes the plan from it: the rooms from their outlines, an IFC's spaces or the regions the wall faces close round, the doors and windows by the gaps they stand in, and an IFC's storeys. `--layers` says what a DXF's layers hold, `--units` the unit of a DXF that states none. Each part keeps its DXF handle or IFC GlobalId as the fact `handle` or `guid`. Check the rooms text, change a line and write it again with `grid write` (CMD-43) |
-| `grid check [<plan>] [--floor <id>] [--country <place>] [--full] [--json] [--seen <n> --reason <text> --by <name> \| --unseen <n>]` | Prints the report, short and about this plan unless `--full`. Every report is labelled "General guidance, not your local rules". `--country` names the place for this check, in place of the plan's `site.country`. `--seen` sets a note aside as seen (see below). With `firm-standards.json` beside the plan, the firm's own standards are set against it too, under their own heading ([a firm's own standards](firm-standards.md)) |
+| `grid check [<plan>] [--floor <id>] [--full] [--json] [--seen <n> --reason <text> --by <name> \| --unseen <n>]` | Prints the report, short and about this plan unless `--full`. `--seen` sets a note aside as seen (see below). With `firm-standards.json` beside the plan, the firm's own standards are set against it too, under their own heading ([a firm's own standards](firm-standards.md)) |
 | `grid describe [<plan>] [--length line\|rooms\|walls\|walk\|front] [--for person\|agent] [--as rooms] [--floor <id>] [--pictures <folder>]` | Describes the plan in a few lines: its rooms, which rooms each opening joins, with `--length walls` its walls, and with `--length walk` the plan walked room by room, with `--pictures` a picture from each doorway (see below). `--as rooms` reads it back as rooms text, each room's number and facts on its line (WRT-74) |
 | `grid draw [<plan>] [--png \| --3d [--from <side>] [--tilt <deg>] [--distance <m>] \| --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use\|finish\|kind\|zone\|<field>] [--key] [--ids] [--labels rooms\|units\|none] [--marks <marks>] [--section [<letter>[ <title>]=]<x1,y1:x2,y2> ... [--toward left\|right]] [--state before\|after] [--site \| --with-site] [--paper-scale 1:50\|1:100\|1:200] [--paper A4…A0] [--stack] [--frame building\|floor] [--out <file>] [--floor <id>] [--scale <n>] [--units <unit>] [--decimal point\|comma]` | Draws one floor as SVG, or PNG with `--png`, or the 3D model as PNG with `--3d`, or a saved view with `--view`, or one side of the building in elevation with `--facade north` (`east`, `south`, `west`), or with `--section` a section along a line through every floor (each before or after the work with `--state`), or with `--site` the site plan, and with `--with-site` the site faint under a floor ([below](#a-site-plan-grid-draw---site)), or with `--stack` the stacking diagram ([below](#a-stacking-diagram-grid-draw---stack)); to standard output unless `--out` names a file. In the technical look (black on white, lines in millimetres on paper) unless `--look working`; a file is always on light paper, so `--look dark` is refused ([below](#how-each-look-draws-a-plan)). `--hide`, `--colour` and `--key` choose what it shows, `--ids` draws every room's, door's and window's id (the check view), `--labels` which rooms are labelled, `--marks` adds level, elevation, section, schedule, access and set-out marks to a plan (see below); `--paper-scale` and `--paper` draw a floor plan at a stated scale on a stated paper ([below](#a-floor-plan-at-a-paper-scale-grid-draw---paper-scale)) |
 | `grid export [<plan>] --format dxf\|ifc\|glb\|obj\|usdz\|geojson\|json\|csv\|xlsx\|map\|pdf\|svg [--side <side> \| --section x1,y1:x2,y2 [--toward left\|right]] [--what <table>] [--csv <table>] [--units <unit>] [--decimal point\|comma] [--floor <id>\|<name>\|all] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed\|open\|gaps\|markers] [--walls whole\|rooms] [--walkable] [--origin plan\|centre\|corner\|door\|<x,y>] [--model-scale <1:n\|factor>] [--colliders] [--image pgm\|png] [--resolution <m>] [--obstacles walls\|fixtures] [--profile parts\|acoustic] [--seats blocks\|volumes] [--redact <words>] [--schema IFC2X3\|IFC4] [--date <date>] [--out <file>]` | Writes an export into `exports/` beside the plan, unless `--out` names a file. `--floor all` writes one file per floor; `--scale` (DXF) sets its sheets' scale ([every floor in one DXF](#every-floor-in-one-dxf-at-a-scale-that-fits-vew-72)). A GLB or OBJ leaves its roofs out with `--no-roofs` and writes a whole circle of curved wall with `--arc-segments` pieces; an OBJ comes with `grid.mtl` beside it ([3D files](3d-files.md); where a plan point, an item and a door's hinge land in each format: [plan coordinates](3d-files.md#plan-coordinates-in-each-3d-format)). A GLB writes its doors shut on their hinges, open, as gaps or as markers with `--doors`, and its straight walls in a piece per room with `--walls rooms`, and adds collider boxes with `--colliders` ([for a game engine or a renderer](3d-files.md#for-a-game-engine-or-a-renderer)); `--walkable` adds each floor's walkable floor as a mesh ([the walkable floor](3d-files.md#the-walkable-floor-are-117)). An OBJ with `--profile acoustic` is grouped by surface class, floor, riser, wall, ceiling, seating and the rest, each part in its material from the plan, and `--seats volumes` writes one volume per block of seats ([an OBJ by surface class](3d-files.md#an-obj-by-surface-class-for-acoustic-and-render-tools-vew-125)). A GLB's zero and size are set with `--origin` and `--model-scale` ([where the model's zero is](3d-files.md#where-the-models-zero-is-and-how-big-it-is-vew-97)). A USDZ, for a phone's AR view, is the GLB's model as USD and takes the GLB's options but `--colliders` ([USDZ](3d-files.md#usdz-for-a-phones-ar-view-vew-126)). A GeoJSON or JSON holds the plan's geometry as data, every floor in one frame ([the plan as data](plan-data.md)). A CSV or XLSX holds one of the plan's tables, `--what` (or `--csv <table>`), for a spreadsheet ([a table for a spreadsheet](#a-table-for-a-spreadsheet-csv-and-xlsx-vew-83)). A map is a robot map, an occupancy grid: an image and its YAML per floor, every floor in one frame, at `--resolution` and `--origin` ([a robot map](#a-robot-map-an-occupancy-grid-vew-103)). An IFC is stamped with `--date` (`2026-01-31` or a time), else `SOURCE_DATE_EPOCH` (seconds), else now: name either and two runs write the same bytes. `--redact` writes a copy to share that leaves out names, openings, facts or dimensions ([a copy to share](#a-copy-to-share---redact-vew-123)). `--side` or `--section` writes that elevation or section as a DXF, PDF or SVG instead ([an elevation or a section as a file](#an-elevation-or-a-section-as-a-file-sht-29)) |
@@ -113,10 +113,10 @@ server runs it, so a shell, a script or CI gets the answer an agent gets:
   or the project's `plan.json`; `grid compare` takes 2 to 6 plan files, and `grid measure` what
   to measure as its first word (or `--what`).
 - Without options of its own a command prints the tool's text. `--json` prints exactly the
-  tool's structured answer, the record the server sends as `structuredContent`, with the label
-  and the plan's revision, and never shortened. `--csv` is the same as `--format csv` where the
+  tool's structured answer, the record the server sends as `structuredContent`, with the plan's
+  revision, and never shortened. `--csv` is the same as `--format csv` where the
   tool writes CSV; for `find` and `count` it writes the rows or the groups. Every CSV has its
-  header on line 1 and the label in its last row (VEW-83).
+  header on line 1 (VEW-83).
 - `--fail-on` prints the answer and then exits 3 when it holds, so a build can stop on it:
   `grid find --kind door --where "width < 0.8" --fail-on found`. A condition the command does not
   take, or one that means nothing for the call, is refused before anything runs.
@@ -161,10 +161,6 @@ folder and file Grid looked in and what to do, and `grid_project` lists what the
 holds `grid.json` (a second `grid init`) or `plan.json`, or a file named `exports`. Any
 other folder is fine, empty or not: `grid init` only adds its own files.
 
-The rules store (`@ongrid/rules/store`) keeps a project's build location and rules sheet on
-this computer, outside the project folder, so a copy of the project never carries them. It
-names them by the id in `grid.json`.
-
 ## The project folder
 
 Grid reads and writes files only inside one folder, the project folder:
@@ -203,8 +199,7 @@ A file Grid writes gets the mode your umask gives, as a file you make yourself w
 under the usual `022`), so a teammate in the same group or a web server can read the plan and
 its exports. A file Grid replaces keeps the mode it had. A file you made read-only (`chmod 444`,
 or the read-only attribute on Windows) is refused, and left as it is: `Can't write "plan.json":
-it is read-only, so Grid leaves it as it is`. The rules store, kept outside the project on this
-computer, stays readable by you only (CMD-30).
+it is read-only, so Grid leaves it as it is`.
 
 An export's file name comes from the plan file's name, never from text inside the plan.
 Grid sanitises it rather than refusing it, and says so on standard error: a name Windows
@@ -328,8 +323,8 @@ opens as it is. `grid_export` takes the same as `format`, `what`, `units` and `d
   again. Its name is `<plan>-<what>.csv` (`house-areas.csv`, `house-first-floor-rooms.xlsx` for
   one floor) in `exports/`, replacing an earlier copy: name another file with `--out`
   (`exports/areas-rev-b.csv`) to keep a revision. `--floor` takes one floor; `all` is refused.
-- The header is line 1 and the label, "General guidance, not your local rules", the last row,
-  so a spreadsheet and `pandas.read_csv` take the header as the header.
+- The header is line 1 and the last row is data, so a spreadsheet and `pandas.read_csv` take the
+  header as the header.
 - A decimal comma (`--decimal comma`, else the plan's display, else its language's) splits the
   fields with semicolons and writes numbers with a comma, as a spreadsheet set to a decimal comma
   opens them; a point splits with commas. Lengths are in `--units` (named in the column heads),
@@ -387,13 +382,12 @@ takes that the plan does not state as `assumed`.
   the floors' names and each room's name on `GRID-SIDE-TEXT` with the drawing's title, what a
   section takes that the plan does not state dashed on `GRID-ASSUMED` with its sentences on
   `GRID-NOTES` under the drawing, and the dimension chains (a section's, as `grid draw` gives them;
-  an elevation's levels up its left side) as dimension entities on `GRID-DIMENSIONS`. The label is
-  on `GRID-LABELS`. The layout `Sheet` is A3 at `--scale`, else the scale `dxf-layers.json` states,
+  an elevation's levels up its left side) as dimension entities on `GRID-DIMENSIONS`. The layout `Sheet` is A3 at `--scale`, else the scale `dxf-layers.json` states,
   else the largest of 1:100, 1:200, 1:500 and 1:1000 the drawing fits at.
 - **PDF and SVG**: one page at a true scale, `--scale`, else the first of 1:100, 1:200 and 1:500
   the drawing fits whole at, on the smallest of A4 to A0 it fits, turned the way it fits: the
   drawing in the technical look, the caption, what a section takes as notes, a scale bar, and the
-  title block (project, drawing, scale on paper, date, status), with no label. The PDF's lines and
+  title block (project, drawing, scale on paper, date, status). The PDF's lines and
   letters are vector, and the SVG is sized in millimetres, so either printed at 100% is at its
   scale.
 - A side drawing holds every floor: `--floor`, `--no-roofs`, `--arc-segments`, `--doors`,
@@ -533,12 +527,11 @@ pen its own way, one floor or every floor ([above](#every-floor-in-one-dxf-at-a-
   (the net area, `12.40 m²`).
 - **A sheet.** Besides the model, the layout `Sheet` (a layout per floor in a file of every floor)
   is an A3 sheet across, in millimetres, with a border, one viewport (on `GRID-VIEWPORT`, which
-  does not plot) showing the plan at the scale chosen above, and the scale and the label under it. Text
+  does not plot) showing the plan at the scale chosen above, and the scale under it. Text
   and dimensions are sized for that scale: names 2.5 mm, other text 2 mm on paper.
 - **Also on their own layers**, as before: the fixtures (`GRID-FIXTURES`), the sketch
   (`GRID-SKETCH-` and the category), the notes (`GRID-NOTES`), the facts (`GRID-FACTS`), what the
-  file leaves out (`GRID-LEFT-OUT`, under the dimensions) and the label, "General guidance, not
-  your local rules", above the dimensions (`GRID-LABELS`). A layer is listed only when something
+  file leaves out (`GRID-LEFT-OUT`, under the dimensions). A layer is listed only when something
   is drawn on it. Steps between room levels and the floor above are not in the DXF yet.
 
 #### An office's own layers and pens: `dxf-layers.json`
@@ -631,7 +624,7 @@ from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
 | `sketch` | `GRID-SKETCH` | the sketch; a prefix: each of its categories goes on it, a dash and its name |
 | `facts` | `GRID-FACTS` | the person's own facts on parts |
 | `left-out` | `GRID-LEFT-OUT` | what the file leaves out of the plan, under the dimensions |
-| `label` | `GRID-LABELS` | the label "General guidance, not your local rules" |
+| `label` | `GRID-LABELS` | a floor's title over its frame, in a file of several floors |
 | `sheet` | `GRID-SHEET` | the paper layout's frame |
 | `viewport` | `GRID-VIEWPORT` | the layout's viewport, which does not plot |
 
@@ -768,12 +761,12 @@ the file says that too.
 
 ## The report, short or full, and notes seen: `grid check`
 
-`grid check` prints a short report about this plan (MSG-10): the label, each line to look at
-with what was found, what was needed and the fix, the figures those lines used (each as the
-figure used here, with its document, edition, clause and status), what each check looked at in
+`grid check` prints a short report about this plan (MSG-10): each line to look at
+with what was found, what was needed and the fix, what each check looked at in
 counts, with the parts it could not look at and why, and one line on what `--full` adds.
-`--full` prints the whole report: the checks run, every figure, each part each check looked at
-or skipped, and what these checks never look at. `--json` always gives the whole check. A plan
+`--full` prints the whole report: the checks run, each part each check looked at
+or skipped, and what these checks never look at. The checks apply no figure from a building code
+or standard: they look at the drawing itself, the firm's own standards and the brief. `--json` always gives the whole check. A plan
 that keeps lengths taped on site gets, after its notes, the table of each one taped against drawn,
 and `grid write` and `grid edit` print it after every change too (HND-11,
 [lengths taped on site](plan-file.md#lengths-taped-on-site)):
@@ -787,17 +780,11 @@ Taped against drawn (4; 1 differs): each length taped on site, set against the d
   Bedroom, corner "ext-w"/"ext-s" to corner "bed-hall"/"row"  4.690 m  4.684 m  -0.006  agrees (within 0.010 m)
 ```
 
-The line after the label says the place the figures were for and where it came from (COD-3).
-The plan states its place in `site.country` ([the place](plan-file.md#the-place)); `--country`
-names another for this check: a country's name or its two- or three-letter code, such as `US`,
-`USA`, `United States` or `Spain`, in any case. A place not on Grid's list is refused with exit
-code 2, naming `--country` and never the text. With no place stated, no figure is applied, and
-the line says so: `--country US` checks against the US figures for one run.
+The plan's `site.country` ([the place](plan-file.md#the-place)) is a plain fact the plan keeps. It
+switches no check, and `grid check` takes no `--country`: a request that passes it is refused as
+an unknown option, naming the options.
 
-```text
-General guidance, not your local rules
-No place is stated, so no code figure was applied. State it in the plan as site.country, or give --country.
-```
+The report starts with the seen-marks problem line if there is one, then `N to look at; ...`.
 
 A note you have looked at can be set aside as seen, with why and who:
 
@@ -806,8 +793,7 @@ grid check --seen 3 --reason "A box room, kept small on purpose" --by "Owner"
 grid check --unseen 3
 ```
 
-The number is the note's in the report of the whole plan (with `--country`, give the same
-country). The mark is written to the marks file beside the plan, `plan.seen.json` beside
+The number is the note's in the report of the whole plan. The mark is written to the marks file beside the plan, `plan.seen.json` beside
 `plan.json`, and the report follows. A seen note is still listed, under "Seen", with its reason,
 who marked it and the day, and the count says how many are seen. When one of the parts it is
 about changes (the room or its walls, the door or its wall, the floor, or the plan for a note
@@ -816,8 +802,7 @@ about the plan), the note is listed as new again, saying it was seen before and 
 kept only in the marks file, which no export, sheet or drawing reads.
 
 A change that brings a seen note back says so (MSG-29): `grid edit` and `grid diff` name each
-note that held before and is new again after, with its number in the report counted for the
-country the note was marked with (a mark made with `--country` keeps it), who marked it and which
+note that held before and is new again after, with its number in the report, who marked it and which
 of its parts changed.
 
 ## Describing a plan: `grid describe`
@@ -848,9 +833,7 @@ really faces, and which rooms face each way
 the plot gets a line on it: its area, how much of it the building covers, and the edge of the
 boundary the building comes nearest, with the set-back asked for it
 ([plan-file.md](plan-file.md#the-plot-its-boundary-set-backs-and-what-is-on-it)). The card checks nothing and
-says so; its first line is the label "General guidance, not your local rules", as for every
-report (MSG-3). `--as rooms` starts with the label as a comment, which `grid write` ignores, and
-`grid draw` puts it in the drawing's top-left corner.
+says so; the text starts directly with its content, and `--as rooms` is rooms text that `grid write` reads as it is.
 
 `--length walk` (VEW-9) is the long form. Each floor starts at its way in: the front door the plan
 names, else the widest door from outside into a corridor, else the widest door from outside; a
@@ -1260,7 +1243,7 @@ on `grid edit` may carry its unit (`--by "12'6\""`, `--width "900 mm"`) and, wit
 
 `grid check`, `grid describe`, `grid draw` and `grid sheet` take `--lang en|es` (or `zh`, `de`,
 `fr` and `ja`, drafts in part): the language
-Grid writes its own words in, the label first. Left out, the plan's own `display.language`, or
+Grid writes its own words in. Left out, the plan's own `display.language`, or
 English. Spanish writes figures with a decimal comma unless the plan's `display.decimal` says
 `point`. Room names stay as the plan writes them, and the codes in brackets stay as they are. The
 Spanish words are a draft translation, not reviewed yet; see [Languages](languages.md). A
@@ -1783,8 +1766,7 @@ Points closer than `chainSliver` are one, and a chain that says no more than the
 left out. The sheet's elevations page draws its elevations without chains, as it draws its
 sections, so they keep their scale.
 
-It takes `--png`, `--out`, `--look` and `--scale` (PNG only), as a plan does, and the label in its
-corner. It refuses `--3d`, `--view`, `--section` and `--floor` (a facade shows every floor),
+It takes `--png`, `--out`, `--look` and `--scale` (PNG only), as a plan does. It refuses `--3d`, `--view`, `--section` and `--floor` (a facade shows every floor),
 what belongs to a floor plan (`--ids`, `--labels`, `--key`, `--units`, `--decimal`), any
 `--hide` word but `dimensions` and any `--marks` word but `openings`, by name. Stairs
 stand inside and are not seen; a garden wall that bounds no room or outdoor space is not drawn. Under a roof a
@@ -1930,7 +1912,7 @@ block come from the plan's `sheets`, then `<plan>.sheet.json`'s, then `firm-stan
 
 `grid sheet [plan.json] --layout client|check|access|works` writes the plan as an A3 landscape PDF into
 `exports/` beside the plan (`<name>-client.pdf`, `<name>-check.pdf`, `<name>-access.pdf` or `<name>-works.pdf`), or to the `.pdf` that
-`--out` names. No sheet carries a label or anything that says what drew it, and a PDF's metadata
+`--out` names. No sheet carries anything that says what drew it, and a PDF's metadata
 holds its title only (SHT-66). A brief with `renders: false` keeps the 3D still off the client
 sheet's cover and its saved 3D views out.
 
@@ -2082,8 +2064,7 @@ no tool; `grid_measure what=access` lists them all).
 
 Grid draws only what the plan holds: no furniture or landscape, and no stair treads but for the
 stairs the plan states. Every figure comes from
-the same code as `grid check` and the area tools, and every page keeps the label "General
-guidance, not your local rules". The pages use Source Serif 4 and Source Sans 3, under the SIL
+the same code as `grid check` and the area tools, and the pages use Source Serif 4 and Source Sans 3, under the SIL
 Open Font Licence 1.1, which ship with Grid in `fonts/`. A sheet needs the canvas a PNG needs.
 
 ### One floor at a true scale: `--layout drawing`
@@ -2133,7 +2114,7 @@ no north), a scale bar in metres (in feet for a plan in feet and inches) and the
 north stated there is no arrow and a note says so. The title block, at the foot on the right,
 holds the project (the name in `sheet.json`, else the plan's title, else the file's name), the
 drawing (the `drawing` words in `sheet.json`, else "Ground floor plan" and the like), the scale and paper, the date and the status
-(the plan's `sheets.status`, else Draft); no label (SHT-66). The sheet's own text is 2.5 mm for notes and labels, 3 to 3.5 mm for values and
+(the plan's `sheets.status`, else Draft) (SHT-66). The sheet's own text is 2.5 mm for notes and labels, 3 to 3.5 mm for values and
 the caption, 5 mm for the drawing's name and 6 mm for the project's.
 
 SHT-41: the title block also holds the person's own fields when `sheet.json` gives them:

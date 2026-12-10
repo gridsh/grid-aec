@@ -32,10 +32,10 @@ const RISER = { id: 'riser', label: 'Riser', shape: 'square', width: 0.8, depth:
 
 describe('a column in a clearance measure', () => {
   it('narrows a corridor to what is left beside it, and keeps the turning circle off it', () => {
-    const before = accessAnswer(surveyPlan(corridor([])), { yours: [], code: () => null }, L, null).data
+    const before = accessAnswer(surveyPlan(corridor([])), { yours: [] }, L, null).data
     expect(before.corridors[0]!.narrowest).toBeCloseTo(1.2, 2)
 
-    const found = accessAnswer(surveyPlan(corridor([RISER])), { yours: [], code: () => null }, L, null)
+    const found = accessAnswer(surveyPlan(corridor([RISER])), { yours: [] }, L, null)
     expect(found.data.corridors[0]!.narrowest).toBeCloseTo(0.95, 2)
     const circle = found.data.turning[0]!
     // The circle the corridor holds clear of the riser: 1.2 m, centred away from it.
@@ -57,6 +57,6 @@ describe('a column in a clearance measure', () => {
   it('reads a column on another floor as no obstacle', () => {
     const plan = corridor([{ ...RISER, floor: 'first' }])
     const withFloors = parseFloorPlan({ ...plan, floors: [{ id: 'ground', name: 'Ground', level: 0 }, { id: 'first', name: 'First', level: 3 }] })
-    expect(accessAnswer(surveyPlan(withFloors), { yours: [], code: () => null }, L, null).data.corridors[0]!.narrowest).toBeCloseTo(1.2, 2)
+    expect(accessAnswer(surveyPlan(withFloors), { yours: [] }, L, null).data.corridors[0]!.narrowest).toBeCloseTo(1.2, 2)
   })
 })

@@ -6,7 +6,7 @@ import * as geometry from '@ongrid/floorplan/geometry'
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { FloorPlanSchema } from '@ongrid/floorplan/types/floorplan'
 import { planNotes as planCheckNotes } from '@ongrid/floorplan/notes'
-import { CODES, GENERAL_GUIDANCE_LABEL, LINE_KINDS, PLURALS, checkLocalRules, inspectPlan, planNotes, type GridResult, type ResultLine } from '../..'
+import { CODES, LINE_KINDS, PLURALS, checkLocalRules, inspectPlan, planNotes, type GridResult, type ResultLine } from '../..'
 import { door, edit, exterior, flat, room, twoFloorHouse, wall, window_, withoutOpening } from '@ongrid/floorplan/test-support/plans'
 
 const SRC = fileURLToPath(new URL('../../../../', import.meta.url))
@@ -76,7 +76,7 @@ function corpus(): [string, unknown][] {
       bb.end = [...bb.start]
     })],
     ['rooms with no use', unusedRoom],
-    ['for Spain', flat()],
+    ['with Spain stated', { ...flat(), site: { country: 'ES' } }],
     ['a missing wall', edit(flat(), (copy) => void copy.walls.splice(0, 1))],
     ['a duplicate id', edit(flat(), (copy) => void (copy.walls[1]!.id = copy.walls[0]!.id))],
     ['a window off its wall', edit(flat(), (copy) => void copy.openings.push(window_('far', copy.walls[0]!.id, 40)))],
@@ -88,7 +88,7 @@ function corpus(): [string, unknown][] {
   ]
 }
 
-const run = (name: string, plan: unknown): GridResult => inspectPlan(plan, name === 'for Spain' ? { country: 'ES' } : {})
+const run = (_name: string, plan: unknown): GridResult => inspectPlan(plan)
 
 /** A message with the plan's names and every figure taken out: what is left is its wording. */
 // MSG-5: a line for several rooms is read back to its one room's words (`PLURALS`).
@@ -154,12 +154,12 @@ describe('the front door', () => {
     ])
   })
 
-  it('names the checks it ran, the figures and the limits, under the label', () => {
+  it('names the checks it ran and the limits, with no label and no figures (COD-9)', () => {
     const result = inspectPlan(flat())
     const report = checkLocalRules(flat())
-    expect(result.label).toBe(GENERAL_GUIDANCE_LABEL)
+    expect(result).not.toHaveProperty('label')
+    expect(result).not.toHaveProperty('figures')
     expect(result.checks).toEqual(report.rules)
-    expect(result.figures).toEqual(report.figures)
     expect(result.limits).toEqual(report.limits)
   })
 })
@@ -268,10 +268,9 @@ describe('every line', () => {
   it("says a finding and a notice in the report's words, and the notes in the same words", () => {
     for (const [name, plan] of corpus()) {
       if (!inspectPlan(plan).read) continue
-      const options = name === 'for Spain' ? { country: 'ES' } : {}
       // The plan as read: a use in other capitals is read as its use (MSG-4).
-      const report = checkLocalRules(FloorPlanSchema.parse(plan), options)
-      const result = inspectPlan(plan, options)
+      const report = checkLocalRules(FloorPlanSchema.parse(plan))
+      const result = inspectPlan(plan)
       // MSG-17: a door to the outside above the ground is one of the report's findings, listed as not checked.
       const outAbove = (l: { code: string }): boolean => l.code === 'opening/door-out-above-ground'
       const findings = result.lines.filter((l) => l.kind === 'finding' || outAbove(l))
@@ -303,7 +302,7 @@ describe('every line', () => {
     expect(noDoor).toMatchObject({ thing: { kind: 'room', id: 'bathroom' }, floor: 'ground', kind: 'finding' })
   })
 
-  it('names a door too small to pass by its id, with its size and Grid\'s own size, not a code figure (MSG-18)', () => {
+  it('names a door too small to pass by its id, with its size and Grid\'s own size (MSG-18)', () => {
     const plan = edit(flat(), (copy) => void (copy.openings.find((o) => o.id === 'd_bb')!.width = 0.3))
     const lines = inspectPlan(plan).lines.filter((l) => l.kind === 'finding')
     expect(lines.map((l) => l.code)).toEqual(['opening/too-small-to-pass', 'room/no-door'])
@@ -312,7 +311,7 @@ describe('every line', () => {
       also: ['bathroom', 'bedroom'],
       message: 'An opening from "Bathroom" is too small for a person to get through, so it is not a way through',
       found: 'the door is 0.30 m wide',
-      needed: "at least 0.40 m wide: Grid's own size for a person to get through, not a code figure"
+      needed: "at least 0.40 m wide: Grid's own size for a person to get through"
     })
   })
 })

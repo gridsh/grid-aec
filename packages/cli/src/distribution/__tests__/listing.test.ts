@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { describe, expect, it } from 'vitest'
-import { approvalWords, GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
+import { approvalWords } from '@ongrid/rules'
 import { GRID_TOOLS } from '../../mcp/serveTools'
 import { GUIDE_AND_SCHEMA, LIBRARY_FIRST } from '../../guide/paragraphs'
 import {
@@ -147,7 +147,8 @@ describe('the plugin folder, for Claude Code, Codex and Cursor', () => {
     const front = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(skill)
     expect(front?.[1]).toBe('grid')
     expect(front?.[2]).toMatch(/^Use when /)
-    expect(skill).toContain(GENERAL_GUIDANCE_LABEL)
+    expect(skill).not.toContain('General guidance')
+    expect(skill).toContain('never give a verdict on the plan')
     for (const tool of ['grid_describe', 'grid_check', 'grid_view', 'grid_write_rooms']) expect(skill).toContain(tool)
     // WRT-1, WRT-2: rooms-first is the main way to write, and the plan file the source of truth.
     expect(skill).toContain('Write a plan rooms first, the main way to write one')
@@ -172,7 +173,7 @@ describe('the plugin folder, for Claude Code, Codex and Cursor', () => {
       expect(front?.[2]).toMatch(/^Use when /)
       // A description says when not to use it, as every tool's does.
       expect(front?.[2]).toMatch(/\bNot for\b/)
-      expect(skill).toContain(GENERAL_GUIDANCE_LABEL)
+      expect(skill).not.toContain('General guidance')
       for (const tool of tools) expect(skill).toContain(tool)
       expect(skill).toContain('A firm can copy it into its own repository')
       expect(skill).not.toMatch(/\bcompl(y|ies|iant)\b|\bapproved\b/i)
@@ -181,11 +182,13 @@ describe('the plugin folder, for Claude Code, Codex and Cursor', () => {
     })
   }
 
-  it('says the firm\'s standards are the firm\'s own, apart from the code figures, and tied to no place', () => {
+  it('says the firm\'s standards are the firm\'s own and the only minimums a check sets, and the measures it reads', () => {
     const skill = (files['skills/firm-standards/SKILL.md'] as string).replace(/\s+/g, ' ')
-    expect(skill).toContain("not from any code or standard, and not tied to a place")
+    expect(skill).toContain('Grid applies no figure of its own from any code')
     expect(skill).toContain("The firm's own standards")
-    expect(skill).toContain('apart from the code figures')
+    for (const measure of ['entrance_door_clear_width', 'exit_door_clear_width', 'exit_door_height', 'door_step', 'ceiling_height']) expect(skill).toContain(measure)
+    expect(skill).not.toContain('apart from the code figures')
+    expect(skill).not.toMatch(/tied to a place/)
   })
 })
 

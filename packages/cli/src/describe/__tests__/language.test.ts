@@ -33,7 +33,7 @@ beforeAll(async () => {
 describe('grid describe in Spanish', () => {
   it('says the uses, the figures and the words in Spanish, and the names as written', () => {
     const text = describePlan(loaded(plan), 'walls', 'person', { language: 'es' })
-    expect(text.split('\n')[0]).toBe('Orientación general, no sus normas locales')
+    expect(text).not.toContain('Orientación general')
     expect(text).toMatch(/\d+ dormitorios?\b/)
     expect(text).toMatch(/\d+ baños?\b/)
     expect(text).toMatch(/\d,\d+ m²/)
@@ -67,7 +67,7 @@ describe('grid describe in Spanish', () => {
   it('walks the plan in Spanish, the names as written (VEW-9)', () => {
     const text = describePlan(loaded(plan), 'walk', 'person', { language: 'es' })
     const english = describePlan(loaded(plan), 'walk', 'person')
-    expect(text.split('\n')[0]).toBe('Orientación general, no sus normas locales')
+    expect(text).not.toContain('Orientación general')
     expect(text).toContain('El plano recorrido estancia por estancia.')
     expect(text).toMatch(/Mirando al (N|NE|E|SE|S|SO|O|NO), mide \d+(,\d+)? m de ancho/)
     expect(text).toMatch(/A su izquierda/)

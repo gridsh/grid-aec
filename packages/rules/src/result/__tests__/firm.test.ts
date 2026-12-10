@@ -25,11 +25,10 @@ describe('the firm\'s lines in the record (COD-8)', () => {
     expect(line).toMatchObject({ code: 'firm/corridor-width', kind: 'finding', thing: { kind: 'room', id: room } })
     expect(line.message).toMatch(/: the way through is 1\.20 m wide at its narrowest, under the firm's own figure of 1\.5 m for corridor width \("Corridors"\)$/)
     expect(line.found).toMatch(/^1\.20 m, from "d1" to "d2"; measured as /)
-    expect(line.needed).toBe('at least 1.5 m: the firm\'s figure used here ("Corridors"), from "firm-standards.json", the firm\'s own and not from any code or standard')
+    expect(line.needed).toBe('at least 1.5 m: the firm\'s figure used here ("Corridors"), from "firm-standards.json", the firm\'s own')
     expect(line.fix).toContain("The figure is the firm's own")
     expect(line.firm).toEqual({ standard: 0, measure: 'corridor_width', value: 1.5, unit: 'm', name: 'Corridors', note: null, file: 'firm-standards.json' })
-    expect(line.figures).toBeUndefined()
-    expect(result.figures.some((f) => JSON.stringify(f).includes('firm'))).toBe(false)
+    expect(result).not.toHaveProperty('figures')
     expect(result.firm).toEqual({
       heading: FIRM_HEADING,
       file: 'firm-standards.json',
@@ -62,11 +61,13 @@ describe('the firm\'s lines in the record (COD-8)', () => {
   it('has one wording for every measure, none with a word of approval', () => {
     for (const measure of FIRM_MEASURE_NAMES) {
       expect(Object.hasOwn(CODES, FIRM_MEASURES[measure].code)).toBe(true)
-      const firm = input([standard(measure, 50, 'Ours')], [{ standard: 0, thing: { kind: 'room', id: room }, floor: null, measured: 1, precision: 0, said: 'measured here', also: [] }])
+      // A least is short at 50 against a measured 1; a most (a door's step) is over at 0.01 against it.
+      const figure = FIRM_MEASURES[measure].bound === 'most' ? 0.01 : 50
+      const firm = input([standard(measure, figure, 'Ours')], [{ standard: 0, thing: { kind: 'room', id: room }, floor: null, measured: 1, precision: 0, said: 'measured here', also: [] }])
       const line = inspectPlan(PLAN, { firm }).lines.find(isFirmLine)!
       expect(line.code).toBe(FIRM_MEASURES[measure].code)
       for (const text of [line.message, line.found, line.needed, line.fix]) expect(approvalWords(text), text).toEqual([])
-      expect(line.needed).toContain('the firm\'s own and not from any code or standard')
+      expect(line.needed).toContain('the firm\'s own')
     }
   })
 

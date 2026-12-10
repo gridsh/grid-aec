@@ -6,7 +6,7 @@
  * against, the person's or Grid's own, and is labelled as an indicator. No line reads as a pass.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { approvalWords, GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
+import { approvalWords } from '@ongrid/rules'
 import { bench, type Bench, type Reply } from './replay/harness'
 
 /**
@@ -59,7 +59,7 @@ afterAll(() => b.close())
 async function ok(args: Record<string, unknown>): Promise<Reply> {
   const reply = await b.call('grid_measure', { plan: 'flat.json', ...args })
   expect(reply.isError, reply.text).toBe(false)
-  expect(reply.text.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+  expect(reply.text).not.toContain('General guidance')
   expect(approvalWords(reply.text)).toEqual([])
   console.log('=====', JSON.stringify(args), '\n' + reply.text)
   return reply

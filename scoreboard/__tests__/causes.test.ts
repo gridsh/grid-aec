@@ -62,7 +62,7 @@ describe('MS-4: one corridor that could not be drawn', () => {
 
 describe("W-7: E's 26 fault plans", () => {
   const FAULTS = [...plans.keys()].filter((name) => name.startsWith('E/scenarios/faults/f'))
-  const results: [string, GridResult][] = FAULTS.map((name) => [name, inspectPlan(planText(name), { country: 'US' })])
+  const results: [string, GridResult][] = FAULTS.map((name) => [name, inspectPlan(planText(name))])
 
   it('are 26 plans', () => {
     expect(FAULTS).toHaveLength(26)
@@ -74,11 +74,13 @@ describe("W-7: E's 26 fault plans", () => {
   // and ask about each (`opening/wide-single-leaf`), filed under the units question: 102 and 55.
   // ARE-129: f01b, drawn in millimetres from the origin, is the units question's alone, with no
   // `plan/far-from-origin` beneath it: 101 and 54.
-  it('read as 30 problems, with 54 of their 101 lines filed under them', () => {
+  // COD-9: the room-size and escape checks are gone, so two follow-on lines of the faults' rooms
+  // (their size and escape lines) are gone with them: 99 and 52.
+  it('read as 30 problems, with 52 of their 99 lines filed under them', () => {
     const lines = results.reduce((sum, [, r]) => sum + r.count, 0)
     const problems = results.reduce((sum, [, r]) => sum + r.problems, 0)
     const following = results.reduce((sum, [, r]) => sum + r.lines.filter((l) => l.causedBy !== undefined).length, 0)
-    expect({ lines, problems, following }).toEqual({ lines: 101, problems: 30, following: 54 })
+    expect({ lines, problems, following }).toEqual({ lines: 99, problems: 30, following: 52 })
   })
 
   it('file each follow-on right under its cause, or under a line under it', () => {
@@ -118,20 +120,11 @@ describe("W-7: E's 26 fault plans", () => {
   })
 })
 
-// COD-3: with no place stated no figure is applied, so the hotel states the place its figures are for.
+// COD-9: no check of Grid's looks at how high a window is to escape through, so the twelve hotel rooms
+// with the same window raise no line about it.
 describe('MS-14: twelve hotel rooms with the same window', () => {
-  it('are one line listing the twelve rooms, with every id kept', () => {
-    const result = inspectPlan(planText('C/scenarios/hotel-ground-fixed-glazing.json'), { country: 'US' })
-    const findings = result.lines.filter((l) => l.kind === 'finding')
-    expect(findings).toHaveLength(1)
-    const [line] = findings
-    const rooms = Array.from({ length: 12 }, (_, i) => `room-${301 + i}`)
-    expect(line!.code).toBe('room/escape-window-too-high')
-    expect(line!.each!.map((thing) => thing.id)).toEqual(rooms)
-    expect(line!.thing.id).toBe('room-301')
-    for (const id of rooms.slice(1)) expect(line!.also).toContain(id)
-    expect(line!.message).toBe(
-      `The windows of ${rooms.map((id) => `"Room ${id.slice(5)}"`).join(', ')} are too high to escape through`
-    )
+  it('raise no finding about the window the twelve rooms share', () => {
+    const result = inspectPlan(planText('C/scenarios/hotel-ground-fixed-glazing.json'))
+    expect(result.lines.filter((l) => l.kind === 'finding')).toEqual([])
   })
 })

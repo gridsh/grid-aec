@@ -39,7 +39,7 @@ describe('the script the guide for agents opens with', () => {
     const run = spawnSync(process.execPath, ['plan.mjs'], { cwd: folder, encoding: 'utf8', timeout: 60_000 })
     expect(run.stderr).toBe('')
     expect(run.status).toBe(0)
-    expect(run.stdout).toBe('General guidance, not your local rules\n0 to look at; 22.75 m2 net\n')
+    expect(run.stdout).toBe('0 to look at; 22.75 m2 net\n')
 
     const plan = JSON.parse(readFileSync(join(folder, 'plan.json'), 'utf8')) as { rooms: { id: string }[]; openings: { id: string }[] }
     expect(plan.rooms.map((room) => room.id)).toEqual(['living', 'kitchen'])

@@ -56,14 +56,14 @@ describe('grid tidy', () => {
     const dir = folder(JSON.parse(readFileSync(sample, 'utf8')))
     const run = await grid(dir, 'tidy', 'plan.json')
     expect(run.status).toBe(0)
-    expect(run.out).toBe('General guidance, not your local rules\n\nWall faults: none found where walls meet.\n')
+    expect(run.out).toBe('Wall faults: none found where walls meet.\n')
   })
 
   it('names the east wall that stops 1.5 m short, with the gap and the fix', async () => {
     const dir = folder(shortEast())
     const run = await grid(dir, 'tidy', 'plan.json', '--json')
     const list = JSON.parse(run.out) as { label: string; faults: { id: string; walls: string[]; message: string; fix: string | null }[] }
-    expect(list.label).toBe('General guidance, not your local rules')
+    expect(list).not.toHaveProperty('label')
     const fault = list.faults.find((f) => f.walls[0] === 'east')!
     expect(fault.message).toMatch(/1\.5/)
     expect(fault.fix).not.toBeNull()
