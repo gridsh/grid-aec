@@ -34,7 +34,7 @@ export const setBuildUpsTool: GridTool = {
     'Use this when the person says what walls, floors or roofs are made of, layer by layer: "the outside walls are brick, a 50 mm cavity, insulation and block", "the slab is 50 mm screed on 200 mm concrete", "the flat roof is a membrane on insulation on a deck". '
     + 'It adds a named build-up with its layers (name and layers), changes one\'s name or layers, or takes build-ups out (remove), and gives a build-up to walls (walls), wall types (wall_types), the slab a floor stands on (slabs) or the roof over a floor (roofs), by id; unassign takes it off them again. A wall\'s layers run from its outside face in, a slab\'s and a roof\'s from the top down; a layer is a material, a thickness in metres and, if it says so, its kind. '
     + 'The section then draws a part with its own layers, grid_takeoff lists each layer\'s volume, and grid_check says when a part is not as thick as its build-up. A build-up the plan does not hold, a part it does not have, a layer with no thickness that is not a membrane, build-ups still in use and layers that add up to a different thickness from the wall or slab that takes them are each refused, saying why, and nothing is written. Make the wall or the slab as thick as its layers first (grid_change_wall, grid_set). A roof states no thickness of its own, so its build-up is checked against nothing. '
-    + 'examples: true adds Grid\'s three neutral examples, a timber stud wall (115 mm), a masonry cavity wall (350 mm) and a concrete slab (250 mm), each named as an example and tied to no country or standard, to copy from and change to the project\'s own; the same call may give one to parts (build_up with its id). '
+    + 'examples: true adds three neutral examples to copy from: a timber stud wall, a masonry cavity wall and a concrete slab. '
     + 'It answers with what changed. Do not use to change a wall\'s thickness (grid_change_wall) or for a wall type\'s other values (grid_change_type). It replaces the plan file unless out is given. Lengths are metres, or text with their unit (50 mm).',
   args: {
     plan: PLAN_ARG,
@@ -57,7 +57,7 @@ export const setBuildUpsTool: GridTool = {
     roofs: IDS('Floors, by id, whose roof is made of the build-up. A roof has no thickness to check it against.', [['first']]),
     unassign: { type: 'boolean', description: 'true takes the build-up off the walls, wall types, slabs and roofs named, instead of giving it to them.', examples: [true] },
     remove: { type: 'array', description: 'Build-ups to take out of the plan, by id. One a part still names is refused: take it off the part first.', examples: [['old-wall']], items: { id: true }, minItems: 1, maxItems: BUILDUPS_MOST },
-    examples: { type: 'boolean', description: 'true adds Grid\'s three neutral example build-ups (example-timber-stud-wall, example-masonry-cavity-wall, example-concrete-slab) that the plan does not hold yet.', examples: [true] },
+    examples: { type: 'boolean', description: 'true adds the three neutral example build-ups the plan does not hold yet.', examples: [true] },
     out: OUT_ARG,
   },
   outputSchema: EDIT_OUTPUT,
