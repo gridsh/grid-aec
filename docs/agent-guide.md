@@ -9,7 +9,7 @@ Prefer one Node script to many tool calls: import grid-aec, build with compileRo
 This script builds a small house from rooms text, adds a second window, writes `plan.json` and `plan.svg`, and prints the check. Save it as `plan.mjs` and run `node plan.mjs` in the project folder:
 
 ```js
-import { writeFileSync } from 'node:fs'
+import { writeFileSync as save } from 'node:fs'
 import { addOpening, checkPlan, compileRooms, planAreas, planToSvg } from 'grid-aec'
 
 // A refusal is returned, never thrown: stop on it and say why.
@@ -27,8 +27,8 @@ window w-kitchen in kitchen east, centred, 1.2 wide
 `))
 const plan = ok(addOpening(written.file, { room: 'living', side: 'north', type: 'window', width: 1.6 })).file
 
-writeFileSync('plan.json', JSON.stringify(plan, null, 2))
-writeFileSync('plan.svg', ok(planToSvg(plan)).svg)
+save('plan.json', JSON.stringify(plan, null, 2))
+save('plan.svg', ok(planToSvg(plan)).svg)
 const check = checkPlan(plan)
 console.log(check.label)
 console.log(`${check.count} to look at; ${ok(planAreas(plan)).areas.net} m2 net`)

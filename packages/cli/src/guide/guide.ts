@@ -129,7 +129,7 @@ function usesTable(): string[] {
  * out of `docs/agent-guide.md` and runs it against the built library, so it runs as written.
  */
 export const GUIDE_SCRIPT: readonly string[] = [
-  'import { writeFileSync } from \'node:fs\'',
+  'import { writeFileSync as save } from \'node:fs\'',
   'import { addOpening, checkPlan, compileRooms, planAreas, planToSvg } from \'grid-aec\'',
   '',
   '// A refusal is returned, never thrown: stop on it and say why.',
@@ -143,8 +143,8 @@ export const GUIDE_SCRIPT: readonly string[] = [
   '`))',
   'const plan = ok(addOpening(written.file, { room: \'living\', side: \'north\', type: \'window\', width: 1.6 })).file',
   '',
-  'writeFileSync(\'plan.json\', JSON.stringify(plan, null, 2))',
-  'writeFileSync(\'plan.svg\', ok(planToSvg(plan)).svg)',
+  'save(\'plan.json\', JSON.stringify(plan, null, 2))',
+  'save(\'plan.svg\', ok(planToSvg(plan)).svg)',
   'const check = checkPlan(plan)',
   'console.log(check.label)',
   'console.log(`${check.count} to look at; ${ok(planAreas(plan)).areas.net} m2 net`)',
