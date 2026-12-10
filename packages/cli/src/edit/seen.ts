@@ -4,21 +4,17 @@
  * so the person who marked it is told.
  *
  * Each version of the plan is read as `grid_check` reads it: `loadPlan`, the firm's standards
- * beside the plan, and `checkPlan` counted with the country the mark was made with, so a note's
- * number is its number in that report. Reading never fails a change: a marks file that can't be
- * read, or a mark whose country is not one Grid lists, gives no comparison, as `grid check` then
- * lists the note as new.
+ * beside the plan, and `checkPlan`, so a note's number is its number in that report. Reading never
+ * fails a change: a marks file that can't be read gives no comparison, as `grid check` then lists
+ * the note as new.
  */
 import type { ResultLine } from '@ongrid/rules'
-import { countryInText, countryName } from '@ongrid/floorplan/types/places'
-import { DEFAULT_LANGUAGE } from '@ongrid/floorplan/messages'
 import { checkPlan, kindWord, seenByText, thingText } from '../command/check'
-import { UsageError } from '../command/options'
 import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
-import { reportLanguage, t } from '../command/words'
+import { t } from '../command/words'
 import { firmForCheck } from '../firm/measure'
 import { PathRefused, type Project } from '../fs/projectFiles'
-import { listSchema, NULLABLE_STRING, NUMBER, objectSchema, STRING } from '../mcp/toolkit'
+import { listSchema, NUMBER, objectSchema, STRING } from '../mcp/toolkit'
 import { madeNewAgain, partText, readSeen, type MadeNew, type SeenMark, type SeenVersion } from '../seen/marks'
 
 /** The most notes an answer names in words; the data holds them all. */
@@ -30,26 +26,15 @@ export interface SeenBefore {
   readonly version: SeenVersion
 }
 
-/** A version of the plan as `grid_check` reads it, its report counted once per country asked. */
+/** A version of the plan as `grid_check` reads it, its report counted once. */
 export function checkedVersion(project: Project, planFile: string, loaded: LoadedPlan): SeenVersion {
   const firm = firmForCheck(project, planFile, loaded.plan)
-  const counted = new Map<string, readonly ResultLine[]>()
+  let counted: readonly ResultLine[] | undefined
   return {
     source: loaded,
-    lines: (country) => {
-      const key = country ?? ''
-      let lines = counted.get(key)
-      if (lines === undefined) {
-        try {
-          lines = checkPlan(loaded, { ...(country === undefined ? {} : { country }), ...(firm ? { firm } : {}) }).result.lines
-        } catch (error) {
-          // A country Grid does not list, written into the marks file by hand: no report to count with.
-          if (!(error instanceof UsageError)) throw error
-          lines = []
-        }
-        counted.set(key, lines)
-      }
-      return lines
+    lines: () => {
+      counted ??= checkPlan(loaded, { ...(firm ? { firm } : {}) }).result.lines
+      return counted
     },
   }
 }
@@ -77,18 +62,12 @@ export function seenMadeNew(before: SeenBefore | null, project: Project, planFil
   }
 }
 
-/** A country as a sentence names it, in the report's language. */
-function countryText(code: string): string {
-  return reportLanguage() === DEFAULT_LANGUAGE ? countryInText(code) : countryName(code)
-}
-
 /** One note new again, in a line: its number, the note, who marked it and what changed. */
 export function seenNewText(made: MadeNew): string {
   const { line, mark } = made
   const note = t('report.note', { kind: kindWord(line.kind), thing: thingText(line), message: line.message, code: line.code })
-  const counted = mark.country === undefined ? '' : t('edit.seenNew.counted', { country: countryText(mark.country) })
   const parts = made.changed.slice(0, 4).map(partText).join(', ')
-  return t('edit.seenNew', { number: made.number, counted, note, by: seenByText(mark), parts: made.changed.length > 4 ? t('line.part.andMore', { shown: parts, more: made.changed.length - 4 }) : parts })
+  return t('edit.seenNew', { number: made.number, note, by: seenByText(mark), parts: made.changed.length > 4 ? t('line.part.andMore', { shown: parts, more: made.changed.length - 4 }) : parts })
 }
 
 /** The lines an answer gives: each note, at most `SEEN_NEW_SHOWN`, and how many more the data holds. */
@@ -103,7 +82,6 @@ export const SEEN_NEW_OUTPUT = listSchema(
     number: NUMBER,
     code: STRING,
     thing: objectSchema({ kind: STRING, id: STRING }),
-    country: NULLABLE_STRING,
     by: STRING,
     at: STRING,
     reason: STRING,
@@ -118,7 +96,6 @@ export function seenNewData(made: readonly MadeNew[]): Record<string, unknown>[]
     number: m.number,
     code: m.line.code,
     thing: { kind: m.line.thing.kind, id: m.line.thing.id },
-    country: m.mark.country ?? null,
     by: m.mark.by,
     at: m.mark.at,
     reason: m.mark.reason,

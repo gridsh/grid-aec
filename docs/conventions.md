@@ -84,7 +84,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C7 | The plan's real north, which way its y runs, its front and where it sits on the earth | [North, front and where the building is](plan-file.md#north-front-and-where-the-building-is) |
 | C8 | Where a value came from: given, measured, scanned or assumed, and how sure it is | [Where a value came from](plan-file.md#where-a-value-came-from) |
 | C9 | Facts of the person's own on walls, openings, rooms and floors, and a room's own number | [Facts of your own, and room numbers](plan-file.md#facts-of-your-own-and-room-numbers) |
-| C10 | The country the building is in, which picks the figures the checks apply | [The place](plan-file.md#the-place) |
+| C10 | The country the building is in, kept as a plain fact: it guides units, default words and the currency and switches no check | [The place](plan-file.md#the-place) |
 | C11 | Saved views: named cameras kept with the plan | [Saved views, and the camera record](plan-file.md#saved-views-and-the-camera-record) |
 | C12 | Opening patterns: a facade's rhythm stated once and expanded into plain openings | [Opening patterns](plan-file.md#opening-patterns) |
 | C13 | The plot: its boundary, the street edges, set-backs and what stands on it | [The plot](plan-file.md#the-plot-its-boundary-set-backs-and-what-is-on-it) |

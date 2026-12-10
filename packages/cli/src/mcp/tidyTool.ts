@@ -6,7 +6,6 @@
  * through the project's files. A fix that would leave a room with no way in says so, and lists
  * those rooms in `seals`.
  */
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { PATH_MAX, PathRefused, quoted } from '../fs/projectFiles'
 import { tidyFile, tidyList, type TidyFault } from '../command/tidy'
 import { refusePlanTarget } from '../command/planFile'
@@ -50,7 +49,6 @@ export const tidyTool: GridTool = {
     },
   },
   outputSchema: objectSchema({
-    label: STRING,
     faults: listSchema(FAULT),
     applied: listSchema(FAULT),
     skipped: listSchema(objectSchema({ id: STRING, why: STRING })),
@@ -76,19 +74,15 @@ export const tidyTool: GridTool = {
         const list = tidyList(loaded)
         const fixable = list.faults.filter((f) => f.fix !== null)
         const text = [
-          list.label,
-          '',
           list.faults.length === 0 ? 'Wall faults: none found where walls meet.' : `Wall faults (${list.faults.length}):`,
           ...list.faults.map(line),
           ...(fixable.length > 0 ? ['', `Make a fix with apply ["${fixable[0]!.id}"], several by their ids, or every fix offered with all=true.`] : []),
         ]
-        return { text: `${text.join('\n')}\n`, data: { label: list.label, faults: list.faults, applied: [], skipped: [], left: list.faults, outside: [], written: null } }
+        return { text: `${text.join('\n')}\n`, data: { faults: list.faults, applied: [], skipped: [], left: list.faults, outside: [], written: null } }
       }
       const done = tidyFile(project, file, all ? 'all' : [...new Set(ids!.map((id) => id.trim()).filter((id) => id !== ''))])
       const written = done.text === null ? null : project.relative(project.writeFile(out ?? file, done.text))
       const text = [
-        GENERAL_GUIDANCE_LABEL,
-        '',
         `Applied (${done.applied.length}):`,
         ...done.applied.map((f) => `- ${quoted(f.id)}: ${f.fix ?? f.message}`),
         ...(done.skipped.length > 0 ? ['', `Skipped (${done.skipped.length}):`, ...done.skipped.map((s) => `- ${quoted(s.id)}: ${s.why}`)] : []),
@@ -97,7 +91,7 @@ export const tidyTool: GridTool = {
         `Wall faults left: ${done.left.length === 0 ? 'none' : done.left.length}.`,
         written === null ? 'No fix was made, so nothing was written.' : `Wrote ${written}`,
       ]
-      return { text: `${text.join('\n')}\n`, data: { label: GENERAL_GUIDANCE_LABEL, faults: [], applied: done.applied, skipped: done.skipped, left: done.left, outside: done.outside, written } }
+      return { text: `${text.join('\n')}\n`, data: { faults: [], applied: done.applied, skipped: done.skipped, left: done.left, outside: done.outside, written } }
     } catch (error) {
       if (error instanceof PathRefused) throw new ToolRefusal(error.message, { cause: error })
       throw asRefusal(error)

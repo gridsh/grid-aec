@@ -4,7 +4,7 @@
  * already write (`quantities/units.ts`) and gives the file's text or bytes, so nothing here
  * measures anything and a file never says other than the tool's CSV.
  *
- * - The header is the first row and the label the last, in one cell (MSG-3).
+ * - The header is the first row.
  * - A decimal comma splits fields with semicolons, as a spreadsheet set to a comma locale reads
  *   them; a point, with commas.
  * - A cell a spreadsheet would read as a formula stays text: in a CSV with the quote mark the
@@ -12,13 +12,12 @@
  * - The XLSX is Office Open XML written here into the zip writer the bundle uses, so no
  *   dependency is added: one sheet, the header bold and frozen, numbers as numbers.
  */
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/floorplan/geometry'
 import type { DecimalMark } from '@ongrid/floorplan/types/units'
 import { zip } from '../distribution/zip'
 
 export type TableCell = string | number | null
 
-/** A table read back from Grid's CSV: its header, its rows, and the label it carries. */
+/** A table read back from Grid's CSV: its header and its rows. */
 export interface Table {
   readonly header: readonly string[]
   readonly rows: readonly (readonly TableCell[])[]
@@ -70,12 +69,11 @@ const NUMBER_CELL = /^-?\d+(?:\.\d+)?$/
 
 /**
  * Grid's own CSV (a reading tool's `format=csv` answer) read back as a table: the first row is
- * the header, a row that is the label alone is set aside, and a field written as a number is a
+ * the header, and a field written as a number is a
  * number again. An empty field is a missing value.
  */
 export function readGridCsv(text: string): Table {
-  const all = records(text).filter((record) => !(record.length === 1 && record[0] === GENERAL_GUIDANCE_LABEL))
-  const [header = [], ...rows] = all
+  const [header = [], ...rows] = records(text)
   return { header, rows: rows.map((row) => row.map((field) => (field === '' ? null : NUMBER_CELL.test(field) ? Number(field) : field))) }
 }
 
@@ -91,12 +89,12 @@ function dialectField(value: TableCell, separator: string, decimal: DecimalMark)
 }
 
 /**
- * The table as CSV text in the dialect of the decimal mark: the header first, the label last,
+ * The table as CSV text in the dialect of the decimal mark: the header first,
  * one line each, ending in a newline. A file adds `CSV_BYTE_ORDER_MARK` in front.
  */
 export function tableCsv(table: Table, decimal: DecimalMark): string {
   const { separator } = csvDialect(decimal)
-  return [table.header, ...table.rows, [GENERAL_GUIDANCE_LABEL]].map((row) => row.map((cell) => dialectField(cell, separator, decimal)).join(separator)).join('\n') + '\n'
+  return [table.header, ...table.rows].map((row) => row.map((cell) => dialectField(cell, separator, decimal)).join(separator)).join('\n') + '\n'
 }
 
 /** Put before a CSV file's text, so a spreadsheet reads it as UTF-8 (accents, m²). */
@@ -149,7 +147,7 @@ const REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 const PACKAGE_REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships'
 
 function sheetXml(table: Table): string {
-  const rows = [table.header, ...table.rows, [GENERAL_GUIDANCE_LABEL]]
+  const rows = [table.header, ...table.rows]
   const width = Math.max(1, ...rows.map((row) => row.length))
   const body = rows.map((row, r) => {
     const cells = row.map((cell, c) => cellXml(cell, `${columnName(c)}${r + 1}`, r === 0)).join('')

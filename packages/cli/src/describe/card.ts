@@ -19,9 +19,7 @@
  * connect, which rooms make a flat) is said as such. A floor laid out like an earlier one is said once. Wall and
  * sill heights are one line: the usual height and the exceptions.
  *
- * The cards check nothing, and say so. `describePlan` puts the label "General guidance, not
- * your local rules" first, as every report of Grid's does (MSG-3). No line says a plan
- * complies.
+ * The cards check nothing, and say so. No line says a plan complies.
  */
 import { decimalFor, DEFAULT_LANGUAGE, joined, name, num, said, say, sayValue, labelOfUse, type Language, type MessageKey, type SayOptions, type Values } from '@ongrid/floorplan/messages'
 import { OUTDOOR_KINDS, type RoomUse } from '@ongrid/floorplan/types/floorplan'
@@ -777,8 +775,7 @@ function agentKeyRooms(facts: PlanFacts): string {
 }
 const AGENT_KEY_WALLS = 'KEY metres, inside, N=+y. room: id "name" use WxD(~ not a rectangle; then round:across, band:long along its middle x wide, turned:degrees anticlockwise:own WxD, sides:going round, curves:r radius/length) @lower-left m2. wall: id start>end thickness x/i/p/s/v(exterior/interior/partition/separating/virtual) h=not the floor\'s usual | opening: id d/o/w offset+width room gaps to its side\'s corners(start end first)|other(none=outside, NONE=nothing drawn, LEFT=left out) | xN ...: N alike, from the first one at its offset, every = their spacing, ids as runs'
 
-// The label leads every description (`describePlan`, MSG-3), so the close need not repeat it
-// (the person's is `describe.close`).
+// The person's close is `describe.close`.
 const AGENT_CLOSE = 'CHECKS none here: grid check.'
 
 function personFloorHead(floor: FloorFacts, names: PersonNames, w: Words): string {

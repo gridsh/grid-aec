@@ -73,11 +73,9 @@ describe('ARE-60 a house with a garage beside it', () => {
     expect(open.underRoof.area).toBeCloseTo(open.grossExternal.area!, 6)
   })
 
-  it('leads with them where homes are measured to the outside face', () => {
-    expect(planAreaFigures(plan, { country: 'US' }).reader.underAirFirst).toBe(true)
-    expect(planAreaFigures(plan, { country: 'US', gross: 'both' }).reader.underAirFirst).toBe(true)
-    expect(planAreaFigures(plan, { country: 'GB' }).reader.underAirFirst).toBe(false)
+  it('never leads with them by place: no country picks the order (COD-9)', () => {
     expect(planAreaFigures(plan).reader.underAirFirst).toBe(false)
+    expect(planAreaFigures(plan, { gross: 'both' }).reader.underAirFirst).toBe(false)
   })
 })
 

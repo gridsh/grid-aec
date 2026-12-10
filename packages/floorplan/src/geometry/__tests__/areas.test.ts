@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan, type FloorPlan } from '../../types/floorplan'
-import { MEASURES, planAreaFigures, usualGross, type FloorAreaFigures } from '../areas'
+import { MEASURES, planAreaFigures, type FloorAreaFigures } from '../areas'
 import { edit, flat, madeVirtual, stairRoomHouse } from '../../test-support/plans'
 
 /**
@@ -152,22 +152,18 @@ describe('ARE-9 per-use and per-floor figures add up to the totals (AC-9)', () =
 })
 
 describe('ARE-8 which gross measure comes first', () => {
-  it('follows the stated country: the inside face in the UK and most of Europe, the outside face for US homes', () => {
-    expect(usualGross('GB')).toBe('grossInternal')
-    expect(usualGross('es')).toBe('grossInternal')
-    expect(usualGross('US')).toBe('grossExternal')
-    expect(usualGross('JP')).toBeNull()
-    expect(usualGross(undefined)).toBeNull()
+  it('gives both gross areas when none is asked, and either or both when asked (COD-9: no country picks one)', () => {
+    const plan = fixture('two-bed-flat.json')
+    expect(planAreaFigures(plan).reader).toMatchObject({ gross: ['grossInternal', 'grossExternal'], chosen: 'none' })
+    expect(planAreaFigures(plan, { gross: 'grossInternal' }).reader).toMatchObject({ gross: ['grossInternal'], chosen: 'asked' })
+    expect(planAreaFigures(plan, { gross: 'grossExternal' }).reader).toMatchObject({ gross: ['grossExternal'], chosen: 'asked' })
+    expect(planAreaFigures(plan, { gross: 'both' }).reader.gross).toEqual(['grossInternal', 'grossExternal'])
   })
 
-  it('gives both when no country is stated or none is usual there, and either or both when asked', () => {
+  it('reads the same with a country stated on the plan: the plan\'s place picks nothing', () => {
     const plan = fixture('two-bed-flat.json')
-    expect(planAreaFigures(plan).reader).toMatchObject({ gross: ['grossInternal', 'grossExternal'], chosen: 'none', country: null })
-    expect(planAreaFigures(plan, { country: 'JP' }).reader).toMatchObject({ gross: ['grossInternal', 'grossExternal'], chosen: 'none', country: 'JP' })
-    expect(planAreaFigures(plan, { country: 'gb' }).reader).toMatchObject({ gross: ['grossInternal'], chosen: 'country', country: 'GB' })
-    expect(planAreaFigures(plan, { country: 'US' }).reader).toMatchObject({ gross: ['grossExternal'], chosen: 'country' })
-    expect(planAreaFigures(plan, { country: 'US', gross: 'grossInternal' }).reader).toMatchObject({ gross: ['grossInternal'], chosen: 'asked' })
-    expect(planAreaFigures(plan, { country: 'GB', gross: 'both' }).reader.gross).toEqual(['grossInternal', 'grossExternal'])
+    const withCountry = { ...plan, site: { ...(plan.site ?? {}), country: 'US' } } as typeof plan
+    expect(planAreaFigures(withCountry).reader).toEqual(planAreaFigures(plan).reader)
   })
 })
 
@@ -183,7 +179,7 @@ describe('ARE-8 the measures table', () => {
     expect(rows).toEqual(Object.values(MEASURES).map((m) => [m.name, m.measures, m.notTakenOff, m.cannotSay]))
   })
 
-  it('names no measuring standard in the code, the messages or the docs, except through a figure record', () => {
+  it('names no measuring standard in the code, the messages or the docs, except in the list of area documents', () => {
     // Built from parts, so that this file does not name them either.
     const names = [['RI', 'CS'], ['IP', 'MS'], ['Z7', '65'], ['BO', 'MA'], ['DIN ', '277'], ['WoF', 'lV'], ['N', 'RM\\b'], ['Code of Measuring', ' Practice'], ['Wohnfl', 'äche'], ['GB/T 1', '7986']]
     const pattern = new RegExp(`\\b(?:${names.map((n) => n.join('')).join('|')})`)
@@ -198,8 +194,8 @@ describe('ARE-8 the measures table', () => {
     }
     for (const pkg of readdirSync(join(ROOT, 'packages'))) walk(join(ROOT, 'packages', pkg, 'src'))
     files.push(join(ROOT, 'README.md'), join(ROOT, 'AGENTS.md'), ...readdirSync(join(ROOT, 'docs')).filter((name) => name.endsWith('.md')).map((name) => join(ROOT, 'docs', name)))
-    // Figure records carry their document, edition and clause (`packages/rules`).
-    const records = join(ROOT, 'packages', 'rules', 'src', 'checks', 'figures.ts')
+    // The names of the documents an area is measured by, for the area tools (`packages/rules`).
+    const records = join(ROOT, 'packages', 'rules', 'src', 'checks', 'areaDocuments.ts')
     const found = files.filter((file) => file !== records && pattern.test(readFileSync(file, 'utf8'))).map((file) => relative(ROOT, file))
     expect(files.length).toBeGreaterThan(100)
     expect(found).toEqual([])

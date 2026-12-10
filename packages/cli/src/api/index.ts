@@ -146,10 +146,8 @@ export function compileRooms(text: string): RoomsWritten | Refused {
   }
 }
 
-/** What `checkPlan` takes: where the plan will be built, and the language of the record's words. */
+/** What `checkPlan` takes: the language of the record's words. */
 export interface CheckPlanOptions {
-  /** A country's name or code on Grid's list (`US`, `Spain`), in place of the plan's own `site.country`. */
-  readonly country?: string
   /** `en`, the default. Another language's words must be loaded first. */
   readonly language?: Language
   readonly decimal?: 'point' | 'comma'
@@ -157,7 +155,7 @@ export interface CheckPlanOptions {
 
 /**
  * Checks a plan: the result record `grid_check` gives (docs/result-contract.md), with its
- * `count`, `lines` and `label`. Never refused: a plan that cannot be read gives a record with
+ * `count` and `lines`. Never refused: a plan that cannot be read gives a record with
  * `read: false` whose lines say why.
  */
 export function checkPlan(plan: PlanInput, options: CheckPlanOptions = {}): GridResult {
@@ -168,15 +166,13 @@ export function checkPlan(plan: PlanInput, options: CheckPlanOptions = {}): Grid
 export interface PlanAreasOptions {
   /** The floors to measure, by id; every floor when left out. */
   readonly floors?: readonly string[]
-  /** The country whose way of measuring the gross area is used, by name or code. */
-  readonly country?: string
 }
 
 /** The plan's areas, as `grid_areas` gives them: per floor, per room, per flat and per use, each with its rule. */
 export function planAreas(plan: PlanInput, options: PlanAreasOptions = {}): ({ readonly ok: true; readonly areas: PlanAreas }) | Refused {
   try {
     const loaded = readInMemory(plan)
-    return { ok: true, areas: deepFreeze(areasOfSurvey(surveyPlan(loaded.plan), { ...(options.floors === undefined ? {} : { floors: options.floors }), ...(options.country === undefined ? {} : { country: options.country }) })) }
+    return { ok: true, areas: deepFreeze(areasOfSurvey(surveyPlan(loaded.plan), { ...(options.floors === undefined ? {} : { floors: options.floors }) })) }
   } catch (error) {
     return refused(error, 'call/plan-not-read')
   }
@@ -195,17 +191,15 @@ export interface PlanToSvgOptions {
   readonly paperScale?: number
   /** Dimensions on the drawing; on when left out. */
   readonly showDimensions?: boolean
-  /** The label in a band under the drawing; on when left out. */
-  readonly label?: boolean
 }
 
-/** One floor of the plan drawn as SVG text, as `grid draw` writes it: on light paper, with the label. */
+/** One floor of the plan drawn as SVG text, as `grid draw` writes it: on light paper. */
 export function planToSvg(plan: PlanInput, options: PlanToSvgOptions = {}): ({ readonly ok: true; readonly svg: string }) | Refused {
   try {
     const loaded = readInMemory(plan)
-    const { label = true, ...asked } = options
+    const asked = options
     const picture = planPicture(loaded.plan, { ...asked, look: fileLookOf(asked.look) })
-    return { ok: true, svg: pictureToSvg(picture, 1, { label }) }
+    return { ok: true, svg: pictureToSvg(picture, 1, { label: false }) }
   } catch (error) {
     return refused(error, 'call/arguments')
   }

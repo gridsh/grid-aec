@@ -8,8 +8,8 @@
  * be anything (MS-19).
  */
 import { describedOutput } from './outputFields'
-import { FILE_LANGUAGES, say } from '@ongrid/floorplan/messages'
-import { GENERAL_GUIDANCE_LABEL, planFloors, type FloorPlan } from '@ongrid/floorplan/geometry'
+import { say } from '@ongrid/floorplan/messages'
+import { planFloors, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { floorAsked } from '@ongrid/floorplan/geometry/floorAsked'
 import { LengthRefused, readLength } from '@ongrid/floorplan/types/units'
 import { ID_PATTERN as PLAIN_ID_PATTERN, plainId, readPlainId, ROOM_USES, readUse } from '@ongrid/floorplan/types/floorplan'
@@ -232,54 +232,19 @@ function argSchema(spec: ArgSpec): Record<string, unknown> {
   return rest
 }
 
-/** MSG-30: the text without its first line when that line is the label, in any language Grid words it in. */
-function withoutLabelLine(text: string): string {
-  const [first = '', ...rest] = text.split('\n')
-  return FILE_LANGUAGES.some((language) => first === say(language, 'label')) ? rest.join('\n') : text
-}
-
-/**
- * MSG-30: the tools whose answers apply no figure from a code (the plan read back, a picture, a
- * comparison, a count). Their text does not lead with the label; the instructions say once why it
- * is there, and their data still carries it.
- */
-export const LABEL_SILENT_TOOLS: ReadonlySet<string> = new Set(['grid_describe', 'grid_view', 'grid_compare', 'grid_fields', 'grid_find', 'grid_count'])
-
-/**
- * MSG-3: every answer leads with the label "General guidance, not your local rules" and carries
- * it as `label` in its data. Done here, once, so no tool can leave it out. A refusal is not an
- * answer about the plan and is left as it is.
- */
-export function labelled(answer: Answer, leads = true): Answer {
-  // MSG-30: an answer that applies no figure from a code carries the label in its data only.
-  if (!leads) {
-    const bare = withoutLabelLine(answer.text)
-    const data = answer.data['text'] === answer.text ? { ...answer.data, text: bare } : answer.data
-    return { ...answer, text: bare, data: { label: GENERAL_GUIDANCE_LABEL, ...data } }
-  }
-  // A first line that holds it already (a comment in rooms text) is left as it is, and so is a
-  // CSV table, whose header leads and whose last row is the label in one cell (VEW-83).
-  const first = answer.text.split('\n', 1)[0]!
-  const held = first.includes(GENERAL_GUIDANCE_LABEL) || answer.text.split('\n').includes(`"${GENERAL_GUIDANCE_LABEL}"`)
-  const text = held ? answer.text : `${GENERAL_GUIDANCE_LABEL}\n${answer.text}`
-  return { ...answer, text, data: { label: GENERAL_GUIDANCE_LABEL, ...answer.data } }
-}
-
-/** The output schema with the label every answer carries (MSG-3). */
-function labelledSchema(schema: Record<string, unknown>): Record<string, unknown> {
-  // CMD-17: a tool whose answer differs by argument lists its variants under `anyOf`; each carries the label.
+/** The output schema every answer carries: what it left out (CMD-39) and the plan's revision (CMD-41). */
+function answerSchema(schema: Record<string, unknown>): Record<string, unknown> {
+  // CMD-17: a tool whose answer differs by argument lists its variants under `anyOf`; each carries the same fields.
   const variants = schema['anyOf'] as readonly Record<string, unknown>[] | undefined
   const { anyOf: _variants, ...root } = schema
   void _variants
-  if (variants !== undefined) return { ...labelledSchema(root), anyOf: variants.map(labelledSchema) }
+  if (variants !== undefined) return { ...answerSchema(root), anyOf: variants.map(answerSchema) }
   const properties = schema['properties'] as Record<string, unknown> | undefined
   if (properties === undefined) return schema
-  const required = (schema['required'] as readonly string[] | undefined) ?? []
   return {
     ...schema,
     // CMD-39: an answer shortened to fit says what it left out. CMD-41: an answer about a plan, its revision.
-    properties: { label: { type: 'string', const: GENERAL_GUIDANCE_LABEL }, ...properties, left_out: LEFT_OUT_SCHEMA, [REVISION_DATA_NAME]: REVISION_SCHEMA },
-    required: required.includes('label') ? [...required] : ['label', ...required],
+    properties: { ...properties, left_out: LEFT_OUT_SCHEMA, [REVISION_DATA_NAME]: REVISION_SCHEMA },
   }
 }
 
@@ -298,7 +263,7 @@ export function toolDefinition(tool: GridTool): Record<string, unknown> & { name
       ...(required.length > 0 ? { required } : {}),
       additionalProperties: false,
     },
-    outputSchema: describedOutput(labelledSchema(tool.outputSchema)),
+    outputSchema: describedOutput(answerSchema(tool.outputSchema)),
     annotations: { title: tool.title, ...HINTS[tool.hint] },
     // VEW-4: the MCP Apps standard's link to the page, and the older key hosts still read.
     ...(tool.ui === undefined ? {} : { _meta: { ui: { resourceUri: tool.ui.resourceUri, ...(tool.ui.visibility ? { visibility: [...tool.ui.visibility] } : {}) }, 'ui/resourceUri': tool.ui.resourceUri } }),

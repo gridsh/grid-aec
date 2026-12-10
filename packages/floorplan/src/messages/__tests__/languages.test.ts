@@ -76,8 +76,8 @@ describe('say (MSG-11)', () => {
     const values = { room: name('Sala 0.5'), size: num('0.80') }
     expect(say('en', 'check.passage.door.width', { size: num('0.80') })).toBe('The door is 0.80 m wide')
     expect(say('es', 'check.passage.door.width', { size: num('0.80') })).toBe('La puerta tiene 0,80 m de ancho')
-    expect(say('es', 'check.roomTooSmall', { room: values.room, minimum: num('6.5') })).toBe('"Sala 0.5" tiene menos de 6,5 m²')
-    expect(say('es', 'check.roomTooSmall', { room: values.room, minimum: num('6.5') }, { decimal: 'point' })).toBe('"Sala 0.5" tiene menos de 6.5 m²')
+    expect(say('es', 'check.passage.door.width', { size: num('0.80') }, { decimal: 'point' })).toBe('La puerta tiene 0.80 m de ancho')
+    expect(say('es', 'check.noExit', { floor: values.room })).toBe('"Sala 0.5" no tiene ninguna puerta al exterior')
     expect(LANGUAGE_DECIMAL.es).toBe('comma')
   })
 
@@ -85,9 +85,6 @@ describe('say (MSG-11)', () => {
     const rooms = joined([name('A'), name('B')], 'join.and')
     expect(say('en', 'check.outOfLine.stair', { upper: rooms, upperFloors: name('1'), lower: name('C'), lowerFloors: name('0') })).toBe(
       'The stair "A" and "B" on "1" does not lie over "C" on "0", so it does not join the two floors'
-    )
-    expect(say('es', 'line.part.figureUsed.one', { what: said('line.part.atLeast', { what: said('line.part.area', { area: num('6.5') }) }), bases: 'X', statuses: 'ai-found' })).toBe(
-      'el valor que se usa aquí, al menos 6,5 m² (X, estado ai-found)'
     )
   })
 
@@ -192,8 +189,7 @@ describe('the French file, a draft (MSG-41)', () => {
     expect(LANGUAGE_DECIMAL.fr).toBe('comma')
   })
 
-  it('says the label, the joining words and the sheet in French, and the rest in English', () => {
-    expect(say('fr', 'label')).toBe('Orientation générale, pas vos règles locales')
+  it('says the joining words and the sheet in French, and the rest in English', () => {
     expect(say('fr', 'sheet.roomSchedule')).toBe('Tableau des pièces')
     expect(say('fr', 'sheet.total.rooms.metric', { count: 3, area: num('12.5') })).toBe('3 pièces, 12,5 m²')
     expect(say('fr', 'sheet.access.title')).toBe('Accès')

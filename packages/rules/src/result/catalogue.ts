@@ -29,12 +29,9 @@ import {
   type TapedRow
 } from '@ongrid/floorplan/geometry'
 import { en, isSaid, joined, labelOfUse, name, num, say, sayValue, said, valuesData, type Language, type MessageKey, type Said, type SayOptions, type Value, type Values } from '@ongrid/floorplan/messages'
-import { BUILDING_TYPES, ROOM_USES, type RoomUse } from '@ongrid/floorplan/types/floorplan'
-import { RULE_READ_FOR } from '../checks/catalogue'
-import { buildingKindsSaid, buildingTypeSaid, findingReadFor, type BuildingKind } from '../checks/figures'
+import { ROOM_USES, type RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { saids as figureSaids } from '../checks/messages'
-import { figureNeededSaid } from '../checks/figureWords'
-import type { AppliedFigure, NotChecked, RuleFinding } from '../checks/types'
+import type { NotChecked, RuleFinding } from '../checks/types'
 import { FIRM_MEASURES, type FirmMeasure } from './firm'
 
 /** What a line's code is told about the thing, to word it. A text of Grid's own is a `Value`, said in the line's language. */
@@ -57,8 +54,6 @@ export interface Subject {
   readonly floors: number
   readonly finding?: RuleFinding
   readonly notice?: NotChecked
-  /** Grid's name for the place the check was for, as a sentence writes it (`the United States`; COD-3), from its list, never as stated. Empty when there is none. */
-  readonly country: string
   /** On a refusal: the place in the file, as `walls[2].thickness`. */
   readonly place?: Value
   /** On a refusal: what the format wants there, in words. */
@@ -101,7 +96,7 @@ export interface Subject {
 
 /** COD-8: what a `firm/` line is told: the firm's figure, from its file, and what the drawing measured. */
 export interface FirmSubject {
-  /** The firm's least size, in the measure's unit. */
+  /** The firm's figure, in the measure's unit: a least size, or a most for a door's step. */
   readonly value: number
   /** The firm's own name for the standard, or null. */
   readonly name: string | null
@@ -139,23 +134,6 @@ const edgeValues = (b: NonNullable<RuleFinding['boundary']>): Values => ({
     street: b.street ? said('line.part.edgeFaces.street') : ''
   })
 })
-/**
- * CNT-8: on a finding about a room with zones, the use the whole room was checked as, and the
- * zone it was read from when it is not the room's own (`line.room/too-small.found.whole`).
- */
-const wholeRoom = (s: Subject, language: Language): Values => {
-  const use = s.finding?.use
-  if (use === undefined) return {}
-  const as =
-    use === 'bedroom' || use === 'living' || use === 'dining'
-      ? said(`line.part.useAs.${use}`)
-      : said('line.part.useAs', { use: language === 'en' ? use : labelOfUse(language, use) })
-  const zone = s.finding?.zone
-  return zone === undefined ? { as } : { as, zone: name(s.names[1] ?? zone) }
-}
-/** ARE-19: an escape finding that carries the openings it left out for lying below the ground. */
-const below = (s: Subject): boolean => (s.finding?.openings.length ?? 0) > 0
-const wholeVariant = (s: Subject): string => (s.finding?.use === undefined ? '' : s.finding.zone === undefined ? 'whole' : 'whole.zone')
 /** A figure from a line's fixes (MSG-7), or null. */
 const fixOf = (s: Subject, key: 'width' | 'offset' | 'height' | 'sill'): number | null => s.fixes?.find((f) => f[key] !== undefined)?.[key] ?? null
 /** A fix's figure as a value, by its name, when the line has it. */
@@ -182,35 +160,6 @@ const grouped = (s: Subject, one: Said): Value => {
   return said(`${one.key}.many` as MessageKey, { ...one.values, rooms: joined(group.map(name), 'join.comma') })
 }
 
-/**
- * COD-2: after what a figure finding needed, the kind of building its figures were read for, as
- * "; this check's figures were read for homes (houses and flats people live in)".
- */
-function readFor(s: Subject): Value {
-  const kinds = s.finding === undefined ? [] : findingReadFor(s.finding)
-  return kinds.length === 0 ? '' : said('line.part.readFor', { kinds: buildingKindsSaid(kinds) })
-}
-
-/** CNT-5: the kinds of building the figures of a notice's check were read for. */
-function ruleReadFor(s: Subject): readonly BuildingKind[] {
-  const rule = s.notice?.ruleId
-  return rule === 'habitable-room-area' || rule === 'escape-opening' ? RULE_READ_FOR[rule] : []
-}
-
-/** CNT-5: the kind of building a `not_for_building` notice names, and the kinds its figures were read for. */
-const buildingValues = (s: Subject): Values => ({ building: buildingTypeSaid(s.notice?.building), kinds: buildingKindsSaid(ruleReadFor(s)) })
-
-/** A figure a finding applied, by key, as "6.5 m²". */
-function figure(finding: RuleFinding | undefined, key: AppliedFigure['key']): Value | null {
-  const found = finding?.figures?.find((f) => f.key === key)
-  return found === undefined ? null : said('line.part.figureValue', { value: num(figureText(found.value)), unit: found.unit })
-}
-
-/** The figures a finding applied, by key, in the order given: what its `needed` names (MSG-3). */
-function figuresOf(finding: RuleFinding | undefined, keys: readonly AppliedFigure['key'][]): AppliedFigure[] {
-  return keys.flatMap((key) => finding?.figures?.filter((f) => f.key === key) ?? [])
-}
-
 const area = (value: number | undefined): Value => (value === undefined ? said('line.part.areaAsDrawn') : said('line.part.area', { area: num(figureText(value)) }))
 const metres = (value: number | undefined): Value => (value === undefined ? said('line.part.asDrawn') : said('line.part.metres', { value: num(figureText(value)) }))
 
@@ -218,56 +167,6 @@ const metres = (value: number | undefined): Value => (value === undefined ? said
 function through(finding: RuleFinding | undefined): Value {
   const rooms = [...new Set((finding?.through ?? []).map((step) => step.room))]
   return rooms.length === 0 ? said('line.part.noWayOn') : said('line.part.opensInto', { rooms: joined(rooms.map(name), 'join.comma') })
-}
-
-/** MSG-7 (lab MS-13): an escape window's measures, each with what it needs and whether it falls short. */
-function escapeMeasures(s: Subject): { text: Value; need: Value | null; fails: boolean }[] {
-  const f = s.finding
-  const minWidth = f?.figures?.find((x) => x.key === 'escapeOpeningMinWidth')?.value
-  const minHeight = f?.figures?.find((x) => x.key === 'escapeOpeningMinHeight')?.value
-  return [
-    { text: said('line.part.inArea', { area: area(f?.area) }), need: f?.minimum === undefined ? null : area(f.minimum), fails: f?.area !== undefined && f.minimum !== undefined && f.area < f.minimum },
-    { text: said('line.part.wide', { size: metres(f?.width) }), need: minWidth === undefined ? null : metres(minWidth), fails: f?.width !== undefined && minWidth !== undefined && f.width < minWidth },
-    { text: said('line.part.high', { size: metres(f?.height) }), need: minHeight === undefined ? null : metres(minHeight), fails: f?.height !== undefined && minHeight !== undefined && f.height < minHeight }
-  ]
-}
-
-/** The measure that fails first, against what it needs; the ones that pass after. */
-function escapeWindowFound(s: Subject): Values {
-  const f = s.finding
-  const measures = escapeMeasures(s)
-  const failing = measures.filter((m) => m.fails)
-  const passing = measures.filter((m) => !m.fails)
-  return {
-    area: area(f?.area),
-    width: metres(f?.width),
-    height: metres(f?.height),
-    short: joined(failing.map((m) => said('line.part.under', { measure: m.text, need: m.need ?? '' })), 'join.commaAnd'),
-    passing: joined(passing.map((m) => m.text), 'join.and')
-  }
-}
-
-function escapeWindowVariant(s: Subject): string {
-  const measures = escapeMeasures(s)
-  const failing = measures.filter((m) => m.fails).length
-  const passing = measures.length - failing
-  return failing === 0 ? '' : passing === 0 ? 'short' : passing === 1 ? 'one' : 'many'
-}
-
-function escapeWindowParts(s: Subject): Value[] {
-  const wide = figure(s.finding, 'escapeOpeningMinWidth')
-  const high = figure(s.finding, 'escapeOpeningMinHeight')
-  return [
-    s.finding?.minimum === undefined ? null : area(s.finding.minimum),
-    wide === null ? null : said('line.part.wide', { size: wide }),
-    high === null ? null : said('line.part.high', { size: high })
-  ].filter((part): part is Value => part !== null)
-}
-
-function escapeWindowNeeded(s: Subject): Values {
-  const parts = escapeWindowParts(s)
-  const used = figuresOf(s.finding, ['escapeOpeningMinArea', 'escapeOpeningMinAreaGrade', 'escapeOpeningMinWidth', 'escapeOpeningMinHeight'])
-  return { readFor: readFor(s), figure: figureNeededSaid(said('line.part.atLeast', { what: joined(parts, 'join.comma') }), used) }
 }
 
 /**
@@ -683,6 +582,11 @@ export const CODES = {
   'firm/fixture-clearance': firmEntry('fixture_clearance'),
   'firm/room-area': firmEntry('room_area'),
   'firm/room-width': firmEntry('room_width'),
+  'firm/entrance-door-clear-width': firmEntry('entrance_door_clear_width'),
+  'firm/exit-door-clear-width': firmEntry('exit_door_clear_width'),
+  'firm/exit-door-height': firmEntry('exit_door_height'),
+  'firm/door-step': firmEntry('door_step'),
+  'firm/ceiling-height': firmEntry('ceiling_height'),
   'firm/not-read': {
     values: (s): Values => ({ file: s.firm === undefined ? s.label : name(s.firm.file) })
   },
@@ -843,39 +747,6 @@ export const CODES = {
       needed: (s) => (s.finding?.passage?.short === 'sill' ? 'sill' : s.finding?.passage?.short === 'height' ? 'height' : 'width')
     }
   },
-  'room/too-small': {
-    values: (s, language): Values => ({
-      wording: grouped(s, figureSaids.roomTooSmall(s.name, s.finding?.minimum ?? 0)),
-      area: area(s.finding?.area),
-      ...wholeRoom(s, language),
-      figure: figureNeededSaid(said('line.part.atLeast', { what: area(s.finding?.minimum) }), figuresOf(s.finding, ['habitableRoomMinArea'])),
-      readFor: readFor(s)
-    }),
-    variant: { found: wholeVariant }
-  },
-  'room/no-escape-opening': {
-    values: (s): Values => ({
-      wording: grouped(s, below(s) ? figureSaids.noEscapeOpeningBelowGround(s.name) : figureSaids.noEscapeOpening(s.name)),
-      readFor: readFor(s)
-    }),
-    // ARE-19: a room left with no way out because its outside openings lie below the ground.
-    variant: { found: (s) => (below(s) ? 'belowGround' : ''), fix: (s) => (below(s) ? 'belowGround' : '') }
-  },
-  'room/escape-window-too-small': {
-    values: (s): Values => ({ wording: grouped(s, figureSaids.escapeWindowTooSmall(s.name)), ...escapeWindowFound(s), ...escapeWindowNeeded(s) }),
-    variant: { found: escapeWindowVariant, needed: (s) => (escapeWindowParts(s).length === 0 ? 'none' : '') }
-  },
-  'room/escape-window-too-high': {
-    values: (s): Values => ({
-      wording: grouped(s, figureSaids.escapeWindowTooHigh(s.name)),
-      sill: metres(s.finding?.sill),
-      readFor: readFor(s),
-      ...(s.finding?.maximum === undefined
-        ? {}
-        : { figure: figureNeededSaid(said('line.part.sillAtMost', { sill: metres(s.finding.maximum) }), figuresOf(s.finding, ['escapeOpeningMaxSill'])) })
-    }),
-    variant: { needed: (s) => (s.finding?.maximum === undefined ? 'none' : '') }
-  },
   // --- What a check could not look at -----------------------------------------------------------
   'floor/not-checked-no-stairs': {
     values: (s): Values => ({ wording: planCheckSaids.noStairs(s.floorName) })
@@ -942,37 +813,6 @@ export const CODES = {
   // CNT-3: the front, and which way the plan's y runs.
   'plan/front-not-said': {},
   'plan/y-down': {},
-  'floor/not-checked-no-use': {
-    values: (s): Values => ({ wording: figureSaids.noUse(s.floorName, s.names.length) })
-  },
-  'plan/not-checked-sizes-for-place': {
-    values: (s): Values => ({ wording: figureSaids.noFiguresForPlace('Room sizes', s.country) })
-  },
-  'plan/not-checked-escapes-for-place': {
-    values: (s): Values => ({ wording: figureSaids.noFiguresForPlace('Escape openings', s.country) })
-  },
-  // CNT-5 (lab EL-2): a figure check the plan's kind of building leaves out, for the whole plan
-  // or one floor of it. The figures carried here were read for homes.
-  'plan/not-checked-sizes-for-building': {
-    values: (s): Values => ({ wording: figureSaids.notForBuilding('Room sizes', buildingKindsSaid(ruleReadFor(s)), buildingTypeSaid(s.notice?.building)), ...buildingValues(s) })
-  },
-  'plan/not-checked-escapes-for-building': {
-    values: (s): Values => ({ wording: figureSaids.notForBuilding('Escape openings', buildingKindsSaid(ruleReadFor(s)), buildingTypeSaid(s.notice?.building)), ...buildingValues(s) })
-  },
-  'floor/not-checked-sizes-for-building': {
-    values: (s): Values => ({ wording: figureSaids.floorNotForBuilding(s.floorName, 'Room sizes', buildingKindsSaid(ruleReadFor(s)), buildingTypeSaid(s.notice?.building)), ...buildingValues(s) })
-  },
-  'floor/not-checked-escapes-for-building': {
-    values: (s): Values => ({ wording: figureSaids.floorNotForBuilding(s.floorName, 'Escape openings', buildingKindsSaid(ruleReadFor(s)), buildingTypeSaid(s.notice?.building)), ...buildingValues(s) })
-  },
-  // ARE-85: what the building is, asked when rooms written as a home's are named as no home's room is.
-  'plan/not-checked-building-kind': {
-    values: (s): Values => ({ wording: figureSaids.kindNotSaid(s.names), rooms: joined(s.names.map(name), 'join.comma'), count: s.names.length, kinds: BUILDING_TYPES.join(', ') })
-  },
-  // MSG-2: what a check skipped, said where it used to pass in silence.
-  'floor/not-checked-above-escape-storeys': {
-    values: (s): Values => ({ wording: figureSaids.aboveEscapeStoreys(s.floorName, s.names.length), rooms: joined(s.names.map(name), 'join.comma') })
-  },
   // CNT-10: a plan with phases is checked as it will be after the work; its counts (and base) as data.
   'plan/read-after-work': {
     values: (s): Values => (isSaid(s.said) ? { ...(s.said.values ?? {}) } : {})
@@ -1052,7 +892,6 @@ function commonValues(s: Subject): Values {
   if (s.kept !== undefined) values['kept'] = s.kept
   if (s.rename !== undefined) values['rename'] = s.rename
   if (s.sides !== undefined) values['sides'] = s.sides
-  if (s.country !== '') values['country'] = s.country
   return values
 }
 

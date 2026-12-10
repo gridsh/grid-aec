@@ -83,11 +83,11 @@ function leave(value: unknown, keep: ReadonlySet<string>): unknown {
   return Object.fromEntries(Object.entries(value).filter(([k, v]) => keep.has(k) || !isEmpty(v)).map(([k, v]) => [k, leave(v, keep)]))
 }
 
-/** The data, compact: the label, the single figures and the totals first, the lists after them. */
+/** The data, compact: the single figures and the totals first, the lists after them. */
 export function compactData(data: Record<string, unknown>, tool: Pick<GridTool, 'outputSchema'>): Record<string, unknown> {
   const left = leave(data, requiredKeys(tool.outputSchema)) as Record<string, unknown>
   const entries = Object.entries(left)
-  const first = (k: string, v: unknown): boolean => k === 'label' || TOTALS_KEY.test(k) || typeof v !== 'object' || v === null
+  const first = (k: string, v: unknown): boolean => TOTALS_KEY.test(k) || typeof v !== 'object' || v === null
   return Object.fromEntries([...entries.filter(([k, v]) => first(k, v)), ...entries.filter(([k, v]) => !first(k, v))])
 }
 

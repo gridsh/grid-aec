@@ -19,7 +19,6 @@ export const STATUS = 'draft translation, not reviewed'
 
 export const ja: Partial<Messages> = {
   // --- The label, and the words lists are joined with ---------------------------------------
-  label: '一般的な目安であり、地域の規定ではありません',
   'join.and': 'と',
   'join.or': 'または',
   'join.comma': '、',

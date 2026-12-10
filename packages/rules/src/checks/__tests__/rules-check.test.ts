@@ -5,15 +5,14 @@ import { checkLocalRules } from '..'
 import type { RuleFinding } from '..'
 import { door, edit, exterior, flat, twoFloorHouse, withOpening, withoutOpening } from '@ongrid/floorplan/test-support/plans'
 
-/** What was not checked about routes: the fixtures state no room use, which has its own tests. */
-const routeNotes = (report: ReturnType<typeof checkLocalRules>) =>
-  report.notChecked.filter((n) => n.reason !== 'no_use')
+/** What was not checked about routes. */
+const routeNotes = (report: ReturnType<typeof checkLocalRules>) => report.notChecked
 
 const summary = (plan: FloorPlan) =>
   checkLocalRules(plan).findings.map((f) => `${f.code} ${f.floor} ${f.rooms.join('+')}`)
 
-/** The route notices only: these fixtures state no room's use, so each floor also has a `no_use` one. */
-const routeNotices = (plan: FloorPlan) => routeNotes(checkLocalRules(plan)).filter((n) => n.reason !== 'no_use')
+/** The route notices only. */
+const routeNotices = (plan: FloorPlan) => routeNotes(checkLocalRules(plan))
 
 const roomsWithFindings = (findings: readonly RuleFinding[]) => new Set(findings.flatMap((f) => f.rooms))
 
@@ -235,11 +234,9 @@ describe('what the full check does not need to be told', () => {
 
   it('stays plain: no data-model or compliance word in what it says', () => {
     const forbidden = /\b(id|ids|virtual|boundary|entity|entities|comply|complies|fails?|violat\w*|passes|approved)\b/i
-    for (const options of [undefined, { country: 'ES' }]) {
-      const report = checkLocalRules(trapped(), options)
-      for (const item of [...report.findings, ...report.notChecked]) expect(item.message).not.toMatch(forbidden)
-      for (const line of report.limits) expect(line).not.toMatch(forbidden)
-    }
+    const report = checkLocalRules(trapped())
+    for (const item of [...report.findings, ...report.notChecked]) expect(item.message).not.toMatch(forbidden)
+    for (const line of report.limits) expect(line).not.toMatch(forbidden)
   })
 })
 

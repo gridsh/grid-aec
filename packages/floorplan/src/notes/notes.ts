@@ -32,8 +32,6 @@ export interface PlanNotesView {
   readonly notChecked: readonly string[]
   /** What the checks never look at, whatever the plan. The same lines every time. */
   readonly limits: readonly string[]
-  /** Ends every list. */
-  readonly label: string
 }
 
 const name = (text: string): NoteText => ({ text, name: true })
@@ -239,7 +237,6 @@ export function planNotes(plan: FloorPlan, report: RulesReport): PlanNotesView {
   return {
     notes: report.findings.map(noteOf),
     notChecked: report.notChecked.map((n) => sentence(n.message)),
-    limits: report.limits.map(sentence),
-    label: sentence(report.label)
+    limits: report.limits.map(sentence)
   }
 }

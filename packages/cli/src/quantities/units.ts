@@ -4,7 +4,7 @@
  * comma), and CSV for a spreadsheet. Grid's figures are
  * always metres; the display is only a way of writing them (WRT-7).
  */
-import { GENERAL_GUIDANCE_LABEL, tolerance } from '@ongrid/floorplan/geometry'
+import { tolerance } from '@ongrid/floorplan/geometry'
 
 import { languageDecimal, type Language } from '@ongrid/floorplan/messages'
 import { displayOf, METRES, plainMetres, shownAreaUnit, showArea, showLength, showThickness, statedDisplay, type DecimalMark, type Display, type DisplayLength, type LengthKind } from '@ongrid/floorplan/types/units'
@@ -139,8 +139,8 @@ function csvField(value: string | number | null): string {
 
 /**
  * A table as CSV. Its header is the first row, so a spreadsheet or a script takes it as the
- * header (VEW-83); the label is the last row, in one cell (MSG-3).
+ * header (VEW-83).
  */
 export function csv(header: readonly string[], rows: readonly (readonly (string | number | null)[])[]): string {
-  return [header, ...rows, [GENERAL_GUIDANCE_LABEL]].map((row) => row.map(csvField).join(',')).join('\n') + '\n'
+  return [header, ...rows].map((row) => row.map(csvField).join(',')).join('\n') + '\n'
 }

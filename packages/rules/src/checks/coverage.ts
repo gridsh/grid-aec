@@ -4,8 +4,8 @@
  * findings says what it is: these parts were looked at and nothing was found in them, and these
  * were not looked at, for this reason.
  *
- * The figure checks give their own (`sizeCheck`, `escapeCheck`). The core's plan checks are read
- * here from the plan and from the core's own notices, so they follow the core as it changes: a
+ * The core's plan checks are read here from the plan and from the core's own notices, so they
+ * follow the core as it changes: a
  * floor the core says it could not follow to the ground (`no_stairs`) is a floor its route checks
  * did not look at, whatever the reason the core has for it.
  *
@@ -16,24 +16,16 @@ import { indexPlan, planFloors, planForFloor, plotBoundary, roomZones, statedGro
 import { drawable } from '@ongrid/floorplan/geometry/rules/check'
 import { roomOutlines } from '@ongrid/floorplan/geometry/rules/graph'
 import { english, said, withSentence, type Said } from '@ongrid/floorplan/messages'
-import type { BuildingType } from '@ongrid/floorplan/types/floorplan'
-import { buildingKindsSaid, buildingTypeSaid, type BuildingKind } from './figures'
 import type { CheckCoverage, CoverageGroup, CoverageSkip, Rule, RuleFinding, SkipReason } from './types'
 
 /** What one check looked at and skipped on one floor, by id. */
 export interface FloorScope {
   readonly lookedAt: string[]
   readonly skipped: Partial<Record<SkipReason, string[]>>
-  /** CNT-5: on a floor skipped as `not_for_building`, the kind the plan says it is. */
-  readonly building?: BuildingType
 }
 
 /** The order skips are listed in: what could not be looked at first, then what the check is not about. */
 const SKIP_ORDER: readonly SkipReason[] = [
-  'no_place',
-  'kind_not_said',
-  'not_for_building',
-  'no_figures_for_place',
   'no_rooms',
   'cannot_be_drawn',
   'waits_for_part',
@@ -41,11 +33,9 @@ const SKIP_ORDER: readonly SkipReason[] = [
   'way_out_not_drawn',
   'way_out_through_common_parts',
   'alone_off_ground',
-  'above_escape_storeys',
   'no_ground_level',
   'no_building_outline',
   'boundary_not_closed',
-  'no_use',
   'use_not_covered',
   'part_of_room'
 ]
@@ -59,24 +49,16 @@ export const LOOKS_AT: Readonly<Record<string, CheckCoverage['looksAt']>> = {
   'stairs-line-up': 'room',
   'openings-above-ground': 'door',
   // BRF-3: the edges of the plot's boundary, by number.
-  'site-boundary': 'edge',
-  'habitable-room-area': 'room',
-  'escape-opening': 'room'
+  'site-boundary': 'edge'
 }
 
-/**
- * Why a part was skipped, in plain words: one wording per reason, and per check where it differs.
- * CNT-5: `not_for_building` names the kinds the check's figures were read for (`readFor`) and the
- * kind the plan says the building is.
- */
-export function skipWhySaid(reason: SkipReason, ruleId: string, building?: { readonly readFor: readonly BuildingKind[]; readonly is: BuildingType | undefined }): Said {
-  if (reason === 'not_for_building') return said('check.skip.not_for_building', { kinds: buildingKindsSaid(building?.readFor ?? []), building: buildingTypeSaid(building?.is) })
-  if (reason === 'use_not_covered') return said(ruleId === 'escape-opening' ? 'check.skip.use_not_covered.escape' : ruleId === 'stairs-line-up' ? 'check.skip.use_not_covered.stairs' : 'check.skip.use_not_covered')
-  return said(`check.skip.${reason}`)
+/** Why a part was skipped, in plain words: one wording per reason. */
+export function skipWhySaid(reason: SkipReason): Said {
+  return said(reason === 'use_not_covered' ? 'check.skip.use_not_covered.stairs' : `check.skip.${reason}`)
 }
 
-export function skipWhy(reason: SkipReason, ruleId: string, building?: { readonly readFor: readonly BuildingKind[]; readonly is: BuildingType | undefined }): string {
-  return english(skipWhySaid(reason, ruleId, building))
+export function skipWhy(reason: SkipReason): string {
+  return english(skipWhySaid(reason))
 }
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
@@ -85,7 +67,7 @@ const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 const sorted = (ids: readonly string[]): string[] => [...ids].sort(byText)
 
 /** One check's coverage from its scopes, floor by floor, in floor order; ids by text. */
-export function coverageOf(rule: Rule, scopes: readonly (readonly [string, FloorScope])[], findings: number, readFor: readonly BuildingKind[] = []): CheckCoverage {
+export function coverageOf(rule: Rule, scopes: readonly (readonly [string, FloorScope])[], findings: number): CheckCoverage {
   const lookedAt: CoverageGroup[] = scopes
     .filter(([, scope]) => scope.lookedAt.length > 0)
     .map(([floor, scope]) => ({ floor, ids: sorted(scope.lookedAt) }))
@@ -94,7 +76,7 @@ export function coverageOf(rule: Rule, scopes: readonly (readonly [string, Floor
     for (const reason of SKIP_ORDER) {
       const ids = scope.skipped[reason] ?? []
       if (ids.length > 0) {
-        const why = skipWhySaid(reason, rule.id, { readFor, is: scope.building })
+        const why = skipWhySaid(reason)
         // MSG-11: the reason by key and values too, not enumerable, to say it in any language.
         skipped.push(withSentence({ floor, ids: sorted(ids), reason, why: english(why) }, why))
       }
@@ -114,8 +96,8 @@ export function coverageOf(rule: Rule, scopes: readonly (readonly [string, Floor
 }
 
 /** Every room of a floor skipped for one reason: how a check that did not run is told. */
-export function allSkipped(storey: FloorPlan, reason: SkipReason, building?: BuildingType): FloorScope {
-  return { lookedAt: [], skipped: { [reason]: storey.rooms.map((room) => room.id) }, ...(building === undefined ? {} : { building }) }
+export function allSkipped(storey: FloorPlan, reason: SkipReason): FloorScope {
+  return { lookedAt: [], skipped: { [reason]: storey.rooms.map((room) => room.id) } }
 }
 
 /**
@@ -234,7 +216,7 @@ export function heldCoverage(coverage: readonly CheckCoverage[], held: readonly 
       .map((group) => ({ floor: group.floor, ids: group.ids.filter((id) => !moved.get(group.floor)?.has(id)) }))
       .filter((group) => group.ids.length > 0)
     const skipped: CoverageSkip[] = [...check.skipped]
-    const why = skipWhySaid('waits_for_part', check.ruleId)
+    const why = skipWhySaid('waits_for_part')
     for (const [floor, ids] of moved) skipped.push(withSentence({ floor, ids: sorted([...ids]), reason: 'waits_for_part' as const, why: english(why) }, why))
     // In floor order as `coverageOf` gives them, then by reason.
     const floorOrder = new Map<string, number>()

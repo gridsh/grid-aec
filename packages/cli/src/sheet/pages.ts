@@ -10,11 +10,10 @@ import { areaText, metresText, sumText } from '@ongrid/floorplan/geometry/roundi
 import type { SheetPaper, SheetWords } from '@ongrid/floorplan/types/sheet'
 import { decimalFor, DEFAULT_LANGUAGE, joined, name, num, say, sayValue, labelOfUse, type Language, type MessageKey, type Said, type Values } from '@ongrid/floorplan/messages'
 import { ROOM_USES, type RoomUse } from '@ongrid/floorplan/types/floorplan'
-import { findingReadFor, readForSaid } from '@ongrid/rules'
 import { FRAME_MARGIN, fitTo } from '@ongrid/viewer/src/canvas2d/viewport'
 import { pictureView, undecidedDoorsOf, type PictureOptions } from '@ongrid/viewer/src/picture'
 import { TEXT_PX } from '@ongrid/viewer/src/picture/look'
-import { checkOnFloor, checkPlan, floorIssues, placeText } from '../command/check'
+import { checkOnFloor, checkPlan, floorIssues } from '../command/check'
 import type { AccessNote } from './accessNotes'
 import { inLanguage } from '../command/words'
 import type { LoadedPlan } from '../command/plan'
@@ -647,7 +646,7 @@ function issueLine(issue: { severity: string; entity: string; id: string; messag
  * A finding, by the rooms and openings it names, as a drawing problem is by its own: by their ids,
  * or (SHT-66) by the names `names` gives them, as a sheet prints them.
  */
-export function findingLine(finding: Parameters<typeof findingReadFor>[0] & { rooms: readonly string[]; openings: readonly string[]; message: string; said?: Said }, w: Words = ENGLISH, names?: PartNames): string {
+export function findingLine(finding: { rooms: readonly string[]; openings: readonly string[]; message: string; said?: Said }, w: Words = ENGLISH, names?: PartNames): string {
   const shown = (kind: 'room' | 'opening', list: readonly string[]): (ReturnType<typeof name> | string)[] =>
     names === undefined ? list.map(name) : list.map((id) => names(kind, id) ?? '').filter((one) => one !== '')
   const ids = (kind: 'room' | 'opening', given: readonly string[]): string[] => {
@@ -655,10 +654,7 @@ export function findingLine(finding: Parameters<typeof findingReadFor>[0] & { ro
     return list.length === 0 ? [] : [w.say(`sheet.finding.${kind}.${list.length === 1 ? 'one' : 'many'}`, { ids: joined(list, 'join.comma') })]
   }
   const named = [...ids('room', finding.rooms), ...ids('opening', finding.openings)]
-  // COD-2: a finding that used a figure says which kind of building the figure was read for.
-  const kinds = findingReadFor(finding)
-  const own = w.said(finding.message, finding.said)
-  const message = kinds.length === 0 ? own : `${own}. ${sayValue(w.language, readForSaid(kinds))}`
+  const message = w.said(finding.message, finding.said)
   return named.length === 0 ? w.say('sheet.finding', { message }) : w.say('sheet.finding.named', { named: named.join(w.say('join.comma')), message })
 }
 
@@ -689,8 +685,6 @@ function checkBodies(loaded: LoadedPlan, name: string, w: Words, date: Date): Bo
     paragraphs: [describeText(planFacts(loaded.plan), 'line', 'person', { language: w.language, options: {} }).trim()],
     figures, table: null, picture: null,
     notes: [
-      // COD-3: the place the figures were for, or that none was stated and no figure applied.
-      inLanguage(w.language, undefined, () => placeText(whole.report, 'sheet')),
       ...(whole.report.findings.length === 0 ? [w.say('sheet.findings.none', { why })] : []),
       // SHT-31: a taped length that differs is no finding, and is said here all the same.
       ...tapedNote(loaded, w),

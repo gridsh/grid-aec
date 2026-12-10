@@ -280,7 +280,7 @@ export function setSite(survey: Survey, request: SiteRequest): Patch {
   }
   if (request.country !== undefined) {
     site['country'] = request.country
-    said.push('Set where it will be built; grid_check applies the figures that hold there.')
+    said.push('Set where it will be built, kept as a plain fact: it switches no check.')
   }
   // CNT-50: the site's address and its own name, in the person's words.
   if (request.name !== undefined) {

@@ -9,8 +9,7 @@
 
 import type { PlanFix, TapedRow } from '@ongrid/floorplan/geometry'
 import type { Language } from '@ongrid/floorplan/messages'
-import type { LOOKUP_NOTICE, AppliedFigure, CheckCoverage, Rule } from '../checks/types'
-import type { PlaceUsed } from '../checks/place'
+import type { CheckCoverage, Rule } from '../checks/types'
 import type { FirmFigure, FirmUsed } from './firm'
 
 /** Raised when a field changes meaning or is taken away; adding a field or a code keeps it. */
@@ -23,7 +22,7 @@ export const RESULT_VERSION = 1 as const
  * - `left-out`: a part that cannot be drawn. It is skipped by every view, measure and export.
  * - `worth-a-look`: a part that is drawn, and is very likely a mistake; and first, a word in the
  *   file Grid does not read (MSG-4): an unknown field or room use, or an empty plan.
- * - `finding`: what a plan check found (a way out, a door, a room's size, an escape window).
+ * - `finding`: what a plan check found (a way out, a door, a stair out of line).
  * - `not-checked`: something a check could not look at in this plan, and why.
  * - `to-confirm` (WRT-6): a value the plan marks assumed, for the person to confirm. Last, so the
  *   numbers of the other lines do not move when an agent marks what it assumed.
@@ -91,11 +90,6 @@ export interface ResultLine {
   /** What to change. A suggestion: the plan is the author's. */
   readonly fix: string
   /**
-   * On a finding that compared the plan with a figure: the figures, each with its origin, its
-   * sources and how far it has been checked.
-   */
-  readonly figures?: readonly AppliedFigure[]
-  /**
    * MSG-7: each change to one part that would clear the line, as data, when there is one: the
    * opening, and its new width, offset, height or sill. `grid_check` gives each as the call that
    * makes it (`calls`). Several when more than one would do.
@@ -129,15 +123,13 @@ export interface ResultLine {
   readonly held?: readonly HeldNote[]
   /**
    * COD-8: on a `firm/` line, the firm's own figure it was set against, from the firm's file
-   * beside the plan. Never a code's: such a line carries no `figures`.
+   * beside the plan. Never a code's.
    */
   readonly firm?: FirmFigure
 }
 
 export interface GridResult {
   readonly resultVersion: typeof RESULT_VERSION
-  /** First in every record and every rendering of it, in the record's language. */
-  readonly label: string
   /** MSG-11: the language the record's words are in, when it is not English. */
   readonly language?: Language
   /** False when the plan was refused: then the lines are its refusals and nothing else ran. */
@@ -156,10 +148,6 @@ export interface GridResult {
    * from another comes right under it, whatever its kind.
    */
   readonly lines: readonly ResultLine[]
-  /** What the plan was checked against: `local-lookup` once a looked-up figure was applied. */
-  readonly basis: 'general-baseline' | 'local-lookup'
-  /** Only when a looked-up figure was applied. */
-  readonly lookupNotice?: typeof LOOKUP_NOTICE
   /** Every check that ran and looked at something. Empty when the plan was refused. */
   readonly checks: readonly Rule[]
   /**
@@ -167,18 +155,8 @@ export interface GridResult {
    * not. Empty when the plan was refused, or when the checks could not run.
    */
   readonly coverage: readonly CheckCoverage[]
-  /** Every figure a check applied. */
-  readonly figures: readonly AppliedFigure[]
   /** What these checks never look at, whatever the plan: the same lines every time. */
   readonly limits: readonly string[]
-  /**
-   * COD-3: the place the figure checks were for, from Grid's list (`country`, the two-letter
-   * code; `name`, Grid's name; `from`: `request`, `plan` or `assumed`). Null when no place is
-   * stated, and then no figure was applied; null too when the plan was refused.
-   */
-  readonly place: PlaceUsed | null
-  /** COD-3: only when the plan was read and states no place: how many lines the US figures would have given. */
-  readonly withoutPlace?: { readonly usLines: number }
   /**
    * HND-11 (lab WR-14): only on a plan that keeps taped lengths: each one, taped against drawn,
    * in the plan's order (`tapedLengths`). One that differs, or cannot be measured, is a line too.

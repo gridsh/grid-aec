@@ -1412,7 +1412,7 @@ function withNotHeld(text: string, notHeld: readonly string[]): string {
  * The comment lines the read-back and the command write above a text, in every language Grid
  * ships (`ownNotes`), each as a pattern of its wording with any figure or name in it.
  */
-const OWN_NOTE_KEYS = ['label', 'describe.rooms.notHeld', 'describe.rooms.patterns.one', 'describe.rooms.patterns.many', 'describe.rooms.plainIds'] as const satisfies readonly MessageKey[]
+const OWN_NOTE_KEYS = ['describe.rooms.notHeld', 'describe.rooms.patterns.one', 'describe.rooms.patterns.many', 'describe.rooms.plainIds'] as const satisfies readonly MessageKey[]
 const ownNotes = (): RegExp[] =>
   OWN_NOTE_KEYS.flatMap((key) =>
     FILE_LANGUAGES.flatMap((language) => {

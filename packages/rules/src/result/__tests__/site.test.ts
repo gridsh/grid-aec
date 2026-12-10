@@ -52,7 +52,7 @@ describe('the plot in the record (BRF-3, EL-16)', () => {
     for (const l of [...over.lines, ...inspectPlan(raw(2)).lines]) {
       expect(approvalWords([l.message, l.found, l.needed, l.fix].join(' ')), l.code).toEqual([])
     }
-    expect(over.label).toBe('General guidance, not your local rules')
+    expect(over).not.toHaveProperty('label')
   })
 
   it('says the site\'s things are the site\'s own, and leaves one it cannot read out alone', () => {

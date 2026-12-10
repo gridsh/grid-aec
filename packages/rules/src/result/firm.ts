@@ -1,10 +1,11 @@
 /**
- * COD-8: a firm's own standards, set against the plan and reported apart from the code figures.
+ * COD-8: a firm's own standards, set against the plan and reported under their own heading.
  *
  * A firm keeps its own figures ("corridors at least 1.5 m") in a plain file beside the plan
  * (`firm-standards.json`, read by the command and the tool server, `packages/cli/src/firm/`).
- * Each is the firm's, never a code's: it cites no document, has no status, and is not tied to a
- * place, so it is set against the plan wherever the file is, whatever place the plan states.
+ * Each is the firm's: it cites no document and has no status, and no country or place decides
+ * whether it is set against the plan (COD-9: Grid holds no figure of a code, so these are the
+ * only minimums a report sets against a drawing).
  *
  * The drawing is measured by the same measures as CNT-17's accessibility numbers (a corridor's
  * narrowest point from end to end, a doorway's clear width, the turning space), CNT-13's floor in
@@ -22,16 +23,18 @@ import type { Thing } from './types'
 /** The heading the firm's lines sit under, in every report: its English (MSG-11: `report.firm.title`). */
 export const FIRM_HEADING = say('en', 'report.firm.title')
 
-/** Said under the heading: whose figures they are, and that no place limits them. Its English (`report.firm.note`). */
+/** Said under the heading: whose figures they are. Its English (`report.firm.note`). */
 export const FIRM_NOTE = say('en', 'report.firm.note')
 
 /**
- * What a firm's standard can measure, each a least size: the code its lines carry, the unit, what
- * it is called in a line, which part it is about, and how the drawing is measured for it.
+ * What a firm's standard can measure, each a least size (or, for a door's step, a most): the code
+ * its lines carry, the bound, the unit, what it is called in a line, which part it is about, and
+ * how the drawing is measured for it.
  */
 export const FIRM_MEASURES = {
   corridor_width: {
     code: 'firm/corridor-width',
+    bound: 'least',
     unit: 'm',
     what: say('en', 'line.part.firm.what.corridor_width'),
     about: 'room',
@@ -39,6 +42,7 @@ export const FIRM_MEASURES = {
   },
   door_clear_width: {
     code: 'firm/door-clear-width',
+    bound: 'least',
     unit: 'm',
     what: say('en', 'line.part.firm.what.door_clear_width'),
     about: 'opening',
@@ -46,6 +50,7 @@ export const FIRM_MEASURES = {
   },
   turning_circle: {
     code: 'firm/turning-circle',
+    bound: 'least',
     unit: 'm',
     what: say('en', 'line.part.firm.what.turning_circle'),
     about: 'room',
@@ -53,6 +58,7 @@ export const FIRM_MEASURES = {
   },
   fixture_clearance: {
     code: 'firm/fixture-clearance',
+    bound: 'least',
     unit: 'm',
     what: say('en', 'line.part.firm.what.fixture_clearance'),
     about: 'item',
@@ -60,13 +66,55 @@ export const FIRM_MEASURES = {
   },
   room_area: {
     code: 'firm/room-area',
+    bound: 'least',
     unit: 'm²',
     what: say('en', 'line.part.firm.what.room_area'),
     about: 'room',
     measures: say('en', 'line.part.firm.measures.room_area')
   },
+  entrance_door_clear_width: {
+    code: 'firm/entrance-door-clear-width',
+    bound: 'least',
+    unit: 'm',
+    what: say('en', 'line.part.firm.what.entrance_door_clear_width'),
+    about: 'opening',
+    measures: say('en', 'line.part.firm.measures.entrance_door_clear_width')
+  },
+  exit_door_clear_width: {
+    code: 'firm/exit-door-clear-width',
+    bound: 'least',
+    unit: 'm',
+    what: say('en', 'line.part.firm.what.exit_door_clear_width'),
+    about: 'opening',
+    measures: say('en', 'line.part.firm.measures.exit_door_clear_width')
+  },
+  exit_door_height: {
+    code: 'firm/exit-door-height',
+    bound: 'least',
+    unit: 'm',
+    what: say('en', 'line.part.firm.what.exit_door_height'),
+    about: 'opening',
+    measures: say('en', 'line.part.firm.measures.exit_door_height')
+  },
+  door_step: {
+    code: 'firm/door-step',
+    bound: 'most',
+    unit: 'm',
+    what: say('en', 'line.part.firm.what.door_step'),
+    about: 'opening',
+    measures: say('en', 'line.part.firm.measures.door_step')
+  },
+  ceiling_height: {
+    code: 'firm/ceiling-height',
+    bound: 'least',
+    unit: 'm',
+    what: say('en', 'line.part.firm.what.ceiling_height'),
+    about: 'room',
+    measures: say('en', 'line.part.firm.measures.ceiling_height')
+  },
   room_width: {
     code: 'firm/room-width',
+    bound: 'least',
     unit: 'm',
     what: say('en', 'line.part.firm.what.room_width'),
     about: 'room',
@@ -82,7 +130,7 @@ export const FIRM_ROOM_MEASURES: readonly FirmMeasure[] = FIRM_MEASURE_NAMES.fil
 /** One of the firm's standards, as read from its file. */
 export interface FirmStandard {
   readonly measure: FirmMeasure
-  /** The least size, in the measure's unit (metres or square metres): a length written in millimetres is in metres here. */
+  /** The least size (the most, for a measure bound `most`), in the measure's unit (metres or square metres): a length written in millimetres is in metres here. */
   readonly value: number
   /** The unit the file wrote it in. */
   readonly written: 'm' | 'mm' | 'm²'
@@ -161,12 +209,13 @@ export interface FirmUsed {
   }[]
 }
 
-/** True when what was measured is short of the firm's figure, the measure's precision read in the plan's favour. */
+/** True when what was measured is short of the firm's figure (over it, for a most), the measure's precision read in the plan's favour. */
 export function firmShort(measured: FirmMeasured, standard: FirmStandard): boolean {
-  if (measured.measured === null) return true
-  const unit = FIRM_MEASURES[standard.measure].unit
+  const { unit, bound } = FIRM_MEASURES[standard.measure]
+  // A step has no measure when the opening states none: it is not over the firm's most.
+  if (measured.measured === null) return bound === 'least'
   const equal = unit === 'm²' ? tolerance('areaEqual') : tolerance('lengthEqual')
-  return measured.measured + measured.precision + equal < standard.value
+  return bound === 'most' ? measured.measured - measured.precision - equal > standard.value : measured.measured + measured.precision + equal < standard.value
 }
 
 /** The record's `firm`, from what the caller measured. */

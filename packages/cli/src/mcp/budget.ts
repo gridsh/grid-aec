@@ -7,8 +7,7 @@
  * pictures travel as images and are not counted. One that fits is left as it is, to the byte. One
  * that does not is shortened here, once, for every tool: runs of like lines (one per floor, one per
  * room) keep their first two; then the text keeps its head and its last lines; then the longest
- * lists of the data keep their first items, each named in `left_out`. Its first line after the
- * label says so, and how to get the rest: `page` for the text's pieces, `whole` for all of it.
+ * lists of the data keep their first items, each named in `left_out`. Its first line says so, and how to get the rest: `page` for the text's pieces, `whole` for all of it.
  */
 import { DEFAULT_LANGUAGE, FILE_LANGUAGES, say, type Language } from '@ongrid/floorplan/messages'
 import type { ArgSpec, GridTool } from './toolkit'
@@ -42,7 +41,7 @@ export const PAGE_ARG_NAME = 'page'
 
 export const WHOLE_ARG: ArgSpec = {
   type: 'boolean',
-  description: `true for the answer whole, however large. Otherwise an answer is kept to about ${ANSWER_BUDGET_BYTES / 1000} KB, its text and its data together: one that is larger is shortened, and its first line after the label says what was left out. Shortened when needed when left out.`,
+  description: `true for the answer whole, however large. Otherwise an answer is kept to about ${ANSWER_BUDGET_BYTES / 1000} KB, its text and its data together: one that is larger is shortened, and its first line says what was left out. Shortened when needed when left out.`,
   examples: [true],
 }
 
@@ -245,15 +244,6 @@ function at(data: unknown, keys: readonly Key[]): unknown {
   return keys.reduce<unknown>((value, key) => (value as Record<Key, unknown>)[key], data)
 }
 
-/** The label line on top, when the text has one, and the rest. */
-function splitLabel(text: string): { label: string | null; body: string[] } {
-  const lines = text.split('\n')
-  const first = lines[0] ?? ''
-  // A first line that holds it (a comment in rooms text, a CSV cell) is the label line too.
-  const isLabel = FILE_LANGUAGES.some((language) => first.includes(say(language, 'label')))
-  return isLabel ? { label: first, body: lines.slice(1) } : { label: null, body: lines }
-}
-
 /** A `page` that is no whole number is refused before the tool runs. */
 export function checkPage(args: Readonly<Record<string, unknown>>): number | undefined {
   const page = args[PAGE_ARG_NAME]
@@ -274,9 +264,9 @@ export function withinBudget(tool: Pick<GridTool, 'hint' | 'args' | 'ui'>, args:
   const wholeBytes = bytes(text) + jsonBytes(data)
   const language = languageOf(args)
   if (wholeBytes <= ANSWER_BUDGET_BYTES && page === undefined) return { text, data }
-  const { label, body } = splitLabel(text)
+  const body = text.split('\n')
   // A tool whose data repeats its text (grid_describe) gets the shortened text there too, so it counts twice.
-  const repeats = data['text'] === text ? 'whole' : data['text'] === body.join('\n') ? 'body' : null
+  const repeats = data['text'] === text ? 'whole' : null
   const times = repeats === null ? 1 : 2
   const rest = repeats === null ? data : { ...data, text: '' }
   const room = ANSWER_BUDGET_BYTES - 2 * NOTE_BYTES
@@ -293,7 +283,7 @@ export function withinBudget(tool: Pick<GridTool, 'hint' | 'args' | 'ui'>, args:
   if (wholeBytes <= ANSWER_BUDGET_BYTES) return { text, data }
 
   // Text whose lines may be comments (rooms text) gets Grid's lines as comments, so it still reads.
-  const mark = (label ?? body[0] ?? '').startsWith('#') ? '# ' : ''
+  const mark = (body[0] ?? '').startsWith('#') ? '# ' : ''
   let shown: string[]
   let kept: Record<string, unknown>
   let cuts: (Cut & { from?: number })[]
@@ -342,7 +332,7 @@ export function withinBudget(tool: Pick<GridTool, 'hint' | 'args' | 'ui'>, args:
     lists: cuts.map((cut) => ({ path: pathOf(cut.keys), ...(cut.from !== undefined ? { from: cut.from } : {}), shown: cut.shown, of: cut.of })),
   }
   const lines = [`${mark}${note}`, ...(shownText === '' ? [] : [shownText])]
-  const finalText = [...(label === null ? [] : [label]), ...lines].join('\n')
-  const repeated = repeats === 'whole' ? { text: finalText } : repeats === 'body' ? { text: lines.join('\n') } : {}
+  const finalText = lines.join('\n')
+  const repeated = repeats === 'whole' ? { text: finalText } : {}
   return { text: finalText, data: { ...kept, ...repeated, left_out: leftOut } }
 }

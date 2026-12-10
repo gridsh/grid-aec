@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan, Opening } from '../../types/floorplan'
-import { GENERAL_GUIDANCE_LABEL, RULES, type RuleFinding, type RulesReport } from '../../geometry'
+import { RULES, type RuleFinding, type RulesReport } from '../../geometry'
 import { planNotes, type NoteText } from '../notes'
 
 const plain = (text: readonly NoteText[]): string => text.map((t) => t.text).join('')
@@ -39,7 +39,7 @@ function finding(code: RuleFinding['code'], rooms: string[], extra: Partial<Rule
 }
 
 function report(findings: RuleFinding[], notChecked: RulesReport['notChecked'] = []): RulesReport {
-  return { schemaVersion: 1, basis: 'general-baseline', label: GENERAL_GUIDANCE_LABEL, rules: RULES, findings, notChecked, limits: [] }
+  return { schemaVersion: 1, rules: RULES, findings, notChecked, limits: [] }
 }
 
 const one = (p: FloorPlan, f: RuleFinding) => planNotes(p, report([f])).notes[0]!
@@ -153,7 +153,7 @@ describe('planNotes', () => {
     )
     expect(view.notes.map((n) => plain(n.title))).toEqual(['Storage has no door or opening to another space', 'Ground floor has no door to the outside'])
     expect(view.notChecked).toEqual(['The way out of First floor was not checked: the plan has no stairs.'])
-    expect(view.label).toBe('General guidance, not your local rules.')
+    expect(view).not.toHaveProperty('label')
   })
 
   it('has no notes when the check found nothing', () => {

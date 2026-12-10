@@ -14,7 +14,6 @@
 import { historySay } from '../versions/words'
 import { readPlainId } from '@ongrid/floorplan/types/floorplan'
 import { resolveFloor } from '@ongrid/floorplan/geometry'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import type { Project } from '../fs/projectFiles'
 import { DIFF_SHOWS, diffData, diffPictureTold, diffSince, diffText, type DiffShow } from '../versions/diff'
 import { DEFAULT_MARKER, MARKERS_MAX, listMarkers, markerListText, removeMarker, setMarker, type MarkerWords } from '../versions/markers'
@@ -112,7 +111,7 @@ export async function runDiff(project: Project, planFile: string, request: DiffR
   const data = diffData(run, show, asked)
   let png: Uint8Array | null = null
   let floor: string | null = null
-  const lines = [GENERAL_GUIDANCE_LABEL, diffText(run, show, asked)]
+  const lines = [diffText(run, show, asked)]
   if (request.picture !== undefined) {
     if (run.comparison.sameBuilding) lines.push('No picture: nothing changed.')
     else {
@@ -126,7 +125,7 @@ export async function runDiff(project: Project, planFile: string, request: DiffR
   }
   // CMD-147: its figures written as grid_diff's data writes them (CMD-22), with the plan's revision.
   const revision = readRevision(project, planFile)?.revision
-  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify(roundedData({ label: GENERAL_GUIDANCE_LABEL, ...data, ...(revision === undefined ? {} : { [REVISION_DATA_NAME]: revision }) }), null, 2)}\n`, png, floor }
+  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify(roundedData({ ...data, ...(revision === undefined ? {} : { [REVISION_DATA_NAME]: revision }) }), null, 2)}\n`, png, floor }
 }
 
 /**
@@ -144,7 +143,7 @@ async function runAgainst(project: Project, planFile: string, request: DiffReque
   const plan = loadPlan(project, planFile).plan
   const asked = floorOption(plan, request.floor)
   const done = compareAgainst(project, planFile, { against: request.against!, ...(within === undefined ? {} : { within }), ...(asked === undefined ? {} : { floor: asked }), ...(request.layers === undefined ? {} : { layers: request.layers }), ...(request.units === undefined ? {} : { units: request.units }) }, plan)
-  const lines = [GENERAL_GUIDANCE_LABEL, ...done.lines]
+  const lines = [...done.lines]
   let png: Uint8Array | null = null
   let floor: string | null = null
   if (request.picture !== undefined) {
@@ -154,7 +153,7 @@ async function runAgainst(project: Project, planFile: string, request: DiffReque
       floor = view.floor
     }
   }
-  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify({ label: GENERAL_GUIDANCE_LABEL, ...againstData(done) }, null, 2)}\n`, png, floor }
+  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify(againstData(done), null, 2)}\n`, png, floor }
 }
 
 /**
@@ -201,11 +200,11 @@ export async function runDiffDriver(args: readonly string[], out: (text: string)
 
 /** `grid mark [<name>]`: sets, or with `--remove` takes off, a start marker. */
 export function runMark(project: Project, planFile: string, name: string | undefined, remove: boolean, words: MarkerWords = {}, list = false): string {
-  if (list) return `${GENERAL_GUIDANCE_LABEL}\n${markerListText(listMarkers(project, planFile))}\n`
+  if (list) return `${markerListText(listMarkers(project, planFile))}\n`
   const marker = name ?? DEFAULT_MARKER
   if (remove) {
     const done = removeMarker(project, planFile, marker)
-    return `${GENERAL_GUIDANCE_LABEL}\nTook marker ${JSON.stringify(marker)} off. Markers kept in ${done.file}: ${done.names.join(', ') || 'none'}.\n`
+    return `Took marker ${JSON.stringify(marker)} off. Markers kept in ${done.file}: ${done.names.join(', ') || 'none'}.\n`
   }
   const loaded = loadPlan(project, planFile)
   // CMD-57: the brief beside the plan is kept with the marker.
@@ -213,5 +212,5 @@ export function runMark(project: Project, planFile: string, name: string | undef
   const done = setMarker(project, planFile, marker, loaded.text ?? JSON.stringify(loaded.plan), undefined, { ...words, brief })
   const briefLine = `${historySay(typeof brief === 'string' ? 'tool.brief.markKept' : brief === null ? 'tool.brief.markNone' : 'tool.brief.markUnread', { name: marker })}\n`
   const rolled = done.rolled === null ? '' : `${historySay('tool.history.markerRolled', { name: { name: done.rolled.name }, max: MARKERS_MAX })}\n`
-  return `${GENERAL_GUIDANCE_LABEL}\n${done.replaced ? 'Set marker' : 'Marked'} ${JSON.stringify(marker)}: the plan as it is now, kept in ${done.file}. Markers: ${done.names.join(', ')} (at most ${MARKERS_MAX}). After the edit, grid diff --since ${marker} says what changed.\n${briefLine}${rolled}`
+  return `${done.replaced ? 'Set marker' : 'Marked'} ${JSON.stringify(marker)}: the plan as it is now, kept in ${done.file}. Markers: ${done.names.join(', ')} (at most ${MARKERS_MAX}). After the edit, grid diff --since ${marker} says what changed.\n${briefLine}${rolled}`
 }

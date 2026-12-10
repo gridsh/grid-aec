@@ -20,7 +20,6 @@ export const STATUS = 'draft translation, not reviewed'
 
 const translated: Partial<Record<keyof typeof en, string>> = {
   // --- The label, and the words lists are joined with ---------------------------------------
-  label: 'Orientation générale, pas vos règles locales',
   'join.and': ' et ',
   'join.or': ' ou ',
   'join.comma': ', ',
@@ -173,10 +172,8 @@ const translated: Partial<Record<keyof typeof en, string>> = {
   'sheet.access.figure.corridor_width': 'Largeur de couloir',
   'sheet.access.figure.turning_circle': 'Cercle de giration',
   'sheet.access.figure.step': 'Marche à une porte, au plus',
-  'sheet.access.figure.yours': 'votre valeur, pas celle d’une réglementation',
+  'sheet.access.figure.yours': 'votre valeur',
   'sheet.access.figure.quote': 'votre valeur, telle que vous l’avez dite : « {quote} »',
-  'sheet.access.code.none': 'Aucune valeur d’une norme n’est utilisée : aucune de celles disponibles pour ces mesures n’a été confirmée par une personne nommée d’après sa source.',
-  'sheet.access.code': 'Valeurs d’une norme, chacune confirmée par une personne nommée : {figures}.',
   'sheet.access.rule': 'Mesuré sur le plan entre les nus des murs, hors équipements et poteaux qu’il contient. Le passage libre d’une porte est son ouverture moins une marge pour un vantail ouvert ; un couloir est mesuré sur une grille de points, à quelques centimètres près.',
   'sheet.access.figure.doors': 'portes et ouvertures mesurées',
   'sheet.access.figure.short': 'chiffres en deçà de vos valeurs',
@@ -191,8 +188,6 @@ const translated: Partial<Record<keyof typeof en, string>> = {
   'sheet.access.atLeast': 'au moins votre {figure}',
   'sheet.access.over': 'plus haut que votre {figure}',
   'sheet.access.noHigher': 'pas plus haut que votre {figure}',
-  'sheet.access.codeUnder': 'sous la valeur {figure} de {source}',
-  'sheet.access.codeAtLeast': 'au moins la valeur {figure} de {source}',
   'sheet.access.doors.none': 'Aucune porte ni ouverture de ce niveau n’est mesurée.',
   'sheet.access.rooms': 'Couloirs et espaces de giration',
   'sheet.access.rooms.heading': 'Pièces / {unit}',

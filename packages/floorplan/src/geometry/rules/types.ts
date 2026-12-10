@@ -7,34 +7,18 @@
  * nothing.
  */
 
-import { en } from '../../messages/en'
 import type { Said } from '../../messages/say'
 
 export const RULES_REPORT_SCHEMA_VERSION = 1 as const
 
-/** The label every report carries. */
-export const GENERAL_GUIDANCE_LABEL = en.label
-
-/** One place a rule's figure was read: the document, its edition and the clause number. */
-export interface RuleCitation {
-  readonly document: string
-  readonly edition: string
-  readonly clause: string
-}
-
 /**
- * Where a rule comes from.
- *
- * A `plan-sanity` rule follows from the drawing alone: it cites no document, and none
- * should be read into it. A `building-code` rule applies figures, and names where each
- * was read.
+ * Where a rule comes from (COD-9): a `plan-sanity` rule follows from the drawing alone. Grid
+ * applies no figure from a code, so none cites a source.
  */
 export interface RuleSource {
-  readonly kind: 'plan-sanity' | 'building-code'
+  readonly kind: 'plan-sanity'
   /** One line a report can show as it is. */
   readonly label: string
-  /** Only on a `building-code` rule. */
-  readonly citations?: readonly RuleCitation[]
 }
 
 export interface Rule {
@@ -294,9 +278,6 @@ export interface HeldFinding<Finding = RuleFinding> {
 
 export interface RulesReport {
   readonly schemaVersion: typeof RULES_REPORT_SCHEMA_VERSION
-  /** What the plan was checked against. */
-  readonly basis: 'general-baseline'
-  readonly label: typeof GENERAL_GUIDANCE_LABEL
   /** Every rule that was applied. */
   readonly rules: readonly Rule[]
   /** Ordered by floor level, then code, then the rooms they name. */

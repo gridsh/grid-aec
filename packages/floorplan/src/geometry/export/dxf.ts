@@ -70,7 +70,6 @@ import { BAY_KIND_SYMBOLS, slopeText } from '../parking'
 import type { PlanSite } from '../plot'
 import { cutOutline, piecesAsRings, ringOf } from '../polygons'
 import { areaText, metresText } from '../rounding'
-import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
 import { approximationLines, kindLabel, leftOutByKind, leftOutSummary, NO_APPROXIMATIONS, partNames, type Approximations, type LeftOutPart } from './leftOut'
 import type { PlanCurve } from '../floorplan'
 import type { FloorPlan, SiteThingKind } from '../../types/floorplan'
@@ -1020,7 +1019,7 @@ function writeDimension(space: Space, layer: string, placed: PlacedDimension, bl
   out.point(dim.to, 14)
 }
 
-// ── Notes, facts and the label ───────────────────────────────────────────────────────────────
+// ── Notes, facts and the floor's title ──────────────────────────────────────────────────────────
 
 /**
  * The lines of the note, each within the cap: a kind's names run on over as many lines as they
@@ -1782,16 +1781,10 @@ function writeModel(space: Space, drawing: PlanDrawing, parts: ModelParts): Boun
     points.push(line.at)
   }
 
-  // MSG-3: the label, centred above the frame, where whoever opens the file reads it first. It is
-  // written last, so it is drawn over everything else.
+  // VEW-72: in a file of several floors, the floor's title over its frame, saying where it was moved.
   const { min: low, max: high } = parts.frame
-  const labelAt = { x: (low.x + high.x) / 2, y: high.y + size.label * 2 }
-  space.keyed(['label'], () => space.text(space.layer('label'), labelAt, GENERAL_GUIDANCE_LABEL, size.label))
-  points.push({ x: labelAt.x, y: labelAt.y + size.label })
-
-  // VEW-72: in a file of several floors, the floor's title over its label, saying where it was moved.
   if (parts.title !== null && writablePoints([low])) {
-    const titleAt = { x: low.x, y: high.y + size.label * 2 + size.title * 2 }
+    const titleAt = { x: low.x, y: high.y + size.label * 2 }
     const { title } = parts
     space.keyed(['title'], () => space.text(space.layer('label'), titleAt, title, size.title, { centred: false }))
     points.push({ x: titleAt.x, y: titleAt.y + size.title })
@@ -1891,7 +1884,6 @@ function writePaper(space: Space, extent: Bounds, heading: string, shown: DxfShe
   space.polyline(layer, [{ x: border, y: border }, { x: width - border, y: border }, { x: width - border, y: height - border }, { x: border, y: height - border }], true)
   space.polyline(layer, [{ x: border, y: border + strip }, { x: width - border, y: border + strip }], false)
   space.text(layer, { x: border + PAPER_MM.title, y: border + strip / 2 - PAPER_MM.title / 2 }, heading, PAPER_MM.title, { centred: false })
-  space.text(layer, { x: width / 2, y: border + strip / 2 - PAPER_MM.text / 2 }, GENERAL_GUIDANCE_LABEL, PAPER_MM.text)
   // VEW-72: a plan that does not fit says so on its sheet, and the scale it fits at.
   if (!shown.fits) {
     const smallest = DXF_SHEET_SCALES[DXF_SHEET_SCALES.length - 1]!
@@ -2300,7 +2292,7 @@ function thingPoints(thing: DxfDrawingThing, size: DxfPaperSizes): Vec2[] {
 
 /**
  * SHT-29: a section or an elevation as a DXF document of the plan's kind: its header, tables,
- * the dimensions' blocks, model space with the drawing, its title, the label above it and its
+ * the dimensions' blocks, model space with the drawing, its title above it and its
  * notes under it, and an A3 layout at the scale stated, else the largest standard scale it fits
  * at (`dxfSheets`' rule). Pure and total, as `toDxf` is.
  */
@@ -2391,16 +2383,13 @@ export function toDxfDrawing(drawing: DxfDrawing, options: Pick<DxfOptions, 'pro
   }
   const sound = points.filter((p) => writablePoints([p]))
   const box = computeBounds(sound.length === 0 ? [{ x: 0, y: 0 }] : sound)
-  // The notes under the drawing, the label centred above it and the title over the label, as a plan's floor is titled.
+  // The notes under the drawing and the title over it, as a plan's floor is titled.
   for (const [n, line] of notes.entries()) {
     const at = { x: box.min.x, y: box.min.y - size.text * 2 * (n + 1) }
     space.keyed(['notes', String(n)], () => space.text(space.layer('notes'), at, line, size.text, { centred: false }))
     points.push(at)
   }
-  const labelAt = { x: (box.min.x + box.max.x) / 2, y: box.max.y + size.label * 2 }
-  space.keyed(['label'], () => space.text(space.layer('label'), labelAt, GENERAL_GUIDANCE_LABEL, size.label))
-  points.push({ x: labelAt.x, y: labelAt.y + size.label })
-  const titleAt = { x: box.min.x, y: box.max.y + size.label * 2 + size.title * 2 }
+  const titleAt = { x: box.min.x, y: box.max.y + size.label * 2 }
   space.keyed(['title'], () => space.text(space.layer('side-text'), titleAt, drawing.title, size.title, { centred: false }))
   points.push({ x: titleAt.x, y: titleAt.y + size.title })
   const extentModel = computeBounds(points.filter((p) => writablePoints([p])))

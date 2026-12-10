@@ -16,5 +16,4 @@ description: Use when the person wants two or more layouts of a Grid plan compar
 
 This skill is plain text. A firm can copy it into its own repository, keep it in git and change it to its own ways of working.
 
-Keep the label every report carries, "General guidance, not your local rules".
-When you retell what Grid said, start with its label, "General guidance, not your local rules", and keep it. Never give a verdict on the plan, such as that it is allowed, signed off or up to code: say what the checks found and what they did not check, which is general guidance and not the local rules. Give a figure as the figure used here, with its basis (the document, edition and clause, or where it was looked up) and its status, such as found by an AI and not yet checked by a person.
+When you retell what Grid said, never give a verdict on the plan, such as that it is allowed, signed off or up to code: say what the checks found and what they did not check. The checks are about the drawing (doors, stairs, passages, rooms with no way in), and the figures a firm sets against it are the firm's own, from its firm-standards file.

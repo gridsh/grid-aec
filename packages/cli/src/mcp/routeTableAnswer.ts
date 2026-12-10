@@ -26,7 +26,7 @@ export const ROUTE_TABLE_ARG_SPECS: ArgSpecs = {
   to_use: { type: 'string', use: true, description: 'For route, a table of routes: every room of this use is a target, such as stair or kitchen; with nearest, each start\'s nearest one.', examples: ['stair', 'kitchen'] },
   nearest: { type: 'boolean', description: 'For a table of routes: keep each start\'s nearest target only, by walked length. To "outside" it is always the nearest way out. false when left out.', examples: [true] },
   at_most: { type: 'number', length: true, description: 'For a table of routes: the person\'s own longest walk, such as 25: each route is said within or over it, as their figure. No rule is applied.', examples: [25, 45], minimum: 0.05, maximum: 100_000 },
-  format: { type: 'string', enum: ['text', 'csv'], description: 'For a table of routes: text, the routes in words (the default), or csv, one row per route (from, to, length, narrowest and its width, via, floors, your figure), its header on line 1 and the label last.', examples: ['csv'] },
+  format: { type: 'string', enum: ['text', 'csv'], description: 'For a table of routes: text, the routes in words (the default), or csv, one row per route (from, to, length, narrowest and its width, via, floors, your figure), its header on line 1.', examples: ['csv'] },
   picture: { type: 'boolean', description: 'For a table of routes: true also returns the floor (floor, else the first start\'s) drawn with each route on it as an arrow from where it starts, its length at its middle.', examples: [true] },
 }
 

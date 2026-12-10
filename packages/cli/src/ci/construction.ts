@@ -39,7 +39,7 @@ export async function constructionOf(project: Project, file: string, read: Loade
     const { printedPage } = await import('../sheet/set/printed')
     const { set, loaded, name } = await readConstructionSet(project, file, null, undefined, undefined, { read })
     const ink = await sheetInk()
-    // The label in every language Grid has words for, for the check of software traces.
+    // Every language Grid has words for, for the check of software traces.
     for (const language of FILE_LANGUAGES) await loadLanguage(language)
     const given = [
       name,

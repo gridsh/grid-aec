@@ -18,9 +18,9 @@ The note on each module, what it holds and which test holds it, is in
 - `packages/floorplan`: the plan schema, geometry, validation, the rooms-text compiler
   (`src/rooms/`), Grid's own words (`src/messages/`) and the exporters. It stays pure: no React,
   no Three.js, no DOM and no network.
-- `packages/rules`: the checks that apply a figure from a building code, the figures, and the
-  front door `inspectPlan` (`src/result/`), whose codes are listed in `src/result/catalogue.ts`.
-  Read its `README.md` before adding or changing a rule.
+- `packages/rules`: the checks on the drawing (`src/checks/`), the firm's own figures set against
+  it, and the front door `inspectPlan` (`src/result/`), whose codes are listed in
+  `src/result/catalogue.ts`. Read its `README.md` before adding or changing a check.
 - `packages/viewer`: the 2D and 3D views. It draws what the core gives it and never computes
   geometry of its own.
 - `packages/cli`: the `grid` command (`grid-aec` runs the same file, `src/command/`), the tool
@@ -104,24 +104,24 @@ Run the type check, the tests and the scoreboard before calling a change done.
 
 ## Rules and standards
 
-The checks in `packages/floorplan` are checks on the drawing and cite no document. The checks in
-`packages/rules` apply figures from building codes. Keep what is stored here to facts and our
-own words.
+Grid is country-agnostic. Its checks are about the drawing: a door that opens into a wall, a room
+with no way in, a stair that does not reach the floor above. They store no figure from a building
+code, a standard or a regulation, and no country, place or kind of building turns a check on or
+off. Keep what is stored here to facts and our own words.
 
-- A check may state a figure and say where it comes from: the document, its edition and the
-  clause number.
+- The minimums a check sets against a plan are the person's own. They live in two plain files
+  beside the plan: `firm-standards.json` (a firm's least sizes, `docs/firm-standards.md`) and the
+  brief (`docs/brief.md`). Grid carries no code figure, no clause, no edition and no "status of a
+  figure": a person who wants a figure from a document puts the number in their own file, with a
+  note of where it came from in their own words.
+- `site.country` is a plain fact the plan keeps. It guides the units, the default words and the
+  currency (MSG-44), and switches no check. No option, argument or tool takes a country to change
+  what is checked.
 - Never copy text from a standard, a code or a regulation into this repository. No sentences,
-  tables, definitions or images of them. Describe a rule in your own words.
-- Only cite a source you were allowed to read.
-- Every figure records its document, edition, clause, where it applies, the day it was read
-  and a status. A figure an AI found is `ai-found` until a named person has checked it
-  against the document. An AI is never recorded as the one who verified a figure.
-- A rule that holds only for some buildings or places runs only there, and says so.
+  tables, definitions or images of them. Describe a check in your own words.
 - Do not add collections of rules gathered from a publisher's website.
-- Every report keeps the label "General guidance, not your local rules". No message says a
-  plan complies or is approved.
-- A short quote that a rules lookup collects, with its address, is saved in the user's own
-  project. It never belongs in this repository.
+- No answer, sheet, drawing or export carries a fixed label. No message says a plan complies or
+  is approved: a check that finds nothing only means these checks found nothing.
 - Do not copy code from another project unless its licence allows it. When you do, say where
   it came from and under which licence. Copied code keeps its own licence and copyright
   notice: leave its header in place, and add the notice to `NOTICE` when its licence asks

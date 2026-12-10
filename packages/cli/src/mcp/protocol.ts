@@ -23,7 +23,7 @@ import {
   BRIEF_FIRST,
   FIRST_QUESTIONS,
   GUIDE_AND_SCHEMA,
-  LABEL_AND_RETELLING,
+  NO_VERDICT,
   LIBRARY_FIRST,
   ROOM_NAMES_TRAVEL,
   ROOMS_FIRST,
@@ -77,7 +77,7 @@ export const VERSIONS_SPOKEN = `Grid's tool server speaks MCP ${listOf(PER_REQUE
  * CMD-7 (T-app-integrator-4, T-estate-agent-listings-3): sent on `initialize` as well as on
  * `server/discover`, so the hosts of both eras show it.
  * MSG-32: a host may show only the opening (`INSTRUCTIONS_SHOWN`), so what Grid makes, the brief,
- * the label and retelling rule, room names and the guide come first; the rest is in the guide
+ * the retelling rule, room names and the guide come first; the rest is in the guide
  * and in `grid_write_rooms`'s own description.
  */
 export const INSTRUCTIONS = [
@@ -85,7 +85,7 @@ export const INSTRUCTIONS = [
   GUIDE_AND_SCHEMA,
   TOOLS_WORK_ON_PLANS,
   BRIEF_FIRST,
-  LABEL_AND_RETELLING,
+  NO_VERDICT,
   ROOM_NAMES_TRAVEL,
   BASELINE_FIRST,
   ROOMS_FIRST,

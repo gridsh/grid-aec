@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan, Item, Opening } from '@ongrid/floorplan/geometry'
-import { approvalWords, GENERAL_GUIDANCE_LABEL, inspectPlan } from '../..'
+import { approvalWords, inspectPlan } from '../..'
 
 function kitchen(items: Item[], openings: Opening[]): FloorPlan {
   const corners: [number, number][] = [[0, 0], [4, 0], [4, 3], [0, 3]]
@@ -54,9 +54,9 @@ describe('a fixture in front of a doorway or a window', () => {
     expect(codes.filter((c) => /door-hits-item|blocks-/.test(c))).toEqual([])
   })
 
-  it('keeps the label, and no line reads as a pass', () => {
+  it('keeps no label, and no line reads as a pass', () => {
     const result = inspectPlan(kitchen([table, run, wc], [door, window_]))
-    expect(result.label).toBe(GENERAL_GUIDANCE_LABEL)
+    expect(result).not.toHaveProperty('label')
     for (const line of result.lines) expect(approvalWords([line.message, line.found, line.needed, line.fix].join(' | ')), line.code).toEqual([])
   })
 })

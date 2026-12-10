@@ -40,32 +40,6 @@ describe('openings below the ground in the result record (LVL-4)', () => {
     expect(coverage.lookedAtCount).toBe(6)
     expect(coverage.findings).toBe(3)
     expect(report.rules.map((r) => r.id)).toContain('openings-above-ground')
-    expect(report.label).toBe('General guidance, not your local rules')
-  })
-})
-
-describe('the floor at grade (LVL-4)', () => {
-  /** The flat's bedroom with its use stated and one window too small to escape through, on a floor at level 1, in the US. */
-  const upstairs = (ground?: number): FloorPlan => {
-    const plan = flat()
-    return {
-      ...plan,
-      floors: [{ id: 'ground', name: 'Ground floor', level: 1, elevation: 0 }],
-      rooms: plan.rooms.map((r) => (r.id === 'bedroom' ? { ...r, use: 'bedroom' as const } : r)),
-      openings: [...plan.openings, { id: 'w_bed', wall: 'n2', type: 'window' as const, offset: 1, width: 0.6, sill: 0.6, height: 0.7 }],
-      // COD-3: the plan states the US, so the escape figures apply.
-      site: { country: 'US', ...(ground === undefined ? {} : { ground }) }
-    }
-  }
-  const figure = (plan: FloorPlan): string[] =>
-    checkLocalRules(plan).findings.filter((f) => f.rooms.includes('bedroom') && f.figures !== undefined).flatMap((f) => f.figures!.map((x) => x.key))
-
-  it('is the floor at level 0 when no ground is stated, as before', () => {
-    expect(figure(upstairs())).toContain('escapeOpeningMinArea')
-    expect(figure(upstairs())).not.toContain('escapeOpeningMinAreaGrade')
-  })
-
-  it('is the floor nearest the stated ground, whatever its level', () => {
-    expect(figure(upstairs(0))).toContain('escapeOpeningMinAreaGrade')
+    expect(report).not.toHaveProperty('label')
   })
 })

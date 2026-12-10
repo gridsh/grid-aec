@@ -7,7 +7,6 @@
  * Every answer is short text in Grid's own words, with the same facts as data under the tool's
  * output schema. Names and ids that come from the plan file are quoted.
  */
-import { firmPlaceLine } from '../firm/pointer'
 import { FACADE_SIDES, MEASURES, headroomMeasure, SITE_THING_WORDS, porchWalls, shadowPlan, openingGlazed, floorsWithNoStair, servingRooms, planFlats, planFloors, planHasFinishes, planHasTypes, cameraInsideWall, compassPoint, drawingBearing, findView, floorOf, idsInPhase, phaseCounts, planHasPhases, itemFootprint, itemKindWord, kindWords, limit, oneInText, planOrientation, pointInPolygon, planStoreys, buildingHeights, groundLevel, levelText, facadeGroundLine, facadeLeftOut, type HeightFrom, metresText, slopeText, soundBays, tolerance, traceFloor, viewSetting, wrapDegrees, type Bounds, type CameraRecord, type FacadeSide, type FloorPlan, type HeadroomBand, type PlanFix, type PlanState, type PlanSun } from '@ongrid/floorplan/geometry'
 import { CAMERA_FITS, CameraRefused, framedCamera, lensProblem, settingOfCamera, type CameraAsk, type CameraFit } from '../draw/cameraAsk'
 import { PATH_MAX, PathRefused, quoted } from '../fs/projectFiles'
@@ -18,8 +17,8 @@ import { PAPER_NAMES } from '../sheet/drawingPapers'
 import { MINIMAP_LOOK_NAMES, isMinimapLook } from '@ongrid/viewer/src/picture/minimap'
 import type { PixelTransform } from '../draw/pictureTransform'
 import { version } from '../../package.json'
-import { GENERAL_GUIDANCE_LABEL, confirmedFigure, figureUsedSaid, holdsOnFloor, inspectPlan, isFirmLine, type ResultLine } from '@ongrid/rules'
-import { causeText, checkPlan, checkTitle, countsText, coverageSummary, firmHeadingText, firmNoNoteText, firmSectionTitle, firmStandardsText, kindWord, limitsText, nothingCheckedText, partsText, placeText, type PlaceWords, problemsText, readForText, restText, ruleText, seenBeforeText, seenByText, seenCount, thingText, usedFigures, withSeen, type CheckResult } from '../command/check'
+import { holdsOnFloor, inspectPlan, isFirmLine, type ResultLine } from '@ongrid/rules'
+import { causeText, checkPlan, checkTitle, countsText, coverageSummary, firmHeadingText, firmNoNoteText, firmSectionTitle, firmStandardsText, kindWord, limitsText, nothingCheckedText, partsText, problemsText, restText, ruleText, seenBeforeText, seenByText, seenCount, thingText, withSeen, type CheckResult } from '../command/check'
 import { keptFor } from '@ongrid/floorplan/geometry/kept'
 import { askedLanguage, languageFor, spokenPlan } from '../command/language'
 import { inLanguage, t, tv } from '../command/words'
@@ -46,7 +45,6 @@ import { CUTS_ARG, cutsOf } from './sectionSetArg'
 import { withAccessMarks } from '../quantities/accessMarks'
 import type { DrawingMarksAsked } from '@ongrid/floorplan/geometry/drawingMarks'
 import { AREA_RULES, notCounted, planAreas, type AreasRequest, type AreaSureness, type NotCounted, type RoomArea, type RoomNotCounted } from '../quantities/areas'
-import { OUTDOOR_RULES_ARG, type OutdoorRules } from './outdoorRulesArg'
 import { LETTABLE_TENURES_ARG, LETTABLE_USES_ARG, PEOPLE_ARG, type PeopleFigures } from './lettableArgs'
 import { AS_WRITTEN_RULE, asWrittenAreas, asWrittenText, lettableAnswer, lettableFloorText, lettableLines, netToGrossNote, peopleLines, withAsWritten } from './lettableAnswer'
 import { lettableRules } from '../quantities/lettable'
@@ -131,7 +129,6 @@ import { localAreaData, localAreaLines, localAreas } from '../quantities/localAr
 import { chinaAreaData, chinaAreaLines, chinaAreas, statedCoefficient } from '../quantities/chinaAreas'
 import { areaTableData, areaTableLines, areaTableOf } from '../quantities/useGroups'
 import { frenchAreaData, frenchAreaLines, frenchAreasOf, type FrenchFigures } from '../quantities/frenchAreas'
-import { FRENCH_FIGURES_ARG } from './frenchFiguresArg'
 import { AREAS_BY_ARG, areasByAnswer, areasByLines } from './areasByAnswer'
 import { AREAS_BY, type AreasBy } from '../quantities/areasBy'
 import { LIMITS_RULE, massingLines, siteLimits, storeysText } from '../quantities/limits'
@@ -139,8 +136,6 @@ import { heightLimitLines, heightLimitRows, limitDrawnText, type HeightLimitLine
 import { fitExtras } from '../quantities/fitMargins'
 import { figureOf, roomIndicators, indicatorRuleOf, wideRoute, wideRouteLines } from '../quantities/use'
 import { ACCESS_RULE, accessAnswer } from '../quantities/access'
-// CMD-101: the figure packs beside the plan, set against it.
-import { FIGURES_RULE, packFigures, SAMPLE_PACK_NAMES } from '../figurePacks'
 import { planShortfalls, shortfallsText } from '../quantities/shortfalls'
 import { BRIEF_RULE } from '../brief/lines'
 import { activityLines, activityZones, zoneData, zoneFindings } from '../quantities/activity'
@@ -202,7 +197,6 @@ import { paintByField } from '../quantities/colourBy'
 import { unitMix, unitMixCsv } from '../quantities/unitMix'
 import { areaText, csv, csvLengths, csvLengthUnit, DISPLAY_UNITS, displayFor, lengthText, ownLengthText, sqFt } from '../quantities/units'
 import { LengthRefused, readLength, shownAreaUnit, type Display } from '@ongrid/floorplan/types/units'
-import { PLACE_TEXT_MAX } from '@ongrid/floorplan/types/places'
 import { HIGHLIGHT_COLOUR } from '@ongrid/viewer/src/picture/look'
 import { TILE_PX_PER_METRE, buildingPictureFrame, pictureFrame, pictureTiles } from '@ongrid/viewer/src/picture/planSvg'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
@@ -297,14 +291,14 @@ export const DECIMAL_ARG: ArgSpec = {
 const DATA_ARG: ArgSpec = {
   type: 'string',
   enum: ['full', 'compact'],
-  description: 'compact for the structured data with the label, single figures and totals first and empty values left out, shorter to read; full when left out. The words of the answer do not change.',
+  description: 'compact for the structured data with the single figures and totals first and empty values left out, shorter to read; full when left out. The words of the answer do not change.',
   examples: ['compact'],
 }
 
 const FORMAT_ARG: ArgSpec = {
   type: 'string',
   enum: ['text', 'csv'],
-  description: 'text for the answer in words, csv for the table as comma-separated values to paste into a spreadsheet, its header on line 1 and the label last, also in the data as csv; grid_export writes it as a file. text when left out.',
+  description: 'text for the answer in words, csv for the table as comma-separated values to paste into a spreadsheet, its header on line 1, also in the data as csv; grid_export writes it as a file. text when left out.',
   examples: ['text', 'csv'],
 }
 
@@ -517,7 +511,7 @@ const compareTool: GridTool = {
     const rates = args['rates'] === undefined ? null : ratesForTool(projectOf(context), loaded[0]!.file, args['rates'])
     const units = displayFor(undefined, undefined, surveys[0]!.plan, toolLanguage(context, surveys[0]!.plan))
     const priced = rates === null ? [] : surveys.slice(1).map((survey, i) => estimateChangeAnswer(surveys[0]!, survey, labels[0]!, labels[i + 1]!, rates, units))
-    if (priced.length > 0) lines.push('', GENERAL_GUIDANCE_LABEL, ...priced.map((one) => one.text))
+    if (priced.length > 0) lines.push('', ...priced.map((one) => one.text))
     let image
     if (args['picture'] === true) {
       // LVL-25: each plan's own floor of that id, name or level.
@@ -566,12 +560,10 @@ const areasTool: GridTool = {
   description:
     'Use this when the person asks how big the plan or a room is, for the total floor area, a gross internal or gross external area, square feet, circulation or net to gross, or an area table for a spreadsheet (parking bays and columns: grid_takeoff). '
     + 'It lists every room with its inside size and net area, the totals by floor and by use, the area of each flat the plan lists (and of the rooms in no flat), and the gross areas, each with a sentence saying what it measures, what it does not take off and what the plan cannot say. '
-    + 'The plan\'s own site.country is read as grid_check reads it; pass country to override it for the gross measure the reader there usually means (the inside face of the outer walls in the UK and most of Europe, the outside face for US homes), or gross to ask for one or both. '
-    + 'For a plan built in Germany, Austria or Switzerland it gives the outside face first and leads with the area table there: gross, construction, net room floor and its usable, technical and circulation parts by room use (areaTable). '
-    + 'It gives the living area under air (conditioned: the rooms heated or cooled, to the outside face of their walls, a garage out) and the total under roof (underRoof: the gross external area, garage in, plus roofed outdoor space) on every floor and in all; for a US plan they lead the answer. Mark a room heated or not with grid_rename_room conditioned. For a plan built in Spain it also gives the useful area and the built area without and with the shared parts, per flat; for a US plan, the area under air above the ground, a heated basement out; for China each flat\'s unit floor area and building area (local). '
-    + 'In France, the habitable, lot (carrez) and floor areas per flat, level and building, by the person\'s french_figures (frenchAreas); never quote one as another. '
+    + 'Pass gross to ask for the inside face of the outer walls, the outside face or both; with none asked, both are given, the inside face first. '
+    + 'It gives the living area under air (conditioned: the rooms heated or cooled, to the outside face of their walls, a garage out) and the total under roof (underRoof: the gross external area, garage in, plus roofed outdoor space) on every floor and in all. Mark a room heated or not with grid_rename_room conditioned. '
     + 'It gives the lettable area (the net of the rooms a tenant or buyer has the use of: by a room\'s stated tenure, else every use but stair, lift, plant, corridor and parking, or the uses and tenures you choose), the core (stair, lift and plant rooms) with its share of each floor plate, and efficiency, lettable over gross internal, per floor, per floor type and in all: quote it, not net to gross, which holds the core and corridors. With people (pupils, covers, keys, beds, capacity), or the brief\'s, it gives the area per one: gross internal per pupil, net per key, per cover. as_written gives each room\'s area to its walls\' centre lines beside its net, for stands and modules sold by nominal size. by=type adds the net by the types of room and block that repeat (module types, studios by size), as grid_schedule of=types finds them. '
-    + 'On a plan that lists flats it gives each flat\'s area to the middle of its party walls too, and where fixtures stand the free floor beside the floor area, per room, zone, flat, floor and in all. Outdoor space is left out of every total unless outdoor_rules states a rule that counts part of it, and the answer says which. '
+    + 'On a plan that lists flats it gives each flat\'s area to the middle of its party walls too, and where fixtures stand the free floor beside the floor area, per room, zone, flat, floor and in all. Outdoor space is left out of every total, and the answer gives its floor apart. '
     + 'For a building of mixed use, by=kind (each floor\'s stated kind: shop, hotel, flats) or by=zone (each room\'s zone fact) gives net by use, gross internal and gross external per group, the shared core and plant apart as its own group, and each group with its share of the core by the stated rule. '
     + 'Rooms named in outside_rooms (a balcony, a terrace, a garage) are the outside, as outdoor space is: the walls round them face outside, they are listed apart and are in no net, gross internal or gross external figure; a room Grid could not draw is named and left out of every figure. Do not use for wall lengths, plaster or skirting (grid_takeoff), or to compare plans (grid_compare). Figures are in the units argument, else the plan\'s display (how its person reads lengths), else metres.',
   args: {
@@ -586,13 +578,9 @@ const areasTool: GridTool = {
       minItems: 1,
       maxItems: 50,
     },
-    country: { type: 'string', maxLength: 2, description: 'Where it will be built, as a two-letter country code, in place of the plan\'s site.country: the gross measure usual there is given first. Both when neither is given or when Grid has none for that place.', examples: ['GB', 'US'] },
-    gross: { type: 'string', enum: ['internal', 'external', 'both'], description: 'The gross measure to give: internal (to the inside face of the outer walls), external (to the outside face) or both. The usual one for country when left out.', examples: ['both', 'external'] },
-    outdoor_rules: OUTDOOR_RULES_ARG,
+    gross: { type: 'string', enum: ['internal', 'external', 'both'], description: 'The gross measure to give: internal (to the inside face of the outer walls), external (to the outside face) or both. Both, the inside face first, when left out.', examples: ['both', 'external'] },
     // CMD-130: the person's coefficient for a flat's share of the common parts, in China.
     shared_coefficient: { type: 'number', minimum: 0, maximum: 1, description: 'China: your shared-area coefficient, a flat\'s share of the common parts over its unit floor area. Left out, the brief\'s, else as drawn.', examples: [0.25] },
-    // CMD-132: the person's figures for France's habitable, lot and floor areas.
-    french_figures: FRENCH_FIGURES_ARG,
     // ARE-97: the bands under a sloped ceiling, as the person counts them.
     headroom: {
       type: 'object',
@@ -675,7 +663,7 @@ const areasTool: GridTool = {
     // CMD-96, only on a plan with furniture: the floor it stands on beyond the fixtures', and what was taken off by kind.
     furniture: NUMBER,
     takenOff: { type: 'object' },
-    // CNT-7, only on a plan with outdoor space: listed apart; weighted by the rules outdoor_rules states.
+    // CNT-7, only on a plan with outdoor space: listed apart; left out of every total.
     outdoor: { type: 'object' },
     // CNT-6, only on a plan that names buildings: each building's own floors' figures and its height.
     // LVL-23: its ground (its pad, the site's ground or its ground floor's level, `from`), which its height is measured from, and its own storeys.
@@ -712,21 +700,16 @@ const areasTool: GridTool = {
     // MSG-34: the call's language, else the plan's; its decimal mark unless the display states one.
     const language = toolLanguage(context, survey.plan)
     const units = displayFor(args['units'], args['decimal'], survey.plan, language)
-    const country = args['country'] as string | undefined
-    if (country !== undefined && !/^[A-Za-z]{2}$/.test(country)) throw new ToolRefusal(`country takes a two-letter country code, such as GB or US: got ${q(country)}.`)
     const asked = args['gross'] as 'internal' | 'external' | 'both' | undefined
     const gross = asked === undefined ? undefined : asked === 'both' ? 'both' : asked === 'internal' ? 'grossInternal' : 'grossExternal'
     const headroomHeights = args['headroom'] as number[] | undefined
     const storeys = planStoreys(survey.plan)
     const heights = new Map(buildingHeights(survey.plan, storeys).map((b) => [b.id, b] as const))
     const grounds = groundLevel(survey.plan).buildings
-    const outdoorRules = args['outdoor_rules'] as OutdoorRules | undefined
     const request: AreasRequest = {
       outside: new Set(outside),
       ...(floorList === undefined ? {} : { floors: floorList }),
-      ...(country === undefined ? {} : { country }),
       ...(gross === undefined ? {} : { gross }),
-      ...(outdoorRules === undefined ? {} : { outdoorWeights: outdoorRules }),
       ...(apart.length === 0 ? {} : { apart: new Set(apart) }),
       ...(headroomHeights === undefined ? {} : { headroom: headroomHeights }),
     }
@@ -747,7 +730,7 @@ const areasTool: GridTool = {
     // ARE-116: the area table by use group, where the outside face comes first.
     const table = areaTableOf(areas)
     // CMD-132: France's habitable, lot and floor areas, each by its own measure.
-    const french = frenchAreasOf(survey.plan, areas, args['french_figures'] as FrenchFigures | undefined)
+    const french = frenchAreasOf(survey.plan, areas)
     // ARE-120: by kind of building or zone, in the call's language.
     const grouped = args['by'] === undefined || args['by'] === 'type' ? null : areasByAnswer(survey.plan, areas, args['by'] as AreasBy, speakerFor(language, units.decimal))
     // LVL-23: each building measured from its own ground, with its own storeys; ARE-76: the ground its height is measured from, and its split levels.
@@ -996,12 +979,8 @@ function measureName(measure: keyof typeof MEASURES, s: Speaker): string {
 
 /** MSG-34: why the answer gives the gross measures it gives, as `planAreas` decided, in the speaker's language. */
 function readerWhy(reader: ReturnType<typeof planAreas>['reader'], s: Speaker): string {
-  const country = reader.country ?? ''
   if (reader.chosen === 'asked') return reader.gross.length > 1 ? s.say('tool.areas.why.both') : s.say('tool.areas.why.asked', { measure: measureName(reader.gross[0]!, s) })
-  // ARE-116: both, the outside face first, where every building is quoted to it.
-  if (reader.chosen === 'country' && reader.gross.length > 1) return s.say('areas.why.outsideFirst', { country })
-  if (reader.chosen === 'country') return s.say(reader.gross[0] === 'grossInternal' ? 'tool.areas.why.inside' : 'tool.areas.why.outside', { country })
-  return reader.country === null ? s.say('tool.areas.why.none') : s.say('tool.areas.why.unknown', { country })
+  return s.say('tool.areas.why.none')
 }
 
 /** MSG-34: the headroom measure's rule, with its heights (ARE-97: the call's when it gave them), in the speaker's language. */
@@ -1109,7 +1088,6 @@ const UNIT_SHOWN: Readonly<Record<QuantityUnit, string>> = { m2: 'm²', m: 'm', 
 function estimateAnswer(estimate: Estimate, pricing: Pricing | null, units: Display, asCsv: boolean, change = false, currency: string | null = null): Answer {
   const rules = [...new Set(estimate.lines.map((line) => line.rule))]
   const data: Record<string, unknown> = {
-    label: GENERAL_GUIDANCE_LABEL,
     lines: pricing?.lines ?? estimate.lines,
     notes: estimate.notes,
     rules,
@@ -1134,8 +1112,8 @@ function estimateAnswer(estimate: Estimate, pricing: Pricing | null, units: Disp
   if (asCsv) return { text: estimateCsv(estimate, pricing), data }
   const lines: string[] = [
     change
-      ? `The plan's work as three lists, demolish, make good and new, from the drawing only. ${GENERAL_GUIDANCE_LABEL}.`
-      : `Quantities for a first estimate, from the drawing only. ${GENERAL_GUIDANCE_LABEL}.`,
+      ? `The plan's work as three lists, demolish, make good and new, from the drawing only.`
+      : 'Quantities for a first estimate, from the drawing only.',
     pricing === null
       ? 'Rate card: no rates given, so no cost. Each line with its key and unit, ready to fill:'
       : `Priced from ${q(pricing.file)}${pricing.label ? ` (${q(pricing.label)})` : ''}, in ${q(pricing.currency)}: the person's rates, not a price list.`,
@@ -2650,7 +2628,7 @@ const measureTool: GridTool = {
     'Use this when the person asks about wheelchair, step-free or accessible access: what=access gives every door\'s clear width, each corridor\'s narrowest point, each room\'s turning space and the steps on the way in, in one call, so never piece it together from route, use and fit (grid_sheet layout=access prints it, grid_view marks access draws it). Also when the person asks will something fit, how wide, long or high a room is, how long a wall is, how far a door is from a corner or one wall from another, can a wheelchair turn, is the way wide enough, which doors or rooms are narrower than their own figure, or how to get from one room to another. '
     + 'For how many ways out an assembly building or a large hall has, and the longest walk to them, call grid_measure with {"what":"exits"}: every floor stated as an assembly building and every hall of Grid\'s own size, or one room with room. '
     + 'For travel distance or walking distance to the nearest exit on an escape or evacuation route, call grid_measure with {"what":"route","room":"bed1","to":"outside"}; from a point, with x and y and no room; from the farthest point of a room, or of every room on a floor (no room, floor), with start "farthest point", never a straight line worked out by hand; through rooms in a set order (a gallery visit), with via, the rooms in order: one call gives the whole walk, each leg and any room a leg goes through before its turn. '
-    + 'what=room gives a room\'s inside sizes, side by side, its height and the widest circle it holds; what=between gives the clear distance from one wall, door, window, opening, fixture, room, site thing (a fence, a pool, the beach) or parking bay (from) to another (to) or to a point (x, y), between their faces as a tape measures it, so a door\'s distance from the inside corner is between the door and the wall at the corner, and the gap between two fixtures is between their edges; what=wall gives a wall\'s length on its centre line and the length of its face in each room; what=fit says whether a box (width × depth) or a circle (diameter) fits and where; what=route gives the way from room to room, on one floor or up and down the plan\'s stairs to another (by a lift only when no stair joins them), or to "outside", with every door on it and the narrowest one, how far it is walked and each room\'s share, and always whether a body or a trolley gets through (width, such as 0.7 for a wheelchair; Grid\'s own 0.9 m indicator, said so, when left out), measuring each doorway\'s clear width and the way through each room clear of its fixtures, and another way when the shortest is too narrow; with avoid or keep_to, the way that keeps out of rooms, uses or groups (a consulting room, every room of a zone), beside the way it would have taken; with compare, other routes beside it and the rooms two or more of them pass, so "do these routes cross" is one call; with to a site thing (a pool), another building or a door out, the walk out, along the site\'s paths and in again, with a walking time (speed); what=use gives a room\'s use indicators: the turning circle its free floor holds, each doorway\'s clear width, the way through between its doorways, the floor in front of and beside each fixture, and any window a fixture stands in front of, each set against the person\'s figure (width, diameter, clearance) or Grid\'s own indicator, and said to be one; what=narrow lists the doors and openings narrower than under, and the rooms whose widest circle is less than under (use corridor: corridors); what=corridors gives each corridor\'s narrowest width against under or the brief; what=facing says which way each room, outside wall and window faces by the north the plan states, so "which rooms face east" or "is the kitchen south-facing" (a plan that states no north is answered with north as the top of the drawing, and says so); what=sun gives "which rooms get the sun" as a table per room, of geometry and not a daylight result: each window wall\'s way and bearing, the window area against the floor area, and the room\'s depth from each window wall, square to it; with date (YYYY-MM-DD) and the site\'s latitude and longitude it works the sun out (CNT-58): at time, or over hours (and from date to until), its compass bearing and height, sunrise, solar noon and sunset, which faces of each building (from the floors\' outlines, a courtyard\'s sides too) it is on and for how long, how much of each face\'s foot is in another\'s shadow, and the share of each open outdoor space, paving, pool and any patch named in areas (a planting bed) in sun, so the noon sun on a courtyard is never worked out by hand; grid_view with sun draws the shadow plan; what=site gives the plot: how far the building\'s outside face stands from each edge of the site\'s boundary against the set-back the person asked for ("1.00 m from the east boundary; you asked for 3.00 m"), how far each face is from the edge in front of it, and the plot coverage, the share of the plot the building covers, and each pond or lake (grid_change_site kind=water): its area, shoreline, shelf band, area inside the top of its bank and its volumes, with levels the volume between two levels; what=access gives the accessibility measurements, as numbers: for the rooms and routes the plan marks as needing to be accessible (accessible), or every room, each door\'s hole and clear width, each corridor at its narrowest, each room\'s turning space, and the way in from the entrance with every step on it and its height, set only against the person\'s own figures from the brief (grid_write_brief), each said as theirs, and what it did not look at; what=figures sets the figure packs in figure-packs/ beside the plan (a document\'s door, corridor, turning, step, ceiling and exit door figures with their clauses) against the plan, each said as not yet checked until a named person has checked it, a pack only in its places and where adopted, and with name sample-access or sample-small-home Grid\'s invented samples; what=access against=brief gives only what falls short of the brief, one list, each with its part, floor, measured, target, short by and place, read from the brief\'s own lines so it never disagrees with them; what=library lists the library grid_place_item places from (CNT-20): each fixture\'s, piece of furniture\'s and typical room\'s name, size, height and the clear floor it keeps, from Grid\'s own sizes, the office\'s files in the library folder beside the plan and the plan\'s own, and with name one entry; what=fit with name instead of width and depth fits that entry, an item with the clear floor it keeps in front or a typical room, the same size every time; what=seats counts the seats, desks and covers the furniture gives, for the plan, each floor, each room and each zone (with room, one room or zone and its pieces), and each raked room\'s rows (a room\'s rake, set with grid_set: each row\'s level, depth and width, the seats on it and the seats its width has room for), so "how many seats", "desks per zone" or "how many covers" is never counted by hand; what=shelving gives the shelf metres the shelving gives (CNT-68), each run\'s length times its shelves times its sides (2 for double-sided), for the plan, each floor, each room and each zone (with room, one room or zone and its runs), and names a run that states no shelves; what=deck counts each deck (grid_add_item name=deck) as drawn: its board area and boards, its joists, its posts, each edge\'s length against the building or open, the open edges for a fascia and for a railing, and its steps\' risers, treads and reach, so a deck\'s takeoff is never worked out by hand; what=frontage gives a shop\'s floor (room) in bands of depth from its frontage, A, B, C and the rest, in m² and sq ft: the frontage on the wall named, else on the wall it opens through most, at depth (Grid\'s own 6.1 m, 20 ft, when left out) in bands bands (3), measured and never weighted; what=activity gives the activity zone in front of each fixture (ARE-73), a box on its centre line as deep as front and as wide as width, per kind (per_kind, such as a WC\'s 0.7 m front and 0.8 m width) or for every kind (clearance, width), else the item\'s own clearance, its library entry or Grid\'s own indicator: the clear depth, the clear width to each side of the centre line by compass, what stands in it, the doors that swing into it and the zones it overlaps, a run of units side by side as one zone, in one room (room) or every room, only the zones short or with something in them unless all; what=beds gives every side of every bed (head, left, right and foot) in every bay (room or zone), on every floor, in one call (CNT-66): the clear floor square out from each side over its whole length to the nearest wall face, room edge, column or item standing on the floor, what bounds it and its way, set against the person\'s own figure from the brief (bed_side_clear, bed_foot_clear) else the clear floor the bed keeps (a clinical bed\'s from the library), and whether it is short, so a bed clearance table is never worked out by hand; what=work gives the measures of the work on a plan whose parts carry phases (grid_start_works, grid_set_phase), as measures with no rule applied: how far the new parts reach past the building\'s old outline on each side, by compass, and how wide they are, the tops of the new walls and the highest point under the roof or ceilings over them above the ground, the floor and footprint added, the volume of the new rooms, the plot left unbuilt before and after, and the least distance from the new parts to each edge of the boundary, so "how deep is the extension", "how high are its eaves" or "how much garden is left" is never worked out by hand; what=route with walk "free floor" walks one floor door to door on the floor that is free, round fixtures, racks, columns and walls standing in a room, from or to a door, opening, room or point (to_x, to_y), the nearest way out by the walk, with the line walked and every step on it (step_limit leaves out doorways with a higher step); with along_walls and a room it walks the room along its walls at that offset; what=graph gives every room and the doors, openings, open sides, stairs and lifts between them in one call, for a map of the ways; what=ground gives each floor below the ground (a basement, a car park under a building, a floor cut into a slope) against the ground round it: how deep its floor is, from the lowest to the highest ground, its formation level (the underside of its slab on the ground) and how deep that is, the retained height on each side by compass, its area below the ground and the earth dug out under it, and the excavation in all, so a depth table or a dig volume is never worked out by hand; what=sightline gives the straight line through a door, window or opening (from), square to its wall, each way: the rooms, openings and fixtures it passes and the wall it ends on, and the openings its band (as wide as the hole) reaches with how much of each overlaps and is seen straight through, and with to another opening its overlap, distance and offset, so "does the front door line up with the balcony door" is never worked out from coordinates or the picture; it judges no line; what=separation says whether zone from (each room\'s fact zone, set by facts zone=dirty in rooms text or grid_set_facts) is kept apart from zone to except through the room or rooms through: every door between them and every way round, a door with the fact one way (the room it leads into) passed in its direction only; what=lanes gives each vehicle lane on the site (grid_change_site kind=lane: a centre line, a width, one-way or two-way) with its length along its centre line and how many vehicles of vehicle length (the lane\'s own, else Grid\'s own 5 m, said so) it holds nose to tail with gap between them (Grid\'s own 1 m when left out), the lane metres and vehicles in all and each marking\'s length, and with from and to the way driven from one lane to another along the lanes keeping to the one-way lanes, so cars per lane or a marshalling yard\'s queueing space is never counted by hand; what=sight gives what a room, zone, item (from) or point (x, y) sees of many rooms, zones or items on its floor (targets: their ids, or an item kind such as bed for every bed; every other room when left out): each one\'s share seen, whether it is seen whole from one point and from how much of the place, and the wall, door, window or column that hides the rest, counted seen whole, in part and not at all, with a picture that shades the floor seen, so "does the staff base see every bed" is never worked out by hand: walls block, glazing does not, a door only when its type is glazed; what=walkable gives the walkable floor of each floor (floor, one floor only) as polygons in plan metres, for a walk-through, a robot\'s map or a game level: the rooms joined through every door, doorless opening and dividing line a person passes, less the solid walls and the footprints of the fixtures, furniture and columns standing on the floor, in connected pieces, each with its outline, holes, area and the rooms it reaches, and what was taken off, so never build it by hand from room and item sizes (grid_export format=glb walkable=true writes it into the model as a mesh); what=volume gives the volume of each room, each floor and the building: each room\'s floor times the clear height over it, from its own floor, raised or sunk, up to its ceiling or the underside of a flat or sloped roof, less what a lowered ceiling takes, each floor\'s rooms together with the solid under a raised floor (a stage) taken off, one room with room or one floor with floor, with its rule, so a hall\'s or a building\'s volume is never worked out by hand from areas and heights; what=aisles gives every aisle between parallel rows of items (racks, shelving, benches) in one call (CMD-115): its narrowest point and what narrows it, its kind from the items\' facing (fronts, backs, or front to back; between racks a cold or a hot aisle) and the clear floor at each end of each row, set against the person\'s own aisle width (width) and row-end clearance (clearance), so hot and cold aisles are never measured one rack pair at a time; what=sides gives each wall side of a room (room) by the way it faces: its openings, its solid stretches and the room and use behind it, or the outside, and for each bed in it whether its head stands on a solid stretch and what is behind it, and the doors its foot faces, so "which bedroom walls are solid or back onto the bathroom" is one call; '
+    + 'what=room gives a room\'s inside sizes, side by side, its height and the widest circle it holds; what=between gives the clear distance from one wall, door, window, opening, fixture, room, site thing (a fence, a pool, the beach) or parking bay (from) to another (to) or to a point (x, y), between their faces as a tape measures it, so a door\'s distance from the inside corner is between the door and the wall at the corner, and the gap between two fixtures is between their edges; what=wall gives a wall\'s length on its centre line and the length of its face in each room; what=fit says whether a box (width × depth) or a circle (diameter) fits and where; what=route gives the way from room to room, on one floor or up and down the plan\'s stairs to another (by a lift only when no stair joins them), or to "outside", with every door on it and the narrowest one, how far it is walked and each room\'s share, and always whether a body or a trolley gets through (width, such as 0.7 for a wheelchair; Grid\'s own 0.9 m indicator, said so, when left out), measuring each doorway\'s clear width and the way through each room clear of its fixtures, and another way when the shortest is too narrow; with avoid or keep_to, the way that keeps out of rooms, uses or groups (a consulting room, every room of a zone), beside the way it would have taken; with compare, other routes beside it and the rooms two or more of them pass, so "do these routes cross" is one call; with to a site thing (a pool), another building or a door out, the walk out, along the site\'s paths and in again, with a walking time (speed); what=use gives a room\'s use indicators: the turning circle its free floor holds, each doorway\'s clear width, the way through between its doorways, the floor in front of and beside each fixture, and any window a fixture stands in front of, each set against the person\'s figure (width, diameter, clearance) or Grid\'s own indicator, and said to be one; what=narrow lists the doors and openings narrower than under, and the rooms whose widest circle is less than under (use corridor: corridors); what=corridors gives each corridor\'s narrowest width against under or the brief; what=facing says which way each room, outside wall and window faces by the north the plan states, so "which rooms face east" or "is the kitchen south-facing" (a plan that states no north is answered with north as the top of the drawing, and says so); what=sun gives "which rooms get the sun" as a table per room, of geometry and not a daylight result: each window wall\'s way and bearing, the window area against the floor area, and the room\'s depth from each window wall, square to it; with date (YYYY-MM-DD) and the site\'s latitude and longitude it works the sun out (CNT-58): at time, or over hours (and from date to until), its compass bearing and height, sunrise, solar noon and sunset, which faces of each building (from the floors\' outlines, a courtyard\'s sides too) it is on and for how long, how much of each face\'s foot is in another\'s shadow, and the share of each open outdoor space, paving, pool and any patch named in areas (a planting bed) in sun, so the noon sun on a courtyard is never worked out by hand; grid_view with sun draws the shadow plan; what=site gives the plot: how far the building\'s outside face stands from each edge of the site\'s boundary against the set-back the person asked for ("1.00 m from the east boundary; you asked for 3.00 m"), how far each face is from the edge in front of it, and the plot coverage, the share of the plot the building covers, and each pond or lake (grid_change_site kind=water): its area, shoreline, shelf band, area inside the top of its bank and its volumes, with levels the volume between two levels; what=access gives the accessibility measurements, as numbers: for the rooms and routes the plan marks as needing to be accessible (accessible), or every room, each door\'s hole and clear width, each corridor at its narrowest, each room\'s turning space, and the way in from the entrance with every step on it and its height, set only against the person\'s own figures from the brief (grid_write_brief), each said as theirs, and what it did not look at; what=access against=brief gives only what falls short of the brief, one list, each with its part, floor, measured, target, short by and place, read from the brief\'s own lines so it never disagrees with them; what=library lists the library grid_place_item places from (CNT-20): each fixture\'s, piece of furniture\'s and typical room\'s name, size, height and the clear floor it keeps, from Grid\'s own sizes, the office\'s files in the library folder beside the plan and the plan\'s own, and with name one entry; what=fit with name instead of width and depth fits that entry, an item with the clear floor it keeps in front or a typical room, the same size every time; what=seats counts the seats, desks and covers the furniture gives, for the plan, each floor, each room and each zone (with room, one room or zone and its pieces), and each raked room\'s rows (a room\'s rake, set with grid_set: each row\'s level, depth and width, the seats on it and the seats its width has room for), so "how many seats", "desks per zone" or "how many covers" is never counted by hand; what=shelving gives the shelf metres the shelving gives (CNT-68), each run\'s length times its shelves times its sides (2 for double-sided), for the plan, each floor, each room and each zone (with room, one room or zone and its runs), and names a run that states no shelves; what=deck counts each deck (grid_add_item name=deck) as drawn: its board area and boards, its joists, its posts, each edge\'s length against the building or open, the open edges for a fascia and for a railing, and its steps\' risers, treads and reach, so a deck\'s takeoff is never worked out by hand; what=frontage gives a shop\'s floor (room) in bands of depth from its frontage, A, B, C and the rest, in m² and sq ft: the frontage on the wall named, else on the wall it opens through most, at depth (Grid\'s own 6.1 m, 20 ft, when left out) in bands bands (3), measured and never weighted; what=activity gives the activity zone in front of each fixture (ARE-73), a box on its centre line as deep as front and as wide as width, per kind (per_kind, such as a WC\'s 0.7 m front and 0.8 m width) or for every kind (clearance, width), else the item\'s own clearance, its library entry or Grid\'s own indicator: the clear depth, the clear width to each side of the centre line by compass, what stands in it, the doors that swing into it and the zones it overlaps, a run of units side by side as one zone, in one room (room) or every room, only the zones short or with something in them unless all; what=beds gives every side of every bed (head, left, right and foot) in every bay (room or zone), on every floor, in one call (CNT-66): the clear floor square out from each side over its whole length to the nearest wall face, room edge, column or item standing on the floor, what bounds it and its way, set against the person\'s own figure from the brief (bed_side_clear, bed_foot_clear) else the clear floor the bed keeps (a clinical bed\'s from the library), and whether it is short, so a bed clearance table is never worked out by hand; what=work gives the measures of the work on a plan whose parts carry phases (grid_start_works, grid_set_phase), as measures with no rule applied: how far the new parts reach past the building\'s old outline on each side, by compass, and how wide they are, the tops of the new walls and the highest point under the roof or ceilings over them above the ground, the floor and footprint added, the volume of the new rooms, the plot left unbuilt before and after, and the least distance from the new parts to each edge of the boundary, so "how deep is the extension", "how high are its eaves" or "how much garden is left" is never worked out by hand; what=route with walk "free floor" walks one floor door to door on the floor that is free, round fixtures, racks, columns and walls standing in a room, from or to a door, opening, room or point (to_x, to_y), the nearest way out by the walk, with the line walked and every step on it (step_limit leaves out doorways with a higher step); with along_walls and a room it walks the room along its walls at that offset; what=graph gives every room and the doors, openings, open sides, stairs and lifts between them in one call, for a map of the ways; what=ground gives each floor below the ground (a basement, a car park under a building, a floor cut into a slope) against the ground round it: how deep its floor is, from the lowest to the highest ground, its formation level (the underside of its slab on the ground) and how deep that is, the retained height on each side by compass, its area below the ground and the earth dug out under it, and the excavation in all, so a depth table or a dig volume is never worked out by hand; what=sightline gives the straight line through a door, window or opening (from), square to its wall, each way: the rooms, openings and fixtures it passes and the wall it ends on, and the openings its band (as wide as the hole) reaches with how much of each overlaps and is seen straight through, and with to another opening its overlap, distance and offset, so "does the front door line up with the balcony door" is never worked out from coordinates or the picture; it judges no line; what=separation says whether zone from (each room\'s fact zone, set by facts zone=dirty in rooms text or grid_set_facts) is kept apart from zone to except through the room or rooms through: every door between them and every way round, a door with the fact one way (the room it leads into) passed in its direction only; what=lanes gives each vehicle lane on the site (grid_change_site kind=lane: a centre line, a width, one-way or two-way) with its length along its centre line and how many vehicles of vehicle length (the lane\'s own, else Grid\'s own 5 m, said so) it holds nose to tail with gap between them (Grid\'s own 1 m when left out), the lane metres and vehicles in all and each marking\'s length, and with from and to the way driven from one lane to another along the lanes keeping to the one-way lanes, so cars per lane or a marshalling yard\'s queueing space is never counted by hand; what=sight gives what a room, zone, item (from) or point (x, y) sees of many rooms, zones or items on its floor (targets: their ids, or an item kind such as bed for every bed; every other room when left out): each one\'s share seen, whether it is seen whole from one point and from how much of the place, and the wall, door, window or column that hides the rest, counted seen whole, in part and not at all, with a picture that shades the floor seen, so "does the staff base see every bed" is never worked out by hand: walls block, glazing does not, a door only when its type is glazed; what=walkable gives the walkable floor of each floor (floor, one floor only) as polygons in plan metres, for a walk-through, a robot\'s map or a game level: the rooms joined through every door, doorless opening and dividing line a person passes, less the solid walls and the footprints of the fixtures, furniture and columns standing on the floor, in connected pieces, each with its outline, holes, area and the rooms it reaches, and what was taken off, so never build it by hand from room and item sizes (grid_export format=glb walkable=true writes it into the model as a mesh); what=volume gives the volume of each room, each floor and the building: each room\'s floor times the clear height over it, from its own floor, raised or sunk, up to its ceiling or the underside of a flat or sloped roof, less what a lowered ceiling takes, each floor\'s rooms together with the solid under a raised floor (a stage) taken off, one room with room or one floor with floor, with its rule, so a hall\'s or a building\'s volume is never worked out by hand from areas and heights; what=aisles gives every aisle between parallel rows of items (racks, shelving, benches) in one call (CMD-115): its narrowest point and what narrows it, its kind from the items\' facing (fronts, backs, or front to back; between racks a cold or a hot aisle) and the clear floor at each end of each row, set against the person\'s own aisle width (width) and row-end clearance (clearance), so hot and cold aisles are never measured one rack pair at a time; what=sides gives each wall side of a room (room) by the way it faces: its openings, its solid stretches and the room and use behind it, or the outside, and for each bed in it whether its head stands on a solid stretch and what is behind it, and the doors its foot faces, so "which bedroom walls are solid or back onto the bathroom" is one call; '
     + 'what=loop gives how long one lap is: with room, the shortest ring walked out of it and back by another doorway round a core or a courtyard, its rooms, doorways and length; with no room, every ring of floor or of every floor; a ring-shaped room along the middle of its floor. '
     + 'what=deadends gives each room\'s walk from its farthest point to its nearest and its second way out and its dead end, how far a person walks before a second way out opens, longest first (room or floor for fewer). '
     + 'what=carry says whether a body length long and width wide (a 2.3 x 1.0 bed, a stretcher, a coffin) is carried from room to to (a room or outside), turned through each door: each doorway\'s clear width, the clear floor in front of it and the longest body that turns through, and another way out when the first fails. '
@@ -2659,9 +2637,9 @@ const measureTool: GridTool = {
     + 'It measures the room between wall faces: what=fit, what=use and what=route\'s way for a body keep clear of the fixtures and furniture placed in the plan (a rug aside), the other measures take none off, the plan holds no door leaves, and the answer says so. It checks no rule: a figure the person gives is their own. Do not use for floor areas (grid_areas), for what a building code asks (grid_check), or to say a plan is accessible: what=access measures, it never says so. Figures are in the units argument, else the plan\'s display (how its person reads lengths), else metres.',
   args: {
     plan: PLAN_ARG,
-    what: { type: 'string', required: true, enum: ['room', 'between', 'wall', 'fit', 'route', 'narrow', 'corridors', 'facing', 'sun', 'site', 'use', 'access', 'figures', 'library', 'seats', 'shelving', 'deck', 'frontage', 'activity', 'beds', 'work', 'ground', 'lanes', 'graph', 'separation', 'capacity', 'sightline', 'exits', 'volume', 'walkable', 'sight', 'sides', 'aisles', 'loop', 'deadends', 'carry'], description: 'What to measure: room, between, wall, fit, route, narrow, corridors, facing, sun, site, use, access, figures, library, seats, shelving, deck, frontage, activity, beds, work, ground, lanes, graph, separation, capacity, sightline, exits, volume, walkable, sight, sides, aisles, loop, deadends or carry.', examples: ['between', 'fit', 'route', 'use', 'access', 'library', 'seats', 'frontage'] },
+    what: { type: 'string', required: true, enum: ['room', 'between', 'wall', 'fit', 'route', 'narrow', 'corridors', 'facing', 'sun', 'site', 'use', 'access', 'library', 'seats', 'shelving', 'deck', 'frontage', 'activity', 'beds', 'work', 'ground', 'lanes', 'graph', 'separation', 'capacity', 'sightline', 'exits', 'volume', 'walkable', 'sight', 'sides', 'aisles', 'loop', 'deadends', 'carry'], description: 'What to measure: room, between, wall, fit, route, narrow, corridors, facing, sun, site, use, access, figures, library, seats, shelving, deck, frontage, activity, beds, work, ground, lanes, graph, separation, capacity, sightline, exits, volume, walkable, sight, sides, aisles, loop, deadends or carry.', examples: ['between', 'fit', 'route', 'use', 'access', 'library', 'seats', 'frontage'] },
     // CNT-20: a library entry, for fit and library.
-    name: { type: 'string', id: true, description: 'For fit, instead of width and depth: a library item or typical room by name (double-bed, bathroom). For library: one entry only. For figures: a sample pack, sample-access or sample-small-home.', examples: ['double-bed', 'double-bedroom'] },
+    name: { type: 'string', id: true, description: 'For fit, instead of width and depth: a library item or typical room by name (double-bed, bathroom). For library: one entry only.', examples: ['double-bed', 'double-bedroom'] },
     room: { type: 'string', id: true, description: 'For room, fit, use, frontage, sides, route and volume: the room id, where the route starts. For facing, sun and activity: one room only, every room when left out. For sight: as from. For exits: one room, whatever its use or size; every assembly building floor and large hall when left out. For beds: one bay (a room or zone) only, every bay when left out. For aisles: the rows standing in one room or zone, and their aisles.', examples: ['kitchen', 'hall'] },
     // ARE-94: not an id: between also takes an edge of the site's boundary (edge:south), so each is read in plain letters in run().
     from: { type: 'string', maxLength: ID_MAX, description: 'For between: the id of a wall, door, window, opening, fixture, room, site thing (a fence, a pool, the beach) or bay to measure from, or an edge of the site\'s boundary: edge:south (the way it faces) or edge:2 (its number). For route: the room it starts in, as room. For sightline: the door, window or opening it runs through. For separation: the zone the ways start in. For lanes, with to: the lane a way along the lanes starts at. For sight: the room, zone or item looked from.', examples: ['front-door', 'w-west', 'edge:south'] },
@@ -2714,7 +2692,7 @@ const measureTool: GridTool = {
   outputSchema: objectSchema({ what: STRING, answer: { type: 'object' }, rule: STRING }),
   run(args, context) {
     // CMD-51: the arguments are checked before the plan is read and surveyed.
-    const what = args['what'] as 'room' | 'between' | 'wall' | 'fit' | 'route' | 'narrow' | 'corridors' | 'facing' | 'sun' | 'site' | 'use' | 'access' | 'figures' | 'library' | 'seats' | 'shelving' | 'deck' | 'frontage' | 'activity' | 'beds' | 'work' | 'ground' | 'sightline' | 'capacity' | 'separation' | 'lanes' | 'graph' | 'exits' | 'volume' | 'walkable' | 'aisles' | 'sight' | 'sides' | 'loop' | 'deadends' | 'carry'
+    const what = args['what'] as 'room' | 'between' | 'wall' | 'fit' | 'route' | 'narrow' | 'corridors' | 'facing' | 'sun' | 'site' | 'use' | 'access' | 'library' | 'seats' | 'shelving' | 'deck' | 'frontage' | 'activity' | 'beds' | 'work' | 'ground' | 'sightline' | 'capacity' | 'separation' | 'lanes' | 'graph' | 'exits' | 'volume' | 'walkable' | 'aisles' | 'sight' | 'sides' | 'loop' | 'deadends' | 'carry'
     // ARE-98: many starts or many targets make a table of routes, answered in its own module.
     checkRouteTableArgs(what, args)
     const manyRoutes = routeTableAsked(args).length > 0
@@ -2803,8 +2781,7 @@ const measureTool: GridTool = {
       return read.problem === null ? answer : { ...answer, text: [answer.text.split('\n')[0]!, briefUnread(read.problem), ...answer.text.split('\n').slice(1)].join('\n') }
     }
     if (what === 'access') {
-      // CNT-17: the accessibility measurements, set only against the person's own figures (the
-      // brief beside the plan) and a code's once a named person has confirmed it.
+      // CNT-17: the accessibility measurements, set only against the person's own figures (the brief beside the plan).
       let read: ReturnType<typeof readBrief>
       try {
         read = readBrief(projectOf(context), file)
@@ -2818,22 +2795,9 @@ const measureTool: GridTool = {
         const shortfalls = read.brief === null ? [] : planShortfalls(survey.plan, read.brief, { survey })
         return { text: shortfallsText(shortfalls, file).join('\n'), data: { what, answer: { against: 'brief', brief: file, shortfalls }, rule: BRIEF_RULE } }
       }
-      const where = { ...(survey.plan.site?.country === undefined ? {} : { country: survey.plan.site.country }), ...(survey.plan.building === undefined ? {} : { building: survey.plan.building }) }
-      const found = accessAnswer(survey, { yours: read.brief?.figures ?? [], code: (key) => confirmedFigure(key, where) }, L, read.brief === null ? null : read.file)
+      const found = accessAnswer(survey, { yours: read.brief?.figures ?? [] }, L, read.brief === null ? null : read.file)
       const said = read.problem === null ? [] : [briefUnread(read.problem)]
       return { text: [...found.lines.slice(0, 1), ...said, ...found.lines.slice(1), ACCESS_RULE].join('\n'), data: { what, answer: { ...found.data, brief: read.brief === null ? null : read.file }, rule: ACCESS_RULE } }
-    }
-    if (what === 'figures') {
-      // CMD-101: the figure packs beside the plan, each figure said as not yet checked until a named person checks it.
-      const sample = args['name'] === undefined ? null : (args['name'] as string)
-      let found: ReturnType<typeof packFigures>
-      try {
-        found = packFigures(projectOf(context), file, survey, sample, (v) => L(v))
-      } catch (error) {
-        throw asRefusal(error)
-      }
-      if (found === null) throw new ToolRefusal(`what=figures takes name ${SAMPLE_PACK_NAMES.join(' or ')}, one of Grid's sample packs, or no name for the packs beside the plan.`)
-      return { text: [...found.lines, FIGURES_RULE].join('\n'), data: { what, answer: found.data, rule: FIGURES_RULE } }
     }
     if (what === 'beds') {
       // CNT-66: every side of every bed in every bay, against the person's figures from the brief.
@@ -4558,11 +4522,10 @@ function litLine(sun: PlanSun, plan: FloorPlan): string {
 // ---------------------------------------------------------------------------------------------
 // grid_describe
 
-/** WRT-110: a rooms text longer than one answer, with its floors on a comment line after the label, so a floor can be asked for. */
+/** WRT-110: a rooms text longer than one answer, with its floors on a comment line first, so a floor can be asked for. */
 function roomsWithIndex(text: string, language: DescribeOptions['language']): string {
   if (new TextEncoder().encode(text).length <= ANSWER_BUDGET_BYTES) return text
-  const [label, ...rest] = text.split('\n')
-  return [label, roomsIndexLine(text, language ?? 'en'), ...rest].join('\n')
+  return [roomsIndexLine(text, language ?? 'en'), text].join('\n')
 }
 
 /** CMD-47: one building of the plan read back as rooms text of its own, based on that building's fingerprint. */
@@ -4681,18 +4644,6 @@ const describeTool: GridTool = {
 // ---------------------------------------------------------------------------------------------
 // grid_check
 
-/** The country argument of grid_check and grid_mark_seen: the numbers follow the record it makes. */
-export const COUNTRY_ARG: ArgSpec = {
-  type: 'string',
-  maxLength: PLACE_TEXT_MAX,
-  description: 'Where it will be built, for this check, in place of the plan\'s site.country: a country\'s name or its two- or three-letter code (US, USA, United States, Spain). Figures are applied only where they hold; with no place stated, none is.',
-  examples: ['US', 'United States', 'ES'],
-}
-
-/** COD-3: how grid_check's first line names the place it was given. */
-const TOOL_PLACE: PlaceWords = 'tool'
-
-
 /** MSG-10: a line's seen state as data: the mark, and with `back` the parts that changed since. */
 function seenData(state: SeenState | undefined): Record<string, unknown> | undefined {
   if (state === undefined || state.state === 'new') return undefined
@@ -4702,12 +4653,11 @@ function seenData(state: SeenState | undefined): Record<string, unknown> | undef
     : { state: 'back', reason, by, at, changed: state.changed.map((p) => ({ kind: p.kind, id: p.id })) }
 }
 
-/** One line of grid_check's list. COD-2: a line that used a figure says what it needed, which names the kind of building the figure was read for. */
+/** One line of grid_check's list. */
 function toolLine(result: CheckResult, index: number): string {
   const line = result.result.lines[index]!
-  const needed = usedFigures(line) ? t('tool.check.needed', { needed: line.needed }) : ''
   // MSG-5: a line that follows from another is set under it, and says so.
-  const words = { kind: kindWord(line.kind), thing: thingText(line), message: line.message, needed, code: line.code }
+  const words = { kind: kindWord(line.kind), thing: thingText(line), message: line.message, code: line.code }
   return `  ${line.causedBy ? '  ' : ''}${result.numbers[index]}. ${line.causedBy ? t('tool.check.line.follows', { ...words, cause: causeText(line.causedBy) }) : t('tool.check.line', { ...words, fix: line.fix })}`
 }
 
@@ -4716,21 +4666,19 @@ const checkTool: GridTool = {
   title: 'Check the plan',
   hint: 'read',
   description:
-    'Use this when you have changed the plan, or when the person asks whether the plan is drawn right or what Grid\'s checks find: problems in the drawing itself, and notes from the general checks it runs (room sizes, ways out, door swings). '
-    + 'Every answer carries the label "General guidance, not your local rules". It never says a plan complies or is allowed: "is it allowed" is for the person\'s local authority, and the answer says what was not checked. '
-    + 'The answer is short and about this plan: the notes, the figures they used, what each check looked at, and the notes the person set aside as seen (grid_mark_seen), each still listed under Seen; full=true adds the checks run, every figure and what these checks never look at. '
-    + 'With a firm\'s standards file beside the plan (firm-standards.json), the firm\'s own figures are set against the plan too, and their notes (firm/…) come under their own heading, apart from the code figures. '
+    'Use this when you have changed the plan, or when the person asks whether the plan is drawn right or what Grid\'s checks find: problems in the drawing itself, and notes from the general checks it runs (doors, stairs, passages, ways in). '
+    + 'It never says a plan complies or is allowed: "is it allowed" is for the person\'s local authority, and the answer says what was not checked. '
+    + 'The answer is short and about this plan: the notes, what each check looked at, and the notes the person set aside as seen (grid_mark_seen), each still listed under Seen; full=true adds the checks run and what these checks never look at. '
+    + 'With a firm\'s standards file beside the plan (firm-standards.json), the firm\'s own figures are set against the plan too, and their notes (firm/…) come under their own heading. '
     + 'With a brief beside the plan (plan.brief.json), the person\'s own figures the drawing misses are listed after the notes, measured as grid_write_brief measures them, theirs and not a code\'s, then what the brief still leaves open and the lines assumed, for the person to confirm. '
     + 'Lengths the plan keeps as taped on site (taped lines in rooms text, grid_record_taped) follow, each taped against drawn and whether it agrees. Do not use to measure (grid_measure) or for areas (grid_areas).',
   args: {
     plan: PLAN_ARG,
     floor: { ...FLOOR_ARG, description: 'Only what was found on this floor. Every floor when left out.' },
-    country: COUNTRY_ARG,
-    full: { type: 'boolean', description: 'true for the whole report: the checks run, every figure with its basis and status, each check\'s coverage and what these checks never look at. Short when left out.', examples: [true] },
+    full: { type: 'boolean', description: 'true for the whole report: the checks run, each check\'s coverage and what these checks never look at. Short when left out.', examples: [true] },
     language: LANGUAGE_ARG,
   },
   outputSchema: objectSchema({
-    label: STRING,
     // MSG-11: the language the words are in; MSG-24: any language.
     language: STRING,
     // MSG-1: the one list and the one count, as docs/result-contract.md sets them out.
@@ -4790,10 +4738,6 @@ const checkTool: GridTool = {
     }, ['ruleId', 'title', 'looksAt', 'lookedAt', 'lookedAtCount', 'skipped', 'skippedCount', 'findings'])),
     // COD-4: what these checks never look at, whatever the plan (ceiling height, which walls carry load).
     limits: listSchema(STRING),
-    // COD-3: the place the figure checks were for, from Grid's list, or null when none is stated (then no figure was applied).
-    place: { type: ['object', 'null'], properties: { country: STRING, name: STRING, from: STRING } },
-    // COD-3: with no place, how many lines the US figures would have given; left out when a place is stated (CMD-17).
-    withoutPlace: objectSchema({ usLines: { type: 'number' } }, ['usLines']),
     // HND-11: each length taped on site against the drawing; empty for a plan that keeps none.
     taped: TAPED_OUTPUT,
     // COD-8: only with a firm's standards file beside the plan: each standard, what it looked at and its notes.
@@ -4813,7 +4757,7 @@ const checkTool: GridTool = {
         notes: { type: 'number' },
       }, ['measure', 'value', 'unit', 'name', 'note', 'uses', 'kinds', 'lookedAt', 'notes'])),
     }, ['heading', 'file', 'read', 'standards']),
-  }, ['label', 'language', 'count', 'problems', 'lines', 'seenCount', 'marksFile', 'marksProblem', 'findings', 'notChecked', 'drawing', 'coverage', 'limits', 'place', 'taped']),
+  }, ['language', 'count', 'problems', 'lines', 'seenCount', 'marksFile', 'marksProblem', 'findings', 'notChecked', 'drawing', 'coverage', 'limits', 'taped']),
   async run(args, context) {
     const { loaded, project, file } = readPlan(context, args['plan'])
     const floor = floorArg(loaded.plan, args['floor'])
@@ -4824,10 +4768,10 @@ const checkTool: GridTool = {
       const firm = firmForCheck(project, file, loaded.plan)
       // MSG-11: the language asked for, else the plan's own, with its messages loaded.
       const language = await languageFor(askedLanguage(args['language']), loaded.plan)
-      const request = { ...(floor ? { floor } : {}), ...(args['country'] ? { country: args['country'] as string } : {}), ...(firm ? { firm } : {}), language }
+      const request = { ...(floor ? { floor } : {}), ...(firm ? { firm } : {}), language }
       // CMD-51: kept with the plan version for the same request; in another language the words
       // Grid has none for are listened for as it is worked out, so it is worked out each time.
-      const work = (): CheckResult => checkPlan(loaded, request, 'country')
+      const work = (): CheckResult => checkPlan(loaded, request)
       result = language === 'en' ? keptFor(loaded, `check ${JSON.stringify(request)}`, work) : work()
       result = withSeen(result, loaded, readSeen(project, file))
     } catch (error) {
@@ -4851,10 +4795,7 @@ const checkTool: GridTool = {
       const record = result.result
       const states = result.seen?.states ?? []
       const seen = seenCount(result)
-      // COD-3: right after the label, the place and the figures applied, or that none was.
-      const lines: string[] = [result.label, placeText(result.report, TOOL_PLACE)]
-      const firmLine = firmPlaceLine(result.report)
-      if (firmLine !== null) lines.push(firmLine)
+      const lines: string[] = []
       if (result.seen?.problem) lines.push(t('report.seenUnread', { problem: result.seen.problem }))
       const seenWords = seen > 0 ? t('tool.check.ofThemSeen', { count: seen }) : ''
       const checksRun = result.report.rules.length === 0 ? t('report.checksRun.none') : t('report.checksRun', { count: result.report.rules.length })
@@ -4863,7 +4804,7 @@ const checkTool: GridTool = {
       if (full) for (const rule of result.report.rules) lines.push(`  - ${ruleText(rule)}`)
       // A seen line is listed under Seen, never left out (MSG-10).
       const open = record.lines.map((_, index) => index).filter((index) => states[index]?.state !== 'seen')
-      // COD-8: the firm's own standards under their own heading, apart from the code figures.
+      // COD-8: the firm's own standards under their own heading.
       const firmOpen = open.filter((index) => isFirmLine(record.lines[index]!)).length
       let firmHeading = false
       for (const index of open.slice(0, 12)) {
@@ -4876,7 +4817,7 @@ const checkTool: GridTool = {
         if (state?.state === 'back') lines.push(`${record.lines[index]!.causedBy ? '  ' : ''}      ${seenBeforeText(state)}.`)
       }
       if (open.length > 12) lines.push(`  ${t('tool.check.more', { count: open.length - 12 })}`)
-      // COD-8: firm lines past the first 12 still have their heading, so none is read as a code's.
+      // COD-8: firm lines past the first 12 still have their heading, so none is read as Grid's own.
       if (!firmHeading && firmOpen > 0 && record.firm !== undefined) lines.push(t('tool.check.firm.more', { heading: firmHeadingText(record.firm, firmOpen) }))
       // WRT-6 (lab WR-15): what was assumed, for the person to confirm, named even past the first 12.
       // A seen one is under Seen with the others (MSG-10).
@@ -4915,12 +4856,9 @@ const checkTool: GridTool = {
         lines.push(t('report.lookedAtByOne', { summary: rooms.rooms === 0 ? t('tool.check.rooms.none') : t('tool.check.rooms', { lookedAt: rooms.lookedAt, rooms: partsText(rooms.rooms, 'room') }) }))
         for (const check of record.coverage) {
           const skipped = check.skippedCount === 0 ? '' : t('report.gap', { count: check.skippedCount, whys: [...new Set(check.skipped.map((s) => (s.said === undefined ? s.why : tv(s.said))))].join('; ') })
-          const readFor = readForText(check)
-          lines.push(check.lookedAtCount === 0 ? `  ${nothingCheckedText(checkTitle(check), check.looksAt)}${skipped}${readFor}.` : `  ${t('tool.check.coverage', { title: checkTitle(check), parts: partsText(check.lookedAtCount, check.looksAt), skipped, readFor })}`)
+          lines.push(check.lookedAtCount === 0 ? `  ${nothingCheckedText(checkTitle(check), check.looksAt)}${skipped}.` : `  ${t('tool.check.coverage', { title: checkTitle(check), parts: partsText(check.lookedAtCount, check.looksAt), skipped })}`)
         }
-        // MSG-3: each figure as the figure used here, with its basis and status.
-        if (record.figures.length > 0) lines.push(t('report.section', { title: t('report.figuresUsed'), count: record.figures.length }), ...record.figures.map((figure) => `  ${tv(figureUsedSaid(figure))}`))
-        // COD-8: the firm's own standards, apart from the code figures.
+        // COD-8: the firm's own standards.
         if (record.firm !== undefined && record.firm.read) lines.push(t('report.section', { title: firmSectionTitle(record.firm), count: record.firm.standards.length }), ...firmStandardsText(record.firm).map((text) => `  ${text}.`))
         // COD-4: the same lines `grid check` prints, so nothing on this list can read as checked.
         lines.push(t('tool.check.never', { count: record.limits.length }), ...limitsText(record.limits).map((limit) => `  ${limit}.`))
@@ -4931,7 +4869,6 @@ const checkTool: GridTool = {
       return {
         text: lines.join('\n'),
         data: {
-          label: result.label,
           language: result.language ?? 'en',
           count: record.count,
           problems: record.problems,
@@ -4944,8 +4881,6 @@ const checkTool: GridTool = {
           drawing,
           coverage: record.coverage,
           limits: record.limits,
-          place: record.place,
-          ...(record.withoutPlace ? { withoutPlace: record.withoutPlace } : {}),
           taped: record.taped ?? [],
           ...(briefData === null ? {} : { brief: briefData }),
           ...(record.firm ? { firm: record.firm } : {}),

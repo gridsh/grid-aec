@@ -88,7 +88,6 @@ import { isItemKind, itemElevation, itemRoom, roomShapes } from '../items'
 import { itemIfcType, itemKindWord, type ItemIfcType } from '../itemKinds'
 import { columnArea, columnDepth, columnFloorIds, columnPart, soundColumns } from '../columns'
 import { moduleGrossArea, moduleLocalParts, moduleNetArea, soundModules } from '../modules'
-import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
 import { roomFloorArea } from '../room'
 import { FLAT_AREA_RULE, MEASURES, planAreaFigures } from '../areas'
 import { roomNumbers, shownRoomNumber, type RoomNumber } from '../roomNumbers'
@@ -3024,8 +3023,7 @@ function buildDocument(given: FloorPlan, options: IfcOptions): string {
     'project',
     'project',
     projectName,
-    // MSG-3: the label as the project's description, which a viewer shows with its name.
-    str(GENERAL_GUIDANCE_LABEL),
+    NULL,
     NULL,
     NULL,
     NULL,
@@ -3119,8 +3117,7 @@ function buildDocument(given: FloorPlan, options: IfcOptions): string {
   }
 
   return w.toString([
-    // MSG-3: the label beside the view definition, in the header every reader parses first.
-    `FILE_DESCRIPTION((${str(ifcViewDefinition(form.schema))},${str(GENERAL_GUIDANCE_LABEL)}),${str('2;1')});`,
+    `FILE_DESCRIPTION((${str(ifcViewDefinition(form.schema))}),${str('2;1')});`,
     // FILE_NAME(name, time_stamp, author, organization, preprocessor, system, authorization)
     // Author and organisation stay empty: no personal data goes into the file.
     `FILE_NAME(${str(projectName)},${str(isoSeconds(timestamp))},(${str('')}),(${str('')}),` +

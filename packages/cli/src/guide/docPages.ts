@@ -78,12 +78,6 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
     description: 'A firm\'s own figures, such as corridors at least 1.5 m, set against its plans, and what a firm/ note in a check means.',
     load: () => import('../../../../docs/firm-standards.md'),
   },
-  // CMD-101: a document's figures, each not yet checked until a named person checks it.
-  'figure-packs': {
-    title: 'Figure packs',
-    description: 'A document\'s access or small-home figures, with their clauses, kept beside the plan and set against it, each not yet checked until a named person checks it.',
-    load: () => import('../../../../docs/figure-packs.md'),
-  },
   library: {
     title: 'The library: fixtures, furniture and typical rooms by name',
     description: 'Placing a fixture, furniture or a typical room by name, an office\'s own library, and adding a kind of thing.',
@@ -91,7 +85,7 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
   },
   areas: {
     title: 'Measuring areas',
-    description: 'What an area figure measures: net, gross internal and gross external, which comes first where, the schedules and the quantities for a first estimate.',
+    description: 'What an area figure measures: net, gross internal and gross external, the schedules and the quantities for a first estimate.',
     load: () => import('../../../../docs/areas.md'),
   },
   // SHT-66: the numbered sheets of the plan in one PDF.

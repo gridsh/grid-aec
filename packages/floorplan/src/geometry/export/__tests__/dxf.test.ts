@@ -105,11 +105,11 @@ describe('layers', () => {
     for (const layer of used) expect(declared).toContain(layer)
   })
 
-  it('separates walls, their fill, rooms, doors, tags, dimensions and labels', () => {
+  it('separates walls, their fill, rooms, doors, tags and dimensions', () => {
     // HND-1: a door is a block on the doors layer; the doorless openings have a layer of their own.
     const used = new Set(valuesOf(dxfOf(samplePlan()), 8))
 
-    for (const layer of [DXF_LAYERS.wallExterior, DXF_LAYERS.wallFill, DXF_LAYERS.rooms, DXF_LAYERS.doors, DXF_LAYERS.roomTags, DXF_LAYERS.dimensions, DXF_LAYERS.labels]) {
+    for (const layer of [DXF_LAYERS.wallExterior, DXF_LAYERS.wallFill, DXF_LAYERS.rooms, DXF_LAYERS.doors, DXF_LAYERS.roomTags, DXF_LAYERS.dimensions]) {
       expect(used).toContain(layer)
     }
   })
@@ -291,8 +291,8 @@ describe('labels sit where the 2D plan draws them', () => {
   it('centres every label and tag on its point', () => {
     const texts = placed(dxfOf(samplePlan()))
 
-    // The label, the tag's three attributes and the door's five (VEW-72: its mark, type, width, height and sill).
-    expect(texts.length).toBe(9)
+    // COD-9: no label. The tag's three attributes and the door's five (VEW-72: its mark, type, width, height and sill).
+    expect(texts.length).toBe(8)
     for (const text of texts) {
       expect(text.find((p) => p.code === 72)?.value.trim()).toBe('1')
     }

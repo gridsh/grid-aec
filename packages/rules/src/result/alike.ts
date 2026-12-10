@@ -27,7 +27,6 @@ function keyOf(l: ResultLine): string | null {
     alikeKey(l.found),
     alikeKey(l.needed),
     alikeKey(l.fix),
-    l.figures ?? null,
     l.firm ?? null,
     l.fixes === undefined ? null : alikeKey(JSON.stringify(l.fixes))
   ])

@@ -8,7 +8,6 @@
  * guessed and what could not be kept, with the file as a path in the project. With --json, the
  * same as data.
  */
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { openProject } from '../fs/projectFiles'
 import { GRID_TOOLS } from '../mcp/serveTools'
 import { planFileOf, readArgs, ToolRefusal, type ArgSpec, type GridTool } from '../mcp/toolkit'
@@ -197,6 +196,6 @@ export async function runEdit(args: readonly string[], cwd: string, stdout: (tex
   }
   // CMD-147: the data as `grid_<change>` answers it, its figures written as its text writes them (CMD-22), with the plan's revision.
   const revision = tool.hint === 'change-plan' ? revisionOf() : found
-  const data = shapedData(tool, checked, { label: GENERAL_GUIDANCE_LABEL, ...answer.data })
+  const data = shapedData(tool, checked, answer.data)
   stdout(`${JSON.stringify(revision === null ? data : { ...data, [REVISION_DATA_NAME]: revision }, null, 2)}\n`)
 }

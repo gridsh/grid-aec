@@ -19,7 +19,6 @@
  * `--fail-on` named (CMD-48). Every refusal is one line on standard error, with its cause first.
  */
 import { planFloors } from '@ongrid/floorplan/geometry'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { version } from '../../package.json'
 import { CanvasMissing } from '../draw/canvas'
 import { openProject, PathRefused, type Project } from '../fs/projectFiles'
@@ -153,8 +152,8 @@ const COMMANDS = {
     options: { ...DIFF_OPTIONS, ...DIFF_DRIVER_OPTIONS },
   },
   check: {
-    usage: 'grid check [<plan.json>] [--floor <id>] [--country <code>] [--full] [--json] [--fail-on problems|notes] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
-    summary: 'Checks a plan and prints the report: general guidance, not your local rules. Short, about this plan, unless --full. --seen sets a note aside as seen, with your reason and name, in the marks file beside the plan.',
+    usage: 'grid check [<plan.json>] [--floor <id>] [--full] [--json] [--fail-on problems|notes] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
+    summary: 'Checks a plan and prints the report: what the drawing checks find, never a verdict. Short, about this plan, unless --full. --seen sets a note aside as seen, with your reason and name, in the marks file beside the plan.',
     options: CHECK_OPTIONS,
   },
   describe: {
@@ -481,8 +480,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     const done = await recorded(project, target, { tool: 'write --from', via: 'grid write' }, () => writeDrawingIntoProject(project, textOf(parsed, '--from')!, target, { replace: parsed.values.has('--replace'), ...(layers === undefined ? {} : { layers }), ...(units === undefined ? {} : { units }) }))
     if (parsed.values.has('--json')) {
       const r = done.reading
-      io.stdout(`${JSON.stringify({ label: GENERAL_GUIDANCE_LABEL, written: done.done.written, origin: done.done.origin, roomsFile: done.roomsFile, format: done.drawing.format, unit: done.drawing.unit, layers: done.drawing.layers, rooms: r.rooms, openings: r.openings, factName: r.factName, assumed: r.assumed, leftOut: r.leftOut, verdict: done.done.verdict, drawingProblems: done.done.drawingProblems, toLookAt: done.done.toLookAt }, null, 2)}\n`)
-    } else io.stdout(`${[GENERAL_GUIDANCE_LABEL, ...done.lines].join('\n')}\n`)
+      io.stdout(`${JSON.stringify({ written: done.done.written, origin: done.done.origin, roomsFile: done.roomsFile, format: done.drawing.format, unit: done.drawing.unit, layers: done.drawing.layers, rooms: r.rooms, openings: r.openings, factName: r.factName, assumed: r.assumed, leftOut: r.leftOut, verdict: done.done.verdict, drawingProblems: done.done.drawingProblems, toLookAt: done.done.toLookAt }, null, 2)}\n`)
+    } else io.stdout(`${done.lines.join('\n')}\n`)
     return EXIT_OK
   }
 
@@ -495,8 +494,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     const done = await recorded(project, target, { tool: 'write --scan', via: 'grid write' }, () => writeScanIntoProject(project, textOf(parsed, '--scan')!, target, { replace: parsed.values.has('--replace') }))
     if (parsed.values.has('--json')) {
       const c = done.conversion
-      io.stdout(`${JSON.stringify({ label: GENERAL_GUIDANCE_LABEL, written: done.written, origin: done.origin, evidence: done.evidence, rooms: c.rooms, paired: c.paired, oneSided: c.oneSided, openings: c.plan.openings.length, items: c.plan.items?.length ?? 0, assumed: c.assumed, leftOut: c.leftOut, match: c.match, frame: c.frame, verdict: done.verdict, drawingProblems: done.drawingProblems }, null, 2)}\n`)
-    } else io.stdout(`${[GENERAL_GUIDANCE_LABEL, ...done.lines].join('\n')}\n`)
+      io.stdout(`${JSON.stringify({ written: done.written, origin: done.origin, evidence: done.evidence, rooms: c.rooms, paired: c.paired, oneSided: c.oneSided, openings: c.plan.openings.length, items: c.plan.items?.length ?? 0, assumed: c.assumed, leftOut: c.leftOut, match: c.match, frame: c.frame, verdict: done.verdict, drawingProblems: done.drawingProblems }, null, 2)}\n`)
+    } else io.stdout(`${done.lines.join('\n')}\n`)
     return EXIT_OK
   }
 
@@ -522,8 +521,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     })
     if (parsed.values.has('--json')) {
       const r = done.result
-      io.stdout(`${JSON.stringify({ label: GENERAL_GUIDANCE_LABEL, written: done.written, dryRun: done.dryRun, origin: done.origin, rooms: r.rooms, walls: r.walls.map((w) => ({ id: w.id, kind: w.kind, virtual: w.virtual, thickness: w.thickness, length: w.length, rooms: w.rooms })), openings: r.openings, guesses: r.guesses, warnings: r.warnings, sizes: r.sizes, verdict: done.verdict, drawingProblems: done.drawingProblems, toLookAt: done.toLookAt, doors: done.doors, itemsKept: done.itemsKept, ...(laid === null ? {} : { layout: laid.layout }) }, null, 2)}\n`)
-    } else io.stdout(`${[GENERAL_GUIDANCE_LABEL, ...(laid?.lines ?? done.lines)].join('\n')}\n`)
+      io.stdout(`${JSON.stringify({ written: done.written, dryRun: done.dryRun, origin: done.origin, rooms: r.rooms, walls: r.walls.map((w) => ({ id: w.id, kind: w.kind, virtual: w.virtual, thickness: w.thickness, length: w.length, rooms: w.rooms })), openings: r.openings, guesses: r.guesses, warnings: r.warnings, sizes: r.sizes, verdict: done.verdict, drawingProblems: done.drawingProblems, toLookAt: done.toLookAt, doors: done.doors, itemsKept: done.itemsKept, ...(laid === null ? {} : { layout: laid.layout }) }, null, 2)}\n`)
+    } else io.stdout(`${(laid?.lines ?? done.lines).join('\n')}\n`)
     return EXIT_OK
   }
 
@@ -566,7 +565,6 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     const failOn = checkFailOn(textOf(parsed, '--fail-on'))
     const project = openProject(projectOption, io.cwd)
     const loaded = loadPlan(project, planFile)
-    const country = textOf(parsed, '--country')
     // MSG-11: the language asked for, else the plan's own, with its messages loaded.
     const language = await languageFor(askedLanguage(textOf(parsed, '--lang')), loaded.plan)
     const speech = language === 'en' ? {} : { language }
@@ -575,8 +573,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     // MSG-10: a number is the note's in the whole plan's report, whatever --floor shows.
     const marking = (whole: ReturnType<typeof checkPlan>, asked: MarkAsk): MarkDone =>
       inLanguage(whole.language, whole.decimal, () => markNote(project, planFile, loaded, whole, asked, asked.mark === 'seen' ? '--seen' : '--unseen'))
-    const done: MarkDone | null = ask === null ? null : marking(checkPlan(loaded, { country, firm, ...speech }), ask)
-    const result = withSeen(checkPlan(loaded, { floor: textOf(parsed, '--floor'), country, firm, ...speech }), loaded, readSeen(project, planFile))
+    const done: MarkDone | null = ask === null ? null : marking(checkPlan(loaded, { firm, ...speech }), ask)
+    const result = withSeen(checkPlan(loaded, { floor: textOf(parsed, '--floor'), firm, ...speech }), loaded, readSeen(project, planFile))
     if (json) io.stdout(checkJson(result, done ?? undefined))
     else {
       const report = checkText(result, planFloors(loaded.plan).length, { full: parsed.values.has('--full') })
@@ -717,7 +715,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     if (out !== undefined) refusePlanTarget(project, out)
     const done = tidyFile(project, planFile, ids)
     const written = done.text === null ? null : project.shown(await recorded(project, planFile, { tool: 'tidy', via: 'grid tidy' }, () => write(project, out ?? planFile, done.text!)))
-    const result = { label: GENERAL_GUIDANCE_LABEL, applied: done.applied, skipped: done.skipped, left: done.left, outside: done.outside, written }
+    const result = { applied: done.applied, skipped: done.skipped, left: done.left, outside: done.outside, written }
     io.stdout(json ? `${JSON.stringify(result, null, 2)}\n` : tidyAppliedText(result))
     return EXIT_OK
   }

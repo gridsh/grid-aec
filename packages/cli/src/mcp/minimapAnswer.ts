@@ -59,7 +59,6 @@ export async function minimapAnswer(plan: FloorPlan, look: MinimapLookName, args
   if (picture.hiddenOpenings.length > 0) lines.push(say(language, 'view.minimap.hidden', { openings: picture.hiddenOpenings.map(q).join(', ') }))
   const elsewhere = leaveOut.filter((id) => !picture.leftOut.includes(id))
   if (elsewhere.length > 0) lines.push(say(language, 'view.minimap.otherFloor', { floor: q(shown), rooms: elsewhere.map(q).join(', ') }))
-  lines.push(say(language, 'view.minimap.label', { label: say(language, 'label') }))
   return {
     text: lines.join('\n'),
     // A room left out has no box: no part's box is given, so no id gives it away.

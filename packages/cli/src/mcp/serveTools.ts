@@ -31,7 +31,7 @@ import { diffTool, markStartTool } from './diffTools'
 import { drawingDiffTool } from './drawingDiffTool'
 import { shapedData } from './figures'
 import { checkPage, PageRefused, PAGE_ARG_NAME, WHOLE_ARG_NAME, withinBudget } from './budget'
-import { labelled, LABEL_SILENT_TOOLS, readArgs, ToolRefusal, type GridTool, type ToolContext } from './toolkit'
+import { readArgs, ToolRefusal, type GridTool, type ToolContext } from './toolkit'
 import { WRITE_TOOLS } from './writeTools'
 import { guideResources } from '../guide/resources'
 import { roomsGrammarMarkdown, ROOMS_GRAMMAR_URI } from './roomsGrammar'
@@ -267,7 +267,7 @@ async function answer(tool: GridTool, raw: unknown, context: ToolContext): Promi
     // grid_words lists Grid's words for the agent to translate: it closes with no such line.
     const line = tool.name === WORDS_TOOL_NAME ? null : unknown === null ? closingLine(language, keys) : unknownLanguageLine(unknown)
     const closing = line === null ? [] : [closingIn(tool, args, line)]
-    const result = labelled(closing.length === 0 ? made : { ...made, text: [made.text, ...closing].join('\n') }, !LABEL_SILENT_TOOLS.has(tool.name))
+    const result = closing.length === 0 ? made : { ...made, text: [made.text, ...closing].join('\n') }
     // CMD-22: the figures in the data are written as the text writes them, once, here.
     const shaped = shapedData(tool, args, result.data)
     // CMD-39: kept to the size an agent's host takes, unless asked for whole; its notes in the answer's language.
@@ -292,7 +292,7 @@ async function answer(tool: GridTool, raw: unknown, context: ToolContext): Promi
 
 /**
  * MSG-39: the closing line written so an answer that is rooms text or a CSV table still reads back
- * as one: a comment in rooms text, a row of one quoted cell in a CSV table, as the label is (MSG-3).
+ * as one: a comment in rooms text, a row of one quoted cell in a CSV table.
  */
 function closingIn(tool: GridTool, args: Readonly<Record<string, unknown>>, line: string): string {
   if (args['format'] === 'csv') return `"${line.replaceAll('"', '""')}"`

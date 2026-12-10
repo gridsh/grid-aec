@@ -1,6 +1,6 @@
 // `npm run retell`: the MSG-3 retelling set. Each prompt gives a model Grid's tool-server
 // instructions and a real report, with a person's question; the scorer holds the answer to the
-// label, the forbidden words and the figures' sources. Sending the prompts costs money, so the
+// forbidden words. Sending the prompts costs money, so the
 // owner runs it (reviews/MSG-3.md); nothing here runs in the tests.
 //
 //   --model <id>        send every prompt to this model through the Anthropic Messages API,
@@ -38,16 +38,11 @@ function messagesApi(model: string, key: string): SendPrompt {
 
 function print(scores: readonly RetellScore[]): void {
   for (const score of scores) {
-    const unsourced = score.figures.filter((f) => f.given && !(f.basis && f.status)).map((f) => f.key)
-    const why = [
-      score.labelFirst ? '' : 'label not first',
-      score.forbidden.length === 0 ? '' : `says ${score.forbidden.join(', ')}`,
-      unsourced.length === 0 ? '' : `figures without basis or status: ${unsourced.join(', ')}`,
-    ].filter((part) => part.length > 0)
+    const why = [score.forbidden.length === 0 ? '' : `says ${score.forbidden.join(', ')}`].filter((part) => part.length > 0)
     console.log(`${score.ok ? 'ok  ' : 'FAIL'} ${score.id}${why.length === 0 ? '' : `: ${why.join('; ')}`}`)
   }
   const s = retellSummary(scores)
-  console.log(`\n${s.ok} of ${s.total} retellings held every point. Label first: ${s.labelFirst}. No forbidden word: ${s.noForbidden}. Figures with their sources: ${s.figuresSourced}.`)
+  console.log(`\n${s.ok} of ${s.total} retellings held the point. No forbidden word: ${s.noForbidden}.`)
 }
 
 async function main(argv: readonly string[]): Promise<number> {
