@@ -11,7 +11,7 @@ import { planGuards } from '../guards'
 
 function written(lines: readonly string[]): FloorPlan {
   const result = compileRoomsText(lines.join('\n'))
-  expect(result.problems.filter((p) => p.severity !== 'warning')).toEqual([])
+  expect(result.problems).toEqual([])
   return parseFloorPlan(result.plan)
 }
 

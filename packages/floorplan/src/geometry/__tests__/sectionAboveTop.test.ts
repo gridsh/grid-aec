@@ -27,6 +27,10 @@ describe('an opening under the eaves in a section (SHT-71)', () => {
     expect(door!.sill).toBe(0)
     expect(door!.head).toBe(2)
     expect(section.aboveTop).toEqual([{ code: 'opening/above-roof', opening: 'door', wall: 's', floor: 'ground', head: 2.1, top: 2 }])
+    const finding = section.assumed.find((a) => a.kind === 'opening-top')
+    expect(finding?.ids).toEqual(['door'])
+    expect(finding?.words).toContain('door')
+    expect(finding?.words).toContain('not through the roof')
     // Nothing of the wall is cut over the door: the line passes through it under the eaves.
     for (const part of section.parts.filter((p) => p.kind === 'wall' && p.id === 's')) for (const ring of part.rings) for (const p of ring) expect(p.y).toBeLessThanOrEqual(2 + 1e-9)
   })
@@ -45,5 +49,6 @@ describe('an opening under the eaves in a section (SHT-71)', () => {
     const section = planSection(fits, { from: { x: 4.45, y: -2 }, to: { x: 4.45, y: 10 }, toward: 'left' })
     expect(section.openings.find((o) => o.id === 'door')!.head).toBe(1.95)
     expect(section.aboveTop).toBeUndefined()
+    expect(section.assumed.some((a) => a.kind === 'opening-top')).toBe(false)
   })
 })

@@ -1,10 +1,13 @@
 /**
  * SHT-23: the elevations and the sections of a client or check sheet. Pure: no file, no canvas.
  *
- * Grid chooses where the sections are cut, as the plan states no section of its own: section A
- * runs along the building's longer side and section B across it, each through the largest room
- * of the lowest floor, moved off any wall that runs along the line, from a metre outside the
- * building to a metre outside it on the other side. Every floor's plan on the sheet marks both.
+ * SHT-71 (C49): the sections are cut where the plan's `sections` say. With none, Grid chooses:
+ * one along each wing of the building's lowest floor (a rectangle of its outline, the largest
+ * first), through the wing's largest room; one across the building through its largest room when
+ * every wing runs one way; and one along the flight of the stair, when there is one. Each is
+ * moved off any wall that runs along it, and runs from a metre outside the building to a metre
+ * outside it on the other side. A plain rectangle gets section A along its longer side and B
+ * across it, as before. Every floor's plan on the sheet marks them all.
  *
  * Every side of the building and both sections are drawn at one scale, the largest usual one at
  * which each fits its place on its page, so they print true on A3 and can be measured against
@@ -19,7 +22,7 @@
  * (`SECTION_NAME_PT`), and what it took that the plan does not state goes in the page's notes, so
  * a long list never shrinks the drawings.
  */
-import { buildFloorPlan, planFacade, planFloors, planForFloor, planSection, withPatterns, type Bounds, type FacadeSide, type NamedSectionLine, type SectionAssumption, type SectionLine, type Vec2 } from '@ongrid/floorplan/geometry'
+import { buildFloorPlan, floorEnvelope, planFacade, planFloors, planForFloor, planSection, planStairs, tolerance, withPatterns, type Bounds, type FacadeSide, type NamedSectionLine, type SectionAssumption, type SectionLine, type Vec2 } from '@ongrid/floorplan/geometry'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { COMPASS_SIDES } from '@ongrid/floorplan/types/floorplan'
 import type { Language } from '@ongrid/floorplan/messages'
@@ -51,6 +54,14 @@ const NUDGE = 0.3
 const NUDGES = 6
 /** A wall within this much of parallel to a line, as a share of its length, runs along it. */
 const PARALLEL = 0.02
+/** SHT-71: a wing is at least this wide, in metres, and adds at least this share of the floor's outline. */
+const WING_LEAST = 2
+const WING_SHARE = 0.2
+/** SHT-71: the most wings Grid cuts, and the most lines on each axis of the outline it looks for them between. */
+const WINGS_MOST = 4
+const WING_LINES_MOST = 48
+/** SHT-71: two cuts on one axis this close, in metres, are one. */
+const CUTS_APART = 0.5
 
 /** The options of a picture as one key: its fields in order, so the same options give the same key. */
 const keyOf = (options: object): string => JSON.stringify(Object.entries(options).sort(([a], [b]) => (a < b ? -1 : 1)))
@@ -136,25 +147,181 @@ function offWalls(start: number, across: 'x' | 'y', walls: readonly { a: Vec2; b
   return start
 }
 
-/** Sections A and B: along the building's longer side and across it, through its largest room on the lowest floor. */
+/**
+ * SHT-71 (C49): the sections the sheets cut and the plans mark: the plan's own `sections`, in its
+ * order, else those Grid chooses (`chosenSectionLines`).
+ */
 export function sheetSectionLines(plan: FloorPlan): NamedSectionLine[] {
+  const stated = statedSectionLines(plan)
+  return stated.length > 0 ? stated : chosenSectionLines(plan)
+}
+
+/** SHT-71 (C49): the section cuts the plan states, as lines. */
+export function statedSectionLines(plan: FloorPlan): NamedSectionLine[] {
+  return (plan.sections ?? []).map((cut) => ({
+    label: cut.name,
+    line: { from: { x: cut.from[0], y: cut.from[1] }, to: { x: cut.to[0], y: cut.to[1] }, toward: cut.looking ?? 'left' },
+  }))
+}
+
+/** SHT-71 (C49): a section line as the plan's `sections` keep it, its points to the millimetre. */
+export function sectionCutOf(cut: NamedSectionLine): { readonly name: string; readonly from: [number, number]; readonly to: [number, number]; readonly looking: 'left' | 'right' } {
+  const mm = (v: number): number => Math.round(v * 1000) / 1000 + 0
+  return { name: cut.label, from: [mm(cut.line.from.x), mm(cut.line.from.y)], to: [mm(cut.line.to.x), mm(cut.line.to.y)], looking: cut.line.toward }
+}
+
+/** SHT-71: a wing of the building: a rectangle of its lowest floor's outline, on the plan's axes. */
+interface Wing { readonly min: Vec2; readonly max: Vec2 }
+
+/** Whether a point lies inside an outline of rings, its holes left out (even-odd). */
+function insideRings(rings: readonly (readonly (readonly [number, number])[])[], p: Vec2): boolean {
+  let inside = false
+  for (const ring of rings) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i]!
+      const [xj, yj] = ring[j]!
+      if (yi > p.y !== yj > p.y && p.x < ((xj - xi) * (p.y - yi)) / (yj - yi) + xi) inside = !inside
+    }
+  }
+  return inside
+}
+
+/**
+ * SHT-71: the wings of an outline whose every edge runs on the plan's axes, largest first: the
+ * largest rectangle inside it, then each next largest that adds a share of it no wing yet covers,
+ * at least `WING_LEAST` wide. One wing, the outline's box, when an edge runs on neither axis.
+ */
+export function wingsOf(rings: readonly (readonly (readonly [number, number])[])[]): Wing[] {
+  const points = rings.flat()
+  if (points.length === 0) return []
+  const box: Wing = { min: { x: Math.min(...points.map((p) => p[0])), y: Math.min(...points.map((p) => p[1])) }, max: { x: Math.max(...points.map((p) => p[0])), y: Math.max(...points.map((p) => p[1])) } }
+  const near = tolerance('chainPoint')
+  const square = rings.every((ring) => ring.every((p, i) => {
+    const q = ring[(i + 1) % ring.length]!
+    return Math.abs(q[0] - p[0]) <= near || Math.abs(q[1] - p[1]) <= near
+  }))
+  const lines = (values: readonly number[]): number[] => [...values].sort((a, b) => a - b).filter((v, i, all) => i === 0 || v - all[i - 1]! > near)
+  const xs = lines(points.map((p) => p[0]))
+  const ys = lines(points.map((p) => p[1]))
+  if (!square || xs.length > WING_LINES_MOST || ys.length > WING_LINES_MOST) return [box]
+  const [nx, ny] = [xs.length - 1, ys.length - 1]
+  const cellArea = (i: number, j: number): number => (xs[i + 1]! - xs[i]!) * (ys[j + 1]! - ys[j]!)
+  const inside: boolean[][] = Array.from({ length: nx }, (_, i) => Array.from({ length: ny }, (_, j) => insideRings(rings, { x: (xs[i]! + xs[i + 1]!) / 2, y: (ys[j]! + ys[j + 1]!) / 2 })))
+  const total = inside.reduce((sum, column, i) => column.reduce((s2, v, j) => s2 + (v ? cellArea(i, j) : 0), sum), 0)
+  if (total <= 0) return [box]
+  const covered: boolean[][] = inside.map((column) => column.map(() => false))
+  const wings: Wing[] = []
+  while (wings.length < WINGS_MOST) {
+    let best: { i0: number; i1: number; j0: number; j1: number; area: number } | null = null
+    for (let i0 = 0; i0 < nx; i0++) {
+      for (let j0 = 0; j0 < ny; j0++) {
+        if (!inside[i0]![j0]) continue
+        let j1Most = ny
+        for (let i1 = i0 + 1; i1 <= nx && inside[i1 - 1]![j0]; i1++) {
+          // The tallest run of inside cells from j0 that every column i0..i1 has.
+          let j1 = j0
+          while (j1 < j1Most && inside[i1 - 1]![j1]) j1++
+          j1Most = j1
+          for (let top = j0 + 1; top <= j1Most; top++) {
+            const width = xs[i1]! - xs[i0]!
+            const height = ys[top]! - ys[j0]!
+            if (Math.min(width, height) < WING_LEAST) continue
+            const area = width * height
+            if (best !== null && area <= best.area) continue
+            let fresh = 0
+            for (let i = i0; i < i1; i++) for (let j = j0; j < top; j++) if (!covered[i]![j]) fresh += cellArea(i, j)
+            if (fresh < WING_SHARE * total) continue
+            best = { i0, i1, j0, j1: top, area }
+          }
+        }
+      }
+    }
+    if (best === null) break
+    for (let i = best.i0; i < best.i1; i++) for (let j = best.j0; j < best.j1; j++) covered[i]![j] = true
+    wings.push({ min: { x: xs[best.i0]!, y: ys[best.j0]! }, max: { x: xs[best.i1]!, y: ys[best.j1]! } })
+  }
+  return wings.length === 0 ? [box] : wings
+}
+
+/** SHT-71: where the plan's stair runs: the middle of its longest flight and the way it climbs, or of a room used as stair along its longer side. */
+function stairRun(plan: FloorPlan, lowest: string): { readonly at: Vec2; readonly along: 'x' | 'y' } | null {
+  const flights = planStairs(plan, () => new Set()).stairs.flatMap((stair) => stair.flights)
+  const longest = flights.reduce<(typeof flights)[number] | null>((best, f) => (best === null || Math.hypot(f.to.x - f.from.x, f.to.y - f.from.y) > Math.hypot(best.to.x - best.from.x, best.to.y - best.from.y) ? f : best), null)
+  if (longest !== null) {
+    const along = Math.abs(longest.to.x - longest.from.x) >= Math.abs(longest.to.y - longest.from.y) ? 'x' : 'y'
+    return { at: { x: (longest.from.x + longest.to.x) / 2, y: (longest.from.y + longest.to.y) / 2 }, along }
+  }
+  const stairIds = new Set(plan.rooms.filter((room) => room.use === 'stair').map((room) => room.id))
+  if (stairIds.size === 0) return null
+  for (const floor of [lowest, ...planFloors(plan).map((f) => f.id).filter((id) => id !== lowest)]) {
+    const room = buildFloorPlan(planForFloor(plan, floor)).rooms.find((r) => stairIds.has(r.id) && r.polygon.length > 2)
+    if (room === undefined) continue
+    const xs = room.polygon.map((p) => p.x)
+    const ys = room.polygon.map((p) => p.y)
+    const along = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys) ? 'x' : 'y'
+    return { at: { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 }, along }
+  }
+  return null
+}
+
+/**
+ * SHT-71 (C49): the sections Grid chooses when the plan states none: one along each wing of the
+ * lowest floor (`wingsOf`) through its largest room, one across the building through its largest
+ * room when every wing runs one way, and one along the stair's flight; lettered A, B, C in that
+ * order, each moved off the walls that run along it (`offWalls`), two on one line kept once, and
+ * any that misses the building left out.
+ */
+export function chosenSectionLines(plan: FloorPlan): NamedSectionLine[] {
   const building = buildingBounds(plan)
   if (building === null) return []
   const { bounds, walls, lowest } = building
-  const rooms = buildFloorPlan(planForFloor(withPatterns(plan), lowest)).rooms.filter((room) => room.outdoor !== true)
-  const largest = rooms.reduce<(typeof rooms)[number] | null>((best, room) => (best === null || room.area > best.area ? room : best), null)
-  const through = largest?.labelAt ?? { x: (bounds.min.x + bounds.max.x) / 2, y: (bounds.min.y + bounds.max.y) / 2 }
+  const patterned = withPatterns(plan)
+  const rooms = buildFloorPlan(planForFloor(patterned, lowest)).rooms.filter((room) => room.outdoor !== true)
+  const largestIn = (wing: Wing | null): (typeof rooms)[number] | null =>
+    rooms
+      .filter((room) => wing === null || (room.labelAt.x >= wing.min.x && room.labelAt.x <= wing.max.x && room.labelAt.y >= wing.min.y && room.labelAt.y <= wing.max.y))
+      .reduce<(typeof rooms)[number] | null>((best, room) => (best === null || room.area > best.area ? room : best), null)
+  const middle = { x: (bounds.min.x + bounds.max.x) / 2, y: (bounds.min.y + bounds.max.y) / 2 }
+  const through = largestIn(null)?.labelAt ?? middle
   // Walking east, the left is north; walking south, the left is east.
-  const eastward = (): SectionLine => {
-    const y = offWalls(through.y, 'y', walls, [bounds.min.y, bounds.max.y])
-    return { from: { x: bounds.min.x - SECTION_RUN, y }, to: { x: bounds.max.x + SECTION_RUN, y }, toward: 'left' }
-  }
-  const southward = (): SectionLine => {
-    const x = offWalls(through.x, 'x', walls, [bounds.min.x, bounds.max.x])
+  const lineAlong = (along: 'x' | 'y', at: Vec2, span: readonly [number, number]): SectionLine => {
+    if (along === 'x') {
+      const y = offWalls(at.y, 'y', walls, span)
+      return { from: { x: bounds.min.x - SECTION_RUN, y }, to: { x: bounds.max.x + SECTION_RUN, y }, toward: 'left' }
+    }
+    const x = offWalls(at.x, 'x', walls, span)
     return { from: { x, y: bounds.max.y + SECTION_RUN }, to: { x, y: bounds.min.y - SECTION_RUN }, toward: 'left' }
   }
-  const [a, b] = bounds.width >= bounds.height ? [eastward(), southward()] : [southward(), eastward()]
-  return [{ line: a, label: 'A' }, { line: b, label: 'B' }].filter(({ line }) => !planSection(plan, line).reach.missesBuilding)
+  const outline = floorEnvelope(patterned, lowest)?.outline ?? null
+  const wings = outline === null ? [] : wingsOf(outline.flat())
+  const lines: SectionLine[] = []
+  const axisOf = (line: SectionLine): 'x' | 'y' => (line.from.y === line.to.y ? 'x' : 'y')
+  const add = (line: SectionLine): void => {
+    const along = axisOf(line)
+    const at = along === 'x' ? line.from.y : line.from.x
+    if (lines.some((held) => axisOf(held) === along && Math.abs((along === 'x' ? held.from.y : held.from.x) - at) < CUTS_APART)) return
+    lines.push(line)
+  }
+  if (wings.length <= 1) {
+    // A plain building: A along its longer side and B across it, both through its largest room.
+    const along = bounds.width >= bounds.height ? 'x' : 'y'
+    add(lineAlong(along, through, along === 'x' ? [bounds.min.y, bounds.max.y] : [bounds.min.x, bounds.max.x]))
+  } else {
+    for (const wing of wings) {
+      const along = wing.max.x - wing.min.x >= wing.max.y - wing.min.y ? 'x' : 'y'
+      const room = largestIn(wing)
+      const at = room?.labelAt ?? { x: (wing.min.x + wing.max.x) / 2, y: (wing.min.y + wing.max.y) / 2 }
+      add(lineAlong(along, at, along === 'x' ? [wing.min.y, wing.max.y] : [wing.min.x, wing.max.x]))
+    }
+  }
+  if (lines.every((line) => axisOf(line) === axisOf(lines[0]!))) {
+    const across = axisOf(lines[0]!) === 'x' ? 'y' : 'x'
+    add(lineAlong(across, through, across === 'x' ? [bounds.min.y, bounds.max.y] : [bounds.min.x, bounds.max.x]))
+  }
+  const stair = stairRun(patterned, lowest)
+  if (stair !== null) add(lineAlong(stair.along, stair.at, stair.along === 'x' ? [bounds.min.y, bounds.max.y] : [bounds.min.x, bounds.max.x]))
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  return lines.filter((line) => !planSection(plan, line).reach.missesBuilding).map((line, i) => ({ line, label: letters[i] ?? String(i + 1) }))
 }
 
 /**

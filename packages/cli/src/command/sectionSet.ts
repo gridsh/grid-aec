@@ -10,6 +10,7 @@
 import type { NamedSectionLine } from '@ongrid/floorplan/geometry/drawingMarks'
 import type { SectionLine, SectionToward } from '@ongrid/floorplan/geometry/section'
 import { DEFAULT_LANGUAGE, say } from '@ongrid/floorplan/messages'
+import { SECTION_NAME } from '@ongrid/floorplan/types/floorplan'
 import { textProblem } from './planText'
 import { UsageError } from './options'
 import { readSectionOption, sectionLineOf, towardOf } from './section'
@@ -17,8 +18,8 @@ import { readSectionOption, sectionLineOf, towardOf } from './section'
 /** The most sections one call draws or marks. */
 export const SECTION_SET_MAX = 12
 
-/** A section's letter: one to three letters or digits, in any script. */
-const LABEL = /^[\p{L}\p{N}]{1,3}$/u
+/** A section's letter: one to three letters or digits, in any script, as the plan's `sections` name one (SHT-71, C49). */
+const LABEL = SECTION_NAME
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 /** A section of a set: its line, its letter and, when given, its own title. */

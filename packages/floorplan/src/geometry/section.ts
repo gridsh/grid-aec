@@ -363,7 +363,7 @@ export interface SectionThing {
   readonly stated: boolean
 }
 
-export type SectionAssumptionKind = 'slab' | 'roof' | 'wall-height' | 'wall-top' | 'wall-roof' | 'marked' | 'ground' | 'level' | 'room-height' | 'no-stair' | 'no-join' | 'risers' | 'waist' | 'ramp' | 'guard'
+export type SectionAssumptionKind = 'slab' | 'roof' | 'wall-height' | 'wall-top' | 'wall-roof' | 'marked' | 'ground' | 'level' | 'room-height' | 'no-stair' | 'no-join' | 'risers' | 'waist' | 'ramp' | 'guard' | 'opening-top'
 
 /** Something the section takes that the plan does not state. */
 export interface SectionAssumption {
@@ -1871,6 +1871,11 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
   const takenGuards = [...new Set(guards.filter((g) => !g.stated).map((g) => g.id))]
   if (takenGuards.length > 0) {
     taken({ kind: 'guard', ids: takenGuards, hatched: false, pieces: [] }, said(`drawing.section.taken.guard.${many(takenGuards.length)}`, { count: takenGuards.length, height: num(metresText(limit('guardHeight'))), ids: ids(takenGuards) }))
+  }
+  // SHT-71: the doors and windows drawn up to their wall's top under the roof, not to their head.
+  if (aboveTop.length > 0) {
+    const openingIds = aboveTop.map((a) => a.opening)
+    taken({ kind: 'opening-top', ids: openingIds, hatched: false, pieces: [] }, said(`drawing.section.taken.openingTop.${many(openingIds.length)}`, { count: openingIds.length, ids: ids(openingIds) }))
   }
 
   const outlines = envelope.floors.flatMap((f) => (f.outline == null ? [] : [f.outline]))

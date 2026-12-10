@@ -18,6 +18,13 @@
  *   behind a balcony is drawn whole. The sizes are Grid's own drawing sizes
  *   (`facadeHandrailDepth`, `facadeBalustradeBase`, `facadeBalustradePanel`): the plan holds none.
  *
+ * - **a deck's platform edge** (`deckEdges`, SHT-71): a raised terrace on a floor at the ground
+ *   (`isDeck`) is a platform, so each of its open edges that turns toward the side is a band from
+ *   the deck's top down by its frame (`deckFrame`, or half its height when that is less), as long
+ *   as the deck; an edge against a building wall is none. A deck has no guard unless the plan
+ *   states a railing (`guards.ts` takes none round it), and the plan draws its open edges solid
+ *   (`deckEdgeSpans`).
+ *
  * A solid wall round a balcony (a parapet) stays a wall, drawn solid at its own height (VEW-35).
  * Pure, and never throws.
  */
