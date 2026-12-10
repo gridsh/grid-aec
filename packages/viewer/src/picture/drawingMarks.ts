@@ -6,7 +6,9 @@
  * as a dashed line with an arrow at its end, each turning circle at its size, and each door's and
  * step's words in a tag, drawn heavier where a number falls short of the person's own figure; and CNT-67's
  * set-out marks, each fixture's centre line as a chain line and its dimensions from the wall faces,
- * in the dimensions' colour with a tick at each end. Each symbol is drawn in pixels
+ * in the dimensions' colour with a tick at each end; and SHT-72's interior elevation marks, a small
+ * disc under a room's name with an arrow at each wall drawn in elevation and the view's number
+ * beyond it. Each symbol is drawn in pixels
  * round the point the core gives, so it reads the same at any zoom.
  *
  * Pure: no DOM, no React.
@@ -42,6 +44,14 @@ const DOOR_LEVEL_PX = 12
 /** SHT-7's tag: its height, and the room either side of its words, in pixels. */
 const TAG_HEIGHT_PX = 17
 const TAG_PAD_PX = 10
+
+/** SHT-72: an interior elevation mark's disc, how far its arrows and numbers reach from its middle, and how far under the room's label point it stands at most and at least, in pixels. */
+const INTERIOR_DISC_PX = 5
+const INTERIOR_ARROW_PX = 11
+const INTERIOR_NUMBER_PX = 17
+const INTERIOR_REACH_PX = INTERIOR_NUMBER_PX + 5
+const INTERIOR_DY_PX = 44
+const INTERIOR_MIN_DY_PX = 26
 
 /** VEW-31: how far a mark is slid out a step at a time to clear what is in its way, in pixels, and the most steps. */
 const NUDGE_PX = 4
@@ -166,6 +176,18 @@ export function drawingMarkNodes(marks: DrawingMarks, look: Look, mpp: number, p
       el('g', { 'data-part': 'door-level-mark', 'data-id': mark.opening, 'data-level': n(mark.level), transform: pixelGroup(mark.at, mpp) }, [
         el('path', { d: `M${n(away.x * DOOR_LEVEL_PX - 4)},${n(-away.y * DOOR_LEVEL_PX + 7)}L${n(away.x * DOOR_LEVEL_PX + 4)},${n(-away.y * DOOR_LEVEL_PX + 7)}L${n(away.x * DOOR_LEVEL_PX)},${n(-away.y * DOOR_LEVEL_PX + 1)}Z`, fill: look.colors.labelSoft }),
         el('text', { x: n(away.x * (DOOR_LEVEL_PX + 8)), y: n(-away.y * (DOOR_LEVEL_PX + 8) + 3), 'text-anchor': side, ...level }, [drawingText(words, 'drawing.door.ground', { level: levelText(mark.level) })])
+      ])
+    )
+  }
+
+  // SHT-72: under the room's name and level, kept inside the room where it is deep enough.
+  for (const mark of marks.interiors ?? []) {
+    const dy = Math.max(INTERIOR_MIN_DY_PX, Math.min(INTERIOR_DY_PX, mark.below / mpp - INTERIOR_REACH_PX))
+    nodes.push(
+      el('g', { 'data-part': 'interior-mark', 'data-id': mark.room, transform: pixelGroup({ x: mark.at.x, y: mark.at.y - dy * mpp }, mpp) }, [
+        ...mark.views.map((view) => el('path', { d: arrow(view.look, INTERIOR_DISC_PX - 1, INTERIOR_ARROW_PX, 4), fill: ink })),
+        el('circle', { r: INTERIOR_DISC_PX, fill: look.colors.paper, stroke: ink, 'stroke-width': n(lines.width('mark') / mpp) }),
+        ...mark.views.map((view) => el('text', { 'data-part': 'interior-mark-view', x: n(view.look.x * INTERIOR_NUMBER_PX), y: n(-view.look.y * INTERIOR_NUMBER_PX + 3), ...name, 'font-size': TEXT_PX.dimension }, [view.label]))
       ])
     )
   }

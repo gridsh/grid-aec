@@ -8,6 +8,7 @@ consultant reads: numbered sheets, true to scale, black on white, in one PDF.
 - [The title block](#the-title-block)
 - [Templates: ISO and US](#templates-iso-and-us)
 - [The settings, and which wins](#the-settings-and-which-wins)
+- [Interior elevations](#interior-elevations)
 - [How it looks](#how-it-looks)
 - [The same plan gives the same file](#the-same-plan-gives-the-same-file)
 
@@ -31,11 +32,12 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Plans | a plan of each floor, lowest first, with its dimension chains, room names and numbers, door and window marks, section marks and north | A-01, A-02 … | A-101, A-102 … |
 | Elevations | the four sides of the building on one sheet, more when they do not fit | on from the plans | A-201 … |
 | Sections | the cuts the plans mark (A along the building, B across it) | on | A-301 … |
-| Schedules | the door and window schedule (mark, type, width, height, sill, the rooms either side, the floor) and the room schedule (number, name, use, floor, net area, height, and the totals) | on | A-601 … |
+| Interior elevations | every wall of each kitchen, bathroom, toilet and utility room seen from inside, one view a wall ([below](#interior-elevations)) | on | A-401 … |
+| Schedules | the door and window schedule (mark, type, width, height, sill, the rooms either side, the floor) and the room schedule (number, name, use, floor, net area, height, and the totals; with each room's floor, walls, ceiling and skirting finishes when a room of the plan states one) | on | A-601 … |
 
 The registry in `packages/cli/src/sheet/set/families.ts` also holds a place for the families
-other work fills: the site plan, setting-out, the roof plan, interior elevations, wall types,
-details, structure and the take-off. A family with nothing to draw prints no sheet, and a sheet
+other work fills: the site plan, setting-out, the roof plan, wall types, details, structure and
+the take-off. A family with nothing to draw prints no sheet, and a sheet
 too full goes on over the next (a long schedule says "continued").
 
 A firm can choose which families print and in what order with `list` in its standards file (see
@@ -88,6 +90,34 @@ Each field is taken from the first of these that states it:
 4. the template's own.
 
 A paper Grid does not print on is refused, naming the papers it does.
+
+## Interior elevations
+
+Every room whose `use` is `kitchen`, `bathroom` (a shower room is one), `toilet` or `utility` gets
+a view of each of its walls, seen square on from inside: one view a line of solid wall, from
+north round clockwise, so a rectangular room has four. A side open to the next room (a virtual
+wall, or none) is not drawn. Each view shows:
+
+- the wall's outline: the floor, the ceiling and the corners, the room's height high (its own
+  `height`, else its storey's);
+- each door, window and opening in the wall, at its sill and head;
+- the fixtures and fitted items standing against the wall (a bath, a basin, a kitchen run, a wall
+  unit), at their heights and sizes;
+- the room's wall finish and its bands named (C24's `finishes`, [the plan file](plan-file.md#named-wall-door-and-window-types-and-finishes)); a room that states no wall
+  finish has none written;
+- the dimension chains up the left (floor, sills, heads, bands, ceiling) and under it (corners and
+  openings), and the levels of the floor and the ceiling on the right.
+
+Each view is titled with its number, its room and the way the wall looks out of the room:
+`3. Bathroom, south wall`. The plans carry the same numbers: in each room drawn, under its name,
+a small disc with an arrow at each wall drawn and that view's number beside it; the cover's key
+explains the mark.
+
+The views are drawn at the largest of 1:20, 1:25 and 1:50 (on the US template 1/2", 3/8" and
+1/4" to the foot) at which every room's views fit one sheet, and rooms share a sheet while they
+fit. On A3 a 2.40 × 1.80 m bathroom's four walls fit at 1:50; on A1 at 1:20. A room too large for
+a sheet at 1:50 gets a sheet a view. A firm's `list` that leaves out `interior-elevations` leaves
+out both the sheets and the marks on the plans.
 
 ## How it looks
 

@@ -3,7 +3,8 @@
  * drawn by the drawing at a true scale (`drawingSheet.ts`, SHT-6 and SHT-20) in the set's look,
  * each with its scale bar, its north arrow (when the plan states north and the settings keep it)
  * and the set's title block. Each plan carries the marks the rest of the set reads it by: the
- * door, window and room marks of the schedules (ARE-15) and the lines of the sections (SHT-23).
+ * door, window and room marks of the schedules (ARE-15), the lines of the sections (SHT-23) and
+ * SHT-72's interior elevation marks.
  * A floor too large for the paper at the scale goes on over pages at that scale.
  */
 import { sheetSectionLines } from '../sideDrawings'
@@ -14,12 +15,15 @@ import type { SetContext, SetFamily } from './context'
 import { SET_LOOK } from './look'
 import type { SetPage } from './page'
 import { SET_BLOCK_WIDTH } from './titleBlock'
+import { interiorMarksAsked, interiorViews } from './interiors'
 
 async function plans(context: SetContext): Promise<SetPage[]> {
   const { drawingSheets } = await import('../drawingSheet')
   const { loaded, settings, measure, language, date } = context
   const { dimensions } = settings
-  const marks = { schedule: scheduleMarkLabels(surveyPlan(loaded.plan)), sections: sheetSectionLines(loaded.plan) }
+  // SHT-72: each room drawn in interior elevation marked with its views' numbers, when the set prints them.
+  const interiors = settings.list === null || settings.list.includes('interior-elevations') ? interiorMarksAsked(interiorViews(loaded.plan)) : []
+  const marks = { schedule: scheduleMarkLabels(surveyPlan(loaded.plan)), sections: sheetSectionLines(loaded.plan), ...(interiors.length === 0 ? {} : { interiors }) }
   const set = drawingSheets(loaded, {
     paper: context.paper.name,
     split: true,

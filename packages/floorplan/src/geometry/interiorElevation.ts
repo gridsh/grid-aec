@@ -16,6 +16,8 @@
  * - the finishes on it: VEW-78's linings of the room (`roomLinings`), the room's own and each band.
  * - its dimension chains, in the shape the section's are drawn in (VEW-89).
  *
+ * SHT-72: `roomFaces` lists every face of a room there is to draw, for a set's interior elevations.
+ *
  * On the plan as it will be after the work (CNT-10), opening patterns expanded (LVL-8).
  * Pure: no DOM, no network.
  */
@@ -381,6 +383,49 @@ export function roomElevation(stated: FloorPlan, roomId: string, wall: string): 
     finishes,
     chains
   }
+}
+
+/** SHT-72: one wall face of a room, as a set of interior elevations draws each. */
+export interface RoomFace {
+  /** The way the face looks out of the room, as the compass reads it. */
+  readonly faces: CompassPoint
+  /** The wall to ask `roomElevation` for: the one under the face's longest side. */
+  readonly wall: string
+  /** The way out of the room through the face, a unit direction on the plan. */
+  readonly out: Vec2
+}
+
+/**
+ * SHT-72: every wall face of `roomId` there is to draw from inside, one a line of walls: the
+ * sides of its outline on a solid wall, those on one line taken as one face, as `roomElevation`
+ * takes them. A side on a virtual wall or on no wall (a room open to the next) is no face. In
+ * the compass's order from north, clockwise; none when the room has no shape.
+ */
+export function roomFaces(stated: FloorPlan, roomId: string): RoomFace[] {
+  const plan = withPatterns(planInState(stated, 'after'))
+  const index = indexPlan(plan)
+  const room = plan.rooms.find((r) => r.id === roomId)
+  const slab = room === undefined ? null : roomSlab(room, index)
+  if (room === undefined || slab === null) return []
+  const roomWalls = roomWallIds(room)
+    .map((id) => index.wallsById.get(id))
+    .filter((w): w is Wall => w !== undefined && w.virtual !== true)
+  const reach = tolerance('liningOnFace')
+  const lines: Side[][] = []
+  for (const side of sidesOf(slab.polygon, roomWalls)) {
+    if (side.wall === null) continue
+    const line = lines.find((group) => 1 - dot(group[0]!.out, side.out) < tolerance('writtenParallel') && Math.abs(dot(side.a, side.out) - dot(group[0]!.a, side.out)) <= reach)
+    if (line === undefined) lines.push([side])
+    else line.push(side)
+  }
+  const faces = lines.map((group) => {
+    const longest = group.reduce((best, s) => (s.length > best.length ? s : best))
+    return { faces: facing(plan, longest.out), wall: longest.wall!.id, out: longest.out }
+  })
+  return faces
+    .map((face, i) => ({ face, i }))
+    .sort((p, q) => COMPASS_POINTS.indexOf(p.face.faces) - COMPASS_POINTS.indexOf(q.face.faces) || p.i - q.i)
+    .map(({ face }) => face)
 }
 
 /** Whether `roomElevation` refused. */

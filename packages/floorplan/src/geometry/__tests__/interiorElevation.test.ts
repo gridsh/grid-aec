@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan } from '../../types/floorplan'
-import { isInteriorRefusal, roomElevation, type InteriorElevation } from '../interiorElevation'
+import { isInteriorRefusal, roomElevation, roomFaces, type InteriorElevation } from '../interiorElevation'
 
 const wall = (id: string, start: number[], end: number[]) => ({ id, start, end, thickness: 0.2, height: 2.7 })
 
@@ -120,5 +120,19 @@ describe('an interior elevation (roomElevation)', () => {
     expect(isInteriorRefusal(none) && none.faces.map((f) => f.faces)).toEqual(['north', 'east', 'south', 'west'])
     const other = roomElevation(kitchen(), 'kitchen', 'nowhere')
     expect(isInteriorRefusal(other) && other.refused).toBe('not-the-rooms')
+  })
+})
+
+describe('a room\'s faces (roomFaces, SHT-72)', () => {
+  it('lists each line of solid wall from north round clockwise, each by the wall under it', () => {
+    expect(roomFaces(kitchen(), 'kitchen').map((f) => [f.faces, f.wall, Math.round(f.out.x) + 0, Math.round(f.out.y) + 0])).toEqual([
+      ['north', 'n', 0, 1], ['east', 'e', 1, 0], ['south', 's', 0, -1], ['west', 'w', -1, 0],
+    ])
+  })
+
+  it('leaves out a side on a virtual wall, and a room it cannot shape', () => {
+    const open = kitchen({ walls: [wall('s', [0, 0], [4, 0]), wall('e', [4, 0], [4, 3]), { ...wall('n', [4, 3], [0, 3]), virtual: true }, wall('w', [0, 3], [0, 0])] })
+    expect(roomFaces(open, 'kitchen').map((f) => f.faces)).toEqual(['east', 'south', 'west'])
+    expect(roomFaces(kitchen(), 'nowhere')).toEqual([])
   })
 })
