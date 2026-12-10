@@ -122,7 +122,8 @@ function cover(context: SetContext, others: readonly SetPage[]): SetPage[] {
     { heading: s('sheet.set.index.revision'), share: 0.8 },
   ]
   const revision = context.words?.revision ?? ''
-  const rows: SetRow[] = others.map((page) => ({ cells: [page.number, page.title, page.scale ?? s('sheet.set.index.noScale'), revision] }))
+  // SHT-74: each sheet's own letter, when the plan has issues.
+  const rows: SetRow[] = others.map((page) => ({ cells: [page.number, page.title, page.scale ?? s('sheet.set.index.noScale'), page.revision ?? revision] }))
   const index = s('sheet.set.index')
   const areas = tableAreas(context.measure, index, say(context.language, 'sheet.set.continued', { title: index }), columns, rows, indexArea)
   const keyX = area.x + indexWidth + GAP

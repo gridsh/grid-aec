@@ -7086,6 +7086,13 @@ export const es: Messages = {
   'sheet.roof.walls': 'A trazos: las caras exteriores de los muros de debajo.',
   'sheet.roof.drainage': 'Los canalones corren por los aleros; cada círculo es una bajante.',
   'sheet.roof.noEaves': 'La cubierta sobre {floor} no tiene alero en su lado {side}, así que no se dibuja canalón allí.',
+  // ── SHT-74: revisiones a partir de las emisiones del plano ──
+  'sheet.set.revisions.letter': 'Rev.',
+  'sheet.set.revisions.date': 'Fecha',
+  'sheet.set.revisions.description': 'Descripción',
+  'sheet.set.revisions.by': 'Por',
+  'sheet.set.since.unknown': 'No hay ninguna emisión {since} con la que comparar las nubes: indica una de {issues}, por su nombre o su letra.',
+  'sheet.set.since.none': 'El plano no tiene ninguna emisión con la que comparar las nubes: una emisión es una etiqueta en un commit que contiene el plano o, sin etiquetas, un marcador de inicio.',
   // --- SHT-46: acabados, vistas guardadas y la marca del autor en la hoja de cliente ---
   'sheet.finishes': 'Acabados',
   'sheet.finishes.heading': 'Acabados y sus cantidades',

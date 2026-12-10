@@ -12,7 +12,7 @@ import { SheetWordsRefused, type SheetWords } from '@ongrid/floorplan/types/shee
 import { accessNotes } from './accessNotes'
 import { parseSheetWordsChecked } from './claims'
 import { exportBaseOf, exportTime, writeBesidePlan } from '../command/export'
-import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
+import { loadPlan, loadPlanText, PlanRefused, type LoadedPlan } from '../command/plan'
 import { UsageError } from '../command/options'
 import { labelledOf } from '../command/labelsArg'
 import { askedLanguage, languageFor, spokenPlan } from '../command/language'
@@ -30,6 +30,8 @@ import { floorOption } from '../command/plan'
 import { sheetFloorView, viewedPlan } from '../draw/floorViews'
 // SHT-6: the drawing's layout and files load only when one is made: a chunk of their own.
 import type { DrawingRequest, DrawingSet } from './drawingSheet'
+import type { ConstructionSet } from './set/build'
+import type { SetRevisions } from './set/revisions'
 import { EVERY_PAPER, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
 import { paperInFileName, paperKey, readImperialScale, ScaleRefused } from './usPapers'
 import { readBrief } from '../brief/brief'
@@ -253,6 +255,11 @@ export interface SheetMaking {
   readonly onPage?: (done: number, total: number) => void
   /** SHT-64: the revisions, the brief and the seen notes beside the plan, printed on pages of their own. */
   readonly include?: readonly ReviewPart[]
+  /**
+   * SHT-74: the construction set's `--since`: the issue its clouds compare the plan with, by its
+   * name (`rev-A`) or its letter; the last issue whose plan differs from the plan now when left out.
+   */
+  readonly since?: string
 }
 
 /**
@@ -336,6 +343,65 @@ export async function sheetIntoProject(project: Project, planFile: string, layou
   return note === undefined ? { loaded, written, pages, ...shown } : { loaded, written, pages, note, ...shown }
 }
 
+/**
+ * SHT-74: the plan's issues and what each changed, for the set's revision table, letters and
+ * clouds (`set/revisions.ts`); null when the plan has none. `since` names the issue the clouds
+ * compare with, by its name or its letter: refused, naming the issues, when it names none.
+ */
+async function readSetRevisions(project: Project, planFile: string, read: LoadedPlan, language: Language, since: string | undefined): Promise<SetRevisions | null> {
+  const { planIssues } = await import('../versions/named')
+  const { setRevisions } = await import('./set/revisions')
+  const { issues } = planIssues(project, planFile)
+  if (issues.length === 0) {
+    if (since !== undefined) throw new PlanRefused(say(language, 'sheet.set.since.none'))
+    return null
+  }
+  const { revisionLetter } = await import('./reviewPages')
+  const planOf = (text: string): FloorPlan | null => {
+    try {
+      return loadPlanText(project, planFile, text, read.file).plan
+    } catch {
+      // A version Grid can't read changes no sheet.
+      return null
+    }
+  }
+  let compared: number | undefined
+  if (since !== undefined) {
+    const byName = issues.map((issue) => issue.name).lastIndexOf(since)
+    const byLetter = issues.findIndex((_, i) => revisionLetter(i) === since.trim().toUpperCase())
+    compared = byName >= 0 ? byName : byLetter >= 0 ? byLetter : undefined
+    if (compared === undefined) throw new PlanRefused(say(language, 'sheet.set.since.unknown', { since: JSON.stringify(since), issues: issues.map((issue, i) => `${issue.name} (${revisionLetter(i)})`).join(', ') }))
+  }
+  const now = project.readText(planFile).text
+  return setRevisions(issues.map((issue) => ({ ...issue, plan: planOf(issue.text) })), { plan: read.plan, text: now }, compared)
+}
+
+/**
+ * SHT-66: reads the plan and lays out the construction set, not yet drawn into a PDF: its pages,
+ * the plan as drawn, and the name it is made under. SHT-74: with the plan's revisions.
+ */
+export async function readConstructionSet(project: Project, planFile: string, given: SheetWords | null, language?: Language, date?: string, made: SheetMaking = {}): Promise<{ readonly set: ConstructionSet; readonly loaded: LoadedPlan; readonly name: string; readonly base: string; readonly note?: string }> {
+  const read = made.read ?? loadPlan(project, planFile)
+  const firm = readFirm(project, planFile)?.sheets ?? null
+  const lang = await languageFor(language ?? (read.plan.display?.language === undefined ? firm?.language : undefined), read.plan)
+  const loaded = frozenPlan(spokenPlan(read, lang))
+  const words = given ?? readSheetWords(project, planFile, loaded, undefined)
+  const { base, note } = exportBaseOf(planFile)
+  const { constructionSet } = await import('./set/build')
+  const { SetSettingsRefused } = await import('./set/settings')
+  const { sheetMeasure } = await import('./drawingFiles')
+  const name = words?.name ?? loaded.plan.name ?? loaded.plan.title ?? loaded.plan.site?.name ?? base
+  const revisions = await readSetRevisions(project, planFile, read, lang, made.since)
+  let set: ConstructionSet
+  try {
+    set = await constructionSet(loaded, { name, words, firm, language: lang, date: sheetDay(date), measure: await sheetMeasure(), revisions })
+  } catch (error) {
+    if (error instanceof SetSettingsRefused) throw new PlanRefused(error.message)
+    throw error
+  }
+  return note === undefined ? { set, loaded, name, base } : { set, loaded, name, base, note }
+}
+
 /** SHT-66: how small a set's page is drawn for an answer to show, in pixels across. */
 const SET_PREVIEW_WIDTH = 600
 
@@ -346,23 +412,8 @@ const SET_PREVIEW_WIDTH = 600
  * firm's, else English.
  */
 async function makeSet(project: Project, planFile: string, given: SheetWords | null, language?: Language, date?: string, previews = false, made: SheetMaking = {}): Promise<MadeSheet> {
-  const read = made.read ?? loadPlan(project, planFile)
-  const firm = readFirm(project, planFile)?.sheets ?? null
-  const lang = await languageFor(language ?? (read.plan.display?.language === undefined ? firm?.language : undefined), read.plan)
-  const loaded = frozenPlan(spokenPlan(read, lang))
-  const words = given ?? readSheetWords(project, planFile, loaded, undefined)
-  const { base, note } = exportBaseOf(planFile)
-  const { constructionSet } = await import('./set/build')
-  const { SetSettingsRefused } = await import('./set/settings')
-  const { drawingSheetPdf, drawingSheetPng, sheetMeasure } = await import('./drawingFiles')
-  const name = words?.name ?? loaded.plan.name ?? loaded.plan.title ?? loaded.plan.site?.name ?? base
-  let set: Awaited<ReturnType<typeof constructionSet>>
-  try {
-    set = await constructionSet(loaded, { name, words, firm, language: lang, date: sheetDay(date), measure: await sheetMeasure() })
-  } catch (error) {
-    if (error instanceof SetSettingsRefused) throw new PlanRefused(error.message)
-    throw error
-  }
+  const { set, loaded, name, base, note } = await readConstructionSet(project, planFile, given, language, date, made)
+  const { drawingSheetPdf, drawingSheetPng } = await import('./drawingFiles')
   const pdf = await drawingSheetPdf(set.pages, name)
   const small: Uint8Array[] = []
   for (const [i, page] of set.pages.entries()) {

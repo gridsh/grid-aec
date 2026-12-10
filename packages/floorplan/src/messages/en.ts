@@ -7144,6 +7144,13 @@ export const en = {
   'sheet.roof.walls': 'Dashed: the outside faces of the walls below.',
   'sheet.roof.drainage': 'Gutters run along the eaves; each circle is a downpipe.',
   'sheet.roof.noEaves': 'The roof over {floor} has no eaves on its {side} side, so no gutter is drawn there.',
+  // ── SHT-74: revisions from the plan's issues ──
+  'sheet.set.revisions.letter': 'Rev.',
+  'sheet.set.revisions.date': 'Date',
+  'sheet.set.revisions.description': 'Description',
+  'sheet.set.revisions.by': 'By',
+  'sheet.set.since.unknown': 'There is no issue {since} to draw the clouds against: give one of {issues}, by its name or its letter.',
+  'sheet.set.since.none': 'The plan has no issue to draw the clouds against: an issue is a tag on a commit that holds the plan or, with no tags, a start marker.',
   // --- SHT-46: finishes, saved views and the author's branding on the client sheet ---
   'sheet.finishes': 'Finishes',
   'sheet.finishes.heading': 'Finishes and their quantities',

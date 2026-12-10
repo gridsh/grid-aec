@@ -35,6 +35,8 @@ export interface SetPage {
   readonly floor?: string
   /** SHT-20: which part of a floor split over pages it is. */
   readonly part?: { readonly index: number; readonly count: number }
+  /** SHT-74: its revision letter, when the plan has issues: the latest whose changes reached it. */
+  readonly revision?: string
 }
 
 /** A set's paper, always turned landscape, as a set is bound. */

@@ -9,6 +9,7 @@ consultant reads: numbered sheets, true to scale, black on white, in one PDF.
 - [Setting out](#setting-out)
 - [The roof plan](#the-roof-plan)
 - [The title block](#the-title-block)
+- [Revisions](#revisions)
 - [Templates: ISO and US](#templates-iso-and-us)
 - [The settings, and which wins](#the-settings-and-which-wins)
 - [Interior elevations](#interior-elevations)
@@ -273,6 +274,45 @@ title, its scale (or NTS for a sheet not to scale), the date, the revision, the 
 it and who checked it, and the sheet number, largest. The status is the one the settings give
 (`For permit`, `For construction`), and `Draft` when none is given. A plan sheet also has a
 north arrow when the plan states its north, and a scale bar.
+
+## Revisions
+
+A plan with issues carries them on every sheet (SHT-74). An issue is a git tag on a commit that
+holds the plan, named as you name it (`rev-A`, `permit`), annotated or lightweight. Grid reads
+the tags itself, from the project folder's own `.git`, and runs no `git`. The tags on the commits
+along `HEAD`'s first parents are lettered A, B, C in the order of history; a tag on a commit
+without the plan file is no issue. With no repository, or no tag, the plan's start markers
+([versions by name](git.md#versions-by-name)) are the issues, lettered the same way, oldest first.
+
+- **The revision table**, at the top of every sheet's title block: each issue's letter, its day
+  (the day it was tagged where it was tagged; a lightweight tag's commit's day), its description
+  (an annotated tag's message, else the commit's first line; a marker's note, else its name) and
+  who issued it (the tagger, else the commit's author; a marker's `--who`).
+- **The sheet's letter**, in the title block's revision and in the cover's index: the latest
+  issue whose changes reached what that sheet draws. A sheet unchanged since A stays at A; the
+  cover takes the latest letter of the sheets it lists.
+- **Clouds** round what changed since the issue compared with, on every plan, elevation and
+  section, each with its letter in a triangle at its top right corner. A schedule marks its
+  changed rows with the letter, in a first column, `Rev.`.
+
+What changed is read from what each drawing draws, not from the parts' ids: walls by their axes
+and thickness, openings, fixtures, columns and stairs on a plan; faces and openings on an
+elevation; the parts cut and the faces beyond on a section, along the same section lines for both
+versions. A wall cut in two where another meets it is one run, so moving the wall that meets it
+clouds that wall and not the run. Widening a bedroom by moving the wall between it and the
+bathroom 0.30 m clouds that wall and its door on the ground floor plan, marks both rooms' rows
+in the room schedule, and leaves the first floor plan at its letter with no cloud.
+
+The plan drawn is the issue it is the plan of (the first of several tags that hold the same
+plan). The clouds compare it with the last issue whose plan differs from it, and carry the
+drawn issue's letter. A plan changed since its last issue, committed or not, is drawn with clouds
+against that issue lettered with the next letter (C after A and B), and the table lists the
+issues only. `grid sheet plan.json --since rev-A` (or `--since A`) compares with the issue named
+instead; a name that is no issue is refused, naming the issues there are.
+
+The same repository and the same date give the same bytes. In code, `revisionChanges(earlier,
+later)` in the library gives what changed, drawing by drawing, as boxes in each drawing's own
+metres and the schedules' row marks.
 
 ## Templates: ISO and US
 
