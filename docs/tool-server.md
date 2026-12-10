@@ -37,7 +37,7 @@ the same facts as data; a view also returns its picture. A length argument is me
 | Tool | Answers |
 |---|---|
 | `grid_project` | What the project folder holds, for the first call (CMD-18): the plan files in it, the plan Grid uses when none is named (`plan.json` in the folder, with or without `grid.json`) and whether it is there, and beside each plan its brief, markers, change log and checkpoints, seen marks, preview record, scan and occupancy files. Reads names only, writes nothing |
-| `grid_help` | One tool whole (CMD-52): its description, every argument with its description and examples, and its input and output schemas; with no `tool`, the tool groups and every tool by group, saying which this server lists ([below](#a-short-tool-list-grid_help-and-tool-groups)) |
+| `grid_help` | One tool whole (CMD-52): its description, every argument with its description and examples, and its input and output schemas; with `topic` (CMD-145), a page of the documentation or one section of it (`areas`, `areas#free-floor`), as `grid help <topic>` gives it; with neither, the tool groups and every tool by group, saying which this server lists, and the topics ([below](#a-short-tool-list-grid_help-and-tool-groups)) |
 | `grid_compare` | Options side by side (net, gross internal, gross external, circulation, the lettable area, the core and efficiency, area by use, and by room type and tenure where the plan states them, and the area per person with `people` or each plan's brief), and what differs by room name, walls and openings, with the change in the mix of the lettable rooms by type and in the lettable area (a room of one name that changed much and stands elsewhere is out and new, never grown); a plan mirrored or moved is said to be so. With `picture`, one sheet at one scale. With `rates`, the [estimate change](areas.md#pricing-the-change-between-versions) from the first option to each later one. With a brief, [every option held to one brief](brief.md#one-brief-for-every-option), each wish met or missed per option |
 | `grid_diff` | What changed since the start marker or the last commit, by what stands where, not by ids: storeys added or taken off first, with the height and homes before and after (LVL-52), then issues (a door that now joins other rooms, a wall that now meets an opening, notes that came and went), the verdict room by room with how many ids were only renamed, then the changes one line each; with `rooms`, the changes outside them; with a picture unless `picture: false` (see below). With `against`, another plan file in the project is the earlier side, so a survey file and a proposal file compare as a marker would. With `rates`, prices the [estimate change](areas.md#pricing-the-change-between-versions) |
 | `grid_diff_drawing` | The rooms, walls and openings that differ from a DXF or IFC drawing in the project by more than `within` (0.02 m unless given), in room words with the plan's ids and how far apart; paired by the `handle` or `guid` a plan written from the drawing keeps, else by place; with a picture of both unless `picture: false` ([commands.md](commands.md#the-plan-against-a-drawing---against-cmd-86)) |
@@ -357,7 +357,9 @@ names and types. Arguments many tools share (`plan`, `out`, `decimal`, `whole`, 
 
 `grid_help` gives the rest. With `tool`, that tool whole, from the same definition the list is made
 from: its whole description, every argument with its whole description and examples, and in its
-data `input_schema` and `output_schema`. With no `tool`, the groups below and every tool in them.
+data `input_schema` and `output_schema`. With `topic`, a page of the documentation, or one section
+of it as `page#section`, given as text. With neither, the groups below and every tool in them, and
+the topics.
 Pass `whole: true` for a tool as long as `grid_write_rooms`, whose rooms argument carries the
 whole grammar.
 
