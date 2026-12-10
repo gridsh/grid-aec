@@ -18,15 +18,9 @@
 - Library: `checkPlan` and `planAreas` take no `country`; `@ongrid/rules/store` and the lookup prompt are not exported any more; `GENERAL_GUIDANCE_LABEL` is not exported.
 - The firm's file: five measures added to `FIRM_MEASURES`, each with a `bound` of `least` or `most`; `report.firm.standard.most` says a `most`. Retell a report with no verdict on the plan.
 - `grid_ci`'s answer carries `accepted`, the count of accepted findings (FIX-3's line, in the output fields, the tool's schema and `docs/ci.md`).
-
-## Codes
-
-Removed, with the checks that gave them:
-
-- `room/too-small`, `room/no-escape-opening`, `room/escape-window-too-small`, `room/escape-window-too-high`
-- `floor/not-checked-no-use`, `floor/not-checked-sizes-for-building`, `floor/not-checked-escapes-for-building`, `floor/not-checked-above-escape-storeys`
-- `plan/not-checked-sizes-for-place`, `plan/not-checked-escapes-for-place`, `plan/not-checked-sizes-for-building`, `plan/not-checked-escapes-for-building`, `plan/not-checked-building-kind`
-
-Added, for the firm's new measures: `firm/entrance-door-clear-width`, `firm/exit-door-clear-width`, `firm/exit-door-height`, `firm/door-step`, `firm/ceiling-height`.
-
-Removed arguments and options: `--country` (`grid check`), `country` (`grid_check`, `grid_mark_seen`, `grid_areas`), `french_figures` and `outdoor_rules` (`grid_areas`), `what=figures` (`grid_measure`), the `label` field of every answer and record, the `label` option of `planToSvg`.
+- Removed, with the checks that gave them:
+  - `room/too-small`, `room/no-escape-opening`, `room/escape-window-too-small`, `room/escape-window-too-high`
+  - `floor/not-checked-no-use`, `floor/not-checked-sizes-for-building`, `floor/not-checked-escapes-for-building`, `floor/not-checked-above-escape-storeys`
+  - `plan/not-checked-sizes-for-place`, `plan/not-checked-escapes-for-place`, `plan/not-checked-sizes-for-building`, `plan/not-checked-escapes-for-building`, `plan/not-checked-building-kind`
+- Added, for the firm's new measures: `firm/entrance-door-clear-width`, `firm/exit-door-clear-width`, `firm/exit-door-height`, `firm/door-step`, `firm/ceiling-height`.
+- Removed arguments and options: `--country` (`grid check`), `country` (`grid_check`, `grid_mark_seen`, `grid_areas`), `french_figures` and `outdoor_rules` (`grid_areas`), `what=figures` (`grid_measure`), the `label` field of every answer and record, the `label` option of `planToSvg`.
