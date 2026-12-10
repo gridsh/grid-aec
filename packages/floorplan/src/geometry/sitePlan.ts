@@ -27,7 +27,9 @@ import { planFloors, wholePlan } from './floors'
 import { floorElevations } from './elevations'
 import { groundLevel } from './ground'
 import { poleOfInaccessibility } from './innerPoint'
+import { bearingOf, planOrientation } from './orientation'
 import type { FloorPlan } from './plan'
+import { settingOut } from './settingOut'
 import { planSite, plotBoundary, siteExtent, type BoundaryEdge, type PlanSite } from './plot'
 import { piecesAsRings } from './polygons'
 import { siteFloors, siteMeasures, type Footprint } from './site'
@@ -143,6 +145,150 @@ function ringArea(ring: readonly Vec2[]): number {
   let sum = 0
   for (let i = 0; i < ring.length; i++) sum += cross(ring[i]!, ring[(i + 1) % ring.length]!)
   return Math.abs(sum) / 2
+}
+
+/** SHT-69: a side of the plot as a site plan sheet writes it: its length and the way it runs. */
+export interface SiteSide {
+  readonly edge: number
+  readonly from: Vec2
+  readonly to: Vec2
+  readonly length: number
+  /**
+   * Degrees clockwise from north of the way the side runs, from its first corner to its second,
+   * from 0 up to 360: by the plan's north, else with north up the drawing (`northStated`).
+   */
+  readonly bearing: number
+  /** The unit normal pointing out of the plot. */
+  readonly outward: Vec2
+}
+
+/** SHT-69: a way into the plot or the building: a gate of the site, or the front door the plan names (C7). */
+export interface SiteAccess {
+  readonly kind: 'gate' | 'entrance'
+  /** The thing's or the opening's id: for the code that reads it, never printed. */
+  readonly id: string
+  /** The middle of the gate, or of the door on its wall's line. */
+  readonly at: Vec2
+  /** The unit direction one goes in by it: into the plot through a gate, into the building through a door. */
+  readonly inward: Vec2
+  /** A gate's own word, as the plan gives it; null for a door. */
+  readonly label: string | null
+}
+
+/** SHT-69: a spot level the plan states for the ground (C7's `site.spotLevels`), in the ground floor's datum. */
+export interface SiteLevel {
+  readonly at: Vec2
+  readonly level: number
+  readonly label: string | null
+}
+
+/** SHT-69: a dimension from the building's outside face to the boundary it faces, or from an edge to its set-back line. */
+export interface SiteTie {
+  readonly from: Vec2
+  readonly to: Vec2
+  readonly length: number
+  /** The boundary edge it is measured to, by number. */
+  readonly edge: number
+  readonly kind: 'building' | 'setback'
+}
+
+/** SHT-69: what the site plan sheet writes on the site plan, beside what `sitePlan` draws. */
+export interface SitePlanSheet {
+  readonly sides: readonly SiteSide[]
+  /** Whether the plan states its north; else the bearings are read with north up the drawing. */
+  readonly northStated: boolean
+  readonly access: readonly SiteAccess[]
+  readonly levels: readonly SiteLevel[]
+  /** The building's outside faces to the boundary, as the setting-out measures them (`settingOut`), then each set-back's distance from its edge. */
+  readonly ties: readonly SiteTie[]
+}
+
+const unit = (v: Vec2): Vec2 => {
+  const length = Math.hypot(v.x, v.y)
+  // Plus nought: a direction is never minus nought.
+  return length > 0 ? { x: v.x / length + 0, y: v.y / length + 0 } : { x: 0, y: 0 }
+}
+
+/** Whether a point lies in a ring of the plan, by the even-odd rule. */
+function inside(p: Vec2, ring: readonly Vec2[]): boolean {
+  let odd = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i]!
+    const b = ring[j]!
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) odd = !odd
+  }
+  return odd
+}
+
+/** The normal of a line from `a` to `b` that points into a region, read a step off its middle; the left one when neither side is in it. */
+function intoRegion(a: Vec2, b: Vec2, isIn: (p: Vec2) => boolean): Vec2 {
+  const left = unit({ x: -(b.y - a.y), y: b.x - a.x })
+  const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  // Half a metre: past the thickness of a wall the line runs along, and short of any room's width.
+  const step = 0.5
+  if (isIn({ x: middle.x + left.x * step, y: middle.y + left.y * step })) return left
+  if (isIn({ x: middle.x - left.x * step, y: middle.y - left.y * step })) return { x: -left.x + 0, y: -left.y + 0 }
+  return left
+}
+
+/**
+ * SHT-69: what a site plan sheet writes on the plot: each side's length and bearing, the ways in
+ * (the site's gates, and the front door when the plan names one), the spot levels the person
+ * gives, and the dimensions tying the building to the boundary (the setting-out's distances,
+ * `settingOut`) and each set-back line to its edge. Nothing is stored in the plan. Never throws on a
+ * plan the schema reads.
+ */
+export function sitePlanSheet(given: FloorPlan): SitePlanSheet {
+  const { whole: plan } = wholePlan(given)
+  const boundary = plotBoundary(plan)
+  const sound = boundary !== null && boundary.problem === null ? boundary : null
+  const orientation = planOrientation(plan)
+  const sides: SiteSide[] = (sound?.edges ?? []).filter((e) => e.length > tolerance('noLength')).map((e) => ({
+    edge: e.edge,
+    from: e.from,
+    to: e.to,
+    length: e.length,
+    bearing: Number((bearingOf({ x: e.to.x - e.from.x, y: e.to.y - e.from.y }, orientation, orientation.north ?? 0) ?? 0).toFixed(9)) % 360,
+    outward: e.outward,
+  }))
+  const drawn = sitePlan(plan)
+  const pieces = drawn.buildings.flatMap((b) => b.pieces)
+  const inBuilding = (p: Vec2): boolean => pieces.some((piece) => inside(p, piece.outline) && !piece.holes.some((hole) => inside(p, hole)))
+  const inPlot = (p: Vec2): boolean => sound !== null && inside(p, sound.points)
+  const access: SiteAccess[] = []
+  for (const thing of drawn.site?.things ?? []) {
+    const posts = thing.kind === 'gate' ? thing.lines[0] : undefined
+    if (posts === undefined || posts.length < 2) continue
+    const a = posts[0]!
+    const b = posts[posts.length - 1]!
+    access.push({ kind: 'gate', id: thing.id, at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, inward: intoRegion(a, b, (p) => inPlot(p) || inBuilding(p)), label: thing.label })
+  }
+  const front = plan.front?.opening === undefined ? undefined : plan.openings.find((o) => o.id === plan.front!.opening)
+  const wall = front === undefined ? undefined : plan.walls.find((w) => w.id === front.wall)
+  if (front !== undefined && wall !== undefined && wall.arc === undefined) {
+    const a = { x: wall.start[0], y: wall.start[1] }
+    const b = { x: wall.end[0], y: wall.end[1] }
+    const along = unit({ x: b.x - a.x, y: b.y - a.y })
+    const s = front.offset + front.width / 2
+    access.push({ kind: 'entrance', id: front.id, at: { x: a.x + along.x * s, y: a.y + along.y * s }, inward: intoRegion(a, b, inBuilding), label: null })
+  }
+  const levels: SiteLevel[] = (plan.site?.spotLevels ?? []).map((spot) => ({ at: { x: spot.at[0], y: spot.at[1] }, level: spot.level, label: spot.label ?? null }))
+  const ties: SiteTie[] = []
+  if (sound !== null) {
+    try {
+      for (const d of settingOut(plan).distances) ties.push({ from: d.from, to: d.to, length: d.distance, edge: d.edge, kind: 'building' })
+    } catch {
+      // A building the setting-out cannot read is tied to nothing; the rest of the sheet stands.
+    }
+    for (const setback of drawn.setbacks) {
+      const edge = sound.edges.find((e) => e.edge === setback.edge)
+      if (edge === undefined) continue
+      // A quarter along the line: clear of the set-back's own figure, written at its middle.
+      const middle = { x: setback.from.x + (setback.to.x - setback.from.x) / 4, y: setback.from.y + (setback.to.y - setback.from.y) / 4 }
+      ties.push({ from: middle, to: { x: middle.x + edge.outward.x * setback.distance, y: middle.y + edge.outward.y * setback.distance }, length: setback.distance, edge: setback.edge, kind: 'setback' })
+    }
+  }
+  return { sides, northStated: orientation.north !== null, access, levels, ties }
 }
 
 /** What a site plan of the plan draws. A slice is read as the plan it was cut from. */

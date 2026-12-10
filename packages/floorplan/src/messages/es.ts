@@ -5629,6 +5629,10 @@ export const es: Messages = {
   'drawing.roof.key.edge': 'Borde de una marquesina o un parasol',
   'drawing.roof.key.rooflight': 'Lucernario',
   'drawing.roof.key.fall': 'Pendiente, hacia la flecha, con su inclinación',
+  // ── SHT-69: el plano de situación y el plano de cubierta de la colección ──
+  'drawing.site.side': '{length}, {bearing}',
+  'drawing.site.entrance': 'Entrada',
+  'drawing.site.level': '{label} {level}',
   // SHT-45: the stacking diagram, and the command's words for it and for --colour on a section or a facade.
   'drawing.stack.title.kind': 'Diagrama de apilamiento por tipo de edificio',
   'drawing.stack.title.zone': 'Diagrama de apilamiento por zona',
@@ -7073,6 +7077,15 @@ export const es: Messages = {
   'sheet.settingOut.what.face': 'cara exterior de {tags}',
   'sheet.settingOut.origin.mark': 'Origen',
   'sheet.settingOut.east.letter': 'E',
+  // ── SHT-69: el plano de situación y el plano de cubierta de la colección ──
+  'sheet.site.sides': 'Cada lindero de la parcela se da por su longitud y su rumbo, en el sentido de las agujas del reloj desde el norte, de una esquina a la siguiente.',
+  'sheet.site.northUp': 'El plano no indica el norte: los rumbos se leen con el norte hacia arriba de la hoja.',
+  'sheet.site.ties': 'El edificio se acota a los linderos desde sus caras exteriores, a escuadra con cada lindero, como lo mide el replanteo.',
+  'sheet.site.levels': 'Las cotas de nivel son del terreno, desde el nivel de suelo de la planta baja.',
+  'sheet.set.scaleUp': 'A {asked} el dibujo no cabe en {paper}: se dibuja a {scale}.',
+  'sheet.roof.walls': 'A trazos: las caras exteriores de los muros de debajo.',
+  'sheet.roof.drainage': 'Los canalones corren por los aleros; cada círculo es una bajante.',
+  'sheet.roof.noEaves': 'La cubierta sobre {floor} no tiene alero en su lado {side}, así que no se dibuja canalón allí.',
   // --- SHT-46: acabados, vistas guardadas y la marca del autor en la hoja de cliente ---
   'sheet.finishes': 'Acabados',
   'sheet.finishes.heading': 'Acabados y sus cantidades',
@@ -7108,6 +7121,9 @@ export const es: Messages = {
   'read.structure.beamPoint': 'Una viga va de un punto a otro: dale un "to" distinto de su "from"',
   'read.structure.spanBoth': 'Una dirección de forjado nombra sus paños por su contorno o por sus habitaciones, no por ambos: quita uno',
   'read.structure.notOutline': 'no es un contorno: {problem}',
+  // ── SHT-69: el desagüe de una cubierta (C50) ──
+  'read.roof.drainage.twice': 'nombra un lado dos veces: da cada lado una vez',
+  'read.roof.drainage.none': 'hace falta, o downpipes: un desagüe indica al menos uno de los dos',
   'issue.part.column': 'El pilar {id}',
   'issue.part.column.labelled': 'El pilar {label} ({id})',
   'issue.plan/column-too-large': '{column} tiene un tamaño o una posición mayor que lo que Grid acepta, así que se omite.',
