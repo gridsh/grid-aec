@@ -98,7 +98,7 @@ export interface SettingOut {
   /** The plot's corners, on the plan; null with no plot. */
   readonly boundary: readonly Vec2[] | null
   /** The building's outline on the floor: each piece's outside corners, clockwise from its north-west one. */
-  readonly outline: readonly (readonly Vec2[])[]
+  readonly outline: readonly Vec2[][]
   readonly points: readonly SettingOutPoint[]
   /** One per outside wall, in tag order; none with no plot. */
   readonly distances: readonly BoundaryDistance[]

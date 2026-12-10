@@ -13,6 +13,7 @@ import {
   resolveFloor,
   tolerance
 } from '@ongrid/floorplan/geometry'
+import { wallTagsOn } from '@ongrid/floorplan/geometry/wallTags'
 import type { PlaybackClock } from '../preview/playback'
 import type { PlanBuild } from '../preview/useBuildFrame'
 import { useBuildFrame } from '../preview/useBuildFrame'
@@ -183,6 +184,9 @@ export function Canvas2D({
   const drawing = useMemo(() => buildFloorPlan(plan), [plan])
   // SHT-11: the outline of the floor above, dashed, as the picture draws it.
   const above = useMemo(() => floorAbove(plan), [plan])
+  // SHT-67: the wall segments' tags in the technical look, numbered over the whole plan as the picture numbers them.
+  const technical = 'name' in look && look.name === 'technical'
+  const wallTags = useMemo(() => (technical ? wallTagsOn(source, floorId) : undefined), [technical, source, floorId])
 
   // Which way each door opens, where the plan says so. A door that
   // doesn't say draws as a plain gap.
@@ -574,6 +578,7 @@ export function Canvas2D({
     look,
     labels,
     above,
+    ...(wallTags === undefined ? {} : { wallTags }),
     live: {
       leaving: leaving !== null && prevDrawing ? { drawing: prevDrawing, ids: removing, progress: leaving } : null,
       ghosts,
