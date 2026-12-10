@@ -297,7 +297,7 @@ describe('every tool, through the library, the tool server and the command', () 
       writeFileSync(join(command, PLAN_IN_MEMORY), renamed(sample))
       const printed = await commandJson(command, ['diff', PLAN_IN_MEMORY])
       // The command draws its picture only when asked (--picture), and the tool's data describes the one it sends.
-      const { picture: _picture, ...told } = served
+      const told = Object.fromEntries(Object.entries(served).filter(([key]) => key !== 'picture'))
       expect({ gridVersion: served['gridVersion'], ...printed }).toEqual(told)
     }
   }, 240_000)
