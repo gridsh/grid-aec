@@ -48,7 +48,7 @@ function holdsPlan(project: Project, file: string): boolean {
  */
 export async function runCiOptions(
   parsed: ParsedArgs,
-  open: () => Project,
+  projectFolder: () => Project,
   answer: (file: string) => Promise<CiAnswer>,
   /** Whether the condition `--fail-on` names holds for one plan's answer. */
   failsOn: (data: Readonly<Record<string, unknown>>) => boolean,
@@ -60,14 +60,14 @@ export async function runCiOptions(
     const others = [...parsed.values.keys()].filter((option) => option !== '--install-hook' && option !== '--project')
     if (others.length > 0 || parsed.positionals.length > 0) throw new UsageError(words('ci.hook.alone'))
     // A hook Grid will not write over is refused as a path is (`HookRefused`), by the caller.
-    stdout(`${installHook(open())}\n`)
+    stdout(`${installHook(projectFolder())}\n`)
     return false
   }
   if (!plansOnly) {
     if (parsed.positionals.length > 1) throw new UsageError(words('ci.files.many'))
     return null
   }
-  const project = open()
+  const project = projectFolder()
   const plans = parsed.positionals.filter((file) => holdsPlan(project, file))
   const skipped = parsed.positionals.filter((file) => !plans.includes(file))
   const json = parsed.values.has('--json')

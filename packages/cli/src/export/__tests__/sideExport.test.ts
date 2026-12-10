@@ -51,14 +51,15 @@ describe('grid export --side and --section (SHT-29)', () => {
     expect(pdf.status, pdf.err).toBe(0)
     const bytes = readFileSync(join(dir, 'exports', 'house-section.pdf'))
     expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-')
-    expect(pdf.err).toMatch(/Section A–A: one page at 1:100 on A\d, with its title block, scale bar and the label\./)
+    expect(pdf.err).toMatch(/Section A–A: one page at 1:100 on A\d, with its title block and scale bar\./)
     const svg = await grid('export', 'house.json', '--section', '-1,2:11,2', '--toward', 'right', '--format', 'svg', '--scale', '1:50', '--out', 'drawings/cut.svg')
     expect(svg.status, svg.err).toBe(0)
     const text = readFileSync(join(dir, 'drawings', 'cut.svg'), 'utf8')
     expect(text).toMatch(/^<svg[^>]* width="\d+(\.\d+)?mm"/)
     expect(text).toContain('Section A–A')
     expect(text).toContain('1:50 on A')
-    expect(text).toContain('General guidance, not your local rules')
+    // SHT-66: no label in the title block.
+    expect(text).not.toContain('General guidance, not your local rules')
     expect(text).toContain('data-part="scale-bar"')
   })
 

@@ -8,7 +8,8 @@
  * stands where: issues first, then the verdict room by room, then the changes one line each.
  * `--rooms` names the rooms meant to be edited, `--floor` narrows the lists to one floor (CMD-32)
  * and `--picture` writes the comparison's picture. CMD-86: `--against <drawing>` compares the plan
- * with a DXF or IFC drawing instead (`versions/against.ts`).
+ * with a DXF or IFC drawing instead (`versions/against.ts`). CMD-151: `--git` and `--textconv` are
+ * git's diff driver and textconv for plan files (`versions/gitDriver.ts`).
  */
 import { historySay } from '../versions/words'
 import { readPlainId } from '@ongrid/floorplan/types/floorplan'
@@ -21,6 +22,7 @@ import { briefForMarker } from '../versions/briefs'
 import { floorOption, loadPlan } from './plan'
 import { againstData, againstPicture, compareAgainst, withinRefusal } from '../versions/againstFile'
 import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
+import { gitDiffText, gitUnmergedText, textconvText } from '../versions/gitDriver'
 
 export const DIFF_OPTIONS: OptionSpecs = {
   // CMD-116: the plan named as grid mark names it.
@@ -148,6 +150,48 @@ async function runAgainst(project: Project, planFile: string, request: DiffReque
     }
   }
   return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify({ label: GENERAL_GUIDANCE_LABEL, ...againstData(done) }, null, 2)}\n`, png, floor }
+}
+
+/**
+ * CMD-151: git's two forms of `grid diff`, with the files git names after them: set them with git
+ * config (docs/git.md). Listed in `grid diff --help` beside `DIFF_OPTIONS`.
+ */
+export const DIFF_DRIVER_OPTIONS: OptionSpecs = {
+  '--git': { takesValue: false, help: `Git's diff driver: grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode>, as git calls diff.grid.command. Prints how the building changed, in the plan's units, and nothing else; a file that is no plan is diffed as plain text.` },
+  '--textconv': { takesValue: false, help: 'Git\'s textconv: grid diff --textconv <file> prints the plan as rooms text, for git log -p and git blame; a file that is no plan is printed as it is.' },
+}
+
+/** CMD-151: the words git calls the diff driver and textconv with, first after `grid diff`. */
+export const DIFF_DRIVER_FORMS = ['--git', '--textconv'] as const
+
+/** CMD-151: whether `grid diff`'s arguments are git's call of the diff driver or of textconv; `--help` after either is the command's help. */
+export function isDiffDriver(args: readonly string[]): boolean {
+  return (DIFF_DRIVER_FORMS as readonly string[]).includes(args[0] ?? '') && !(args.length === 2 && args[1] === '--help')
+}
+
+/**
+ * CMD-151: `grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode>`
+ * and `grid diff --textconv <file>`, as git runs them. The words after the form are git's, read by
+ * their place, never as options: a path may start with a dash. Git names one word after `--git`
+ * for a path it could not merge, and nine for a file renamed or copied (the path it has now, and
+ * git's note of how alike the two are). The files are git's own, read where git puts them
+ * (relative to `cwd`, where git runs it), and only read. Every version is printed, as a diff or as it is, so git never stops on a file.
+ */
+export async function runDiffDriver(args: readonly string[], out: (text: string) => void, cwd: string): Promise<number> {
+  const [form, ...words] = args
+  if (form === '--textconv') {
+    if (words.length !== 1) throw new UsageError(`diff --textconv takes the one file git names: grid diff --textconv <file>${words.length === 0 ? '' : `, but was given ${words.length}`}.`)
+    out(await textconvText(words[0]!, cwd))
+    return 0
+  }
+  if (words.length === 1) {
+    out(gitUnmergedText(words[0]!))
+    return 0
+  }
+  if (words.length !== 7 && words.length !== 9) throw new UsageError(`diff --git takes the seven words git names: grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode>${words.length === 0 ? '' : `, but was given ${words.length}`}. Set it as git config diff.grid.command "grid diff --git".`)
+  const [path, oldFile, , , newFile, , , newPath] = words as [string, string, string, string, string, string, string, string | undefined]
+  out(gitDiffText({ path, oldFile, newFile, ...(newPath === undefined ? {} : { newPath }) }, cwd))
+  return 0
 }
 
 /** `grid mark [<name>]`: sets, or with `--remove` takes off, a start marker. */

@@ -25,14 +25,14 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, rampMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, groundMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellMesh, siteMaterial, siteMesh, stairMesh, walkableMesh, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, rampMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, groundMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellPartMesh, siteMaterial, siteMesh, stairMesh, stripMeshes, vaultMesh, walkableMesh, wallMesh } from './mesh'
 import type { WalkablePatch } from '../walkable'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock } from '../siteScene'
 import type { Mesh } from './mesh'
 import type { SceneItem, Vec3 } from '../scene3d'
 import type { ItemLight } from '../lightKinds'
-import type { StoreyScene } from './obj'
+import { edgeLines, stripMaterial, type StoreyScene } from './obj'
 import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
 import { english, name, said } from '../../messages/say'
 import { approximationLines, leftOutLines, leftOutSummary, NO_APPROXIMATIONS, type Approximations, type LeftOutPart } from './leftOut'
@@ -317,11 +317,14 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
     const add = (prefix: string, mesh: Mesh | null): void => {
       if (mesh) parts.push({ name: nameOf(prefix, shell.floor), mesh, material: materialOf(prefix), group: 'shell', extras: extrasOf(prefix, shell.floor, floor, undefined) })
     }
-    add('slab', shellMesh(shell.slab))
-    if (shell.roof) add('roof', shellMesh([shell.roof]))
-    if (shell.parapet) add('parapet', shellMesh([shell.parapet]))
+    add('slab', shellPartMesh(shell, 'slab'))
+    if (shell.roof) add('roof', shellPartMesh(shell, 'roof'))
+    if (shell.parapet) add('parapet', shellPartMesh(shell, 'parapet'))
+    // the sides flush with an outside wall, each wall's a part of its own in that wall's material
+    // (a glass wall's: the frame's).
+    for (const strip of stripMeshes(shell)) parts.push({ name: nameOf('strip', strip.wall), mesh: strip.mesh, material: stripMaterial(scene, strip, surfaces), group: 'shell', extras: extrasOf('strip', strip.wall, floor, undefined) })
     // LVL-47: each dome, barrel vault and tower on the roof, a part of its own.
-    for (const vault of shell.vaults ?? []) parts.push({ name: nameOf('roof', vault.id), mesh: vault.mesh, material: 'roof', group: 'shell', extras: extrasOf('roof', vault.id, floor, undefined, { gridVault: vault.kind }) })
+    for (const vault of shell.vaults ?? []) parts.push({ name: nameOf('roof', vault.id), mesh: vaultMesh(vault), material: 'roof', group: 'shell', extras: extrasOf('roof', vault.id, floor, undefined, { gridVault: vault.kind }) })
   }
   return { parts, markers }
 }
@@ -404,11 +407,14 @@ function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string 
     const add = (prefix: string, mesh: Mesh | null): void => {
       if (mesh) parts.push({ name: nameOf(prefix, shell.floor), mesh, material: materialOf(prefix) })
     }
-    add('slab', shellMesh(shell.slab))
-    if (shell.roof) add('roof', shellMesh([shell.roof]))
-    if (shell.parapet) add('parapet', shellMesh([shell.parapet]))
+    add('slab', shellPartMesh(shell, 'slab'))
+    if (shell.roof) add('roof', shellPartMesh(shell, 'roof'))
+    if (shell.parapet) add('parapet', shellPartMesh(shell, 'parapet'))
+    // the sides flush with an outside wall, each wall's a part of its own in that wall's material
+    // (a glass wall's: the frame's).
+    for (const strip of stripMeshes(shell)) parts.push({ name: nameOf('strip', strip.wall), mesh: strip.mesh, material: stripMaterial(scene, strip, NO_SURFACES) })
     // LVL-47: each dome, barrel vault and tower on the roof.
-    for (const vault of shell.vaults ?? []) parts.push({ name: nameOf('roof', vault.id), mesh: vault.mesh, material: 'roof' })
+    for (const vault of shell.vaults ?? []) parts.push({ name: nameOf('roof', vault.id), mesh: vaultMesh(vault), material: 'roof' })
   }
   return parts
 }
@@ -529,7 +535,7 @@ const movedBy = (origin: readonly [number, number] | undefined): readonly [numbe
  * says so: a note in words, the count, and each part. `extras` is glTF's place for data of an
  * application's own, which every reader keeps and none acts on. JSON escapes the ids.
  */
-function assetOf(leftOut: readonly LeftOutPart[], origin: readonly [number, number] | null, approximations: Approximations, holder: string = GLB_ORIGIN_NODE, north?: GlbNorth, placement?: Placement): object {
+function assetOf(leftOut: readonly LeftOutPart[], origin: readonly [number, number] | null, approximations: Approximations, holder: string = GLB_ORIGIN_NODE, north?: GlbNorth, placement?: Placement, edges: readonly string[] = []): object {
   // MSG-3: the label travels in the file, where glTF keeps data of the file's own.
   const extras: Record<string, unknown> = { label: GENERAL_GUIDANCE_LABEL }
   // CNT-58: the plan's north and place, so a renderer can turn the model to the compass.
@@ -548,6 +554,8 @@ function assetOf(leftOut: readonly LeftOutPart[], origin: readonly [number, numb
     const note = [leftOutSummary(leftOut), ...leftOutLines(leftOut)]
     extras['gridLeftOut'] = { count: leftOut.length, note, parts: leftOut }
   }
+  // The sides of the shell near an outside wall that keep their own colour.
+  if (edges.length > 0) extras['gridEdgesLeft'] = { note: edges }
   // CNT-18: `asset.extras.gridApproximated`, the curves written as facets, beside what is left out.
   if (approximations.parts.length > 0) {
     extras['gridApproximated'] = { count: approximations.parts.length, note: approximationLines(approximations), parts: approximations.parts }
@@ -618,14 +626,17 @@ function flatMesh(mesh: Mesh, pivot?: Vec3): FlatMesh {
   // Normals and UVs are worked out from the points as stored, 32 bits each, so two meshes whose
   // stored points are the same give the same file, whatever their last digits were.
   const stored = mesh.points.map((p) => ({ x: Math.fround(p.x), y: Math.fround(p.y), z: Math.fround(p.z) }))
-  for (const face of mesh.faces) {
+  for (const [faceIndex, face] of mesh.faces.entries()) {
     const [a, b, c] = face.map((i) => stored[i]!) as [Vec3, Vec3, Vec3]
+    // a face that carries its own texture coordinates (in metres, v up) is written with them, v down as glTF has it.
+    const own = mesh.uvs?.[faceIndex]
     const n = faceNormal(a, b, c)
     // Faces of one plane share their points: their normals agree to the ten-thousandth, whatever
     // the 32-bit rounding of their points gave each face.
     const key = yUp(n).map((c) => Math.round(c * 1e4)).join(',')
-    for (const i of face) {
-      const at = `${i}|${key}`
+    for (const [corner, i] of face.entries()) {
+      const given = own?.[corner]
+      const at = given === undefined ? `${i}|${key}` : `${i}|${key}|${Math.fround(given[0])},${Math.fround(given[1])}`
       let k = seen.get(at)
       if (k === undefined) {
         k = positions.length
@@ -634,7 +645,7 @@ function flatMesh(mesh: Mesh, pivot?: Vec3): FlatMesh {
         // VEW-82: a part on a pivot is written from it; its texture stays where it lies in the world.
         positions.push(yUp(pivot === undefined ? p : { x: p.x - pivot.x, y: p.y - pivot.y, z: p.z - pivot.z }))
         normals.push(yUp(n))
-        uvs.push(boxUv(p, n))
+        uvs.push(given === undefined ? boxUv(p, n) : [given[0], 0 - given[1]])
       }
       indices.push(k)
     }
@@ -740,7 +751,7 @@ function documentOf(asset: object, written: Written, extra: readonly object[], r
 export function toGlb(scene: Scene3D, options: GlbOptions = {}): Uint8Array {
   const parts = partsOf(scene)
   const moved = movedBy(options.origin)
-  const asset = assetOf(options.leftOut ?? [], moved, options.approximations ?? NO_APPROXIMATIONS, GLB_ORIGIN_NODE, options.north)
+  const asset = assetOf(options.leftOut ?? [], moved, options.approximations ?? NO_APPROXIMATIONS, GLB_ORIGIN_NODE, options.north, undefined, edgeLines([scene]))
   if (parts.length === 0) return encodeGlb(withSun({ asset, scene: 0, scenes: [{}] }, options.sun), null)
   const written = writeParts(parts)
   const nodes = written.nodes
@@ -870,7 +881,7 @@ export function toBuildingGlb(storeys: readonly GlbStorey[], options: BuildingGl
   const parts = [...perFloor.flatMap((floor) => floor.parts), ...ofSite]
   const moved = movedBy(options.origin)
   const holderName = asOne ? storeys[0]!.id : GLB_BUILDING_NODE
-  const asset = assetOf(options.leftOut ?? [], moved, options.approximations ?? NO_APPROXIMATIONS, holderName, options.north, options.placement)
+  const asset = assetOf(options.leftOut ?? [], moved, options.approximations ?? NO_APPROXIMATIONS, holderName, options.north, options.placement, edgeLines(storeys.map((storey) => storey.scene)))
   const views = cameraNodes(options.views ?? [], nameOf, options.placement)
   const withViews = (gltf: Record<string, unknown>, first: number): Record<string, unknown> => {
     if (views.nodes.length === 0) return gltf

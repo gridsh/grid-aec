@@ -10,17 +10,18 @@ import { dot, RAMP_PLACE_CODES, sub, tolerance, validatePlan, type FloorPlan } f
 import { english, name, num, said as sentence } from '@ongrid/floorplan/messages'
 import { insideAcross, moveRoomSide, type Patch } from './edits'
 import { onlyThisRoom } from './jog'
-import { designWarning, EditRefused, LEAST_ROOM_SIDE, warned } from './refused'
+import { designWarning, EditRefused, leastRoomSide, warned } from './refused'
 import { roomSide } from './sideNames'
 import type { Vec2 } from '@ongrid/floorplan/geometry'
 import type { Survey } from '../quantities/survey'
 
 /**
  * The narrowest a room is left across the side that moves: the least inside size
- * `grid_move_room_side` takes. WRT-123: a room left between this and `LEAST_ROOM_SIDE` is the
- * person's choice, made and warned (`edit/room-narrow`).
+ * `grid_move_room_side` takes, by or to, and the least length `grid_add_room` takes. WRT-123: a
+ * room narrower than `leastRoomSide()` is the person's choice, made and warned
+ * (`edit/room-narrow`); only a move that leaves no floor across, under a centimetre, is refused.
  */
-export const NARROWEST_ACROSS = 0.3
+export const NARROWEST_ACROSS = 0.01
 
 export type DrawingIssue = ReturnType<typeof validatePlan>['issues'][number]
 
@@ -120,8 +121,8 @@ export function sideMoveThatFits(survey: Survey, roomId: string, side: string, b
   const asked = move(by)
   if ('patch' in asked && asked.problems.length === 0 && leavesRoom(by)) {
     // WRT-123: a room the move leaves narrow is made so, and warned.
-    const narrow = rooms.map((room) => ({ ...room, after: room.across + room.grows * by })).filter((room) => room.after < LEAST_ROOM_SIDE - tolerance('noLength') && room.after < room.across - tolerance('noLength'))
-    return warned(asked.patch, narrow.map((room) => designWarning('edit/room-narrow', room.id, 'edit.warn.movedNarrow', { room: name(survey.byId.get(room.id)!.facts.name), across: num(room.after.toFixed(2)), least: num(LEAST_ROOM_SIDE.toFixed(2)) })))
+    const narrow = rooms.map((room) => ({ ...room, after: room.across + room.grows * by })).filter((room) => room.after < leastRoomSide() - tolerance('noLength') && room.after < room.across - tolerance('noLength'))
+    return warned(asked.patch, narrow.map((room) => designWarning('edit/room-narrow', room.id, 'edit.warn.movedNarrow', { room: name(survey.byId.get(room.id)!.facts.name), across: num(room.after.toFixed(2)), least: num(leastRoomSide().toFixed(2)) })))
   }
   const why = 'refused' in asked ? asked.refused : asked.problems.length === 0 ? english(sentence('edit.refused.moveNoInside', { by: num(by.toFixed(2)), least: num(NARROWEST_ACROSS.toFixed(2)) })) : english(sentence('edit.fit.newProblems', { by: num(by.toFixed(2)), problems: problemsText(asked.problems) }))
   const best = largestFit(by, (distance) => {
@@ -136,7 +137,7 @@ export function sideMoveThatFits(survey: Survey, roomId: string, side: string, b
 
 /**
  * The moves the rooms on the moved wall allow, least and most: each keeps at least `NARROWEST_ACROSS` inside across the
- * side that moves (WRT-123: one narrower than `LEAST_ROOM_SIDE` is warned, not refused), and the
+ * side that moves (WRT-123: one narrower than `leastRoomSide()` is warned, not refused), and the
  * rooms themselves, each with its inside across now and whether it grows (1) or shrinks (-1) with
  * the move. A room on the same side of the wall as the room named grows with the move, one on the
  * other side shrinks.

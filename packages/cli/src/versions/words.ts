@@ -99,6 +99,17 @@ const WORDS = {
   'tool.brief.replacedHeading': 'It replaced the brief kept before ({count} changed, {less} weakened or removed):',
   'tool.brief.replacedSame': 'The brief kept before held the same wishes.',
   'tool.brief.replacedBack': 'The brief it replaced is in the data as replaced.previous: pass it as brief with replace: true to put it back.',
+  // ── CMD-151: git's diff driver, what git diff prints for a plan file ──
+  'tool.git.changed': '{file}: {count} changes to the building',
+  'tool.git.changedOne': '{file}: 1 change to the building',
+  'tool.git.added': '{file}: a new plan',
+  'tool.git.removed': '{file}: deleted, with all it held',
+  'tool.git.fields': '{file}: no change to the building; {count} fields changed',
+  'tool.git.fieldsOne': '{file}: no change to the building; 1 field changed',
+  'tool.git.sameFields': '{file}: no change to the building or its fields, only to how the file is written',
+  'tool.git.renamed': '{before} → {after}',
+  'tool.git.unmerged': '{file}: not merged yet, so there are not two versions to compare',
+  'tool.git.unread': '{file}: can\'t be read, so it is not compared: {why}',
 } as const
 
 export type HistoryKey = keyof typeof WORDS

@@ -47,6 +47,7 @@ import { floorOf, planFloors, wholePlan } from './floors'
 import { columnFootprint, columnRoom, columnStandsOn, soundColumns } from './columns'
 import { bayFootprint, planRamps, rampArcsOn, rampArrowLine, rampMiddle, rampsOnFloor, soundBays, type RampArc } from './parking'
 import { gridsOn, planGrid, type PlanGrid } from './structuralGrid'
+import { floorStructure, structureExtent, type PlanStructure } from './structure'
 import type { BayKindStated, ColumnShape } from '../types/floorplan'
 import { statedOutline } from './massing'
 import { isRaised, itemBlockSymbol, itemFootprint, itemRoom, itemSymbol, roomShapes } from './items'
@@ -499,6 +500,11 @@ export interface PlanDrawing {
    * dimensioned by `buildDimensions`. Drawn only. Left out when none is drawn here.
    */
   readonly grids?: readonly PlanGrid[]
+  /**
+   * SHT-73 (C25): the structure drawn on this floor: its load-bearing walls, beams overhead, slab
+   * spans and foundations. Drawn only. Left out when there is none.
+   */
+  readonly structure?: PlanStructure
   /** CNT-19 (C29): the parking bays on this floor, each its marking and number. Left out when the plan states none. */
   readonly bays?: readonly PlanBay[]
   /** CNT-19 (C29): the ramps that start or end on this floor, each drawn on both. Left out when the plan states none. */
@@ -802,6 +808,9 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
   for (const column of columns ?? []) extent.push(...column.outline)
   const grids = gridsOn(plan, drawnFloor).map(planGrid)
   for (const grid of grids) for (const line of grid.lines) extent.push(line.from, line.to, ...(line.path ?? []))
+  // SHT-73 (C25): the structure drawn here, besides the columns and grids.
+  const structure = floorStructure(plan, drawnFloor, rooms)
+  if (structure !== null) extent.push(...structureExtent(structure))
   // CNT-19 (C29): the parking bays on this floor, and the ramps that start or end on it.
   const bays = plan.bays === undefined ? undefined : soundBays(plan).map((bay): PlanBay => ({ id: bay.id, number: bay.number ?? null, kind: bay.kind ?? null, outline: bayFootprint(bay), centre: { x: bay.at[0], y: bay.at[1] } }))
   for (const bay of bays ?? []) extent.push(...bay.outline)
@@ -833,6 +842,7 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
     ...(context.length === 0 ? {} : { context }),
     ...(columns === undefined ? {} : { columns }),
     ...(grids.length === 0 ? {} : { grids }),
+    ...(structure === null ? {} : { structure }),
     ...(bays === undefined ? {} : { bays }),
     ...(ramps === undefined ? {} : { ramps }),
     ...(stepMarks.length === 0 ? {} : { stepMarks }),

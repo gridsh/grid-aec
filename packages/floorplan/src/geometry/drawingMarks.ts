@@ -26,6 +26,10 @@
  * - **A set-out mark** (CNT-67) is each fixture's set-out on the floor drawn (`itemSetOut`): its
  *   centre line, from its back to its front, a dimension from the nearer wall face at its side to
  *   that line and one from the wall face behind it to its front.
+ * - **An interior elevation mark** (SHT-72) is in each drawn room the caller names, at its label
+ *   point, with an arrow at each wall the caller draws in elevation, the way out through it, and
+ *   the view's number; with how far the room's floor runs on under the label point, so the mark
+ *   is kept inside the room.
  *
  * Pure: where each mark is, in plan metres. How a mark looks is the viewer's.
  */
@@ -168,6 +172,31 @@ export interface DrawingMarks {
   readonly setOut: readonly SetOutMark[]
   /** VEW-117: the ground at each outside door of the floor that has a known ground; left out or empty when not asked for. */
   readonly doorLevels?: readonly DoorLevelMark[]
+  /** SHT-72: one per drawn room the caller marks; left out or empty when not asked for. */
+  readonly interiors?: readonly InteriorMark[]
+}
+
+/** SHT-72: one view of an interior elevation mark: the way it looks, out through the wall drawn, and its number. */
+export interface InteriorMarkView {
+  /** A unit direction on the plan. */
+  readonly look: Vec2
+  readonly label: string
+}
+
+/** SHT-72: the interior elevations of a room to mark, by its id. */
+export interface InteriorMarkAsked {
+  readonly room: string
+  readonly views: readonly InteriorMarkView[]
+}
+
+/** SHT-72: an interior elevation mark, placed: under the room's label point, an arrow a view. */
+export interface InteriorMark {
+  readonly room: string
+  /** The room's label point. */
+  readonly at: Vec2
+  /** How far the room's floor runs on straight down the drawing from `at`, in metres. */
+  readonly below: number
+  readonly views: readonly InteriorMarkView[]
 }
 
 /** SHT-23: a section line with the name the section is drawn under. */
@@ -190,6 +219,8 @@ export interface DrawingMarksAsked {
   readonly setOut?: boolean
   /** VEW-117: the level of the ground at each outside door. */
   readonly doorLevels?: boolean
+  /** SHT-72: the rooms whose walls are drawn in interior elevation, each with its views. */
+  readonly interiors?: readonly InteriorMarkAsked[]
 }
 
 /**
@@ -241,7 +272,29 @@ export function drawingMarks(plan: FloorPlan, floor: string, drawing: PlanDrawin
     access: asked.access == null ? null : accessMarks(drawing, asked.access),
     setOut: asked.setOut === true ? setOutMarks(plan, floor) : [],
     doorLevels: asked.doorLevels === true ? doorLevelMarks(plan, floor, drawing) : [],
+    ...((asked.interiors ?? []).length === 0 ? {} : { interiors: interiorMarks(drawing, asked.interiors!) }),
   }
+}
+
+/** SHT-72: an interior elevation mark in each drawn room asked for, at its label point. */
+function interiorMarks(drawing: PlanDrawing, asked: readonly InteriorMarkAsked[]): InteriorMark[] {
+  return asked.flatMap((one) => {
+    const room = drawing.rooms.find((r) => r.id === one.room)
+    if (room === undefined || one.views.length === 0) return []
+    return [{ room: room.id, at: room.labelAt, below: downTo(room.labelAt, room.polygon), views: one.views }]
+  })
+}
+
+/** How far straight down the drawing (y falling) from `at` the outline is first met, in metres; 0 when it is not. */
+function downTo(at: Vec2, polygon: readonly Vec2[]): number {
+  let nearest = Infinity
+  polygon.forEach((a, i) => {
+    const b = polygon[(i + 1) % polygon.length]!
+    if ((a.x - at.x) * (b.x - at.x) > 0 || a.x === b.x) return
+    const y = a.y + ((at.x - a.x) / (b.x - a.x)) * (b.y - a.y)
+    if (y <= at.y) nearest = Math.min(nearest, at.y - y)
+  })
+  return Number.isFinite(nearest) ? nearest : 0
 }
 
 /** CNT-67: the set-out of each fixture on `floor`: its centre line and the dimensions to it. */

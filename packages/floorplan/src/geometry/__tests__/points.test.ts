@@ -4,7 +4,7 @@
  * exports and through the rooms text read-back.
  */
 import { describe, expect, it } from 'vitest'
-import { LIGHT_KINDS, POINT_KINDS, parseFloorPlan, type Item } from '../../types/floorplan'
+import { LIGHT_KINDS, POINT_KINDS, SERVICE_KINDS, parseFloorPlan, type Item } from '../../types/floorplan'
 import { builtInItem } from '../../library/builtIn'
 import { say } from '../../messages/say'
 import { compileRoomsText } from '../../rooms/compile'
@@ -43,7 +43,8 @@ describe('the point kinds (CNT-52)', () => {
     // Each told apart by its shape alone.
     expect(shapes.size).toBe(POINT_KINDS.length)
     // CNT-70: the lights are points too, after them.
-    expect(itemKinds('point')).toEqual([...POINT_KINDS, ...LIGHT_KINDS])
+    // SHT-73: and the electrical points after the lights.
+    expect(itemKinds('point')).toEqual([...POINT_KINDS, ...LIGHT_KINDS, ...SERVICE_KINDS])
     expect(isPointKind('toilet')).toBe(false)
   })
 

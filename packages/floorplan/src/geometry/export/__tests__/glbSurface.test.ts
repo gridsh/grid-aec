@@ -56,8 +56,9 @@ for (const [label, plan] of [['the sample room', samplePlan()], ['the sample roo
       }
     })
 
-    it('projects UVs from the axis each face is nearest, in metres', () => {
-      for (const { primitive } of primitivesOf(glb)) {
+    it('projects UVs from the axis each face is nearest, in metres, on a part with none of its own', () => {
+      for (const { name, primitive } of primitivesOf(glb)) {
+        if (OWN_UVS.test(name)) continue
         const points = readAccessor(glb, primitive.attributes['POSITION']!) as unknown as V[]
         const normals = readAccessor(glb, primitive.attributes['NORMAL']!) as unknown as V[]
         const uvs = readAccessor(glb, primitive.attributes['TEXCOORD_0']!)
@@ -70,8 +71,33 @@ for (const [label, plan] of [['the sample room', samplePlan()], ['the sample roo
         }
       }
     })
+
+    it('lays a wall, a floor, a slab, a roof and a strip on its own axes: a metre of the texture is a metre of the part', () => {
+      let checked = 0
+      for (const { name, primitive } of primitivesOf(glb)) {
+        if (!OWN_UVS.test(name)) continue
+        const points = readAccessor(glb, primitive.attributes['POSITION']!) as unknown as V[]
+        const uvs = readAccessor(glb, primitive.attributes['TEXCOORD_0']!)
+        const indices = readAccessor(glb, primitive.indices!).map((row) => row[0]!)
+        for (let i = 0; i < indices.length; i += 3) {
+          for (const [p, q] of [[0, 1], [1, 2], [2, 0]] as const) {
+            const [a, b] = [indices[i + p]!, indices[i + q]!]
+            const space = Math.hypot(...sub(points[b]!, points[a]!))
+            if (space < 1e-5) continue
+            const flat = Math.hypot(uvs[b]![0]! - uvs[a]![0]!, uvs[b]![1]! - uvs[a]![1]!)
+            expect(flat / space, name).toBeGreaterThan(0.995)
+            expect(flat / space, name).toBeLessThan(1.005)
+            checked++
+          }
+        }
+      }
+      expect(checked).toBeGreaterThan(0)
+    })
   })
 }
+
+/** The parts whose texture coordinates are their own, in metres on their own axes, not box-projected. */
+const OWN_UVS = /^(wall|floor|slab|roof|parapet|strip)_/
 
 describe('box projection', () => {
   it('is metres on the plan for a floor seen from above, north up the picture', () => {

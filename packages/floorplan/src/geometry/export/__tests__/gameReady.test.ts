@@ -157,7 +157,7 @@ describe('VEW-82: each node says what it is in its extras', () => {
       expect(group.extras).toEqual({ gridFloor: 'ground', gridKind: kind })
       for (const child of group.children!) {
         const extras = nodes(glb)[child]!.extras!
-        expect(kind === 'shell' ? ['slab', 'roof', 'parapet'] : [kind]).toContain(extras['gridKind'])
+        expect(kind === 'shell' ? ['slab', 'roof', 'parapet', 'strip'] : [kind]).toContain(extras['gridKind'])
       }
     }
   })
