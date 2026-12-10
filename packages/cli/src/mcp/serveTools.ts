@@ -17,6 +17,7 @@ import type { ResourceLink, ServerResource, ServerTool, ToolAnswer } from './pro
 import { PREVIEW_RESOURCE_MIME, PREVIEW_RESOURCE_URI } from '@ongrid/viewer/src/page/names'
 import { READ_TOOLS } from './readTools'
 import { ciTool } from './ciTool'
+import { issueTool } from './issueTool'
 import { reportProblemTool } from './reportTool'
 import { markSeenTool } from './seenTool'
 import { reviewNotesTool } from './reviewTool'
@@ -125,6 +126,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   mapTool,
   // WRT-8: writes the markers file beside the plan, never the plan.
   markStartTool,
+  // CMD-153: an issue of the set, a git tag on the commit and the set written into exports/.
+  issueTool,
   // MSG-10: writes the marks file beside the plan, never the plan: the last of the files it writes.
   markSeenTool,
   // CMD-118: numbered review notes beside the plan, never the plan: who said what, about which parts.
