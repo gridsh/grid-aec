@@ -26,6 +26,7 @@ import { inspectPlan, type GridResult } from '@ongrid/rules'
 import { fileLookOf, pictureToSvg, planPicture } from '@ongrid/viewer/src/picture'
 import { planTextProblem } from '../command/planText'
 import { planAreas as areasOfSurvey, type PlanAreas } from '../quantities/areas'
+import { checkAreaOptions } from '../quantities/areaOptions'
 import { surveyPlan } from '../quantities/survey'
 import { wallTakeoff as takeoffByWall, type WallTakeoff } from '../quantities/takeoff'
 import { ciLines, findingData, runCi } from '../ci/run'
@@ -166,13 +167,36 @@ export function checkPlan(plan: PlanInput, options: CheckPlanOptions = {}): Grid
 export interface PlanAreasOptions {
   /** The floors to measure, by id; every floor when left out. */
   readonly floors?: readonly string[]
+  /**
+   * Leave out the floor with less than this clear height over it, under a roof or a sloping ceiling
+   * the plan states: metres, 0.5 to 6. The answer's `areaOptions.excludeUnder` gives the net less it.
+   * Your figure: Grid sets none. Off when left out.
+   */
+  readonly excludeUnder?: number
+  /** Count outdoor space at this share of its floor, 0 to 1, beside the net (`areaOptions.outdoorFactor`). Your figure. Off when left out. */
+  readonly outdoorFactor?: number
+  /** Share the rooms in no flat out over the flats the plan lists, in proportion to their net area (`areaOptions.shareCommon`). Off when left out. */
+  readonly shareCommon?: boolean
 }
 
 /** The plan's areas, as `grid_areas` gives them: per floor, per room, per flat and per use, each with its rule. */
 export function planAreas(plan: PlanInput, options: PlanAreasOptions = {}): ({ readonly ok: true; readonly areas: PlanAreas }) | Refused {
   try {
+    checkAreaOptions(options)
+  } catch (error) {
+    return refused(error, 'call/arguments')
+  }
+  try {
     const loaded = readInMemory(plan)
-    return { ok: true, areas: deepFreeze(areasOfSurvey(surveyPlan(loaded.plan), { ...(options.floors === undefined ? {} : { floors: options.floors }) })) }
+    return {
+      ok: true,
+      areas: deepFreeze(areasOfSurvey(surveyPlan(loaded.plan), {
+        ...(options.floors === undefined ? {} : { floors: options.floors }),
+        ...(options.excludeUnder === undefined ? {} : { excludeUnder: options.excludeUnder }),
+        ...(options.outdoorFactor === undefined ? {} : { outdoorFactor: options.outdoorFactor }),
+        ...(options.shareCommon === undefined ? {} : { shareCommon: options.shareCommon }),
+      })),
+    }
   } catch (error) {
     return refused(error, 'call/plan-not-read')
   }

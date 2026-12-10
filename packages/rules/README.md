@@ -63,7 +63,6 @@ writer, which writes files, is a separate entry: `@ongrid/rules/atomicWrite`.
 |---|---|
 | `src/checks/check.ts` | The full check: the core's plan checks, in one report |
 | `src/checks/coverage.ts` | What each check looked at and what it left out |
-| `src/checks/areaDocuments.ts` | The names of the documents an area is measured by, for the area tools |
 | `src/notes` | The report as notes a person reads on the plan |
 | `src/result` | The front door `inspectPlan`, its catalogue of codes and the firm's measures |
 | `src/store/atomicWrite.ts` | A file written whole or not at all |

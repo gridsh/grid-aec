@@ -111,8 +111,8 @@ export const FIGURES = {
   bed_foot_clear: { what: 'bed foot clear', most: false, unit: 'm', least: 0, top: 100, site: false, measures: 'the clear floor square out from the foot of each bed, over its whole width, as grid_measure what=beds gives it' },
   // ARE-119: the highest window sill, room by room.
   window_sill: { what: 'window sill', most: true, unit: 'm', least: 0, top: 100, site: false, measures: 'the sill of every window above its floor' },
-  // CMD-130: the least gross area of each flat, as it is quoted where the plan will be built (`quantities/chinaAreas.ts`).
-  gross_area: { what: 'gross area', most: false, unit: 'm²', least: 0, top: 1_000_000, site: false, measures: 'each flat\'s gross area as quoted where the plan will be built: in China its building area, its share of the common parts by the brief\'s shared_coefficient or else as drawn; elsewhere its area to the middle of its party walls and the outside face of its outer walls; with no flats listed, the whole plan\'s gross external area' },
+  // CMD-130: the least gross area of each flat (`quotedGross` in `quantities/areas.ts`).
+  gross_area: { what: 'gross area', most: false, unit: 'm²', least: 0, top: 1_000_000, site: false, measures: 'each flat\'s gross area: its area to the middle of its party walls and the outside face of its outer walls; with no flats listed, the whole plan\'s gross external area' },
   // CMD-128: the fewest parking bays the plan draws: in all, on one floor or of one kind.
   bays: { what: 'parking bays', most: false, unit: 'bays', least: 0, top: SEATING_TOP, site: false, measures: 'the parking bays the plan draws, as grid_takeoff counts them, in all or on the floor or of the kind the figure names' },
   // LVL-41: the least car of every lift: its width (value), depth and, when given, car door clear width.
@@ -295,8 +295,6 @@ export interface FigureWish extends Said {
   readonly door: DoorMeasure | null
   /** ARE-100: for a building height, what it is measured from; left out or null, each building's own ground. */
   readonly datum?: HeightDatum | null
-  /** CMD-130: for a gross area, the person's shared-area coefficient (0 to 1); left out or null, none stated. */
-  readonly sharedCoefficient?: number | null
   /** CMD-128: for bays, only the bays on this floor, by id or name. */
   readonly floor?: string | null
   /** CMD-128: for bays, only the bays of this kind. */
@@ -727,7 +725,7 @@ function figureWishes(raw: unknown): FigureWish[] {
     const faults = new Faults()
     // ARE-69: a figure measured room by room or door by door may be for some rooms, uses, a fact or routes.
     const scoped = SCOPED_FIGURES.includes(figure) ? ['rooms', 'uses', 'fact', 'routes'] : []
-    const extra = [...scoped, ...(figure === 'floor_area_ratio' || figure === 'door_width' ? ['measure'] : []), ...(figure === 'lift_car' ? ['depth', 'door'] : []), ...(figure === 'building_height' ? ['datum'] : []), ...(figure === 'gross_area' ? ['shared_coefficient'] : []), ...(figure === 'bays' ? ['floor', 'kind'] : [])]
+    const extra = [...scoped, ...(figure === 'floor_area_ratio' || figure === 'door_width' ? ['measure'] : []), ...(figure === 'lift_car' ? ['depth', 'door'] : []), ...(figure === 'building_height' ? ['datum'] : []), ...(figure === 'bays' ? ['floor', 'kind'] : [])]
     faults.take(() => onlyKeys(value, ['value', ...extra, ...SAID_KEYS], where))
     const v = value['value']
     const { unit, least, top } = FIGURES[figure]
@@ -755,11 +753,6 @@ function figureWishes(raw: unknown): FigureWish[] {
     }))
     // ARE-100: a height limit may say what it is measured from.
     const datum = figure !== 'building_height' ? null : faults.take(() => optional(value, 'datum', (d) => heightDatum(d, `${where}.datum`)))
-    // CMD-130: a gross area may carry the person's shared-area coefficient.
-    const sharedCoefficient = figure !== 'gross_area' ? null : faults.take(() => optional(value, 'shared_coefficient', (k) => {
-      if (typeof k !== 'number' || !Number.isFinite(k) || k < 0 || k > 1) throw new BriefRefused(`${where}.shared_coefficient must be a number from 0 to 1`)
-      return k
-    }))
     // CMD-128: a bay target may be for one floor or one kind of bay.
     const bayFloor = figure !== 'bays' ? null : faults.take(() => optional(value, 'floor', (f) => words(f, `${where}.floor`, NAME_MAX)))
     const bayKind = figure !== 'bays' ? null : faults.take(() => optional(value, 'kind', (k) => {
@@ -773,7 +766,7 @@ function figureWishes(raw: unknown): FigureWish[] {
       return { depth, door: optional(value, 'door', (d) => size(d, `${where}.door`, 'm', FIGURES.lift_car.top)) }
     })
     const saying = said(value, where, ['must', 'should'], faults)
-    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(lift === null ? {} : { lift }), ...(datum === null ? {} : { datum }), ...(sharedCoefficient === null || sharedCoefficient === undefined ? {} : { sharedCoefficient }), ...(bayFloor == null ? {} : { floor: bayFloor }), ...(bayKind == null ? {} : { kind: bayKind }), ...saying })
+    out.push({ figure, value: v as number, rooms, uses, fact, routes, measure, door, ...(lift === null ? {} : { lift }), ...(datum === null ? {} : { datum }), ...(bayFloor == null ? {} : { floor: bayFloor }), ...(bayKind == null ? {} : { kind: bayKind }), ...saying })
   }
   return out
 }
@@ -1024,7 +1017,7 @@ export function briefJson(brief: Brief): Record<string, unknown> {
         ...some('measure', w.measure ?? w.door), ...some('floor', w.floor ?? null), ...some('kind', w.kind ?? null),
         ...(w.datum === undefined || w.datum === null ? {} : { datum: { from: w.datum.from, ...some('level', w.datum.level) } }),
         ...(w.lift === undefined ? {} : { depth: w.lift.depth, ...some('door', w.lift.door) }),
-        ...some('tolerance', w.tolerance ?? null), ...some('shared_coefficient', w.sharedCoefficient ?? null), ...s(w),
+        ...some('tolerance', w.tolerance ?? null), ...s(w),
       }])),
     }
   }

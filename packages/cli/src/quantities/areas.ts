@@ -19,6 +19,7 @@ import type { PartyWallArea } from '@ongrid/floorplan/geometry/partyWalls'
 import type { MarkSource, OutdoorKind } from '@ongrid/floorplan/types/floorplan'
 import type { Survey, SurveyRoom } from './survey'
 import { FIXTURE_RULES, planFixtures } from './fixtures'
+import { areaOptionsFigure, checkAreaOptions, outdoorWeightsFor, type AreaOptionsFigure } from './areaOptions'
 import { addReasons, grossRanges, RANGE_RULE, roomRange, type Range, type RangeReasonCount } from './areaRanges'
 import { doubted, joinStates, lessRooms, NOT_LOOKED_AT, roomDoubts, roomState, sumState, type AreaState, type NumberState } from './state'
 
@@ -223,6 +224,8 @@ export interface PlanAreas {
   readonly headroomHeights: readonly number[]
   /** CNT-7 (C26): the outdoor spaces, listed apart from every total; only on a plan that has one. */
   readonly outdoor?: OutdoorAreaFigure
+  /** ARE-135: the figures of the options the request gave (`excludeUnder`, `outdoorFactor`, `shareCommon`); only when it gave one. */
+  readonly areaOptions?: AreaOptionsFigure
   /** The three measures, each with what it measures, does not take off and cannot say, and area by headroom where a floor states its roof. */
   readonly measures: readonly MeasureRule[]
   readonly rules: readonly string[]
@@ -256,7 +259,6 @@ export interface PlanAreas {
 export interface AreasRequest {
   readonly outside?: ReadonlySet<string>
   readonly floors?: readonly string[]
-  readonly country?: string
   readonly gross?: GrossMeasure | 'both'
   /** CNT-7, ARE-14: the share of each kind of outdoor space a rule the person states counts. */
   readonly outdoorWeights?: Readonly<Partial<Record<OutdoorKind, OutdoorWeight>>>
@@ -264,6 +266,12 @@ export interface AreasRequest {
   readonly apart?: ReadonlySet<string>
   /** ARE-97: the heights, in metres, of the headroom bands to give, in place of Grid's own two. */
   readonly headroom?: readonly number[]
+  /** ARE-135: the net less the floor with less than this clear height over it, in metres; the person's own figure. */
+  readonly excludeUnder?: number
+  /** ARE-135: outdoor space counted at this share of its floor, 0 to 1; the person's own figure. */
+  readonly outdoorFactor?: number
+  /** ARE-135: the rooms in no flat shared out over the flats in proportion to their net area. */
+  readonly shareCommon?: boolean
 }
 
 const CIRCULATION = new Set(['corridor', 'stair'])
@@ -396,18 +404,35 @@ export function notCountedRooms(areas: Pick<PlanAreas, 'floors'>): Map<string, R
   return out
 }
 
+/** CMD-130: each flat's gross area, or the whole plan's with no flats. */
+export type QuotedGross =
+  | { readonly flats: readonly { readonly name: string; readonly area: number | null }[] }
+  | { readonly whole: number | null }
+
+/**
+ * The gross area a brief's `gross_area` is set against: each flat's area to the middle of its party
+ * walls and the outside face of its outer walls; with no flats listed, the gross external area.
+ */
+export function quotedGross(areas: PlanAreas): QuotedGross {
+  if (areas.flats.length === 0) return { whole: areas.grossExternal }
+  return { flats: areas.flats.map((f) => ({ name: f.name, area: f.toPartyWalls?.grossExternal ?? null })) }
+}
+
 /** The rooms the totals count: no outside room, no zone (CNT-8), no stair room counted with the one below (SHT-11). */
 const inTotals = (room: RoomArea): boolean => notCounted(room) === null
 
 const key = roomKey
 
 export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas {
+  checkAreaOptions(request)
   const outside = request.outside ?? new Set<string>()
+  // ARE-135: one share for every kind of outdoor space, unless a caller states a share for a kind.
+  const outdoorWeights = request.outdoorFactor === undefined ? request.outdoorWeights : { ...outdoorWeightsFor(request.outdoorFactor), ...request.outdoorWeights }
   const figures = planAreaFigures(survey.plan, {
     outside,
     ...(request.floors ? { floors: request.floors } : {}),
     ...(request.gross ? { gross: request.gross } : {}),
-    ...(request.outdoorWeights ? { outdoorWeights: request.outdoorWeights } : {}),
+    ...(outdoorWeights ? { outdoorWeights } : {}),
     ...(request.apart ? { apart: request.apart } : {}),
   })
   const { taken, zoneTaken, takenWithFurniture, zoneTakenWithFurniture, standing } = planFixtures(survey.plan, request.floors)
@@ -625,7 +650,7 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
     const rooms = figures.notUnderAir.rooms.map((room) => said(room.why === 'stated' ? 'areas.conditioned.stated' : 'areas.conditioned.byUse', { room: name(several ? `${room.name}, ${room.floor}` : room.name) }))
     notes.push(english(said(rooms.length === 1 ? 'areas.note.unconditioned.one' : 'areas.note.unconditioned.many', { count: rooms.length, rooms: joined(rooms, 'join.comma'), area: num(figures.notUnderAir.area.toFixed(2)) })))
   }
-  return {
+  const measured: Omit<PlanAreas, 'areaOptions'> = {
     floors,
     flats,
     notInFlats: hasFlats ? figures.notInFlats : null,
@@ -683,6 +708,9 @@ export function planAreas(survey: Survey, request: AreasRequest = {}): PlanAreas
       underRoof: figures.underRoof.area === null ? NOT_LOOKED_AT : grossExternalState,
     },
   }
+  // ARE-135: the options the request gave, each with the person's number, beside the figures above.
+  const areaOptions = areaOptionsFigure(survey.plan, measured, request, inTotals)
+  return areaOptions === undefined ? (measured as PlanAreas) : { ...measured, areaOptions }
 }
 
 /** CMD-96: the floor fixtures and furniture take in one room or zone, or null when nothing stands in it. */
