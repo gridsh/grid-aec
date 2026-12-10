@@ -23,7 +23,7 @@
  * Pure: no DOM, no React.
  */
 import type { Dimension, Ghosts, InteriorMark, LevelMark, OpeningSymbol, PlanAbove, PlanDrawing, PlanFlatOutline, PlanOpening, PlanRamp, PlanRoom, PlanWall, ScheduleMark, SymbolPart, Vec2, WallDrawnKind } from '@ongrid/floorplan/geometry'
-import { BAY_KIND_SYMBOLS, boundsWithDimensions, clearedRooms, guessedDoorKind, hatchLines, isPointKind, materialHatch, materialHatched, openingDetail, openingSymbol, roomDimensions, slopeText, traceWall, wallDrawnKind } from '@ongrid/floorplan/geometry'
+import { BAY_KIND_SYMBOLS, boundsWithDimensions, clearedRooms, guessedDoorKind, hatchLines, isPointKind, materialHatch, materialHatched, openingDetail, openingSymbol, roomDimensions, slopeText, tolerance, traceWall, wallDrawnKind } from '@ongrid/floorplan/geometry'
 import type { DoorHanding } from '../canvas2d/doorHanding'
 import { doorSymbolOf } from '../canvas2d/doorSymbol'
 import { openingAt, openingStrip, stripAcross } from '../canvas2d/strip'
@@ -331,6 +331,8 @@ export function paints(named: Look, mpp: number, paperScale: number | undefined)
           },
     jamb: { stroke: ink, 'stroke-width': width('jamb') } as Attrs,
     step: { stroke: ink, 'stroke-width': width('step'), 'stroke-linecap': 'butt' } as Attrs,
+    // SHT-71: a raised deck's edge: solid, in the pen of a step's edge, as the platform's own.
+    deckEdge: { fill: 'none', stroke: ink, 'stroke-width': width('step'), 'stroke-linejoin': 'miter' } as Attrs,
     stair: { fill: 'none', stroke: ink, 'stroke-width': width('stair') } as Attrs,
     // SHT-11: a stair past its break line, dashed as what lies above the cut.
     stairAbove: { fill: 'none', stroke: ink, 'stroke-width': width('stair'), ...(named.aboveDashed ? { 'stroke-dasharray': dashes('above') } : {}) } as Attrs,
@@ -1213,12 +1215,16 @@ function planSceneIn(input: SceneInput): SvgNode[] {
 
     if (wall.virtual || wall.railing) {
       const points = linePoints(wall)
+      // SHT-71: a raised deck's edge is drawn solid, as a platform's; where it runs the whole wall, in place of its line.
+      const deck = wall.railing ? [] : (wall.deckEdges ?? [])
+      const deckRun = deck.reduce((sum, [a, b]) => sum + Math.hypot(b.x - a.x, b.y - a.y), 0)
+      const wholeDeck = deck.length > 0 && Math.abs(deckRun - Math.hypot(wall.centerline[1].x - wall.centerline[0].x, wall.centerline[1].y - wall.centerline[0].y)) <= tolerance('noLength')
       out.push(
         el(
           'path',
           {
             d: virtualPath(tracing === null ? points : lineShare(points, tracing)),
-            'data-part': wall.railing ? 'railing' : wall.openEdge ? 'open-edge' : 'virtual',
+            'data-part': wall.railing ? 'railing' : wholeDeck ? 'deck-edge' : wall.openEdge ? 'open-edge' : 'virtual',
             'data-id': wall.id,
             'data-phase': wall.phase,
             'data-selectable': wall.railing === true ? 'true' : undefined,
@@ -1226,12 +1232,15 @@ function planSceneIn(input: SceneInput): SvgNode[] {
             'data-moving': offset ? wall.id : undefined,
             transform,
             ...live.marks(wall.id),
-            ...(wall.openEdge || wall.railing ? paint.edge : paint.virtual)
+            ...(wholeDeck ? paint.deckEdge : wall.openEdge || wall.railing ? paint.edge : paint.virtual)
           },
           [],
           wall.id
         )
       )
+      if (!wholeDeck) {
+        for (const [k, [a, b]] of deck.entries()) out.push(el('path', { d: virtualPath([a, b]), 'data-part': 'deck-edge', 'data-id': wall.id, 'pointer-events': 'none', transform, ...paint.deckEdge }, [], `${wall.id}:deck:${k}`))
+      }
       continue
     }
 
