@@ -14,9 +14,9 @@
 import { floorOf, indexPlan, isPointKind, itemCurveFault, itemKindWord, itemRoom, roomShapes, validatePlan, type FloorPlan, type Item } from '@ongrid/floorplan/geometry'
 import type { DeckSide, FactValue, Run } from '@ongrid/floorplan/types/floorplan'
 import type { Library } from '@ongrid/floorplan/library'
-import { itemsFollowWalls, ItemRefused, layRow, placeItem, rowItemId, type ClearSides, type ItemMade, type ItemSide, type ItemWords, type RowWords } from '@ongrid/floorplan/rooms'
+import { itemClearWarnings, itemsFollowWalls, ItemRefused, layRow, placeItem, rowItemId, type ClearSides, type ItemCorner, type ItemMade, type ItemSide, type ItemWords, type RowWords } from '@ongrid/floorplan/rooms'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
-import { name, num, said } from '@ongrid/floorplan/messages'
+import { english, name, num, said } from '@ongrid/floorplan/messages'
 import { quoted } from '../fs/projectFiles'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, listed, readingAfter, type Patch } from './edits'
@@ -33,6 +33,10 @@ export interface ItemPlace {
   readonly end?: ItemSide
   readonly from?: { readonly side: ItemSide; readonly distance: number }
   readonly fullWidth?: boolean
+  /** WRT-124: the corner it goes in, its back against the first side named (or `against`). */
+  readonly corner?: ItemCorner
+  /** WRT-124: metres left between the wall's inside face and the item; 0 when not given. */
+  readonly gap?: number
   readonly at?: Pair
   readonly turn?: number
   readonly floor?: string
@@ -154,14 +158,20 @@ function whereSaid(plan: FloorPlan, item: Item): string {
   return `at (${n2(item.at[0])}, ${n2(item.at[1])})${(item.turn ?? 0) === 0 ? '' : `, turned ${item.turn}°`}, ${room === null ? 'in no room' : `in room ${quoted(room.name || room.id)}`}${floorOf(item) === 'ground' ? '' : ` on floor ${quoted(floorOf(item))}`}`
 }
 
+/** A line the checks or the placing found worth a look. */
+const look = (text: string): string => `Worth a look: ${text}`
+
 /** What Grid's checks say of the items named after the change: nothing in the way, or each note. */
-function fitLines(after: FloorPlan, ids: ReadonlySet<string>): { lines: string[]; fits: boolean; worthALook: { code: string; id: string; message: string }[] } {
+function fitLines(after: FloorPlan, ids: ReadonlySet<string>, clearance: readonly { readonly id: string; readonly message: string }[] = []): { lines: string[]; fits: boolean; worthALook: { code: string; id: string; message: string }[] } {
   const { issues } = validatePlan(after)
   const fit = issues.filter((issue) => FIT_CODES.has(issue.code) && (ids.has(issue.id) || ((issue as { readonly hits?: readonly string[] }).hits ?? []).some((hit) => ids.has(hit))))
   // CNT-52: a point stands where it is put, on a wall or outside: no place check is made of it.
   const points = (after.items ?? []).filter((item) => ids.has(item.id)).every((item) => isPointKind(item.kind))
+  // WRT-124: the clear floor an item placed against a wall or in a corner is short of, with the room it needs.
+  const short = clearance.map((c) => ({ code: 'item/clearance-blocked', id: c.id, message: sentence(c.message) }))
+  if (short.length > 0) return { lines: [...fit.map((issue) => look(issue.message)), ...short.map((s) => look(s.message))], fits: false, worthALook: [...fit.map((issue) => ({ code: issue.code, id: issue.id, message: issue.message })), ...short] }
   return {
-    lines: fit.length === 0 ? [points ? 'It is a point: it stands where it is put, takes no floor and is in no item\'s way.' : 'It fits: it runs into no wall or other item, and stands in no clear floor one keeps.'] : fit.map((issue) => `Worth a look: ${issue.message}`),
+    lines: fit.length === 0 ? [points ? 'It is a point: it stands where it is put, takes no floor and is in no item\'s way.' : 'It fits: it runs into no wall or other item, and stands in no clear floor one keeps.'] : fit.map((issue) => look(issue.message)),
     fits: fit.length === 0,
     worthALook: fit.map((issue) => ({ code: issue.code, id: issue.id, message: issue.message })),
   }
@@ -175,6 +185,8 @@ function placeWords(place: ItemPlace): Omit<ItemWords, 'id' | 'name'> {
     ...(place.end === undefined ? {} : { end: place.end }),
     ...(place.from === undefined ? {} : { from: place.from }),
     ...(place.fullWidth === true ? { fullWidth: true } : {}),
+    ...(place.corner === undefined ? {} : { corner: place.corner }),
+    ...(place.gap === undefined ? {} : { gap: place.gap }),
     ...(place.at === undefined ? {} : { at: place.at }),
     ...(place.turn === undefined ? {} : { turn: place.turn }),
     ...(place.floor === undefined ? {} : { floor: place.floor }),
@@ -183,9 +195,11 @@ function placeWords(place: ItemPlace): Omit<ItemWords, 'id' | 'name'> {
 
 /** Against which side it was put, in a sentence, or nothing at a point. */
 function againstSaid(made: ItemMade, place: ItemPlace): string {
-  if (made.room === null || place.against === undefined) return ''
+  if (made.room === null || (place.against === undefined && place.corner === undefined)) return ''
+  const off = place.gap === undefined || place.gap === 0 ? '' : english(said('edit.items.offWall', { gap: n2(place.gap) }))
+  if (place.corner !== undefined) return english(said('edit.items.inCorner', { corner: place.corner, room: quoted(made.room), back: place.against === undefined ? '' : english(said('edit.items.backAgainst', { side: place.against })), off }))
   const along = place.fullWidth === true ? ', the full width of it' : place.end !== undefined ? `, in its ${place.end} corner` : place.from !== undefined ? `, ${n2(place.from.distance)} m from its ${place.from.side} end` : ', centred on it'
-  return ` against the ${place.against} side of room ${quoted(made.room)}${along}, facing into the room,`
+  return ` against the ${place.against} side of room ${quoted(made.room)}${along}${off}, facing into the room,`
 }
 
 /** CNT-55: how high an item hangs, for its receipt: empty for one on the floor. */
@@ -215,7 +229,7 @@ export function addItem(survey: Survey, library: Library, request: AddItemReques
   const patch: Patch = { ...emptyPatch([]), addItems: [withFacts({ ...made.record }, request)], ...(made.copy.length === 0 ? {} : { addLibrary: made.copy.map((entry) => ({ ...entry })) }) }
   const after = readingAfter(plan, patch)
   const item = (after.items ?? []).find((i) => i.id === id) ?? made.item
-  const fit = fitLines(after, new Set([id]))
+  const fit = fitLines(after, new Set([id]), itemClearWarnings(after, made).map((message) => ({ id, message })))
   const said = [
     `Placed ${itemKindWord(item.kind)} ${quoted(id)}${item.library === undefined ? '' : ` from ${quoted(item.library)}`} (${n2(item.size[0])} × ${n2(item.size[1])} m, ${n2(item.height)} m high${hungSaid(item)})${againstSaid(made, request)} ${whereSaid(after, item)}.`,
     ...made.guesses.map(sentence),
@@ -284,19 +298,21 @@ export function moveItem(survey: Survey, request: MoveItemRequest): Patch {
   const item = itemNamed(plan, request.id)
   const place = placeWords(request)
   const given = Object.keys(place).length > 0
-  if (request.by !== undefined && (request.at !== undefined || request.against !== undefined)) throw refusedWith('edit/refused', 'edit.items.byOrWhere')
+  if (request.by !== undefined && (request.at !== undefined || request.against !== undefined || request.corner !== undefined)) throw refusedWith('edit/refused', 'edit.items.byOrWhere')
   if (!given && request.by === undefined) throw refusedWith('edit/refused', 'edit.items.noWhere')
   let change: { at: [number, number]; turn: number; floor?: string; size?: [number, number] }
   let how = ''
-  if (request.against !== undefined || (request.room !== undefined && request.at === undefined && request.by === undefined)) {
-    if (request.against === undefined) throw refusedWith('edit/refused', 'edit.items.noAgainst', { room: name(request.room!) })
+  let againstMade: ItemMade | null = null
+  if (request.against !== undefined || request.corner !== undefined || (request.room !== undefined && request.at === undefined && request.by === undefined)) {
+    if (request.against === undefined && request.corner === undefined) throw refusedWith('edit/refused', 'edit.items.noAgainst', { room: name(request.room!) })
     const rooms = roomShapes(indexPlan(plan))
     const room = request.room ?? itemRoom(item, rooms)?.id
     if (room === undefined) throw refusedWith('edit/refused', 'edit.items.inNoRoom', { item: name(item.id) })
     // The item keeps its own figures; only its place, turn and (full width) its width change.
-    const made = placed(plan, { id: item.id, name: item.kind, size: [item.size[0], item.size[1]], height: item.height, ...place, room })
+    const made = placed(plan, { id: item.id, name: item.kind, size: [item.size[0], item.size[1]], height: item.height, ...(item.clearance === undefined ? {} : { clearance: item.clearance }), ...place, room })
     change = { at: [made.item.at[0], made.item.at[1]], turn: made.item.turn ?? 0, ...(floorOf(made.item) === floorOf(item) ? {} : { floor: floorOf(made.item) }), ...(request.fullWidth === true ? { size: [made.item.size[0], made.item.size[1]] } : {}) }
     how = againstSaid(made, { ...request, room })
+    againstMade = made
   } else if (request.by !== undefined) {
     change = { at: [item.at[0] + request.by[0], item.at[1] + request.by[1]], turn: request.turn ?? item.turn ?? 0, ...(request.floor === undefined ? {} : { floor: request.floor }) }
     how = ` ${n2(Math.hypot(request.by[0], request.by[1]))} m,`
@@ -315,7 +331,7 @@ export function moveItem(survey: Survey, request: MoveItemRequest): Patch {
   const patch: Patch = { ...emptyPatch([]), items: new Map([[item.id, change]]) }
   const after = readingAfter(plan, patch)
   const now = (after.items ?? []).find((i) => i.id === item.id)!
-  const fit = fitLines(after, new Set([item.id]))
+  const fit = fitLines(after, new Set([item.id]), againstMade === null ? [] : itemClearWarnings(after, { ...againstMade, item: now }).map((message) => ({ id: item.id, message })))
   const said = [`Moved ${itemKindWord(item.kind)} ${quoted(item.id)}${how} from (${n2(item.at[0])}, ${n2(item.at[1])}) to ${whereSaid(after, now).replace(/^at /, '')}.`, ...fit.lines]
   return { ...patch, said, extra: { item: item.id, fits: fit.fits, worthALook: fit.worthALook } }
 }
