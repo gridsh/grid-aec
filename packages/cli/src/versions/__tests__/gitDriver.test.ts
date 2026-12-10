@@ -11,7 +11,7 @@ import { gitDiffText, NO_FILE } from '../gitDriver'
 
 /**
  * CMD-151: git's diff driver and textconv for plan files, run by the real git in a repository of
- * the test's own, configured as docs/commands.md says, with the driver bundled from the sources
+ * the test's own, configured as docs/git.md says, with the driver bundled from the sources
  * (`driverBin.ts`) so git starts it as it starts `grid`.
  */
 
@@ -72,7 +72,7 @@ function repo(): Repo {
     if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.err}`)
   }
   ok('init', '-q')
-  // The two git config lines and the .gitattributes line docs/commands.md gives, with `grid` the bundled driver.
+  // The two git config lines and the diff half of the .gitattributes lines docs/git.md gives, with `grid` the bundled driver.
   ok('config', 'diff.grid.command', `${shell(process.execPath)} ${shell(driver)} diff --git`)
   ok('config', 'diff.grid.textconv', `${shell(process.execPath)} ${shell(driver)} diff --textconv`)
   writeFileSync(join(dir, '.gitattributes'), '*.plan.json diff=grid\nplan.json diff=grid\n')

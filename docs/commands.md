@@ -991,51 +991,10 @@ beside it. The tool is `grid_diff_drawing`.
 
 ### `git diff` in the building's words: `--git` and `--textconv` (CMD-151)
 
-Git can hand a plan file to Grid to diff, so `git diff` says what changed in the building
-instead of hundreds of lines of JSON. Two `git config` lines in the repository turn it on, and
-one `.gitattributes` file, committed, names the files it is for:
-
-```sh
-git config diff.grid.command "grid diff --git"
-git config diff.grid.textconv "grid diff --textconv"
-```
-
-```gitattributes
-*.plan.json diff=grid
-plan.json diff=grid
-```
-
-With `npx` and no `grid` installed, the command is `npx -y grid-aec diff --git` (and
-`--textconv`). Git keeps the config in the repository's own `.git/config`, which is never
-committed: each person who clones it sets the two lines once.
-
-`git diff`, and `git show` and `git log -p` with `--ext-diff`, then run `grid diff --git` for
-each plan file that changed. It prints the file's path and how many changes, then one line per
-change, the same lines as `grid diff`'s changes, in the plan's display units (`display ft-in`
-writes feet and inches and square feet), and nothing else: no issues, no verdict. A room in a
-plan written rooms first names the walls on its outline that moved across their line:
-
-```text
-plan.json: 2 changes to the building
-  "Kitchen" 11.40 m² → 12.08 m² (3.80 × 3.00 m → 3.80 × 3.18 m), because wall "ext-north" moved 0.18 m
-  Door "D3" width 0.80 → 0.90 m, in "Kitchen" and "Living room"
-```
-
-A plan whose building is the same lists the fields that changed (a fact, a name); a plan added
-or deleted lists each room, wall and opening it adds or takes away; a file renamed is named by
-both paths. A file that is not a plan Grid reads (not JSON, or JSON that is no plan) is diffed
-as plain text, line by line, as git would, and never stops git with an error.
-
-`git log -p`, `git show` and `git blame` diff what `grid diff --textconv` prints for each
-version: the plan as rooms text, as `grid describe --as rooms` writes it, without its `based on`
-line (its revision is another in every version). A room made deeper is one changed line, and
-`git blame` names the commit that changed each room's line. A file that is not a plan is printed
-as it is.
-
-The files git names are read where git puts them, often outside the project folder: each through
-a project folder opened at its own folder, by the same rules as every other file, and only read.
-Nothing is written and no program is run. A file that can't be read is named with why, in one
-line, and git goes on.
+`grid diff --git` and `grid diff --textconv` are git's diff driver and textconv for plan files:
+git runs them, not you, once they are turned on. With them, `git diff` says what changed in the
+building, one line per change in the plan's units, and `git log -p` and `git blame` read a plan
+as rooms text. [git.md](git.md) gives the lines that turn them on and what each prints.
 
 ### The change log and the versions it keeps (CMD-44)
 

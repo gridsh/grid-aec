@@ -154,7 +154,7 @@ async function runAgainst(project: Project, planFile: string, request: DiffReque
 
 /**
  * CMD-151: git's two forms of `grid diff`, with the files git names after them: set them with git
- * config (docs/commands.md). Listed in `grid diff --help` beside `DIFF_OPTIONS`.
+ * config (docs/git.md). Listed in `grid diff --help` beside `DIFF_OPTIONS`.
  */
 export const DIFF_DRIVER_OPTIONS: OptionSpecs = {
   '--git': { takesValue: false, help: `Git's diff driver: grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode>, as git calls diff.grid.command. Prints how the building changed, in the plan's units, and nothing else; a file that is no plan is diffed as plain text.` },
