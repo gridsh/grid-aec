@@ -17,6 +17,7 @@
 import { layStair, stairSummary, stairWordsOf, StairRefused, type StairMade, type StairShape, type StairWay, type StairWords } from '@ongrid/floorplan/rooms'
 import { floorOf, planFloors, planStairs, type StairLayout } from '@ongrid/floorplan/geometry'
 import { StairSchema, type FloorPlan, type Stair, type StairKind } from '@ongrid/floorplan/types/floorplan'
+import { english, joined, said } from '@ongrid/floorplan/messages'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, type Patch } from './edits'
 import { EditRefused } from './refused'
@@ -57,7 +58,7 @@ function floorNamed(plan: FloorPlan, word: string, which: 'from' | 'to'): string
   if (floors.includes(word)) return word
   const room = plan.rooms.find((r) => r.id === word)
   if (room !== undefined) return floorOf(room)
-  throw new EditRefused(`'${word}' after ${which} is neither a floor of the plan (its floors: ${floors.join(', ')}) nor a room.`)
+  throw new EditRefused(english(said('edit.stairs.notFloor', { word, which, floors: joined(floors, 'join.comma') })))
 }
 
 /** LVL-35: what Grid worked out for a curved stair, as the answer says it. */
@@ -90,11 +91,11 @@ interface CurvedWords {
 
 /** LVL-35: a curved stair laid out and checked as every stair is (`planStairs`), or refused. */
 function laidCurved(plan: FloorPlan, words: CurvedWords): { stair: Stair; layout: StairLayout; warnings: string[] } {
-  if (!Number.isFinite(words.width) || words.width <= 0) throw new EditRefused("Give the stair's width, across its walking line.")
+  if (!Number.isFinite(words.width) || words.width <= 0) throw new EditRefused(english(said('edit.stairs.noWidth')))
   const from = floorNamed(plan, words.from, 'from')
   const to = floorNamed(plan, words.to, 'to')
-  if (from === to) throw new EditRefused(`A stair joins two floors, and from and to are both floor ${from}.`)
-  if (words.run.length < 1 || words.run.length > 2) throw new EditRefused("A curved stair's run is its foot, or its foot and its head, joined by its arc.")
+  if (from === to) throw new EditRefused(english(said('edit.stairs.sameFloor', { floor: from })))
+  if (words.run.length < 1 || words.run.length > 2) throw new EditRefused(english(said('edit.stairs.curvedRun')))
   const foot = words.run[0]!
   // Its head, when not given: where the sweep takes its foot round the centre.
   const turn = (words.sweep * Math.PI) / 180
@@ -117,13 +118,13 @@ function laidCurved(plan: FloorPlan, words: CurvedWords): { stair: Stair; layout
     ...(words.kind === undefined || words.kind === 'stair' ? {} : { kind: words.kind }),
   }
   const checked = StairSchema.safeParse(stair)
-  if (!checked.success) throw new EditRefused(sentence(`the stair would not be read: ${checked.error.issues[0]!.path.join('.')} ${checked.error.issues[0]!.message}`))
+  if (!checked.success) throw new EditRefused(sentence(english(said('edit.stairs.unread', { path: checked.error.issues[0]!.path.join('.'), problem: checked.error.issues[0]!.message }))))
   const others = (plan.stairs ?? []).filter((s) => s.id !== stair.id)
   const laid = planStairs({ ...plan, stairs: [...others, stair] }, () => new Set())
   const own = laid.problems.filter((p) => p.stair === stair.id)
   const error = own.find((p) => p.severity === 'error')
   const layout = laid.stairs.find((s) => s.id === stair.id)
-  if (error !== undefined || layout === undefined) throw new EditRefused(sentence(error?.message ?? `stair ${stair.id} could not be laid out`))
+  if (error !== undefined || layout === undefined) throw new EditRefused(sentence(error?.message ?? english(said('edit.stairs.notLaid', { id: stair.id }))))
   return { stair, layout, warnings: own.filter((p) => p.severity === 'warning').map((p) => sentence(p.message)) }
 }
 
@@ -141,7 +142,8 @@ function laid(plan: FloorPlan, words: StairWords): StairMade {
   }
 }
 
-const listed = (stairs: readonly Stair[]): string => (stairs.length === 0 ? 'The plan has none.' : `Its stairs: ${stairs.slice(0, 20).map((s) => s.id).join(', ')}${stairs.length > 20 ? ` and ${stairs.length - 20} more` : ''}.`)
+const listed = (stairs: readonly Stair[]): string =>
+  english(stairs.length === 0 ? said('edit.stairs.listedNone') : said('edit.stairs.listed', { ids: joined(stairs.slice(0, 20).map((s) => s.id), 'join.comma'), more: stairs.length > 20 ? said('edit.stairs.listedMore', { n: stairs.length - 20 }) : '' }))
 
 /** The lines every stair change ends with: what Grid worked out, and what is worth a look. */
 const after = (made: StairMade): string[] => [...made.guesses.map(sentence), sentence(stairSummary(made.layout)), ...made.warnings.map(sentence)]
@@ -161,15 +163,15 @@ function kinded(plan: FloorPlan, made: StairMade, kind: StairKind | undefined): 
 export function addStair(survey: Survey, request: StairRequest): Patch {
   const plan = survey.plan
   const stairs = plan.stairs ?? []
-  if (request.from === undefined || request.to === undefined) throw new EditRefused('Give the floors the stair joins, from and to: a floor\'s id, or a room\'s, which stands for its floor.')
-  if (request.width === undefined) throw new EditRefused('Give the stair\'s width, across its walking line.')
-  if (request.risers === 0) throw new EditRefused('risers is a whole number, 1 or more; leave it out for Grid to work the count out.')
+  if (request.from === undefined || request.to === undefined) throw new EditRefused(english(said('edit.stairs.noFloors')))
+  if (request.width === undefined) throw new EditRefused(english(said('edit.stairs.noWidth')))
+  if (request.risers === 0) throw new EditRefused(english(said('edit.stairs.risersZero')))
   let id = request.id
   if (id === undefined) {
     let n = stairs.length + 1
     while (stairs.some((s) => s.id === `stair-${n}`)) n++
     id = `stair-${n}`
-  } else if (stairs.some((s) => s.id === id)) throw new EditRefused(`The plan has a stair with the id ${id} already: give the new one its own, or change that one with grid_change_stair.`)
+  } else if (stairs.some((s) => s.id === id)) throw new EditRefused(english(said('edit.stairs.idTaken', { id })))
   if (CURVE_FIELDS.some((k) => request[k] !== undefined)) {
     const curved = laidCurved(plan, curvedWords(request, { id, ...(request.name === undefined ? {} : { name: request.name }), from: request.from, to: request.to, width: request.width, ...(request.kind === undefined ? {} : { kind: request.kind }) }))
     return {
@@ -212,15 +214,15 @@ interface CurvedKept {
  */
 function curvedWords(request: StairRequest, kept: CurvedKept): CurvedWords {
   const given = LAYOUT_FIELDS.filter((k) => request[k] !== undefined)
-  if (given.length > 0) throw new EditRefused(`A curved stair is given its centre and sweep, not ${given.join(', ')}: leave those out, or leave out ${CURVE_FIELDS.filter((k) => request[k] !== undefined).join(', ')} for a stair laid in a room.`)
+  if (given.length > 0) throw new EditRefused(english(said('edit.stairs.curvedNotLaidOut', { given: joined(given, 'join.comma'), curve: joined(CURVE_FIELDS.filter((k) => request[k] !== undefined), 'join.comma') })))
   const centre = request.centre ?? kept.centre
   const sweep = request.sweep ?? kept.sweep
-  if (centre === undefined || sweep === undefined) throw new EditRefused('A curved stair is given its centre and its sweep, the angle it turns through in degrees, counter-clockwise positive: give both.')
+  if (centre === undefined || sweep === undefined) throw new EditRefused(english(said('edit.stairs.noCurve')))
   const risers = request.risers === 0 ? undefined : (request.risers ?? kept.risers)
   const kind = request.kind ?? kept.kind
   const base = { id: kept.id, ...(kept.name === undefined ? {} : { name: kept.name }), from: kept.from, to: kept.to, width: kept.width, ...(risers === undefined ? {} : { risers }), ...(kind === undefined ? {} : { kind }), centre, sweep }
   if (request.run !== undefined) return { ...base, run: request.run }
-  if (kept.run === undefined || kept.centre === undefined) throw new EditRefused("Give a curved stair's foot as run, \"x,y\" on its walking line, or its foot and its head.")
+  if (kept.run === undefined || kept.centre === undefined) throw new EditRefused(english(said('edit.stairs.noFoot')))
   const moves = CURVE_FIELDS.some((k) => request[k] !== undefined)
   return { ...base, run: moves ? [kept.run[0]!] : kept.run }
 }
@@ -230,14 +232,14 @@ export function changeStair(survey: Survey, request: StairRequest & { readonly i
   const plan = survey.plan
   const stairs = plan.stairs ?? []
   const stair = stairs.find((s) => s.id === request.id)
-  if (stair === undefined) throw new EditRefused(`The plan has no stair with the id ${request.id}. ${listed(stairs)}`)
+  if (stair === undefined) throw new EditRefused(english(said('edit.stairs.noStair', { id: request.id, stairs: listed(stairs) })))
   const given = (Object.keys(request) as (keyof StairRequest | 'remove')[]).filter((k) => k !== 'id' && k !== 'remove' && request[k] !== undefined)
   if (request.remove === true) {
-    if (given.length > 0) throw new EditRefused(`remove takes nothing else: leave out ${given.join(', ')}.`)
+    if (given.length > 0) throw new EditRefused(english(said('edit.stairs.removeAlone', { given: joined(given, 'join.comma') })))
     const left = stairs.filter((s) => s !== stair)
     return { ...emptyPatch([`Took stair ${stair.id} out of the plan.`]), plan: { stairs: left.length === 0 ? null : left }, extra: { stair: stair.id } }
   }
-  if (given.length === 0) throw new EditRefused('Give what changes: from, to, width, room, shape, runs, then, along, run, risers, name, kind, centre or sweep; or remove.')
+  if (given.length === 0) throw new EditRefused(english(said('edit.stairs.noChange')))
   const layoutGiven = LAYOUT_FIELDS.some((k) => request[k] !== undefined)
   const curveGiven = CURVE_FIELDS.some((k) => request[k] !== undefined)
   // LVL-35: a curved stair stays curved unless a room or a walking line of its own is given.
@@ -260,7 +262,7 @@ export function changeStair(survey: Survey, request: StairRequest & { readonly i
       extra: { stair: stair.id },
     }
   }
-  if (request.run !== undefined && layoutGiven) throw new EditRefused("Give the stair's walking line (run) or the room it is laid in with its shape and the way it runs, not both.")
+  if (request.run !== undefined && layoutGiven) throw new EditRefused(english(said('edit.stairs.runOrRoom')))
   const kept = {
     id: stair.id,
     ...((request.name ?? stair.name) === undefined ? {} : { name: request.name ?? stair.name! }),
@@ -288,7 +290,7 @@ export function changeStair(survey: Survey, request: StairRequest & { readonly i
       ...(along === undefined ? {} : { along }),
     }
     if (before === null && (words.room === undefined || words.runs === undefined)) {
-      throw new EditRefused(`Stair ${stair.id} runs along a walking line of its own, not laid in a room by Grid: give room and runs (and shape) to lay it in a room, or a new walking line in run.`)
+      throw new EditRefused(english(said('edit.stairs.ownLine', { id: stair.id })))
     }
   } else words = { ...kept, run: stair.run.map((p) => [p[0], p[1]] as Pair) }
   const made = kinded(plan, laid(plan, words), request.kind ?? stair.kind)

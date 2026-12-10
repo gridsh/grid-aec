@@ -866,6 +866,44 @@ These codes are refusals', not a result line's, so they are not in the code tabl
 | `call/write-failed` | A file could not be written: its folder is missing, or it is a folder | Name a file Grid can write |
 | `call/internal` | Something went wrong inside Grid | Tell Grid's makers with `grid_report_problem` |
 | `edit/refused` | A change that can't be made as asked; nothing was written | Change the request as the message says |
+| `edit/opening-fit` | A door or window wider than every stretch of the wall clear of its junctions and other openings, or placed past the wall's ends | Give a width no wider than the message says fits, or place it on a stretch of the wall that takes it |
+| `edit/sill-above-wall` | A sill at or above the top of its wall, which leaves the opening no height | Give a sill lower than the wall's top, or raise the wall first |
+| `edit/no-shared-wall` | A door or window between two rooms that share no wall | Name one room and a side to put it in, or two rooms that share a wall |
+| `edit/dividing-line` | A door or window, or a wall's thickness, asked of a dividing line, which has none | Put it in a wall: a dividing line has no thickness and holds no door or window |
+| `edit/curve-radius` | A room off a curved wall that would reach past the curve's centre | Give a larger radius, a shallower room or a thinner wall, within what the message says fits |
+| `edit/zero-length` | A change that would leave a wall with no length | Move it less than the message says, so that every wall keeps a length |
+| `edit/openings-overlap` | An opening kept where another one already is | Give a width no wider than the message says fits, or remove or move what is in the way first |
+| `edit/no-inside` | A room whose walls leave it no inside | Give sizes larger than the walls round it take, as the message says |
+| `edit/no-room-to-stand` | A stair or an item with no room to stand in: its room is smaller than it | Give the room the size the message says it needs, or a smaller part |
+
+### What cannot exist, and a design choice (WRT-123)
+
+A change refuses only what cannot exist. A design choice is made as asked and comes back worth a
+look; `grid ci` fails on a contradiction, never on a choice. Each refusal and each warning names,
+in metres, the figure that would fit.
+
+| Asked | Sorted as | What Grid does | Code |
+|---|---|---|---|
+| A door or window between rooms that share no wall | Cannot exist | Refused, naming how far apart they are | `edit/no-shared-wall` |
+| A door or window in a dividing line, or a thickness for one | Cannot exist | Refused | `edit/dividing-line` |
+| A room off a curve past the curve's centre | Cannot exist | Refused, naming the depth that fits | `edit/curve-radius` |
+| A wall left with no length | Cannot exist | Refused | `edit/zero-length` |
+| A door or window past its wall's ends, or wider than the stretch between junctions | Cannot exist | Refused, naming the widest stretch and the width that fits | `edit/opening-fit`, rooms text `rooms/opening-fit` |
+| Two openings in one stretch of wall | Cannot exist | Refused, naming the width that fits beside the kept one | `edit/openings-overlap`, rooms text `rooms/openings-overlap` |
+| A sill at or above the top of its wall | Cannot exist | Refused | `edit/sill-above-wall`, rooms text `rooms/opening-too-high` |
+| A room with no inside between its walls | Cannot exist | Refused | `edit/no-inside` |
+| A stair or item with no room to stand in | Cannot exist | Refused, naming the room's size and what it needs | `edit/no-room-to-stand` |
+| A part the drawing's check would leave out, or a stair or ramp its layout cannot lay out | Cannot exist | Refused in the check's own words | `edit/refused` |
+| A room under 0.50 m inside (`grid_add_room`, a room off a curve, a side moved) | Design choice | Made as asked | warning `edit/room-narrow` |
+| A door or opening wider than the new room | Design choice | Made as wide as fits between its side walls | warning `edit/door-wider-than-room` |
+| A sill and height that reach above the wall | Design choice | Made as tall as fits at its sill | warning `edit/opening-above-wall`, rooms text `rooms/opening-too-high` |
+| A design finding of the drawing's check (a fixture's fit, a floor set back, a stair's short going, a ramp's grade) | Design choice | Made as asked; said in the answer and by `grid check` | the check's own code |
+
+A warning comes in the change's answer as `worthALook`, a list of `{ code, id, message }`, and as a
+line of its text starting `Worth a look:`, the field `grid_place_item` gives an item's fit in. Its
+message names the figure that fits and ends with how to keep the choice: list it in `accepted`
+with its code and the part's id. In rooms text, `rooms/opening-too-high` is a warning of the
+answer when the opening is made, and a problem only when its sill leaves it no height.
 
 ## Receipts
 

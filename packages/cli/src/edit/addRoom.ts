@@ -100,11 +100,11 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const hostName = quoted(host.facts.name)
   const out = COMPASS[request.side]
   const edges = host.edges.filter((edge) => edge.wall !== null && facing(edge) === request.side)
-  if (edges.length === 0) throw new EditRefused(`${hostName} has no wall on its ${request.side} side.`)
+  if (edges.length === 0) throw new EditRefused(english(sentence('edit.addRoom.sideNoWall', { room: idName(host.facts.name), side: request.side })))
   const hostWalls = [...new Set(edges.map((edge) => edge.wall!))]
-  if (hostWalls.length > 1) throw new EditRefused(`The ${request.side} side of ${hostName} is ${hostWalls.length} walls (${hostWalls.map((w) => quoted(w.id)).join(', ')}); this tool builds against one wall.`)
+  if (hostWalls.length > 1) throw new EditRefused(english(sentence('edit.addRoom.sideManyWalls', { side: request.side, room: idName(host.facts.name), count: hostWalls.length, walls: joined(hostWalls.map((w) => idName(w.id)), 'join.comma') })))
   const wall = hostWalls[0]!
-  if (wall.virtual === true) throw new EditRefused(`The ${request.side} side of ${hostName} is a dividing line, not a wall.`)
+  if (wall.virtual === true) throw new EditRefused(english(sentence('edit.addRoom.sideDividingLine', { side: request.side, room: idName(host.facts.name) })))
   refuseCurved([wall], 'addRoom')
   const axis = wallAxis(wall)
   const span = spanOn(host, wall)!
@@ -126,7 +126,7 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   // Its inside along the wall, in metres from the wall's start.
   let low: number
   if (request.from !== undefined) {
-    if (Math.abs(dot(axis.dir, COMPASS[request.from])) < 0.3) throw new EditRefused(`The ${request.side} side of ${hostName} runs ${Math.abs(axis.dir.x) > 0.5 ? 'east-west' : 'north-south'}: place the new room from the ${Math.abs(axis.dir.x) > 0.5 ? 'east or west' : 'north or south'}.`)
+    if (Math.abs(dot(axis.dir, COMPASS[request.from])) < 0.3) throw new EditRefused(english(sentence(Math.abs(axis.dir.x) > 0.5 ? 'edit.addRoom.sideRuns.ew' : 'edit.addRoom.sideRuns.ns', { side: request.side, room: idName(host.facts.name) })))
     const face = roomFaceAlong(survey, request.against, wall, request.from, (span.lo + span.hi) / 2)!
     const high = dot(axis.dir, COMPASS[request.from]) > 0
     const d = request.distance ?? 0
@@ -137,12 +137,12 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const high = low + wIn
   const sLow = low - t / 2
   const sHigh = high + t / 2
-  if (sLow < -0.02 || sHigh > axis.length + 0.02) throw new EditRefused(`The new room would reach past the end of wall ${quoted(wall.id)}, which runs ${axis.length.toFixed(2)} m; Grid builds a room along one wall. Make it narrower or move it along.`)
+  if (sLow < -0.02 || sHigh > axis.length + 0.02) throw new EditRefused(english(sentence('edit.addRoom.pastWallEnd', { wall: idName(wall.id), length: m2(axis.length) })))
   // Nothing may stand on the other face of the stretch it covers.
   for (const other of survey.rooms) {
     if (other.facts.id === request.against) continue
     const s = spanOn(other, wall)
-    if (s && s.sign !== span.sign && Math.min(s.hi, high) - Math.max(s.lo, low) > 0.02) throw new EditRefused(`${quoted(other.facts.name)} is already on the other side of that wall there; a new room can only go where it faces outside.`)
+    if (s && s.sign !== span.sign && Math.min(s.hi, high) - Math.max(s.lo, low) > 0.02) throw new EditRefused(english(sentence('edit.addRoom.otherSideTaken', { room: idName(other.facts.name) })))
   }
 
   // Cut the wall where the new side walls meet it: what lies between has a room on both faces now.
@@ -216,13 +216,13 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const removeOpenings = new Set<string>()
   const inWay = plan.openings.filter((o) => o.wall === wall.id && o.offset + o.width > sLow - t / 2 + tolerance('joint') && o.offset < sHigh + t / 2 - tolerance('joint'))
   if (inWay.length > 0 && request.inTheWay === undefined) {
-    throw new EditRefused(`${inWay.map((o) => `${o.type} ${quoted(o.id)}`).join(', ')} ${inWay.length === 1 ? 'is' : 'are'} in the stretch of wall the new room covers: pass in_the_way remove to take ${inWay.length === 1 ? 'it' : 'them'} out, or keep to keep ${inWay.length === 1 ? 'it' : 'them'} between the two rooms.`)
+    throw new EditRefused(english(sentence(inWay.length === 1 ? 'edit.addRoom.inWay.one' : 'edit.addRoom.inWay.many', { openings: joined(inWay.map((o) => sentence(`edit.edits.opening.${o.type}`, { id: idName(o.id) })), 'join.comma') })))
   }
   for (const o of plan.openings) {
     if (o.wall !== wall.id) continue
     if (inWay.includes(o)) {
       const within = o.offset >= low - tolerance('joint') && o.offset + o.width <= high + tolerance('joint')
-      if (request.inTheWay === 'keep' && !within) throw new EditRefused(`${o.type} ${quoted(o.id)} would meet a wall of the new room, so it can't be kept: pass in_the_way remove, or move it first.`)
+      if (request.inTheWay === 'keep' && !within) throw new EditRefused(english(sentence('edit.addRoom.cannotKeep', { opening: sentence(`edit.edits.opening.${o.type}`, { id: idName(o.id) }) })))
       if (request.inTheWay === 'keep') {
         openings.set(o.id, { wall: covered.id, offset: r3(o.offset - covered.lo) })
         said.push(`${o.type} ${quoted(o.id)} is kept, now between ${hostName} and ${quoted(request.name)}.`)

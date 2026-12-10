@@ -16,12 +16,13 @@ import type { DeckSide, FactValue, Run } from '@ongrid/floorplan/types/floorplan
 import type { Library } from '@ongrid/floorplan/library'
 import { itemsFollowWalls, ItemRefused, layRow, placeItem, rowItemId, type ClearSides, type ItemMade, type ItemSide, type ItemWords, type RowWords } from '@ongrid/floorplan/rooms'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
+import { name, num, said } from '@ongrid/floorplan/messages'
 import { quoted } from '../fs/projectFiles'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, listed, readingAfter, type Patch } from './edits'
 import { idHolder } from './holder'
 import { FIT_CODES } from './place'
-import { EditRefused } from './refused'
+import { EditRefused, refusedWith } from './refused'
 
 type Pair = readonly [number, number]
 
@@ -95,15 +96,15 @@ const withFacts = <T extends object>(record: T, request: AddItemRequest): T => {
 /** CNT-62: a curve the item cannot be bent to, or a pass the plan has no opening for, refused before it is placed; CNT-69: a pool or a pit with no hollow. */
 function shapeRefusal(plan: FloorPlan, request: AddItemRequest, size: Pair, kind: string): void {
   // CNT-69: a pool or a pit is a hollow: how deep it is is the call's to give.
-  if ((kind === 'pool' || kind === 'pit') && request.hollow === undefined) throw new EditRefused(`A ${kind} is set into the floor: give hollow, its depth in metres below the floor, and water and coping when it has them.`)
+  if ((kind === 'pool' || kind === 'pit') && request.hollow === undefined) throw refusedWith('edit/refused', 'edit.items.noHollow', { kind })
   if (request.curve !== undefined) {
     const fault = itemCurveFault({ size: [size[0], size[1]], curve: request.curve })
-    if (fault === 'tight') throw new EditRefused(`A curve of radius ${n2(request.curve.radius)} m cannot hold a depth of ${n2(size[1])} m: give a radius more than half its depth.`)
-    if (fault === 'past-turn') throw new EditRefused(`${n2(size[0])} m along a curve of radius ${n2(request.curve.radius)} m runs past a whole turn: give a larger radius or a shorter length.`)
+    if (fault === 'tight') throw refusedWith('edit/refused', 'edit.items.curveTight', { radius: num(n2(request.curve.radius)), depth: num(n2(size[1])) })
+    if (fault === 'past-turn') throw refusedWith('edit/refused', 'edit.items.curvePastTurn', { length: num(n2(size[0])), radius: num(n2(request.curve.radius)) })
   }
   if (request.pass !== undefined && !plan.openings.some((o) => o.id === request.pass)) {
     const meant = likelyId(request.pass, plan.openings.map((o) => o.id))
-    throw new EditRefused(`The plan has no opening ${quoted(request.pass)} for a pass${meant === null ? '' : `: did you mean ${quoted(meant)}?`}`)
+    throw refusedWith('edit/refused', 'edit.items.noPass', { opening: name(request.pass), meant: meantSaid(meant) })
   }
 }
 
@@ -114,6 +115,8 @@ export interface MoveItemRequest extends ItemPlace {
 }
 
 const n2 = (value: number): string => value.toFixed(2)
+/** The tail of a refusal naming the nearest id, or nothing. */
+const meantSaid = (meant: string | null) => (meant === null ? '' : said('edit.items.meant', { id: name(meant) }))
 const sentence = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.:?]$/.test(text) ? '' : '.'}`
 
 /** The item placed from its words, or the refusal as an edit's. */
@@ -137,7 +140,11 @@ function itemNamed(plan: FloorPlan, id: string): Item {
   const item = items.find((i) => i.id === id)
   if (item !== undefined) return item
   const meant = likelyId(id, items.map((i) => i.id))
-  throw new EditRefused(`The plan has no item ${quoted(id)}${meant === null ? '' : `: did you mean ${quoted(meant)}?`} ${items.length === 0 ? 'It has no fixtures or furniture.' : `Its items: ${listed(items.map((i) => i.id), 12)}.`}`)
+  throw refusedWith('edit/refused', 'edit.items.noItem', {
+    item: name(id),
+    meant: meantSaid(meant),
+    items: items.length === 0 ? said('edit.items.noItemsAtAll') : said('edit.items.itemsAre', { items: listed(items.map((i) => i.id), 12) }),
+  })
 }
 
 /** Where an item stands, in a sentence: its middle, its turn, its room. */
@@ -188,7 +195,7 @@ const hungSaid = (item: Item): string => (item.elevation !== undefined && item.e
 export function addItem(survey: Survey, library: Library, request: AddItemRequest): Patch {
   const plan = survey.plan
   const taken = takenIds(plan)
-  if (request.id !== undefined && taken.has(request.id)) throw new EditRefused(`The id ${quoted(request.id)} is taken by ${idHolder(plan, request.id)}: give the item another id, or move that one with grid_move_item.`)
+  if (request.id !== undefined && taken.has(request.id)) throw refusedWith('edit/refused', 'edit.items.idTaken', { id: name(request.id), holder: idHolder(plan, request.id) })
   if (request.row !== undefined) return addRow(survey, library, request, request.row, taken)
   let id = request.id ?? request.name
   if (request.id === undefined) for (let n = 2; taken.has(id); n++) id = `${request.name}-${n}`
@@ -231,7 +238,7 @@ function addRow(survey: Survey, library: Library, request: AddItemRequest, row: 
   const plan = survey.plan
   let id = request.id ?? request.name
   const clash = (base: string): string | undefined => rowIds(base, row).find((one) => taken.has(one))
-  if (request.id !== undefined && clash(id) !== undefined) throw new EditRefused(`The id ${quoted(clash(id)!)} that the row would give is taken by ${idHolder(plan, clash(id)!)}: give the row another id.`)
+  if (request.id !== undefined && clash(id) !== undefined) throw refusedWith('edit/refused', 'edit.items.rowIdTaken', { id: name(clash(id)!), holder: idHolder(plan, clash(id)!) })
   if (request.id === undefined) for (let n = 2; clash(id) !== undefined; n++) id = `${request.name}-${n}`
   const words: ItemWords = {
     id,
@@ -277,15 +284,15 @@ export function moveItem(survey: Survey, request: MoveItemRequest): Patch {
   const item = itemNamed(plan, request.id)
   const place = placeWords(request)
   const given = Object.keys(place).length > 0
-  if (request.by !== undefined && (request.at !== undefined || request.against !== undefined)) throw new EditRefused('Give a distance to move it by (dx, dy), or where it goes (against a side, or x and y), not both.')
-  if (!given && request.by === undefined) throw new EditRefused('Say where it goes: room with against (a side of the room, and at, from or full_width along it), x and y (its middle), turn, or dx and dy (a distance to move it by).')
+  if (request.by !== undefined && (request.at !== undefined || request.against !== undefined)) throw refusedWith('edit/refused', 'edit.items.byOrWhere')
+  if (!given && request.by === undefined) throw refusedWith('edit/refused', 'edit.items.noWhere')
   let change: { at: [number, number]; turn: number; floor?: string; size?: [number, number] }
   let how = ''
   if (request.against !== undefined || (request.room !== undefined && request.at === undefined && request.by === undefined)) {
-    if (request.against === undefined) throw new EditRefused(`Say which side of room ${quoted(request.room!)} it stands against (against north, east, south or west), or its middle with x and y.`)
+    if (request.against === undefined) throw refusedWith('edit/refused', 'edit.items.noAgainst', { room: name(request.room!) })
     const rooms = roomShapes(indexPlan(plan))
     const room = request.room ?? itemRoom(item, rooms)?.id
-    if (room === undefined) throw new EditRefused(`Item ${quoted(item.id)} stands in no room: say the room whose side it goes against.`)
+    if (room === undefined) throw refusedWith('edit/refused', 'edit.items.inNoRoom', { item: name(item.id) })
     // The item keeps its own figures; only its place, turn and (full width) its width change.
     const made = placed(plan, { id: item.id, name: item.kind, size: [item.size[0], item.size[1]], height: item.height, ...place, room })
     change = { at: [made.item.at[0], made.item.at[1]], turn: made.item.turn ?? 0, ...(floorOf(made.item) === floorOf(item) ? {} : { floor: floorOf(made.item) }), ...(request.fullWidth === true ? { size: [made.item.size[0], made.item.size[1]] } : {}) }
@@ -294,12 +301,12 @@ export function moveItem(survey: Survey, request: MoveItemRequest): Patch {
     change = { at: [item.at[0] + request.by[0], item.at[1] + request.by[1]], turn: request.turn ?? item.turn ?? 0, ...(request.floor === undefined ? {} : { floor: request.floor }) }
     how = ` ${n2(Math.hypot(request.by[0], request.by[1]))} m,`
   } else {
-    if (request.end !== undefined || request.from !== undefined || request.fullWidth === true) throw new EditRefused('at, from and full_width place an item along the side it stands against: give against too.')
+    if (request.end !== undefined || request.from !== undefined || request.fullWidth === true) throw refusedWith('edit/refused', 'edit.items.alongNeedsAgainst')
     const at = request.at ?? [item.at[0], item.at[1]]
     change = { at: [at[0], at[1]], turn: request.turn ?? item.turn ?? 0, ...(request.floor === undefined ? {} : { floor: request.floor }) }
     if (request.room !== undefined) {
       const room = plan.rooms.find((r) => r.id === request.room)
-      if (room === undefined) throw new EditRefused(`The plan has no room ${quoted(request.room)}.`)
+      if (room === undefined) throw refusedWith('edit/refused', 'edit.items.noRoom', { room: name(request.room) })
       if (floorOf(room) !== floorOf(item) && request.floor === undefined) change = { ...change, floor: floorOf(room) }
     }
   }
@@ -321,13 +328,13 @@ export function removeItems(survey: Survey, request: { readonly ids?: readonly s
   for (const id of request.ids ?? []) ids.add(itemNamed(plan, id).id)
   if (request.room !== undefined) {
     const room = plan.rooms.find((r) => r.id === request.room)
-    if (room === undefined) throw new EditRefused(`The plan has no room ${quoted(request.room)}.`)
+    if (room === undefined) throw refusedWith('edit/refused', 'edit.items.noRoom', { room: name(request.room) })
     const rooms = roomShapes(indexPlan(plan))
     const inside = items.filter((item) => itemRoom(item, rooms)?.id === room.id)
-    if (inside.length === 0) throw new EditRefused(`Room ${quoted(room.name || room.id)} has no fixtures or furniture to take out.`)
+    if (inside.length === 0) throw refusedWith('edit/refused', 'edit.items.roomEmpty', { room: name(room.name || room.id) })
     for (const item of inside) ids.add(item.id)
   }
-  if (ids.size === 0) throw new EditRefused('Name the items to take out (ids), or a room to clear (room).')
+  if (ids.size === 0) throw refusedWith('edit/refused', 'edit.items.noneNamed')
   const gone = items.filter((item) => ids.has(item.id))
   const said = [`Took out ${gone.length === 1 ? `${itemKindWord(gone[0]!.kind)} ${quoted(gone[0]!.id)}` : `${gone.length} items: ${listed(gone.map((i) => `${itemKindWord(i.kind)} ${quoted(i.id)}`), 8)}`}.`]
   return { ...emptyPatch(said), removeItems: ids, extra: { removed: [...ids] } }

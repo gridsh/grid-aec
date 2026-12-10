@@ -16,6 +16,7 @@
  *
  * Pure: a survey in, a patch out.
  */
+import { english, name as sayName, num, said as sentence, type MessageKey, type Values } from '@ongrid/floorplan/messages'
 import { indexPlan, intersectLines, roomZones, signedArea, sub, tolerance, wallAxis, type Vec2, type Wall } from '@ongrid/floorplan/geometry'
 import { cutOutline, multiArea, piecesAsRings, ringOf } from '@ongrid/floorplan/geometry/polygons'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
@@ -56,6 +57,9 @@ const roomGeom = (room: SurveyRoom): Geom => [ringOf(room.polygon), ...room.hole
 const floorOfRoom = (room: SurveyRoom): number => areaOf(room.polygon) - room.holes.reduce((sum, hole) => sum + areaOf(hole), 0)
 const m2 = (value: number): string => `${value.toFixed(2)} m²`
 const metres = (value: number): string => `${value.toFixed(2)} m`
+/** A refusal said from the message files, in English as the edits answer. */
+const refused = (key: MessageKey, values?: Values): EditRefused => new EditRefused(english(sentence(key, values)))
+const sideWord = (side: Direction): ReturnType<typeof sentence> => sentence(`edit.side.word.${side}` as MessageKey)
 
 /** The part of `ring` inside `geom`, in square metres; null when the shapes cannot be compared. */
 function overlapArea(ring: readonly Vec2[], geom: Geom): number | null {
@@ -109,18 +113,18 @@ function across(room: SurveyRoom, side: Direction): number {
 }
 
 /** The zone's outline, counter-clockwise, checked to lie in the room; and what the call asked for, in words. */
-function zoneRing(room: SurveyRoom, roomName: string, place: ZonePlace): { ring: Vec2[]; asked: string } {
+function zoneRing(room: SurveyRoom, place: ZonePlace): { ring: Vec2[]; asked: string } {
   const reported = tolerance('areaReported')
   if ('outline' in place) {
-    if (place.outline.length < 3) throw new EditRefused('An outline needs three corners or more.')
+    if (place.outline.length < 3) throw refused('edit.zone.fewCorners')
     const ring = cleaned(place.outline.map(([x, y]) => ({ x, y })))
-    if (ring.length < 3 || areaOf(ring) < reported) throw new EditRefused('The outline given encloses no floor: its corners lie in one line.')
+    if (ring.length < 3 || areaOf(ring) < reported) throw refused('edit.zone.noFloor')
     const whole = cutOutline('union', [ringOf(ring)], [])
-    if (whole === null || whole.length !== 1 || Math.abs(multiArea(whole) - areaOf(ring)) >= reported) throw new EditRefused('The outline given crosses itself: give its corners in order round it.')
+    if (whole === null || whole.length !== 1 || Math.abs(multiArea(whole) - areaOf(ring)) >= reported) throw refused('edit.zone.crosses')
     const inside = overlapArea(ring, roomGeom(room))
-    if (inside === null) throw new EditRefused(`The outline could not be compared with ${roomName}'s.`)
+    if (inside === null) throw refused('edit.zone.notCompared', { room: sayName(room.facts.name) })
     const outside = areaOf(ring) - inside
-    if (outside >= reported) throw new EditRefused(`${m2(outside)} of the outline given lies outside ${roomName}: a zone lies inside its room. Give corners inside the room.`)
+    if (outside >= reported) throw refused('edit.zone.outside', { area: num(outside.toFixed(2)), room: sayName(room.facts.name) })
     return { ring, asked: `by the outline given` }
   }
   const run = across(room, place.side)
@@ -128,10 +132,10 @@ function zoneRing(room: SurveyRoom, roomName: string, place: ZonePlace): { ring:
   let asked: string
   if ('depth' in place) {
     depth = place.depth
-    if (depth >= run) throw new EditRefused(`${roomName} runs ${metres(run)} from its ${place.side} side: a zone ${metres(depth)} deep would take all of it. Give a smaller depth.`)
+    if (depth >= run) throw refused('edit.zone.tooDeep', { room: sayName(room.facts.name), run: num(run.toFixed(2)), side: sideWord(place.side), depth: num(depth.toFixed(2)) })
     asked = `${metres(depth)} deep from its ${place.side} side`
   } else {
-    if (!(place.share > 0 && place.share < 1)) throw new EditRefused('share is the part of the room\'s floor the zone takes, more than 0 and less than 1 (0.25 for a quarter).')
+    if (!(place.share > 0 && place.share < 1)) throw refused('edit.zone.share')
     const want = place.share * floorOfRoom(room)
     let [lo, hi] = [0, run]
     for (let i = 0; i < HALVINGS; i++) {
@@ -145,9 +149,9 @@ function zoneRing(room: SurveyRoom, roomName: string, place: ZonePlace): { ring:
     asked = `${Math.round(place.share * 1000) / 10}% of it, ${metres(depth)} deep from its ${place.side} side`
   }
   const pieces = stripOf(room, place.side, depth)
-  if (pieces === null || pieces.length === 0) throw new EditRefused(`The strip of ${roomName} along its ${place.side} side could not be worked out.`)
+  if (pieces === null || pieces.length === 0) throw refused('edit.zone.noStrip', { room: sayName(room.facts.name), side: sideWord(place.side) })
   if (pieces.length > 1 || pieces[0]!.holes.length > 0) {
-    throw new EditRefused(`A strip ${metres(depth)} deep along the ${place.side} side of ${roomName} falls in ${pieces.length > 1 ? `${pieces.length} parts` : 'a ring round a hole'}: the room is not one run along that side. Give the zone an outline instead.`)
+    throw refused('edit.zone.stripSplit', { depth: num(depth.toFixed(2)), side: sideWord(place.side), room: sayName(room.facts.name), parts: pieces.length > 1 ? sentence('edit.zone.stripSplit.parts', { n: pieces.length }) : sentence('edit.zone.stripSplit.ring') })
   }
   return { ring: cleaned(pieces[0]!.outline), asked }
 }
@@ -192,17 +196,17 @@ function ownLines(survey: Survey, zoneId: string): string[] {
 /** Refused when a line about to go holds a door or window. */
 function refuseOpeningsOn(survey: Survey, lines: readonly string[]): void {
   const on = survey.plan.openings.filter((o) => lines.includes(o.wall))
-  if (on.length > 0) throw new EditRefused(`The dividing line ${quoted(on[0]!.wall)} holds ${quoted(on[0]!.id)}: take it out first.`)
+  if (on.length > 0) throw refused('edit.zone.lineHolds', { line: sayName(on[0]!.wall), opening: sayName(on[0]!.id) })
 }
 
 /** The zone's room, checked to be a room that may hold zones. */
 function hostOf(survey: Survey, roomId: string): SurveyRoom {
   const room = survey.byId.get(roomId)
-  if (room === undefined) throw new EditRefused(`${quoted(roomId)} is not a room of this plan.`)
+  if (room === undefined) throw refused('edit.zone.notRoom', { id: sayName(roomId) })
   const stated = survey.plan.rooms.find((r) => r.id === roomId)!
-  if (room.facts.zoneOf !== undefined || stated.partOf !== undefined) throw new EditRefused(`${quoted(room.facts.name)} is a zone of ${quoted(room.facts.zoneOf ?? stated.partOf!)} itself, and a zone is part of a room, not of a zone. Mark the zone in ${quoted(room.facts.zoneOf ?? stated.partOf!)}.`)
-  if (stated.outdoor !== undefined || stated.void === true) throw new EditRefused(`${quoted(room.facts.name)} is ${stated.void === true ? 'a void' : 'outdoor space'}; zones are marked in rooms.`)
-  if (room.polygon.length < 3) throw new EditRefused(`${quoted(room.facts.name)} has no outline Grid can draw, so no zone can be marked in it. Run grid_check for why.`)
+  if (room.facts.zoneOf !== undefined || stated.partOf !== undefined) throw refused('edit.zone.inZone', { room: sayName(room.facts.name), of: sayName(room.facts.zoneOf ?? stated.partOf!) })
+  if (stated.outdoor !== undefined || stated.void === true) throw refused(stated.void === true ? 'edit.zone.inVoid' : 'edit.zone.inOutdoor', { room: sayName(room.facts.name) })
+  if (room.polygon.length < 3) throw refused('edit.zone.noOutline', { room: sayName(room.facts.name) })
   return room
 }
 
@@ -214,22 +218,22 @@ export function markZone(survey: Survey, roomId: string, request: ZoneRequest): 
   const used = usedIds(survey)
   const existing = request.id === undefined ? undefined : survey.plan.rooms.find((r) => r.id === request.id)
   if (existing !== undefined && existing.partOf !== roomId) {
-    throw new EditRefused(existing.partOf === undefined ? `${quoted(existing.id)} is a room of the plan; give the zone an id of its own.` : `${quoted(existing.id)} is a zone of ${quoted(existing.partOf)}, not of ${roomName}.`)
+    throw existing.partOf === undefined ? refused('edit.zone.idIsRoom', { id: sayName(existing.id) }) : refused('edit.zone.ofOther', { zone: sayName(existing.id), of: sayName(existing.partOf), room: sayName(room.facts.name) })
   }
-  if (request.id !== undefined && existing === undefined && used.has(request.id)) throw new EditRefused(`The plan already has a part with id ${quoted(request.id)}; give the zone another.`)
-  if (existing === undefined && (request.name === undefined || request.name.trim() === '')) throw new EditRefused('A new zone needs a name.')
+  if (request.id !== undefined && existing === undefined && used.has(request.id)) throw refused('edit.zone.idTaken', { id: sayName(request.id) })
+  if (existing === undefined && (request.name === undefined || request.name.trim() === '')) throw refused('edit.zone.needsName')
   const name = request.name ?? existing!.name
   const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'zone'
   const id = existing?.id ?? request.id ?? freshId(used, base)
   used.add(id)
 
-  const { ring, asked } = zoneRing(room, roomName, request.place)
+  const { ring, asked } = zoneRing(room, request.place)
   const reported = tolerance('areaReported')
   // Two zones of one room never share floor (CNT-8 names it): refused here, with the figure.
   const siblings = survey.rooms.filter((r) => r.facts.zoneOf === roomId && r.facts.id !== id && r.polygon.length >= 3)
   for (const other of siblings) {
     const shared = overlapArea(ring, roomGeom(other))
-    if (shared !== null && shared >= reported) throw new EditRefused(`The zone would share ${m2(shared)} of floor with ${quoted(other.facts.name)} (${quoted(other.facts.id)}), another zone of ${roomName}. Give it an outline clear of that zone, or mark that zone anew.`)
+    if (shared !== null && shared >= reported) throw refused('edit.zone.overlaps', { area: num(shared.toFixed(2)), other: sayName(other.facts.name), id: sayName(other.facts.id), room: sayName(room.facts.name) })
   }
 
   // Each side of the zone along the room's walls (or another zone's line) lists that wall.
@@ -239,7 +243,7 @@ export function markZone(survey: Survey, roomId: string, request: ZoneRequest): 
     return { a, b, wall: alongOf(a, b, along) }
   })
   const curved = sides.find((s) => s.wall?.arc !== undefined)
-  if (curved !== undefined) throw new EditRefused(`The zone runs along the curved wall ${quoted(curved.wall!.id)}, which a zone cannot list yet. Give it an outline clear of that wall.`)
+  if (curved !== undefined) throw refused('edit.zone.curved', { wall: sayName(curved.wall!.id) })
   const dropped = existing === undefined ? [] : ownLines(survey, id)
   refuseOpeningsOn(survey, dropped)
   for (const line of dropped) used.delete(line)
@@ -293,7 +297,7 @@ export function markZone(survey: Survey, roomId: string, request: ZoneRequest): 
   const now = surveyPlan(after)
   const drawn = now.byId.get(id)
   if (fault !== undefined || drawn === undefined || drawn.facts.zoneOf !== roomId || Math.abs(areaOf(drawn.polygon) - areaOf(ring)) >= reported) {
-    throw new EditRefused(`The zone could not be drawn as given in ${roomName}: its outline does not close round the walls and lines it would list. Give it an outline of its own clear of the room's walls.`)
+    throw refused('edit.zone.notDrawn', { room: sayName(room.facts.name) })
   }
   const areas = planAreas(now).floors.flatMap((f) => f.rooms)
   const net = areas.find((r) => r.id === id)?.net ?? null
@@ -320,8 +324,8 @@ export function markZone(survey: Survey, roomId: string, request: ZoneRequest): 
 /** CMD-75: a zone taken out, with the dividing lines only it lists; its room is as it was. */
 export function removeZone(survey: Survey, roomId: string, zoneId: string): Patch {
   const zone = survey.plan.rooms.find((r) => r.id === zoneId)
-  if (zone === undefined) throw new EditRefused(`${quoted(zoneId)} is not a room of this plan.`)
-  if (zone.partOf !== roomId) throw new EditRefused(zone.partOf === undefined ? `${quoted(zone.name)} is a room, not a zone: take a room out by merging it into its neighbour (grid_merge_rooms).` : `${quoted(zone.name)} is a zone of ${quoted(zone.partOf)}, not of ${quoted(roomId)}.`)
+  if (zone === undefined) throw refused('edit.zone.notRoom', { id: sayName(zoneId) })
+  if (zone.partOf !== roomId) throw zone.partOf === undefined ? refused('edit.zone.isRoom', { zone: sayName(zone.name) }) : refused('edit.zone.ofOther', { zone: sayName(zone.name), of: sayName(zone.partOf), room: sayName(roomId) })
   const lines = ownLines(survey, zoneId)
   refuseOpeningsOn(survey, lines)
   return {

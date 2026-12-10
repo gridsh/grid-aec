@@ -13,6 +13,7 @@
  * refused naming both; so is a stair or ramp between a moved building and one left in place.
  */
 import { floorOf, pointInPolygon, tolerance, wallPolygon, type FloorPlan } from '@ongrid/floorplan/geometry'
+import { english, joined, said as sentence, type MessageKey, type Value, type Values } from '@ongrid/floorplan/messages'
 import type { Survey } from '../quantities/survey'
 import { buildingParts, movedBy, ON_A_FLOOR, POINT, POINTS, type RawRecord } from './buildingParts'
 import { emptyPatch, listed, type PartList, type Patch, type RoomChange } from './edits'
@@ -67,6 +68,13 @@ interface Moving {
   readonly roomsAsked: string[]
 }
 
+/** A refusal said from the message files, in English as the edits answer. */
+const refused = (key: MessageKey, values?: Values): EditRefused => new EditRefused(english(sentence(key, values)))
+
+/** Ids or parts as `listed` lists them, said with the language's words: at most `max`, the rest counted. */
+const listedIds = (ids: readonly Value[], max: number): Value =>
+  joined(ids.length > max ? [...ids.slice(0, max - 1), sentence('edit.move.more', { n: ids.length - max + 1 })] : ids, 'join.comma', 'join.and')
+
 /** The lists besides walls, rooms and items that a move reaches, by the patch's name for each. */
 const MOVED_LISTS = ['floors', 'stairs', 'ramps', 'columns', 'bays', 'annotations', 'sketch', 'context'] as const satisfies readonly PartList[]
 
@@ -79,8 +87,8 @@ function partsNamed(survey: Survey, ids: readonly string[]): Moving {
   for (const id of new Set(ids)) {
     if (buildings.has(id)) {
       const parts = buildingParts(plan, id)
-      const across = [...parts.touching].flatMap(([key, set]) => [...set].map((one) => `${key === 'stairs' ? 'stair' : 'ramp'} ${one}`))
-      if (across.length > 0) throw new EditRefused(`Building ${id} has ${listed(across, 6)} to another building, which would be left with one end in the air: move both buildings together (give both ids), or take it out first.`)
+      const across = [...parts.touching].flatMap(([key, set]) => [...set].map((one) => sentence(key === 'stairs' ? 'edit.move.across.stair' : 'edit.move.across.ramp', { id: one })))
+      if (across.length > 0) throw refused('edit.move.acrossBuildings', { id, parts: listedIds(across, 6) })
       moving.buildings.push(id)
       for (const w of parts.walls) moving.walls.add(w)
       for (const r of parts.rooms) moving.rooms.add(r)
@@ -100,10 +108,10 @@ function partsNamed(survey: Survey, ids: readonly string[]): Moving {
       continue
     }
     const kinds = [
-      ...(buildings.size === 0 ? [] : [`its buildings: ${listed([...buildings], 8)}`]),
-      ...(flats.size === 0 ? [] : [`its flats: ${listed([...flats.keys()], 8)}`]),
+      ...(buildings.size === 0 ? [] : [sentence('edit.move.kinds.buildings', { ids: listedIds([...buildings], 8) })]),
+      ...(flats.size === 0 ? [] : [sentence('edit.move.kinds.flats', { ids: listedIds([...flats.keys()], 8) })]),
     ]
-    throw new EditRefused(`The plan has no building, flat or room ${id}. Give the ids of what to move${kinds.length === 0 ? ', its rooms by id' : `: ${kinds.join('; ')}; or rooms by id`}.`)
+    throw kinds.length === 0 ? refused('edit.move.noPart.rooms', { id }) : refused('edit.move.noPart.kinds', { id, kinds: joined(kinds, 'join.semicolon') })
   }
   return moving
 }
@@ -123,7 +131,8 @@ function withRoomParts(survey: Survey, moving: Moving): void {
     if (torn.length > 0) {
       const walls = [...new Set(torn.map((t) => t.wall))]
       const others = [...new Set(torn.map((t) => t.room))]
-      throw new EditRefused(`${walls.length === 1 ? 'Wall' : 'Walls'} ${listed(walls, 6)} ${walls.length === 1 ? 'is' : 'are'} also a side of ${others.length === 1 ? 'room' : 'rooms'} ${listed(others, 6)}, which would be left where ${others.length === 1 ? 'it is' : 'they are'} and torn open. Move ${others.length === 1 ? 'that room' : 'those rooms'} too (add ${others.length === 1 ? 'its id' : 'their ids'}), or move the whole building.`)
+      const shared = sentence(walls.length === 1 ? 'edit.move.torn.wall.one' : 'edit.move.torn.wall.many', { walls: listedIds(walls, 6) })
+      throw refused(others.length === 1 ? 'edit.move.torn.one' : 'edit.move.torn.many', { walls: shared, rooms: listedIds(others, 6) })
     }
   }
   // The parts that stand wholly inside a moved room or a moved wall on their own floor go with it
@@ -160,8 +169,8 @@ const AXIS_SIDES = { x: ['west', 'east'], y: ['south', 'north'] } as const
 function offsetOn(axis: 'x' | 'y', asked: MoveAxis | undefined, box: ReturnType<typeof facesBox>): number {
   if (asked === undefined) return 0
   if ('by' in asked) return asked.by
-  if (!(AXIS_SIDES[axis] as readonly string[]).includes(asked.side)) throw new EditRefused(`${asked.side} is a side ${axis === 'x' ? 'north or south' : 'east or west'}: give it for the other axis.`)
-  if (box === null) throw new EditRefused(`What is moved has no walls to put its ${asked.side} side on a line: give dx and dy instead.`)
+  if (!(AXIS_SIDES[axis] as readonly string[]).includes(asked.side)) throw refused(axis === 'x' ? 'edit.move.sideAxis.x' : 'edit.move.sideAxis.y', { side: sentence(`edit.side.word.${asked.side}` as MessageKey) })
+  if (box === null) throw refused('edit.move.noWalls', { side: sentence(`edit.side.word.${asked.side}` as MessageKey) })
   const from = asked.side === 'west' ? box.x0 : asked.side === 'east' ? box.x1 : asked.side === 'south' ? box.y0 : box.y1
   return asked.line - from
 }
@@ -169,13 +178,13 @@ function offsetOn(axis: 'x' | 'y', asked: MoveAxis | undefined, box: ReturnType<
 /** The patch that moves the buildings, flats and rooms the request names. */
 export function moveParts(survey: Survey, request: MoveRequest): Patch {
   const plan = survey.plan
-  if (request.ids.length === 0) throw new EditRefused('Give the ids of what to move: buildings, flats or rooms.')
-  if (request.x === undefined && request.y === undefined) throw new EditRefused('Give how far to move: dx and dy, or a side (west, east, south or north) to put on a line.')
+  if (request.ids.length === 0) throw refused('edit.move.noIds')
+  if (request.x === undefined && request.y === undefined) throw refused('edit.move.noOffset')
   const moving = partsNamed(survey, request.ids)
   withRoomParts(survey, moving)
   const box = facesBox(plan, moving.walls)
   const by: Pair = [offsetOn('x', request.x, box), offsetOn('y', request.y, box)]
-  if (Math.hypot(by[0], by[1]) < tolerance('noLength')) throw new EditRefused(`That moves nothing: ${box === null ? 'the offset is nought' : 'what is named is there already'}. Nothing was written.`)
+  if (Math.hypot(by[0], by[1]) < tolerance('noLength')) throw refused(box === null ? 'edit.move.nothing.offset' : 'edit.move.nothing.there')
 
   const walls = new Map<string, NonNullable<ReturnType<Patch['walls']['get']>>>()
   for (const wall of plan.walls) {

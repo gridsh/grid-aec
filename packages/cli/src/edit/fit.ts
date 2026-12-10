@@ -29,9 +29,9 @@ export type ProblemsOf = (patch: Patch) => DrawingIssue[]
 
 /**
  * What a change may add without being refused, because it reports the design asked for rather
- * than a fault in the drawing (WRT-123: a design finding warns and never refuses; what this
- * refuses is a part the change would leave out, which cannot exist as asked): a floor that sits back from or over the one below, as an
- * extension does; a wall whose stated kind the rooms round it read otherwise, kept as stated; a
+ * than a fault in the drawing. WRT-123: an error the check finds is a part it leaves out of the
+ * drawing, which cannot exist as asked, so it is never let through; a design finding warns. Let
+ * through: a floor that sits back from or over the one below, as an extension does; a wall whose stated kind the rooms round it read otherwise, kept as stated; a
  * fixture's fit, which `grid_place_item` answers; a stair's short going (LVL-35) or stated steps
  * off the stride (LVL-48), a question
  * the stair's tools answer with, never a refusal; (ARE-118) a bay's place against the walls,
@@ -123,14 +123,14 @@ export function sideMoveThatFits(survey: Survey, roomId: string, side: string, b
     const narrow = rooms.map((room) => ({ ...room, after: room.across + room.grows * by })).filter((room) => room.after < LEAST_ROOM_SIDE - tolerance('noLength') && room.after < room.across - tolerance('noLength'))
     return warned(asked.patch, narrow.map((room) => designWarning('edit/room-narrow', room.id, 'edit.warn.movedNarrow', { room: name(survey.byId.get(room.id)!.facts.name), across: num(room.after.toFixed(2)), least: num(LEAST_ROOM_SIDE.toFixed(2)) })))
   }
-  const why = 'refused' in asked ? asked.refused : asked.problems.length === 0 ? english(sentence('edit.refused.moveNoInside', { by: num(by.toFixed(2)), least: num(NARROWEST_ACROSS.toFixed(2)) })) : `Moving it ${by.toFixed(2)} m would leave the drawing with problems it does not have: ${problemsText(asked.problems)}`
+  const why = 'refused' in asked ? asked.refused : asked.problems.length === 0 ? english(sentence('edit.refused.moveNoInside', { by: num(by.toFixed(2)), least: num(NARROWEST_ACROSS.toFixed(2)) })) : english(sentence('edit.fit.newProblems', { by: num(by.toFixed(2)), problems: problemsText(asked.problems) }))
   const best = largestFit(by, (distance) => {
     if (!leavesRoom(distance)) return false
     const tried = move(distance)
     return 'patch' in tried && tried.problems.length === 0
   })
   const now = insideAcross(survey, roomId, out)
-  const offer = best === null ? 'No move that way fits.' : `The largest move that fits is by ${best.toFixed(2)} m, to ${(now + best).toFixed(2)} m inside.`
+  const offer = english(best === null ? sentence('edit.fit.noMove') : sentence('edit.fit.largestMove', { by: num(best.toFixed(2)), inside: num((now + best).toFixed(2)) }))
   throw new EditRefused(`${why} ${offer}`, 'refused' in asked ? asked.code : asked.problems.length === 0 ? 'edit/no-inside' : 'edit/refused')
 }
 
