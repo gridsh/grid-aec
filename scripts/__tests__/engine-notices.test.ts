@@ -151,7 +151,7 @@ describe('writeNotices, without an engine or a tool', () => {
   it('says it was skipped when cargo-about is missing and not required, and fails when it is required', () => {
     const engine = workspace('MIT')
     const out = join(temp(), 'notices.txt')
-    expect(writeNotices(engine, out, { cargo: 'grid-no-such-cargo-tool' }).status).toBe('skipped')
+    expect(writeNotices(engine, out, { cargo: 'grid-no-such-cargo-tool', require: false }).status).toBe('skipped')
     const required = writeNotices(engine, out, { cargo: 'grid-no-such-cargo-tool', require: true })
     expect(required.status).toBe('failed')
     expect(required.lines.join('\n')).toContain(CARGO_ABOUT_INSTALL)

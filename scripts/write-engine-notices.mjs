@@ -62,7 +62,9 @@ export function writeNotices(engineDir, output, options = {}) {
     '--config',
     join(engineDir, 'about.toml'),
     '--workspace',
-    // The engine commits its Cargo.lock and builds with it; a workspace with none (a test's) cannot be locked.
+    // The engine commits its Cargo.lock and builds with it; a workspace with none (a test's) cannot be
+    // locked. The run stays online on purpose: a crate that ships no licence file has its notice (with
+    // its copyright line) fetched from its repository, and offline it would get a bare template.
     ...(existsSync(join(engineDir, 'Cargo.lock')) ? ['--locked'] : []),
     '--output-file',
     partial,

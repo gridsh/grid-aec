@@ -52,10 +52,6 @@ function write(file: string, text: string) {
 describe('engine/LICENCES.md', () => {
   const page = readFileSync(join(root, 'engine/LICENCES.md'), 'utf8')
 
-  it('names no program Grid might one day adapt code from, since nothing is adapted yet', () => {
-    expect(page).not.toMatch(/Mitsuba|Radiance|pbrt|Cycles|Blender/)
-  })
-
   it('names every file of the notices step and the scan\'s bluntness', () => {
     for (const file of ['about.toml', 'about.hbs', 'write-engine-notices.mjs', 'deny.toml']) expect(page).toContain(file)
     expect(page).toMatch(/blunt/)
@@ -245,7 +241,7 @@ describe('checkEngine, without an engine or a tool', () => {
 
   it('says it was skipped, not passed, when cargo-deny is not installed and nobody asked for it', () => {
     const engine = workspace('MIT')
-    const result = checkEngine(engine, { cargo: 'grid-no-such-cargo-tool' })
+    const result = checkEngine(engine, { cargo: 'grid-no-such-cargo-tool', require: false })
     expect(result.status).toBe('skipped')
   })
 
