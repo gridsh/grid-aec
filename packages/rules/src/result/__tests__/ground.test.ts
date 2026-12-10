@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkLocalRules, inspectPlan } from '../..'
 import { labPlan } from '@ongrid/floorplan/test-support/lab'
-import { flat } from '@ongrid/floorplan/test-support/plans'
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 
 const basement = (ground?: number): FloorPlan => {

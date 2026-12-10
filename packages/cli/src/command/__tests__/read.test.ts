@@ -79,7 +79,7 @@ describe('the reading commands', () => {
   it('prints the tool\'s text without --json', async () => {
     const ran = await grid(project(), 'measure', 'narrow', '--under', '0.8')
     expect(ran.status).toBe(0)
-    expect(ran.out.split('\n')[0]).toBe('General guidance, not your local rules')
+    expect(ran.out).not.toContain('General guidance')
     expect(ran.out).toContain('Narrower than 0.80 m: door "door-bath" 0.70 m')
   })
 
@@ -87,7 +87,7 @@ describe('the reading commands', () => {
     const dir = project()
     const asCsv = await grid(dir, 'areas', '--csv')
     expect(asCsv.status).toBe(0)
-    expect(asCsv.out.trimEnd().split('\n').at(-1)).toBe('"General guidance, not your local rules"')
+    expect(asCsv.out.trimEnd().split('\n').join('\n')).not.toContain('General guidance')
     expect(asCsv.out).toContain(',')
     expect((await grid(dir, 'areas', '--format', 'csv')).out).toBe(asCsv.out)
   })
@@ -97,10 +97,10 @@ describe('the reading commands', () => {
     const found = await grid(dir, 'find', '--kind', 'door', '--fields', 'width', '--csv')
     expect(found.status).toBe(0)
     expect(found.out.split('\n').slice(0, 2)).toEqual(['id,width', 'door-bath,0.7'])
-    expect(found.out).toMatch(/\n"General guidance, not your local rules"\n$/)
+    expect(found.out).toMatch(/\n$/)
     const counted = await grid(dir, 'count', '--kind', 'door', '--by', 'width', '--csv')
     expect(counted.out.split('\n').slice(0, 2)).toEqual(['width,count', '0.8,4'])
-    expect(counted.out).toMatch(/\ntotal,6\n"General guidance, not your local rules"\n$/)
+    expect(counted.out).toMatch(/\ntotal,6\n$/)
   })
 
   it('refuses --csv where the answer is no table, and --csv with --json', async () => {
@@ -194,7 +194,7 @@ describe('grid check --fail-on', () => {
     writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
     const ran = await grid(dir, 'check', '--fail-on', 'problems')
     expect(ran.status).toBe(3)
-    expect(ran.out.split('\n')[0]).toBe('General guidance, not your local rules')
+    expect(ran.out).not.toContain('General guidance')
     expect((await grid(dir, 'check', '--fail-on', 'notes')).status).toBe(3)
     const wrong = await grid(dir, 'check', '--fail-on', 'any')
     expect(wrong.status).toBe(2)

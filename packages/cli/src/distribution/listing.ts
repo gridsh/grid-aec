@@ -214,7 +214,7 @@ function firmSkills(): Record<string, string> {
   return {
     'skills/firm-standards/SKILL.md': ownSkill(
       'firm-standards',
-      "Use when a firm or a person wants their own standards, such as corridors at least 1.5 m or offices at least 9 m², set against a Grid plan, or asks what the firm's standards file holds. Grid applies no figure of its own from any code: these are the only minimums a check sets against a plan.",
+      "Use when a firm or a person wants their own standards, such as corridors at least 1.5 m or offices at least 9 m², set against a Grid plan, or asks what the firm's standards file holds. Grid applies no figure of its own from any code: these are the only minimums a check sets against a plan. Not for a verdict on a plan.",
       "A firm's own standards",
       [
         "A firm's own standards live in `firm-standards.json`, in the plan's folder, beside the plan. Every",

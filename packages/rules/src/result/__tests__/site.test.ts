@@ -38,7 +38,7 @@ describe('the plot in the record (BRF-3, EL-16)', () => {
       floor: 'ground',
       message: 'The building is 1.00 m from the east boundary; you asked for 3.00 m',
       found: "the building's outside face 1.00 m from edge 2 of the plot's boundary, which faces east",
-      needed: "3.00 m from it, the set-back the person asked for from every edge: their own figure, not a code's",
+      needed: "3.00 m from it, the set-back the person asked for from every edge: their own figure",
     })
     expect(slid.problems).toBe(1)
     expect(slid.coverage.find((c) => c.ruleId === 'site-boundary')!.findings).toBe(1)

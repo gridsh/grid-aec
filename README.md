@@ -137,7 +137,6 @@ Each page answers one kind of question, so read only the one you need.
 | Keep what the person asked for beside the plan, and read each line met or missed after a change | [docs/brief.md](docs/brief.md) |
 | Hold one design in several sizes: one text with its figures, the types every size shares, one take-off table across the sizes | [docs/sizes.md](docs/sizes.md) |
 | Set a firm's own standards, such as corridors at least 1.5 m, against its plans, apart from the code figures; the skills a firm can own | [docs/firm-standards.md](docs/firm-standards.md) |
-| Set a document's access or small-home figures, with their clauses, against a plan, each not yet checked until a named person checks it | [docs/figure-packs.md](docs/figure-packs.md) |
 | Place a fixture, furniture or a typical room by name; keep an office's own library; add a kind of thing | [docs/library.md](docs/library.md) |
 | Know what an area figure means: net, gross internal and gross external, and which comes first where; the room schedule and the door and window schedule | [docs/areas.md](docs/areas.md) |
 | Make the construction set: numbered sheets, ISO and US templates, settings in the plan | [docs/construction-set.md](docs/construction-set.md) |

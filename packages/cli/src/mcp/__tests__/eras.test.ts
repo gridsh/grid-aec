@@ -48,7 +48,7 @@ describe('a 2026-07-28 client', () => {
         _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'grid', version: expect.any(String) } },
       },
     })
-    expect((res['result'] as { instructions: string }).instructions).toContain('General guidance, not your local rules')
+    expect((res['result'] as { instructions: string }).instructions).not.toContain('General guidance')
   })
 
   it('lists the tools as a cacheable, complete result', async () => {

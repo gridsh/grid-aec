@@ -5,7 +5,7 @@
  * east edge. The site's things change no figure of the building's here; WRT-90 measures them.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { approvalWords, GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
+import { approvalWords } from '@ongrid/rules'
 import { labPlanText } from '@ongrid/floorplan/test-support/lab'
 import { bench, type Bench, type Reply } from './replay/harness'
 
@@ -39,8 +39,8 @@ describe('the plot (grid_measure what=site)', () => {
     const reply = await site('slid.json')
     expect(reply.text).toContain('1.00 m from the east boundary; you asked for 3.00 m')
     const lines = reply.text.split('\n')
-    expect(lines[0]).toBe(GENERAL_GUIDANCE_LABEL)
-    expect(lines.slice(1, 12)).toEqual([
+    expect(lines.join('\n')).not.toContain('General guidance')
+    expect(lines.slice(0, 11)).toEqual([
       'North, as the plan states it: up the drawing (+y) (north 0).',
       'The plot: 450.00 m² inside a boundary of 4 edges; on the street: edge 1 (the south boundary).',
       "Plot coverage: 20%, the building's 90.00 m² on the 450.00 m² plot.",

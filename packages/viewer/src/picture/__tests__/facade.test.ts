@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/floorplan/geometry'
 import { PHASE_COLOURS } from '../phaseColour'
 import { facadePicture, facadeToSvg } from '../facade'
 import { PAPER_PENS, TECHNICAL_LOOK, WORKING_LOOK, lineMetres, paperScaleOf, penSetFor } from '../look'
@@ -95,8 +94,8 @@ describe('a facade as a picture', () => {
   it('carries no label, as no picture does (SHT-66)', () => {
     const svg = facadeToSvg(house(), { side: 'north' })
     expect(tags(svg, 'guidance-label')).toHaveLength(0)
-    expect(svg).not.toContain(GENERAL_GUIDANCE_LABEL)
-    expect(pictureToSvg(facadePicture(house(), { side: 'north' }), 1, { label: false })).not.toContain(GENERAL_GUIDANCE_LABEL)
+    expect(svg).not.toContain('General guidance, not your local rules')
+    expect(pictureToSvg(facadePicture(house(), { side: 'north' }), 1, { label: false })).not.toContain('General guidance, not your local rules')
   })
 
   for (const look of ['technical', 'working'] as const) {

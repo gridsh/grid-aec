@@ -53,8 +53,8 @@ describe('a table of routes through grid_measure (ARE-98)', () => {
     expect(reply.isError, reply.text).toBe(false)
     const lines = reply.text.trim().split('\n')
     expect(lines[0]).toBe('from id,from,to id,to,length m,narrowest,narrowest m,via,floors,your figure')
-    // The header, a row per bedroom and the label.
-    expect(lines).toHaveLength(14)
+    // The header and a row per bedroom.
+    expect(lines).toHaveLength(13)
     expect((reply.data!['answer'] as Table).csv).toBe(reply.text)
   })
 

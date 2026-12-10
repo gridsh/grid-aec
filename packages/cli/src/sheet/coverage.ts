@@ -63,8 +63,7 @@ export const SHEET_COVERAGE = {
   yAxis: { shown: 'not shown', why: 'It says how the file\'s coordinates run (CNT-3); every page draws them as the file holds them, with y up.' },
   front: { shown: 'not shown', why: 'The front is said by grid describe and the tool server; the drawing marks no front yet.' },
   // CNT-3 and LVL-4: where the building is goes into the IFC file; the ground level (`site.ground`)
-  // feeds the checks, whose findings the sheet lists. COD-3: the check page names the place the
-  // figures were for (`site.country`). BRF-3: the plot's boundary, its street edges and the
+  // feeds the checks, whose findings the sheet lists. BRF-3: the plot's boundary, its street edges and the
   // site's things are drawn on the ground floor's plan by `drawPlan`; the distances to the
   // boundary and the plot coverage are `grid_measure what=site`'s, and the set-back lines are on
   // the check page.

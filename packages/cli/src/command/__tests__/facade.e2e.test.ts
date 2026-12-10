@@ -7,7 +7,6 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 
 const bundle = join(resolve(__dirname, '../../..'), 'dist', 'grid.mjs')
 const made: string[] = []
@@ -64,7 +63,7 @@ describe('grid draw --facade', () => {
     expect(run.status, run.err).toBe(0)
     expect(run.out.startsWith('<svg')).toBe(true)
     expect(run.out).toContain('aria-label="South facade of the plan, 2 floors at their levels"')
-    expect(run.out).not.toContain(GENERAL_GUIDANCE_LABEL)
+    expect(run.out).not.toContain('General guidance')
     expect(run.out).toContain('data-part="facade-ground"')
     expect(run.out).toContain('stroke="#000000"')
     for (const id of ['front', 'row-first-1', 'row-first-2', 'row-first-3']) expect(run.out).toContain(`data-id="${id}"`)

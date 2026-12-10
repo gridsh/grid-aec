@@ -74,7 +74,8 @@ describe('the rooms text a plan was written from (WRT-87)', () => {
     expect(copy.rooms).toEqual(plan.rooms)
     const again = await grid(dir, 'describe', 'copy.json', '--as', 'rooms')
     expect(again.out.match(/^repeat guest 6 east/gm)).toHaveLength(2)
-    // Its own label line once, not once for each reading.
-    expect(again.out.split('\n').filter((line) => line.startsWith('# ') && back.out.split('\n')[0] === line)).toHaveLength(1)
+    // No comment line is added by a reading, so none grows with each one.
+    expect(again.out.split('\n').filter((line) => line.startsWith('# '))).toEqual(back.out.split('\n').filter((line) => line.startsWith('# ')))
+    expect(back.out).not.toContain('General guidance')
   })
 })

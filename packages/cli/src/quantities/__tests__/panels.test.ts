@@ -122,6 +122,6 @@ describe('wall panels at a module (ARE-124)', () => {
     const rows = panelCsv(t).trim().split('\n')
     expect(rows[0]).toBe('mark,run,floor,walls,kind,thickness m,from m,to m,width m,height m,low m,panel,openings')
     expect(rows[1]).toBe('W1-1,W1,Ground floor,s1 s2,exterior,0.2,0,1.2,1.2,2.7,2.7,whole,d')
-    expect(rows).toHaveLength(1 + 24 + 1)
+    expect(rows).toHaveLength(1 + 24)
   })
 })

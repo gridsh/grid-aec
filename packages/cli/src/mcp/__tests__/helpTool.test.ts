@@ -53,7 +53,7 @@ describe('grid_help (CMD-52)', () => {
   it('says a tool is not listed by a server started with --tools, and which group lists it', async () => {
     const reply = await help({ tool: 'grid_write_rooms', whole: true }, ['view'])
     expect(reply.isError, reply.text).toBe(false)
-    expect(reply.text.split('\n')[1]).toContain('not listed by this server, which lists view: start it with --tools write')
+    expect(reply.text.split('\n')[0]).toContain('not listed by this server, which lists view: start it with --tools write')
     expect((reply.data['tool'] as { listed: boolean }).listed).toBe(false)
     const all = await help({}, ['view'])
     expect(all.text).toContain('This server lists view, with grid_project and grid_help.')

@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { loadLanguage, say } from '@ongrid/floorplan/messages'
+import { loadLanguage } from '@ongrid/floorplan/messages'
 import { labPlan } from '@ongrid/floorplan/test-support/lab'
 import { stairWindowAsWritten, stairWindowThrough } from '@ongrid/floorplan/test-support/through'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
@@ -151,7 +151,7 @@ describe('what the plan marks as needing to be accessible, in Spanish (CNT-17, a
   it('says the line in Spanish, with the same code, thing and ids, and no word of approval', () => {
     const english = inspectPlan(room).lines.find((l) => l.code === 'plan/not-checked-access')!
     const spanish = inspectPlan(room, { language: 'es' }).lines.find((l) => l.code === 'plan/not-checked-access')!
-    expect(spanish.message).toBe('Lo que el plano marca como que debe ser accesible (1 estancia y 2 recorridos) no se ha comprobado: Grid no tiene para ello ningún valor confirmado por una persona con nombre')
+    expect(spanish.message).toBe('Lo que el plano marca como que debe ser accesible (1 estancia y 2 recorridos) no se ha comprobado: Grid no aplica para ello ningún valor propio')
     expect(spanish.found).toBe('marcado como que debe ser accesible: 1 estancia y 2 recorridos')
     expect([spanish.kind, spanish.thing, spanish.also]).toEqual([english.kind, english.thing, english.also])
     for (const text of [spanish.message, spanish.found, spanish.needed, spanish.fix]) {
@@ -187,7 +187,7 @@ describe("the firm's own standards, in Spanish (COD-8, after merging main at 4fe
     expect(english.found).toMatch(/^1\.23 m, the widest circle the empty room holds; measured as /)
     expect(spanish.message).toBe('Estancia "Hall": el paso tiene 1,23 m de ancho en su punto más estrecho, por debajo del valor propio del estudio de 1,5 m para ancho de pasillo ("Pasillos")')
     expect(spanish.found).toMatch(/^1,23 m, el mayor círculo que admite la estancia vacía; medido como el punto más estrecho/)
-    expect(spanish.needed).toContain('propio del estudio y no de ningún código ni norma')
+    expect(spanish.needed).toContain('propio del estudio')
     expect([spanish.kind, spanish.thing, spanish.firm, spanish.values]).toEqual([english.kind, english.thing, english.firm, english.values])
     expect(spanish.values).toMatchObject({ figure: 1.5, measured: 1.23, file: 'firm-standards.json' })
     for (const text of [spanish.message, spanish.found, spanish.needed, spanish.fix]) {

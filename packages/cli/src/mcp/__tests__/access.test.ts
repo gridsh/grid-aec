@@ -1,6 +1,6 @@
 /**
- * CNT-17 (lab EL-15, C-14, J-15): accessibility measurements, as numbers only until figures are
- * confirmed.
+ * CNT-17 (lab EL-15, C-14, J-15): accessibility measurements, as numbers, set only against the
+ * person's own figures.
  *
  * EL-15's flat is the wheelchair user's probe with everything narrow, as the scoreboard stores the
  * lab's plans (`J/scenarios/7-wheelchair-user/probe-narrow-everything.json`, the one BRF-1's Y-7
@@ -12,9 +12,9 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { gunzipSync } from 'zlib'
 import { afterEach, describe, expect, it } from 'vitest'
-import { approvalWords, confirmedFigure, FIGURES, type FigureKey, type FigureSpec } from '@ongrid/rules'
+import { approvalWords } from '@ongrid/rules'
 import { runGrid } from '../../command/main'
-import { accessAnswer, ACCESS_CODE_FIGURES, entranceOf, YOUR_FIGURE, type AccessData } from '../../quantities/access'
+import { accessAnswer, entranceOf, YOUR_FIGURE, type AccessData } from '../../quantities/access'
 import { surveyPlan } from '../../quantities/survey'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { genkanFlat, stairHouse, stairRoomHouse, twoFloorHouse } from '@ongrid/floorplan/test-support/plans'
@@ -92,7 +92,7 @@ describe('EL-15: the narrow flat, measured as numbers', () => {
     expect(data.notLookedAt.length).toBeGreaterThan(5)
     // With no brief and no confirmed figure, nothing is set against anything.
     expect(comparisons(text)).toEqual([])
-    expect(text).toContain('No figure from a code is used: none that Grid holds for these measures has been confirmed by a named person against its source.')
+    expect(text).toContain('Set against none of your own figures: no brief is kept beside the plan')
   })
 
   it('never reports "Notes: 0" with "Not checked: (nothing)", marked or not, and says the marked rooms were not checked', async () => {
@@ -114,7 +114,7 @@ describe('EL-15: the narrow flat, measured as numbers', () => {
       expect(text).not.toMatch(/\b(is|are) accessible\b/i)
     }
     expect(plain).not.toContain('plan/not-checked-access')
-    expect(marked).toContain('What the plan marks as needing to be accessible (2 rooms and 1 route) was not checked: Grid holds no figure for it that a named person has confirmed. [plan/not-checked-access]')
+    expect(marked).toContain('What the plan marks as needing to be accessible (2 rooms and 1 route) was not checked: Grid sets no figure of its own against it. [plan/not-checked-access]')
   })
 
   it('measures only what the plan marks, and the ways to it, when it marks something', async () => {
@@ -142,7 +142,7 @@ describe('the person\'s own figures, kept and labelled as theirs (BRF-1)', () =>
   it('sets every number against the brief\'s figures, each said as "your figure"', async () => {
     // ARE-123: the shortfalls take this answer past the 20 KB an answer is kept to; whole=true lists every door.
     const { text, data } = await access(labPlan(EL15), BRIEF, { whole: true })
-    expect(text).toContain('Set against your figures, from the brief "probe.brief.json": door_width 0.80 m, corridor_width 1.20 m, turning_circle 1.50 m, step 0.00 m. They are yours, not a code\'s.')
+    expect(text).toContain('Set against your figures, from the brief "probe.brief.json": door_width 0.80 m, corridor_width 1.20 m, turning_circle 1.50 m, step 0.00 m. They are yours.')
     expect(text).toContain('door "door-bath", "Hall" to "Bathroom": 0.55 m hole, 0.50 m clear past the open leaf; under your figure of 0.80 m for its clear width.')
     expect(text).toContain('opening "pass-kitchen-living", "Kitchen" to "Living room": 1.20 m hole, 1.20 m clear; at least your figure of 0.80 m for its clear width.')
     expect(text).toMatch(/"Hall": 0\.70 m, at \([^)]*\); under your figure of 1\.20 m\./)
@@ -172,50 +172,35 @@ describe('the person\'s own figures, kept and labelled as theirs (BRF-1)', () =>
   })
 })
 
-describe('no figure from a code unless a named person confirmed it', () => {
-  /** The table with the two figures the measures may use marked as a person's check would mark them. */
-  const table = (status: FigureSpec['provenance']['status'], by: readonly { by: string; on: string }[]): Record<FigureKey, FigureSpec> => {
-    const out = { ...FIGURES }
-    for (const key of [ACCESS_CODE_FIGURES.entranceDoor, ACCESS_CODE_FIGURES.corridor]) out[key] = { ...FIGURES[key], provenance: { ...FIGURES[key].provenance, status, verifiedBy: by } }
-    return out
-  }
+describe('no figure from a code, whatever the country', () => {
   const US = (): ReturnType<typeof surveyPlan> => surveyPlan(parseFloorPlan({ ...labPlan(EL15), site: { country: 'US' } }))
   const L = (v: number): string => `${v.toFixed(2)} m`
 
-  it('uses none of the ai-found figures Grid holds, even for a plan in the US', async () => {
-    // The entrance door and the corridor are what a code's figure would be set against.
-    expect(FIGURES[ACCESS_CODE_FIGURES.entranceDoor].provenance.status).toBe('ai-found')
-    expect(FIGURES[ACCESS_CODE_FIGURES.corridor].provenance.status).toBe('ai-found')
+  it('gives the numbers with no judgement when the brief holds no figure, even for a plan in the US', async () => {
     const { text, data } = await access({ ...labPlan(EL15), site: { country: 'US' } })
-    expect(data.figures.code).toEqual([])
-    for (const m of [...data.doors, ...data.corridors]) expect(m.against).toEqual([])
-    expect(text).not.toMatch(/0\.81 m|0\.91 m|IBC|IRC/)
-    expect(text).toContain('No figure from a code is used')
+    expect(data.figures).toEqual({ yours: [] })
+    for (const m of [...data.doors, ...data.corridors, ...data.turning]) expect(m.against).toEqual([])
+    expect(text).not.toMatch(/0\.81 m|0\.91 m/)
+    expect(comparisons(text)).toEqual([])
+    expect(text).toContain('Set against none of your own figures: no brief is kept beside the plan')
   })
 
-  it('never sets a number against an ai-found figure, even one a person is named on', () => {
-    for (const t of [table('ai-found', []), table('ai-found', [{ by: 'A. Reviewer', on: '2026-12-01' }]), table('human-entered', [{ by: 'A. Reviewer', on: '2026-12-01' }]), table('checked-once', [])]) {
-      const found = accessAnswer(US(), { yours: [], code: (key) => confirmedFigure(key, { country: 'US' }, t) }, L, null)
-      expect(found.data.figures.code).toEqual([])
-      expect([...found.data.doors, ...found.data.corridors].flatMap((m) => m.against)).toEqual([])
-    }
-  })
-
-  it('sets the entrance door and the corridor against a figure once a named person has confirmed it, with its source', () => {
-    const t = table('checked-once', [{ by: 'A. Reviewer', on: '2026-12-01' }])
-    const found = accessAnswer(US(), { yours: [], code: (key) => confirmedFigure(key, { country: 'US' }, t) }, L, null)
+  it('judges a number only against the figure the brief holds, the plan\'s country changing nothing', () => {
+    const yours = parseBrief({ figures: { door_width: { value: 0.8, level: 'must', source: 'given', quote: 'doors 80 cm clear for my chair' } } }, { versionNeeded: false }).figures
+    const found = accessAnswer(US(), { yours }, L, 'plan.brief.json')
     const entrance = found.data.doors.find((d) => d.id === 'door-entrance')!
-    expect(entrance.against).toMatchObject([{ short: true, figure: { from: 'code', key: 'exitDoorClearWidth', value: 0.813 } }])
-    // Only the entrance door: the figure is for the main door out.
-    expect(found.data.doors.filter((d) => d.id !== 'door-entrance').flatMap((d) => d.against)).toEqual([])
-    expect(found.data.corridors[0]!.against).toMatchObject([{ short: true, figure: { from: 'code', key: 'routeMinWidth', value: 0.914 } }])
-    expect(found.lines.join('\n')).toContain('under the 0.81 m of IBC 2024 1010.1.1, IRC 2024 R318.2 (US model codes, read for homes), checked by A. Reviewer on 2026-12-01')
+    expect(entrance.against).toMatchObject([{ short: true, figure: { from: 'yours', figure: 'door_width', value: 0.8 } }])
+    // No corridor figure in the brief, so the hall is given a number and no judgement.
+    expect(found.data.corridors[0]!.against).toEqual([])
+    expect(found.data.figures.yours.map((f) => [f.figure, f.value])).toEqual([['door_width', 0.8]])
+    expect(found.lines.join('\n')).toContain('under your figure of 0.80 m for its clear width')
+    expect(found.lines.join('\n')).not.toMatch(/0\.81 m|0\.91 m/)
   })
 })
 
 describe('a step-free way needs levels, and a lift or a ramp between floors (LVL-3, LVL-4, LVL-7)', () => {
   const L = (v: number): string => `${v.toFixed(2)} m`
-  const measure = (plan: unknown) => accessAnswer(surveyPlan(parseFloorPlan(plan)), { yours: [], code: () => null }, L, null)
+  const measure = (plan: unknown) => accessAnswer(surveyPlan(parseFloorPlan(plan)), { yours: [] }, L, null)
 
   it('goes up by the lift where one joins the floors, and says the lift states no car', () => {
     const found = measure({ ...stairRoomHouse({ use: 'lift' }), accessible: { rooms: ['second-main'] } })
@@ -265,13 +250,13 @@ describe('a step-free way needs levels, and a lift or a ramp between floors (LVL
       lift_car: { value: 1.1, depth: 1.4, level: 'must', source: 'given', quote: 'a car of 1.1 by 1.4' },
       door_width: { value: 0.9, level: 'must', source: 'given', quote: 'doors of 90' },
     } }, { versionNeeded: false }).figures
-    const found = accessAnswer(surveyPlan(parseFloorPlan(liftCarHouse({ width: 1, depth: 1.4, door: 0.8 }))), { yours, code: () => null }, L, 'plan.brief.json')
+    const found = accessAnswer(surveyPlan(parseFloorPlan(liftCarHouse({ width: 1, depth: 1.4, door: 0.8 }))), { yours }, L, 'plan.brief.json')
     const against = found.data.ways[0]!.lifts[0]!.against!
     expect(against).toMatchObject({ short: true, shortIn: ['width', 'door'], doorUnknown: false, figure: { width: 1.1, depth: 1.4, door: 0.9, doorFrom: 'door_width' } })
     const text = found.lines.join('\n')
     expect(text).toContain('; under your figure of 1.10 m by 1.40 m, car door 0.90 m, in its width and car door')
     expect(text).toContain('lift_car 1.10 m by 1.40 m, car door 0.90 m')
-    const met = accessAnswer(surveyPlan(parseFloorPlan(liftCarHouse({ width: 1.1, depth: 1.4 }))), { yours: yours.filter((w) => w.figure === 'lift_car'), code: () => null }, L, 'plan.brief.json')
+    const met = accessAnswer(surveyPlan(parseFloorPlan(liftCarHouse({ width: 1.1, depth: 1.4 }))), { yours: yours.filter((w) => w.figure === 'lift_car') }, L, 'plan.brief.json')
     expect(met.lines.join('\n')).toContain('; at least your figure of 1.10 m by 1.40 m')
   })
 

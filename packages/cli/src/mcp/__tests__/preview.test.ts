@@ -55,7 +55,7 @@ describe('grid_preview, the agent\'s side (VEW-4)', () => {
     const plan = readFileSync(join(folder, 'plan.json'), 'utf8')
     const result = await call('grid_preview', { room: 'kitchen', highlight: ['door-kitchen', 'pass-kitchen-living'], note: 'The kitchen door moved.' })
     expect(result.isError).toBeUndefined()
-    expect(text(result)).toMatch(/^General guidance, not your local rules\nShowing floor "ground", room "kitchen" framed in 2d, 2 parts picked out, with your note\./)
+    expect(text(result)).toMatch(/^Showing floor "ground", room "kitchen" framed in 2d, 2 parts picked out, with your note\./)
     // A client with no viewer gets the picture and its words.
     expect(image(result)).toMatchObject({ type: 'image', mimeType: 'image/png' })
     expect(text(result)).toContain('cropped to room "kitchen"')

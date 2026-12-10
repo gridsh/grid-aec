@@ -5,7 +5,6 @@
  * at all (behind the screen) and one not at all (behind the closed door) until the door is glazed.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { bench, type Bench, type Reply } from './replay/harness'
 
 function ward(glazedDoor = false): unknown {
@@ -42,7 +41,7 @@ afterAll(() => b.close())
 async function ok(args: Record<string, unknown>, plan = 'ward.json'): Promise<Reply> {
   const reply = await b.call('grid_measure', { plan, what: 'sight', ...args })
   expect(reply.isError, reply.text).toBe(false)
-  expect(reply.text.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+  expect(reply.text).not.toContain('General guidance')
   return reply
 }
 

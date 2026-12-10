@@ -34,7 +34,7 @@ export interface GrossSplit {
 const n2 = (value: number): string => smallMetres(value)
 
 /** The gross measure the figure is for, and what was assumed when it names none. */
-function grossMeasure(wish: FigureWish, reader: PlanAreas['reader']): { measure: GrossMeasure; assumed: string | null } {
+function grossMeasure(wish: FigureWish): { measure: GrossMeasure; assumed: string | null } {
   if (wish.measure !== null) return { measure: wish.measure === 'gross_internal' ? 'grossInternal' : 'grossExternal', assumed: null }
   return { measure: 'grossInternal', assumed: say('en', 'brief.gross.assumed.none') }
 }
@@ -78,7 +78,7 @@ export function planGrossAreaLine(survey: Survey, empty: boolean, wish: FigureWi
     return line('open', null, say('en', 'brief.gross.empty', { measure: measure.toLowerCase(), word, asked }))
   }
   const areas = planAreas(survey)
-  const { measure, assumed } = grossMeasure(wish, areas.reader)
+  const { measure, assumed } = grossMeasure(wish)
   const name = MEASURES[measure].name.toLowerCase()
   const tail = assumed === null ? '' : ` ${assumed}`
   const drawn = measure === 'grossInternal' ? areas.grossInternal : areas.grossExternal

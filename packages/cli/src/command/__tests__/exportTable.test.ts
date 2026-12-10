@@ -41,7 +41,7 @@ describe('grid export of a table (VEW-83)', () => {
     expect(text.charCodeAt(0)).toBe(0xfeff)
     const lines = text.slice(1).trimEnd().split('\n')
     expect(lines[0]).toMatch(/^floor,room id,name/)
-    expect(lines.at(-1)).toBe('"General guidance, not your local rules"')
+    expect(lines.join('\n')).not.toContain('General guidance')
   })
 
   it('writes an XLSX with --format xlsx --what, and a decimal comma with --decimal comma', async () => {

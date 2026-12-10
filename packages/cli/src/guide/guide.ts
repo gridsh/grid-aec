@@ -145,7 +145,6 @@ export const GUIDE_SCRIPT: readonly string[] = [
   'save(\'plan.json\', JSON.stringify(plan, null, 2))',
   'save(\'plan.svg\', ok(planToSvg(plan)).svg)',
   'const check = checkPlan(plan)',
-  'console.log(check.label)',
   'console.log(`${check.count} to look at; ${ok(planAreas(plan)).areas.net} m2 net`)',
 ]
 

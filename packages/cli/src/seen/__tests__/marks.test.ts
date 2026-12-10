@@ -90,24 +90,40 @@ describe('MSG-29: the notes a change made new again', () => {
     return loadPlan(project, 'plan.json')
   }
 
-  it('names a note that held before and is new again after, with its number counted for its country', () => {
+  it('names a note that held before and is new again after, with its number in the report', () => {
     const before = loadPlan(project, 'plan.json')
-    const us = markSeen(project, 'plan.json', before, room('bed2'), { reason: 'Kept small', by: 'A. Person', country: 'US' }).mark
-    expect(us.country).toBe('US')
-    expect(readSeen(project, 'plan.json').marks[0]!.country).toBe('US')
+    markSeen(project, 'plan.json', before, room('bed2'), { reason: 'Kept small', by: 'A. Person' })
     const after = planWith('Box room')
-    // The note is the second of the US report, and in no report counted without a country.
-    const lines = (country: string | undefined): ResultLine[] => (country === 'US' ? [room('bed1'), room('bed2')] : [])
+    // The note is the second of the report.
+    const lines = (): ResultLine[] => [room('bed1'), room('bed2')]
     const made = madeNewAgain(readSeen(project, 'plan.json').marks, { source: before, lines }, { source: after, lines })
-    expect(made.map((m) => [m.number, m.line.thing.id, m.mark.country])).toEqual([[2, 'bed2', 'US']])
+    expect(made.map((m) => [m.number, m.line.thing.id])).toEqual([[2, 'bed2']])
     expect(made[0]!.changed.map((p) => p.id)).toEqual(['bed2'])
+  })
+
+  it('carries no country on a mark, and still reads an older marks file that has one, leaving the key out when it writes', () => {
+    const before = loadPlan(project, 'plan.json')
+    const fresh = markSeen(project, 'plan.json', before, room('bed2'), { reason: 'Kept small', by: 'A. Person' }).mark
+    expect(fresh).not.toHaveProperty('country')
+    expect(readFileSync(join(dir, 'plan.seen.json'), 'utf8')).not.toContain('country')
+    // An older file: the mark holds a country, which is read and ignored.
+    const older = { version: '1', marks: [{ ...mark('room', 'bed1'), code: 'room/note', country: 'US' }] }
+    writeFileSync(join(dir, 'plan.seen.json'), JSON.stringify(older))
+    const read = readSeen(project, 'plan.json')
+    expect(read.problem).toBeNull()
+    expect(read.marks.map((m) => m.thing.id)).toEqual(['bed1'])
+    expect(read.marks[0]).not.toHaveProperty('country')
+    // Marking another note writes the file again, and the key is not written.
+    markSeen(project, 'plan.json', before, room('bed2'), { reason: 'Kept small', by: 'A. Person' })
+    const written = readFileSync(join(dir, 'plan.seen.json'), 'utf8')
+    expect(written).not.toContain('country')
+    expect(readSeen(project, 'plan.json').marks.map((m) => m.thing.id).sort()).toEqual(['bed1', 'bed2'])
   })
 
   it('names no note that already did not hold, none the change took away, and none still seen', () => {
     const before = loadPlan(project, 'plan.json')
     const lines = (): ResultLine[] => [room('bed2')]
     const mark = markSeen(project, 'plan.json', before, room('bed2'), { reason: 'Kept small', by: 'A. Person' }).mark
-    expect(mark.country).toBeUndefined()
     // Still seen: nothing it is about changed.
     expect(madeNewAgain([mark], { source: before, lines }, { source: before, lines })).toEqual([])
     const after = planWith('Box room')

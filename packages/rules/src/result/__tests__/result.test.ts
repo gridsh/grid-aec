@@ -202,7 +202,7 @@ describe('words Grid does not read (MSG-4)', () => {
     const worth = result.lines.filter((l) => l.kind === 'worth-a-look')
     expect(worth.slice(0, reading.length)).toEqual(reading)
     // LVL-3 added `stairs` to the plan's fields, SHT-7 `title`, `annotations` and `sketch`, CNT-5 `building`, CNT-3 `north`, `yAxis`, `front` and `site` (LVL-4 adds `ground` to it), WRT-6 `marks`, WRT-7 `display`, VEW-3 `views`, LVL-8 `patterns`, CNT-17 `accessible`, HND-11 `taped`, CNT-10 `base`, CNT-4 `flatTypes` and `flats`.
-    expect(reading[3]!.needed).toBe('one of the fields of the plan: version, units, building, projectId, name, walls, rooms, openings, patterns, floors, stairs, referenceImage, base, items, library, title, annotations, sketch, north, yAxis, front, site, marks, views, accessible, taped, flatTypes, flats, floorTypes, unitTypes, stages, buildings, context, types, buildUps, columns, grids, structure, bays, ramps, moduleTypes, modules, display, palettes, sheets, accepted, written')
+    expect(reading[3]!.needed).toBe('one of the fields of the plan: version, units, building, projectId, name, walls, rooms, openings, patterns, floors, stairs, referenceImage, base, items, library, title, annotations, sketch, north, yAxis, front, site, marks, views, accessible, taped, flatTypes, flats, floorTypes, unitTypes, stages, buildings, context, types, buildUps, columns, grids, structure, bays, ramps, moduleTypes, modules, display, palettes, sheets, accepted, viewports, written')
   })
 
   it('names a use Grid does not know with the use meant, and reads Bedroom as bedroom', () => {
@@ -302,7 +302,7 @@ describe('every line', () => {
     expect(noDoor).toMatchObject({ thing: { kind: 'room', id: 'bathroom' }, floor: 'ground', kind: 'finding' })
   })
 
-  it('names a door too small to pass by its id, with its size and Grid\'s own size, not a code figure (MSG-18)', () => {
+  it('names a door too small to pass by its id, with its size and Grid\'s own size (MSG-18)', () => {
     const plan = edit(flat(), (copy) => void (copy.openings.find((o) => o.id === 'd_bb')!.width = 0.3))
     const lines = inspectPlan(plan).lines.filter((l) => l.kind === 'finding')
     expect(lines.map((l) => l.code)).toEqual(['opening/too-small-to-pass', 'room/no-door'])
@@ -311,7 +311,7 @@ describe('every line', () => {
       also: ['bathroom', 'bedroom'],
       message: 'An opening from "Bathroom" is too small for a person to get through, so it is not a way through',
       found: 'the door is 0.30 m wide',
-      needed: "at least 0.40 m wide: Grid's own size for a person to get through, not a code figure"
+      needed: "at least 0.40 m wide: Grid's own size for a person to get through"
     })
   })
 })

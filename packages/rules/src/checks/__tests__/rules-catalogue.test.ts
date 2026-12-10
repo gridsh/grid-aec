@@ -54,10 +54,9 @@ describe('the report', () => {
     for (const line of LIMITS) expect(line).not.toMatch(/\b(comply|complies|approved|passes)\b/i)
   })
 
-  it('lists ceiling height, and which walls carry load, as never looked at', () => {
+  it('lists which walls carry load as never looked at, and says nothing of any figure from a code', () => {
     const limits = checkLocalRules(empty()).limits
-    expect(limits).toContainEqual(expect.stringMatching(/^Ceiling height is not checked\b/))
     expect(limits).toContainEqual(expect.stringMatching(/^Which walls carry load is not known\b/))
-    expect(limits.filter((line) => /ceiling height|carry load/i.test(line))).toHaveLength(2)
+    expect(limits.filter((line) => /carry load/i.test(line))).toHaveLength(1)
   })
 })

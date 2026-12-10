@@ -1,50 +1,48 @@
 /**
- * MSG-5: the record's side of notes traced to their cause. An escape note that rests on a window
- * that could not be drawn is held back, and the check says it did not look; identical notes are
- * one line, in the code's one wording; a line on a plan that may not be in metres is filed under
- * that question.
+ * MSG-5: the record's side of notes traced to their cause. A window that could not be drawn is named
+ * on its floor's line, and the check says it did not look; identical notes are one line, in the
+ * code's one wording; a line on a plan that may not be in metres is filed under that question.
  */
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { edit, flat, window_ } from '@ongrid/floorplan/test-support/plans'
 import { checkLocalRules, inspectPlan } from '../..'
 
-/** The flat with its bedroom used as one, and a window on the bedroom's outside wall, in the US (COD-3: so the escape figures apply). */
+/** The flat with its bedroom used as one, and a window on the bedroom's outside wall. */
 const bedroomFlat = () =>
   edit(flat(), (copy) => {
-    copy.site = { country: 'US' }
     copy.rooms.find((r) => r.id === 'bedroom')!.use = 'bedroom'
     copy.openings.push(window_('win_bed', 'n2', 1.5, 1.2))
   })
 
-describe('an escape note on a window that could not be drawn', () => {
+describe('a window that could not be drawn', () => {
   // The window runs off its wall, 5 m long.
   const offWall = () =>
     edit(bedroomFlat(), (copy) => {
       copy.openings.find((o) => o.id === 'win_bed')!.offset = 4.5
     })
 
-  it('is held back on the floor\'s line, which names the window', () => {
+  it('is named on the floor\'s line, which says it and what rests on it were not checked', () => {
     const result = inspectPlan(offWall())
     expect(result.lines.filter((l) => l.kind === 'finding')).toEqual([])
     const line = result.lines.find((l) => l.code === 'floor/not-checked-doors-not-drawn')!
-    // LVL-5 (lab A-16): the window is called a window, never a door. MSG-44: a plan in the US stands on its first floor.
-    expect(line.message).toBe('On "First floor", this window could not be drawn, so it and what rests on it were not checked: "win_bed"')
-    expect(line.held).toEqual([{ code: 'room/no-escape-opening', thing: { kind: 'room', id: 'bedroom' }, floor: 'ground', also: [], waitsFor: ['win_bed'] }])
-    expect(line.found).toBe('a window that cannot be drawn; held back until they can be: whether "Bedroom" has a window or door to escape through')
+    // LVL-5 (lab A-16): the window is called a window, never a door.
+    expect(line.message).toBe('On "Ground floor", this window could not be drawn, so it and what rests on it were not checked: "win_bed"')
+    // COD-9: no check rests on a window any more, so no finding is held back.
+    expect(line.held).toBeUndefined()
+    expect(line.found).toBe('a window that cannot be drawn')
     expect(line.needed).toBe('a window that can be drawn')
     expect(line.fix).toBe('Correct the lines that leave that window out. It is checked once it can be drawn, and so is what rests on it: a note held back comes back if it still holds.')
   })
 
-  it('is given once the window is drawn, and the check says it did not look at the room until then', () => {
+  it('gives no such line once the window is drawn, and a plan with no window has no finding about it (COD-9)', () => {
     expect(inspectPlan(bedroomFlat()).lines.filter((l) => l.kind === 'finding')).toEqual([])
+    expect(inspectPlan(bedroomFlat()).lines.some((l) => l.code === 'floor/not-checked-doors-not-drawn')).toBe(false)
     const noWindow = edit(bedroomFlat(), (copy) => {
       copy.openings = copy.openings.filter((o) => o.id !== 'win_bed')
     })
-    expect(inspectPlan(noWindow).lines.filter((l) => l.kind === 'finding').map((l) => l.code)).toEqual(['room/no-escape-opening'])
-    const escape = checkLocalRules(offWall()).coverage.find((c) => c.ruleId === 'escape-opening')!
-    expect(escape.skipped).toContainEqual({ floor: 'ground', ids: ['bedroom'], reason: 'waits_for_part', why: 'beside a part that could not be drawn: held until it can be' })
-    expect(escape.lookedAt.flatMap((g) => g.ids)).not.toContain('bedroom')
+    expect(inspectPlan(noWindow).lines.filter((l) => l.kind === 'finding')).toEqual([])
+    expect(checkLocalRules(offWall()).coverage.map((c) => c.ruleId)).not.toContain('escape-opening')
   })
 })
 
@@ -90,7 +88,6 @@ describe('a plan that may not be in metres', () => {
     // ARE-129: drawn from the origin, the plan is as far from it as it is across: its size is the
     // units question's, and it is not asked about its distance from the origin as well.
     expect(filed.filter((line) => line.startsWith('plan/far-from-origin'))).toEqual([])
-    expect(filed).toContain('room/escape-window-too-high <- plan/units-question')
     expect(result.problems).toBe(1)
   })
 })

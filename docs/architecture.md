@@ -297,12 +297,6 @@ One note per module, in the order the packages build on each other. A note for a
   one: a named person checked it. No line says a plan is accessible. `doorApproach.ts` (CMD-117)
   adds each door's clear floor on both faces and beside its latch edge, the corridors with each
   door that swings into them open, and the depth between two doors in series.
-- Figure packs (CMD-101, `packages/cli/src/figurePacks/`, `grid_measure what=figures`): a
-  document's access or small-home figures, each with its edition and clause, in
-  `figure-packs/<pack>.json` beside the plan, set against the plan by CNT-17's measures and the
-  room height, each "not yet checked" until a named person is listed in its `verifiedBy`. A pack
-  runs only in its `places`, and with `adoptedIn` only where the plan's address names an area.
-  Grid writes nothing to a pack; its two samples hold invented figures. `docs/figure-packs.md`.
 - `grid diff` and `grid mark` (WRT-8, `packages/cli/src/versions/`, tools `grid_diff` and
   `grid_mark_start` in `src/mcp/diffTools.ts`): the plan against a start marker
   (`plan.markers.json` beside it, or under `.git/grid/` in a git repository, the latest `MARKERS_MAX`) or a commit, read from the

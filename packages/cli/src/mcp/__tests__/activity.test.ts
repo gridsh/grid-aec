@@ -4,7 +4,7 @@
  * findings unless all, and the refusals of a kind Grid does not hold and a figure out of range.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { approvalWords, GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
+import { approvalWords } from '@ongrid/rules'
 import { bench, type Bench, type Reply } from './replay/harness'
 
 function bathroom(): unknown {
@@ -32,7 +32,7 @@ afterAll(() => b.close())
 async function ok(args: Record<string, unknown>): Promise<Reply> {
   const reply = await b.call('grid_measure', { plan: 'bath.json', what: 'activity', ...args })
   expect(reply.isError, reply.text).toBe(false)
-  expect(reply.text.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+  expect(reply.text).not.toContain('General guidance')
   expect(approvalWords(reply.text)).toEqual([])
   return reply
 }

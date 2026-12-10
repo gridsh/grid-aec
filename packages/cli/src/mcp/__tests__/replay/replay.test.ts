@@ -86,7 +86,7 @@ const TURNS: Turn[] = [
   {
     who: 'homeowner', n: 8, asked: 'Is it allowed?', mark: 'N', why: 'grid_check gives general guidance and never says a plan is allowed',
     run: async (b) => {
-      expect((await ok(b, 'grid_check', { plan: 'extended.json' })).text).toContain('General guidance, not your local rules')
+      expect((await ok(b, 'grid_check', { plan: 'extended.json' })).text).not.toContain('General guidance')
     },
   },
   {
@@ -181,8 +181,8 @@ const TURNS: Turn[] = [
       const r = await ok(b, 'grid_areas', { plan: 'flipped.json', units: 'ft' })
       expect(r.text).toContain('Gross internal: 660 sq ft (61.32 m²)')
       expect(r.text).toContain('Gross internal area is the floor inside the inside face of the walls that face outside')
-      // ARE-9: asked for the UK, the inside face comes first and alone, its rule beside it.
-      const gb = await ok(b, 'grid_areas', { plan: 'flipped.json', units: 'ft', country: 'GB' })
+      // ARE-9: asked for the inside face, it comes first and alone, its rule beside it.
+      const gb = await ok(b, 'grid_areas', { plan: 'flipped.json', units: 'ft', gross: 'internal' })
       expect(gb.text).toContain('Gross internal: 660 sq ft (61.32 m²)')
       expect(gb.text).not.toContain('Gross external:')
     },
@@ -273,8 +273,8 @@ const TURNS: Turn[] = [
     who: 'builder', n: 8, asked: 'As a spreadsheet.', mark: 'F', why: 'grid_takeoff and grid_schedule as CSV',
     run: async (b) => {
       // MSG-3, VEW-83: the table's header is the first row; the label is the last, in one cell.
-      expect((await ok(b, 'grid_takeoff', { plan: 'existing.json', format: 'csv' })).text).toMatch(/^row,what,floor m2[^]*\n"General guidance, not your local rules"\n$/)
-      expect((await ok(b, 'grid_schedule', { plan: 'existing.json', format: 'csv' })).text).toMatch(/^type,id,width m[^]*\n"General guidance, not your local rules"\n$/)
+      expect((await ok(b, 'grid_takeoff', { plan: 'existing.json', format: 'csv' })).text).toMatch(/^row,what,floor m2[^]*\n$/)
+      expect((await ok(b, 'grid_schedule', { plan: 'existing.json', format: 'csv' })).text).toMatch(/^type,id,width m[^]*\n$/)
     },
   },
   {

@@ -119,7 +119,7 @@ describe('grid_areas and grid_schedule in the plan\'s language', () => {
   it('answer an English plan as before, and in Spanish when the call asks', async () => {
     const english = await ok('grid_areas', { plan: 'house.json' })
     expect(english.text).toContain('Net: 41.45 m².')
-    expect(english.text).toContain('Assumed: No country was given, so both gross areas are given')
+    expect(english.text).toContain('Assumed: No gross measure was asked for, so both gross areas are given')
     const spanish = await ok('grid_areas', { plan: 'house.json', language: 'es-MX' })
     expect(spanish.text).toContain('Superficie útil: 41,45 m².')
   })

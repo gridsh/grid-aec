@@ -14,7 +14,7 @@ describe('a table as a file from grid_export (VEW-83)', () => {
   afterAll(() => b.close())
   const file = (name: string): Buffer => readFileSync(join(b.folder, name))
 
-  it.each(['estimate', 'takeoff', 'areas', 'doors', 'windows', 'rooms', 'finishes'])('writes the %s table as CSV into exports/, its header on line 1, the label last', async (what) => {
+  it.each(['estimate', 'takeoff', 'areas', 'doors', 'windows', 'rooms', 'finishes'])('writes the %s table as CSV into exports/, its header on line 1 and no label', async (what) => {
     const reply = await b.call('grid_export', { plan: 'house.json', format: 'csv', what })
     expect(reply.isError, reply.text).toBe(false)
     expect(reply.data).toMatchObject({ written: `exports/house-${what}.csv`, format: 'csv', what, separator: ',' })
@@ -26,8 +26,8 @@ describe('a table as a file from grid_export (VEW-83)', () => {
     const lines = text.trimEnd().split('\n')
     expect(lines[0]).toBe((reply.data!['columns'] as string[]).join(','))
     expect(lines[0]).not.toContain(LABEL)
-    expect(lines.at(-1)).toBe(`"${LABEL}"`)
-    expect(reply.data!['rows']).toBe(lines.length - 2)
+    expect(text).not.toContain(LABEL)
+    expect(reply.data!['rows']).toBe(lines.length - 1)
   })
 
   it('writes the same table as the reading tool gives as CSV', async () => {
@@ -46,7 +46,7 @@ describe('a table as a file from grid_export (VEW-83)', () => {
     const lines = (reply.data!['csv'] as string).trimEnd().split('\n')
     expect(lines[0]).toContain(';width mm;height mm;')
     expect(lines[0]).not.toContain(',')
-    expect(lines.at(-1)).toBe(LABEL)
+    expect(lines.join('\n')).not.toContain(LABEL)
     const columns = lines[0]!.split(';')
     const width = lines[1]!.split(';')[columns.indexOf('width mm')]
     expect(Number(width)).toBeGreaterThan(500)
@@ -70,7 +70,7 @@ describe('a table as a file from grid_export (VEW-83)', () => {
     expect(parts.get('xl/workbook.xml')!.data.toString('utf8')).toContain('<sheet name="rooms"')
     const sheet = parts.get('xl/worksheets/sheet1.xml')!.data.toString('utf8')
     expect(sheet).toContain('<t>number</t>')
-    expect(sheet).toContain(LABEL)
+    expect(sheet).not.toContain(LABEL)
     expect(sheet).toContain('<t>Study</t>')
     expect(sheet).not.toContain('<t>Kitchen</t>')
     expect(reply.data!['csv']).toMatch(/^number,room id,name/)

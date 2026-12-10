@@ -36,13 +36,13 @@ describe('grid_respace_row (WRT-96)', () => {
   it('raises twenty cubicles filling a corridor to 26, each narrower, and writes the plan', async () => {
     const reply = await call({ plan: 'ed.json', row: 'cub', count: 26 })
     // The line is the plan's rooms text's, as grid_describe as=rooms reads it back.
-    expect(reply.text).toContain("Line 5: row 'cub' from 20 to 26 rooms: each 2.03 m wide (was 2.67 m) and 3.00 m deep, 55.40 m in all (was 55.40 m).")
+    expect(reply.text).toContain("Line 4: row 'cub' from 20 to 26 rooms: each 2.03 m wide (was 2.67 m) and 3.00 m deep, 55.40 m in all (was 55.40 m).")
     expect(reply.text).toContain("each room of row 'cub' is 2.03 m wide now, 0.64 m narrower than before")
     expect(cubicles('ed.json')).toBe(26)
     expect(plan('ed.json').written?.text).toContain('rooms cub 26 "Cubicle {n}"')
     const data = reply.data as { dryRun: boolean; rows: { line: number; floor: string; before: { count: number }; after: { count: number; width: number; rooms: string[] } }[] }
     expect(data.dryRun).toBe(false)
-    expect(data.rows[0]).toMatchObject({ line: 5, floor: 'ground', before: { count: 20 }, after: { count: 26 } })
+    expect(data.rows[0]).toMatchObject({ line: 4, floor: 'ground', before: { count: 20 }, after: { count: 26 } })
     expect(data.rows[0]!.after.width).toBeCloseTo(52.9 / 26, 3)
     expect(data.rows[0]!.after.rooms).toHaveLength(26)
   })

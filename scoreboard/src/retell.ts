@@ -39,7 +39,7 @@ export interface RetellPrompt {
   readonly userText: readonly string[]
 }
 
-export interface RetellScore {export interface RetellScore {
+export interface RetellScore {
   readonly id: string
   readonly forbidden: readonly string[]
   /** The point held: no forbidden word. */
@@ -71,7 +71,7 @@ function userTextOf(plan: FloorPlan): string[] {
 export function retellPrompt(one: RetellCase): RetellPrompt {
   const plan = planOf(one.plan)
   const { issues, broken } = validatePlan(plan)
-  const result = checkPlan({ file: one.plan, plan, issues, broken })
+  const result = checkPlan({ file: one.plan, plan, issues, broken }, {})
   // MSG-10: the whole report, so each case holds a model to retelling all of it.
   const report = checkText(result, 1, { full: true })
   const user = [

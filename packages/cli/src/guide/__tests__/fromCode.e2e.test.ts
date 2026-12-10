@@ -58,7 +58,7 @@ function runProgram(command: string, name: string, source: string): { status: nu
   return { status: run.status, out: run.stdout.replace(/\r/g, ''), err: run.stderr }
 }
 
-const PRINTED = ['General guidance, not your local rules', 'to look at: 0', 'doors: d-kitchen, front', 'refused: There is no file missing.json.', ''].join('\n')
+const PRINTED = ['to look at: 0', 'doors: d-kitchen, front', 'refused: There is no file missing.json.', ''].join('\n')
 const python = ['python3', 'python'].find((command) => spawnSync(command, ['-c', 'import sys; sys.exit(sys.version_info < (3, 8))']).status === 0)
 
 describe('the programs of docs/from-code.md', () => {

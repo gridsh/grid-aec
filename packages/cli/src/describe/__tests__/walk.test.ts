@@ -219,7 +219,7 @@ describe('grid describe --length walk', () => {
     b = bench({ 'block.json': BLOCK })
     const run = await grid(['describe', 'block.json', '--length', 'walk', '--floor', 'ground'])
     expect(run.code).toBe(0)
-    expect(run.out.split('\n')[0]).toBe('General guidance, not your local rules')
+    expect(run.out).not.toContain('General guidance')
     expect(run.out).toContain('Ground floor: 9 rooms walked.')
     expect(run.out).not.toContain('Floor 1')
     // CMD-108: --floor takes every length now; --as rooms still reads back the whole plan.

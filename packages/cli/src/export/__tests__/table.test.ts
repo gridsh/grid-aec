@@ -9,10 +9,11 @@ const LABEL = 'General guidance, not your local rules'
 const grid = csv(['room', 'net m2', 'note'], [['Kitchen', 12.5, 'north, by the yard'], ['Hall', 4, '=SUM(A1)'], ['Store', null, 'say "hi"'], ['101', -0.25, '']])
 
 describe('a CSV table (VEW-83)', () => {
-  it('has its header on line 1 and the label in its last row', () => {
+  it('has its header on line 1 and no label row', () => {
     const lines = grid.trimEnd().split('\n')
     expect(lines[0]).toBe('room,net m2,note')
-    expect(lines.at(-1)).toBe(`"${LABEL}"`)
+    expect(lines.at(-1)).toBe('101,-0.25,')
+    expect(grid).not.toContain(LABEL)
   })
 
   it('is read back as the tools wrote it: numbers as numbers, the label set aside, the formula guard kept', () => {
@@ -36,10 +37,9 @@ describe('a CSV table (VEW-83)', () => {
       "Hall;4;'=SUM(A1)",
       'Store;;"say ""hi"""',
       '101;-0,25;',
-      LABEL,
     ])
     // Read back by a reader that splits on the semicolon, every row has the header's width.
-    expect(comma.slice(0, -1).every((line) => line.replace(/"[^"]*"/g, '').split(';').length === 3)).toBe(true)
+    expect(comma.every((line) => line.replace(/"[^"]*"/g, '').split(';').length === 3)).toBe(true)
     expect(CSV_BYTE_ORDER_MARK.charCodeAt(0)).toBe(0xfeff)
     expect(readGridCsv(CSV_BYTE_ORDER_MARK + grid).header[0]).toBe('room')
   })
@@ -55,7 +55,7 @@ describe('an XLSX table (VEW-83)', () => {
     expect(text('[Content_Types].xml')).toContain('/xl/worksheets/sheet1.xml')
   })
 
-  it('holds numbers as numbers, text as text never run as a formula, the header bold and frozen, the label last', () => {
+  it('holds numbers as numbers, text as text never run as a formula, the header bold and frozen, no label', () => {
     const sheet = text('xl/worksheets/sheet1.xml')
     expect(sheet).toContain('<c r="A1" s="1" t="inlineStr"><is><t>room</t></is></c>')
     expect(sheet).toContain('<c r="B2"><v>12.5</v></c>')
@@ -64,8 +64,8 @@ describe('an XLSX table (VEW-83)', () => {
     expect(sheet).toContain('<c r="A5"><v>101</v></c>')
     expect(sheet).not.toContain('<f>')
     expect(sheet).toContain('state="frozen"')
-    expect(sheet).toContain(`<row r="6"><c r="A6" t="inlineStr"><is><t>${LABEL}</t></is></c></row>`)
-    expect(sheet).toContain('<dimension ref="A1:C6"/>')
+    expect(sheet).not.toContain(LABEL)
+    expect(sheet).toContain('<dimension ref="A1:C5"/>')
   })
 
   it('gives the same bytes for the same table', () => {

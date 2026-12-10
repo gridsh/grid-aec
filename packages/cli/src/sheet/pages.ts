@@ -15,7 +15,6 @@ import { pictureView, undecidedDoorsOf, type PictureOptions } from '@ongrid/view
 import { TEXT_PX } from '@ongrid/viewer/src/picture/look'
 import { checkOnFloor, checkPlan, floorIssues } from '../command/check'
 import type { AccessNote } from './accessNotes'
-import { inLanguage } from '../command/words'
 import type { LoadedPlan } from '../command/plan'
 import { describeText } from '../describe/card'
 import { planFacts } from '../describe/facts'

@@ -57,7 +57,7 @@ describe('the library, in memory', () => {
     const fromObject = checkPlan(file)
     const fromText = checkPlan(JSON.stringify(file))
     expect(fromObject.read).toBe(true)
-    expect(fromObject.label).toBe('General guidance, not your local rules')
+    expect(fromObject).not.toHaveProperty('label')
     expect(fromText.count).toBe(fromObject.count)
     expect(fromText.lines.map((line) => line.code)).toEqual(fromObject.lines.map((line) => line.code))
   })

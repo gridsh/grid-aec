@@ -32,7 +32,7 @@ describe('a drawing in Spanish (MSG-11)', () => {
   it('writes the key and the list in Spanish, with decimal commas, and no label (SHT-66)', () => {
     const svg = planToSvg(madrid(), { language: 'es', show: shown, faults: elsewhere })
     const words = texts(svg)
-    expect(words).not.toContain(say('es', 'label'))
+    expect(words).not.toContain('Orientación general, no sus normas locales')
     expect(words).toContain('Leyenda')
     expect(words).toContain('Muro exterior')
     expect(words).toContain('Estancia: salón')

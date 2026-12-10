@@ -1,7 +1,7 @@
 /**
- * ARE-79: grid_measure what=work, the measures of the work as measures, and grid_areas' figures
- * quoted where the plan will be built: Spain's useful and built areas, and a US home's area under
- * air above the ground.
+ * ARE-79: grid_measure what=work, the measures of the work as measures. COD-9: grid_areas quotes
+ * no figures by the country a plan states (it was Spain's useful and built areas and a US home's
+ * area under air): the country is a plain fact and switches no reading.
  */
 import { afterAll, describe, expect, it } from 'vitest'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
@@ -89,37 +89,21 @@ function flats(country: string): Record<string, unknown> {
   return { ...raw, site: { country }, flats: [{ id: 'A', name: 'Flat 1', rooms: ['f1'] }, { id: 'B', name: 'Flat 2', rooms: ['f2'] }] }
 }
 
-describe('grid_areas, the figures quoted where the plan is built (ARE-79)', () => {
-  it('gives Spain\'s useful area and built area without and with the shared parts, per flat', async () => {
-    const reply = await open({ 'es.json': flats('ES') }).call('grid_areas', { plan: 'es.json' })
-    expect(reply.isError, reply.text).not.toBe(true)
-    const local = (reply.data as { local: { country: string; useful: number; built: number; builtShared: number; flats: { id: string; useful: number; built: number; builtShared: number }[] } }).local
-    expect(local.country).toBe('ES')
-    expect(local.useful).toBeCloseTo(30 + 10 + 20, 6)
-    const [a, bFlat] = local.flats
-    expect(a!.useful).toBeCloseTo(30, 6)
-    expect(bFlat!.useful).toBeCloseTo(20, 6)
-    // Each flat to the outside face of its outer walls and the middle of the walls to the hall.
-    expect(a!.built).toBeCloseTo(6.4 * 5.6, 6)
-    expect(bFlat!.built).toBeCloseTo(4.4 * 5.6, 6)
-    expect(local.built).toBeCloseTo(a!.built + bFlat!.built, 6)
-    // The hall's built area shared out by the flats' built areas: the two add up to the whole.
-    expect(a!.builtShared + bFlat!.builtShared).toBeCloseTo(local.builtShared, 6)
-    expect(a!.builtShared / bFlat!.builtShared).toBeCloseTo(a!.built / bFlat!.built, 3)
-    expect(reply.text).toContain('The figures usually quoted for a home in Spain, by Grid\'s own reading of them:')
-    expect(reply.text).toContain('Useful area: 60.00 m².')
-    expect(reply.text).toMatch(/"Flat 1": useful 30\.00 m², built 35\.84 m², built with the shared parts \d+\.\d\d m²\./)
-    expect(reply.text).toContain('they follow no published standard')
+describe('grid_areas for a plan that states a country (COD-9)', () => {
+  it('gives the same answer for Spain, the US and Great Britain as for a plan that states none, and no quoted figures', async () => {
+    const bench = open({ 'es.json': flats('ES'), 'us.json': flats('US'), 'gb.json': flats('GB'), 'none.json': (() => { const f = flats('GB'); delete (f as { site?: unknown }).site; return f })() })
+    const plain = await bench.call('grid_areas', { plan: 'none.json' })
+    expect(plain.isError, plain.text).not.toBe(true)
+    for (const name of ['es.json', 'us.json', 'gb.json']) {
+      const reply = await bench.call('grid_areas', { plan: name })
+      expect(reply.isError, reply.text).not.toBe(true)
+      expect((reply.data as Record<string, unknown>)['local'], name).toBeUndefined()
+      expect(reply.text, name).toBe(plain.text)
+    }
+    expect(plain.text).not.toMatch(/usually quoted|Useful area|Living area under air/)
   })
 
-  it('gives them in Spanish for a plan shown in Spanish', async () => {
-    const reply = await open({ 'es.json': { ...flats('ES'), display: { language: 'es' } } }).call('grid_areas', { plan: 'es.json' })
-    expect(reply.isError, reply.text).not.toBe(true)
-    expect(reply.text).toContain('Superficie útil: 60,00 m².')
-    expect(reply.text).toContain('Superficie construida con zonas comunes')
-  })
-
-  it('gives a US home\'s area under air above the ground, a heated basement out', async () => {
+  it('gives a basement and a ground floor their areas as measured, with no figure quoted by a country', async () => {
     const raw = compileRoomsText([
       'walls outside 0.3 inside 0.1 height 2.7',
       'floor basement "Basement" level -1',
@@ -129,17 +113,15 @@ describe('grid_areas, the figures quoted where the plan is built (ARE-79)', () =
     ].join('\n')).plan as Record<string, unknown>
     const reply = await open({ 'us.json': { ...raw, site: { country: 'US' } } }).call('grid_areas', { plan: 'us.json' })
     expect(reply.isError, reply.text).not.toBe(true)
-    const local = (reply.data as { local: { country: string; aboveGround: number; conditioned: number; floors: string[] } }).local
-    expect(local.country).toBe('US')
-    expect(local.floors).toEqual(['ground'])
-    expect(local.aboveGround).toBeCloseTo(6.6 * 5.6, 6)
-    expect(local.conditioned).toBeCloseTo(2 * 6.6 * 5.6, 6)
-    const lines = reply.text.split('\n')
-    expect(lines.findIndex((l) => l.includes('Living area under air above the ground: 36.96 m²; with the floors below the ground floor, 73.92 m².'))).toBeLessThan(lines.findIndex((l) => l.startsWith('Net: ')))
+    expect((reply.data as Record<string, unknown>)['local']).toBeUndefined()
+    expect(reply.text).not.toContain('Living area under air above the ground')
+    expect(reply.text).toContain('Net: ')
   })
 
-  it('gives none for a country Grid has none for', async () => {
-    const reply = await open({ 'gb.json': flats('GB') }).call('grid_areas', { plan: 'gb.json' })
-    expect((reply.data as Record<string, unknown>)['local']).toBeUndefined()
+  it('in Spanish too: no quoted figure, the measures in Spanish', async () => {
+    const reply = await open({ 'es.json': { ...flats('ES'), display: { language: 'es' } } }).call('grid_areas', { plan: 'es.json' })
+    expect(reply.isError, reply.text).not.toBe(true)
+    expect(reply.text).toContain('Superficie útil: 60,00 m².')
+    expect(reply.text).not.toContain('Superficie construida con zonas comunes')
   })
 })

@@ -1,6 +1,6 @@
 /**
- * ARE-60: the client sheet's cover headlines a US home by its living area under air and its total
- * under roof, never by a gross figure with the garage in.
+ * ARE-60: the client sheet's cover. COD-9: no country picks its headline figure: a US home's cover
+ * leads with the gross internal area, as every cover does.
  */
 import { describe, expect, it } from 'vitest'
 import { validatePlan } from '@ongrid/floorplan/geometry'
@@ -23,13 +23,12 @@ function loaded(country: string): LoadedPlan {
 const date = new Date('2026-11-21T12:00:00Z')
 const cover = (country: string) => sheetPages(loaded(country), null, 'client', { name: 'house', date }).pages[0]!
 
-describe('the client cover of a US home (ARE-60)', () => {
-  it('leads with the living area under air and the total under roof', () => {
+describe('the client cover of a US home (ARE-60, COD-9)', () => {
+  it('leads with the gross internal area, as for any country: the country switches no figure', () => {
     const figures = cover('US').figures
-    expect(figures.slice(0, 2).map((f) => f.label)).toEqual(['living area under air', 'total under roof'])
-    expect(figures.some((f) => f.label === 'gross internal area')).toBe(false)
-    // 6.4 × 5.6 m under air, 9.7 × 5.6 m under roof.
-    expect(figures.slice(0, 2).map((f) => f.value)).toEqual(['35.8 m²', '54.3 m²'])
+    expect(figures[0]!.label).toBe('gross internal area')
+    expect(figures.some((f) => f.label === 'living area under air')).toBe(false)
+    expect(figures.map((f) => [f.label, f.value])).toEqual(cover('GB').figures.map((f) => [f.label, f.value]))
   })
 
   it('keeps the gross internal area on a cover elsewhere', () => {

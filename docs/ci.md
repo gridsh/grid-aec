@@ -27,8 +27,7 @@ fails too, unless the plan lists it as a choice kept on purpose
 ([accepted design choices](#accepted-design-choices)). It builds the construction set in memory
 and holds its sheets to the plan too ([the sheets](#the-sheets)), and with `--repeat` builds the
 plan's files twice to see that they are the same ([the same bytes](#the-same-bytes)). It checks
-no building code and says nothing of one: that is `grid check`'s, labelled "General guidance, not
-your local rules".
+no building code and says nothing of one.
 
 ## What it checks
 
@@ -80,7 +79,7 @@ or window that is wider than the clear stretch it stands on is told the stretch'
 that fits the stretch but stands off it is told the offsets that keep it on it ("an offset from
 1.08 m to 2.43 m fits").
 
-`grid_ci`'s data holds the same: `pass`, `fails`, `warns`, `checks` (the checks that ran) and
+`grid_ci`'s data holds the same: `pass`, `fails`, `warns`, `accepted` (the count of accepted findings), `checks` (the checks that ran) and
 `findings`, each with its `code`, `severity` (`fail`, `warn`, or `accepted` for a design choice
 the plan accepts), `where` (the ids of the parts), `about`, `found`, `fits`, `fix` and its `line`.
 An accepted finding is listed last and counts in neither `fails` nor `warns`.

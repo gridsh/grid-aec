@@ -345,7 +345,7 @@ export interface ReaderMeasure {
   readonly chosen: 'asked' | 'none'
   /**
    * COD-9: always null. Grid reads no country to choose a measure. The field stays only so the
-   * country area methods that ARE-135 removes still compile; they find nothing to read here.
+   * the per-country area methods still compile; they find nothing to read here.
    */
   readonly country: string | null
   /** In a sentence. */
@@ -1107,7 +1107,7 @@ function stairStacks(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<stri
   return stacks
 }
 
-/** The places whose homes are measured to the outside face first: none now, for no place picks a measure (COD-9; ARE-135 removes the methods that call this). */
+/** The places whose homes are measured to the outside face first: none now, for no place picks a measure (COD-9; the per-country area methods that call this find nothing to read). */
 export type OutsideFaceFirstPlace = 'DE' | 'AT' | 'CH'
 export function outsideFaceFirstPlace(_country: string | null | undefined): OutsideFaceFirstPlace | null {
   void _country

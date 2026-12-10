@@ -36,7 +36,7 @@ function verdicts(value: number, measure?: string): { brief: string[]; access: s
   const plan = parseFloorPlan(HALL)
   const b = brief(value, measure)
   const lines = briefLines(plan, b).filter((l) => l.wish === 'door_width')
-  const access = accessAnswer(surveyPlan(plan), { yours: b.figures, code: () => null }, L, 'plan.brief.json')
+  const access = accessAnswer(surveyPlan(plan), { yours: b.figures }, L, 'plan.brief.json')
   return {
     brief: lines.filter((l) => l.state === 'missed').flatMap((l) => l.parts.map((p) => p.id)).sort(),
     access: access.data.doors.filter((d) => d.against.some((a) => a.short)).map((d) => d.id).sort(),
@@ -78,7 +78,7 @@ describe('the brief and the access measure judge a door the same way (ARE-27)', 
     const b = brief(1.2)
     const line = briefLines(plan, b).find((l) => l.parts.some((p) => p.id === 'pair'))!
     expect(line.drawn).toBe('1.15')
-    const access = accessAnswer(surveyPlan(plan), { yours: b.figures, code: () => null }, L, null)
+    const access = accessAnswer(surveyPlan(plan), { yours: b.figures }, L, null)
     expect(access.data.doors.find((d) => d.id === 'pair')).toMatchObject({ judgedBy: 'leaf', against: [{ short: true, measure: 'clear' }] })
   })
 

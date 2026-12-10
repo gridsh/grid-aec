@@ -108,7 +108,7 @@ describe('WR-19: the estate agent\'s five rooms', () => {
     expect(plan.written).toBeDefined()
     expect(plan.rooms).toHaveLength(6)
     const check = await b.call('grid_check', { plan: 'plan.json' })
-    expect(check.text).toContain('General guidance, not your local rules')
+    expect(check.text).not.toContain('General guidance')
     expect(((check.data as { lines: Array<{ code: string }> }).lines).map((l) => l.code).sort()).toEqual(['floor/no-exit', 'room/no-door'])
     const back = await b.call('grid_describe', { plan: 'plan.json', as: 'rooms' })
     expect(compileRoomsText(back.text).problems).toEqual([])

@@ -10,7 +10,7 @@ import { accessAnswer } from '../access'
 import { surveyPlan } from '../survey'
 
 const L = (v: number): string => `${v.toFixed(2)} m`
-const measure = (plan: unknown) => accessAnswer(surveyPlan(parseFloorPlan(plan)), { yours: [], code: () => null }, L, null)
+const measure = (plan: unknown) => accessAnswer(surveyPlan(parseFloorPlan(plan)), { yours: [] }, L, null)
 
 describe('LVL-53 a sloping floor on the way in', () => {
   it('counts the fall stated as a floor offset as a step at the inner door', () => {

@@ -184,9 +184,8 @@ describe('the check layout (VEW-7)', () => {
     expect(sheet.pages[1]!.picture).toMatchObject({ kind: 'plan', ids: false })
   })
 
-  it('lists ceiling height and which walls carry load among what the checks never look at (COD-4)', () => {
+  it('lists which walls carry load among what the checks never look at (COD-4)', () => {
     const notes = sheet.pages[0]!.notes
-    expect(notes).toContainEqual(expect.stringMatching(/^Ceiling height is not checked\b/))
     expect(notes).toContainEqual(expect.stringMatching(/^Which walls carry load is not known\b/))
   })
 

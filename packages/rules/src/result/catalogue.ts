@@ -160,8 +160,6 @@ const grouped = (s: Subject, one: Said): Value => {
   return said(`${one.key}.many` as MessageKey, { ...one.values, rooms: joined(group.map(name), 'join.comma') })
 }
 
-const area = (value: number | undefined): Value => (value === undefined ? said('line.part.areaAsDrawn') : said('line.part.area', { area: num(figureText(value)) }))
-const metres = (value: number | undefined): Value => (value === undefined ? said('line.part.asDrawn') : said('line.part.metres', { value: num(figureText(value)) }))
 
 /** The rooms a route finding opens into, by id. */
 function through(finding: RuleFinding | undefined): Value {

@@ -76,10 +76,10 @@ describe.each(plans)('the full report for %s', (_name, plan) => {
 })
 
 describe('one call', () => {
-  it('gives the findings of both kinds', () => {
+  it('gives the findings of the drawing checks, and none that rests on a figure from a code', () => {
     const codes = checkLocalRules(withoutOpening(allBedrooms(flat()), 'd_hb')).findings.map((f) => f.code)
     expect(codes).toContain('no_route_to_exit')
-    expect(codes).toContain('no_escape_opening')
+    for (const gone of ['room_too_small', 'no_escape_opening', 'escape_window_too_small', 'escape_window_too_high']) expect(codes).not.toContain(gone)
   })
 
   it('leaves the plan it was given untouched', () => {

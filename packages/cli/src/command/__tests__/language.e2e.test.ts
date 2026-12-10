@@ -9,11 +9,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { approvalWords, GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
+import { approvalWords } from '@ongrid/rules'
 
 const cli = resolve(__dirname, '../../..')
 const bundle = join(cli, 'dist', 'grid.mjs')
-const SPANISH_LABEL = 'Orientación general, no sus normas locales'
+const OLD_SPANISH_LABEL = 'Orientación general, no sus normas locales'
 
 const made: string[] = []
 let dir: string
@@ -34,8 +34,6 @@ function spanishPlan(): Plan {
     }
     if (room.use === 'living') room.use = 'salón'
   }
-  // COD-3: the room sizes are checked only where the plan states its place.
-  plan.site = { ...plan.site, country: 'US' }
   return plan
 }
 
@@ -60,51 +58,46 @@ function grid(args: readonly string[]): { status: number | null; out: string; er
 }
 
 describe('grid check --lang es (MSG-11)', () => {
-  it('prints the Spanish label, decimal commas and Spanish use names, and keeps room names as written', () => {
+  it('prints no label, decimal commas and Spanish check words, and keeps room names as written', () => {
     const run = grid(['check', 'plan.json', '--lang', 'es', '--full'])
     expect(run.status).toBe(0)
-    const lines = run.out.split('\n')
-    expect(lines[0]).toBe(SPANISH_LABEL)
-    // A figure from a code, and a room's size, with a decimal comma.
-    expect(run.out).toMatch(/6,5 m²/)
-    expect(run.out).not.toMatch(/\b\d+\.\d+ m²/)
-    // The uses Grid knows, by their Spanish names, where a line lists them; the check words in Spanish.
-    expect(run.out).toContain('Comprobaciones hechas')
-    expect(run.out).toMatch(/dormitorios, salones y comedores/)
+    expect(run.out).not.toContain(OLD_SPANISH_LABEL)
+    expect(run.out.split('\n')[0]).toBe('Comprobaciones hechas (4):')
+    // A length with a decimal comma.
+    expect(run.out).toMatch(/\b\d+,\d+ m\b/)
+    expect(run.out).not.toMatch(/\b\d+\.\d+ m\b/)
     expect(run.out).not.toContain('worth a look')
-    // The room's own name, as the plan writes it.
-    expect(run.out).toContain('"dormitorio"')
     const plan = spanishPlan()
     expect(approvalWords(run.out, plan.rooms.flatMap((r) => [r.id, r.name]))).toEqual([])
   })
 
-  it('checks a room whose use is "dormitorio" as a bedroom', () => {
+  it('checks a room whose use is "salón" like any other room, and gives no label in the record', () => {
     const run = grid(['check', 'plan.json', '--lang', 'es', '--json'])
     expect(run.status).toBe(0)
-    const result = JSON.parse(run.out) as { label: string; language: string; result: { label: string; lines: { code: string; message: string; values?: Record<string, unknown> }[]; coverage: { ruleId: string; lookedAt: { ids: string[] }[] }[] } }
-    expect(result.label).toBe(SPANISH_LABEL)
+    const result = JSON.parse(run.out) as { language: string; result: { lines: { code: string; message: string; values?: Record<string, unknown> }[]; coverage: { ruleId: string; lookedAt: { ids: string[] }[] }[] } }
+    expect(result).not.toHaveProperty('label')
+    expect(result.result).not.toHaveProperty('label')
     expect(result.language).toBe('es')
-    expect(result.result.label).toBe(SPANISH_LABEL)
     expect(result.result.lines.map((l) => l.code)).not.toContain('plan/unknown-use')
-    const bedroom = spanishPlan().rooms.find((r) => r.name === 'dormitorio')!
-    const sizes = result.result.coverage.find((c) => c.ruleId === 'habitable-room-area')!
-    expect(sizes.lookedAt.flatMap((g) => g.ids)).toContain(bedroom.id)
+    const living = spanishPlan().rooms.find((r) => r.use === 'salón')!
+    const doors = result.result.coverage.find((c) => c.ruleId === 'room-has-door')!
+    expect(doors.lookedAt.flatMap((g) => g.ids)).toContain(living.id)
   })
 
   it("writes in the plan's own language when it states one, and English when asked", () => {
     const plan = spanishPlan()
     writeFileSync(join(dir, 'plan.json'), JSON.stringify({ ...plan, display: { language: 'es' } }))
-    expect(grid(['check', 'plan.json']).out.split('\n')[0]).toBe(SPANISH_LABEL)
-    expect(grid(['check', 'plan.json', '--lang', 'en']).out.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+    expect(grid(['check', 'plan.json']).out).toContain('Para revisar')
+    expect(grid(['check', 'plan.json', '--lang', 'en']).out).toContain('To look at')
     writeFileSync(join(dir, 'plan.json'), JSON.stringify({ ...plan, display: { language: 'es', decimal: 'point' } }))
-    expect(grid(['check', 'plan.json', '--full']).out).toMatch(/6\.5 m²/)
+    expect(grid(['check', 'plan.json', '--full']).out).toMatch(/\b\d+\.\d+ m\b/)
   })
 
   // MSG-24: any language is taken, in the plan's own words for it, else in English.
   it('writes a language Grid lacks in English, and says so in one line naming it', () => {
     const german = grid(['check', 'plan.json', '--lang', 'it'])
     expect(german.status).toBe(0)
-    expect(german.out.split('\n')[0]).toBe(GENERAL_GUIDANCE_LABEL)
+    expect(german.out).not.toContain('General guidance')
     expect(german.err.trim().split('\n')).toEqual([expect.stringContaining('"it"')])
     for (const args of [['check', 'plan.json'], ['describe', 'plan.json'], ['draw', 'plan.json'], ['sheet', 'plan.json', '--layout', 'check', '--out', 'sheet.pdf']]) {
       const run = grid([...args, '--lang', 'Français'])
