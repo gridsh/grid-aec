@@ -280,11 +280,17 @@ describe('the sheets the firm lists', () => {
   })
 
   it('fails a family Grid draws no sheet of, which the set would leave out', () => {
-    const result = ci(flat(), firm(['cover', 'plans', 'details']))
+    // SHT-70: Grid draws the details now; the take-off is still a family it draws no sheet of.
+    const result = ci(flat(), firm(['cover', 'plans', 'take-off']))
     expect(codes(result)).toEqual(['set/sheet-missing'])
     const [f] = only(result, 'set/sheet-missing')
     expect(f!['severity']).toBe('fail')
-    expect(f!['line']).toBe('fail set/sheet-missing The firm\'s sheet list: the details: Grid draws no sheet of this kind from a plan; a sheet of the details in the set')
+    expect(f!['line']).toBe('fail set/sheet-missing The firm\'s sheet list: the take-off: Grid draws no sheet of this kind from a plan; a sheet of the take-off in the set')
+  })
+
+  it('fails the types and the details of a plan that states no type and no build-up (SHT-70)', () => {
+    const found = only(ci(flat(), firm(['plans', 'wall-types', 'details'])), 'set/sheet-missing').map((f) => f!['found'])
+    expect(found).toEqual(['the wall types: the plan holds nothing it shows', 'the details: the plan holds nothing it shows'])
   })
 
   it('fails a family the plan holds nothing for: elevations of a plan with no outside wall', () => {
