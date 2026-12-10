@@ -28,6 +28,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 - [A sheet for people: `grid sheet`](#a-sheet-for-people-grid-sheet)
 - [Who sits where: `grid seats`](#who-sits-where-grid-seats)
 - [The preview in a browser: `grid preview`](#the-preview-in-a-browser-grid-preview)
+- [Merging a plan in git: `grid merge-plan`](#merging-a-plan-in-git-grid-merge-plan)
 
 ## The commands
 
@@ -46,6 +47,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid sheet [<plan>] --scale 1:N\|<in>=<ft> --paper A4\|A3\|A2\|A1\|A0\|Letter\|Legal\|Tabloid\|ARCH-A…ARCH-E [--floor <id> \| --view <name>] [--split] [--room-sizes on\|off] [--labels rooms\|units\|none] [--out <file.pdf>]` | Writes every floor (or one) at one true scale as a vector PDF of a page each, and an SVG and a PNG of each page, with a scale bar, caption, north and title block (`--layout drawing`, see below) |
 | `grid areas`, `grid schedule`, `grid takeoff`, `grid measure <what>`, `grid count`, `grid find`, `grid fields`, `grid compare <plan> <plan>...`, `grid brief` | Each runs the reading tool of that name (`grid brief` is `grid_write_brief` reading the brief, never writing it) with the tool's own arguments as options, and prints its text; `--json` prints exactly its structured answer, `--csv` a table where there is one, and `--fail-on` exits 3 when the answer holds a condition, for CI (see [below](#the-reading-tools-as-commands-grid-areas-grid-find-and-the-others)) |
 | `grid ci [<plan>] [--json] [--fail-on warn] \| grid ci <file>... --plans-only \| grid ci --install-hook` | Checks the whole set against itself, the plan, the brief beside it and the firm's sheet list, and fails when it contradicts itself: each line a finding with the figure that would fit, the last `ci: pass` or `ci: fail (n)`, exit 3 on a failing one. It checks no building code. `--install-hook` writes a git pre-commit hook that runs it on the plans each commit holds ([grid ci](ci.md)) |
+| `grid merge-plan <ancestor> <ours> <theirs> [<path>]` | Git's merge driver for plan files, which git runs, not a person, so `grid --help` leaves it out: merges two branches' versions of a plan part by part, matched by id, and says a conflict in words ([below](#merging-a-plan-in-git-grid-merge-plan)) |
 | `grid edit <verb> [<plan>] [options]` | Changes the plan, one sentence of request a command: `opening`, `wall` (one wall's thickness), `type` (one named wall, door or window type, which every part of it takes; a list option such as `--parts` takes its items split at commas), `move-side`, `merge`, `split`, `add-room`, `extend` (an extension across a side of the building), `stretch`, `rename`, `mirror` (`--how left-right`, or `--turn 90` to turn the plan a quarter, counter-clockwise as Grid draws it), `square` (squares a scanned plan and says how far each wall moved), `place` (a fixture, furniture or a typical room from the library by name, [library.md](library.md)), `fill` (a room or zone filled with desks, seats or tables at a pitch), `add-opening` (a door, window or doorless opening in a side of a room or the wall between two rooms), `phase` (walls, doors, windows and rooms marked existing, demolished or new), `start-works` (the plan as it stands marked existing), `phase-from` (one plan with phases from `--before` and `--after`), `rebuild` (a wall taken down and rebuilt in its place, `--wall`, `--thickness`, `--keep`), `trace` (the trace image under the plan set, placed, scaled and turned), `fit-out` (a fit-out started on `--base`, the base's rooms as its own), `copy` (the plan copied to `--out`, as `grid copy`), `move` (buildings, flats or rooms moved by `--dx` and `--dy` or with a side on a line, `--ids` split at commas) and `read-back` (a DXF or IFC Grid exported, changed by a drafter, read back into the plan with `--from`, CMD-131), each the tool of that name in [the tool server](tool-server.md) with the same options (`grid edit <verb> --help`), and the same lines of [the brief](brief.md) |
 | `grid copy [<plan>] --out <file.json> [--name <name>] [--replace] [--json]` | Copies the plan file, as written, to `--out` to start another option from it, and leaves the plan as it is: `grid edit <verb> <file.json>` then changes the copy. `--name` gives the copy a plan name of its own; the brief beside the plan is copied beside it. A plan already at `--out` is refused unless `--replace`. The tool `grid_copy_plan` (CMD-60) |
 | `grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list \| --remove \| --replace] [--who <name>] [--note <text>]` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside it, for `grid diff` to compare with: no git needed. A name the plan already has is refused unless `--replace` (CMD-81); `--list` says which markers there are and when each was set. The latest 20, the oldest rolling off (see below) |
@@ -2110,3 +2112,68 @@ coloured, the room it frames fills the page, and its note is under the drawing. 
 the plan and the record beside it, `plan.preview.json`, every half second, and draws again
 within 2 s of either changing. The plan is refused, and nothing is served, when it is outside
 the project folder or cannot be read.
+
+## Merging a plan in git: `grid merge-plan`
+
+When two branches change one plan file, git merges it line by line, and where both changed the
+same lines it leaves conflict markers inside the JSON, which no program reads, Grid included.
+`grid merge-plan` is a merge driver git runs in its place: it merges the plan part by part (CMD-152).
+Set it up once in each clone, in the repository's top folder:
+
+```
+git config merge.grid.name "Grid plans, merged part by part"
+git config merge.grid.driver "grid merge-plan %O %A %B %P"
+```
+
+Where Grid is a dependency of the project rather than on the path, the driver line is
+`npx grid-aec merge-plan %O %A %B %P`. Then say which files are plans in `.gitattributes`,
+committed with the project:
+
+```
+plan.json merge=grid
+*.plan.json merge=grid
+```
+
+Git keeps its config out of commits, so each person who merges sets the two `git config` lines
+once; without them git merges the file as text. Name only plan files in `.gitattributes`: a file
+that holds no plan is not merged, and stays as ours with a conflict.
+
+Git runs the driver with the common ancestor's version (`%O`), ours (`%A`, the branch merged
+into), theirs (`%B`) and the file's path (`%P`). Walls, openings, rooms, items, floors, stairs and
+every other list of parts are matched by id across the three (`views` and `library` by name), every
+other field by its name, and a field that holds fields, such as `site`, field by field:
+
+- a part changed on one side only takes that side's change;
+- a part added on one side is added, and one removed on one side and untouched on the other is
+  removed;
+- a part changed on both sides the same way is kept once (numbers the same to a tenth of a
+  millimetre, in any order of keys).
+
+It writes the merged plan over ours, says so and exits 0:
+
+```
+Merged plan.json part by part, with 1 of their changes.
+```
+
+A real conflict is the same part changed differently on both sides (or removed on one and changed
+on the other, or added on both with different values), or a change on one side that breaks the
+other: a door added on a wall the other side removed, a room whose walls no longer close round it
+with both changes, or an error `grid check` finds in the merged plan that neither side has alone.
+Then the driver leaves the conflicting parts as ours, merges the rest, writes that over ours, says
+each conflict in words with both sides' changes and exits 1, and git marks the file unmerged:
+
+```
+plan.json: 1 conflict that a merge part by part cannot settle. The file holds ours there:
+  Wall "W07": ours moved 0.30 m east, theirs moved 0.20 m west
+```
+
+The file is a plan Grid reads, with no conflict markers in it. Settle each conflict in the plan
+(with `grid edit`, or in its rooms text and `grid write`), then `git add` the file and commit.
+`git checkout --theirs plan.json` takes theirs whole instead.
+
+Derived data is never merged. A room's boundary, the walls round it in order, is worked out again
+against the merged walls, and the record of how a plan written rooms first was written (`written`)
+is rebuilt with it, so a merged room is not read as edited by hand. The merged plan is read and
+checked before it is written. When ours or theirs is no plan Grid reads (conflict markers left
+in it, text that is not JSON), nothing is merged: the file stays as ours, and the driver says which
+side and why and exits 1. `grid merge-plan --help` gives its usage.
