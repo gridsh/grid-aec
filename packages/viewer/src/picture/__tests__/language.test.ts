@@ -29,11 +29,10 @@ beforeAll(async () => {
 })
 
 describe('a drawing in Spanish (MSG-11)', () => {
-  it('writes the label, the key and the list in Spanish, with decimal commas', () => {
+  it('writes the key and the list in Spanish, with decimal commas, and no label (SHT-66)', () => {
     const svg = planToSvg(madrid(), { language: 'es', show: shown, faults: elsewhere })
     const words = texts(svg)
-    expect(words).toContain(say('es', 'label'))
-    expect(words).toContain('Orientación general, no sus normas locales')
+    expect(words).not.toContain(say('es', 'label'))
     expect(words).toContain('Leyenda')
     expect(words).toContain('Muro exterior')
     expect(words).toContain('Estancia: salón')
@@ -83,7 +82,7 @@ describe('a drawing in Spanish (MSG-11)', () => {
     expect(planPicture(plan).language).toBeUndefined()
     // The key's room uses are their ids in English, as they always were.
     for (const use of ROOM_USES) expect(labelOfUse('en', use)).toBe(use)
-    expect(pictureToSvg(planPicture(plan, { language: 'es' }))).toContain('Orientación general, no sus normas locales')
+    expect(pictureToSvg(planPicture(plan, { language: 'es' }))).not.toContain('Orientación general, no sus normas locales')
   })
 })
 
@@ -98,7 +97,7 @@ describe('a section and the marks on a plan in Spanish (LVL-9, after merging mai
     const words = texts(svg)
     expect(picture.title).toMatch(/^Sección A–A, que corta \d+ estancias?$/)
     expect(svg).toMatch(/aria-label="Sección A–A, que corta \d+ estancias?, y una leyenda de lo que conviene revisar"/)
-    expect(svg).toContain('Orientación general, no sus normas locales')
+    expect(svg).not.toContain('Orientación general, no sus normas locales')
     expect(words).toContain('Sección A–A')
     expect(words.some((w) => /^Corte de \(4,90; -2,00\) a \(4,90; 13,00\), mirando a la izquierda/.test(w))).toBe(true)
     expect(words.some((w) => / Terreno$/.test(w))).toBe(true)

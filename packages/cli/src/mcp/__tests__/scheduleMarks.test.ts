@@ -184,7 +184,8 @@ describe('ARE-15 the marks on the drawing (done when 3)', () => {
     const floor = sheet.pages.find((p) => p.kind === 'floor')!
     expect(floor.picture?.kind === 'plan' && floor.picture.marks?.openings.get('door-living')).toBe('D6')
     const openings = sheet.pages.find((p) => p.title === 'Door and window schedule')!
-    expect(openings.table!.rows[0]!.name).toBe('D1 door door-bath')
+    // SHT-66: by its mark and type, never its id.
+    expect(openings.table!.rows[0]!.name).toBe('D1 door')
     const types = sheet.pages.find((p) => p.title === 'Door and window types')!
     expect(types.table!.rows.map((r) => [r.name.split(' ')[0], r.area])).toEqual([['1.', '1'], ['2.', '3'], ['3.', '1'], ['4.', '1'], ['5.', '1'], ['6.', '1'], ['7.', '1'], ['8.', '2'], ['9.', '1']])
     expect(types.table!.rows[1]!.detail).toContain('marks D2, D3, D5')

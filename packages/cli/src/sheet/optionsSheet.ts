@@ -5,8 +5,8 @@
  * floors alike drawn once as a typical floor with how many (`typicalFloors`, SHT-21), then the
  * brief's lines against it: how many are met and missed, the person's own figures (their chosen
  * ratios and sizes) as measured, and the lines it misses. The foot is the drawing sheet's title
- * block, its project with the site's name and address (the address block), the scale bar and the
- * label "General guidance, not your local rules".
+ * block, its project with the site's name and address (the address block) and the scale bar.
+ * SHT-66: no label, and nothing that says what drew it.
  *
  * The scale is the largest of the usual ones (`COMMON_SCALES`) every option's floors fit their
  * panel at; past 1:1000 the sheet is refused, saying which option is too large. Nothing is drawn
@@ -116,8 +116,8 @@ export function optionsSheet(options: readonly OptionToPrint[], words: { readonl
     caption: `${options.length} options of one brief at ${scaleText(scale)} on A3, each against the brief.`,
     scale: say(language, 'sheet.block.scaleOn', { scale: scaleText(scale), paper: PAPER.name }),
     date: sheetDate(words.date, language),
-    status: say(language, 'sheet.status.draft'),
-    label: say(language, 'label'),
+    // SHT-66: the status the first option's sheet settings give, else a draft.
+    status: first.sheets?.status ?? say(language, 'sheet.status.draft'),
     notes: [],
   })
   const blockWidth = 110

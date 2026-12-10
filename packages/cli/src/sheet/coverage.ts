@@ -25,6 +25,8 @@ export const SHEET_COVERAGE = {
   display: { shown: 'not shown', why: 'It says how a person reads lengths; the sheet prints metres (WRT-7).' },
   // VEW-139 (C38): the colours a picture coloured by a field draws its values in; no sheet colours by a field.
   palettes: { shown: 'not shown', why: 'It colours a picture coloured by a field (VEW-139); no sheet page colours by a field.' },
+  // SHT-66 (C47): the construction set's settings: they decide how the set is drawn, not what it shows.
+  sheets: { shown: 'not shown', why: 'It sets how the construction set is drawn (SHT-66): its template, paper, scales and title block; the title block prints its status, drawn by and checked by.' },
   projectId: { shown: 'not shown', why: 'It names the project to other programs (QAR-5), not the building.' },
   // SHT-14: the plan's name is on the cover and in every page's top line.
   name: { shown: 'drawn' },

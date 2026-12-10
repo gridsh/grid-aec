@@ -6,7 +6,6 @@ import { FloorPlanSchema } from '@ongrid/floorplan/types/floorplan'
 import { loadCanvas } from '../../draw/canvas'
 import { registerSheetFonts, SANS, SERIF } from '../fonts'
 import { sheetPages, type Sheet, type SheetPage } from '../pages'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { A3, floorPictureBox, layoutSheet, sheetPdf, wrapLines } from '../pdf'
 
 const plan = FloorPlanSchema.parse(JSON.parse(readFileSync(resolve(__dirname, '../../../fixtures/two-floor-house.json'), 'utf8')))
@@ -181,9 +180,9 @@ describe('the sheet as a PDF (VEW-7)', () => {
     expect(alone).toEqual([])
   }, 120_000)
 
-  it('puts the general guidance label in the footer of every page', async () => {
+  it('puts no label in the footer of any page (SHT-66)', async () => {
     for (const sheet of [crowded().sheet, clientSheet()]) {
-      for (const page of (await layoutSheet(sheet)).pages) expect(page.footer.label).toBe(GENERAL_GUIDANCE_LABEL)
+      for (const page of (await layoutSheet(sheet)).pages) expect(page.footer).not.toHaveProperty('label')
     }
   }, 30_000)
 })
