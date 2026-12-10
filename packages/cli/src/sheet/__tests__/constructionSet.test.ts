@@ -8,7 +8,7 @@ import { pdfPageCount, readPdf, type PdfPage } from './readPdf'
 
 /**
  * SHT-66: `grid sheet` with no layout makes the construction set: a cover with the drawing index,
- * the plans, the elevations, the sections and the schedules, every sheet numbered under one title
+ * the setting-out (SHT-67), the plans, the elevations, the sections and the schedules, every sheet numbered under one title
  * block, black on white, and nothing on any sheet that says what drew it.
  */
 
@@ -72,7 +72,7 @@ describe('the construction set (SHT-66)', () => {
     expect(run.out).toContain('house-construction.pdf')
   }, 240_000)
 
-  it('has, in order, a cover, a plan per floor, the four elevations, the two sections and the schedules; the index lists every sheet after the cover', () => {
+  it('has, in order, a cover, the setting-out, a plan per floor, the four elevations, the two sections and the schedules; the index lists every sheet after the cover', () => {
     const { pages } = iso
     const numbers = pages.map(numberOf)
     // ISO: the cover A-00, then A-01, A-02 and on.
@@ -80,6 +80,7 @@ describe('the construction set (SHT-66)', () => {
     const titles = pages.map(titleOf)
     expect(titles).toEqual([
       'Cover and drawing index',
+      'Setting-out plan',
       'Ground floor plan, floor level ±0.000',
       'First floor plan, floor level +2.950',
       'Elevations',
@@ -88,8 +89,8 @@ describe('the construction set (SHT-66)', () => {
       'Room schedule',
     ])
     // The elevations sheet draws the four sides, the sections sheet the two cuts the plans mark.
-    expect(textOf(pages[3]!).filter((t) => /^Elevation of the drawing's (north|east|south|west) side$/.test(t))).toHaveLength(4)
-    expect(textOf(pages[4]!).filter((t) => /^Section [AB]–[AB]$/.test(t))).toEqual(['Section A–A', 'Section B–B'])
+    expect(textOf(pages[4]!).filter((t) => /^Elevation of the drawing's (north|east|south|west) side$/.test(t))).toHaveLength(4)
+    expect(textOf(pages[5]!).filter((t) => /^Section [AB]–[AB]$/.test(t))).toEqual(['Section A–A', 'Section B–B'])
     // The index: one row a sheet after the cover, in order, with the sheet's own number, title and scale.
     const rows = indexRows(pages[0]!)
     expect(pages.length).toBe(rows.length + 1)
@@ -102,9 +103,9 @@ describe('the construction set (SHT-66)', () => {
       expect(page.width).toBeCloseTo(420, 0)
       expect(page.height).toBeCloseTo(297, 0)
     }
-    for (const index of [1, 2, 3, 4]) expect(textOf(iso.pages[index]!)).toContain('1:100')
+    for (const index of [2, 3, 4, 5]) expect(textOf(iso.pages[index]!)).toContain('1:100')
     // Lengths in metres, areas in square metres.
-    expect(textOf(iso.pages[6]!)).toContain('No.RoomUseFloorArea (m²)Height')
+    expect(textOf(iso.pages[7]!)).toContain('No.RoomUseFloorArea (m²)Height')
   })
 
   it('leaves no software trace: no label in any language, no "Grid", no id of the plan and no tool name; no Grid in the PDF metadata', () => {
@@ -149,10 +150,10 @@ describe('the construction set (SHT-66)', () => {
     const us = await setOf(plan, 'us.json')
     const numbers = us.pages.map(numberOf)
     expect(numbers[0]).toBe('A-000')
-    expect(numbers.slice(1, 3)).toEqual(['A-101', 'A-102'])
-    expect(numbers[3]).toBe('A-201')
-    expect(numbers[4]).toBe('A-301')
-    expect(numbers.slice(5)).toEqual(['A-601', 'A-602'])
+    expect(numbers.slice(1, 4)).toEqual(['A-101', 'A-102', 'A-103'])
+    expect(numbers[4]).toBe('A-201')
+    expect(numbers[5]).toBe('A-301')
+    expect(numbers.slice(6)).toEqual(['A-601', 'A-602'])
     for (const page of us.pages) {
       expect(page.width).toBeCloseTo(17 * 25.4, 0)
       expect(page.height).toBeCloseTo(11 * 25.4, 0)
@@ -172,7 +173,7 @@ describe('the construction set (SHT-66)', () => {
     expect(written.status).toBe(0)
     const plan = { ...(JSON.parse(readFileSync(join(dir, 'one.json'), 'utf8')) as Record<string, unknown>), sheets: { template: 'us' } }
     const us = await setOf(plan, 'one-us.json')
-    const plans = us.pages.filter((page) => /^A-1\d\d$/.test(numberOf(page)))
+    const plans = us.pages.filter((page) => /^A-1\d\d$/.test(numberOf(page)) && titleOf(page) !== 'Setting-out plan')
     expect(plans).toHaveLength(1)
     expect(textOf(plans[0]!).some((t) => t.includes('12\'-6"'))).toBe(true)
     expect(textOf(plans[0]!).some((t) => /\d\.\d\d m/.test(t))).toBe(false)

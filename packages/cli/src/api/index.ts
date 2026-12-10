@@ -18,6 +18,9 @@ import { compileRoomsText, everyProblem, languageOfText, problemLines, stampFor,
 import { FloorPlanSchema, statedItem, statedOpening, statedWall } from '@ongrid/floorplan/types/floorplan'
 import { planJsonSchema as schemaOfPlan } from '@ongrid/floorplan/types/planSchema'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
+import { planFloors } from '@ongrid/floorplan/geometry'
+import { wallTags as tagsOfPlan, type WallTag } from '@ongrid/floorplan/geometry/wallTags'
+import { settingOut as settingOutOf, type SettingOut, type SettingOutOptions } from '@ongrid/floorplan/geometry/settingOut'
 import type { Language } from '@ongrid/floorplan/messages'
 import { inspectPlan, type GridResult } from '@ongrid/rules'
 import { fileLookOf, pictureToSvg, planPicture } from '@ongrid/viewer/src/picture'
@@ -36,7 +39,7 @@ import { splitRoom as splitRoomPatch, type SplitRequest } from '../edit/split'
 import { changeInMemory, type ChangeOptions, type Changed } from './change'
 import { partNamed, readInMemory, refused, type PlanFile, type PlanInput, type Refused } from './read'
 
-export type { Changed, ChangeOptions, FloorPlan, GridResult, PlanAreas, PlanFile, PlanInput, Refused }
+export type { Changed, ChangeOptions, FloorPlan, GridResult, PlanAreas, PlanFile, PlanInput, Refused, SettingOut, SettingOutOptions, WallTag }
 export type { RefusalRecord } from '../refusal/record'
 // VEW-110: the plan as one page to embed, its drawings and its 3D model with the preview's picking.
 export { planViewer, type PlanViewerOptions } from './viewer'
@@ -184,6 +187,40 @@ export function planToSvg(plan: PlanInput, options: PlanToSvgOptions = {}): ({ r
     const { label = true, ...asked } = options
     const picture = planPicture(loaded.plan, { ...asked, look: fileLookOf(asked.look) })
     return { ok: true, svg: pictureToSvg(picture, 1, { label }) }
+  } catch (error) {
+    return refused(error, 'call/arguments')
+  }
+}
+
+/**
+ * SHT-67: a tag on every wall segment, as the floor plans print them: `W01a`. Each wall is cut
+ * where another meets or crosses it; the outside walls are numbered clockwise from the north-west
+ * corner, then the inside walls, each floor in its own block (`W101` on the second).
+ */
+export function wallTags(plan: PlanInput): ({ readonly ok: true; readonly tags: readonly WallTag[] }) | Refused {
+  try {
+    const loaded = readInMemory(plan)
+    return { ok: true, tags: deepFreeze([...tagsOfPlan(loaded.plan)]) }
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
+  }
+}
+
+/**
+ * SHT-67: the setting-out on the plot, as the setting-out sheet gives it: E and N of every outside
+ * corner and every wall segment's ends from a corner of the boundary, and each outside wall's
+ * distance to the boundary line it faces.
+ */
+export function settingOut(plan: PlanInput, options: SettingOutOptions = {}): ({ readonly ok: true; readonly settingOut: SettingOut }) | Refused {
+  let loaded: ReturnType<typeof readInMemory>
+  try {
+    loaded = readInMemory(plan)
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
+  }
+  try {
+    const floor = options.floor === undefined ? undefined : partNamed(planFloors(loaded.plan).map((f) => f.id), options.floor, 'floor')
+    return { ok: true, settingOut: deepFreeze(settingOutOf(loaded.plan, { ...options, ...(floor === undefined ? {} : { floor }) })) }
   } catch (error) {
     return refused(error, 'call/arguments')
   }
