@@ -7,6 +7,8 @@
  * The set depends on the plan, its settings, the words beside it and the date, and nothing else:
  * the same plan gives the same pages, and the same PDF. SHT-74: and on the plan's issues, when it
  * has some (`revisions.ts`): the revision table, each sheet's letter and the clouds.
+ * SHT-70 (C51): each family's sheets are followed by the plan's own drawings that name it
+ * (`viewport.ts`), and what clipping them did is the set's `notes`.
  */
 import { say, type Language } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
@@ -24,6 +26,7 @@ import { numbered, setPaperOf, type SetPage } from './page'
 import { setSettings, type FirmSheets, type SetSettings } from './settings'
 import { setTitleBlock, REVISION_PLACEHOLDER, SET_BLOCK_WIDTH, type SetRevisionRow } from './titleBlock'
 import { latestLetter, revisedPage, revisedPages, type SetRevisions } from './revisions'
+import { viewportFamily, viewportPages } from './viewport'
 
 export interface SetOptions {
   /** The project's name, before the site's name and address. */
@@ -42,6 +45,8 @@ export interface ConstructionSet {
   readonly settings: SetSettings
   /** The plan as the set drew it, in the set's units. */
   readonly plan: FloorPlan
+  /** SHT-70: what the set says of the plan's own drawings: what was clipped to its viewport or left off, each a sentence. */
+  readonly notes: readonly string[]
 }
 
 /**
@@ -53,10 +58,14 @@ export function setPlan(plan: FloorPlan, settings: Pick<SetSettings, 'template'>
   return { ...plan, display: { ...(plan.display ?? {}), length: 'ft-in', area: plan.display?.area ?? 'ft2' } }
 }
 
-/** The slots the set prints, in order: the firm's list when it gives one, else every slot; only those with a family. */
-function slotsOf(settings: SetSettings): (SetSlot & { family: NonNullable<SetSlot['family']> })[] {
+/**
+ * The slots the set prints, in order: the firm's list when it gives one, else every slot; only
+ * those with a family, or (SHT-70) with a drawing of the plan's own to print.
+ */
+function slotsOf(settings: SetSettings, plan: FloorPlan): SetSlot[] {
   const listed = settings.list === null ? SET_FAMILIES : settings.list.flatMap((name) => SET_FAMILIES.filter((slot) => slot.name === name))
-  return listed.filter((slot): slot is SetSlot & { family: NonNullable<SetSlot['family']> } => slot.family !== null)
+  const drawn = new Set((plan.viewports ?? []).map(viewportFamily))
+  return listed.filter((slot) => slot.family !== null || (slot.index !== true && drawn.has(slot.name)))
 }
 
 export async function constructionSet(loaded: LoadedPlan, options: SetOptions): Promise<ConstructionSet> {
@@ -92,11 +101,16 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
       revisions: table,
     }, width ?? SET_BLOCK_WIDTH, language),
   }
-  const slots = slotsOf(settings)
+  const slots = slotsOf(settings, plan)
   const made = new Map<SetSlot, SetPage[]>()
+  const notes: string[] = []
   const titles = { openings: say(language, 'sheet.set.schedule.openings'), rooms: say(language, 'sheet.set.schedule.rooms') }
   for (const slot of slots.filter((one) => one.index !== true)) {
-    const drawnPages = await (await slot.family()).pages(context, [])
+    const own = slot.family === null ? [] : await (await slot.family()).pages(context, [])
+    // SHT-70: the plan's own drawings that name the family, after its sheets.
+    const viewports = viewportPages(context, slot.name, plan.viewports ?? [])
+    notes.push(...viewports.said)
+    const drawnPages = [...own, ...viewports.pages]
     const pages = revisions === null ? drawnPages : revisedPages(drawnPages, revisions, titles)
     made.set(slot, pages)
     const planScale = pages.find((page) => page.family === 'plans')?.ratio
@@ -117,7 +131,7 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
     const indexLetter = revisions === null ? null : latestLetter(others.map((page) => page.revision ?? ''), revisions)
     for (const slot of indexers) {
       const before = made.get(slot)!.length
-      const drawnIndex = await (await slot.family()).pages(context, others)
+      const drawnIndex = slot.family === null ? [] : await (await slot.family()).pages(context, others)
       const index = indexLetter === null ? drawnIndex : drawnIndex.map((page) => revisedPage(page, indexLetter))
       made.set(slot, index)
       if (index.length !== before) moved = true
@@ -127,5 +141,5 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
       break
     }
   }
-  return { pages: pages.map((page) => ({ ...page, nodes: monochrome(page.nodes) })), settings, plan }
+  return { pages: pages.map((page) => ({ ...page, nodes: monochrome(page.nodes) })), settings, plan, notes }
 }

@@ -172,9 +172,11 @@ reads the same list; [the firm's standards](firm-standards.md) says how to write
 
 `grid sheet` prints the families on the list it draws and leaves the others out without a word;
 `grid ci` says so. A family on the list fails, `set/sheet-missing`, when Grid draws no sheet of it
-from a plan (it draws the cover, plans, elevations, sections and schedules), or when the
-plan holds nothing it shows: walls or rooms for the plans, an outside wall for the elevations, a
-wall for the sections, rooms, doors or windows for the schedules. A list Grid refuses (a family
+from a plan (it draws the cover, plans, elevations, sections, types, details and schedules), or
+when the plan holds nothing it shows: walls or rooms for the plans, an outside wall for the
+elevations, a wall for the sections, a wall type a wall takes or a build-up a part names for the
+types, an outside wall with a build-up meeting a slab, a roof or an opening for the details, rooms,
+doors or windows for the schedules. A list Grid refuses (a family
 it does not know, one named twice) warns, `set/sheets-not-read`, with why, and the set is held to
 no list. With no `list`, no `sheets` or no file, the set prints every family Grid draws and is
 held to no list.

@@ -117,4 +117,19 @@ describe('grid_set_buildups', () => {
     const floors = filed('slabbed.json').floors!
     expect(floors.map((f) => [f.id, f.slabBuildUp])).toEqual([['ground', 'slab']])
   })
+
+  // SHT-70: Grid's three examples, added by name in the same call that gives one to a slab, and kept, not added twice.
+  it('adds the three examples, a 115 mm stud wall, a 350 mm cavity wall and a 250 mm slab, and gives the slab to the floor in the same call', async () => {
+    const reply = await ok({ plan: 'flat.json', examples: true, out: 'examples.json' })
+    expect(reply.text).toContain('Added the example build-up "example-timber-stud-wall" ("Example: timber stud wall"): 0.115 m in all')
+    expect(reply.text).toContain('"example-masonry-cavity-wall" ("Example: masonry cavity wall"): 0.350 m in all')
+    const ids = (file: string): string[] => filed(file).buildUps!.map((u) => u.id).filter((id) => id.startsWith('example-'))
+    expect(ids('examples.json')).toEqual(['example-timber-stud-wall', 'example-masonry-cavity-wall', 'example-concrete-slab'])
+    const again = await ok({ plan: 'examples.json', examples: true, build_up: 'example-concrete-slab', slabs: ['ground'] })
+    expect(again.text).not.toContain('Added the example')
+    const plan = filed('examples.json')
+    expect(ids('examples.json')).toHaveLength(3)
+    expect(again.text).toContain('already: kept as they are')
+    expect(plan.floors![0]!.slabBuildUp).toBe('example-concrete-slab')
+  })
 })

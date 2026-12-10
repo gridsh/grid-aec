@@ -8,7 +8,7 @@
  * taken out are refused. So is any change after which the drawing's own check (`buildUpIssues`)
  * would say something new: the tool and the check cannot differ. Pure: a survey in, a patch out.
  */
-import { buildUpIssues, planBuildUps, planFloors, planWallTypes, buildUpTotal, metresText } from '@ongrid/floorplan/geometry'
+import { buildUpIssues, planBuildUps, planFloors, planWallTypes, buildUpTotal, metresText, EXAMPLE_BUILD_UPS } from '@ongrid/floorplan/geometry'
 import { BuildUpSchema, type BuildUp, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
 import { quoted } from '../fs/projectFiles'
@@ -34,6 +34,8 @@ export interface BuildUpChange extends BuildUpParts {
   readonly unassign?: boolean
   /** Build-ups to take out of the plan: none may still be in use. */
   readonly remove?: readonly string[]
+  /** SHT-70: add Grid's three neutral examples (`EXAMPLE_BUILD_UPS`), each the plan does not hold yet. */
+  readonly examples?: boolean
 }
 
 type RawRecord = Record<string, unknown>
@@ -72,14 +74,22 @@ const layerText = (buildUp: BuildUp): string => buildUp.layers.map((l) => `${l.m
 
 export function setBuildUps(survey: Survey, change: BuildUpChange): Patch {
   const plan = survey.plan
-  const byId = planBuildUps(plan)
-  const known = [...byId.keys()]
   const lines: string[] = []
+  // SHT-70: the examples the plan does not hold yet, added first, so the same call can give one to parts.
+  const held = planBuildUps(plan)
+  const examples = change.examples === true ? EXAMPLE_BUILD_UPS.filter((example) => !held.has(example.id)) : []
+  if (change.examples === true) {
+    const kept = EXAMPLE_BUILD_UPS.filter((example) => held.has(example.id))
+    for (const example of examples) lines.push(`Added the example build-up ${quoted(example.id)} (${quoted(example.name)}): ${metres(buildUpTotal(example))} in all: ${layerText(example)}. It is an example to copy from, named as one: change its name and layers to the project's own.`)
+    if (kept.length > 0) lines.push(`The plan holds ${listed(kept.map((example) => quoted(example.id)), 3)} already: kept as ${kept.length === 1 ? 'it is' : 'they are'}.`)
+  }
+  const byId: ReadonlyMap<string, BuildUp> = new Map([...held, ...examples.map((example) => [example.id, example] as const)])
+  const known = [...byId.keys()]
   const parts: BuildUpParts = change
   const named = (parts.walls?.length ?? 0) + (parts.wallTypes?.length ?? 0) + (parts.slabs?.length ?? 0) + (parts.roofs?.length ?? 0)
   const remove = [...new Set(change.remove ?? [])]
 
-  if (change.id === undefined && remove.length === 0) throw new EditRefused('Nothing to change: give a build-up to add or change, or build-ups to remove.')
+  if (change.id === undefined && remove.length === 0 && change.examples !== true) throw new EditRefused('Nothing to change: give a build-up to add or change, build-ups to remove, or examples.')
   if (change.id === undefined && (change.name !== undefined || change.layers !== undefined || named > 0 || change.unassign === true)) throw new EditRefused('Name the build-up the name, layers or parts are for.')
   if (change.unassign === true && (change.name !== undefined || change.layers !== undefined)) throw new EditRefused('Taking a build-up off parts changes nothing in the build-up itself: give the name or layers in another call.')
   if (change.unassign === true && named === 0) throw new EditRefused('Name the walls, wall types, slabs or roofs to take the build-up off.')
@@ -98,7 +108,7 @@ export function setBuildUps(survey: Survey, change: BuildUpChange): Patch {
   for (const id of [...(parts.slabs ?? []), ...(parts.roofs ?? [])]) if (!floors.some((f) => f.id === id)) throw missing('floor', id, floors.map((f) => f.id))
 
   // The list of build-ups after the change.
-  let list: BuildUp[] = [...(plan.buildUps ?? [])]
+  let list: BuildUp[] = [...(plan.buildUps ?? []), ...examples]
   let target: BuildUp | undefined
   if (change.id !== undefined) {
     const was = byId.get(change.id)

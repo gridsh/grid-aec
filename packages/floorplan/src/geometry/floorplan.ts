@@ -11,7 +11,7 @@ import { indexPlan, openingsOf } from './plan'
 import type { Vec2 } from './vec2'
 import { add, centroid, dot, fromTuple, intersectLines, scale, sub } from './vec2'
 import { limit, tolerance } from './tolerances'
-import { typeMaterial, wallTypeOf } from './partTypes'
+import { wallHatchMaterial } from './partTypes'
 import { openingBlockedUp } from './blocked'
 import type { SliceSide, WallAxis } from './wall'
 import { openingAxis, openingsCutting, runGuests, type AxisPoint } from './openingRun'
@@ -110,7 +110,7 @@ export interface PlanWall {
    * lighter than an inside wall (`wallDrawnKind`). Left out for every other wall.
    */
   readonly partition?: true
-  /** SHT-10: the material of the wall's type (CNT-15, C24), as the person names it, for a detailed drawing's hatch. Left out with none. */
+  /** SHT-10: the material of the wall's type (CNT-15, C24), as the person names it, for a detailed drawing's hatch; SHT-70: its build-up's chief material first (`wallHatchMaterial`). Left out with none. */
   readonly material?: string
   /**
    * WRT-104: the wall is glass (its type is glazed, `wallGlazed`): a curtain wall or a glazed
@@ -629,7 +629,8 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
     const curve = wallCurve(wall)
     const path = wallPath(wall)
     const exposure = wallExposure(index, wall.id)
-    const material = typeMaterial(wallTypeOf(plan, wall))
+    // SHT-70 (C24, C35): its own build-up's material, else its type's, so a wall drawn from its layers is hatched.
+    const material = wallHatchMaterial(plan, wall)
     const glass = glassLines(plan, wall, usable)
     const sides = wallSides(index, wall.id)
     const listedBy = index.roomsByWall.get(wall.id) ?? []

@@ -44,6 +44,8 @@ const NAMED: Readonly<Record<string, ToolGroup>> = {
   grid_words: 'view',
   grid_save_view: 'view',
   grid_mark_start: 'edit',
+  // CMD-153: a tag and the set written: neither reads nor draws only, so not the view group.
+  grid_issue: 'edit',
   grid_phase_from: 'edit',
   grid_write_rooms: 'write',
   grid_write_building: 'write',

@@ -16,7 +16,7 @@ import type { PlanOpening, PlanWall } from './floorplan'
 import type { Vec2 } from './vec2'
 import { add, dot, scale } from './vec2'
 import { limit } from './tolerances'
-import { planWallTypes } from './partTypes'
+import { buildUpMaterial, planWallTypes } from './partTypes'
 
 /** SHT-10: the three ways a wall is drawn: facing outside (or another home), inside, and a partition. */
 export const WALL_DRAWN_KINDS = ['outside', 'inside', 'partition'] as const
@@ -38,11 +38,24 @@ export function wallDrawnKind(wall: Pick<PlanWall, 'exposure' | 'partition' | 'l
 /**
  * SHT-10: the materials of the plan's wall types (CNT-15, C24), each once, in the order the types
  * list them: the order a drawing gives each its hatch in, so a material keeps its hatch on every
- * floor of the plan.
+ * floor of the plan. SHT-70 (C35): then the chief material (`buildUpMaterial`) of each build-up a
+ * wall or a wall type is made of, in the build-ups' order, so a wall drawn from its layers is
+ * hatched too, and the materials before keep their hatches.
  */
-export function planWallMaterials(plan: Pick<FloorPlan, 'types'>): string[] {
+export function planWallMaterials(plan: Pick<FloorPlan, 'types'> & Partial<Pick<FloorPlan, 'buildUps' | 'walls'>>): string[] {
   const out: string[] = []
   for (const type of planWallTypes(plan).values()) if (type.material !== undefined && !out.includes(type.material)) out.push(type.material)
+  const named = new Set<string>([
+    ...(plan.walls ?? []).flatMap((wall) => (wall.virtual === true || wall.buildUp === undefined ? [] : [wall.buildUp])),
+    ...[...planWallTypes(plan).values()].flatMap((type) => (type.buildUp === undefined ? [] : [type.buildUp])),
+  ])
+  const seen = new Set<string>()
+  for (const buildUp of plan.buildUps ?? []) {
+    if (seen.has(buildUp.id) || !named.has(buildUp.id)) continue
+    seen.add(buildUp.id)
+    const material = buildUpMaterial(buildUp)
+    if (material !== null && !out.includes(material)) out.push(material)
+  }
   return out
 }
 

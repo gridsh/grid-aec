@@ -423,9 +423,11 @@ async function makeSet(project: Project, planFile: string, given: SheetWords | n
   const pages = set.pages.map((page) => ({ kind: page.family, title: page.title, number: page.number, ...(page.floor === undefined ? {} : { floor: page.floor }) }))
   const fileName = `${base}-construction.pdf`
   const shown = previews ? { previews: small } : {}
-  return note === undefined
+  // SHT-70: what the set says of the plan's own drawings (clipped to a viewport, left off) goes with the answer.
+  const said = [...(note === undefined ? [] : [`Named the sheet ${base}: ${note}.`]), ...set.notes]
+  return said.length === 0
     ? { loaded, pdf, pages, fileName, ...shown }
-    : { loaded, pdf, pages, fileName, note: `Named the sheet ${base}: ${note}.`, ...shown }
+    : { loaded, pdf, pages, fileName, note: said.join(' '), ...shown }
 }
 
 /** SHT-6: a drawing at a scale made and not yet written: its files and how they are named. */

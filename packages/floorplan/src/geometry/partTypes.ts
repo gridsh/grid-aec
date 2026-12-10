@@ -9,7 +9,7 @@
  *
  * Grid checks no material and no finish. Pure: a plan in, plain data out.
  */
-import type { DoorType, FloorPlan, Opening, Room, Wall, WallType, WindowType } from '../types/floorplan'
+import type { BuildUp, BuildUpLayer, DoorType, FloorPlan, Opening, Room, Wall, WallType, WindowType } from '../types/floorplan'
 import { FINISH_SURFACES, type FinishSurface } from '../types/floorplan'
 import { likelyId } from '../types/nearest'
 import { english, joined, name, said, type MessageKey, type Said } from '../messages/say'
@@ -84,6 +84,45 @@ export function wallGlazed(plan: Pick<FloorPlan, 'types'>, wall: Pick<Wall, 'wal
 /** A type's material as the person names it, or null when it states none. */
 export function typeMaterial(type: { readonly material?: string | undefined } | null): string | null {
   return type?.material ?? null
+}
+
+/**
+ * SHT-70 (C35): what a build-up is chiefly made of: the material of its thickest solid layer (a
+ * layer that states no kind is solid), else of its thickest layer. Null when no layer has a
+ * thickness. The first of two as thick wins.
+ */
+export function buildUpMaterial(buildUp: Pick<BuildUp, 'layers'>): string | null {
+  const thickest = (layers: readonly BuildUpLayer[]): BuildUpLayer | null => layers.reduce<BuildUpLayer | null>((best, layer) => (layer.thickness > 0 && (best === null || layer.thickness > best.thickness) ? layer : best), null)
+  const solid = thickest(buildUp.layers.filter((layer) => layer.kind === undefined || layer.kind === 'solid'))
+  return (solid ?? thickest(buildUp.layers))?.material ?? null
+}
+
+/** SHT-70: the plan's build-up of an id, the first of it; null when it holds none. */
+function buildUpOf(plan: Pick<FloorPlan, 'buildUps'>, id: string | undefined): BuildUp | null {
+  return id === undefined ? null : plan.buildUps?.find((buildUp) => buildUp.id === id) ?? null
+}
+
+/** SHT-70 (C24): the material a wall type is hatched by on the plans: its own `material`, else its build-up's (`buildUpMaterial`). */
+export function wallTypeHatchMaterial(plan: Pick<FloorPlan, 'buildUps'>, type: Pick<WallType, 'material' | 'buildUp'>): string | null {
+  if (type.material !== undefined) return type.material
+  const buildUp = buildUpOf(plan, type.buildUp)
+  return buildUp === null ? null : buildUpMaterial(buildUp)
+}
+
+/**
+ * SHT-70 (C24, C35): the material a wall is hatched by on the plans: its own build-up's, when it
+ * names one, else its type's (`wallTypeHatchMaterial`). Null for a dividing line, and for a wall
+ * whose type and build-up name no material.
+ */
+export function wallHatchMaterial(plan: Pick<FloorPlan, 'types' | 'buildUps'>, wall: Pick<Wall, 'wallType' | 'virtual' | 'buildUp'>): string | null {
+  if (wall.virtual === true) return null
+  const own = buildUpOf(plan, wall.buildUp)
+  if (own !== null) {
+    const material = buildUpMaterial(own)
+    if (material !== null) return material
+  }
+  const type = wallTypeOf(plan, wall)
+  return type === null ? null : wallTypeHatchMaterial(plan, type)
 }
 
 /** The four finishes a room names, each null when it names none. */

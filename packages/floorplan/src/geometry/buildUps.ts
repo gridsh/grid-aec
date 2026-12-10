@@ -17,6 +17,48 @@ import { metresText } from './rounding'
 import { tolerance } from './tolerances'
 import type { Issue } from './validate'
 
+/**
+ * SHT-70 (C35): the build-ups Grid ships, three neutral examples of the format and no more: a
+ * timber stud wall, a masonry cavity wall and a concrete slab, each named as an example. They
+ * carry no country, code or standard: a project's own types are the person's to write, and these
+ * are there to copy from (`grid_set_buildups` with `examples`). The slab is as thick as the slab
+ * Grid lays when a floor states none, so a floor may take it as it stands.
+ */
+/** Millimetres, in metres: how a build-up's layers are written. */
+const mm = (millimetres: number): number => millimetres / 1000
+
+export const EXAMPLE_BUILD_UPS: readonly BuildUp[] = [
+  {
+    id: 'example-timber-stud-wall',
+    name: 'Example: timber stud wall',
+    layers: [
+      { material: 'Board', thickness: mm(12.5) },
+      { material: 'Timber stud', thickness: mm(90) },
+      { material: 'Board', thickness: mm(12.5) },
+    ],
+  },
+  {
+    id: 'example-masonry-cavity-wall',
+    name: 'Example: masonry cavity wall',
+    layers: [
+      { material: 'Facing masonry', thickness: mm(100) },
+      { material: 'Air', thickness: mm(50), kind: 'cavity' },
+      { material: 'Insulation board', thickness: mm(100), kind: 'insulation' },
+      { material: 'Masonry block', thickness: mm(100) },
+    ],
+  },
+  {
+    id: 'example-concrete-slab',
+    name: 'Example: concrete slab',
+    layers: [
+      { material: 'Screed', thickness: mm(50), kind: 'screed' },
+      { material: 'Insulation board', thickness: mm(50), kind: 'insulation' },
+      { material: 'Damp-proof membrane', thickness: 0, kind: 'membrane' },
+      { material: 'Concrete', thickness: mm(150) },
+    ],
+  },
+]
+
 /** The plan's build-ups by id; the first of an id is the one read. */
 export function planBuildUps(plan: Pick<FloorPlan, 'buildUps'>): ReadonlyMap<string, BuildUp> {
   const out = new Map<string, BuildUp>()
