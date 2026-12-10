@@ -6310,6 +6310,9 @@ export const en = {
   'drawing.section.taken.guard.one': 'A guard {height} m high is drawn along an open edge over a drop here: the plan states no railing there ({ids}).',
   'drawing.section.taken.guard.many': '{count} guards {height} m high are drawn along open edges over a drop here: the plan states no railing there ({ids}).',
   'drawing.section.taken.ramp': 'The ramps {ids} are drawn as slabs {thickness} m thick under their sloping tops: the plan states no thickness for a ramp.',
+  // ── SHT-71: an opening drawn up to the roof in a section ──
+  'drawing.section.taken.openingTop.one': 'A door or window rises past its wall\'s top under the roof, so it is drawn up to that top, not through the roof ({ids}): lower its head or raise the eaves.',
+  'drawing.section.taken.openingTop.many': '{count} doors or windows rise past their wall\'s top under the roof, so each is drawn up to that top, not through the roof ({ids}): lower their heads or raise the eaves.',
   'drawing.section.note': 'The section {what} that the plan does not state: each is listed under the drawing.',
   'drawing.section.note.hatched.one': 'marked one part with a dashed outline',
   'drawing.section.note.hatched.many': 'marked {count} parts with a dashed outline',

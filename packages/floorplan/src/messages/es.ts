@@ -5826,6 +5826,9 @@ export const es: Messages = {
   'drawing.section.taken.guard.one': 'Se dibuja una barandilla de {height} m de alto en un borde abierto sobre un desnivel: el plano no indica ninguna ahí ({ids}).',
   'drawing.section.taken.guard.many': 'Se dibujan {count} barandillas de {height} m de alto en bordes abiertos sobre un desnivel: el plano no indica ninguna ahí ({ids}).',
   'drawing.section.taken.ramp': 'Las rampas {ids} se dibujan como losas de {thickness} m de espesor bajo su cara inclinada: el plano no indica el espesor de una rampa.',
+  // ── SHT-71: an opening drawn up to the roof in a section ──
+  'drawing.section.taken.openingTop.one': 'Una puerta o ventana sube por encima de la coronación de su muro bajo la cubierta, así que se dibuja hasta esa coronación, no a través de la cubierta ({ids}): baje su dintel o suba el alero.',
+  'drawing.section.taken.openingTop.many': '{count} puertas o ventanas suben por encima de la coronación de su muro bajo la cubierta, así que cada una se dibuja hasta esa coronación, no a través de la cubierta ({ids}): baje sus dinteles o suba el alero.',
   'drawing.section.note': 'La sección {what} que el plano no indica: cada una figura bajo el dibujo.',
   'drawing.section.note.hatched.one': 'marca una parte con contorno discontinuo',
   'drawing.section.note.hatched.many': 'marca {count} partes con contorno discontinuo',

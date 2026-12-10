@@ -85,7 +85,7 @@ import { floorRoofShape, planeAt, topAt, wallTopProfile, type RoofPlane } from '
 import { overhangSides } from './roofParts'
 import { floorFacadeParts, partSeen, type FacadePartKind } from './facadeParts'
 import type { Vec2 } from './vec2'
-import { straightPieces, wallFrameAt, wallPointAt } from './wall'
+import { straightPieces, wallFrameAt, wallPointAt, wallPolygon } from './wall'
 import { openingParts } from './openingParts'
 import type { OpeningSetAt } from './openingSet'
 import { planOpeningSetAt } from './openingSet'
@@ -105,7 +105,7 @@ import { facadeBelow, type FacadeBelow } from './facadeBelow'
 import { facadeDatums, type DatumReference, type PlanDatum } from './datums'
 import { facadePartyWalls, withUpstands, type FacadePartyWall, type FloorFront } from './facadePartyWalls'
 export type { FacadePartyWall } from './facadePartyWalls'
-import { balconyEdges, balustradeOf } from './facadeBalconies'
+import { balconyEdges, balustradeOf, deckEdges } from './facadeBalconies'
 export type { FacadeBalustrade } from './facadeBalconies'
 
 /** The sides a facade is drawn for: the drawing's four (C4). */
@@ -341,6 +341,13 @@ export interface Facade {
   readonly marks: readonly FacadeMark[]
   /** What the facade spans, or null when nothing faces this side. */
   readonly extent: { readonly u0: number; readonly u1: number; readonly bottom: number; readonly top: number } | null
+  /**
+   * SHT-71: the building's overall width across the facade, as its plans' outside chains measure
+   * it (`outsideDimensions`): from the outermost face of any of its walls, or the end of a dividing
+   * line that reaches past them, to the other, over every floor. A roof's overhang is not in it.
+   * Left out when nothing faces this side.
+   */
+  readonly width?: { readonly u0: number; readonly u1: number }
   /** The walls and the openings it shows, by id, in plan order. */
   readonly walls: readonly string[]
   readonly openings: readonly string[]
@@ -730,15 +737,17 @@ function onEdgeOf(p: Vec2, pieces: MultiPolygon): boolean {
 }
 
 /**
- * VEW-12: which edge of a sloped roof the plan's edge `a`–`b` of a plane is: on the roof's edge but
- * not on the floor's outline, an abutment; level, its eaves at the plane's lowest (`low`) and else
+ * VEW-12: which edge of a sloped roof the plan's edge `a`–`b` of a plane is: on the roof's edge,
+ * inside the floor's outline but not on it, an abutment; level, its eaves at the plane's lowest (`low`) and else
  * a ridge; sloped, a verge on the outline and a hip inside the roof. Null on a level plane.
  */
 function roofEdgeOf(a: Vec2, b: Vec2, plane: RoofPlane, low: number, perimeter: MultiPolygon, roof: MultiPolygon, outline: MultiPolygon): FacadeRoofEdge | null {
   if (!(Math.hypot(plane.gx, plane.gy) > tolerance('noLength'))) return null
   const mid = midpoint(a, b)
   const outside = onEdgeOf(mid, perimeter)
-  if (outside && onEdgeOf(mid, roof) && !onEdgeOf(mid, outline)) return 'abutment'
+  // SHT-71: an abutment stands over the floor, where a wall rises past the roof; an edge the roof's
+  // stated overhang carries past the walls is its eaves or its verge.
+  if (outside && onEdgeOf(mid, roof) && !onEdgeOf(mid, outline) && inPieces(outline, mid)) return 'abutment'
   const za = planeAt(plane, a)
   const zb = planeAt(plane, b)
   if (Math.abs(za - zb) <= tolerance('facadeOnFace')) return Math.min(za, zb) - low <= tolerance('facadeOnFace') ? 'eaves' : 'ridge'
@@ -989,6 +998,139 @@ function joinRun(run: readonly DrawnFace[]): DrawnFace[] {
 
 const KIND_ORDER: Readonly<Record<FacadeFaceKind, number>> = { plinth: 0, slab: 1, column: 2, wall: 3, roof: 4, 'roof-plane': 5, parapet: 6, item: 7, part: 8 }
 
+/** SHT-71: a wall's outline on the plan, square at its ends, or none where it cannot be worked out. */
+function wallOutline(wall: Wall): Vec2[] {
+  try {
+    return wallPolygon(wall).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+  } catch {
+    return []
+  }
+}
+
+/** SHT-71: a face's depth behind the front as a plane over the facade, `depth = du·u + dz·z + d0`. */
+interface DepthPlane {
+  readonly du: number
+  readonly dz: number
+  readonly d0: number
+  readonly low: number
+  readonly high: number
+}
+
+/** The plane through a face's corners, by least squares; its depth at its middle where the corners lie on a line. */
+function depthPlane(points: readonly { readonly p: Vec2; readonly z: number }[], direction: Vec2, across: Vec2, front: number): DepthPlane {
+  const rows = points.map(({ p, z }) => ({ u: dot(p, across), z, d: front - dot(p, direction) }))
+  const ds = rows.map((r) => r.d)
+  const low = Math.min(...ds)
+  const high = Math.max(...ds)
+  const n = rows.length
+  const mean = (f: (r: (typeof rows)[number]) => number): number => rows.reduce((sum, r) => sum + f(r), 0) / n
+  const [mu, mz, md] = [mean((r) => r.u), mean((r) => r.z), mean((r) => r.d)]
+  const suu = mean((r) => (r.u - mu) ** 2)
+  const szz = mean((r) => (r.z - mz) ** 2)
+  const suz = mean((r) => (r.u - mu) * (r.z - mz))
+  const sud = mean((r) => (r.u - mu) * (r.d - md))
+  const szd = mean((r) => (r.z - mz) * (r.d - md))
+  const det = suu * szz - suz * suz
+  if (Math.abs(det) <= tolerance('noLength') ** 2) {
+    const du = suu > tolerance('noLength') ** 2 ? sud / suu : 0
+    const dz = du === 0 && szz > tolerance('noLength') ** 2 ? szd / szz : 0
+    return { du, dz, d0: md - du * mu - dz * mz, low, high }
+  }
+  const du = (sud * szz - szd * suz) / det
+  const dz = (szd * suu - sud * suz) / det
+  return { du, dz, d0: md - du * mu - dz * mz, low, high }
+}
+
+/** The middle of the largest piece of a shape, by its area. */
+function middleOf(pieces: MultiPolygon): [number, number] | null {
+  let best: { area: number; at: [number, number] } | null = null
+  for (const polygon of pieces) {
+    const ring = polygon[0]
+    if (ring === undefined || ring.length < 4) continue
+    let a = 0
+    let cu = 0
+    let cz = 0
+    for (let i = 0; i + 1 < ring.length; i++) {
+      const [u0, z0] = ring[i]!
+      const [u1, z1] = ring[i + 1]!
+      const cross = u0 * z1 - u1 * z0
+      a += cross
+      cu += (u0 + u1) * cross
+      cz += (z0 + z1) * cross
+    }
+    if (Math.abs(a) <= 0) continue
+    const at: [number, number] = [cu / (3 * a), cz / (3 * a)]
+    if (best === null || Math.abs(a) > best.area) best = { area: Math.abs(a), at }
+  }
+  return best?.at ?? null
+}
+
+/**
+ * SHT-71: the faces in the order they are drawn, by what stands in front of what. They come
+ * farthest first by their middles' depth, and that holds wherever two faces stand at depths apart.
+ * Where two overlap on the facade and one of them runs front to back (a roof's plane coming down
+ * toward the side, a wall at a slant), the one nearer where they overlap is drawn after the other:
+ * a roof whose eaves stand in front of the wall covers the wall's top, though its middle stands
+ * behind it. A garden's thing and a part of the facade keep their places: they are drawn over
+ * what stands behind them already.
+ */
+function occlusionOrder<T extends { readonly s: Seen; readonly face: FacadeFace }>(drawn: readonly T[], direction: Vec2, across: Vec2, front: number): T[] {
+  const same = tolerance('facadeSameDepth')
+  const planes = drawn.map(({ s }) => depthPlane(s.points, direction, across, front))
+  const deep = planes.map((plane) => plane.high - plane.low > same)
+  if (!deep.some(Boolean)) return [...drawn]
+  const after = drawn.map(() => [] as number[])
+  const before = drawn.map(() => 0)
+  const ring = (face: FacadeFace): Polygon => [[...face.outline.map(([u, z]): [number, number] => [u, z]), [face.outline[0]![0], face.outline[0]![1]]]]
+  for (let i = 0; i < drawn.length; i++) {
+    for (let j = i + 1; j < drawn.length; j++) {
+      if (!deep[i] && !deep[j]) continue
+      const [a, b] = [drawn[i]!.face, drawn[j]!.face]
+      if (drawnOver(a) || drawnOver(b) || a.outline.length < 3 || b.outline.length < 3) continue
+      const [pa, pb] = [planes[i]!, planes[j]!]
+      if (pa.high < pb.low - same || pb.high < pa.low - same) continue
+      if (a.u1 <= b.u0 || b.u1 <= a.u0 || a.top <= b.bottom || b.top <= a.bottom) continue
+      let overlap: MultiPolygon
+      try {
+        overlap = polygonClipping.intersection(ring(a), ring(b))
+      } catch {
+        continue
+      }
+      if (!(ringsArea(overlap) > tolerance('areaReported'))) continue
+      const at = middleOf(overlap)
+      if (at === null) continue
+      const depth = (plane: DepthPlane): number => Math.min(plane.high, Math.max(plane.low, plane.du * at[0] + plane.dz * at[1] + plane.d0))
+      // i is drawn first: when it stands nearer there, j goes before it.
+      if (depth(pa) < depth(pb) - same) {
+        after[j]!.push(i)
+        before[i]!++
+      }
+    }
+  }
+  if (before.every((count) => count === 0)) return [...drawn]
+  // Kahn's order, the first in the old order first wherever it is free to go.
+  const out: T[] = []
+  const done = new Set<number>()
+  while (out.length < drawn.length) {
+    let next = -1
+    for (let k = 0; k < drawn.length; k++) {
+      if (!done.has(k) && before[k] === 0) {
+        next = k
+        break
+      }
+    }
+    // A cycle (three faces each in front of the next) keeps the old order for what is left.
+    if (next === -1) {
+      for (let k = 0; k < drawn.length; k++) if (!done.has(k)) out.push(drawn[k]!)
+      break
+    }
+    done.add(next)
+    out.push(drawn[next]!)
+    for (const k of after[next]!) before[k]!--
+  }
+  return out
+}
+
 /**
  * The facade of one side of the building. See the module's header. SHT-40: in the state asked,
  * the building after the work unless before is asked.
@@ -1040,9 +1182,19 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
     return empty
   }
   const envelope = planEnvelope(plan, { elevations })
+  // SHT-71: the floors standing on the ground, whose outdoor terraces are decks.
+  const onGround = new Set(((): string[] => {
+    try {
+      return groundLevel(plan, elevations).groundFloors.map((f) => f.id)
+    } catch {
+      return []
+    }
+  })())
   // VEW-33: under another floor a storey's top is that floor's slab: full-height walls rise to it.
   const topUnder = wallTopsUnder(plan, envelope, elevations)
   const seen: Seen[] = []
+  // SHT-71: where every floor's walls reach across the facade, for its overall width.
+  const widthAt: number[] = []
   // SHT-59: each floor's edges facing the side and its walls, for the party walls.
   const fronts: FloorFront[] = []
   const add = (face: Omit<Seen, 'order'>): void => {
@@ -1055,6 +1207,11 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
     if (env === undefined || env.outline === null || env.outline.length === 0 || storey === undefined) continue
     const slice = planForFloor(plan, floor.id)
     const broken = brokenOnFloor(slice)
+    // SHT-71: the floor's extent across, as its plan's outside chains measure it.
+    for (const w of slice.walls) {
+      if (broken.has(w.id) || !isFiniteWall(w)) continue
+      for (const p of w.virtual === true ? [{ x: w.start[0], y: w.start[1] }, { x: w.end[0], y: w.end[1] }] : wallOutline(w)) widthAt.push(dot(p, across))
+    }
     const walls = slice.walls.filter(
       // SHT-60: a railing is seen as a guard (`guards`), never as a wall.
       (w) => w.virtual !== true && !isGuardWall(w) && !broken.has(w.id) && isFiniteWall(w) && w.thickness > 0 && (w.arc !== undefined ? curveFault(w) === null : w.start[0] !== w.end[0] || w.start[1] !== w.end[1])
@@ -1123,6 +1280,8 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
     }
     // SHT-37: each balcony's slab edge (`facadeBalconies.ts`).
     for (const part of balconyEdges(slice, floor.id, storey.floorLevel, env, direction)) add(part)
+    // SHT-71: each deck's platform edge (`facadeBalconies.ts`).
+    for (const part of deckEdges(slice, floor.id, storey.floorLevel, ground.level, onGround.has(floor.id), direction)) add(part)
     if (env.roof !== null && env.roof.shape === null) {
       const { bottom, thickness } = env.roof
       for (const edge of edgesFacing(env.roof.pieces, direction)) add({ kind: 'roof', floor: floor.id, wall: null, points: band(edge.a, edge.b, bottom, bottom, thickness), openings: [] })
@@ -1308,6 +1467,10 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
     drawn.length = 0
     drawn.push(...joinedCurves.sort((x, y) => y.face.depth - x.face.depth || KIND_ORDER[x.face.kind] - KIND_ORDER[y.face.kind] || x.s.order - y.s.order))
   }
+  // SHT-71: what stands in front where faces overlap is drawn after what stands behind.
+  const occluded = occlusionOrder(drawn, direction, across, front)
+  drawn.length = 0
+  drawn.push(...occluded)
   // SHT-63: a chimney or a dormer is drawn after the planes of its own floor's roof, which no longer cover it.
   for (let i = drawn.length - 1; i >= 0; i--) {
     const { s } = drawn[i]!
@@ -1403,6 +1566,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
       bottom: Math.min(ground.level, ...facadeGroundLine({ ground }, u0, u1).map(([, z]) => z), ...faces.map((f) => f.bottom), ...unseen.map((m) => m.level)),
       top: Math.max(...faces.map((f) => f.top))
     },
+    ...(widthAt.length === 0 ? {} : { width: { u0: fine(Math.min(...widthAt)), u1: fine(Math.max(...widthAt)) } }),
     walls: plan.walls.filter((w) => wallIds.has(w.id)).map((w) => w.id).filter((id, i, all) => all.indexOf(id) === i),
     openings: plan.openings.filter((o) => openingIds.has(o.id)).map((o) => o.id),
     columns: (plan.columns ?? []).filter((c) => columnIds.has(c.id)).map((c) => c.id),

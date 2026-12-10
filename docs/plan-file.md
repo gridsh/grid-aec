@@ -1521,6 +1521,12 @@ mezzanine's edge), and round a stated stair's opening in the floor it arrives at
 edge the stair arrives at and where a wall already stands. An open edge between two rooms is no
 drop and gets none. The plan file is never changed: state a railing to set its height and kind.
 
+A raised terrace on the ground floor (a deck: `floor 0.45 outdoor terrace` in rooms text) is a
+platform, not a drop (SHT-71): Grid takes no rail round it. Its open edges are drawn as the
+platform's edge, solid on the plan and, on a facade, as a band from the deck's top down by its
+frame (0.2 m, or half the height when that is less) as long as the deck; a guard is drawn only
+where the plan states a railing.
+
 ## Rooms with holes
 
 A ring gallery round a courtyard, or a car park round a core, is one room with a hole in it. Its
@@ -2311,6 +2317,29 @@ An entry changes nothing else: no geometry, no drawing and no figure, and one th
 finding accepts nothing. A change's warning that names a choice to keep ("To keep this, list it
 in accepted: edit/room-narrow on bed2") is written the same way, with that code and id. An entry
 Grid cannot read is left out on its own, with its line, and the rest are kept.
+
+## Section cuts
+
+`sections` (C49, SHT-71) keeps where the plan's sections are cut. Each is a `name`, one to three
+letters or digits (`A`, `B`, `C1`; two never share one, whatever their case), the line it is cut
+along, `from` one point of the plan `to` another in metres, and the side it is `looking` at,
+`left` or `right` of the line walking from `from` to `to` (`left` when left out):
+
+```json
+"sections": [
+  { "name": "A", "from": [-1, 2.5], "to": [13, 2.5], "looking": "left" },
+  { "name": "B", "from": [10.1, 12], "to": [10.1, -1.2] }
+]
+```
+
+Start and end each line outside the building, so the cut runs right through it. The client and
+check sheets and the construction set cut their sections there, in this order, and every floor's
+plan marks them. With none stated, Grid chooses them ([the construction
+set](construction-set.md#the-sections-grid-chooses)) and gives them in this form, to copy here and
+move; `grid_view kind=section` with `cuts` gives each of its cuts in this form too, under
+`planSections` in its data. A cut changes no geometry
+and no figure. A line that misses the building is drawn as one that cuts nothing, and said. An
+entry Grid cannot read is left out on its own, with its line, and the rest are kept.
 
 ## Written from rooms text
 

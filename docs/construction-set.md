@@ -39,7 +39,7 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Roof plan | every roof from above with its overhangs, ridges, hips and valleys, an arrow down each slope with its pitch, the gutters and downpipes, the eaves dimensions and the walls below dashed ([below](#the-roof-plan)) | on from the plans | A-1xx, after the plans |
 | Lighting and sockets | each floor with a light, a switch, a socket or a data point on it, at the plans' scale, with a legend beside the title block: each of those kinds placed on the floor, its symbol, its name and how many | on from the plans | A-1xx, after the plans |
 | Elevations | the four sides of the building on one sheet, more when they do not fit | on from the plans | A-201 … |
-| Sections | the cuts the plans mark (A along the building, B across it) | on | A-301 … |
+| Sections | the cuts the plans mark: the plan's own `sections`, else those Grid chooses, one along each wing and one along the stair ([below](#the-sections-grid-chooses)) | on | A-301 … |
 | Interior elevations | every wall of each kitchen, bathroom, toilet and utility room seen from inside, one view a wall ([below](#interior-elevations)) | on | A-401 … |
 | Wall, floor and roof types | each wall type the walls take, each build-up a wall names as its own, each slab's and each roof's, drawn to scale (1:10, else 1:20; 1" = 1'-0" on the US template): its layers hatched and named with their thicknesses, the total, and for a wall type the hatch the plans draw its walls with and its quantity from the take-off ([below](#types-and-details)) | on | A-501 … |
 | Details | the wall base, the eaves, the window head and sill and the threshold, each drawn at 1:10 (else 1:20) from the build-ups' layers where the plan's parts meet ([below](#types-and-details)) | on | A-5xx, after the types |
@@ -119,6 +119,26 @@ stays in its frame: what it draws is the plan's own.
     "notes": [{ "at": [0.16, 0.16], "text": "Half-round gutter" }] }
 ]
 ```
+
+## The sections Grid chooses
+
+The sections are cut where the plan's `sections` say (C49, [the plan file](plan-file.md#section-cuts)),
+in that order. A plan that states none gets Grid's own, lettered A, B, C in this order:
+
+- one along each wing of the lowest floor, through the wing's largest room. A wing is a rectangle
+  of the floor's outline, at least 2 m wide: the largest first, then each next largest that adds
+  a fifth of the outline no wing covers yet, up to four. An L-shaped house has two wings, a
+  plain rectangle one, and an outline whose sides do not run on the plan's axes is taken as one;
+- one across the building through its largest room, when every cut so far runs one way, so a
+  plain rectangle gets A along its longer side and B across it;
+- one along the stair's longest flight, or along the longer side of a room used as stair, when
+  the plan has one.
+
+Each runs from a metre outside the building to a metre outside it on the other side, looking to
+its left, and is moved off any wall that runs along it, so it never cuts along a wall. Two on one
+line within half a metre are one, and one that misses the building is left out. Grid gives the
+cuts it chose as the plan's `sections` hold them, to copy into the plan and move; once there,
+they are the plan's own.
 
 ## The site plan
 

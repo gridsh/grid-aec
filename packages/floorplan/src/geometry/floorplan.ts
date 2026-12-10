@@ -15,7 +15,7 @@ import { wallHatchMaterial } from './partTypes'
 import { openingBlockedUp } from './blocked'
 import type { SliceSide, WallAxis } from './wall'
 import { openingAxis, openingsCutting, runGuests, type AxisPoint } from './openingRun'
-import { openingChord, openingSpan, wallAxis, wallCenterline, wallParts, wallPath, wallPlanSlices, wallSegments, wallSliceShape } from './wall'
+import { openingChord, openingSpan, wallAxis, wallCenterline, wallParts, wallPath, wallPlanSlices, wallPointAt, wallSegments, wallSliceShape } from './wall'
 import { wallCurve } from './arc'
 import { wallJoints } from './joints'
 import type { WallExposure } from './exposure'
@@ -23,6 +23,7 @@ import { roomFloorArea, roomNesting, tryRoomShape } from './room'
 import { poleOfInaccessibility } from './innerPoint'
 import { wallExposure, wallSides } from './exposure'
 import { isOutdoor } from './outdoor'
+import { deckEdgeSpans } from './facadeBalconies'
 import type { Issue } from './validate'
 import { brokenOnFloor, validatePlan } from './validate'
 import type { PlanStep } from './steps'
@@ -67,6 +68,8 @@ export interface PlanWall {
   readonly virtual: boolean
   /** WRT-76: a virtual outside edge of outdoor space. */
   readonly openEdge?: true
+  /** SHT-71: the stretches of a virtual wall that are a raised deck's edge (`deckEdgeSpans`), each from one point to the other, drawn solid as the platform's edge. */
+  readonly deckEdges?: readonly (readonly [Vec2, Vec2])[]
   /** WRT-76: a railing is drawn as a line in plan. */
   readonly railing?: true
   /** WRT-76: a solid wall below the plan cut is drawn in outline. */
@@ -610,6 +613,7 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
   const assumed = (part: MarkedPart, id: string): { assumed?: true } => (marks.assumed(part, id) ? { assumed: true } : {})
 
   const walls: PlanWall[] = []
+  const roomById = new Map(plan.rooms.map((room) => [room.id, room]))
   const openings: PlanOpening[] = []
   const extent: Vec2[] = []
   // The corners, joined once for the walls this drawing holds (SHT-2).
@@ -636,11 +640,14 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
     const listedBy = index.roomsByWall.get(wall.id) ?? []
     const openEdge = wall.virtual === true && listedBy.length > 0 && listedBy.every(isOutdoor) &&
       sides?.stretches.every((stretch) => stretch.left.length === 0 || stretch.right.length === 0) === true
+    // SHT-71: where it is a raised deck's edge, drawn solid as the platform's.
+    const deckSpans = wall.virtual === true && sides !== null && listedBy.length > 0 ? deckEdgeSpans(sides.stretches, (id) => roomById.get(id)) : []
 
     walls.push({
       id: wall.id,
       virtual: wall.virtual === true,
       ...(openEdge && { openEdge: true as const }),
+      ...(deckSpans.length > 0 && { deckEdges: deckSpans.map(([from, to]): readonly [Vec2, Vec2] => [wallPointAt(wall, from), wallPointAt(wall, to)]) }),
       ...(wall.virtual !== true && (wall.railing === true ? { railing: true as const } : wall.height < limit('planCutHeight') ? { low: true as const } : {})),
       exposure,
       slices,

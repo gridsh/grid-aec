@@ -18,13 +18,20 @@
  *   behind a balcony is drawn whole. The sizes are Grid's own drawing sizes
  *   (`facadeHandrailDepth`, `facadeBalustradeBase`, `facadeBalustradePanel`): the plan holds none.
  *
+ * - **a deck's platform edge** (`deckEdges`, SHT-71): a raised terrace on a floor at the ground
+ *   (`isDeck`) is a platform, so each of its open edges that turns toward the side is a band from
+ *   the deck's top down by its frame (`deckFrame`, or half its height when that is less), as long
+ *   as the deck; an edge against a building wall is none. A deck has no guard unless the plan
+ *   states a railing (`guards.ts` takes none round it), and the plan draws its open edges solid
+ *   (`deckEdgeSpans`).
+ *
  * A solid wall round a balcony (a parapet) stays a wall, drawn solid at its own height (VEW-35).
  * Pure, and never throws.
  */
 
 import type { MultiPolygon, Polygon } from 'polygon-clipping'
 import type { FacadeRect } from './facade'
-import type { FloorPlan, Wall } from './plan'
+import type { FloorPlan, Room, Wall } from './plan'
 import type { FacadeGuard } from './guards'
 import { indexPlan } from './plan'
 import { floorOf } from './floors'
@@ -116,37 +123,122 @@ export function balconyEdges(slice: FloorPlan, floor: string, floorLevel: number
     const outline = cutOutline('union', [[ringOf(shape.polygon)]], walls.map((ring): Polygon => [ringOf(ring)]))
     if (outline === null) continue
     const top = floorLevel + roomFloorOffset(room)
-    const bottom = top - slab.thickness
-    for (const polygon of outline) {
-      const ring = corners(polygon[0] ?? [])
-      for (let i = 0; i < ring.length; i++) {
-        const a = ring[i]!
-        const b = ring[(i + 1) % ring.length]!
-        const length = Math.hypot(b.x - a.x, b.y - a.y)
-        if (!(length > tolerance('noLength'))) continue
-        const e = { x: (b.x - a.x) / length, y: (b.y - a.y) / length }
-        // Outer rings run counter-clockwise: the outside is on the right of every edge.
-        if (dot({ x: e.y, y: -e.x }, direction) <= tolerance('facadeFacing')) continue
-        if (Math.abs(e.x * -direction.y + e.y * direction.x) * length <= near) continue
-        const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
-        if (building.some((wall) => touches(middle, wall, near))) continue
-        if (stated.some((edge) => alongRing(middle, edge, near))) continue
-        out.push({
-          kind: 'slab',
-          floor,
-          wall: null,
-          points: [
-            { p: a, z: fine(bottom) },
-            { p: b, z: fine(bottom) },
-            { p: b, z: fine(top) },
-            { p: a, z: fine(top) }
-          ],
-          openings: []
-        })
-      }
+    out.push(...edgeBands(outline, floor, top, top - slab.thickness, direction, (middle) => building.some((wall) => touches(middle, wall, near)) || stated.some((edge) => alongRing(middle, edge, near))))
+  }
+  return out
+}
+
+/**
+ * The bands under each edge of an outline that turns toward the side `direction` points to, from
+ * `bottom` to `top`, less the edges `against` holds (a wall stands on them, or a band runs along
+ * them already).
+ */
+function edgeBands(outline: MultiPolygon, floor: string, top: number, bottom: number, direction: Vec2, against: (middle: Vec2) => boolean): BalconySeen[] {
+  const near = tolerance('facadeOnFace')
+  const out: BalconySeen[] = []
+  for (const polygon of outline) {
+    const ring = corners(polygon[0] ?? [])
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i]!
+      const b = ring[(i + 1) % ring.length]!
+      const length = Math.hypot(b.x - a.x, b.y - a.y)
+      if (!(length > tolerance('noLength'))) continue
+      const e = { x: (b.x - a.x) / length, y: (b.y - a.y) / length }
+      // Outer rings run counter-clockwise: the outside is on the right of every edge.
+      if (dot({ x: e.y, y: -e.x }, direction) <= tolerance('facadeFacing')) continue
+      if (Math.abs(e.x * -direction.y + e.y * direction.x) * length <= near) continue
+      if (against({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })) continue
+      out.push({
+        kind: 'slab',
+        floor,
+        wall: null,
+        points: [
+          { p: a, z: fine(bottom) },
+          { p: b, z: fine(bottom) },
+          { p: b, z: fine(top) },
+          { p: a, z: fine(top) }
+        ],
+        openings: []
+      })
     }
   }
   return out
+}
+
+/**
+ * SHT-71: whether a room is a deck: outdoor space of the terrace kind (a deck, a patio, decking)
+ * on a floor that stands on the ground. Its open edges are the platform's own: a facade draws
+ * their edge and a plan draws them solid, and Grid takes no guard along them (`guards.ts`): a
+ * deck has a guard only where the plan states one.
+ */
+export function isDeck(room: Pick<Room, 'outdoor'>, onGround: boolean): boolean {
+  return onGround && isOutdoor(room) && outdoorKind(room) === 'terrace'
+}
+
+/**
+ * SHT-71: the platform edge of each deck on a floor standing on the ground, as bands across the
+ * facade of the side `direction` points to: under each edge of the deck that turns toward the side
+ * and no wall of the building stands on, from its top down by its frame, the boards and joists
+ * under its top (`deckFrame`, or half its height above the ground when that is less), as a deck
+ * placed as a thing is drawn. A deck no higher than the ground (`sameFloorLevel`) has no edge to
+ * see. Empty on a floor that is not on the ground.
+ */
+export function deckEdges(slice: FloorPlan, floor: string, floorLevel: number, ground: number, onGround: boolean, direction: Vec2): BalconySeen[] {
+  const decks = slice.rooms.filter((room) => floorOf(room) === floor && isDeck(room, onGround))
+  if (decks.length === 0) return []
+  const index = indexPlan(slice)
+  const near = tolerance('facadeOnFace')
+  const building = slice.walls.filter((wall) => wall.virtual !== true && wall.thickness > 0 && floorOf(wall) === floor && wall.railing !== true && wall.guard === undefined).flatMap((wall) => safeOutline(wall))
+  const out: BalconySeen[] = []
+  for (const room of decks) {
+    const top = floorLevel + roomFloorOffset(room)
+    const height = top - ground
+    if (!(height > tolerance('sameFloorLevel'))) continue
+    const shape = tryRoomShape(room, index)
+    if (shape === null || shape.polygon.length < 3) continue
+    const outline = cutOutline('union', [[ringOf(shape.polygon)]], [])
+    if (outline === null) continue
+    const frame = Math.min(limit('deckFrame'), height / 2)
+    out.push(...edgeBands(outline, floor, top, top - frame, direction, (middle) => building.some((wall) => touches(middle, wall, near + tolerance('deckAgainstWall')))))
+  }
+  return out
+}
+
+/**
+ * SHT-71: where a virtual wall is a raised deck's edge on its plan, as distances along it: each
+ * stretch with outdoor terrace standing above its storey's floor (`sameFloorLevel`) on one face and
+ * nothing, or only rooms lower than that, on the other, stretches that touch joined. A plan draws
+ * them solid, the edge of a platform, never dashed as a dividing line between two rooms, nor thin
+ * as an open edge or a railing.
+ */
+export function deckEdgeSpans(
+  stretches: readonly { readonly from: number; readonly to: number; readonly left: readonly string[]; readonly right: readonly string[] }[],
+  roomOf: (id: string) => Room | undefined
+): [number, number][] {
+  const rise = tolerance('sameFloorLevel')
+  const deckLevel = (ids: readonly string[]): number | null => {
+    const levels = ids.flatMap((id) => {
+      const room = roomOf(id)
+      return room !== undefined && isOutdoor(room) && outdoorKind(room) === 'terrace' && roomFloorOffset(room) > rise ? [roomFloorOffset(room)] : []
+    })
+    return levels.length === 0 ? null : Math.max(...levels)
+  }
+  const below = (ids: readonly string[], level: number): boolean => ids.every((id) => {
+    const room = roomOf(id)
+    return room === undefined || roomFloorOffset(room) < level - rise
+  })
+  const deckOn = (near: readonly string[], far: readonly string[]): boolean => {
+    const level = deckLevel(near)
+    return level !== null && below(far, level)
+  }
+  const spans: [number, number][] = []
+  for (const stretch of stretches) {
+    if (!(stretch.to - stretch.from > tolerance('noLength')) || !(deckOn(stretch.left, stretch.right) || deckOn(stretch.right, stretch.left))) continue
+    const last = spans[spans.length - 1]
+    if (last !== undefined && Math.abs(last[1] - stretch.from) <= tolerance('noLength')) last[1] = stretch.to
+    else spans.push([stretch.from, stretch.to])
+  }
+  return spans
 }
 
 /**

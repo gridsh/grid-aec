@@ -114,6 +114,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C40 | A new wall that names the wall it replaces | [Existing, demolished and new](plan-file.md#existing-demolished-and-new) |
 | C47 | The construction set's settings, kept in the plan | [The construction set's settings](plan-file.md#the-construction-sets-settings) |
 | C48 | Accepted design choices, which `grid ci` reports as accepted | [Accepted design choices](plan-file.md#accepted-design-choices), [grid ci](ci.md#accepted-design-choices) |
+| C49 | Section cuts kept in the plan; with none, the cuts Grid chooses | [Section cuts](plan-file.md#section-cuts), [The sections Grid chooses](construction-set.md#the-sections-grid-chooses) |
 | C50 | A roof's gutters and downpipes, drawn on the roof plan | [Roof drainage](construction-set.md#roof-drainage) |
 | C51 | The plan's own drawings, in viewports on the construction set | [The plan's own drawings, in viewports](construction-set.md#the-plans-own-drawings-in-viewports) |
 
