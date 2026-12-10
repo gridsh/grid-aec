@@ -89,12 +89,16 @@ export function compassAxes(plan: Pick<FloorPlan, 'north' | 'yAxis'>): CompassAx
 
 /** Every wall segment of the plan with its tag, floor by floor, in tag order. */
 export function wallTags(plan: FloorPlan): readonly WallTag[] {
-  return keptFor(plan, 'wall tags', () => workOutTags(plan))
+  return keptFor(plan, 'wall tags', () => {
+    const numbering = numberingOf(plan)
+    return numbering.floors.flatMap((floor) => floorTags(numbering, floor))
+  })
 }
 
-/** The tags of one floor's walls, in tag order. */
+/** The tags of one floor's walls, in tag order: the same as `wallTags` gives that floor, working out that floor alone. */
 export function wallTagsOn(plan: FloorPlan, floor: string): WallTag[] {
-  return wallTags(plan).filter((tag) => tag.floor === floor)
+  const numbering = keptFor(plan, 'wall tag numbering', () => numberingOf(plan))
+  return numbering.floors.includes(floor) ? floorTags(numbering, floor) : []
 }
 
 /** The letter of a wall's n-th segment, counted from 0: a to z, then aa, ab and on. */
@@ -127,23 +131,32 @@ interface Laid {
   readonly outside: boolean
 }
 
-function workOutTags(stated: FloorPlan): WallTag[] {
+/** How a plan's floors are numbered: each floor's block, and the digits of the ground floor's numbers. */
+interface Numbering {
+  readonly plan: FloorPlan
+  readonly compass: CompassAxes
+  readonly floors: readonly string[]
+  readonly digits: number
+  readonly block: number
+}
+
+function numberingOf(stated: FloorPlan): Numbering {
   const plan = planInState(stated, 'after')
-  const floors = planFloors(plan)
-  const compass = compassAxes(plan)
-  const laidOut = floors.map((floor) => layFloor(plan, floor.id, compass))
-  const most = Math.max(0, ...laidOut.map((floor) => floor.order.length))
+  const floors = planFloors(plan).map((floor) => floor.id)
+  // Each floor's block holds its most walls: 100 numbers, or 1,000 when a floor has a hundred.
+  const most = Math.max(0, ...floors.map((floor) => planForFloor(plan, floor).walls.filter(tagged).length))
   const digits = Math.max(2, String(most).length)
-  const block = 10 ** digits
-  const out: WallTag[] = []
-  laidOut.forEach((floor, f) => {
-    floor.order.forEach((laid, i) => {
-      const number = f * block + i + 1
-      const text = f === 0 ? String(number).padStart(digits, '0') : String(number)
-      out.push(...segmentsOf(laid, floor, number, `W${text}`, compass))
-    })
+  return { plan, compass: compassAxes(plan), floors, digits, block: 10 ** digits }
+}
+
+function floorTags(numbering: Numbering, floor: string): WallTag[] {
+  const f = numbering.floors.indexOf(floor)
+  const laid = layFloor(numbering.plan, floor, numbering.compass)
+  return laid.order.flatMap((wall, i) => {
+    const number = f * numbering.block + i + 1
+    const text = f === 0 ? String(number).padStart(numbering.digits, '0') : String(number)
+    return segmentsOf(wall, laid, number, `W${text}`, numbering.compass)
   })
-  return out
 }
 
 interface LaidFloor {

@@ -61,12 +61,14 @@ import { noteNodes, sketchNodes } from './writing'
 import { scheduleMarkNodes } from './drawingMarks'
 import { stepMarkNodes } from './stepMarks'
 import { openingPhaseNodes } from './openingPhases'
-import { dimensionClutter, layoutMarks } from './markLayout'
+import { dimensionClutter, layoutMarks, markObstacles } from './markLayout'
 import { crossesAny, withoutBlockedSizeLines } from './sizeLines'
 import { drawingText } from './words'
 import { num } from '@ongrid/floorplan/messages'
 import { bayLabels } from './bayLabels'
 import { stairMarkNodes } from './stairMarks'
+import { figureBox, layoutWallTags, wallTagNodes } from './wallTagMarks'
+import type { WallTag } from '@ongrid/floorplan/geometry/wallTags'
 import { siteNodes, sitePaints } from './site'
 import { isSiteScale, withoutSiteClutter } from './siteScale'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
@@ -204,6 +206,8 @@ export interface SceneInput {
   readonly scheduleMarks?: readonly ScheduleMark[]
   /** VEW-108: drawn over the walls and openings and under the dimensions, labels and notes: a site-sized floor's flats as footprints (`footprintNodes`). */
   readonly footprints?: readonly SvgNode[]
+  /** SHT-67: the floor's wall segment tags (`wallTagsOn`), each drawn in a box by its segment, clear of the lines and labels. None by default. */
+  readonly wallTags?: readonly WallTag[]
   readonly live?: Partial<SceneLive>
 }
 
@@ -1708,6 +1712,8 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   const clutter = dimensionClutter(dimensions, mpp, look.draftedDimensions)
   if (input.footprints !== undefined) out.push(...input.footprints)
   const placedNumbers: Box[] = []
+  // SHT-67: each figure as it is drawn, turned along its line, for the wall tags to keep off.
+  const figures: Box[] = []
   for (const dim of shownDimensions) {
     const shown = live.dimensionShown(dim)
     if (shown <= 0) continue
@@ -1716,6 +1722,7 @@ function planSceneIn(input: SceneInput): SvgNode[] {
         ? placeDimensionLabel(dim, blocksNear(dim, labelBlocks, mpp), mpp)
         : placeDimensionLabel(dim, [...blocksNear(dim, labelBlocks, mpp), ...blocksNear(dim, placedNumbers, mpp), ...blocksNear(dim, clutter, mpp)], mpp)
     if (labelAt && dim.kind !== 'room') placedNumbers.push(dimensionTextBox(labelAt, dim, mpp))
+    if (labelAt) figures.push(figureBox(labelAt, dim, mpp, look.draftedDimensions))
     out.push(dimensionMark(dim, mpp, labelAt, shown < 1 ? shown : undefined, paint, look.draftedDimensions))
   }
 
@@ -1727,6 +1734,9 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     const unit = labelling.unitName.get(room.id)
     out.push(labelNode(label, unit ?? names[index]!, show.areas && unit === undefined ? areaPieces(room) : null, opacity, mpp, paint, `label:${room.id}`))
   })
+
+  // SHT-67: each wall segment's tag, by its middle, clear of the walls, the labels placed above and the marks' layout.
+  if (input.wallTags !== undefined && input.wallTags.length > 0) out.push(...wallTagNodes(layoutWallTags(input.wallTags, { outlines: labelObstacles.walls, boxes: [...labelObstacles.dimensions, ...figures, ...markObstacles(drawing, layout, mpp, look.draftedDimensions), ...labelBlocks, ...swings] }, mpp), mpp, { box: paint.gridBubble, text: paint.gridName }))
 
   // The name of each room that could not be drawn, and why, in the middle of its box.
   out.push(...undrawnRoomText(faultLayout, faults))
