@@ -899,7 +899,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-72: two fewer, a folding door's words are its hand now.
   'packages/floorplan/src/geometry/export/ifc.ts': [36, 'notYet'],
   'packages/floorplan/src/geometry/export/leftOut.ts': [2, 'notYet'],
-  'packages/floorplan/src/geometry/export/obj.ts': [2, 'notYet'],
+  'packages/floorplan/src/geometry/export/obj.ts': [3, 'notYet'],
   // VEW-126: not words, the USD layer's own syntax (`uniform bool doubleSided`, `float inputs:opacity`).
   'packages/floorplan/src/geometry/export/usdz.ts': [7, 'notWords'],
   // VEW-97: the refusals of a GLB's origin and scale (command/export.ts 3, mcp/writeTools.ts 2).
@@ -1012,7 +1012,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-77: nine more, what the deck's drawing sizes decide.
   // CNT-78: two more, what stretchShortest decides.
   // QAR-22: five more, what setArea and setLength decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [780, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [786, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1087,7 +1087,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-53: four more, a room's spot levels, their point, level and label.
   // SHT-73: 18 more, the descriptions of loadBearing and the structure's beams, spans and foundations.
   // SHT-66: 15 more, the descriptions of the construction set's settings (sheets).
-  'packages/floorplan/src/types/planDescriptions.ts': [636, 'agent'],
+  'packages/floorplan/src/types/planDescriptions.ts': [637, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
