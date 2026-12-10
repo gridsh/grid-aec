@@ -6,8 +6,7 @@
   numbered sheets, true to scale, black on white: a cover with the drawing index and the symbols
   and abbreviations used, a plan of each floor, the elevations, the sections, and the door and
   window and room schedules, every sheet under one title block (project, sheet title and number,
-  scale, date, revision, status, drawn by, checked by). `--set construction` asks for it by name;
-  the client sheet and the others are `--layout client`, `check`, `access`, `works`, `drawing`
+  scale, date, revision, status, drawn by, checked by). The client sheet and the others are `--layout client`, `check`, `access`, `works`, `drawing`
   and `options` (SHT-66).
 - Two templates: ISO (A3, sheets A-01, metres) and US (ANSI B, sheets A-101, feet and inches).
   The plan file may keep the set's settings in `sheets` (template, paper, scales, north,

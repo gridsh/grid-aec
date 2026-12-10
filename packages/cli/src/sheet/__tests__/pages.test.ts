@@ -14,7 +14,7 @@ import { planPicture } from '@ongrid/viewer/src/picture'
 import { buildFloorPlan, planForFloor } from '@ongrid/floorplan/geometry'
 import { pointInPolygon } from '@ongrid/floorplan/geometry/innerPoint'
 import { pictureView, type Picture } from '@ongrid/viewer/src/picture'
-import { findingLine, floorFrames, LEFT_OUT_LIMIT, MIN_LABEL_PT, PLAN_BOX, planPictureOptions, sheetPages, type SheetPicture } from '../pages'
+import { findingLine, floorFrames, partNames, LEFT_OUT_LIMIT, MIN_LABEL_PT, PLAN_BOX, planPictureOptions, sheetPages, type SheetPicture } from '../pages'
 import { TEXT_PX } from '@ongrid/viewer/src/picture/look'
 import { fitTo } from '@ongrid/viewer/src/canvas2d/viewport'
 
@@ -180,8 +180,8 @@ describe('the check layout (VEW-7)', () => {
     for (const word of ['Solace House', 'A retreat', 'Intro.', 'Ground words.']) expect(text).not.toContain(word)
   })
 
-  it('draws ids', () => {
-    expect(sheet.pages[1]!.picture).toMatchObject({ kind: 'plan', ids: true })
+  it('draws no ids (SHT-66)', () => {
+    expect(sheet.pages[1]!.picture).toMatchObject({ kind: 'plan', ids: false })
   })
 
   it('lists ceiling height and which walls carry load among what the checks never look at (COD-4)', () => {
@@ -207,7 +207,8 @@ describe('the check layout (VEW-7)', () => {
     const issue = { code: 'test', entity: 'plan' as const, id: 'p', message: 'A plan-wide problem.', said: said('issue.part.error', { error: 'A plan-wide problem.' }), severity: 'warning' as const }
     const loaded: LoadedPlan = { ...house, issues: [...house.issues, issue] }
     const made = sheetPages(loaded, null, 'check', { name: 'x', date })
-    const line = 'Worth a look, plan "p": A plan-wide problem.'
+    // SHT-66: the plan is said by its kind, never its id.
+    const line = 'Worth a look, plan: A plan-wide problem.'
     expect(made.pages[0]!.notes).toContain(line)
     for (const page of made.pages.slice(1)) expect(page.notes).not.toContain(line)
   })
@@ -233,12 +234,13 @@ describe('the check layout (VEW-7)', () => {
     expect(findings.length).toBeGreaterThan(0)
     const made = sheetPages(shut, null, 'check', { name: 'shut', date })
     expect(made.pages[0]!.figures.find((f) => f.label === 'findings')!.value).toBe(String(findings.length))
-    expect(made.pages[1]!.notes).toContain('Finding, room "bed2": "Bedroom 2" has no door or opening to another space')
+    // SHT-66: a finding names its rooms by their names, never their ids.
+    expect(made.pages[1]!.notes).toContain('Finding, room Bedroom 2: "Bedroom 2" has no door or opening to another space')
     for (const finding of findings) {
       const page = made.pages.find((p) => p.picture?.kind === 'plan' && p.picture.floor === finding.floor)!
-      const line = findingLine(finding)
+      const line = findingLine(finding, undefined, partNames(shut))
       expect(page.notes).toContain(line)
-      for (const id of [...finding.rooms, ...finding.openings]) expect(line).toContain(`"${id}"`)
+      for (const id of [...finding.rooms, ...finding.openings]) expect(line).not.toContain(`"${id}"`)
       for (const other of made.pages.filter((p) => p !== page)) expect(other.notes).not.toContain(line)
     }
   })
@@ -292,7 +294,7 @@ describe('a part that cannot be drawn (VEW-7)', () => {
 
   it('is listed on its floor of a check sheet', () => {
     const sheet = sheetPages(broken, null, 'check', { name: 'x', date })
-    expect(floorPage(sheet, 'first').notes.some((n) => n.startsWith('Left out, room "study": '))).toBe(true)
+    expect(floorPage(sheet, 'first').notes.some((n) => n.startsWith('Left out, room Study: '))).toBe(true)
     expect(floorPage(sheet, 'ground').notes.some((n) => n.startsWith('Left out, '))).toBe(false)
   })
 })
@@ -562,11 +564,11 @@ describe('floors with the same name (VEW-7)', () => {
   }
   const titles = (sheet: ReturnType<typeof sheetPages>) => sheet.pages.filter((p) => p.kind === 'floor').map((p) => p.title)
 
-  it('gives each floor\'s id in its title on the check layout, as room labels carry theirs', () => {
+  it('numbers floors of one name in their titles on the check layout, and gives no id (SHT-66)', () => {
     const sheet = sheetPages(sameNames(false), null, 'check', { name: 'x', date })
-    expect(titles(sheet)).toEqual(['Ground [ground]', 'Ground [first]'])
-    expect(sheet.pages[1]!.topLine).toBe('x / Ground [ground]')
-    expect(titles(sheetPages(house, null, 'check', { name: 'x', date }))).toEqual(house.plan.floors!.map((f) => `${f.name} [${f.id}]`))
+    expect(titles(sheet)).toEqual(['Ground, floor 1', 'Ground, floor 2'])
+    expect(sheet.pages[1]!.topLine).toBe('x / Ground, floor 1')
+    expect(titles(sheetPages(house, null, 'check', { name: 'x', date }))).toEqual(house.plan.floors!.map((f) => f.name))
   })
 
   it('numbers the floors that share a name on the client layout, and never gives an id', () => {

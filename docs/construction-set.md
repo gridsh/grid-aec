@@ -13,8 +13,7 @@ consultant reads: numbered sheets, true to scale, black on white, in one PDF.
 
 ## Making the set
 
-`grid sheet plan.json` with no `--layout` makes the construction set (SHT-66), as does
-`grid sheet plan.json --set construction`. It writes `exports/<name>-construction.pdf` beside the
+`grid sheet plan.json` with no `--layout` makes the construction set (SHT-66). It writes `exports/<name>-construction.pdf` beside the
 plan, or the `.pdf` that `--out` names. The tool server's `grid_sheet` makes it with no `layout`,
 or with `set: "construction"`, and answers with each sheet's number and title and a small picture
 of each sheet.

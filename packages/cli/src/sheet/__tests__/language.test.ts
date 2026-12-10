@@ -96,9 +96,9 @@ describe('a sheet in Spanish (MSG-11)', () => {
     expect(texts.some((t) => /\d,\d/.test(t))).toBe(true)
     expect(svg).not.toMatch(/\{[A-Za-z][A-Za-z0-9]*\}/)
     expect(approvalWords(texts.join('\n'), names)).toEqual([])
-    // grid draw's own picture, with its label.
+    // grid draw's own picture, with no label (SHT-66).
     const drawn = planToSvg(madrid.plan, { language: 'es', look: 'technical', show: { key: true, colourBy: 'use' } })
-    expect(svgTexts(drawn)).toContain(say('es', 'label'))
+    expect(svgTexts(drawn)).not.toContain(say('es', 'label'))
     expect(approvalWords(svgTexts(drawn).join('\n'), names)).toEqual([])
   })
 

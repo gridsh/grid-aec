@@ -634,11 +634,13 @@ export function partNames(loaded: LoadedPlan): PartNames {
 function issueLine(issue: { severity: string; entity: string; id: string; message: string; said?: Said }, w: Words = ENGLISH, names?: PartNames): string {
   const entityKey = ENTITY_KEYS[issue.entity]
   const named = names === undefined ? name(issue.id) : names(issue.entity, issue.id) ?? ''
-  return w.say(issue.severity === 'error' ? 'sheet.issue.error' : 'sheet.issue.warning', {
+  const line = w.say(issue.severity === 'error' ? 'sheet.issue.error' : 'sheet.issue.warning', {
     entity: entityKey === undefined ? issue.entity : w.say(entityKey),
     id: named,
     message: w.said(issue.message, issue.said),
   })
+  // SHT-66: a part with no name a sheet prints (the plan itself) is said by its kind alone.
+  return named === '' ? line.replace(/(\S) +:/, '$1:') : line
 }
 
 /**
@@ -646,9 +648,12 @@ function issueLine(issue: { severity: string; entity: string; id: string; messag
  * or (SHT-66) by the names `names` gives them, as a sheet prints them.
  */
 export function findingLine(finding: Parameters<typeof findingReadFor>[0] & { rooms: readonly string[]; openings: readonly string[]; message: string; said?: Said }, w: Words = ENGLISH, names?: PartNames): string {
-  const shown = (kind: 'room' | 'opening', id: string): ReturnType<typeof name> | string => (names === undefined ? name(id) : names(kind, id) ?? '')
-  const ids = (kind: 'room' | 'opening', list: readonly string[]): string[] =>
-    list.length === 0 ? [] : [w.say(`sheet.finding.${kind}.${list.length === 1 ? 'one' : 'many'}`, { ids: joined(list.map((id) => shown(kind, id)), 'join.comma') })]
+  const shown = (kind: 'room' | 'opening', list: readonly string[]): (ReturnType<typeof name> | string)[] =>
+    names === undefined ? list.map(name) : list.map((id) => names(kind, id) ?? '').filter((one) => one !== '')
+  const ids = (kind: 'room' | 'opening', given: readonly string[]): string[] => {
+    const list = shown(kind, given)
+    return list.length === 0 ? [] : [w.say(`sheet.finding.${kind}.${list.length === 1 ? 'one' : 'many'}`, { ids: joined(list, 'join.comma') })]
+  }
   const named = [...ids('room', finding.rooms), ...ids('opening', finding.openings)]
   // COD-2: a finding that used a figure says which kind of building the figure was read for.
   const kinds = findingReadFor(finding)
