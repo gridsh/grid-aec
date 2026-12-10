@@ -111,9 +111,21 @@ would give one name.
 | `strip_<wall id>` | The sides of the slab, roof and parapet that lie on that outside wall, in the wall's material (a glass wall's: the frame's) |
 | `ground_site` | The ground, cut to the plot, over every pool and over the floors that go down into it (GLB of the whole building, with a plot stated) |
 | `neighbour_<id>` | A neighbouring building or other shape of context, from the ground or its floor to its height |
-| `fence_<id>`, `gate_<id>`, `path_<id>`, `paving_<id>` | The site's fences and gates at their height, its paths and paving on the ground |
-| `trunk_<id>`, `crown_<id>` | A tree's trunk and its crown |
-| `water_<id>` | A pool's water, sunk into the ground below its edge |
+| `fence_<id>`, `gate_<id>`, `path_<id>`, `paving_<id>`, `courtyard_<id>` | The site's fences and gates at their height, its paths, paving and courtyards on the ground. Paving and a courtyard are open over a pool or pond inside them |
+| `hedge_<id>` | A hedge: a box of its own height and width, its top rounded in three tiers (MOD-2) |
+| `lawn_<id>` | A lawn, a surface on the ground cut round every path, paving, road, planting bed and pool in it, never overlapped (MOD-2) |
+| `planting_<id>` | A bed of planting: its soil, `plantingDrawnHeight` high (MOD-2) |
+| `deck_<id>` | A deck: its boards (`deckBoard` wide, a gap between) on an underside, `deckDrawnHeight` high unless the plan states a height (MOD-2) |
+| `steps_<id>` | Steps: a block for each riser, over the levels the steps state, else `stepRisersDrawn` risers of `deckRiser`; with levels and no risers, as many as keep each within `deckRiser` (MOD-2) |
+| `pergola_<id>`, `bike-store_<id>` | A pergola's posts (no span longer than `pergolaSpan`), beams and slats, drawn as an item pergola is; a bike store's roof on posts, over its hoops. Both stand level at their middle on a slope (MOD-2) |
+| `road_<id>`, `street_<id>`, `lane_<id>` | The surface of a road, a street or a lane (MOD-2). Its kerbs are in `kerb_<id>` and its dashed centre line in `marking_<id>`; a lane driven one way has no centre line |
+| `kerb_<id>`, `edging_<id>`, `marking_<id>` | A kerb, edging and a painted marking, each at its own size (MOD-2) |
+| `parking_<id>` | A car park's surface, and its bays' lines, `bayLineDrawn` wide, in `bay_<id>`, one more line than there are bays (MOD-2) |
+| `retaining-wall_<id>` | A retaining wall: from the lower of the two ground levels it holds to the higher, else its height from the ground (MOD-2) |
+| `light_<id>`, `lamp_<id>` | A site light's post and its lamp (MOD-2) |
+| `assembly-point_<id>` | An assembly point's post and sign (MOD-2) |
+| `trunk_<id>`, `crown_<id>` | A tree's trunk and its crown, in a material each |
+| `water_<id>`, `pond_<id>` | A pool's water, and a pond's, sunk into the ground below its edge |
 | `navmesh_<floor id>` | The floor's walkable floor, a surface facing up (GLB with `--walkable` only, ARE-117) |
 
 In a GLB of the whole building the root node is `building`, with a child node per floor named by
@@ -124,10 +136,13 @@ asked, `walkable_<floor>`, each with `extras.gridFloor` and `extras.gridKind`, a
 has that floor's node as its root. CNT-60: a GLB of the whole building holds
 the site too, in one node `site` under `building`, at the datum: the ground at the site's level
 (`site.ground`, on a slope as the site states it) when the plot is stated, and the neighbours,
-fences, gates, paths, paving, trees and pools, each on the ground at its middle. Where the site
-states no height, depth or canopy, the figures drawn are Grid's own (`fenceDrawnHeight`,
-`treeDrawnHeight`, `treeDrawnCanopy`, `poolDrawnDepth` and the others in
-[tolerances.md](tolerances.md)). A GLB of one floor holds no site. The OBJ has no nodes: each floor's objects
+fences, gates, paths, paving, trees, pools, and every other kind of site thing drawn as what it is
+(hedges, lawns, planting, decks, steps, pergolas, roads, streets, lanes, kerbs, edging, markings,
+parking, bike stores, retaining walls, lights and assembly points), each on the ground at its middle,
+a long line, and a surface laid on the ground (a lawn, planting, paving, a courtyard, a car park), in pieces `siteDrawnStep` long that each follow a sloping ground; a deck, a pergola, a bike store and steps with no levels stand level at their middle. A thing of a kind Grid does not know is drawn by its
+shape: an area as paving. Where the site states no height, depth or canopy, the figures drawn are
+Grid's own (`fenceDrawnHeight`, `hedgeDrawnHeight`, `treeDrawnHeight`, `treeDrawnCanopy`,
+`poolDrawnDepth` and the others in [tolerances.md](tolerances.md)). A GLB of one floor holds no site. The OBJ has no nodes: each floor's objects
 follow a comment line `# grid-floor "<id>" elevation=<metres>`.
 
 What the file leaves out, and the curves it writes as straight pieces, are in the GLB's
@@ -274,9 +289,15 @@ reaches every part of that kind:
 | `ceiling` | Room ceilings that name no finish |
 | `cut` | Party walls (CNT-60: a separating wall, or one with a neighbour beyond it), drawn as cut |
 | `ground` | The ground |
-| `site` | Fences, gates, paths and paving |
-| `planting` | Trees |
-| `water` | Pools' water, seen through |
+| `site` | Not used now: every kind of site thing has a material of its own (kept in the table so material numbers do not move) |
+| `fence`, `gate`, `path`, `paving`, `courtyard` | Fences, gates, paths, paving and courtyards (MOD-2: one each) |
+| `grass`, `hedge`, `soil` | Lawns, hedges and planting beds |
+| `deck`, `steps`, `pergola`, `bike-store` | Decks, steps, pergolas and bike stores |
+| `road`, `street`, `lane`, `kerb`, `edging`, `marking`, `parking` | Roads, streets, lanes, their kerbs and markings, edging, and car parks (a car park's bay lines are `bay`) |
+| `retaining-wall`, `light`, `lamp`, `assembly-point` | Retaining walls, a light's post and lamp, an assembly point's post and sign |
+| `planting` | A tree's crown |
+| `trunk` | A tree's trunk |
+| `water`, `pond` | A pool's and a pond's water, seen through |
 | `context` | Neighbouring buildings and other shapes of context |
 
 The colours are plain and only tell the kinds apart; no material is metallic.
