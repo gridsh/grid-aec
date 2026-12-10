@@ -2145,25 +2145,27 @@ the project folder or cannot be read.
 When two branches change one plan file, git merges it line by line, and where both changed the
 same lines it leaves conflict markers inside the JSON, which no program reads, Grid included.
 `grid merge-plan` is a merge driver git runs in its place: it merges the plan part by part (CMD-152).
-Set it up once in each clone, in the repository's top folder:
+`grid init` writes the `.gitattributes` that names it for plan files, and `grid init --git` turns
+it on in the repository's config ([the diff and merge drivers](git.md#the-diff-and-merge-drivers)).
+By hand, in the repository's top folder:
 
 ```
-git config merge.grid.name "Grid plans, merged part by part"
+git config merge.grid.name "Grid plan, merged by its parts"
 git config merge.grid.driver "grid merge-plan %O %A %B %P"
 ```
 
 Where Grid is a dependency of the project rather than on the path, the driver line is
-`npx grid-aec merge-plan %O %A %B %P`. Then say which files are plans in `.gitattributes`,
-committed with the project:
+`npx grid-aec merge-plan %O %A %B %P`. The plan files are named in `.gitattributes`, committed
+with the project:
 
 ```
-plan.json merge=grid
 *.plan.json merge=grid
+plan.json merge=grid
 ```
 
-Git keeps its config out of commits, so each person who merges sets the two `git config` lines
-once; without them git merges the file as text. Name only plan files in `.gitattributes`: a file
-that holds no plan is not merged, and stays as ours with a conflict.
+Git keeps its config out of commits, so each clone turns the driver on once; until then git
+merges the file as text. Name only plan files in `.gitattributes`: a file that holds no plan is
+not merged, and stays as ours with a conflict.
 
 Git runs the driver with the common ancestor's version (`%O`), ours (`%A`, the branch merged
 into), theirs (`%B`) and the file's path (`%P`). Walls, openings, rooms, items, floors, stairs and

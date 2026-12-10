@@ -41,7 +41,7 @@ function merged(base: unknown, ours: unknown, theirs: unknown): { status: number
   const dir = mkdtempSync(join(tmpdir(), 'grid-merge-plan-'))
   made.push(dir)
   git(dir, 'init', '-q')
-  git(dir, 'config', 'merge.grid.name', 'Grid plans, part by part')
+  git(dir, 'config', 'merge.grid.name', 'Grid plan, merged by its parts')
   git(dir, 'config', 'merge.grid.driver', `${quotedForShell(process.execPath)} ${quotedForShell(bundle)} merge-plan %O %A %B %P`)
   writeFileSync(join(dir, '.gitattributes'), 'plan.json merge=grid\n')
   writeFileSync(join(dir, 'plan.json'), fileText(base))
