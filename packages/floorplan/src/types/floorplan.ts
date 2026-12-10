@@ -600,12 +600,13 @@
  *   in the person's words. `grid ci` reports a design finding that matches one as accepted, with
  *   its reason, and it does not fail: a set-back kept short (`plan/setback-short`), a building over
  *   its boundary (`plan/over-boundary`), a room or floor reached by choice from no entrance
- *   (`room/no-route-out`, `room/no-door`, `floor/no-exit`, `floor/no-stair`). A contradiction
- *   (a chain that does not add up, an open wall junction, an opening past its wall) is never a
- *   choice: listed, it still fails, and `grid ci` says it cannot be accepted. An entry is a note
- *   about the plan: it changes no geometry, no drawing and no figure, and one matching no finding
- *   accepts nothing. An entry that cannot be read is left out on its own. Optional and never
- *   defaulted: a plan with none reads exactly as before (version 1).
+ *   (`room/no-route-out`, `room/no-route-to-door-out`, `room/no-door`, `floor/no-exit`,
+ *   `floor/no-stair`). A contradiction (a chain that does not add up, an open wall junction, an
+ *   opening past its wall) is never a choice: listed, it still fails, and `grid ci` says it
+ *   cannot be accepted. An entry is a note about the plan: it changes no geometry, no drawing and
+ *   no figure, and one matching no finding accepts nothing. An entry that cannot be read is left
+ *   out on its own. Optional and never defaulted: a plan with none reads exactly as before
+ *   (version 1).
  */
 import { z } from 'zod'
 import { SheetSettingsSchema } from './sheet'
