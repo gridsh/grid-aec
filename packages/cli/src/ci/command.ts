@@ -3,6 +3,7 @@
  * writes the git hook and checks nothing, and `--plans-only`, which checks each file named that
  * holds a plan, passes over the rest and ends with one line for them all, as the hook runs it.
  * One plan file and no such option is the reading command as every other runs, `grid_ci`'s answer.
+ * QAR-24: `--repeat` is that answer, and the plan's files built twice and compared (`repeat.ts`).
  */
 import { GENERAL_GUIDANCE_LABEL } from '@ongrid/floorplan/geometry'
 import { joined, name } from '@ongrid/floorplan/messages'
@@ -10,14 +11,17 @@ import { gridFileKind, holdsAPlan } from '../command/planFile'
 import { PLAN_FILE_MAX_BYTES } from '../command/planText'
 import { UsageError, type OptionSpecs, type ParsedArgs } from '../command/options'
 import { PathRefused, type Project } from '../fs/projectFiles'
-import { words } from './finding'
+import { projectPlanFile } from '../command/init'
+import { words, type CiFinding } from './finding'
 import { installHook } from './hook'
-import { ciLastLine } from './run'
+import { ciLastLine, findingData } from './run'
 
 /** The options `grid ci` takes beside its tool's. */
 export const CI_OPTIONS: OptionSpecs = {
   '--install-hook': { takesValue: false, help: words('ci.option.installHook') },
   '--plans-only': { takesValue: false, help: words('ci.option.plansOnly') },
+  // QAR-24: the plan's files built twice, byte for byte.
+  '--repeat': { takesValue: false, help: words('ci.option.repeat') },
 }
 
 /** One plan's answer, as the tool server gives it. */
@@ -43,6 +47,30 @@ function holdsPlan(project: Project, file: string): boolean {
 }
 
 /**
+ * QAR-24: one plan's answer with what `--repeat` found: its findings after the answer's own that
+ * fail, its check last in the list, and the last line counting them.
+ */
+function withRepeat(answer: CiAnswer, repeated: readonly CiFinding[]): CiAnswer {
+  const fails = Number(answer.data['fails'] ?? 0) + repeated.length
+  const findings = (answer.data['findings'] ?? []) as readonly Readonly<Record<string, unknown>>[]
+  const failing = findings.filter((f) => f['severity'] === 'fail').length
+  const data = {
+    ...answer.data,
+    pass: fails === 0,
+    fails,
+    findings: [...findings.slice(0, failing), ...repeated.map(findingData), ...findings.slice(failing)],
+    checks: [...((answer.data['checks'] ?? []) as readonly string[]), words('ci.check.repeat')],
+  }
+  const lines = answer.text.replace(/\n$/, '').split('\n')
+  lines.pop()
+  const failWord = `${words('ci.severity.fail')} `
+  const after = lines.findLastIndex((line) => line.startsWith(failWord))
+  lines.splice(after >= 0 ? after + 1 : lines[0] === GENERAL_GUIDANCE_LABEL ? 1 : 0, 0, ...repeated.map((f) => f.line))
+  lines.push(ciLastLine({ fails }))
+  return { text: lines.join('\n'), data }
+}
+
+/**
  * Runs `grid ci`'s own options. Resolves to whether to exit 3, or null when the call is the plain
  * reading command, for the caller to run as it runs every other.
  */
@@ -63,9 +91,19 @@ export async function runCiOptions(
     stdout(`${installHook(projectFolder())}\n`)
     return false
   }
+  const repeat = parsed.values.has('--repeat')
+  if (repeat && plansOnly) throw new UsageError(words('ci.repeat.plansOnly'))
   if (!plansOnly) {
     if (parsed.positionals.length > 1) throw new UsageError(words('ci.files.many'))
-    return null
+    if (!repeat) return null
+    const project = projectFolder()
+    const file = parsed.positionals[0] ?? projectPlanFile(project)
+    const plain = await answer(file)
+    // The builds load only when asked for: `grid ci` alone starts without them.
+    const { repeatFindings } = await import('./repeat')
+    const both = withRepeat(plain, await repeatFindings(project, file))
+    stdout(parsed.values.has('--json') ? `${JSON.stringify(both.data, null, 2)}\n` : `${both.text}\n`)
+    return both.data['pass'] === false || failsOn(both.data)
   }
   const project = projectFolder()
   const plans = parsed.positionals.filter((file) => holdsPlan(project, file))

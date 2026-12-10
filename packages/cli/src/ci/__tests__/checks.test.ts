@@ -35,7 +35,7 @@ function bedroom(area?: number | string): FloorPlan {
 }
 
 describe('the checks', () => {
-  it('are the eight the ticket names, then the four of QAR-23, in order', () => {
+  it('are the eight the ticket names, then the four of QAR-23, then the five of QAR-24 on the sheets, in order', () => {
     expect(CI_CHECKS.map((check) => check.name)).toEqual([
       'rooms closed',
       'areas add up',
@@ -49,6 +49,11 @@ describe('the checks', () => {
       'dimension chains close',
       'wall junctions closed',
       'every room reached from an entrance',
+      'the construction set made',
+      'the sheets\' tags in their schedules',
+      'one unit on each sheet',
+      'no software trace on a sheet',
+      'the sheets\' text clear of the drawing and large enough to read',
     ])
   })
 
