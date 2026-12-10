@@ -109,6 +109,7 @@ const WORDS = {
   'tool.git.sameFields': '{file}: no change to the building or its fields, only to how the file is written',
   'tool.git.renamed': '{before} → {after}',
   'tool.git.unmerged': '{file}: not merged yet, so there are not two versions to compare',
+  'tool.git.unread': '{file}: can\'t be read, so it is not compared: {why}',
 } as const
 
 export type HistoryKey = keyof typeof WORDS

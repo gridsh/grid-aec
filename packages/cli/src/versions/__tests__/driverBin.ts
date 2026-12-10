@@ -11,7 +11,7 @@ if (command !== 'diff' || !isDiffDriver(args)) {
   process.exitCode = 2
 } else {
   try {
-    process.exitCode = await runDiffDriver(args, (text) => process.stdout.write(text))
+    process.exitCode = await runDiffDriver(args, (text) => process.stdout.write(text), process.cwd())
   } catch (error) {
     process.stderr.write(`grid: ${(error as Error).message}\n`)
     process.exitCode = 2

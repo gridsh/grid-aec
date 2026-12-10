@@ -1017,8 +1017,10 @@ line (its revision is another in every version). A room made deeper is one chang
 `git blame` names the commit that changed each room's line. A file that is not a plan is printed
 as it is.
 
-The files git names are read where git puts them, outside the project folder, and only read:
-nothing is written and no program is run.
+The files git names are read where git puts them, often outside the project folder: each through
+a project folder opened at its own folder, by the same rules as every other file, and only read.
+Nothing is written and no program is run. A file that can't be read is named with why, in one
+line, and git goes on.
 
 ### The change log and the versions it keeps (CMD-44)
 

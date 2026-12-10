@@ -229,23 +229,31 @@ describe('the driver called as git calls it', () => {
 
   it('says a path git could not merge has no two versions yet', async () => {
     let out = ''
-    expect(await runDiffDriver(['--git', 'plan.json'], (text) => (out += text))).toBe(0)
+    expect(await runDiffDriver(['--git', 'plan.json'], (text) => (out += text), tmpdir())).toBe(0)
     expect(out).toBe('plan.json: not merged yet, so there are not two versions to compare\n')
   })
 
   it('refuses a call with neither seven nor nine words after --git, by the words git names', async () => {
-    await expect(runDiffDriver(['--git', 'a', 'b', 'c'], () => {})).rejects.toThrow(UsageError)
-    await expect(runDiffDriver(['--git', 'a', 'b', 'c'], () => {})).rejects.toThrow('but was given 3')
-    await expect(runDiffDriver(['--textconv'], () => {})).rejects.toThrow('takes the one file git names')
+    await expect(runDiffDriver(['--git', 'a', 'b', 'c'], () => {}, tmpdir())).rejects.toThrow(UsageError)
+    await expect(runDiffDriver(['--git', 'a', 'b', 'c'], () => {}, tmpdir())).rejects.toThrow('but was given 3')
+    await expect(runDiffDriver(['--textconv'], () => {}, tmpdir())).rejects.toThrow('takes the one file git names')
   })
 
   it('names a renamed plan by both paths, and diffs a deleted file that is no plan as plain text', () => {
     const dir = tempDir('grid-driver-files-')
     writeFileSync(join(dir, 'a.json'), '{"x": 1}\n')
     writeFileSync(join(dir, 'b.json'), '{"x": 2}\n')
-    const renamed = gitDiffText({ path: 'old.plan.json', oldFile: join(dir, 'a.json'), newFile: join(dir, 'b.json'), newPath: 'new.plan.json' })
+    const renamed = gitDiffText({ path: 'old.plan.json', oldFile: join(dir, 'a.json'), newFile: join(dir, 'b.json'), newPath: 'new.plan.json' }, dir)
     expect(renamed).toBe(['--- a/old.plan.json', '+++ b/new.plan.json', '@@ -1 +1 @@', '-{"x": 1}', '+{"x": 2}', ''].join('\n'))
-    const deleted = gitDiffText({ path: 'gone.json', oldFile: join(dir, 'a.json'), newFile: NO_FILE })
+    const deleted = gitDiffText({ path: 'gone.json', oldFile: join(dir, 'a.json'), newFile: NO_FILE }, dir)
     expect(deleted).toBe(['--- a/gone.json', '+++ /dev/null', '@@ -1 +0,0 @@', '-{"x": 1}', ''].join('\n'))
+  })
+
+  it('names a file it can\'t read, with why, in one line, and goes on', () => {
+    const dir = tempDir('grid-driver-files-')
+    writeFileSync(join(dir, 'b.json'), '{"x": 2}\n')
+    const text = gitDiffText({ path: 'plan.json', oldFile: join(dir, 'missing.json'), newFile: join(dir, 'b.json') }, dir)
+    expect(text).toMatch(/^plan\.json: can't be read, so it is not compared: .*missing\.json.*\n$/)
+    expect(text.split('\n')).toHaveLength(2)
   })
 })

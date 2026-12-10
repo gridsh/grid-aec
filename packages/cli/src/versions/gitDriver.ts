@@ -11,17 +11,19 @@
  * With `diff.grid.textconv` set to `grid diff --textconv`, git runs it on each version and diffs
  * what it prints: the plan as rooms text, as `grid describe --as rooms` writes it.
  *
- * Git names these files, so they are read where git puts them, not through a project folder, and
- * only read: nothing is written and no program is run. A file that is not a plan Grid reads is
+ * Git names these files where it puts them, outside any project folder, so each is read through
+ * a project opened at its own folder (`fs/projectFiles.ts`), and only read: nothing is written and
+ * no program is run. A file that is not a plan Grid reads is
  * diffed as plain text (`textDiff.ts`), and textconv prints it as it is: the driver never stops
  * git with an error.
  */
-import { readFileSync } from 'fs'
+import path from 'path'
 import { alikeTexts, compareBuildings, metresText, type BuildingComparison, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { english, joined, name, num, said } from '@ongrid/floorplan/messages'
 import { FloorPlanSchema } from '@ongrid/floorplan/types/floorplan'
 import { plainMetres, type Display } from '@ongrid/floorplan/types/units'
 import { decodeText } from '../fs/textEncoding'
+import { openProject } from '../fs/projectFiles'
 import { loadPlanText, type LoadedPlan } from '../command/plan'
 import { PLAN_FILE_MAX_BYTES } from '../command/planText'
 import { describeRooms } from '../command/describe'
@@ -34,20 +36,29 @@ import { historySay } from './words'
 /** The name git gives a side of a change that is not there: a file added or deleted. */
 export const NO_FILE = '/dev/null'
 
-/** One version of the file, as git names it: its text, or null for a side that is not there. */
+/** One version of the file, as git names it: its text, or null for a side that is not there; `unread` says why it could not be read. */
 interface Side {
   readonly text: string | null
+  readonly unread?: string
 }
 
-/** A file git names, as text; null for `/dev/null`. Too large, unreadable or not text, it is no plan, and is diffed as the bytes say. */
-function readSide(file: string): Side {
+/**
+ * A file git names, as text; null for `/dev/null`. Its bytes are read through a project opened
+ * at its own folder, relative to `cwd`, where git runs the driver. Bytes that are not text are
+ * read one character a byte, so they are still diffed as the file holds them.
+ */
+function readSide(file: string, cwd: string): Side {
   if (file === NO_FILE) return { text: null }
-  const bytes = readFileSync(file)
-  if (bytes.length > PLAN_FILE_MAX_BYTES) return { text: bytes.toString('latin1') }
+  let bytes: Uint8Array
+  try {
+    bytes = openProject(path.dirname(file), cwd, 'project').readBytes(path.basename(file), PLAN_FILE_MAX_BYTES)
+  } catch (error) {
+    return { text: null, unread: (error as Error).message.split('\n')[0]! }
+  }
   try {
     return { text: decodeText(bytes).text }
   } catch {
-    return { text: bytes.toString('latin1') }
+    return { text: Buffer.from(bytes).toString('latin1') }
   }
 }
 
@@ -161,11 +172,13 @@ export interface GitDiffCall {
  * What `git diff` prints for one plan file: its path and how the building changed, one line
  * each. A version that is no plan Grid reads makes the whole file a plain text diff.
  */
-export function gitDiffText(call: GitDiffCall): string {
+export function gitDiffText(call: GitDiffCall, cwd: string): string {
   const shownA = call.oldFile === NO_FILE ? NO_FILE : `a/${call.path}`
   const shownB = call.newFile === NO_FILE ? NO_FILE : `b/${call.newPath ?? call.path}`
-  const before = readSide(call.oldFile)
-  const after = readSide(call.newFile)
+  const before = readSide(call.oldFile, cwd)
+  const after = readSide(call.newFile, cwd)
+  const unread = before.unread ?? after.unread
+  if (unread !== undefined) return `${historySay('tool.git.unread', { file: call.path, why: unread })}\n`
   if (before.text === after.text) return ''
   const file = call.newPath === undefined || call.newPath === call.path ? call.path : historySay('tool.git.renamed', { before: call.path, after: call.newPath })
   const earlier = before.text === null ? null : planOf(before.text, call.path)
@@ -197,8 +210,10 @@ export function gitUnmergedText(path: string): string {
  * rooms` writes it, in the plan's language, without its `based on` line, whose revision differs
  * in every version. A file that is no plan Grid reads is printed as it is.
  */
-export async function textconvText(file: string): Promise<string> {
-  const text = readSide(file).text ?? ''
+export async function textconvText(file: string, cwd: string): Promise<string> {
+  const side = readSide(file, cwd)
+  if (side.unread !== undefined) return `${historySay('tool.git.unread', { file, why: side.unread })}\n`
+  const text = side.text ?? ''
   const loaded = planOf(text, file)
   if (loaded === null) return text
   const language = await languageFor(undefined, loaded.plan)

@@ -174,14 +174,14 @@ export function isDiffDriver(args: readonly string[]): boolean {
  * and `grid diff --textconv <file>`, as git runs them. The words after the form are git's, read by
  * their place, never as options: a path may start with a dash. Git names one word after `--git`
  * for a path it could not merge, and nine for a file renamed or copied (the path it has now, and
- * git's note of how alike the two are). The files are git's own, outside any project folder, and
- * only read. Every version is printed, as a diff or as it is, so git never stops on a file.
+ * git's note of how alike the two are). The files are git's own, read where git puts them
+ * (relative to `cwd`, where git runs it), and only read. Every version is printed, as a diff or as it is, so git never stops on a file.
  */
-export async function runDiffDriver(args: readonly string[], out: (text: string) => void): Promise<number> {
+export async function runDiffDriver(args: readonly string[], out: (text: string) => void, cwd: string): Promise<number> {
   const [form, ...words] = args
   if (form === '--textconv') {
     if (words.length !== 1) throw new UsageError(`diff --textconv takes the one file git names: grid diff --textconv <file>${words.length === 0 ? '' : `, but was given ${words.length}`}.`)
-    out(await textconvText(words[0]!))
+    out(await textconvText(words[0]!, cwd))
     return 0
   }
   if (words.length === 1) {
@@ -190,7 +190,7 @@ export async function runDiffDriver(args: readonly string[], out: (text: string)
   }
   if (words.length !== 7 && words.length !== 9) throw new UsageError(`diff --git takes the seven words git names: grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode>${words.length === 0 ? '' : `, but was given ${words.length}`}. Set it as git config diff.grid.command "grid diff --git".`)
   const [path, oldFile, , , newFile, , , newPath] = words as [string, string, string, string, string, string, string, string | undefined]
-  out(gitDiffText({ path, oldFile, newFile, ...(newPath === undefined ? {} : { newPath }) }))
+  out(gitDiffText({ path, oldFile, newFile, ...(newPath === undefined ? {} : { newPath }) }, cwd))
   return 0
 }
 
