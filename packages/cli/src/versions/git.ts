@@ -13,7 +13,12 @@
  *   elsewhere, is outside the project, and Grid reads nothing outside it;
  * - a plan file inside the project folder, as committed on the branch `HEAD` names;
  * - SHA-1 repositories. A SHA-256 one is said to be one Grid does not read.
+ *
+ * CMD-150: git is the plan's history, so the named versions read it too (`named.ts`): the commits
+ * along the first parents of `HEAD` with the plan in each (`planCommits`), found by the id git
+ * gives the plan's text (`blobIdOfText`) without reading every version.
  */
+import { createHash } from 'crypto'
 import { inflateSync } from 'zlib'
 import { PathRefused, type Project } from '../fs/projectFiles'
 import { decodeText } from '../fs/textEncoding'
@@ -278,7 +283,19 @@ export function lastCommitted(project: Project, planFile: string): CommittedVers
  * CMD-44: the plan file as committed at `ref`: `git` (the last commit), `git~N` (N first parents
  * back from it) or a commit by its first hex digits, found among the first parents of `HEAD`.
  */
-export function committedVersion(project: Project, planFile: string, ref: string): CommittedVersion {
+/** The commits of the project's own repository, read from `HEAD`. */
+interface Commits {
+  readonly objects: Repository
+  /** The commit `HEAD` names, and its branch, or null when it names a commit. */
+  readonly head: string
+  readonly branch: string | null
+  commitData(sha: string): string
+  parentOf(sha: string): string | null
+  /** The entry at a path in a commit's tree, or null when the path is not there. */
+  entryAt(commit: string, parts: readonly string[]): { readonly mode: string; readonly sha: string } | null
+}
+
+function openCommits(project: Project): Commits {
   const folder = gitFolder(project)
   if (folder === null) throw new GitUnread('The project folder holds no git repository of its own (.git), so there is no last committed version to read.')
   const repo = new Repository(project, folder)
@@ -297,13 +314,94 @@ export function committedVersion(project: Project, planFile: string, ref: string
     commit = SHA.test(head) ? head : null
     if (commit === null) throw new GitUnread(/^[0-9a-f]{64}$/.test(head) ? 'The project\'s git repository uses SHA-256, which Grid does not read.' : 'The project\'s git HEAD is not one Grid reads.')
   }
-
   const commitData = (sha: string): string => {
     const object = objects.object(sha)
     if (object.type !== 'commit') throw new GitUnread('The project\'s git HEAD does not name a commit.')
     return decoder.decode(object.data)
   }
-  const parentOf = (sha: string): string | null => /^parent ([0-9a-f]{40})$/m.exec(commitData(sha))?.[1] ?? null
+  const entryAt = (at: string, parts: readonly string[]): { mode: string; sha: string } | null => {
+    const treeSha = /^tree ([0-9a-f]{40})$/m.exec(commitData(at))?.[1]
+    if (treeSha === undefined) throw new GitUnread('The last commit names no tree.')
+    let entry: { mode: string; sha: string } = { mode: '40000', sha: treeSha }
+    for (const part of parts) {
+      if (entry.mode !== '40000') return null
+      const tree = objects.object(entry.sha)
+      if (tree.type !== 'tree') return null
+      const found = treeEntry(tree.data, part)
+      if (found === null) return null
+      entry = found
+    }
+    return entry
+  }
+  return {
+    objects,
+    head: commit,
+    branch,
+    commitData,
+    parentOf: (sha) => /^parent ([0-9a-f]{40})$/m.exec(commitData(sha))?.[1] ?? null,
+    entryAt,
+  }
+}
+
+/** The plan file's path in the repository, by its names: the project folder is the work tree's top. */
+function planParts(project: Project, planFile: string): string[] {
+  return project.relative(project.resolve(planFile)).split('/')
+}
+
+/** CMD-150: one commit along the first parents of `HEAD`, and the plan file in it. */
+export interface PlanCommit {
+  readonly commit: string
+  /** When it was committed, as an ISO date and time; null when the commit does not say. */
+  readonly at: string | null
+  /** The plan file's object in it, or null when the commit does not hold the plan. */
+  readonly blob: string | null
+}
+
+/** CMD-150: the plan file's commits, newest first, and the text of an object of them. */
+export interface PlanCommits {
+  readonly branch: string | null
+  readonly commits: readonly PlanCommit[]
+  text(blob: string): string
+}
+
+/**
+ * CMD-150: the commits along the first parents of `HEAD`, newest first, at most `max`, each with
+ * the plan file's object in it: the plan's versions git has. The walk ends early at the first
+ * commit `stop` takes. Throws `GitUnread` as `committedVersion` does when the repository can't be
+ * read.
+ */
+export function planCommits(project: Project, planFile: string, max: number = COMMITS_WALKED_MAX, stop?: (commit: PlanCommit) => boolean): PlanCommits {
+  const repo = openCommits(project)
+  const parts = planParts(project, planFile)
+  const commits: PlanCommit[] = []
+  for (let at: string | null = repo.head; at !== null && commits.length < max; at = repo.parentOf(at)) {
+    const seconds = /^committer .* (\d+) [+-]\d{4}$/m.exec(repo.commitData(at))?.[1]
+    const entry = repo.entryAt(at, parts)
+    const commit: PlanCommit = { commit: at, at: seconds === undefined ? null : new Date(Number(seconds) * 1000).toISOString(), blob: entry === null || entry.mode === '40000' ? null : entry.sha }
+    commits.push(commit)
+    if (stop?.(commit) === true) break
+  }
+  return {
+    branch: repo.branch,
+    commits,
+    text: (blob) => {
+      const object = repo.objects.object(blob)
+      if (object.type !== 'blob') throw new GitUnread('A git object is not a file.')
+      return decodeText(object.data).text
+    },
+  }
+}
+
+/** CMD-150: the id git gives a file of this text, written as UTF-8: to find a version among the commits without reading each one. */
+export function blobIdOfText(text: string): string {
+  const bytes = Buffer.from(text, 'utf8')
+  return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
+}
+
+export function committedVersion(project: Project, planFile: string, ref: string): CommittedVersion {
+  const repo = openCommits(project)
+  const { parentOf, branch } = repo
+  let commit = repo.head
   const back = GIT_BACK.exec(ref)
   if (back !== null) {
     for (let i = 0; i < Number(back[1]); i++) {
@@ -326,20 +424,11 @@ export function committedVersion(project: Project, planFile: string, ref: string
   }
 
   const where = ref === 'git' ? 'the last commit' : `commit ${commit.slice(0, 7)}`
-  const treeSha = /^tree ([0-9a-f]{40})$/m.exec(commitData(commit))?.[1]
-  if (treeSha === undefined) throw new GitUnread('The last commit names no tree.')
-  const path = project.relative(project.resolve(planFile))
-  let sha = treeSha
-  const parts = path.split('/')
-  for (const [i, part] of parts.entries()) {
-    const tree = objects.object(sha)
-    if (tree.type !== 'tree') throw new GitUnread(`${JSON.stringify(path)} is not in ${where}.`)
-    const entry = treeEntry(tree.data, part)
-    if (entry === null) throw new GitUnread(`${JSON.stringify(path)} is not in ${where}.`)
-    if (i < parts.length - 1 && entry.mode !== '40000') throw new GitUnread(`${JSON.stringify(path)} is not in ${where}.`)
-    sha = entry.sha
-  }
-  const blob = objects.object(sha)
+  const parts = planParts(project, planFile)
+  const path = parts.join('/')
+  const entry = repo.entryAt(commit, parts)
+  if (entry === null) throw new GitUnread(`${JSON.stringify(path)} is not in ${where}.`)
+  const blob = repo.objects.object(entry.sha)
   if (blob.type !== 'blob') throw new GitUnread(`${JSON.stringify(path)} is not a file in ${where}.`)
   // The one way a plan's bytes become text (MSG-9).
   return { text: decodeText(blob.data).text, commit, branch }

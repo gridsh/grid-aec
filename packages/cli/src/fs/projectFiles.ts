@@ -20,6 +20,13 @@
  * folder (CMD-19); `createFile`, `appendText` and `makeFolder` do not, and `grid init` makes
  * only the one project folder it is asked for.
  *
+ * CMD-150: one folder outside the project folder is allowed too: `grid` inside the git folder of
+ * the repository that holds the project (`.git/grid/`), where a plan's change log, checkpoints and
+ * markers are kept so that nothing of them is committed (`versions/kept.ts`). The repository is
+ * found as git finds it, from the project folder up to the first `.git`, a folder or a file naming
+ * one (`gitdir:`), and it must hold a `HEAD`. Inside that one folder no symbolic link is followed:
+ * it is Grid's own, and nothing else is reached through it.
+ *
  * Nothing else in `packages/cli` may import `fs`: a test fails if it does.
  */
 import fs from 'fs'
@@ -145,6 +152,74 @@ interface Folder {
   readonly named: string
 }
 
+/** CMD-150: the name of Grid's folder inside a repository's git folder. */
+export const GIT_KEEP_FOLDER = 'grid'
+/** The most of a `.git` file read for the folder it names. */
+const GIT_FILE_TEXT_MAX_BYTES = 4096
+
+/** CMD-150: the git repository that holds a project, by the real paths of its folders. */
+export interface GitKeep {
+  /** The work tree's top folder: the one that holds `.git`. */
+  readonly top: string
+  /** The repository's git folder: `.git`, or the folder a `.git` file names (a worktree's own). */
+  readonly gitFolder: string
+  /** Where the git folder keeps what its worktrees share, such as `config`: the git folder itself unless it names another (`commondir`). */
+  readonly commonFolder: string
+  /** Grid's folder inside the git folder, `<git folder>/grid`; it may not be there yet. */
+  readonly folder: string
+}
+
+/** The git folder a `.git` entry gives, by its real path, or null: a folder, or a file naming one. */
+function gitFolderOf(dotGit: string, entry: fs.Stats): string | null {
+  if (entry.isDirectory()) return realFolder(dotGit)
+  if (!entry.isFile() || entry.size > GIT_FILE_TEXT_MAX_BYTES) return null
+  let text: string
+  try {
+    text = fs.readFileSync(dotGit, 'utf8')
+  } catch {
+    return null
+  }
+  const named = /^gitdir:\s*(.+?)\s*$/m.exec(text)?.[1]
+  if (named === undefined || addressProblem(named) !== null) return null
+  return realFolder(path.resolve(path.dirname(dotGit), named))
+}
+
+/** Whether a folder is a git folder: it holds a `HEAD` file. */
+function holdsHead(folder: string): boolean {
+  try {
+    return fs.statSync(path.join(folder, 'HEAD')).isFile()
+  } catch {
+    return false
+  }
+}
+
+/** CMD-150: the repository that holds a folder, found as git finds it: the first `.git` from the folder up. */
+export function findGitKeep(start: string): GitKeep | null {
+  for (let dir = start; ; dir = path.dirname(dir)) {
+    const dotGit = path.join(dir, '.git')
+    let entry: fs.Stats | null
+    try {
+      entry = fs.statSync(dotGit)
+    } catch {
+      entry = null
+    }
+    if (entry !== null) {
+      // The first .git decides, as for git: one that is not a repository's leaves the project without one.
+      const gitFolder = gitFolderOf(dotGit, entry)
+      if (gitFolder === null || !holdsHead(gitFolder)) return null
+      let commonFolder = gitFolder
+      try {
+        const common = fs.readFileSync(path.join(gitFolder, 'commondir'), 'utf8').trim()
+        if (common !== '' && addressProblem(common) === null) commonFolder = realFolder(path.resolve(gitFolder, common)) ?? gitFolder
+      } catch {
+        // No commondir: the git folder keeps everything itself.
+      }
+      return { top: dir, gitFolder, commonFolder, folder: path.join(gitFolder, GIT_KEEP_FOLDER) }
+    }
+    if (path.dirname(dir) === dir) return null
+  }
+}
+
 export class Project {
   /** The real path of the project folder. */
   readonly folder: string
@@ -223,7 +298,11 @@ export class Project {
     // included, gives the same refusal, so a refusal says nothing about what is out there.
     // Network and device paths never get this far: their text alone refuses them.
     const below = this.below(lexical) ?? this.below(asNamed) ?? this.belowOnceResolved(lexical)
-    if (below === null) throw this.outside(given, false)
+    if (below === null) {
+      const kept = this.inGitKeep(lexical)
+      if (kept === null) throw this.outside(given, false)
+      return this.locateKept(given, kept)
+    }
 
     // Then down from the project folder one name at a time. A link is read, not followed
     // blindly: its target must be a path, and inside the project, before anything there is
@@ -254,6 +333,42 @@ export class Project {
       if (into === null) throw this.outside(given, true)
       queue.unshift(...(into === '' ? [] : into.split(path.sep)))
       current = this.folder
+    }
+    return { real: current, missing: 0 }
+  }
+
+  /**
+   * CMD-150: the repository that holds the project folder, or null when none does. Its folder
+   * `grid` (`GitKeep.folder`) is the one place outside the project folder Grid reads and writes.
+   */
+  gitKeep(): GitKeep | null {
+    // Looked for each time: a tool server runs on while the person or the agent makes the repository.
+    return findGitKeep(this.folder)
+  }
+
+  /** The git folder and the names below it of a path inside Grid's folder there, by its text, or null. */
+  private inGitKeep(absolute: string): { readonly gitFolder: string; readonly names: readonly string[] } | null {
+    const keep = this.gitKeep()
+    if (keep === null || !isInside(keep.folder, absolute)) return null
+    return { gitFolder: keep.gitFolder, names: path.relative(keep.gitFolder, absolute).split(path.sep) }
+  }
+
+  /** Down from the git folder one name at a time: no link is followed inside Grid's folder there. */
+  private locateKept(given: string, { gitFolder, names }: { readonly gitFolder: string; readonly names: readonly string[] }): Located {
+    let current = gitFolder
+    for (const [i, name] of names.entries()) {
+      const next = path.join(current, name)
+      let entry: fs.Stats
+      try {
+        entry = fs.lstatSync(next)
+      } catch (error) {
+        const code = codeOf(error)
+        if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error
+        const rest = names.slice(i)
+        return { real: path.join(current, ...rest), missing: rest.length }
+      }
+      if (entry.isSymbolicLink()) throw this.outside(given, true)
+      current = next
     }
     return { real: current, missing: 0 }
   }
