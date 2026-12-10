@@ -61,7 +61,7 @@ describe('the built library', () => {
     const lines = result.stdout.trim().split('\n')
     expect(lines).toHaveLength(1)
     const said = JSON.parse(lines[0]!) as { names: string[]; ok: boolean; rooms: number; svg: boolean }
-    expect(said.names).toEqual(['addOpening', 'addRoom', 'changeOpening', 'checkPlan', 'compileRooms', 'mergeRooms', 'moveParts', 'moveRoomSide', 'planAreas', 'planJsonSchema', 'planToSvg', 'planViewer', 'readPlan', 'renameRoom', 'setFields', 'splitRoom'])
+    expect(said.names).toEqual(['addOpening', 'addRoom', 'changeOpening', 'checkPlan', 'ciPlan', 'compileRooms', 'mergeRooms', 'moveParts', 'moveRoomSide', 'planAreas', 'planJsonSchema', 'planToSvg', 'planViewer', 'readPlan', 'renameRoom', 'setFields', 'splitRoom'])
     expect(said).toMatchObject({ ok: true, rooms: 1, svg: true })
   }, 60_000)
 

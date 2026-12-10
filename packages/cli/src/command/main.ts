@@ -169,6 +169,7 @@ const COMMANDS = {
   fields: readEntry('fields'),
   compare: readEntry('compare'),
   brief: readEntry('brief'),
+  ci: readEntry('ci'),
   draw: {
     usage: 'grid draw [<plan.json>] [--png | --3d [--from <side>] [--tilt <deg>] [--distance <m>] | --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use|<field>] [--key] [--ids] [--labels rooms|units|none] [--units <unit>] [--decimal point|comma] [--marks <marks>] [--section [<letter>[ <title>]=]<x1,y1:x2,y2> ... [--toward left|right]] [--state before|after] [--site | --stack | --with-site] [--paper-scale 1:50|1:100|1:200] [--paper A4..A0] [--out <file>] [--floor <id>] [--frame building|floor] [--scale <n>] [--lang en|es] [--project <folder>]',
     summary: 'Draws one floor of a plan as an SVG picture, or a PNG with --png, in the technical look unless --look names another, with what grid check finds marked on it by its numbers and listed under it. With --section, draws a section along a line through every floor instead. With --3d, draws the 3D model as the app opens it, as a PNG. With --facade north (east, south or west), draws that side of the building in elevation, every floor at its level.',

@@ -998,7 +998,19 @@ export const CODES = {
   'plan/not-checked-no-rooms': {
     values: (s): Values => ({ wording: s.notice?.massing === true ? figureSaids.noRoomsMassing() : figureSaids.noRooms() }),
     variant: { found: massingVariant, needed: massingVariant, fix: massingVariant }
-  }
+  },
+  // --- QAR-22: grid ci, the set checked against itself (`packages/cli/src/ci/`) ----------------
+  // Its findings word themselves from these lines, with their own figures: no record carries them.
+  'set/area-mismatch': {},
+  'set/total-mismatch': {},
+  'set/tag-mismatch': {},
+  'set/count-mismatch': {},
+  'set/type-unused': {},
+  'set/takeoff-mismatch': {},
+  'set/sheet-missing': {},
+  'set/sheets-not-read': {},
+  'brief/room-missing': {},
+  'brief/not-read': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

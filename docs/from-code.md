@@ -73,6 +73,7 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `readPlan(plan)` | Grid's reading of a plan and its drawing's problems, or why it cannot be read |
 | `checkPlan(plan, options)` | The [result record](result-contract.md) of `grid_check` |
 | `planAreas(plan, options)` | The areas of `grid_areas` |
+| `ciPlan(plan, { brief, project })` | The set checked against itself, as `grid_ci` and [`grid ci`](ci.md): the brief and `project.firmStandards` given, never read |
 | `planToSvg(plan, options)` | One floor drawn as SVG, as `grid draw` writes it |
 | `planViewer(plan, options)` | The plan as one HTML page to embed, as the [viewer below](#grids-viewer-in-your-own-page) |
 | `planJsonSchema()` | The plan file's structure as a JSON Schema; also the file `grid-aec/plan.schema.json` |

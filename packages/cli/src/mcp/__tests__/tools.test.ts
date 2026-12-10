@@ -35,6 +35,7 @@ const ORDER = [
   'grid_lots',
   'grid_stages',
   'grid_fit_on_site',
+  'grid_ci',
   'grid_report_problem',
   'grid_preview',
   'grid_preview_sync',
@@ -125,7 +126,7 @@ const ORDER = [
   'grid_save_view',
 ]
 
-const READ_ONLY = new Set(['grid_project', 'grid_help', 'grid_compare', 'grid_diff', 'grid_diff_drawing', 'grid_areas', 'grid_takeoff', 'grid_schedule', 'grid_fields', 'grid_find', 'grid_count', 'grid_measure', 'grid_describe', 'grid_check', 'grid_stages', 'grid_lots', 'grid_fit_on_site', 'grid_sizes', 'grid_report_problem'])
+const READ_ONLY = new Set(['grid_project', 'grid_help', 'grid_compare', 'grid_diff', 'grid_diff_drawing', 'grid_areas', 'grid_takeoff', 'grid_schedule', 'grid_fields', 'grid_find', 'grid_count', 'grid_measure', 'grid_describe', 'grid_check', 'grid_stages', 'grid_lots', 'grid_fit_on_site', 'grid_sizes', 'grid_ci', 'grid_report_problem'])
 const CHANGES_PLAN = new Set(['grid_undo', 'grid_set_stages', 'grid_restore', 'grid_write_rooms', 'grid_change_opening', 'grid_change_wall', 'grid_change_type', 'grid_move_room_side', 'grid_mirror', 'grid_respace_row', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_stretch', 'grid_rename_room', 'grid_square_scan', 'grid_place_item', 'grid_fill_room', 'grid_add_opening', 'grid_add_extension', 'grid_set_phase', 'grid_start_works', 'grid_rebuild_wall', 'grid_tidy', 'grid_set', 'grid_rename_id', 'grid_set_facts', 'grid_record_taped', 'grid_group_flat', 'grid_mark_source', 'grid_mark_accessible', 'grid_set_finishes', 'grid_zone_lines', 'grid_set_buildups', 'grid_set_door_state', 'grid_mark_zone', 'grid_change_rooms', 'grid_add_stair', 'grid_change_stair', 'grid_set_building', 'grid_write_building', 'grid_add_storey', 'grid_remove_building', 'grid_place_building', 'grid_move', 'grid_read_back', 'grid_shape_outline', 'grid_set_levels', 'grid_link', 'grid_add_item', 'grid_move_item', 'grid_remove_item', 'grid_furnish_rooms', 'grid_lay_seats', 'grid_place_bays', 'grid_add_ramp', 'grid_place_modules', 'grid_set_site', 'grid_change_site', 'grid_set_datums', 'grid_set_lots', 'grid_set_party_wall', 'grid_change_neighbour', 'grid_set_plan', 'grid_set_colours', 'grid_place_trace', 'grid_annotate', 'grid_draw_flow', 'grid_save_view'])
 
 interface Listed {
@@ -314,7 +315,9 @@ describe('tools/list', () => {
     // room by hand and finding each room's zone door by door.
     // 106 since CMD-118: numbered review notes beside the plan, which agents kept as a running log
     // in the brief's open list, so no one could tell who said what or about which part.
-    expect((await listed()).length).toBeLessThanOrEqual(106)
+    // 107 since QAR-22: the whole set checked against itself in one call, which agents did by
+    // running the reading tools one by one and comparing their figures by hand.
+    expect((await listed()).length).toBeLessThanOrEqual(107)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {

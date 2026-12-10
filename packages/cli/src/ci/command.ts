@@ -1,0 +1,87 @@
+/**
+ * QAR-22: what `grid ci` does on the command line beyond the tool it runs: `--install-hook`, which
+ * writes the git hook and checks nothing, and `--plans-only`, which checks each file named that
+ * holds a plan, passes over the rest and ends with one line for them all, as the hook runs it.
+ * One plan file and no such option is the reading command as every other runs, `grid_ci`'s answer.
+ */
+import { GENERAL_GUIDANCE_LABEL } from '@ongrid/floorplan/geometry'
+import { joined, name } from '@ongrid/floorplan/messages'
+import { gridFileKind, holdsAPlan } from '../command/planFile'
+import { PLAN_FILE_MAX_BYTES } from '../command/planText'
+import { UsageError, type OptionSpecs, type ParsedArgs } from '../command/options'
+import type { Project } from '../fs/projectFiles'
+import { words } from './finding'
+import { installHook } from './hook'
+import { ciLastLine } from './run'
+
+/** The options `grid ci` takes beside its tool's. */
+export const CI_OPTIONS: OptionSpecs = {
+  '--install-hook': { takesValue: false, help: words('ci.option.installHook') },
+  '--plans-only': { takesValue: false, help: words('ci.option.plansOnly') },
+}
+
+/** One plan's answer, as the tool server gives it. */
+export interface CiAnswer {
+  readonly text: string
+  readonly data: Readonly<Record<string, unknown>>
+}
+
+/** Whether a file of the project holds a plan, by its name and what it holds; a file not there holds none. */
+function holdsPlan(project: Project, file: string): boolean {
+  if (gridFileKind(file) !== null) return false
+  let raw: unknown
+  try {
+    raw = JSON.parse(project.readText(file, PLAN_FILE_MAX_BYTES).text)
+  } catch {
+    return false
+  }
+  return typeof raw === 'object' && raw !== null && !Array.isArray(raw) && holdsAPlan(raw as Record<string, unknown>)
+}
+
+/**
+ * Runs `grid ci`'s own options. Resolves to whether to exit 3, or null when the call is the plain
+ * reading command, for the caller to run as it runs every other.
+ */
+export async function runCiOptions(
+  parsed: ParsedArgs,
+  open: () => Project,
+  answer: (file: string) => Promise<CiAnswer>,
+  /** Whether the condition `--fail-on` names holds for one plan's answer. */
+  failsOn: (data: Readonly<Record<string, unknown>>) => boolean,
+  stdout: (text: string) => void
+): Promise<boolean | null> {
+  const hook = parsed.values.has('--install-hook')
+  const plansOnly = parsed.values.has('--plans-only')
+  if (hook) {
+    const others = [...parsed.values.keys()].filter((option) => option !== '--install-hook' && option !== '--project')
+    if (others.length > 0 || parsed.positionals.length > 0) throw new UsageError(words('ci.hook.alone'))
+    // A hook Grid will not write over is refused as a path is (`HookRefused`), by the caller.
+    stdout(`${installHook(open())}\n`)
+    return false
+  }
+  if (!plansOnly) {
+    if (parsed.positionals.length > 1) throw new UsageError(words('ci.files.many'))
+    return null
+  }
+  const project = open()
+  const plans = parsed.positionals.filter((file) => holdsPlan(project, file))
+  const skipped = parsed.positionals.filter((file) => !plans.includes(file))
+  const json = parsed.values.has('--json')
+  const answers: { file: string; answer: CiAnswer }[] = []
+  for (const file of plans) answers.push({ file, answer: await answer(file) })
+  const fails = answers.reduce((sum, { answer: a }) => sum + Number(a.data['fails'] ?? 0), 0)
+  const warns = answers.reduce((sum, { answer: a }) => sum + Number(a.data['warns'] ?? 0), 0)
+  if (json) {
+    stdout(`${JSON.stringify({ pass: fails === 0, fails, warns, plans: answers.map(({ answer: a }) => a.data), skipped }, null, 2)}\n`)
+  } else {
+    // The label each answer leads with, said once for them all, before the first.
+    const leads = (text: string): boolean => text.startsWith(`${GENERAL_GUIDANCE_LABEL}\n`)
+    const lines: string[] = answers.some(({ answer: a }) => leads(a.text)) ? [GENERAL_GUIDANCE_LABEL] : []
+    for (const { file, answer: a } of answers) lines.push(words('ci.file', { file: name(file) }), leads(a.text) ? a.text.slice(GENERAL_GUIDANCE_LABEL.length + 1) : a.text)
+    if (skipped.length > 0) lines.push(words('ci.plansOnly.skipped', { files: joined(skipped.map((file) => name(file)), 'join.comma', 'join.and') }))
+    if (plans.length === 0) lines.push(words('ci.plansOnly.none'))
+    lines.push(ciLastLine({ fails }))
+    stdout(`${lines.join('\n')}\n`)
+  }
+  return fails > 0 || answers.some(({ answer: a }) => failsOn(a.data))
+}

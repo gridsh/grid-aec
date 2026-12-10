@@ -120,7 +120,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-30: one more, the refusal of an invisible character.
   'packages/cli/src/command/planText.ts': [20, 'command'],
   // CMD-48: the reading commands' summaries, their --fail-on conditions and refusals.
-  'packages/cli/src/command/read.ts': [34, 'command'],
+  // QAR-22: two more, grid ci's summary and its --fail-on warn.
+  'packages/cli/src/command/read.ts': [36, 'command'],
   'packages/cli/src/command/scan.ts': [22, 'command'],
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
@@ -341,7 +342,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-73: ten more, the fields of a run's units and its worktop's cut list.
   // ARE-124: four more, the wall panels' module, runs, sizes and runs off the module (its corner rule is in WRT-107's corner).
   // ARE-125: one more, an option's homes.
-  'packages/cli/src/mcp/outputFields.ts': [578, 'tools'],
+  // QAR-22: three more, grid_ci's fails, pass and warns.
+  'packages/cli/src/mcp/outputFields.ts': [581, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -512,6 +514,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-27: one more, grid_check's word on the brief's missed figures.
   // ARE-21: one more, the nearest way out and the others.
   'packages/cli/src/mcp/reportTool.ts': [30, 'tools'],
+  // QAR-22: grid_ci's description and its findings' fields.
+  'packages/cli/src/mcp/ciTool.ts': [14, 'tools'],
   'packages/cli/src/mcp/retelling.ts': [3, 'agent'],
   // CMD-41: based_on's description and planRevision's.
   // CMD-44: one more, the description of who.
@@ -983,7 +987,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-129: four more, frontageTurn's description and farFromOrigin's, against the plan's size.
   // CNT-77: nine more, what the deck's drawing sizes decide.
   // CNT-78: two more, what stretchShortest decides.
-  'packages/floorplan/src/geometry/tolerances.ts': [773, 'developer'],
+  // QAR-22: five more, what setArea and setLength decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [778, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1433,7 +1438,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and CNT-78 16: a wall type on one stretch of a wall, its receipts and refusals (edit/wallStretch.ts 16): 3,186
     // (odd/tasks/CNT-78.md).
     // and SHT-33 3: 3,189, a facade's --hide and --marks refusals in grid draw (command/draw.ts 56 -> 59).
-    expect(left).toBeLessThanOrEqual(3189)
+    // and QAR-22 2: 3,191, grid ci's summary and its --fail-on warn (command/read.ts 34 -> 36); its own
+    // findings, check names and hook are said from the message files.
+    expect(left).toBeLessThanOrEqual(3191)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
