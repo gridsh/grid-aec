@@ -113,6 +113,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C39 | Stages of the work, kept in the plan | [Stages of the work](plan-file.md#stages-of-the-work) |
 | C40 | A new wall that names the wall it replaces | [Existing, demolished and new](plan-file.md#existing-demolished-and-new) |
 | C47 | The construction set's settings, kept in the plan | [The construction set's settings](plan-file.md#the-construction-sets-settings) |
+| C48 | Accepted design choices, which `grid ci` reports as accepted | [Accepted design choices](plan-file.md#accepted-design-choices), [grid ci](ci.md#accepted-design-choices) |
 | C50 | A roof's gutters and downpipes, drawn on the roof plan | [Roof drainage](construction-set.md#roof-drainage) |
 
 The plan's whole structure, every field each part may hold, is the JSON Schema the build writes

@@ -12,7 +12,8 @@ const FRAGMENTS = existsSync(CHANGES)
   : []
 // CNT-15: `type/`, the named types list's own codes. QAR-22: `set/` and `brief/`, grid ci's own.
 // WRT-123: the three design choices an edit makes and warns; the other `edit/` codes are refusals.
-const CODE_ROW = /^\| `((?:plan|floor|wall|room|opening|item|stair|pattern|firm|flat|type|set|brief)\/[a-z0-9-]+|edit\/(?:room-narrow|door-wider-than-room|opening-above-wall))` \|/gm
+// QAR-23: `dimension/`, grid ci's chains that do not add up.
+const CODE_ROW = /^\| `((?:plan|floor|wall|room|opening|item|stair|pattern|firm|flat|type|set|brief|dimension)\/[a-z0-9-]+|edit\/(?:room-narrow|door-wider-than-room|opening-above-wall))` \|/gm
 
 describe('docs/result-contract.md', () => {
   it('lists every code the catalogue words, and no other, with the codes waiting in changes/', () => {

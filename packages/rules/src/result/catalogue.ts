@@ -1015,7 +1015,11 @@ export const CODES = {
   // The edit's answer words them, with its own figures, as `worthALook`: no record carries them.
   'edit/room-narrow': {},
   'edit/door-wider-than-room': {},
-  'edit/opening-above-wall': {}
+  'edit/opening-above-wall': {},
+  // --- QAR-23: a dimension chain that does not add up, and the chains of a plan too large to draw them all (`packages/cli/src/ci/checks/chains.ts`)
+  // grid ci words it from these lines, with its own figures: no record carries it.
+  'dimension/chain-not-closed': {},
+  'dimension/chains-not-checked': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES
