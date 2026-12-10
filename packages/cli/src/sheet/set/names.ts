@@ -4,7 +4,7 @@
  * loads nothing of the drawing.
  */
 export const SET_FAMILY_NAMES = [
-  'cover', 'site', 'setting-out', 'plans', 'roof', 'elevations', 'sections',
+  'cover', 'site', 'setting-out', 'plans', 'roof', 'services', 'elevations', 'sections',
   'interior-elevations', 'wall-types', 'details', 'structure', 'schedules', 'take-off',
 ] as const
 

@@ -69,6 +69,8 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '(root).types': 'Named wall, door and window types, and the types a part takes when it names none. A type fills what a part leaves out.',
   '(root).columns': 'Columns, each a thing of its own: never a wall, a room or a fixture.',
   '(root).grids': 'Structural grids, straight or radial, each its named lines. Drawn only.',
+  // SHT-73 (C25, reopened)
+  '(root).structure': 'Structure drawn for the engineer besides the columns and grids: beams, slab spans and foundations. Drawn only: nothing is sized, loaded or worked out.',
   '(root).bays': 'Parking bays, each a thing of its own, never a room.',
   '(root).ramps': 'Ramps for vehicles between two floors, stated once across them as a stair is.',
   '(root).moduleTypes': 'Volumetric module types: boxes made in a factory, each with its size and the thickness of its parts.',
@@ -133,6 +135,8 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'WallAbove.thickness': 'The carried wall\'s thickness in metres. Left out, a solid wall\'s default.',
   'Wall.face': 'left or right: start to end is this face of the wall, as you walk from start to end, not its centre line. The wall\'s body lies on the other side. Grid moves it to its centre line when it reads the plan.',
   'Wall.buildUp': 'The id of the build-up it is made of in buildUps, from its outside face in; left out, its wall type\'s. Its thickness should be the build-up\'s total.',
+  // SHT-73 (C25, reopened)
+  'Wall.loadBearing': 'True when the wall carries load: the plans draw its cut hatched, apart from the partitions. Drawn only, never sized. Left out, it is drawn as any wall.',
   'Wall.wallType': 'The id of its wall type in types.walls. The type fills thickness, height and kind that the wall leaves out.',
   'WallArc.centre': 'The centre of the circle the wall follows, as [x, y] in metres.',
   'WallArc.sweep': 'Degrees the wall turns round the centre from its start to its end: counter-clockwise positive, never 0, at most a whole turn (360).',
@@ -769,6 +773,23 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'GridBeam.width': 'Metres across. Left out, the beamWidth tolerance.',
   'GridBeam.lines': 'The names of the set\'s lines that carry a beam. Left out, every line of the set.',
   'GridBeam.floors': 'Ids of the floors whose ceiling the beams hang under. Left out, the floors the grid is drawn on.',
+  // SHT-73 (C25, reopened): structure drawn for the engineer.
+  'Structure.beams': 'Beams drawn dashed overhead on the plan of the floor they are under, each from one point to another.',
+  'Structure.spans': 'The way the slab a floor stands on spans, drawn as an arrow on each of its panels.',
+  'Structure.foundations': 'Foundation outlines, drawn dashed on the lowest floor or the floor each names.',
+  'StructureBeam.id': 'The beam\'s own id.',
+  'StructureBeam.from': 'Where the beam starts on the plan, [x, y] in metres.',
+  'StructureBeam.to': 'Where the beam ends on the plan, [x, y] in metres; not its from.',
+  'StructureBeam.floor': 'The id of the floor whose ceiling it is under. Left out, the ground floor.',
+  'StructureBeam.width': 'Metres wide, as drawn. Left out, the beamWidth tolerance. Drawn only, never a size worked out.',
+  'SlabSpan.id': 'The span\'s own id.',
+  'SlabSpan.way': 'The way the slab spans: north-south or east-west, read from the plan\'s north (else the top of the drawing), or degrees counter-clockwise from the plan\'s x.',
+  'SlabSpan.floor': 'The id of the floor whose slab it is. Left out, the ground floor.',
+  'SlabSpan.rooms': 'Ids of the rooms that are its panels, one arrow on each. Not with outline. Left out with no outline, every room of its floor that is not outdoor.',
+  'SlabSpan.outline': 'The one panel it spans, its corners on the plan in order, [x, y] in metres. Not with rooms.',
+  'Foundation.id': 'The foundation\'s own id.',
+  'Foundation.outline': 'Its outline on the plan, its corners in order, [x, y] in metres.',
+  'Foundation.floor': 'The id of the floor it is drawn on. Left out, the lowest floor.',
 
   // Facts and identity.
   'Identity.guid': 'IFC\'s 22-character GlobalId form, or a UUID.',

@@ -77,7 +77,7 @@ file never reaches the exports with its letters turned into question marks. A fi
 | the wall types, door types or window types | 50,000 of each | |
 | the facts one wall, opening, room or floor carries | 100 | |
 | a thing on the site: its id; its label | 64 characters; 120 | the same |
-| walls, rooms, openings, floors, items, stairs, opening patterns, annotations, sketch items, saved views, things on the site, taped lengths, flats, flat types, typical floors, unit types, buildings, context shapes, columns, structural grids, parking bays, ramps, module types or modules | 50,000 of each | |
+| walls, rooms, openings, floors, items, stairs, opening patterns, annotations, sketch items, saved views, things on the site, taped lengths, flats, flat types, typical floors, unit types, buildings, context shapes, columns, structural grids, beams, slab spans, foundations, parking bays, ramps, module types or modules | 50,000 of each | |
 | the floors one building lists | 50,000, and at least one | |
 | the rooms one flat lists | 50,000, and at least one | |
 | the floors one opening pattern repeats on | 200 | |
@@ -1778,6 +1778,14 @@ floor to its underside, and it is checked against its room's height as every ite
 written to IFC as an `IfcFlowTerminal` typed by an `IfcLightFixtureType` (`POINTSOURCE`), and to
 a GLB as a point light (`KHR_lights_punctual`) on its own node.
 
+An electrical point (SHT-73) is a point too: a `switch` (a light switch), a `socket` and a
+`data-point`, each drawn with its own symbol, its back against the wall it is fixed to and its
+mounting height its `elevation`; `light switch`, `outlet`, `power point`, `receptacle`, `data
+socket` and `network point` are read as their kinds. A drawing keys each by its name, and the
+construction set draws them, with the lights, on a lighting and sockets sheet
+([construction-set.md](construction-set.md#structure-and-services)). They are placed only: no
+circuit, rating or load is stated or worked out.
+
 Each item has a `kind`, `at` (the middle of its footprint), a
 `size` (its width along its back and its depth to its front), a `height`, and may have a `turn`
 (degrees, counter-clockwise; unturned, its back faces down the drawing), a `label`, a
@@ -2003,6 +2011,39 @@ crosses its lowest soffit (`soffit`, with `clearHeight` in the section's data) a
 to its detail chain beside the ceiling, so the clear height and the depth over it are read off
 the drawing. The brief's `clear_height` figure is measured to it ([brief.md](brief.md)). Beams are
 not yet in the 3D view, the elevations or the exports, and rooms text does not write them.
+
+### Structure drawn for the engineer
+
+A plan may say which of its walls carry load and draw its beams, slab spans and foundations for
+the engineer (SHT-73, C25 reopened). Grid draws them; it never sizes, loads or works anything out.
+
+- A wall with `"loadBearing": true` is drawn with its cut hatched, apart from the partitions, on
+  every plan of its floor.
+- `structure.beams`: each a beam from `from` to `to` under the ceiling of its `floor` (unstated,
+  the ground floor), drawn as two dashed lines `width` apart (unstated, `beamWidth`, 0.3 m), as
+  what lies over the plan's cut. A grid line's beam (above) is drawn dashed the same way. A beam
+  here is drawn only: a beam that lowers a room's clear height is stated on a grid line.
+- `structure.spans`: the way the slab a floor stands on spans, `way`, as `north-south` or
+  `east-west` (read from the north the plan states, else the top of the drawing) or in degrees
+  counter-clockwise from the plan's x. It is drawn as one arrow, a head at each end, across the
+  middle of each panel: its `outline`, else each room it names in `rooms`, else each room of its
+  `floor` that is not outdoor. Naming both `outline` and `rooms` is refused; a room id that is no
+  room of its floor draws nothing.
+- `structure.foundations`: each a foundation's `outline`, drawn dashed on its `floor`, unstated
+  the lowest floor.
+
+```json
+"walls": [{ "id": "W01", "start": [0, 0], "end": [9, 0], "thickness": 0.2, "height": 2.7, "kind": "exterior", "loadBearing": true }],
+"structure": {
+  "beams": [{ "id": "B1", "from": [0, 3], "to": [9, 3] }],
+  "spans": [{ "id": "S1", "way": "north-south" }],
+  "foundations": [{ "id": "F1", "outline": [[-0.3, -0.3], [9.3, -0.3], [9.3, 6.3], [-0.3, 6.3]] }]
+}
+```
+
+The construction set draws them, with the grid and the columns, on its structure sheet
+([construction-set.md](construction-set.md#structure-and-services)). None of it is in a measure,
+a check, the 3D view or an export.
 
 ## Parking bays and ramps
 

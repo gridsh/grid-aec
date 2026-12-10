@@ -4,7 +4,7 @@
  * punctual lights.
  */
 import { describe, expect, it } from 'vitest'
-import { LIGHT_KINDS, POINT_KINDS, parseFloorPlan, readItemKind, type Item } from '../../types/floorplan'
+import { LIGHT_KINDS, POINT_KINDS, SERVICE_KINDS, parseFloorPlan, readItemKind, type Item } from '../../types/floorplan'
 import { builtInItem } from '../../library/builtIn'
 import { say } from '../../messages/say'
 import { flat } from '../../test-support/plans'
@@ -48,7 +48,8 @@ describe('the light kinds (CNT-70)', () => {
       }
     }
     expect(shapes.size).toBe(LIGHT_KINDS.length)
-    expect(itemKinds('point')).toEqual([...POINT_KINDS, ...LIGHT_KINDS])
+    // SHT-73: the electrical points after them.
+    expect(itemKinds('point')).toEqual([...POINT_KINDS, ...LIGHT_KINDS, ...SERVICE_KINDS])
     expect(LIGHT_KINDS.filter(hangsFromCeiling)).toEqual(['ceiling-light', 'pendant-light'])
     expect(say('en', 'line.item/unknown-kind.needed')).toContain('"wall-light"')
   })
