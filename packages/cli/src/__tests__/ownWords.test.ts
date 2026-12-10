@@ -1087,7 +1087,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-53: four more, a room's spot levels, their point, level and label.
   // SHT-73: 18 more, the descriptions of loadBearing and the structure's beams, spans and foundations.
   // SHT-66: 15 more, the descriptions of the construction set's settings (sheets). SHT-69: 4 more, a roof's drainage.
-  'packages/floorplan/src/types/planDescriptions.ts': [641, 'agent'],
+  'packages/floorplan/src/types/planDescriptions.ts': [640, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
