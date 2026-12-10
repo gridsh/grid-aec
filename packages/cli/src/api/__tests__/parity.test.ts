@@ -19,6 +19,7 @@ import { READ_COMMANDS } from '../../command/read'
 import * as grid from '../index'
 import { callTool, PLAN_IN_MEMORY, type FilesBeside, type ToolAnswered } from '../engine'
 import { FOLDER_FUNCTIONS, TOOL_FUNCTIONS } from '../tools'
+import { roundedData } from '../../mcp/figures'
 import type { Refused } from '../read'
 
 const samples = resolve(__dirname, '../../../../../docs/samples')
@@ -297,4 +298,80 @@ describe('every tool, through the library, the tool server and the command', () 
       expect({ gridVersion: served['gridVersion'], ...printed }).toEqual(told)
     }
   }, 240_000)
+
+  it('the functions named before, in their own shapes, give the figures and the plan the tools give', async () => {
+    for (const sample of SAMPLES) {
+      const check = grid.checkPlan(text(sample))
+      const checked = await callTool('grid_check', text(sample))
+      if (!checked.ok) throw new Error(checked.error.message)
+      expect(check.count).toBe(checked.data['count'])
+      expect(roundedData({ coverage: check.coverage, limits: check.limits, place: check.place })).toEqual(roundedData({ coverage: checked.data['coverage'], limits: checked.data['limits'], place: checked.data['place'] }))
+      const areas = grid.planAreas(text(sample))
+      const measured = await callTool('grid_areas', text(sample))
+      if (!areas.ok || !measured.ok) throw new Error('areas refused')
+      const figures = roundedData({ ...areas.areas })
+      for (const key of ['floors', 'net', 'grossInternal', 'grossExternal', 'byUse', 'byTenure', 'states']) expect(figures[key], `${key} of the ${sample}`).toEqual(measured.data[key])
+      const ci = grid.ciPlan(text(sample))
+      const set = await callTool('grid_ci', text(sample))
+      if (!ci.ok || !set.ok) throw new Error('ci refused')
+      expect({ pass: ci.pass, fails: ci.fails, warns: ci.warns, findings: ci.findings, checks: ci.checks }).toEqual({ pass: set.data['pass'], fails: set.data['fails'], warns: set.data['warns'], findings: set.data['findings'], checks: set.data['checks'] })
+      // A change made by the function and by its tool leaves the same plan.
+      const renamedHere = grid.renameRoom(text(sample), { room: 'kitchen', name: 'Cook' })
+      const renamedByTool = await callTool('grid_rename_room', text(sample), { room: 'kitchen', name: 'Cook' })
+      if (!renamedHere.ok || !renamedByTool.ok) throw new Error('rename refused')
+      expect(renamedHere.file).toEqual(renamedByTool.file)
+      const moved = grid.moveRoomSide(text(sample), { room: 'kitchen', side: 'north', by: 0.3 })
+      const movedByTool = await callTool('grid_move_room_side', text(sample), { room: 'kitchen', side: 'north', by: 0.3 })
+      expect(moved.ok).toBe(movedByTool.ok)
+      if (moved.ok && movedByTool.ok) expect(moved.file).toEqual(movedByTool.file)
+    }
+  }, 240_000)
+})
+
+describe('known answers', () => {
+  it('exportPlan gives the bytes grid export --format dxf writes for the sample house', async () => {
+    const epoch = process.env['SOURCE_DATE_EPOCH']
+    process.env['SOURCE_DATE_EPOCH'] = '1767225600'
+    try {
+      const made = await grid.exportPlan(text('house'), { format: 'dxf' })
+      if (!made.ok) throw new Error(made.error.message)
+      expect(made.name).toBe('exports/plan.dxf')
+      const command = folder('house', {})
+      const code = await runGrid(['export', PLAN_IN_MEMORY, '--format', 'dxf', '--out', 'house.dxf'], { stdout: () => undefined, stderr: () => undefined, stdoutIsTerminal: false, cwd: command })
+      expect(code).toBe(0)
+      const written = new Uint8Array(readFileSync(join(command, 'house.dxf')))
+      expect(made.bytes.length).toBeGreaterThan(10_000)
+      expect(Buffer.from(made.bytes).equals(Buffer.from(written))).toBe(true)
+    } finally {
+      if (epoch === undefined) delete process.env['SOURCE_DATE_EPOCH']
+      else process.env['SOURCE_DATE_EPOCH'] = epoch
+    }
+  }, 120_000)
+
+  it('diffPlans names the one room moved 2.40 m east, and nothing else', async () => {
+    const before = grid.compileRooms('room living "Living room" living 4 x 3 at 0,0\nroom bed "Bedroom" bedroom 3 x 3 at 10,0')
+    const after = grid.compileRooms('room living "Living room" living 4 x 3 at 0,0\nroom bed "Bedroom" bedroom 3 x 3 at 12.4,0')
+    if (!before.ok || !after.ok) throw new Error('rooms text refused')
+    const diff = await grid.diffPlans(before.file, after.file)
+    if (!diff.ok) throw new Error(diff.error.message)
+    const rooms = diff.data['rooms'] as { room: string; status: string; moved: number | null; by: number[] | null }[]
+    expect(rooms.filter((room) => room.status !== 'unchanged').map(({ room, status, moved, by }) => ({ room, status, moved, by }))).toEqual([{ room: 'bed', status: 'moved', moved: 2.4, by: [2.4, 0] }])
+    expect(diff.text).toContain('"Bedroom" moved 2.40 m east')
+  }, 120_000)
+
+  it('a change gives back the plan to keep and leaves the plan given as it was', async () => {
+    const given = JSON.parse(text('flat')) as Record<string, unknown>
+    const kept = JSON.stringify(given)
+    const done = await grid.setPlan(given, { name: 'Flat 2' })
+    if (!done.ok) throw new Error(done.error.message)
+    expect(done.file?.['name']).toBe('Flat 2')
+    expect(JSON.stringify(given)).toBe(kept)
+    // A reading changes nothing, and refuses an id the plan does not have with the record the tool server gives.
+    const found = await grid.findInPlan(done.file!, { kind: ['door'] })
+    expect(found.ok && found.file === undefined).toBe(true)
+    expect(found.ok && found.data['count']).toBe(7)
+    const refused = await grid.measurePlan(done.file!, { what: 'room', room: 'garage' })
+    expect(refused.ok).toBe(false)
+    if (!refused.ok) expect(refused.error.code).toBe('call/not-in-plan')
+  }, 120_000)
 })
