@@ -89,6 +89,35 @@ An IFC states the same handing in the door's operation type. A sliding, pocket, 
 the end it opens toward and its `swing` the face it runs on, and a GLB writes its leaf shut where
 it is.
 
+## Railings and glass walls
+
+A railing wall is drawn as its guard, never as a solid wall, and so is every guard Grid places
+itself along a drop: a void's edge, an open edge of a balcony, a stair's opening. A guard is what
+the wall's `guard` says (MOD-3):
+
+- `rail` (the default): posts `guardPostSize` square, no more than `guardPostSpan` apart, one at each
+  end, and a top rail `facadeHandrailDepth` square, with uprights `guardUprightSize` square between
+  them leaving no gap wider than `guardUprightGap`.
+- `glass`: panels `guardGlassThickness` thick, none wider than `facadeBalustradePanel`, with
+  `guardGlassGap` between them, on a shoe `facadeBalustradeBase` high and a top rail.
+- `solid`: the upstand as the wall states it, thickness and height.
+
+A guard up a stair rakes with the treads it stands on: its rail rises and its posts stay upright.
+A gate in a railing leaves a gap: each stretch beside it has posts of its own at its ends. A curve
+is one guard for each straight piece. A railing shorter than one bay has a post at each end and
+uprights between. Each guard's part carries `gridGuard` (its kind), `gridSource` and `gridStated`.
+
+A glass wall is drawn as its panes, and its mullions and transoms. Each pane lies on the wall's
+centre line as a single sheet in the scene, and in a GLB, OBJ and USDZ as a closed two-faced pane
+as thick as `glassThickness` and no thicker, whatever the wall's thickness; the wall is seen
+through and shows no thickness. Mullions and transoms are `mullionWidth` by `mullionDepth` unless the wall
+type states them (`mullionWidth`, `mullionDepth` in [the plan file](plan-file.md)); a wall that
+runs through floors has a transom at the middle of each slab it passes. A window in a glass wall
+keeps its own frame and sashes; a door keeps its frame and leaf, and leaves a hole in the panes.
+A glass wall's panes are one part, `pane_<wall id>`, however many they are: a tower's repeated bay
+is not written once; the scene's `glassWalls` lists each bay of one size once for a program that reads
+the scene, not the file.
+
 ## Nodes and objects
 
 Every part is one node (GLB) or one `o` object (OBJ), named `<kind>_<id>` from the plan's id, with
@@ -97,7 +126,12 @@ would give one name.
 
 | Name | What it is |
 |---|---|
-| `wall_<wall id>` | A wall, a closed solid, its doors and windows cut out; a curved wall is its straight pieces |
+| `wall_<wall id>` | A wall, a closed solid, its doors and windows cut out; a curved wall is its straight pieces. A railing wall and a glass wall have none: see `guard_<id>` and `pane_<wall id>` |
+| `guard_<id>` | A guard's posts, top rail, uprights and shoe, in the `railing` material (MOD-3). `<id>` is the railing wall's id, or the open edge's; a curved railing is one part for each straight piece |
+| `guardglass_<id>` | A glass balustrade's panels, in the glass material (MOD-3) |
+| `guardsolid_<id>` | A solid guard's upstand: a stated railing's in its wall type's material, as the wall was, a guard Grid places in `wall` (MOD-3) |
+| `mullion_<wall id>`, `transom_<wall id>` | A glass wall's mullions and transoms, in the frame's material (MOD-3) |
+| `pane_<wall id>` | A glass wall's panes, in the wall type's glass, each a closed pane as thick as `glassThickness` and no thicker, on the wall's centre line (MOD-3) |
 | `floor_<room id>` | A room's floor, a surface facing up |
 | `lining_<room id>` | A room's finished wall faces in one finish, a surface a hair into the room (CMD-55); `_2`, `_3` for its other finishes |
 | `ceiling_<room id>` | A room's ceiling, a surface facing down a hair under its height, every lowered zone with it (CMD-55) |
@@ -130,7 +164,7 @@ would give one name.
 
 In a GLB of the whole building the root node is `building`, with a child node per floor named by
 the floor's id (`extras.gridFloor`, `extras.gridElevation`), and each floor's parts under it,
-grouped by kind (VEW-82): `walls_<floor>`, `rooms_<floor>`, `linings_<floor>`, `ceilings_<floor>`, `stairs_<floor>`, `columns_<floor>`,
+grouped by kind (VEW-82): `walls_<floor>`, `guards_<floor>`, `rooms_<floor>`, `linings_<floor>`, `ceilings_<floor>`, `stairs_<floor>`, `columns_<floor>`,
 `items_<floor>`, `ramps_<floor>`, `bays_<floor>`, `doors_<floor>`, `windows_<floor>`, `shell_<floor>` (slab, roof, parapet, strip) and, when
 asked, `walkable_<floor>`, each with `extras.gridFloor` and `extras.gridKind`, and only the kinds the floor has. A GLB of one floor
 has that floor's node as its root. CNT-60: a GLB of the whole building holds
@@ -156,10 +190,12 @@ A GLB carries what Grid knows of each part in its node's `extras` (VEW-82), whic
 | Key | What it is |
 |---|---|
 | `gridId` | The part's id in the plan; a door's or window's frame, leaves and glass carry the opening's, a slab, roof or parapet its floor's |
-| `gridKind` | `wall`, `room` (a room's floor), `lining`, `ceiling`, `door`, `window`, `stair`, `column`, `item`, `ramp`, `bay`, `slab`, `roof`, `parapet` or `strip` |
+| `gridKind` | `wall`, `room` (a room's floor), `lining`, `ceiling`, `door`, `window`, `stair`, `column`, `item`, `ramp`, `bay`, `slab`, `roof`, `parapet`, `strip`, `guard` (a railing or an open edge's guard) or `glass-wall` (a glass wall's mullions, transoms and panes) |
 | `gridFloor` | The floor it stands on |
 | `gridRooms` | The rooms it stands in (a room, an item, a column) or between: a wall's and an opening's as `{ "left": [...], "right": [...] }`, by the wall's faces, `left` the face 90 degrees counter-clockwise from its start to its end |
 | `gridPart` | A door's or window's `frame`, `leaf` or `glass` |
+| `gridGlassWall` | A glass wall's part: `mullion`, `transom` or `pane` (MOD-3) |
+| `gridGuard`, `gridSource`, `gridStated` | A guard's kind (`rail`, `glass` or `solid`), what it stands for (`railing`, `edge`, `void` or `stair`) and whether the plan states it (MOD-3) |
 | `gridName`, `gridNumber`, `gridUse` | A room's name, the number the plan states and its use; an item's or a column's label |
 | `gridFinish` | A room's finishes as the plan states them; a wall's, the finish of its face in each room beside it, by room id |
 | `gridType` | The wall, door, window or room type it takes; an item's kind; a column's shape |
@@ -238,6 +274,7 @@ box for:
 | `gridPart: sill`, `gridPart: head` | The wall under and over each opening, where it has height there; a door has no sill, so its doorway is open from the floor up to its head |
 | `gridKind: item` | Each fixture or piece of furniture, the tightest box round its blocks |
 | `gridKind: door`, `gridPart: leaf` | Each leaf of a closed door, with `--doors closed` (the default) only |
+| `gridKind: guard` | Each stretch of a guard that stands, a gate leaving a gap, as thick as the guard and from its foot to its top (to the top of its rake up a stair); a railing wall and a guard Grid places alike (MOD-3) |
 
 A box is an empty node named `collider_<id>` (a wall piece's name with `--walls rooms`) with no
 mesh: its translation is the box's middle, its rotation a turn about up and its scale the box's
@@ -274,11 +311,12 @@ reaches every part of that kind:
 
 | Material | Parts |
 |---|---|
-| `wall` | Walls and parapets |
+| `wall` | Walls and parapets, and a solid guard Grid places (a stated railing keeps its wall type's material) |
 | `floor` | Room floors |
 | `door` | Door leaves |
-| `frame` | Door and window frames, and window sashes |
-| `glass` | Glass, seen through (blended, double-sided) |
+| `frame` | Door and window frames, and window sashes, and a glass wall's mullions and transoms |
+| `glass` | Glass, seen through (blended, double-sided), and a glass balustrade's panels |
+| `railing` | A rail's posts, top rail and uprights, and a glass balustrade's shoe and handrail (MOD-3) |
 | `slab` | Slabs |
 | `roof` | Roofs |
 | `stair` | Stairs |
@@ -431,7 +469,7 @@ by floor after its `# grid-floor` line:
 |---|---|---|
 | `floor` | each room's floor, its top only | the room's floor finish, else `floor` |
 | `riser` | the edge of a raised or sunk room's floor, down or up to the storey's floor: the steps of a raked hall laid out as tiers | the room's floor finish, else `floor` |
-| `wall` | each wall, a closed solid, and each finished wall face's lining | the wall's type, the lining's finish |
+| `wall` | each wall, a closed solid, a solid railing's upstand (not a rail or a balustrade, which stop no sound worth a surface), and each finished wall face's lining. A glass wall is a block here, as thick as the wall | the wall's type, the lining's finish |
 | `ceiling` | each room's ceiling | its ceiling finish, else `ceiling` |
 | `seating` | the seats and pews | `seating` |
 | `opening` | each door's and window's frame, leaves and glass | as in the plain OBJ |

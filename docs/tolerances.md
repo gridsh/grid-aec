@@ -234,7 +234,7 @@ is not asked whether it was typed in feet.
 | `frameFace` | limit | 0.05 m | How wide a door's or window's frame, and the frame round each part of a window that opens, is drawn in 3D (CNT-14), and each side's frame on a plan drawn in detail (SHT-10) |
 | `frameDepth` | limit | 0.07 m | How deep a window's frame is drawn in 3D and on a plan drawn in detail, in the middle of its wall; a door's frame lines the wall's whole depth (CNT-14, SHT-10); a door or window set in its wall has one this deep where it is set (VEW-119) |
 | `leafThickness` | limit | 0.04 m | How thick a door leaf or panel is drawn in 3D, hung from the face of the wall it opens toward (CNT-14) |
-| `glassThickness` | limit | 0.02 m | How thick a window's glass is drawn in 3D, in the middle of its frame (CNT-14), and how far apart its two panes are on a plan drawn in detail (SHT-10) |
+| `glassThickness` | limit | 0.02 m | How thick a window's glass and a glass wall's panes are drawn in 3D, in the middle of their frames (CNT-14, MOD-3), and how far apart its two panes are on a plan drawn in detail (SHT-10) |
 | `floorLift` | limit | 0.005 m | How far a room's floor is raised above the slab it stands on in an OBJ or GLB, so the two never share a plane and flicker in a viewer (VEW-73) |
 | `walkableLift` | limit | 0.01 m | How far the walkable floor a GLB is asked for is raised above the room floor under it, so the two never share a plane and flicker in a viewer (ARE-117) |
 | `seatBlockGap` | limit | 0.6 m | Grid's own size, not a code figure: how near two seats at one level stand, footprint to footprint, to be one block of seats in an OBJ written for acoustic and render tools; an aisle wider than this parts two blocks (VEW-125) |
@@ -265,9 +265,9 @@ is not asked whether it was typed in feet.
 | `facadeHeadDepth` | limit | 0.15 m | How deep a window's head is drawn on a facade, over its hole and as wide as it, no higher than its wall (VEW-63) |
 | `roofGlazingHead` | limit | 0.05 m | The strip of wall kept between a window whose top follows the roof and the roof's underside over it: its head stands this far under its wall's top (WRT-109) |
 | `roofGlazingStep` | limit | 0.1 m | The widest piece a window whose top follows the roof is raised in, in 3D: its frame and glass are cut into pieces no wider than this, each as high as its head over it (WRT-109) |
-| `facadeHandrailDepth` | limit | 0.05 m | How deep a balustrade's handrail is drawn on a facade, along its top, and how wide its posts are (SHT-37) |
-| `facadeBalustradeBase` | limit | 0.1 m | How deep the base a balustrade's glass stands in is drawn on a facade, along its foot (SHT-37) |
-| `facadeBalustradePanel` | limit | 1.5 m | The widest panel of a balustrade drawn on a facade; a longer one is drawn as panels of one width with a post between each two (SHT-37) |
+| `facadeHandrailDepth` | limit | 0.05 m | How deep a balustrade's handrail is drawn on a facade, along its top, and how wide its posts are (SHT-37); in 3D, how deep and high a rail's top rail is and how deep a glass balustrade's shoe and handrail are (MOD-3) |
+| `facadeBalustradeBase` | limit | 0.1 m | How deep the base a balustrade's glass stands in is drawn on a facade, along its foot (SHT-37); in 3D, how high the shoe is (MOD-3) |
+| `facadeBalustradePanel` | limit | 1.5 m | The widest panel of a balustrade drawn on a facade or in 3D; a longer one is drawn as panels of one width, with a post between each two on a facade (SHT-37, MOD-3) |
 | `columnRoundPieces` | limit | 32 count | How many straight sides a round column is drawn and exported with, and cut to its room with; its own area, and what it takes off a room it stands wholly in, is the true circle's (CNT-16) |
 | `gridLinesMost` | limit | 100 count | The most lines one set of a structural grid may have; a set with more is refused (CNT-16) |
 | `moduleOffLine` | tolerance | 0.005 m | How far a room's side, at the planning module's basis, may stand from the module grid's nearest line and still be on it (WRT-111) |
@@ -335,6 +335,14 @@ is not asked whether it was typed in feet.
 | `signDrawnHeight` | limit | 2.2 m | How high the top of an assembly point's sign is drawn in 3D when it states no height (MOD-2) |
 | `signDrawnWidth` | limit | 0.6 m | How wide and high an assembly point's sign is drawn in 3D (MOD-2) |
 | `siteDrawnStep` | limit | 2 m | The longest piece a site line is drawn in on a sloping site, each on the ground at its middle (MOD-2) |
+| `guardPostSize` | limit | 0.04 m | How wide each square post of a rail on posts is drawn in 3D (MOD-3) |
+| `guardPostSpan` | limit | 1.2 m | The farthest apart, middle to middle, the posts of a rail are drawn along it in 3D: a post at each end and as many more between as keep each span within this (MOD-3) |
+| `guardUprightSize` | limit | 0.02 m | How wide each upright bar between the posts of a rail is drawn in 3D (MOD-3) |
+| `guardUprightGap` | limit | 0.099 m | The widest clear gap drawn between two uprights of a rail, or between an upright and a post, in 3D; Grid's own drawing size, not a code figure (MOD-3) |
+| `guardGlassThickness` | limit | 0.012 m | How thick each panel of a glass balustrade is drawn in 3D (MOD-3) |
+| `guardGlassGap` | limit | 0.02 m | The gap drawn between two panels of a glass balustrade in 3D (MOD-3) |
+| `mullionWidth` | limit | 0.05 m | How wide a mullion and a transom of a glass wall are drawn in 3D, seen from the front, when its wall type states no `mullionWidth` (MOD-3) |
+| `mullionDepth` | limit | 0.12 m | How deep a mullion and a transom of a glass wall are drawn in 3D, across the wall about its middle line, when its wall type states no `mullionDepth` (MOD-3) |
 | `waterCornerSteps` | limit | 16 count | How many straight pieces a full turn of a water body's rounded corner is drawn and measured with, where its bank or bed is worked out from its shoreline, and how many steps a section draws its bed in (VEW-91) |
 | `waterVolumeSteps` | limit | 8 count | How many even steps of level a water body's volume is summed over in each stretch of its sides, by Simpson's rule (VEW-91) |
 | `porchPostSize` | limit | 0.2 m | How wide a square post is drawn under a roofed outdoor space's own edges in a presentation still, and the size of the posts grid_add_room stands along a new outdoor room's edges (VEW-93) |

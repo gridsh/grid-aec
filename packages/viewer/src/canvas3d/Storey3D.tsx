@@ -14,13 +14,14 @@ import { Column3D } from './Column3D'
 import { Parking3D } from './Parking3D'
 import { Item3D } from './Item3D'
 import { FacadePart3D } from './FacadePart3D'
+import { GlassWall3D, Guard3D } from './Guard3D'
 import { Opening3D } from './Opening3D'
 import { Massing3D, Shell3D } from './Shell3D'
 import { Divider3D } from './Divider3D'
 import { RoomMarker3D } from './RoomMarker3D'
 import { Interior3D } from './Interior3D'
 import { PHASE_COLOURS } from '../picture/phaseColour'
-import { GLASS, finishTint } from './finishTint'
+import { finishTint } from './finishTint'
 import { buildWallGeometry, useWallGeometries } from './useWallGeometries'
 import { hoverColor, mutedColor, mutedGlow, toThree, wallExposureColor } from './convert'
 import type { PlanColors3D } from './usePlanColors'
@@ -182,14 +183,8 @@ export function Storey3D({
         const work = workColour(wall.id)
         // CNT-60: a party wall is drawn as a cut.
         const color = work ?? (wall.cut === true ? tone(CUT_WALL_COLOR) : tints.get(wall.id) ?? wallExposureColor(wall.exposure, palette))
-        // VEW-78: a wall of a glazed type is glass, see-through, as a window's glass is.
-        if (geometry && wall.glazed === true) {
-          return (
-            <mesh key={wall.id} ref={register(objects.walls, wall.id)} geometry={geometry} name="glass">
-              <meshStandardMaterial color={work ?? GLASS.color} transparent opacity={GLASS.opacity} depthWrite={false} roughness={0.1} metalness={0} side={THREE.DoubleSide} />
-            </mesh>
-          )
-        }
+        // MOD-3: a wall of a glazed type is no block of glass: it is drawn as its panes and members (below).
+        if (wall.glazed === true) return null
         return geometry ? (
           <mesh
             key={wall.id}
@@ -209,6 +204,14 @@ export function Storey3D({
         ) : null
       })}
 
+      {/* MOD-3: a glass wall as single thin panes in their mullions and transoms. */}
+      {(scene.glassWalls ?? []).map((glass) => (
+        <GlassWall3D key={`glass-wall:${glass.id}`} glass={glass} cut={storey.cut} frameColor={workColour(glass.id) ?? palette.wallExterior} {...(workColour(glass.id) === undefined ? {} : { glassColor: workColour(glass.id) })} glow={glow} />
+      ))}
+      {/* MOD-3: the guards, each drawn as what it is: a rail on posts, a glass balustrade or a solid upstand. */}
+      {(scene.guards ?? []).map((guard, i) => (
+        <Guard3D key={`guard:${guard.id}:${i}`} guard={guard} cut={storey.cut} solidColor={workColour(guard.id) ?? palette.wallExterior} {...(workColour(guard.id) === undefined ? {} : { color: workColour(guard.id) })} castShadow={shadows} glow={glow} />
+      ))}
       {scene.slabs.map((slab) => (
         <Slab3D
           key={slab.roomId}

@@ -65,6 +65,9 @@ import { massingBlock } from './massingScene'
 import { followsRoof, headAlong, openingShape, underHead } from './roofOpenings'
 import { floorVaults, roofLessVaults, type VaultKind, type VaultMesh } from './vaults'
 import { sceneFacadeParts, type FacadePartKind, type PartSolid } from './facadeParts'
+import { isGuardWall } from './guards'
+import { sceneGuards, type SceneGuard } from './guardScene'
+import { sceneGlassWalls, type SceneGlassWall } from './glassScene'
 
 /** A point in model space: XY is the plan, Z is height. */
 export interface Vec3 {
@@ -604,6 +607,17 @@ export interface Scene3D {
    * its ceiling (`massingBlock`); absent on any other floor.
    */
   readonly massing?: SceneSolid
+  /**
+   * MOD-3: the guards of this floor, each drawn as what it is (`sceneGuards`): the railings the plan
+   * states, which are no walls here, and the guards Grid takes along open edges over a drop;
+   * given only when there are some.
+   */
+  readonly guards?: readonly SceneGuard[]
+  /**
+   * MOD-3: the glass walls of this floor as panes and members (`sceneGlassWalls`); given only when
+   * there are some. Their walls stay in `walls` for their elevations, and are not drawn solid.
+   */
+  readonly glassWalls?: readonly SceneGlassWall[]
   /** Plan envelope, for framing the camera. */
   readonly bounds: Bounds
   /** Height of the tallest wall. */
@@ -1175,16 +1189,19 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
     const elevation = wallElevation(whole.wall, usable, ends, top)
     if (!elevation) continue
 
-    walls.push({
-      id: wall.id,
-      elevation,
-      basis: wallBasis(wall),
-      exposure: wallExposure(index, wall.id),
-      revision: wallRevision(whole.wall, usable, ends, top),
-      ...(wall.arc !== undefined && { pieces: curvedWallPieces(whole.wall, usable, ends, options.arcSegments) }),
-      ...(wallGlazed(plan, wall) && { glazed: true as const }),
-      ...(partyWall(wall) && { cut: true as const })
-    })
+    // MOD-3: a railing is no wall: it is drawn as its guard (`sceneGuards`), and the gate in it is its own.
+    if (!isGuardWall(wall)) {
+      walls.push({
+        id: wall.id,
+        elevation,
+        basis: wallBasis(wall),
+        exposure: wallExposure(index, wall.id),
+        revision: wallRevision(whole.wall, usable, ends, top),
+        ...(wall.arc !== undefined && { pieces: curvedWallPieces(whole.wall, usable, ends, options.arcSegments) }),
+        ...(wallGlazed(plan, wall) && { glazed: true as const }),
+        ...(partyWall(wall) && { cut: true as const })
+      })
+    }
     if (elevation.height > height) height = elevation.height
     for (const opening of usable) {
       // A copy cut from another wall's opening is drawn there, once.
@@ -1291,8 +1308,14 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
   // SHT-63: the facade's parts and the roof's dormers.
   const facadeParts: SceneFacadePart[] = sceneFacadeParts(plan).map((p) => ({ id: p.id, kind: p.kind, onRoof: p.onRoof, solids: p.solids }))
 
+  // MOD-3: the guards, a guard up a stair raking with its treads, and the glass walls as panes and members.
+  const guards = sceneGuards(plan, { stairs })
+  const glassWalls = sceneGlassWalls(plan, walls)
+
   return {
     walls, openings, slabs, dividers, stairs, rakes, columns, items, shell, ...(facadeParts.length === 0 ? {} : { facadeParts }), ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues,
-    ...(parking === null ? {} : { ramps: parking.ramps, bays: parking.bays })
+    ...(parking === null ? {} : { ramps: parking.ramps, bays: parking.bays }),
+    ...(guards.length === 0 ? {} : { guards }),
+    ...(glassWalls.length === 0 ? {} : { glassWalls })
   }
 }

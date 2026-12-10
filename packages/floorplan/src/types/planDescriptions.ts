@@ -731,6 +731,8 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'WallType.material': MATERIAL,
   'WallType.mullionSpacing': 'A glazed wall only: metres between its upright members (mullions), as its elevation draws them. Left out, the curtainMullion tolerance.',
   'WallType.transomSpacing': 'A glazed wall only: metres between its cross members (transoms), as its elevation draws them. Left out, the curtainTransom tolerance.',
+  'WallType.mullionWidth': 'A glazed wall only: metres across the front of its mullions and transoms, as the 3D views and files draw them. Left out, the mullionWidth tolerance.',
+  'WallType.mullionDepth': 'A glazed wall only: metres its mullions and transoms reach across the wall, about its middle line, as the 3D views and files draw them. Left out, the mullionDepth tolerance.',
   'WallType.buildUp': 'The id of the build-up a wall of this type is made of in buildUps, when the wall names none.',
   'BuildUp.id': ID,
   'BuildUp.name': 'The build-up\'s name.',

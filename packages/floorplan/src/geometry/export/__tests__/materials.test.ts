@@ -97,9 +97,10 @@ describe('a GLB in the plan\'s materials', () => {
   })
 
   it('draws a wall in its type, a glazed wall and a glazed door\'s leaves as glass', () => {
+    // MOD-3: a glazed wall is its panes, in the type's glass, no longer a solid wall.
     expect(materialOfNode(glb, 'wall_w1').name).toBe('walltype_brick')
     expect(materialOfNode(glb, 'wall_w5').name).toBe('wall')
-    const curtain = materialOfNode(glb, 'wall_w2')
+    const curtain = materialOfNode(glb, 'pane_w2')
     expect(curtain.name).toBe('walltype_curtain')
     expect(curtain.alphaMode).toBe('BLEND')
     expect(curtain.doubleSided).toBe(true)
@@ -152,11 +153,11 @@ describe('a scene with no plan behind it (toGlb, toObj)', () => {
     const scene = buildScene(finished())
     expect(scene.walls.find((w) => w.id === 'w2')!.glazed).toBe(true)
     const glb = parseGlb(toGlb(scene))
-    expect(materialOfNode(glb, 'wall_w2').name).toBe('glass')
+    expect(materialOfNode(glb, 'pane_w2').name).toBe('glass')
     expect(materialOfNode(glb, 'leaf_d1').name).toBe('glass')
     expect(materialOfNode(glb, 'leaf_d2').name).toBe('door')
     const obj = toObj(scene)
-    expect(obj).toMatch(/^o wall_w2\nusemtl glass$/m)
+    expect(obj).toMatch(/^o pane_w2\nusemtl glass$/m)
     expect(obj).toMatch(/^o leaf_d1\nusemtl glass$/m)
   })
 })

@@ -15,6 +15,7 @@
 
 import type { Vec2 } from '../vec2'
 import type { Scene3D, SceneWall, Vec3, WallBasis, WallElevation } from '../scene3d'
+import type { SceneGuard } from '../guardScene'
 import { tolerance } from '../tolerances'
 import type { GlbFacts } from './glbFacts'
 import { turnAboutUp, yUpOf, type GlbDoorMode, type GlbWallMode } from './glbNodes'
@@ -137,10 +138,34 @@ function wallBoxes(wall: SceneWall, floor: string, facts: GlbFacts | undefined, 
   return pieces.flatMap((piece) => elevationBoxes(piece.elevation, wall.basis, pieceLabel(wall.id, piece), extras))
 }
 
+/**
+ * MOD-3: the boxes of a guard: one for each stretch of it that stands (a gate leaves a gap), as long
+ * as the stretch and as thick as the guard, from where it stands to its height; a guard that rakes
+ * up a stair is one box from its lower foot to its higher top, which is what stops a walker.
+ */
+function guardBoxes(guard: SceneGuard, floor: string): ColliderBox[] {
+  const dir = { x: (guard.to.x - guard.from.x) / guard.length, y: (guard.to.y - guard.from.y) / guard.length }
+  const at = (s: number): Vec2 => ({ x: guard.from.x + dir.x * s, y: guard.from.y + dir.y * s })
+  const half = guard.thickness / 2
+  const side = { x: -dir.y * half, y: dir.x * half }
+  const bottom = Math.min(guard.level, guard.level + guard.rise)
+  const top = Math.max(guard.level, guard.level + guard.rise) + guard.height
+  const out: ColliderBox[] = []
+  for (const [a, b] of guard.runs) {
+    const [p, q] = [at(a), at(b)]
+    const corners = [{ x: p.x - side.x, y: p.y - side.y }, { x: q.x - side.x, y: q.y - side.y }, { x: q.x + side.x, y: q.y + side.y }, { x: p.x + side.x, y: p.y + side.y }]
+    const box = boxRound(corners, minus(corners[1]!, corners[0]!), bottom, top)
+    if (box !== null) out.push({ ...box, label: guard.id, extras: { gridId: guard.id, gridKind: 'guard', gridFloor: floor, gridGuard: guard.kind, gridFrom: round9(a), gridTo: round9(b) } })
+  }
+  return out
+}
+
 /** VEW-107: a floor's collider boxes: its walls', its items' and, with its doors closed, its doors' leaves. */
 export function colliderBoxes(scene: Scene3D, ask: { readonly floor: string; readonly facts?: GlbFacts; readonly doors: GlbDoorMode; readonly walls: GlbWallMode }): ColliderBox[] {
   const { floor } = ask
   const boxes = scene.walls.flatMap((wall) => wallBoxes(wall, floor, ask.facts, ask.walls))
+  // MOD-3: a railing is no wall of the scene, and every guard stops a walker as the wall did.
+  for (const guard of scene.guards ?? []) boxes.push(...guardBoxes(guard, floor))
   for (const item of scene.items ?? []) {
     const points = item.blocks.flatMap((block) => block.outline)
     const [bottom, top] = [Math.min(...item.blocks.map((b) => b.bottom)), Math.max(...item.blocks.map((b) => b.top))]
