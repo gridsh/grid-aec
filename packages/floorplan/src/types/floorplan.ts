@@ -607,6 +607,16 @@
  *   no figure, and one matching no finding accepts nothing. An entry that cannot be read is left
  *   out on its own. Optional and never defaulted: a plan with none reads exactly as before
  *   (version 1).
+ *
+ * C50 · Roof drainage (SHT-69)
+ *   A floor's roof (LVL-6) MAY state its `drainage`: the `gutters`, by the sides of the drawing
+ *   (C4: north, east, south, west) whose eaves carry one, and the `downpipes`, each a point of the
+ *   plan (C4) where one drops. A gutter runs along every eaves line of the roof that faces its
+ *   side; a side with no eaves carries none, and the roof plan says so. A downpipe is drawn where
+ *   it is stated. They are drawn on the roof plan only: no area, no check and no export reads
+ *   them, and nothing is placed or sized from them. The site's levels are C7's `site.spotLevels`,
+ *   so this adds none. Optional and never defaulted: a roof with none reads exactly as before
+ *   (version 1).
  */
 import { z } from 'zod'
 import { SheetSettingsSchema } from './sheet'
@@ -973,6 +983,23 @@ export const TowerSchema = z
   })
 
 /**
+ * SHT-69 (C50): a roof's drainage, drawn on the roof plan: the sides of the drawing whose eaves
+ * carry a gutter, and the points of the plan where a downpipe drops.
+ */
+export const RoofDrainageSchema = z
+  .object({
+    gutters: z.array(z.enum(COMPASS_SIDES)).min(1).max(COMPASS_SIDES.length).optional(),
+    downpipes: z.array(Vec2).min(1).max(PARTS_MAX).optional(),
+  })
+  .superRefine((drainage, ctx) => {
+    const sides = drainage.gutters ?? []
+    sides.forEach((side, i) => {
+      if (sides.indexOf(side) !== i) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['gutters', i], message: english(said('read.roof.drainage.twice')) })
+    })
+    if (drainage.gutters === undefined && drainage.downpipes === undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['gutters'], message: english(said('read.roof.drainage.none')) })
+  })
+
+/**
  * LVL-6: the roof over a floor, as planes its walls and rooms are cut to. Heights are metres
  * above the floor's level, to the roof's underside (the ceiling under it), measured on the lines
  * of the floor's outside walls: the roof's eaves lie along the sides of the smallest rectangle
@@ -998,6 +1025,9 @@ export const TowerSchema = z
  *
  * LVL-47: `vaults` (`VaultSchema`) raise a dome or a barrel vault over a room, and `towers`
  * (`TowerSchema`) rise past the roof. Optional and never defaulted (version 1).
+ *
+ * SHT-69 (C50): `drainage` (`RoofDrainageSchema`) states its gutters and downpipes, drawn on the
+ * roof plan only. Optional and never defaulted (version 1).
  */
 export const RoofSchema = z
   .object({
@@ -1014,6 +1044,8 @@ export const RoofSchema = z
     over: RoofOverSchema.optional(),
     vaults: parts(VaultSchema, 'vaults in one roof').optional(),
     towers: parts(TowerSchema, 'towers in one roof').optional(),
+    // SHT-69 (C50): its gutters and downpipes, drawn on the roof plan. Optional and never defaulted.
+    drainage: RoofDrainageSchema.optional(),
   })
   .superRefine((roof, ctx) => {
     const add = (path: string, message: string): void => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })

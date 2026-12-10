@@ -323,9 +323,10 @@ const readable = (id: string): boolean => /^[A-Za-z0-9._-]+$/.test(id) && plainI
  * Whether the read-back writes this roof as roof and rooflight lines: no dormers, readable ids.
  * LVL-31: and no `over`, which the roof line has no words for, so the floor keeps it in raw floor.
  * LVL-47: nor domes, vaults or towers, which the floor keeps in raw floor too.
+ * SHT-69: nor a roof's drainage (C50), which the roof line has no words for.
  */
 export function roofHasLines(roof: Roof): boolean {
-  if ((roof.dormers ?? []).length > 0 || roof.over !== undefined) return false
+  if ((roof.dormers ?? []).length > 0 || roof.over !== undefined || roof.drainage !== undefined) return false
   if ((roof.vaults ?? []).length > 0 || (roof.towers ?? []).length > 0) return false
   const ids = (roof.rooflights ?? []).map((r) => r.id)
   const parts = (roof.parts ?? []).map((p) => p.id)

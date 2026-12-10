@@ -8,7 +8,7 @@
  * triangle's edges stretch or shrink in the texture, and whether bricks start level at a corner.
  */
 import { describe, expect, it } from 'vitest'
-import { buildScene, wallFaceUs, type Scene3D } from '../../scene3d'
+import { buildScene, wallFaceUs, type Scene3D, type SceneSlab } from '../../scene3d'
 import { toGlb } from '../gltf'
 import { floorMesh, shellPartMesh, stripMeshes, wallMesh, type Mesh } from '../mesh'
 import { flat } from '../../../test-support/plans'
@@ -182,6 +182,30 @@ describe('texture axes', () => {
         expect(mesh.uvs![k]![m]![1]).toBeCloseTo(p.y - Math.min(...ys), 9)
       }
     }
+  })
+
+  it('gives a floor the same texture when its corners are a hair apart, as the order of its walls leaves them', () => {
+    // A room 4.00 by 2.45 m from (0.24, 0.185). Listing its walls in another order works its
+    // corners out in another order, and one corner comes out at x = 0.2400000000000002.
+    const corners = [{ x: 0.24, y: 0.185 }, { x: 4.24, y: 0.185 }, { x: 4.24, y: 2.635 }, { x: 0.24, y: 2.635 }]
+    const slab = (polygon: { x: number; y: number }[]): SceneSlab => ({ roomId: 'r', name: 'Room', polygon, holes: [] })
+    const exact = floorMesh(slab(corners))!
+    const hair = floorMesh(slab([{ x: 0.2400000000000002, y: 0.185 }, ...corners.slice(1)]))!
+    // The same coordinates, to the last bit: a coordinate a hair off 0 would be a number of its own in the file.
+    expect(hair.uvs).toEqual(exact.uvs)
+    const uvAt = (mesh: Mesh, x: number, y: number): readonly [number, number] => {
+      for (const [k, face] of mesh.faces.entries()) {
+        for (const [m, index] of face.entries()) {
+          const p = mesh.points[index]!
+          if (Math.abs(p.x - x) < 1e-9 && Math.abs(p.y - y) < 1e-9) return mesh.uvs![k]![m]!
+        }
+      }
+      throw new Error(`no corner at ${x}, ${y}`)
+    }
+    // u along the 4.00 m sides, v up the 2.45 m ones, from the south-west corner.
+    expect(uvAt(hair, 0.24, 0.185)).toEqual([0, 0])
+    expect(uvAt(hair, 4.24, 2.635)[0]).toBeCloseTo(4, 9)
+    expect(uvAt(hair, 4.24, 2.635)[1]).toBeCloseTo(2.45, 9)
   })
 
   it('runs a sloped roof\'s texture along its eaves and up its slope', () => {

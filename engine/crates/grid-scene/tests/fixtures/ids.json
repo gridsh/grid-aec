@@ -1,0 +1,51 @@
+{
+  "ids": [
+    {
+      "path": "ground/window/w-kitchen/glass",
+      "id": "631a8fab4139caf3"
+    },
+    {
+      "path": "site/tree/oak-1",
+      "id": "a1612048a72521e9"
+    },
+    {
+      "path": "@flat/room/living",
+      "id": "ce027512efae826b"
+    },
+    {
+      "path": "f37/room/living-37b:ceiling-light",
+      "id": "c79827781f8ddd79"
+    },
+    {
+      "path": "café/room/é",
+      "id": "02837b068dbd5e78"
+    },
+    {
+      "path": "𝔾/room/1",
+      "id": "65c4e31f7d6bc23d"
+    }
+  ],
+  "seeds": [
+    {
+      "project": "every-kind",
+      "path": "ground/wall/w1",
+      "purpose": "grain",
+      "n": 0,
+      "seed": "ad73be936822060e"
+    },
+    {
+      "project": "every-kind",
+      "path": "ground/wall/w1",
+      "purpose": "grain",
+      "n": 1,
+      "seed": "0d3ea4a326237098"
+    },
+    {
+      "project": "p",
+      "path": "site/tree/oak-1",
+      "purpose": "leaves",
+      "n": 9007199254740991,
+      "seed": "412f7fffdb01cc46"
+    }
+  ]
+}

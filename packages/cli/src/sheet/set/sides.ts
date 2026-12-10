@@ -27,6 +27,8 @@ export interface SideItem {
   readonly draw: (scale: number) => Picture
   /** An elevation stands on its cell's foot, so the grounds of a row line up; a section hangs from its top. */
   readonly stands: boolean
+  /** SHT-74: what it draws, for the clouds of what changed: `elevation:<side>` or `section:<letter>`. */
+  readonly view?: string
 }
 
 const TITLE_SIZE = 3.5
@@ -68,7 +70,7 @@ function placed(item: SideItem, scale: number, x: number, y: number, cell: { wid
   const top = item.stands ? y + cell.height - TITLE_ROOM - drawn.height : y
   const titleY = top + drawn.height + 2 + TITLE_SIZE
   return [
-    el('svg', { 'data-part': 'side-drawing', x: n(left), y: n(top), width: n(drawn.width), height: n(drawn.height), viewBox: viewBoxOf(picture.view), preserveAspectRatio: 'xMidYMid meet' }, picture.nodes),
+    el('svg', { 'data-part': 'side-drawing', ...(item.view === undefined ? {} : { 'data-view': item.view }), x: n(left), y: n(top), width: n(drawn.width), height: n(drawn.height), viewBox: viewBoxOf(picture.view), preserveAspectRatio: 'xMidYMid meet' }, picture.nodes),
     textNode(left, titleY, TITLE_SIZE, item.title, { 'font-weight': 600, 'data-part': 'view-title' }),
     textNode(left, titleY + lead(SCALE_SIZE), SCALE_SIZE, scaleText(scale), { 'data-part': 'view-scale' }),
   ]

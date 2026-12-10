@@ -6,6 +6,8 @@
  * on a plan where a room states one, a dash where a room states none). Every figure in the set's
  * display units; no id of the plan's.
  * A schedule longer than a sheet goes on over the next.
+ * SHT-74: on a plan with issues, a row that changed since the issue the clouds compare with is
+ * marked with the revision's letter, in a first column of its own.
  */
 import { planFloors } from '@ongrid/floorplan/geometry'
 import { say, type Language, type MessageKey } from '@ongrid/floorplan/messages'
@@ -42,7 +44,17 @@ function schedules(context: SetContext): SetPage[] {
   const survey = surveyPlan(plan)
   const s = (key: MessageKey, values?: Parameters<typeof say>[2]): string => say(language, key, values)
   const pages: SetPage[] = []
-  const tabled = (title: string, columns: readonly SetColumn[], rows: readonly SetRow[]): void => {
+  // SHT-74: the rows changed since the issue compared with, marked with the revision's letter.
+  const clouds = context.revisions?.clouds ?? null
+  const marked = (changed: readonly string[] | undefined, columns: readonly SetColumn[], rows: readonly SetRow[], marks: readonly (string | null)[]): { columns: readonly SetColumn[]; rows: readonly SetRow[] } => {
+    if (clouds === null || changed === undefined || !marks.some((mark) => mark !== null && changed.includes(mark))) return { columns, rows }
+    return {
+      columns: [{ heading: s('sheet.set.index.revision'), share: 0.8 }, ...columns],
+      rows: rows.map((row, i) => ({ ...row, cells: [marks[i] !== null && marks[i] !== undefined && changed.includes(marks[i]!) ? clouds.letter : '', ...row.cells] })),
+    }
+  }
+  const tabled = (title: string, given: readonly SetColumn[], plain: readonly SetRow[], marks: readonly (string | null)[], changed: readonly string[] | undefined): void => {
+    const { columns, rows } = marked(changed, given, plain, marks)
     const probe = context.block(title, null)
     const area = areaOf(context.paper, probe)
     for (const content of tableAreas(measure, title, s('sheet.set.continued', { title }), columns, rows, area)) {
@@ -77,7 +89,7 @@ function schedules(context: SetContext): SetPage[] {
       }))
       const c = openings.counts
       rows.push({ total: true, cells: [s('sheet.set.total'), s('sheet.set.total.openings', { doors: c.door, windows: c.window, openings: c.opening })] })
-      tabled(s('sheet.set.schedule.openings'), columns, rows)
+      tabled(s('sheet.set.schedule.openings'), columns, rows, [...openings.rows.map((r) => r.mark), null], clouds?.changes.schedules.openings)
     }
   }
 
@@ -109,7 +121,7 @@ function schedules(context: SetContext): SetPage[] {
         ],
       }))
       rows.push({ total: true, cells: [s('sheet.set.total'), s('sheet.set.total.rooms', { count: rooms.total.rooms }), '', ...(several ? [''] : []), area.figure(rooms.total.area), '', ...(finishes ? ['', '', '', ''] : [])] })
-      tabled(s('sheet.set.schedule.rooms'), columns, rows)
+      tabled(s('sheet.set.schedule.rooms'), columns, rows, [...rooms.rows.map((r) => r.mark), null], clouds?.changes.schedules.rooms)
     }
   }
   return pages

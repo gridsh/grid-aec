@@ -8,6 +8,11 @@
  * The number is written once the set is numbered: the block is laid out with a placeholder that
  * `page.ts` replaces (`NUMBER_PLACEHOLDER`), so a number never changes the block's size.
  * Black on white: no grey, no fill.
+ *
+ * SHT-74: over the project, the revision table when the plan has issues: each issue's letter, day,
+ * description and who issued it, oldest first. The sheet's own letter is written once the set
+ * knows what each issue changed: the block is laid out with `REVISION_PLACEHOLDER` in the
+ * revision's cell, which `revisions.ts` replaces.
  */
 import { say, type Language } from '@ongrid/floorplan/messages'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
@@ -26,7 +31,20 @@ export interface SetBlockWords {
   readonly status: string
   readonly drawnBy: string
   readonly checkedBy: string
+  /** SHT-74: the revision table's rows, oldest first; none (or empty) leaves the table out. */
+  readonly revisions?: readonly SetRevisionRow[]
 }
+
+/** SHT-74: one row of the revision table, as written. */
+export interface SetRevisionRow {
+  readonly letter: string
+  readonly date: string
+  readonly description: string
+  readonly by: string
+}
+
+/** SHT-74: stands for the sheet's revision letter until the set knows it. */
+export const REVISION_PLACEHOLDER = '\u2063revision\u2063'
 
 /** Stands for the sheet number until the set is numbered. */
 export const NUMBER_PLACEHOLDER = '⁣number⁣'
@@ -61,9 +79,41 @@ function rowOf(measure: MeasureText, cells: readonly Cell[], width: number): { h
   }
 }
 
+/** SHT-74: the revision table's columns: their shares of the block's width. */
+const REVISION_SHARES = [1, 2.4, 5.2, 2.2] as const
+const REVISION_TEXT = 2.2
+
+/** SHT-74: the revision table: a row of labels, then one row an issue, each cell wrapped to its column. */
+function revisionTable(measure: MeasureText, rows: readonly SetRevisionRow[], width: number, language: Language): { height: number; nodes: (x: number, y: number) => SvgNode[] } {
+  const whole = REVISION_SHARES.reduce((sum, share) => sum + share, 0)
+  const widths = REVISION_SHARES.map((share) => (width * share) / whole)
+  const labels = (['sheet.set.revisions.letter', 'sheet.set.revisions.date', 'sheet.set.revisions.description', 'sheet.set.revisions.by'] as const).map((key) => say(language, key).toUpperCase())
+  const head = PAD + lead(SIZE.label)
+  const laid = rows.map((row) => {
+    const cells = [row.letter, row.date, row.description, row.by].map((value, i) => (value === '' ? [] : wrap(measure, value, REVISION_TEXT, widths[i]! - 2 * PAD, i === 0)))
+    return { row, cells, height: Math.max(1, ...cells.map((lines) => lines.length)) * lead(REVISION_TEXT) + 0.8 }
+  })
+  const height = head + laid.reduce((sum, one) => sum + one.height, 0) + 0.6
+  return {
+    height,
+    nodes: (x, y) => {
+      const lefts = widths.map((_, i) => x + widths.slice(0, i).reduce((sum, w) => sum + w, 0))
+      const out: SvgNode[] = labels.map((text, i) => textNode(lefts[i]! + PAD, y + PAD + SIZE.label, SIZE.label, text))
+      out.push(...lefts.slice(1).map((left) => rule(left, y, left, y + height)))
+      let top = y + head
+      for (const { row, cells, height: rowHeight } of laid) {
+        out.push(el('g', { 'data-part': 'revision-row', 'data-letter': row.letter }, cells.flatMap((lines, i) => lines.map((line, k) => textNode(lefts[i]! + PAD, top + (k + 1) * lead(REVISION_TEXT) - 0.3 * REVISION_TEXT, REVISION_TEXT, line, i === 0 ? { 'font-weight': 600 } : {})))))
+        top += rowHeight
+      }
+      return out
+    },
+  }
+}
+
 /** The set's title block, `width` millimetres wide, its labels in the set's language. */
 export function setTitleBlock(measure: MeasureText, words: SetBlockWords, width: number, language: Language): TitleBlock {
   const label = (key: Parameters<typeof say>[1]): string => say(language, key)
+  const table = words.revisions === undefined || words.revisions.length === 0 ? [] : [revisionTable(measure, words.revisions, width, language)]
   const rows = [
     [{ label: label('sheet.block.project'), value: words.project, size: SIZE.project, bold: true }],
     ...(words.client === null && words.architect === null ? [] : [[
@@ -74,7 +124,7 @@ export function setTitleBlock(measure: MeasureText, words: SetBlockWords, width:
     [
       { label: label('sheet.block.scale'), value: words.scale, size: SIZE.value },
       { label: label('sheet.block.date'), value: words.date, size: SIZE.value },
-      { label: label('sheet.block.revision'), value: words.revision, size: SIZE.value },
+      { label: label('sheet.block.revision'), value: words.revision, size: SIZE.value, part: 'sheet-revision' },
     ],
     [
       { label: label('sheet.block.status'), value: words.status, size: SIZE.value },
@@ -83,6 +133,7 @@ export function setTitleBlock(measure: MeasureText, words: SetBlockWords, width:
     ],
     [{ label: label('sheet.block.sheet'), value: NUMBER_PLACEHOLDER, size: SIZE.number, bold: true, part: 'sheet-number' }],
   ].map((cells) => rowOf(measure, cells, width))
+  rows.unshift(...table)
   const height = rows.reduce((sum, row) => sum + row.height, 0)
   return {
     width,

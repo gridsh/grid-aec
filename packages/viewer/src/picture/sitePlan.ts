@@ -14,7 +14,7 @@
  *
  * Pure: no DOM, no React.
  */
-import { computeBounds, sitePlan, type SitePlan, type SitePlanBuilding, type Vec2 } from '@ongrid/floorplan/geometry'
+import { computeBounds, levelText, sitePlan, type SitePlan, type SitePlanBuilding, type SitePlanSheet, type Vec2 } from '@ongrid/floorplan/geometry'
 import type { Language } from '@ongrid/floorplan/messages'
 import { METRES, showLength, type Display } from '@ongrid/floorplan/types/units'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
@@ -99,14 +99,59 @@ function uprightAngle(from: Vec2, to: Vec2): number {
   return degrees > 90 ? degrees - 180 : degrees < -90 ? degrees + 180 : degrees
 }
 
-/** The site plan's nodes, in plan screen terms: everything but the scale bar and the north arrow. */
-export function sitePlanNodes(drawn: SitePlan, look: Look, mpp: number, words: DrawingWords, units: Display, options: { readonly faint?: boolean; readonly paperScale?: number; readonly plot?: boolean } = {}): SvgNode[] {
+/** SHT-69: how a construction set's site plan draws what the picture draws otherwise. */
+export interface SiteSheetLook {
+  /** The context round the plan (a neighbour's house) in a solid line of the look's edge colour, as what stands already. */
+  readonly neighbours: 'grey'
+  /** Each building's footprint in paper, inside a heavy line of ink, so it reads on a sheet of black on white. */
+  readonly buildings: 'outline'
+  /** The lines the sheet draws over the plot (`siteSheetKeepOff`), which a set-back's figure and a street's name keep off, moving along their line. */
+  readonly keepOff: readonly Segment[]
+}
+
+/** A line on the plan, from its first point to its second. */
+type Segment = readonly [Vec2, Vec2]
+
+/** The shares along a line its words are tried at, the middle first. */
+const SHARES = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9] as const
+
+function distanceToSegment(p: Vec2, [a, b]: Segment): number {
+  const d = { x: b.x - a.x, y: b.y - a.y }
+  const span = d.x * d.x + d.y * d.y
+  const t = span > 0 ? Math.min(1, Math.max(0, ((p.x - a.x) * d.x + (p.y - a.y) * d.y) / span)) : 0
+  return Math.hypot(p.x - (a.x + d.x * t), p.y - (a.y + d.y * t))
+}
+
+/**
+ * SHT-69: where along a line from `from` to `to` words `reach` metres round are written: the first
+ * share of `SHARES` whose point, moved `out` across the line, keeps that far off every line of
+ * `keepOff`; else the share that keeps furthest off them.
+ */
+function clearShare(from: Vec2, to: Vec2, out: Vec2, keepOff: readonly Segment[], reach: number): number {
+  let best: { share: number; room: number } | null = null
+  for (const share of SHARES) {
+    const at = { x: from.x + (to.x - from.x) * share + out.x, y: from.y + (to.y - from.y) * share + out.y }
+    const room = Math.min(Infinity, ...keepOff.map((segment) => distanceToSegment(at, segment)))
+    if (room >= reach) return share
+    if (best === null || room > best.room) best = { share, room }
+  }
+  return best?.share ?? 0.5
+}
+
+/** How far words reach round their middle along their line, in metres: half their width and a little paper. */
+const reachOf = (text: string, mpp: number): number => (estimateTextWidth(text, TEXT_PX.siteLabel) / 2 + 2 * PAD_PX) * mpp
+
+/**
+ * The site plan's nodes, in plan screen terms: everything but the scale bar and the north arrow.
+ * SHT-69: `sheet` draws them as a construction set's site plan does (`SiteSheetLook`).
+ */
+export function sitePlanNodes(drawn: SitePlan, look: Look, mpp: number, words: DrawingWords, units: Display, options: { readonly faint?: boolean; readonly paperScale?: number; readonly plot?: boolean; readonly sheet?: SiteSheetLook } = {}): SvgNode[] {
   const line = lineMetres(look, mpp, options.paperScale)
   const paint = sitePaints(look, line)
   const nodes: SvgNode[] = []
   if (drawn.context.length > 0) {
     nodes.push(el('g', { 'data-part': 'site-context' }, drawn.context.flatMap((shape) => [
-      el('path', { 'data-part': 'context-shape', 'data-context': shape.id, d: ring(shape.points), fill: 'none', stroke: look.colors.labelSoft, 'stroke-width': n(line.width('site')), 'stroke-dasharray': line.dash('above').map(n).join(' ') }, [], shape.id),
+      el('path', { 'data-part': 'context-shape', 'data-context': shape.id, d: ring(shape.points), fill: 'none', ...(options.sheet?.neighbours === 'grey' ? { stroke: look.colors.edge, 'stroke-width': n(line.width('site')) } : { stroke: look.colors.labelSoft, 'stroke-width': n(line.width('site')), 'stroke-dasharray': line.dash('above').map(n).join(' ') }) }, [], shape.id),
       ...(shape.name === null ? [] : [haloText(look, centre(shape.points), mpp, [shape.name], 'context-name', TEXT_PX.siteLabel)]),
     ])))
   }
@@ -120,10 +165,12 @@ export function sitePlanNodes(drawn: SitePlan, look: Look, mpp: number, words: D
   }
   // The set-back lines, dashed inside the plot, each with the person's figure along it.
   for (const setback of drawn.setbacks) {
-    const middle = { x: (setback.from.x + setback.to.x) / 2, y: (setback.from.y + setback.to.y) / 2 }
+    const figure = drawingText(words, 'drawing.site.setback', { distance: showLength(setback.distance, units) })
+    const share = options.sheet === undefined ? 0.5 : clearShare(setback.from, setback.to, { x: 0, y: 0 }, options.sheet.keepOff, reachOf(figure, mpp))
+    const middle = { x: setback.from.x + (setback.to.x - setback.from.x) * share, y: setback.from.y + (setback.to.y - setback.from.y) * share }
     nodes.push(el('g', { 'data-part': 'site-setback', 'data-edge': String(setback.edge) }, [
       el('path', { d: `M${n(setback.from.x)},${n(-setback.from.y)}L${n(setback.to.x)},${n(-setback.to.y)}`, fill: 'none', stroke: look.colors.dimension, 'stroke-width': n(line.width('site')), 'stroke-dasharray': line.dash('chain').map(n).join(' ') }),
-      haloText(look, middle, mpp, [drawingText(words, 'drawing.site.setback', { distance: showLength(setback.distance, units) })], 'site-setback-figure', TEXT_PX.siteLabel, uprightAngle(setback.from, setback.to)),
+      haloText(look, middle, mpp, [figure], 'site-setback-figure', TEXT_PX.siteLabel, uprightAngle(setback.from, setback.to)),
     ], `setback:${setback.edge}`))
   }
   // The buildings in poche, then their words over every one of them.
@@ -131,7 +178,8 @@ export function sitePlanNodes(drawn: SitePlan, look: Look, mpp: number, words: D
   for (const building of drawn.buildings) {
     if (building.pieces.length === 0) continue
     const d = building.pieces.map((piece) => ring(piece.outline) + piece.holes.map(ring).join('')).join('')
-    nodes.push(el('path', { 'data-part': 'site-building', 'data-id': building.id, d, fill: poche, 'fill-rule': 'evenodd', stroke: poche, 'stroke-width': n(line.width('boundary')), 'stroke-linejoin': 'miter' }, [], `building:${building.id}`))
+    const outlined = options.sheet?.buildings === 'outline'
+    nodes.push(el('path', { 'data-part': 'site-building', 'data-id': building.id, d, fill: outlined ? look.colors.paper : poche, 'fill-rule': 'evenodd', stroke: outlined ? look.ink : poche, 'stroke-width': n(line.width(outlined ? 'wallOutline' : 'boundary')), 'stroke-linejoin': 'miter' }, [], `building:${building.id}`))
   }
   for (const building of drawn.buildings) {
     if (building.labelAt === null) continue
@@ -140,10 +188,88 @@ export function sitePlanNodes(drawn: SitePlan, look: Look, mpp: number, words: D
   // VEW-88: a street edge with a name is labelled with it; one without, with the word for a street.
   for (const street of drawn.streets) {
     const out = STREET_PX * mpp
-    const at = { x: (street.from.x + street.to.x) / 2 + street.outward.x * out, y: (street.from.y + street.to.y) / 2 + street.outward.y * out }
-    nodes.push(haloText(look, at, mpp, [street.name ?? drawingText(words, 'drawing.site.street')], 'site-street-name', TEXT_PX.siteLabel + 1, uprightAngle(street.from, street.to)))
+    const name = street.name ?? drawingText(words, 'drawing.site.street')
+    const share = options.sheet === undefined ? 0.5 : clearShare(street.from, street.to, { x: street.outward.x * out, y: street.outward.y * out }, options.sheet.keepOff, reachOf(name, mpp))
+    const at = { x: street.from.x + (street.to.x - street.from.x) * share + street.outward.x * out, y: street.from.y + (street.to.y - street.from.y) * share + street.outward.y * out }
+    nodes.push(haloText(look, at, mpp, [name], 'site-street-name', TEXT_PX.siteLabel + 1, uprightAngle(street.from, street.to)))
   }
   return options.faint === true ? [el('g', { 'data-part': 'site-under', opacity: n(FAINT), 'pointer-events': 'none', 'aria-hidden': 'true' }, nodes, 'site-under')] : nodes
+}
+
+/** SHT-69: a bearing as a site plan writes it, in degrees and minutes clockwise from north: `90°00′`. */
+export function bearingText(bearing: number): string {
+  const minutes = ((Math.round(bearing * 60) % 21600) + 21600) % 21600
+  return `${Math.floor(minutes / 60)}°${String(minutes % 60).padStart(2, '0')}′`
+}
+
+/**
+ * SHT-69: the lines the site plan sheet draws over the plot: the dimensions and the arrows at the
+ * ways in, which the words along the plot's lines keep off.
+ */
+export function siteSheetKeepOff(sheet: SitePlanSheet, mpp: number): Segment[] {
+  const reach = ACCESS_PX * ACCESS_TAIL * mpp
+  return [
+    ...sheet.ties.map((tie): Segment => [tie.from, tie.to]),
+    ...sheet.access.map((way): Segment => [way.at, { x: way.at.x - way.inward.x * reach, y: way.at.y - way.inward.y * reach }]),
+  ]
+}
+
+/** How far a side's figures stand in from it, an arrow's length and a level's cross, in pixels. */
+const SIDE_PX = 9
+const ACCESS_PX = 16
+/** An access arrow's tail, as a share of its length past its head's back, and its head's half width. */
+const ACCESS_TAIL = 1.6
+const ACCESS_HEAD = 0.3
+const LEVEL_PX = 3
+
+/**
+ * SHT-69: what the site plan sheet writes over the site plan (`sitePlanSheet`), in plan screen
+ * terms: each side's length and bearing inside the plot along it, the dimensions tying the
+ * building to the boundary and each set-back line to its edge, an arrow at each way in, and a
+ * cross at each spot level with its level.
+ */
+export function sitePlanSheetNodes(sheet: SitePlanSheet, look: Look, mpp: number, words: DrawingWords, units: Display, paperScale?: number): SvgNode[] {
+  const line = lineMetres(look, mpp, paperScale)
+  const nodes: SvgNode[] = []
+  const keepOff = siteSheetKeepOff(sheet, mpp)
+  for (const side of sheet.sides) {
+    const text = drawingText(words, 'drawing.site.side', { length: showLength(side.length, units), bearing: bearingText(side.bearing) })
+    const inward = { x: -side.outward.x * SIDE_PX * mpp, y: -side.outward.y * SIDE_PX * mpp }
+    const share = clearShare(side.from, side.to, inward, keepOff, reachOf(text, mpp))
+    const at = { x: side.from.x + (side.to.x - side.from.x) * share + inward.x, y: side.from.y + (side.to.y - side.from.y) * share + inward.y }
+    nodes.push(el('g', { 'data-part': 'site-side', 'data-edge': String(side.edge), 'data-metres': n(side.length), 'data-bearing': n(side.bearing) }, [haloText(look, at, mpp, [text], 'site-side-figure', TEXT_PX.siteLabel, uprightAngle(side.from, side.to))], `side:${side.edge}`))
+  }
+  sheet.ties.forEach((tie, i) => {
+    nodes.push(el('g', { 'data-part': 'site-tie', 'data-kind': tie.kind, 'data-edge': String(tie.edge), 'data-metres': n(tie.length) }, siteDimensionNodes([tie], look, mpp, units, line.width('dimension')), `tie:${i}`))
+  })
+  sheet.access.forEach((way, i) => {
+    const length = ACCESS_PX * mpp
+    const half = length * ACCESS_HEAD
+    const tail = { x: way.at.x - way.inward.x * length * ACCESS_TAIL, y: way.at.y - way.inward.y * length * ACCESS_TAIL }
+    const back = { x: way.at.x - way.inward.x * length, y: way.at.y - way.inward.y * length }
+    const side = { x: -way.inward.y, y: way.inward.x }
+    const head = [way.at, { x: back.x + side.x * half, y: back.y + side.y * half }, { x: back.x - side.x * half, y: back.y - side.y * half }]
+    // A gate is named where the site draws it; a door gets its word beside the arrow's tail, on its right as one goes in.
+    const name = way.kind === 'entrance' ? drawingText(words, 'drawing.site.entrance') : null
+    const aside = name === null ? 0 : (estimateTextWidth(name, TEXT_PX.siteLabel) / 2 + 4) * mpp
+    const labelAt = { x: tail.x + side.x * -aside, y: tail.y + side.y * -aside }
+    nodes.push(el('g', { 'data-part': 'site-access', 'data-kind': way.kind }, [
+      el('path', { d: `M${n(tail.x)},${n(-tail.y)}L${n(back.x)},${n(-back.y)}`, fill: 'none', stroke: look.ink, 'stroke-width': n(line.width('dimension')) }, [], 'shaft'),
+      el('path', { d: ring(head), fill: look.ink, stroke: 'none' }, [], 'head'),
+      ...(name === null ? [] : [haloText(look, labelAt, mpp, [name], 'site-access-name', TEXT_PX.siteLabel)]),
+    ], `access:${i}`))
+  })
+  sheet.levels.forEach((spot, i) => {
+    const r = LEVEL_PX * mpp
+    const level = levelText(spot.level, units)
+    const text = spot.label === null ? level : drawingText(words, 'drawing.site.level', { label: spot.label, level })
+    const at = { x: spot.at.x + r * 2 + estimateTextWidth(text, TEXT_PX.siteLabel) * mpp / 2, y: spot.at.y + r * 2 }
+    nodes.push(el('g', { 'data-part': 'site-level', 'data-level': n(spot.level) }, [
+      el('path', { d: `M${n(spot.at.x - r)},${n(-(spot.at.y - r))}L${n(spot.at.x + r)},${n(-(spot.at.y + r))}M${n(spot.at.x - r)},${n(-(spot.at.y + r))}L${n(spot.at.x + r)},${n(-(spot.at.y - r))}`, fill: 'none', stroke: look.ink, 'stroke-width': n(line.width('dimension')) }, [], 'cross'),
+      haloText(look, at, mpp, [text], 'site-level-figure', TEXT_PX.siteLabel),
+    ], `level:${i}`))
+  })
+  return nodes
 }
 
 function centre(points: readonly Vec2[]): Vec2 {

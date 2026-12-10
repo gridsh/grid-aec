@@ -5675,6 +5675,10 @@ export const en = {
   'drawing.roof.key.edge': 'Edge of a canopy or brise-soleil',
   'drawing.roof.key.rooflight': 'Rooflight',
   'drawing.roof.key.fall': 'Fall, down the arrow, at its pitch',
+  // ── SHT-69: the site plan and roof plan sheets ──
+  'drawing.site.side': '{length}, {bearing}',
+  'drawing.site.entrance': 'Entrance',
+  'drawing.site.level': '{label} {level}',
   // SHT-45: the stacking diagram, and the command's words for it and for --colour on a section or a facade.
   'drawing.stack.title.kind': 'Stacking diagram by kind of building',
   'drawing.stack.title.zone': 'Stacking diagram by zone',
@@ -7131,6 +7135,22 @@ export const en = {
   'sheet.settingOut.what.face': '{tags} outside face',
   'sheet.settingOut.origin.mark': 'Origin',
   'sheet.settingOut.east.letter': 'E',
+  // ── SHT-69: the site plan and roof plan sheets ──
+  'sheet.site.sides': 'Each side of the plot is given by its length and its bearing, clockwise from north, from one corner to the next.',
+  'sheet.site.northUp': 'The plan states no north: the bearings are read with north up the sheet.',
+  'sheet.site.ties': 'The building is tied to the boundary from its outside faces, square to each boundary line, as the setting-out measures it.',
+  'sheet.site.levels': 'Spot levels are the ground\'s, from the ground floor\'s floor level.',
+  'sheet.set.scaleUp': 'At {asked} the drawing does not fit {paper}: it is drawn at {scale}.',
+  'sheet.roof.walls': 'Dashed: the outside faces of the walls below.',
+  'sheet.roof.drainage': 'Gutters run along the eaves; each circle is a downpipe.',
+  'sheet.roof.noEaves': 'The roof over {floor} has no eaves on its {side} side, so no gutter is drawn there.',
+  // ── SHT-74: revisions from the plan's issues ──
+  'sheet.set.revisions.letter': 'Rev.',
+  'sheet.set.revisions.date': 'Date',
+  'sheet.set.revisions.description': 'Description',
+  'sheet.set.revisions.by': 'By',
+  'sheet.set.since.unknown': 'There is no issue {since} to draw the clouds against: give one of {issues}, by its name or its letter.',
+  'sheet.set.since.none': 'The plan has no issue to draw the clouds against: an issue is a tag on a commit that holds the plan or, with no tags, a start marker.',
   // --- SHT-46: finishes, saved views and the author's branding on the client sheet ---
   'sheet.finishes': 'Finishes',
   'sheet.finishes.heading': 'Finishes and their quantities',
@@ -7166,6 +7186,9 @@ export const en = {
   'read.structure.beamPoint': 'A beam runs from one point to another: give it a "to" that is not its "from"',
   'read.structure.spanBoth': 'A slab span names its panels by its outline or by its rooms, not both: leave one out',
   'read.structure.notOutline': 'is not an outline: {problem}',
+  // ── SHT-69: a roof's drainage (C50) ──
+  'read.roof.drainage.twice': 'names a side twice: give each side once',
+  'read.roof.drainage.none': 'is needed, or downpipes: a drainage states one of them at least',
   'issue.part.column': 'Column {id}',
   'issue.part.column.labelled': 'Column {label} ({id})',
   'issue.plan/column-too-large': '{column} has a size or a place past the largest Grid accepts, so it is left out.',

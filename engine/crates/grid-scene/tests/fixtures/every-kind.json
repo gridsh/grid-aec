@@ -1,0 +1,407 @@
+{
+  "engineError": {
+    "code": "engine/bad-scene",
+    "ids": [
+      "ground/wall/w1"
+    ],
+    "values": {
+      "at": "/meshes/1/indices",
+      "rule": "zero-area",
+      "triangle": 1
+    }
+  },
+  "lineAsk": {
+    "camera": {
+      "id": "now",
+      "kind": "parallel",
+      "position": [
+        2,
+        1,
+        1.6
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "focalLength": 24,
+      "shift": [
+        0,
+        0.125
+      ],
+      "projection": {
+        "kind": "perspective"
+      },
+      "verticals": 0.8,
+      "span": 12,
+      "focus": 5,
+      "aperture": 2.8,
+      "near": 0.05,
+      "width": 1920,
+      "height": 1080,
+      "exposure": null,
+      "showing": null,
+      "cutFloor": null
+    },
+    "kind": "section",
+    "cut": {
+      "point": [
+        4,
+        3,
+        1.25
+      ],
+      "toward": [
+        0,
+        1,
+        0
+      ]
+    },
+    "lift": {
+      "ground/door/d1": 0.25
+    },
+    "sun": [
+      0.25,
+      -0.5,
+      0.75
+    ],
+    "show": [
+      "outline",
+      "cut",
+      "hidden"
+    ],
+    "figures": {
+      "treatment": "tone",
+      "seed": 4,
+      "density": 0.5,
+      "wish": [
+        {
+          "place": "hall",
+          "activity": "talk",
+          "count": 2,
+          "facing": null
+        }
+      ]
+    }
+  },
+  "lineScene": {
+    "contract": "grid-line-scene",
+    "curves": [
+      {
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "centre": [
+          4000000,
+          3000000,
+          0
+        ],
+        "from": 0,
+        "height": 3000000,
+        "kind": "cylinder",
+        "part": "ground/wall/c1",
+        "radius": 2500000,
+        "to": 1.5707963267948966
+      },
+      {
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "centre": [
+          4000000,
+          3000000,
+          6000000
+        ],
+        "from": 0,
+        "height": 0,
+        "kind": "sphere",
+        "part": "roof/dome",
+        "radius": 3000000,
+        "to": 6.283185307179586
+      },
+      {
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "centre": [
+          0,
+          3000000,
+          3000000
+        ],
+        "from": 0,
+        "height": 8000000,
+        "kind": "vault",
+        "part": "roof/vault",
+        "radius": 3000000,
+        "to": 3.141592653589793
+      }
+    ],
+    "faces": [
+      {
+        "kind": "slab",
+        "material": "concrete",
+        "part": "ground/slab/s1",
+        "phase": "existing",
+        "rings": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              8000000,
+              0,
+              0
+            ],
+            [
+              8000000,
+              6000000,
+              0
+            ],
+            [
+              0,
+              6000000,
+              0
+            ]
+          ]
+        ]
+      },
+      {
+        "kind": "wall",
+        "material": null,
+        "part": "ground/wall/w1",
+        "phase": "new",
+        "rings": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              4000000,
+              0,
+              0
+            ],
+            [
+              4000000,
+              0,
+              2750000
+            ],
+            [
+              0,
+              0,
+              2750000
+            ]
+          ],
+          [
+            [
+              1000000,
+              0,
+              875000
+            ],
+            [
+              3000000,
+              0,
+              875000
+            ],
+            [
+              3000000,
+              0,
+              2375000
+            ],
+            [
+              1000000,
+              0,
+              2375000
+            ]
+          ]
+        ]
+      },
+      {
+        "kind": "wall",
+        "material": null,
+        "part": "ground/wall/w1",
+        "phase": "new",
+        "rings": [
+          [
+            [
+              0,
+              -200000,
+              0
+            ],
+            [
+              4000000,
+              -200000,
+              0
+            ],
+            [
+              4000000,
+              -200000,
+              2750000
+            ],
+            [
+              0,
+              -200000,
+              2750000
+            ]
+          ]
+        ]
+      },
+      {
+        "kind": "wall",
+        "material": "brick",
+        "part": "ground/wall/w2",
+        "phase": "demolished",
+        "rings": [
+          [
+            [
+              -9007199254740991,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ]
+        ]
+      }
+    ],
+    "origin": [
+      512345.123456789,
+      6123456.987654321,
+      42.5
+    ],
+    "version": 1
+  },
+  "lines": {
+    "lines": [
+      {
+        "part": "figure/1",
+        "kind": "figure",
+        "depth": 3.5,
+        "points": [
+          [
+            10.5,
+            20.25
+          ],
+          [
+            10.5,
+            37.75
+          ]
+        ],
+        "arc": null,
+        "qi": 0,
+        "hiddenBy": [],
+        "behindGlass": false
+      },
+      {
+        "part": "ground/wall/c1",
+        "kind": "outline",
+        "depth": 1.123456789,
+        "points": [],
+        "arc": {
+          "centre": [
+            40,
+            30
+          ],
+          "axes": [
+            [
+              25,
+              0
+            ],
+            [
+              0,
+              12.5
+            ]
+          ],
+          "start": 0,
+          "end": 3.141592653589793
+        },
+        "qi": 1,
+        "hiddenBy": [
+          "ground/wall/w1"
+        ],
+        "behindGlass": true
+      }
+    ],
+    "fills": [
+      {
+        "part": "ground/slab/s1",
+        "kind": "cut",
+        "material": "concrete",
+        "rings": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              80,
+              0
+            ],
+            [
+              80,
+              2.5
+            ],
+            [
+              0,
+              2.5
+            ]
+          ]
+        ]
+      },
+      {
+        "part": "ground/wall/w1",
+        "kind": "pattern",
+        "material": "brick",
+        "rings": []
+      },
+      {
+        "part": "ground/wall/w1",
+        "kind": "shadow",
+        "material": null,
+        "rings": []
+      },
+      {
+        "part": "ground/wall/w2",
+        "kind": "tone",
+        "material": null,
+        "rings": []
+      },
+      {
+        "part": "figure/1",
+        "kind": "figure",
+        "material": null,
+        "rings": []
+      }
+    ],
+    "anchors": {
+      "ground/room/hall": {
+        "at": [
+          40.5,
+          30.25
+        ],
+        "seen": 0.875
+      }
+    }
+  }
+}
