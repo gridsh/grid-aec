@@ -27,13 +27,31 @@
  * one (`gitdir:`), and it must hold a `HEAD`. Inside that one folder no symbolic link is followed:
  * it is Grid's own, and nothing else is reached through it.
  *
+ * CMD-153: `tagHead` is the one place Grid runs another program, the system's `git`, to make an
+ * annotated tag on the commit `HEAD` names (`grid issue`). It runs in the project folder, makes no
+ * network call and pushes nothing. Everything Grid reads of git it reads itself (`versions/git.ts`).
+ *
  * Nothing else in `packages/cli` may import `fs`: a test fails if it does.
  */
+import { spawnSync } from 'child_process'
 import fs from 'fs'
 import { homedir } from 'os'
 import path from 'path'
 import { atomicWriteFile } from '@ongrid/rules/atomicWrite'
 import { decodeText, TextNotDecoded } from './textEncoding'
+
+/** CMD-153: why `git` made no tag: it is not there, it takes no such name, the name is used, or git's own reason. */
+export class GitRefused extends Error {
+  override readonly name = 'GitRefused'
+  constructor(readonly why: 'missing' | 'name' | 'used' | 'other', /** Git's own words, one line; empty for `missing` and `name`. */ readonly detail: string) {
+    super(detail === '' ? why : detail)
+  }
+}
+
+/** CMD-153: how long `git tag` may take before it is stopped, in milliseconds. */
+const GIT_TAG_MS = 60_000
+/** The variables that point git at another repository than the project's own. */
+const GIT_PLACES = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_INDEX_FILE', 'GIT_NAMESPACE', 'GIT_PREFIX']
 
 /** Why a path was refused. The message is one line and names the path and the project folder. */
 export class PathRefused extends Error {
@@ -586,6 +604,26 @@ export class Project {
     if (missing === 1) fs.mkdirSync(real)
     else if (!fs.statSync(real).isDirectory()) throw errno('ENOTDIR', `${quoted(given)} is a file, not a folder`)
     return real
+  }
+
+  /**
+   * CMD-153: makes an annotated tag `name`, with `message`, on the commit `HEAD` names, by running
+   * the system's `git tag` in the project folder, and nothing else: no other git command, no
+   * network, no push. The name is checked by git itself and never taken for an option. A name
+   * already used is refused, never moved. Git's own settings (who tags, signing) apply.
+   */
+  tagHead(name: string, message: string): void {
+    const env: NodeJS.ProcessEnv = { ...process.env, LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0' }
+    for (const place of GIT_PLACES) delete env[place]
+    const run = (args: readonly string[]) => spawnSync('git', [...args], { cwd: this.folder, env, encoding: 'utf8', timeout: GIT_TAG_MS, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+    const named = run(['check-ref-format', `refs/tags/${name}`])
+    if (named.error !== undefined) throw new GitRefused((named.error as NodeJS.ErrnoException).code === 'ENOENT' ? 'missing' : 'other', (named.error as NodeJS.ErrnoException).code === 'ENOENT' ? '' : named.error.message)
+    if (named.status !== 0) throw new GitRefused('name', '')
+    const made = run(['tag', '-a', '-m', message, '--', name])
+    if (made.error !== undefined) throw new GitRefused('other', made.error.message)
+    if (made.status === 0) return
+    const why = (made.stderr ?? '').split('\n').map((line) => line.trim()).filter((line) => line !== '').join(' ').replace(/^fatal: /, '')
+    throw new GitRefused(/already exists/.test(why) ? 'used' : 'other', why === '' ? `exit ${made.status}` : why)
   }
 
   /** A real path inside the project, relative to the project folder, with `/` between names. */

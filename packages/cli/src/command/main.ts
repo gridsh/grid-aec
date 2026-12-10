@@ -50,6 +50,7 @@ import { walkPictures } from '../describe/walkPictures'
 import type { WalkStop } from '../describe/walk'
 import { DIFF_DRIVER_OPTIONS, DIFF_OPTIONS, isDiffDriver, MARK_OPTIONS, runDiff, runDiffDriver, runMark } from './diff'
 import { MERGE_PLAN_COMMAND, runMergePlan } from './mergePlan'
+import { ISSUE_COMMAND, runIssue } from './issue'
 import { recorded } from '../versions/history'
 import { MARKERS_MAX, MarkerRefused } from '../versions/markers'
 import { GitUnread } from '../versions/git'
@@ -173,6 +174,7 @@ const COMMANDS = {
   brief: readEntry('brief'),
   ci: readEntry('ci'),
   'merge-plan': MERGE_PLAN_COMMAND,
+  issue: ISSUE_COMMAND,
   draw: {
     usage: 'grid draw [<plan.json>] [--png | --3d [--from <side>] [--tilt <deg>] [--distance <m>] | --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use|<field>] [--key] [--ids] [--labels rooms|units|none] [--units <unit>] [--decimal point|comma] [--marks <marks>] [--section [<letter>[ <title>]=]<x1,y1:x2,y2> ... [--toward left|right]] [--state before|after] [--site | --stack | --with-site] [--paper-scale 1:50|1:100|1:200] [--paper A4..A0] [--out <file>] [--floor <id>] [--frame building|floor] [--scale <n>] [--lang en|es] [--project <folder>]',
     summary: 'Draws one floor of a plan as an SVG picture, or a PNG with --png, in the technical look unless --look names another, with what grid check finds marked on it by its numbers and listed under it. With --section, draws a section along a line through every floor instead. With --3d, draws the 3D model as the app opens it, as a PNG. With --facade north (east, south or west), draws that side of the building in elevation, every floor at its level.',
@@ -394,6 +396,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
 
   // CMD-152: git's merge driver for plan files (`mergePlan.ts`).
   if (name === 'merge-plan') return runMergePlan(parsed.positionals, io.cwd, (text) => io.stdout(text))
+  // CMD-153: an issue of the set as a git tag (`issue.ts`).
+  if (name === 'issue') return runIssue(parsed, io.cwd, (text) => io.stdout(text))
 
   if (name === 'batch') {
     if (parsed.positionals.length > 0) throw new UsageError(`batch takes no arguments: got ${parsed.positionals.join(', ')}. Its calls come from standard input.`)

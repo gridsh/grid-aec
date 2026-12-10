@@ -44,6 +44,7 @@ const ORDER = [
   'grid_sheet',
   'grid_map',
   'grid_mark_start',
+  'grid_issue',
   'grid_mark_seen',
   'grid_review_notes',
   'grid_write_brief',
@@ -317,7 +318,9 @@ describe('tools/list', () => {
     // in the brief's open list, so no one could tell who said what or about which part.
     // 107 since QAR-22: the whole set checked against itself in one call, which agents did by
     // running the reading tools one by one and comparing their figures by hand.
-    expect((await listed()).length).toBeLessThanOrEqual(107)
+    // 108 since CMD-153: an issue of the set as a git tag in one call, which agents did by running git
+    // and then the sheet by hand, so the tag and the sheet's revision could disagree.
+    expect((await listed()).length).toBeLessThanOrEqual(108)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -354,7 +357,7 @@ describe('tools/list', () => {
 
   it('says the units are metres wherever a tool takes or gives a length', async () => {
     for (const tool of await full()) {
-      if (['grid_describe', 'grid_check', 'grid_preview', 'grid_preview_sync', 'grid_export', 'grid_sheet', 'grid_mark_start', 'grid_mark_seen', 'grid_review_notes', 'grid_mirror', 'grid_rename_room', 'grid_project', 'grid_words', 'grid_remove_item', 'grid_add_storey', 'grid_remove_building', 'grid_set_party_wall', 'grid_copy_plan', 'grid_set_door_state', 'grid_link', 'grid_draw_flow', 'grid_set_colours'].includes(tool.name)) continue
+      if (['grid_describe', 'grid_check', 'grid_preview', 'grid_preview_sync', 'grid_export', 'grid_sheet', 'grid_mark_start', 'grid_issue', 'grid_mark_seen', 'grid_review_notes', 'grid_mirror', 'grid_rename_room', 'grid_project', 'grid_words', 'grid_remove_item', 'grid_add_storey', 'grid_remove_building', 'grid_set_party_wall', 'grid_copy_plan', 'grid_set_door_state', 'grid_link', 'grid_draw_flow', 'grid_set_colours'].includes(tool.name)) continue
       expect(tool.description, tool.name).toMatch(/metres/)
     }
   })
@@ -536,7 +539,9 @@ describe('the tools on a two-bedroom flat', () => {
 
   it('answers every tool with text and data that fit its output schema', async () => {
     const schemas = new Map((await full()).map((tool) => [tool.name, tool.outputSchema as Record<string, unknown>]))
-    expect(Object.keys(CALLS)).toEqual(ORDER)
+    // CMD-153: grid_issue tags a commit of the project's own git repository, which this folder is not:
+    // it is answered in issue.test.ts, in a repository.
+    expect(Object.keys(CALLS)).toEqual(ORDER.filter((name) => name !== 'grid_issue'))
     for (const [name, args] of Object.entries(CALLS)) {
       const reply = await b.call(name, args)
       expect(reply.isError, `${name}: ${reply.text}`).toBe(false)

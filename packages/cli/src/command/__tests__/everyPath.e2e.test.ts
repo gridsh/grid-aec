@@ -145,6 +145,12 @@ const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
   ],
   // WRT-8: the markers file is the plan's name beside the plan, never a path of its own.
   mark: [{ label: '--plan', args: (p) => ['mark', 'start', '--plan', p], given: asIs }],
+  // CMD-153: the plan to issue, named as grid mark names it; the tag is made in the project's own git folder, never at a path of its own.
+  issue: [
+    // A plan word ends in .json, as grid mark reads it; any other word is the issue's name.
+    { label: 'the plan', args: (p) => ['issue', 'rev-A', `${p}.json`], given: (p) => `${p}.json` },
+    { label: '--plan', args: (p) => ['issue', 'rev-A', '--plan', p], given: asIs },
+  ],
   diff: [
     { label: 'the plan', args: (p) => ['diff', p], given: asIs },
     // CMD-84: another plan file is the earlier side.
@@ -327,6 +333,8 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'out', call: (p) => ({ name: 'grid_map', arguments: { plan: PLAN, out: `${p}.yaml` } }), given: (p) => `${p}.yaml` },
   ],
   grid_mark_start: [{ arg: 'plan', call: tool('grid_mark_start', { plan: '@' }), given: asIs }],
+  // CMD-153: the plan to issue; the tag goes into the project's own git folder, never to a path of its own.
+  grid_issue: [{ arg: 'plan', call: tool('grid_issue', { plan: '@', name: 'rev-A' }), given: asIs }],
   // MSG-10: its marks file is the plan's name beside the plan, never a path of its own.
   grid_mark_seen: [{ arg: 'plan', call: tool('grid_mark_seen', { plan: '@', line: 1, code: 'room/too-small', reason: 'Seen', by: 'Owner' }), given: asIs }],
   // CMD-118: its review file is the plan's name beside the plan, never a path of its own.
