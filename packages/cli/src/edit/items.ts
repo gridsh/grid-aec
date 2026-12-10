@@ -121,7 +121,7 @@ function placed(plan: FloorPlan, words: ItemWords, library?: Library): ItemMade 
   try {
     return library === undefined ? placeItem(plan, words) : placeItem(plan, words, library)
   } catch (error) {
-    if (error instanceof ItemRefused) throw new EditRefused(sentence(error.message))
+    if (error instanceof ItemRefused) throw new EditRefused(sentence(error.message), error.noRoom ? 'edit/no-room-to-stand' : 'edit/refused')
     throw error
   }
 }
@@ -249,7 +249,7 @@ function addRow(survey: Survey, library: Library, request: AddItemRequest, row: 
   try {
     made = layRow(plan, words, row, library)
   } catch (error) {
-    if (error instanceof ItemRefused) throw new EditRefused(sentence(error.message))
+    if (error instanceof ItemRefused) throw new EditRefused(sentence(error.message), error.noRoom ? 'edit/no-room-to-stand' : 'edit/refused')
     throw error
   }
   const first = made[0]!

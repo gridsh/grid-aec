@@ -22,7 +22,7 @@ import type { OpeningChange, Patch, RoomChange } from './edits'
 import { idHolder } from './holder'
 import { ccwBoundary, freshId, pieceIds, usedIds } from './merge'
 import { checkOutdoor, RAILING_THICKNESS } from './addRoom'
-import { EditRefused } from './refused'
+import { designWarning, EditRefused, LEAST_ROOM_SIDE, warned, type DesignWarning, type EditRefusalCode } from './refused'
 import { r3 } from './seat'
 
 type Pair = [number, number]
@@ -31,8 +31,8 @@ type WallChange = Patch['walls'] extends ReadonlyMap<string, infer C> ? C : neve
 const r6 = (value: number): number => Number(value.toFixed(6)) + 0
 const m2 = (value: number): Value => num(value.toFixed(2))
 const pairOf = (p: Vec2): Pair => [r3(p.x), r3(p.y)]
-const refuse = (key: Parameters<typeof sentence>[0], values: Parameters<typeof sentence>[1] = {}): never => {
-  throw new EditRefused(english(sentence(key, values)))
+const refuse = (key: Parameters<typeof sentence>[0], values: Parameters<typeof sentence>[1] = {}, code: EditRefusalCode = 'edit/refused'): never => {
+  throw new EditRefused(english(sentence(key, values)), code)
 }
 
 /** A piece of a cut curve with the id it is written under. */
@@ -416,7 +416,10 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   if (lo < -tolerance('touch') || hi > curve.length + tolerance('touch') || (curve.closed && width >= curve.length - t)) {
     refuse('edit.curveRoom.refused.pastEnd', { wall: name(wall.id), length: m2(curve.length) })
   }
-  if (width - tn < 0.5) refuse('edit.curveRoom.refused.narrow', { width: m2(width), thickness: m2(tn) })
+  // WRT-123: a room with no inside cannot exist; a narrow or shallow one is the person's choice, made and warned.
+  const warnings: DesignWarning[] = []
+  if (width - tn <= tolerance('noLength')) refuse('edit.curveRoom.refused.narrow', { width: m2(width), thickness: m2(tn) }, 'edit/no-inside')
+  if (width - tn < LEAST_ROOM_SIDE - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.curveNarrow', { room: name(request.name), width: m2(width - tn), least: m2(LEAST_ROOM_SIDE) }))
   const sLo = Math.max(0, lo)
   const sHi = Math.min(curve.length, hi)
   // The new room lies on the centre's side when the host is on the other.
@@ -424,9 +427,10 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   const tw = wall.virtual === true ? 0 : wall.thickness
   const far = request.size === 'centre' ? request.depth : tw / 2 + request.depth + tn / 2
   const inside = request.size === 'centre' ? request.depth - tw / 2 - tn / 2 : request.depth
-  if (inside < 0.5) refuse('edit.curveRoom.refused.shallow', { depth: m2(request.depth) })
+  if (inside <= tolerance('noLength')) refuse('edit.curveRoom.refused.shallow', { depth: m2(request.depth) }, 'edit/no-inside')
+  if (inside < LEAST_ROOM_SIDE - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.curveShallow', { room: name(request.name), depth: m2(inside), least: m2(LEAST_ROOM_SIDE) }))
   const radius = curve.radius + (towardCentre ? -far : far)
-  if (radius <= tn) refuse('edit.curveRoom.refused.tooDeep', { wall: name(wall.id), depth: m2(request.depth), radius: m2(curve.radius) })
+  if (radius <= tn) refuse('edit.curveRoom.refused.tooDeep', { wall: name(wall.id), depth: m2(request.depth), radius: m2(curve.radius), fits: m2(Math.max(0, (request.size === 'centre' ? curve.radius - tn : curve.radius - tw / 2 - tn / 2 - tn))) }, 'edit/curve-radius')
 
   const point = (s: number, r: number): Vec2 => {
     const angle = curve.startAngle + (Math.sign(curve.sweep) * s) / curve.radius
@@ -510,21 +514,31 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   const addOpenings: Record<string, unknown>[] = []
   const guessed: string[] = []
   const notKept: string[] = []
-  const openingWidth = request.openingWidth ?? 0
-  if (openingWidth > 0) {
-    if (openingWidth > sHi - sLo - tn + tolerance('touch')) refuse('edit.curveRoom.refused.doorWide', { width: m2(openingWidth), length: m2(sHi - sLo - tn) })
+  // WRT-123: a door or opening wider than the new room is made as wide as fits between its side walls, and warned.
+  const held = (asked: number, kind: 'door' | 'opening', id: string, fits: number): number => {
+    if (asked <= fits + tolerance('touch')) return asked
+    warnings.push(designWarning('edit/door-wider-than-room', id, 'edit.warn.doorWider', { kind: sentence(`edit.warn.doorWider.${kind}`), id: name(id), asked: m2(asked), room: name(request.name), inside: m2(fits) }))
+    return r3(fits)
+  }
+  const openingAsked = request.openingWidth ?? 0
+  if (openingAsked > 0) {
     const id = freshId(used, `pass-${request.id}`)
     used.add(id)
+    const openingWidth = held(openingAsked, 'opening', id, sHi - sLo - tn)
     const offset = r3(middle - openingWidth / 2 - covered.lo)
-    if (request.inTheWay === 'keep' && inWay.some((o) => o.offset - covered.lo < offset + openingWidth && offset < o.offset - covered.lo + o.width)) refuse('edit.curveRoom.refused.passMeets')
+    if (request.inTheWay === 'keep' && inWay.some((o) => o.offset - covered.lo < offset + openingWidth && offset < o.offset - covered.lo + o.width)) {
+      const centre = middle - covered.lo
+      const fits = Math.max(0, 2 * Math.min(...inWay.map((o) => Math.max(o.offset - covered.lo - centre, centre - (o.offset - covered.lo + o.width), 0))))
+      refuse('edit.refused.openingsOverlap', { width: m2(openingWidth), openings: joined(inWay.map((o) => name(o.id)), 'join.comma', 'join.and'), fits: m2(fits) }, 'edit/openings-overlap')
+    }
     addOpenings.push({ id, wall: covered.id, type: 'opening', offset: offset < 0 ? r3(offset + curve.length) : offset, width: openingWidth, sill: 0, height: Math.min(2.1, wall.height) })
     said.push(english(sentence('edit.curveRoom.pass', { opening: name(id), width: m2(openingWidth), room: hostName, new: name(request.name) })))
   }
-  const doorWidth = request.doorWidth ?? 0
-  if (doorWidth > 0) {
-    if (doorWidth > outerLength - t + tolerance('touch')) refuse('edit.curveRoom.refused.doorWide', { width: m2(doorWidth), length: m2(outerLength - t) })
+  const doorAsked = request.doorWidth ?? 0
+  if (doorAsked > 0) {
     const id = freshId(used, `door-${request.id}`)
     used.add(id)
+    const doorWidth = held(doorAsked, 'door', id, outerLength - t)
     addOpenings.push({ id, wall: ids.outer, type: 'door', offset: r3((outerLength - doorWidth) / 2), width: doorWidth, sill: 0, height: Math.min(2.1, wall.height) })
     said.push(english(sentence('edit.curveRoom.outerDoor', { door: name(id), width: m2(doorWidth), new: name(request.name) })))
     guessed.push(english(sentence('edit.curveRoom.doorGuessed', { door: name(id) })))
@@ -551,5 +565,5 @@ export function addRoomAlongCurve(survey: Survey, request: AddAlongCurveRequest)
   const addRooms = [{ id: request.id, name: request.name, ...(request.use !== undefined ? { use: request.use } : {}), ...(outdoor !== undefined ? { outdoor } : {}), ...(request.roofed !== undefined ? { roofed: request.roofed } : {}), boundary, ...(wall.floor !== undefined ? { floor: wall.floor } : host.floor !== undefined ? { floor: host.floor } : {}) }]
   const patch: Patch = { walls, openings, removeOpenings, rooms, said, guessed, notKept, addWalls: [...addWalls, ...newWalls], addRooms, addOpenings, ...(posts.length > 0 ? { lists: new Map([['columns', { remove: new Set<string>(), add: posts }]]) } : {}) }
   const names = new Map([[request.against, host.name], [request.id, request.name]])
-  return { ...patch, said: [...said, ...areaLines(survey, patch, [request.against, request.id], names)] }
+  return warned({ ...patch, said: [...said, ...areaLines(survey, patch, [request.against, request.id], names)] }, warnings)
 }

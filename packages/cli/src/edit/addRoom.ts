@@ -16,14 +16,14 @@
  * Pure: a survey in, a patch out.
  */
 import { add, dot, limit, planHasPhases, scale, signedArea, sub, tolerance, wallAxis, type Vec2 } from '@ongrid/floorplan/geometry'
-import { english, joined, name as idName, num, placeOf, said as sentence } from '@ongrid/floorplan/messages'
+import { english, joined, name as idName, num, placeOf, said as sentence, type Value } from '@ongrid/floorplan/messages'
 import { heightStated, ROOFED_BY_KIND, type OutdoorKind } from '@ongrid/floorplan/types/floorplan'
 import { quoted } from '../fs/projectFiles'
 import type { Survey } from '../quantities/survey'
 import { refuseCurved, type Direction, type OpeningChange, type Patch, type RoomChange } from './edits'
 import { cutWall, freshId, pieceIds, piecesBeside, spanOn, usedIds } from './merge'
 import { idHolder } from './holder'
-import { EditRefused } from './refused'
+import { designWarning, EditRefused, LEAST_ROOM_SIDE, refusedWith, warned, type DesignWarning } from './refused'
 import { COMPASS, r3, roomFaceAlong } from './seat'
 import { facing } from './split'
 
@@ -90,6 +90,8 @@ function postPlaces(low: number, high: number, near: number, far: number): [numb
   ]
 }
 
+const m2 = (value: number): Value => num(value.toFixed(2))
+
 export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const plan = survey.plan
   const used = usedIds(survey)
@@ -115,7 +117,11 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const basis = request.size ?? 'inside'
   const wIn = basis === 'centre' ? request.width - t : request.width
   const dIn = basis === 'centre' ? request.depth - tw / 2 - t / 2 : request.depth
-  if (wIn < 0.5 || dIn < 0.5) throw new EditRefused(`A room ${request.width.toFixed(2)} by ${request.depth.toFixed(2)} m on ${basis === 'centre' ? 'centre lines' : 'inside faces'} is ${wIn.toFixed(2)} by ${dIn.toFixed(2)} m inside with ${t.toFixed(2)} m walls; each side needs at least 0.50 m.`)
+  // WRT-123: a room with no inside cannot exist; a narrow one is the person's choice, made and warned.
+  const sizes = { width: m2(request.width), depth: m2(request.depth), basis: sentence(basis === 'centre' ? 'edit.refused.noInside.centre' : 'edit.refused.noInside.inside'), inWidth: m2(wIn), inDepth: m2(dIn), thickness: m2(t) }
+  if (wIn <= tolerance('noLength') || dIn <= tolerance('noLength')) throw refusedWith('edit/no-inside', 'edit.refused.noInside', sizes)
+  const warnings: DesignWarning[] = []
+  if (Math.min(wIn, dIn) < LEAST_ROOM_SIDE - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.roomNarrow', { room: idName(request.name), width: m2(wIn), depth: m2(dIn), least: m2(LEAST_ROOM_SIDE) }))
 
   // Its inside along the wall, in metres from the wall's start.
   let low: number
@@ -231,22 +237,34 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   }
 
   const addOpenings: Record<string, unknown>[] = []
-  const openingWidth = request.openingWidth ?? 0
-  if (openingWidth > 0) {
-    if (openingWidth > wIn + tolerance('joint')) throw new EditRefused(`An opening ${openingWidth.toFixed(2)} m wide does not fit the new room's ${wIn.toFixed(2)} m inside.`)
-    const offset = r3((low + high) / 2 - openingWidth / 2 - covered.lo)
-    const clash = request.inTheWay === 'keep' && inWay.some((o) => o.offset - covered.lo < offset + openingWidth && offset < o.offset - covered.lo + o.width)
-    if (clash) throw new EditRefused(`The opening between the rooms would overlap what is kept there: pass in_the_way remove, or a narrower opening_width.`)
+  // WRT-123: a door or opening wider than the new room is the person's choice: made as wide as the
+  // room's inside, which is what fits between its side walls, and warned with the width asked.
+  const held = (asked: number, kind: 'door' | 'opening', id: string): number => {
+    if (asked <= wIn + tolerance('joint')) return asked
+    warnings.push(designWarning('edit/door-wider-than-room', id, 'edit.warn.doorWider', { kind: sentence(`edit.warn.doorWider.${kind}`), id: idName(id), asked: m2(asked), room: idName(request.name), inside: m2(wIn) }))
+    return r3(wIn)
+  }
+  const openingAsked = request.openingWidth ?? 0
+  if (openingAsked > 0) {
     const id = freshId(used, `pass-${request.id}`)
     used.add(id)
+    const openingWidth = held(openingAsked, 'opening', id)
+    const offset = r3((low + high) / 2 - openingWidth / 2 - covered.lo)
+    const clash = request.inTheWay === 'keep' && inWay.some((o) => o.offset - covered.lo < offset + openingWidth && offset < o.offset - covered.lo + o.width)
+    if (clash) {
+      // The widest opening centred there that stands clear of what is kept.
+      const middle = (low + high) / 2 - covered.lo
+      const fits = Math.max(0, 2 * Math.min(...inWay.map((o) => Math.max(o.offset - covered.lo - middle, middle - (o.offset - covered.lo + o.width), 0))))
+      throw refusedWith('edit/openings-overlap', 'edit.refused.openingsOverlap', { width: m2(openingWidth), openings: joined(inWay.map((o) => idName(o.id)), 'join.comma', 'join.and'), fits: m2(fits) })
+    }
     addOpenings.push({ id, wall: covered.id, type: 'opening', offset, width: openingWidth, sill: 0, height: Math.min(placeOf(plan).sizes.door.height, wall.height) })
     said.push(`New opening ${quoted(id)}, ${openingWidth.toFixed(2)} m wide, centred between ${hostName} and ${quoted(request.name)}.`)
   }
-  const doorWidth = request.doorWidth ?? 0
-  if (doorWidth > 0) {
-    if (doorWidth > wIn + tolerance('joint')) throw new EditRefused(`A door ${doorWidth.toFixed(2)} m wide does not fit the new room's ${wIn.toFixed(2)} m inside.`)
+  const doorAsked = request.doorWidth ?? 0
+  if (doorAsked > 0) {
     const id = freshId(used, `door-${request.id}`)
     used.add(id)
+    const doorWidth = held(doorAsked, 'door', id)
     const s = farWall['start'] as [number, number]
     const e = farWall['end'] as [number, number]
     const len = Math.hypot(e[0] - s[0], e[1] - s[1])
@@ -285,7 +303,7 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
     if (posts.length > 0 && planHasPhases(plan)) notKept.push(english(sentence('edit.addRoom.posts.noPhase')))
   }
   const addRooms = [{ id: request.id, name: request.name, ...(request.use !== undefined ? { use: request.use } : {}), ...(outdoor !== undefined ? { outdoor } : {}), ...(request.roofed !== undefined ? { roofed: request.roofed } : {}), boundary, ...(wall.floor !== undefined ? { floor: wall.floor } : {}) }]
-  return {
+  return warned({
     walls: change ? new Map([[wall.id, change]]) : new Map(),
     openings,
     removeOpenings,
@@ -298,5 +316,5 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
     addRooms,
     addOpenings,
     ...(posts.length > 0 ? { lists: new Map([['columns', { remove: new Set<string>(), add: posts }]]) } : {}),
-  }
+  }, warnings)
 }

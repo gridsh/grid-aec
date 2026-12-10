@@ -7,14 +7,19 @@
  * Pure: plans and patches in, problems and figures out.
  */
 import { dot, RAMP_PLACE_CODES, sub, tolerance, validatePlan, type FloorPlan } from '@ongrid/floorplan/geometry'
+import { english, name, num, said as sentence } from '@ongrid/floorplan/messages'
 import { insideAcross, moveRoomSide, type Patch } from './edits'
 import { onlyThisRoom } from './jog'
-import { EditRefused } from './refused'
+import { designWarning, EditRefused, LEAST_ROOM_SIDE, warned } from './refused'
 import { roomSide } from './sideNames'
 import type { Vec2 } from '@ongrid/floorplan/geometry'
 import type { Survey } from '../quantities/survey'
 
-/** The narrowest a room is left across the side that moves: the least inside size `grid_move_room_side` takes. */
+/**
+ * The narrowest a room is left across the side that moves: the least inside size
+ * `grid_move_room_side` takes. WRT-123: a room left between this and `LEAST_ROOM_SIDE` is the
+ * person's choice, made and warned (`edit/room-narrow`).
+ */
 export const NARROWEST_ACROSS = 0.3
 
 export type DrawingIssue = ReturnType<typeof validatePlan>['issues'][number]
@@ -24,7 +29,8 @@ export type ProblemsOf = (patch: Patch) => DrawingIssue[]
 
 /**
  * What a change may add without being refused, because it reports the design asked for rather
- * than a fault in the drawing: a floor that sits back from or over the one below, as an
+ * than a fault in the drawing (WRT-123: a design finding warns and never refuses; what this
+ * refuses is a part the change would leave out, which cannot exist as asked): a floor that sits back from or over the one below, as an
  * extension does; a wall whose stated kind the rooms round it read otherwise, kept as stated; a
  * fixture's fit, which `grid_place_item` answers; a stair's short going (LVL-35) or stated steps
  * off the stride (LVL-48), a question
@@ -100,20 +106,24 @@ export function sideMoveThatFits(survey: Survey, roomId: string, side: string, b
   const out = roomSide(survey, roomId, side).out
   // CMD-93: only the room's part of the wall, cut once for every distance tried.
   const mover = only ? onlyThisRoom(survey, roomId, side) : (distance: number): Patch => moveRoomSide(survey, roomId, side, distance)
-  const move = (distance: number): { patch: Patch; problems: DrawingIssue[] } | { refused: string } => {
+  const move = (distance: number): { patch: Patch; problems: DrawingIssue[] } | { refused: string; code: EditRefused['code'] } => {
     try {
       const patch = mover(distance)
       return { patch, problems: problemsOf(patch) }
     } catch (error) {
-      if (error instanceof EditRefused) return { refused: error.message }
+      if (error instanceof EditRefused) return { refused: error.message, code: error.code }
       throw error
     }
   }
-  const [least, most] = roomsAcross(survey, roomId, out)
+  const [least, most, rooms] = roomsAcross(survey, roomId, out)
   const leavesRoom = (distance: number): boolean => distance >= least - tolerance('noLength') && distance <= most + tolerance('noLength')
   const asked = move(by)
-  if ('patch' in asked && asked.problems.length === 0 && leavesRoom(by)) return asked.patch
-  const why = 'refused' in asked ? asked.refused : asked.problems.length === 0 ? `Moving it ${by.toFixed(2)} m would leave a room on that wall less than ${NARROWEST_ACROSS.toFixed(2)} m across.` : `Moving it ${by.toFixed(2)} m would leave the drawing with problems it does not have: ${problemsText(asked.problems)}`
+  if ('patch' in asked && asked.problems.length === 0 && leavesRoom(by)) {
+    // WRT-123: a room the move leaves narrow is made so, and warned.
+    const narrow = rooms.map((room) => ({ ...room, after: room.across + room.grows * by })).filter((room) => room.after < LEAST_ROOM_SIDE - tolerance('noLength') && room.after < room.across - tolerance('noLength'))
+    return warned(asked.patch, narrow.map((room) => designWarning('edit/room-narrow', room.id, 'edit.warn.movedNarrow', { room: name(survey.byId.get(room.id)!.facts.name), across: num(room.after.toFixed(2)), least: num(LEAST_ROOM_SIDE.toFixed(2)) })))
+  }
+  const why = 'refused' in asked ? asked.refused : asked.problems.length === 0 ? english(sentence('edit.refused.moveNoInside', { by: num(by.toFixed(2)), least: num(NARROWEST_ACROSS.toFixed(2)) })) : `Moving it ${by.toFixed(2)} m would leave the drawing with problems it does not have: ${problemsText(asked.problems)}`
   const best = largestFit(by, (distance) => {
     if (!leavesRoom(distance)) return false
     const tried = move(distance)
@@ -121,15 +131,17 @@ export function sideMoveThatFits(survey: Survey, roomId: string, side: string, b
   })
   const now = insideAcross(survey, roomId, out)
   const offer = best === null ? 'No move that way fits.' : `The largest move that fits is by ${best.toFixed(2)} m, to ${(now + best).toFixed(2)} m inside.`
-  throw new EditRefused(`${why} ${offer}`)
+  throw new EditRefused(`${why} ${offer}`, 'refused' in asked ? asked.code : asked.problems.length === 0 ? 'edit/no-inside' : 'edit/refused')
 }
 
 /**
- * The moves the rooms on the moved wall allow, least and most: each keeps at least
- * `NARROWEST_ACROSS` inside across the side that moves. A room on the same side of the wall as
- * the room named grows with the move, one on the other side shrinks.
+ * The moves the rooms on the moved wall allow, least and most: each keeps at least `NARROWEST_ACROSS` inside across the
+ * side that moves (WRT-123: one narrower than `LEAST_ROOM_SIDE` is warned, not refused), and the
+ * rooms themselves, each with its inside across now and whether it grows (1) or shrinks (-1) with
+ * the move. A room on the same side of the wall as the room named grows with the move, one on the
+ * other side shrinks.
  */
-function roomsAcross(survey: Survey, roomId: string, out: Vec2): [number, number] {
+function roomsAcross(survey: Survey, roomId: string, out: Vec2): [number, number, { id: string; across: number; grows: 1 | -1 }[]] {
   const facing = (edge: { from: { x: number; y: number }; to: { x: number; y: number }; length: number }): number => {
     const d = sub(edge.to, edge.from)
     return dot({ x: d.y / edge.length, y: -d.x / edge.length }, out)
@@ -138,15 +150,22 @@ function roomsAcross(survey: Survey, roomId: string, out: Vec2): [number, number
   const walls = new Set(survey.byId.get(roomId)!.edges.filter((edge) => edge.wall !== null && square(facing(edge), 1)).map((edge) => edge.wall!.id))
   let least = -Infinity
   let most = Infinity
+  const rooms: { id: string; across: number; grows: 1 | -1 }[] = []
+  const keeps = NARROWEST_ACROSS
   for (const room of survey.rooms) {
     if (room.polygon.length < 3) continue
     const across = insideAcross(survey, room.facts.id, out)
     for (const edge of room.edges) {
       if (edge.wall === null || !walls.has(edge.wall.id)) continue
       const f = facing(edge)
-      if (square(f, 1)) least = Math.max(least, NARROWEST_ACROSS - across)
-      else if (square(f, -1)) most = Math.min(most, across - NARROWEST_ACROSS)
+      if (square(f, 1)) {
+        least = Math.max(least, keeps - across)
+        rooms.push({ id: room.facts.id, across, grows: 1 })
+      } else if (square(f, -1)) {
+        most = Math.min(most, across - keeps)
+        rooms.push({ id: room.facts.id, across, grows: -1 })
+      }
     }
   }
-  return [least, most]
+  return [least, most, rooms.filter((room, i) => rooms.findIndex((other) => other.id === room.id) === i)]
 }

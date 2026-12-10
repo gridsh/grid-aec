@@ -136,7 +136,7 @@ function laid(plan: FloorPlan, words: StairWords): StairMade {
   try {
     return layStair(plan, words)
   } catch (error) {
-    if (error instanceof StairRefused) throw new EditRefused(sentence(error.message))
+    if (error instanceof StairRefused) throw new EditRefused(sentence(error.message), error.noRoom ? 'edit/no-room-to-stand' : 'edit/refused')
     throw error
   }
 }

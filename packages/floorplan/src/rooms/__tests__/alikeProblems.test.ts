@@ -20,10 +20,12 @@ const text = (door: string): string =>
   ].join('\n')
 
 describe('a refusal of a mistake repeated', () => {
+  // WRT-123: a door taller than its walls is made as tall as fits, and warned; a sill at the wall's
+  // top leaves it no height, which is still refused.
   it('says it once, with the ids of the others', () => {
-    const t = text('centred, 0.9 wide, height 3.2')
+    const t = text('centred, 0.9 wide, sill 2.8, height 0.4')
     const lines = problemLines(everyProblem(t, compileRoomsText(t)))
     expect(lines).toHaveLength(1)
-    expect(lines[0]).toMatch(/^rooms\/opening-too-high: Line 5: door 'door-101' reaches 3\.20 m .* \(the same for 3 more: 'door-102' to 'door-104'\)$/)
+    expect(lines[0]).toMatch(/^rooms\/opening-too-high: Line 5: door 'door-101' has its sill at 2\.80 m, .* \(the same for 3 more: 'door-102' to 'door-104'\)$/)
   })
 })

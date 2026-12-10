@@ -37,6 +37,7 @@ import { tryRoomPolygon } from '../geometry/room'
 import { pointInPolygon } from '../geometry/innerPoint'
 import { planStairs, type StairLayout } from '../geometry/stairs'
 import { tolerance } from '../geometry/tolerances'
+import { english, said } from '../messages/say'
 import { plainId } from '../types/planText'
 import { isPointWord, numberOf, pointOf, RoomsStop, type LineWord, type PlainNumbers, PLAIN_METRES } from './words'
 
@@ -75,9 +76,19 @@ export interface StairWords {
   readonly risers?: number
 }
 
-/** Why a stair's words give no stair, in a sentence that names what to change. */
+/**
+ * Why a stair's words give no stair, in a sentence that names what to change. WRT-123: `noRoom`
+ * when the stair would not fit in its room, the sentence naming the size it needs: a stair with
+ * no room to stand in cannot exist, where its words are only not as Grid reads them.
+ */
 export class StairRefused extends Error {
   override readonly name = 'StairRefused'
+  readonly noRoom: boolean
+
+  constructor(message: string, noRoom = false) {
+    super(message)
+    this.noRoom = noRoom
+  }
 }
 
 /** A stair laid out from its words. */
@@ -148,21 +159,16 @@ export function lineInBox(box: Box, width: number, shape: StairShape, runs: Stai
   }
   const shortest = tolerance('lineInside')
   const w = width
-  const sizes = `room ${room} is ${m(long)} m ${ns ? 'north-south' : 'east-west'} by ${m(wide)} m across`
-  if (long - 2 * w < shortest) {
-    throw new StairRefused(`a ${shape === 'straight' ? 'straight ' : `${shape} `}stair ${m(w)} m wide running ${runs} needs the room longer than ${m(2 * w)} m that way, a landing as deep as the stair is wide at each end of its walking line, and ${sizes}. Make the room longer, the stair narrower, or run it the other way.`)
-  }
+  // WRT-123: a stair its room cannot hold has no room to stand in; each sentence names the size it needs.
+  const sizes = said('edit.refused.noRoomToStand.sizes', { room, long: m(long), way: said(ns ? 'edit.opening.runs.ns' : 'edit.opening.runs.ew'), wide: m(wide) })
+  const noRoom = (key: 'edit.refused.noRoomToStand' | 'edit.refused.noRoomToStand.across' | 'edit.refused.noRoomToStand.L' | 'edit.refused.noRoomToStand.U'): StairRefused =>
+    new StairRefused(english(said(key, { shape: shape === 'straight' ? 'straight' : shape, width: m(w), runs, needs: m(2 * w), sizes })), true)
+  if (long - 2 * w < shortest) throw noRoom('edit.refused.noRoomToStand')
   if (shape === 'straight') {
-    if (wide + shortest < w) throw new StairRefused(`a stair ${m(w)} m wide does not fit across: ${sizes}.`)
+    if (wide + shortest < w) throw noRoom('edit.refused.noRoomToStand.across')
     return [at(w, along === undefined ? wide / 2 : w / 2), at(long - w, along === undefined ? wide / 2 : w / 2)]
   }
-  if (wide - 2 * w < shortest) {
-    throw new StairRefused(
-      shape === 'L'
-        ? `an L stair ${m(w)} m wide needs the room wider than ${m(2 * w)} m across, for its landing in the corner and a landing at its head, and ${sizes}.`
-        : `a U stair ${m(w)} m wide needs the room wider than ${m(2 * w)} m across, for its two flights side by side with the well between them, and ${sizes}.`
-    )
-  }
+  if (wide - 2 * w < shortest) throw noRoom(shape === 'L' ? 'edit.refused.noRoomToStand.L' : 'edit.refused.noRoomToStand.U')
   if (shape === 'L') return [at(w, w / 2), at(long - w / 2, w / 2), at(long - w / 2, wide - w)]
   return [at(w, w / 2), at(long - w / 2, w / 2), at(long - w / 2, wide - w / 2), at(w, wide - w / 2)]
 }

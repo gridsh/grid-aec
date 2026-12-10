@@ -17,7 +17,7 @@ import { quoted } from '../fs/projectFiles'
 import { surveyPlan, type Survey } from '../quantities/survey'
 import { changeText, displayFor, metresOr, thicknessText } from '../quantities/units'
 import { renameIdIn, type IdRename } from './idRefs'
-import { EditRefused } from './refused'
+import { designWarning, EditRefused, refusedWith, warned, type DesignWarning } from './refused'
 import { COMPASS, pt, r3, roomFaceAlong, seatOpenings } from './seat'
 import { insideAlong, roomSide } from './sideNames'
 import { sameSideSaid, sideRooms } from './sharedWalls'
@@ -399,6 +399,47 @@ export function freeStretches(plan: FloorPlan, wall: Wall, skip: string, band?: 
   return free
 }
 
+/**
+ * WRT-123: the height an opening is made at: as asked when it stands under its wall's top at its
+ * sill, else as tall as fits there, with a warning naming that height and the one asked. A sill at
+ * or above the wall's top leaves no height at all, which cannot exist, and is refused.
+ */
+export function heightThatFits(asked: { readonly type: string; readonly id: string; readonly sill: number; readonly height: number; readonly wall: number; readonly where: string }): { height: number; warnings: DesignWarning[] } {
+  const { type, id, sill, height, wall, where } = asked
+  if (sill + height <= wall + tolerance('noLength')) return { height, warnings: [] }
+  const fits = Math.floor((wall - sill) * 1000 + tolerance('noLength')) / 1000
+  if (fits <= tolerance('noLength')) throw refusedWith('edit/sill-above-wall', 'edit.refused.sillAboveWall', { type, sill: num(sill.toFixed(2)), height: num(wall.toFixed(2)), where })
+  const values = { type, id: name(id), height: num(height.toFixed(2)), sill: num(sill.toFixed(2)), top: num((sill + height).toFixed(2)), wall: num(wall.toFixed(2)), where, fits: num(fits.toFixed(2)) }
+  return { height: fits, warnings: [designWarning('edit/opening-above-wall', id, 'edit.warn.aboveWall', values)] }
+}
+
+/** WRT-123: the free stretches of a wall cut to `lo`..`hi`, a room's inside along it: between the junctions, where an opening into the room can stand. */
+export function freeWithin(free: ReadonlyArray<readonly [number, number]>, lo: number, hi: number): Array<[number, number]> {
+  return free.map(([a, b]): [number, number] => [Math.max(a, lo), Math.min(b, hi)]).filter(([a, b]) => b - a > tolerance('noLength'))
+}
+
+/** WRT-123: a stretch as a sentence names it, from the wall's start. */
+const stretchSaid = ([lo, hi]: readonly [number, number]): string => say('edit.refused.openingFit.stretch', { from: num(lo.toFixed(2)), to: num(hi.toFixed(2)), length: num((hi - lo).toFixed(2)) })
+
+/**
+ * WRT-123: the refusal of an opening that does not fit where it was asked, with what fits: a stretch
+ * that takes it, to place it on, or else the widest stretch free of the walls and openings round
+ * it, and its width. An opening cannot stand past its wall's ends or in another opening, so this
+ * is refused (`edit/opening-fit`); its size is never the reason.
+ */
+export function openingFitRefused(asked: { readonly type: string; readonly width: number; readonly placed: string; readonly offset: number; readonly where: string; readonly hint: 'place' | 'keep' }, wall: Wall, free: ReadonlyArray<readonly [number, number]>): EditRefused {
+  const { type, width, placed, offset, where } = asked
+  const fitting = free.filter(([lo, hi]) => hi - lo >= width - tolerance('joint'))
+  const base = { type, width: num(width.toFixed(2)), placed, from: num(offset.toFixed(2)), to: num((offset + width).toFixed(2)), length: num(wallLength(wall).toFixed(2)), wall: name(wall.id), stretches: free.length === 0 ? say('edit.refused.openingFit.noStretch') : free.map(stretchSaid).join(', ') }
+  if (fitting.length > 0) {
+    const take = fitting.map(([lo, hi]) => say('edit.refused.openingFit.span', { from: num(lo.toFixed(2)), to: num(hi.toFixed(2)) })).join(', ')
+    return new EditRefused(say(asked.hint === 'place' ? 'edit.refused.openingPlace' : 'edit.refused.openingKeep', { ...base, fitting: take }), 'edit/opening-fit')
+  }
+  const widest = [...free].sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0]
+  if (widest === undefined) return new EditRefused(say('edit.refused.openingFit.none', { type, width: base.width, where, wall: base.wall }), 'edit/opening-fit')
+  return new EditRefused(say('edit.refused.openingFit', { type, width: base.width, where, wall: base.wall, from: num(widest[0].toFixed(2)), to: num(widest[1].toFixed(2)), fits: num((widest[1] - widest[0]).toFixed(2)) }), 'edit/opening-fit')
+}
+
 export const KEEPS = ['start', 'centre', 'end'] as const
 export type Keep = (typeof KEEPS)[number]
 
@@ -456,7 +497,7 @@ export function wallOnSide(survey: Survey, roomId: string, side: Direction): { w
   const walls = [...new Set(edges.map((edge) => edge.wall!))]
   if (walls.length > 1) throw new EditRefused(`The ${side} side of ${name} is ${walls.length} walls (${walls.map((w) => quoted(w.id)).join(', ')}); name the opening's place on one with from and distance after moving it there by hand.`)
   const wall = walls[0]!
-  if (wall.virtual === true) throw new EditRefused(`The ${side} side of ${name} is a dividing line, not a wall: it takes no door or window.`)
+  if (wall.virtual === true) throw refusedWith('edit/dividing-line', 'edit.refused.dividingLine', { side, room: nameValue(room.facts.name), thickness: num(wall.thickness.toFixed(2)) })
   refuseCurved([wall], 'placeOpening')
   const axis = wallAxis(wall)
   const along = edges.flatMap((edge) => [dot(sub(edge.from, axis.start), axis.dir), dot(sub(edge.to, axis.start), axis.dir)])
@@ -485,7 +526,7 @@ export function changeOpening(survey: Survey, id: string, request: OpeningChange
 
   const type = request.type ?? opening.type
   const width = request.width ?? opening.width
-  const height = request.height ?? (request.type === 'door' && opening.type !== 'door' ? 2.1 : opening.height)
+  const heightAsked = request.height ?? (request.type === 'door' && opening.type !== 'door' ? 2.1 : opening.height)
   const sill = request.sill ?? (request.type === 'door' && opening.type !== 'door' ? 0 : opening.sill)
   if (type !== 'door' && (request.opensInto !== undefined || request.hinge !== undefined || request.hinged !== undefined)) {
     throw new EditRefused(`Only a door opens into a room or hangs from a side; this would be ${type === 'opening' ? 'an' : 'a'} ${type}.`)
@@ -503,9 +544,8 @@ export function changeOpening(survey: Survey, id: string, request: OpeningChange
   const target = request.side !== undefined ? wallOnSide(survey, request.room!, request.side) : null
   const onto = target?.wall ?? wall
   const moving = onto.id !== wall.id
-  if (sill + height > onto.height + tolerance('noLength')) {
-    throw new EditRefused(`A sill of ${sill.toFixed(2)} m and a height of ${height.toFixed(2)} m reach above the ${onto.height.toFixed(2)} m wall.`)
-  }
+  // WRT-123: an opening taller than its wall holds at its sill is made as tall as fits, and warned.
+  const { height, warnings } = heightThatFits({ type, id, sill, height: heightAsked, wall: onto.height, where: '' })
   // CNT-18: on a curved wall an opening is placed along the curve, from its start or its end;
   // a side of the drawing or of a room is no way to measure along a curve.
   if (onto.arc !== undefined && request.from !== undefined && request.from !== 'start' && request.from !== 'end') {
@@ -557,13 +597,9 @@ export function changeOpening(survey: Survey, id: string, request: OpeningChange
   const free = freeStretches(plan, onto, id, moving ? undefined : openingBand(plan, wall, { sill, height, floor: opening.floor }))
   const fits = free.some(([lo, hi]) => offset >= lo - tolerance('joint') && offset + width <= hi + tolerance('joint'))
   if (!fits) {
-    const room = free.filter(([lo, hi]) => hi - lo >= width - tolerance('joint'))
-    const where = free.map(([lo, hi]) => `${lo.toFixed(2)} to ${hi.toFixed(2)} m (${(hi - lo).toFixed(2)} m)`).join(', ')
-    const hint = room.length > 0
-      ? `A stretch that takes ${width.toFixed(2)} m: ${room.map(([lo, hi]) => `${lo.toFixed(2)} to ${hi.toFixed(2)} m`).join(', ')}; try keep start or end, or remove what is in the way first.`
-      : `No stretch of this wall takes ${width.toFixed(2)} m; remove an opening in the way first.`
-    const how = request.from !== undefined || moving ? `placed ${placedText || 'there'}` : `keeping its ${keep}`
-    throw new EditRefused(`${label} can't be ${width.toFixed(2)} m wide ${how}: it would run from ${offset.toFixed(2)} to ${(offset + width).toFixed(2)} m along its ${length.toFixed(2)} m wall ${quoted(onto.id)}. Free stretches, from the wall's start: ${where || 'none'}. ${hint}`)
+    const how = request.from !== undefined || moving ? say('edit.refused.openingKeep.placed', { placed: placedText || say('edit.refused.openingKeep.there') }) : say('edit.refused.openingKeep.keeping', { keep })
+    const fitting = free.some(([lo, hi]) => hi - lo >= width - tolerance('joint'))
+    throw openingFitRefused({ type: fitting ? label : type, width, placed: how, offset, where: say('edit.refused.openingFit.onWall', { wall: name(onto.id) }), hint: 'keep' }, onto, free)
   }
 
   const change: OpeningChange = {}
@@ -669,7 +705,7 @@ export function changeOpening(survey: Survey, id: string, request: OpeningChange
   if (said.length === 0) throw new EditRefused(`That is how ${label} is already: nothing to change.`)
   const patch: Patch = { ...emptyPatch(said), guessed, ...(planChange === undefined ? {} : { plan: planChange }) }
   ;(patch.openings as Map<string, OpeningChange>).set(id, change)
-  return patch
+  return warned(patch, warnings)
 }
 
 /**
@@ -730,7 +766,7 @@ export function moveRoomSide(survey: Survey, roomId: string, sideName: string, b
   const together = survey.plan.walls.filter((w) => roomWalls.includes(w.id) && inLineWith(w) && within(w))
   const walls = [...new Set([...named, ...together])]
   const wall = walls[0]!
-  if (walls.some((w) => w.virtual === true)) throw new EditRefused(`${upper(called)} of ${name} is a dividing line, not a wall.`)
+  if (walls.some((w) => w.virtual === true)) throw refusedWith('edit/dividing-line', 'edit.refused.dividingLine.side', { side: upper(called), room: nameValue(room.facts.name), thickness: num(walls.find((w) => w.virtual === true)!.thickness.toFixed(2)) })
   refuseCurved(walls, 'moveSide')
   const v = { x: out.x * by, y: out.y * by }
   const plan: FloorPlan = survey.plan
@@ -805,7 +841,7 @@ export function moveRoomSide(survey: Survey, roomId: string, sideName: string, b
     const ne = change.end ? pt(change.end) : e
     const nd = sub(ne, ns)
     const nl = Math.hypot(nd.x, nd.y)
-    if (nl < 0.05 || dot(nd, oldAxis.dir) <= 0) throw new EditRefused(`Moving it ${by.toFixed(2)} m would leave wall ${quoted(other.id)} with no length.`)
+    if (nl < 0.05 || dot(nd, oldAxis.dir) <= 0) throw refusedWith('edit/zero-length', 'edit.refused.zeroLength', { by: num(by.toFixed(2)), wall: nameValue(other.id) })
     patchWalls.set(other.id, change)
     followers.push(other.id)
     if (!square) slid.push(other.id)
@@ -881,7 +917,7 @@ export function changeWallThickness(survey: Survey, wallId: string, thickness: n
   const plan = survey.plan
   const wall = plan.walls.find((w) => w.id === wallId)
   if (wall === undefined) throw new EditRefused(`The plan has no wall ${quoted(wallId)}.`)
-  if (wall.virtual === true) throw new EditRefused(`Wall ${quoted(wallId)} is a dividing line, which has no thickness.`)
+  if (wall.virtual === true) throw refusedWith('edit/dividing-line', 'edit.refused.dividingLine.thickness', { wall: nameValue(wallId), thickness: num(wall.thickness.toFixed(2)) })
   refuseCurved([wall], 'thickness')
   const own = !(wall.unstated ?? []).includes('thickness') && !(wall.typed ?? []).includes('thickness')
   if (own && Math.abs(wall.thickness - thickness) < tolerance('noLength')) throw new EditRefused(`Wall ${quoted(wallId)} is already ${thickness.toFixed(2)} m thick.`)

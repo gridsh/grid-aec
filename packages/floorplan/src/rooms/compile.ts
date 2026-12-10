@@ -575,13 +575,23 @@ export const ROOMS_WALLS = { outside: 0.3, inside: 0.1 } as const
 
 /**
  * LVL-18: an opening reaching above its walls. Raising the walls (or the storey and the floors over
- * it) is offered before lowering the opening, and walls lower than a storey (`storeyLowest`, Grid's
- * own size) are named as the likelier fault. `wall` names the one wall of a raw room.
+ * it) is offered, and walls lower than a storey (`storeyLowest`, Grid's own size) are named as the
+ * likelier fault. `wall` names the one wall of a raw room. WRT-123: the height is the person's
+ * choice, so the opening is made as tall as fits at its sill and this is a warning, ending with how
+ * to keep the choice on record; only a sill at or above the wall's top, which leaves it no height,
+ * is a problem (`openingAboveWall`).
  */
 function openingTooHigh(values: Values, wallHeight: number, wall: string | null): string {
   const low = wallHeight < limit('storeyLowest')
   const key = wall === null ? (low ? 'rooms.openingTooHigh.low' : 'rooms.openingTooHigh') : low ? 'rooms.rawRoom.tooHigh.low' : 'rooms.rawRoom.tooHigh'
-  return english(said(key, { ...values, ...(wall === null ? {} : { wall }), limit: num(f2(limit('storeyLowest'))) }))
+  const id = String(values['id'])
+  return `${english(said(key, { ...values, ...(wall === null ? {} : { wall }), limit: num(f2(limit('storeyLowest'))) }))} ${english(said('edit.warn.accept', { code: 'rooms/opening-too-high', id: sayName(id) }))}`
+}
+
+/** WRT-123: the height an opening fits at its sill under a wall, or null when its sill leaves it none. */
+function heightUnder(wallHeight: number, sill: number): number | null {
+  const fits = r4(wallHeight - sill)
+  return fits > tolerance('noLength') ? fits : null
 }
 /** How far to look for facing rooms when no wider wall is stated. */
 const FACING_REACH = 3
@@ -6400,8 +6410,13 @@ class Compiler {
     }
     // WRT-109: a window whose top follows the roof takes its height from the roof once the plan is written.
     if (!toRoof && openingSill + openingHeight > wallHeight + tolerance('openingOverrun')) {
-      this.problem('rooms/opening-too-high', at, openingTooHigh({ line: at, kind, id: oid, top: num(f2(openingSill + openingHeight)), height: num(f2(wallHeight)) }, wallHeight, null))
-      return null
+      const fits = heightUnder(wallHeight, openingSill)
+      if (fits === null) {
+        this.problem('rooms/opening-too-high', at, english(said('rooms.openingAboveWall', { line: at, kind, id: oid, sill: num(f2(openingSill)), height: num(f2(wallHeight)) })))
+        return null
+      }
+      this.warn('rooms/opening-too-high', at, openingTooHigh({ line: at, kind, id: oid, top: num(f2(openingSill + openingHeight)), height: num(f2(wallHeight)), sill: num(f2(openingSill)), fits: num(f2(fits)) }, wallHeight, null))
+      openingHeight = fits
     }
     const item: { -readonly [K in keyof Opening]: Opening[K] } = { id: oid, wall: w.id, type: kind, offset: r4(offset), width: r4(width), sill: openingSill, height: openingHeight }
     if (openingKind !== null) item.kind = openingKind
@@ -6521,7 +6536,7 @@ class Compiler {
     }
     const { pos, width, sill, height, opens, hinged, openingKind, seenFrom, part, toRoof, shop, set } = this.openingWords(t, between ? 6 : 5, at, kind, oid)
     const openingSill = kind === 'window' ? r4(sill ?? this.dflt.winSill) : r4(sill ?? 0)
-    const openingHeight = r4(height ?? (kind === 'window' ? this.dflt.winH : this.dflt.doorH))
+    let openingHeight = r4(height ?? (kind === 'window' ? this.dflt.winH : this.dflt.doorH))
     const rawName = named.find((x) => rawIds.has(x))!
     const pid = (x: string): string => (rawIds.has(x) ? x : planId(x))
     const roomOf = (x: string): Room | undefined => plan?.rooms.find((r) => r.id === pid(x) && (!this.explicitFloors || r.floor === fl.id))
@@ -6593,8 +6608,13 @@ class Compiler {
       return null
     }
     if (!toRoof && openingSill + openingHeight > wall.height + tolerance('openingOverrun')) {
-      this.problem('rooms/opening-too-high', at, openingTooHigh({ line: at, kind, id: oid, top: num(f2(openingSill + openingHeight)), height: num(f2(wall.height)) }, wall.height, wall.id))
-      return null
+      const fits = heightUnder(wall.height, openingSill)
+      if (fits === null) {
+        this.problem('rooms/opening-too-high', at, english(said('rooms.openingAboveWall', { line: at, kind, id: oid, sill: num(f2(openingSill)), height: num(f2(wall.height)) })))
+        return null
+      }
+      this.warn('rooms/opening-too-high', at, openingTooHigh({ line: at, kind, id: oid, top: num(f2(openingSill + openingHeight)), height: num(f2(wall.height)), sill: num(f2(openingSill)), fits: num(f2(fits)) }, wall.height, wall.id))
+      openingHeight = fits
     }
     const item: { -readonly [K in keyof Opening]: Opening[K] } = { id: oid, wall: wall.id, type: kind, offset: r4(offset), width: r4(width), sill: openingSill, height: openingHeight }
     if (openingKind !== null) item.kind = openingKind
