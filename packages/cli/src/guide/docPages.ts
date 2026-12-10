@@ -42,6 +42,12 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
     description: 'Each command of grid and grid-aec, its options and exit codes, and the project folder it reads and writes.',
     load: () => import('../../../../docs/commands.md'),
   },
+  // CMD-150: git as the plan's history.
+  git: {
+    title: 'Git: a plan\'s history',
+    description: 'A project kept in git: version, option, review, issue, blame and undo in git\'s words, what a commit holds, and Grid\'s own history between commits.',
+    load: () => import('../../../../docs/git.md'),
+  },
   'tool-server': {
     title: 'The tool server',
     description: 'The grid_ tools, what each answers, the size of an answer, camera and views, the preview, protocol versions and the resources.',

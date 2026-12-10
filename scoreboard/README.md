@@ -372,6 +372,15 @@ npm run retell -- --model <model id> --out r.json   # send them, with ANTHROPIC_
 
 It prints one line a case and how many held every point, and exits 1 when one did not.
 
+## The design evals
+
+Whether an agent with Grid's tools designs a good home from a person's brief. `design/` holds
+the rubric an architect scores each run against, the review page, two sample briefs and plans
+for them; `npm run design-evals` runs a set of briefs through an agent and keeps every plan with
+Grid's pictures and figures, and `__tests__/design.test.ts` holds Grid's own score of a stored
+plan against its brief to fixed figures, offline. A round calls a model, so it is not part of
+the tests or CI. `design/README.md` says how a round is run, kept and reviewed.
+
 ## The data
 
 Everything is in `data/`, about 1.7 MB in all:

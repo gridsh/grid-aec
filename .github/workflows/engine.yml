@@ -1,0 +1,103 @@
+name: Engine
+
+# ENG-0: the checks on the engine's Rust crates (engine/), on every pull request and every push to
+# main: format, lint with warnings as errors, tests, and the licence gate, on Ubuntu, Windows and
+# both kinds of Mac. Rust is for people who work on the engine: CI.yml and everyone who installs
+# Grid need only Node, so while engine/Cargo.toml does not exist every step here is skipped and the
+# run is green. The compiler is the one pinned in engine/rust-toolchain.toml; the dependencies are
+# the locked ones. Like ci.yml, the run reads the repository and nothing else.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rust:
+    name: Format, lint and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest is Apple silicon; macos-15-intel is the Intel Mac GitHub runs until fall 2027.
+        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      # Actions are pinned to a commit, with the release it is in beside it.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned compiler
+        if: hashFiles('engine/Cargo.toml') != ''
+        run: rustup toolchain install
+
+      - name: Format
+        if: hashFiles('engine/Cargo.toml') != ''
+        run: cargo fmt --all --check
+
+      - name: Lint
+        if: hashFiles('engine/Cargo.toml') != ''
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Test
+        if: hashFiles('engine/Cargo.toml') != ''
+        run: cargo test --locked --workspace
+
+  licences:
+    name: Licences of the crates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      # The tools are installed whether or not the engine has a crate yet: the tests below build
+      # small workspaces of their own, to prove the gate turns red for a crate under a licence off
+      # the list (symphonia, MPL-2.0, is the one they use) and that the notices come out right.
+      - name: Install the pinned compiler
+        working-directory: engine
+        run: rustup toolchain install
+
+      # The versions are the ones scripts/check-licenses.mjs and scripts/write-engine-notices.mjs
+      # name; a test keeps them equal.
+      - name: Install cargo-deny
+        working-directory: engine
+        run: cargo install cargo-deny --locked --version 0.22.3
+
+      - name: Install cargo-about
+        working-directory: engine
+        run: cargo install cargo-about --locked --version 0.9.3 --features cli
+
+      - name: Install the Node packages the tests need
+        run: npm ci --ignore-scripts
+
+      # Here a missing cargo-deny or cargo-about is a failure, not a skip.
+      - name: Run the licence and notices tests
+        env:
+          GRID_REQUIRE_ENGINE_LICENCES: '1'
+        run: npx vitest run scripts/__tests__/engine-licences.test.ts scripts/__tests__/engine-notices.test.ts
+
+      # Runs cargo deny on the engine's crates against engine/deny.toml, and scans the engine's
+      # source for licence headers outside the list. A crate under a licence not on the list, a
+      # registry nobody listed or a git source fails it, and it prints the crate, its licence and
+      # the crates that bring it in.
+      - name: Check licences
+        if: hashFiles('engine/Cargo.toml') != ''
+        env:
+          GRID_REQUIRE_ENGINE_LICENCES: '1'
+        run: node scripts/check-licenses.mjs

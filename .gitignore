@@ -20,3 +20,6 @@ docs/superpowers/
 
 # Review notes for the owner: kept locally, not published
 reviews/
+
+# Rounds of the design evals (npm run design-evals): plans, pictures and answers, kept locally
+.design-evals/

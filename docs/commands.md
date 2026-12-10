@@ -33,7 +33,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 
 | Command | What it does |
 |---|---|
-| `grid init [<folder>]` | Starts a project folder: `grid.json`, a starter `plan.json` and `exports/` (see below) |
+| `grid init [<folder>] [--git]` | Starts a project folder: `grid.json`, a starter `plan.json`, `exports/`, `.gitignore` and `.gitattributes` (see below). `--git` also turns on Grid's diff and merge drivers in the repository's config ([git](git.md)) |
 | `grid write <plan.rooms> \| --layout tidy\|sizes [--plan <plan.json>] [--replace] [--dry-run] [--json]` | Writes a plan from rooms text, the main way to write one: Grid works out the walls (see [Writing a plan rooms first](rooms-first.md)). `--dry-run` tries the rooms text and answers as the write would, writing nothing (CMD-54). With a brief beside the plan, it says each line met or missed ([the brief](brief.md)). `--layout`, in place of the rooms file, writes a first layout from the brief, in a rectangle (`tidy`) or keeping every size (`sizes`), with each size not kept and by how much ([A first layout from the brief](brief.md#a-first-layout-from-the-brief)) |
 | `grid write --scan <scan.json> [--plan <plan.json>] [--replace] [--json]` | Writes a plan from a phone room scan, and keeps the scan beside it as `<plan>.scan.json` (see below) |
 | `grid write --from <drawing.dxf\|.ifc> [--layers <map>] [--units <unit>] [--plan <plan.json>] [--replace] [--json]` | Reads a DXF or IFC drawing into rooms text beside the plan (`<plan>.rooms`) and writes the plan from it: the rooms from their outlines, an IFC's spaces or the regions the wall faces close round, the doors and windows by the gaps they stand in, and an IFC's storeys. `--layers` says what a DXF's layers hold, `--units` the unit of a DXF that states none. Each part keeps its DXF handle or IFC GlobalId as the fact `handle` or `guid`. Check the rooms text, change a line and write it again with `grid write` (CMD-43) |
@@ -45,6 +45,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid sheet [<plan>] --layout client\|check\|access\|works [--sheet <sheet.json>] [--include revisions,brief,seen] [--date <date>] [--out <file.pdf>]` | Writes the plan as an A3 PDF for people: `--layout client`, with the words of `sheet.json`, `--layout check`, with findings, `--layout access`, the access measurements drawn and tabled, or `--layout works`, the building work before and after (see below) |
 | `grid sheet [<plan>] --scale 1:N\|<in>=<ft> --paper A4\|A3\|A2\|A1\|A0\|Letter\|Legal\|Tabloid\|ARCH-A…ARCH-E [--floor <id> \| --view <name>] [--split] [--room-sizes on\|off] [--labels rooms\|units\|none] [--out <file.pdf>]` | Writes every floor (or one) at one true scale as a vector PDF of a page each, and an SVG and a PNG of each page, with a scale bar, caption, north and title block (`--layout drawing`, see below) |
 | `grid areas`, `grid schedule`, `grid takeoff`, `grid measure <what>`, `grid count`, `grid find`, `grid fields`, `grid compare <plan> <plan>...`, `grid brief` | Each runs the reading tool of that name (`grid brief` is `grid_write_brief` reading the brief, never writing it) with the tool's own arguments as options, and prints its text; `--json` prints exactly its structured answer, `--csv` a table where there is one, and `--fail-on` exits 3 when the answer holds a condition, for CI (see [below](#the-reading-tools-as-commands-grid-areas-grid-find-and-the-others)) |
+| `grid ci [<plan>] [--json] [--fail-on warn] \| grid ci <file>... --plans-only \| grid ci --install-hook` | Checks the whole set against itself, the plan, the brief beside it and the firm's sheet list, and fails when it contradicts itself: each line a finding with the figure that would fit, the last `ci: pass` or `ci: fail (n)`, exit 3 on a failing one. It checks no building code. `--install-hook` writes a git pre-commit hook that runs it on the plans each commit holds ([grid ci](ci.md)) |
 | `grid edit <verb> [<plan>] [options]` | Changes the plan, one sentence of request a command: `opening`, `wall` (one wall's thickness), `type` (one named wall, door or window type, which every part of it takes; a list option such as `--parts` takes its items split at commas), `move-side`, `merge`, `split`, `add-room`, `extend` (an extension across a side of the building), `stretch`, `rename`, `mirror` (`--how left-right`, or `--turn 90` to turn the plan a quarter, counter-clockwise as Grid draws it), `square` (squares a scanned plan and says how far each wall moved), `place` (a fixture, furniture or a typical room from the library by name, [library.md](library.md)), `fill` (a room or zone filled with desks, seats or tables at a pitch), `add-opening` (a door, window or doorless opening in a side of a room or the wall between two rooms), `phase` (walls, doors, windows and rooms marked existing, demolished or new), `start-works` (the plan as it stands marked existing), `phase-from` (one plan with phases from `--before` and `--after`), `rebuild` (a wall taken down and rebuilt in its place, `--wall`, `--thickness`, `--keep`), `trace` (the trace image under the plan set, placed, scaled and turned), `fit-out` (a fit-out started on `--base`, the base's rooms as its own), `copy` (the plan copied to `--out`, as `grid copy`), `move` (buildings, flats or rooms moved by `--dx` and `--dy` or with a side on a line, `--ids` split at commas) and `read-back` (a DXF or IFC Grid exported, changed by a drafter, read back into the plan with `--from`, CMD-131), each the tool of that name in [the tool server](tool-server.md) with the same options (`grid edit <verb> --help`), and the same lines of [the brief](brief.md) |
 | `grid copy [<plan>] --out <file.json> [--name <name>] [--replace] [--json]` | Copies the plan file, as written, to `--out` to start another option from it, and leaves the plan as it is: `grid edit <verb> <file.json>` then changes the copy. `--name` gives the copy a plan name of its own; the brief beside the plan is copied beside it. A plan already at `--out` is refused unless `--replace`. The tool `grid_copy_plan` (CMD-60) |
 | `grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list \| --remove \| --replace] [--who <name>] [--note <text>]` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside it, for `grid diff` to compare with: no git needed. A name the plan already has is refused unless `--replace` (CMD-81); `--list` says which markers there are and when each was set. The latest 20, the oldest rolling off (see below) |
@@ -54,7 +55,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid seats [<plan>]` | Lists who sits where, by room, from the occupancy file beside the plan; no export carries it (see below). `grid occupancy` is its earlier name and does the same; for a robot's occupancy grid, see [a robot map](#a-robot-map-an-occupancy-grid-vew-103) |
 | `grid preview [<plan>] [--port <n>]` | Serves the preview as a page on this computer only: the plan in 2D and 3D, the part you click shared with the agent, the room it frames and the parts it picks out; it draws again within 2 s of the plan changing (see below) |
 | `grid help [<command> \| <topic>]` | With a command, that command's `--help`. With a topic (CMD-145), a page of the documentation as the tool server serves it (`grid://docs/<page>`) or the guide for agents (`guide`): its heading, the line on when to read it and its introduction, with every section named; `page#section` gives one section whole. A topic that is also a command, such as `areas` or `brief`, gives the command: write `areas.md` for the page. With nothing after it, the overview and the topics, one line each; an unknown topic exits 2 and lists them. `grid_help` with `topic` answers the same through the tool server |
-| `grid serve` | Starts the tool server on standard input and output, with the 106 tools in [the tool server](tool-server.md); `--tools view,areas,write,edit` lists only the groups named, with `grid_project` and `grid_help` ([tool groups](tool-server.md#a-short-tool-list-grid_help-and-tool-groups)) |
+| `grid serve` | Starts the tool server on standard input and output, with the 107 tools in [the tool server](tool-server.md); `--tools view,areas,write,edit` lists only the groups named, with `grid_project` and `grid_help` ([tool groups](tool-server.md#a-short-tool-list-grid_help-and-tool-groups)) |
 | `grid batch [--tools <groups>]` | Reads one JSON tool call per line on standard input, `{"tool": "grid_check", "arguments": {}, "id": 1}` (`arguments` and `id` optional), and writes one JSON answer per line, `{"line", "id", "tool", "ok", "text", "data"}`: the tool server without the handshake, one process for many calls, for shells and CI. A refused call or a line that is no call is answered and the batch goes on; the exit code is 1 when any failed. Each call sees the files the one before changed |
 | `grid mcp` | The same as `grid serve`, under the name agents start it by (`npx -y grid-aec mcp`), with the same `--tools` |
 | `grid mcp --http` | The same server over MCP's streamable HTTP at `http://127.0.0.1:4179/mcp` (`--port`, `--host` with `--open-to-network`, `--projects <folder>` for a project per session), exports and sheets linked for the client to fetch ([serving over HTTP](tool-server.md#serving-over-http)) |
@@ -99,6 +100,7 @@ server runs it, so a shell, a script or CI gets the answer an agent gets:
 | `grid fields` | `grid_fields` | | |
 | `grid compare <plan> <plan>...` | `grid_compare` | | `differs`: a plan is not the same building as the first |
 | `grid brief` | `grid_write_brief`, reading only | | `missed` or `open`: a line of the brief is missed, or open |
+| `grid ci` | `grid_ci` | | exits 3 when a finding fails, with no `--fail-on`; `warn`: a finding warns too ([grid ci](ci.md)) |
 
 - A command's options are its tool's arguments, with dashes for underscores (`--narrower-than`
   for `narrower_than`), and a list option takes its items split at commas (`--kind door,window`).
@@ -131,7 +133,16 @@ npx --no grid export --format dxf
 | `grid.json` | Marks the folder as a Grid project, and holds the project's id |
 | `plan.json` | A starter plan: a two-room flat with its room uses and door swings stated, to change. It stores the same project id |
 | `exports/` | Where `grid export` writes |
-| `.gitignore` | The line `exports/`, added when it isn't there |
+| `.gitignore` | The lines `exports/`, `*.history.jsonl`, `*.checkpoints/`, `*.markers.json` and `*.preview.json`, each added when it isn't there: a commit holds the plan, the brief and `grid.json`, never what Grid makes from them (CMD-150) |
+| `.gitattributes` | `*.plan.json diff=grid merge=grid` and `plan.json diff=grid merge=grid`, after a line saying how to turn the drivers on, each added when it isn't there |
+
+`grid init` changes no git setting unless asked. `grid init --git` also adds Grid's diff and merge
+drivers to the config of the repository that holds the folder, each when it isn't there; in a folder
+that is a Grid project already it adds only those, the ignore lines and the attributes, and says what
+it added. It is refused, changing nothing, when no repository holds the folder (make one with
+`git init` first) or when the repository's config is outside the project folder (run the `git
+config` lines of [git.md](git.md) there instead). Without the drivers git diffs and merges a plan as
+text, as before; [git.md](git.md) says what each word of an architect's work is in git.
 
 With no folder, `grid init` starts the project in the folder it runs in. A folder is a Grid
 project when it holds `grid.json`. In a Grid project (the folder Grid runs in, or the one
@@ -177,6 +188,11 @@ folder:
 These hold on every system, so a path in a plan means the same wherever the plan goes; `\`
 and `/` both separate folders. Grid creates no folder on the way, except `exports/` and the
 one folder `grid init` is asked to make.
+
+One folder outside the project folder is allowed (CMD-150): `grid` inside the git folder of the
+repository that holds the project, found as git finds it, from the project folder up to the first
+`.git`. Grid keeps a plan's change log, checkpoints and markers there, and follows no symbolic link
+inside it.
 
 A file Grid writes gets the mode your umask gives, as a file you make yourself would (`0644`
 under the usual `022`), so a teammate in the same group or a web server can read the plan and
@@ -924,7 +940,8 @@ is; the scan kept beside the plan is replaced by the new one.
 ## What a change did: `grid mark` and `grid diff`
 
 `grid mark` keeps the plan as it is now, under a name (`start` unless you name another), in a
-file of its own beside the plan: `plan.markers.json` beside `plan.json`. The plan knows nothing
+file of its own beside the plan: `plan.markers.json` beside `plan.json`, or in a project inside a
+git repository under `.git/grid/`, so it is never committed (CMD-150). The plan knows nothing
 of it, and no export, sheet or drawing reads it. A plan keeps the latest 20 markers: marking a new
 name past that rolls the oldest off and says which (CMD-44); marking a name again replaces it, and
 `--remove` takes one off. `--who` and `--note` keep who set it and why, and `grid diff` says them.
@@ -986,17 +1003,29 @@ are kept. A change written to another file (`--out`) changes nothing in the plan
 made by hand or by another program is in no entry: Grid sees it as the plan not being at the
 revision its log last wrote.
 
+In a project inside a git repository the log and the checkpoints are kept in the repository's git
+folder instead, at the plan's place in the work tree: `plans/flat.json` keeps
+`.git/grid/plans/flat.history.jsonl` and `.git/grid/plans/flat.checkpoints/` (CMD-150). Git never
+commits its own folder, so a commit holds only the plan and undo goes on past it. A log, checkpoints
+or markers kept beside the plan before the project was in git are still read, and the next change
+carries the log over.
+
 So `--since` and `--to` name any version Grid keeps:
 
 | Name | The version |
 | --- | --- |
 | a marker's name | the plan when the marker was set |
 | `git`, `git~1`, a commit's first 7 or more hex digits | the plan as committed, on the first-parent line of `HEAD` |
-| `first` (CMD-83) | the plan before the first change of it in the log |
-| `last`, `previous` | the plan before the last change in the log |
-| a revision (12 hex digits, as `planRevision` gives it) | the plan now, a checkpoint or a marker with that text |
-| `2026-11-26`, `2026-11-26T10:00` | the plan as it stood then by its log; a date alone is its start, UTC unless a zone is given |
+| `first` (CMD-83) | the plan before the first change of it in the log; with none, the oldest commit that holds the plan |
+| `last`, `previous` | the plan before the last change in the log; with none, the latest committed version that differs from the plan now |
+| a revision (12 hex digits, as `planRevision` gives it) | the plan now, a checkpoint, a marker or a commit with that text |
+| `2026-11-26`, `2026-11-26T10:00` | the plan as it stood then by its log, else as committed then; a date alone is its start, UTC unless a zone is given |
 | `phase` | the plan before its work (`--since` only) |
+
+CMD-150: git has the plan's history, so a version is read from git where git has it. A version the log
+finds that a commit holds is named as that commit (`the plan as committed in 3f9a0c1 (last)`), and
+where the log can't answer (a fresh clone has none) the commits do. Grid looks among the latest 200
+commits on the first-parent line of `HEAD`.
 
 A marker's name is read first, so a marker named like a date keeps its meaning. `--to` compares
 two earlier versions with each other. `--show facts` lists every field that changed, part by part

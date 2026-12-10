@@ -12,11 +12,19 @@
  *   the plan as it stood then, by its log; a date alone is its start.
  *
  * `phase` is no version of the file and is read by `diff.ts` itself.
+ *
+ * CMD-150: git is the plan's history, so a version is read from git where git has it. A version
+ * the log names (first, last, a date, a revision) that a commit holds is named as that commit;
+ * a revision no checkpoint keeps is looked for among the commits; and where the log can't answer
+ * (no log yet, as in a fresh clone, or a date before it starts), git answers: `first` is the
+ * oldest commit that holds the plan, `last` the latest committed version that differs from the
+ * plan now, and a date the plan as committed then. The commits are those along the first parents
+ * of `HEAD`, the latest `COMMITS_LOOKED_MAX`.
  */
 import { historySay } from './words'
 import type { Project } from '../fs/projectFiles'
 import { readRevision, REVISION_DIGITS, revisionOfText } from '../edit/revision'
-import { COMMIT_DIGITS, committedVersion, GIT_BACK } from './git'
+import { blobIdOfText, COMMIT_DIGITS, committedVersion, GIT_BACK, planCommits, type PlanCommit, type PlanCommits } from './git'
 import { checkpointText, readHistory, type HistoryEntry } from './history'
 import { GIT_VERSION, MarkerRefused, readMarkers } from './markers'
 
@@ -58,7 +66,38 @@ function replacedAt(entries: readonly HistoryEntry[], revision: string): string 
   return null
 }
 
-/** The plan's text at a revision: now, a checkpoint or a marker's; null when none holds it. */
+/** CMD-150: how many commits back from `HEAD` a version is looked for. */
+export const COMMITS_LOOKED_MAX = 200
+
+/** CMD-150: the plan's commits, or null when there is no repository Grid reads. */
+function commitsOf(project: Project, planFile: string, stop?: (commit: PlanCommit) => boolean): PlanCommits | null {
+  try {
+    return planCommits(project, planFile, COMMITS_LOOKED_MAX, stop)
+  } catch {
+    // No repository, or one Grid can't read: git has no version here.
+    return null
+  }
+}
+
+/** CMD-150: the plan's text at a revision as a commit holds it; null when none of them does. */
+function committedTextAt(project: Project, planFile: string, revision: string): string | null {
+  const git = commitsOf(project, planFile)
+  if (git === null) return null
+  const read = new Set<string>()
+  for (const { blob } of git.commits) {
+    if (blob === null || read.has(blob)) continue
+    read.add(blob)
+    try {
+      const text = git.text(blob)
+      if (revisionOfText(text) === revision) return text
+    } catch {
+      // An object Grid can't read holds no version here.
+    }
+  }
+  return null
+}
+
+/** The plan's text at a revision: now, a checkpoint, a marker's or, CMD-150, a commit's; null when none holds it. */
 export function textAtRevision(project: Project, planFile: string, revision: string): string | null {
   const now = readRevision(project, planFile)
   if (now !== null && now.revision === revision) return now.text
@@ -69,7 +108,39 @@ export function textAtRevision(project: Project, planFile: string, revision: str
   } catch {
     // A markers file Grid can't read holds no version here.
   }
-  return null
+  return committedTextAt(project, planFile, revision)
+}
+
+/** CMD-150: a version the log found, named as the latest commit that holds it, where one does. */
+function committedAs(project: Project, planFile: string, found: NamedVersion, asked: string): NamedVersion {
+  if (found.kind !== 'revision') return found
+  const id = blobIdOfText(found.text)
+  const git = commitsOf(project, planFile, (c) => c.blob === id)
+  const hit = git?.commits.find((c) => c.blob === id)
+  if (git === null || git === undefined || hit === undefined) return found
+  return { kind: 'git', ref: asked, commit: hit.commit, branch: git.branch, text: found.text }
+}
+
+/**
+ * CMD-150: the version the log gives, named as a commit where one holds it; where the log can't
+ * answer, the commit `pick` chooses. The log's refusal stands when git has no answer either.
+ */
+function fromLogOrGit(project: Project, planFile: string, asked: string, fromLog: () => NamedVersion, pick: (commits: readonly PlanCommit[]) => PlanCommit | undefined): NamedVersion {
+  try {
+    return committedAs(project, planFile, fromLog(), asked)
+  } catch (error) {
+    if (!(error instanceof VersionRefused)) throw error
+    const git = commitsOf(project, planFile)
+    const hit = git === null ? undefined : pick(git.commits)
+    if (git === null || hit === undefined || hit.blob === null) throw error
+    let text: string
+    try {
+      text = git.text(hit.blob)
+    } catch {
+      throw error
+    }
+    return { kind: 'git', ref: asked, commit: hit.commit, branch: git.branch, text }
+  }
 }
 
 function atRevision(project: Project, planFile: string, revision: string, asked: string, entries: readonly HistoryEntry[]): NamedVersion {
@@ -110,18 +181,26 @@ export function namedVersion(project: Project, planFile: string, name: string): 
   }
   const entries = readHistory(project, planFile)
   if (name === FIRST_VERSION) {
-    const first = entries.find((e) => e.before !== null)
-    if (first === undefined) throw new VersionRefused(historySay('tool.history.noFirst'))
-    return atRevision(project, planFile, first.before!, name, entries)
+    return fromLogOrGit(project, planFile, name, () => {
+      const first = entries.find((e) => e.before !== null)
+      if (first === undefined) throw new VersionRefused(historySay('tool.history.noFirst'))
+      return atRevision(project, planFile, first.before!, name, entries)
+    }, (commits) => commits.findLast((c) => c.blob !== null))
   }
   if (name === LAST_VERSION || name === PREVIOUS_VERSION) {
-    const last = entries[entries.length - 1]
-    if (last === undefined) throw new VersionRefused(historySay('tool.history.noLog'))
-    if (last.before === null) throw new VersionRefused(historySay('tool.history.lastWrote', { tool: last.tool }))
-    return atRevision(project, planFile, last.before, name, entries)
+    return fromLogOrGit(project, planFile, name, () => {
+      const last = entries[entries.length - 1]
+      if (last === undefined) throw new VersionRefused(historySay('tool.history.noLog'))
+      if (last.before === null) throw new VersionRefused(historySay('tool.history.lastWrote', { tool: last.tool }))
+      return atRevision(project, planFile, last.before, name, entries)
+    }, (commits) => {
+      const now = readRevision(project, planFile)
+      const id = now === null ? null : blobIdOfText(now.text)
+      return commits.find((c) => c.blob !== null && c.blob !== id)
+    })
   }
   if (REVISION.test(name) && (textAtRevision(project, planFile, name) !== null || entries.some((e) => e.before === name || e.after === name))) {
-    return atRevision(project, planFile, name, name, entries)
+    return committedAs(project, planFile, atRevision(project, planFile, name, name, entries), name)
   }
   if (COMMIT_DIGITS.test(name)) {
     const committed = committedVersion(project, planFile, name)
@@ -130,7 +209,7 @@ export function namedVersion(project: Project, planFile: string, name: string): 
   if (isDateName(name)) {
     const moment = momentOf(name)
     if (Number.isNaN(moment)) throw new VersionRefused(historySay('tool.history.badDate', { date: name }))
-    return atRevision(project, planFile, revisionAt(entries, moment, name), name, entries)
+    return fromLogOrGit(project, planFile, name, () => atRevision(project, planFile, revisionAt(entries, moment, name), name, entries), (commits) => commits.find((c) => c.blob !== null && c.at !== null && Date.parse(c.at) <= moment))
   }
   const there = markers.length === 0 ? historySay('tool.history.noMarkers') : historySay('tool.history.markers', { names: markers.map((m) => m.name).join(', ') })
   throw new VersionRefused(historySay('tool.history.unknown', { name: JSON.stringify(name), there }))
