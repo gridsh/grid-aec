@@ -97,6 +97,11 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
     description: 'Before writing code that reads the plan\'s geometry from Grid: the frame, every member of the file and what it means, and the facts the person keeps for what Grid does not model.',
     load: () => import('../../../../docs/plan-data.md'),
   },
+  'setting-out': {
+    title: 'Setting out the building',
+    description: 'Before pegging a building out from Grid\'s drawings, or reading its wall tags or setting-out in code: the tag of every wall segment, the origin and axes, the numbered points and the distances to the boundary.',
+    load: () => import('../../../../docs/setting-out.md'),
+  },
   'result-contract': {
     title: 'The result contract',
     description: 'What grid_check and grid check return: the record, refusals, receipts and every message code.',

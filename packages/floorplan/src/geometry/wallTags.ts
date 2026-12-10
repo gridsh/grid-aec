@@ -11,7 +11,7 @@
  *   `W03b`. On each floor the outside walls (those facing outside, and party walls) come first,
  *   clockwise round the building from its north-west corner (the plan's north, else the top of
  *   the drawing), each piece of the building in turn; then every other wall, in the order the
- *   plan lists them, so a wall added later takes the next number and moves no other.
+ *   plan lists them, so a wall added to the plan takes the next number and moves no other.
  * - The floors in order (`planFloors`) each take a block of numbers: the first from W01, the
  *   next from W101, and so on (a block of a thousand when a floor has a hundred walls or more), so
  *   a wall added on one floor moves no tag on another.
@@ -89,7 +89,7 @@ export function compassAxes(plan: Pick<FloorPlan, 'north' | 'yAxis'>): CompassAx
 
 /** Every wall segment of the plan with its tag, floor by floor, in tag order. */
 export function wallTags(plan: FloorPlan): readonly WallTag[] {
-  return keptFor(plan, 'wall tags', () => {
+  return keptFor(plan, 'wallTags', () => {
     const numbering = numberingOf(plan)
     return numbering.floors.flatMap((floor) => floorTags(numbering, floor))
   })
@@ -97,7 +97,7 @@ export function wallTags(plan: FloorPlan): readonly WallTag[] {
 
 /** The tags of one floor's walls, in tag order: the same as `wallTags` gives that floor, working out that floor alone. */
 export function wallTagsOn(plan: FloorPlan, floor: string): WallTag[] {
-  const numbering = keptFor(plan, 'wall tag numbering', () => numberingOf(plan))
+  const numbering = keptFor(plan, 'wallTagNumbering', () => numberingOf(plan))
   return numbering.floors.includes(floor) ? floorTags(numbering, floor) : []
 }
 
