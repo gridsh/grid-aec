@@ -12,6 +12,8 @@
 //! drawing takes (`cargo test --release -p grid-lines --test probe -- --nocapture`).
 //! GRID_WRITE_GOLDEN=1 writes the hashes again.
 
+mod oracle;
+
 use grid_lines::draw_json;
 use grid_scene::{LineCurve, LineFace, LineScene, blake3};
 use serde_json::{Value, json};
@@ -365,4 +367,27 @@ fn the_buildings_have_the_sizes_they_are_named_for() {
     assert_eq!(rooms, 300);
     assert_eq!(checked, Ok(()));
     assert_eq!(probe["buildings"]["tower"]["floors"], 50);
+}
+
+#[test]
+fn the_small_building_draws_each_seen_edge_once() {
+    let probe: Value = serde_json::from_slice(&std::fs::read(fixture()).unwrap()).unwrap();
+    let b = &probe["buildings"]["small"];
+    let n = |key: &str| b[key].as_i64().unwrap();
+    let scene = building(n("floors"), n("nx"), n("ny"));
+    let scene_json = serde_json::to_vec(&scene).unwrap();
+    for view in ["plan", "elevation", "section", "axonometric"] {
+        let ask: grid_scene::LineAsk =
+            serde_json::from_value(probe["views"][view].clone()).unwrap();
+        let drawn = draw_json(&scene_json, &serde_json::to_vec(&ask).unwrap()).unwrap();
+        let lines: grid_scene::Lines = serde_json::from_slice(&drawn).unwrap();
+        // Steps of 50 mm, half a millimetre on paper at 1:100: the building is large for a check
+        // run without optimisation.
+        let found = oracle::check(&scene, &ask, &lines, 50_000.0);
+        eprintln!(
+            "small {view}: {} points judged, {} not: {:?}",
+            found.judged, found.unsure, found.why
+        );
+        assert!(found.clean(), "small {view}: {found:#?}");
+    }
 }
