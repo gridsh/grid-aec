@@ -825,6 +825,11 @@ message names the figure that fits and ends with how to keep the choice: list it
 with its code and the part's id. In rooms text, `rooms/opening-too-high` is a warning of the
 answer when the opening is made, and a problem only when its sill leaves it no height.
 
+`grid_ci` gives each finding a `severity`: `fail` for a contradiction, which fails the check;
+`warn` for a choice to look at, which never does; `accepted` for a design choice the plan lists in
+`accepted`, which never does either, listed last and counted in neither `fails` nor `warns`
+([grid ci](ci.md)).
+
 ## Receipts
 
 What a tool that writes or changes something returns when it has done it. Each also returns

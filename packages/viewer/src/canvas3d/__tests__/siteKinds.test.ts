@@ -70,7 +70,8 @@ describe('the site plan drawing', () => {
   it('is the bytes it was before the 3D drew every kind: two known answers, taken from the drawing as it stood on main', () => {
     const plan = everyKind()
     const sha = (text: string): string => createHash('sha256').update(text).digest('hex')
-    expect([sha(pictureToSvg(planPicture(plan))), sha(pictureToSvg(sitePlanPicture(plan)))]).toEqual(['62a34c26fc36b8a8409bcb8ebe24b76b76f504bac07b9c1599c77f07be525835', '38d1516b0c8b4eaceffe5376c4e4ae907d159c143a4ad75a9715038f4a84b29a'])
+    // FIX-3: the plan's bytes changed with its dimension chains alone: figures that add up, and led out.
+    expect([sha(pictureToSvg(planPicture(plan))), sha(pictureToSvg(sitePlanPicture(plan)))]).toEqual(['1cb155239901d224f424f00e8fc2fff28294f5545717ec1e990df3a78989a2f1', '38d1516b0c8b4eaceffe5376c4e4ae907d159c143a4ad75a9715038f4a84b29a'])
   })
 
   it('never reads the 3D site: the drawing\'s own files import neither it nor the view', () => {

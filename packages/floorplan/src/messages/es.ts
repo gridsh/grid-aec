@@ -8717,4 +8717,6 @@ export const es: Messages = {
   'line.sheet/bytes-differ.found': 'bytes distintos',
   'line.sheet/bytes-differ.needed': 'los mismos bytes del mismo plano y la misma fecha',
   'line.sheet/bytes-differ.fix': 'Informa del plano con grid_report_problem: el mismo plano debe dar el mismo archivo.',
+  // ── FIX-3: las cifras impresas de una cadena, sumadas ──
+  'ci.found.chainPrinted': 'partes impresas que suman {parts}, total impreso {overall}',
 }

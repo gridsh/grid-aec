@@ -260,6 +260,8 @@ export interface CiPlanResult {
   readonly pass: boolean
   readonly fails: number
   readonly warns: number
+  /** FIX-3: the findings accepted as design choices the plan lists (QAR-23, C48), which never fail. */
+  readonly accepted: number
   readonly findings: readonly Readonly<Record<string, unknown>>[]
   readonly checks: readonly string[]
   /** The answer's lines, the last `ci: pass` or `ci: fail (n)`. */
@@ -275,7 +277,7 @@ export function ciPlan(plan: PlanInput, options: CiPlanOptions = {}): CiPlanResu
     const loaded = readInMemory(plan)
     const result = runCi(ciSetInMemory(loaded.plan, options))
     const text = ciLines(result).join('\n')
-    return deepFreeze({ ok: true as const, pass: result.pass, fails: result.fails, warns: result.warns, findings: result.findings.map(findingData), checks: [...result.checks], text })
+    return deepFreeze({ ok: true as const, pass: result.pass, fails: result.fails, warns: result.warns, accepted: result.accepted, findings: result.findings.map(findingData), checks: [...result.checks], text })
   } catch (error) {
     return refused(error, 'call/plan-not-read')
   }
