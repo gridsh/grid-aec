@@ -1,0 +1,74 @@
+name: Lines
+
+# LIN-0: the line crate (engine/crates/grid-lines) built to WebAssembly, the file grid-aec ships,
+# on every pull request and every push to main. The file is built once here, from the compiler
+# engine/rust-toolchain.toml pins and the locked crates, then loaded as grid-aec loads it
+# (packages/floorplan/src/lines/load.ts) and held to the bytes the native build gives on every
+# system: the cases worked out by hand and the hashes of the probe's buildings, the 50-floor
+# tower included, with the time each drawing takes printed. The file is kept for a week as the
+# run's artifact and never committed. Nobody who installs Grid needs Rust: ci.yml runs on Node
+# alone, where these tests skip. Like ci.yml, the run reads the repository and nothing else.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lines-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  wasm:
+    name: Build the line crate to WebAssembly and load it
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to a commit, with the release it is in beside it.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install the pinned compiler and its WebAssembly target
+        working-directory: engine
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+
+      # Optimised for speed: twice as fast as optimised for size, for about 50 KB more. One
+      # codegen unit and link-time optimisation for the smallest fast file, and no symbols.
+      - name: Build the WebAssembly file
+        working-directory: engine
+        env:
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: '3'
+          CARGO_PROFILE_RELEASE_LTO: 'true'
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '1'
+          CARGO_PROFILE_RELEASE_STRIP: 'true'
+        run: cargo build --locked --release -p grid-lines --target wasm32-unknown-unknown
+
+      - name: Install the Node packages the tests need
+        run: npm ci --ignore-scripts
+
+      # The tests load only the file named here, the one just built; a missing file is a
+      # failure, not a skip.
+      - name: Load the file and hold it to the native build's bytes
+        env:
+          GRID_LINES_WASM: engine/target/wasm32-unknown-unknown/release/grid_lines.wasm
+          GRID_REQUIRE_LINES_WASM: '1'
+          GRID_LINES_TIMES: '1'
+        run: npx vitest run packages/floorplan/src/lines
+
+      - name: Keep the file
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: grid-lines-wasm
+          path: engine/target/wasm32-unknown-unknown/release/grid_lines.wasm
+          if-no-files-found: error
+          retention-days: 7

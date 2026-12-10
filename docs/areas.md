@@ -777,6 +777,51 @@ panelised kit (`packages/cli/src/quantities/panels.ts`; `panels` in its data):
 
 A panel width stated on a wall type is not read yet: pass the module.
 
+### Wall by wall
+
+SHT-68: `grid_takeoff by=wall` (`grid takeoff --by wall`) gives every wall segment by the tag the
+plans print for it ([wall tags](construction-set.md#wall-tags)), so a figure can be checked
+against a wall on the drawing. A segment runs between two junctions: a wall another wall meets
+partway is two segments, `W03a` and `W03b`. For each segment:
+
+- `tag`, `wall`, `floor`, `kind` and the named wall `type` with its name, its `thickness` and its
+  `height` under the roof;
+- `length`, along its centre line, and `netLength`, less the width of every opening in it;
+- `gross`, the length times the height (a gable or a sloping roof's face as it is cut), and
+  `net`, less the openings;
+- `openings`: each door, window or opening in it by its schedule mark (`D1`, `W2`), its width in
+  the segment, its height in the wall (to the top of the wall where it reaches past it) and its
+  area, which comes off both faces;
+- `faces`, the left one first: each face's `side`, whether it is the `outside` face, the `rooms`
+  it faces, its `length` and its `gross` and `net` areas. An inside face runs along the sides of
+  the rooms it faces; an outside face, or a face no room is on, runs from end to end as the walls'
+  joints cut it.
+
+`byKind` and `byType` total the segments by kind of wall and by named wall type: the walls and
+segments counted, the centre line with and without the openings, gross and net, and both faces'
+gross and net (`faceGross`, `faceNet`). Each kind's centre line is the take-off by room's walls,
+to the millimetre, and the inside faces add up to the rooms' wall faces. A wall the tags leave out
+(a dividing line, a railing, a wall to be demolished) is left out here too.
+
+The 6.00 by 4.00 m room of 0.30 m walls 2.70 m high, a 0.90 by 2.10 m door and a 1.20 by
+1.20 m window:
+
+```text
+Ground floor:
+  W03 (exterior, 0.30 m thick, 2.70 m high): centre line 5.70 m, 4.80 m less openings; gross 15.39 m²; openings off D1 1.89 m². Faces: "Room" 5.40 m, net 12.69 m²; outside 6.00 m, net 14.31 m².
+```
+
+and four segments, 18.80 m on the centre line. `floor` takes one floor; `for`, `rooms` and
+`margin` belong to the take-off by room and are refused with `by=wall`. With `format=csv`
+(`--csv`) the answer is a table, a `segment` row for each segment, then a `kind` row for each
+kind and a `type` row for each named type.
+
+The construction set prints the same on its take-off sheets, after the schedules
+([the construction set](construction-set.md#the-take-off-sheets)). From code,
+`wallTakeoff(plan, { floor })` in the library gives `{ ok: true, takeoff }` with the same
+`segments`, `byKind` and `byType`, its figures unrounded; in the code the table is
+`wallTakeoff(survey, floors)` in `packages/cli/src/quantities/takeoff.ts`.
+
 ## Finishes and wall types
 
 A room or a zone may name its floor, wall, ceiling and skirting finishes, and a wall its named type

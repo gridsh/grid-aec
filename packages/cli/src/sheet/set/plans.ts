@@ -23,7 +23,8 @@ async function plans(context: SetContext): Promise<SetPage[]> {
   const { dimensions } = settings
   // SHT-72: each room drawn in interior elevation marked with its views' numbers, when the set prints them.
   const interiors = settings.list === null || settings.list.includes('interior-elevations') ? interiorMarksAsked(interiorViews(loaded.plan)) : []
-  const marks = { schedule: scheduleMarkLabels(surveyPlan(loaded.plan)), sections: sheetSectionLines(loaded.plan), ...(interiors.length === 0 ? {} : { interiors }) }
+  // SHT-68: the working plan's levels, each room's finished floor from ±0.00, and an elevation mark outside each side.
+  const marks = { schedule: scheduleMarkLabels(surveyPlan(loaded.plan)), sections: sheetSectionLines(loaded.plan), levels: true, elevations: true, ...(interiors.length === 0 ? {} : { interiors }) }
   const set = drawingSheets(loaded, {
     paper: context.paper.name,
     split: true,
