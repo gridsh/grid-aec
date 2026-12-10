@@ -75,7 +75,7 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `readPlan(plan)` | Grid's reading of a plan and its drawing's problems, or why it cannot be read |
 | `checkPlan(plan, options)` | The [result record](result-contract.md) of `grid_check` |
 | `planAreas(plan, options)` | The areas of `grid_areas` |
-| `ciPlan(plan, { brief, project })` | The set checked against itself, as `grid_ci` and [`grid ci`](ci.md): the brief and `project.firmStandards` given, never read |
+| `ciPlan(plan, { brief, project })` | The set checked against itself, as `grid_ci` and [`grid ci`](ci.md): the brief and `project.firmStandards` given, never read; it builds no construction set, so the sheet checks are not run (`callTool('grid_ci', …)` runs them) |
 | `planToSvg(plan, options)` | One floor drawn as SVG, as `grid draw` writes it |
 | `wallTags(plan)` | A tag on every wall segment, `W01a`, as the floor plans print them ([setting out](construction-set.md#setting-out)) |
 | `wallTakeoff(plan, { floor })` | The take-off by wall, as `grid_takeoff by=wall`: every wall segment by its tag, its faces, gross and net areas and the openings off it, with the totals |

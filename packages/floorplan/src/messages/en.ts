@@ -8920,6 +8920,8 @@ export const en = {
   'line.sheet/bytes-differ.found': 'different bytes',
   'line.sheet/bytes-differ.needed': 'the same bytes from the same plan and the same time stamp',
   'line.sheet/bytes-differ.fix': 'Report the plan with grid_report_problem: the same plan must build the same file.',
+  // ── FIX-3: the printed figures of a chain added up ──────────────────────────────────────────
+  'ci.found.chainPrinted': 'printed parts adding up to {parts}, printed overall {overall}',
 } as const satisfies Record<string, string>
 
 export type MessageKey = keyof typeof en

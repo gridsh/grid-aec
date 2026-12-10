@@ -13,7 +13,9 @@
  *   no overall size of its own.
  *
  * `dimension/chain-not-closed` fails with both numbers: "parts 10.89 m, overall 11.85 m". Grid
- * draws each chain from the plan, so its fix is a report of the plan. A plan of more walls than
+ * draws each chain from the plan, so its fix is a report of the plan. FIX-3: a chain that closes
+ * is added up again as the drawing prints it (`lineFigures`): its printed parts against its
+ * printed overall, so a chain no rounding makes add up by eye fails too. A plan of more walls than
  * `chainDrawingsWallsMost` has its floor plans' chains added up, and a warning,
  * `dimension/chains-not-checked`, says its elevations' and sections' were not: drawing them all
  * takes seconds, again after every change.
@@ -36,7 +38,8 @@ import {
 } from '@ongrid/floorplan/geometry'
 import { name, said, type Value } from '@ongrid/floorplan/messages'
 import { COMPASS_SIDES, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { showLength, type Display } from '@ongrid/floorplan/types/units'
+import { plainMetres, readLength, showLength, type Display } from '@ongrid/floorplan/types/units'
+import { lineFigures, spanChainLines } from '@ongrid/viewer/src/picture/chainFigures'
 import { sheetSectionLines } from '../../sheet/sideDrawings'
 import type { CiCheck, CiContext } from '../context'
 import { finding, fixOf, words, type CiFinding } from '../finding'
@@ -56,13 +59,34 @@ export function chainClosure(parts: readonly number[], overall: number): ChainCl
   return { parts: sum, overall, closes: Math.abs(sum - overall) <= tolerance('setLength') }
 }
 
-/** The finding for a chain that does not close: what it is, its parts added up and its overall. */
-export function chainFinding(display: Display, about: Value, where: readonly string[], closure: ChainClosure, against: 'overall' | 'building' = 'overall'): CiFinding {
+/** FIX-3: what a figure printed in `display` measures, in metres. */
+function printedMetres(text: string, display: Display): number {
+  if (plainMetres(display)) return Number(text)
+  return readLength(display.length === 'ft-in' ? text : `${text} ${display.length}`, display.decimal)
+}
+
+/**
+ * FIX-3: the chains of one line as a drawing prints them in `display` (`lineFigures`), each one's
+ * printed parts added up against the printed overall: they close when the sums are the same.
+ */
+export function printedClosures(chains: readonly (readonly number[])[], overall: number, display: Display): ChainClosure[] {
+  const shown = lineFigures(chains, overall, plainMetres(display) ? null : display)
+  const total = printedMetres(shown.overall, display)
+  return shown.parts.map((parts) => {
+    const sum = parts.reduce((added, text) => added + printedMetres(text, display), 0)
+    return { parts: sum, overall: total, closes: Math.abs(sum - total) <= tolerance('lengthEqual') }
+  })
+}
+
+/** The finding for a chain that does not close: what it is, its parts added up and its overall, as built or (`printed`) as printed. */
+export function chainFinding(display: Display, about: Value, where: readonly string[], closure: ChainClosure, against: 'overall' | 'building' | 'printed' = 'overall'): CiFinding {
   const show = (metres: number): string => showLength(metres, display)
   const found =
     against === 'overall'
       ? words('ci.found.chain', { parts: show(closure.parts), overall: show(closure.overall) })
-      : words('ci.found.chainExtent', { overall: show(closure.parts), building: show(closure.overall) })
+      : against === 'printed'
+        ? words('ci.found.chainPrinted', { parts: show(closure.parts), overall: show(closure.overall) })
+        : words('ci.found.chainExtent', { overall: show(closure.parts), building: show(closure.overall) })
   return finding({
     code: 'dimension/chain-not-closed',
     severity: 'fail',
@@ -103,12 +127,23 @@ function planChains(context: CiContext, plan: FloorPlan): CiFinding[] {
     const drawing = buildFloorPlan(planForFloor(plan, floor.id))
     const told = new Set<string>()
     const chains = outsideChains(drawing)
+    const aboutChain = (chain: (typeof chains)[number]): Value => said('ci.thing.chain.plan', { kind: said(`ci.chain.${chain.jog ? 'jog' : chain.kind}`), side: said(`ci.chain.side.${chain.side}`), floor: context.floor(floor.id) })
+    const open = new Set<string>()
     for (const chain of chains) {
       if (chain.overall === null) continue
       const closure = chainClosure(valuesOf(chain.parts), chain.overall.value)
       if (closure.closes) continue
-      const about = said('ci.thing.chain.plan', { kind: said(`ci.chain.${chain.jog ? 'jog' : chain.kind}`), side: said(`ci.chain.side.${chain.side}`), floor: context.floor(floor.id) })
-      out.push(chainFinding(context.display, about, [floor.id], closure))
+      open.add(chain.line)
+      out.push(chainFinding(context.display, aboutChain(chain), [floor.id], closure))
+    }
+    // FIX-3: the chains of each line that close, as the plan's drawing prints them.
+    const lines = new Map<string, (typeof chains)[number][]>()
+    for (const chain of chains) if (chain.overall !== null && !open.has(chain.line)) lines.set(chain.line, [...(lines.get(chain.line) ?? []), chain])
+    for (const line of lines.values()) {
+      const printed = printedClosures(line.map((chain) => valuesOf(chain.parts)), line[0]!.overall!.value, context.display)
+      printed.forEach((closure, i) => {
+        if (!closure.closes) out.push(chainFinding(context.display, aboutChain(line[i]!), [floor.id], closure, 'printed'))
+      })
     }
     // The overall sizes along the main directions, against the walls' own extent.
     for (const chain of chains.filter((c) => c.overall !== null && c.overall.chain === undefined)) {
@@ -131,18 +166,31 @@ function facadeFindings(context: CiContext, plan: FloorPlan): CiFinding[] {
   const out: CiFinding[] = []
   for (const side of COMPASS_SIDES as readonly FacadeSide[]) {
     const chains = facadeChains(planFacade(plan, side), { openings: true })
+    const aboutChain = (chain: (typeof chains)[number]): Value => said('ci.thing.chain.elevation', { kind: said(`ci.chain.facade.${chain.kind as 'openings' | 'levels'}`), side: said(`describe.way.${side}`) })
+    let closes = true
     for (const axis of ['vertical', 'horizontal'] as const) {
       const overall = chains.find((c) => c.axis === axis && (c.kind === 'height' || c.kind === 'width'))
       if (overall === undefined || overall.dimensions.length !== 1) continue
       for (const chain of chains.filter((c) => c.axis === axis && c !== overall)) {
         const closure = chainClosure(valuesOf(chain.dimensions), overall.dimensions[0]!.value)
         if (closure.closes) continue
-        const about = said('ci.thing.chain.elevation', { kind: said(`ci.chain.facade.${chain.kind as 'openings' | 'levels'}`), side: said(`describe.way.${side}`) })
-        out.push(chainFinding(context.display, about, [], closure))
+        closes = false
+        out.push(chainFinding(context.display, aboutChain(chain), [], closure))
       }
     }
+    // FIX-3: and the chains of each stretch, as the elevation prints them.
+    if (closes) out.push(...printedFindings(context, spanChainLines(chains), aboutChain))
   }
   return out
+}
+
+/** FIX-3: the chains of each line of a section or elevation whose printed parts do not add up to the printed overall. */
+function printedFindings<C extends { readonly dimensions: readonly Dimension[] }>(context: CiContext, lines: readonly { readonly chains: readonly C[]; readonly span: number }[], about: (chain: C) => Value): CiFinding[] {
+  return lines.flatMap((line) =>
+    printedClosures(line.chains.map((chain) => valuesOf(chain.dimensions)), line.span, context.display).flatMap((closure, i) =>
+      closure.closes ? [] : [chainFinding(context.display, about(line.chains[i]!), [], closure, 'printed')]
+    )
+  )
 }
 
 /** The chains of each section of the set: the detail chain against the levels chain. */
@@ -153,9 +201,15 @@ function sectionFindings(context: CiContext, plan: FloorPlan): CiFinding[] {
     const levels = chains.find((c) => c.axis === 'vertical' && c.kind === 'levels')
     const detail = chains.find((c) => c.axis === 'vertical' && c.kind === 'detail')
     if (levels === undefined || detail === undefined) continue
+    const about = said('ci.thing.chain.section', { section: name(label) })
     const closure = chainClosure(valuesOf(detail.dimensions), levels.dimensions.reduce((sum, d) => sum + d.value, 0))
-    if (closure.closes) continue
-    out.push(chainFinding(context.display, said('ci.thing.chain.section', { section: name(label) }), [], closure))
+    if (!closure.closes) {
+      out.push(chainFinding(context.display, about, [], closure))
+      continue
+    }
+    // FIX-3: and the detail chain as the section prints it, beside its levels chain.
+    const printed = printedFindings(context, spanChainLines(chains).filter((l) => l.chains.includes(detail)), () => about)
+    if (printed.length > 0) out.push(printed[0]!)
   }
   return out
 }
