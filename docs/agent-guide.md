@@ -151,5 +151,6 @@ Room names and ids go into every export (DXF, IFC, OBJ, GLB) and sheet, and trav
 - [plan-file.md](plan-file.md) and [conventions.md](conventions.md): every part a plan file may hold, its five conventions, and what each drawing check's code means.
 - The plan's structure as a JSON Schema (draft-07): the resource `grid://schema/plan` and `plan.schema.json` beside the built command. Grid reads past a field it does not know and names it in a note; `checkPlan` checks what JSON Schema cannot say.
 - [tool-server.md](tool-server.md) and [commands.md](commands.md): every tool and every command.
+- [git.md](git.md): in a project kept in git, a version is a commit, a design option a branch, combining options a merge, a proposal for the client's review a pull request, an issue a tag, who changed a wall and why is blame, and undoing a change a revert. The person never types git; you run it, and a commit holds the plan and the brief, never what Grid makes from them.
 
 Every report keeps the label "General guidance, not your local rules".
