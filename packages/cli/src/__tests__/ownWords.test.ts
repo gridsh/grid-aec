@@ -669,7 +669,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-70: eight more, grid_add_item's lights in every room, its every_room and rooms and their refusals.
   // CNT-73: two more, grid_add_item's run argument and its line in the description.
   // CNT-77: five more, the deck's arguments' help and the steps_width refusal.
-  'packages/cli/src/mcp/itemTools.ts': [123, 'tools'],
+  // WRT-124: two more, the descriptions of corner and gap.
+  'packages/cli/src/mcp/itemTools.ts': [125, 'tools'],
   // ARE-68: the lettable_uses, lettable_tenures and people arguments and the brief's people schema.
   'packages/cli/src/mcp/lettableArgs.ts': [7, 'tools'],
   // ARE-120: grid_areas's by argument.
