@@ -580,6 +580,14 @@ export const es: Messages = {
     '{item} está {front}: tapa {covered} m de sus {width} m de hueco, y el paso deja {clear} m libres{leaf}. {measured}',
   'issue.item/blocks-doorway.leaf': ', descontando {leaf} m de la hoja abierta',
 
+  // ── SHT-73: the electrical points ──
+  'issue.part.Item.switch': 'El interruptor {id}',
+  'issue.part.Item.socket': 'El enchufe {id}',
+  'issue.part.Item.data-point': 'La toma de datos {id}',
+  'issue.part.item.switch': 'el interruptor {id}',
+  'issue.part.item.socket': 'el enchufe {id}',
+  'issue.part.item.data-point': 'la toma de datos {id}',
+
   // ── Door sweeps (sweep.ts) ──────────────────────────────────────────────────────────────────
   'issue.opening/swing-without-hinge': 'A esta puerta le falta el lado de giro, así que se dibuja sin el arco de apertura.',
   'issue.opening/hinge-without-swing': 'A esta puerta le falta el sentido de apertura, así que se dibuja sin el arco de apertura.',
@@ -1587,7 +1595,7 @@ export const es: Messages = {
   'line.item/bad-curve.needed': 'un radio mayor que la mitad de su fondo, y una longitud de no más de una vuelta de la curva',
   'line.item/bad-curve.fix': 'Dé a su curva un radio mayor, o hágalo menos profundo o más corto; quite "curve" para uno recto.',
   'line.item/unknown-kind.says': '{label} es de un tipo que el plano aún no admite',
-  'line.item/unknown-kind.needed': 'un tipo que Grid admite: un aparato ("toilet", "basin", "shower", "bath" o "kitchen-run"), un mueble ("bed", "table", "chair", "sofa", "storage", "armchair", "stool", "desk", "rug" o "plant"), un equipo ("rack", "generator", "pump", "tank", "seat", "pew", "altar", "fume-cupboard", "lab-bench", "safety-shower", "kennel", "exam-table", "clinical-sink", "pendant-light" o "equipment"), un aparato de baño ("bidet", "urinal", "vanity", "double-basin", "towel-radiator" o "shower-screen"), un aparato de cocina ("sink", "hob", "oven", "fridge", "tall-unit", "wall-unit", "range", "fryer", "prep-table", "dishwasher" o "hood"), un mostrador o mueble fijo ("counter", "bench" o "joinery"), una cosa del jardín ("fountain", "pergola" o "planter"), una tarima ("deck"), un vaso hundido en el suelo ("pool" o "pit"), un punto ("extinguisher", "aed", "call-point", "first-aid", "sensor", "desk-point", "spawn", "camera", "you-are-here", "hose-reel", "fire-door", "exit", "refuge" o "assembly-point"), una luz ("ceiling-light", "pendant-light" o "wall-light"), o un tipo añadido en el registro de tipos',
+  'line.item/unknown-kind.needed': 'un tipo que Grid admite: un aparato ("toilet", "basin", "shower", "bath" o "kitchen-run"), un mueble ("bed", "table", "chair", "sofa", "storage", "armchair", "stool", "desk", "rug" o "plant"), un equipo ("rack", "generator", "pump", "tank", "seat", "pew", "altar", "fume-cupboard", "lab-bench", "safety-shower", "kennel", "exam-table", "clinical-sink", "pendant-light" o "equipment"), un aparato de baño ("bidet", "urinal", "vanity", "double-basin", "towel-radiator" o "shower-screen"), un aparato de cocina ("sink", "hob", "oven", "fridge", "tall-unit", "wall-unit", "range", "fryer", "prep-table", "dishwasher" o "hood"), un mostrador o mueble fijo ("counter", "bench" o "joinery"), una cosa del jardín ("fountain", "pergola" o "planter"), una tarima ("deck"), un vaso hundido en el suelo ("pool" o "pit"), un punto ("extinguisher", "aed", "call-point", "first-aid", "sensor", "desk-point", "spawn", "camera", "you-are-here", "hose-reel", "fire-door", "exit", "refuge" o "assembly-point"), una luz ("ceiling-light", "pendant-light" o "wall-light"), un punto eléctrico ("switch", "socket" o "data-point"), o un tipo añadido en el registro de tipos',
   'line.item/unknown-kind.fix': 'Dé al elemento uno de esos tipos, o colóquelo de la biblioteca por su nombre ("library").',
   'line.item/duplicate-id.says': '{label} tiene un id que también tiene otra parte del plano',
   'line.item/duplicate-id.needed': 'un id propio en cada elemento',
@@ -4876,6 +4884,16 @@ export const es: Messages = {
   'kind.about.ceiling-light': 'Una luz fijada al techo: su altura es cuánto baja desde el techo, y se cuelga allí al colocarla.',
   'kind.about.pendant-light': 'Una lámpara colgada del techo con un cable: su altura es lo que cuelga, cable y pantalla, y se cuelga del techo al colocarla.',
   'kind.about.wall-light': 'Una luz fijada a una pared: su espalda está contra la pared y su elevación es la altura a la que está fijada.',
+  // ── SHT-73: the electrical points ──
+  'describe.fixture.switch.one': '{count} interruptor',
+  'describe.fixture.switch.many': '{count} interruptores',
+  'describe.fixture.socket.one': '{count} enchufe',
+  'describe.fixture.socket.many': '{count} enchufes',
+  'describe.fixture.data-point.one': '{count} toma de datos',
+  'describe.fixture.data-point.many': '{count} tomas de datos',
+  'kind.about.switch': 'Un interruptor de luz en una pared: su espalda está contra la pared y su elevación es la altura a la que está fijado. Solo se coloca: no se calcula ningún circuito.',
+  'kind.about.socket': 'Un enchufe en una pared: su espalda está contra la pared y su elevación es la altura a la que está fijado. Solo se coloca: no se calcula ningún circuito ni potencia.',
+  'kind.about.data-point': 'Una toma de datos en una pared, donde se conecta un cable de red: su espalda está contra la pared y su elevación es la altura a la que está fijada.',
   'describe.north.stated': 'El norte, tal como lo indica el plano: {north}. Los lados que se nombran aquí son los del dibujo: {sides}.',
   'describe.north.none': 'El plano no indica el norte: las orientaciones de abajo toman como norte la parte de arriba del dibujo, que no se sabe si lo es.',
   'describe.north.down': 'El plano dice que su y va hacia abajo de la página: el dibujo muestra el edificio en espejo, y las orientaciones de abajo se leen en el sentido correcto.',
@@ -5455,6 +5473,10 @@ export const es: Messages = {
   'drawing.key.point.ceiling-light': 'Luz de techo',
   'drawing.key.point.pendant-light': 'Lámpara colgante',
   'drawing.key.point.wall-light': 'Aplique',
+  // ── SHT-73: the electrical points ──
+  'drawing.key.point.switch': 'Interruptor',
+  'drawing.key.point.socket': 'Enchufe',
+  'drawing.key.point.data-point': 'Toma de datos',
   'drawing.key.tag': '{text}',
   'drawing.key.assumed': 'Supuesto, por confirmar con la persona',
   'drawing.key.marks': 'Algo que conviene revisar, numerado como en la comprobación',
@@ -6959,6 +6981,15 @@ export const es: Messages = {
   'sheet.block.checkedBy': 'Revisó',
   'sheet.set.refused.paper': 'Los ajustes de las láminas nombran el papel {paper}, en el que Grid no imprime: indica uno de {papers}.',
   'sheet.set.refused.words': 'Un juego de planos de ejecución lee sus textos de los ajustes sheets del plano y del archivo de textos junto al plano: quita --sheet.',
+  // ── SHT-73: the structure and the lighting and sockets sheets ──
+  'sheet.set.structure': 'Estructura',
+  'sheet.set.structure.title': 'Estructura: {floor}',
+  'sheet.set.structure.note': 'Dibujado para el ingeniero: los muros de carga (rayados), los pilares, la retícula estructural, las vigas por encima (a trazos), la dirección de cada forjado (flechas) y la cimentación (a trazos). Sus dimensiones y cálculos son del ingeniero.',
+  'sheet.set.services': 'Iluminación y enchufes',
+  'sheet.set.services.title': 'Iluminación y enchufes: {floor}',
+  'sheet.set.services.legend': 'Leyenda',
+  'sheet.set.services.count': '{kind} ({count})',
+  'sheet.set.services.note': 'Solo posiciones: los circuitos, potencias y secciones son del proyectista de la instalación eléctrica.',
   // --- SHT-46: acabados, vistas guardadas y la marca del autor en la hoja de cliente ---
   'sheet.finishes': 'Acabados',
   'sheet.finishes.heading': 'Acabados y sus cantidades',
@@ -6990,6 +7021,9 @@ export const es: Messages = {
   'read.grid.sameName': 'Dos ejes de la retícula tienen el mismo nombre: dé a cada eje un nombre propio',
   'read.grid.polarTurn': 'Los radios de una retícula radial dan menos de una vuelta completa: separación total por debajo de 360 grados',
   'read.grid.beamLine': 'Una viga está en un eje que su grupo no tiene: nombre uno de sus ejes, {lines}',
+  // ── SHT-73: structure drawn for the engineer (C25) ──
+  'read.structure.beamPoint': 'Una viga va de un punto a otro: dale un "to" distinto de su "from"',
+  'read.structure.spanBoth': 'Una dirección de forjado nombra sus paños por su contorno o por sus habitaciones, no por ambos: quita uno',
   'issue.part.column': 'El pilar {id}',
   'issue.part.column.labelled': 'El pilar {label} ({id})',
   'issue.plan/column-too-large': '{column} tiene un tamaño o una posición mayor que lo que Grid acepta, así que se omite.',

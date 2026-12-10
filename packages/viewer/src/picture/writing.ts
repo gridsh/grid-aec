@@ -10,7 +10,7 @@
  */
 import type { PlanDrawing, PlanNote, PlanSketch, Vec2, WallDrawnKind } from '@ongrid/floorplan/geometry'
 import { FLOW_KINDS, flowKindOf, hatchLines, isPointKind, wallCuts, wallDrawnKind } from '@ongrid/floorplan/geometry'
-import { LIGHT_KINDS, POINT_KINDS } from '@ongrid/floorplan/types/floorplan'
+import { LIGHT_KINDS, POINT_KINDS, SERVICE_KINDS } from '@ongrid/floorplan/types/floorplan'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { estimateTextWidth } from '../canvas2d/labelPlacement'
 import type { PictureKey } from './faults'
@@ -188,18 +188,18 @@ export const KEY_SWATCH = { width: 22, height: 10 } as const
 
 /**
  * CNT-52: the key's entries for the points a drawing shows, one per kind in `POINT_KINDS` order
- * (CNT-70: then the lights, in `LIGHT_KINDS` order),
+ * (CNT-70: then the lights, in `LIGHT_KINDS` order; SHT-73: then the electrical points),
  * each with the symbol of the first point of that kind as its swatch. A kind added through the
  * registry is keyed by its word, as written.
  */
 export function pointKeyEntries(drawing: PlanDrawing, look: PlanLook, words: DrawingWords = ENGLISH_WORDS): KeyEntry[] {
   const first = new Map<string, PlanDrawing['items'][number]>()
   for (const item of drawing.items) if (isPointKind(item.kind) && !first.has(item.kind)) first.set(item.kind, item)
-  const own: readonly string[] = [...POINT_KINDS, ...LIGHT_KINDS]
+  const own: readonly string[] = [...POINT_KINDS, ...LIGHT_KINDS, ...SERVICE_KINDS]
   const kinds = [...first.keys()].sort((a, b) => (own.indexOf(a) < 0 ? own.length : own.indexOf(a)) - (own.indexOf(b) < 0 ? own.length : own.indexOf(b)))
   return kinds.map((kind) => {
     const item = first.get(kind)!
-    const text = own.includes(kind) ? drawingText(words, `drawing.key.point.${kind as (typeof POINT_KINDS | typeof LIGHT_KINDS)[number]}`) : item.label
+    const text = own.includes(kind) ? drawingText(words, `drawing.key.point.${kind as (typeof POINT_KINDS | typeof LIGHT_KINDS | typeof SERVICE_KINDS)[number]}`) : item.label
     return { swatch: 'symbol', color: look.wall, words: text, symbol: { rings: item.block.rings, lines: item.block.lines, size: item.size } }
   })
 }

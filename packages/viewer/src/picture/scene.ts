@@ -67,6 +67,7 @@ import { drawingText } from './words'
 import { num } from '@ongrid/floorplan/messages'
 import { bayLabels } from './bayLabels'
 import { stairMarkNodes } from './stairMarks'
+import { structureMarkNodes } from './structureMarks'
 import { siteNodes, sitePaints } from './site'
 import { isSiteScale, withoutSiteClutter } from './siteScale'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
@@ -1272,6 +1273,9 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   for (const column of drawing.columns ?? []) {
     out.push(columnShape(column, { ...paint.column, stroke: 'none' }, `column:${column.id}`, 'column'))
   }
+
+  // SHT-73: the structure drawn for the engineer, over the walls and columns and under the openings.
+  out.push(...structureMarkNodes(drawing, paint, mpp, hatchSpacingMetres(look, mpp, input.paperScale)))
 
   // SHT-11 with CNT-4: each flat's outline, a chain line along the middle of the walls round its
   // rooms, so one line runs between two flats. It is drawn over the walls in the paper's colour,

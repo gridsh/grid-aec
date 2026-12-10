@@ -31,6 +31,7 @@ import { JOINERY_KIND_DEFINITIONS } from './joineryKinds'
 import { SHELVING_KIND_DEFINITIONS } from './shelvingKinds'
 import { GARDEN_KIND_DEFINITIONS } from './gardenKinds'
 import { LIGHT_KIND_DEFINITIONS } from './lightKinds'
+import { SERVICE_KIND_DEFINITIONS } from './serviceKinds'
 import { HOLLOW_KIND_DEFINITIONS } from './hollowKinds'
 import { DECK_KIND_DEFINITIONS } from './deckKinds'
 
@@ -396,6 +397,8 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   ...POINT_KIND_DEFINITIONS,
   // CNT-70: the lights, after the points (`lightKinds.ts`).
   ...LIGHT_KIND_DEFINITIONS,
+  // SHT-73: the electrical points, after the lights (`serviceKinds.ts`).
+  ...SERVICE_KIND_DEFINITIONS,
 ]
 
 // ── The registry ─────────────────────────────────────────────────────────────────────────────

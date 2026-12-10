@@ -384,6 +384,20 @@
  *   the first ring to the last, a ring from the first ray to the last), is drawn in section and
  *   is the soffit a room's clear height is measured to. A floor or a room MAY keep a services
  *   zone (`servicesZone`), metres under that underside. A set with no `beam` reads as before.
+ *   Reopened by SHT-73: structure as it is drawn for the engineer, never sized or worked out. A
+ *   wall MAY state `loadBearing: true`: it carries load, and the plans draw its cut hatched apart
+ *   from the partitions. A plan MAY hold `structure`, with any of: `beams`, each a beam from
+ *   `from` to `to` on the plan under the ceiling of its `floor` (C5), drawn `width` metres wide
+ *   (unstated, the tolerance table's `beamWidth`) and dashed as what lies over the cut; `spans`,
+ *   each the way the slab a floor stands on spans (`way`: `north-south` or `east-west`, read from
+ *   the north the plan states, else the top of the drawing; or degrees counter-clockwise from the
+ *   plan's x), over the panels it names: its `outline`, else its `rooms` by id, else every room
+ *   of its `floor` that is not outdoor, each panel drawn with one arrow along that way; and
+ *   `foundations`, each a foundation's `outline`, drawn dashed on its `floor`, unstated the
+ *   lowest. A grid line's beam (SHT-42) is drawn dashed too. These are drawn only: no size, load
+ *   or reinforcement is stated, worked out or checked, and none is in any measure. An id a span
+ *   names that is no room of its floor is read as nothing, never refused. All optional and never
+ *   defaulted (version 1): a plan that states none reads exactly as before.
  *
  * C26 · Outdoor space, roofed or open (CNT-7, lab EL-8, EL-18, R-8)
  *   A room MAY be an outdoor space: `outdoor` names its kind (`OUTDOOR_KINDS`: a garden, a
@@ -1548,6 +1562,9 @@ export const WallSchema = z.preprocess(
       // SHT-65 (C35): the build-up it is made of, by id in `buildUps`, else its type's. Optional and
       // never defaulted (version 1).
       buildUp: text('id').pipe(z.string().min(1)).optional(),
+      // SHT-73 (C25, reopened): the wall carries load, drawn hatched apart from the partitions.
+      // Drawn only, never sized. Optional and never defaulted (version 1).
+      loadBearing: z.boolean().optional(),
     })
     .superRefine((wall, ctx) => {
       // A solid wall needs some thickness and height; a dividing line may have none.
@@ -2546,6 +2563,15 @@ export const ITEM_KIND_WORDS: Readonly<Record<string, string>> = {
   chandelier: 'pendant-light',
   walllamp: 'wall-light',
   sconce: 'wall-light',
+  // SHT-73: the electrical points.
+  lightswitch: 'switch',
+  outlet: 'socket',
+  powersocket: 'socket',
+  powerpoint: 'socket',
+  receptacle: 'socket',
+  datasocket: 'data-point',
+  dataoutlet: 'data-point',
+  networkpoint: 'data-point',
   swimmingpool: 'pool',
   plungepool: 'pool',
   sump: 'pit',
@@ -2621,7 +2647,15 @@ export const POINT_KINDS = ['extinguisher', 'aed', 'call-point', 'first-aid', 's
  */
 export const LIGHT_KINDS = ['ceiling-light', 'pendant-light', 'wall-light'] as const
 
-export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...HOLLOW_KINDS, ...DECK_KINDS, ...POINT_KINDS, ...LIGHT_KINDS] as const
+/**
+ * SHT-73 (C30): the electrical points an item may be, for a lighting and sockets layout: a light
+ * switch, a socket and a data point. Each is a point, as a light is: it takes no floor and is in
+ * no one's way; its back is against the wall it is on and its `elevation` its mounting height.
+ * Placed and drawn only: no circuit, rating or load is stated or worked out.
+ */
+export const SERVICE_KINDS = ['switch', 'socket', 'data-point'] as const
+
+export const ITEM_KINDS = [...FIXTURE_KINDS, ...FURNITURE_KINDS, ...EQUIPMENT_KINDS, ...SANITARY_KINDS, ...KITCHEN_KINDS, ...JOINERY_KINDS, ...SHELVING_KINDS, ...GARDEN_KINDS, ...HOLLOW_KINDS, ...DECK_KINDS, ...POINT_KINDS, ...LIGHT_KINDS, ...SERVICE_KINDS] as const
 
 export type ItemKind = (typeof ITEM_KINDS)[number]
 
@@ -4114,6 +4148,86 @@ export const StructuralGridSchema = z
   })
 
 /**
+ * SHT-73 (C25): a beam drawn on a plan, from `from` to `to`, under the ceiling of its `floor` (C5:
+ * unstated, the ground floor), `width` metres wide (unstated, `beamWidth`). Drawn dashed, as what
+ * lies over the plan's cut; never sized, and in no measure.
+ */
+export const StructureBeamSchema = z
+  .object({
+    id: text('id').pipe(z.string().min(1)),
+    from: Vec2,
+    to: Vec2,
+    floor: text('id').pipe(z.string().min(1)).optional(),
+    width: finite().positive().optional(),
+  })
+  .strict()
+  .superRefine((beam, ctx) => {
+    if (beam.from[0] === beam.to[0] && beam.from[1] === beam.to[1]) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: english(said('read.structure.beamPoint')) })
+  })
+
+/** SHT-73: what is wrong with an outline's corners, its last left out when it repeats its first; null when nothing is. */
+function outlineProblem(points: readonly (readonly [number, number])[]): string | null {
+  const open = boundaryEdgeCount(points) === points.length ? points : points.slice(0, -1)
+  return ringProblem(open.map(([x, y]) => ({ x, y })))
+}
+
+/** SHT-73 (C25): the ways a slab may be said to span by name, read from the plan's north. */
+export const SPAN_WAYS = ['north-south', 'east-west'] as const
+export type SpanWay = (typeof SPAN_WAYS)[number]
+
+/**
+ * SHT-73 (C25): the way the slab a floor stands on spans: `way`, by name (read from the north the
+ * plan states, else the top of the drawing) or in degrees counter-clockwise from the plan's x,
+ * over its panels: its `outline`, else each of its `rooms` by id, else each room of its `floor`
+ * (C5: unstated, the ground floor) that is not outdoor. Drawn only: an arrow along the way on each
+ * panel.
+ */
+export const SlabSpanSchema = z
+  .object({
+    id: text('id').pipe(z.string().min(1)),
+    way: z.union([z.enum(SPAN_WAYS), finite()]),
+    floor: text('id').pipe(z.string().min(1)).optional(),
+    rooms: z.array(text('id').pipe(z.string().min(1))).min(1).max(PARTS_MAX).optional(),
+    outline: z.array(Vec2).min(3).max(BOUNDARY_MAX).optional(),
+  })
+  .strict()
+  .superRefine((span, ctx) => {
+    if (span.rooms !== undefined && span.outline !== undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['rooms'], message: english(said('read.structure.spanBoth')) })
+    if (span.outline !== undefined) {
+      const problem = outlineProblem(span.outline)
+      if (problem !== null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['outline'], message: `is not an outline: ${problem}` })
+    }
+  })
+
+/**
+ * SHT-73 (C25): a foundation's outline on the plan, its corners in order, drawn dashed on its
+ * `floor` (unstated, the lowest floor). Drawn only: never sized, and in no measure.
+ */
+export const FoundationSchema = z
+  .object({
+    id: text('id').pipe(z.string().min(1)),
+    outline: z
+      .array(Vec2)
+      .min(3)
+      .max(BOUNDARY_MAX)
+      .superRefine((points, ctx) => {
+        const problem = outlineProblem(points)
+        if (problem !== null) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `is not an outline: ${problem}` })
+      }),
+    floor: text('id').pipe(z.string().min(1)).optional(),
+  })
+  .strict()
+
+/** SHT-73 (C25): the structure a plan draws besides its columns and grids: beams, slab spans and foundations. */
+export const StructureSchema = z
+  .object({
+    beams: parts(StructureBeamSchema, 'beams').optional(),
+    spans: parts(SlabSpanSchema, 'slab spans').optional(),
+    foundations: parts(FoundationSchema, 'foundations').optional(),
+  })
+  .strict()
+
+/**
  * CNT-19 (C29): a parking bay, a thing of its own: never a room or a wall. `at` is its middle,
  * `width` its size across and `length` its size along, in metres; unturned, its length runs along
  * the plan's y, and `turn` turns it about its middle in degrees, counter-clockwise. `number` is its
@@ -4444,6 +4558,9 @@ export const FloorPlanFieldsSchema = z.object({
   // each its named lines (`StructuralGridSchema`). Optional and never defaulted (version 1).
   columns: parts(ColumnSchema, 'columns').optional(),
   grids: parts(StructuralGridSchema, 'structural grids').optional(),
+  // SHT-73 (C25, reopened): beams, slab spans and foundations, drawn only (`StructureSchema`).
+  // Optional and never defaulted (version 1).
+  structure: StructureSchema.optional(),
   // CNT-19 (C29): the parking bays (`BaySchema`) and the ramps between floors (`RampSchema`).
   // Optional and never defaulted (version 1).
   bays: parts(BaySchema, 'parking bays').optional(),
