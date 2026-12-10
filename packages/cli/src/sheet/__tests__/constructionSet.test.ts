@@ -72,7 +72,8 @@ describe('the construction set (SHT-66)', () => {
     expect(run.out).toContain('house-construction.pdf')
   }, 240_000)
 
-  it('has, in order, a cover, the setting-out, a plan per floor, the four elevations, the two sections and the schedules; the index lists every sheet after the cover', () => {
+  // SHT-68: and after the schedules the wall take-off, its segments' sheets and its totals'.
+  it('has, in order, a cover, the setting-out, a plan per floor, the four elevations, the two sections, the schedules and the wall take-off; the index lists every sheet after the cover', () => {
     const { pages } = iso
     const numbers = pages.map(numberOf)
     // ISO: the cover A-00, then A-01, A-02 and on.
@@ -87,6 +88,9 @@ describe('the construction set (SHT-66)', () => {
       'Sections',
       'Door and window schedule',
       'Room schedule',
+      'Wall take-off',
+      'Wall take-off',
+      'Wall take-off: totals by kind and type',
     ])
     // The elevations sheet draws the four sides, the sections sheet the two cuts the plans mark.
     expect(textOf(pages[4]!).filter((t) => /^Elevation of the drawing's (north|east|south|west) side$/.test(t))).toHaveLength(4)
@@ -153,7 +157,8 @@ describe('the construction set (SHT-66)', () => {
     expect(numbers.slice(1, 4)).toEqual(['A-101', 'A-102', 'A-103'])
     expect(numbers[4]).toBe('A-201')
     expect(numbers[5]).toBe('A-301')
-    expect(numbers.slice(6)).toEqual(['A-601', 'A-602'])
+    // SHT-68: the wall take-off goes on in the schedules' series.
+    expect(numbers.slice(6)).toEqual(['A-601', 'A-602', 'A-603', 'A-604', 'A-605'])
     for (const page of us.pages) {
       expect(page.width).toBeCloseTo(17 * 25.4, 0)
       expect(page.height).toBeCloseTo(11 * 25.4, 0)

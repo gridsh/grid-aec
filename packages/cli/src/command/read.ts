@@ -128,7 +128,7 @@ export const READ_COMMANDS: Readonly<Record<string, ReadCommand>> = {
   },
   takeoff: {
     tool: 'grid_takeoff',
-    usage: 'grid takeoff [<plan.json>] [--for estimate|change] [options] [--json | --csv] [--fail-on assumed] [--project <folder>]',
+    usage: 'grid takeoff [<plan.json>] [--for estimate|change] [--by room|wall] [options] [--json | --csv] [--fail-on assumed] [--project <folder>]',
     summary: 'Prints the quantities to build it: walls, floors, ceilings, skirting and wall faces, and with --for a bill of quantities, as grid_takeoff gives them.',
     csv: 'tool',
     failOn: {

@@ -1,0 +1,29 @@
+[package]
+name = "grid-lines"
+description = "The exact lines of a building for Grid's drawings: a 3D shape in, lines out"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[lib]
+# cdylib: the WebAssembly file grid-aec ships. rlib: the native build the tests use.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+grid-scene = { path = "../grid-scene" }
+serde.workspace = true
+serde_json.workspace = true
+# One software maths library on every target, the WebAssembly included, so a sine is the same
+# number on every system. Without its default `arch`, not even a square root is left to the
+# processor.
+libm = { version = "0.2", default-features = false }
+# Shewchuk's adaptive predicates: the sign of an orientation is exact for any input.
+robust = "1"
+
+[lints.rust]
+# The four functions WebAssembly calls are exported by name, which Rust counts as unsafe; every
+# other line is safe code.
+unsafe_code = "deny"
+missing_docs = "warn"

@@ -22,13 +22,14 @@
  *
  * Pure: no DOM, no React.
  */
-import type { Dimension, Ghosts, OpeningSymbol, PlanAbove, PlanDrawing, PlanFlatOutline, PlanOpening, PlanRamp, PlanRoom, PlanWall, ScheduleMark, SymbolPart, Vec2, WallDrawnKind } from '@ongrid/floorplan/geometry'
+import type { Dimension, Ghosts, InteriorMark, LevelMark, OpeningSymbol, PlanAbove, PlanDrawing, PlanFlatOutline, PlanOpening, PlanRamp, PlanRoom, PlanWall, ScheduleMark, SymbolPart, Vec2, WallDrawnKind } from '@ongrid/floorplan/geometry'
 import { BAY_KIND_SYMBOLS, boundsWithDimensions, clearedRooms, guessedDoorKind, hatchLines, isPointKind, materialHatch, materialHatched, openingDetail, openingSymbol, roomDimensions, slopeText, traceWall, wallDrawnKind } from '@ongrid/floorplan/geometry'
 import type { DoorHanding } from '../canvas2d/doorHanding'
 import { doorSymbolOf } from '../canvas2d/doorSymbol'
 import { openingAt, openingStrip, stripAcross } from '../canvas2d/strip'
-import type { Box, LabelStyle, LabelledAs, LedFigure, PlacedLabel } from '../canvas2d/labelPlacement'
+import type { Box, LabelKept, LabelStyle, LabelledAs, LedFigure, PlacedLabel } from '../canvas2d/labelPlacement'
 import {
+  ASCENT,
   DIMENSION_DY,
   ROOM_AREA_DY,
   areaNumber,
@@ -61,7 +62,7 @@ import { el } from './svgNode'
 import type { NumberedFault } from './faults'
 import { faultMarks, undrawnRoomText } from './faults'
 import { noteNodes, sketchNodes } from './writing'
-import { scheduleMarkNodes } from './drawingMarks'
+import { roomMarkNodes, roomMarksKept, scheduleMarkNodes } from './drawingMarks'
 import { stepMarkNodes } from './stepMarks'
 import { openingPhaseNodes } from './openingPhases'
 import { dimensionClutter, layoutMarks, markObstacles } from './markLayout'
@@ -77,6 +78,7 @@ import type { WallTag } from '@ongrid/floorplan/geometry/wallTags'
 import { siteNodes, sitePaints } from './site'
 import { isSiteScale, withoutSiteClutter } from './siteScale'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
+import { FURNITURE_KINDS } from '@ongrid/floorplan/types/floorplan'
 
 /** The door-sweep warning mark's size on screen, whatever the zoom. */
 export const WARNING_RADIUS_PX = 5
@@ -209,6 +211,11 @@ export interface SceneInput {
   readonly materials?: readonly string[]
   /** ARE-15: the schedules' marks (`DrawingMarks.schedule`), drawn by the room labels where they are placed. None by default. */
   readonly scheduleMarks?: readonly ScheduleMark[]
+  /**
+   * SHT-68: each room's level and interior elevation mark (`DrawingMarks.levels`, `.interiors`),
+   * drawn under the room's label where it is placed, the label keeping room for them. None by default.
+   */
+  readonly roomMarks?: { readonly levels: readonly LevelMark[]; readonly interiors: readonly InteriorMark[] }
   /** VEW-108: drawn over the walls and openings and under the dimensions, labels and notes: a site-sized floor's flats as footprints (`footprintNodes`). */
   readonly footprints?: readonly SvgNode[]
   /** SHT-67: the floor's wall segment tags (`wallTagsOn`), each drawn in a box by its segment, clear of the lines and labels. None by default. */
@@ -342,6 +349,9 @@ export function paints(named: Look, mpp: number, paperScale: number | undefined)
     outline: { fill: 'none', stroke: ink, 'stroke-width': width('above') } as Attrs,
     fixture: { fill: look.paper, stroke: ink, 'stroke-width': width('fixture'), 'stroke-linejoin': 'round' } as Attrs,
     fixtureLine: { fill: 'none', stroke: ink, 'stroke-width': width('fixture'), 'stroke-linecap': 'butt' } as Attrs,
+    // SHT-68: a piece of furniture as a fixture is drawn, with the drafting standard's thinnest pen on paper.
+    furniture: { fill: look.paper, stroke: ink, 'stroke-width': width('furniture'), 'stroke-linejoin': 'round' } as Attrs,
+    furnitureLine: { fill: 'none', stroke: ink, 'stroke-width': width('furniture'), 'stroke-linecap': 'butt' } as Attrs,
     // CNT-16: a column cut through as a wall is, in the outside walls' tone, outlined in ink; a
     // structural grid's chain lines and its names' circles in the dimensions' colour.
     column: { fill: look.wallExterior, stroke: ink, 'stroke-width': width('column'), 'stroke-linejoin': 'miter' } as Attrs,
@@ -921,10 +931,15 @@ function tintOf(look: Look, by: SceneShow['colourBy'], id: string, input: SceneI
  * lines at its size, turned along the room when needed. A keyed label is
  * the room's number, with the room's name in `data-name` for the room key (`roomKeyOf`).
  */
+/** SHT-68: a label room's `kept`, when it has one. */
+function withKept(kept: LabelKept | undefined): { kept?: LabelKept } {
+  return kept === undefined ? {} : { kept }
+}
+
 function labelNode(label: PlacedLabel, name: string, area: string[] | null, opacity: number | undefined, mpp: number, paint: Paints, key: string): SvgNode {
   const { form } = label
   const transform = `${labelTransform(label.at, mpp)}${form.angle === 0 ? '' : ` rotate(${-form.angle})`}`
-  if (form.scale === 1 && !form.keyed && form.names.length === 1 && form.area !== null && (form.more ?? []).length === 0) {
+  if (form.scale === 1 && (form.name ?? 1) === 1 && !form.keyed && form.names.length === 1 && form.area !== null && (form.more ?? []).length === 0) {
     return el(
       'g',
       { transform, opacity },
@@ -941,7 +956,7 @@ function labelNode(label: PlacedLabel, name: string, area: string[] | null, opac
     'g',
     { transform, opacity, ...(form.keyed ? { 'data-keyed': form.names[0]!, 'data-name': name } : {}) },
     [
-      ...form.names.map((line, i) => el('text', { 'data-part': 'label', ...(i === 0 ? {} : { dy: lengthText(lines.names[i]!) }), ...size(paint.label, TEXT_PX.roomName) }, [line])),
+      ...form.names.map((line, i) => el('text', { 'data-part': 'label', ...(i === 0 ? {} : { dy: lengthText(lines.names[i]!) }), ...size(paint.label, TEXT_PX.roomName * (form.name ?? 1)) }, [line])),
       ...(form.area === null || area === null || lines.area === null ? [] : [el('text', { 'data-part': 'area', dy: lengthText(lines.area), ...size(paint.area, TEXT_PX.roomArea) }, area)]),
       // VEW-76: the room's sizes under its area.
       ...(form.more ?? []).map((line, i) => el('text', { 'data-part': 'size', dy: lengthText(lines.more[i]!), ...size(paint.area, TEXT_PX.roomArea) }, [line]))
@@ -1158,8 +1173,12 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   // CNT-55: an item hung above the cut (a wall unit, a hood) is dashed with no fill, drawn after
   // the others so what stands under it shows through; a labelled kind writes its label inside it.
   const itemNode = (item: (typeof drawing.items)[number]): SvgNode => {
-    const ring = item.raised === true ? { ...paint.fixture, fill: 'none', ...paint.aboveDash } : paint.fixture
-    const line = item.raised === true ? { ...paint.fixtureLine, ...paint.aboveDash } : paint.fixtureLine
+    // SHT-68: furniture with its own pen, the fixtures with theirs.
+    const furniture = (FURNITURE_KINDS as readonly string[]).includes(item.kind)
+    const own = furniture ? paint.furniture : paint.fixture
+    const ownLine = furniture ? paint.furnitureLine : paint.fixtureLine
+    const ring = item.raised === true ? { ...own, fill: 'none', ...paint.aboveDash } : own
+    const line = item.raised === true ? { ...ownLine, ...paint.aboveDash } : ownLine
     const centre = item.outline.reduce((sum, p) => ({ x: sum.x + p.x / item.outline.length, y: sum.y + p.y / item.outline.length }), { x: 0, y: 0 })
     return el(
       'g',
@@ -1765,6 +1784,11 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   const labelView = shown === undefined ? undefined : reach
   // VEW-116: which rooms are labelled, and the unit's name in its main room under `units`.
   const labelling = roomsLabelled(drawing.rooms, drawing.flats, style.labelled)
+  // SHT-68: the room a label keeps by it for the room's schedule mark, level and interior elevation mark.
+  const scheduleOf = new Map((input.scheduleMarks ?? []).flatMap((mark) => (mark.of === 'room' ? [[mark.id, mark] as const] : [])))
+  const levelOf = new Map((input.roomMarks?.levels ?? []).map((mark) => [mark.room, mark] as const))
+  const interiorOf = new Map((input.roomMarks?.interiors ?? []).map((mark) => [mark.room, mark] as const))
+  const nameTop = ASCENT * TEXT_PX.roomName * (look.roomNameScale ?? 1)
   const placed = placeRoomLabels(
     drawing.rooms.flatMap((room, index) => !labelling.shown.has(room.id) ? [] : [{
       id: room.id,
@@ -1777,7 +1801,10 @@ function planSceneIn(input: SceneInput): SvgNode[] {
       areaText: labelling.unitName.has(room.id) ? '' : areaText(room),
       number: numbers[index]!,
       ...(style.sizes && !labelling.unitName.has(room.id) ? { more: sizeLines(room) } : {}),
-      ...(style.large ? { large: true } : {})
+      ...(style.large ? { large: true } : {}),
+      // SHT-68: a paper look's room names at the drafting standard's height.
+      ...(look.roomNameScale === undefined || look.roomNameScale === 1 ? {} : { nameScale: look.roomNameScale }),
+      ...withKept(roomMarksKept(nameTop, scheduleOf.get(room.id), levelOf.get(room.id), interiorOf.get(room.id)))
     }]),
     labelObstacles,
     mpp,
@@ -1873,6 +1900,11 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   out.push(...noteNodes(show.notes ? drawing.notes : drawing.notes.filter((note) => note.kind !== 'note'), labelAt, mpp, look.colors))
   // ARE-15: the schedules' marks, a room's over its label where it was placed.
   if (input.scheduleMarks !== undefined && input.scheduleMarks.length > 0) out.push(...scheduleMarkNodes(input.scheduleMarks, labelAt, look, mpp))
+  // SHT-68: each room's level and interior elevation mark, under its label where it was placed.
+  if (input.roomMarks !== undefined) {
+    const placedLabels = new Map(labels.flatMap((label) => (label ? [[label.id, label] as const] : [])))
+    out.push(...roomMarkNodes(input.roomMarks.levels, input.roomMarks.interiors, placedLabels, look, mpp, input.paperScale))
+  }
 
   // The check view: each opening's id just off the middle of its wall, on the side its normal
   // points to, upright and sized in screen pixels like the labels.

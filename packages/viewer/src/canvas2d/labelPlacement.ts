@@ -38,7 +38,7 @@ const DIMENSION_PX = { room: TEXT_PX.roomDimension, other: TEXT_PX.dimension }
 export const DIMENSION_DY = -5
 // A generous average glyph width and the usual ascent/descent split, plus breathing room.
 const CHAR_WIDTH = 0.62
-const ASCENT = 0.75
+export const ASCENT = 0.75
 const DESCENT = 0.25
 const PADDING_PX = 2
 const SEARCH_STEPS = 48
@@ -458,6 +458,21 @@ export interface LabelRoom {
   readonly more?: readonly string[]
   /** VEW-76: large print: the forms at twice and one and a half times the size are tried first. */
   readonly large?: boolean
+  /** SHT-68: how many times its usual size the name is drawn in every form (a paper look's `roomNameScale`); 1 when left out. */
+  readonly nameScale?: number
+  /**
+   * SHT-68: room kept over and under the label for what is drawn by it (the room's schedule mark
+   * over it; its level and interior elevation mark under it), in pixels: the full forms with it
+   * are tried first, then every form without.
+   */
+  readonly kept?: LabelKept
+}
+
+/** SHT-68: room kept by a label's text, in pixels: how far over its top, how far under its bottom, and how wide about its middle. */
+export interface LabelKept {
+  readonly above: number
+  readonly below: number
+  readonly width: number
 }
 
 /** What a label keeps off, in plan metres. */
@@ -491,6 +506,10 @@ export interface LabelForm {
   readonly keyed: boolean
   /** VEW-76: the lines under the area, at the area's size; none when left out. */
   readonly more?: readonly string[]
+  /** SHT-68: how many times its usual size the name line is, before `scale`; 1 when left out. */
+  readonly name?: number
+  /** SHT-68: the room the form keeps by its text (`LabelRoom.kept`); none when left out. */
+  readonly kept?: LabelKept
 }
 
 /** How much smaller the smaller forms are: 13 px names become 10 px. */
@@ -506,7 +525,7 @@ export const LARGE_LABELS = [2, 1.5] as const
 
 /** Where each line's baseline is, in pixels below the first's, at the form's own size. */
 export function formLines(form: LabelForm): { names: number[]; area: number | null; more: number[] } {
-  const step = NAME_LINE * ROOM_NAME_PX * form.scale
+  const step = NAME_LINE * ROOM_NAME_PX * form.scale * (form.name ?? 1)
   const names = form.names.map((_, i) => i * step)
   const last = names[names.length - 1] ?? 0
   const area = form.area === null ? null : last + ROOM_AREA_DY * form.scale
@@ -514,16 +533,22 @@ export function formLines(form: LabelForm): { names: number[]; area: number | nu
   return { names, area, more }
 }
 
-/** Text bounds on axes along and across the label, with space for its ink. */
-function baselineBox(form: LabelForm, mpp: number): Box {
-  const namePx = ROOM_NAME_PX * form.scale
-  const areaPx = ROOM_AREA_PX * form.scale
+/** SHT-68: how far under the first line's baseline the form's text ends, in pixels: its last line's baseline and descent, before any room kept under it. */
+export function labelTextBottom(form: LabelForm): number {
   const lines = formLines(form)
-  const more = form.more ?? []
-  const width = Math.max(...form.names.map((name) => roomTextWidth(name, namePx)), form.area === null ? 0 : roomTextWidth(form.area, areaPx), ...more.map((line) => roomTextWidth(line, areaPx)))
-  const top = ASCENT * namePx + PADDING_PX
   const lowest = lines.more[lines.more.length - 1] ?? lines.area
-  const bottom = (lowest ?? lines.names[lines.names.length - 1] ?? 0) + DESCENT * (lowest === null ? namePx : areaPx) + PADDING_PX
+  const px = lowest === null ? ROOM_NAME_PX * form.scale * (form.name ?? 1) : ROOM_AREA_PX * form.scale
+  return (lowest ?? lines.names[lines.names.length - 1] ?? 0) + DESCENT * px
+}
+
+/** Text bounds on axes along and across the label, with space for its ink and for what it keeps by it (SHT-68). */
+function baselineBox(form: LabelForm, mpp: number): Box {
+  const namePx = ROOM_NAME_PX * form.scale * (form.name ?? 1)
+  const areaPx = ROOM_AREA_PX * form.scale
+  const more = form.more ?? []
+  const width = Math.max(...form.names.map((name) => roomTextWidth(name, namePx)), form.area === null ? 0 : roomTextWidth(form.area, areaPx), ...more.map((line) => roomTextWidth(line, areaPx)), form.kept?.width ?? 0)
+  const top = ASCENT * namePx + (form.kept?.above ?? 0) + PADDING_PX
+  const bottom = labelTextBottom(form) + (form.kept?.below ?? 0) + PADDING_PX
   const half = width / 2 + PADDING_PX
   return { minX: -half * mpp, maxX: half * mpp, minY: -bottom * mpp, maxY: top * mpp }
 }
@@ -584,14 +609,21 @@ function roomAngle(polygon: readonly Vec2[]): number {
 }
 
 /** The full label first, then smaller, wrapped, name only and finally number only. */
-function labelForms(name: string, areaText: string, number: string | undefined, heading: number, more: readonly string[] = [], large = false): LabelForm[] {
+function labelForms(name: string, areaText: string, number: string | undefined, heading: number, more: readonly string[] = [], large = false, nameScale = 1, kept?: LabelKept): LabelForm[] {
   const area = areaText === '' ? null : areaText
   const angles = Math.abs(heading) > 1 && Math.abs(heading) < 89 ? [0, heading, 90] : [0, 90]
   const forms: LabelForm[] = []
-  const add = (names: readonly string[], area: string | null, scale: number, keyed = false, lines: readonly string[] = []) => {
-    for (const angle of angles) forms.push({ names, area, scale, angle, keyed, ...(lines.length === 0 ? {} : { more: lines }) })
+  const add = (names: readonly string[], area: string | null, scale: number, keyed = false, lines: readonly string[] = [], keep?: LabelKept) => {
+    for (const angle of angles) forms.push({ names, area, scale, angle, keyed, ...(lines.length === 0 ? {} : { more: lines }), ...(nameScale === 1 ? {} : { name: nameScale }), ...(keep === undefined ? {} : { kept: keep }) })
   }
   const wrapped = wrapName(name)
+  // SHT-68: the full forms with the room for the marks by them first.
+  if (kept !== undefined && !large) {
+    if (more.length > 0) add([name], area, 1, false, more, kept)
+    add([name], area, 1, false, [], kept)
+    if (wrapped !== null) add(wrapped, area, 1, false, [], kept)
+    add([name], area, SMALL_LABEL, false, [], kept)
+  }
   // VEW-76: large print first, the name with its area and then alone; the sizes under the area next.
   if (large) {
     for (const scale of LARGE_LABELS) {
@@ -675,7 +707,7 @@ export function placeRoomLabels(
     if (room.polygon.length < 3 || !overlaps(extent, rectOf(room.polygon))) return null
     const regions = room.labelRegions ?? [[room.polygon, ...(room.holes ?? [])]]
     const directions = new Map<number, ReturnType<typeof roomLabelAxes>>()
-    for (const form of labelForms(room.name, room.areaText, room.number, roomAngle(room.polygon), room.more, room.large === true)) {
+    for (const form of labelForms(room.name, room.areaText, room.number, roomAngle(room.polygon), room.more, room.large === true, room.nameScale ?? 1, room.kept)) {
       let direction = directions.get(form.angle)
       if (direction === undefined) {
         direction = roomLabelAxes(form.angle, form.angle === 0 ? { x: 0, y: 0 } : room.polygon[0]!, regions, within)

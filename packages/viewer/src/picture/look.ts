@@ -33,7 +33,7 @@
  */
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 import type { MaterialHatch, WallDrawnKind } from '@ongrid/floorplan/geometry'
-import { MATERIAL_HATCHES } from '@ongrid/floorplan/geometry'
+import { DRAFTED_WEIGHTS, DRAFTING_SCALES, DRAFTING_TYPEFACE, HATCH_FROM, HATCH_SPACING, PEN_WIDTHS, WALL_HATCHES, draftingScaleFor, textRatio } from '@ongrid/floorplan/geometry/drafting'
 import { relativeLuminance } from './contrast'
 
 /** A look's colours. */
@@ -335,6 +335,8 @@ export type LinePart =
   | 'jamb'
   | 'step'
   | 'fixture'
+  /** SHT-68: a piece of furniture (a bed, a table, a sofa): drawn as a fixture is, with a pen of its own. */
+  | 'furniture'
   /** A stair's flights, landings, risers and walking line (LVL-3), its break line and a lift's cross (SHT-11). */
   | 'stair'
   /** SHT-11: the outline of the floor above. */
@@ -389,8 +391,8 @@ export interface ScreenLines {
   readonly dashes: Readonly<Record<DashPart, readonly number[]>>
 }
 
-/** The output scales a paper look has a pen set for: 1:50, 1:100 and 1:200. */
-export const PAPER_SCALES = [50, 100, 200] as const
+/** The output scales a paper look has a pen set for: 1:50, 1:100 and 1:200, the drafting standard's (SHT-68, `drafting.ts`). */
+export const PAPER_SCALES = DRAFTING_SCALES
 export type PaperScale = (typeof PAPER_SCALES)[number]
 
 /** The pens of a paper look, heaviest first. */
@@ -440,6 +442,11 @@ export interface Look {
   readonly detail: DetailLook | null
   /** SHT-10: the room fills of a drawing coloured by room use or by floor finish. */
   readonly tints: TintLook
+  /**
+   * SHT-68: how many times its usual size a room's name is drawn, so that on paper it stands at the
+   * drafting standard's height for room names against its figures' (3.5 mm to 2.5 mm). 1 when left out.
+   */
+  readonly roomNameScale?: number
   /**
    * VEW-76: a look for a picture a person sees, not a drawing to check: rooms coloured by use,
    * each label with its size and area in two units, the overall sizes only (none in large print),
@@ -614,6 +621,7 @@ const SCREEN_LINES: ScreenLines = {
     jamb: LINE_PX.jamb,
     step: LINE_PX.step,
     fixture: LINE_PX.fixture,
+    furniture: LINE_PX.fixture,
     stair: LINE_PX.stair,
     above: LINE_PX.above,
     doorLeaf: LINE_PX.doorLeaf,
@@ -652,35 +660,35 @@ const SCREEN_LINES: ScreenLines = {
 }
 
 /**
- * The technical look's pens, in millimetres on paper: Grid's own choice from the usual pen
- * sizes, four weights, one step finer for each halving of the scale.
+ * The technical look's pens, in millimetres on paper: the drafting standard's four weights
+ * (SHT-68, `drafting.ts`), one step finer for each halving of the scale.
  */
-export const PAPER_PENS: PaperLines['pens'] = {
-  50: { cut: 0.7, medium: 0.35, fine: 0.25, finest: 0.18 },
-  100: { cut: 0.5, medium: 0.25, fine: 0.18, finest: 0.13 },
-  200: { cut: 0.35, medium: 0.18, fine: 0.13, finest: 0.1 }
-}
+export const PAPER_PENS: PaperLines['pens'] = PEN_WIDTHS
 
 const PAPER_LINES: PaperLines = {
   unit: 'mm',
   pens: PAPER_PENS,
+  // SHT-68: what the drafting standard weighs (`DRAFTED_WEIGHTS`) takes its weight from it: the cut
+  // walls and columns heaviest, the openings and edges in view next, the fixtures, then the
+  // furniture, dimensions, hatching and swings thinnest. The other parts are the look's own.
   pen: {
-    wallOutline: 'cut',
+    wallOutline: DRAFTED_WEIGHTS.cutWall,
     virtual: 'fine',
-    edge: 'finest',
+    edge: DRAFTED_WEIGHTS.edgeInView,
     opening: 'fine',
-    jamb: 'fine',
-    step: 'medium',
-    fixture: 'finest',
-    stair: 'finest',
+    jamb: DRAFTED_WEIGHTS.jamb,
+    step: DRAFTED_WEIGHTS.step,
+    fixture: DRAFTED_WEIGHTS.fixture,
+    furniture: DRAFTED_WEIGHTS.furniture,
+    stair: DRAFTED_WEIGHTS.stair,
     above: 'fine',
-    doorLeaf: 'medium',
-    doorArc: 'finest',
-    dimension: 'finest',
+    doorLeaf: DRAFTED_WEIGHTS.doorLeaf,
+    doorArc: DRAFTED_WEIGHTS.doorSwing,
+    dimension: DRAFTED_WEIGHTS.dimension,
     tick: 'fine',
-    extension: 'finest',
-    windowFace: 'fine',
-    glass: 'fine',
+    extension: DRAFTED_WEIGHTS.dimension,
+    windowFace: DRAFTED_WEIGHTS.windowFrame,
+    glass: DRAFTED_WEIGHTS.windowGlass,
     undecided: 'fine',
     boundary: 'medium',
     street: 'cut',
@@ -694,12 +702,12 @@ const PAPER_LINES: PaperLines = {
     elevationFar: 'finest',
     elevationOpening: 'finest',
     elevationLevel: 'finest',
-    hatch: 'finest',
+    hatch: DRAFTED_WEIGHTS.hatch,
     mark: 'fine',
     // CNT-10: what is to be demolished, dashed with the medium pen.
     demolished: 'medium',
     // CNT-16: a column is cut, as a wall is; a structural grid's lines and circles are finest.
-    column: 'cut',
+    column: DRAFTED_WEIGHTS.cutColumn,
     grid: 'finest',
     // SHT-10: a frame and a sill fine, the material hatch (`hatch`) finest.
     frame: 'fine',
@@ -728,7 +736,8 @@ export const TECHNICAL_COLORS: PlanLook = {
   dimensionText: '#000000',
   dimensionSoftText: '#3c3c3c',
   warning: '#000000',
-  font: PICTURE_FONT
+  // SHT-68: the drafting standard's one typeface.
+  font: DRAFTING_TYPEFACE.family
 }
 
 /** SHT-10: each kind of wall's fill from a look's colours: the outside walls', the inside walls' and the partitions'. */
@@ -788,12 +797,16 @@ export const TECHNICAL_LOOK: Look = {
   site: TECHNICAL_SITE,
   // SHT-10: outside and inside walls outlined with the cut pen, a partition with the medium one;
   // each a tone of its own inside.
-  walls: { fill: wallFillsOf(TECHNICAL_COLORS), pen: { outside: 'cut', inside: 'cut', partition: 'medium' } },
+  // SHT-68: the cut walls with the drafting standard's heaviest pen; a partition a weight lighter (SHT-10).
+  walls: { fill: wallFillsOf(TECHNICAL_COLORS), pen: { outside: DRAFTED_WEIGHTS.cutWall, inside: DRAFTED_WEIGHTS.cutWall, partition: 'medium' } },
   aboveDashed: true,
   // SHT-10: at 1:50 and larger, hatches 1.5 mm apart. VEW-120: the core's material hatches, each
   // told apart from the others on a thin wall: diagonal, crossed, squared, then closer and wider.
-  detail: { from: 50, hatchSpacing: 1.5, hatches: MATERIAL_HATCHES },
-  tints: LIGHT_TINTS
+  // SHT-68: all three from the drafting standard's table.
+  detail: { from: HATCH_FROM, hatchSpacing: HATCH_SPACING, hatches: WALL_HATCHES },
+  tints: LIGHT_TINTS,
+  // SHT-68: room names at the drafting standard's 3.5 mm against its figures' 2.5 mm.
+  roomNameScale: (textRatio('roomName') * TEXT_PX.dimension) / TEXT_PX.roomName
 }
 
 /**
@@ -873,9 +886,7 @@ export function paperScaleOf(metresPerPixel: number): number {
  * draws with the 1:50 pens and 1:150 with the 1:200 pens.
  */
 export function penSetFor(scale: number): PaperScale {
-  if (scale <= Math.sqrt(50 * 100)) return 50
-  if (scale <= Math.sqrt(100 * 200)) return 100
-  return 200
+  return draftingScaleFor(scale)
 }
 
 /** Every line width and dash of a look, in plan metres, for one zoom and output scale. */

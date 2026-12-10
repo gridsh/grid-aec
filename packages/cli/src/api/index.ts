@@ -27,6 +27,7 @@ import { fileLookOf, pictureToSvg, planPicture } from '@ongrid/viewer/src/pictur
 import { planTextProblem } from '../command/planText'
 import { planAreas as areasOfSurvey, type PlanAreas } from '../quantities/areas'
 import { surveyPlan } from '../quantities/survey'
+import { wallTakeoff as takeoffByWall, type WallTakeoff } from '../quantities/takeoff'
 import { ciLines, findingData, runCi } from '../ci/run'
 import { ciSetInMemory } from '../ci/read'
 import { drawnChanges, type DrawnBox, type DrawnChanges } from '../sheet/set/revisions'
@@ -44,7 +45,7 @@ import { splitRoom as splitRoomPatch, type SplitRequest } from '../edit/split'
 import { changeInMemory, type ChangeOptions, type Changed } from './change'
 import { partNamed, readInMemory, refused, type PlanFile, type PlanInput, type Refused } from './read'
 
-export type { Changed, ChangeOptions, FloorPlan, GridResult, PlanAreas, PlanFile, PlanInput, Refused, SettingOut, SettingOutOptions, WallTag }
+export type { Changed, ChangeOptions, FloorPlan, GridResult, PlanAreas, PlanFile, PlanInput, Refused, SettingOut, SettingOutOptions, WallTag, WallTakeoff }
 export type { RefusalRecord } from '../refusal/record'
 export type { DrawnBox, DrawnChanges }
 // VEW-110: the plan as one page to embed, its drawings and its 3D model with the preview's picking.
@@ -209,6 +210,32 @@ export function wallTags(plan: PlanInput): ({ readonly ok: true; readonly tags: 
     return { ok: true, tags: deepFreeze([...tagsOfPlan(loaded.plan)]) }
   } catch (error) {
     return refused(error, 'call/plan-not-read')
+  }
+}
+
+/** What `wallTakeoff` takes. */
+export interface WallTakeoffOptions {
+  /** The floor to measure, by id; every floor when left out. */
+  readonly floor?: string
+}
+
+/**
+ * SHT-68: the take-off by wall, as `grid_takeoff by=wall` gives it: every wall segment by the tag
+ * the plans give it, with its centre line, each face, its height, gross area, the openings off it
+ * by their marks and each face's net area, and the totals by kind and by named wall type.
+ */
+export function wallTakeoff(plan: PlanInput, options: WallTakeoffOptions = {}): ({ readonly ok: true; readonly takeoff: WallTakeoff }) | Refused {
+  let loaded: ReturnType<typeof readInMemory>
+  try {
+    loaded = readInMemory(plan)
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
+  }
+  try {
+    const floor = options.floor === undefined ? undefined : partNamed(planFloors(loaded.plan).map((f) => f.id), options.floor, 'floor')
+    return { ok: true, takeoff: deepFreeze(takeoffByWall(surveyPlan(loaded.plan), floor === undefined ? undefined : [floor])) }
+  } catch (error) {
+    return refused(error, 'call/arguments')
   }
 }
 

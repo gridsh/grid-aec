@@ -43,7 +43,10 @@ function geometryOf(nodes: readonly SvgChild[], led = false): SvgChild[] {
     if (led && node.children.some((c) => isPart(c, 'dimension-text'))) return [{ ...node, attrs: {}, children: geometryOf(node.children) }]
     const leads = isPart(node, 'dimension') && node.children.some((c) => isPart(c, 'dimension-leader'))
     // SHT-4: a drafted look turns a dimension's number along its line, where every look puts it.
-    const own = node.attrs['data-part'] === 'dimension-text' ? ['transform'] : []
+    // SHT-68: and writes a room's name 3.5 mm high against the figures' 2.5 mm, so its label's
+    // lines stand centred on their own height, a little higher.
+    const label = node.children.some((child) => typeof child !== 'string' && child.attrs['data-part'] === 'label')
+    const own = node.attrs['data-part'] === 'dimension-text' || label ? ['transform'] : []
     const attrs = Object.fromEntries(
       Object.entries(node.attrs).filter(([name]) => !(PAINT_ATTRIBUTES as readonly string[]).includes(name) && !own.includes(name))
     )
