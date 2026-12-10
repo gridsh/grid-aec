@@ -28,7 +28,8 @@ const strokeOf = (svg: string, part: string): number[] => tagsOf(svg, part).map(
 
 /** Parts only a look's own symbols add: everything else is the drawing both looks share. */
 // SHT-10: and the detail a paper look draws at 1:50 and larger: frames, sills and hatches.
-const LOOK_PARTS = new Set(['wall-outlines', 'window-symbol', 'door-undecided', 'dimension-tick', 'opening-detail', 'wall-hatches'])
+// SHT-67: and the wall segments' tags a drawing to build from carries.
+const LOOK_PARTS = new Set(['wall-outlines', 'window-symbol', 'door-undecided', 'dimension-tick', 'opening-detail', 'wall-hatches', 'wall-tags'])
 
 /** The drawing with its paint taken off and the look's own symbols left out: its geometry. */
 function geometryOf(nodes: readonly SvgChild[]): SvgChild[] {

@@ -16,6 +16,7 @@ import { FontsMissing } from '../sheet/fonts'
 import type { ResourceLink, ServerResource, ServerTool, ToolAnswer } from './protocol'
 import { PREVIEW_RESOURCE_MIME, PREVIEW_RESOURCE_URI } from '@ongrid/viewer/src/page/names'
 import { READ_TOOLS } from './readTools'
+import { ciTool } from './ciTool'
 import { reportProblemTool } from './reportTool'
 import { markSeenTool } from './seenTool'
 import { reviewNotesTool } from './reviewTool'
@@ -111,6 +112,7 @@ export const GRID_TOOLS: readonly GridTool[] = [
   stagesTool,
   // ARE-131: a pool or an outbuilding test-fitted on the plot, read only.
   fitOnSiteTool,
+  ciTool, // QAR-22: the whole set checked against itself, before the rarest request below.
   // CMD-13: the last of the reading tools, for the rarest request: telling Grid's makers.
   reportProblemTool,
   // VEW-4: the preview the person and the agent share, then the page's own call (visibility app).

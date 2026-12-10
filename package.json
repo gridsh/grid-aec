@@ -21,6 +21,7 @@
     "check:data": "node scripts/check-data.mjs",
     "scoreboard": "node scoreboard/build.mjs && node scoreboard/dist/scoreboard.mjs",
     "retell": "node scoreboard/build.mjs && node scoreboard/dist/retell.mjs",
+    "design-evals": "node scoreboard/build.mjs && node scoreboard/dist/design-evals.mjs",
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {

@@ -18,12 +18,17 @@ import { compileRoomsText, everyProblem, languageOfText, problemLines, stampFor,
 import { FloorPlanSchema, statedItem, statedOpening, statedWall } from '@ongrid/floorplan/types/floorplan'
 import { planJsonSchema as schemaOfPlan } from '@ongrid/floorplan/types/planSchema'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
+import { planFloors } from '@ongrid/floorplan/geometry'
+import { wallTags as tagsOfPlan, type WallTag } from '@ongrid/floorplan/geometry/wallTags'
+import { settingOut as settingOutOf, type SettingOut, type SettingOutOptions } from '@ongrid/floorplan/geometry/settingOut'
 import type { Language } from '@ongrid/floorplan/messages'
 import { inspectPlan, type GridResult } from '@ongrid/rules'
 import { fileLookOf, pictureToSvg, planPicture } from '@ongrid/viewer/src/picture'
 import { planTextProblem } from '../command/planText'
 import { planAreas as areasOfSurvey, type PlanAreas } from '../quantities/areas'
 import { surveyPlan } from '../quantities/survey'
+import { ciLines, findingData, runCi } from '../ci/run'
+import { ciSetInMemory } from '../ci/read'
 import { addOpening as addOpeningPatch, type AddOpeningRequest } from '../edit/addOpening'
 import { addRoom as addRoomPatch, type AddRoomRequest } from '../edit/addRoom'
 import { changeOpening as changeOpeningPatch, moveRoomSide as moveRoomSidePatch, type OpeningChangeRequest } from '../edit/edits'
@@ -36,7 +41,7 @@ import { splitRoom as splitRoomPatch, type SplitRequest } from '../edit/split'
 import { changeInMemory, type ChangeOptions, type Changed } from './change'
 import { partNamed, readInMemory, refused, type PlanFile, type PlanInput, type Refused } from './read'
 
-export type { Changed, ChangeOptions, FloorPlan, GridResult, PlanAreas, PlanFile, PlanInput, Refused }
+export type { Changed, ChangeOptions, FloorPlan, GridResult, PlanAreas, PlanFile, PlanInput, Refused, SettingOut, SettingOutOptions, WallTag }
 export type { RefusalRecord } from '../refusal/record'
 // VEW-110: the plan as one page to embed, its drawings and its 3D model with the preview's picking.
 export { planViewer, type PlanViewerOptions } from './viewer'
@@ -184,6 +189,76 @@ export function planToSvg(plan: PlanInput, options: PlanToSvgOptions = {}): ({ r
     const { label = true, ...asked } = options
     const picture = planPicture(loaded.plan, { ...asked, look: fileLookOf(asked.look) })
     return { ok: true, svg: pictureToSvg(picture, 1, { label }) }
+  } catch (error) {
+    return refused(error, 'call/arguments')
+  }
+}
+
+/**
+ * SHT-67: a tag on every wall segment, as the floor plans print them: `W01a`. Each wall is cut
+ * where another meets or crosses it; the outside walls are numbered clockwise from the north-west
+ * corner, then the inside walls, each floor in its own block (`W101` on the second).
+ */
+export function wallTags(plan: PlanInput): ({ readonly ok: true; readonly tags: readonly WallTag[] }) | Refused {
+  try {
+    const loaded = readInMemory(plan)
+    return { ok: true, tags: deepFreeze([...tagsOfPlan(loaded.plan)]) }
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
+  }
+}
+
+/** What `ciPlan` takes beside the plan: the brief and the firm's standards, each an object or its JSON text. */
+export interface CiPlanOptions {
+  /** The brief, as `plan.brief.json` holds it; no brief when left out. */
+  readonly brief?: unknown
+  /** The project's own files: the firm's standards, as `firm-standards.json` holds them, with their sheet list. */
+  readonly project?: { readonly firmStandards?: unknown }
+}
+
+/** What `ciPlan` answers: the findings as `grid_ci` gives them, and its text. */
+export interface CiPlanResult {
+  readonly ok: true
+  /** True when no finding fails. */
+  readonly pass: boolean
+  readonly fails: number
+  readonly warns: number
+  readonly findings: readonly Readonly<Record<string, unknown>>[]
+  readonly checks: readonly string[]
+  /** The answer's lines, the last `ci: pass` or `ci: fail (n)`. */
+  readonly text: string
+}
+
+/**
+ * QAR-22: the set checked against itself, as `grid ci` and `grid_ci` check it: each finding with
+ * the figure that would fit. It reads no file: the brief and the firm's standards are given.
+ */
+export function ciPlan(plan: PlanInput, options: CiPlanOptions = {}): CiPlanResult | Refused {
+  try {
+    const loaded = readInMemory(plan)
+    const result = runCi(ciSetInMemory(loaded.plan, options))
+    const text = ciLines(result).join('\n')
+    return deepFreeze({ ok: true as const, pass: result.pass, fails: result.fails, warns: result.warns, findings: result.findings.map(findingData), checks: [...result.checks], text })
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
+  }
+}
+
+/**
+ * SHT-67: the setting-out on the plot, as the setting-out sheet gives it: E and N of every outside
+ * corner and every wall segment's ends from a corner of the boundary, and each outside wall's
+ * distance to the boundary line it faces.
+ */
+export function settingOut(plan: PlanInput, options: SettingOutOptions = {}): ({ readonly ok: true; readonly settingOut: SettingOut }) | Refused {
+  let loaded: ReturnType<typeof readInMemory>
+  try {
+    loaded = readInMemory(plan)
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
+  }
+  try {
+    const floor = options.floor === undefined ? undefined : partNamed(planFloors(loaded.plan).map((f) => f.id), options.floor, 'floor')
+    return { ok: true, settingOut: deepFreeze(settingOutOf(loaded.plan, { ...options, ...(floor === undefined ? {} : { floor }) })) }
   } catch (error) {
     return refused(error, 'call/arguments')
   }

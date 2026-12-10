@@ -1,0 +1,17 @@
+# A weaker answer to the sample brief one-bed-flat, kept to test the score: the bedroom is
+# under the person's 11 m², the bathroom opens straight off the kitchen, and there is no store.
+plan "One-bedroom flat, weaker option"
+walls outside 0.3 inside 0.1 height 2.7
+windows sill 0.9 height 1.4
+
+room living  "Living room" living   5.6 x 3.6  at 0.15,0.15
+room bed     "Bedroom"     bedroom  3.0 x 3.6  east of living
+room kitchen "Kitchen"     kitchen  6.6 x 2.4  north of living
+room bath    "Bathroom"    bathroom 2.0 x 2.4  east of kitchen
+
+door front      in kitchen north, 0.4 from west, 0.9 wide, opens in, hinged west
+door d-bed      between living and bed, 0.3 from north, 0.8 wide, opens into bed, hinged north
+door d-bath     between kitchen and bath, 0.6 from north, 0.7 wide, opens into bath, hinged north
+opening pass    between kitchen and living, 0.6 from west, 2.4 wide
+window w-living in living south, 0.8 from west, 2.4 wide, sill 0.4, height 1.9
+window w-bed    in bed south, 0.7 from west, 1.4 wide
