@@ -61,7 +61,7 @@ import { ALL_FLOORS, approximatedText, checkExportRequest, dxfProfileLine, empty
 import { DxfProfileRefused } from '../export/dxfProfile'
 import { asksForSide, checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
 import type { LeftOutPart } from '@ongrid/floorplan/export'
-import { INIT_OPTIONS, initFolder, initProject, InitRefused, initText, PROJECT_FILE, PROJECT_PLAN, projectPlanFile, missingDefaultPlan } from './init'
+import { INIT_GIT_OPTION, INIT_OPTIONS, initFolder, initProject, InitRefused, initText, PROJECT_FILE, PROJECT_PLAN, projectPlanFile, missingDefaultPlan } from './init'
 import { helpText, onePlanFile, parseOptions, PROJECT_OPTION, textOf, textsOf, UsageError, type OptionSpecs } from './options'
 import { floorOption, loadPlan, PlanRefused, type LoadedPlan } from './plan'
 import { refusePlanTarget } from './planFile'
@@ -119,9 +119,9 @@ const readEntry = (name: string): { usage: string; summary: string; options: Opt
 
 const COMMANDS = {
   init: {
-    usage: 'grid init [<folder>]',
+    usage: 'grid init [<folder>] [--git]',
     summary: `Starts a project folder: ${PROJECT_FILE}, a starter ${PROJECT_PLAN} and exports/. Makes the folder when it isn't there.`,
-    options: INIT_OPTIONS,
+    options: { ...INIT_OPTIONS, ...INIT_GIT_OPTION },
   },
   write: {
     usage: 'grid write <plan.rooms> | --layout tidy|sizes | --scan <scan.json> | --from <drawing.dxf|.ifc> [--layers <map>] [--units <unit>] [--decimal point|comma] [--plan <plan.json>] [--replace] [--dry-run] [--json] [--project <folder>]',
@@ -439,7 +439,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
 
   if (name === 'init') {
     const folder = initFolder(parsed.positionals)
-    io.stdout(initText(initProject(folder, io.cwd), folder))
+    io.stdout(initText(initProject(folder, io.cwd, { git: parsed.values.has('--git') }), folder))
     return EXIT_OK
   }
 

@@ -322,3 +322,19 @@ describe('outside a project (CMD-18)', () => {
     expect(tree(base)).toEqual([])
   })
 })
+
+describe('grid init --git (CMD-150)', () => {
+  it('starts a project in a git repository with the ignore and attribute lines, and is refused with no repository', () => {
+    const repo = spawnSync('git', ['init', '-q'], { cwd: base })
+    expect(repo.status).toBe(0)
+    const run = grid(['init', '--git'], base)
+    expect(run.status, run.err).toBe(0)
+    expect(tree(base).filter((name) => !name.startsWith('.git/'))).toEqual(['.gitattributes', '.gitignore', 'exports/', 'grid.json', 'plan.json'])
+    const bare = mkdtempSync(join(tmpdir(), 'grid-init-'))
+    made.push(bare)
+    const refused = grid(['init', '--git'], bare)
+    expect(refused.status).not.toBe(0)
+    expect(refused.err).toContain('No git repository holds')
+    expect(tree(bare)).toEqual([])
+  })
+})
