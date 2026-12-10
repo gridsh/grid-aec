@@ -141,7 +141,8 @@ if (moved.ok) plan = moved.file                            // the plan after the
 The functions of the first table answer in their own shapes, as they always have; the same tool's
 function above gives its `structuredContent` (`callTool('grid_check', plan)` for `checkPlan`'s).
 `grid_preview` moves a person's live preview, which the library has none of: `planViewer` is its
-page.
+page. `grid_issue` tags a commit of the person's repository, which a folder in memory is not:
+`callTool` runs it, and it is refused there.
 
 ### Grid's viewer in your own page
 

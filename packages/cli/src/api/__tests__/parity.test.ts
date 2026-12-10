@@ -150,6 +150,8 @@ const CASES: Readonly<Record<string, Case>> = {
   grid_annotate: { args: () => ({ kind: 'tag', text: 'You are here', room: 'kitchen' }) },
   grid_draw_flow: { args: () => ({ kind: 'clean', through: ['kitchen', 'living'], name: 'serve' }) },
   grid_save_view: { args: () => ({ name: 'Garden corner' }) },
+  // Refused the same three ways here: it tags a commit, and none of these folders is a repository.
+  grid_issue: {},
 }
 
 /** A tool's own examples for the arguments it needs, where its case names none. */
@@ -254,7 +256,8 @@ describe('every tool, through the library, the tool server and the command', () 
     const named = new Set<string>([...Object.values(TOOL_FUNCTIONS), ...Object.values(FOLDER_FUNCTIONS), 'grid_compare', 'grid_diff'])
     // The tools the library named before, in their own shapes (CMD-73), and those it now names.
     const earlier = ['grid_check', 'grid_areas', 'grid_ci', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_rename_room', 'grid_move_room_side', 'grid_change_opening', 'grid_add_opening', 'grid_add_item', 'grid_set', 'grid_move']
-    expect(tools.filter((name) => !named.has(name) && !earlier.includes(name))).toEqual([])
+    // grid_issue tags a commit of the person's repository, which the library holds none of: `callTool` runs it.
+    expect(tools.filter((name) => !named.has(name) && !earlier.includes(name))).toEqual(['grid_issue'])
   })
 
   for (const tool of GRID_TOOLS.filter((each) => !NOT_A_PLAN_CALL.has(each.name) && each.name !== 'grid_diff')) {
