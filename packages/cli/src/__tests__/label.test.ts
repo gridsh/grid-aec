@@ -98,11 +98,14 @@ it('grid_check leads with the label', async () => {
 describe('every drawing carries the label (MSG-3)', () => {
   it.each(plans)('grid draw writes it in the SVG of %s, in a caption band under the drawing', (name) => {
     const svg = spawnSync(process.execPath, [bundle, 'draw', name], { cwd: dir, encoding: 'utf8' })
-    expect(svg.stdout, svg.stderr).toMatch(/<g data-part="guidance-label" transform="translate\(0 [\d.]+\)"><text [^>]*>General guidance, not your local rules<\/text><\/g><\/svg>\n$/)
+    // SHT-66: a picture carries no label; the answers' words keep it.
+    expect(svg.stdout, svg.stderr).toMatch(/<\/svg>\n$/)
+    expect(svg.stdout).not.toContain('guidance-label')
+    expect(svg.stdout).not.toContain(LABEL)
     expect(svg.stdout).not.toMatch(APPROVAL)
   })
 
-  it('the PNG is the SVG drawn: it is one without the label with a caption band under it, and carries the label in its metadata (VEW-17)', async () => {
+  it('the PNG carries no label: no caption band under it and none in its metadata (SHT-66)', async () => {
     const plan = FloorPlanSchema.parse(read(plans[0]!))
     const { createCanvas, loadImage } = await import('@napi-rs/canvas')
     const pixels = async (png: Uint8Array): Promise<Uint8ClampedArray> => {
@@ -113,10 +116,9 @@ describe('every drawing carries the label (MSG-3)', () => {
     }
     const labelled = await pixels(await drawPlan(plan, { format: 'png', width: 600 }))
     const plain = await pixels(await drawPlan(plan, { format: 'png', width: 600, label: false }))
-    // The drawing's rows are the same; the band under them is the label's.
-    expect(labelled.length).toBeGreaterThan(plain.length)
-    expect(Buffer.from(labelled.subarray(0, plain.length)).equals(Buffer.from(plain))).toBe(true)
-    expect(readLabelMetadata(await drawPlan(plan, { format: 'png', width: 600 }))).toBe(LABEL)
+    // With the label asked or not, the same picture: no band under it.
+    expect(Buffer.from(labelled).equals(Buffer.from(plain))).toBe(true)
+    expect(readLabelMetadata(await drawPlan(plan, { format: 'png', width: 600 }))).toBeNull()
     expect(readLabelMetadata(await drawPlan(plan, { format: 'png', width: 600, label: false }))).toBeNull()
   })
 })

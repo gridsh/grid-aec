@@ -46,7 +46,7 @@ function appDrawing(plan: FloorPlan, look: LookName): { inner: string; viewBox: 
 
 // Every picture file puts the plan in its own frame above its key and the label's caption band
 // (MSG-3, VEW-17), which the app shows in its own frame instead: that frame holds the app's drawing.
-const FRAMED = /<svg x="0" y="0" ([^>]*)>([\s\S]*)<\/svg>(?:<g data-part="key"|<g data-part="guidance-label")/
+const FRAMED = /<svg x="0" y="0" ([^>]*)>([\s\S]*)<\/svg>(?:<g data-part="key"|<\/svg>\n$)/
 const LABEL = /<g data-part="guidance-label"[^>]*>(?:(?!<\/g>)[\s\S])*<\/g><\/svg>\n$/
 
 // VEW-76: the looks for people are pictures only, which the app's screen does not draw.
@@ -67,7 +67,8 @@ describe('the app and grid draw draw the same SVG', () => {
     expect(framed, 'the plan in its own frame above the key and the caption').not.toBeNull()
     expect(framed![1]).toContain(`viewBox="${app.viewBox}"`)
     expect(framed![2]).toBe(app.inner)
-    expect(file, 'the file ends with the label').toMatch(LABEL)
+    // SHT-66: no label on any picture.
+    expect(file, 'the file carries no label').not.toMatch(LABEL)
   })
 
   it('through the function grid draw calls, with what went wrong, where the floor drawn has nothing to mark', async () => {

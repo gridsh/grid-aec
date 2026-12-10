@@ -103,11 +103,12 @@ describe('a sheet at a true scale (SHT-6)', () => {
     for (const words of [
       'Floor plan of Ground floor, drawn at 1:100 on A4.',
       'PROJECT', 'Test house', 'DRAWING', 'Ground floor plan', 'SCALE', '1:100 on A4', 'DATE', '22 NOV 2026', 'STATUS', 'Draft',
-      'General guidance, not your local rules',
       'N',
       'Studio',
     ]) expect(texts).toContain(words)
     expect(texts.some((t) => t.endsWith('5 m'))).toBe(true)
+    // SHT-66: no label in the title block.
+    expect(texts).not.toContain('General guidance, not your local rules')
     expect(texts.join(' ')).not.toContain('North is not stated')
     expect(sheet.north).toMatchObject({ turn: (30 * Math.PI) / 180 })
   })
@@ -159,7 +160,7 @@ describe('a sheet at a true scale (SHT-6)', () => {
     const svg = drawingSheetSvg(sheet)
     expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="297mm" height="210mm" viewBox="0 0 297 210"/)
     expect(sheet.drawing.width).toBeCloseTo((sheet.drawing.view.width * 1000) / 100, 3)
-    expect(svg).toContain('General guidance, not your local rules')
+    expect(svg).not.toContain('General guidance, not your local rules')
     expect(svg).toContain('data-part="floor-drawing"')
   })
 

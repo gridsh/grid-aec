@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { flat, twoFloorHouse } from '@ongrid/floorplan/test-support/plans'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { CAPTION_PX, fileHeight, planPicture, pictureToSvg, planToSvg } from '../planSvg'
+import { fileHeight, planPicture, pictureToSvg, planToSvg } from '../planSvg'
 
 /**
  * VEW-17: a note's words are in the band under the drawing, numbered, and its mark on the plan is
@@ -71,13 +71,12 @@ describe('notes on the 2D picture', () => {
 })
 
 describe('the label on the 2D picture', () => {
-  it('is in a caption band under the drawing, not over it', () => {
+  it('is gone, and so is its caption band (SHT-66)', () => {
     const picture = planPicture(flat(), {})
     const svg = pictureToSvg(picture)
-    expect(svg).toContain('General guidance, not your local rules')
-    const caption = /<g data-part="guidance-label" transform="translate\(0 ([\d.]+)\)"/.exec(svg)
-    expect(Number(caption?.[1])).toBeGreaterThanOrEqual(picture.height)
-    expect(fileHeight(picture)).toBe(picture.height + (picture.key?.height ?? 0) + CAPTION_PX)
+    expect(svg).not.toContain('General guidance, not your local rules')
+    expect(svg).not.toContain('data-part="guidance-label"')
+    expect(fileHeight(picture)).toBe(picture.height + (picture.key?.height ?? 0))
     expect(svg).toContain(`viewBox="0 0 ${picture.width} ${fileHeight(picture)}"`)
   })
 
