@@ -49,7 +49,7 @@ import { checkDescribeRequest, DESCRIBE_OPTIONS, describePlan, describeRooms, de
 import { walkPictures } from '../describe/walkPictures'
 import type { WalkStop } from '../describe/walk'
 import { DIFF_OPTIONS, MARK_OPTIONS, runDiff, runMark } from './diff'
-import { MERGE_PLAN_COMMAND } from './mergePlan'
+import { MERGE_PLAN_COMMAND, runMergePlan } from './mergePlan'
 import { recorded } from '../versions/history'
 import { MARKERS_MAX, MarkerRefused } from '../versions/markers'
 import { GitUnread } from '../versions/git'
@@ -238,7 +238,10 @@ const OVERVIEW = [
   '',
   'Commands:',
   // A name of eight letters or more (describe) still gets a space before its summary.
-  ...Object.entries(COMMANDS).map(([name, command]) => `  ${name.length < 8 ? name.padEnd(8) : `${name} `}${command.summary}`),
+  // CMD-152: a command git runs, such as its merge driver, is left out.
+  ...Object.entries(COMMANDS)
+    .filter(([, command]) => !('hidden' in command))
+    .map(([name, command]) => `  ${name.length < 8 ? name.padEnd(8) : `${name} `}${command.summary}`),
   '',
   'Run grid <command> --help for its options.',
   '',
@@ -386,6 +389,9 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
   }
 
   const projectOption = textOf(parsed, '--project')
+
+  // CMD-152: git's merge driver for plan files (`mergePlan.ts`).
+  if (name === 'merge-plan') return runMergePlan(parsed.positionals, io.cwd, (text) => io.stdout(text))
 
   if (name === 'batch') {
     if (parsed.positionals.length > 0) throw new UsageError(`batch takes no arguments: got ${parsed.positionals.join(', ')}. Its calls come from standard input.`)
