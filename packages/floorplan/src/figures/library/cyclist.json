@@ -1,0 +1,221 @@
+{
+  "recipe": "figure/cyclist",
+  "version": 1,
+  "name": "A cyclist",
+  "family": "figure",
+  "design": {
+    "stature": {
+      "normal": [
+        1.7,
+        0.075
+      ],
+      "low": 1.5,
+      "high": 1.92,
+      "unit": "m"
+    },
+    "eye": {
+      "uniform": [
+        0.93,
+        0.94
+      ],
+      "unit": "share"
+    },
+    "shoulder": {
+      "uniform": [
+        0.815,
+        0.825
+      ],
+      "unit": "share"
+    },
+    "hip": {
+      "uniform": [
+        0.51,
+        0.53
+      ],
+      "unit": "share"
+    },
+    "knee": {
+      "uniform": [
+        0.28,
+        0.29
+      ],
+      "unit": "share"
+    },
+    "breadth": {
+      "uniform": [
+        0.28,
+        0.29
+      ],
+      "unit": "share"
+    },
+    "build": {
+      "uniform": [
+        0.92,
+        1.12
+      ],
+      "unit": "share"
+    },
+    "phase": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "lower": {
+      "pick": [
+        [
+          "trousers",
+          6
+        ],
+        [
+          "skirt",
+          1
+        ]
+      ]
+    },
+    "upper": {
+      "pick": [
+        [
+          "none",
+          4
+        ],
+        [
+          "coat",
+          1
+        ]
+      ]
+    },
+    "headwear": {
+      "pick": [
+        [
+          "hair",
+          6
+        ],
+        [
+          "hat",
+          2
+        ]
+      ]
+    },
+    "hem": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "hair": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    }
+  },
+  "steps": [
+    {
+      "part": "skeleton",
+      "name": "body",
+      "values": {
+        "stature": "stature",
+        "eye": "eye",
+        "shoulder": "shoulder",
+        "hip": "hip",
+        "knee": "knee",
+        "breadth": "breadth",
+        "build": "build",
+        "head": 0.13
+      },
+      "place": {
+        "on": "floor"
+      }
+    },
+    {
+      "part": "pose",
+      "name": "pose",
+      "values": {
+        "act": "'ride'",
+        "phase": "phase"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "legs",
+      "values": {
+        "kind": "lower",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "over",
+      "values": {
+        "kind": "upper",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "head",
+      "values": {
+        "kind": "headwear",
+        "length": "hair"
+      },
+      "place": {
+        "on": "body"
+      }
+    },
+    {
+      "part": "carry",
+      "name": "thing",
+      "values": {
+        "thing": "'bicycle'",
+        "hand": 1
+      },
+      "place": {
+        "beside": "body",
+        "side": "right"
+      }
+    },
+    {
+      "op": "join",
+      "name": "figure",
+      "of": "body",
+      "with": [
+        "pose",
+        "legs",
+        "over",
+        "head",
+        "thing"
+      ]
+    }
+  ],
+  "checks": [
+    [
+      "stature",
+      1.5,
+      1.92
+    ],
+    [
+      "stature * eye",
+      1.38,
+      1.81
+    ],
+    [
+      "stature * breadth",
+      0.4,
+      0.56
+    ]
+  ],
+  "out": "figure"
+}

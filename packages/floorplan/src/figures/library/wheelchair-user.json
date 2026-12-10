@@ -1,0 +1,216 @@
+{
+  "recipe": "figure/wheelchair-user",
+  "version": 1,
+  "name": "A wheelchair user",
+  "family": "figure",
+  "design": {
+    "stature": {
+      "normal": [
+        1.66,
+        0.07
+      ],
+      "low": 1.5,
+      "high": 1.85,
+      "unit": "m"
+    },
+    "eye": {
+      "uniform": [
+        0.93,
+        0.94
+      ],
+      "unit": "share"
+    },
+    "shoulder": {
+      "uniform": [
+        0.815,
+        0.825
+      ],
+      "unit": "share"
+    },
+    "hip": {
+      "uniform": [
+        0.51,
+        0.53
+      ],
+      "unit": "share"
+    },
+    "knee": {
+      "uniform": [
+        0.28,
+        0.29
+      ],
+      "unit": "share"
+    },
+    "breadth": {
+      "uniform": [
+        0.28,
+        0.29
+      ],
+      "unit": "share"
+    },
+    "build": {
+      "uniform": [
+        0.92,
+        1.12
+      ],
+      "unit": "share"
+    },
+    "lower": {
+      "pick": [
+        [
+          "trousers",
+          5
+        ],
+        [
+          "skirt",
+          1
+        ],
+        [
+          "dress",
+          1
+        ]
+      ]
+    },
+    "upper": {
+      "pick": [
+        [
+          "none",
+          5
+        ],
+        [
+          "coat",
+          2
+        ]
+      ]
+    },
+    "headwear": {
+      "pick": [
+        [
+          "hair",
+          8
+        ],
+        [
+          "hat",
+          1
+        ],
+        [
+          "headscarf",
+          1
+        ]
+      ]
+    },
+    "hem": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    },
+    "hair": {
+      "uniform": [
+        0,
+        1
+      ],
+      "unit": "share"
+    }
+  },
+  "steps": [
+    {
+      "part": "skeleton",
+      "name": "body",
+      "values": {
+        "stature": "stature",
+        "eye": "eye",
+        "shoulder": "shoulder",
+        "hip": "hip",
+        "knee": "knee",
+        "breadth": "breadth",
+        "build": "build",
+        "head": 0.13
+      },
+      "place": {
+        "on": "floor"
+      }
+    },
+    {
+      "part": "pose",
+      "name": "pose",
+      "values": {
+        "act": "'wheelchair'"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "legs",
+      "values": {
+        "kind": "lower",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "over",
+      "values": {
+        "kind": "upper",
+        "length": "hem"
+      },
+      "place": {
+        "in": "body"
+      }
+    },
+    {
+      "part": "clothing",
+      "name": "head",
+      "values": {
+        "kind": "headwear",
+        "length": "hair"
+      },
+      "place": {
+        "on": "body"
+      }
+    },
+    {
+      "part": "carry",
+      "name": "thing",
+      "values": {
+        "thing": "'wheelchair'",
+        "hand": 1
+      },
+      "place": {
+        "beside": "body",
+        "side": "right"
+      }
+    },
+    {
+      "op": "join",
+      "name": "figure",
+      "of": "body",
+      "with": [
+        "pose",
+        "legs",
+        "over",
+        "head",
+        "thing"
+      ]
+    }
+  ],
+  "checks": [
+    [
+      "stature",
+      1.5,
+      1.85
+    ],
+    [
+      "0.47 + stature * (eye - hip + 0.055)",
+      0.96,
+      1.36
+    ]
+  ],
+  "out": "figure"
+}
