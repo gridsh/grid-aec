@@ -1082,7 +1082,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-130: one more, a site thing's piles.
   // CNT-77: six more, a deck's figures, its joists, posts and steps' side and width.
   // LVL-53: four more, a room's spot levels, their point, level and label.
-  'packages/floorplan/src/types/planDescriptions.ts': [618, 'agent'],
+  // SHT-73: 18 more, the descriptions of loadBearing and the structure's beams, spans and foundations.
+  // SHT-66: 15 more, the descriptions of the construction set's settings (sheets).
+  'packages/floorplan/src/types/planDescriptions.ts': [636, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],

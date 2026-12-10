@@ -31,14 +31,34 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Cover and index | the project, the drawing index (every sheet that follows by its number, title, scale and revision), and the symbols and abbreviations the set uses | A-00 | A-000 |
 | Setting-out | the building's outline on its plot with the origin, the numbered points and each outside wall's distance to the boundary, and the tables of the points and the distances ([below](#setting-out)) | A-01 | A-101 |
 | Plans | a plan of each floor, lowest first, with its dimension chains, room names and numbers, door and window marks, section marks, the wall segments' tags and north | A-02, A-03 … | A-102, A-103 … |
+| Lighting and sockets | each floor with a light, a switch, a socket or a data point on it, at the plans' scale, with a legend beside the title block: each of those kinds placed on the floor, its symbol, its name and how many | on from the plans | A-1xx, after the plans |
 | Elevations | the four sides of the building on one sheet, more when they do not fit | on from the plans | A-201 … |
 | Sections | the cuts the plans mark (A along the building, B across it) | on | A-301 … |
+| Structure | each floor drawn for the engineer: the structural grid with its axes and the chain between them, the walls that carry load hatched, the columns, the beams overhead dashed, the way each slab spans and the foundations dashed, with a note that the sizes and calculations are the engineer's | S-01 … | S-101 … |
 | Schedules | the door and window schedule (mark, type, width, height, sill, the rooms either side, the floor) and the room schedule (number, name, use, floor, net area, height, and the totals) | on | A-601 … |
 
 The registry in `packages/cli/src/sheet/set/families.ts` also holds a place for the families
 other work fills: the site plan, the roof plan, interior elevations, wall types,
-details, structure and the take-off. A family with nothing to draw prints no sheet, and a sheet
+details and the take-off. A family with nothing to draw prints no sheet, and a sheet
 too full goes on over the next (a long schedule says "continued").
+
+## Structure and services
+
+The structure sheet is drawn only when the plan states some structure: a wall with
+`loadBearing`, a column, a structural grid, or a beam, slab span or foundation in `structure`
+([the plan file](plan-file.md#structure-drawn-for-the-engineer)). It draws each floor without its
+furniture and fittings, the rooms named without their areas, dimensioned overall and along the
+grid. Beside the title block a note says what is drawn and that the sizes and calculations are
+the engineer's. Nothing on it is sized or worked out: no member size, load or reinforcement is
+written, and no code is named. The plans draw the same structure, so a load-bearing wall is
+hatched on the plan of its floor too.
+
+The lighting and sockets sheet is drawn only for a floor with a ceiling light, a pendant light, a
+wall light, a switch, a socket or a data point on it, placed as items
+([the plan file](plan-file.md#fixtures)). Every item of the floor is drawn where the plan places
+it; the legend beside the title block lists only the kinds placed, each counted as the drawing
+draws them. The sheet gives positions only: no circuit, rating or size, and a note says those are
+the electrical designer's.
 
 A firm can choose which families print and in what order with `list` in its standards file (see
 [below](#the-settings-and-which-wins)).

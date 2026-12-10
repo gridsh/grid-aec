@@ -567,6 +567,14 @@ export const en = {
     '{item} stands {front}: it covers {covered} m of its {width} m hole, and the doorway leaves {clear} m clear{leaf}. {measured}',
   'issue.item/blocks-doorway.leaf': ', less {leaf} m for the open leaf',
 
+  // ── SHT-73: the electrical points ──
+  'issue.part.Item.switch': 'Light switch {id}',
+  'issue.part.Item.socket': 'Socket {id}',
+  'issue.part.Item.data-point': 'Data point {id}',
+  'issue.part.item.switch': 'light switch {id}',
+  'issue.part.item.socket': 'socket {id}',
+  'issue.part.item.data-point': 'data point {id}',
+
   // ── Door sweeps (sweep.ts) ──────────────────────────────────────────────────────────────────
   'issue.opening/swing-without-hinge': 'This door is missing which side it hangs on, so it\'s drawn without a swing.',
   'issue.opening/hinge-without-swing': 'This door is missing which way it opens, so it\'s drawn without a swing.',
@@ -1579,7 +1587,7 @@ export const en = {
   'line.item/bad-curve.needed': 'a radius more than half its depth, and a length no more than once round the curve',
   'line.item/bad-curve.fix': 'Give its curve a larger radius, or make it shallower or shorter; leave "curve" out for a straight one.',
   'line.item/unknown-kind.says': '{label} is a kind the plan does not hold yet',
-  'line.item/unknown-kind.needed': 'a kind Grid holds: a fixture ("toilet", "basin", "shower", "bath" or "kitchen-run"), furniture ("bed", "table", "chair", "sofa", "storage", "armchair", "stool", "desk", "rug" or "plant"), equipment ("rack", "generator", "pump", "tank", "seat", "pew", "altar", "fume-cupboard", "lab-bench", "safety-shower", "kennel", "exam-table", "clinical-sink", "pendant-light" or "equipment"), a bathroom fitting ("bidet", "urinal", "vanity", "double-basin", "towel-radiator" or "shower-screen"), a kitchen fitting ("sink", "hob", "oven", "fridge", "tall-unit", "wall-unit", "range", "fryer", "prep-table", "dishwasher" or "hood"), a counter or joinery ("counter", "bench" or "joinery"), a thing for a garden ("fountain", "pergola" or "planter"), a hollow set into the floor ("pool" or "pit"), a deck ("deck"), a point ("extinguisher", "aed", "call-point", "first-aid", "sensor", "desk-point", "spawn", "camera", "you-are-here", "hose-reel", "fire-door", "exit", "refuge" or "assembly-point"), a light ("ceiling-light", "pendant-light" or "wall-light"), or a kind added through the kinds registry',
+  'line.item/unknown-kind.needed': 'a kind Grid holds: a fixture ("toilet", "basin", "shower", "bath" or "kitchen-run"), furniture ("bed", "table", "chair", "sofa", "storage", "armchair", "stool", "desk", "rug" or "plant"), equipment ("rack", "generator", "pump", "tank", "seat", "pew", "altar", "fume-cupboard", "lab-bench", "safety-shower", "kennel", "exam-table", "clinical-sink", "pendant-light" or "equipment"), a bathroom fitting ("bidet", "urinal", "vanity", "double-basin", "towel-radiator" or "shower-screen"), a kitchen fitting ("sink", "hob", "oven", "fridge", "tall-unit", "wall-unit", "range", "fryer", "prep-table", "dishwasher" or "hood"), a counter or joinery ("counter", "bench" or "joinery"), a thing for a garden ("fountain", "pergola" or "planter"), a hollow set into the floor ("pool" or "pit"), a deck ("deck"), a point ("extinguisher", "aed", "call-point", "first-aid", "sensor", "desk-point", "spawn", "camera", "you-are-here", "hose-reel", "fire-door", "exit", "refuge" or "assembly-point"), a light ("ceiling-light", "pendant-light" or "wall-light"), an electrical point ("switch", "socket" or "data-point"), or a kind added through the kinds registry',
   'line.item/unknown-kind.fix': 'Give the item one of those kinds, or place it from the library by name ("library").',
   'line.item/duplicate-id.says': '{label} has an id another part of the plan has too',
   'line.item/duplicate-id.needed': 'an id of its own on every item',
@@ -4919,6 +4927,16 @@ export const en = {
   'kind.about.ceiling-light': 'A light fixed to the ceiling: its height is how far it comes down from the ceiling, and it is hung there when placed.',
   'kind.about.pendant-light': 'A light hung from the ceiling on a cord: its height is its drop, cord and shade, and it is hung from the ceiling when placed.',
   'kind.about.wall-light': 'A light fixed to a wall: its back is against the wall and its elevation the height it is fixed at.',
+  // ── SHT-73: the electrical points ──
+  'describe.fixture.switch.one': '{count} light switch',
+  'describe.fixture.switch.many': '{count} light switches',
+  'describe.fixture.socket.one': '{count} socket',
+  'describe.fixture.socket.many': '{count} sockets',
+  'describe.fixture.data-point.one': '{count} data point',
+  'describe.fixture.data-point.many': '{count} data points',
+  'kind.about.switch': 'A light switch on a wall: its back is against the wall and its elevation the height it is fixed at. Placed only: no circuit is worked out.',
+  'kind.about.socket': 'A socket on a wall: its back is against the wall and its elevation the height it is fixed at. Placed only: no circuit or rating is worked out.',
+  'kind.about.data-point': 'A data point on a wall, where a network cable is plugged in: its back is against the wall and its elevation the height it is fixed at.',
   'describe.north.stated': "North, as the plan states it: {north}. The sides named here are the drawing's: {sides}.",
   'describe.north.none': 'The plan states no north: the ways below take the top of the drawing as north, which is not known to be.',
   'describe.north.down': 'The plan says its y runs down the page: the drawing shows the building mirrored, and the ways below are read the right way round.',
@@ -5500,6 +5518,10 @@ export const en = {
   'drawing.key.point.ceiling-light': 'Ceiling light',
   'drawing.key.point.pendant-light': 'Pendant light',
   'drawing.key.point.wall-light': 'Wall light',
+  // ── SHT-73: the electrical points ──
+  'drawing.key.point.switch': 'Light switch',
+  'drawing.key.point.socket': 'Socket',
+  'drawing.key.point.data-point': 'Data point',
   'drawing.key.tag': '{text}',
   'drawing.key.assumed': 'Assumed, to confirm with the person',
   'drawing.key.marks': 'Something to look at, numbered as in the check',
@@ -7017,6 +7039,15 @@ export const en = {
   'sheet.block.checkedBy': 'Checked',
   'sheet.set.refused.paper': 'The sheet settings name the paper {paper}, which Grid does not print on: give one of {papers}.',
   'sheet.set.refused.words': 'A construction set reads its words from the plan\'s sheets settings and the words file beside the plan: leave --sheet out.',
+  // ── SHT-73: the structure and the lighting and sockets sheets ──
+  'sheet.set.structure': 'Structure',
+  'sheet.set.structure.title': 'Structure: {floor}',
+  'sheet.set.structure.note': 'Drawn for the engineer: the walls that carry load (hatched), the columns, the structural grid, the beams overhead (dashed), the way each slab spans (arrows) and the foundations (dashed). Their sizes and calculations are the engineer\'s.',
+  'sheet.set.services': 'Lighting and sockets',
+  'sheet.set.services.title': 'Lighting and sockets: {floor}',
+  'sheet.set.services.legend': 'Legend',
+  'sheet.set.services.count': '{kind} ({count})',
+  'sheet.set.services.note': 'Positions only: the circuits, ratings and sizes are the electrical designer\'s.',
   // ── SHT-67: the setting-out sheet ──
   'sheet.settingOut.title': 'Setting-out plan',
   'sheet.settingOut.caption': 'Setting-out of {floor} on its plot, drawn at {scale} on {paper}.',
@@ -7070,6 +7101,10 @@ export const en = {
   'read.grid.sameName': 'Two lines of the grid have the same name: give each line a name of its own',
   'read.grid.polarTurn': 'The rays of a radial grid go round less than a full turn: spacing in all under 360 degrees',
   'read.grid.beamLine': 'A beam is on a line its set does not have: name one of its lines, {lines}',
+  // ── SHT-73: structure drawn for the engineer (C25) ──
+  'read.structure.beamPoint': 'A beam runs from one point to another: give it a "to" that is not its "from"',
+  'read.structure.spanBoth': 'A slab span names its panels by its outline or by its rooms, not both: leave one out',
+  'read.structure.notOutline': 'is not an outline: {problem}',
   'issue.part.column': 'Column {id}',
   'issue.part.column.labelled': 'Column {label} ({id})',
   'issue.plan/column-too-large': '{column} has a size or a place past the largest Grid accepts, so it is left out.',
@@ -8494,6 +8529,8 @@ export const en = {
   'ci.family.structure': 'the structure',
   'ci.family.schedules': 'the schedules',
   'ci.family.take-off': 'the take-off',
+  // ── SHT-73: the lighting and sockets family, as grid ci names it ──
+  'ci.family.services': 'the lighting and sockets plan',
   'ci.afterChange': 'This change made the set contradict itself, as grid_ci checks it:',
   'ci.hook.comment': 'Written by grid ci --install-hook: runs grid ci on the plan files a commit holds and stops the commit when one fails. Delete this file to stop it.',
   'ci.hook.written': 'Wrote {file}: each commit now runs grid ci on the plan files it holds, and stops when one fails.',
