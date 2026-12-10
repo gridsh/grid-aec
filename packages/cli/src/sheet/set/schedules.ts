@@ -20,6 +20,9 @@ import type { SetContext, SetFamily } from './context'
 import { areaOf, framedNodes, type SetPage } from './page'
 import { tableAreas, type SetColumn, type SetRow } from './table'
 
+/** QAR-24: each row's mark in the door and window schedule, as its text's `data-part`, for `grid ci` to read. */
+export const SCHEDULE_ROW_MARK = 'schedule-row-mark'
+
 const capital = (text: string): string => (text === '' ? text : text[0]!.toUpperCase() + text.slice(1))
 
 /** An area in the display's unit, as a figure without its unit, and the unit's word. */
@@ -66,7 +69,7 @@ function schedules(context: SetContext): SetPage[] {
     const openings = openingSchedule(survey)
     if (openings.rows.length > 0) {
       const columns: SetColumn[] = [
-        { heading: s('sheet.set.col.mark'), share: 1 },
+        { heading: s('sheet.set.col.mark'), share: 1, part: SCHEDULE_ROW_MARK },
         { heading: s('sheet.set.col.type'), share: 2.4 },
         { heading: s('sheet.set.col.width'), share: 1.3, align: 'end' },
         { heading: s('sheet.set.col.height'), share: 1.3, align: 'end' },

@@ -23,12 +23,14 @@ export interface CiResult {
 
 export function runCi(set: CiSet): CiResult {
   const context = new CiContext(set)
-  const found = withAccepted(set.plan, CI_CHECKS.flatMap((check) => check.run(context)))
+  // QAR-24: the sheet checks run on the construction set, when it was built.
+  const run = CI_CHECKS.filter((check) => check.sheets !== true || set.construction !== undefined)
+  const found = withAccepted(set.plan, run.flatMap((check) => check.run(context)))
   const of = (severity: CiFinding['severity']): CiFinding[] => found.filter((f) => f.severity === severity)
   const findings = [...of('fail'), ...of('warn'), ...of('accepted')]
   const fails = of('fail').length
   const warns = of('warn').length
-  return { pass: fails === 0, fails, warns, accepted: findings.length - fails - warns, findings, checks: CI_CHECKS.map((check) => check.name) }
+  return { pass: fails === 0, fails, warns, accepted: findings.length - fails - warns, findings, checks: run.map((check) => check.name) }
 }
 
 /** The last line of the answer: `ci: pass`, or `ci: fail (n)` with how many findings fail. */

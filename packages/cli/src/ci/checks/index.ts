@@ -13,7 +13,12 @@ import { openingsFitCheck } from './openingsFit'
 import { reachCheck } from './reach'
 import { schedulesCheck } from './schedules'
 import { setbacksCheck } from './setbacks'
+import { sheetBuiltCheck } from './sheetCommon'
 import { sheetListCheck } from './sheetList'
+import { sheetTagsCheck } from './sheetTags'
+import { sheetTextCheck } from './sheetText'
+import { sheetTracesCheck } from './sheetTraces'
+import { sheetUnitsCheck } from './sheetUnits'
 import { takeoffCheck } from './takeoff'
 
 export const CI_CHECKS: readonly CiCheck[] = [
@@ -30,4 +35,10 @@ export const CI_CHECKS: readonly CiCheck[] = [
   chainsCheck,
   junctionsCheck,
   reachCheck,
+  // QAR-24: the construction set's sheets, when grid ci builds it.
+  sheetBuiltCheck,
+  sheetTagsCheck,
+  sheetUnitsCheck,
+  sheetTracesCheck,
+  sheetTextCheck,
 ]
