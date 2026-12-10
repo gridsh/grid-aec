@@ -67,7 +67,7 @@ import { floorVaults, roofLessVaults } from './vaults'
 import { vaultSection } from './vaultSection'
 import { gridMarksOf, sectionGridMarks, type GridMark } from './gridMarks'
 import { planInState, planStandingIn, type PlanState } from './phases'
-import { floorRoofShape, headroomBands, roofOverRoom, planeAt, risesToRoof, roomHeadroom, topAt, undersideAlong, wallTopProfile, type RoofPlane, type RoofShapeOverFloor, type WallTopPoint } from './roofs'
+import { floorRoofShape, headroomBands, roofOverRoom, planeAt, risesToRoof, roomHeadroom, topAt, topBetween, undersideAlong, wallTopProfile, type RoofPlane, type RoofShapeOverFloor, type WallTopPoint } from './roofs'
 import { wallTypeOf } from './partTypes'
 import type { MultiPolygon, Polygon } from 'polygon-clipping'
 import { heightByDefault, type SiteThingKind } from '../types/floorplan'
@@ -91,7 +91,7 @@ import { floorWalls, outerWallBand } from './areas'
 import { wallJoints } from './joints'
 import { SQUARE_ENDS, wallAxis, wallLength, wallParts, wallPointAt, wallSegments, wallSlicePolygon, pointAlong } from './wall'
 import { carriedWall } from './carriedWall'
-import { brokenOnFloor } from './validate'
+import { brokenOnFloor, validatePlan } from './validate'
 import { planStairs } from './stairs'
 import { flightPieces, flightProfile, landingLevels, profileRing, stairWaist, type FlightProfile } from './stairSection'
 import { rampSection, rampThickness } from './parkingSolids'
@@ -104,7 +104,7 @@ import { sectionClear, type SectionClear } from './clearHeight'
 import { isItemKind, itemRoom, itemSolid, roomShapes } from './items'
 import { roomZones } from './zones'
 import { planWallSides, stretchAt } from './exposure'
-import { openingCutDetail } from './sectionOpenings'
+import { openingCutDetail, openingsAboveRoofOnly, type SectionOpeningAboveTop } from './sectionOpenings'
 import { planMarks } from './marks'
 import { isGuardWall, planGuards, sectionGuards, type SectionGuard } from './guards'
 import { cutOutline, inPieces, piecesAsRings, ringOf, union } from './polygons'
@@ -363,7 +363,7 @@ export interface SectionThing {
   readonly stated: boolean
 }
 
-export type SectionAssumptionKind = 'slab' | 'roof' | 'wall-height' | 'wall-top' | 'wall-roof' | 'marked' | 'ground' | 'level' | 'room-height' | 'no-stair' | 'no-join' | 'risers' | 'waist' | 'ramp' | 'guard'
+export type SectionAssumptionKind = 'slab' | 'roof' | 'wall-height' | 'wall-top' | 'wall-roof' | 'marked' | 'ground' | 'level' | 'room-height' | 'no-stair' | 'no-join' | 'risers' | 'waist' | 'ramp' | 'guard' | 'opening-top'
 
 /** Something the section takes that the plan does not state. */
 export interface SectionAssumption {
@@ -463,6 +463,12 @@ export interface PlanSection {
   readonly context?: SectionContext
   /** SHT-47: the structural grid lines the cut crosses, left to right; left out when there are none. */
   readonly gridMarks?: readonly GridMark[]
+  /**
+   * SHT-71: the doors and windows the section draws up to their wall's top, as the roof leaves it,
+   * because their own head is higher: each named once, under the plan check's code. Left out when
+   * there are none.
+   */
+  readonly aboveTop?: readonly SectionOpeningAboveTop[]
 }
 
 const levelOf = (floor: Floor): number => (Number.isFinite(floor.level) ? floor.level : 0)
@@ -665,6 +671,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
   // CNT-69: the water in the hollows the line runs through.
   const hollowWater: WaterCrossing[] = []
   const cutOpenings: SectionOpening[] = []
+  // SHT-71: the openings drawn to their wall's top, below their own head.
+  const aboveTop: SectionOpeningAboveTop[] = []
   const faces: SectionFace[] = []
   const rooms: SectionRoom[] = []
   const ceilings: SectionRoomCeiling[] = []
@@ -787,7 +795,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
     outward: Vec2,
     y0: number,
     y1: number,
-    holes: readonly { readonly a: Vec2; readonly b: Vec2; readonly y0: number; readonly y1: number; readonly opening?: { readonly id: string; readonly type: Opening['type'] } }[] = [],
+    holes: readonly { readonly a: Vec2; readonly b: Vec2; readonly y0: number; readonly y1: number; readonly opening?: { readonly id: string; readonly type: Opening['type']; readonly head?: number } }[] = [],
     // LVL-20: a wall's top as the roof leaves it, from its floor's level `base`: the face stands under it.
     top: { readonly wall: Wall; readonly profile: readonly WallTopPoint[]; readonly base: number } | null = null
   ): void => {
@@ -846,6 +854,11 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
       const foot = Math.max(hole.y0, y0)
       if (!(h1 - h0 > none && top - foot > none)) return []
       if (hole.opening !== undefined) seen.push({ id: hole.opening.id, type: hole.opening.type, from: snap(h0), to: snap(h1), sill: snap(foot), head: snap(top) })
+      // SHT-71: one seen drawn to the wall's top under the roof, below its own head, is named.
+      const head = hole.opening?.head
+      if (hole.opening !== undefined && head !== undefined && head > top + tolerance('joint') && !aboveTop.some((a) => a.opening === hole.opening!.id)) {
+        aboveTop.push({ code: 'opening/above-roof', opening: hole.opening.id, wall: id, floor, head: snap(head), top: snap(top) })
+      }
       return [[ringOf(rect(snap, h0, h1, foot, top))]]
     })
     const pieces = piecesAsRings(cutters.length === 0 ? body : (cutOutline('difference', body, cutters) ?? body))
@@ -882,7 +895,15 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
 
     const slice = planForFloor(plan, floor.id)
     const index = indexPlan(slice)
-    const broken = brokenOnFloor(slice)
+    // SHT-71: a door or window left out only for rising above the roof over its wall is kept, drawn
+    // to the wall's top and named in `aboveTop`.
+    const checked = validatePlan(slice, undefined, { spaces: false })
+    const overRoof = openingsAboveRoofOnly(checked, (id) => {
+      const opening = slice.openings.find((o) => o.id === id)
+      const wall = opening === undefined ? undefined : slice.walls.find((w) => w.id === opening.wall)
+      return wall !== undefined && !checked.broken.has(wall.id) && wallTopProfile(plan, wall) !== null
+    })
+    const broken: ReadonlySet<string> = overRoof.size === 0 ? checked.broken : new Set([...checked.broken].filter((id) => !overRoof.has(id)))
     const sides = planWallSides(index)
     // LVL-43: the raked rooms of this floor, their rows worked out once.
     const raked = planRakes(slice, index, broken)
@@ -913,12 +934,23 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
       const openings = whole.openings
       const ends = joints.get(wall.id) ?? SQUARE_ENDS
       const wallOutside = outsideAt(frame, wall, sides)
+      // LVL-20: under a roof the floor states, a wall's top is what the roof leaves it.
+      const profile = wall === part ? wallTopProfile(plan, wall) : null
+      // SHT-71: each opening's head as drawn: its own, or the wall's lowest top over it when that is lower.
+      const headOf = (o: Opening): number => {
+        const head = base + o.sill + o.height
+        if (profile === null) return head
+        const top = base + topBetween(profile, Math.max(0, o.offset), Math.min(wallLength(wall), o.offset + o.width)).low
+        if (!(head > top + tolerance('joint'))) return head
+        if (!aboveTop.some((a) => a.opening === o.id)) aboveTop.push({ code: 'opening/above-roof', opening: o.id, wall: wall.id, floor: floor.id, head: snap(head), top: snap(Math.max(top, base + o.sill)) })
+        return Math.max(top, base + o.sill)
+      }
       // VEW-89: each door and window the line cuts through, for the section's dimension chains.
       for (const o of openings) {
         if (o.width <= none) continue
         for (const [x0, x1] of inside(frame, [wallSlicePolygon(wall, Math.max(0, o.offset), o.offset + o.width, ends)])) {
           const detail = openingCutDetail(frame, wall, wallOutside)
-          cutOpenings.push({ id: o.id, floor: floor.id, type: o.type, from: snap(x0), to: snap(x1), sill: snap(base + o.sill), head: snap(base + o.sill + o.height), ...detail })
+          cutOpenings.push({ id: o.id, floor: floor.id, type: o.type, from: snap(x0), to: snap(x1), sill: snap(base + o.sill), head: snap(headOf(o)), ...detail })
         }
       }
       if (wall !== part) {
@@ -927,9 +959,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
         }
       }
       const rings: Vec2[][] = []
-      // LVL-20: under a roof the floor states, a wall's top is what the roof leaves it, an outside
-      // wall raised to it; its parts are cut as high as that reaches.
-      const profile = wall === part ? wallTopProfile(plan, wall) : null
+      // LVL-20: an outside wall is raised to the roof; its parts are cut as high as that reaches.
       const peak = profile === null ? wall.height : Math.max(...profile.map((p) => p.z))
       const tall = peak > wall.height ? { ...wall, height: peak } : wall
       // VEW-33: a wall through floors keeps its own top; any other may rise to the slab over it.
@@ -945,6 +975,8 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
           const down = part.zFrom <= none ? Math.min(0, ...sunkSpans.filter((s) => s.from <= x1 + none && s.to >= x0 - none).map((s) => s.offset)) : 0
           if (topped) {
             const ring = underProfile(wall, profile, x0, x1, base + part.zFrom + down, base)
+            // SHT-71: over an opening that rises past the top, nothing of the wall is left.
+            if (!(Math.max(...ring.map((p) => p.y)) - Math.min(...ring.map((p) => p.y)) > none)) continue
             rings.push(ring)
             if (peak > wall.height + tolerance('joint')) toRoof.push(...above(ring, base + wall.height))
             continue
@@ -1172,8 +1204,9 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
         a: add(pointAlong(axis, Math.max(0, o.offset)), scale(axis.normal, offset)),
         b: add(pointAlong(axis, Math.min(total, o.offset + o.width)), scale(axis.normal, offset)),
         y0: base + o.sill,
-        y1: base + o.sill + o.height,
-        opening: { id: o.id, type: o.type }
+        // SHT-71: no higher than the wall's top over it, as the roof leaves it.
+        y1: profile === null ? base + o.sill + o.height : Math.max(base + o.sill, Math.min(base + o.sill + o.height, base + topBetween(profile, Math.max(0, o.offset), Math.min(total, o.offset + o.width)).low)),
+        opening: { id: o.id, type: o.type, head: base + o.sill + o.height }
       }))
     const cutTo = profile === null ? null : { wall, profile, base }
     face('wall', wall.id, floor, l0!, l1!, axis.normal, foot, top, holesOn(half), cutTo)
@@ -1839,6 +1872,11 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
   if (takenGuards.length > 0) {
     taken({ kind: 'guard', ids: takenGuards, hatched: false, pieces: [] }, said(`drawing.section.taken.guard.${many(takenGuards.length)}`, { count: takenGuards.length, height: num(metresText(limit('guardHeight'))), ids: ids(takenGuards) }))
   }
+  // SHT-71: the doors and windows drawn up to their wall's top under the roof, not to their head.
+  if (aboveTop.length > 0) {
+    const openingIds = aboveTop.map((a) => a.opening)
+    taken({ kind: 'opening-top', ids: openingIds, hatched: false, pieces: [] }, said(`drawing.section.taken.openingTop.${many(openingIds.length)}`, { count: openingIds.length, ids: ids(openingIds) }))
+  }
 
   const outlines = envelope.floors.flatMap((f) => (f.outline == null ? [] : [f.outline]))
   const endIn = (x: number): boolean => outlines.some((o) => inPieces(o, pointAt(x)))
@@ -1906,6 +1944,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
     glass,
     items: itemParts,
     openings: cutOpenings,
+    ...(aboveTop.length === 0 ? {} : { aboveTop }),
     guards,
     beyond: faces,
     ground: { level: ground.level, stated: ground.stated, segments, earth, ...(fall === undefined ? {} : { fall }), ...(profile === undefined ? {} : { profile }) },

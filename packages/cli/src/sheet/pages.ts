@@ -40,7 +40,7 @@ import { sideDrawings, type PlacedDrawing } from './sideDrawings'
 import { afterFloors, drawnFromBodies, type TraceForSheet } from './drawnFrom'
 import { tapedBodies, tapedNote } from './tapedSheet'
 import type { TracePicture } from '@ongrid/viewer/src/picture'
-import { scaleText } from './drawingPapers'
+import { COMMON_SCALES, scaleText } from './drawingPapers'
 import { placeDate, titleFieldRows, type TitleRows } from './titleFields'
 import type { NamedSectionLine } from '@ongrid/floorplan/geometry/drawingMarks'
 import { displayFor, sqFt } from '../quantities/units'
@@ -291,6 +291,31 @@ export function floorFrames(loaded: LoadedPlan): ReadonlyMap<string, Bounds> {
   }))
 }
 
+/**
+ * SHT-71: the floors' frames grown about their middles so every plan prints at a usual scale in
+ * the plan's box, the scale the page then states: the elevations' and sections' (`sides`) when the
+ * plans fit at it, so a side's length measures the same on both, else the largest of
+ * `COMMON_SCALES` they fit at. The frames as they were, at no stated scale, when the sheet draws
+ * no elevation or section (those print true only on A3) or the plans fit at none.
+ */
+export function plansAtScale(frames: ReadonlyMap<string, Bounds>, sides: { readonly scale: number } | null): { readonly frames: ReadonlyMap<string, Bounds>; readonly scale: number | null } {
+  const first = [...frames.values()][0]
+  if (sides === null || first === undefined) return { frames, scale: null }
+  // Every floor's frame has one size (`floorFrames`): one scale fits them all.
+  const fitted = fitTo(first, PLAN_BOX.width / PLAN_BOX.height).width
+  const grownAt = (scale: number): number => (scale * PLAN_BOX.width * POINT_MM) / 1000 / fitted
+  const scale = grownAt(sides.scale) >= 1 ? sides.scale : COMMON_SCALES.find((n) => grownAt(n) >= 1)
+  if (scale === undefined) return { frames, scale: null }
+  const grow = grownAt(scale)
+  const grown = new Map([...frames].map(([floor, frame]) => {
+    const cx = (frame.min.x + frame.max.x) / 2
+    const cy = (frame.min.y + frame.max.y) / 2
+    const [w, h] = [frame.width * grow, frame.height * grow]
+    return [floor, { min: { x: cx - w / 2, y: cy - h / 2 }, max: { x: cx + w / 2, y: cy + h / 2 }, width: w, height: h }] as const
+  }))
+  return { frames: grown, scale }
+}
+
 /** A floor page's picture, with the zoom of `grid draw`'s picture of that floor. */
 function floorPicture(loaded: LoadedPlan, frames: ReadonlyMap<string, Bounds>, floor: string, ids: boolean, marks?: ScheduleMarkLabels, sections: readonly NamedSectionLine[] = [], access?: AccessMarkLabels, works?: WorksPicture): SheetPicture {
   const frame = frames.get(floor)!
@@ -431,7 +456,9 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
   const sides = onA3 ? drawnSides : null
   const areas = planAreas(survey)
   const floors = planFloors(loaded.plan)
-  const frames = floorFrames(loaded)
+  // SHT-71: the plans at the elevations' scale, stated on each floor's page.
+  const { frames, scale: planScale } = plansAtScale(floorFrames(loaded), sides)
+  const planScaleNote = planScale === null ? [] : [w.say('sheet.sides.trueScale', { scale: scaleText(planScale) })]
   const facts = planFacts(loaded.plan)
   const title = words?.name ?? name
   const place = sitePlace(loaded.plan, w.language, title)
@@ -497,7 +524,7 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
       picture: floorPicture(loaded, frames, id, false, undefined, sides?.cuts),
       notes: [
         ...(set.length === 1 ? [] : [w.say('sheet.typicalFloor.each', { count: set.length, area: units.sum(nets, nets.reduce((a, b) => a + b, 0)).total, unit: units.areaUnit })]),
-        notShownNote(loaded.plan, id, stairsDrawn, w.language), ...limits, ...(leftOut.has(id) ? [w.say('sheet.leftOutLimit')] : []), ...undecidedNote(loaded, id, w),
+        notShownNote(loaded.plan, id, stairsDrawn, w.language), ...limits, ...(leftOut.has(id) ? [w.say('sheet.leftOutLimit')] : []), ...undecidedNote(loaded, id, w), ...planScaleNote,
       ],
     }
   })

@@ -12,7 +12,9 @@
  *   `guardHeight` high and a rail, so a section shows no bare slab edge:
  *   - an open edge (a virtual wall) with a room to stand in on one face and, on the other, a void
  *     (a gallery round it) or, on a floor standing above the ground, no room (a balcony's open
- *     side, a mezzanine's edge). An open edge between two rooms is no drop and has none;
+ *     side, a mezzanine's edge). An open edge between two rooms is no drop and has none, and
+ *     SHT-71: nor has a deck's (`isDeck`), outdoor terrace on a floor on the ground: its guard is
+ *     the plan's to state;
  *   - the edges of a stated stair's opening (LVL-3) in the floor it arrives at, less the edge it
  *     arrives over and less every stretch a wall already stands along.
  *
@@ -36,7 +38,7 @@ import type { Vec2 } from './vec2'
 import { add, dot, length, scale, sub } from './vec2'
 import type { GuardKind } from '../types/floorplan'
 import type { SectionFrame } from './section'
-import type { FacadeBalustrade } from './facadeBalconies'
+import { isDeck, type FacadeBalustrade } from './facadeBalconies'
 
 /** Why a guard stands where it does. */
 export type GuardSource = 'railing' | 'void' | 'edge' | 'stair'
@@ -79,7 +81,10 @@ export function planGuards(plan: FloorPlan, options: GuardOptions = {}): Guard[]
 
 function workOutGuards(plan: FloorPlan, options: GuardOptions): Guard[] {
   const elevations = options.elevations ?? floorElevations(plan)
-  const ground = groundLevel(plan, elevations).level
+  const found = groundLevel(plan, elevations)
+  const ground = found.level
+  // SHT-71: a deck on a floor on the ground takes no guard: it has one only where the plan states it.
+  const onGround = new Set(found.groundFloors.map((f) => f.id))
   const rise = tolerance('sameFloorLevel')
   const none = tolerance('noLength')
   const out: Guard[] = []
@@ -122,6 +127,7 @@ function workOutGuards(plan: FloorPlan, options: GuardOptions): Guard[] {
         const right = stretch.right.filter((id) => rooms.get(id)?.partOf === undefined)
         const guarded = guardedSide(left, right, standing, isVoid, raised) ?? guardedSide(right, left, standing, isVoid, raised)
         if (guarded === null || !(stretch.to - stretch.from > none)) continue
+        if (guarded.source === 'edge' && isDeck(guarded.room, onGround.has(floor.id))) continue
         const last = runs[runs.length - 1]
         if (last !== undefined && Math.abs(last.to - stretch.from) <= none && last.room.id === guarded.room.id && last.source === guarded.source) last.to = stretch.to
         else runs.push({ from: stretch.from, to: stretch.to, ...guarded })

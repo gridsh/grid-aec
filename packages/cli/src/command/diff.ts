@@ -9,22 +9,28 @@
  * `--rooms` names the rooms meant to be edited, `--floor` narrows the lists to one floor (CMD-32)
  * and `--picture` writes the comparison's picture. CMD-86: `--against <drawing>` compares the plan
  * with a DXF or IFC drawing instead (`versions/against.ts`). CMD-151: `--git` and `--textconv` are
- * git's diff driver and textconv for plan files (`versions/gitDriver.ts`).
+ * git's diff driver and textconv for plan files (`versions/gitDriver.ts`). CMD-148: `--client`
+ * writes the client's changes, `changes.pdf` (`sheet/clientChanges.ts`), from an issue (a git tag)
+ * or any version `--since` names.
  */
 import { historySay } from '../versions/words'
 import { readPlainId } from '@ongrid/floorplan/types/floorplan'
 import { resolveFloor } from '@ongrid/floorplan/geometry'
-import type { Project } from '../fs/projectFiles'
+import { openProject, type Project } from '../fs/projectFiles'
 import { DIFF_SHOWS, diffData, diffPictureTold, diffSince, diffText, type DiffShow } from '../versions/diff'
 import { DEFAULT_MARKER, MARKERS_MAX, listMarkers, markerListText, removeMarker, setMarker, type MarkerWords } from '../versions/markers'
 import { briefForMarker } from '../versions/briefs'
 import { floorOption, loadPlan } from './plan'
 import { againstData, againstPicture, compareAgainst, withinRefusal } from '../versions/againstFile'
-import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
+import { parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
 import { roundedData } from '../mcp/figures'
 import { REVISION_DATA_NAME } from '../mcp/revisions'
 import { readRevision } from '../edit/revision'
 import { gitDiffText, gitUnmergedText, textconvText } from '../versions/gitDriver'
+import { say } from '@ongrid/floorplan/messages'
+import { diffTool } from '../mcp/diffTools'
+import { serverTool } from '../mcp/serveTools'
+import { ReadCommandRefused } from './read'
 
 export const DIFF_OPTIONS: OptionSpecs = {
   // CMD-116: the plan named as grid mark names it.
@@ -163,15 +169,24 @@ async function runAgainst(project: Project, planFile: string, request: DiffReque
 export const DIFF_DRIVER_OPTIONS: OptionSpecs = {
   '--git': { takesValue: false, help: `Git's diff driver: grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode>, as git calls diff.grid.command. Prints how the building changed, in the plan's units, and nothing else; a file that is no plan is diffed as plain text.` },
   '--textconv': { takesValue: false, help: 'Git\'s textconv: grid diff --textconv <file> prints the plan as rooms text, for git log -p and git blame; a file that is no plan is printed as it is.' },
+  // CMD-148: the client's changes.
+  '--client': { takesValue: false, help: say('en', 'sheet.changes.help') },
 }
 
 /** CMD-151: the words git calls the diff driver and textconv with, first after `grid diff`. */
 export const DIFF_DRIVER_FORMS = ['--git', '--textconv'] as const
 
-/** CMD-151: whether `grid diff`'s arguments are git's call of the diff driver or of textconv; `--help` after either is the command's help. */
+/**
+ * CMD-151: whether `grid diff`'s arguments are git's call of the diff driver or of textconv; `--help` after either is the command's help.
+ * CMD-148: or the client's changes, `--client` anywhere (`runClientDiff`), which names versions in place of the plan file.
+ */
 export function isDiffDriver(args: readonly string[]): boolean {
+  if (args.includes('--client')) return !args.includes('--help')
   return (DIFF_DRIVER_FORMS as readonly string[]).includes(args[0] ?? '') && !(args.length === 2 && args[1] === '--help')
 }
+
+/** The options `grid diff --client` takes: the versions, the plan, the project and the answer as JSON. */
+const CLIENT_OPTIONS: readonly string[] = ['--client', '--plan', '--since', '--to', '--against', '--json', '--project']
 
 /**
  * CMD-151: `grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode>`
@@ -182,6 +197,7 @@ export function isDiffDriver(args: readonly string[]): boolean {
  * (relative to `cwd`, where git runs it), and only read. Every version is printed, as a diff or as it is, so git never stops on a file.
  */
 export async function runDiffDriver(args: readonly string[], out: (text: string) => void, cwd: string): Promise<number> {
+  if (args.includes('--client')) return runClientDiff(args, out, cwd)
   const [form, ...words] = args
   if (form === '--textconv') {
     if (words.length !== 1) throw new UsageError(`diff --textconv takes the one file git names: grid diff --textconv <file>${words.length === 0 ? '' : `, but was given ${words.length}`}.`)
@@ -195,6 +211,41 @@ export async function runDiffDriver(args: readonly string[], out: (text: string)
   if (words.length !== 7 && words.length !== 9) throw new UsageError(`diff --git takes the seven words git names: grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode>${words.length === 0 ? '' : `, but was given ${words.length}`}. Set it as git config diff.grid.command "grid diff --git".`)
   const [path, oldFile, , , newFile, , , newPath] = words as [string, string, string, string, string, string, string, string | undefined]
   out(gitDiffText({ path, oldFile, newFile, ...(newPath === undefined ? {} : { newPath }) }, cwd))
+  return 0
+}
+
+/**
+ * CMD-148: `grid diff <from> [<to>] --client [--plan <plan.json>] [--json]`: the client's changes
+ * from one version to another, written to `exports/changes.pdf`. The names are an issue (a git tag
+ * such as `rev-A`, or its letter) or any version `--since` names; a word ending in `.json` is the
+ * plan file instead. With no `<from>`, the latest issue that differs from the plan; with no `<to>`,
+ * the plan as it is. It runs the tool `grid_diff` with `client: true`, so it answers what the tool
+ * answers.
+ */
+async function runClientDiff(args: readonly string[], out: (text: string) => void, cwd: string): Promise<number> {
+  const parsed = parseOptions('diff', args, { ...DIFF_OPTIONS, ...DIFF_DRIVER_OPTIONS })
+  const stray = [...parsed.values.keys()].filter((option) => !CLIENT_OPTIONS.includes(option))
+  if (stray.length > 0) throw new UsageError(say('en', 'sheet.changes.options', { options: stray.join(', ') }))
+  const files = parsed.positionals.filter((word) => /\.json$/i.test(word))
+  const versions = parsed.positionals.filter((word) => !/\.json$/i.test(word))
+  const plan = textOf(parsed, '--plan')
+  if (files.length > 1 || (files.length === 1 && plan !== undefined)) throw new UsageError(say('en', 'sheet.changes.onePlan'))
+  const since = textOf(parsed, '--since')
+  const to = textOf(parsed, '--to')
+  if (versions.length > 2 || (versions.length > 0 && since !== undefined) || (versions.length > 1 && to !== undefined)) throw new UsageError(say('en', 'sheet.changes.versions'))
+  const project = openProject(textOf(parsed, '--project'), cwd, 'project')
+  const given: Record<string, unknown> = { client: true, whole: true }
+  const file = plan ?? files[0]
+  if (file !== undefined) given['plan'] = file
+  const from = versions[0] ?? since
+  if (from !== undefined) given['since'] = from
+  const until = versions[1] ?? to
+  if (until !== undefined) given['to'] = until
+  const against = textOf(parsed, '--against')
+  if (against !== undefined) given['against'] = against
+  const answer = await serverTool(diffTool, { project }).call(given)
+  if (answer.isError === true) throw new ReadCommandRefused(answer.text.replace(/\s+/g, ' ').trim())
+  out(parsed.values.has('--json') ? `${JSON.stringify(answer.data ?? {}, null, 2)}\n` : answer.text.endsWith('\n') ? answer.text : `${answer.text}\n`)
   return 0
 }
 

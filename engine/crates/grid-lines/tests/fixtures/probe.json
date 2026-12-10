@@ -1,28 +1,28 @@
 {
   "answers": {
     "medium axonometric": {
-      "blake3": "e0f1a68b947c243734728c55cb096b5e26d099fe29b36d1773c10172b1a2d28b",
-      "bytes": 259536,
+      "blake3": "4539054fdbf8df15fdbdb555442c844f468c5660a08fb02fc297ddfe0ad4fd8d",
+      "bytes": 243491,
       "faces": 14262,
-      "lines": 1239
+      "lines": 1161
     },
     "medium elevation": {
-      "blake3": "bbee2c2393d904e93e1da00090492c10559fdb93c1189f2ddbaa6ff7947c0001",
-      "bytes": 90296,
+      "blake3": "a2d3dfdf01c999fc8d67a89855d6c3ccea6b12fb584eff245909350d33d911ca",
+      "bytes": 82781,
       "faces": 14262,
-      "lines": 580
+      "lines": 532
     },
     "medium hidden": {
-      "blake3": "89dffa83cb91d3d2d2bf514fc8e71d0d2618e67d78fe8f757c527ebb90e6c6d1",
-      "bytes": 223142,
+      "blake3": "448146877d1770e07059fddecc54e2633a757141caa17a3638e88fde0630c8a5",
+      "bytes": 195347,
       "faces": 14262,
-      "lines": 1324
+      "lines": 1168
     },
     "medium plan": {
-      "blake3": "3d52552e77d6537cbc6d35e5c5a25251ebacef9f064d3e3e86b377ab57ea9e56",
-      "bytes": 214163,
+      "blake3": "178f16845a420d161b8c8d0df9f073d24e57bce3c908cf2ffc9d1951a4e0bc08",
+      "bytes": 203055,
       "faces": 14262,
-      "lines": 1395
+      "lines": 1323
     },
     "medium section": {
       "blake3": "02ed4d7ef6113b65c8e8b727275b0708d5044fac738a0804e7a655fafa1b1dfc",
@@ -31,28 +31,28 @@
       "lines": 1030
     },
     "small axonometric": {
-      "blake3": "f362a823f0f1143486a32d8b8d213065135715360d9858f1b9e114bdcfb9a5ee",
-      "bytes": 110845,
+      "blake3": "8d28e6cb5639dcf3cabba5059283cd2441b0ef99108bc45ed8cca1780b7f652f",
+      "bytes": 106651,
       "faces": 1994,
-      "lines": 534
+      "lines": 513
     },
     "small elevation": {
-      "blake3": "551ef3daecd681d5828e8104f750b7c3b3e6c3147c0177a4c92139f5da616765",
-      "bytes": 36314,
+      "blake3": "92604021caf376dcce6b09a1c19da589ede4478469b6201037650e839ba8588b",
+      "bytes": 35206,
       "faces": 1994,
-      "lines": 235
+      "lines": 228
     },
     "small hidden": {
-      "blake3": "5e1ab49fc56a06070ce2a0a75a217c49bde30772b4721b9f37554fc2c55401d0",
-      "bytes": 85812,
+      "blake3": "7fdb14121e876b3ed596b2198328513dee69d19c44d998aeb81c7df88b936196",
+      "bytes": 79464,
       "faces": 1994,
-      "lines": 515
+      "lines": 480
     },
     "small plan": {
-      "blake3": "0a64366dd51fcd7d09b205b50fc4e83f47e2e7877a1e065ba0d309b4071abbbf",
-      "bytes": 28963,
+      "blake3": "7dd6f6ef4b4134e64999e09759d9ceabd361961b618e1661e50b2c29a071b56c",
+      "bytes": 28355,
       "faces": 1994,
-      "lines": 191
+      "lines": 187
     },
     "small section": {
       "blake3": "bbfcbe1b7dc125756bf265f42354d58227370405bce1823b19ee7ed7ca91fd1f",
@@ -61,22 +61,22 @@
       "lines": 438
     },
     "tower axonometric": {
-      "blake3": "4f522dc6170e950fbb0643a846edb1d4f40bf13c3d934b77dcf466ccbcfc2908",
-      "bytes": 1324985,
+      "blake3": "8c97ccc8f4b81911297d0b038f3c8b0e9e5c1d8e4dbb4617eb7e02d4eb523a7c",
+      "bytes": 1254733,
       "faces": 47406,
-      "lines": 6359
+      "lines": 6009
     },
     "tower elevation": {
-      "blake3": "8bb5912ad712fae0aded326d74a75a23271687a40ef0e546dd30a6c474d6a8ec",
-      "bytes": 400434,
+      "blake3": "8dbdf8b2362f04fde87ec36c8955ac9ab4abc82109c6e16f3d41020d7fd73e94",
+      "bytes": 376665,
       "faces": 47406,
-      "lines": 2554
+      "lines": 2404
     },
     "tower plan": {
-      "blake3": "cc8a612898f2b36fdf8faea523ae2353a626ce4ad2f2c97a89ac9a65a2810b94",
-      "bytes": 88535,
+      "blake3": "44ae942c22d27b9cd6e401a519cbdd923dcbb518aabae8ae7315b26dea54e230",
+      "bytes": 84843,
       "faces": 47406,
-      "lines": 579
+      "lines": 555
     },
     "tower section": {
       "blake3": "80bef8e45c802f4f43b44eaddb907e3d610b740e2f29464b48d0c56ce1d62588",

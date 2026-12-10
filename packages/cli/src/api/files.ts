@@ -80,6 +80,17 @@ export async function diffPlans(earlier: PlanInput, later: PlanInput, options: T
   return callTool('grid_diff', later, options, { files: { ...(call.files ?? {}), ...marked.written } })
 }
 
+/**
+ * CMD-148: the client's changes from `before` to `after`, as `grid diff --client` and `grid_diff`
+ * with `client: true` write them: a PDF of each change in plain words with its figures before and
+ * after, grouped by floor, and each floor's plan with clouds. Its bytes are the file's, as
+ * `exportPlan` hands them; `options` are `grid_diff`'s. Nothing is written.
+ */
+export async function clientChanges(before: PlanInput, after: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<FileMade | Refused> {
+  const answered = await diffPlans(before, after, { ...options, client: true }, call)
+  return answered.ok ? fileOf(answered) : answered
+}
+
 /** The name the n-th plan compared goes by: `plan.json`, then `plan-2.json` and on. */
 const comparedName = (index: number): string => (index === 0 ? PLAN_IN_MEMORY : `plan-${index + 1}.json`)
 

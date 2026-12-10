@@ -35,7 +35,7 @@ function typeCheck(source: string): { status: number | null; out: string } {
 
 /** Every function the library exports, by name. */
 const LIBRARY_FUNCTIONS = [
-  'addExtension', 'addOpening', 'addRamp', 'addRoom', 'addStair', 'addStorey', 'annotatePlan', 'callTool', 'changeNeighbour', 'changeOpening', 'changeRooms', 'changeSite', 'changeStair', 'changeType', 'changeWall', 'checkPlan', 'ciPlan', 'comparePlans', 'compileRooms', 'copyPlan',
+  'addExtension', 'addOpening', 'addRamp', 'addRoom', 'addStair', 'addStorey', 'annotatePlan', 'callTool', 'changeNeighbour', 'changeOpening', 'changeRooms', 'changeSite', 'changeStair', 'changeType', 'changeWall', 'checkPlan', 'ciPlan', 'clientChanges', 'comparePlans', 'compileRooms', 'copyPlan',
   'countPlan', 'describePlan', 'diffDrawing', 'diffPlans', 'drawFlow', 'drawPlan', 'exportFile', 'exportPlan', 'fillRoom', 'findInPlan', 'fitOnSite', 'furnishRooms', 'groupFlat', 'laySeats', 'linkParts', 'markAccessible', 'markSeen', 'markSource', 'markStart', 'markZone',
   'measurePlan', 'mergeRooms', 'mirrorPlan', 'moveItem', 'moveParts', 'moveRoomSide', 'phaseFrom', 'placeBays', 'placeBuilding', 'placeFromLibrary', 'placeItem', 'placeModules', 'placeTrace', 'planAreas', 'planFields', 'planJsonSchema', 'planLots', 'planMap', 'planMarks', 'planSchedule',
   'planSheet', 'planSizes', 'planStages', 'planTakeoff', 'planToSvg', 'planViewer', 'problemReport', 'readBack', 'readPlan', 'rebuildWall', 'recordTaped', 'removeBuilding', 'removeItem', 'renameId', 'renameRoom', 'respaceRow', 'restoreVersion', 'reviewNotes', 'revisionChanges', 'saveView',

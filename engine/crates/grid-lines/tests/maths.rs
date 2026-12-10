@@ -102,9 +102,15 @@ fn the_crate_calls_no_maths_function_of_the_platform() {
 
 #[test]
 fn the_crate_uses_libm_for_its_maths() {
-    let text =
-        std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs"))
-            .unwrap();
+    let mut files = Vec::new();
+    sources(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut files,
+    );
+    let text: String = files
+        .iter()
+        .map(|file| std::fs::read_to_string(file).unwrap())
+        .collect();
     for name in ["libm::sqrt(", "libm::cos(", "libm::sin(", "libm::atan2("] {
         assert!(text.contains(name), "{name}");
     }

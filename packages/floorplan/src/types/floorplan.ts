@@ -624,6 +624,19 @@
  *   out on its own. Optional and never defaulted: a plan with none reads exactly as before
  *   (version 1).
  *
+ * C49 · Section cuts kept in the plan (SHT-71)
+ *   A plan MAY state its `sections`: each a `name` (one to three letters or digits, as a section
+ *   is lettered: A, B, C), the line it is cut along, `from` one point of the plan (C4) `to`
+ *   another, and the side it is `looking` at, `left` or `right` of that line walking from `from`
+ *   to `to` (`left` when unstated). The sheets and the construction set cut their sections there,
+ *   in that order, and every floor's plan marks them. With none stated Grid chooses its own: one
+ *   along each wing of the building through its largest room, one across the stair along its
+ *   flight when it has one, at least two in all, each moved off any wall that runs along it, and
+ *   it gives the cuts it chose in the plan's own form, to copy into the plan and move. A cut
+ *   that misses the building is drawn as one that cuts nothing, and said. They change no
+ *   geometry and no figure. An entry that cannot be read is left out on its own. Optional and
+ *   never defaulted: a plan with none reads exactly as before (version 1).
+ *
  * C50 · Roof drainage (SHT-69)
  *   A floor's roof (LVL-6) MAY state its `drainage`: the `gutters`, by the sides of the drawing
  *   (C4: north, east, south, west) whose eaves carry one, and the `downpipes`, each a point of the
@@ -3887,6 +3900,9 @@ export const WallTypeSchema = z.object({
   /** SHT-30: for a glazed wall, the spacing of its upright members (mullions) and cross members (transoms) in elevation, in metres. */
   mullionSpacing: finite().positive().optional(),
   transomSpacing: finite().positive().optional(),
+  /** MOD-3: for a glazed wall, how wide and how deep its mullions and transoms are drawn in 3D, in metres. */
+  mullionWidth: finite().positive().optional(),
+  mullionDepth: finite().positive().optional(),
   material: materialName().optional(),
   // SHT-65 (C35): the build-up a wall of this type is made of, by id in `buildUps`.
   buildUp: text('id').pipe(z.string().min(1)).optional(),
@@ -4600,6 +4616,19 @@ export const ViewportSchema = z.object({
   notes: z.array(ViewportNoteSchema).max(VIEWPORT_NOTES_MOST).optional(),
 })
 
+/** SHT-71 (C49): the sides a section may look at, walking its line from `from` to `to`. */
+export const SECTION_LOOKING = ['left', 'right'] as const
+/** SHT-71 (C49): a section's name: one to three letters or digits, in any script, as a section is lettered. */
+export const SECTION_NAME = /^[\p{L}\p{N}]{1,3}$/u
+
+/** SHT-71 (C49): a section cut the plan keeps: its name, its line on the plan and the side it looks at. */
+export const SectionCutSchema = z.object({
+  name: z.string().trim().regex(SECTION_NAME, { message: 'is no section name: one to three letters or digits, as A, B or C1' }),
+  from: Vec2,
+  to: Vec2,
+  looking: z.enum(SECTION_LOOKING).optional(),
+}).refine((cut) => Math.hypot(cut.to[0] - cut.from[0], cut.to[1] - cut.from[1]) > tolerance('noLength'), { message: 'has no length: its from and to are one point' })
+
 /** The plan's fields, as an object. Read a plan with `FloorPlanSchema`, which also applies `withFloorHeights`. */
 export const FloorPlanFieldsSchema = z.object({
   version: z.literal('1').default('1'),
@@ -4746,6 +4775,12 @@ export const FloorPlanFieldsSchema = z.object({
   // (`ViewportSchema`). Optional and never defaulted (version 1). An entry that cannot be read is
   // left out on its own (MSG-20).
   viewports: parts(ViewportSchema, 'viewports').optional(),
+  // SHT-71 (C49): the section cuts the sheets and the construction set draw and the plans mark
+  // (`SectionCutSchema`); with none, Grid chooses them. Optional and never defaulted (version 1).
+  // An entry that cannot be read is left out on its own (MSG-20).
+  sections: parts(SectionCutSchema, 'sections')
+    .refine((list) => new Set(list.map((cut) => cut.name.toUpperCase())).size === list.length, { message: 'Two sections share one name' })
+    .optional(),
   written: z
     .object({
       from: z.literal('rooms'),

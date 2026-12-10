@@ -37,7 +37,7 @@ describe('a section as a DXF (SHT-29)', () => {
     expect(words.some((w) => w?.includes('Ground floor'))).toBe(true)
     expect(words.some((w) => w?.includes('First floor'))).toBe(true)
     expect(words).toContain('Section A')
-    expect(words).toContain('General guidance, not your local rules')
+    expect(words.some((w) => w?.includes('General guidance'))).toBe(false)
   })
 
   it('takes the largest standard scale it fits at on A3, or the one stated', () => {

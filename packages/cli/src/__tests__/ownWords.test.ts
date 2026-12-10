@@ -551,7 +551,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/routeTableAnswer.ts': [8, 'tools'],
   // VEW-113: grid_view kind=elevation's answer and refusals.
   'packages/cli/src/mcp/interiorAnswer.ts': [11, 'tools'],
-  'packages/cli/src/mcp/sectionSetAnswer.ts': [1, 'tools'],
+  'packages/cli/src/mcp/sectionSetAnswer.ts': [4, 'tools'],
   'packages/cli/src/mcp/sectionSetArg.ts': [10, 'tools'],
   'packages/cli/src/mcp/seenTool.ts': [15, 'tools'],
   // CMD-118: the review notes tool's description, arguments and answers.
@@ -1016,7 +1016,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // QAR-22: five more, what setArea and setLength decide.
   // QAR-23: five more, what setLength decides of a chain and chainDrawingsWallsMost.
   // MOD-2: twenty-five more, what the site things' drawing sizes decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [816, 'developer'],
+  // QAR-24: three more, what sheetTextLeast and sheetTextTouch decide, moved here from sheet/checks (FIX-4).
+  // MOD-3: eight more, what the railings' and glass walls' drawing sizes decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [827, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1093,7 +1095,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-66: 15 more, the descriptions of the construction set's settings (sheets). SHT-69: 4 more, a roof's drainage.
   // QAR-23: four more, the descriptions of the accepted design choices (C48).
   // SHT-70: 13 more, the descriptions of the plan's own drawings in viewports (C51).
-  'packages/floorplan/src/types/planDescriptions.ts': [657, 'agent'],
+  // MOD-3: two more, the descriptions of a wall type's mullionWidth and mullionDepth.
+  // SHT-71: five more, the descriptions of the plan's section cuts (C49).
+  'packages/floorplan/src/types/planDescriptions.ts': [664, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1118,7 +1122,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-57: two more, a sloping ceiling's marks at one point and in one line.
   // QAR-23: three more, an accepted choice's refusals (C48).
   // SHT-70: three more, a viewport's path data, path and note refusals (C51).
-  'packages/floorplan/src/types/floorplan.ts': [130, 'notYet'],
+  'packages/floorplan/src/types/floorplan.ts': [133, 'notYet'],
   // SHT-70: the example build-ups' names ("Example: ..."), plan data an agent reads.
   'packages/floorplan/src/geometry/buildUps.ts': [2, 'agent'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],

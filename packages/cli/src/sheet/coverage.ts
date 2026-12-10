@@ -31,6 +31,8 @@ export const SHEET_COVERAGE = {
   accepted: { shown: 'not shown', why: 'It lists the design findings kept on purpose (QAR-23), which grid ci reports as accepted; it changes nothing drawn.' },
   // SHT-70 (C51): the author's own drawings, each in a viewport of the construction set.
   viewports: { shown: 'drawn' },
+  // SHT-71 (C49): the section cuts the sheets draw and the plans mark.
+  sections: { shown: 'drawn' },
   projectId: { shown: 'not shown', why: 'It names the project to other programs (QAR-5), not the building.' },
   // SHT-14: the plan's name is on the cover and in every page's top line.
   name: { shown: 'drawn' },

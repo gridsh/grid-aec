@@ -75,7 +75,7 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `readPlan(plan)` | Grid's reading of a plan and its drawing's problems, or why it cannot be read |
 | `checkPlan(plan, options)` | The [result record](result-contract.md) of `grid_check` |
 | `planAreas(plan, options)` | The areas of `grid_areas` |
-| `ciPlan(plan, { brief, project })` | The set checked against itself, as `grid_ci` and [`grid ci`](ci.md): the brief and `project.firmStandards` given, never read |
+| `ciPlan(plan, { brief, project })` | The set checked against itself, as `grid_ci` and [`grid ci`](ci.md): the brief and `project.firmStandards` given, never read; it builds no construction set, so the sheet checks are not run (`callTool('grid_ci', …)` runs them) |
 | `planToSvg(plan, options)` | One floor drawn as SVG, as `grid draw` writes it |
 | `wallTags(plan)` | A tag on every wall segment, `W01a`, as the floor plans print them ([setting out](construction-set.md#setting-out)) |
 | `wallTakeoff(plan, { floor })` | The take-off by wall, as `grid_takeoff by=wall`: every wall segment by its tag, its faces, gross and net areas and the openings off it, with the totals |
@@ -126,6 +126,7 @@ if (moved.ok) plan = moved.file                            // the plan after the
 | `drawPlan(plan, options)` | `grid_view`: the picture's `bytes`, SVG unless `format: 'png'`, `kind: 'plan'` unless named |
 | `planSheet(plan, options)` | `grid_sheet`: the PDF's `bytes`; `sheetFile` gives the tool's answer as it is |
 | `diffPlans(earlier, later, options)` | `grid_diff`, the later plan against the earlier one kept as its start marker |
+| `clientChanges(before, after, options)` | `grid_diff` with `client: true`: the client's `changes.pdf` of what changed between the two plans, as the file's `bytes` and `name` (CMD-148) |
 | `comparePlans([a, b, ...], options)` | `grid_compare`: the first plan against each of the others |
 | `planMap`, `copyPlan`, `startFitOut`, `markStart`, `markSeen`, `reviewNotes`, `writeBrief` | `grid_map`, `grid_copy_plan`, `grid_start_fit_out`, `grid_mark_start`, `grid_mark_seen`, `grid_review_notes`, `grid_write_brief`: what they write is in `written` |
 | `writeRooms`, `setStages`, `writeWords`, `undoChange`, `restoreVersion` | `grid_write_rooms`, `grid_set_stages`, `grid_words`, `grid_undo`, `grid_restore` |

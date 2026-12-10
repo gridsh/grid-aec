@@ -7,6 +7,7 @@ import {
   framedBounds,
   massingBlock,
   planFloors,
+  floorGuardKey,
   limit,
   tolerance,
   planStairs,
@@ -347,7 +348,9 @@ export function createSceneMemo(): (slice: FloorPlan) => Scene3D {
     // VEW-78: and the types, which say which walls and doors are glass.
     // ARE-92: and the massing block, which a floor's outline and height make.
     const massing = massingBlock(slice)
-    const key = JSON.stringify([slice.walls, slice.rooms, slice.openings, stairs, shell, slice.items ?? [], slice.types ?? null, massing])
+    // MOD-3: and this floor's guards, which stand by the other floors' levels; none worked out for a plan that has none.
+    const guards = floorGuardKey(slice)
+    const key = JSON.stringify([slice.walls, slice.rooms, slice.openings, stairs, shell, slice.items ?? [], slice.types ?? null, massing, guards])
     if (last?.key !== key) last = { key, scene: buildScene(slice, { shell, massing }) }
     return last.scene
   }

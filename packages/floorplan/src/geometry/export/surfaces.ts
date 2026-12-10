@@ -184,13 +184,14 @@ export function ceilingMesh(ceiling: SceneCeiling): Mesh | null {
  * from it, `clearHeight` the storey's, which a room that states no height reaches, and
  * `materials` the plan's (`planMaterials`).
  */
-export function storeySurfaces(slice: FloorPlan, scene: Pick<Scene3D, 'slabs' | 'walls' | 'openings'>, clearHeight: number, materials: readonly PlanMaterial[]): StoreySurfaces {
+export function storeySurfaces(slice: FloorPlan, scene: Pick<Scene3D, 'slabs' | 'walls' | 'openings'> & Partial<Pick<Scene3D, 'guards'>>, clearHeight: number, materials: readonly PlanMaterial[]): StoreySurfaces {
   const plan = planInState(slice, 'after')
   const typeName = new Map(materials.flatMap((m) => (m.source.kind === 'finish' ? [] : [[`${m.source.kind}\u0000${m.source.id}`, m.name] as const])))
   const finishName = new Map(materials.flatMap((m) => (m.source.kind === 'finish' ? [[m.source.finish, m.name] as const] : [])))
 
   const walls = new Map<string, string>()
-  const drawnWalls = new Set(scene.walls.map((w) => w.id))
+  // MOD-3: a railing is drawn as its guard, and keeps its wall type's material.
+  const drawnWalls = new Set([...scene.walls.map((w) => w.id), ...(scene.guards ?? []).filter((g) => g.stated).map((g) => g.id)])
   for (const wall of plan.walls) {
     if (!drawnWalls.has(wall.id)) continue
     const type = wallTypeOf(plan, wall)

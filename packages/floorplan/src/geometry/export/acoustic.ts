@@ -27,9 +27,9 @@ import type { SceneItem } from '../scene3d'
 import { convexHull } from '../polygons'
 import { tolerance, limit } from '../tolerances'
 import { english, said } from '../../messages/say'
-import { OPENING_PART_KINDS, columnMesh, floorMesh, itemMesh, makeNamer, materialOf, openingPartMesh, shellMesh, stairMesh, wallMesh, type Mesh } from './mesh'
+import { OPENING_PART_KINDS, columnMesh, drawnPieces, floorMesh, itemMesh, makeNamer, materialOf, openingPartMesh, shellMesh, stairMesh, wallMesh, type Mesh } from './mesh'
 import { NO_SURFACES, floorMaterial, openingPartMaterial, wallMaterial } from './surfaces'
-import { headerOf, num, objComment, type ObjOptions, type StoreyScene } from './obj'
+import { headerOf, num, objComment, wallMaterialOf, type ObjOptions, type StoreyScene } from './obj'
 
 /** The classes, in the order the file writes them. */
 export const SURFACE_CLASSES = ['floor', 'riser', 'wall', 'ceiling', 'seating', 'opening', 'stair', 'column', 'furniture', 'structure'] as const
@@ -180,6 +180,9 @@ function classedParts(storey: StoreyScene, seats: SeatingMode): ClassedPart[] {
     if (mesh !== null) parts.push({ cls, prefix, id, material, mesh, ...(note === undefined ? {} : { note }) })
   }
   for (const wall of scene.walls) add('wall', 'wall', wall.id, wallMesh(wall), wallMaterial(wall, surfaces))
+  // MOD-3: a solid railing is no wall of the scene, and keeps its place among the walls here. A rail and a
+  // balustrade stop no sound worth a surface; a glass wall stays a block in this file.
+  for (const piece of drawnPieces(scene, wallMaterialOf(scene, surfaces))) if (piece.prefix === 'guardsolid') add('wall', piece.prefix, piece.id, piece.mesh, piece.material)
   for (const slab of scene.slabs) {
     const material = floorMaterial(slab.roomId, surfaces)
     // CNT-7 (C26): an outdoor space's floor says so, as the plain OBJ does.
