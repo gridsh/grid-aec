@@ -110,6 +110,15 @@ describe('the site plan sheet (SHT-69)', () => {
     expect(coloursOf(site).filter((colour) => !SET_COLOURS.includes(colour))).toEqual([])
   })
 
+  it('on the US template is sheet A-001 at 1" = 20\', its lengths in feet and inches', async () => {
+    const pages = await setOf(house([5, 6], { site: { boundary: plot }, sheets: { template: 'us' } }))
+    const site = pageOf(pages, 'site')!
+    expect(site.number).toBe('A-001')
+    expect(site.scale).toBe(`1" = 20'`)
+    // 20 m is 65 ft 7 3/8 in.
+    expect(textOf(parts(site, 'site-side')[0]!)).toMatch(/^65'-7.*", 90°00′$/)
+  })
+
   it('is left out of the set for a plan that states no plot', async () => {
     const pages = await setOf(house([5, 6]))
     expect(pageOf(pages, 'site')).toBeUndefined()
