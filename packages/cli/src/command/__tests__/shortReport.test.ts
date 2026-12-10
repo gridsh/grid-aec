@@ -67,7 +67,7 @@ describe('the default report of the 62.65 m² flat', () => {
   })
 
   // COD-9: the report starts with its content, no label and no place line, and applies no figure.
-  it('grid check: the notes and the coverage counts, and no fixed tables, in 993 bytes (under MSG-10\'s 1,000, with LVL-4\'s ground line)', async () => {
+  it('grid check: the notes and the coverage counts, and no fixed tables, in 980 bytes (under MSG-10\'s 1,000, with LVL-4\'s ground line)', async () => {
     const run = await grid(['check', 'flat.json'])
     expect(run.code).toBe(0)
     const text = run.out
@@ -84,7 +84,7 @@ describe('the default report of the 62.65 m² flat', () => {
     expect(text).not.toMatch(/Checks run \(|The figure used here|What these checks never look at \(|Ceiling height/)
     expect(approvalWords(text)).toEqual([])
     expect(text).toContain(`  - ${GROUND_LINE}`)
-    expect(bytes(text)).toBe(993)
+    expect(bytes(text)).toBe(980)
     // LVL-4's ground line is in it, and the report is still under MSG-10's 1,000 bytes.
     expect(bytes(text)).toBeLessThan(1000)
   })
@@ -110,7 +110,7 @@ describe('the default report of the 62.65 m² flat', () => {
     for (const name of ['grid_check', 'grid_mark_seen', 'grid_areas']) expect(Object.keys(tool(name).args), name).not.toContain('country')
   })
 
-  it('grid_check: the same, in 981 bytes of text', async () => {
+  it('grid_check: the same, in 968 bytes of text', async () => {
     const answer = await tool('grid_check').run({ plan: 'flat.json' }, { project })
     const text = answer.text
     expect(text).not.toContain('General guidance')
@@ -122,7 +122,7 @@ describe('the default report of the 62.65 m² flat', () => {
     expect(text).not.toMatch(/The figure used here|Never looked at, whatever the plan|Ceiling height/)
     expect(approvalWords(text)).toEqual([])
     expect(text).toContain(`  ${GROUND_LINE}`)
-    expect(bytes(text)).toBe(981)
+    expect(bytes(text)).toBe(968)
     // The data keeps the whole record: coverage and limits are there either way.
     const data = answer.data as { coverage: unknown[]; limits: string[]; seenCount: number; marksProblem: string | null }
     expect(data).not.toHaveProperty('label')

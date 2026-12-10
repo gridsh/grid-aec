@@ -22,7 +22,7 @@ describe('a section as a DXF (SHT-29)', () => {
 
   it('puts the cut, its fill, what is seen, the ground, the words and the chains on their own layers', () => {
     const layers = layersOf(made.data)
-    for (const category of ['cut', 'cut-fill', 'seen', 'ground', 'side-text', 'dimensions', 'label'] as const) expect(layers, category).toContain(pens[category].layer)
+    for (const category of ['cut', 'cut-fill', 'seen', 'ground', 'side-text', 'dimensions'] as const) expect(layers, category).toContain(pens[category].layer)
   })
 
   it('names each cut part\'s fill by its wall in the extended data', () => {

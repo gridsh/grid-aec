@@ -107,7 +107,7 @@ describe('no line Grid writes reads as a pass (MSG-3)', () => {
         { measure: 'entrance_door_clear_width', value: 1.2, unit: 'm' },
         { measure: 'exit_door_clear_width', value: 1.2, unit: 'm' },
         { measure: 'exit_door_height', value: 2.4, unit: 'm' },
-        { measure: 'door_step', value: 0, unit: 'm' },
+        { measure: 'door_step', value: 0.01, unit: 'm' },
         { measure: 'ceiling_height', value: 3.2, unit: 'm' },
         { measure: 'turning_circle', value: 2, unit: 'm' },
         { measure: 'fixture_clearance', value: 1.5, unit: 'm' },
