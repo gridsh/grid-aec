@@ -67,7 +67,10 @@ function expectRefusal(run: Run, status: number, ...parts: string[]): void {
   for (const part of parts) expect(run.err).toContain(part)
 }
 
-const LAYOUT = ['.gitignore', 'exports/', 'grid.json', 'plan.json']
+// CMD-150: and .gitattributes, naming Grid's diff and merge drivers.
+const LAYOUT = ['.gitattributes', '.gitignore', 'exports/', 'grid.json', 'plan.json']
+/** CMD-150: the exports and the files Grid makes beside a plan, out of the commits. */
+const IGNORED = 'exports/\n*.history.jsonl\n*.checkpoints/\n*.markers.json\n*.preview.json\n'
 
 describe('grid init <folder>', () => {
   it('makes the folder with grid.json, the starter plan, exports/ and the ignore line, and says what it made', () => {
@@ -76,7 +79,7 @@ describe('grid init <folder>', () => {
     expect(run.err).toBe('')
     const demo = join(base, 'demo')
     expect(tree(demo)).toEqual(LAYOUT)
-    expect(readFileSync(join(demo, '.gitignore'), 'utf8')).toBe('exports/\n')
+    expect(readFileSync(join(demo, '.gitignore'), 'utf8')).toBe(IGNORED)
     const marker = JSON.parse(readFileSync(join(demo, 'grid.json'), 'utf8')) as Record<string, unknown>
     expect(Object.keys(marker)).toEqual(['version', 'projectId'])
     expect(marker.version).toBe('1')
@@ -134,7 +137,7 @@ describe('grid init <folder>', () => {
     expect(run.status).toBe(0)
     expect(tree(folder)).toEqual([...LAYOUT, 'notes.txt'].sort())
     expect(readFileSync(join(folder, 'notes.txt'), 'utf8')).toBe('a note')
-    expect(readFileSync(join(folder, '.gitignore'), 'utf8')).toBe('node_modules/\nexports/\n')
+    expect(readFileSync(join(folder, '.gitignore'), 'utf8')).toBe(`node_modules/\n${IGNORED}`)
   })
 
   it('keeps an exports folder that is there, with what it holds', () => {

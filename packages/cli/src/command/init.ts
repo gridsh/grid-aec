@@ -4,7 +4,17 @@
  *   <folder>/grid.json    marks the folder as a Grid project, and holds the project's id
  *   <folder>/plan.json    the plan: a starter two-room flat
  *   <folder>/exports/     where grid export writes
- *   <folder>/.gitignore   keeps exports/ out of version history
+ *   <folder>/.gitignore   keeps exports/ and the files Grid makes out of version history
+ *   <folder>/.gitattributes  names Grid's diff and merge drivers for plan files
+ *
+ * CMD-150: git is a plan's history, and a commit holds only the source: the plan, the brief,
+ * `grid.json` and what the person decided. `.gitignore` leaves out the exports and sheets and the
+ * files Grid makes itself (`GENERATED_IGNORED`); `.gitattributes` names the drivers that diff and
+ * merge a plan by its parts (`*.plan.json` and `plan.json`: `diff=grid merge=grid`), with a line on
+ * how to turn them on. Init changes no git setting unless asked: `grid init --git` also writes the
+ * drivers into the repository's config (`GIT_DRIVERS`), and in a folder that is a Grid project
+ * already it does only that and the two files. Without the drivers git diffs and merges a plan as
+ * text, as before.
  *
  * A folder is a Grid project when it holds `grid.json`. Inside one, `check`, `draw` and
  * `export` read `plan.json` when no plan file is named, and `export` writes into `exports/`.
@@ -19,7 +29,7 @@
  */
 import { randomUUID } from 'crypto'
 import path from 'path'
-import { ensureExportsIgnored, EXPORTS_DIR } from '../export/projectExports'
+import { ensureIgnored, EXPORTS_DIR, GENERATED_IGNORED } from '../export/projectExports'
 import { PathRefused, quoted, startProjectFolder, type Project } from '../fs/projectFiles'
 import starterPlan from './starter-plan.json'
 import { UsageError, type OptionSpecs } from './options'
@@ -31,6 +41,32 @@ export const PROJECT_FILE = 'grid.json'
 export const PROJECT_PLAN = 'plan.json'
 
 export const INIT_OPTIONS: OptionSpecs = {}
+
+/** CMD-150: `--git`, taken by `grid init` once the command passes it on as `InitAsked.git`. */
+export const INIT_GIT_OPTION: OptionSpecs = {
+  '--git': { takesValue: false, help: 'Also turn on Grid\'s diff and merge drivers in the git repository\'s own config. In a Grid project already, does only that.' },
+}
+
+/** What `grid init` is asked for besides the folder. */
+export interface InitAsked {
+  /** CMD-150: `--git`: write the drivers into the repository's config. */
+  readonly git?: boolean
+}
+
+/** CMD-150: the file that names the drivers, and the lines it gets: a plan diffs and merges with Grid's. */
+export const ATTRIBUTES_FILE = '.gitattributes'
+export const GIT_ATTRIBUTES: readonly string[] = ['*.plan.json diff=grid merge=grid', 'plan.json diff=grid merge=grid']
+const ATTRIBUTES_NOTE = '# Grid diffs and merges plans by their parts once its drivers are on: run grid init --git.'
+
+/**
+ * CMD-150: the drivers `grid init --git` adds to the repository's config, as the `git config`
+ * lines in `docs/git.md` would: `grid diff --git` says what changed in the building, `grid diff
+ * --textconv` reads a plan as rooms text, `grid merge-plan` merges two plans by their parts.
+ */
+export const GIT_DRIVERS: ReadonlyArray<readonly [section: string, lines: readonly string[]]> = [
+  ['[diff "grid"]', ['\tcommand = grid diff --git', '\ttextconv = grid diff --textconv']],
+  ['[merge "grid"]', ['\tname = Grid plan, merged by its parts', '\tdriver = grid merge-plan %O %A %B %P']],
+]
 
 /** Why `grid init` did not start the project. The message is one line. */
 export class InitRefused extends Error {
@@ -56,6 +92,8 @@ export interface InitDone {
   readonly project: Project
   readonly madeFolder: boolean
   readonly written: ReadonlyArray<{ readonly real: string; readonly what: string }>
+  /** CMD-150: `--git` in a folder that was a Grid project already: only git's files were written. */
+  readonly gitOnly?: boolean
 }
 
 function writeFailed(project: Project, file: string, error: unknown): never {
@@ -77,13 +115,80 @@ export function starterPlanText(projectId?: string): string {
   return `${JSON.stringify(plan, null, 2)}\n`
 }
 
-export function initProject(folder: string | undefined, cwd: string): InitDone {
+/**
+ * CMD-150: the repository's config file `--git` writes the drivers into. Refused, before anything
+ * is written, when no repository holds the project, or when its config is outside the project
+ * folder, where Grid writes nothing: then the person or the agent runs the `git config` lines.
+ */
+function gitConfigFile(project: Project, where: string): string {
+  const keep = project.gitKeep()
+  if (keep === null) throw new InitRefused(`No git repository holds ${where}, so grid init --git has no config to turn the drivers on in. It changed nothing; make the repository (git init), then run grid init --git again.`)
+  const config = path.join(keep.commonFolder, 'config')
+  if (project.relative(config).startsWith('..')) {
+    throw new InitRefused(`The git repository that holds ${where} keeps its config outside the project folder, where Grid writes nothing. It changed nothing; run the git config lines of docs/git.md in the repository, or run grid init --git in its top folder.`)
+  }
+  return config
+}
+
+/** CMD-150: adds the driver sections the config lacks. Returns whether it added any. */
+function writeGitDrivers(project: Project, config: string): boolean {
+  const text = project.readTextIfThere(config) ?? ''
+  const missing = GIT_DRIVERS.filter(([section]) => !text.split(/\r?\n/).some((line) => line.trim() === section))
+  if (missing.length === 0) return false
+  const separator = text === '' || text.endsWith('\n') ? '' : '\n'
+  project.appendText(config, `${separator}${missing.flatMap(([section, lines]) => [section, ...lines]).join('\n')}\n`)
+  return true
+}
+
+/** CMD-150: adds the attribute lines `.gitattributes` lacks, the note first. Returns whether it added any. */
+function writeAttributes(project: Project, file: string): boolean {
+  if (project.isLinked(file)) return false
+  const text = project.readTextIfThere(file) ?? ''
+  const there = text.split(/\r?\n/).map((line) => line.trim().replace(/\s+/g, ' '))
+  const missing = GIT_ATTRIBUTES.filter((line) => !there.includes(line))
+  if (missing.length === 0) return false
+  const separator = text === '' || text.endsWith('\n') ? '' : '\n'
+  project.appendText(file, `${separator}${[...(there.includes(ATTRIBUTES_NOTE) ? [] : [ATTRIBUTES_NOTE]), ...missing].join('\n')}\n`)
+  return true
+}
+
+/** CMD-150: the ignore lines, the attributes and, with `--git`, the drivers; each written is added to `written`. */
+function writeGitFiles(project: Project, config: string | null, written: Array<{ real: string; what: string }>): void {
+  const at = (name: string): string => path.join(project.folder, name)
+  try {
+    if (ensureIgnored(project, project.folder, GENERATED_IGNORED).length > 0) {
+      written.push({ real: at('.gitignore'), what: `keeps ${EXPORTS_DIR}/ and the files Grid makes out of version history` })
+    }
+  } catch (error) {
+    writeFailed(project, at('.gitignore'), error)
+  }
+  try {
+    if (writeAttributes(project, at(ATTRIBUTES_FILE))) written.push({ real: at(ATTRIBUTES_FILE), what: 'names Grid\'s diff and merge drivers for plan files' })
+  } catch (error) {
+    writeFailed(project, at(ATTRIBUTES_FILE), error)
+  }
+  if (config === null) return
+  try {
+    if (writeGitDrivers(project, config)) written.push({ real: config, what: 'turns on Grid\'s diff and merge drivers in this repository' })
+  } catch (error) {
+    writeFailed(project, config, error)
+  }
+}
+
+export function initProject(folder: string | undefined, cwd: string, asked: InitAsked = {}): InitDone {
   const { project, made } = startProjectFolder(folder, cwd)
   const at = (name: string): string => path.join(project.folder, name)
   const where = quoted(project.shown(project.folder))
 
   // Every refusal comes before anything is written.
   if (project.exists(at(PROJECT_FILE))) {
+    if (asked.git === true) {
+      // CMD-150: a project already: --git writes git's files and the drivers, and nothing else.
+      const config = gitConfigFile(project, where)
+      const written: Array<{ real: string; what: string }> = []
+      writeGitFiles(project, config, written)
+      return { project, madeFolder: false, written, gitOnly: true }
+    }
     throw new InitRefused(`${where} is already a Grid project: it holds ${PROJECT_FILE}. grid init changed nothing; run grid check there.`)
   }
   if (project.exists(at(PROJECT_PLAN))) {
@@ -93,6 +198,7 @@ export function initProject(folder: string | undefined, cwd: string): InitDone {
   if (exportsThere && project.isLinked(at(EXPORTS_DIR))) {
     throw new InitRefused(`${where} holds an ${EXPORTS_DIR} that is a link: exports go into a plain folder. grid init changed nothing.`)
   }
+  const config = asked.git === true ? gitConfigFile(project, where) : null
 
   const written: Array<{ real: string; what: string }> = []
   // The exports folder first: a file in its place is the last thing that can refuse the folder.
@@ -116,13 +222,7 @@ export function initProject(folder: string | undefined, cwd: string): InitDone {
   // One id for the project, in the plan (for its exports) and in grid.json (for the rules store).
   const projectId = randomUUID()
   create(PROJECT_PLAN, starterPlanText(projectId), 'the plan: a starter two-room flat to change')
-  try {
-    if (ensureExportsIgnored(project, project.folder)) {
-      written.push({ real: at('.gitignore'), what: `keeps ${EXPORTS_DIR}/ out of version history` })
-    }
-  } catch (error) {
-    writeFailed(project, at('.gitignore'), error)
-  }
+  writeGitFiles(project, config, written)
   // Last, so a folder is a project only once everything else is there.
   const marker = { version: '1', projectId }
   create(PROJECT_FILE, `${JSON.stringify(marker, null, 2)}\n`, 'marks the folder as a Grid project, with the id the rules store names it by')
@@ -141,10 +241,17 @@ export function initText(done: InitDone, given: string | undefined): string {
     const name = project.relative(real)
     return name === EXPORTS_DIR ? `${name}/` : name
   })
-  const width = Math.max(...names.map((name) => name.length))
+  const width = Math.max(0, ...names.map((name) => name.length))
+  const lines = done.written.map(({ what }, i) => `  ${names[i]!.padEnd(width + 2)}${what}`)
+  if (done.gitOnly === true) {
+    // CMD-150: grid init --git in a Grid project already.
+    return lines.length === 0
+      ? `The Grid project in ${project.shown(project.folder)} is set up for git already: grid init --git changed nothing.\n`
+      : [`Set up the Grid project in ${project.shown(project.folder)} for git:`, ...lines, ''].join('\n')
+  }
   return [
     `${done.madeFolder ? 'Made' : 'Started'} a Grid project in ${project.shown(project.folder)}:`,
-    ...done.written.map(({ what }, i) => `  ${names[i]!.padEnd(width + 2)}${what}`),
+    ...lines,
     '',
     'The rules store keeps the build location and rules sheet on this computer, outside the',
     `project folder, under the id in ${PROJECT_FILE}.`,
