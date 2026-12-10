@@ -1886,7 +1886,7 @@ Rooms text writes an item in an `item` line, against a side of a room with its t
 at a point (CNT-45, [rooms-first.md](rooms-first.md#items)), and `grid_add_item`, `grid_move_item`
 and `grid_remove_item` add, move and take one out. An item whose back stands against a wall's
 face (to within `itemIntoWall`) moves with that wall when a change or a rewrite moves it, and
-one in a corner keeps to both walls. `grid_find` and `grid_count` take `fixture` and `furniture`
+one in a corner keeps to both walls. An item put against a side or in a `corner`, with a `gap` of 0 when none is said, lies on the wall's inside face, not its centre line, and where the clear floor it keeps in front of it is cut short by a wall, another item or a door's swing it is placed all the same and answered with a line worth a look that gives the room it needs (WRT-124). `grid_find` and `grid_count` take `fixture` and `furniture`
 as kinds of part, `grid_view` gives each item's box, and `grid_schedule of=fixtures` lists them.
 A phone scan's furniture and appliances come in as items too (a fridge or a stove as storage,
 labelled with what the scan calls it), and each scanned door keeps whether the scan saw it open

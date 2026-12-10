@@ -3,7 +3,8 @@
  * words, so an `item` line, `grid_add_item` and `grid_move_item` place an item the same way.
  *
  *   item <id> ["<label>"] <name> [<w> x <d>] [<h> high] [clear <m>] in <room> against <side>
- *        [, at <end> | , <n> from <end> | , full width [<d> deep]]
+ *        [, at <end> | , <n> from <end> | , full width [<d> deep]] [gap <m>]
+ *   item <id> ["<label>"] <name> [<w> x <d>] [<h> high] [clear <m>] in <room> corner <side>-<side> [against <side>] [gap <m>]
  *   item <id> ["<label>"] <name> [<w> x <d>] [<h> high] [clear <m>] at x,y [turn <degrees>] [on <floor>]
  *   (CNT-47: `clear back <m>`, `clear left <m>`, `clear right <m>` keep clear floor on those sides too)
  *   (CNT-55: `above <m>` hangs it that far above the floor, its underside: a wall unit `above 1.45`)
@@ -19,6 +20,12 @@
  * faces -y (C6), so against south it is 0, east 90, north 180 and west 270. It is centred on the
  * side unless `at <end>` puts it in that corner or `<n> from <end>` that far from it; `full width`
  * makes it as long as the side, a built-in wardrobe or a cupboard wall.
+ *
+ * WRT-124: `corner north-east` puts it in that corner of the room, its back against the first
+ * side named (or the one `against` names) and its side against the other, both on the walls'
+ * inside faces. `gap <m>` leaves that distance between the wall and the item (0 when not said),
+ * at its back and, in a corner, at its side. `itemClearWarnings` says, in metres, how much of
+ * the clear floor the item keeps in front of it is short where it was put.
  *
  * The read-back writes each item as a line (`itemLines`): against its side when those words give
  * back its own place, at its point otherwise, and raw when rooms text cannot name it, so writing
@@ -39,6 +46,8 @@ import { BUILT_IN_ITEMS, builtInItem } from '../library/builtIn'
 import { planLibrary, type Library } from '../library/index'
 import { likelyId } from '../types/nearest'
 import { plainId } from '../types/planText'
+import { clearFloorShort } from '../geometry/clearFloor'
+import { english, said } from '../messages/say'
 import { isPointWord, numberOf, pointOf, RoomsStop, type LineWord, type PlainNumbers, PLAIN_METRES } from './words'
 
 type P = readonly [number, number]
@@ -52,6 +61,10 @@ export const RAW_ITEM_KINDS: readonly string[] = ['item', 'fixture', 'furniture'
 /** The sides of a room an item stands against, and the ends of a side: the sides of the drawing (C4). */
 export const ITEM_SIDES = ['north', 'east', 'south', 'west'] as const
 export type ItemSide = (typeof ITEM_SIDES)[number]
+
+/** WRT-124: the corners of a room, named by the two sides that meet there, as the compass reads them. */
+export const ITEM_CORNERS = ['north-east', 'north-west', 'south-east', 'south-west'] as const
+export type ItemCorner = (typeof ITEM_CORNERS)[number]
 
 const COMPASS: Readonly<Record<ItemSide, P>> = { north: [0, 1], east: [1, 0], south: [0, -1], west: [-1, 0] }
 
@@ -77,6 +90,10 @@ export interface ItemWords {
   /** How far from that end its nearer side is: `0.3 from west`. */
   readonly from?: { readonly side: ItemSide; readonly distance: number }
   readonly fullWidth?: boolean
+  /** WRT-124: the corner it goes in: its back against the first side named (or `against`), its side against the other. */
+  readonly corner?: ItemCorner
+  /** WRT-124: metres left between the wall's inside face and the item, 0 when not said; in a corner, at its side too. */
+  readonly gap?: number
   /** Its middle on the plan, and its turn, in place of a side. */
   readonly at?: P
   readonly turn?: number
@@ -247,47 +264,60 @@ export function placeItem(plan: FloorPlan, words: ItemWords, library: Library = 
     height = first.height
     guesses.push(`a ${kind} given no height stands ${m(first.height)} m high, as Grid's '${first.name}'.`)
   }
-  const placedBySide = words.against !== undefined
-  if (placedBySide && words.at !== undefined) throw new ItemRefused("give the side of the room it stands against ('against north') or its point ('at x,y'), not both.")
+  const placedBySide = words.against !== undefined || words.corner !== undefined
+  if (placedBySide && words.at !== undefined) throw new ItemRefused("give the side of the room it stands against ('against north'), its corner ('corner north-east') or its point ('at x,y'), not more than one.")
   if (!placedBySide && (words.end !== undefined || words.from !== undefined || words.fullWidth === true)) throw new ItemRefused("'at <end>', 'from' and 'full width' place an item along the side it stands against: say 'against <side>' too.")
+  if (!placedBySide && words.gap !== undefined) throw new ItemRefused(english(said('edit.items.gapNeedsSide')))
+  if (words.gap !== undefined && !(Number.isFinite(words.gap) && words.gap >= 0)) throw new ItemRefused(english(said('edit.items.gapLength')))
   if (placedBySide && words.turn !== undefined) throw new ItemRefused('an item against a side is turned to face into the room: leave its turn out.')
   if (words.end !== undefined && words.from !== undefined) throw new ItemRefused("give 'at <end>' or '<n> from <end>', not both.")
   if (words.fullWidth === true && (words.end !== undefined || words.from !== undefined)) throw new ItemRefused("a full-width item fills the side, so it takes no 'at' or 'from'.")
+  // WRT-124: a corner is two sides; the back goes against the one `against` names, or the first of the corner's.
+  let against: ItemSide | undefined = words.against
+  let endWanted: ItemSide | undefined = words.end
+  if (words.corner !== undefined) {
+    const sides = words.corner.split('-') as ItemSide[]
+    if (words.against !== undefined && !sides.includes(words.against)) throw new ItemRefused(english(said('edit.items.cornerNotSide', { corner: words.corner, first: sides[0]!, second: sides[1]!, against: words.against })))
+    if (words.end !== undefined || words.from !== undefined || words.fullWidth === true) throw new ItemRefused(english(said('edit.items.cornerAlong', { corner: words.corner })))
+    against = words.against ?? sides[0]!
+    endWanted = sides.find((side) => side !== against)
+    if (words.against === undefined) guesses.push(english(said('edit.items.cornerGuess', { corner: words.corner, back: against!, other: endWanted! })))
+  }
   if (words.fullWidth === true && words.size !== undefined && words.depth === undefined) depth = words.size[1]
   let at: P
   let turn: number
   let floor: string | undefined
   let roomId: string | null = null
   if (placedBySide) {
-    if (words.room === undefined) throw new ItemRefused(`say the room whose ${words.against} side it stands against: 'in <room> against ${words.against}'.`)
+    if (words.room === undefined) throw new ItemRefused(`say the room whose ${against} side it stands against: 'in <room> against ${against}'.`)
     const room = roomNamed(plan, words.room)
     if (room === undefined) throw new ItemRefused(`the plan has no room '${words.room}' to place it in.`)
     const poly = tryRoomPolygon(room, indexPlan(plan))
     if (poly === null) throw new ItemRefused(`Grid cannot draw room ${room.id}, so it has no side to stand the item against.`)
-    const side = sideFacing(sidesOf(poly), words.against!)
-    if (side === null) throw new ItemRefused(`room ${room.id} has no side facing ${words.against}.`)
+    const side = sideFacing(sidesOf(poly), against!)
+    if (side === null) throw new ItemRefused(`room ${room.id} has no side facing ${against}.`)
     if (words.fullWidth === true) {
       width = side.length
-      guesses.push(`full width along the ${words.against} side of ${room.id} is ${m(side.length)} m.`)
+      guesses.push(`full width along the ${against} side of ${room.id} is ${m(side.length)} m.`)
     }
     if (width === undefined || depth === undefined) throw new ItemRefused("give its size, '<w> x <d>'.")
     const near = tolerance('itemIntoWall')
-    if (width > side.length + near) throw new ItemRefused(`${m(width)} m wide, it does not fit along the ${words.against} side of room ${room.id}, which is ${m(side.length)} m long.`, true)
-    const endWord = words.end ?? words.from?.side
+    if (width > side.length + near) throw new ItemRefused(`${m(width)} m wide, it does not fit along the ${against} side of room ${room.id}, which is ${m(side.length)} m long.`, true)
+    const endWord = endWanted ?? words.from?.side
     let s = side.length / 2
     if (endWord !== undefined) {
       const along = dot(COMPASS[endWord], side.u)
       if (Math.abs(along) < Math.SQRT1_2) {
         const ends = [sideNearest([-side.u[0], -side.u[1]]), sideNearest(side.u)].filter((x): x is ItemSide => x !== null)
-        throw new ItemRefused(`the ${words.against} side of room ${room.id} has no ${endWord} end${ends.length === 2 ? `: its ends are ${ends[0]} and ${ends[1]}` : ''}.`)
+        throw new ItemRefused(`the ${against} side of room ${room.id} has no ${endWord} end${ends.length === 2 ? `: its ends are ${ends[0]} and ${ends[1]}` : ''}.`)
       }
-      const gap = words.from?.distance ?? 0
+      const gap = words.from?.distance ?? (words.corner !== undefined ? (words.gap ?? 0) : 0)
       if (!(Number.isFinite(gap) && gap >= 0)) throw new ItemRefused("'from' takes a length, 0 or more.")
       s = along < 0 ? gap + width / 2 : side.length - gap - width / 2
-      if (s - width / 2 < -near || s + width / 2 > side.length + near) throw new ItemRefused(`${m(gap)} m from the ${endWord} end, a ${m(width)} m item runs past the ${words.against} side of room ${room.id}, ${m(side.length)} m long: ${m(Math.max(0, side.length - gap))} m fits from that end.`, true)
+      if (s - width / 2 < -near || s + width / 2 > side.length + near) throw new ItemRefused(`${m(gap)} m from the ${endWord} end, a ${m(width)} m item runs past the ${against} side of room ${room.id}, ${m(side.length)} m long: ${m(Math.max(0, side.length - gap))} m fits from that end.`, true)
     }
     const inward: P = [-side.out[0], -side.out[1]]
-    at = add(add(side.a, side.u, s), inward, depth / 2)
+    at = add(add(side.a, side.u, s), inward, depth / 2 + (words.gap ?? 0))
     turn = turned((Math.atan2(-inward[0], inward[1]) * 180) / Math.PI)
     floor = floorOf(room)
     roomId = room.id
@@ -333,6 +363,26 @@ export function placeItem(plan: FloorPlan, words: ItemWords, library: Library = 
   return { record, item: read.data, room: roomId, copy, guesses }
 }
 
+/**
+ * WRT-124: what is worth a look about an item placed against a wall or in a corner: the clear
+ * floor it keeps in front of it that a wall, another item or a door's swing cuts short, with the
+ * room it needs and the room there is, in a sentence starting in small letters. Empty for an item
+ * placed at a point, one that keeps no clear floor, and one whose clear floor is all clear. The
+ * item is placed all the same; `plan` is the plan it is placed in, with the items before it.
+ */
+export function itemClearWarnings(plan: FloorPlan, made: ItemMade): string[] {
+  if (made.room === null) return []
+  const short = clearFloorShort(plan, made.item)
+  if (short === null) return []
+  const what = [
+    ...short.walls.map((id) => `wall ${id}`),
+    ...short.items.map((id) => `item ${id}`),
+    ...short.doors.map((id) => english(said('edit.items.clearDoor', { id }))),
+  ]
+  const depth = made.item.size[1]
+  return [english(said('edit.items.clearShort', { asked: m(short.asked), clear: m(short.clear), short: m(short.short), what: what.join(', '), needed: m(short.needed), depth: m(depth), has: m(depth + short.clear) }))]
+}
+
 /** CNT-47: the sides that keep clear floor, settled, or undefined when none is given. */
 function clearSidesOf(sides: ClearSides | undefined): ClearSides | undefined {
   if (sides === undefined) return undefined
@@ -355,8 +405,12 @@ export function itemLine(words: ItemWords): string {
   if (words.clearance !== undefined) parts.push(`clear ${exact(words.clearance)}`)
   for (const side of CLEAR_SIDES) if (words.clearSides?.[side] !== undefined) parts.push(`clear ${side} ${exact(words.clearSides[side]!)}`)
   let tail = ''
-  if (words.against !== undefined) {
+  if (words.corner !== undefined) {
+    parts.push(`in ${words.room} corner ${words.corner}${words.against === undefined ? '' : ` against ${words.against}`}`)
+    if (words.gap !== undefined) parts.push(`gap ${exact(words.gap)}`)
+  } else if (words.against !== undefined) {
     parts.push(`in ${words.room} against ${words.against}`)
+    if (words.gap !== undefined) parts.push(`gap ${exact(words.gap)}`)
     if (words.fullWidth === true) tail = `, full width${words.depth === undefined ? '' : ` ${exact(words.depth)} deep`}`
     else if (words.end !== undefined) tail = `, at ${words.end}`
     else if (words.from !== undefined) tail = `, ${exact(words.from.distance)} from ${words.from.side}`
@@ -498,9 +552,19 @@ function statedOf(item: Item): Record<string, unknown> {
 }
 
 const USAGE =
-  "write 'item <id> [\"<label>\"] <name> [<w> x <d>] [<h> high] [above <m>] [clear [back|left|right] <m>] in <room> against <north|east|south|west> [, at <end> | , <n> from <end> | , full width]', or at its middle: 'item <id> <name> at x,y [turn <degrees>] [on <floor>]'."
+  "write 'item <id> [\"<label>\"] <name> [<w> x <d>] [<h> high] [above <m>] [clear [back|left|right] <m>] in <room> against <north|east|south|west> [, at <end> | , <n> from <end> | , full width] [gap <m>]', in a corner: 'item <id> <name> in <room> corner north-east [gap <m>]', or at its middle: 'item <id> <name> at x,y [turn <degrees>] [on <floor>]'."
 
 const isSide = (word: string | undefined): word is ItemSide => word !== undefined && (ITEM_SIDES as readonly string[]).includes(word)
+
+/** WRT-124: a corner word, `north-east` or `east-north`, as the corner it names, or null. */
+function corners(word: string | undefined): ItemCorner | null {
+  if (word === undefined) return null
+  const [a, b, ...rest] = word.split('-')
+  if (rest.length > 0 || !isSide(a) || !isSide(b)) return null
+  const vertical = [a, b].find((side) => side === 'north' || side === 'south')
+  const horizontal = [a, b].find((side) => side === 'east' || side === 'west')
+  return vertical === undefined || horizontal === undefined ? null : (`${vertical}-${horizontal}` as ItemCorner)
+}
 
 /** The words of an item line, after `item`; `at` its line, or 0 from a tool. */
 export function itemOfWords(t: readonly string[], quoted: readonly LineWord[], at: number, plain: PlainNumbers = PLAIN_METRES): ItemWords {
@@ -551,6 +615,17 @@ export function itemOfWords(t: readonly string[], quoted: readonly LineWord[], a
     } else if (word === 'against') {
       once('against', side(next, 'against'), 'against')
       i += 2
+    } else if (word === 'corner') {
+      // WRT-124: `corner north-east`: the room's corner where those two sides meet.
+      const corner = corners(next)
+      if (corner === null) return stop(english(said('edit.items.cornerWord', { not: next === undefined ? '' : `, not '${next}'` })))
+      once('corner', corner, 'corner')
+      i += 2
+    } else if (word === 'gap') {
+      // WRT-124: `gap 0.02`: that much clear between the wall and the item.
+      if (next === undefined) return stop(english(said('edit.items.gapWord')))
+      once('gap', numberOf(next, at, plain), 'gap')
+      i += 2
     } else if (word === 'full' && next === 'width') {
       once('fullWidth', true, 'full width')
       i += 2
@@ -576,7 +651,7 @@ export function itemOfWords(t: readonly string[], quoted: readonly LineWord[], a
       i += 3
     } else return stop(`'${word}' is not a word an item line knows; ${USAGE}`)
   }
-  if (words.against === undefined && words.at === undefined) return stop(`an item says where it goes; ${USAGE}`)
+  if (words.against === undefined && words.corner === undefined && words.at === undefined) return stop(`an item says where it goes; ${USAGE}`)
   return { id, ...(label === undefined ? {} : { label }), name, ...(words as Omit<ItemWords, 'id' | 'label' | 'name'>) }
 }
 
@@ -631,11 +706,14 @@ export class ItemLines {
   }
 
   /** The plan's items, in the order of their lines, as their file will hold them, and what the lines say about them. */
-  finish(plan: FloorPlan | null): { items?: Record<string, unknown>[]; problems: ItemNote[]; guesses: string[] } {
+  finish(plan: FloorPlan | null): { items?: Record<string, unknown>[]; problems: ItemNote[]; warnings: ItemNote[]; guesses: string[] } {
     const problems: ItemNote[] = []
+    const warnings: ItemNote[] = []
     const guesses: string[] = []
-    if (this.entries.length === 0) return { problems, guesses }
+    if (this.entries.length === 0) return { problems, warnings, guesses }
     const items: Record<string, unknown>[] = []
+    // WRT-124: the items placed before the one in hand, for the clear floor it keeps to be measured against them.
+    const before: Item[] = []
     const ids = new Set<string>()
     const others = new Set(plan === null ? [] : [...plan.walls, ...plan.rooms, ...plan.openings].map((part) => part.id))
     for (const entry of this.entries) {
@@ -657,6 +735,7 @@ export class ItemLines {
         for (const one of made) {
           ids.add(one.item.id)
           items.push({ ...one.record })
+          before.push(one.item)
         }
         guesses.push(...[...new Set(made.flatMap((one) => one.guesses))].map((g) => `Line ${entry.line}: ${g}`))
         continue
@@ -669,6 +748,7 @@ export class ItemLines {
       ids.add(id)
       if (entry.raw !== undefined) {
         items.push(entry.raw as unknown as Record<string, unknown>)
+        before.push(entry.raw)
         continue
       }
       // A plan that cannot be read is refused for what else is wrong with it.
@@ -676,13 +756,15 @@ export class ItemLines {
       try {
         const made = placeItem(plan, entry.words!)
         items.push({ ...made.record })
+        warnings.push(...itemClearWarnings({ ...plan, items: [...(plan.items ?? []), ...before] }, made).map((w) => ({ code: 'rooms/item', line: entry.line, message: `line ${entry.line}: ${w}` })))
+        before.push(made.item)
         guesses.push(...made.guesses.map((g) => `Line ${entry.line}: ${g}`))
       } catch (error) {
         if (!(error instanceof ItemRefused)) throw error
         problems.push({ code: 'rooms/item', line: entry.line, message: `line ${entry.line}: ${error.message}` })
       }
     }
-    return { items, problems, guesses }
+    return { items, problems, warnings, guesses }
   }
 }
 

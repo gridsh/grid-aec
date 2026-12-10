@@ -84,6 +84,7 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `planJsonSchema()` | The plan file's structure as a JSON Schema; also the file `grid-aec/plan.schema.json` |
 | `mergeRooms`, `splitRoom`, `addRoom`, `renameRoom`, `moveRoomSide` | The room changes, as `grid_merge_rooms`, `grid_split_room`, `grid_add_room`, `grid_rename_room`, `grid_move_room_side` |
 | `changeOpening`, `addOpening` | A door or window changed or added, as `grid_change_opening`, `grid_add_opening` |
+| `placeItem` | A fixture or a piece of furniture put against a side or in a corner of a room, `gap` off the wall, as `grid_add_item` |
 | `setFields`, `moveParts` | Any other field of parts set, parts moved, as `grid_set`, `grid_move` |
 
 The library does not read a plan's files: a fit-out, whose base plan is a file, is refused, and a
