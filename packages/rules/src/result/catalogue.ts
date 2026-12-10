@@ -1019,7 +1019,17 @@ export const CODES = {
   // --- QAR-23: a dimension chain that does not add up, and the chains of a plan too large to draw them all (`packages/cli/src/ci/checks/chains.ts`)
   // grid ci words it from these lines, with its own figures: no record carries it.
   'dimension/chain-not-closed': {},
-  'dimension/chains-not-checked': {}
+  'dimension/chains-not-checked': {},
+  // --- QAR-24: the construction set's sheets against the plan and themselves (`packages/cli/src/ci/checks/sheet*.ts`)
+  // grid ci words them from these lines, with its own figures: no record carries them.
+  'sheet/tag-unscheduled': {},
+  'sheet/tag-undrawn': {},
+  'sheet/text-over-line': {},
+  'sheet/text-small': {},
+  'sheet/unit-mixed': {},
+  'sheet/software-trace': {},
+  'sheet/not-built': {},
+  'sheet/bytes-differ': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

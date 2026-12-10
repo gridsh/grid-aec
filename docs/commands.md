@@ -29,6 +29,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 - [Who sits where: `grid seats`](#who-sits-where-grid-seats)
 - [The preview in a browser: `grid preview`](#the-preview-in-a-browser-grid-preview)
 - [Merging a plan in git: `grid merge-plan`](#merging-a-plan-in-git-grid-merge-plan)
+- [Issuing the set: `grid issue`](#issuing-the-set-grid-issue)
 
 ## The commands
 
@@ -48,6 +49,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid areas`, `grid schedule`, `grid takeoff`, `grid measure <what>`, `grid count`, `grid find`, `grid fields`, `grid compare <plan> <plan>...`, `grid brief` | Each runs the reading tool of that name (`grid brief` is `grid_write_brief` reading the brief, never writing it) with the tool's own arguments as options, and prints its text; `--json` prints exactly its structured answer, `--csv` a table where there is one, and `--fail-on` exits 3 when the answer holds a condition, for CI (see [below](#the-reading-tools-as-commands-grid-areas-grid-find-and-the-others)) |
 | `grid ci [<plan>] [--json] [--fail-on warn] \| grid ci <file>... --plans-only \| grid ci --install-hook` | Checks the whole set against itself, the plan, the brief beside it and the firm's sheet list, and fails when it contradicts itself: each line a finding with the figure that would fit, the last `ci: pass` or `ci: fail (n)`, exit 3 on a failing one. It checks no building code. `--install-hook` writes a git pre-commit hook that runs it on the plans each commit holds ([grid ci](ci.md)) |
 | `grid merge-plan <ancestor> <ours> <theirs> [<path>]` | Git's merge driver for plan files, which git runs, not a person, so `grid --help` leaves it out: merges two branches' versions of a plan part by part, matched by id, and says a conflict in words ([below](#merging-a-plan-in-git-grid-merge-plan)) |
+| `grid issue <name> [<plan.json>] [--plan <plan.json>] [--message <text>] [--date <date>] [--json]` | Issues the set (CMD-153): refuses unless the plan is committed and `grid ci` passes, makes an annotated git tag `<name>` on `HEAD` with `--message`, and writes the construction set into `exports/`, which reads the tag as its latest issue (see [Issuing the set](#issuing-the-set-grid-issue)). The one command that runs `git`, and only to make the tag |
 | `grid edit <verb> [<plan>] [options]` | Changes the plan, one sentence of request a command: `opening`, `wall` (one wall's thickness), `type` (one named wall, door or window type, which every part of it takes; a list option such as `--parts` takes its items split at commas), `move-side`, `merge`, `split`, `add-room`, `extend` (an extension across a side of the building), `stretch`, `rename`, `mirror` (`--how left-right`, or `--turn 90` to turn the plan a quarter, counter-clockwise as Grid draws it), `square` (squares a scanned plan and says how far each wall moved), `place` (a fixture, furniture or a typical room from the library by name, [library.md](library.md)), `fill` (a room or zone filled with desks, seats or tables at a pitch), `add-opening` (a door, window or doorless opening in a side of a room or the wall between two rooms), `phase` (walls, doors, windows and rooms marked existing, demolished or new), `start-works` (the plan as it stands marked existing), `phase-from` (one plan with phases from `--before` and `--after`), `rebuild` (a wall taken down and rebuilt in its place, `--wall`, `--thickness`, `--keep`), `trace` (the trace image under the plan set, placed, scaled and turned), `fit-out` (a fit-out started on `--base`, the base's rooms as its own), `copy` (the plan copied to `--out`, as `grid copy`), `move` (buildings, flats or rooms moved by `--dx` and `--dy` or with a side on a line, `--ids` split at commas) and `read-back` (a DXF or IFC Grid exported, changed by a drafter, read back into the plan with `--from`, CMD-131), each the tool of that name in [the tool server](tool-server.md) with the same options (`grid edit <verb> --help`), and the same lines of [the brief](brief.md) |
 | `grid copy [<plan>] --out <file.json> [--name <name>] [--replace] [--json]` | Copies the plan file, as written, to `--out` to start another option from it, and leaves the plan as it is: `grid edit <verb> <file.json>` then changes the copy. `--name` gives the copy a plan name of its own; the brief beside the plan is copied beside it. A plan already at `--out` is refused unless `--replace`. The tool `grid_copy_plan` (CMD-60) |
 | `grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list \| --remove \| --replace] [--who <name>] [--note <text>]` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside it, for `grid diff` to compare with: no git needed. A name the plan already has is refused unless `--replace` (CMD-81); `--list` says which markers there are and when each was set. The latest 20, the oldest rolling off (see below) |
@@ -57,7 +59,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid seats [<plan>]` | Lists who sits where, by room, from the occupancy file beside the plan; no export carries it (see below). `grid occupancy` is its earlier name and does the same; for a robot's occupancy grid, see [a robot map](#a-robot-map-an-occupancy-grid-vew-103) |
 | `grid preview [<plan>] [--port <n>]` | Serves the preview as a page on this computer only: the plan in 2D and 3D, the part you click shared with the agent, the room it frames and the parts it picks out; it draws again within 2 s of the plan changing (see below) |
 | `grid help [<command> \| <topic>]` | With a command, that command's `--help`. With a topic (CMD-145), a page of the documentation as the tool server serves it (`grid://docs/<page>`) or the guide for agents (`guide`): its heading, the line on when to read it and its introduction, with every section named; `page#section` gives one section whole. A topic that is also a command, such as `areas` or `brief`, gives the command: write `areas.md` for the page. With nothing after it, the overview and the topics, one line each; an unknown topic exits 2 and lists them. `grid_help` with `topic` answers the same through the tool server |
-| `grid serve` | Starts the tool server on standard input and output, with the 107 tools in [the tool server](tool-server.md); `--tools view,areas,write,edit` lists only the groups named, with `grid_project` and `grid_help` ([tool groups](tool-server.md#a-short-tool-list-grid_help-and-tool-groups)) |
+| `grid serve` | Starts the tool server on standard input and output, with the 108 tools in [the tool server](tool-server.md); `--tools view,areas,write,edit` lists only the groups named, with `grid_project` and `grid_help` ([tool groups](tool-server.md#a-short-tool-list-grid_help-and-tool-groups)) |
 | `grid batch [--tools <groups>]` | Reads one JSON tool call per line on standard input, `{"tool": "grid_check", "arguments": {}, "id": 1}` (`arguments` and `id` optional), and writes one JSON answer per line, `{"line", "id", "tool", "ok", "text", "data"}`: the tool server without the handshake, one process for many calls, for shells and CI. A refused call or a line that is no call is answered and the batch goes on; the exit code is 1 when any failed. Each call sees the files the one before changed |
 | `grid mcp` | The same as `grid serve`, under the name agents start it by (`npx -y grid-aec mcp`), with the same `--tools` |
 | `grid mcp --http` | The same server over MCP's streamable HTTP at `http://127.0.0.1:4179/mcp` (`--port`, `--host` with `--open-to-network`, `--projects <folder>` for a project per session), exports and sheets linked for the client to fetch ([serving over HTTP](tool-server.md#serving-over-http)) |
@@ -2220,3 +2222,37 @@ is rebuilt with it, so a merged room is not read as edited by hand. The merged p
 checked before it is written. When ours or theirs is no plan Grid reads (conflict markers left
 in it, text that is not JSON), nothing is merged: the file stays as ours, and the driver says which
 side and why and exits 1. `grid merge-plan --help` gives its usage.
+
+## Issuing the set: `grid issue`
+
+An issue is the set as it goes out, to the client, to the permit office or to the builder, kept as
+a tag in the project's git repository: the sheets' revision letters, the revision table and the
+clouds are read from the tags ([the construction set](construction-set.md#revisions)).
+`grid issue <name>` makes one in one step (CMD-153):
+
+```
+grid issue rev-A --message "For client"
+grid issue rev-B --message "Bed 2 widened by 300 mm"
+```
+
+It checks, and refuses before anything is made when:
+
+- the plan file has changes that are not committed (it names the file, and the commit comes first,
+  as the issue is what the commit holds);
+- `grid ci` finds a contradiction in the set (it names each finding that fails; warnings never stop
+  an issue);
+- the name is already an issue or a tag of the repository, or is no name git takes for a tag
+  (a space, `..`, a leading dash). An issue is never moved or replaced.
+
+Then it makes an annotated git tag `<name>` on `HEAD`, with `--message` as its message (the name
+when left out), and writes the construction set, `grid sheet --set construction`, into `exports/`.
+The set reads the new tag as its latest issue: every sheet's revision table gains its row (the
+letter, the day, the message and who tagged it), and each sheet that changed since the issue
+before carries the new letter and clouds round the changes. The first issue has no clouds. `--date`
+sets the date on the sheets as `grid sheet` takes it, `--lang` the language, `--plan` or a name
+ending `.json` the plan, and `--json` prints the tag, its letter, the commit, the issue before it
+and the file written. `grid_issue` is the same through the tool server.
+
+The tag is the only thing made in git: no commit, no push, no network call, and an existing tag is
+never moved. Git's own settings apply to the tag (who tags it, whether tags are signed). The
+repository must be the project folder's own, `.git` inside it, as Grid reads history.

@@ -97,7 +97,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C20 | Kinds of door and window and the part that opens | [Kinds of door and window](plan-file.md#kinds-of-door-and-window-their-handing-and-the-part-that-opens) |
 | C21 | A curved wall: an arc round a centre, through a sweep | [A curved wall](plan-file.md#a-curved-wall) |
 | C23 | A plan that is part of a larger building: party walls, what lies beyond a wall, several buildings, context | [Part of a larger building](plan-file.md#part-of-a-larger-building) |
-| C24 | Named wall, door and window types, and room finishes | [Named wall, door and window types, and finishes](plan-file.md#named-wall-door-and-window-types-and-finishes) |
+| C24 | Named wall, door and window types, and room finishes; a wall type's layers drive the plans' hatch, the types sheet and the take-off | [Named wall, door and window types, and finishes](plan-file.md#named-wall-door-and-window-types-and-finishes), [Types and details](construction-set.md#types-and-details) |
 | C25 | Columns and structural grids; reopened by SHT-73: load-bearing walls, beams, slab spans and foundations, drawn only | [Columns and a structural grid](plan-file.md#columns-and-a-structural-grid), [Structure drawn for the engineer](plan-file.md#structure-drawn-for-the-engineer) |
 | C26 | Outdoor space, roofed or open | [Outdoor space, roofed or open](plan-file.md#outdoor-space-roofed-or-open) |
 | C29 | Parking bays and ramps | [Parking bays and ramps](plan-file.md#parking-bays-and-ramps) |
@@ -106,7 +106,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C32 | Grid's words in any language, kept in the plan | [Grid's words in another language](plan-file.md#grids-words-in-another-language) |
 | C33 | A tenancy's door into the host building's circulation | [Part of a larger building](plan-file.md#part-of-a-larger-building) |
 | C34 | Typical floors and unit types, kept linked | [Typical floors and unit types, kept linked](plan-file.md#typical-floors-and-unit-types-kept-linked) |
-| C35 | Build-ups a plan states, layer by layer | [Build-ups, layer by layer](plan-file.md#build-ups-layer-by-layer) |
+| C35 | Build-ups a plan states, layer by layer, and the details drawn from them | [Build-ups, layer by layer](plan-file.md#build-ups-layer-by-layer), [Types and details](construction-set.md#types-and-details) |
 | C36 | A sloping ceiling | [A sloping ceiling](plan-file.md#a-sloping-ceiling) |
 | C37 | Ellipse and free-curve walls | [Ellipse and free-curve walls](plan-file.md#ellipse-and-free-curve-walls) |
 | C38 | The plan's own colours for a field | [The plan's own colours for a field](plan-file.md#the-plans-own-colours-for-a-field) |
@@ -115,6 +115,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C47 | The construction set's settings, kept in the plan | [The construction set's settings](plan-file.md#the-construction-sets-settings) |
 | C48 | Accepted design choices, which `grid ci` reports as accepted | [Accepted design choices](plan-file.md#accepted-design-choices), [grid ci](ci.md#accepted-design-choices) |
 | C50 | A roof's gutters and downpipes, drawn on the roof plan | [Roof drainage](construction-set.md#roof-drainage) |
+| C51 | The plan's own drawings, in viewports on the construction set | [The plan's own drawings, in viewports](construction-set.md#the-plans-own-drawings-in-viewports) |
 
 The plan's whole structure, every field each part may hold, is the JSON Schema the build writes
 beside the command (`plan.schema.json`), which the tool server serves as `grid://schema/plan`

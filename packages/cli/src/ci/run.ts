@@ -23,12 +23,14 @@ export interface CiResult {
 
 export function runCi(set: CiSet): CiResult {
   const context = new CiContext(set)
-  const found = withAccepted(set.plan, CI_CHECKS.flatMap((check) => check.run(context)))
+  // QAR-24: the sheet checks run on the construction set, when it was built.
+  const run = CI_CHECKS.filter((check) => check.sheets !== true || set.construction !== undefined)
+  const found = withAccepted(set.plan, run.flatMap((check) => check.run(context)))
   const of = (severity: CiFinding['severity']): CiFinding[] => found.filter((f) => f.severity === severity)
   const findings = [...of('fail'), ...of('warn'), ...of('accepted')]
   const fails = of('fail').length
   const warns = of('warn').length
-  return { pass: fails === 0, fails, warns, accepted: findings.length - fails - warns, findings, checks: CI_CHECKS.map((check) => check.name) }
+  return { pass: fails === 0, fails, warns, accepted: findings.length - fails - warns, findings, checks: run.map((check) => check.name) }
 }
 
 /** The last line of the answer: `ci: pass`, or `ci: fail (n)` with how many findings fail. */
@@ -36,9 +38,33 @@ export function ciLastLine(result: Pick<CiResult, 'fails'>): string {
   return result.fails === 0 ? words('ci.pass') : words('ci.fail', { count: result.fails })
 }
 
-/** The answer's lines: one for each finding, then the last line. */
+/**
+ * QAR-24: how many warnings of one code the answer's lines give. The rest are counted in one line
+ * after them, and each is still in the findings: a set's sheets can warn of dozens of texts.
+ */
+export const CI_WARNS_SHOWN = 3
+
+/**
+ * The answer's lines: one for each finding, then the last line. A code that warns more than
+ * `CI_WARNS_SHOWN` times gives its first ones and a line counting the rest.
+ */
 export function ciLines(result: CiResult): string[] {
-  return [...result.findings.map((f) => f.line), ciLastLine(result)]
+  const warns = new Map<string, number>()
+  for (const f of result.findings) if (f.severity === 'warn') warns.set(f.code, (warns.get(f.code) ?? 0) + 1)
+  const given = new Map<string, number>()
+  const lines: string[] = []
+  for (const f of result.findings) {
+    if (f.severity !== 'warn') {
+      lines.push(f.line)
+      continue
+    }
+    const n = (given.get(f.code) ?? 0) + 1
+    given.set(f.code, n)
+    if (n <= CI_WARNS_SHOWN) lines.push(f.line)
+    const all = warns.get(f.code) ?? 0
+    if (n === CI_WARNS_SHOWN && all > CI_WARNS_SHOWN) lines.push(words('ci.warnsMore', { count: all - CI_WARNS_SHOWN, code: f.code }))
+  }
+  return [...lines, ciLastLine(result)]
 }
 
 /** A finding as data: the same fields the line says, for a program to read. */

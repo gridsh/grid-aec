@@ -7,6 +7,7 @@ Read this when a Grid project is kept in git, or when someone asks for a version
 - [Grid's own history, between commits](#grids-own-history-between-commits)
 - [The diff and merge drivers](#the-diff-and-merge-drivers)
 - [Versions by name](#versions-by-name)
+- [Issuing the set](#issuing-the-set)
 
 Git is the plan's history. People never type git: the agent does, and says what it did in the
 architect's words. A commit is small and readable because it holds the source, the plan file and
@@ -20,7 +21,7 @@ the brief, and never a file Grid makes from them.
 | a design option | a branch | `git switch -c option-b` |
 | combining two options | a merge | `git merge option-b` |
 | a proposal for the client to review | a pull request | `gh pr create`, its description the change in words (`grid diff --since git`) |
-| an issue sent out (planning, tender, construction) | a tag | `git tag -a planning-1 -m "Issued for planning"` |
+| an issue sent out (planning, tender, construction) | a tag | `grid issue planning-1 --message "Issued for planning"`, which tags the commit and writes the set ([below](#issuing-the-set)) |
 | who changed this wall, and why | blame | `git log -p plan.json` or `git blame plan.json`, read as rooms text with the drivers on |
 | undoing a change | a revert | `git revert <commit>` for a committed change; `grid_undo` for one not committed yet |
 
@@ -126,3 +127,27 @@ can't be read is named with why, in one line, and git goes on.
 
 Grid reads git's own files and runs no program to read them: a `.git` in the project folder itself,
 a SHA-1 repository, the latest 200 commits on the first-parent line of `HEAD`.
+
+## Issuing the set
+
+An issue is an annotated tag on a commit that holds the plan. The sheets read the plan's tags
+themselves: the oldest is revision A, the next B, and so on, each with its day, its message and
+who tagged it, and the sheets that changed since the issue before carry clouds ([the construction
+set](construction-set.md#revisions)). `grid issue <name>` and `grid_issue` make one in one step
+(CMD-153, [commands.md](commands.md#issuing-the-set-grid-issue)):
+
+```
+git add -A && git commit -m "Bed 2 widened by 300 mm"
+grid issue rev-B --message "Bed 2 widened by 300 mm"
+```
+
+It refuses, naming why, when the plan file has changes that are not committed, when `grid ci`
+finds a contradiction in the set, or when the name is used already; then it tags `HEAD`, and writes
+the construction set into `exports/`, so the set drawn is the plan committed and tagged.
+
+This is the one place Grid runs `git`, and it runs only `git tag`, in the project folder: no
+commit is made, nothing is pushed, no network is touched, and a tag is never moved or replaced.
+Git's own settings apply to the tag, such as who tags and whether tags are signed. Everything else
+Grid knows of the repository it reads itself, as above, so the tag is read back the same way
+whoever made it: a tag made by hand with `git tag -a` is an issue as much as one made by
+`grid issue`.

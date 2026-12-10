@@ -320,7 +320,7 @@ is the only state.
 ## Commands that answer in JSON
 
 These commands take `--json`: `write`, `edit` (every verb), `copy`, `diff`, `check`, `areas`,
-`schedule`, `takeoff`, `measure`, `count`, `find`, `fields`, `compare`, `brief`, `ci` and `tidy`.
+`schedule`, `takeoff`, `measure`, `count`, `find`, `fields`, `compare`, `brief`, `ci`, `issue` and `tidy`.
 
 ```bash
 grid check plan.json --json

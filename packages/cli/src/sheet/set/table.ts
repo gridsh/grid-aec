@@ -17,6 +17,8 @@ export interface SetColumn {
   readonly share: number
   /** A figure's column reads from the right. */
   readonly align?: 'start' | 'end'
+  /** QAR-24: what its cells are, written on each row's text as its `data-part`, for a reader of the page; the layout is the same. */
+  readonly part?: string
 }
 
 export interface SetRow {
@@ -39,14 +41,16 @@ function layRow(measure: MeasureText, cells: readonly string[], widths: readonly
   return { lines, height: Math.max(1, ...lines.map((cell) => cell.length)) * lead(TABLE_TEXT) + 2 * CELL_PAD, bold }
 }
 
-function rowNodes(row: LaidRow, columns: readonly SetColumn[], widths: readonly number[], x: number, y: number): SvgNode[] {
+function rowNodes(row: LaidRow, columns: readonly SetColumn[], widths: readonly number[], x: number, y: number, body = false): SvgNode[] {
   let left = x
   const out: SvgNode[] = []
   row.lines.forEach((lines, i) => {
     const end = columns[i]!.align === 'end'
+    const part = body && !row.bold ? columns[i]!.part : undefined
     lines.forEach((line, k) => out.push(textNode(end ? left + widths[i]! - CELL_PAD : left + CELL_PAD, y + CELL_PAD + (k + 1) * lead(TABLE_TEXT) - 0.3 * TABLE_TEXT, TABLE_TEXT, line, {
       ...(end ? { 'text-anchor': 'end' } : {}),
       ...(row.bold ? { 'font-weight': 600 } : {}),
+      ...(part === undefined ? {} : { 'data-part': part }),
     })))
     left += widths[i]!
   })
@@ -76,7 +80,7 @@ export function tableAreas(measure: MeasureText, heading: string, continued: str
     while (at < body.length && (y + body[at]!.height <= area.y + area.height || at === start)) {
       const row = body[at]!
       if (row.bold) nodes.push(rule(area.x, y, area.x + area.width, LINE.frame))
-      nodes.push(...rowNodes(row, columns, widths, area.x, y))
+      nodes.push(...rowNodes(row, columns, widths, area.x, y, true))
       y += row.height
       nodes.push(rule(area.x, y, area.x + area.width, LINE.rule))
       at++

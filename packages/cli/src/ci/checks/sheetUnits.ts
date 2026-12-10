@@ -1,0 +1,95 @@
+/**
+ * QAR-24: one unit on each sheet, the plan's (`sheet/unit-mixed`). Every figure a sheet prints
+ * with its unit, and every unit a column's heading names, is in the plan's display: its lengths in
+ * its length unit (metres, centimetres, millimetres, feet and inches, shaku or ken), its areas in
+ * its area unit. A sheet that writes a length in another unit fails, naming the units and a figure
+ * in each.
+ *
+ * A drawing's scale (`1:100`, `1/4" = 1'-0"`) and the scale bar's figures are no lengths of the
+ * building, and are left out; so is an angle's minute (`90°00′`), which is no foot.
+ */
+import { joined, name, said, type Value } from '@ongrid/floorplan/messages'
+import { shownAreaUnit, statedDisplay } from '@ongrid/floorplan/types/units'
+import type { PrintedText } from '../../sheet/set/printed'
+import type { CiCheck, CiSheet } from '../context'
+import { finding, fixOf, words, type CiFinding } from '../finding'
+import { builtSheets, sheetLabel, sheetWhere } from './sheetCommon'
+
+/** A unit as a sheet writes it, by what it measures. */
+interface Unit { readonly of: 'length' | 'area'; readonly unit: string }
+
+/** The words of the parts that print a scale, not a length of the building. */
+const SCALE_PARTS = new Set(['scale-bar'])
+
+/** A drawing's scale, written either way: `1:100`, `1/4" = 1'-0"`, `1" = 20'`. */
+const SCALE = /\d+(?:\/\d+)?"\s*=\s*\d+'(?:-\d+(?:\s\d+\/\d+)?")?|\b1\s?:\s?\d+\b/g
+
+/** An area figure and its unit, or a unit named in a heading: `12.40 m²`, `133.5 sq ft`, `(m²)`. */
+const AREA = /(?:\d\s?|\()(m²|m2|sq ft|ft²|tsubo|jo|坪|畳)(?![\p{L}\d])/gu
+/** A length figure and its metric or Japanese unit, or the unit named in a heading: `2.40 m`, `900 mm`, `(mm)`. */
+const LENGTH = /(?:\d\s?|\()(mm|cm|m|shaku|ken|尺|間)(?![\p{L}\d²])/gu
+/** A length in feet and inches: `7'-10"`, `48"`, `3/4"`, `12'`. */
+const FEET = /\d+'(?:-\d+(?:\s\d+\/\d+)?")?|\d+(?:\s\d+\/\d+)?"|\d+\/\d+"/g
+
+/** The same unit by its other spellings. */
+const SAME: Readonly<Record<string, string>> = { m2: 'm²', 'ft²': 'sq ft', 坪: 'tsubo', 畳: 'jo', 尺: 'shaku', 間: 'ken' }
+
+/** The units a text writes its figures in. */
+export function unitsIn(text: string): Unit[] {
+  const plain = text.replace(SCALE, ' ')
+  const out: Unit[] = []
+  for (const m of plain.matchAll(AREA)) out.push({ of: 'area', unit: SAME[m[1]!] ?? m[1]! })
+  for (const m of plain.matchAll(LENGTH)) out.push({ of: 'length', unit: SAME[m[1]!] ?? m[1]! })
+  if (FEET.test(plain)) out.push({ of: 'length', unit: 'ft-in' })
+  FEET.lastIndex = 0
+  return out
+}
+
+/** The plan's units as a sheet writes them. */
+function plannedUnits(sheetsPlan: { readonly display?: Parameters<typeof statedDisplay>[0] | undefined }): { readonly length: string; readonly area: string } {
+  const display = statedDisplay(sheetsPlan.display ?? {})
+  const area = shownAreaUnit(display)
+  return { length: display.length, area: area === 'm2' ? 'm²' : area === 'ft2' ? 'sq ft' : area }
+}
+
+/** A unit for a line: feet and inches by its name, the rest as written. */
+const unitSaid = (unit: string): Value => (unit === 'ft-in' ? said('ci.unit.feet') : unit)
+
+function mixed(sheet: CiSheet, planned: { readonly length: string; readonly area: string }): CiFinding[] {
+  const other = new Map<string, { unit: Unit; texts: string[] }>()
+  for (const text of sheet.printed.texts as readonly PrintedText[]) {
+    if (text.parts.some((part) => SCALE_PARTS.has(part))) continue
+    for (const unit of unitsIn(text.text)) {
+      if (unit.unit === (unit.of === 'length' ? planned.length : planned.area)) continue
+      const key = `${unit.of}:${unit.unit}`
+      const kept = other.get(key)
+      if (kept === undefined) other.set(key, { unit, texts: [text.text] })
+      else if (!kept.texts.includes(text.text)) kept.texts.push(text.text)
+    }
+  }
+  if (other.size === 0) return []
+  const found = [...other.values()].map(({ unit, texts }) => said('ci.unit.in', { unit: unitSaid(unit.unit), text: name(texts[0]!) }))
+  return [
+    finding({
+      code: 'sheet/unit-mixed',
+      severity: 'fail',
+      where: [sheetWhere(sheet)],
+      about: sheetLabel(sheet),
+      found: words('ci.found.unitMixed', { units: joined(found, 'join.comma', 'join.and') }),
+      fits: words('ci.fits.unitMixed', { length: unitSaid(planned.length), area: unitSaid(planned.area) }),
+      fix: fixOf('sheet/unit-mixed'),
+    }),
+  ]
+}
+
+export const sheetUnitsCheck: CiCheck = {
+  name: words('ci.check.sheetUnits'),
+  sheets: true,
+  run(context) {
+    const sheets = builtSheets(context)
+    const built = context.set.construction
+    if (sheets === null || built === undefined || 'problem' in built) return []
+    const planned = plannedUnits(built.plan)
+    return sheets.flatMap((sheet) => mixed(sheet, planned))
+  },
+}
