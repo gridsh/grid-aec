@@ -32,10 +32,16 @@ const strokeOf = (svg: string, part: string): number[] => tagsOf(svg, part).map(
 const LOOK_PARTS = new Set(['wall-outlines', 'window-symbol', 'door-undecided', 'dimension-tick', 'opening-detail', 'wall-hatches', 'wall-tags'])
 
 /** The drawing with its paint taken off and the look's own symbols left out: its geometry. */
-function geometryOf(nodes: readonly SvgChild[]): SvgChild[] {
+// FIX-3: and where a figure led out of its chain stands, and its leader: it is placed by the box
+// its figure takes, which a drafted look turns along the line.
+const isPart = (node: SvgChild, part: string): boolean => typeof node !== 'string' && node.attrs['data-part'] === part
+function geometryOf(nodes: readonly SvgChild[], led = false): SvgChild[] {
   return nodes.flatMap((node): SvgChild[] => {
     if (typeof node === 'string') return [node]
     if (LOOK_PARTS.has(String(node.attrs['data-part']))) return []
+    if (isPart(node, 'dimension-leader')) return []
+    if (led && node.children.some((c) => isPart(c, 'dimension-text'))) return [{ ...node, attrs: {}, children: geometryOf(node.children) }]
+    const leads = isPart(node, 'dimension') && node.children.some((c) => isPart(c, 'dimension-leader'))
     // SHT-4: a drafted look turns a dimension's number along its line, where every look puts it.
     // SHT-68: and writes a room's name 3.5 mm high against the figures' 2.5 mm, so its label's
     // lines stand centred on their own height, a little higher.
@@ -44,7 +50,7 @@ function geometryOf(nodes: readonly SvgChild[]): SvgChild[] {
     const attrs = Object.fromEntries(
       Object.entries(node.attrs).filter(([name]) => !(PAINT_ATTRIBUTES as readonly string[]).includes(name) && !own.includes(name))
     )
-    return [{ ...node, attrs, children: geometryOf(node.children) } satisfies SvgNode]
+    return [{ ...node, attrs, children: geometryOf(node.children, leads) } satisfies SvgNode]
   })
 }
 

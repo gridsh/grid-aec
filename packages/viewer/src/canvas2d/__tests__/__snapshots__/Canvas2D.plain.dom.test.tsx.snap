@@ -294,6 +294,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="1.2000000000000002"
       y2="1.2000000000000002"
     />
+    <line
+      data-part="dimension-leader"
+      x1="0"
+      x2="-0.185405"
+      y1="1.2000000000000002"
+      y2="1.1955050000000003"
+    />
+    <g
+      transform="translate(-0.4666121999999999 1.2000000000000002) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="wall-bottom-1"
@@ -360,6 +377,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="1.2000000000000002"
       y2="1.2000000000000002"
     />
+    <line
+      data-part="dimension-leader"
+      x1="4"
+      x2="4"
+      y1="1.2000000000000002"
+      y2="1.2854050000000001"
+    />
+    <g
+      transform="translate(4 1.5596) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="wall-bottom-3"
@@ -426,6 +460,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="1.2000000000000002"
       y2="1.2000000000000002"
     />
+    <line
+      data-part="dimension-leader"
+      x1="6"
+      x2="6"
+      y1="1.2000000000000002"
+      y2="1.2854050000000001"
+    />
+    <g
+      transform="translate(6 1.5596) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="wall-bottom-5"
@@ -492,6 +543,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="1.2000000000000002"
       y2="1.2000000000000002"
     />
+    <line
+      data-part="dimension-leader"
+      x1="10"
+      x2="10.185405"
+      y1="1.2000000000000002"
+      y2="1.1955050000000003"
+    />
+    <g
+      transform="translate(10.4666122 1.2000000000000002) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="overall-width"
@@ -558,6 +626,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="0.1"
       y2="-0.1"
     />
+    <line
+      data-part="dimension-leader"
+      x1="-0.7"
+      x2="-0.7"
+      y1="0"
+      y2="0.185405"
+    />
+    <g
+      transform="translate(-0.7 0.45959999999999995) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="wall-left-1"
@@ -624,6 +709,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="-2.9"
       y2="-3.1"
     />
+    <line
+      data-part="dimension-leader"
+      x1="-0.7"
+      x2="-0.7"
+      y1="-3"
+      y2="-3.1854050000000003"
+    />
+    <g
+      transform="translate(-0.7 -3.1809100000000003) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="overall-height"
@@ -804,6 +906,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="-4.2"
       y2="-4.2"
     />
+    <line
+      data-part="dimension-leader"
+      x1="0"
+      x2="-0.185405"
+      y1="-4.2"
+      y2="-4.2044950000000005"
+    />
+    <g
+      transform="translate(-0.4666121999999999 -4.2) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="wall-top-1"
@@ -870,6 +989,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="-4.2"
       y2="-4.2"
     />
+    <line
+      data-part="dimension-leader"
+      x1="4"
+      x2="4"
+      y1="-4.2"
+      y2="-4.285405"
+    />
+    <g
+      transform="translate(4 -4.2809099999999995) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="wall-top-3"
@@ -936,6 +1072,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="-4.2"
       y2="-4.2"
     />
+    <line
+      data-part="dimension-leader"
+      x1="6"
+      x2="6"
+      y1="-4.2"
+      y2="-4.285405"
+    />
+    <g
+      transform="translate(6 -4.2809099999999995) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="wall-top-5"
@@ -1002,6 +1155,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="-4.2"
       y2="-4.2"
     />
+    <line
+      data-part="dimension-leader"
+      x1="10"
+      x2="10.185405"
+      y1="-4.2"
+      y2="-4.2044950000000005"
+    />
+    <g
+      transform="translate(10.4666122 -4.2) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="overall-width-top"
@@ -1068,6 +1238,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="0.1"
       y2="-0.1"
     />
+    <line
+      data-part="dimension-leader"
+      x1="10.7"
+      x2="10.7"
+      y1="0"
+      y2="0.185405"
+    />
+    <g
+      transform="translate(10.7 0.45959999999999995) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="wall-right-1"
@@ -1134,6 +1321,23 @@ exports[`the plain canvas > draws the same DOM as before the diff layer existed 
       y1="-2.9"
       y2="-3.1"
     />
+    <line
+      data-part="dimension-leader"
+      x1="10.7"
+      x2="10.7"
+      y1="-3"
+      y2="-3.1854050000000003"
+    />
+    <g
+      transform="translate(10.7 -3.1809100000000003) scale(0.017979999999999996)"
+    >
+      <text
+        data-part="dimension-text"
+        dy="-5"
+      >
+        0.20
+      </text>
+    </g>
   </g>
   <g
     data-id="overall-height-right"

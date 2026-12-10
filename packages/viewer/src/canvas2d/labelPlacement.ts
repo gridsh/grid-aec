@@ -138,11 +138,24 @@ export function areaUnit(): string {
   return unit === 'ft2' ? 'sq ft' : unit === 'm2' ? 'm²' : unit
 }
 
-/** A dimension's number as it is drawn: metres to the millimetre, then to the centimetre (ARE-7); else in the drawing's display, as 12'-6" or 2860. */
-export function dimensionText(value: number, kind?: Dimension['kind']): string {
+/** The display the drawing being made writes its lengths in, or null for metres. */
+export function drawingLengthDisplay(): Display | null {
+  return drawingDisplay
+}
+
+/**
+ * A dimension's number as it is drawn: metres to the millimetre, then to the centimetre (ARE-7); else in the drawing's display, as 12'-6" or 2860.
+ * `figure` is the number its chain prints it with, so the chain's figures add up (`chainFigures`).
+ */
+export function dimensionText(value: number, kind?: Dimension['kind'], figure?: string): string {
+  const own = drawingDisplay ?? METRES
   // VEW-76: a drawing for people writes its overall sizes with their unit, then in the second display.
   // ARE-109: a second display in the same length unit (a plan in jo or tsubo) is not written twice.
-  if (drawingAlso !== null && kind === 'overall' && drawingAlso.length !== (drawingDisplay ?? METRES).length) return `${showLength(value, drawingDisplay ?? METRES)} (${showLength(value, drawingAlso)})`
+  if (drawingAlso !== null && kind === 'overall' && drawingAlso.length !== own.length) {
+    const first = figure === undefined ? showLength(value, own) : own.length === 'ft-in' ? figure : `${figure} ${own.length}`
+    return `${first} (${showLength(value, drawingAlso)})`
+  }
+  if (figure !== undefined) return figure
   // VEW-79: a radius is written after the drafting mark for one.
   const mark = kind === 'radius' ? RADIUS_MARK : ''
   if (drawingDisplay !== null) return `${mark}${showLength(value, drawingDisplay, { unit: false })}`
@@ -186,9 +199,9 @@ export function roomLabelBox(
 }
 
 /** A dimension's number anchored at `at`, drawn 5 px above it and centred. */
-export function dimensionTextBox(at: Vec2, dim: Pick<Dimension, 'kind' | 'value'>, metersPerPixel: number): Box {
+export function dimensionTextBox(at: Vec2, dim: Pick<Dimension, 'kind' | 'value'> & { readonly figure?: string }, metersPerPixel: number): Box {
   const px = dim.kind === 'room' ? DIMENSION_PX.room : DIMENSION_PX.other
-  const half = estimateTextWidth(dimensionText(dim.value, dim.kind), px) / 2 + PADDING_PX
+  const half = estimateTextWidth(dimensionText(dim.value, dim.kind, dim.figure), px) / 2 + PADDING_PX
   // Screen y grows down and plan y up: 5 px above the line is +5 px in the plan.
   const baseline = -DIMENSION_DY
   return {
@@ -206,11 +219,12 @@ export function overlaps(a: Box, b: Box): boolean {
 /**
  * Where to draw the number: `dim.labelAt` when it is clear, else the clear point on the
  * dimension line nearest its middle, else `null` (hide the number). A point is usable only
- * when the whole number stays within the line's two ends.
+ * when the whole number stays within the line's two ends. `boxAt` is the box the number takes
+ * drawn at a point: flat by default; FIX-3: turned along its line where the look turns it.
  */
-export function placeDimensionLabel(dim: Dimension, blocks: readonly Box[], metersPerPixel: number): Vec2 | null {
+export function placeDimensionLabel(dim: Dimension, blocks: readonly Box[], metersPerPixel: number, boxAt: (at: Vec2) => Box = (at) => dimensionTextBox(at, dim, metersPerPixel)): Vec2 | null {
   const clear = (at: Vec2): boolean => {
-    const box = dimensionTextBox(at, dim, metersPerPixel)
+    const box = boxAt(at)
     return !blocks.some((block) => overlaps(box, block))
   }
   if (clear(dim.labelAt)) return dim.labelAt
@@ -220,7 +234,7 @@ export function placeDimensionLabel(dim: Dimension, blocks: readonly Box[], mete
   const length = Math.hypot(b.x - a.x, b.y - a.y)
   if (length === 0) return null
   const dir = { x: (b.x - a.x) / length, y: (b.y - a.y) / length }
-  const box = dimensionTextBox({ x: 0, y: 0 }, dim, metersPerPixel)
+  const box = boxAt({ x: 0, y: 0 })
   // Half the number's extent along the line: it must not run past either end.
   const reach = Math.abs(dir.x) * (box.maxX - box.minX) / 2 + Math.abs(dir.y) * (box.maxY - box.minY) / 2
   const lo = reach / length
@@ -236,6 +250,122 @@ export function placeDimensionLabel(dim: Dimension, blocks: readonly Box[], mete
     }
   }
   return null
+}
+
+/** A chain's figure led out beside its chain: where it stands, and the leader from its part's middle to it. */
+export interface LedFigure {
+  readonly at: Vec2
+  readonly leader: readonly [Vec2, Vec2]
+  /** The side of the chain it stands on: 1 the way the chain is pushed out, -1 back towards the building. */
+  readonly side: 1 | -1
+}
+
+/**
+ * How far a led-out figure stands off its chain's line, in screen pixels: past the ticks across
+ * it (3.5 pixels and one to spare), and short of the extension lines of a chain 30 pixels out
+ * (8 pixels long and two to spare), a figure being 15 pixels high.
+ */
+const LEAD_GAP_PX = 4.75
+/** How many places along the chain, each way, a led-out figure tries on each side of it, half a figure apart. */
+const LEAD_STEPS = 8
+
+/** Whether the segment from `a` to `b` passes through `box`. */
+export function segmentCrossesBox(a: Vec2, b: Vec2, box: Box): boolean {
+  let lo = 0
+  let hi = 1
+  const d = { x: b.x - a.x, y: b.y - a.y }
+  for (const [p, q] of [
+    [-d.x, a.x - box.minX],
+    [d.x, box.maxX - a.x],
+    [-d.y, a.y - box.minY],
+    [d.y, box.maxY - a.y]
+  ] as const) {
+    if (p === 0) {
+      if (q < 0) return false
+      continue
+    }
+    const t = q / p
+    if (p < 0) lo = Math.max(lo, t)
+    else hi = Math.min(hi, t)
+    if (lo > hi) return false
+  }
+  return true
+}
+
+/**
+ * Where a chain's figure that has no room between its ticks stands: past the end of the whole
+ * chain where its part is at one (`ends`, the part's ends that are the chain's), else beside the
+ * chain, off its line on `first` side, else on the other, then on its line just past either tick,
+ * then beside it a little along either way: the first place clear of `blocks` and of every line
+ * in `lines` (the chains' own), with a short leader from the middle of its part to it. A figure is
+ * never left off: with no clear place it takes the place least in the way. `boxAt` is the box the
+ * figure takes drawn at a point; `within`, when given, the box it stays in.
+ */
+export function leadDimensionLabel(
+  dim: Dimension,
+  blocks: readonly Box[],
+  lines: readonly (readonly [Vec2, Vec2])[],
+  metersPerPixel: number,
+  first: 1 | -1,
+  boxAt: (at: Vec2) => Box,
+  within?: Box,
+  ends: readonly ('from' | 'to')[] = []
+): LedFigure {
+  const a = { x: dim.from.x + dim.normal.x * dim.offset, y: dim.from.y + dim.normal.y * dim.offset }
+  const b = { x: dim.to.x + dim.normal.x * dim.offset, y: dim.to.y + dim.normal.y * dim.offset }
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  const length = Math.hypot(b.x - a.x, b.y - a.y)
+  const dir = length > 0 ? { x: (b.x - a.x) / length, y: (b.y - a.y) / length } : { x: -dim.normal.y, y: dim.normal.x }
+  const n = dim.normal
+  // The box drawn at the part's middle: how far it reaches either side of the line and along it.
+  const here = boxAt(mid)
+  const corners = [
+    { x: here.minX, y: here.minY },
+    { x: here.maxX, y: here.minY },
+    { x: here.maxX, y: here.maxY },
+    { x: here.minX, y: here.maxY }
+  ]
+  const across = corners.map((c) => (c.x - mid.x) * n.x + (c.y - mid.y) * n.y)
+  const along = corners.map((c) => (c.x - mid.x) * dir.x + (c.y - mid.y) * dir.y)
+  const gap = LEAD_GAP_PX * metersPerPixel
+  const step = Math.max(...along) - Math.min(...along) + gap
+  // Off the line on side `s`: the box's near edge a gap past it.
+  const off = (s: 1 | -1): number => (s === 1 ? gap - Math.min(...across) : -gap - Math.max(...across))
+  const beside = (s: 1 | -1, k: number): { at: Vec2; side: 1 | -1 } => {
+    const by = off(s)
+    return { side: s, at: { x: mid.x + n.x * by + dir.x * k * step, y: mid.y + n.y * by + dir.y * k * step } }
+  }
+  // On the chain's own line just past either tick, where its figure would stand were the part longer.
+  const past = (end: 'from' | 'to'): { at: Vec2; side: 1 | -1 } => {
+    const by = end === 'to' ? length / 2 + gap - Math.min(...along) : -(length / 2 + gap) - Math.max(...along)
+    return { side: first, at: { x: mid.x + dir.x * by, y: mid.y + dir.y * by } }
+  }
+  // Past an end of the whole chain first, where no other part's figure stands; then beside.
+  const tried = [...ends.map(past), beside(first, 0), beside(-first as 1 | -1, 0), ...(['from', 'to'] as const).filter((end) => !ends.includes(end)).map(past)]
+  for (let j = 1; j <= LEAD_STEPS; j++) {
+    for (const s of [first, -first as 1 | -1]) tried.push(beside(s, j / 2), beside(s, -j / 2))
+  }
+  // How much is in a place's way: outside `within` most, then each line it crosses, then each box it meets.
+  const inWay = (at: Vec2): number => {
+    const box = boxAt(at)
+    const outside = within !== undefined && (box.minX < within.minX || box.maxX > within.maxX || box.minY < within.minY || box.maxY > within.maxY)
+    return (outside ? 1000 : 0) + 10 * lines.filter(([p, q]) => segmentCrossesBox(p, q, box)).length + blocks.filter((block) => overlaps(box, block)).length
+  }
+  // The first clear place, else the one least in the way.
+  let chosen = tried[0]!
+  let least = Infinity
+  for (const t of tried) {
+    const way = inWay(t.at)
+    if (way < least) {
+      chosen = t
+      least = way
+    }
+    if (way === 0) break
+  }
+  // The leader runs from the part's middle to the nearest point of the figure's box.
+  const box = boxAt(chosen.at)
+  const end = { x: Math.min(Math.max(mid.x, box.minX), box.maxX), y: Math.min(Math.max(mid.y, box.minY), box.maxY) }
+  return { at: chosen.at, leader: [mid, end], side: chosen.side }
 }
 
 /** The box a door's leaf sweeps, hinge to open leaf. `null` for a door with no swing drawn. */

@@ -27,7 +27,7 @@ import { BAY_KIND_SYMBOLS, boundsWithDimensions, clearedRooms, guessedDoorKind, 
 import type { DoorHanding } from '../canvas2d/doorHanding'
 import { doorSymbolOf } from '../canvas2d/doorSymbol'
 import { openingAt, openingStrip, stripAcross } from '../canvas2d/strip'
-import type { Box, LabelKept, LabelStyle, LabelledAs, PlacedLabel } from '../canvas2d/labelPlacement'
+import type { Box, LabelKept, LabelStyle, LabelledAs, LedFigure, PlacedLabel } from '../canvas2d/labelPlacement'
 import {
   ASCENT,
   DIMENSION_DY,
@@ -37,12 +37,15 @@ import {
   dimensionText,
   dimensionTextBox,
   doorSwingBox,
+  drawingLengthDisplay,
   drawingWords,
+  estimateTextWidth,
   formatArea,
   labelName,
   formLines,
   lineBox,
   lineOutline,
+  leadDimensionLabel,
   placeDimensionLabel,
   placeRoomLabels,
   roomNumbers,
@@ -70,6 +73,7 @@ import { bayLabels } from './bayLabels'
 import { stairMarkNodes } from './stairMarks'
 import { structureMarkNodes } from './structureMarks'
 import { figureBox, layoutWallTags, wallTagNodes } from './wallTagMarks'
+import { withPlanFigures, type Figured } from './chainFigures'
 import type { WallTag } from '@ongrid/floorplan/geometry/wallTags'
 import { siteNodes, sitePaints } from './site'
 import { isSiteScale, withoutSiteClutter } from './siteScale'
@@ -560,15 +564,17 @@ function openingShape(opening: PlanOpening, attrs: Attrs, key?: string): SvgNode
 /**
  * One dimension: the dimension line, the two extension lines that tie it to what it
  * measures, and the number. Where it goes comes from the geometry core. VEW-89: a section's
- * chains are drawn with it.
+ * chains are drawn with it. A number with no room between its ticks is led out beside its
+ * chain (`led`): drawn where it was led to, with its leader.
  */
 export function dimensionMark(
-  dim: Dimension,
+  dim: Figured,
   mpp: number,
   labelAt: Vec2 | null,
   opacity: number | undefined,
   paint: Paints,
-  drafted: boolean
+  drafted: boolean,
+  led?: LedFigure
 ): SvgNode {
   const room = dim.kind === 'room'
   const shift = { x: dim.normal.x * dim.offset, y: dim.normal.y * dim.offset }
@@ -612,13 +618,18 @@ export function dimensionMark(
       children.push(el('line', { 'data-part': 'dimension-tick', x1: end.x - tick.x, y1: -(end.y - tick.y), x2: end.x + tick.x, y2: -(end.y + tick.y), ...paint.tick }))
     }
   }
-  if (labelAt) {
+  if (led !== undefined) {
+    const [from, to] = led.leader
+    children.push(el('line', { 'data-part': 'dimension-leader', x1: from.x, y1: -from.y, x2: to.x, y2: -to.y, ...paint.extension }))
+  }
+  const at = led?.at ?? labelAt
+  if (at) {
     // The number stands where every look puts it; a drafted look turns it along the line.
     const angle = drafted ? readingAngle(a, b) : 0
     children.push(
-      el('g', { transform: labelTransform(labelAt, mpp) }, [
+      el('g', { transform: labelTransform(at, mpp) }, [
         el('text', { 'data-part': 'dimension-text', dy: String(DIMENSION_DY), ...(angle !== 0 && { transform: `rotate(${angle})` }), ...paint.dimensionText(room) }, [
-          dimensionText(dim.value, dim.kind)
+          dimensionText(dim.value, dim.kind, dim.figure)
         ])
       ])
     )
@@ -632,16 +643,92 @@ export function dimensionMark(
   )
 }
 
+/** FIX-3: the kinds of dimension that stand in a chain outside the plan, whose every figure is drawn. */
+const CHAIN_KINDS: ReadonlySet<Dimension['kind']> = new Set(['wall', 'opening', 'overall', 'grid'])
+
+/** A dimension's line where it is drawn, pushed out from what it measures. */
+function drawnLine(dim: Dimension): readonly [Vec2, Vec2] {
+  const shift = { x: dim.normal.x * dim.offset, y: dim.normal.y * dim.offset }
+  return [
+    { x: dim.from.x + shift.x, y: dim.from.y + shift.y },
+    { x: dim.to.x + shift.x, y: dim.to.y + shift.y }
+  ]
+}
+
+/** FIX-3: the box round the points given, or null for none: the building a led-out figure keeps off. */
+export function boxRound(points: readonly Vec2[]): Box | null {
+  if (points.length === 0) return null
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
+}
+
+/**
+ * FIX-3: how a chain's figures with no room between their ticks are led out (`leadDimensionLabel`):
+ * beside the chain, clear of every chain's line, of the building's box and of the places the
+ * figures not yet drawn that fit between their ticks stand at; the next figure led out close by
+ * on the other side of its chain from the one before. `drawn(dim)` says a figure has been drawn.
+ */
+export function figureLeading(dims: readonly Dimension[], building: Box | null, mpp: number, drafted: boolean): { lead(dim: Dimension, blocks: readonly Box[]): LedFigure; drawn(dim: Dimension): void } {
+  const chained = dims.filter((dim) => dim.kind !== 'room')
+  const lines = chained.map(drawnLine)
+  // A led-out figure stays within the chains and the building, and a figure's length past them.
+  const round = boxRound([...lines.flat(), ...(building === null ? [] : [{ x: building.minX, y: building.minY }, { x: building.maxX, y: building.maxY }])])
+  const room = (estimateTextWidth('00.00', TEXT_PX.dimension) + 2 * DIMENSION_TICK_PX) * mpp
+  const within = round === null ? undefined : { minX: round.minX - room, maxX: round.maxX + room, minY: round.minY - room, maxY: round.maxY + room }
+  // A chain is the line its parts stand on: the way it is pushed out, and how far, in pixels.
+  const chainOf = (dim: Dimension): string => {
+    const [a] = drawnLine(dim)
+    return `${dim.normal.x.toFixed(3)} ${dim.normal.y.toFixed(3)} ${Math.round((a.x * dim.normal.x + a.y * dim.normal.y) / mpp)}`
+  }
+  // The place of each figure still to be drawn that fits between its ticks, where it will stand.
+  const fits = (dim: Dimension): boolean => {
+    const [a, b] = drawnLine(dim)
+    const length = Math.hypot(b.x - a.x, b.y - a.y)
+    if (length === 0) return false
+    const box = figureBox(dim.labelAt, dim, mpp, drafted)
+    const along = (Math.abs(b.x - a.x) * (box.maxX - box.minX) + Math.abs(b.y - a.y) * (box.maxY - box.minY)) / length
+    return along + (DIMENSION_TICK_PX + 2) * mpp <= length
+  }
+  const waiting = new Map(chained.filter(fits).map((dim) => [dim, figureBox(dim.labelAt, dim, mpp, drafted)] as const))
+  // The part led out last on each chain, and the side its figure stands on.
+  const last = new Map<string, { mid: Vec2; side: 1 | -1 }>()
+  return {
+    drawn(dim) {
+      waiting.delete(dim)
+    },
+    lead(dim, blocks) {
+      const chain = chainOf(dim)
+      const [a, b] = drawnLine(dim)
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+      const before = last.get(chain)
+      const reach = figureBox(mid, dim, mpp, drafted)
+      const close = before !== undefined && Math.hypot(before.mid.x - mid.x, before.mid.y - mid.y) < 2 * Math.max(reach.maxX - reach.minX, reach.maxY - reach.minY)
+      const first: 1 | -1 = close && before.side === 1 ? -1 : 1
+      const others = [...waiting].flatMap(([other, box]) => (other === dim ? [] : [box]))
+      // The part's ends no other part of its chain meets: the chain's own ends.
+      const mates = chained.filter((other) => other !== dim && chainOf(other) === chain).flatMap(drawnLine)
+      const near = (p: Vec2): boolean => mates.some((q) => Math.hypot(q.x - p.x, q.y - p.y) <= mpp)
+      const ends = (['from', 'to'] as const).filter((end) => !near(end === 'from' ? a : b))
+      const led = leadDimensionLabel(dim, [...blocks, ...others, ...(building === null ? [] : [building])], lines, mpp, first, (at) => figureBox(at, dim, mpp, drafted), within, ends)
+      last.set(chain, { mid, side: led.side })
+      return led
+    }
+  }
+}
+
 /** The label boxes a dimension's number could meet anywhere along its line. */
 function blocksNear(dim: Dimension, blocks: readonly Box[], mpp: number): Box[] {
   const shift = { x: dim.normal.x * dim.offset, y: dim.normal.y * dim.offset }
   const line = lineBox({ x: dim.from.x + shift.x, y: dim.from.y + shift.y }, { x: dim.to.x + shift.x, y: dim.to.y + shift.y }, mpp)
+  // FIX-3: as far as the number reaches either way, flat or turned along its line.
   const text = dimensionTextBox({ x: 0, y: 0 }, dim, mpp)
+  const r = Math.max(-text.minX, text.maxX, -text.minY, text.maxY)
   const reach: Box = {
-    minX: line.minX + text.minX,
-    maxX: line.maxX + text.maxX,
-    minY: line.minY + text.minY,
-    maxY: line.maxY + text.maxY
+    minX: line.minX - r,
+    maxX: line.maxX + r,
+    minY: line.minY - r,
+    maxY: line.maxY + r
   }
   return blocks.filter((block) => block.minX < reach.maxX && reach.minX < block.maxX && block.minY < reach.maxY && reach.minY < block.maxY)
 }
@@ -924,7 +1011,8 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   const { drawing, handings, doorWarnings, metersPerPixel: mpp } = input
   // VEW-31: the dimensions as they are drawn, the chains clear of each other and the grids' names past them.
   const layout = layoutMarks(drawing, isSiteScale(drawing.bounds) ? withoutSiteClutter(input.dimensions) : input.dimensions)
-  const dimensions = layout.dimensions
+  // FIX-3: each chain outside the plan printed so that its parts add up to its overall.
+  const dimensions = withPlanFigures(layout.dimensions, drawingLengthDisplay())
   const look = toLook(input.look)
   const style = input.labels ?? {}
   const decimals = style.areaDecimals ?? 2
@@ -1738,23 +1826,31 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   }
 
   // A number outside the plan keeps off the room labels and the numbers already placed on its
-  // chain and the next: one that has no room between its ticks waits for the user to zoom in.
-  // VEW-31: nor on a tick across a chain's ends or an extension line, its own or a neighbour's.
+  // chain and the next. VEW-31: nor on a tick across a chain's ends or an extension line, its own
+  // or a neighbour's. FIX-3: a chain's number that has no room between its ticks is led out beside
+  // the chain, never left off, so the printed parts add up to the overall.
   const clutter = dimensionClutter(dimensions, mpp, look.draftedDimensions)
   if (input.footprints !== undefined) out.push(...input.footprints)
   const placedNumbers: Box[] = []
   // SHT-67: each figure as it is drawn, turned along its line, for the wall tags to keep off.
   const figures: Box[] = []
+  const leading = figureLeading(shownDimensions, boxRound(drawing.walls.flatMap((wall) => wall.slices.flat())), mpp, look.draftedDimensions)
+  // FIX-3: a number outside the plan is placed as it is drawn, turned along its line where the
+  // look turns it.
+  const drawnBox = (dim: Dimension) => (at: Vec2): Box => figureBox(at, dim, mpp, look.draftedDimensions)
   for (const dim of shownDimensions) {
+    leading.drawn(dim)
     const shown = live.dimensionShown(dim)
     if (shown <= 0) continue
     const labelAt =
       dim.kind === 'room'
         ? placeDimensionLabel(dim, blocksNear(dim, labelBlocks, mpp), mpp)
-        : placeDimensionLabel(dim, [...blocksNear(dim, labelBlocks, mpp), ...blocksNear(dim, placedNumbers, mpp), ...blocksNear(dim, clutter, mpp)], mpp)
-    if (labelAt && dim.kind !== 'room') placedNumbers.push(dimensionTextBox(labelAt, dim, mpp))
-    if (labelAt) figures.push(figureBox(labelAt, dim, mpp, look.draftedDimensions))
-    out.push(dimensionMark(dim, mpp, labelAt, shown < 1 ? shown : undefined, paint, look.draftedDimensions))
+        : placeDimensionLabel(dim, [...blocksNear(dim, labelBlocks, mpp), ...blocksNear(dim, placedNumbers, mpp), ...blocksNear(dim, clutter, mpp)], mpp, drawnBox(dim))
+    const led = labelAt === null && CHAIN_KINDS.has(dim.kind) ? leading.lead(dim, [...labelBlocks, ...placedNumbers, ...clutter]) : undefined
+    const at = led?.at ?? labelAt
+    if (at && dim.kind !== 'room') placedNumbers.push(drawnBox(dim)(at))
+    if (at) figures.push(figureBox(at, dim, mpp, look.draftedDimensions))
+    out.push(dimensionMark(dim, mpp, labelAt, shown < 1 ? shown : undefined, paint, look.draftedDimensions, led))
   }
 
   drawing.rooms.forEach((room, index) => {
