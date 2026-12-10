@@ -9,7 +9,11 @@
  */
 import { say, sayValue, type MessageKey, type Value, type Values } from '@ongrid/floorplan/messages'
 
-export type CiSeverity = 'fail' | 'warn'
+/**
+ * QAR-23 (C48): a design finding the plan lists in `accepted` is `accepted`, with the reason the
+ * plan gives: it is reported, and it neither fails nor warns.
+ */
+export type CiSeverity = 'fail' | 'warn' | 'accepted'
 
 export interface CiFinding {
   /** The code, as the result contract lists it. */

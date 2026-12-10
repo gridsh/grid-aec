@@ -1,8 +1,10 @@
 /**
  * QAR-22: `grid ci` run over a set: every check of `checks/index.ts`, its findings with the ones
  * that fail first, and the answer's lines, one for each finding and, last, `ci: pass` or
- * `ci: fail (n)`. Warnings never fail.
+ * `ci: fail (n)`. Warnings never fail. QAR-23 (C48): a design finding the plan accepts is listed
+ * last, as accepted, and never fails either.
  */
+import { withAccepted } from './accepted'
 import { CI_CHECKS } from './checks'
 import { CiContext, type CiSet } from './context'
 import { words, type CiFinding } from './finding'
@@ -12,6 +14,8 @@ export interface CiResult {
   readonly pass: boolean
   readonly fails: number
   readonly warns: number
+  /** QAR-23: the design findings the plan accepts (C48), which neither fail nor warn. */
+  readonly accepted: number
   readonly findings: readonly CiFinding[]
   /** The checks that ran, by name, in order. */
   readonly checks: readonly string[]
@@ -19,10 +23,12 @@ export interface CiResult {
 
 export function runCi(set: CiSet): CiResult {
   const context = new CiContext(set)
-  const found = CI_CHECKS.flatMap((check) => check.run(context))
-  const findings = [...found.filter((f) => f.severity === 'fail'), ...found.filter((f) => f.severity === 'warn')]
-  const fails = findings.filter((f) => f.severity === 'fail').length
-  return { pass: fails === 0, fails, warns: findings.length - fails, findings, checks: CI_CHECKS.map((check) => check.name) }
+  const found = withAccepted(set.plan, CI_CHECKS.flatMap((check) => check.run(context)))
+  const of = (severity: CiFinding['severity']): CiFinding[] => found.filter((f) => f.severity === severity)
+  const findings = [...of('fail'), ...of('warn'), ...of('accepted')]
+  const fails = of('fail').length
+  const warns = of('warn').length
+  return { pass: fails === 0, fails, warns, accepted: findings.length - fails - warns, findings, checks: CI_CHECKS.map((check) => check.name) }
 }
 
 /** The last line of the answer: `ci: pass`, or `ci: fail (n)` with how many findings fail. */

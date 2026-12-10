@@ -845,7 +845,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-124: a sweep's refusals of its rows and placeholders, answered to the agent.
   // VEW-139: one more, the plan's palettes not on the sheet.
   // CMD-138 and CNT-74: one more each, both counted (each took 38 -> 39 on its own).
-  'packages/cli/src/sheet/coverage.ts': [41, 'developer'],
+  // QAR-23: one more, the plan's accepted design choices not on the sheet.
+  'packages/cli/src/sheet/coverage.ts': [42, 'developer'],
   'packages/cli/src/sweep/template.ts': [12, 'agent'],
   // SHT-6: the refusal of a floor too large for the paper.
   'packages/cli/src/sheet/drawingSheet.ts': [3, 'command'],
@@ -1013,7 +1014,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-77: nine more, what the deck's drawing sizes decide.
   // CNT-78: two more, what stretchShortest decides.
   // QAR-22: five more, what setArea and setLength decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [786, 'developer'],
+  // QAR-23: five more, what setLength decides of a chain and chainDrawingsWallsMost.
+  'packages/floorplan/src/geometry/tolerances.ts': [791, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1088,7 +1090,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-53: four more, a room's spot levels, their point, level and label.
   // SHT-73: 18 more, the descriptions of loadBearing and the structure's beams, spans and foundations.
   // SHT-66: 15 more, the descriptions of the construction set's settings (sheets). SHT-69: 4 more, a roof's drainage.
-  'packages/floorplan/src/types/planDescriptions.ts': [640, 'agent'],
+  // QAR-23: four more, the descriptions of the accepted design choices (C48).
+  'packages/floorplan/src/types/planDescriptions.ts': [644, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1111,7 +1114,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-139: two more, a palette's refusals (C38).
   // SHT-65: one more, a build-up layer's refusal.
   // LVL-57: two more, a sloping ceiling's marks at one point and in one line.
-  'packages/floorplan/src/types/floorplan.ts': [124, 'notYet'],
+  // QAR-23: three more, an accepted choice's refusals (C48).
+  'packages/floorplan/src/types/floorplan.ts': [127, 'notYet'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],

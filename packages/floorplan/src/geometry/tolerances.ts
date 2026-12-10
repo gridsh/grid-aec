@@ -2951,7 +2951,20 @@ export const TOLERANCES = {
     unit: 'm',
     decides:
       'How far apart two lengths grid ci sets side by side may be and still agree: the metres of wall of a kind the ' +
-      'take-off gives and those of the plan\'s walls of that kind. Half the centimetre lengths are written to.',
+      'take-off gives and those of the plan\'s walls of that kind; and (QAR-23) a dimension chain\'s parts added up and ' +
+      'the overall size it is drawn against, and a plan\'s overall size and the building\'s extent. Half the centimetre ' +
+      'lengths are written to.',
+    basis: own
+  },
+  // QAR-23: how large a plan grid ci draws every elevation and section of, to add up their chains.
+  chainDrawingsWallsMost: {
+    kind: 'limit',
+    value: 600,
+    unit: 'count',
+    decides:
+      'The most walls a plan may have for grid ci to draw its four elevations and its sections and add up their ' +
+      'dimension chains, about a second\'s work at this size, done again after every change. A larger plan has its ' +
+      'floor plans\' chains added up, and a warning says its elevations\' and sections\' were not.',
     basis: own
   },
 

@@ -559,6 +559,38 @@ function wallMarks(drawing: PlanDrawing, facade: readonly PlanWall[], along: Vec
 }
 
 /**
+ * QAR-23: one chain outside the plan, its parts in order and the overall size of its line, as
+ * `outsideDimensions` draws them: a side's openings, walls or set-back walls (`jog`) chain, on the
+ * plan's main directions (`line` is the side) or along a facade of its own (`line` is its `chain`).
+ * `overall` is null where the line draws none.
+ */
+export interface OutsideChain {
+  readonly line: string
+  readonly side: DimensionSide
+  readonly kind: 'opening' | 'wall'
+  readonly jog: boolean
+  readonly parts: readonly Dimension[]
+  readonly overall: Dimension | null
+}
+
+/** QAR-23: the chains `outsideDimensions` draws, each with its parts and its line's overall size, for a check to add up. */
+export function outsideChains(drawing: PlanDrawing): OutsideChain[] {
+  const dims = outsideDimensions(drawing)
+  const overalls = new Map(dims.filter((d) => d.kind === 'overall').map((d) => [d.chain ?? d.side ?? '', d]))
+  const chains = new Map<string, { line: string; side: DimensionSide; kind: 'opening' | 'wall'; jog: boolean; parts: Dimension[] }>()
+  for (const dim of dims) {
+    if ((dim.kind !== 'opening' && dim.kind !== 'wall') || dim.side === undefined) continue
+    const line = dim.chain ?? dim.side
+    const jog = dim.id.includes('-jog-')
+    const key = `${line}|${dim.kind}|${jog}`
+    const known = chains.get(key)
+    if (known) known.parts.push(dim)
+    else chains.set(key, { line, side: dim.side, kind: dim.kind, jog, parts: [dim] })
+  }
+  return [...chains.values()].map((chain) => ({ ...chain, overall: overalls.get(chain.line) ?? null }))
+}
+
+/**
  * Overall dimensions: the width and depth of the whole plan along its main directions, to the
  * outer faces of its walls, placed outside it — below it and to its left.
  */

@@ -11,12 +11,19 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [From code](#from-code)
 - [A room's stated area](#a-rooms-stated-area)
 - [The firm's sheet list](#the-firms-sheet-list)
+- [The building inside its set-backs](#the-building-inside-its-set-backs)
+- [Dimension chains close](#dimension-chains-close)
+- [Wall junctions closed](#wall-junctions-closed)
+- [Every room reached from an entrance](#every-room-reached-from-an-entrance)
+- [Accepted design choices](#accepted-design-choices)
 
 `grid ci` reads the plan, the brief beside it (`<plan>.brief.json`) and the firm's sheet list in
 `firm-standards.json` beside it, and fails when they contradict each other: two parts of the set
 that cannot both be right. A design choice the set leaves open only warns, and a warning never
-fails. It checks no building code and says nothing of one: that is `grid check`'s, labelled
-"General guidance, not your local rules".
+fails. A building nearer its plot's edge than the set-back asked, or a room no entrance reaches,
+fails too, unless the plan lists it as a choice kept on purpose
+([accepted design choices](#accepted-design-choices)). It checks no building code and says
+nothing of one: that is `grid check`'s, labelled "General guidance, not your local rules".
 
 ## What it checks
 
@@ -30,9 +37,14 @@ fails. It checks no building code and says nothing of one: that is `grid check`'
 | Items clear of the walls | `item/into-wall`: a fixture drawn into a wall's body | |
 | Rooms of the brief in the plan | `brief/room-missing`: a room the brief must have is not drawn, or fewer than it asks for | `brief/room-missing` for a room it should have; `brief/not-read`: the brief beside the plan cannot be read |
 | The sheets the firm lists | `set/sheet-missing`: a family the list names that the set cannot hold | `set/sheets-not-read`: the list cannot be read |
+| The building inside its set-backs | `plan/setback-short`: nearer an edge of the plot than the set-back asked from it; `plan/over-boundary`: past the edge. Unless accepted | |
+| Dimension chains close | `dimension/chain-not-closed`: a chain of a floor plan, an elevation or a section whose parts do not add up to the overall size it is drawn against, or a plan's overall size that is not the building's extent, within 0.005 m (`setLength`) | `dimension/chains-not-checked`: a plan of more than 600 walls (`chainDrawingsWallsMost`), whose elevations' and sections' chains are not added up |
+| Wall junctions closed | `wall/short`: a wall that stops short of its corner; `wall/gap`: two pieces of one straight side with a gap between; `wall/overrun`: a wall that runs on past its corner | |
+| Every room reached from an entrance | `room/no-route-out` (`room/no-route-to-door-out` where the way out is not drawn): a room no route reaches from a way out; `room/no-door`: a room with no way in; `floor/no-exit`: a ground floor with no door to the outside; `floor/no-stair`: a floor above it nothing joins to it. Unless accepted | |
 
-The totals are Grid's own sums: a `set/total-mismatch` is Grid's fault, and its line says to
-report the plan with `grid_report_problem`.
+The totals are Grid's own sums, and the chains Grid's own drawing: a `set/total-mismatch` or a
+`dimension/chain-not-closed` is Grid's fault, and its line says to report the plan with
+`grid_report_problem`.
 
 ## The answer
 
@@ -55,8 +67,9 @@ that fits the stretch but stands off it is told the offsets that keep it on it (
 1.08 m to 2.43 m fits").
 
 `grid_ci`'s data holds the same: `pass`, `fails`, `warns`, `checks` (the checks that ran) and
-`findings`, each with its `code`, `severity` (`fail` or `warn`), `where` (the ids of the parts),
-`about`, `found`, `fits`, `fix` and its `line`.
+`findings`, each with its `code`, `severity` (`fail`, `warn`, or `accepted` for a design choice
+the plan accepts), `where` (the ids of the parts), `about`, `found`, `fits`, `fix` and its `line`.
+An accepted finding is listed last and counts in neither `fails` nor `warns`.
 
 ## On the command line
 
@@ -147,3 +160,102 @@ wall for the sections, rooms, doors or windows for the schedules. A list Grid re
 it does not know, one named twice) warns, `set/sheets-not-read`, with why, and the set is held to
 no list. With no `list`, no `sheets` or no file, the set prints every family Grid draws and is
 held to no list.
+
+## The building inside its set-backs
+
+Where the plan states its plot (`site.boundary`) and the set-backs asked from its edges
+(`site.setbacks`), a building nearer an edge than its set-back fails, `plan/setback-short`, and
+one that reaches past an edge fails, `plan/over-boundary`. The line gives the distance found, the
+distance needed and how far to move, the way away from the edge:
+
+```
+fail plan/setback-short The building: 2.96 m from the north boundary, 3.00 m needed; move 0.04 m south
+fail plan/over-boundary The building: 0.30 m past the north boundary, 3.00 m needed inside it; move 3.30 m south
+```
+
+The distance is from the building's outside face; the set-back is the person's own figure, never
+a code's. The way an edge faces is read with north as the plan states it, else as the top of the
+drawing. Its `where` is the edge, by its number and by its way: `edge:3`, `edge:north`. It runs
+after every change too: a change that moves the building into its set-back ends with this line.
+
+## Dimension chains close
+
+Every chain of figures the drawings make adds up to the overall size it is drawn against, within
+0.005 m (`setLength`):
+
+- on each floor's plan, each side's openings chain, walls chain and set-back walls chain, against
+  the overall size of its line; and the overall size along the plan's main directions, against
+  the building's extent on that floor, from the outer faces of its walls and the outlines of its
+  rooms;
+- on each elevation, the openings and levels chains up its side, against its height, and the
+  openings chain along it, against its width;
+- on each section of the set, the detail chain, against the levels chain.
+
+A chain that does not close fails, `dimension/chain-not-closed`, with both numbers:
+
+```
+fail dimension/chain-not-closed The walls chain below the plan of Floor "Ground": parts 10.89 m, overall 11.85 m; parts adding up to 11.85 m
+```
+
+A plan of more than 600 walls (`chainDrawingsWallsMost`) has its floor plans' chains added up, and
+a warning, `dimension/chains-not-checked`, says its elevations' and sections' were not: drawing
+every one takes seconds at that size, and `grid ci` runs again after every change. A section's
+walls chain measures the floor it cuts most walls of, which may be shorter than the building, and
+is drawn against no overall size of its own.
+
+## Wall junctions closed
+
+The walls meet where the rooms say they meet. A wall that stops short of its corner
+(`wall/short`), two pieces of one straight side with a gap between their ends (`wall/gap`), and a
+wall that runs on past its corner into nothing (`wall/overrun`) each fail, with the gap as a
+person sees it, from the wall's end to the other wall's face, and the end to move:
+
+```
+fail wall/short Wall "e": stops 0.05 m short of wall "n", at its corner in Room "Bed 1"; move its end from (3.60, 3.45) to (3.60, 3.60)
+fail wall/gap Wall "s1": leaves 0.05 m to wall "s2", on one straight side of Room "Bed 1"; move its end from (1.50, 0.00) to (1.55, 0.00)
+```
+
+`grid check` warns of each and measures the room as if the walls met; `grid tidy` makes the move.
+
+## Every room reached from an entrance
+
+Every room is reached from an entrance, as `grid check` follows the routes: through doors,
+doorless openings and open sides, up and down stairs. A room no route reaches fails, naming the
+nearest room it could open to: a reached room it shares a wall with, a hall or landing first,
+then the one it shares the longest wall with; through the rooms beside it when it shares a wall
+with none; else a door to the outside:
+
+```
+fail room/no-route-out Room "Bed 1": no route from an entrance: its ways through lead only to Room "Cupboard"; a door to Room "Hall"
+fail room/no-route-out Room "Cupboard": no route from an entrance: its ways through lead only to Room "Bed 1"; a door from Room "Bed 1" to Room "Hall"
+```
+
+A room with no way in at all is `room/no-door`; a ground floor with no door to the outside is
+`floor/no-exit`, naming the room to put one in; a floor above it that no stair or lift joins to it
+is `floor/no-stair`.
+
+## Accepted design choices
+
+A plan may keep a design finding on purpose: list it in the plan's `accepted`, with its code,
+where it is and why ([the plan file](plan-file.md#accepted-design-choices), C48):
+
+```json
+"accepted": [
+  { "code": "plan/setback-short", "where": "edge:north", "reason": "The neighbour agreed to 2.96 m" }
+]
+```
+
+`grid ci` then reports it as accepted, with the reason, last, and it fails nothing:
+
+```
+accepted plan/setback-short The building: 2.96 m from the north boundary, 3.00 m needed; move 0.04 m south; kept as the plan accepts it: "The neighbour agreed to 2.96 m"
+ci: pass
+```
+
+Only design findings can be accepted: `plan/setback-short`, `plan/over-boundary`,
+`room/no-route-out`, `room/no-route-to-door-out`, `room/no-door`, `floor/no-exit` and
+`floor/no-stair`. A contradiction (a chain that does not add up, an open junction, a door or
+window past its wall or wider than its stretch) is no choice: listed, it still fails, and its line
+ends "listed in accepted, but a contradiction is no design choice and cannot be accepted". An
+entry matches a finding by its code and by one of the ids in the finding's `where`; an edge may
+be given by its number or its way, in any capitals.
