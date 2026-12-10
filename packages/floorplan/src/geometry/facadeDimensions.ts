@@ -17,7 +17,9 @@
  *   - `openings`, only when asked: the building's two edges and the sides of every door and
  *     window and doorless opening seen;
  *   - `width`: the building's overall width, from the leftmost wall face to the rightmost (a
- *     roof's overhang is not the building's width).
+ *     roof's overhang is not the building's width). SHT-71: as the plans' outside chains measure
+ *     it (`Facade.width`), every floor's walls and the dividing lines past them, so the elevation
+ *     and the plan say one figure for one side.
  *
  * The vertical chains stand on the facade's left edge, its overhangs included, so no chain crosses
  * the roof; on a slope the ground they start from is the ground there. The horizontal ones stand
@@ -149,8 +151,9 @@ export function facadeChains(facade: Facade, options: FacadeChainOptions = {}): 
   const walls = facade.faces.filter((f) => f.kind === 'wall')
   const horizontal: { kind: FacadeChainKind; points: Point[]; measure: DimensionKind }[] = []
   if (walls.length > 0) {
-    const left: Point = { at: Math.min(...walls.map((f) => f.u0)), mark: { kind: 'edge', id: '' } }
-    const right: Point = { at: Math.max(...walls.map((f) => f.u1)), mark: { kind: 'edge', id: '' } }
+    // SHT-71: the building's width as its plans' outside chains measure it, so both say one figure.
+    const left: Point = { at: facade.width?.u0 ?? Math.min(...walls.map((f) => f.u0)), mark: { kind: 'edge', id: '' } }
+    const right: Point = { at: facade.width?.u1 ?? Math.max(...walls.map((f) => f.u1)), mark: { kind: 'edge', id: '' } }
     if (options.openings === true) {
       const inside = (p: Point): boolean => p.at > left.at && p.at < right.at
       const sides: Point[] = once.flatMap((o) => [

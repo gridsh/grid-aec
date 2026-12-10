@@ -85,7 +85,7 @@ import { floorRoofShape, planeAt, topAt, wallTopProfile, type RoofPlane } from '
 import { overhangSides } from './roofParts'
 import { floorFacadeParts, partSeen, type FacadePartKind } from './facadeParts'
 import type { Vec2 } from './vec2'
-import { straightPieces, wallFrameAt, wallPointAt } from './wall'
+import { straightPieces, wallFrameAt, wallPointAt, wallPolygon } from './wall'
 import { openingParts } from './openingParts'
 import type { OpeningSetAt } from './openingSet'
 import { planOpeningSetAt } from './openingSet'
@@ -341,6 +341,13 @@ export interface Facade {
   readonly marks: readonly FacadeMark[]
   /** What the facade spans, or null when nothing faces this side. */
   readonly extent: { readonly u0: number; readonly u1: number; readonly bottom: number; readonly top: number } | null
+  /**
+   * SHT-71: the building's overall width across the facade, as its plans' outside chains measure
+   * it (`outsideDimensions`): from the outermost face of any of its walls, or the end of a dividing
+   * line that reaches past them, to the other, over every floor. A roof's overhang is not in it.
+   * Left out when nothing faces this side.
+   */
+  readonly width?: { readonly u0: number; readonly u1: number }
   /** The walls and the openings it shows, by id, in plan order. */
   readonly walls: readonly string[]
   readonly openings: readonly string[]
@@ -991,6 +998,15 @@ function joinRun(run: readonly DrawnFace[]): DrawnFace[] {
 
 const KIND_ORDER: Readonly<Record<FacadeFaceKind, number>> = { plinth: 0, slab: 1, column: 2, wall: 3, roof: 4, 'roof-plane': 5, parapet: 6, item: 7, part: 8 }
 
+/** SHT-71: a wall's outline on the plan, square at its ends, or none where it cannot be worked out. */
+function wallOutline(wall: Wall): Vec2[] {
+  try {
+    return wallPolygon(wall).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+  } catch {
+    return []
+  }
+}
+
 /** SHT-71: a face's depth behind the front as a plane over the facade, `depth = du·u + dz·z + d0`. */
 interface DepthPlane {
   readonly du: number
@@ -1177,6 +1193,8 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
   // VEW-33: under another floor a storey's top is that floor's slab: full-height walls rise to it.
   const topUnder = wallTopsUnder(plan, envelope, elevations)
   const seen: Seen[] = []
+  // SHT-71: where every floor's walls reach across the facade, for its overall width.
+  const widthAt: number[] = []
   // SHT-59: each floor's edges facing the side and its walls, for the party walls.
   const fronts: FloorFront[] = []
   const add = (face: Omit<Seen, 'order'>): void => {
@@ -1189,6 +1207,11 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
     if (env === undefined || env.outline === null || env.outline.length === 0 || storey === undefined) continue
     const slice = planForFloor(plan, floor.id)
     const broken = brokenOnFloor(slice)
+    // SHT-71: the floor's extent across, as its plan's outside chains measure it.
+    for (const w of slice.walls) {
+      if (broken.has(w.id) || !isFiniteWall(w)) continue
+      for (const p of w.virtual === true ? [{ x: w.start[0], y: w.start[1] }, { x: w.end[0], y: w.end[1] }] : wallOutline(w)) widthAt.push(dot(p, across))
+    }
     const walls = slice.walls.filter(
       // SHT-60: a railing is seen as a guard (`guards`), never as a wall.
       (w) => w.virtual !== true && !isGuardWall(w) && !broken.has(w.id) && isFiniteWall(w) && w.thickness > 0 && (w.arc !== undefined ? curveFault(w) === null : w.start[0] !== w.end[0] || w.start[1] !== w.end[1])
@@ -1543,6 +1566,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
       bottom: Math.min(ground.level, ...facadeGroundLine({ ground }, u0, u1).map(([, z]) => z), ...faces.map((f) => f.bottom), ...unseen.map((m) => m.level)),
       top: Math.max(...faces.map((f) => f.top))
     },
+    ...(widthAt.length === 0 ? {} : { width: { u0: fine(Math.min(...widthAt)), u1: fine(Math.max(...widthAt)) } }),
     walls: plan.walls.filter((w) => wallIds.has(w.id)).map((w) => w.id).filter((id, i, all) => all.indexOf(id) === i),
     openings: plan.openings.filter((o) => openingIds.has(o.id)).map((o) => o.id),
     columns: (plan.columns ?? []).filter((c) => columnIds.has(c.id)).map((c) => c.id),
