@@ -66,21 +66,36 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      # The tools are installed whether or not the engine has a crate yet: the tests below build
+      # small workspaces of their own, to prove the gate turns red for a crate under a licence off
+      # the list (symphonia, MPL-2.0, is the one they use) and that the notices come out right.
       - name: Install the pinned compiler
-        if: hashFiles('engine/Cargo.toml') != ''
         working-directory: engine
         run: rustup toolchain install
 
-      # The version is the one scripts/check-licenses.mjs names as CARGO_DENY_VERSION.
+      # The versions are the ones scripts/check-licenses.mjs and scripts/write-engine-notices.mjs
+      # name; a test keeps them equal.
       - name: Install cargo-deny
-        if: hashFiles('engine/Cargo.toml') != ''
         working-directory: engine
         run: cargo install cargo-deny --locked --version 0.22.3
+
+      - name: Install cargo-about
+        working-directory: engine
+        run: cargo install cargo-about --locked --version 0.9.3 --features cli
+
+      - name: Install the Node packages the tests need
+        run: npm ci --ignore-scripts
+
+      # Here a missing cargo-deny or cargo-about is a failure, not a skip.
+      - name: Run the licence and notices tests
+        env:
+          GRID_REQUIRE_ENGINE_LICENCES: '1'
+        run: npx vitest run scripts/__tests__/engine-licences.test.ts scripts/__tests__/engine-notices.test.ts
 
       # Runs cargo deny on the engine's crates against engine/deny.toml, and scans the engine's
       # source for licence headers outside the list. A crate under a licence not on the list, a
       # registry nobody listed or a git source fails it, and it prints the crate, its licence and
-      # the crates that bring it in. Here a missing cargo-deny is a failure, not a skip.
+      # the crates that bring it in.
       - name: Check licences
         if: hashFiles('engine/Cargo.toml') != ''
         env:

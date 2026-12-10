@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { checkEngine, describeDenyOutput, readAllowedLicences, scanHeaders } from '../check-licenses.mjs'
+import { CARGO_ABOUT_INSTALL } from '../write-engine-notices.mjs'
+import { CARGO_DENY_VERSION, checkEngine, describeDenyOutput, readAllowedLicences, scanHeaders } from '../check-licenses.mjs'
 
 /**
  * ENG-0: the licence gate for the engine's Rust crates, the pinned compiler and the Rust checks on
@@ -47,6 +48,19 @@ function write(file: string, text: string) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, text)
 }
+
+describe('engine/LICENCES.md', () => {
+  const page = readFileSync(join(root, 'engine/LICENCES.md'), 'utf8')
+
+  it('names no program Grid might one day adapt code from, since nothing is adapted yet', () => {
+    expect(page).not.toMatch(/Mitsuba|Radiance|pbrt|Cycles|Blender/)
+  })
+
+  it('names every file of the notices step and the scan\'s bluntness', () => {
+    for (const file of ['about.toml', 'about.hbs', 'write-engine-notices.mjs', 'deny.toml']) expect(page).toContain(file)
+    expect(page).toMatch(/blunt/)
+  })
+})
 
 describe('the pinned compiler', () => {
   const toolchain = readFileSync(join(root, 'engine/rust-toolchain.toml'), 'utf8')
@@ -189,7 +203,18 @@ function workspace(licence: string, name = 'symphonia'): string {
   return join(dir, 'engine')
 }
 
-describe.skipIf(!haveDeny)('checkEngine, with cargo-deny', () => {
+// Where the run requires the tool (the Engine workflow sets GRID_REQUIRE_ENGINE_LICENCES=1) a
+// missing cargo-deny fails these tests. Anywhere else they are skipped, and the title says why.
+const required = process.env.GRID_REQUIRE_ENGINE_LICENCES === '1'
+const skipReason = ` (skipped: cargo-deny was not found; install it with cargo install cargo-deny --locked --version ${CARGO_DENY_VERSION})`
+
+if (!haveDeny && !required) console.warn(`SKIPPED tests that run cargo-deny:${skipReason}`)
+
+describe.skipIf(!haveDeny && !required)(`checkEngine, with cargo-deny${haveDeny || required ? '' : skipReason}`, () => {
+  it('finds cargo-deny where the run requires it', () => {
+    if (required) expect(haveDeny, 'cargo-deny must be installed here').toBe(true)
+  })
+
   it('passes when every crate is under an allowed licence', () => {
     const result = checkEngine(workspace('MIT OR Apache-2.0', 'fine'), { cargo })
     expect(result).toMatchObject({ status: 'ok', lines: [] })
@@ -262,8 +287,31 @@ describe('the Rust workflow', () => {
     expect(workflow).toMatch(/GRID_REQUIRE_ENGINE_LICENCES: '1'/)
   })
 
+  it('installs the cargo-deny version the script names', () => {
+    expect(runs).toContain(`cargo install cargo-deny --locked --version ${CARGO_DENY_VERSION}`)
+  })
+
   it('does nothing, and stays green, until the engine has a Cargo.toml, so Node alone builds Grid', () => {
     expect(workflow).toContain("hashFiles('engine/Cargo.toml') != ''")
-    expect(workflow).not.toMatch(/\bnpm (ci|install|run|test)\b/)
+    // The Rust job is Rust only. The licences job installs the Node packages for its tests.
+    const rustJob = workflow.slice(workflow.indexOf('  rust:'), workflow.indexOf('  licences:'))
+    expect(rustJob).not.toMatch(/\bnpm\b/)
+  })
+
+  it('runs these tests, and the notices tests, in the licences job, where cargo and the tools are installed and required', () => {
+    const job = workflow.slice(workflow.indexOf('  licences:'))
+    expect(runs).toContain('npm ci --ignore-scripts')
+    expect(runs).toContain('npx vitest run scripts/__tests__/engine-licences.test.ts scripts/__tests__/engine-notices.test.ts')
+    // The tools are installed whether or not the engine has a Cargo.toml yet: the tests build their own workspaces.
+    const install = job.slice(job.indexOf('Install the pinned compiler'), job.indexOf('Install cargo-deny'))
+    expect(install).not.toContain('hashFiles')
+    expect(job.slice(job.indexOf('Install cargo-deny'), job.indexOf('Run the licence and notices tests'))).not.toContain('hashFiles')
+    expect(job.slice(job.indexOf('Check licences'))).toContain("hashFiles('engine/Cargo.toml') != ''")
+    const tests = job.slice(job.indexOf('Run the licence and notices tests'), job.indexOf('Check licences'))
+    expect(tests).toMatch(/GRID_REQUIRE_ENGINE_LICENCES: '1'/)
+  })
+
+  it('installs cargo-about at the version the notices script names', () => {
+    expect(runs).toContain(CARGO_ABOUT_INSTALL)
   })
 })

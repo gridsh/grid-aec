@@ -1,0 +1,17 @@
+Third-party notices for Grid's engine
+
+The engine contains the Rust crates below. Each is used under the licence named with it, and its
+text follows.
+
+{{#each licenses}}
+================================================================================
+{{{name}}} ({{{id}}})
+
+Used by:
+{{#each used_by}}
+  {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}} ({{{crate.repository}}}){{/if}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}
