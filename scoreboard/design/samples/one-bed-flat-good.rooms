@@ -1,0 +1,22 @@
+# A one-bedroom flat for the sample brief one-bed-flat: the hall runs north to south between
+# the living room and kitchen on the west and the bedroom and bathroom on the east.
+plan "One-bedroom flat"
+walls outside 0.3 inside 0.1 height 2.7
+windows sill 0.9 height 1.4
+
+room living  "Living room" living   4.2 x 3.6  at 0.15,0.15
+room kitchen "Kitchen"     kitchen  4.2 x 2.2  north of living
+room hall    "Hall"        corridor 1.2 x *    east of living until kitchen
+room bed     "Bedroom"     bedroom  3.2 x 3.6  east of hall
+room bath    "Bathroom"    bathroom 2.0 x 2.2  north of bed
+room store   "Store"       storage  1.1 x 2.2  east of bath
+
+door front      in hall north, centred, 0.9 wide, opens in, hinged west
+door d-living   between hall and living, 0.4 from south, 0.8 wide, opens into living, hinged south
+door d-bed      between hall and bed, 0.4 from south, 0.8 wide, opens into bed, hinged south
+door d-bath     between hall and bath, 0.3 from north, 0.7 wide, opens into bath, hinged north
+door d-store    between bed and store, centred, 0.7 wide, opens into store, hinged east
+opening pass    between kitchen and living, 0.6 from west, 2.4 wide
+window w-living in living south, 0.8 from west, 2.4 wide, sill 0.4, height 1.9
+window w-bed    in bed south, 0.8 from west, 1.6 wide
+window w-kitchen in kitchen north, 1.2 from west, 1.4 wide, sill 1.0, height 1.0

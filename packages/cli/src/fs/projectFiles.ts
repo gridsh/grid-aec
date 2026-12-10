@@ -426,14 +426,15 @@ export class Project {
 
   /**
    * Writes a new file, and never replaces one: errors with `EEXIST` as `code` when the name is
-   * taken, even by a file made a moment ago. Its folder must exist. Its mode is the umask's.
-   * Returns the real path written.
+   * taken, even by a file made a moment ago. Its folder must exist. Its mode is the umask's, from
+   * `mode`: QAR-22's git hook is made with 0o777, a program its owner may run. Returns the real
+   * path written.
    */
-  createFile(given: string, data: string | Uint8Array): string {
+  createFile(given: string, data: string | Uint8Array, mode: 0o666 | 0o777 = 0o666): string {
     const { real, missing } = this.locate(given)
     if (missing > 1) throw errno('ENOENT', `the folder of ${quoted(given)} does not exist`)
     if (missing === 0) throw errno('EEXIST', `${quoted(given)} is already there`)
-    const fd = fs.openSync(real, 'wx', 0o666)
+    const fd = fs.openSync(real, 'wx', mode)
     try {
       fs.writeFileSync(fd, data)
       fs.fsyncSync(fd)

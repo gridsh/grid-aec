@@ -1,0 +1,8 @@
+# The Rust compiler every contributor and every CI row builds the engine with. One exact
+# version, never "stable", so a build today and a build in a year use the same compiler.
+# Moving it is its own change: edit the channel here and nothing else, run the tests, and
+# say why in the change's note.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
