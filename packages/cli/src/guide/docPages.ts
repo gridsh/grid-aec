@@ -23,7 +23,7 @@ interface DocPage {
  * CMD-145: the pages that only explain Grid's own code. They stay in `docs/`, for the people who
  * change Grid, and are neither resources of the tool server nor a topic of `grid help`.
  */
-export const INTERNAL_PAGES: readonly string[] = ['architecture']
+export const INTERNAL_PAGES: readonly string[] = ['architecture', 'line-detail']
 
 /** Every page but the guide and the internal ones, by file name without `.md`, in the order the resources list them. */
 export const DOC_PAGES: Readonly<Record<string, DocPage>> = {

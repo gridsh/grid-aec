@@ -111,7 +111,7 @@ export function packageReadme(): string {
     '| `grid://schema/plan` | `plan.schema.json` | The plan file\'s structure as a JSON Schema (draft-07), with its format version |',
     ...Object.entries(DOC_PAGES).map(([page, { title, description }]) => `| \`grid://docs/${page}\` | [docs/${page}.md](docs/${page}.md) | ${title}: ${description} |`),
     '',
-    `The \`docs/\` folder holds ${pages.length} pages, each opening with one line on when to read it. ${INTERNAL_PAGES.map((page) => `[docs/${page}.md](docs/${page}.md)`).join(', ')} only explains Grid's own code, so it is neither a resource nor a topic of \`grid help\`. \`grid help <topic>\` gives any page above, or one section of it as \`page#section\`.`,
+    `The \`docs/\` folder holds ${pages.length} pages, each opening with one line on when to read it. ${INTERNAL_PAGES.map((page) => `[docs/${page}.md](docs/${page}.md)`).join(', ')} ${INTERNAL_PAGES.length === 1 ? 'only explains' : 'only explain'} Grid's own code, so ${INTERNAL_PAGES.length === 1 ? 'it is' : 'they are'} neither a resource nor a topic of \`grid help\`. \`grid help <topic>\` gives any page above, or one section of it as \`page#section\`.`,
     '',
     `Source and issues: ${REPOSITORY}`,
     '',
