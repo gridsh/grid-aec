@@ -28,8 +28,8 @@ const PLACE_ARGS: ArgSpecs = {
   against: { type: 'string', enum: ITEM_SIDES, description: 'The side of room its back stands against (north is up): it faces into the room.', examples: ['north'] },
   end: { type: 'string', enum: ITEM_SIDES, description: 'With against: the end it goes to, as rooms text says "at west"; centred when left out.', examples: ['west'] },
   from: { type: 'string', enum: ITEM_SIDES, description: 'With against and distance: the end measured from, "0.3 from west".', examples: ['west'] },
-  distance: { type: 'number', length: true, description: 'With from: metres from that end to its nearer edge.', examples: [0.3], minimum: 0, maximum: 1000 },
-  full_width: { type: 'boolean', description: 'With against: as wide as that side, a built-in wardrobe.', examples: [true] },
+  distance: { type: 'number', length: true, description: 'With from: metres from that end.', examples: [0.3], minimum: 0, maximum: 1000 },
+  full_width: { type: 'boolean', description: 'With against: as wide as that side.', examples: [true] },
   x: { type: 'number', length: true, description: 'In place of against: its middle on the drawing, in metres, with y.', examples: [2.5], minimum: -limit('largest'), maximum: limit('largest') },
   y: { type: 'number', length: true, description: 'In place of against: its middle on the drawing, in metres, with x.', examples: [1.2], minimum: -limit('largest'), maximum: limit('largest') },
   turn: { type: 'number', description: 'With x and y: degrees counter-clockwise; 0 puts its back to -y, 90 to +x, 180 to +y, 270 to -x.', examples: [0, 90], minimum: -360, maximum: 360 },
@@ -38,8 +38,8 @@ const PLACE_ARGS: ArgSpecs = {
 
 /** The corner and the gap an item is placed with: grid_add_item only. */
 const CORNER_ARGS: ArgSpecs = {
-  corner: { type: 'string', enum: ITEM_CORNERS, description: 'Room corner: back on the first side named, or against.' },
-  gap: { type: 'number', length: true, description: 'Metres between wall face and item; 0 if left out.', minimum: 0, maximum: 1000 },
+  corner: { type: 'string', enum: ITEM_CORNERS, description: 'Corner: back on its first side, or against.', examples: ['north-east'] },
+  gap: { type: 'number', length: true, description: 'Metres off the wall face; default 0.', examples: [0.02], minimum: 0, maximum: 1000 },
 }
 
 const ITEM_OUTPUT = {
