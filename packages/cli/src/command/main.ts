@@ -48,7 +48,7 @@ import { ToolRefusal } from '../mcp/toolkit'
 import { checkDescribeRequest, DESCRIBE_OPTIONS, describePlan, describeRooms, describeWalk, walkOf } from './describe'
 import { walkPictures } from '../describe/walkPictures'
 import type { WalkStop } from '../describe/walk'
-import { DIFF_OPTIONS, MARK_OPTIONS, runDiff, runMark } from './diff'
+import { DIFF_DRIVER_OPTIONS, DIFF_OPTIONS, isDiffDriver, MARK_OPTIONS, runDiff, runDiffDriver, runMark } from './diff'
 import { recorded } from '../versions/history'
 import { MARKERS_MAX, MarkerRefused } from '../versions/markers'
 import { GitUnread } from '../versions/git'
@@ -146,9 +146,9 @@ const COMMANDS = {
     options: MARK_OPTIONS,
   },
   diff: {
-    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--json] [--project <folder>]',
+    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--json] [--project <folder>] | grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode> | grid diff --textconv <file>',
     summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it. --against compares it with another plan file, or with a DXF or IFC drawing by what differs from it.',
-    options: DIFF_OPTIONS,
+    options: { ...DIFF_OPTIONS, ...DIFF_DRIVER_OPTIONS },
   },
   check: {
     usage: 'grid check [<plan.json>] [--floor <id>] [--country <code>] [--full] [--json] [--fail-on problems|notes] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
@@ -375,6 +375,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     await runEdit(['copy', ...args], io.cwd, (text) => io.stdout(text), 'copy')
     return EXIT_OK
   }
+  // CMD-151: git's diff driver and textconv: the words after the form are git's, read by their place.
+  if (name === 'diff' && isDiffDriver(args)) return runDiffDriver(args, (text) => io.stdout(text), io.cwd)
   if (isReadCommand(name)) return (await runRead(name, args, io.cwd, (text) => io.stdout(text))) ? EXIT_FAILED_ON : EXIT_OK
   const command = COMMANDS[name]
   const parsed = parseOptions(name, args, { ...command.options, ...HELP_FLAG })

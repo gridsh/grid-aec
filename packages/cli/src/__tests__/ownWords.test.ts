@@ -70,7 +70,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-86: five more, the help of --against, --within, --layers and --units and their refusals.
   // CMD-116: one more, the help of --plan.
   // CMD-81: two more, the help of --list and --replace.
-  'packages/cli/src/command/diff.ts': [25, 'command'],
+  // CMD-151: five more, git's diff driver's help lines and refusals.
+  'packages/cli/src/command/diff.ts': [30, 'command'],
   // SHT-10: one more, the refusal of --look dark for a file.
   // VEW-85: four more, the help of --site and --with-site and their refusals.
   // VEW-111: three more, the help of --from, --tilt and --distance.
@@ -880,8 +881,10 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-44: the change log's, undo's and restore's answers and refusals, kept out of en.ts while
   // one more block of keys there takes the message key type past what the type checker compares.
   // CMD-57: thirteen more, the brief kept with a marker and how it changed.
-  // CMD-83 and CMD-81: four more each.
-  'packages/cli/src/versions/words.ts': [63, 'notYet'],
+  // CMD-83 and CMD-81: four more each. CMD-151: nine more, git's diff driver's sentences.
+  'packages/cli/src/versions/words.ts': [72, 'notYet'],
+  // CMD-151: git's own marker for a file with no newline at its end, written as git writes it.
+  'packages/cli/src/versions/textDiff.ts': [1, 'notWords'],
   'packages/floorplan/src/geometry/areas.ts': [36, 'notYet'],
   'packages/floorplan/src/geometry/camera.ts': [1, 'agent'],
   'packages/floorplan/src/geometry/diff/building.ts': [28, 'notYet'],
@@ -1468,7 +1471,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // 22 -> 21): 3,199.
     // and SHT-66 11: 3,210, the construction set's settings and their refusals (types/sheet.ts 31 -> 34,
     // sheet/sheetFile.ts 19 -> 23, firm/standards.ts 19 -> 22) and grid sheet's --set (command/sheet.ts 11 -> 12).
-    expect(left).toBeLessThanOrEqual(3210)
+    // and CMD-151 14: 3,224, git's diff driver: its help and refusals (command/diff.ts 25 -> 30) and its
+    // sentences (versions/words.ts 63 -> 72).
+    expect(left).toBeLessThanOrEqual(3224)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {
