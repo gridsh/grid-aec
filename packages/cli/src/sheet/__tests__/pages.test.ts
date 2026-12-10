@@ -6,7 +6,6 @@ import { floorOf, planFloors, validatePlan } from '@ongrid/floorplan/geometry'
 import { areaText, sumText } from '@ongrid/floorplan/geometry/rounding'
 import { FloorPlanSchema } from '@ongrid/floorplan/types/floorplan'
 import { said } from '@ongrid/floorplan/messages'
-import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { checkOnFloor, checkPlan, NOTHING_FOUND } from '../../command/check'
 import type { LoadedPlan } from '../../command/plan'
 import { planAreas } from '../../quantities/areas'
@@ -50,9 +49,9 @@ describe('the client layout (VEW-7)', () => {
     expect(sheet.pages.map((p) => p.picture && p.picture.kind === 'plan' ? p.picture.floor : null)).toEqual([null, 'ground', 'first', null, null])
   })
 
-  it('puts the label, the page number and the date on every page', () => {
+  it('puts the page number and the date on every page, and no label (SHT-66)', () => {
     sheet.pages.forEach((page, i) => {
-      expect(page.footer.label).toBe(GENERAL_GUIDANCE_LABEL)
+      expect(page.footer).not.toHaveProperty('label')
       expect(page.footer.page).toBe(i + 1)
       expect(page.footer.pages).toBe(5)
       expect(page.footer.date).toBe('21 NOV 2026')
@@ -350,8 +349,8 @@ describe('the page list on the lab\'s plans (VEW-7)', () => {
       }
     })
 
-    it.each(['client', 'check'] as const)('puts the label on every page (%s)', (layout) => {
-      for (const page of sheets[layout].pages) expect(page.footer.label).toBe(GENERAL_GUIDANCE_LABEL)
+    it.each(['client', 'check'] as const)('puts no label on any page (%s, SHT-66)', (layout) => {
+      for (const page of sheets[layout].pages) expect(page.footer).not.toHaveProperty('label')
     })
 
     it('takes nothing from sheet.json on the check layout', () => {

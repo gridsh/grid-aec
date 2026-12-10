@@ -1,0 +1,39 @@
+/**
+ * SHT-66: the elevations of the construction set: every side of the building the plan draws, as
+ * seen from outside, at one true scale, each titled as a planner titles it ("North elevation").
+ * In the set's look: black on white, no shadow and no tint.
+ */
+import { planFacade } from '@ongrid/floorplan/geometry'
+import { decimalFor } from '@ongrid/floorplan/messages'
+import { COMPASS_SIDES } from '@ongrid/floorplan/types/floorplan'
+import { FRAME_MARGIN } from '@ongrid/viewer/src/canvas2d/viewport'
+import { facadeFraming } from '@ongrid/viewer/src/picture/facade'
+import { elevationTitle } from '@ongrid/viewer/src/picture/sideTitle'
+import { say } from '@ongrid/floorplan/messages'
+import { drawnPixels, keptFacadePicture } from '../sideDrawings'
+import type { SetContext, SetFamily } from './context'
+import { SET_LOOK } from './look'
+import type { SetPage } from './page'
+import { sidePages, sideScales, type SideItem } from './sides'
+
+function elevations(context: SetContext): SetPage[] {
+  const { plan } = context.loaded
+  const language = context.language
+  const words = { language, decimal: decimalFor(language) }
+  const grow = 1 + 2 * FRAME_MARGIN
+  const items: SideItem[] = COMPASS_SIDES.map((side) => ({ side, facade: planFacade(plan, side) }))
+    .filter(({ facade }) => facade.extent !== null)
+    .map(({ side, facade }) => ({
+      title: elevationTitle(plan, facade, words),
+      frame: () => facadeFraming(facade),
+      grow,
+      stands: true,
+      draw: (scale) => {
+        const { width, height } = drawnPixels(facadeFraming(facade), grow, scale)
+        return keptFacadePicture(plan, { side, width, height, look: SET_LOOK, paperScale: scale, shadows: false, language })
+      },
+    }))
+  return sidePages(context, 'elevations', say(language, 'sheet.set.elevations'), items, sideScales(context, context.settings.scales.elevation))
+}
+
+export const elevationsFamily: SetFamily = { pages: elevations }

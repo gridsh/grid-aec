@@ -38,7 +38,6 @@ function sheetText(sheet: Sheet): string[] {
     ...page.figures.flatMap((f) => [f.value, f.label]),
     ...(page.table ? [page.table.heading, page.table.note ?? '', ...[...page.table.rows, ...(page.table.total ? [page.table.total] : [])].flatMap((r) => [r.name, r.detail ?? '', r.area])] : []),
     ...page.notes,
-    page.footer.label,
     page.footer.date,
   ])
 }
@@ -53,10 +52,10 @@ describe('a sheet in Spanish (MSG-11)', () => {
   const client = () => sheetPages(madrid, words, 'client', { name: 'madrid-flat', date, language: 'es' })
   const check = () => sheetPages(madrid, null, 'check', { name: 'madrid-flat', date, language: 'es' })
 
-  it('carries the Spanish label on every page, and its own words in Spanish', () => {
+  it('carries no label on any page (SHT-66), and its own words in Spanish', () => {
     for (const sheet of [client(), check()]) {
       expect(sheet.language).toBe('es')
-      for (const page of sheet.pages) expect(page.footer.label).toBe('Orientación general, no sus normas locales')
+      for (const page of sheet.pages) expect(page.footer).not.toHaveProperty('label')
       expect(sheet.pages[0]!.footer.date).toBe('21 NOV 2026')
     }
     const text = [...sheetText(client()), ...sheetText(check())]
@@ -117,7 +116,7 @@ describe('a sheet in English (MSG-11)', () => {
   it('is the same with English asked for as with none', () => {
     const plain = sheetPages(madrid, words, 'client', { name: 'madrid-flat', date })
     expect(sheetPages(madrid, words, 'client', { name: 'madrid-flat', date, language: 'en' })).toEqual(plain)
-    expect(plain.pages[0]!.footer.label).toBe(say('en', 'label'))
+    expect(plain.pages[0]!.footer).not.toHaveProperty('label')
   })
 
   it("says the check's own words for nothing found", () => {
@@ -153,7 +152,7 @@ describe("a sheet in Spanish in the person's own units (MSG-11, WRT-7)", () => {
       expect(own.join('\n')).not.toMatch(/\bsq ft\b|\bhigh\b|\bsill\b|\brooms\b/)
       expect(text).not.toMatch(/\{[A-Za-z][A-Za-z0-9]*\}/)
       expect(approvalWords(text, names)).toEqual([])
-      for (const page of sheet.pages) expect(page.footer.label).toBe('Orientación general, no sus normas locales')
+      for (const page of sheet.pages) expect(page.footer).not.toHaveProperty('label')
     }
   })
 

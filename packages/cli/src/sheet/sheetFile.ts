@@ -1,5 +1,6 @@
 /**
- * VEW-7: the files of `grid sheet` and `grid_sheet`. The words are read from the plan's own
+ * VEW-7: the files of `grid sheet` and `grid_sheet`. SHT-66: with no layout, the construction set
+ * (`set/build.ts`): every sheet of the set in one vector PDF. The words are read from the plan's own
  * `<plan>.sheet.json` beside it (SHT-17; `plan.json` also reads an older `sheet.json`), or from
  * the file named; the PDF goes into `exports/` beside the plan, or to the file named. Every file goes through the project (`projectFiles.ts`).
  */
@@ -31,6 +32,8 @@ import { sheetFloorView, viewedPlan } from '../draw/floorViews'
 import type { DrawingRequest, DrawingSet } from './drawingSheet'
 import { EVERY_PAPER, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
 import { paperInFileName, paperKey, readImperialScale, ScaleRefused } from './usPapers'
+import { readBrief } from '../brief/brief'
+import { readFirm } from '../firm/standards'
 
 export const SHEET_FILE = 'sheet.json'
 export const SHEET_SUFFIX = '.sheet.json'
@@ -57,11 +60,19 @@ export interface SheetRequest {
   readonly date?: string
   /** VEW-122: a floor view's name, printed as a drawing at a true scale. */
   readonly view?: string
+  /** SHT-66: `--set`, the set asked for: `construction`, the one Grid makes. The default with no layout. */
+  readonly set?: string
 }
 
-/** SHT-6: what `grid sheet` makes: one of VEW-7's sheets, or one drawing at a true scale. */
-export type SheetKind = SheetLayout | 'drawing'
-export const SHEET_KINDS: readonly SheetKind[] = [...SHEET_LAYOUTS, 'drawing']
+/** SHT-66: the sets `grid sheet --set` makes. */
+export const SHEET_SETS = ['construction'] as const
+
+/** SHT-66: what makes a PDF of pages: the construction set, or one of VEW-7's sheets. */
+export type SheetMade = SheetLayout | 'construction'
+
+/** SHT-6: what `grid sheet` makes: the construction set (SHT-66), one of VEW-7's sheets, or one drawing at a true scale. */
+export type SheetKind = SheetMade | 'drawing'
+export const SHEET_KINDS: readonly SheetKind[] = ['construction', ...SHEET_LAYOUTS, 'drawing']
 
 /** The options only a drawing takes, by the name the command gives them. */
 const DRAWING_OPTIONS = [['scale', '--scale'], ['paper', '--paper'], ['floor', '--floor'], ['roomSizes', '--room-sizes'], ['labels', '--labels'], ['split', '--split'], ['view', '--view']] as const
@@ -72,6 +83,12 @@ const DRAWING_OPTIONS = [['scale', '--scale'], ['paper', '--paper'], ['floor', '
  */
 export function sheetKindOf(request: SheetRequest): SheetKind {
   const drawingAsked = DRAWING_OPTIONS.filter(([field]) => request[field] !== undefined && request[field] !== false).map(([, option]) => option)
+  if (request.set !== undefined) {
+    if (!(SHEET_SETS as readonly string[]).includes(request.set)) throw new UsageError(`--set takes ${SHEET_SETS.join(' or ')}.`)
+    if (request.layout !== undefined) throw new UsageError(`--set makes the ${request.set} set, and --layout ${request.layout} another sheet: give one of them.`)
+    if (drawingAsked.length > 0) throw new UsageError(`${drawingAsked.join(' and ')} ${drawingAsked.length === 1 ? 'is' : 'are'} for a drawing at a scale (--layout drawing), not the ${request.set} set: its scales and paper are in the plan's sheets settings.`)
+    return checkSheetRequest(request)
+  }
   if (request.layout === 'drawing' || (request.layout === undefined && drawingAsked.length > 0)) {
     checkDrawingRequest(request)
     return 'drawing'
@@ -150,10 +167,16 @@ export function sheetLanguage(request: SheetRequest): Language | undefined {
   return askedLanguage(request.lang)
 }
 
-export function checkSheetRequest(request: SheetRequest): SheetLayout {
+export function checkSheetRequest(request: SheetRequest): SheetMade {
   const layouts = `${SHEET_LAYOUTS.join(', ')} or drawing`
-  // CMD-35: no layout is the client sheet, the one most people want.
-  const layout = request.layout ?? 'client'
+  // SHT-66: no layout is the construction set, black on white, the main thing Grid makes.
+  if (request.layout === undefined) {
+    if (request.sheet !== undefined) throw new UsageError(say('en', 'sheet.set.refused.words'))
+    if (request.out !== undefined && path.extname(request.out).toLowerCase() !== '.pdf') throw new UsageError('--out must name a .pdf file.')
+    exportTime(request.date)
+    return 'construction'
+  }
+  const layout = request.layout
   if (!(SHEET_LAYOUTS as readonly string[]).includes(layout)) throw new UsageError(`--layout takes ${layouts}.`)
   if (layout !== 'client' && request.sheet !== undefined) {
     throw new UsageError(`--sheet gives the words of a client sheet; ${layout === 'check' ? 'a check' : layout === 'works' ? 'a works' : 'an access'} sheet takes none: leave --sheet out.`)
@@ -246,8 +269,8 @@ function frozenPlan<T extends { readonly plan: FloorPlan }>(loaded: T): T {
 export interface MadeSheet {
   readonly loaded: LoadedPlan
   readonly pdf: Uint8Array
-  /** What is on each page; a floor page, or its continuation, also says which floor. */
-  readonly pages: readonly { readonly kind: string; readonly title: string | null; readonly floor?: string }[]
+  /** What is on each page; a floor page, or its continuation, also says which floor; SHT-66: a set's sheet, its number. */
+  readonly pages: readonly { readonly kind: string; readonly title: string | null; readonly floor?: string; readonly number?: string }[]
   /** The name of the file in `exports/`, and why Grid changed the sheet's name, when it did. */
   readonly fileName: string
   readonly note?: string
@@ -260,7 +283,8 @@ export interface MadeSheet {
  * words are in `language` when one is asked for, else the plan's own (`display.language`), else
  * English.
  */
-export async function makeSheet(project: Project, planFile: string, layout: SheetLayout, words: SheetWords | null, language?: Language, date?: string, previews = false, made: SheetMaking = {}): Promise<MadeSheet> {
+export async function makeSheet(project: Project, planFile: string, layout: SheetMade, words: SheetWords | null, language?: Language, date?: string, previews = false, made: SheetMaking = {}): Promise<MadeSheet> {
+  if (layout === 'construction') return makeSet(project, planFile, words, language, date, previews, made)
   const read = made.read ?? loadPlan(project, planFile)
   const lang = await languageFor(language, read.plan)
   // MSG-22: the floor the plan names in no list, named in the sheet's language.
@@ -277,7 +301,9 @@ export async function makeSheet(project: Project, planFile: string, layout: Shee
   // SHT-31: the plan's trace image, when it can be read, for the "Drawn from" page.
   const traced = layout === 'access' || loaded.plan.referenceImage === undefined ? null : readTrace(project, loaded.plan, traceFloor(loaded.plan).floor, lang)
   const trace = traced?.picture ? { trace: { floor: traceFloor(loaded.plan).floor, picture: traced.picture, line: traced.line } } : {}
-  const sheet = sheetPages(loaded, words, layout, { name: base, date: sheetDay(date), accessNotes: notes, language: lang, ...access, ...branding, ...review, ...trace })
+  // SHT-66: a brief that says no renders keeps 3D stills and views off the sheet.
+  const renders = readBrief(project, planFile).brief?.renders === false ? { renders: false } : {}
+  const sheet = sheetPages(loaded, words, layout, { name: base, date: sheetDay(date), accessNotes: notes, language: lang, ...access, ...branding, ...review, ...trace, ...renders })
   // The laid-out sheet is the one written: text that did not fit flows onto continuation pages.
   const { pdf, sheet: laidOut, previews: small } = await sheetPdf(loaded.plan, sheet, { previews, ...(made.onPage === undefined ? {} : { onPage: made.onPage }) })
   const pages = laidOut.pages.map((page) => (page.floor === null ? { kind: page.kind, title: page.title } : { kind: page.kind, title: page.title, floor: page.floor }))
@@ -302,12 +328,53 @@ export interface SheetDone {
  * Makes the sheet and writes it into `exports/` beside the plan, replacing an earlier copy, as
  * `grid export` writes its files. The command and the tool server both call this.
  */
-export async function sheetIntoProject(project: Project, planFile: string, layout: SheetLayout, words: SheetWords | null, language?: Language, date?: string, previews = false, making: SheetMaking = {}): Promise<SheetDone> {
+export async function sheetIntoProject(project: Project, planFile: string, layout: SheetMade, words: SheetWords | null, language?: Language, date?: string, previews = false, making: SheetMaking = {}): Promise<SheetDone> {
   const made = await makeSheet(project, planFile, layout, words, language, date, previews, making)
   const { loaded, pdf, pages, fileName, note } = made
   const written = writeBesidePlan(project, planFile, fileName, pdf)
   const shown = made.previews === undefined ? {} : { previews: made.previews }
   return note === undefined ? { loaded, written, pages, ...shown } : { loaded, written, pages, note, ...shown }
+}
+
+/** SHT-66: how small a set's page is drawn for an answer to show, in pixels across. */
+const SET_PREVIEW_WIDTH = 600
+
+/**
+ * SHT-66: reads the plan and makes the construction set: its words from the file beside the plan
+ * (`words` when the caller read them), the firm's sheet settings from `firm-standards.json`, and
+ * the plan's own `sheets` over both. The language is the one asked, else the plan's, else the
+ * firm's, else English.
+ */
+async function makeSet(project: Project, planFile: string, given: SheetWords | null, language?: Language, date?: string, previews = false, made: SheetMaking = {}): Promise<MadeSheet> {
+  const read = made.read ?? loadPlan(project, planFile)
+  const firm = readFirm(project, planFile)?.sheets ?? null
+  const lang = await languageFor(language ?? (read.plan.display?.language === undefined ? firm?.language : undefined), read.plan)
+  const loaded = frozenPlan(spokenPlan(read, lang))
+  const words = given ?? readSheetWords(project, planFile, loaded, undefined)
+  const { base, note } = exportBaseOf(planFile)
+  const { constructionSet } = await import('./set/build')
+  const { SetSettingsRefused } = await import('./set/settings')
+  const { drawingSheetPdf, drawingSheetPng, sheetMeasure } = await import('./drawingFiles')
+  const name = words?.name ?? loaded.plan.name ?? loaded.plan.title ?? loaded.plan.site?.name ?? base
+  let set: Awaited<ReturnType<typeof constructionSet>>
+  try {
+    set = await constructionSet(loaded, { name, words, firm, language: lang, date: sheetDay(date), measure: await sheetMeasure() })
+  } catch (error) {
+    if (error instanceof SetSettingsRefused) throw new PlanRefused(error.message)
+    throw error
+  }
+  const pdf = await drawingSheetPdf(set.pages, name)
+  const small: Uint8Array[] = []
+  for (const [i, page] of set.pages.entries()) {
+    if (previews) small.push(await drawingSheetPng(page, SET_PREVIEW_WIDTH))
+    made.onPage?.(i + 1, set.pages.length)
+  }
+  const pages = set.pages.map((page) => ({ kind: page.family, title: page.title, number: page.number, ...(page.floor === undefined ? {} : { floor: page.floor }) }))
+  const fileName = `${base}-construction.pdf`
+  const shown = previews ? { previews: small } : {}
+  return note === undefined
+    ? { loaded, pdf, pages, fileName, ...shown }
+    : { loaded, pdf, pages, fileName, note: `Named the sheet ${base}: ${note}.`, ...shown }
 }
 
 /** SHT-6: a drawing at a scale made and not yet written: its files and how they are named. */

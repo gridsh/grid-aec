@@ -194,7 +194,8 @@ export interface SheetPage {
   readonly table: SheetTable | null
   readonly picture: SheetPicture | null
   readonly notes: readonly string[]
-  readonly footer: { readonly label: string; readonly page: number; readonly pages: number; readonly date: string }
+  /** SHT-66: the page's number and the date; no label and nothing that says what drew it. */
+  readonly footer: { readonly page: number; readonly pages: number; readonly date: string }
 }
 /** MSG-11: `language` is the one the sheet's own words, and its drawings', are written in. */
 /** SHT-46: a client sheet's paper (A3 landscape when left out) and the author's branding, from the sheet words. */
@@ -214,6 +215,8 @@ export interface SheetOptions {
   readonly review?: SheetReview
   /** SHT-31: the plan's trace image as `readTrace` read it, for the "Drawn from" page; none when it cannot be drawn. */
   readonly trace?: TraceForSheet
+  /** SHT-66: false when the brief says no renders: no 3D still on the cover and no saved 3D views. */
+  readonly renders?: boolean
 }
 
 /**
@@ -422,7 +425,7 @@ function accessLines(notes: readonly AccessNote[], units: SheetUnits, w: Words):
   return [...notes.slice(0, ACCESS_NOTES_MAX).map(line), ...(notes.length > ACCESS_NOTES_MAX ? [w.say('sheet.access.more')] : [])]
 }
 
-function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string, w: Words, date: Date, accessNotes: readonly AccessNote[] = []): Body[] {
+function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string, w: Words, date: Date, accessNotes: readonly AccessNote[] = [], renders = true): Body[] {
   const survey = surveyPlan(loaded.plan)
   // SHT-46: the elevations and sections are laid out at a true scale on A3, and printed only there.
   const onA3 = (words?.paper ?? 'A3 landscape') === 'A3 landscape'
@@ -454,7 +457,8 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
     kind: 'cover', floor: null, topLine: words?.author === undefined ? title : `${title} · ${words.author}`, title, subtitle: words?.headline ?? place,
     paragraphs: [...(words?.headline !== undefined && place !== null ? [place] : []), ...(words?.intro ?? []), ...work.lines], figures: work.figure === null ? figures : [...figures, work.figure],
     // ARE-120: a building of mixed use's areas by kind of building or zone, the core apart.
-    table: coverGroupsTable(loaded.plan, areas, units, w), picture: { kind: 'model' },
+    // SHT-66: a brief that says no renders keeps the 3D still off the cover.
+    table: coverGroupsTable(loaded.plan, areas, units, w), picture: renders ? { kind: 'model' } : null,
     notes: [
       ...accessLines(accessNotes, units, w),
       ...(first
@@ -508,7 +512,7 @@ function clientBodies(loaded: LoadedPlan, words: SheetWords | null, name: string
   // SHT-58: on a plan that lists flats, the cover tells each flat's area, the common parts apart.
   const flatsOnCover = flatsTable(areas, (id) => floorTitle.get(id) ?? id, units, w)
   return inOrder([...site, flatsOnCover === null ? cover : { ...cover, table: flatsOnCover }, ...pages, ...sideBodies(sides, title, date, w, 'client', loaded.plan, words), ...(typical.length === 0 ? [] : areaScheduleBodies(sets, setTitle, areas, units, w, title)),
-    ...finishesBodies(survey, title, units, w), ...viewsBodies(loaded.plan, words, title, w)], words?.pages)
+    ...finishesBodies(survey, title, units, w), ...(renders ? viewsBodies(loaded.plan, words, title, w) : [])], words?.pages)
 }
 
 /**
@@ -553,7 +557,7 @@ function areaScheduleBodies(sets: readonly string[][], setTitle: (set: readonly 
  * what the sections took that the plan does not state; the client sheet says in one line that
  * they took some, and that the check sheet lists it.
  */
-function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date: Date, w: Words, layout: SheetLayout, plan: LoadedPlan['plan'], words: SheetWords | null = null): Body[] {
+function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date: Date, w: Words, _layout: SheetLayout, plan: LoadedPlan['plan'], words: SheetWords | null = null): Body[] {
   if (sides === null) return []
   const scale = scaleText(sides.scale)
   const block = (drawing: string): TitleBlockWords => titleBlock(title, drawing, scale, date, w, plan, words)
@@ -567,9 +571,10 @@ function sideBodies(sides: ReturnType<typeof sideDrawings>, title: string, date:
     ...(sides.elevations.length === 0 ? [] : [page('elevations', w.say('sheet.elevations'), w.say('sheet.elevations.subtitle', { scale }), sides.elevations, [])]),
     ...(sides.sections.length === 0 ? [] : [page('sections', w.say('sheet.sections'), w.say('sheet.sections.subtitle', { scale, labels: sides.cuts.map((cut) => cut.label).join(w.say('join.and')) }), sides.sections, [
       w.say('sheet.sections.marked'),
-      // What the sections took, said under the drawings as the band under a section picture says it.
+      // What the sections took, said under the drawings in one line: SHT-66, the sentences that
+      // name the plan's ids are for grid_view's section, not for a sheet.
       ...(sides.taken.some((t) => t.assumed.hatched) ? [w.say('drawing.section.hatched')] : []),
-      ...(layout === 'client' ? (sides.taken.length === 0 ? [] : [w.say('sheet.sections.takenShort')]) : sides.taken.map((t) => w.say(t.labels.length === 1 ? 'sheet.sections.taken' : 'sheet.sections.takenMany', { sections: t.labels.join(w.say('join.and')), what: w.said(t.assumed.words, t.assumed.said) }))),
+      ...(sides.taken.length === 0 ? [] : [w.say('sheet.sections.takenShort')]),
     ])]),
   ]
 }
@@ -585,7 +590,8 @@ function titleBlock(title: string, drawing: string, scale: string, date: Date, w
     scale: w.say('sheet.block.scaleOn', { scale, paper: 'A3' }),
     date: dateOf(date),
     ...(fields.length === 0 ? {} : { fields }),
-    status: w.say('sheet.status.draft'),
+    // SHT-66: the status the plan's sheet settings give, else a draft.
+    status: plan.sheets?.status ?? w.say('sheet.status.draft'),
     labels: {
       project: w.say('sheet.block.project'), drawing: w.say('sheet.block.drawing'), scale: w.say('sheet.block.scale'),
       date: w.say('sheet.block.date'), status: w.say('sheet.block.status'),
@@ -602,19 +608,47 @@ const ENTITY_KEYS: Readonly<Record<string, MessageKey>> = {
   floor: 'sheet.entity.floor', item: 'sheet.entity.item', stair: 'sheet.entity.stair',
 }
 
-function issueLine(issue: { severity: string; entity: string; id: string; message: string; said?: Said }, w: Words = ENGLISH): string {
+/**
+ * SHT-66: what a sheet calls a part of the plan instead of its id: a room by its name, an opening
+ * by its mark in the schedules, a wall by the rooms it bounds. Null for a part it has no name for.
+ */
+export type PartNames = (entity: string, id: string) => string | null
+
+/** SHT-66: the names a sheet gives the plan's parts, from the plan and its schedules' marks. */
+export function partNames(loaded: LoadedPlan): PartNames {
+  const { plan } = loaded
+  const marks = scheduleMarkLabels(surveyPlan(plan))
+  const roomName = new Map(plan.rooms.map((room) => [room.id, room.name] as const))
+  return (entity, id) => {
+    if (entity === 'room') return roomName.get(id) ?? null
+    if (entity === 'opening') return marks.openings.get(id) ?? null
+    if (entity === 'wall') {
+      const rooms = plan.rooms.filter((room) => (room.boundary ?? []).includes(id)).map((room) => room.name)
+      return rooms.length === 0 ? null : rooms.join(' / ')
+    }
+    if (entity === 'floor') return planFloors(plan).find((floor) => floor.id === id)?.name ?? null
+    return null
+  }
+}
+
+function issueLine(issue: { severity: string; entity: string; id: string; message: string; said?: Said }, w: Words = ENGLISH, names?: PartNames): string {
   const entityKey = ENTITY_KEYS[issue.entity]
+  const named = names === undefined ? name(issue.id) : names(issue.entity, issue.id) ?? ''
   return w.say(issue.severity === 'error' ? 'sheet.issue.error' : 'sheet.issue.warning', {
     entity: entityKey === undefined ? issue.entity : w.say(entityKey),
-    id: name(issue.id),
+    id: named,
     message: w.said(issue.message, issue.said),
   })
 }
 
-/** A finding, by the ids of the rooms and openings it names, as a drawing problem is by its own. */
-export function findingLine(finding: Parameters<typeof findingReadFor>[0] & { rooms: readonly string[]; openings: readonly string[]; message: string; said?: Said }, w: Words = ENGLISH): string {
+/**
+ * A finding, by the rooms and openings it names, as a drawing problem is by its own: by their ids,
+ * or (SHT-66) by the names `names` gives them, as a sheet prints them.
+ */
+export function findingLine(finding: Parameters<typeof findingReadFor>[0] & { rooms: readonly string[]; openings: readonly string[]; message: string; said?: Said }, w: Words = ENGLISH, names?: PartNames): string {
+  const shown = (kind: 'room' | 'opening', id: string): ReturnType<typeof name> | string => (names === undefined ? name(id) : names(kind, id) ?? '')
   const ids = (kind: 'room' | 'opening', list: readonly string[]): string[] =>
-    list.length === 0 ? [] : [w.say(`sheet.finding.${kind}.${list.length === 1 ? 'one' : 'many'}`, { ids: joined(list.map(name), 'join.comma') })]
+    list.length === 0 ? [] : [w.say(`sheet.finding.${kind}.${list.length === 1 ? 'one' : 'many'}`, { ids: joined(list.map((id) => shown(kind, id)), 'join.comma') })]
   const named = [...ids('room', finding.rooms), ...ids('opening', finding.openings)]
   // COD-2: a finding that used a figure says which kind of building the figure was read for.
   const kinds = findingReadFor(finding)
@@ -634,6 +668,8 @@ function checkBodies(loaded: LoadedPlan, name: string, w: Words, date: Date): Bo
   const frames = floorFrames(loaded)
   const whole = checkPlan(loaded, w.language === DEFAULT_LANGUAGE ? {} : { language: w.language })
   const units = sheetUnits(loaded.plan, w)
+  // SHT-66: parts by their names and marks, never their ids.
+  const names = partNames(loaded)
   const figures: SheetFigure[] = [
     { value: String(whole.report.findings.length), label: w.say('sheet.figure.findings') },
     { value: String(whole.issues.length), label: w.say('sheet.figure.problems') },
@@ -656,7 +692,7 @@ function checkBodies(loaded: LoadedPlan, name: string, w: Words, date: Date): Bo
       w.say('areas.measure.net.measures'), w.say('areas.measure.grossInternal.measures'), w.say('areas.measure.grossExternal.measures'),
       ...(areas.grossWhy === null ? [] : [notKnownWhy(areas.grossWhy, (['grossInternal', 'grossExternal'] as const).filter((m) => areas[m] === null), w)]),
       // What belongs to no floor is said once, here; each floor page says the rest.
-      ...whole.issues.filter((i) => i.entity === 'plan').map((i) => issueLine(i, w)),
+      ...whole.issues.filter((i) => i.entity === 'plan').map((i) => issueLine(i, w, names)),
       ...whole.report.notChecked.filter((n) => n.floor === '').map((n) => noticeLine(n, w)),
       // SHT-26: the record's limits, said in its language.
       ...whole.result.limits,
@@ -669,18 +705,18 @@ function checkBodies(loaded: LoadedPlan, name: string, w: Words, date: Date): Bo
     const floorAreas = areas.floors.find((f) => f.floor === floor.id)
     const shown = [
       ...(result.report.findings.length === 0 ? [w.say('sheet.floorFindings.none', { why })] : []),
-      ...result.report.findings.map((f) => findingLine(f, w)),
-      ...result.issues.filter((i) => i.entity !== 'plan').map((i) => issueLine(i, w)),
+      ...result.report.findings.map((f) => findingLine(f, w, names)),
+      ...result.issues.filter((i) => i.entity !== 'plan').map((i) => issueLine(i, w, names)),
       ...result.report.notChecked.filter((n) => n.floor !== '').map((n) => noticeLine(n, w)),
       ...undecidedNote(loaded, floor.id, w),
     ]
-    // The floor's id, as each room's label carries the room's.
-    const floorTitle = `${floor.name} [${floor.id}]`
+    // SHT-66: the floor by its name, as the plan names it; never its id.
+    const floorTitle = floors.filter((f) => f.name === floor.name).length > 1 ? w.say('sheet.floorNumbered', { floor: floor.name, number: floors.indexOf(floor) + 1 }) : floor.name
     return {
       kind: 'floor', floor: floor.id, topLine: `${name} / ${floorTitle}`, title: floorTitle, subtitle: null,
       paragraphs: [], figures: [],
       table: floorAreas ? areaTable(floorAreas, true, units, w) : null,
-      picture: floorPicture(loaded, frames, floor.id, true, marks, sides?.cuts),
+      picture: floorPicture(loaded, frames, floor.id, false, marks, sides?.cuts),
       notes: shown,
     }
   })
@@ -733,7 +769,7 @@ function scheduleBodies(loaded: LoadedPlan, name: string, w: Words): Body[] {
   const openingRows: SheetRow[] = openings.rows.map((r) => ({
     // CNT-14: its kind, as the plan states it.
     // ARE-15: by its mark, as the floor's drawing shows it.
-    name: `${r.mark} ${w.say((r.type === 'opening' || r.kind === null ? `sheet.type.${r.type}` : `sheet.kind.${r.type}.${r.kind}`) as MessageKey)} ${r.id}`,
+    name: `${r.mark} ${w.say((r.type === 'opening' || r.kind === null ? `sheet.type.${r.type}` : `sheet.kind.${r.type}.${r.kind}`) as MessageKey)}`,
     detail: `${sizeText(r.width, r.height)}${r.type === 'window' ? `, ${w.say('sheet.sill', { sill: units.length(r.sill, 'height') })}` : ''}${r.opens === null ? '' : `, ${w.say('sheet.opens', { size: sizeText(r.opens.width, r.opens.height) })}`}${r.handing === null ? '' : `, ${w.said(r.handing, r.handingSaid ?? undefined)}`}, ${r.between[0]} – ${r.between[1]}${several ? `, ${r.floorName}` : ''}${Object.keys(r.properties).length > 0 ? `, ${factsText(r.properties)}` : ''}`,
     area: '1',
   }))
@@ -816,7 +852,7 @@ function openingChangeBodies(loaded: LoadedPlan, name: string, w: Words): Body[]
   const size = (one: { readonly width: number; readonly height: number } | null): string => (one === null ? w.say('schedule.change.none') : `${units.length(one.width)} × ${units.length(one.height)}`)
   const face = (key: string): string => (key === 'inside' ? w.say('schedule.change.inside') : w.say('schedule.change.face', { face: w.say(`describe.way.${key}` as MessageKey) }))
   const rows: SheetRow[] = changes.rows.map((r) => ({
-    name: `${r.mark} ${w.say(`sheet.type.${r.type}` as MessageKey)} ${r.id}`,
+    name: `${r.mark} ${w.say(`sheet.type.${r.type}` as MessageKey)}`,
     detail: `${face(r.face)}${w.say('join.comma')}${w.say('sheet.openingChanges.detail', { existing: size(r.existing), proposed: size(r.proposed), before: units.area(r.existing?.area ?? 0), after: units.area(r.proposed?.area ?? 0), status: w.say(`schedule.change.status.${r.status}` as MessageKey) })}`,
     area: signed(r.change),
   }))
@@ -866,7 +902,7 @@ export function sheetPages(loaded: LoadedPlan, words: SheetWords | null, layout:
   const name = layout === 'client' ? words?.name ?? own : own
   const w = wordsIn(options.language ?? DEFAULT_LANGUAGE)
   const built: Body[] = layout === 'client'
-    ? clientBodies(loaded, words, own, w, options.date, options.accessNotes)
+    ? clientBodies(loaded, words, own, w, options.date, options.accessNotes, options.renders !== false)
     : layout === 'access'
       ? accessSheetBodies(loaded, own, w, options.access ?? readAccess(undefined, '', loaded.plan))
       : layout === 'works'
@@ -877,10 +913,9 @@ export function sheetPages(loaded: LoadedPlan, words: SheetWords | null, layout:
   const bodies: Body[] = drawn.length === 0 ? built : [...afterFloors(built, drawn[0]!)]
   if (options.review !== undefined) bodies.push(...reviewBodies(options.review, name, w, (day) => dateText(day, w)))
   const date = dateText(options.date, w)
-  const label = w.say('label')
   const pages = bodies.map((body, i): SheetPage => ({
     ...body,
-    footer: { label, page: i + 1, pages: bodies.length, date },
+    footer: { page: i + 1, pages: bodies.length, date },
   }))
   // SHT-46: a client sheet's paper and the author's branding.
   const client = layout === 'client' && words !== null ? clientDress(words, options.logo) : {}
