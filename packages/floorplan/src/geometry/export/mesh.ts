@@ -17,7 +17,10 @@
 import type { Vec2 } from '../vec2'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock, SiteBlockKind } from '../siteScene'
-import type { SceneColumn, SceneVault, SceneFacadePart, SceneItem, SceneOpening, SceneRake, SceneShell, SceneSlab, SceneSolid, SceneStair, SceneStrip, SceneWall, ShellPart, Vec3, WallBasis, WallElevation, WallFaceU } from '../scene3d'
+import type { GuardMemberKind, SceneGuard } from '../guardScene'
+import type { GlassMemberKind, SceneGlassWall } from '../glassScene'
+import type { PartSolid } from '../facadeParts'
+import type { Scene3D, SceneColumn, SceneVault, SceneFacadePart, SceneItem, SceneOpening, SceneRake, SceneShell, SceneSlab, SceneSolid, SceneStair, SceneStrip, SceneWall, ShellPart, Vec3, WallBasis, WallElevation, WallFaceU } from '../scene3d'
 import type { OpeningPartKind } from '../openingParts'
 import type { WalkablePatch } from '../walkable'
 import type { SceneBay, SceneRamp } from '../parkingSolids'
@@ -25,6 +28,7 @@ import { alongFace, wallFaceUs } from '../scene3d'
 import { triangulate } from '../triangulate'
 import { planeAt } from '../roofs'
 import { tolerance } from '../tolerances'
+import { SQUARE_ENDS } from '../wall'
 import { compareIds } from '../order'
 
 export type Face = readonly [number, number, number]
@@ -83,7 +87,9 @@ export const MESH_MATERIALS = [
   { name: 'lamp', colour: [0.98, 0.93, 0.7], opacity: 1 },
   { name: 'assembly-point', colour: [0.1, 0.55, 0.3], opacity: 1 },
   { name: 'pond', colour: [0.25, 0.5, 0.62], opacity: 0.7 },
-  { name: 'trunk', colour: [0.42, 0.33, 0.25], opacity: 1 }
+  { name: 'trunk', colour: [0.42, 0.33, 0.25], opacity: 1 },
+  // MOD-3: the posts, rails, uprights and shoes of a guard.
+  { name: 'railing', colour: [0.3, 0.31, 0.33], opacity: 1 }
 ] as const satisfies readonly { readonly name: string; readonly colour: readonly [number, number, number]; readonly opacity: number }[]
 
 export type MeshMaterial = (typeof MESH_MATERIALS)[number]['name']
@@ -777,6 +783,100 @@ export function facadePartMesh(part: SceneFacadePart): Mesh | null {
     }
   }
   return faces.length === 0 ? null : storable({ points, faces })
+}
+
+/** Convex solids as one mesh: each face fanned into triangles, as the facade's parts are. */
+export function solidsMesh(solids: readonly PartSolid[]): Mesh | null {
+  const points: Vec3[] = []
+  const faces: Face[] = []
+  for (const solid of solids) {
+    for (const face of solid) {
+      if (face.length < 3) continue
+      const first = points.length
+      for (const p of face) points.push({ x: p.x, y: p.y, z: p.z })
+      for (let i = 1; i + 1 < face.length; i++) faces.push([first, first + i, first + i + 1])
+    }
+  }
+  return faces.length === 0 ? null : storable({ points, faces })
+}
+
+/** MOD-3: the material each part of a guard is drawn in: its posts, rails, uprights and shoe in `railing`, its glass in `glass`, a solid upstand as a wall. */
+export const GUARD_MEMBER_MATERIAL: Readonly<Record<GuardMemberKind, MeshMaterial>> = {
+  post: 'railing',
+  rail: 'railing',
+  upright: 'railing',
+  shoe: 'railing',
+  pane: 'glass',
+  solid: 'wall'
+}
+
+/** MOD-3: a guard's parts in one material, as one mesh; null when it has none. */
+export function guardMesh(guard: Pick<SceneGuard, 'members'>, material: MeshMaterial): Mesh | null {
+  return solidsMesh(guard.members.filter((m) => GUARD_MEMBER_MATERIAL[m.kind] === material).map((m) => m.solid))
+}
+
+/** MOD-3: the materials a guard is drawn in, in the order its parts are written. */
+export function guardMaterials(guard: Pick<SceneGuard, 'members'>): MeshMaterial[] {
+  const used = new Set(guard.members.map((m) => GUARD_MEMBER_MATERIAL[m.kind]))
+  return (['railing', 'wall', 'glass'] as const).filter((name) => used.has(name))
+}
+
+/** MOD-3: a glass wall's mullions or its transoms as one mesh; null when it has none. */
+export function glassMembersMesh(glass: Pick<SceneGlassWall, 'members'>, kind: GlassMemberKind): Mesh | null {
+  return solidsMesh(glass.members.filter((m) => m.kind === kind).map((m) => m.solid))
+}
+
+/**
+ * MOD-3: a glass wall's panes as one mesh, each a closed pane: its glass's two faces, as thick as
+ * `glass.thickness` and no more, centred on the wall's middle line, and a band of faces round its
+ * edge and every hole in it.
+ */
+export function paneMesh(glass: Pick<SceneGlassWall, 'panes' | 'thickness' | 'id'>): Mesh | null {
+  const faceU: WallFaceU = { right: { a: 0, dir: 1 }, left: { a: 0, dir: -1 } }
+  return joined(
+    glass.panes.map((pane) =>
+      elevationMesh({ wallId: glass.id, outline: pane.outline, holes: pane.holes, thickness: glass.thickness, length: pane.length, height: pane.height, ends: SQUARE_ENDS }, pane.basis, faceU, 'right')
+    )
+  )
+}
+
+/** MOD-3: a guard's or a glass wall's part as the files write it: its name's prefix, its id, its mesh, its material and what it is. */
+export interface DrawnPiece {
+  readonly prefix: string
+  readonly id: string
+  readonly mesh: Mesh
+  readonly material: string
+  readonly kind: 'guard' | 'glass-wall'
+  readonly part: string
+}
+
+/** The prefix a guard's parts in a material are named by. */
+const GUARD_PREFIX: Readonly<Partial<Record<MeshMaterial, string>>> = { railing: 'guard', glass: 'guardglass', wall: 'guardsolid' }
+
+/**
+ * MOD-3: what a scene's guards and glass walls are drawn as, in the order the files write them:
+ * each guard in a mesh for each material it has, each glass wall as its mullions, its transoms and
+ * its panes, the panes, and a stated solid guard, in the material `wallMaterialOf` gives the wall (its type's). A wall the plan states as a railing is not among the scene's walls: its guard is here.
+ */
+export function drawnPieces(scene: Pick<Scene3D, 'guards' | 'glassWalls'>, wallMaterialOf: (wall: string) => string | undefined = () => undefined): DrawnPiece[] {
+  const out: DrawnPiece[] = []
+  for (const guard of scene.guards ?? []) {
+    for (const material of guardMaterials(guard)) {
+      const mesh = guardMesh(guard, material)
+      // A stated solid railing is drawn in its wall's material, as the wall was; Grid's own guards in `wall`.
+      const drawn = material === 'wall' && guard.stated ? wallMaterialOf(guard.id) ?? material : material
+      if (mesh !== null) out.push({ prefix: GUARD_PREFIX[material] ?? 'guard', id: guard.id, mesh, material: drawn, kind: 'guard', part: guard.kind })
+    }
+  }
+  for (const glass of scene.glassWalls ?? []) {
+    for (const kind of ['mullion', 'transom'] as const) {
+      const mesh = glassMembersMesh(glass, kind)
+      if (mesh !== null) out.push({ prefix: kind, id: glass.id, mesh, material: 'frame', kind: 'glass-wall', part: kind })
+    }
+    const panes = paneMesh(glass)
+    if (panes !== null) out.push({ prefix: 'pane', id: glass.id, mesh: panes, material: wallMaterialOf(glass.id) ?? 'glass', kind: 'glass-wall', part: 'pane' })
+  }
+  return out
 }
 
 /** SHT-63: the material a part of the facade is drawn in: a louvre's blades as a frame, a dormer as roof, any other part as wall. */

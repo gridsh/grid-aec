@@ -2672,7 +2672,7 @@ type changes every part of it: "make every partition 120 mm" is one change, to t
 
 | Type | It holds | It fills on a part that names it |
 |---|---|---|
-| a wall type (`types.walls`) | `id`, `name`; any of `thickness`, `height` (metres, or `floor`), `kind`, `glazed`, `mullionSpacing`, `transomSpacing` (metres, for a glazed wall's members in elevation), `material` | `thickness`, `height`, `kind` |
+| a wall type (`types.walls`) | `id`, `name`; any of `thickness`, `height` (metres, or `floor`), `kind`, `glazed`, `mullionSpacing`, `transomSpacing` (metres, for a glazed wall's members in elevation), `mullionWidth`, `mullionDepth` (metres, for how wide and deep they are drawn in 3D), `material` | `thickness`, `height`, `kind` |
 | a door type (`types.doors`) | `id`, `name`; any of `width`, `height`, `kind` (C20), `opens`, `glazed`, `material` | `width`, `height`, `kind`, `opens` |
 | a window type (`types.windows`) | the same, a window's kinds, and `sill` | `width`, `height`, `sill`, `kind`, `opens` |
 

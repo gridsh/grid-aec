@@ -25,14 +25,14 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, rampMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, groundMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellPartMesh, siteMaterial, siteMesh, stairMesh, stripMeshes, vaultMesh, walkableMesh, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, drawnPieces, rampMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, groundMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellPartMesh, siteMaterial, siteMesh, stairMesh, stripMeshes, vaultMesh, walkableMesh, wallMesh } from './mesh'
 import type { WalkablePatch } from '../walkable'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock } from '../siteScene'
 import type { Mesh } from './mesh'
 import type { SceneItem, Vec3 } from '../scene3d'
 import type { ItemLight } from '../lightKinds'
-import { edgeLines, stripMaterial, type StoreyScene } from './obj'
+import { edgeLines, stripMaterial, wallMaterialOf, type StoreyScene } from './obj'
 import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
 import { english, name, said } from '../../messages/say'
 import { approximationLines, leftOutLines, leftOutSummary, NO_APPROXIMATIONS, type Approximations, type LeftOutPart } from './leftOut'
@@ -167,6 +167,8 @@ interface Part {
 /** VEW-82: the kinds a floor's parts are grouped by, in the order the groups are written, each with its node's word. */
 const GROUPS = [
   ['wall', 'walls'],
+  // MOD-3: the guards, each drawn as what it is.
+  ['guard', 'guards'],
   ['room', 'rooms'],
   // CMD-55: the rooms' finished wall faces and their ceilings.
   ['lining', 'linings'],
@@ -232,6 +234,8 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
   const markers: Marker[] = []
   const { floor, facts, surfaces } = ask
   for (const wall of scene.walls) {
+    // MOD-3: a glass wall is its panes and members (below), never a solid.
+    if (wall.glazed === true) continue
     const own = facts?.walls.get(wall.id)
     const pieces = ask.walls === 'rooms' ? wallPieces(wall, facts?.stretches.get(wall.id) ?? []) : null
     // CNT-60: a party wall is drawn as a cut. CMD-55: else in its type's, glass when glazed.
@@ -249,6 +253,14 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
       const facts = { ...own, rooms, finish }
       parts.push({ name: nameOf('wall', pieceLabel(wall.id, piece)), mesh, material, group: 'wall', extras: extrasOf('wall', wall.id, floor, facts, { gridPiece: { from: piece.from, to: piece.to } }) })
     }
+  }
+  // MOD-3: each guard in a part for each material it has, a glass wall's mullions, transoms and panes.
+  for (const piece of drawnPieces(scene, wallMaterialOf(scene, surfaces))) {
+    const own = piece.kind === 'guard' ? scene.guards?.find((g) => g.id === piece.id) : undefined
+    const more = own === undefined ? { gridGlassWall: piece.part } : { gridGuard: own.kind, gridSource: own.source, gridStated: own.stated }
+    // What the plan states of the wall it was drawn as (its type, its rooms): kept by a glass wall's parts and a stated railing's.
+    const stated = own === undefined || own.stated ? facts?.walls.get(piece.id) : undefined
+    parts.push({ name: nameOf(piece.prefix, piece.id), mesh: piece.mesh, material: piece.material, group: piece.kind === 'guard' ? 'guard' : 'wall', extras: extrasOf(piece.kind === 'guard' ? 'guard' : 'glass-wall', piece.id, floor, stated, more) })
   }
   for (const slab of scene.slabs) {
     const mesh = floorMesh(slab)
@@ -359,10 +371,13 @@ function parkingParts(scene: Scene3D, nameOf: (prefix: string, id: string) => st
 function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string = makeNamer()): Part[] {
   const parts: Part[] = []
   for (const wall of scene.walls) {
+    // MOD-3: a glass wall is its panes and members (below), never a solid.
+    if (wall.glazed === true) continue
     const mesh = wallMesh(wall)
-    // CNT-60: a party wall is drawn as a cut; CMD-55: a glazed one as glass.
+    // CNT-60: a party wall is drawn as a cut.
     if (mesh) parts.push({ name: nameOf('wall', wall.id), mesh, material: wallMaterial(wall, NO_SURFACES) })
   }
+  for (const piece of drawnPieces(scene, wallMaterialOf(scene, NO_SURFACES))) parts.push({ name: nameOf(piece.prefix, piece.id), mesh: piece.mesh, material: piece.material })
   for (const slab of scene.slabs) {
     const mesh = floorMesh(slab)
     if (mesh) parts.push({ name: nameOf('floor', slab.roomId), mesh, material: 'floor', ...(slab.outdoor === undefined ? {} : { outdoor: slab.outdoor }) })

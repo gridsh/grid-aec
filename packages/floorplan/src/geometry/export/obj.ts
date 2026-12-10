@@ -20,7 +20,7 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rampMesh, rakeMesh, shellPartMesh, stairMesh, stripMeshes, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, drawnPieces, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rampMesh, rakeMesh, shellPartMesh, stairMesh, stripMeshes, wallMesh } from './mesh'
 import { NO_SURFACES, floorMaterial, openingPartMaterial, wallMaterial, type PlanMaterial, type StoreySurfaces } from './surfaces'
 import type { Mesh } from './mesh'
 import { GENERAL_GUIDANCE_LABEL } from '../rules/types'
@@ -75,6 +75,17 @@ export function stripMaterial(scene: Pick<Scene3D, 'walls'>, strip: { readonly w
   return wall === undefined ? 'wall' : wallMaterial(wall, surfaces)
 }
 
+/**
+ * MOD-3: the material a wall that is drawn as panes or as a guard keeps: a glass wall's its type's,
+ * as it was when it was a solid, and a railing's its type's too; none for a wall with no type's.
+ */
+export function wallMaterialOf(scene: Pick<Scene3D, 'walls'>, surfaces: StoreySurfaces): (wall: string) => string | undefined {
+  return (id) => {
+    const wall = scene.walls.find((w) => w.id === id)
+    return wall === undefined ? surfaces.walls.get(id) : wallMaterial(wall, surfaces)
+  }
+}
+
 /** The objects of one scene, appended to `lines`: its points raised by `lift`, its faces after `offset` points. */
 function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id: string) => string, offset: number, lift: number, surfaces: StoreySurfaces = NO_SURFACES): number {
   const write = (prefix: string, id: string, mesh: Mesh | null, material: string = materialOf(prefix)): void => {
@@ -90,7 +101,9 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
   }
 
   // CMD-55: a wall in its type's material, a glazed one as glass, a party wall as cut.
-  for (const wall of scene.walls) write('wall', wall.id, wallMesh(wall), wallMaterial(wall, surfaces))
+  // MOD-3: a glass wall is its panes and members, and a railing its guard: no solid for either.
+  for (const wall of scene.walls) if (wall.glazed !== true) write('wall', wall.id, wallMesh(wall), wallMaterial(wall, surfaces))
+  for (const piece of drawnPieces(scene, wallMaterialOf(scene, surfaces))) write(piece.prefix, piece.id, piece.mesh, piece.material)
   for (const slab of scene.slabs) {
     // CNT-7 (C26): an outdoor space's floor says so, its kind and whether a roof covers it (lab EL-18).
     if (slab.outdoor !== undefined && floorMesh(slab) !== null) lines.push(`# grid-outdoor ${slab.outdoor.kind} roofed=${slab.outdoor.roofed}`)

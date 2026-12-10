@@ -3900,6 +3900,9 @@ export const WallTypeSchema = z.object({
   /** SHT-30: for a glazed wall, the spacing of its upright members (mullions) and cross members (transoms) in elevation, in metres. */
   mullionSpacing: finite().positive().optional(),
   transomSpacing: finite().positive().optional(),
+  /** MOD-3: for a glazed wall, how wide and how deep its mullions and transoms are drawn in 3D, in metres. */
+  mullionWidth: finite().positive().optional(),
+  mullionDepth: finite().positive().optional(),
   material: materialName().optional(),
   // SHT-65 (C35): the build-up a wall of this type is made of, by id in `buildUps`.
   buildUp: text('id').pipe(z.string().min(1)).optional(),

@@ -18,8 +18,9 @@ import { inIdOrder } from '../order'
 import { withPatterns } from '../patterns'
 import { siteScene } from '../siteScene'
 import { sceneGround } from '../groundPlane'
-import { MESH_MATERIALS, OPENING_PART_KINDS, columnMesh, floorMesh, groundMesh, itemMesh, openingPartMesh, shellMesh, siteMaterial, siteMesh, stairMesh, wallMesh, type Mesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, drawnPieces, columnMesh, floorMesh, groundMesh, itemMesh, openingPartMesh, shellMesh, siteMaterial, siteMesh, stairMesh, wallMesh, type Mesh } from './mesh'
 import { NO_SURFACES, openingPartMaterial, wallMaterial } from './surfaces'
+import { wallMaterialOf } from './obj'
 
 /** The model's points are whole millimetres. */
 export const LIVE_MODEL_SCALE = 1000
@@ -27,7 +28,7 @@ export const LIVE_MODEL_SCALE = 1000
 export interface LivePart {
   /** The plan's id of the part (a wall's, a room's for its floor, a door's or window's for each of its parts, a stair's, a column's, an item's); a floor's id for its slab, roof and parapet; null for the site. */
   readonly id: string | null
-  /** What it is: the mesh's word (`wall`, `floor`, `frame`, `leaf`, `glass`, `stair`, `column`, `item`, `slab`, `roof`, `parapet`, `ground` or a site thing's kind). */
+  /** What it is: the mesh's word (`wall`, `floor`, `frame`, `leaf`, `glass`, `stair`, `column`, `item`, `slab`, `roof`, `parapet`, `guard`, `guardglass`, `guardsolid`, `mullion`, `transom`, `pane`, `ground` or a site thing's kind). */
   readonly kind: string
   /** The floor it stands on, or null for the site, which every cut shows. */
   readonly floor: string | null
@@ -68,7 +69,8 @@ function floorParts(scene: Scene3D, floor: string, lift: number, out: LivePart[]
     for (const p of mesh.points) points.push(Math.round(p.x * LIVE_MODEL_SCALE), Math.round(p.y * LIVE_MODEL_SCALE), Math.round((p.z + lift) * LIVE_MODEL_SCALE))
     out.push({ id, kind, floor, material: materialIndex(material), points, faces: mesh.faces.flat() })
   }
-  for (const wall of scene.walls) add(wall.id, 'wall', wallMesh(wall), wallMaterial(wall, NO_SURFACES))
+  for (const wall of scene.walls) if (wall.glazed !== true) add(wall.id, 'wall', wallMesh(wall), wallMaterial(wall, NO_SURFACES))
+  for (const piece of drawnPieces(scene, wallMaterialOf(scene, NO_SURFACES))) add(piece.id, piece.prefix, piece.mesh, piece.material)
   for (const slab of scene.slabs) add(slab.roomId, 'floor', floorMesh(slab), 'floor')
   for (const stair of scene.stairs) add(stair.id, 'stair', stairMesh(stair), 'stair')
   for (const column of scene.columns ?? []) add(column.id, 'column', columnMesh(column), 'column')

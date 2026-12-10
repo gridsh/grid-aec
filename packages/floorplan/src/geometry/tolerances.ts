@@ -2015,7 +2015,7 @@ export const TOLERANCES = {
     value: 0.02,
     unit: 'm',
     decides:
-      'How thick a window\'s glass is drawn in 3D, in the middle of its frame, and how far apart its ' +
+      'How thick a window\'s glass and a glass wall\'s panes are drawn in 3D, in the middle of their frames, and how far apart a window\'s ' +
       'two panes are drawn on a plan drawn in detail (SHT-10). It only draws the model and the plan.',
     basis: own
   },
@@ -2263,7 +2263,7 @@ export const TOLERANCES = {
     unit: 'm',
     decides:
       'How deep a balustrade\'s handrail is drawn on a facade, along its top, and how wide its ' +
-      'posts are (SHT-37). The plan holds no handrail: it only draws the facade.',
+      'posts are (SHT-37), and in 3D how deep and high a rail\'s top rail is and how deep a glass balustrade\'s shoe and handrail are. The plan holds no handrail: it only draws.',
     basis: own
   },
   facadeBalustradeBase: {
@@ -2272,7 +2272,7 @@ export const TOLERANCES = {
     unit: 'm',
     decides:
       'How deep the base a balustrade\'s glass stands in is drawn on a facade, along its foot ' +
-      '(SHT-37). The plan holds no base: it only draws the facade.',
+      '(SHT-37), and how high the shoe is drawn in 3D. The plan holds no base: it only draws.',
     basis: own
   },
   facadeBalustradePanel: {
@@ -2280,8 +2280,8 @@ export const TOLERANCES = {
     value: 1.5,
     unit: 'm',
     decides:
-      'The widest panel of a balustrade drawn on a facade: a longer balustrade is drawn as panels ' +
-      'of one width, no wider than this, with a post between each two (SHT-37).',
+      'The widest panel of a balustrade drawn on a facade or in 3D: a longer balustrade is drawn as panels ' +
+      'of one width, no wider than this, with a post between each two on a facade (SHT-37).',
     basis: own
   },
   roofGlazingHead: {
@@ -2918,6 +2918,64 @@ export const TOLERANCES = {
     basis: own
   },
 
+  // ── Railings and glass walls drawn as what they are in 3D (MOD-3) ─────────────────────────
+  guardPostSize: {
+    kind: 'limit',
+    value: 0.04,
+    unit: 'm',
+    decides: 'How wide each square post of a rail on posts is drawn in the 3D views and the GLB, OBJ and USDZ files. It only draws the model.',
+    basis: own
+  },
+  guardPostSpan: {
+    kind: 'limit',
+    value: 1.2,
+    unit: 'm',
+    decides: 'The farthest apart, middle to middle, the posts of a rail are drawn along it in 3D: a post at each end and as many more between as keep each span within this. It only draws the model.',
+    basis: own
+  },
+  guardUprightSize: {
+    kind: 'limit',
+    value: 0.02,
+    unit: 'm',
+    decides: 'How wide each upright bar between the posts of a rail is drawn in 3D. It only draws the model.',
+    basis: own
+  },
+  guardUprightGap: {
+    kind: 'limit',
+    value: 0.099,
+    unit: 'm',
+    decides: 'The widest clear gap drawn between two uprights of a rail, or between an upright and a post, in 3D: as many uprights stand in each span as keep every gap within this. It only draws the model.',
+    basis: own
+  },
+  guardGlassThickness: {
+    kind: 'limit',
+    value: 0.012,
+    unit: 'm',
+    decides: 'How thick each panel of a glass balustrade is drawn in 3D. It only draws the model.',
+    basis: own
+  },
+  guardGlassGap: {
+    kind: 'limit',
+    value: 0.02,
+    unit: 'm',
+    decides: 'The gap drawn between two panels of a glass balustrade in 3D. It only draws the model.',
+    basis: own
+  },
+  mullionWidth: {
+    kind: 'limit',
+    value: 0.05,
+    unit: 'm',
+    decides: 'How wide a mullion and a transom of a glass wall are drawn in 3D, seen from the front, when the wall\'s type states no `mullionWidth`. It only draws the model.',
+    basis: own
+  },
+  mullionDepth: {
+    kind: 'limit',
+    value: 0.12,
+    unit: 'm',
+    decides: 'How deep a mullion and a transom of a glass wall are drawn in 3D, across the wall, about its middle line, when the wall\'s type states no `mullionDepth`. It only draws the model.',
+    basis: own
+  },
+
   // ── The presentation look of a 3D still (VEW-93) ──────────────────────────────────────────
   porchPostSize: {
     kind: 'limit',
@@ -3142,6 +3200,23 @@ export const TOLERANCES = {
       'The most walls a plan may have for grid ci to draw its four elevations and its sections and add up their ' +
       'dimension chains, about a second\'s work at this size, done again after every change. A larger plan has its ' +
       'floor plans\' chains added up, and a warning says its elevations\' and sections\' were not.',
+    basis: own
+  },
+  // QAR-24: the figures the sheets' text is held to, in millimetres on the paper.
+  sheetTextLeast: {
+    kind: 'limit',
+    value: 2.5,
+    unit: 'mm',
+    decides: 'The least height a text on a sheet may print at, on the paper (QAR-24).',
+    basis: own
+  },
+  sheetTextTouch: {
+    kind: 'tolerance',
+    value: 0.05,
+    unit: 'mm',
+    decides:
+      'How far a line or another text may reach into a text\'s ink on a sheet and still be read as clear of it, ' +
+      'a twentieth of a millimetre on the paper, under the finest pen (QAR-24).',
     basis: own
   },
 
