@@ -98,7 +98,7 @@ as before. The plan file's page says what each holds and what its checks mean.
 | C21 | A curved wall: an arc round a centre, through a sweep | [A curved wall](plan-file.md#a-curved-wall) |
 | C23 | A plan that is part of a larger building: party walls, what lies beyond a wall, several buildings, context | [Part of a larger building](plan-file.md#part-of-a-larger-building) |
 | C24 | Named wall, door and window types, and room finishes | [Named wall, door and window types, and finishes](plan-file.md#named-wall-door-and-window-types-and-finishes) |
-| C25 | Columns and structural grids | [Columns and a structural grid](plan-file.md#columns-and-a-structural-grid) |
+| C25 | Columns and structural grids; reopened by SHT-73: load-bearing walls, beams, slab spans and foundations, drawn only | [Columns and a structural grid](plan-file.md#columns-and-a-structural-grid), [Structure drawn for the engineer](plan-file.md#structure-drawn-for-the-engineer) |
 | C26 | Outdoor space, roofed or open | [Outdoor space, roofed or open](plan-file.md#outdoor-space-roofed-or-open) |
 | C29 | Parking bays and ramps | [Parking bays and ramps](plan-file.md#parking-bays-and-ramps) |
 | C30 | A library of fixtures, furniture and typical rooms, placed by name | [The library](library.md#what-the-library-holds) |
