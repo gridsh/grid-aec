@@ -4,9 +4,12 @@
  * argument with its description and examples, and its input and output schemas. With no tool it
  * gives the groups `grid mcp --tools` lists (`toolGroups.ts`) and every tool by group, saying
  * which this server lists. It reads the tools from the context the server set (`ToolContext.tools`).
+ * CMD-145: with `topic`, a page of the documentation (`grid://docs/<page>`) or a section of one,
+ * as `grid help <topic>` gives it.
  */
 import { likelyId } from '@ongrid/floorplan/types/nearest'
 import { quoted } from '../fs/projectFiles'
+import { readTopic, topicLines } from '../guide/helpTopics'
 import { GROUP_SUMMARIES, groupOf, TOOL_GROUPS } from './toolGroups'
 import { BOOLEAN, listSchema, objectSchema, STRING, toolDefinition, ToolRefusal, type GridTool, type ToolContext } from './toolkit'
 
@@ -65,6 +68,12 @@ export const helpTool: GridTool = {
       examples: ['grid_write_rooms', 'grid_measure'],
       id: true,
     },
+    topic: {
+      type: 'string',
+      description: 'A page of the documentation, or page#section, in place of a tool.',
+      examples: ['areas', 'areas#free-floor'],
+      maxLength: 80,
+    },
   },
   outputSchema: objectSchema({
     listed_groups: NULLABLE_STRINGS,
@@ -72,7 +81,14 @@ export const helpTool: GridTool = {
     tools: listSchema(objectSchema({ name: STRING, title: STRING, group: STRING, listed: BOOLEAN })),
     tool: objectSchema({ name: STRING, title: STRING, group: STRING, listed: BOOLEAN, description: STRING, input_schema: SCHEMA, output_schema: SCHEMA }),
   }, ['listed_groups']),
-  run(args, context) {
+  async run(args, context) {
+    const topic = args['topic']
+    if (typeof topic === 'string') {
+      if (typeof args['tool'] === 'string') throw new ToolRefusal('Give tool or topic, not both: tool is one tool whole, topic a page of the documentation.')
+      const read = await readTopic(topic)
+      if (!read.ok) throw new ToolRefusal(read.message)
+      return { text: read.answer.text, data: { listed_groups: context.tools?.groups ?? null } }
+    }
     const { all, listed, groups } = toolsOf(context)
     const asked = args['tool']
     if (typeof asked === 'string') {
@@ -88,6 +104,8 @@ export const helpTool: GridTool = {
       groups === null ? 'This server lists every group.' : `This server lists ${groups.join(', ')}, with grid_project and grid_help.`,
       ...TOOL_GROUPS.map((group) => `${group}: ${GROUP_SUMMARIES[group]} ${rows.filter((row) => row.group === group).map((row) => `${row.name}${row.listed ? '' : ' (not listed)'}`).join(', ')}.`),
       'Call grid_help with tool for one tool whole.',
+      'Topics, each a page of the documentation to read with grid_help topic (or a section of it, page#section):',
+      ...topicLines(),
     ]
     return { text: lines.join('\n'), data: { listed_groups: groups, groups: TOOL_GROUPS.map((name) => ({ name, summary: GROUP_SUMMARIES[name] })), tools: rows } }
   },

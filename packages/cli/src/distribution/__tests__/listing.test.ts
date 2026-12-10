@@ -5,6 +5,7 @@ import { join, resolve } from 'path'
 import { describe, expect, it } from 'vitest'
 import { approvalWords, GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { GRID_TOOLS } from '../../mcp/serveTools'
+import { GUIDE_AND_SCHEMA, LIBRARY_FIRST } from '../../guide/paragraphs'
 import {
   cursorLink,
   installLines,
@@ -151,6 +152,8 @@ describe('the plugin folder, for Claude Code, Codex and Cursor', () => {
     // WRT-1, WRT-2: rooms-first is the main way to write, and the plan file the source of truth.
     expect(skill).toContain('Write a plan rooms first, the main way to write one')
     expect(skill.replace(/\s+/g, ' ')).toContain('The plan file is the source of truth')
+    // CMD-145: it opens with the library, and says where the guide that opens with its script is.
+    expect(skill).toContain(`# Grid\n\n${LIBRARY_FIRST}\n\n${GUIDE_AND_SCHEMA}\n`)
     expect(skill).not.toMatch(/\bcompl(y|ies|iant)\b|\bapproved\b/i)
   })
 

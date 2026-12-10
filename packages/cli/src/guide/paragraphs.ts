@@ -11,6 +11,14 @@
 import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { RETELLING_RULE } from '../mcp/retelling'
 
+/**
+ * CMD-145: the library first. An agent that writes one Node script that imports `grid-aec` does
+ * the work of 40 to 60 tool calls in one run, and the script is the record of what it did. The
+ * guide opens with that script; the instructions and the skill open with this paragraph.
+ */
+export const LIBRARY_FIRST =
+  'Prefer one Node script to many tool calls: import grid-aec, build with compileRooms and addOpening, check, measure and draw with checkPlan, planAreas and planToSvg.'
+
 /** What Grid's tools do, and the one argument every tool takes. */
 export const TOOLS_WORK_ON_PLANS =
   'Grid draws floor plans for any small space (a van, a cabin, a module, a container) as well as whole buildings, and gives a picture and the free-floor numbers in one or two calls: grid_view draws, grid_areas measures, and grid_export and grid_sheet make files, a whole-building 3D model (GLB) among them. Grid\'s tools read, measure, check, draw and change floor plans kept in plan files inside the project folder. Pass plan: the plan file, as a path inside that folder.'
@@ -58,8 +66,7 @@ export const FIRST_QUESTIONS =
 
 /** CMD-7: where the whole guide and the plan's structure are, for an agent of the tool server. */
 export const GUIDE_AND_SCHEMA =
-  'Before a first plan, read the guide for agents, the resource grid://guide: rooms first, the raw-wall form for what rooms text cannot say, and the answers to what agents ask. '
-  + 'The plan file\'s structure is a JSON Schema, the resource grid://schema/plan.'
+  'grid://guide opens with that script: read it before a first plan. The plan\'s JSON Schema is grid://schema/plan.'
 
 /**
  * What the guide, the server's instructions and the tools that write a plan, an export or a
@@ -81,12 +88,13 @@ export type GuidePlace = 'instructions' | 'skill' | 'guide' | 'readme'
  * instructions' order (MSG-32: what a host shows first comes first).
  */
 export const SHARED: Readonly<Record<string, { readonly text: string; readonly in: readonly GuidePlace[] }>> = {
+  LIBRARY_FIRST: { text: LIBRARY_FIRST, in: ['instructions', 'skill', 'guide'] },
+  GUIDE_AND_SCHEMA: { text: GUIDE_AND_SCHEMA, in: ['instructions', 'skill'] },
   TOOLS_WORK_ON_PLANS: { text: TOOLS_WORK_ON_PLANS, in: ['instructions', 'guide'] },
   BRIEF_FIRST: { text: BRIEF_FIRST, in: ['instructions', 'guide'] },
   LABEL_AND_RETELLING: { text: LABEL_AND_RETELLING, in: ['instructions', 'skill', 'guide'] },
   ROOM_NAMES_TRAVEL: { text: ROOM_NAMES_TRAVEL, in: ['instructions', 'skill', 'guide'] },
-  GUIDE_AND_SCHEMA: { text: GUIDE_AND_SCHEMA, in: ['instructions', 'skill'] },
-  BASELINE_FIRST: { text: BASELINE_FIRST, in: ['instructions', 'skill', 'guide'] },
+  BASELINE_FIRST: { text: BASELINE_FIRST, in: ['instructions', 'skill'] },
   ROOMS_FIRST: { text: ROOMS_FIRST, in: ['instructions', 'skill', 'guide', 'readme'] },
   UNITS_RULE: { text: UNITS_RULE, in: ['instructions', 'skill', 'guide'] },
   SOURCE_OF_TRUTH: { text: SOURCE_OF_TRUTH, in: ['instructions', 'skill', 'guide'] },
