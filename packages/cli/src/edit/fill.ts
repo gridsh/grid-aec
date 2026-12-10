@@ -28,6 +28,7 @@ import {
 } from '@ongrid/floorplan/geometry'
 import { liesUnderfoot } from '@ongrid/floorplan/geometry/itemKinds'
 import { LibraryRefused, libraryFootprint, libraryNames, placeFromLibrary, type Library, type Pair } from '@ongrid/floorplan/library'
+import { english, name, num, said as sentence } from '@ongrid/floorplan/messages'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
 import { quoted } from '../fs/projectFiles'
 import type { Survey } from '../quantities/survey'
@@ -278,23 +279,23 @@ function groupIds(plan: FloorPlan, group: string): string[] {
 export function fillRoom(survey: Survey, library: Library, request: FillRequest, problems: readonly string[] = []): Patch {
   const plan = survey.plan
   const room = survey.byId.get(request.room)
-  if (room === undefined || room.polygon.length < 3) throw new EditRefused(`Room ${quoted(request.room)} has no outline Grid can fill: grid_check says why.`)
-  if (room.facts.void === true) throw new EditRefused(`Room ${quoted(roomCalled(room.facts))} is a void, open to the floor below, so it has no floor to fill.`)
+  if (room === undefined || room.polygon.length < 3) throw new EditRefused(english(sentence('edit.fill.noOutline', { room: name(request.room) })))
+  if (room.facts.void === true) throw new EditRefused(english(sentence('edit.fill.void', { room: name(roomCalled(room.facts)) })))
   const footprint = libraryFootprint(library, request.name)
   if (footprint === null) {
     const meant = likelyId(request.name, libraryNames(library))
-    throw new EditRefused(`Can't fill with ${quoted(request.name)}: no library holds it.${meant === null ? '' : ` Did you mean ${quoted(meant)}?`} grid_measure what=library lists what the library holds.`)
+    throw new EditRefused(english(meant === null ? sentence('edit.fill.noLibrary', { name: name(request.name) }) : sentence('edit.fill.noLibraryMeant', { name: name(request.name), meant: name(meant) })))
   }
   try {
     placeFromLibrary(library, { name: request.name, at: [0, 0] }, new Set())
   } catch (error) {
     if (!(error instanceof LibraryRefused)) throw error
-    throw new EditRefused(`Can't fill with ${quoted(request.name)}: ${error.message}.`)
+    throw new EditRefused(english(sentence('edit.fill.libraryRefused', { name: name(request.name), reason: error.message })))
   }
   const item = library.items.get(request.name)
   const set = item === undefined ? library.rooms.get(request.name) : undefined
   const pitch = request.pitch ?? footprint.width
-  if (pitch + EPS < footprint.width) throw new EditRefused(`A pitch of ${n2(pitch)} m is less than ${quoted(request.name)}'s width, ${n2(footprint.width)} m, so the modules would stand in each other.`)
+  if (pitch + EPS < footprint.width) throw new EditRefused(english(sentence('edit.fill.pitchNarrow', { pitch: num(n2(pitch)), name: name(request.name), width: num(n2(footprint.width)) })))
   const aisle = request.aisle ?? FILL_AISLE
   const wall = request.wallClearance ?? 0
   const doorClear = request.doorClearance ?? FILL_DOOR_CLEARANCE
@@ -309,7 +310,7 @@ export function fillRoom(survey: Survey, library: Library, request: FillRequest,
   const floor = room.facts.floor
   const earlier = groupIds(plan, group)
   if (request.replace !== true && earlier.length > 0) {
-    throw new EditRefused(`The plan already holds the group ${quoted(group)}: ${earlier.length} item${earlier.length === 1 ? '' : 's'} (${quoted(earlier[0]!)} the first). Pass replace true to fill it again, or give group another name.`)
+    throw new EditRefused(english(sentence(earlier.length === 1 ? 'edit.fill.groupTakenOne' : 'edit.fill.groupTakenMany', { group: name(group), count: earlier.length, first: name(earlier[0]!) })))
   }
   const leaving = new Set(request.replace === true ? earlier : [])
   const obstacles = [...doorZones(plan, floor, doorClear), ...standing(plan, floor, leaving)]
@@ -380,7 +381,7 @@ export function fillRoom(survey: Survey, library: Library, request: FillRequest,
   // The ids the group gives must be free, but for the group's own items a replace takes out.
   const taken = new Set([...plan.walls, ...plan.rooms, ...plan.openings, ...(plan.items ?? []), ...(plan.columns ?? [])].map((part) => part.id).filter((id) => !leaving.has(id)))
   for (const id of built.items.flat().map((record) => record['id'] as string)) {
-    if (taken.has(id)) throw new EditRefused(`The id ${quoted(id)} the group ${quoted(group)} would give is taken by ${idHolder(plan, id)}. Give group another name, or replace true to fill the group again.`)
+    if (taken.has(id)) throw new EditRefused(english(sentence('edit.fill.idTaken', { id: name(id), group: name(group), holder: idHolder(plan, id) })))
   }
 
   // The answer: how many, how they are set out, the floor each has and what is left over.

@@ -75,7 +75,7 @@ export function stretchPlan(survey: Survey, request: StretchRequest): Patch {
   const { side, by } = request
   const onFloor = (floor: string | undefined): boolean => request.floor === undefined || (floor ?? 'ground') === request.floor
   const walls = plan.walls.filter((w) => onFloor(w.floor))
-  if (walls.length === 0) throw new EditRefused('That floor has no walls to stretch.')
+  if (walls.length === 0) throw new EditRefused(say('edit.stretch.noWalls'))
   const way = stretchWay(walls, side)
   const out = way.dir
   // Square to the drawing, the stretch measures along x or y as it always has; at an angle, along its own way.
@@ -91,8 +91,8 @@ export function stretchPlan(survey: Survey, request: StretchRequest): Patch {
   let where: string
   if (request.through !== undefined) {
     const room = survey.byId.get(request.through)!
-    if (room.polygon.length < 3) throw new EditRefused('That room has no outline Grid can measure; grid_check says why.')
-    if (!onFloor(room.facts.floor)) throw new EditRefused(`That room is on floor ${quoted(room.facts.floor)}, not the floor named.`)
+    if (room.polygon.length < 3) throw new EditRefused(say('edit.stretch.noOutline'))
+    if (!onFloor(room.facts.floor)) throw new EditRefused(say('edit.stretch.otherFloor', { floor: name(room.facts.floor) }))
     const values = room.polygon.map(coord)
     line = (Math.min(...values) + Math.max(...values)) / 2
     where = `through the middle of ${quoted(room.facts.name)}`
@@ -140,11 +140,11 @@ export function stretchPlan(survey: Survey, request: StretchRequest): Patch {
     const change = { ...(s ? { start: move(w.start) } : {}), ...(e ? { end: move(w.end) } : {}) }
     const ns = change.start ?? w.start
     const ne = change.end ?? w.end
-    if (Math.hypot(ne[0] - ns[0], ne[1] - ns[1]) < 0.05) throw new EditRefused(`That would leave wall ${quoted(w.id)} with no length.`)
+    if (Math.hypot(ne[0] - ns[0], ne[1] - ns[1]) < 0.05) throw new EditRefused(say('edit.stretch.noLength', { wall: name(w.id) }))
     changes.set(w.id, change)
     ;(s && e ? moved : longer).push(w.id)
   }
-  if (changes.size === 0) throw new EditRefused(`Nothing of the plan lies ${sideWords} of that line, so nothing would move.`)
+  if (changes.size === 0) throw new EditRefused(say('edit.stretch.nothing', { side: sentence(`edit.side.word.${side}` as MessageKey) }))
   const floors = new Set(walls.map((w) => w.floor ?? 'ground'))
   if (request.floor === undefined && floors.size > 1) guessed.push(`All ${floors.size} floors are stretched together; pass floor to stretch one.`)
 

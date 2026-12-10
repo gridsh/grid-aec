@@ -122,23 +122,26 @@ describe('LVL-18 a low door onto a stair or a lift', () => {
   })
 })
 
+// WRT-123: an opening above its walls is the person's choice: it is made as tall as fits at its sill,
+// and the warning keeps the advice, the height that fits and how to keep the choice.
 describe('LVL-18 an opening above its walls is told to raise them first', () => {
   it('says walls lower than a storey are the likelier fault', () => {
     const result = compileRoomsText(
       ['walls outside 0.3 inside 0.1 height 1.2', 'room deck "Deck" parking 10 x 10', 'room st "Stair" stair 3 x 3 east of deck', 'door d1 between deck and st, centred, 0.9 wide, height 2.1'].join('\n')
     )
-    const problem = result.problems.find((p) => p.code === 'rooms/opening-too-high')
+    const problem = result.warnings.find((p) => p.code === 'rooms/opening-too-high')
     expect(problem?.message).toBe(
-      "Line 4: door 'd1' reaches 2.10 m but the walls are 1.20 m high, lower than a storey a person stands in (2.00 m, Grid's own size). Raise the walls first (the floor line's height, or the walls line's, and the elevation of any floor over it); lower it only if the storey really is that low."
+      "Line 4: door 'd1' reaches 2.10 m but the walls are 1.20 m high, lower than a storey a person stands in (2.00 m, Grid's own size), so it is made 1.20 m tall, the height that fits at its 0.00 m sill. Raise the walls first (the floor line's height, or the walls line's, and the elevation of any floor over it), unless the storey really is that low. To keep this, list it in accepted: rooms/opening-too-high on \"d1\"."
     )
+    expect(result.plan?.openings.find((o) => o.id === 'd1')?.height).toBe(1.2)
   })
 
   it('offers raising the walls before lowering on walls of a storey\'s height', () => {
     const result = compileRoomsText(
       ['walls outside 0.3 inside 0.1 height 2.4', 'room deck "Deck" parking 10 x 10', 'room st "Stair" stair 3 x 3 east of deck', 'door d1 between deck and st, centred, 0.9 wide, height 2.6'].join('\n')
     )
-    const message = result.problems.find((p) => p.code === 'rooms/opening-too-high')?.message ?? ''
-    expect(message).toContain('If the storey is taller, raise the walls')
-    expect(message.indexOf('raise the walls')).toBeLessThan(message.indexOf('lower it'))
+    const message = result.warnings.find((p) => p.code === 'rooms/opening-too-high')?.message ?? ''
+    expect(message).toContain('so it is made 2.40 m tall, the height that fits at its 0.00 m sill. If the storey is taller, raise the walls')
+    expect(message.indexOf('raise the walls')).toBeLessThan(message.indexOf('give its height again'))
   })
 })
