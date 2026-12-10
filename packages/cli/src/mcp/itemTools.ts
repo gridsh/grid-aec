@@ -9,7 +9,7 @@
  */
 import { hangsFromCeiling, limit } from '@ongrid/floorplan/geometry'
 import { RUN_CORNERS, RUN_LEGS_MAX, RUN_UNIT_KINDS, RunSchema, type Run } from '@ongrid/floorplan/types/floorplan'
-import { ITEM_SIDES, type ItemSide, type RowWords } from '@ongrid/floorplan/rooms'
+import { ITEM_CORNERS, ITEM_SIDES, type ItemCorner, type ItemSide, type RowWords } from '@ongrid/floorplan/rooms'
 import { NAME_MAX, PARTS_MAX } from '../command/planText'
 import { PathRefused } from '../fs/projectFiles'
 import { addItem, moveItem, removeItems, type DeckRequest, type ItemPlace } from '../edit/items'
@@ -25,15 +25,21 @@ import { addLights, hungFromCeiling, lightKindOf } from '../edit/lights'
 
 const PLACE_ARGS: ArgSpecs = {
   room: { type: 'string', id: true, description: 'The room it stands in, whose side against names. With x and y, only to say its floor.', examples: ['bathroom', 'bed1'] },
-  against: { type: 'string', enum: ITEM_SIDES, description: 'The side of room its back stands against (north is up the drawing): it faces into the room, its turn worked out.', examples: ['north'] },
-  end: { type: 'string', enum: ITEM_SIDES, description: 'With against: the end of that side it goes to, in the corner, as rooms text says "at west". Centred on the side when left out.', examples: ['west'] },
-  from: { type: 'string', enum: ITEM_SIDES, description: 'With against and distance: the end of that side its place is measured from, as rooms text says "0.3 from west".', examples: ['west'] },
-  distance: { type: 'number', length: true, description: 'With from: metres from that end of the side to the item\'s nearer edge.', examples: [0.3], minimum: 0, maximum: 1000 },
-  full_width: { type: 'boolean', description: 'With against: as wide as that side of the room, a built-in wardrobe or a run of cupboards.', examples: [true] },
+  against: { type: 'string', enum: ITEM_SIDES, description: 'The side of room its back stands against (north is up): it faces into the room.', examples: ['north'] },
+  end: { type: 'string', enum: ITEM_SIDES, description: 'With against: the end it goes to, as rooms text says "at west"; centred when left out.', examples: ['west'] },
+  from: { type: 'string', enum: ITEM_SIDES, description: 'With against and distance: the end measured from, "0.3 from west".', examples: ['west'] },
+  distance: { type: 'number', length: true, description: 'With from: metres from that end to its nearer edge.', examples: [0.3], minimum: 0, maximum: 1000 },
+  full_width: { type: 'boolean', description: 'With against: as wide as that side, a built-in wardrobe.', examples: [true] },
   x: { type: 'number', length: true, description: 'In place of against: its middle on the drawing, in metres, with y.', examples: [2.5], minimum: -limit('largest'), maximum: limit('largest') },
   y: { type: 'number', length: true, description: 'In place of against: its middle on the drawing, in metres, with x.', examples: [1.2], minimum: -limit('largest'), maximum: limit('largest') },
   turn: { type: 'number', description: 'With x and y: degrees counter-clockwise; 0 puts its back to -y, 90 to +x, 180 to +y, 270 to -x.', examples: [0, 90], minimum: -360, maximum: 360 },
   floor: { ...FLOOR_ARG, description: 'With x and y: a floor id from the plan\'s "floors". The ground floor, or room\'s, when left out.', examples: ['first'] },
+}
+
+/** The corner and the gap an item is placed with: grid_add_item only. */
+const CORNER_ARGS: ArgSpecs = {
+  corner: { type: 'string', enum: ITEM_CORNERS, description: 'Room corner: back on the first side named, or against.' },
+  gap: { type: 'number', length: true, description: 'Metres between wall face and item; 0 if left out.', minimum: 0, maximum: 1000 },
 }
 
 const ITEM_OUTPUT = {
@@ -66,6 +72,8 @@ function placeOf(args: Record<string, unknown>): ItemPlace {
     ...(side('end') === undefined ? {} : { end: side('end')! }),
     ...(side('from') === undefined ? {} : { from: { side: side('from')!, distance: args['distance'] as number } }),
     ...(args['full_width'] === true ? { fullWidth: true } : {}),
+    ...(args['corner'] === undefined ? {} : { corner: args['corner'] as ItemCorner }),
+    ...(args['gap'] === undefined ? {} : { gap: args['gap'] as number }),
     ...(x === undefined || y === undefined ? {} : { at: [x, y] as const }),
     ...(args['turn'] === undefined ? {} : { turn: args['turn'] as number }),
     ...(args['floor'] === undefined ? {} : { floor: args['floor'] as string }),
@@ -156,8 +164,8 @@ export const addItemTool: GridTool = {
   title: 'Add a fixture, furniture or a point',
   hint: 'change-plan',
   description:
-    'Use this when the person asks for a fixture or a piece of furniture against a wall of a room: "a bath along the north wall of the bathroom, in the west corner", "a WC 0.3 m from the west end of the south wall", "a built-in wardrobe the full width of the bedroom\'s east wall", "a sofa against the living room\'s west wall", or for a point: "an extinguisher by the stair door", "the assembly point in the car park", "a spawn point here". '
-    + 'Give name (a library entry such as bath, wc, double-bed, wardrobe, sofa-3, rack, seat, pew, fume-cupboard; grid_measure what=library lists them; or a kind: toilet, basin, shower, bath, kitchen-run, bed, table, chair, sofa, storage, armchair, stool, desk, rug, plant, and the equipment rack, generator, pump, tank, seat, pew, altar, fume-cupboard, lab-bench, safety-shower, kennel, exam-table, clinical-sink, pendant, or equipment for any other thing, given its width, depth, height and label; the bathroom\'s bidet, urinal, vanity, double-basin, towel-radiator, shower-screen; the kitchen\'s sink, hob, oven, fridge (and fridge-freezer), tall-unit, wall-unit and a commercial kitchen\'s range, fryer, prep-table, dishwasher, hood, drawn with their label; a plain word such as WC, loo or tub is read as its kind; and the points extinguisher, aed, call-point, first-aid, sensor, desk-point, spawn, camera and the fire and wayfinding set you-are-here, hose-reel, fire-door, exit, refuge, assembly-point, each placed at x and y, on a wall or outside, and drawn with its symbol and keyed), room and against: its back goes on that side\'s inside face and its turn is worked out, so it faces into the room. end puts it in a corner, from and distance that far from one, full_width makes it the length of the side; centred otherwise. Or give x and y (its middle) and turn. '
+    'Use this when the person asks for a fixture or a piece of furniture against a wall of a room: "a bath along the north wall, in the west corner", "a WC 0.3 m from the west end of the south wall", "a built-in wardrobe the full width of the east wall", or for a point: "an extinguisher by the stair door", "a spawn point here". '
+    + 'Give name (a library entry such as bath, wc, double-bed, wardrobe, sofa-3, rack, seat, pew, fume-cupboard; grid_measure what=library lists them; or a kind: toilet, basin, shower, bath, kitchen-run, bed, table, chair, sofa, storage, armchair, stool, desk, rug, plant, and the equipment rack, generator, pump, tank, seat, pew, altar, fume-cupboard, lab-bench, safety-shower, kennel, exam-table, clinical-sink, pendant, or equipment for any other thing, given its width, depth, height and label; the bathroom\'s bidet, urinal, vanity, double-basin, towel-radiator, shower-screen; the kitchen\'s sink, hob, oven, fridge (and fridge-freezer), tall-unit, wall-unit and a commercial kitchen\'s range, fryer, prep-table, dishwasher, hood, drawn with their label; a plain word such as WC, loo or tub is read as its kind; and the points extinguisher, aed, call-point, first-aid, sensor, desk-point, spawn, camera and the fire and wayfinding set you-are-here, hose-reel, fire-door, exit, refuge, assembly-point, each placed at x and y, on a wall or outside, and drawn with its symbol and keyed), room and against: its back goes on that side\'s inside face and its turn is worked out, so it faces into the room. end puts it in a corner, from and distance that far from one, full_width makes it the length of the side; centred otherwise. corner and gap put it in a corner, off the wall; clear floor in front cut short is warned in worthALook with the room needed. Or give x and y (its middle) and turn. '
     + 'Lights, points too, exported to a GLB as lights (KHR_lights_punctual) and to IFC as light fixtures: every_room=true puts one in every room (of floor, when given; outdoor spaces and rooms holding one already left out), rooms in the rooms named, room alone in that room: a ceiling light or a pendant light at the room\'s middle, hung from its ceiling (elevation the room\'s height less its own), a wall light against the side against names at its library height (1.8 m). A ceiling light or pendant light at x and y with no elevation hangs from its room\'s ceiling too. '
     + 'Counters and joinery: counter (bar-counter a bar), bench and joinery; curve bends one to a radius, stools sets stools along its front, pass names the opening it stands in as a serving pass. Shelving (shelving, shelving-double): width its run\'s length, shelves how many high, double_sided for both faces; grid_measure what=shelving totals the shelf metres. '
     + 'A pool, a pit or a tank set into the floor: pool, pit (or tank) with hollow, its depth, and water and coping; never a sunken room drawn inside another. A shaped outline is hollow.outline in the plan file. '
@@ -175,6 +183,7 @@ export const addItemTool: GridTool = {
     id: { type: 'string', id: true, description: 'Its id. Unstated, its name, made unique.', examples: ['tub', 'robe-1'] },
     label: { type: 'string', maxLength: NAME_MAX, description: 'What the drawing calls it, in place of the entry\'s label.', examples: ['Bath 1700', 'Built-in wardrobe'] },
     ...PLACE_ARGS,
+    ...CORNER_ARGS,
     width: { type: 'number', length: true, description: 'Its own width along its back, in metres, with depth.', examples: [1.7], minimum: 0.01, maximum: 100 },
     depth: { type: 'number', length: true, description: 'Its own depth from its back to its front, in metres; with full_width, alone.', examples: [0.7], minimum: 0.01, maximum: 100 },
     height: { type: 'number', length: true, description: 'Its own height, in metres: from the floor, or with elevation from its underside.', examples: [0.55], minimum: 0.01, maximum: 100 },
@@ -246,21 +255,21 @@ export const addItemTool: GridTool = {
     return writeChange(context, args, (survey) => {
       const { library } = libraryFor(project, file, survey.plan)
       // CNT-48: a typical room named with a room and no place: its usual fixtures, each where it fits.
-      const set = args['room'] !== undefined && args['against'] === undefined && args['x'] === undefined && args['y'] === undefined ? typicalRoomOf(library, args['name'] as string) : undefined
+      const set = args['room'] !== undefined && args['against'] === undefined && args['corner'] === undefined && args['x'] === undefined && args['y'] === undefined ? typicalRoomOf(library, args['name'] as string) : undefined
       const roomId = args['room'] === undefined ? undefined : roomIdOr(survey.plan, args['room'] as string)
       if (set !== undefined) {
-        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided', 'every_room', 'rooms', 'hollow', 'water', 'coping', 'run', 'joists', 'posts', 'steps', 'steps_width'].filter((key) => args[key] !== undefined)
+        const own = ['id', 'label', 'facts', 'width', 'depth', 'height', 'elevation', 'clearance', 'clear_back', 'clear_left', 'clear_right', 'end', 'from', 'distance', 'full_width', 'corner', 'gap', 'turn', 'floor', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'shelves', 'double_sided', 'every_room', 'rooms', 'hollow', 'water', 'coping', 'run', 'joists', 'posts', 'steps', 'steps_width'].filter((key) => args[key] !== undefined)
         if (own.length > 0) throw new ToolRefusal(`${JSON.stringify(args['name'])} is a typical room of several items, each set out where it fits, so it takes no ${own.join(', ')}: give name and room alone, or add its items one by one.`)
         return addFixtureSet(survey, library, { name: args['name'] as string, room: roomId as string })
       }
       const floor = floorArg(survey.plan, args['floor'])
       // CNT-70: a light in every room, in the rooms named, or a ceiling light or pendant named with a room alone, at its middle.
       const light = lightKindOf(survey.plan, library, args['name'] as string)
-      const alone = light !== null && hangsFromCeiling(light) && args['room'] !== undefined && args['against'] === undefined && args['x'] === undefined && args['y'] === undefined
+      const alone = light !== null && hangsFromCeiling(light) && args['room'] !== undefined && args['against'] === undefined && args['corner'] === undefined && args['x'] === undefined && args['y'] === undefined
       if (args['every_room'] === true || args['rooms'] !== undefined || alone) {
         if (args['every_room'] === true && (args['rooms'] !== undefined || args['room'] !== undefined)) throw new ToolRefusal('every_room lights every room: give it without room or rooms, or name the rooms in rooms alone.')
         if (args['rooms'] !== undefined && args['room'] !== undefined) throw new ToolRefusal('Give room for one light or rooms for several, not both.')
-        const own = ['id', 'x', 'y', 'turn', 'end', 'from', 'distance', 'full_width', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'clearance', 'clear_back', 'clear_left', 'clear_right'].filter((key) => args[key] !== undefined)
+        const own = ['id', 'x', 'y', 'turn', 'end', 'from', 'distance', 'full_width', 'corner', 'gap', 'repeat', 'every', 'rows', 'row_every', 'behind', 'curve', 'curve_centre', 'stools', 'pass', 'clearance', 'clear_back', 'clear_left', 'clear_right'].filter((key) => args[key] !== undefined)
         if (own.length > 0) throw new ToolRefusal(`A light in each room is placed by its room, its id made from it, so it takes no ${own.join(', ')}.`)
         if (width === undefined && depth !== undefined) throw new ToolRefusal("Give depth with width: a light's own size is both.")
         const rooms = args['rooms'] !== undefined ? (args['rooms'] as string[]).map((room) => roomArg(survey.plan, room, 'each item of rooms')) : args['room'] !== undefined ? [roomArg(survey.plan, args['room'])] : undefined
