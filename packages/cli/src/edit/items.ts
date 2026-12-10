@@ -16,7 +16,7 @@ import type { DeckSide, FactValue, Run } from '@ongrid/floorplan/types/floorplan
 import type { Library } from '@ongrid/floorplan/library'
 import { itemClearWarnings, itemsFollowWalls, ItemRefused, layRow, placeItem, rowItemId, type ClearSides, type ItemCorner, type ItemMade, type ItemSide, type ItemWords, type RowWords } from '@ongrid/floorplan/rooms'
 import { likelyId } from '@ongrid/floorplan/types/nearest'
-import { name, num, said } from '@ongrid/floorplan/messages'
+import { english, name, num, said } from '@ongrid/floorplan/messages'
 import { quoted } from '../fs/projectFiles'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, listed, readingAfter, type Patch } from './edits'
@@ -158,6 +158,9 @@ function whereSaid(plan: FloorPlan, item: Item): string {
   return `at (${n2(item.at[0])}, ${n2(item.at[1])})${(item.turn ?? 0) === 0 ? '' : `, turned ${item.turn}°`}, ${room === null ? 'in no room' : `in room ${quoted(room.name || room.id)}`}${floorOf(item) === 'ground' ? '' : ` on floor ${quoted(floorOf(item))}`}`
 }
 
+/** A line the checks or the placing found worth a look. */
+const look = (text: string): string => `Worth a look: ${text}`
+
 /** What Grid's checks say of the items named after the change: nothing in the way, or each note. */
 function fitLines(after: FloorPlan, ids: ReadonlySet<string>, clearance: readonly { readonly id: string; readonly message: string }[] = []): { lines: string[]; fits: boolean; worthALook: { code: string; id: string; message: string }[] } {
   const { issues } = validatePlan(after)
@@ -166,9 +169,9 @@ function fitLines(after: FloorPlan, ids: ReadonlySet<string>, clearance: readonl
   const points = (after.items ?? []).filter((item) => ids.has(item.id)).every((item) => isPointKind(item.kind))
   // WRT-124: the clear floor an item placed against a wall or in a corner is short of, with the room it needs.
   const short = clearance.map((c) => ({ code: 'item/clearance-blocked', id: c.id, message: sentence(c.message) }))
-  if (short.length > 0) return { lines: [...fit.map((issue) => `Worth a look: ${issue.message}`), ...short.map((s) => `Worth a look: ${s.message}`)], fits: false, worthALook: [...fit.map((issue) => ({ code: issue.code, id: issue.id, message: issue.message })), ...short] }
+  if (short.length > 0) return { lines: [...fit.map((issue) => look(issue.message)), ...short.map((s) => look(s.message))], fits: false, worthALook: [...fit.map((issue) => ({ code: issue.code, id: issue.id, message: issue.message })), ...short] }
   return {
-    lines: fit.length === 0 ? [points ? 'It is a point: it stands where it is put, takes no floor and is in no item\'s way.' : 'It fits: it runs into no wall or other item, and stands in no clear floor one keeps.'] : fit.map((issue) => `Worth a look: ${issue.message}`),
+    lines: fit.length === 0 ? [points ? 'It is a point: it stands where it is put, takes no floor and is in no item\'s way.' : 'It fits: it runs into no wall or other item, and stands in no clear floor one keeps.'] : fit.map((issue) => look(issue.message)),
     fits: fit.length === 0,
     worthALook: fit.map((issue) => ({ code: issue.code, id: issue.id, message: issue.message })),
   }
@@ -193,8 +196,8 @@ function placeWords(place: ItemPlace): Omit<ItemWords, 'id' | 'name'> {
 /** Against which side it was put, in a sentence, or nothing at a point. */
 function againstSaid(made: ItemMade, place: ItemPlace): string {
   if (made.room === null || (place.against === undefined && place.corner === undefined)) return ''
-  const off = place.gap === undefined || place.gap === 0 ? '' : `, ${n2(place.gap)} m off the wall`
-  if (place.corner !== undefined) return ` in the ${place.corner} corner of room ${quoted(made.room)}${place.against === undefined ? '' : `, its back against the ${place.against} side`}${off}, facing into the room,`
+  const off = place.gap === undefined || place.gap === 0 ? '' : english(said('edit.items.offWall', { gap: n2(place.gap) }))
+  if (place.corner !== undefined) return english(said('edit.items.inCorner', { corner: place.corner, room: quoted(made.room), back: place.against === undefined ? '' : english(said('edit.items.backAgainst', { side: place.against })), off }))
   const along = place.fullWidth === true ? ', the full width of it' : place.end !== undefined ? `, in its ${place.end} corner` : place.from !== undefined ? `, ${n2(place.from.distance)} m from its ${place.from.side} end` : ', centred on it'
   return ` against the ${place.against} side of room ${quoted(made.room)}${along}${off}, facing into the room,`
 }
