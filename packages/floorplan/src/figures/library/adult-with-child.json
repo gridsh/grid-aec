@@ -1,0 +1,60 @@
+{
+  "recipe": "figure/adult-with-child",
+  "version": 1,
+  "name": "An adult with a child",
+  "family": "figure",
+  "design": {
+    "side": {
+      "pick": [
+        [
+          1,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ]
+    },
+    "apart": {
+      "uniform": [
+        0.38,
+        0.5
+      ],
+      "unit": "m"
+    }
+  },
+  "steps": [
+    {
+      "use": "figure/walking",
+      "name": "adult",
+      "place": {
+        "on": "floor"
+      }
+    },
+    {
+      "use": "figure/child",
+      "name": "child",
+      "values": {
+        "act": "'walk'"
+      },
+      "place": {
+        "on": "floor",
+        "gap": [
+          "side * apart",
+          0.05,
+          0
+        ]
+      }
+    },
+    {
+      "op": "join",
+      "name": "pair",
+      "of": "adult",
+      "with": [
+        "child"
+      ]
+    }
+  ],
+  "out": "pair"
+}

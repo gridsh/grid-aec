@@ -1,0 +1,70 @@
+{
+  "recipe": "figure/audience",
+  "version": 1,
+  "name": "An audience seated in rows",
+  "family": "figure",
+  "inputs": {
+    "rows": {
+      "start": 2,
+      "least": 1,
+      "most": 4,
+      "unit": "count"
+    },
+    "seats": {
+      "start": 3,
+      "least": 1,
+      "most": 8,
+      "unit": "count"
+    },
+    "pitch": {
+      "start": 0.52,
+      "least": 0.45,
+      "most": 0.6,
+      "unit": "m"
+    },
+    "spacing": {
+      "start": 0.9,
+      "least": 0.8,
+      "most": 1.1,
+      "unit": "m"
+    },
+    "rake": {
+      "start": 0,
+      "least": 0,
+      "most": 0.4,
+      "unit": "m"
+    }
+  },
+  "steps": [
+    {
+      "use": "figure/seated",
+      "name": "person-${n}",
+      "values": {
+        "seat": 0.44
+      },
+      "place": {
+        "on": "floor",
+        "gap": [
+          "(n - floor(n / seats) * seats - (seats - 1) / 2) * pitch",
+          "-floor(n / seats) * spacing",
+          "floor(n / seats) * rake"
+        ]
+      },
+      "repeat": {
+        "n": [
+          0,
+          "rows * seats"
+        ]
+      }
+    },
+    {
+      "op": "join",
+      "name": "audience",
+      "of": "person-0",
+      "with": [
+        "person-*"
+      ]
+    }
+  ],
+  "out": "audience"
+}
