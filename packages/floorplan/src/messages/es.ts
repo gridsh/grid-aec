@@ -7024,6 +7024,7 @@ export const es: Messages = {
   // ── SHT-73: structure drawn for the engineer (C25) ──
   'read.structure.beamPoint': 'Una viga va de un punto a otro: dale un "to" distinto de su "from"',
   'read.structure.spanBoth': 'Una dirección de forjado nombra sus paños por su contorno o por sus habitaciones, no por ambos: quita uno',
+  'read.structure.notOutline': 'no es un contorno: {problem}',
   'issue.part.column': 'El pilar {id}',
   'issue.part.column.labelled': 'El pilar {label} ({id})',
   'issue.plan/column-too-large': '{column} tiene un tamaño o una posición mayor que lo que Grid acepta, así que se omite.',

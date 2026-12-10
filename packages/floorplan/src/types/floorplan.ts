@@ -4195,7 +4195,7 @@ export const SlabSpanSchema = z
     if (span.rooms !== undefined && span.outline !== undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['rooms'], message: english(said('read.structure.spanBoth')) })
     if (span.outline !== undefined) {
       const problem = outlineProblem(span.outline)
-      if (problem !== null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['outline'], message: `is not an outline: ${problem}` })
+      if (problem !== null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['outline'], message: english(said('read.structure.notOutline', { problem })) })
     }
   })
 
@@ -4212,7 +4212,7 @@ export const FoundationSchema = z
       .max(BOUNDARY_MAX)
       .superRefine((points, ctx) => {
         const problem = outlineProblem(points)
-        if (problem !== null) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `is not an outline: ${problem}` })
+        if (problem !== null) ctx.addIssue({ code: z.ZodIssueCode.custom, message: english(said('read.structure.notOutline', { problem })) })
       }),
     floor: text('id').pipe(z.string().min(1)).optional(),
   })

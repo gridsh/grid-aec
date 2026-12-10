@@ -7082,6 +7082,7 @@ export const en = {
   // ── SHT-73: structure drawn for the engineer (C25) ──
   'read.structure.beamPoint': 'A beam runs from one point to another: give it a "to" that is not its "from"',
   'read.structure.spanBoth': 'A slab span names its panels by its outline or by its rooms, not both: leave one out',
+  'read.structure.notOutline': 'is not an outline: {problem}',
   'issue.part.column': 'Column {id}',
   'issue.part.column.labelled': 'Column {label} ({id})',
   'issue.plan/column-too-large': '{column} has a size or a place past the largest Grid accepts, so it is left out.',

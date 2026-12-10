@@ -59,7 +59,9 @@ function swatch(symbol: LegendEntry['symbol'], x: number, y: number, size: numbe
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
   const box = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
-  const k = size / Math.max(box.maxX - box.minX, box.maxY - box.minY, 1e-9)
+  const across = Math.max(box.maxX - box.minX, box.maxY - box.minY)
+  if (!(across > 0)) return []
+  const k = size / across
   const ox = x + (size - (box.maxX - box.minX) * k) / 2
   const oy = y + (size - (box.maxY - box.minY) * k) / 2
   // The plan's y is up and the paper's down.
