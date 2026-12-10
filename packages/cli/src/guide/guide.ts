@@ -1,7 +1,11 @@
 /**
  * CMD-7 (lab WR-11, F5, F7, Z-11): the guide for agents, and the README's quick-start, made from
- * one source. The guide is what an agent reads before its first plan: rooms first, then the
- * raw-wall form for what rooms text cannot say, then the answers to what every test model asked.
+ * one source. The guide is what an agent reads before its first plan.
+ * CMD-145: it is one page that opens with the library: a script of about 20 lines that imports
+ * `grid-aec`, builds a small house, writes `plan.json` and prints the check (a test runs it as
+ * written). Rooms text comes next, with the answers to what every test model asked, then the
+ * plot's location, the tools, and where to read more. The words read as each room use are the page
+ * `docs/room-uses.md`, made here from the plan's own lists.
  * The tool server serves it (`grid://guide`), `docs/agent-guide.md` is it as written here (a test
  * holds the two equal), and the README carries `quickStart()` word for word.
  *
@@ -16,10 +20,10 @@ import { ROOM_USES, USE_WORDS } from '@ongrid/floorplan/types/floorplan'
 import { USE_LABELS, USE_WORDS_BY_LANGUAGE } from '@ongrid/floorplan/messages'
 import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import {
-  BASELINE_FIRST,
   BRIEF_FIRST,
   FIRST_QUESTIONS,
   LABEL_AND_RETELLING,
+  LIBRARY_FIRST,
   ROOM_NAMES_TRAVEL,
   ROOMS_FIRST,
   SOURCE_OF_TRUTH,
@@ -69,17 +73,6 @@ const STAIR_ROOMS = [
   'opening o-landing between landing and stair, 0.3 from south, 1.0 wide',
 ]
 
-/** Office words (WR-11: the use word for an office or a toilet). */
-const USE_ROOMS = [
-  'building office',
-  'room work "Open office" office  8.0 x 6.0 at 0,0',
-  'room wc1  "WC"          wc      1.6 x 2.0 north of work',
-  'room tea  "Tea point"   kitchen 2.4 x 2.0 east of wc1',
-  'door front in work south, centred, 1.0 wide, opens in',
-  'door d-wc between work and wc1, centred, 0.8 wide, opens into wc1',
-  'opening o-tea between work and tea, centred, 1.2 wide',
-]
-
 /** An open space in parts (WR-11: does a dividing line have a thickness). */
 const OPEN_ROOMS = [
   'room living  "Living"  living  5.0 x 4.5 at 0,0',
@@ -91,52 +84,6 @@ const OPEN_ROOMS = [
 const L_ROOMS = [
   'room living "Living room" living polygon 0,0 6,0 6,3 3,3 3,5 0,5',
   'door front in living south, 1.0 from west, 0.9 wide, opens in',
-]
-
-/** A corner cut out of a room, which leaves it L-shaped too. */
-const CORNER_ROOMS = [
-  'room bed  "Bedroom"  bedroom  4.0 x 3.6 at 0,0',
-  'room robe "Wardrobe" storage  1.2 x 0.9 inside bed corner ne',
-  'door d-bed in bed south, centred, 0.8 wide, opens in',
-  'door d-robe in robe south, centred, 0.8 wide, sliding',
-]
-
-/** CNT-46: a car park of two levels, its bays in rows and a helix ramp between them. */
-const CAR_PARK_ROOMS = [
-  'building parking',
-  'walls outside 0.3 inside 0.2 height 3',
-  'floor b1 "Basement" level -1 height 3',
-  'room deck "Deck" parking 30 x 20 at 0,0',
-  'room spiral "Ramp" parking 12 x 12 east of deck',
-  'opening o-b1 between deck and spiral, 5.35 from south, 5.6 wide',
-  'floor g "Ground" level 0 height 3',
-  'room deck "Deck" parking 30 x 20 at 0,0',
-  'room spiral "Ramp" parking 12 x 12 east of deck',
-  'opening o-g between deck and spiral, centred, 6 wide',
-  'door way-in in deck south, centred, 1 wide, opens out',
-  'bays b1 in deck fill, 2.5 x 5, aisle 6, numbered B1-01, on b1',
-  'bays g in deck along north, accessible, count 4, numbered G-01, on g',
-  'ramp h "Helix" from b1 to g in spiral, 3.5 wide, helix, turns 1',
-]
-
-/** CMD-63: a unit's columns on a grid, its plot, north and the site's things. */
-const SITE_ROOMS = [
-  'room unit "Unit" storage 18 x 12 at 0,0',
-  'door way-in in unit south, centred, 1 wide, opens out',
-  'grid s at 3,3 x 2@6 y 6',
-  'columns 0.3 on grid s',
-  'plot 30 x 24 at -6,-8',
-  'street south',
-  'north 20',
-  'site parking -5,-7 5,-7 5,-2 -5,-2 bays 4',
-  'site tree at 21,-3 canopy 4',
-]
-
-/** A part rooms text has no words for, written the plan file's way on one line. */
-const RAW_ROOMS = [
-  'room living "Living room" living 5.0 x 4.0 at 0,0',
-  'door front in living south, centred, 0.9 wide, opens in',
-  'raw wall {"id": "garden-wall", "start": [-0.15, -3.0], "end": [5.15, -3.0], "thickness": 0.2, "height": 1.0, "kind": "exterior"}',
 ]
 
 /** The smallest plan file written by hand: one room of 4.0 by 3.0 inside, a door and a window. */
@@ -176,142 +123,127 @@ function usesTable(): string[] {
   ]
 }
 
+/**
+ * CMD-145: the script the guide opens with. It imports `grid-aec`, builds a small house from rooms
+ * text, changes it once, writes `plan.json` and `plan.svg` and prints the check. A test copies it
+ * out of `docs/agent-guide.md` and runs it against the built library, so it runs as written.
+ */
+export const GUIDE_SCRIPT: readonly string[] = [
+  'import { writeFileSync as save } from \'node:fs\'',
+  'import { addOpening, checkPlan, compileRooms, planAreas, planToSvg } from \'grid-aec\'',
+  '',
+  '// A refusal is returned, never thrown: stop on it and say why.',
+  'const ok = (result) => {',
+  '  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)',
+  '  return result',
+  '}',
+  '',
+  'const written = ok(compileRooms(`',
+  ...SMALLEST_ROOMS,
+  '`))',
+  'const plan = ok(addOpening(written.file, { room: \'living\', side: \'north\', type: \'window\', width: 1.6 })).file',
+  '',
+  'save(\'plan.json\', JSON.stringify(plan, null, 2))',
+  'save(\'plan.svg\', ok(planToSvg(plan)).svg)',
+  'const check = checkPlan(plan)',
+  'console.log(check.label)',
+  'console.log(`${check.count} to look at; ${ok(planAreas(plan)).areas.net} m2 net`)',
+]
+
+/** The plot's location, which the guide tells the model to take from the brief (ledger: where the plot is). */
+const PLOT_LOCATION =
+  'Take the plot\'s location (a country, or a town) from the brief, or ask the person once when the brief has none; the plot\'s location wins over where the person is. '
+  + 'Use it only to suggest the drawing template (ISO or US), the display units and the list of sheets, and say what you suggested. With no answer, take ISO and metric. The location switches no rule: Grid checks a plan the same way everywhere.'
+
 /** The guide for agents, as markdown: `docs/agent-guide.md` and the resource `grid://guide`. */
 export function agentGuide(): string {
   return [
     '# The guide for agents',
     '',
-    'Read this before you write your first plan with Grid. It is all an agent needs to write a valid plan without reading Grid\'s source: rooms first, then the raw-wall form for what rooms text cannot say, then the answers to the questions every test model asked. The tool server serves this page as the resource `grid://guide`, and the plan file\'s structure as the JSON Schema `grid://schema/plan`.',
+    'Read this before you write your first plan with Grid. It is one page: a script first, then rooms text, then where to read more. The script builds the plan, checks it and draws it in one run, and it is the record of what you did. [from-code.md](from-code.md) says how to import Grid and [library.md](library.md) how to place a fixture, a piece of furniture or a typical room by name.',
     '',
-    '- [Start here](#start-here)',
-    '- [What agents ask first](#what-agents-ask-first)',
-    '- [Writing rooms](#writing-rooms)',
-    '- [Structure and the site](#structure-and-the-site)',
-    '- [The raw-wall form](#the-raw-wall-form)',
-    '- [Check, read back and change](#check-read-back-and-change)',
-    '- [Retelling what Grid says](#retelling-what-grid-says)',
-    '- [Where to read more](#where-to-read-more)',
+    LIBRARY_FIRST,
     '',
-    '## Start here',
+    '## Start here: one script',
     '',
-    TOOLS_WORK_ON_PLANS,
+    'This script builds a small house from rooms text, adds a second window, writes `plan.json` and `plan.svg`, and prints the check. Save it as `plan.mjs` and run `node plan.mjs` in the project folder:',
+    '',
+    '```js',
+    ...GUIDE_SCRIPT,
+    '```',
+    '',
+    'It prints `General guidance, not your local rules`, then `0 to look at; 22.75 m2 net`: the two rooms measured inside, 4.0 x 3.5 and 2.5 x 3.5 metres. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan`, `planAreas` and `planToSvg` read it. A script that needs a tool Grid has only as a tool, a sheet or an export, runs the command (`grid sheet`, `grid export`) or starts the tool server ([from-code.md](from-code.md#two-ways-in)).',
+    '',
+    '## The plan file is the single source',
+    '',
+    SOURCE_OF_TRUTH,
+    '',
+    'Sheets, tables, drawings and exports are made again from the plan file, never edited. A change is a change to the script or to the plan, so git shows it: keep `plan.mjs` and `plan.json` in the project\'s repository, and change the script rather than the file by hand. Each room\'s `id` stays the same on every writing, so a later change finds the room it means.',
+    '',
+    '## Write the rooms',
     '',
     BRIEF_FIRST,
-    '',
-    BASELINE_FIRST,
     '',
     UNITS_RULE,
     '',
     ROOMS_FIRST,
     '',
-    SOURCE_OF_TRUTH,
+    FIRST_QUESTIONS,
     '',
-    'The tools and the commands do the same things: `grid_write_rooms` is `grid write`, `grid_check` is `grid check`, `grid_describe` is `grid describe`. The smallest plan:',
+    'One statement per line; `#` starts a comment. The smallest plan, as the script writes it:',
     '',
     ...rooms(SMALLEST_ROOMS),
     '',
-    '## What agents ask first',
-    '',
-    FIRST_QUESTIONS,
+    '- `room <id> "<name>" <use> <width> x <depth> <where>`: the id is yours; the name is what people read. `<where>` is `at x,y` for the first room, or `<north|south|east|west> of <room>` with `align`, `shift`, `until <room>` and `open`. `*` as a size stretches the room as far as `until`.',
+    '- `door|window|opening <id> between <room> and <room>, <place>, <w> wide` or `... in <room> <side>, ...`; `<place>` is `centred` or `<m> from <side>`; then `opens into <room>`, `opens in`, `opens out`, `sliding`, `double`, `sill`, `height`.',
+    '- `walls outside 0.3 inside 0.1 height 2.6` sets the thicknesses and the height; `floor <id> "<name>" level <n> [elevation <m>] [height <h>]` starts a floor; `display ft-in` records the person\'s units.',
+    '- Columns and grids, plots and streets, car parks, bays and ramps, and the site\'s things are lines of their own, never walls or rooms. A part rooms text has no words for is written the plan file\'s way after `raw`: `raw wall {"id": "garden-wall", "start": [-0.15, -3.0], "end": [5.15, -3.0], "thickness": 0.2, "height": 1.0, "kind": "exterior"}`. All of it is in [rooms-first.md](rooms-first.md#the-whole-grammar), and three realistic plans are in [samples/](samples/).',
+    '- Rooms are placed in the order written. Rooms that overlap, touch with no wall or leave a gap are refused, each with a code such as `rooms/overlap` and the line that would mend it.',
     '',
     '### Is a size inside or outside?',
     '',
-    'Inside. A room\'s size is east-west by north-south, to the inside faces of its walls: the floor you walk on, which is the area Grid gives the room. `centre` after the size measures it to the walls\' centre lines and `outside` to their outside faces; `sizes outside` on its own line makes that the default for every room after it. A building\'s footprint, measured round the outside of its walls, is its gross external area, which Grid works out from the walls (`grid_areas`); you never draw it as a room. Below, the three bedrooms are each written 3.4 x 3.0, and only the first is 3.4 x 3.0 inside:',
+    'Inside: east-west by north-south, to the inside faces of the walls, which is the floor you walk on and the area Grid gives the room. `centre` after the size measures it to the walls\' centre lines and `outside` to their outside faces; `sizes outside` on its own line makes that the default. The footprint round the outside of the walls is the gross external area, which Grid works out (`planAreas`); you never draw it as a room. Each of these bedrooms is 3.4 x 3.0, and only the first is 3.4 x 3.0 inside:',
     '',
     ...rooms(SIZES_ROOMS),
     '',
-    'Each answer says what each size was measured to, and the room\'s inside size.',
-    '',
     '### What do I draw for a stair?',
     '',
-    'A room used as `stair` on every floor the stair joins, in the same place, with an opening or a door from the hall or landing on each floor. `through first` on the room line writes it once and stands it on every floor after its own up to `first`. Grid follows the way out down the stair, and checks that the stair rooms lie over one another. A lift shaft is a room used as `lift` in the same way; a lift is never taken as a way out. A riser or duct is a room used as `shaft` on each floor it passes, and Grid says one that stands off the one below it.',
+    'A room used as `stair` on every floor the stair joins, in the same place, with an opening or a door from the hall or landing on each floor. `through first` on the room line writes it once and stands it on every floor up to `first`. A lift shaft is a room used as `lift`, a riser or duct a room used as `shaft`. A floor\'s `level` orders the floors (0 the ground, -1 a basement); it is not a height.',
     '',
     ...rooms(STAIR_ROOMS),
     '',
-    'The flight itself, with its treads, is optional: the plan file\'s `stairs` list holds it (its two floors, its width and its walking line), and rooms text does not write it ([Stairs that join two floors](plan-file.md#stairs-that-join-two-floors)). A floor\'s `level` orders the floors (0 the ground, 1 the one above, -1 a basement); it is not a height. A floor\'s height is `height` on its line.',
-    '',
-    '### How do I draw a car park?',
-    '',
-    'The decks are rooms used as `parking`; the bays and the ramps are lines of their own after the rooms, never rooms or walls. `bays <group> in <room> fill, <width> x <length>` fills a room with rows of bays and the aisles between them (`aisle 6`, `rows east-west`, `from north`, `count 40`); `bays <group> in <room> along <side>, ...` is one row against a wall (`offset`, `inset`, `from <end>`); a kind word (`car`, `small`, `accessible`, `motorcycle`) gives Grid\'s own starting size in place of the size, not a code\'s. Its bays are `<group>-1`, `<group>-2` and on, and `numbered B1-01` numbers them on. A ramp joins two floors as a stair does: `ramp <id> from <floor> to <floor> in <room>, <width> wide, straight, runs <side>`, or `..., helix [radius <m>] [turns <n>] [clockwise]` for a spiral ramp, or `..., run x,y x,y ...` along its middle line. The answer says how many bays each line placed and their numbers, and each ramp\'s rise, length and slope from the floors\' levels; `grid_takeoff` and `grid_describe` count the bays by floor. `grid_place_bays` and `grid_add_ramp` write the same through the tools, and `raw bay {...}` and `raw ramp {...}` take the plan file\'s own JSON.',
-    '',
-    ...rooms(CAR_PARK_ROOMS),
-    '',
     '### Which word is the use for an office, a toilet or a stair?',
     '',
-    'The word after a room\'s name is its use, one of the words in the table below. A word in the right-hand column is read as the use on its row, in any capitals (`WC` is `toilet`), and `-` means no use. The room\'s name keeps the person\'s own word: `room wc1 "Guest loo" toilet`. The right-hand column holds the words read in other languages, Spanish, German, French, Chinese and Japanese (`cocina`, `Flur`, `chambre`, `卧室`): each is a use\'s own name or a word that means it and nothing else. A word that is not in the table is not a use. Rooms text, the way to write a plan, refuses it on its line, lists the uses it takes and writes nothing (`kennel` is refused); write `other` if no use fits, or `-` for none. Only a plan file reads it with no use, with a note that names it, so the checks that need a use skip the room. No other word is read as `bedroom`, `living` or `dining` but the old ones `parlour`, `parlor`, `sitting` and `box room`: the room size checks look at those, so only you choose them, in your own language or Grid\'s. `building office` on its own line says what kind of building the plan is (`home`, `flats`, `office`, `shop`, `food`, `hotel`, `school`, `health`, `sport`, `assembly`, `industry`, `warehouse`, `parking`, `vessel`, `transport`, `culture`, `lab`, `custody` or `other`; a plain word such as `hospital`, `apartments`, `airport`, `museum` or `prison` is read as its kind); a floor line takes `building shop` for one floor.',
-    '',
-    ...usesTable(),
-    '',
-    ...rooms(USE_ROOMS),
+    'The word after a room\'s name is its use: an office is `office`, a toilet or a WC is `toilet`, a stair `stair`. The room\'s name keeps the person\'s own word: `room wc1 "Guest loo" toilet`. A word that is not a use is refused on its line, with the uses Grid takes listed; write `other` if no use fits. The uses, the other words read as each and the words of other languages are in [room-uses.md](room-uses.md). `building office` on its own line says what kind of building the plan is.',
     '',
     '### Does a dividing line have a thickness?',
     '',
-    'No. Where one open space has parts, such as a kitchen open to a living room or a reception area in an open office, the line between them is a dividing line: a virtual wall with no thickness, drawn dashed, so each part is measured and named on its own. Write `open` at the end of the room line to divide it from the room it is placed against, or `wall between dining and kitchen virtual` for any other pair. Rooms that touch with no wall and no `open` are refused (`rooms/touching`), and so are rooms that leave a gap that is neither a wall nor a room (`rooms/gap`). In the plan file a dividing line is a wall with `"virtual": true`; its `thickness` may be 0 and is never used.',
+    'No. Where one open space has parts, such as a kitchen open to a living room, the line between them is a dividing line: a virtual wall with no thickness, drawn dashed, so each part is measured and named on its own. Write `open` at the end of the room line, or `wall between dining and kitchen virtual`. Rooms that touch with no wall and no `open` are refused (`rooms/touching`), and so are gaps (`rooms/gap`).',
     '',
     ...rooms(OPEN_ROOMS),
     '',
-    'A zone you only want to name inside one room, such as where you sleep in a studio, is a room with `partOf` in the plan file ([Zones inside one room](plan-file.md#zones-inside-one-room)).',
-    '',
     '### What about an L-shaped room?',
     '',
-    'It is one room. Write it with `polygon` and the corners of its inside faces in order round it, in metres from the drawing\'s origin; Grid works out its walls as for any other room.',
+    'It is one room. Write it with `polygon` and the corners of its inside faces in order, in metres from the origin; Grid works out its walls. A room cut out of another\'s corner, such as a wardrobe, is `inside <room> corner <ne|nw|se|sw>`. Never split one room into two to draw an L: two rooms are two rooms in every area, schedule and check.',
     '',
     ...rooms(L_ROOMS),
     '',
-    'A room cut out of another\'s corner, such as a wardrobe in a bedroom, leaves that room L-shaped too: `inside <room> corner <ne|nw|se|sw>` on the cut-out\'s line. Never split one room into two to draw an L: two rooms are two rooms in every area, schedule and check.',
+    '## Where the plot is',
     '',
-    ...rooms(CORNER_ROOMS),
-    '',
-    '## Writing rooms',
-    '',
-    'One statement per line; `#` starts a comment. A plain number is metres, unless a display line that is not metres says what it is (`display ft-in numbers ft`).',
-    '',
-    '- `room <id> "<name>" <use> <width> x <depth> <where>`: the id is yours and stays the same on every writing; the name is what people read. `<where>` is `at x,y` (the south-west inside corner, for the first room) or `<north|south|east|west> of <room>`, which may add `align <side|centre>`, `shift <m>`, `until <room>` and `open`.',
-    '- `*` as a size stretches the room as far as the room named after `until`: `room hall "Hall" corridor 1.3 x * east of living until kitchen`.',
-    '- `walls outside 0.3 inside 0.1 height 2.6` sets the thickness of outside and inside walls and their height; Grid decides which walls are outside. Without it, Grid takes its own defaults and says so.',
-    '- `door <id> between <room> and <room>, <place>, <w> wide` or `door <id> in <room> <side>, <place>, <w> wide`, and the same for `window` and `opening` (a gap with no door). `<place>` is `centred` or `<m> from <side>`. Then `opens into <room>`, `opens in` or `opens out`, and `hinged <side>` or `hinged left|right`; `sill` and `height` for a window; `sliding`, `double`, `pocket` and the other kinds.',
-    '- `floor <id> "<name>" level <n> [elevation <m>] [height <h>]` starts a floor; every room after it is on that floor. `copy <floor>` starts a floor from another. A lone upper floor of an existing building is written at its own level, with its `elevation` in metres when it is known (`floor lounge "Lounge" level 1 elevation 6.5`), and is not reported as a gap.',
-    '- `display ft-in` records that the person reads feet and inches; the file stays in metres.',
-    '- `raw wall|room|opening {...}` writes one part the plan file\'s way ([The raw-wall form](#the-raw-wall-form)).',
-    '',
-    'Rooms are placed in the order written, so a room is named only after its line. Rooms that overlap, touch with no wall, or leave a gap are refused, each with a code such as `rooms/overlap` and the line that would mend it. The whole language is in [rooms-first.md](rooms-first.md), and three realistic plans written this way are in [samples/](samples/): a flat (`flat.rooms`), a two-storey house (`house.rooms`) and an open-plan home (`open-plan.rooms`), each beside the plan file it writes.',
-    '',
-    '## Structure and the site',
-    '',
-    'Columns, structural grids and the site are lines of rooms text of their own, never walls or rooms. `column <id> <width> at x,y` stands one column (`round`, or `<width> x <depth>`); `columns <group> <width> at x,y, count <n> x <m>, every <s>` sets out rows of them. `grid <id> at x,y x <spacing> ... y <spacing> ...` is a structural grid (`2@6` is two spacings of 6 m; `polar` for a radial one), which is drawn only; `columns <width> on grid <id>` stands a column at each of its crossings. `plot <width> x <depth> at x,y`, or `site boundary x,y x,y ...`, is the plot, with `street <side>` and `north <degrees>`; `site <kind> <points | at x,y>` is one of the site\'s things, such as a car park, a lawn, a fence or a tree ([rooms-first.md](rooms-first.md)). `grid_set_site` and `grid_change_site` change the site of a plan as it is.',
-    '',
-    ...rooms(SITE_ROOMS),
-    '',
-    'To count columns and parking bays, call `grid_takeoff` (`grid takeoff`); never count them from the plan file. It gives the columns by shape and size, each counted once on its own floor, with their metres and volume, and the parking bays on each floor with their numbers; `floor` counts one floor. `grid_find` and `grid_count` with `kind=column` list columns and group them, by room or by floor; they do not ask of parking bays. A bay is one drawn by a `bay` or `bays` line: the number a site car park states (`bays 4` above) is not in the take-off\'s count.',
-    '',
-    '## The raw-wall form',
-    '',
-    'Rooms text cannot say everything. A free-standing wall, a curved wall, a room with a hole in it, or a part placed by coordinates you were given is written the plan file\'s own way, on one line of rooms text after `raw`:',
-    '',
-    ...rooms(RAW_ROOMS),
-    '',
-    'The plan file itself is JSON: `walls`, `rooms` and `openings`, in metres, with `floors` when there is more than one. Writing it by hand is for exceptions; read it to understand what Grid wrote. Its five conventions, each with a drawing, are in [conventions.md](conventions.md):',
-    '',
-    '- C1, a wall\'s thickness: its `start` and `end` are its centre line, and it grows half its `thickness` to each side.',
-    '- C2, an opening\'s place: `offset` is from the wall\'s `start` to the near edge of the opening, along the wall; `offset + width` is at most the wall\'s length.',
-    '- C3, a room\'s boundary: `boundary` lists the room\'s walls by id, counter-clockwise seen from above, and its area is measured to their inside faces.',
-    '- C4, the coordinates: x to the right (east), y up the drawing (north), in metres.',
-    '- C5, floors: every floor shares one origin; a wall or room names its `floor` (unstated, the ground floor), and an opening is on its wall\'s floor. `level` orders the floors and is never a height.',
-    '',
-    'The smallest plan file by hand: one room 4.0 by 3.0 inside, its walls 0.2 thick on centre lines 4.2 by 3.2 apart, a door opening into the room and a window:',
-    '',
-    '```json',
-    SMALLEST_PLAN_FILE,
-    '```',
-    '',
-    'A wall\'s `kind` is `exterior`, `interior`, `partition` or `separating` (a party wall). A door\'s `hinge` is the end of the opening it turns on (`start` is the end nearer the wall\'s start) and `swing` the face it opens toward (`left` is the side to your left as you walk from `start` to `end`); a door with neither draws no swing. The JSON Schema says every field a plan may hold ([Where to read more](#where-to-read-more)); [plan-file.md](plan-file.md) says what each means.',
+    PLOT_LOCATION,
     '',
     '## Check, read back and change',
     '',
-    '- `grid_check` (`grid check`) after every change: what to look at first, then what each check looked at. A clean check only means these checks found nothing.',
-    '- `grid_describe` (`grid describe`) says the plan in words; `as=rooms` (`--as rooms`) reads any plan back as rooms text, which writes the same plan again.',
-    '- For one change, one call: `grid_change_opening`, `grid_move_room_side`, `grid_merge_rooms`, `grid_split_room`, `grid_add_room`, `grid_stretch`, `grid_rename_room` or `grid_mirror` (`grid edit`). For more, read the plan back as rooms, change the text and write it again.',
-    '- `grid_view` (`grid draw`) draws it, in 2D or 3D.',
+    '- `checkPlan` after every change: what to look at first, then what each check looked at. A clean check only means these checks found nothing.',
+    '- `grid describe --as rooms` (`grid_describe` with `as=rooms`) reads any plan back as rooms text, which writes the same plan again.',
+    '- To change a plan: a function of the library for one change (`addRoom`, `addOpening`, `moveRoomSide`, `mergeRooms`), or read the plan back as rooms, change the text and write it again.',
+    '- To count columns and parking bays, call `grid takeoff` (`grid_takeoff`); never count them from the plan file.',
+    '',
+    '## Or work with the tools',
+    '',
+    TOOLS_WORK_ON_PLANS,
+    '',
+    'The tools and the commands do the same things as the library: `grid_write_rooms` is `grid write`, `grid_check` is `grid check`, `grid_describe` is `grid describe`, `grid_view` is `grid draw`. `grid help <topic>` (and `grid_help` with `topic`) gives any page below, or one section of it as `page#section`.',
     '',
     '## Retelling what Grid says',
     '',
@@ -321,14 +253,34 @@ export function agentGuide(): string {
     '',
     '## Where to read more',
     '',
-    '- [conventions.md](conventions.md): the plan file\'s five conventions, each with a drawing, and the later ones in a table.',
+    '- [from-code.md](from-code.md) and [library.md](library.md): importing Grid in Node, the tool server from Python or Node, and the fixtures and typical rooms.',
     '- [rooms-first.md](rooms-first.md): the whole rooms language: units, kinds of door and window, many of one room, floors copied.',
-    '- [plan-file.md](plan-file.md): every part a plan file may hold, and what each drawing check\'s code means.',
-    '- [samples/](samples/): a flat, a two-storey house and an open-plan home, as rooms text and as the plan file each writes. Every check looks at each of them.',
-    `- The plan's structure as a JSON Schema (draft-07): \`plan.schema.json\` beside the built command (\`packages/cli/dist/\` and the package), and the resource \`${SCHEMA_URI}\`. It is made from the code on every build and carries the format version in \`$id\` and \`version\`. It allows a field Grid does not know, as Grid does, which reads past it and names it in a note; what JSON Schema cannot say, such as an id naming a part that exists, \`grid check\` checks.`,
+    '- [recipes.md](recipes.md): start from a task, such as a flat for a listing, a house over three floors or a plot with a building on it.',
+    '- [plan-file.md](plan-file.md) and [conventions.md](conventions.md): every part a plan file may hold, its five conventions, and what each drawing check\'s code means.',
+    `- The plan's structure as a JSON Schema (draft-07): the resource \`${SCHEMA_URI}\` and \`plan.schema.json\` beside the built command. Grid reads past a field it does not know and names it in a note; \`checkPlan\` checks what JSON Schema cannot say.`,
     '- [tool-server.md](tool-server.md) and [commands.md](commands.md): every tool and every command.',
     '',
     `Every report keeps the label "${GENERAL_GUIDANCE_LABEL}".`,
+    '',
+  ].join('\n')
+}
+
+/** The page of the words read as each room use: `docs/room-uses.md`, made from the plan's own lists. */
+export function roomUsesPage(): string {
+  return [
+    '# Room uses and the words read as them',
+    '',
+    'Read this before you give a room its use: every use Grid knows, the other words read as it, and the words of other languages.',
+    '',
+    '- [The table](#the-table)',
+    '',
+    '## The table',
+    '',
+    'The word after a room\'s name in rooms text is its use, one of the words in the first column. A word in the middle column is read as the use on its row, in any capitals (`WC` is `toilet`), and `-` means no use. The right-hand column holds the words read in other languages, Spanish, German, French, Chinese and Japanese (`cocina`, `Flur`, `chambre`, `卧室`): each is a use\'s own name or a word that means it and nothing else. A word that is not in the table is not a use. Rooms text refuses it on its line, lists the uses it takes and writes nothing (`kennel` is refused); write `other` if no use fits, or `-` for none. Only a plan file reads it with no use, with a note that names it, so the checks that need a use skip the room. No other word is read as `bedroom`, `living` or `dining` but the old ones `parlour`, `parlor`, `sitting` and `box room`: the room size checks look at those, so only you choose them, in your own language or Grid\'s.',
+    '',
+    '`building office` on its own line says what kind of building the plan is (`home`, `flats`, `office`, `shop`, `food`, `hotel`, `school`, `health`, `sport`, `assembly`, `industry`, `warehouse`, `parking`, `vessel`, `transport`, `culture`, `lab`, `custody` or `other`; a plain word such as `hospital`, `apartments`, `airport`, `museum` or `prison` is read as its kind); a floor line takes `building shop` for one floor.',
+    '',
+    ...usesTable(),
     '',
   ].join('\n')
 }

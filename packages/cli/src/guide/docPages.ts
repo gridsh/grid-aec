@@ -19,7 +19,13 @@ interface DocPage {
   readonly load: () => Promise<{ default: string }>
 }
 
-/** Every page but the guide, by file name without `.md`, in the order the resources list them. */
+/**
+ * CMD-145: the pages that only explain Grid's own code. They stay in `docs/`, for the people who
+ * change Grid, and are neither resources of the tool server nor a topic of `grid help`.
+ */
+export const INTERNAL_PAGES: readonly string[] = ['architecture']
+
+/** Every page but the guide and the internal ones, by file name without `.md`, in the order the resources list them. */
 export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
   recipes: {
     title: 'Recipes',
@@ -112,11 +118,11 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
     description: 'How Grid writes in a language: the message files, the language option, and room uses by language.',
     load: () => import('../../../../docs/languages.md'),
   },
-  // QAR-12: the module notes moved out of AGENTS.md.
-  architecture: {
-    title: 'Architecture',
-    description: 'Before changing Grid\'s own code: where each module lives, what it holds and the test that holds it.',
-    load: () => import('../../../../docs/architecture.md'),
+  // CMD-145: the words read as each room use, which the guide for agents leaves to this page.
+  'room-uses': {
+    title: 'Room uses and the words read as them',
+    description: 'Before giving a room its use: every use Grid knows, the other words read as it and the words of other languages.',
+    load: () => import('../../../../docs/room-uses.md'),
   },
 }
 

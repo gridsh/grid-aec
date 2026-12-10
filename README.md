@@ -124,7 +124,8 @@ Each page answers one kind of question, so read only the one you need.
 
 | To… | Read |
 |---|---|
-| Write a first plan as an agent: rooms first, the raw-wall form, and the answers to what agents ask (a stair, the use words, inside or outside, dividing lines, L-shaped rooms) | [docs/agent-guide.md](docs/agent-guide.md) |
+| Write a first plan as an agent: one script that imports `grid-aec`, then rooms text and the answers to what agents ask (a stair, the use words, inside or outside, dividing lines, L-shaped rooms) | [docs/agent-guide.md](docs/agent-guide.md) |
+| Give a room its use: every use Grid knows, the other words read as it and the words of other languages | [docs/room-uses.md](docs/room-uses.md) |
 | Know the plan file's conventions, each with a drawing: wall thickness, where an opening sits, room boundaries, coordinates and floors | [docs/conventions.md](docs/conventions.md) |
 | Start from a realistic plan: a flat, a two-storey house and an open-plan home, as rooms text and as plan files | [docs/samples/](docs/samples/) |
 | Write a plan: name the rooms, doors and windows, and let Grid work out the walls | [docs/rooms-first.md](docs/rooms-first.md) |

@@ -26,8 +26,8 @@ import { GENERAL_GUIDANCE_LABEL } from '@ongrid/rules'
 import { RETELLING_RULE } from '../mcp/retelling'
 import { dependencies } from '../../package.json'
 import type { GridTool } from '../mcp/toolkit'
-import { DOC_PAGES } from '../guide/docPages'
-import { BASELINE_FIRST, FIRST_QUESTIONS, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, ROOM_NAMES_TRAVEL, ROOMS_FIRST, SOURCE_OF_TRUTH, UNITS_RULE } from '../guide/paragraphs'
+import { DOC_PAGES, INTERNAL_PAGES } from '../guide/docPages'
+import { BASELINE_FIRST, FIRST_QUESTIONS, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, LIBRARY_FIRST, ROOM_NAMES_TRAVEL, ROOMS_FIRST, SOURCE_OF_TRUTH, UNITS_RULE } from '../guide/paragraphs'
 
 /** The npm package, and the command `npx` runs from it. */
 export const PACKAGE_NAME = 'grid-aec'
@@ -90,7 +90,7 @@ export function packageManifest(version: string): Record<string, unknown> {
  * documentation is (in the package, and as resources of the tool server) and the label.
  */
 export function packageReadme(): string {
-  const pages = ['agent-guide', ...Object.keys(DOC_PAGES)]
+  const pages = ['agent-guide', ...Object.keys(DOC_PAGES), ...INTERNAL_PAGES]
   return [
     '# Grid (grid-aec)',
     '',
@@ -108,12 +108,12 @@ export function packageReadme(): string {
     '',
     '| Resource | File in this package | What it is |',
     '|---|---|---|',
-    '| `grid://guide` | [docs/agent-guide.md](docs/agent-guide.md), `guide.md` | The guide for agents: rooms first, the raw-wall form and the answers to what agents ask first |',
+    '| `grid://guide` | [docs/agent-guide.md](docs/agent-guide.md), `guide.md` | The guide for agents: one script that imports `grid-aec`, then rooms text and the answers to what agents ask first |',
     '| `grid://guide/rooms` | [docs/rooms-first.md](docs/rooms-first.md#the-whole-grammar) | Every line rooms text takes, by topic, with an example each |',
     '| `grid://schema/plan` | `plan.schema.json` | The plan file\'s structure as a JSON Schema (draft-07), with its format version |',
     ...Object.entries(DOC_PAGES).map(([page, { title, description }]) => `| \`grid://docs/${page}\` | [docs/${page}.md](docs/${page}.md) | ${title}: ${description} |`),
     '',
-    `The \`docs/\` folder holds ${pages.length} pages, each opening with one line on when to read it.`,
+    `The \`docs/\` folder holds ${pages.length} pages, each opening with one line on when to read it. ${INTERNAL_PAGES.map((page) => `[docs/${page}.md](docs/${page}.md)`).join(', ')} only explains Grid's own code, so it is neither a resource nor a topic of \`grid help\`. \`grid help <topic>\` gives any page above, or one section of it as \`page#section\`.`,
     '',
     `Every report is labelled "${GENERAL_GUIDANCE_LABEL}".`,
     '',
@@ -153,6 +153,11 @@ function skill(): string {
     '',
     '# Grid',
     '',
+    // CMD-145: the library first, then where the guide that opens with its script is.
+    LIBRARY_FIRST,
+    '',
+    GUIDE_AND_SCHEMA,
+    '',
     "Grid's tools work on one plan file inside the project folder. Pass `plan`, the plan file's path",
     'inside that folder; in a folder `grid init` made, leave it out and the tools read `plan.json`.',
     '',
@@ -185,8 +190,6 @@ function skill(): string {
     SOURCE_OF_TRUTH,
     '',
     FIRST_QUESTIONS,
-    '',
-    GUIDE_AND_SCHEMA,
     '',
     ROOM_NAMES_TRAVEL,
     '',

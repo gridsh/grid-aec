@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BRIEF_FIRST, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, ROOM_NAMES_TRAVEL, TOOLS_WORK_ON_PLANS } from '../../guide/paragraphs'
+import { BRIEF_FIRST, GUIDE_AND_SCHEMA, LABEL_AND_RETELLING, LIBRARY_FIRST, ROOM_NAMES_TRAVEL, TOOLS_WORK_ON_PLANS } from '../../guide/paragraphs'
 import { GRID_VERSION } from '../../gridVersion'
 import { handleLine, INSTRUCTIONS, INSTRUCTIONS_SHOWN, LINE_MAX_BYTES, REQUEST_ID_MAX, type ServerTool } from '../protocol'
 
@@ -36,15 +36,18 @@ describe('the tool server protocol', () => {
       const res = await call({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion } }) as { result: { instructions: string } }
       expect(res.result.instructions).toBe(INSTRUCTIONS)
     }
-    const first = INSTRUCTIONS.split('. ')[0] ?? ''
+    // CMD-145: the instructions open with the library; what Grid makes follows it.
+    const made = INSTRUCTIONS.slice(INSTRUCTIONS.indexOf(TOOLS_WORK_ON_PLANS))
+    const first = made.split('. ')[0] ?? ''
     for (const word of ['small space', 'van', 'cabin', 'module', 'container', 'picture', 'free-floor', 'one or two calls']) expect(first).toContain(word)
-    expect(INSTRUCTIONS.slice(0, 400)).toContain('3D model')
+    expect(made.slice(0, 400)).toContain('3D model')
   })
 
   it('keeps what Grid makes, the brief, the label and retelling rule, room names and the guide inside the share a host shows (MSG-32)', () => {
     const shown = INSTRUCTIONS.slice(0, INSTRUCTIONS_SHOWN)
-    for (const paragraph of [TOOLS_WORK_ON_PLANS, BRIEF_FIRST, LABEL_AND_RETELLING, ROOM_NAMES_TRAVEL, GUIDE_AND_SCHEMA]) expect(shown).toContain(paragraph)
-    expect(shown.startsWith(TOOLS_WORK_ON_PLANS)).toBe(true)
+    for (const paragraph of [LIBRARY_FIRST, GUIDE_AND_SCHEMA, TOOLS_WORK_ON_PLANS, BRIEF_FIRST, LABEL_AND_RETELLING, ROOM_NAMES_TRAVEL]) expect(shown).toContain(paragraph)
+    // CMD-145: it opens with the library-first paragraph, then says where the guide that opens with its script is.
+    expect(INSTRUCTIONS.startsWith(`${LIBRARY_FIRST} ${GUIDE_AND_SCHEMA} ${TOOLS_WORK_ON_PLANS}`)).toBe(true)
   })
 
   it('stays silent on notifications', () => {
