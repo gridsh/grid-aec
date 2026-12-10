@@ -49,7 +49,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-122: three more, the whole plan's gross area figure's name and measure, and its tolerance's refusal.
   // SHT-42: one more, the clear_height figure's rule.
   // CMD-122: one more, a wish's document and drawn_otherwise refusal.
-  'packages/cli/src/brief/brief.ts': [109, 'agent'],
+  'packages/cli/src/brief/brief.ts': [110, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CMD-119: the place and size-order wishes' refusals.
   'packages/cli/src/brief/relative.ts': [9, 'agent'],
@@ -70,7 +70,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-86: five more, the help of --against, --within, --layers and --units and their refusals.
   // CMD-116: one more, the help of --plan.
   // CMD-81: two more, the help of --list and --replace.
-  'packages/cli/src/command/diff.ts': [25, 'command'],
+  // CMD-151: five more, git's diff driver's help lines and refusals.
+  'packages/cli/src/command/diff.ts': [30, 'command'],
   // SHT-10: one more, the refusal of --look dark for a file.
   // VEW-85: four more, the help of --site and --with-site and their refusals.
   // VEW-111: three more, the help of --from, --tilt and --distance.
@@ -128,7 +129,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
   // VEW-122: one more, the help of --view.
-  'packages/cli/src/command/sheet.ts': [11, 'command'],
+  'packages/cli/src/command/sheet.ts': [12, 'command'],
   'packages/cli/src/command/tidy.ts': [12, 'command'],
   // WRT-57: one less, the count of problems now said from the messages.
   // CMD-30: one more, the refusal of a read-only plan.
@@ -157,7 +158,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-122: the floor views file's problems and a floor view's refusals in grid draw and grid sheet.
   'packages/cli/src/draw/floorViews.ts': [10, 'command'],
   'packages/cli/src/draw/drawStill.ts': [2, 'developer'],
-  'packages/cli/src/draw/stamp.ts': [1, 'notWords'],
   // VEW-62: the refusals of grid_view's out.
   'packages/cli/src/draw/pictureFiles.ts': [2, 'agent'],
   // CMD-43: a DXF or IFC drawing read into rooms text, its refusals, notes and answer, as the scan's are.
@@ -263,7 +263,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-103: a robot map's YAML comments and its refusals of an origin and a size.
   'packages/cli/src/export/robotMap.ts': [4, 'notYet'],
   // ARE-73: one more, the refusal of a zone's width.
-  'packages/cli/src/firm/standards.ts': [19, 'command'],
+  'packages/cli/src/firm/standards.ts': [22, 'command'],
   // CMD-101: the figure packs: the answer of grid_measure what=figures, a pack file's refusals
   // and how a figure is named by its status, the packs folder's problems, and the invented samples' provenance.
   'packages/cli/src/figurePacks/answer.ts': [15, 'notYet'],
@@ -288,8 +288,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-90: two more, the sizes page's title and line.
   // QAR-12: one more, the architecture page's line.
   // CMD-145: one more, the room uses page's line.
-  // CMD-150: one more, the git page's line.
-  'packages/cli/src/guide/docPages.ts': [32, 'agent'],
+  // CMD-150: one more, the git page's line. SHT-66 and QAR-22: four more, the construction set's and grid ci's pages.
+  'packages/cli/src/guide/docPages.ts': [36, 'agent'],
   // CNT-46: ten more, the car park's question.
   // CMD-63: eight more, the guide's section on structure and the site.
   // CMD-145: thirty-two fewer, the guide is one page now: the car park, site and raw-wall sections went, and the uses table is its own page.
@@ -363,7 +363,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-124: four more, the wall panels' module, runs, sizes and runs off the module (its corner rule is in WRT-107's corner).
   // ARE-125: one more, an option's homes.
   // QAR-22: three more, grid_ci's fails, pass and warns.
-  'packages/cli/src/mcp/outputFields.ts': [581, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [583, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -379,7 +379,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-122: two more, a wish's document and drawn_otherwise.
   // CMD-110: one more, the footprint's bound.
   // CMD-119: three more, the place and size-order wishes' fields.
-  'packages/cli/src/mcp/briefTool.ts': [127, 'tools'],
+  'packages/cli/src/mcp/briefTool.ts': [128, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
@@ -704,7 +704,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/versionTools.ts': [13, 'tools'],
   // CMD-52: grid_help, its description, argument, answers and refusal; the tool groups and the refusals of --tools.
   // CMD-145: three more, the topic argument's words and its refusals.
-  'packages/cli/src/mcp/helpTool.ts': [18, 'tools'],
+  'packages/cli/src/mcp/helpTool.ts': [22, 'tools'],
   // CMD-129: of=homes's output schema and CSV columns.
   'packages/cli/src/mcp/homesAnswer.ts': [3, 'tools'],
   'packages/cli/src/mcp/toolGroups.ts': [7, 'tools'],
@@ -757,7 +757,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-122: two more, grid_sheet's view and its refusal beside floor.
   // CMD-93: one more, grid_move_room_side's only.
   // CNT-78: nine more, grid_change_type's room, side, wall and stretch, their line in its description and their refusals.
-  'packages/cli/src/mcp/writeTools.ts': [254, 'tools'],
+  'packages/cli/src/mcp/writeTools.ts': [258, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   // WRT-100: dry_run's one description.
   'packages/cli/src/mcp/dryRun.ts': [1, 'tools'],
@@ -844,7 +844,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-124: a sweep's refusals of its rows and placeholders, answered to the agent.
   // VEW-139: one more, the plan's palettes not on the sheet.
   // CMD-138 and CNT-74: one more each, both counted (each took 38 -> 39 on its own).
-  'packages/cli/src/sheet/coverage.ts': [40, 'developer'],
+  'packages/cli/src/sheet/coverage.ts': [41, 'developer'],
   'packages/cli/src/sweep/template.ts': [12, 'agent'],
   // SHT-6: the refusal of a floor too large for the paper.
   'packages/cli/src/sheet/drawingSheet.ts': [3, 'command'],
@@ -857,7 +857,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-38: why an imperial scale is not taken.
   // SHT-64: two more, the include's refusals.
   // VEW-122: one more, the refusal of --view beside --floor.
-  'packages/cli/src/sheet/sheetFile.ts': [19, 'command'],
+  'packages/cli/src/sheet/sheetFile.ts': [23, 'command'],
   'packages/cli/src/sizes/design.ts': [27, 'notYet'],
   'packages/cli/src/sizes/table.ts': [4, 'notYet'],
   'packages/cli/src/sizes/write.ts': [20, 'notYet'],
@@ -881,8 +881,10 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-44: the change log's, undo's and restore's answers and refusals, kept out of en.ts while
   // one more block of keys there takes the message key type past what the type checker compares.
   // CMD-57: thirteen more, the brief kept with a marker and how it changed.
-  // CMD-83 and CMD-81: four more each.
-  'packages/cli/src/versions/words.ts': [63, 'notYet'],
+  // CMD-83 and CMD-81: four more each. CMD-151: nine more, git's diff driver's sentences.
+  'packages/cli/src/versions/words.ts': [72, 'notYet'],
+  // CMD-151: git's own marker for a file with no newline at its end, written as git writes it.
+  'packages/cli/src/versions/textDiff.ts': [1, 'notWords'],
   'packages/floorplan/src/geometry/areas.ts': [36, 'notYet'],
   'packages/floorplan/src/geometry/camera.ts': [1, 'agent'],
   'packages/floorplan/src/geometry/diff/building.ts': [28, 'notYet'],
@@ -1010,7 +1012,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-77: nine more, what the deck's drawing sizes decide.
   // CNT-78: two more, what stretchShortest decides.
   // QAR-22: five more, what setArea and setLength decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [778, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [780, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1084,7 +1086,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-77: six more, a deck's figures, its joists, posts and steps' side and width.
   // LVL-53: four more, a room's spot levels, their point, level and label.
   // SHT-73: 18 more, the descriptions of loadBearing and the structure's beams, spans and foundations.
-  'packages/floorplan/src/types/planDescriptions.ts': [624, 'agent'],
+  // SHT-66: 15 more, the descriptions of the construction set's settings (sheets). SHT-69: 3 more, a roof's drainage.
+  'packages/floorplan/src/types/planDescriptions.ts': [639, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1114,7 +1117,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-30: one more, the refusal of an invisible character.
   'packages/floorplan/src/types/planText.ts': [6, 'notYet'],
   // SHT-46: ten more, the refusals of the author, logo, brand colour, paper and views.
-  'packages/floorplan/src/types/sheet.ts': [31, 'notYet'],
+  'packages/floorplan/src/types/sheet.ts': [34, 'notYet'],
   'packages/floorplan/src/types/units.ts': [7, 'notYet'],
   'packages/rules/src/checks/figures.ts': [7, 'provenance'],
   'packages/rules/src/checks/place.ts': [1, 'command'],
@@ -1466,7 +1469,11 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // findings, check names and hook are said from the message files.
     // and CMD-150 8: grid init --git, its refusals and the lines on .gitattributes (command/init.ts 18 -> 27, versions/git.ts
     // 22 -> 21): 3,199.
-    expect(left).toBeLessThanOrEqual(3199)
+    // and SHT-66 11: 3,210, the construction set's settings and their refusals (types/sheet.ts 31 -> 34,
+    // sheet/sheetFile.ts 19 -> 23, firm/standards.ts 19 -> 22) and grid sheet's --set (command/sheet.ts 11 -> 12).
+    // and CMD-151 14: 3,224, git's diff driver: its help and refusals (command/diff.ts 25 -> 30) and its
+    // sentences (versions/words.ts 63 -> 72).
+    expect(left).toBeLessThanOrEqual(3224)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

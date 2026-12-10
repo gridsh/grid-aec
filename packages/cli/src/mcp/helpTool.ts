@@ -9,9 +9,9 @@
  */
 import { likelyId } from '@ongrid/floorplan/types/nearest'
 import { quoted } from '../fs/projectFiles'
-import { readTopic, topicLines } from '../guide/helpTopics'
+import { readTopic, topicLines, topicList } from '../guide/helpTopics'
 import { GROUP_SUMMARIES, groupOf, TOOL_GROUPS } from './toolGroups'
-import { BOOLEAN, listSchema, objectSchema, STRING, toolDefinition, ToolRefusal, type GridTool, type ToolContext } from './toolkit'
+import { BOOLEAN, listSchema, NULLABLE_STRING, objectSchema, STRING, toolDefinition, ToolRefusal, type GridTool, type ToolContext } from './toolkit'
 
 export const HELP_TOOL_NAME = 'grid_help'
 
@@ -80,6 +80,14 @@ export const helpTool: GridTool = {
     groups: listSchema(objectSchema({ name: STRING, summary: STRING })),
     tools: listSchema(objectSchema({ name: STRING, title: STRING, group: STRING, listed: BOOLEAN })),
     tool: objectSchema({ name: STRING, title: STRING, group: STRING, listed: BOOLEAN, description: STRING, input_schema: SCHEMA, output_schema: SCHEMA }),
+    // CMD-145: the page or section a topic gave, its text in the answer's text; and, with no tool, the topics.
+    topic: objectSchema({
+      page: { ...STRING, description: 'The page of the documentation, by its topic name: grid://docs/<page>, or guide for the guide for agents.' },
+      title: STRING,
+      section: { ...NULLABLE_STRING, description: 'The section given, by its anchor; null when the page was given from its start.' },
+      sections: { ...listSchema(objectSchema({ anchor: { ...STRING, description: 'The section\'s anchor, to ask for it as page#anchor.' }, title: STRING })), description: 'The page\'s sections, each by its anchor and its heading.' },
+    }),
+    topics: listSchema(objectSchema({ name: STRING, title: STRING, description: STRING })),
   }, ['listed_groups']),
   async run(args, context) {
     const topic = args['topic']
@@ -87,7 +95,8 @@ export const helpTool: GridTool = {
       if (typeof args['tool'] === 'string') throw new ToolRefusal('Give tool or topic, not both: tool is one tool whole, topic a page of the documentation.')
       const read = await readTopic(topic)
       if (!read.ok) throw new ToolRefusal(read.message)
-      return { text: read.answer.text, data: { listed_groups: context.tools?.groups ?? null } }
+      const { page, title, section, sections } = read.answer
+      return { text: read.answer.text, data: { listed_groups: context.tools?.groups ?? null, topic: { page, title, section, sections } } }
     }
     const { all, listed, groups } = toolsOf(context)
     const asked = args['tool']
@@ -107,6 +116,6 @@ export const helpTool: GridTool = {
       'Topics, each a page of the documentation to read with grid_help topic (or a section of it, page#section):',
       ...topicLines(),
     ]
-    return { text: lines.join('\n'), data: { listed_groups: groups, groups: TOOL_GROUPS.map((name) => ({ name, summary: GROUP_SUMMARIES[name] })), tools: rows } }
+    return { text: lines.join('\n'), data: { listed_groups: groups, groups: TOOL_GROUPS.map((name) => ({ name, summary: GROUP_SUMMARIES[name] })), tools: rows, topics: topicList() } }
   },
 }

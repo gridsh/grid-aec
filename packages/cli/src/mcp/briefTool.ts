@@ -306,6 +306,8 @@ const BRIEF_SCHEMA = {
     },
     // ARE-68: who the building is for, for the area per person in grid_areas and grid_compare.
     people: PEOPLE_SCHEMA,
+    // SHT-66: false when the person wants no renders: no 3D still or view on any sheet.
+    renders: { type: 'boolean', description: 'false when the person wants no renders: no 3D still or view on any sheet. True or left out, the sheets carry them.' },
     open: {
       type: 'array',
       maxItems: 500,

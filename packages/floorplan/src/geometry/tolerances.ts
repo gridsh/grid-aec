@@ -3230,6 +3230,15 @@ export const TOLERANCES = {
       'is narrower than this is asked about after the check (ARE-72).',
     basis: own
   },
+  roomLeastSide: {
+    kind: 'limit',
+    value: 0.5,
+    unit: 'm',
+    decides:
+      "Grid's own size, not a code figure. The least a room is inside, across either way, that an edit " +
+      'makes without a warning: a narrower one is made as asked and warned edit/room-narrow (WRT-123).',
+    basis: own
+  },
   typicalHeightLowest: {
     kind: 'limit',
     value: 1.8,
@@ -3404,6 +3413,55 @@ export const TOLERANCES = {
     value: 0.02,
     unit: 'm',
     decides: 'How thick a ceiling is drawn, in a section and in the IFC: a thin board over the room, its underside at the ceiling\'s height; the plan states no ceiling build-up (SHT-54).',
+    basis: own
+  },
+
+  stripReach: {
+    kind: 'limit',
+    value: 0.02,
+    unit: 'm',
+    decides:
+      'How far the side of a slab, a roof or a parapet may lie from an outside wall\'s face and still be the wall\'s surface: that stretch is drawn in the wall\'s material, so the wall\'s colour runs unbroken (MOD-1).',
+    basis: own
+  },
+  stripNear: {
+    kind: 'limit',
+    value: 0.15,
+    unit: 'm',
+    decides:
+      'How far a side may lie from an outside wall\'s face and still be named as a near miss in the left-out lines: it keeps its own colour, because it is not flush with the wall (MOD-1).',
+    basis: own
+  },
+  stripLeast: {
+    kind: 'limit',
+    value: 0.001,
+    unit: 'm',
+    decides:
+      'The shortest stretch of a slab\'s, roof\'s or parapet\'s side worth drawing as part of a wall: a shorter one is left as it is (MOD-1).',
+    basis: own
+  },
+  ringReach: {
+    kind: 'limit',
+    value: 0.6,
+    unit: 'm',
+    decides:
+      'How far the end of one outside wall may lie from the start of the next and still be one run round the building, so the texture goes on from the first wall to the second (MOD-1).',
+    basis: own
+  },
+  stripAlign: {
+    kind: 'limit',
+    value: 0.999,
+    unit: 'ratio',
+    decides:
+      'How nearly parallel the side of a slab, a roof or a parapet must run to an outside wall to be on its face (MOD-1).',
+    basis: own
+  },
+  stripMatch: {
+    kind: 'limit',
+    value: 1e-5,
+    unit: 'm',
+    decides:
+      'How far a drawn strip\'s end may lie from the edge of the solid it was cut from and still cover that edge, where the solid\'s side is left out for the strip (MOD-1).',
     basis: own
   },
 

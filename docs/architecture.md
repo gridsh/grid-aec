@@ -305,9 +305,10 @@ One note per module, in the order the packages build on each other. A note for a
   Grid writes nothing to a pack; its two samples hold invented figures. `docs/figure-packs.md`.
 - `grid diff` and `grid mark` (WRT-8, `packages/cli/src/versions/`, tools `grid_diff` and
   `grid_mark_start` in `src/mcp/diffTools.ts`): the plan against a start marker
-  (`plan.markers.json` beside it, the latest `MARKERS_MAX`) or a commit, read from the
+  (`plan.markers.json` beside it, or under `.git/grid/` in a git repository, the latest `MARKERS_MAX`) or a commit, read from the
   project's own `.git` without running git (`git.ts`). CMD-44: every change to a plan file is
-  logged in `plan.history.jsonl` beside it with the plan it replaced kept in `plan.checkpoints/`
+  logged in `plan.history.jsonl` beside it with the plan it replaced kept in `plan.checkpoints/`, or
+  both under `.git/grid/` in a git repository (CMD-150)
   (`history.ts`, written by `guardedRun` in `src/mcp/revisions.ts` for the tool server and by
   `recorded` for `grid edit`, `grid write` and `grid tidy`); `named.ts` is the one reading of a
   version's name (`since`, `to`), `fields.ts` every field that changed, and `restore.ts` what
