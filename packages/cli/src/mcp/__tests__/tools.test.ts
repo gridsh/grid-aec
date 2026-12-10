@@ -438,6 +438,8 @@ describe('the tools on a two-bedroom flat', () => {
     grid_stages: {},
     // ARE-131: on the bench's plan with a plot round it.
     grid_fit_on_site: { plan: 'lot.json', width: 3, length: 6 },
+    // QAR-22: the flat checked against itself.
+    grid_ci: {},
     grid_report_problem: { tool: 'grid_measure', arguments: { what: 'room', room: 'hall' }, expected: 'The hall measured to its inside faces.' },
     grid_preview: { view: '2d' },
     grid_preview_sync: { look: 'working' },

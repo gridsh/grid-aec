@@ -5,6 +5,10 @@ description: Use when the person wants to see, measure, check or change a floor 
 
 # Grid
 
+Prefer one Node script to many tool calls: import grid-aec, build with compileRooms and addOpening, check, measure and draw with checkPlan, planAreas and planToSvg.
+
+grid://guide opens with that script: read it before a first plan. The plan's JSON Schema is grid://schema/plan.
+
 Grid's tools work on one plan file inside the project folder. Pass `plan`, the plan file's path
 inside that folder; in a folder `grid init` made, leave it out and the tools read `plan.json`.
 
@@ -36,8 +40,6 @@ Write a plan rooms first, the main way to write one: name the rooms with their i
 The plan file is the source of truth; rooms text is a way of writing and reading it. To change a plan, read it back with grid_describe as=rooms, change the text and write it with grid_write_rooms. Each room's boundary is derived: never edit it by hand.
 
 A room's size is to the inside faces of its walls, unless its line says centre or outside. A stair is a room used as stair on every floor it joins, in the same place (through <top floor> writes it once); a lift is a room used as lift. A room's use is one of Grid's words: an office is office, a toilet or a WC is toilet, and the room's name keeps the person's own word. Where one open space has parts, such as a kitchen open to a living room, the line between them is a dividing line with no thickness: open on the room line, or a virtual wall. An L-shaped room is one room, written with polygon and its inside corners.
-
-Before a first plan, read the guide for agents, the resource grid://guide: rooms first, the raw-wall form for what rooms text cannot say, and the answers to what agents ask. The plan file's structure is a JSON Schema, the resource grid://schema/plan.
 
 Room names and ids go into every export (DXF, IFC, OBJ, GLB) and sheet, and travel with the plan file: put a person's name in one only when the person asks, and then say so once. Who sits where belongs in the occupancy file beside the plan (plan.occupancy.json), which no export carries.
 

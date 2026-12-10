@@ -111,7 +111,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-98: two more, grid batch's usage and summary.
   // CMD-116: one more, grid diff's refusal of a plan named twice.
   // CMD-81: one more, grid mark's --list and --replace.
-  'packages/cli/src/command/main.ts': [83, 'command'],
+  'packages/cli/src/command/main.ts': [82, 'command'],
   // VEW-103: grid export --format map's refusals.
   'packages/cli/src/command/mapCommand.ts': [3, 'command'],
   'packages/cli/src/command/options.ts': [9, 'command'],
@@ -145,7 +145,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/describe/walk.ts': [4, 'agentForm'],
   // CMD-7: three of its skill's paragraphs are in guide/paragraphs.ts now.
   // CMD-40: seven more, the package README's, which lists the resources and the pages.
-  'packages/cli/src/distribution/listing.ts': [88, 'developer'],
+  // CMD-145: one more, the package README's line on the pages that are not topics.
+  'packages/cli/src/distribution/listing.ts': [89, 'developer'],
   'packages/cli/src/distribution/zip.ts': [1, 'developer'],
   // VEW-26: three more, the refusals of fit with distance and of fit=room with no room, and a room's outline.
   'packages/cli/src/draw/cameraAsk.ts': [15, 'agent'],
@@ -273,10 +274,14 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-101: one more, the figure packs page's line.
   // CMD-90: two more, the sizes page's title and line.
   // QAR-12: one more, the architecture page's line.
-  'packages/cli/src/guide/docPages.ts': [30, 'agent'],
+  // CMD-145: one more, the room uses page's line.
+  'packages/cli/src/guide/docPages.ts': [31, 'agent'],
   // CNT-46: ten more, the car park's question.
   // CMD-63: eight more, the guide's section on structure and the site.
-  'packages/cli/src/guide/guide.ts': [98, 'agent'],
+  // CMD-145: thirty-two fewer, the guide is one page now: the car park, site and raw-wall sections went, and the uses table is its own page.
+  'packages/cli/src/guide/guide.ts': [66, 'agent'],
+  // CMD-145: the topics of grid help and grid_help: the refusals and the lists.
+  'packages/cli/src/guide/helpTopics.ts': [9, 'agent'],
   'packages/cli/src/guide/paragraphs.ts': [17, 'agent'],
   'packages/cli/src/guide/resources.ts': [3, 'agent'],
   // VEW-75: kind=eye's camera: where it stands and looks, its lens, tilt and perspective, and their refusals.
@@ -683,7 +688,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-44: grid_undo and grid_restore, their descriptions and argument schemas.
   'packages/cli/src/mcp/versionTools.ts': [13, 'tools'],
   // CMD-52: grid_help, its description, argument, answers and refusal; the tool groups and the refusals of --tools.
-  'packages/cli/src/mcp/helpTool.ts': [15, 'tools'],
+  // CMD-145: three more, the topic argument's words and its refusals.
+  'packages/cli/src/mcp/helpTool.ts': [18, 'tools'],
   // CMD-129: of=homes's output schema and CSV columns.
   'packages/cli/src/mcp/homesAnswer.ts': [3, 'tools'],
   'packages/cli/src/mcp/toolGroups.ts': [7, 'tools'],

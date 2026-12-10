@@ -36,6 +36,8 @@ to install with `pip`: a Python program runs the command. Where the `grid` comma
 
 ## Importing Grid in Node
 
+The library is the way in for an agent: one script that imports it does the work of many tool calls in one run, and the script is the record of what was done, so git shows a change. [The guide for agents](agent-guide.md) opens with a script of about twenty lines that builds a small house, writes `plan.json` and prints the check; copy it and change its rooms.
+
 The package `grid-aec` is a library as well as the command. Importing it starts no process, reads
 and writes no file, and runs nothing on import; each call takes a plan in memory and answers in
 memory. Its types are in the package (`index.d.ts`) and need nothing else installed.
@@ -314,7 +316,7 @@ is the only state.
 ## Commands that answer in JSON
 
 These commands take `--json`: `write`, `edit` (every verb), `copy`, `diff`, `check`, `areas`,
-`schedule`, `takeoff`, `measure`, `count`, `find`, `fields`, `compare`, `brief` and `tidy`.
+`schedule`, `takeoff`, `measure`, `count`, `find`, `fields`, `compare`, `brief`, `ci` and `tidy`.
 
 ```bash
 grid check plan.json --json

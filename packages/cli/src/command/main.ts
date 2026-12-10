@@ -73,6 +73,7 @@ import { LAYOUT_SHAPES, type LayoutShape } from '@ongrid/floorplan/rooms'
 import { writeScanIntoProject } from './scan'
 import { writeDrawingIntoProject } from '../drawing/fromDrawing'
 import { REFUSAL_DATA_NAME, refusalRecord, type RefusalCodeName } from '../refusal/record'
+import { andCommands, oneTopicOnly, readTopic, topicsOverview } from '../guide/helpTopics'
 
 export const EXIT_OK = 0
 export const EXIT_REFUSED = 1
@@ -923,12 +924,19 @@ export async function runGrid(argv: readonly string[], io: CommandIo): Promise<n
     }
     if (first === '--help' || first === '-h' || first === 'help') {
       if (first === 'help' && rest.length > 0) {
-        const [topic] = rest
+        const [topic, ...extra] = rest
         if (topic !== undefined && isCommand(topic)) return await runCommand(topic, ['--help'], io)
-        throw new UsageError(`There is no command ${JSON.stringify(topic)}. Its commands: ${Object.keys(COMMANDS).join(', ')}.`)
+        // CMD-145: a topic is a page of the documentation, or a section of one (page#section).
+        if (extra.length > 0) throw new UsageError(oneTopicOnly(rest))
+        const read = await readTopic(topic ?? '')
+        if (!read.ok) throw new UsageError(andCommands(read.message, Object.keys(COMMANDS)))
+        io.stdout(`${read.answer.text}\n`)
+        return EXIT_OK
       }
       if (rest.length > 0) throw new UsageError(`${first} takes nothing after it: got ${rest.join(' ')}.`)
       io.stdout(OVERVIEW)
+      // CMD-145: `grid help` on its own also lists the topics, one line each.
+      if (first === 'help') io.stdout(`\n${topicsOverview()}\n`)
       return EXIT_OK
     }
     if (first === '--version') {
