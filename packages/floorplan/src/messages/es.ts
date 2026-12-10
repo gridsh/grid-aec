@@ -8450,6 +8450,8 @@ export const es: Messages = {
   'ci.family.structure': 'la estructura',
   'ci.family.schedules': 'los cuadros',
   'ci.family.take-off': 'la medición',
+  // ── SHT-73: the lighting and sockets family, as grid ci names it ──
+  'ci.family.services': 'el plano de iluminación y enchufes',
   'ci.afterChange': 'Este cambio hizo que el conjunto se contradiga, según lo comprueba grid_ci:',
   'ci.hook.comment': 'Escrito por grid ci --install-hook: ejecuta grid ci sobre los planos de cada commit y lo detiene si uno falla. Borra este archivo para quitarlo.',
   'ci.hook.written': 'Escrito {file}: cada commit ejecuta ahora grid ci sobre los planos que lleva, y se detiene si uno falla.',

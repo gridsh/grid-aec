@@ -19,7 +19,7 @@ describe('the electrical point kinds (SHT-73)', () => {
       expect(takesFloor(kind), kind).toBe(false)
       // A footprint 0.20 m wide and 0.10 m deep at (1, 1), unturned: every point of the symbol within 0.9..1.1 by 0.95..1.05.
       const item: Item = { id: kind, kind, at: [1, 1], size: [0.2, 0.1], height: 0.1, elevation: 0.3 }
-      const symbol = itemSymbol(item)
+      const symbol = itemSymbol(item)!
       shapes.add(JSON.stringify(symbol))
       for (const p of [...symbol.rings.flat(), ...symbol.lines.flat()]) {
         expect(p.x, kind).toBeGreaterThanOrEqual(0.9 - 1e-9)

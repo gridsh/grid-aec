@@ -8516,6 +8516,8 @@ export const en = {
   'ci.family.structure': 'the structure',
   'ci.family.schedules': 'the schedules',
   'ci.family.take-off': 'the take-off',
+  // ── SHT-73: the lighting and sockets family, as grid ci names it ──
+  'ci.family.services': 'the lighting and sockets plan',
   'ci.afterChange': 'This change made the set contradict itself, as grid_ci checks it:',
   'ci.hook.comment': 'Written by grid ci --install-hook: runs grid ci on the plan files a commit holds and stops the commit when one fails. Delete this file to stop it.',
   'ci.hook.written': 'Wrote {file}: each commit now runs grid ci on the plan files it holds, and stops when one fails.',
