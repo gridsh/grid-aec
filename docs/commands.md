@@ -54,6 +54,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid copy [<plan>] --out <file.json> [--name <name>] [--replace] [--json]` | Copies the plan file, as written, to `--out` to start another option from it, and leaves the plan as it is: `grid edit <verb> <file.json>` then changes the copy. `--name` gives the copy a plan name of its own; the brief beside the plan is copied beside it. A plan already at `--out` is refused unless `--replace`. The tool `grid_copy_plan` (CMD-60) |
 | `grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list \| --remove \| --replace] [--who <name>] [--note <text>]` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside it, for `grid diff` to compare with: no git needed. A name the plan already has is refused unless `--replace` (CMD-81); `--list` says which markers there are and when each was set. The latest 20, the oldest rolling off (see below) |
 | `grid diff [<plan>] [--plan <plan.json>] [--since <version>] [--to <version>] [--against <other.json>] [--rooms <ids>] [--show all\|summary\|changes\|issues\|facts\|history] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Says what changed since a marker or the last commit, by what stands where, not by ids: issues first, then the verdict room by room, then each change (see below) |
+| `grid diff <issue> [<issue>] --client [--plan <plan.json>] [--since <issue>] [--to <issue>] [--json]` | Writes `exports/changes.pdf`, the client's changes from one issue (a git tag, or its letter) to the plan or a second issue: each change in plain words with its figures before and after, by floor, and each floor's plan with clouds (see below) |
 | `grid diff [<plan>] --against <drawing.dxf\|.ifc> [--within <m>] [--layers <spec>] [--units <unit>] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Lists the rooms, walls and openings that differ from a DXF or IFC drawing by more than `--within`, in room words, and draws both (see below) |
 | `grid tidy [<plan>] [--apply <ids>\|all] [--out <file.json>] [--json]` | Lists the faults where walls meet, each with the fix Grid offers; `--apply` makes the fixes named, or `all`, on the plan file, or on `--out` ([below](#walls-that-do-not-meet-grid-tidy)) |
 | `grid seats [<plan>]` | Lists who sits where, by room, from the occupancy file beside the plan; no export carries it (see below). `grid occupancy` is its earlier name and does the same; for a robot's occupancy grid, see [a robot map](#a-robot-map-an-occupancy-grid-vew-103) |
@@ -968,6 +969,34 @@ with a marker: a survey kept as one file and a proposal as another. The file is 
 (removed is what only it has, added what only the plan has), rooms pair by place and the answer is
 the marker's: issues, verdict, changes, the numbered picture, the brief beside each file. Give it
 instead of `--since` and `--to`; the file must be inside the project folder (CMD-84).
+
+### The client's changes: `--client` (CMD-148)
+
+`grid diff rev-A rev-B --client` writes `exports/changes.pdf` beside the plan: what changed between
+two issues, for the person who reads the set and not the plan file. The first name is the issue the
+changes start from, the second the one they end at (the plan as it is when none is given); either
+is a git tag or its letter, or any version `--since` and `--to` name. With no name at all it starts
+from the latest issue whose plan differs from the plan now. A word ending in `.json` (or `--plan`)
+names the plan file instead. `grid_diff` with `client: true` writes the same file and answers
+`written` and `pages`; in code, `clientChanges(before, after)` returns it as bytes.
+
+The file is a cover, then for each floor its changes, then its plan:
+
+- **The cover** names the project and the two issues (name, letter, day and what the tag says), and
+  counts the changes.
+- **A change** is one line of Grid's own words with its figures before and after, in the plan's
+  display units: `Kitchen 12.00 → 9.00 m²; moved 0.50 m west`, `Door D3 0.80 → 0.90 m wide, in
+  Hall and Kitchen`. A door or window is named by its mark on the schedules, never by its id. A
+  room that traded names with another (the kitchen and the dining room swapped) is read by name,
+  as the client knows it. Changes of the whole building, the site and the types are worded as
+  `grid diff` words them.
+- **The plan** of each floor with changes is drawn as in the construction set, with a cloud
+  round what changed in the drawing and the number of each change in a ring at the part it is
+  about.
+
+Every page is under the set's title block with its revision table and the letter of the issue the
+changes end at, black on white, numbered `C-01` on. No model writes a word of it, and the same
+two versions give the same bytes. The file is written to `exports/` and never committed.
 
 ### The plan against a drawing: `--against` (CMD-86)
 

@@ -12,7 +12,8 @@ import { resolveFloor, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { historySay } from '../versions/words'
 import { GitUnread } from '../versions/git'
 import { DEFAULT_MARKER, MARKER_BY_MAX, MARKER_NAME, MARKER_NOTE_MAX, MARKERS_MAX, MarkerRefused, listMarkers, markerListText, removeMarker, setMarker } from '../versions/markers'
-import { DIFF_SHOWS, diffByPhase, diffData, diffPictureTold, diffSince, diffText, type DiffShow } from '../versions/diff'
+import { clientSince, DIFF_LINES_SHOWN, DIFF_SHOWS, diffByPhase, diffData, diffPictureTold, diffSince, diffText, type DiffShow } from '../versions/diff'
+import { clientChangesIntoProject } from '../sheet/clientChanges'
 import { loadedAtStage, stageData, stageLine, type StageRead } from '../stages/read'
 import { StagesRefused } from '../stages/model'
 import { STAGE_ARG, STAGE_OUTPUT_FIELD } from './stageArg'
@@ -49,6 +50,7 @@ export const diffTool: GridTool = {
     + 'The first change Grid makes to a plan keeps the plan as it was as the marker start, unless one is there, so with no since it compares with that. Every change Grid makes keeps the plan it replaced and a line in the plan\'s change log, so since also takes first (the plan before the first change), last or previous (the plan before the last change), a revision from planRevision, a date or date and time, git~1 or a commit; to compares two earlier versions with each other. show: facts lists every field that changed, facts of the person\'s own and room numbers included; show: history lists the log\'s entries since then: who changed what, when, with which tool. '
     + 'It answers issues first (a door that now joins other rooms, a wall that now meets an opening, notes of grid_check that came and went), how the brief changed when the marker keeps it (a wish weakened, removed, added), then a short verdict room by room with how many ids were only renamed, then the changes one line each. A plan that is the earlier one mirrored or turned a quarter or half round is said to be so first, with whether every room kept its size, and compared from there. Pass rooms, the rooms you meant to edit, to have every change outside them named. With picture true (the default) it returns one picture fit to send on: a title with the plan, the floor and the version compared with, removed in red, added in green, what changed in amber (a wall or opening at its new place with its old place outlined, a room with its old and new area or name, a move with its arrow and distance), the rest pale, the changes and issues numbered as the answer lists them, a mirror or turn said, a scale bar and the north. '
     + say('en', 'tool.estimateChange.diffTool') + ' '
+    + say('en', 'sheet.changes.toolSays') + ' '
     + 'Do not use to compare options or separate plans side by side (grid_compare), or to check the plan itself (grid_check). Units are metres.',
   args: {
     plan: PLAN_ARG,
@@ -67,6 +69,7 @@ export const diffTool: GridTool = {
     show: { type: 'string', enum: DIFF_SHOWS, description: 'What to answer: all (the default), summary (issues, verdict and rooms), changes (and the change lines), issues alone, facts (every field that changed, part by part: facts, numbers and the rest) or history (the change log\'s entries since then).', examples: ['summary', 'facts', 'history'] },
     picture: { type: 'boolean', description: 'false to leave the picture out. true when left out; nothing is drawn when nothing changed.', examples: [true, false] },
     floor: { ...FLOOR_ARG, description: 'The floor to show: only the changes, rooms and openings on it are answered, and the picture draws it. The issues and the verdict stay whole. Every floor, and for the picture the first floor with a change, else the lowest, when left out.' },
+    client: { type: 'boolean', description: say('en', 'sheet.changes.argSays'), examples: [true] },
     // CMD-82: one stage's work, compared as since=phase compares the plan's.
     stage: { ...STAGE_ARG, description: 'On a plan with stages of work (grid_set_stages): the stage, by id, name or number from 1, to compare the building before its work with after it, as since=phase compares a plan\'s phases: what is removed is taken out in that stage, what is added is built in it. Not with since or to.' },
   },
@@ -106,12 +109,16 @@ export const diffTool: GridTool = {
     estimateChange: ESTIMATE_CHANGE_SCHEMA,
     // CMD-82: the stage compared, when one was asked.
     stage: STAGE_OUTPUT_FIELD,
+    // CMD-148: with client true, the file written and its pages.
+    written: NULLABLE_STRING,
+    pages: NUMBER,
   }, ['since', 'to', 'fields', 'fieldsTotal', 'history', 'verdict', 'sameBuilding', 'turn', 'roomsFirst', 'shift', 'renamed', 'issues', 'rooms', 'changes', 'stayed', 'movedWith', 'massing', 'scope', 'floor', 'otherFloors', 'picture', 'seenNew', 'brief']),
   async run(args, context) {
     const project = projectOf(context)
     const file = planFileOf(project, args['plan'])
     const rates = args['rates'] === undefined ? null : ratesForTool(project, file, args['rates'])
     const show = (args['show'] as DiffShow | undefined) ?? 'all'
+    const client = args['client'] === true
     let run
     let stage: StageRead | null = null
     try {
@@ -120,7 +127,11 @@ export const diffTool: GridTool = {
         const staged = loadedAtStage(project, file, readPlan(context, args['plan']).loaded, args['stage'] as string)
         stage = staged.read
         run = diffByPhase(staged.loaded, args['rooms'] as string[] | undefined)
-      } else run = diffSince(project, file, args['since'] as string | undefined, args['rooms'] as string[] | undefined, args['to'] as string | undefined, args['against'] as string | undefined)
+      } else {
+        // CMD-148: the client's changes start from the latest issue that differs from the plan, unless told.
+        const since = (args['since'] as string | undefined) ?? (client && args['against'] === undefined && args['to'] === undefined ? clientSince(project, file) : undefined)
+        run = diffSince(project, file, since, args['rooms'] as string[] | undefined, args['to'] as string | undefined, args['against'] as string | undefined)
+      }
     } catch (error) {
       throw refused(error)
     }
@@ -144,6 +155,19 @@ export const diffTool: GridTool = {
       data['estimateChange'] = priced.data
     }
     const c = run.comparison
+    if (client) {
+      let made
+      try {
+        made = await clientChangesIntoProject(project, file, run, { language: toolLanguage(context, run.later.plan) })
+      } catch (error) {
+        throw asRefusal(error)
+      }
+      const language = toolLanguage(context, run.later.plan)
+      const shown = project.relative(made.written)
+      text.push(say(language, 'sheet.changes.written', { file: shown, pages: made.pages.length, from: made.from, to: made.to }))
+      made.entries.slice(0, DIFF_LINES_SHOWN).forEach((entry) => text.push(`  ${entry.number}. ${entry.text}`))
+      return { text: text.join('\n'), data: { ...data, picture: null, written: shown, pages: made.pages.length } }
+    }
     const wanted = args['picture'] !== false
     let image
     let picture = null

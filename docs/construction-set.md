@@ -366,6 +366,16 @@ The same repository and the same date give the same bytes. In code, `revisionCha
 later)` in the library gives what changed, drawing by drawing, as boxes in each drawing's own
 metres and the schedules' row marks.
 
+## The client's changes
+
+`grid diff rev-A rev-B --client` writes `exports/changes.pdf`: the changes between two issues in
+plain words, for the client ([the command](commands.md#the-clients-changes---client-cmd-148)). It
+is made of the set's own parts: the title block with the revision table, the plan pages of the
+floors that changed, and the clouds of the revisions on them, each with its letter, the letter of
+the issue the changes end at. Beside each cloud a numbered ring marks the part each change in the
+list is about. Black on white, units as the plan shows them, the same bytes for the same
+repository.
+
 ## Templates: ISO and US
 
 | | ISO (`iso`, the default) | US (`us`) |
