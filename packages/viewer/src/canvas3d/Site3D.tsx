@@ -8,7 +8,8 @@ import { MODEL_TO_THREE } from './convert'
 /**
  * CNT-60: the site in 3D: the neighbours, fences, gates, paths, paving, trees and pools' water the
  * core gives as blocks (`siteScene`, `BuildingGround.site`), each solid from its bottom to its top
- * in the ground's own heights. The view works out nothing of its own: it colours each kind.
+ * in the ground's own heights. MOD-2: every other kind of site thing too, a hedge, a lawn, planting,
+ * a deck and the rest, each as what it is. The view works out nothing of its own: it colours each kind.
  */
 
 /** The colour each kind of block is drawn in, and how much of it is seen through (water alone). Plain colours of the things themselves, the same in every theme. */
@@ -20,7 +21,29 @@ export const SITE_LOOK: Readonly<Record<SiteBlockKind, { readonly color: string;
   paving: { color: '#c9c2b4', opacity: 1 },
   water: { color: '#4f8fbf', opacity: 0.75 },
   trunk: { color: '#6b5440', opacity: 1 },
-  crown: { color: '#6f9a5a', opacity: 1 }
+  crown: { color: '#6f9a5a', opacity: 1 },
+  // MOD-2: every other kind of site thing, in its own colour.
+  pond: { color: '#40809e', opacity: 0.75 },
+  hedge: { color: '#33662e', opacity: 1 },
+  lawn: { color: '#669e47', opacity: 1 },
+  planting: { color: '#4c3624', opacity: 1 },
+  courtyard: { color: '#b8ad9e', opacity: 1 },
+  deck: { color: '#9e7852', opacity: 1 },
+  steps: { color: '#b2ada3', opacity: 1 },
+  pergola: { color: '#735438', opacity: 1 },
+  road: { color: '#47474c', opacity: 1 },
+  street: { color: '#525257', opacity: 1 },
+  lane: { color: '#5c5c5e', opacity: 1 },
+  marking: { color: '#f2f2e6', opacity: 1 },
+  parking: { color: '#66666b', opacity: 1 },
+  bay: { color: '#f2f2eb', opacity: 1 },
+  'bike-store': { color: '#596673', opacity: 1 },
+  'retaining-wall': { color: '#8c857a', opacity: 1 },
+  kerb: { color: '#b8b8b2', opacity: 1 },
+  edging: { color: '#80807a', opacity: 1 },
+  light: { color: '#4c4c52', opacity: 1 },
+  lamp: { color: '#faedb2', opacity: 1 },
+  'assembly-point': { color: '#1a8c4c', opacity: 1 }
 }
 
 /** CNT-60: a party wall's colour: drawn as a cut, the building going on past it. */

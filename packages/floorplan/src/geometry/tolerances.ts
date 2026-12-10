@@ -1213,7 +1213,7 @@ export const TOLERANCES = {
     value: 0.15,
     unit: 'm',
     decides:
-      'How wide each of a pergola\'s square posts is drawn, and ' +
+      'How wide each square post of a pergola, a bike store, a light or a sign is drawn, and ' +
       'how deep its beams and slats are; its beams are as wide as its posts and its slats a third of that.',
     basis: own
   },
@@ -2738,6 +2738,183 @@ export const TOLERANCES = {
     value: 0.1,
     unit: 'm',
     decides: 'How wide the painted lines round a parking bay are drawn inside its footprint in the 3D view and the GLB and OBJ files (VEW-101). It is drawn only, never measured.',
+    basis: own
+  },
+
+  // ── Every kind of site thing drawn as what it is in 3D (MOD-2) ───────────────────────────
+  hedgeDrawnHeight: {
+    kind: 'limit',
+    value: 1.5,
+    unit: 'm',
+    decides: 'How high a hedge that states no height is drawn in the 3D views and the GLB. It only draws the model.',
+    basis: own
+  },
+  hedgeDrawnWidth: {
+    kind: 'limit',
+    value: 0.6,
+    unit: 'm',
+    decides: 'How thick a hedge that states no width is drawn in the 3D views and the GLB, across its foot.',
+    basis: own
+  },
+  plantingDrawnHeight: {
+    kind: 'limit',
+    value: 0.1,
+    unit: 'm',
+    decides: 'How high a bed of planting is drawn above the ground, as soil, in the 3D views and the GLB; the plants are scattered over its top.',
+    basis: own
+  },
+  deckDrawnHeight: {
+    kind: 'limit',
+    value: 0.3,
+    unit: 'm',
+    decides: 'How high a deck that states no height is drawn above the ground, to the top of its boards, in the 3D views and the GLB. It only draws the model.',
+    basis: own
+  },
+  deckBoardGap: {
+    kind: 'limit',
+    value: 0.01,
+    unit: 'm',
+    decides: 'How wide the gap between a deck\'s boards is drawn in the 3D views and the GLB.',
+    basis: own
+  },
+  deckBoardThickness: {
+    kind: 'limit',
+    value: 0.03,
+    unit: 'm',
+    decides: 'How thick each board of a deck is drawn in the 3D views and the GLB.',
+    basis: own
+  },
+  siteSlatsMost: {
+    kind: 'limit',
+    value: 500,
+    unit: 'count',
+    decides: 'The most boards, rafters or bay lines one site thing is drawn with in the 3D views and the GLB; past it they are spread over its width, so a very large thing is not drawn with thousands.',
+    basis: own
+  },
+  stepRisersDrawn: {
+    kind: 'limit',
+    value: 3,
+    unit: 'count',
+    decides: 'How many risers steps are drawn with in the 3D views and the GLB when the site states neither their levels nor their risers, each a deckRiser high.',
+    basis: own
+  },
+  pergolaDrawnHeight: {
+    kind: 'limit',
+    value: 2.4,
+    unit: 'm',
+    decides: 'How high a pergola that states no height is drawn, to the top of its slats, in the 3D views and the GLB. It only draws the model.',
+    basis: own
+  },
+  kerbDrawnWidth: {
+    kind: 'limit',
+    value: 0.15,
+    unit: 'm',
+    decides: 'How wide a kerb is drawn in the 3D views and the GLB when the site states no width, and how wide the kerb drawn down each side of a road, a street or a lane is.',
+    basis: own
+  },
+  kerbDrawnHeight: {
+    kind: 'limit',
+    value: 0.12,
+    unit: 'm',
+    decides: 'How high a kerb that states no height is drawn above the ground in the 3D views and the GLB, and the kerb drawn down each side of a road, a street or a lane.',
+    basis: own
+  },
+  edgingDrawnWidth: {
+    kind: 'limit',
+    value: 0.05,
+    unit: 'm',
+    decides: 'How wide edging is drawn in the 3D views and the GLB when the site states no width.',
+    basis: own
+  },
+  edgingDrawnHeight: {
+    kind: 'limit',
+    value: 0.05,
+    unit: 'm',
+    decides: 'How high edging that states no height is drawn above the ground in the 3D views and the GLB.',
+    basis: own
+  },
+  markingDrawnWidth: {
+    kind: 'limit',
+    value: 0.1,
+    unit: 'm',
+    decides: 'How wide a painted marking and a road\'s centre line are drawn in the 3D views and the GLB when the site states no width.',
+    basis: own
+  },
+  markingDashLength: {
+    kind: 'limit',
+    value: 3,
+    unit: 'm',
+    decides: 'How long each dash of a road\'s centre line is drawn in the 3D views and the GLB, the gap between them as long.',
+    basis: own
+  },
+  parkingBayWidth: {
+    kind: 'limit',
+    value: 2.5,
+    unit: 'm',
+    decides: 'How wide a car park\'s bay is drawn in the 3D views and the GLB when the site states no number of bays: the lines between them, bayLineDrawn wide, are set this far apart.',
+    basis: own
+  },
+  bikeHoopPitch: {
+    kind: 'limit',
+    value: 0.9,
+    unit: 'm',
+    decides: 'How far apart the hoops of a bike store are drawn along its middle in the 3D views and the GLB.',
+    basis: own
+  },
+  bikeHoopSpan: {
+    kind: 'limit',
+    value: 0.6,
+    unit: 'm',
+    decides: 'How wide each hoop of a bike store is drawn across, between its two posts, in the 3D views and the GLB.',
+    basis: own
+  },
+  bikeHoopHeight: {
+    kind: 'limit',
+    value: 0.8,
+    unit: 'm',
+    decides: 'How high each hoop of a bike store is drawn in the 3D views and the GLB.',
+    basis: own
+  },
+  bikeRoofHeight: {
+    kind: 'limit',
+    value: 2.4,
+    unit: 'm',
+    decides: 'How high a bike store that states no height has its roof drawn in the 3D views and the GLB. It only draws the model.',
+    basis: own
+  },
+  lightDrawnHeight: {
+    kind: 'limit',
+    value: 4,
+    unit: 'm',
+    decides: 'How high a site light that states no height is drawn in the 3D views and the GLB, to the top of its lamp.',
+    basis: own
+  },
+  lightLampSize: {
+    kind: 'limit',
+    value: 0.3,
+    unit: 'm',
+    decides: 'How wide a site light\'s lamp is drawn across in the 3D views and the GLB.',
+    basis: own
+  },
+  signDrawnHeight: {
+    kind: 'limit',
+    value: 2.2,
+    unit: 'm',
+    decides: 'How high the top of an assembly point\'s sign is drawn in the 3D views and the GLB when it states no height.',
+    basis: own
+  },
+  signDrawnWidth: {
+    kind: 'limit',
+    value: 0.6,
+    unit: 'm',
+    decides: 'How wide, and how high, an assembly point\'s sign is drawn in the 3D views and the GLB.',
+    basis: own
+  },
+  siteDrawnStep: {
+    kind: 'limit',
+    value: 2,
+    unit: 'm',
+    decides: 'The longest piece a site line drawn with a height (a hedge, a kerb, a road) is drawn in on a sloping site, so each piece stands on the ground at its own middle in the 3D views and the GLB.',
     basis: own
   },
 
