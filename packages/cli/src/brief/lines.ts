@@ -325,7 +325,9 @@ function roomWishLines(c: Context, wish: RoomWish): BriefLine[] {
   } else if ((!sized && !totalled && seated.length === 0 && !needs) || named.length === 0) {
     const holds = named.length > 0
     const drawn = holds ? `drawn${named.length > 1 ? ` ${named.length} times` : ''}` : 'not drawn'
-    out.push(line(stateOf(holds, wish.level), wish, 'room', `${what}${taken}: ${avoid ? `${word}, ` : `${word} for, `}${drawn}.`, { parts: named.map((r) => ({ kind: 'room', id: r.id })) }))
+    // "asked for, drawn" for a room the person gave; "assumed, drawn" for one Grid assumed, never "assumed for".
+    const wanted = avoid || wish.source === 'assumed' ? `${word}, ` : `${word} for, `
+    out.push(line(stateOf(holds, wish.level), wish, 'room', `${what}${taken}: ${wanted}${drawn}.`, { parts: named.map((r) => ({ kind: 'room', id: r.id })) }))
     if (!holds) return out
   }
   // ARE-67: the seats, desks and covers of the rooms the wish means, together.

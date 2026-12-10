@@ -1,0 +1,225 @@
+{
+  "version": "1",
+  "units": "m",
+  "walls": [
+    {
+      "id": "ext-south",
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        9,
+        0
+      ],
+      "thickness": 0.3,
+      "height": 2.7,
+      "kind": "exterior"
+    },
+    {
+      "id": "w-living-bed",
+      "start": [
+        5.8,
+        0
+      ],
+      "end": [
+        5.8,
+        3.8
+      ],
+      "thickness": 0.1,
+      "height": 2.7,
+      "kind": "interior"
+    },
+    {
+      "id": "w-y3.8",
+      "start": [
+        0,
+        3.8
+      ],
+      "end": [
+        9,
+        3.8
+      ],
+      "thickness": 0.1,
+      "height": 2.7,
+      "kind": "interior"
+    },
+    {
+      "id": "ext-west",
+      "start": [
+        0,
+        6.4
+      ],
+      "end": [
+        0,
+        0
+      ],
+      "thickness": 0.3,
+      "height": 2.7,
+      "kind": "exterior"
+    },
+    {
+      "id": "ext-east",
+      "start": [
+        9,
+        0
+      ],
+      "end": [
+        9,
+        6.4
+      ],
+      "thickness": 0.3,
+      "height": 2.7,
+      "kind": "exterior"
+    },
+    {
+      "id": "w-kitchen-bath",
+      "start": [
+        6.8,
+        3.8
+      ],
+      "end": [
+        6.8,
+        6.4
+      ],
+      "thickness": 0.1,
+      "height": 2.7,
+      "kind": "interior"
+    },
+    {
+      "id": "ext-north",
+      "start": [
+        9,
+        6.4
+      ],
+      "end": [
+        0,
+        6.4
+      ],
+      "thickness": 0.3,
+      "height": 2.7,
+      "kind": "exterior"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "living",
+      "name": "Living room",
+      "boundary": [
+        "ext-south",
+        "w-living-bed",
+        "w-y3.8",
+        "ext-west"
+      ],
+      "use": "living"
+    },
+    {
+      "id": "bed",
+      "name": "Bedroom",
+      "boundary": [
+        "ext-south",
+        "ext-east",
+        "w-y3.8",
+        "w-living-bed"
+      ],
+      "use": "bedroom"
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "boundary": [
+        "w-y3.8",
+        "w-kitchen-bath",
+        "ext-north",
+        "ext-west"
+      ],
+      "use": "kitchen"
+    },
+    {
+      "id": "bath",
+      "name": "Bathroom",
+      "boundary": [
+        "w-y3.8",
+        "ext-east",
+        "ext-north",
+        "w-kitchen-bath"
+      ],
+      "use": "bathroom"
+    }
+  ],
+  "openings": [
+    {
+      "id": "front",
+      "wall": "ext-north",
+      "type": "door",
+      "offset": 7.55,
+      "width": 0.9,
+      "sill": 0,
+      "height": 2.1,
+      "hinge": "end",
+      "swing": "left"
+    },
+    {
+      "id": "d-bed",
+      "wall": "w-living-bed",
+      "type": "door",
+      "offset": 2.65,
+      "width": 0.8,
+      "sill": 0,
+      "height": 2.1,
+      "hinge": "end",
+      "swing": "right"
+    },
+    {
+      "id": "d-bath",
+      "wall": "w-kitchen-bath",
+      "type": "door",
+      "offset": 1.15,
+      "width": 0.7,
+      "sill": 0,
+      "height": 2.1,
+      "hinge": "end",
+      "swing": "right"
+    },
+    {
+      "id": "pass",
+      "wall": "w-y3.8",
+      "type": "opening",
+      "offset": 0.75,
+      "width": 2.4,
+      "sill": 0,
+      "height": 2.1
+    },
+    {
+      "id": "w-living",
+      "wall": "ext-south",
+      "type": "window",
+      "offset": 0.95,
+      "width": 2.4,
+      "sill": 0.4,
+      "height": 1.9
+    },
+    {
+      "id": "w-bed",
+      "wall": "ext-south",
+      "type": "window",
+      "offset": 6.55,
+      "width": 1.4,
+      "sill": 0.9,
+      "height": 1.4
+    }
+  ],
+  "name": "One-bedroom flat, weaker option",
+  "written": {
+    "from": "rooms",
+    "revision": "af610f9c3e9988ce",
+    "boundaries": {
+      "living": "7092bdd8",
+      "bed": "bcc0f78a",
+      "kitchen": "cb9a394f",
+      "bath": "be0ffbe7"
+    },
+    "text": "# A weaker answer to the sample brief one-bed-flat, kept to test the score: the bedroom is\n# under the person's 11 m², the bathroom opens straight off the kitchen, and there is no store.\nplan \"One-bedroom flat, weaker option\"\nwalls outside 0.3 inside 0.1 height 2.7\nwindows sill 0.9 height 1.4\n\nroom living  \"Living room\" living   5.6 x 3.6  at 0.15,0.15\nroom bed     \"Bedroom\"     bedroom  3.0 x 3.6  east of living\nroom kitchen \"Kitchen\"     kitchen  6.6 x 2.4  north of living\nroom bath    \"Bathroom\"    bathroom 2.0 x 2.4  east of kitchen\n\ndoor front      in kitchen north, 0.4 from west, 0.9 wide, opens in, hinged west\ndoor d-bed      between living and bed, 0.3 from north, 0.8 wide, opens into bed, hinged north\ndoor d-bath     between kitchen and bath, 0.6 from north, 0.7 wide, opens into bath, hinged north\nopening pass    between kitchen and living, 0.6 from west, 2.4 wide\nwindow w-living in living south, 0.8 from west, 2.4 wide, sill 0.4, height 1.9\nwindow w-bed    in bed south, 0.7 from west, 1.4 wide\n",
+    "gridVersion": "0.1.1"
+  }
+}
