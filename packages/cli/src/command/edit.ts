@@ -13,6 +13,9 @@ import { openProject } from '../fs/projectFiles'
 import { GRID_TOOLS } from '../mcp/serveTools'
 import { planFileOf, readArgs, ToolRefusal, type ArgSpec, type GridTool } from '../mcp/toolkit'
 import { recorded } from '../versions/history'
+import { readRevision } from '../edit/revision'
+import { shapedData } from '../mcp/figures'
+import { REVISION_DATA_NAME } from '../mcp/revisions'
 import { helpText, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
 
 /** A change the tool refused: one line, nothing written. */
@@ -177,6 +180,9 @@ export async function runEdit(args: readonly string[], cwd: string, stdout: (tex
     throw error
   }
   const project = openProject(textOf(parsed, '--project'), cwd, 'project')
+  // CMD-147: the plan's revision as the tool server gives it: after a change, else as the call found it (CMD-41).
+  const revisionOf = (): string | null => (Object.hasOwn(tool.args, 'plan') ? readRevision(project, planFileOf(project, checked['plan']))?.revision ?? null : null)
+  const found = tool.hint === 'change-plan' ? null : revisionOf()
   let answer
   try {
     // CMD-44: the change logged beside the plan, with the plan it replaced kept.
@@ -185,5 +191,12 @@ export async function runEdit(args: readonly string[], cwd: string, stdout: (tex
     if (error instanceof ToolRefusal) throw new EditCommandRefused(asOptions(error.message, tool).replace(/\s+/g, ' ').trim(), { cause: error })
     throw error
   }
-  stdout(parsed.values.has('--json') ? `${JSON.stringify({ label: GENERAL_GUIDANCE_LABEL, ...answer.data }, null, 2)}\n` : `${answer.text}\n`)
+  if (!parsed.values.has('--json')) {
+    stdout(`${answer.text}\n`)
+    return
+  }
+  // CMD-147: the data as `grid_<change>` answers it, its figures written as its text writes them (CMD-22), with the plan's revision.
+  const revision = tool.hint === 'change-plan' ? revisionOf() : found
+  const data = shapedData(tool, checked, { label: GENERAL_GUIDANCE_LABEL, ...answer.data })
+  stdout(`${JSON.stringify(revision === null ? data : { ...data, [REVISION_DATA_NAME]: revision }, null, 2)}\n`)
 }
