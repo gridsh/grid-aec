@@ -13,9 +13,8 @@
  */
 import { name, said } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { planJunctions } from '../../sheet/set/details'
 import { SET_FAMILIES } from '../../sheet/set/families'
-import { planTypeEntries } from '../../sheet/set/types'
+import { planJunctions, planTypeEntries } from '../../sheet/set/found'
 import type { SetFamilyName } from '../../sheet/set/names'
 import type { CiCheck } from '../context'
 import { finding, fixOf, words, type CiFinding } from '../finding'

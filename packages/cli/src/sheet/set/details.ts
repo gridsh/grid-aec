@@ -23,20 +23,12 @@
  */
 import {
   buildUpTotal,
-  floorOf,
-  floorRoofShape,
-  indexPlan,
   limit,
-  planBuildUps,
   planFloors,
-  planOpeningSetAt,
-  SLAB_THICKNESS,
-  wallBuildUp,
-  wallExposure,
   type Vec2,
 } from '@ongrid/floorplan/geometry'
 import { say, type Language, type MessageKey } from '@ongrid/floorplan/messages'
-import type { BuildUp, BuildUpLayer, FloorPlan, Opening, Wall } from '@ongrid/floorplan/types/floorplan'
+import type { BuildUp, BuildUpLayer, FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { statedDisplay, type Display } from '@ongrid/floorplan/types/units'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import { lead, scaleText, textNode, TEXT_MM, wrap, type MeasureText } from '../drawingSheet'
@@ -55,105 +47,10 @@ const IN_SHOWN = 0.6
 /** How wide a cell is at the least, in millimetres. */
 const CELL_LEAST_MM = 70
 
-export const DETAIL_KINDS = ['wall-base', 'eaves', 'window-head', 'window-sill', 'threshold'] as const
-export type DetailKind = (typeof DETAIL_KINDS)[number]
+import { planJunctions, type DetailJunction, type DetailKind } from './found'
 
-/** A place the plan's parts meet, as the details draw it. */
-export interface DetailJunction {
-  readonly kind: DetailKind
-  /** The outside wall's build-up. */
-  readonly wall: BuildUp
-  /** What it meets: the slab's build-up under a base or a threshold, the roof's over the eaves; null for a slab that states none. */
-  readonly meets: BuildUp | null
-  /** The slab's own thickness, in metres, for a base or a threshold on a slab with no build-up. */
-  readonly slab: number
-  /** The floors it is found on, by id, and the walls, by id, in the plan's order. */
-  readonly floors: readonly string[]
-  readonly walls: readonly string[]
-  /** A head's, a sill's or a threshold's frame: metres from the wall's outside face to the frame, and its depth. */
-  readonly frame?: { readonly from: number; readonly depth: number }
-  /** The eaves' roof: its pitch in degrees (0 flat) and how far it runs past the wall's outside face, in metres. */
-  readonly pitch?: number
-  readonly overhang?: number
-}
+export { DETAIL_KINDS, planJunctions, type DetailJunction, type DetailKind } from './found'
 
-/** The most a roof states it runs past its walls on any side, in metres. */
-function overhangOf(roof: NonNullable<FloorPlan['floors']>[number]['roof']): number {
-  const stated = roof?.overhang
-  if (stated === undefined) return 0
-  if (typeof stated === 'number') return Math.max(0, stated)
-  return Math.max(0, ...[stated.north, stated.east, stated.south, stated.west].filter((v): v is number => typeof v === 'number' && Number.isFinite(v)))
-}
-
-/** Where a door's or window's frame stands across its wall: from the outside face, and how deep. */
-function frameOf(plan: FloorPlan, opening: Opening, wall: Wall, total: number): { from: number; depth: number } {
-  const set = planOpeningSetAt(plan, opening, wall)
-  const scale = wall.thickness > 0 ? total / wall.thickness : 1
-  if (set === null) {
-    // As the plan draws it: a door's frame through the whole wall, a window's in its middle.
-    if (opening.type === 'door') return { from: 0, depth: total }
-    const depth = Math.min(limit('frameDepth'), total)
-    return { from: (total - depth) / 2, depth }
-  }
-  const fromOutside = set.outside === 'left' ? wall.thickness / 2 - set.centre - set.depth / 2 : wall.thickness / 2 + set.centre - set.depth / 2
-  const depth = Math.min(set.depth, total)
-  return { from: Math.max(0, Math.min(total - depth, fromOutside * scale)), depth }
-}
-
-/** The plan's junctions: each kind once a pair of build-ups, in the kinds' order, then the plan's. */
-export function planJunctions(plan: FloorPlan): DetailJunction[] {
-  const floors = planFloors(plan)
-  if (floors.length === 0) return []
-  const lowest = floors.reduce((a, b) => (b.level < a.level ? b : a))
-  const buildUps = planBuildUps(plan)
-  const index = indexPlan(plan)
-  const found = new Map<string, { junction: DetailJunction; floors: string[]; walls: string[] }>()
-  const add = (key: string, junction: Omit<DetailJunction, 'floors' | 'walls'>, floor: string, wall: string): void => {
-    const seen = found.get(key) ?? { junction: { ...junction, floors: [], walls: [] }, floors: [], walls: [] }
-    if (!seen.floors.includes(floor)) seen.floors.push(floor)
-    if (!seen.walls.includes(wall)) seen.walls.push(wall)
-    found.set(key, seen)
-  }
-  const slabOf = (floorId: string): { meets: BuildUp | null; slab: number } => {
-    const floor = floors.find((f) => f.id === floorId)
-    const meets = floor?.slabBuildUp === undefined ? null : buildUps.get(floor.slabBuildUp) ?? null
-    const stated = floor?.slab
-    return { meets, slab: stated !== undefined && Number.isFinite(stated) && stated > 0 ? stated : SLAB_THICKNESS }
-  }
-  for (const wall of plan.walls) {
-    if (wall.virtual === true || wall.phase === 'demolished') continue
-    const made = wallBuildUp(plan, wall)
-    if (made === null || !(buildUpTotal(made) > 0)) continue
-    if (wallExposure(index, wall.id) !== 'exterior') continue
-    const floorId = floorOf(wall)
-    const floor = floors.find((f) => f.id === floorId)
-    const total = buildUpTotal(made)
-    if (floorId === lowest.id) {
-      const slab = slabOf(floorId)
-      add(`wall-base|${made.id}|${slab.meets?.id ?? ''}`, { kind: 'wall-base', wall: made, ...slab }, floorId, wall.id)
-    }
-    const roof = floor?.roofBuildUp === undefined ? undefined : buildUps.get(floor.roofBuildUp)
-    if (roof !== undefined) {
-      const shape = floorRoofShape(plan, floorId)
-      add(`eaves|${made.id}|${roof.id}`, { kind: 'eaves', wall: made, meets: roof, slab: 0, pitch: shape?.pitch ?? 0, overhang: overhangOf(floor?.roof) }, floorId, wall.id)
-    }
-    for (const opening of plan.openings) {
-      if (opening.wall !== wall.id || opening.phase === 'demolished') continue
-      if (opening.type === 'window') {
-        const frame = frameOf(plan, opening, wall, total)
-        add(`window-head|${made.id}`, { kind: 'window-head', wall: made, meets: null, slab: 0, frame }, floorId, wall.id)
-        add(`window-sill|${made.id}`, { kind: 'window-sill', wall: made, meets: null, slab: 0, frame }, floorId, wall.id)
-      } else if (opening.type === 'door') {
-        const slab = slabOf(floorId)
-        add(`threshold|${made.id}|${slab.meets?.id ?? ''}`, { kind: 'threshold', wall: made, ...slab, frame: frameOf(plan, opening, wall, total) }, floorId, wall.id)
-      }
-    }
-  }
-  const order = (kind: DetailKind): number => DETAIL_KINDS.indexOf(kind)
-  return [...found.values()]
-    .map((one) => ({ ...one.junction, floors: one.floors, walls: one.walls }))
-    .sort((a, b) => order(a.kind) - order(b.kind))
-}
 
 // ---------------------------------------------------------------------------------------------
 // A junction's layers, in metres: x across the wall from its outside face, y up

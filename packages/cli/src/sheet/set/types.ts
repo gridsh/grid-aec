@@ -15,22 +15,16 @@
  * their leaders) are the details' too (`details.ts`). Pure: a loaded plan in, pages out.
  */
 import {
-  buildUpMaterial,
-  buildUpTotal,
   hatchLines,
   materialHatch,
   MATERIAL_HATCHES,
-  planBuildUps,
-  planFloors,
   planWallMaterials,
   planWallTypes,
-  wallTypeHatchMaterial,
-  wallTypeOf,
   type MaterialHatch,
   type Vec2,
 } from '@ongrid/floorplan/geometry'
 import { say, type Language, type MessageKey } from '@ongrid/floorplan/messages'
-import type { BuildUp, BuildUpLayer, FloorPlan, WallType } from '@ongrid/floorplan/types/floorplan'
+import type { BuildUpLayer, FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { showLength, statedDisplay, type Display } from '@ongrid/floorplan/types/units'
 import { PAPER_PENS, penSetFor } from '@ongrid/viewer/src/picture/look'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
@@ -167,67 +161,9 @@ export function labelColumn(labels: readonly Labelled[], right: number, top: num
   return { nodes, height: labels.length * row, textX }
 }
 
-// ---------------------------------------------------------------------------------------------
-// The types the plan's parts take
+import { planTypeEntries, type TypeEntry } from './found'
 
-export type TypeGroup = 'walls' | 'floors' | 'roofs'
-
-/** One type as the sheet draws it. */
-export interface TypeEntry {
-  readonly group: TypeGroup
-  /** Whether it is a named wall type (C24) or a build-up (C35). */
-  readonly source: 'type' | 'buildUp'
-  /** The wall type's or the build-up's id. */
-  readonly id: string
-  readonly name: string
-  /** Its layers in order: a wall's from its outside face in, a slab's and a roof's from the top down. */
-  readonly layers: readonly BuildUpLayer[]
-  readonly total: number
-  /** A wall's material the plans hatch it with, or null when they hatch it with none. */
-  readonly hatched: string | null
-  /** The wall types a build-up is the build-up of, by name. */
-  readonly types: readonly string[]
-  /** The floors whose slab or roof takes it, by name. */
-  readonly floors: readonly string[]
-}
-
-/** The wall types the walls take, then the build-ups walls name as their own, the slabs' and the roofs', each once, in the plan's order. */
-export function planTypeEntries(plan: FloorPlan): TypeEntry[] {
-  const buildUps = planBuildUps(plan)
-  const types = planWallTypes(plan)
-  const walls = plan.walls.filter((wall) => wall.virtual !== true && wall.phase !== 'demolished')
-  const taken = new Set(walls.flatMap((wall) => {
-    const type = wallTypeOf(plan, wall)
-    return type === null ? [] : [type.id]
-  }))
-  const out: TypeEntry[] = []
-  const layersOf = (type: WallType): BuildUp['layers'] | null => {
-    const buildUp = type.buildUp === undefined ? undefined : buildUps.get(type.buildUp)
-    if (buildUp !== undefined) return buildUp.layers
-    const thickness = type.thickness ?? walls.find((wall) => wallTypeOf(plan, wall)?.id === type.id)?.thickness
-    return thickness === undefined || !(thickness > 0) ? null : [{ material: type.material ?? type.name, thickness }]
-  }
-  for (const type of types.values()) {
-    if (!taken.has(type.id)) continue
-    const layers = layersOf(type)
-    if (layers === null) continue
-    out.push({ group: 'walls', source: 'type', id: type.id, name: type.name, layers, total: layers.reduce((sum, l) => sum + l.thickness, 0), hatched: wallTypeHatchMaterial(plan, type), types: [], floors: [] })
-  }
-  const floors = planFloors(plan)
-  const own = new Set(walls.flatMap((wall) => (wall.buildUp === undefined ? [] : [wall.buildUp])))
-  const named = (field: 'slabBuildUp' | 'roofBuildUp', id: string): string[] => floors.filter((floor) => floor[field] === id).map((floor) => floor.name ?? floor.id)
-  for (const buildUp of buildUps.values()) {
-    const ofTypes = [...types.values()].filter((type) => type.buildUp === buildUp.id && taken.has(type.id)).map((type) => type.name)
-    const entry = { source: 'buildUp' as const, id: buildUp.id, name: buildUp.name, layers: buildUp.layers, total: buildUpTotal(buildUp), types: ofTypes }
-    if (own.has(buildUp.id)) out.push({ ...entry, group: 'walls', hatched: buildUpMaterial(buildUp), floors: [] })
-    const slabs = named('slabBuildUp', buildUp.id)
-    if (slabs.length > 0) out.push({ ...entry, group: 'floors', hatched: null, floors: slabs })
-    const roofs = named('roofBuildUp', buildUp.id)
-    if (roofs.length > 0) out.push({ ...entry, group: 'roofs', hatched: null, floors: roofs })
-  }
-  const order: Readonly<Record<TypeGroup, number>> = { walls: 0, floors: 1, roofs: 2 }
-  return out.sort((a, b) => order[a.group] - order[b.group])
-}
+export { planTypeEntries, type TypeEntry, type TypeGroup } from './found'
 
 // ---------------------------------------------------------------------------------------------
 // Drawing a type
