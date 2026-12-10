@@ -41,12 +41,15 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Elevations | the four sides of the building on one sheet, more when they do not fit | on from the plans | A-201 … |
 | Sections | the cuts the plans mark (A along the building, B across it) | on | A-301 … |
 | Interior elevations | every wall of each kitchen, bathroom, toilet and utility room seen from inside, one view a wall ([below](#interior-elevations)) | on | A-401 … |
+| Wall, floor and roof types | each wall type the walls take, each build-up a wall names as its own, each slab's and each roof's, drawn to scale (1:10, else 1:20; 1" = 1'-0" on the US template): its layers hatched and named with their thicknesses, the total, and for a wall type the hatch the plans draw its walls with and its quantity from the take-off ([below](#types-and-details)) | on | A-501 … |
+| Details | the wall base, the eaves, the window head and sill and the threshold, each drawn at 1:10 (else 1:20) from the build-ups' layers where the plan's parts meet ([below](#types-and-details)) | on | A-5xx, after the types |
 | Structure | each floor drawn for the engineer: the structural grid with its axes and the chain between them, the walls that carry load hatched, the columns, the beams overhead dashed, the way each slab spans and the foundations dashed, with a note that the sizes and calculations are the engineer's | S-01 … | S-101 … |
 | Schedules | the door and window schedule (mark, type, width, height, sill, the rooms either side, the floor) and the room schedule (number, name, use, floor, net area, height, and the totals; with each room's floor, walls, ceiling and skirting finishes when a room of the plan states one) | on | A-601 … |
 | Take-off | every wall segment by its tag: its centre line, height, gross area, the openings off it by their marks and each face's length and net area, then the totals by kind and by wall type ([below](#the-take-off-sheets)) | on | A-6xx, after the schedules |
 
-The registry in `packages/cli/src/sheet/set/families.ts` also holds a place for the families
-other work fills: wall types and details.
+Every family in the registry, `packages/cli/src/sheet/set/families.ts`, is drawn. A plan's own
+drawings, in viewports, print with the family they name
+([below](#the-plans-own-drawings-in-viewports)).
 A family with nothing to draw prints no sheet, and a sheet
 too full goes on over the next (a long schedule says "continued").
 
@@ -70,6 +73,52 @@ the electrical designer's.
 
 A firm can choose which families print and in what order with `list` in its standards file (see
 [below](#the-settings-and-which-wins)).
+
+## Types and details
+
+The types sheet is drawn when a wall takes a wall type, or a wall, a slab or a roof names a
+build-up ([the plan file](plan-file.md#build-ups-layer-by-layer)). A wall type with a build-up is
+drawn from the build-up's layers; one without is drawn as one layer of its material and
+thickness. A wall's strip is drawn from its outside face in, its width the wall's thickness at
+the sheet's scale: a 12.5 + 90 + 12.5 mm wall, 115 mm, is a strip 11.5 mm wide at 1:10. A slab's
+and a roof's are stacked from the top down. Each layer is hatched as a section hatches it and
+named with its thickness; a membrane, 0 thick, is a heavy line. Under each type: its total, the
+wall types a build-up is the build-up of, the floors whose slab or roof takes it, and for walls
+the take-off's quantity (how many walls, their length, and their face on one side less the
+openings, each wall's length times its height). Beside each wall type a swatch shows the hatch
+the plans draw its walls with at 1:50 and larger, named by its material: the same function draws
+both, so the legend and the plan cannot disagree. Both sheets, and a page of viewports at one
+scale, carry a scale bar at the foot of the drawing.
+
+The details sheet is drawn for each place the plan's parts meet where both sides state their
+layers: an outside wall with a build-up on the lowest floor's slab (the wall base), under a
+floor's roof (the eaves, at the roof's pitch and with its overhang), above and below a window
+(the head and the sill, the frame stood where the window's set puts it, else in the middle of
+the wall), and at an outside door (the threshold). Each is drawn once for each build-up that
+meets another, with the number of walls it is found at. A note beside the title block says the
+fixings, flashings, falls and sizes are the builder's and the engineer's: no product, size or
+code is named.
+
+## The plan's own drawings, in viewports
+
+A plan may carry drawings of its own (C51), each a viewport in `viewports`: a frame `width` by
+`height` in metres, a `scale`, a `title`, and `paths` (SVG path data in metres, y up, the frame's
+lower left at 0,0, each with a pen `weight`: `cut`, `medium`, `fine` or `finest`, and `dashed` if
+you say) and `notes` (text at a point). The set prints each with the family its `sheet` names
+(`details` when it names none, or one the set does not have), after that family's own sheets, as
+many as fit to a page, each under its title and its scale: a 100 mm line at 1:5 prints 20 mm
+long. A line that runs past the frame is cut at its edge, and a note that starts outside it is
+left off; `grid sheet` and `grid_sheet` say how many of each. Grid checks only that the drawing
+stays in its frame: what it draws is the plan's own.
+
+```json
+"viewports": [
+  { "id": "gutter", "title": "Gutter at the eaves", "sheet": "details", "scale": 5,
+    "width": 0.3, "height": 0.2,
+    "paths": [{ "d": "M0.02 0.15 L0.02 0.05 A0.06 0.06 0 0 0 0.14 0.05 L0.14 0.15", "weight": "cut" }],
+    "notes": [{ "at": [0.16, 0.16], "text": "Half-round gutter" }] }
+]
+```
 
 ## The site plan
 

@@ -640,8 +640,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/paletteTool.ts': [8, 'tools'],
   'packages/cli/src/edit/palettes.ts': [4, 'notYet'],
   // CMD-141: grid_set_buildups, its description and arguments, and its change's receipts and refusals.
-  'packages/cli/src/mcp/buildUpsTool.ts': [18, 'tools'],
-  'packages/cli/src/edit/buildUps.ts': [26, 'notYet'],
+  // SHT-70: two more each, grid_set_buildups' examples: its description and argument, and the receipts of the examples added and kept.
+  'packages/cli/src/mcp/buildUpsTool.ts': [20, 'tools'],
+  'packages/cli/src/edit/buildUps.ts': [28, 'notYet'],
   // LVL-23: grid_set_building, its description, arguments and answer.
   // CMD-91: one more, grid_add_storey on a plan with no building record.
   'packages/cli/src/mcp/buildingTools.ts': [56, 'tools'],
@@ -1094,7 +1095,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-73: 18 more, the descriptions of loadBearing and the structure's beams, spans and foundations.
   // SHT-66: 15 more, the descriptions of the construction set's settings (sheets). SHT-69: 4 more, a roof's drainage.
   // QAR-23: four more, the descriptions of the accepted design choices (C48).
-  'packages/floorplan/src/types/planDescriptions.ts': [644, 'agent'],
+  // SHT-70: 13 more, the descriptions of the plan's own drawings in viewports (C51).
+  'packages/floorplan/src/types/planDescriptions.ts': [657, 'agent'],
   'packages/floorplan/src/scan/evidence.ts': [2, 'notYet'],
   'packages/floorplan/src/scan/roomModel.ts': [22, 'notYet'],
   'packages/floorplan/src/scan/toPlan.ts': [30, 'notYet'],
@@ -1118,7 +1120,10 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-65: one more, a build-up layer's refusal.
   // LVL-57: two more, a sloping ceiling's marks at one point and in one line.
   // QAR-23: three more, an accepted choice's refusals (C48).
-  'packages/floorplan/src/types/floorplan.ts': [127, 'notYet'],
+  // SHT-70: three more, a viewport's path data, path and note refusals (C51).
+  'packages/floorplan/src/types/floorplan.ts': [130, 'notYet'],
+  // SHT-70: the example build-ups' names ("Example: ..."), plan data an agent reads.
+  'packages/floorplan/src/geometry/buildUps.ts': [2, 'agent'],
   'packages/floorplan/src/types/places.ts': [7, 'notYet'],
   // CMD-7: the plan JSON Schema's title, its description, and the error for a schema part it cannot write.
   'packages/floorplan/src/types/planSchema.ts': [3, 'developer'],

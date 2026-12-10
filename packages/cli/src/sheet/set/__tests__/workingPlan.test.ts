@@ -134,7 +134,8 @@ describe('the working plan at 1:50 (SHT-68)', async () => {
 
   it('carries a scale bar on every sheet drawn to a scale', () => {
     const scaled = pages.filter((page) => page.scale !== null)
-    expect(new Set(scaled.map((page) => page.family))).toEqual(new Set(['site', 'setting-out', 'plans', 'elevations', 'sections', 'interior-elevations']))
+    // SHT-70: the wall types the plan's walls take, drawn at 1:10, with their scale bar too.
+    expect(new Set(scaled.map((page) => page.family))).toEqual(new Set(['site', 'setting-out', 'plans', 'elevations', 'sections', 'interior-elevations', 'wall-types']))
     for (const page of scaled) expect(nodesWhere(page.nodes, part('scale-bar')).length, `${page.family} ${page.title}`).toBeGreaterThan(0)
   })
 

@@ -5,6 +5,8 @@ import { statedDisplay } from '@ongrid/floorplan/types/units'
 import { ciPlan, type CiPlanOptions, type CiPlanResult } from '../../api'
 import { totalFindings, totalSums } from '../checks/areas'
 import { CI_CHECKS } from '../checks'
+import { sheetGap } from '../checks/sheetList'
+import { SET_FAMILIES } from '../../sheet/set/families'
 
 /**
  * QAR-22: each check of `grid ci`, on a set that contradicts itself and on one that does not,
@@ -280,11 +282,16 @@ describe('the sheets the firm lists', () => {
   })
 
   it('fails a family Grid draws no sheet of, which the set would leave out', () => {
-    const result = ci(flat(), firm(['cover', 'plans', 'details']))
-    expect(codes(result)).toEqual(['set/sheet-missing'])
-    const [f] = only(result, 'set/sheet-missing')
-    expect(f!['severity']).toBe('fail')
-    expect(f!['line']).toBe('fail set/sheet-missing The firm\'s sheet list: the details: Grid draws no sheet of this kind from a plan; a sheet of the details in the set')
+    // SHT-70: with the types, the details and the take-off drawn, every family has its sheet; one
+    // whose slot were empty would fail "Grid draws no sheet of this kind from a plan".
+    expect(SET_FAMILIES.filter((slot) => slot.family === null)).toEqual([])
+    expect(sheetGap(flat(), 'take-off')).toBeNull()
+    expect(codes(ci(flat(), firm(['cover', 'plans', 'take-off'])))).toEqual([])
+  })
+
+  it('fails the types and the details of a plan that states no type and no build-up (SHT-70)', () => {
+    const found = only(ci(flat(), firm(['plans', 'wall-types', 'details'])), 'set/sheet-missing').map((f) => f!['found'])
+    expect(found).toEqual(['the wall types: the plan holds nothing it shows', 'the details: the plan holds nothing it shows'])
   })
 
   it('fails a family the plan holds nothing for: elevations of a plan with no outside wall', () => {
