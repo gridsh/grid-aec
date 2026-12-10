@@ -129,7 +129,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
   // VEW-122: one more, the help of --view.
-  'packages/cli/src/command/sheet.ts': [12, 'command'],
+  'packages/cli/src/command/sheet.ts': [13, 'command'],
   'packages/cli/src/command/tidy.ts': [12, 'command'],
   // WRT-57: one less, the count of problems now said from the messages.
   // CMD-30: one more, the refusal of a read-only plan.
@@ -1473,7 +1473,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // sheet/sheetFile.ts 19 -> 23, firm/standards.ts 19 -> 22) and grid sheet's --set (command/sheet.ts 11 -> 12).
     // and CMD-151 14: 3,224, git's diff driver: its help and refusals (command/diff.ts 25 -> 30) and its
     // sentences (versions/words.ts 63 -> 72).
-    expect(left).toBeLessThanOrEqual(3224)
+    // and SHT-74 1: 3,225, grid sheet's --since (command/sheet.ts 12 -> 13).
+    expect(left).toBeLessThanOrEqual(3225)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

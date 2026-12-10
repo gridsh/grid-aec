@@ -1,5 +1,5 @@
 import { spawnSync } from 'child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -160,6 +160,14 @@ describe.skipIf(!gitThere)('revisions read from git tags (SHT-74)', () => {
     expect(await ground('A')).toEqual(byDefault)
     expect(await ground('rev-B')).toEqual([])
     await expect(setAt('permit')).rejects.toThrow('There is no issue "permit" to draw the clouds against: give one of rev-A (A), rev-B (B), by its name or its letter.')
+    // The command passes --since on: a name that is no issue is refused there too, and nothing is written.
+    let err = ''
+    const status = await runGrid(['sheet', 'house.json', '--since', 'permit', '--date', '2026-12-01', '--out', 'since.pdf'], { stdout: () => {}, stderr: (text) => (err += text), stdoutIsTerminal: false, cwd: dir })
+    expect(status).not.toBe(0)
+    expect(err).toContain('give one of rev-A (A), rev-B (B)')
+    expect(existsSync(join(dir, 'since.pdf'))).toBe(false)
+    const fine = await runGrid(['sheet', 'house.json', '--since', 'A', '--date', '2026-12-01', '--out', 'since.pdf'], { stdout: () => {}, stderr: () => {}, stdoutIsTerminal: false, cwd: dir })
+    expect(fine).toBe(0)
   }, 240_000)
 
   it('reads the tags packed and the objects in a pack the same', async () => {
