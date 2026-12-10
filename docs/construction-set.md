@@ -5,7 +5,9 @@ consultant reads: numbered sheets, true to scale, black on white, in one PDF.
 
 - [Making the set](#making-the-set)
 - [What is in it, and in what order](#what-is-in-it-and-in-what-order)
+- [The site plan](#the-site-plan)
 - [Setting out](#setting-out)
+- [The roof plan](#the-roof-plan)
 - [The title block](#the-title-block)
 - [Templates: ISO and US](#templates-iso-and-us)
 - [The settings, and which wins](#the-settings-and-which-wins)
@@ -30,8 +32,10 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Family | Sheets | ISO number | US number |
 |---|---|---|---|
 | Cover and index | the project, the drawing index (every sheet that follows by its number, title, scale and revision), and the symbols and abbreviations the set uses | A-00 | A-000 |
+| Site plan | the plot with each side's length and bearing, the set-backs drawn and dimensioned, the building tied to the boundary, the ways in, the spot levels and the neighbours in grey ([below](#the-site-plan)) | A-01 | A-001 |
 | Setting-out | the building's outline on its plot with the origin, the numbered points and each outside wall's distance to the boundary, and the tables of the points and the distances ([below](#setting-out)) | A-01 | A-101 |
 | Plans | a plan of each floor, lowest first, with its dimension chains, room names and numbers, door and window marks, section marks, the wall segments' tags and north | A-02, A-03 … | A-102, A-103 … |
+| Roof plan | every roof from above with its overhangs, ridges, hips and valleys, an arrow down each slope with its pitch, the gutters and downpipes, the eaves dimensions and the walls below dashed ([below](#the-roof-plan)) | on from the plans | A-1xx, after the plans |
 | Lighting and sockets | each floor with a light, a switch, a socket or a data point on it, at the plans' scale, with a legend beside the title block: each of those kinds placed on the floor, its symbol, its name and how many | on from the plans | A-1xx, after the plans |
 | Elevations | the four sides of the building on one sheet, more when they do not fit | on from the plans | A-201 … |
 | Sections | the cuts the plans mark (A along the building, B across it) | on | A-301 … |
@@ -40,7 +44,7 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Schedules | the door and window schedule (mark, type, width, height, sill, the rooms either side, the floor) and the room schedule (number, name, use, floor, net area, height, and the totals; with each room's floor, walls, ceiling and skirting finishes when a room of the plan states one) | on | A-601 … |
 
 The registry in `packages/cli/src/sheet/set/families.ts` also holds a place for the families
-other work fills: the site plan, the roof plan, wall types, details and the take-off.
+other work fills: wall types, details and the take-off.
 A family with nothing to draw prints no sheet, and a sheet
 too full goes on over the next (a long schedule says "continued").
 
@@ -64,6 +68,37 @@ the electrical designer's.
 
 A firm can choose which families print and in what order with `list` in its standards file (see
 [below](#the-settings-and-which-wins)).
+
+## The site plan
+
+The site plan is drawn when the plan states a plot (`site.boundary`, its things) or neighbours
+round it (`context`). It holds:
+
+- the boundary, chain-dotted, with each side's length and bearing written inside it along the
+  side: `20.00 m, 90°00′`. The bearing is the way the side runs from its corner to the next, in
+  degrees and minutes clockwise from north, by the north the plan states; a plan that states none
+  is read with north up the sheet, and a note says so;
+- the set-back lines the plan asks for (`site.setbacks`), with the person's figure along each and
+  a dimension from its edge;
+- the building's footprint, outlined, with its storeys and height, tied to the boundary by the
+  setting-out's distances ([below](#the-distances-to-the-boundary)): each outside wall's outside
+  face to the boundary line it faces, square to it;
+- an arrow at each way in: each gate of the site, and the front door when the plan names one
+  (`front`);
+- the spot levels the plan gives the ground (`site.spotLevels`), each a cross with its level and
+  its name;
+- the street edges named, the site's things (fences, paths, paving, trees) as the plans draw
+  them, and the neighbours in grey;
+- under the drawing: its title, its scale, the notes, a scale bar and the north arrow.
+
+The scale is 1:200, else 1:250, else 1:500, the largest at which the set's paper holds the site
+(on the US template 1" = 20', 30' or 40'). A site too large for those is drawn at the next usual
+scale that holds it, and a note says so. Nothing on it is worked out for it alone: the lengths and
+bearings are the boundary's, the ties the setting-out's.
+
+In the code, `sitePlanSheet(plan)` in `packages/floorplan/src/geometry/sitePlan.ts` gives the
+sides, the ties, the ways in and the levels; `siteFamily` in `packages/cli/src/sheet/set/site.ts`
+lays out the sheet.
 
 ## Setting out
 
@@ -186,6 +221,49 @@ gives both as data:
 
 In the core the same are `wallTags`, `wallTagsOn(plan, floor)` and `settingOut` in
 `packages/floorplan/src/geometry/wallTags.ts` and `settingOut.ts`.
+
+## The roof plan
+
+The roof plan is drawn when a floor of the plan states its roof (`roof`, [the plan
+file](plan-file.md#sloped-roofs-and-ceilings)). A plan whose floors state none has no roof plan: the flat roof Grid
+lays on walls with nothing above them is no roof the person drew. It holds every roof seen from
+above, lowest first:
+
+- the roof's outline with its overhang, its ridges heaviest, its hips and valleys lighter, a
+  valley dashed, its eaves and verges, and its rooflights;
+- on each sloped plane an arrow down its fall with its pitch: `30°`;
+- the gutters and downpipes the roof's drainage states ([below](#roof-drainage));
+- the eaves dimensions along the south and the west: the chain from the roof's edge to the walls'
+  outside face, across the walls and on to the other edge, and beyond it the overall length. On a
+  10.00 × 8.00 m house with a 0.60 m overhang they read 0.60, 10.00, 0.60 and 11.20 m, and 0.60,
+  8.00, 0.60 and 9.20 m;
+- the outside faces of the walls below, dashed;
+- under the drawing: its title, its scale, the notes, a scale bar and the north arrow.
+
+It is drawn at the plans' scale, else the next usual one the set's paper holds it at.
+
+### Roof drainage
+
+A floor's roof may state its drainage (C50):
+
+```json
+"roof": {
+  "shape": "gable", "pitch": 35, "eaves": 2.7, "overhang": 0.3,
+  "drainage": { "gutters": ["north", "south"], "downpipes": [[-0.1, -0.2], [10.1, -0.2]] }
+}
+```
+
+`gutters` names the sides of the drawing (north up the drawing, as the plan's coordinates run)
+whose eaves carry a gutter: a gutter runs along every eaves line of the roof that faces that side,
+drawn as a narrow band outside it. A side with no eaves (a gable's end) carries none, and the
+sheet says so. `downpipes` are points of the plan, each drawn as a circle where it is stated.
+Both are optional, and a roof that states neither has no drainage drawn. They are drawn on the
+roof plan only: no area, check or export reads them, and nothing is sized from them.
+
+In the code, `roofPlan(plan)` gives the gutters, the downpipes and the walls below with the roof's
+lines, and `roofDimensions` the eaves dimensions, in
+`packages/floorplan/src/geometry/roofPlan.ts`; `roofFamily` in `packages/cli/src/sheet/set/roof.ts`
+lays out the sheet.
 
 ## The title block
 
