@@ -37,8 +37,4 @@
   a balcony's. `planGuards` takes no edge guard round a deck.
 - The client sheet's floor pages state their scale (`sheet.sides.trueScale`) when the elevations
   are drawn to one.
-
-## Codes
-
-None new. `opening/above-roof` and `opening/too-tall` are the plan check's codes as before; a
-section now names the openings it draws to the roof under `opening/above-roof`.
+- No new codes: a section now names the openings it draws to the roof under the plan check's `opening/above-roof`.
