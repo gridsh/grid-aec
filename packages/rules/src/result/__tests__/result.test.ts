@@ -182,7 +182,7 @@ describe('words Grid does not read (MSG-4)', () => {
       found: '"thick" at walls[0], which Grid does not read; the nearest field it knows is "thickness"',
       // LVL-5: a wall's fields now hold through, the highest floor it rises through; CNT-18 adds arc, CNT-10 phase, HND-11 face.
       // Since then: railing, identity, retains, heightEnd, guard (SHT-60) and above (SHT-61).
-      needed: 'one of the fields of a wall: id, start, end, thickness, height, kind, virtual, railing, guard, floor, through, arc, ellipse, spline, polyline, properties, identity, phase, replaces, beyond, underpinning, retains, heightEnd, above, face, wallType, buildUp',
+      needed: 'one of the fields of a wall: id, start, end, thickness, height, kind, virtual, railing, guard, floor, through, arc, ellipse, spline, polyline, properties, identity, phase, replaces, beyond, underpinning, retains, heightEnd, above, face, wallType, buildUp, loadBearing',
       fix: 'Did you mean "thickness"? Rename "thick" to "thickness". Until then Grid reads the plan without it.',
       // MSG-11: the names and places its words were made with, as data.
       values: { name: walls[0], nearest: 'thickness', place: 'walls[0]', word: 'thick' }
@@ -202,7 +202,7 @@ describe('words Grid does not read (MSG-4)', () => {
     const worth = result.lines.filter((l) => l.kind === 'worth-a-look')
     expect(worth.slice(0, reading.length)).toEqual(reading)
     // LVL-3 added `stairs` to the plan's fields, SHT-7 `title`, `annotations` and `sketch`, CNT-5 `building`, CNT-3 `north`, `yAxis`, `front` and `site` (LVL-4 adds `ground` to it), WRT-6 `marks`, WRT-7 `display`, VEW-3 `views`, LVL-8 `patterns`, CNT-17 `accessible`, HND-11 `taped`, CNT-10 `base`, CNT-4 `flatTypes` and `flats`.
-    expect(reading[3]!.needed).toBe('one of the fields of the plan: version, units, building, projectId, name, walls, rooms, openings, patterns, floors, stairs, referenceImage, base, items, library, title, annotations, sketch, north, yAxis, front, site, marks, views, accessible, taped, flatTypes, flats, floorTypes, unitTypes, stages, buildings, context, types, buildUps, columns, grids, bays, ramps, moduleTypes, modules, display, palettes, sheets, written')
+    expect(reading[3]!.needed).toBe('one of the fields of the plan: version, units, building, projectId, name, walls, rooms, openings, patterns, floors, stairs, referenceImage, base, items, library, title, annotations, sketch, north, yAxis, front, site, marks, views, accessible, taped, flatTypes, flats, floorTypes, unitTypes, stages, buildings, context, types, buildUps, columns, grids, structure, bays, ramps, moduleTypes, modules, display, palettes, sheets, written')
   })
 
   it('names a use Grid does not know with the use meant, and reads Bedroom as bedroom', () => {
