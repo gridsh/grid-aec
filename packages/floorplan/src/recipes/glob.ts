@@ -6,6 +6,9 @@
  * Two kinds of pattern: a name with `*` (`blade-*`), where `*` is any run of characters, none
  * included; and a step's name with `${…}` (`blade-${i}`), where each `${…}` is one character or
  * more. Both are read into the same tokens and matched by one pass over the name per token.
+ *
+ * Every match says what it cost, so the caller can count it against a budget: 1 for a name its
+ * fixed start or end rules out at once, else the cells of the table worked through.
  */
 
 /** A character to match; `ONE` any one character; `RUN` any run, none included. */
@@ -29,12 +32,42 @@ export function templateGlob(text: string): Glob {
   return out
 }
 
+/** A pattern read once: its tokens, and the fixed text it starts and ends with. */
+export interface Pattern {
+  readonly glob: Glob
+  readonly starts: string
+  readonly ends: string
+  /** The fewest characters a name it matches has. */
+  readonly least: number
+}
+
+export function patternOf(glob: Glob): Pattern {
+  const fixed = (tokens: Glob): string => {
+    let text = ''
+    for (const t of tokens) {
+      if (typeof t !== 'string') break
+      text += t
+    }
+    return text
+  }
+  const starts = fixed(glob)
+  const ends = starts.length === glob.length ? '' : [...fixed([...glob].reverse())].reverse().join('')
+  return { glob, starts, ends, least: glob.filter((t) => t !== RUN).length }
+}
+
+/** Whether `name` matches, and what finding out cost. */
+export function matchCost(pattern: Pattern, name: string): readonly [boolean, number] {
+  if (name.length < pattern.least || !name.startsWith(pattern.starts) || !name.endsWith(pattern.ends)) return [false, 1]
+  return [globMatches(pattern.glob, name), 1 + pattern.glob.length * (name.length + 1)]
+}
+
 /** Whether `name` matches `glob`: one row of reachable places in the name for each token. */
 export function globMatches(glob: Glob, name: string): boolean {
   let reach = new Uint8Array(name.length + 1)
+  let next = new Uint8Array(name.length + 1)
   reach[0] = 1
   for (const token of glob) {
-    const next = new Uint8Array(name.length + 1)
+    next.fill(0)
     if (token === RUN) {
       // Once a place is reached, every place after it is.
       let on = 0
@@ -45,7 +78,7 @@ export function globMatches(glob: Glob, name: string): boolean {
     } else {
       for (let i = 0; i < name.length; i++) if (reach[i] && (token === ONE || name[i] === token)) next[i + 1] = 1
     }
-    reach = next
+    ;[reach, next] = [next, reach]
   }
   return reach[name.length] === 1
 }

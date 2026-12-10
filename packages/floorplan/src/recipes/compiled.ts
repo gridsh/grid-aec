@@ -33,6 +33,7 @@ export type RecipeWhy =
   | 'too-many-repeats'
   | 'too-many-dials'
   | 'too-many-names'
+  | 'too-much-matching'
   | 'makes-nothing'
   | 'one-counter'
   | 'one-placing'

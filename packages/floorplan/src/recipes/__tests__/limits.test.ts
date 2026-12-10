@@ -74,6 +74,37 @@ describe('a hostile recipe', () => {
     expect(performance.now() - started).toBeLessThan(5000)
   })
 
+  it('counts every name a pattern tests, so a pattern that changes on each repeat is refused at once', () => {
+    const steps: RecipeStep[] = [
+      box('c'),
+      { op: 'place', name: 'a'.repeat(54) + '${i}', of: 'c', at: [0, 0, 0], turn: [0, 0, 0], scale: [1, 1, 1], repeat: { i: [0, 4999] } },
+      { op: 'join', name: 'j-${j}', of: 'c', with: ['c', '*a'.repeat(29) + '*${j}'], repeat: { j: [0, 4999] } },
+    ]
+    const started = performance.now()
+    const read = readRecipe(recipe(steps, { out: 'c' }))
+    expect(read.ok ? [] : read.problems).toEqual([
+      expect.objectContaining({ step: 'j-${j}', field: 'steps[2].with', why: 'too-much-matching', range: [0, RECIPE_LIMITS.matching] }),
+    ])
+    expect(performance.now() - started).toBeLessThan(2000)
+  })
+
+  it('reads a join for each row of 99 shapes, 10,000 repeats in all, as its fixed start rules most names out at once', () => {
+    const steps: RecipeStep[] = [
+      box('c'),
+      { op: 'place', name: 'row-${floor(k / 99)}-${k}', of: 'c', at: ['k', 0, 0], turn: [0, 0, 0], scale: [1, 1, 1], repeat: { k: [0, 9900] } },
+      { op: 'join', name: 'row-${r}', of: 'c', with: ['row-${r}-*'], repeat: { r: [0, 100] } },
+      { op: 'join', name: 'all', of: 'c', with: ['row-0', 'row-99'] },
+    ]
+    const started = performance.now()
+    const read = readRecipe(recipe(steps))
+    expect(read.ok ? [] : read.problems).toEqual([])
+    if (!read.ok) return
+    const worked = workOut(read.recipe, {})
+    const row = worked.ok ? worked.steps.find((s) => 'name' in s && s.name === 'row-3') : undefined
+    expect(row && 'with' in row ? row.with.length : 0).toBe(99)
+    expect(performance.now() - started).toBeLessThan(3000)
+  })
+
   it('reads a recipe within every limit in a few seconds, leaving corners once its budget is spent', () => {
     const inputs = Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`x${k}`, { start: 1, least: 0.5, most: 2, unit: 'm' as const }]))
     const steps: RecipeStep[] = [

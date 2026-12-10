@@ -3,9 +3,8 @@
  * at. Each is Grid's own, chosen so a recipe from a stranger cannot make the reader work without
  * end, and none says anything about a building.
  *
- * They belong in the one table, `geometry/tolerances.ts`, read through `limit()`. This package
- * may not edit that shared file, so they wait here, named as the entries they will become, until
- * the integrator moves them.
+ * They belong in the one table, `geometry/tolerances.ts`, read through `limit()`. They wait here,
+ * named as the entries they will become, until they are moved there.
  */
 
 export const RECIPE_LIMITS = {
@@ -21,11 +20,17 @@ export const RECIPE_LIMITS = {
   nameLength: 64,
   /** Pairs a clipped normal draw tries before it takes the nearest end of its range. */
   normalTries: 32,
+  /**
+   * What matching names against patterns with `*` may cost in one working out: 1 for a name a
+   * pattern's fixed start or end rules out, else the pattern's length times the name's.
+   */
+  matching: 20_000_000,
   /** Names that patterns with `*` stand for, in `with` and the anchors, in one working out. */
   names: 20_000,
   /**
-   * Shapes made and names listed while a recipe is read, every case together. Once it is spent,
-   * the corner cases not yet tried are left; the start and each dial at its ends are always tried.
+   * Shapes made, names listed and a hundredth of the matching done while a recipe is read, every
+   * case together. Once it is spent, the corner cases not yet tried are left; the start and each
+   * dial at its ends are always tried.
    */
   readWork: 1_000_000,
   /** Inputs, draws and facts a recipe may be worked out at, all together. */
