@@ -23,7 +23,7 @@ import type { Survey } from '../quantities/survey'
 import { refuseCurved, type Direction, type OpeningChange, type Patch, type RoomChange } from './edits'
 import { cutWall, freshId, pieceIds, piecesBeside, spanOn, usedIds } from './merge'
 import { idHolder } from './holder'
-import { designWarning, EditRefused, LEAST_ROOM_SIDE, refusedWith, warned, type DesignWarning } from './refused'
+import { designWarning, EditRefused, leastRoomSide, refusedWith, warned, type DesignWarning } from './refused'
 import { COMPASS, r3, roomFaceAlong } from './seat'
 import { facing } from './split'
 
@@ -121,7 +121,7 @@ export function addRoom(survey: Survey, request: AddRoomRequest): Patch {
   const sizes = { width: m2(request.width), depth: m2(request.depth), basis: sentence(basis === 'centre' ? 'edit.refused.noInside.centre' : 'edit.refused.noInside.inside'), inWidth: m2(wIn), inDepth: m2(dIn), thickness: m2(t) }
   if (wIn <= tolerance('noLength') || dIn <= tolerance('noLength')) throw refusedWith('edit/no-inside', 'edit.refused.noInside', sizes)
   const warnings: DesignWarning[] = []
-  if (Math.min(wIn, dIn) < LEAST_ROOM_SIDE - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.roomNarrow', { room: idName(request.name), width: m2(wIn), depth: m2(dIn), least: m2(LEAST_ROOM_SIDE) }))
+  if (Math.min(wIn, dIn) < leastRoomSide() - tolerance('noLength')) warnings.push(designWarning('edit/room-narrow', request.id, 'edit.warn.roomNarrow', { room: idName(request.name), width: m2(wIn), depth: m2(dIn), least: m2(leastRoomSide()) }))
 
   // Its inside along the wall, in metres from the wall's start.
   let low: number

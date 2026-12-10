@@ -17,14 +17,15 @@
 import type { Vec2 } from '../vec2'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock, SiteBlockKind } from '../siteScene'
-import type { SceneColumn, SceneFacadePart, SceneItem, SceneOpening, SceneRake, SceneSlab, SceneSolid, SceneStair, SceneWall, Vec3, WallBasis, WallElevation } from '../scene3d'
+import type { SceneColumn, SceneVault, SceneFacadePart, SceneItem, SceneOpening, SceneRake, SceneShell, SceneSlab, SceneSolid, SceneStair, SceneStrip, SceneWall, ShellPart, Vec3, WallBasis, WallElevation, WallFaceU } from '../scene3d'
 import type { OpeningPartKind } from '../openingParts'
 import type { WalkablePatch } from '../walkable'
 import type { SceneBay, SceneRamp } from '../parkingSolids'
-import { alongFace } from '../scene3d'
+import { alongFace, wallFaceUs } from '../scene3d'
 import { triangulate } from '../triangulate'
 import { planeAt } from '../roofs'
 import { tolerance } from '../tolerances'
+import { compareIds } from '../order'
 
 export type Face = readonly [number, number, number]
 
@@ -68,9 +69,27 @@ export function materialOf(prefix: string): MeshMaterial {
   return MESH_MATERIALS.find((material) => material.name === prefix)?.name ?? 'wall'
 }
 
+const sub3 = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z })
+const dot3 = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z
+const scale3 = (a: Vec3, k: number): Vec3 => ({ x: a.x * k, y: a.y * k, z: a.z * k })
+const unit = (a: Vec3): Vec3 => {
+  const length = Math.hypot(a.x, a.y, a.z)
+  return length > 0 ? scale3(a, 1 / length) : a
+}
+
+/** A texture coordinate in metres: u along the face, v up it. */
+export type UV = readonly [number, number]
+
 export interface Mesh {
   readonly points: readonly Vec3[]
   readonly faces: readonly Face[]
+  /**
+   * for each face, the texture coordinates of its three corners, in metres, each face on its
+   * own axes: u along a wall from its start, v up from the floor it stands on; on a roof, u along the
+   * eaves and v up the slope; on a floor, u along the room's longest side. Left out, a writer
+   * projects the face along the world's axes (`boxUv`).
+   */
+  readonly uvs?: readonly (readonly [UV, UV, UV])[]
 }
 
 /**
@@ -118,25 +137,53 @@ function storable(mesh: Mesh): Mesh | null {
 }
 
 export function wallMesh(wall: SceneWall): Mesh | null {
+  // each face's texture runs along it; a reveal carries on from the outside face, else from the right one.
+  const faces = wallFaceUs(wall)
+  const carry = wall.setOut?.outer ?? 'right'
   // CNT-18: a curved wall is its straight pieces, one mesh of them.
-  if (wall.pieces !== undefined) return joined(wall.pieces.map((piece) => elevationMesh(piece.elevation, piece.basis)))
-  return elevationMesh(wall.elevation, wall.basis)
+  if (wall.pieces !== undefined) return joined(wall.pieces.map((piece, k) => elevationMesh(piece.elevation, piece.basis, faces[k]!, carry)))
+  return elevationMesh(wall.elevation, wall.basis, faces[0]!, carry)
+}
+
+/** strips as one mesh: each the outside face of a side, from its bottom to its top, its u the wall's. */
+function stripsMesh(strips: readonly SceneStrip[]): Mesh | null {
+  const points: Vec3[] = []
+  const faces: Face[] = []
+  const uvs: (readonly [UV, UV, UV])[] = []
+  for (const strip of strips) {
+    const base = points.length
+    points.push(
+      { x: strip.a.x, y: strip.a.y, z: strip.bottom[0] },
+      { x: strip.b.x, y: strip.b.y, z: strip.bottom[1] },
+      { x: strip.b.x, y: strip.b.y, z: strip.top[1] },
+      { x: strip.a.x, y: strip.a.y, z: strip.top[0] }
+    )
+    // As the solids' own sides are wound: the outside is on the right of the edge.
+    faces.push([base, base + 1, base + 2], [base, base + 2, base + 3])
+    const [pb, qb, qt, pt]: UV[] = [[strip.u[0], strip.bottom[0]], [strip.u[1], strip.bottom[1]], [strip.u[1], strip.top[1]], [strip.u[0], strip.top[0]]]
+    uvs.push([pb!, qb!, qt!], [pb!, qt!, pt!])
+  }
+  return faces.length === 0 ? null : storable({ points, faces, uvs })
 }
 
 /** Meshes one after the other as one: each face's points moved past the points before it. */
 function joined(meshes: readonly (Mesh | null)[]): Mesh | null {
   const points: Vec3[] = []
   const faces: Face[] = []
+  const uvs: (readonly [UV, UV, UV])[] = []
+  let textured = true
   for (const mesh of meshes) {
     if (mesh === null) continue
     const base = points.length
     points.push(...mesh.points)
     for (const [a, b, c] of mesh.faces) faces.push([base + a, base + b, base + c])
+    if (mesh.uvs === undefined) textured = false
+    else uvs.push(...mesh.uvs)
   }
-  return faces.length === 0 ? null : storable({ points, faces })
+  return faces.length === 0 ? null : storable(textured ? { points, faces, uvs } : { points, faces })
 }
 
-function elevationMesh(elevation: WallElevation, basis: WallBasis): Mesh | null {
+function elevationMesh(elevation: WallElevation, basis: WallBasis, faceU: WallFaceU, carry: 'left' | 'right'): Mesh | null {
   const { vertices, triangles, rings } = triangulate(elevation.outline, elevation.holes)
   if (triangles.length === 0) return null
 
@@ -156,11 +203,39 @@ function elevationMesh(elevation: WallElevation, basis: WallBasis): Mesh | null 
   const n = vertices.length
   const points = [...vertices.map((v) => place(v, half)), ...vertices.map((v) => place(v, -half))]
 
+  // u along each face, v up from the floor. A face is seen from the side it faces.
+  const along = (k: number, face: 'left' | 'right'): number => alongFace(elevation, vertices[k]!.x, face)
+  const flat = (k: number, face: 'left' | 'right'): UV => [faceU[face].a + faceU[face].dir * along(k, face), vertices[k]!.y]
+  // A reveal, a jamb, a sill, a lintel or an end carries the pattern on from the carrying face. The band is
+  // a flat quad hung from the ring's edge p to q on that face (the region on the edge's left): laid flat
+  // on its own axes, its corners keep their true distances, and the edge on the carrying face keeps the
+  // face's coordinates, so the pattern runs on over the edge and away from the face.
+  const otherFace = carry === 'right' ? 'left' : 'right'
+  const at = (k: number, face: 'left' | 'right'): Vec3 => points[face === 'right' ? k : n + k]!
+  const band = (k: number, face: 'left' | 'right', p: number, q: number): UV => {
+    const [start, end, across] = [at(p, carry), at(q, carry), at(p, otherFace)]
+    const e1 = unit(sub3(end, start))
+    const lean = sub3(across, start)
+    const e2 = unit(sub3(lean, scale3(e1, dot3(lean, e1))))
+    const rel = sub3(at(k, face), start)
+    const [slide, depth] = [dot3(rel, e1), dot3(rel, e2)]
+    const [from, to] = [flat(p, carry), flat(q, carry)]
+    const run = Math.hypot(to[0] - from[0], to[1] - from[1])
+    if (!(run > 0)) return from
+    // The carrying edge's direction in the texture, and away from the face's region, turned as u runs.
+    const t: UV = [(to[0] - from[0]) / run, (to[1] - from[1]) / run]
+    const w: UV = [faceU[carry].dir * t[1], -faceU[carry].dir * t[0]]
+    return [from[0] + slide * t[0] + depth * w[0], from[1] + slide * t[1] + depth * w[1]]
+  }
+
   const faces: Face[] = []
+  const uvs: (readonly [UV, UV, UV])[] = []
   for (const [a, b, c] of triangles) {
     // `along × up = across`, so counter-clockwise on the elevation faces +across.
     faces.push([a, b, c])
+    uvs.push([flat(a, 'right'), flat(b, 'right'), flat(c, 'right')])
     faces.push([n + a, n + c, n + b])
+    uvs.push([flat(a, 'left'), flat(c, 'left'), flat(b, 'left')])
   }
 
   // The region is on the left of each ring edge, so its outside is on the right.
@@ -169,11 +244,13 @@ function elevationMesh(elevation: WallElevation, basis: WallBasis): Mesh | null 
       const p = ring[i]!
       const q = ring[(i + 1) % ring.length]!
       faces.push([n + p, n + q, q])
+      uvs.push([band(p, 'left', p, q), band(q, 'left', p, q), band(q, 'right', p, q)])
       faces.push([n + p, q, p])
+      uvs.push([band(p, 'left', p, q), band(q, 'right', p, q), band(p, 'right', p, q)])
     }
   }
 
-  return storable({ points, faces })
+  return storable({ points, faces, uvs })
 }
 
 /**
@@ -218,6 +295,9 @@ export function floorMesh(floor: SceneSlab, part: 'both' | 'top' | 'sides' = 'bo
   const top = (floor.offset ?? 0) + tolerance('floorLift')
   const points: Vec3[] = []
   const faces: Face[] = []
+  const uvs: (readonly [UV, UV, UV])[] = []
+  // u along the room's longest side, from its set-out corner, the same on every piece.
+  const onFloor = floorFrame(floor.polygon)
   for (const piece of pieces) {
     const { vertices, triangles } = triangulate(piece.outline, piece.holes)
     if (triangles.length === 0) continue
@@ -226,6 +306,7 @@ export function floorMesh(floor: SceneSlab, part: 'both' | 'top' | 'sides' = 'bo
       const first = points.length
       points.push(...vertices.map((v) => ({ x: v.x, y: v.y, z: top })))
       faces.push(...triangles.map(([a, b, c]): Face => [a + first, b + first, c + first]))
+      uvs.push(...triangles.map(([a, b, c]): readonly [UV, UV, UV] => [onFloor(vertices[a]!), onFloor(vertices[b]!), onFloor(vertices[c]!)]))
     }
     if (part !== 'top' && floor.offset !== undefined && floor.offset !== 0) {
       // The polygon winds counter-clockwise and each hole clockwise, so outside the floor lies to
@@ -235,16 +316,59 @@ export function floorMesh(floor: SceneSlab, part: 'both' | 'top' | 'sides' = 'bo
         const n = ring.length
         const base = points.length
         for (const p of ring) points.push({ x: p.x, y: p.y, z: 0 }, { x: p.x, y: p.y, z: top })
+        const along = runAlong(ring)
         for (let i = 0; i < n; i++) {
           const j = (i + 1) % n
           const [p0, p1, q0, q1] = [base + 2 * i, base + 2 * i + 1, base + 2 * j, base + 2 * j + 1]
           faces.push([p0, q0, q1], [p0, q1, p1])
+          const [pu, qu] = [along[i]!, along[i + 1]!]
+          uvs.push([[pu, 0], [qu, 0], [qu, top]], [[pu, 0], [qu, top], [pu, top]])
         }
       }
     }
   }
   if (faces.length === 0) return null
-  return storable({ points, faces })
+  return storable({ points, faces, uvs })
+}
+
+/**
+ * a floor's texture coordinates: u along the room's longest side, v across it, counted
+ * from the room's corner there, so a board runs along the room and a tile starts square to it.
+ */
+export function floorFrame(ring: readonly Vec2[]): (p: Vec2) => UV {
+  let along: Vec2 = { x: 1, y: 0 }
+  let longest = 0
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i]!
+    const q = ring[(i + 1) % ring.length]!
+    const length = Math.hypot(q.x - p.x, q.y - p.y)
+    if (length > longest) {
+      longest = length
+      along = { x: (q.x - p.x) / length, y: (q.y - p.y) / length }
+    }
+  }
+  // Boards run the same way whichever way the room's outline is wound: to the right, or up when vertical.
+  if (along.x < -tolerance('noLength') || (Math.abs(along.x) <= tolerance('noLength') && along.y < 0)) along = { x: -along.x, y: -along.y }
+  return frameOn(ring, along, 1)
+}
+
+/** Coordinates from the corner of `ring` lowest on both axes of `along` and its left: u on `along`, v across, v stretched by `scale`. */
+function frameOn(ring: readonly Vec2[], along: Vec2, scale: number): (p: Vec2) => UV {
+  const across = { x: -along.y, y: along.x }
+  const lowU = ring.length === 0 ? 0 : Math.min(...ring.map((p) => p.x * along.x + p.y * along.y))
+  const lowV = ring.length === 0 ? 0 : Math.min(...ring.map((p) => p.x * across.x + p.y * across.y))
+  return (p) => [p.x * along.x + p.y * along.y - lowU, (p.x * across.x + p.y * across.y - lowV) * scale]
+}
+
+/** Distance along a ring from its first point to each point, and once round to the first again. */
+function runAlong(ring: readonly Vec2[]): number[] {
+  const out = [0]
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i]!
+    const q = ring[(i + 1) % ring.length]!
+    out.push(out[i]! + Math.hypot(q.x - p.x, q.y - p.y))
+  }
+  return out
 }
 
 /**
@@ -371,32 +495,187 @@ export const OPENING_PART_KINDS: readonly OpeningPartKind[] = ['frame', 'leaf', 
  * a band of faces round every ring of its edge, out of the solid. A piece of a sloped roof (LVL-6)
  * is the same prism with every point raised by its plane's height there, so it lies on the slope.
  */
-export function shellMesh(solids: readonly SceneSolid[]): Mesh | null {
+export function shellMesh(solids: readonly SceneSolid[], strips: readonly SceneStrip[] = []): Mesh | null {
   const points: Vec3[] = []
   const faces: Face[] = []
-  for (const solid of solids) {
+  const uvs: (readonly [UV, UV, UV])[] = []
+  for (const [index, solid] of solids.entries()) {
     if (!(solid.top > solid.bottom)) continue
+    // the stretches of this solid's sides that lie on an outside wall are the wall's (`stripMeshes`).
+    const cuts = strips.filter((strip) => strip.solid === index)
     for (const piece of solid.pieces) {
       const { vertices, triangles, rings } = triangulate(piece.outline, piece.holes)
       if (triangles.length === 0) continue
       const lift = (v: Vec2): number => (piece.rise === undefined ? 0 : planeAt(piece.rise, v))
+      // a level piece's u runs along its longest side; a sloped one's along its eaves, v up the slope.
+      const frame = shellFrame(piece)
       const top = points.length
       for (const v of vertices) points.push({ x: v.x, y: v.y, z: solid.top + lift(v) })
       const bottom = points.length
       for (const v of vertices) points.push({ x: v.x, y: v.y, z: solid.bottom + lift(v) })
-      for (const [a, b, c] of triangles) faces.push([top + a, top + b, top + c], [bottom + a, bottom + c, bottom + b])
+      for (const [a, b, c] of triangles) {
+        faces.push([top + a, top + b, top + c], [bottom + a, bottom + c, bottom + b])
+        const [ua, ub, uc] = [frame(vertices[a]!), frame(vertices[b]!), frame(vertices[c]!)]
+        uvs.push([ua, ub, uc], [mirrored(ua), mirrored(uc), mirrored(ub)])
+      }
       // Outer rings wind counter-clockwise and holes clockwise: the solid lies on the left of every
       // edge, so its outside is on the right.
       for (const ring of rings) {
+        const along = runAlong(ring.map((k) => vertices[k]!))
         for (let i = 0; i < ring.length; i++) {
           const p = ring[i]!
           const q = ring[(i + 1) % ring.length]!
-          faces.push([bottom + p, bottom + q, top + q], [bottom + p, top + q, top + p])
+          const [from, to] = [vertices[p]!, vertices[q]!]
+          const length = Math.hypot(to.x - from.x, to.y - from.y)
+          const open = uncovered(from, to, cuts)
+          const whole = open.length === 1 && open[0]![0] <= 0 && open[0]![1] >= length
+          if (whole) {
+            faces.push([bottom + p, bottom + q, top + q], [bottom + p, top + q, top + p])
+            const [pu, qu] = [along[i]!, along[i + 1]!]
+            const [pb, qb, pt, qt]: UV[] = [[pu, solid.bottom + lift(from)], [qu, solid.bottom + lift(to)], [pu, solid.top + lift(from)], [qu, solid.top + lift(to)]]
+            uvs.push([pb!, qb!, qt!], [pb!, qt!, pt!])
+            continue
+          }
+          for (const [t0, t1] of open) {
+            const at = (t: number): Vec2 => ({ x: from.x + ((to.x - from.x) * t) / length, y: from.y + ((to.y - from.y) * t) / length })
+            const [a, b] = [at(t0), at(t1)]
+            const base = points.length
+            points.push({ x: a.x, y: a.y, z: solid.bottom + lift(a) }, { x: b.x, y: b.y, z: solid.bottom + lift(b) }, { x: b.x, y: b.y, z: solid.top + lift(b) }, { x: a.x, y: a.y, z: solid.top + lift(a) })
+            faces.push([base, base + 1, base + 2], [base, base + 2, base + 3])
+            const [pu, qu] = [along[i]! + t0, along[i]! + t1]
+            uvs.push([[pu, points[base]!.z], [qu, points[base + 1]!.z], [qu, points[base + 2]!.z]], [[pu, points[base]!.z], [qu, points[base + 2]!.z], [pu, points[base + 3]!.z]])
+          }
         }
       }
     }
   }
-  return faces.length === 0 ? null : storable({ points, faces })
+  return faces.length === 0 ? null : storable({ points, faces, uvs })
+}
+
+/** A texture coordinate seen from the other side of its face. */
+const mirrored = ([u, v]: UV): UV => [0 - u, v]
+
+/** the texture coordinates of a point on a piece of a shell solid's top, seen from above. */
+function shellFrame(piece: SceneSolid['pieces'][number]): (p: Vec2) => UV {
+  const plane = piece.rise
+  const grade = plane === undefined ? 0 : Math.hypot(plane.gx, plane.gy)
+  if (plane === undefined || !(grade > 0)) return floorFrame(piece.outline)
+  // Up the slope is the way the roof rises; u runs along the eaves, to the right looking up it.
+  const uphill = { x: plane.gx / grade, y: plane.gy / grade }
+  return frameOn(piece.outline, { x: uphill.y, y: -uphill.x }, Math.hypot(1, grade))
+}
+
+/**
+ * The parts of the edge `from` to `to`, as distances along it, that no strip covers: a strip covers
+ * the stretch of the edge it lies on, running the same way.
+ */
+function uncovered(from: Vec2, to: Vec2, strips: readonly SceneStrip[]): [number, number][] {
+  const length = Math.hypot(to.x - from.x, to.y - from.y)
+  if (strips.length === 0) return [[0, length]]
+  const grid = tolerance('shellGrid')
+  const d = { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
+  const covered: [number, number][] = []
+  for (const strip of strips) {
+    const along = (v: Vec2): number => (v.x - from.x) * d.x + (v.y - from.y) * d.y
+    const off = (v: Vec2): number => Math.abs((v.x - from.x) * d.y - (v.y - from.y) * d.x)
+    const [ta, tb] = [along(strip.a), along(strip.b)]
+    if (off(strip.a) > tolerance('stripMatch') || off(strip.b) > tolerance('stripMatch') || tb < ta) continue
+    const [lo, hi] = [Math.max(0, ta), Math.min(length, tb)]
+    if (hi - lo > grid) covered.push([lo, hi])
+  }
+  covered.sort((a, b) => a[0] - b[0])
+  const out: [number, number][] = []
+  let cursor = 0
+  for (const [lo, hi] of covered) {
+    if (lo - cursor > grid) out.push([cursor, lo])
+    cursor = Math.max(cursor, hi)
+  }
+  if (length - cursor > grid) out.push([cursor, length])
+  return out
+}
+
+/** a part of a floor's shell: its solids' mesh, less the stretches of their sides that are strips. */
+export function shellPartMesh(shell: SceneShell, part: ShellPart): Mesh | null {
+  const solids = part === 'slab' ? shell.slab : part === 'roof' ? (shell.roof === null ? [] : [shell.roof]) : shell.parapet === null ? [] : [shell.parapet]
+  return shellMesh(solids, (shell.strips ?? []).filter((strip) => strip.part === part))
+}
+
+/**
+ * A vault as a mesh. A barrel vault carries its own texture coordinates: u along its length, v along
+ * the arc of its cross-section, both in metres, so boards run the length of the vault and bend with
+ * it. A dome and a tower keep the box-projected coordinates (the file's writer gives them).
+ */
+export function vaultMesh(vault: SceneVault): Mesh {
+  const { points, faces } = vault.mesh
+  const plain: Mesh = { points: points.map((p) => ({ x: p.x, y: p.y, z: p.z })), faces: faces.map((f) => [f[0], f[1], f[2]] as Face) }
+  if (vault.kind !== 'barrel' || points.length === 0) return plain
+  // The length axis is the principal direction of the points on the plan.
+  const n = points.length
+  const mx = points.reduce((sum, p) => sum + p.x, 0) / n
+  const my = points.reduce((sum, p) => sum + p.y, 0) / n
+  let [sxx, sxy, syy] = [0, 0, 0]
+  for (const p of points) {
+    sxx += (p.x - mx) ** 2
+    sxy += (p.x - mx) * (p.y - my)
+    syy += (p.y - my) ** 2
+  }
+  const angle = 0.5 * Math.atan2(2 * sxy, sxx - syy)
+  const axis = { x: Math.cos(angle), y: Math.sin(angle) }
+  const along = (p: Vec3): number => (p.x - mx) * axis.x + (p.y - my) * axis.y
+  const across = (p: Vec3): number => -(p.x - mx) * axis.y + (p.y - my) * axis.x
+  // The cross-section is an arch: a circle through the springing and the crown. A point's place along the arc is
+  // its angle about the circle's centre, times its own radius; each face is then laid flat in its own plane, so its
+  // edges keep their length, and starts where the arc says its first corner is.
+  const acrosses = plain.points.map(across)
+  const [low, high] = [Math.min(...acrosses), Math.max(...acrosses)]
+  const [floorZ, topZ] = [Math.min(...plain.points.map((p) => p.z)), Math.max(...plain.points.map((p) => p.z))]
+  const radius = ((high - low) ** 2 / 4 + (topZ - floorZ) ** 2) / (2 * (topZ - floorZ) || 1)
+  const centre = { across: (low + high) / 2, z: topZ - radius }
+  const arcAt = (p: Vec3): number => {
+    const [da, dz] = [across(p) - centre.across, p.z - centre.z]
+    return Math.hypot(da, dz) * Math.atan2(da, dz)
+  }
+  const uvs: (readonly [UV, UV, UV])[] = faces.map(([i, j, l]) => {
+    const [a, b, c] = [plain.points[i]!, plain.points[j]!, plain.points[l]!]
+    const nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y)
+    const ny = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)
+    const nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+    const size = Math.hypot(nx, ny, nz) || 1
+    const lengthwise = Math.abs((nx * axis.x + ny * axis.y) / size)
+    const three = (at: (p: Vec3) => UV): readonly [UV, UV, UV] => [at(a), at(b), at(c)]
+    // An end of the vault, facing along its length: laid as it stands, across and up.
+    if (lengthwise > 0.99) return three((p) => [across(p), p.z])
+    // A side that stands upright: along it and up.
+    if (Math.abs(nz) / size < 0.01) return three((p) => [along(p), p.z])
+    // A level ledge: along it and across.
+    if (Math.abs(nz) / size > 0.999) return three((p) => [along(p), across(p)])
+    // Up the face's own slope, across the vault: the direction in its plane that is not along the vault.
+    const [ex, ey] = [axis.x, axis.y]
+    const t = { x: ny * 0 - nz * ey, y: nz * ex - nx * 0, z: nx * ey - ny * ex }
+    const tl = Math.hypot(t.x, t.y, t.z) || 1
+    // Pointing the way `across` grows.
+    const turned = (t.x * -axis.y + t.y * axis.x) < 0 ? -1 : 1
+    const v0 = arcAt(a)
+    return three((p) => [along(p), v0 + (turned * ((p.x - a.x) * t.x + (p.y - a.y) * t.y + (p.z - a.z) * t.z)) / tl])
+  })
+  return { ...plain, uvs }
+}
+
+/**
+ * the strips of a floor's shell, one mesh for each wall they lie on, to be drawn in that wall's
+ * material (the frame's, where the wall is glass: a spandrel). A strip is the outside of the slab's,
+ * the roof's or the parapet's side, from its bottom to its top, with the wall's texture coordinates
+ * running on into it.
+ */
+export function stripMeshes(shell: SceneShell): readonly { readonly wall: string; readonly glazed: boolean; readonly mesh: Mesh }[] {
+  const byWall = new Map<string, SceneStrip[]>()
+  for (const strip of shell.strips ?? []) byWall.set(strip.wall, [...(byWall.get(strip.wall) ?? []), strip])
+  const out: { wall: string; glazed: boolean; mesh: Mesh }[] = []
+  for (const [wall, list] of [...byWall].sort((a, b) => compareIds(a[0], b[0]))) {
+    const mesh = stripsMesh(list)
+    if (mesh !== null) out.push({ wall, glazed: list[0]!.glazed === true, mesh })
+  }
+  return out
 }
 
 /**

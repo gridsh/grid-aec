@@ -628,6 +628,9 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   toPartyWalls: 'The figures measured to the middle of the party walls, in square metres.',
   toWrite: `How many words are still to write. ${COUNT}`,
   tool: 'The tool, by name.',
+  // CMD-145: grid_help's topics.
+  topic: 'The page of the documentation grid_help gave, or the section of it: its name, title, the section given and every section it has. Its text is the answer\'s text.',
+  topics: LIST('the topics grid_help gives, each a page of the documentation by its name, with its title and when to read it'),
   tools: LIST('tools'),
   total: `The total. In the unit of what is totalled (a count, metres or square metres, as its tool says).`,
   totals: 'The totals, by kind.',

@@ -132,7 +132,7 @@ describe('the library, in memory', () => {
     expect(result.error.code).toBe('call/not-in-plan')
     const tooWide = changeOpening(file, { opening: 'front', width: 9 })
     expect(tooWide.ok).toBe(false)
-    if (!tooWide.ok) expect(tooWide.error.code).toBe('edit/refused')
+    if (!tooWide.ok) expect(tooWide.error.code).toBe('edit/opening-fit')
   })
 
   it('gives the plan file\'s JSON Schema', () => {

@@ -43,13 +43,13 @@ describe('grid sheet (VEW-7)', () => {
     // A cover or a summary, then one page per floor: the house has two floors and short words.
     // The check set ends with the room schedule and the door and window schedule (ARE-12), then
     // the door and window types (ARE-15). SHT-23: both have an elevations and a sections page after
-    // the floors; on the check set, what the sections took runs onto a continuation page.
+    // the floors. SHT-66: what the sections took is said in one line, so no continuation page.
     const file = join(dir, 'exports', `two-floor-house-${layout}.pdf`)
     const counts = [1, 2].map(() => {
       expect(grid(['sheet', 'two-floor-house.json', '--layout', layout]).status).toBe(0)
       return pageCount(file)
     })
-    expect(counts).toEqual(layout === 'check' ? [9, 9] : [5, 5])
+    expect(counts).toEqual(layout === 'check' ? [8, 8] : [5, 5])
   })
 
   it('writes a client sheet into exports/ beside the plan', () => {
@@ -206,7 +206,9 @@ describe('grid sheet --scale --paper (SHT-6)', () => {
     const wall = extentOf(page.paths.filter((p) => p.paint.startsWith('f') && p.fill === '0.349 0.349 0.349'))
     expect(wall.width).toBeCloseTo(100, 2)
     const texts = page.texts.map((t) => t.text)
-    for (const words of ['Floor plan of Ground floor, drawn at 1:100 on A4.', 'PROJECT', 'wall', 'Ground floor plan', '1:100 on A4', 'Draft', 'General guidance, not your local rules']) expect(texts).toContain(words)
+    for (const words of ['Floor plan of Ground floor, drawn at 1:100 on A4.', 'PROJECT', 'wall', 'Ground floor plan', '1:100 on A4', 'Draft']) expect(texts).toContain(words)
+    // SHT-66: no label and nothing that says what drew it.
+    expect(texts).not.toContain('General guidance, not your local rules')
     expect(readFileSync(join(dir, 'exports', 'wall-drawing-1-100-A4.svg'), 'utf8')).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="297mm" height="210mm"/)
     expect(readFileSync(join(dir, 'exports', 'wall-drawing-1-100-A4.png')).subarray(1, 4).toString('latin1')).toBe('PNG')
   })
@@ -269,7 +271,7 @@ describe('grid sheet --scale --paper (SHT-6)', () => {
     [['--layout', 'check', '--split'], 2, /^grid: --split is for a drawing at a scale \(--layout drawing\), not a check sheet: leave it out\.\n$/],
     [['--layout', 'check', '--paper', 'A4'], 2, /^grid: --paper is for a drawing at a scale \(--layout drawing\), not a check sheet: leave it out\.\n$/],
     [['--scale', '1:0'], 2, /^grid: --scale takes 1:N, N a whole number from 1 to 1000/],
-    [['--paper', 'B4'], 2, /^grid: --paper takes A4, A3, A2, A1, A0, Letter, Legal, Tabloid, ARCH A, ARCH B, ARCH C, ARCH D or ARCH E\.\n$/],
+    [['--paper', 'B4'], 2, /^grid: --paper takes A4, A3, A2, A1, A0, Letter, Legal, Tabloid, ARCH A, ARCH B, ARCH C, ARCH D, ARCH E, ANSI A, ANSI B, ANSI C, ANSI D or ANSI E\.\n$/],
     [['--scale', `5/16"=1'-0"`], 2, /^grid: --scale "5\/16\\"=1'-0\\"" is not taken: it is 1:38\.40, not a whole 1:N\.\n$/],
     [['--room-sizes', 'yes'], 2, /^grid: --room-sizes takes on or off\.\n$/],
     [['--scale', '100', '--out', 'x.svg'], 2, /^grid: --out must name a \.pdf file/],

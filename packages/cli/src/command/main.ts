@@ -48,7 +48,8 @@ import { ToolRefusal } from '../mcp/toolkit'
 import { checkDescribeRequest, DESCRIBE_OPTIONS, describePlan, describeRooms, describeWalk, walkOf } from './describe'
 import { walkPictures } from '../describe/walkPictures'
 import type { WalkStop } from '../describe/walk'
-import { DIFF_OPTIONS, MARK_OPTIONS, runDiff, runMark } from './diff'
+import { DIFF_DRIVER_OPTIONS, DIFF_OPTIONS, isDiffDriver, MARK_OPTIONS, runDiff, runDiffDriver, runMark } from './diff'
+import { MERGE_PLAN_COMMAND, runMergePlan } from './mergePlan'
 import { recorded } from '../versions/history'
 import { MARKERS_MAX, MarkerRefused } from '../versions/markers'
 import { GitUnread } from '../versions/git'
@@ -61,7 +62,7 @@ import { ALL_FLOORS, approximatedText, checkExportRequest, dxfProfileLine, empty
 import { DxfProfileRefused } from '../export/dxfProfile'
 import { asksForSide, checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
 import type { LeftOutPart } from '@ongrid/floorplan/export'
-import { INIT_OPTIONS, initFolder, initProject, InitRefused, initText, PROJECT_FILE, PROJECT_PLAN, projectPlanFile, missingDefaultPlan } from './init'
+import { INIT_GIT_OPTION, INIT_OPTIONS, initFolder, initProject, InitRefused, initText, PROJECT_FILE, PROJECT_PLAN, projectPlanFile, missingDefaultPlan } from './init'
 import { helpText, onePlanFile, parseOptions, PROJECT_OPTION, textOf, textsOf, UsageError, type OptionSpecs } from './options'
 import { floorOption, loadPlan, PlanRefused, type LoadedPlan } from './plan'
 import { refusePlanTarget } from './planFile'
@@ -119,9 +120,9 @@ const readEntry = (name: string): { usage: string; summary: string; options: Opt
 
 const COMMANDS = {
   init: {
-    usage: 'grid init [<folder>]',
+    usage: 'grid init [<folder>] [--git]',
     summary: `Starts a project folder: ${PROJECT_FILE}, a starter ${PROJECT_PLAN} and exports/. Makes the folder when it isn't there.`,
-    options: INIT_OPTIONS,
+    options: { ...INIT_OPTIONS, ...INIT_GIT_OPTION },
   },
   write: {
     usage: 'grid write <plan.rooms> | --layout tidy|sizes | --scan <scan.json> | --from <drawing.dxf|.ifc> [--layers <map>] [--units <unit>] [--decimal point|comma] [--plan <plan.json>] [--replace] [--dry-run] [--json] [--project <folder>]',
@@ -146,9 +147,9 @@ const COMMANDS = {
     options: MARK_OPTIONS,
   },
   diff: {
-    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--json] [--project <folder>]',
+    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--json] [--project <folder>] | grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode> | grid diff --textconv <file>',
     summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it. --against compares it with another plan file, or with a DXF or IFC drawing by what differs from it.',
-    options: DIFF_OPTIONS,
+    options: { ...DIFF_OPTIONS, ...DIFF_DRIVER_OPTIONS },
   },
   check: {
     usage: 'grid check [<plan.json>] [--floor <id>] [--country <code>] [--full] [--json] [--fail-on problems|notes] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
@@ -171,6 +172,7 @@ const COMMANDS = {
   compare: readEntry('compare'),
   brief: readEntry('brief'),
   ci: readEntry('ci'),
+  'merge-plan': MERGE_PLAN_COMMAND,
   draw: {
     usage: 'grid draw [<plan.json>] [--png | --3d [--from <side>] [--tilt <deg>] [--distance <m>] | --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use|<field>] [--key] [--ids] [--labels rooms|units|none] [--units <unit>] [--decimal point|comma] [--marks <marks>] [--section [<letter>[ <title>]=]<x1,y1:x2,y2> ... [--toward left|right]] [--state before|after] [--site | --stack | --with-site] [--paper-scale 1:50|1:100|1:200] [--paper A4..A0] [--out <file>] [--floor <id>] [--frame building|floor] [--scale <n>] [--lang en|es] [--project <folder>]',
     summary: 'Draws one floor of a plan as an SVG picture, or a PNG with --png, in the technical look unless --look names another, with what grid check finds marked on it by its numbers and listed under it. With --section, draws a section along a line through every floor instead. With --3d, draws the 3D model as the app opens it, as a PNG. With --facade north (east, south or west), draws that side of the building in elevation, every floor at its level.',
@@ -182,7 +184,7 @@ const COMMANDS = {
     options: EXPORT_OPTIONS,
   },
   sheet: {
-    usage: 'grid sheet [<plan.json>] [--layout client|check|access|works|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E] [--floor <id>] [--split] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--date <date>] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
+    usage: 'grid sheet [<plan.json>] [--set construction] [--layout client|check|access|works|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E|ANSI-A..ANSI-E] [--floor <id>] [--split] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--date <date>] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
     summary: 'Writes the plan as an A3 PDF for people (client, with the words of <plan>.sheet.json, or check, with ids and findings), or one floor at a true scale as a PDF, SVG and PNG (drawing).',
     options: SHEET_OPTIONS,
   },
@@ -236,7 +238,10 @@ const OVERVIEW = [
   '',
   'Commands:',
   // A name of eight letters or more (describe) still gets a space before its summary.
-  ...Object.entries(COMMANDS).map(([name, command]) => `  ${name.length < 8 ? name.padEnd(8) : `${name} `}${command.summary}`),
+  // CMD-152: a command git runs, such as its merge driver, is left out.
+  ...Object.entries(COMMANDS)
+    .filter(([, command]) => !('hidden' in command))
+    .map(([name, command]) => `  ${name.length < 8 ? name.padEnd(8) : `${name} `}${command.summary}`),
   '',
   'Run grid <command> --help for its options.',
   '',
@@ -375,6 +380,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     await runEdit(['copy', ...args], io.cwd, (text) => io.stdout(text), 'copy')
     return EXIT_OK
   }
+  // CMD-151: git's diff driver and textconv: the words after the form are git's, read by their place.
+  if (name === 'diff' && isDiffDriver(args)) return runDiffDriver(args, (text) => io.stdout(text), io.cwd)
   if (isReadCommand(name)) return (await runRead(name, args, io.cwd, (text) => io.stdout(text))) ? EXIT_FAILED_ON : EXIT_OK
   const command = COMMANDS[name]
   const parsed = parseOptions(name, args, { ...command.options, ...HELP_FLAG })
@@ -384,6 +391,9 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
   }
 
   const projectOption = textOf(parsed, '--project')
+
+  // CMD-152: git's merge driver for plan files (`mergePlan.ts`).
+  if (name === 'merge-plan') return runMergePlan(parsed.positionals, io.cwd, (text) => io.stdout(text))
 
   if (name === 'batch') {
     if (parsed.positionals.length > 0) throw new UsageError(`batch takes no arguments: got ${parsed.positionals.join(', ')}. Its calls come from standard input.`)
@@ -439,7 +449,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
 
   if (name === 'init') {
     const folder = initFolder(parsed.positionals)
-    io.stdout(initText(initProject(folder, io.cwd), folder))
+    io.stdout(initText(initProject(folder, io.cwd, { git: parsed.values.has('--git') }), folder))
     return EXIT_OK
   }
 
@@ -740,6 +750,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
 
   if (name === 'sheet') {
     const request = {
+      set: textOf(parsed, '--set'),
       layout: textOf(parsed, '--layout'), sheet: textOf(parsed, '--sheet'), out: textOf(parsed, '--out'), lang: textOf(parsed, '--lang'),
       scale: textOf(parsed, '--scale'), paper: textOf(parsed, '--paper'), floor: textOf(parsed, '--floor'), roomSizes: textOf(parsed, '--room-sizes'), labels: textOf(parsed, '--labels'), date: textOf(parsed, '--date'),
       ...(parsed.values.has('--split') ? { split: true } : {}),

@@ -18,6 +18,8 @@
 
 ## For agents
 
+- `grid://docs/ci` is new: what `grid ci`, `grid_ci` and `ciPlan` check.
+
 - New tool `grid_ci` (read only): the plan, the brief beside it and the firm's sheet list in
   `firm-standards.json` checked against each other. Its data: `pass`, `fails`, `warns`,
   `findings` (each with `code`, `severity` `fail` or `warn`, `where` ids, `about`, `found`,

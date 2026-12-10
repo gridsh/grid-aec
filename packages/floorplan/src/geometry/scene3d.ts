@@ -24,6 +24,8 @@ import { curveStationsBetween, wallCurve } from './arc'
 import { cross, dot, fromTuple, normalize, sub } from './vec2'
 import { wallJoints } from './joints'
 import type { WallExposure } from './exposure'
+import { planWallSides } from './exposure'
+import { outdoorIds } from './outdoor'
 import { tryRoomShape } from './room'
 import { roomZones } from './zones'
 import { roomFloorOffset } from './steps'
@@ -48,7 +50,7 @@ import { itemLight, type ItemLight } from './lightKinds'
 import { floorEnvelope, type FloorRoof } from './envelope'
 import { outdoorKind, outdoorRoofed } from './outdoor'
 import type { OutdoorKind } from '../types/floorplan'
-import { wallTopProfile, type RoofPlane, type WallTopPoint } from './roofs'
+import { planeAt, wallTopProfile, type RoofPlane, type WallTopPoint } from './roofs'
 import { cutOutline, multiArea, piecesAsRings, polygonArea, ringOf } from './polygons'
 import type { MultiPolygon } from 'polygon-clipping'
 import type { OpeningKind } from '../types/floorplan'
@@ -58,7 +60,7 @@ import type { OpeningSetAt } from './openingSet'
 import { planOpeningSetAt } from './openingSet'
 import { openingAxis, openingsCutting, runGuests, type AxisPoint } from './openingRun'
 import { statedKind } from './openingKinds'
-import { openingGlazed, wallGlazed } from './partTypes'
+import { openingGlazed, wallGlazed, wallTypeOf } from './partTypes'
 import { massingBlock } from './massingScene'
 import { followsRoof, headAlong, openingShape, underHead } from './roofOpenings'
 import { floorVaults, roofLessVaults, type VaultKind, type VaultMesh } from './vaults'
@@ -159,6 +161,20 @@ export interface SceneWall {
    * past it, so it is drawn as a cut (`partyWall`).
    */
   readonly cut?: true
+  /**
+   * set on a wall whose outside face is part of the ring of outside walls: where that face's
+   * texture starts, going round the building once (`wallFaceUs`). Absent on any other wall.
+   */
+  readonly setOut?: WallSetOut
+}
+
+/**
+ * a wall of the building's outside ring. `outer` is the face that looks out; `u0` is the
+ * texture coordinate, in metres, at the start of that face, counting from the first wall of the ring.
+ */
+export interface WallSetOut {
+  readonly outer: 'left' | 'right'
+  readonly u0: number
 }
 
 /** CNT-60: whether a wall is drawn as a cut: a separating wall, or one with a neighbour stated beyond it. */
@@ -170,6 +186,8 @@ export function partyWall(wall: Pick<Wall, 'kind' | 'beyond'>): boolean {
 export interface SceneWallPiece {
   readonly elevation: WallElevation
   readonly basis: WallBasis
+  /** how far along the wall's curve the piece starts, in metres of arc: the texture's u runs on from it. */
+  readonly from?: number
 }
 
 /**
@@ -304,6 +322,45 @@ export interface SceneShell {
    * roof has none.
    */
   readonly vaults?: readonly SceneVault[]
+  /**
+   * the stretches of the slab's, the roof's and the parapet's sides that lie flush with an
+   * outside wall's face (`shellStrips`). Each is drawn in the wall's material, so the wall runs
+   * unbroken from the ground to the roof, and is left out of the solid's own sides. Absent when no
+   * side is flush with a wall.
+   */
+  readonly strips?: readonly SceneStrip[]
+  /** stretches of those sides that lie close to an outside wall's face but not flush with it. They keep their colour. */
+  readonly stripsLeft?: readonly SceneStripLeft[]
+}
+
+/** Which solid of a shell a strip or a gap belongs to. */
+export type ShellPart = 'slab' | 'roof' | 'parapet'
+
+/**
+ * one stretch of a shell solid's side that lies on an outside wall's face: from `a` to `b`
+ * on the plan, in the wall's material. `solid` is the place of the solid in its part (`slab` holds
+ * several). Heights and `u` are at `a` then at `b`; `u` is the wall's texture coordinate there, so
+ * a pattern runs on from the wall into the strip.
+ */
+export interface SceneStrip {
+  readonly part: ShellPart
+  readonly solid: number
+  readonly wall: string
+  readonly a: Vec2
+  readonly b: Vec2
+  readonly bottom: readonly [number, number]
+  readonly top: readonly [number, number]
+  readonly u: readonly [number, number]
+  /** The wall is glass: the strip is the spandrel behind it, in the frame's colour. */
+  readonly glazed?: true
+}
+
+/** a stretch of a shell solid's side that is near an outside wall's face, but not flush with it. */
+export interface SceneStripLeft {
+  readonly part: ShellPart
+  readonly wall: string
+  readonly a: Vec2
+  readonly b: Vec2
 }
 
 /** LVL-47: a dome, a barrel vault or a tower on a roof, as one closed solid of triangles. */
@@ -704,7 +761,7 @@ export function curvedWallPieces(wall: Wall, openings: readonly Opening[] = [], 
       height: run.zTo - run.zFrom,
       ends: pieceEnds
     }
-    return [{ elevation, basis: basisOf(a, b) }]
+    return [{ elevation, basis: basisOf(a, b), from: run.from }]
   })
 }
 
@@ -787,6 +844,293 @@ function carriedSceneWall(plan: FloorPlan, line: Wall, index: PlanIndex, arcSegm
   }
 }
 
+// Where each wall's textures start: where each wall's textures start, and which sides of the shell are flush with them.
+
+type Face = 'left' | 'right'
+const FACES: readonly Face[] = ['right', 'left']
+
+/** How far a face reaches along its wall: from `lo` to `hi`, in metres along the wall's axis. */
+const faceExtent = (e: WallElevation, face: Face): readonly [number, number] => [-e.ends.start[face], e.length + e.ends.end[face]]
+
+/** One straight run of a wall: the wall itself, or a piece of its curve. */
+interface FaceSource {
+  readonly elevation: WallElevation
+  readonly basis: WallBasis
+  readonly from?: number
+}
+
+const sourcesOf = (wall: Pick<SceneWall, 'elevation' | 'basis' | 'pieces'>): readonly FaceSource[] => wall.pieces ?? [{ elevation: wall.elevation, basis: wall.basis, from: 0 }]
+
+/** Pieces of one curve that start at one place (a lintel, a sill and the runs between) share a key, to the millimetre. */
+const stationKey = (source: FaceSource): number => Math.round((source.from ?? 0) * 1000)
+
+/** Where each source's face starts, counted along the wall's whole face, and the face's whole length. */
+function faceLayout(sources: readonly FaceSource[]): { readonly start: readonly Record<Face, number>[]; readonly total: Record<Face, number> } {
+  const keys = [...new Set(sources.map(stationKey))].sort((a, b) => a - b)
+  const at = new Map<number, Record<Face, number>>()
+  const run: Record<Face, number> = { left: 0, right: 0 }
+  for (const key of keys) {
+    at.set(key, { ...run })
+    const source = sources.find((s) => stationKey(s) === key)!
+    for (const face of FACES) {
+      const [lo, hi] = faceExtent(source.elevation, face)
+      run[face] += hi - lo
+    }
+  }
+  return { start: sources.map((s) => at.get(stationKey(s))!), total: run }
+}
+
+/** a face's texture coordinate along it: `u = a + dir * s`, `s` metres along the wall's axis. */
+export interface FaceU {
+  readonly a: number
+  readonly dir: 1 | -1
+}
+
+export interface WallFaceU {
+  readonly right: FaceU
+  readonly left: FaceU
+}
+
+/**
+ * along each face of a wall (one entry for each straight piece of a curved wall, in the
+ * order of `pieces`), the texture's u in metres, running to the right as the face is seen from the
+ * side it faces. The right face (the one `across` points at) starts at the wall's start, the left
+ * face at the wall's far end; a curved wall's u runs on from piece to piece, so it is the length
+ * along the face. The outside face of a wall in the building's ring (`setOut`) starts where the
+ * ring's previous wall ended.
+ */
+export function wallFaceUs(wall: Pick<SceneWall, 'elevation' | 'basis' | 'pieces' | 'setOut'>): readonly WallFaceU[] {
+  const sources = sourcesOf(wall)
+  const layout = faceLayout(sources)
+  return sources.map((source, k) => {
+    const make = (face: Face): FaceU => {
+      const [lo] = faceExtent(source.elevation, face)
+      const u0 = wall.setOut?.outer === face ? wall.setOut.u0 : 0
+      const before = layout.start[k]![face]
+      return face === 'right' ? { a: u0 + before - lo, dir: 1 } : { a: u0 + layout.total[face] - before + lo, dir: -1 }
+    }
+    return { right: make('right'), left: make('left') }
+  })
+}
+
+/** A point on a face of one run of a wall, `s` metres along its axis, in the plan. */
+function facePoint(source: FaceSource, face: Face, s: number): Vec2 {
+  const half = (source.elevation.thickness / 2) * (face === 'right' ? 1 : -1)
+  const { origin, along, across } = source.basis
+  return { x: origin.x + along.x * s + across.x * half, y: origin.y + along.y * s + across.y * half }
+}
+
+interface SideStretch {
+  readonly from: number
+  readonly to: number
+  readonly left: readonly string[]
+  readonly right: readonly string[]
+}
+
+/** The side of a wall that looks out, from the rooms on its two sides; null where neither does or both do equally. */
+function outerSide(wallId: string, sides: ReadonlyMap<string, { readonly stretches: readonly SideStretch[] }>, outdoor: ReadonlySet<string>): Face | null {
+  let left = 0
+  let right = 0
+  for (const stretch of sides.get(wallId)?.stretches ?? []) {
+    const inLeft = stretch.left.some((id) => !outdoor.has(id))
+    const inRight = stretch.right.some((id) => !outdoor.has(id))
+    if (inLeft && !inRight) right += stretch.to - stretch.from
+    if (inRight && !inLeft) left += stretch.to - stretch.from
+  }
+  return left === right ? null : left > right ? 'left' : 'right'
+}
+
+/** How far apart two walls' faces may end and still be one run round the building: a butt joint's reach. */
+
+/**
+ * where the outside face of each outside wall starts, going round the building once with the
+ * outside on the right (counter-clockwise), each wall starting where the one before ended. A closed
+ * ring starts at its corner farthest from the default camera, the back, so the part of a brick it
+ * does not close on falls there; an open run starts at its first wall.
+ */
+function ringStarts(walls: readonly SceneWall[], outers: ReadonlyMap<string, Face>): ReadonlyMap<string, WallSetOut> {
+  interface Run {
+    readonly id: string
+    readonly outer: Face
+    readonly start: Vec2
+    readonly end: Vec2
+    readonly length: number
+  }
+  const runs: Run[] = []
+  for (const wall of walls) {
+    const outer = outers.get(wall.id)
+    if (outer === undefined) continue
+    const sources = sourcesOf(wall)
+    const keys = sources.map(stationKey)
+    const first = sources[keys.indexOf(Math.min(...keys))]!
+    const last = sources[keys.indexOf(Math.max(...keys))]!
+    const [firstLo] = faceExtent(first.elevation, outer)
+    const [, lastHi] = faceExtent(last.elevation, outer)
+    const [begin, finish] = [facePoint(first, outer, firstLo), facePoint(last, outer, lastHi)]
+    runs.push({ id: wall.id, outer, start: outer === 'right' ? begin : finish, end: outer === 'right' ? finish : begin, length: faceLayout(sources).total[outer] })
+  }
+  const gap = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.y - b.y)
+  const pairs: { from: number; to: number; gap: number }[] = []
+  for (const [i, a] of runs.entries()) {
+    for (const [j, b] of runs.entries()) {
+      if (i !== j && gap(a.end, b.start) <= tolerance('ringReach')) pairs.push({ from: i, to: j, gap: gap(a.end, b.start) })
+    }
+  }
+  pairs.sort((x, y) => x.gap - y.gap || x.from - y.from || x.to - y.to)
+  const next = new Map<number, number>()
+  const hasPrev = new Set<number>()
+  for (const pair of pairs) {
+    if (next.has(pair.from) || hasPrev.has(pair.to)) continue
+    next.set(pair.from, pair.to)
+    hasPrev.add(pair.to)
+  }
+  const out = new Map<string, WallSetOut>()
+  const seen = new Set<number>()
+  const walk = (first: number): void => {
+    let offset = 0
+    for (let at: number | undefined = first; at !== undefined && !seen.has(at); at = next.get(at)) {
+      seen.add(at)
+      const run = runs[at]!
+      out.set(run.id, { outer: run.outer, u0: offset })
+      offset += run.length
+    }
+  }
+  for (const [i] of runs.entries()) if (!hasPrev.has(i)) walk(i)
+  // What is left is closed rings: each starts at its corner farthest from the camera, which looks from the south-east.
+  for (;;) {
+    let best: number | null = null
+    for (const [i, run] of runs.entries()) {
+      if (seen.has(i)) continue
+      if (best === null || run.start.y - run.start.x > runs[best]!.start.y - runs[best]!.start.x) best = i
+    }
+    if (best === null) break
+    walk(best)
+  }
+  return out
+}
+
+
+interface FaceSegment {
+  readonly wall: string
+  readonly glazed: boolean
+  readonly a: Vec2
+  readonly b: Vec2
+  /** The direction the face looks. */
+  readonly n: Vec2
+  readonly u: readonly [number, number]
+}
+
+/** The outside faces of the ring's walls, each straight run of them once. */
+function outerSegments(walls: readonly SceneWall[], skip: ReadonlySet<string>): FaceSegment[] {
+  const out: FaceSegment[] = []
+  for (const wall of walls) {
+    const outer = wall.setOut?.outer
+    if (outer === undefined || wall.cut === true || skip.has(wall.id)) continue
+    const faces = wallFaceUs(wall)
+    const taken = new Set<number>()
+    for (const [k, source] of sourcesOf(wall).entries()) {
+      if (taken.has(stationKey(source))) continue
+      taken.add(stationKey(source))
+      const [lo, hi] = faceExtent(source.elevation, outer)
+      const sign = outer === 'right' ? 1 : -1
+      const { a: base, dir } = faces[k]![outer]
+      out.push({
+        wall: wall.id,
+        glazed: wall.glazed === true,
+        a: facePoint(source, outer, lo),
+        b: facePoint(source, outer, hi),
+        n: { x: source.basis.across.x * sign, y: source.basis.across.y * sign },
+        u: [base + dir * lo, base + dir * hi]
+      })
+    }
+  }
+  return out
+}
+
+/**
+ * for every edge of the slab's, the roof's and the parapet's outlines that runs within 20 mm
+ * of an outside wall's face, the stretch of it the wall's face covers, so that stretch of the side
+ * is drawn in the wall's material. Stretches near a face (within 150 mm) but not flush with it are
+ * returned apart: they keep their colour. A wall whose type keeps its slabs exposed has no face here.
+ */
+export function shellStrips(shell: SceneShell, walls: readonly SceneWall[], exposed: ReadonlySet<string> = new Set()): { readonly strips: readonly SceneStrip[]; readonly left: readonly SceneStripLeft[] } {
+  const segments = outerSegments(walls, exposed)
+  const strips: SceneStrip[] = []
+  const left: SceneStripLeft[] = []
+  if (segments.length === 0) return { strips, left }
+  const reach = tolerance('stripReach')
+  const near = tolerance('stripNear')
+  const parts: readonly (readonly [ShellPart, readonly SceneSolid[]])[] = [
+    ['slab', shell.slab],
+    ['roof', shell.roof === null ? [] : [shell.roof]],
+    ['parapet', shell.parapet === null ? [] : [shell.parapet]]
+  ]
+  for (const [part, solids] of parts) {
+    for (const [solidIndex, solid] of solids.entries()) {
+      if (!(solid.top > solid.bottom)) continue
+      for (const piece of solid.pieces) {
+        const lift = (p: Vec2): number => (piece.rise === undefined ? 0 : planeAt(piece.rise, p))
+        for (const ring of [piece.outline, ...piece.holes]) {
+          for (let i = 0; i < ring.length; i++) {
+            const p = ring[i]!
+            const q = ring[(i + 1) % ring.length]!
+            const length = Math.hypot(q.x - p.x, q.y - p.y)
+            if (!(length > 0)) continue
+            const d = { x: (q.x - p.x) / length, y: (q.y - p.y) / length }
+            // The outside of a solid lies on the right of its outline's edges.
+            const n = { x: d.y, y: -d.x }
+            const at = (t: number): Vec2 => ({ x: p.x + d.x * t, y: p.y + d.y * t })
+            const covered: { lo: number; hi: number; segment: FaceSegment }[] = []
+            for (const segment of segments) {
+              if (n.x * segment.n.x + n.y * segment.n.y < tolerance('stripAlign')) continue
+              const ta = (segment.a.x - p.x) * d.x + (segment.a.y - p.y) * d.y
+              const tb = (segment.b.x - p.x) * d.x + (segment.b.y - p.y) * d.y
+              const lo = Math.max(0, Math.min(ta, tb))
+              const hi = Math.min(length, Math.max(ta, tb))
+              if (!(hi - lo > tolerance('stripLeast'))) continue
+              const offset = (t: number): number => Math.abs((at(t).x - segment.a.x) * segment.n.x + (at(t).y - segment.a.y) * segment.n.y)
+              const worst = Math.max(offset(lo), offset(hi))
+              if (worst <= reach) covered.push({ lo, hi, segment })
+              else if (worst <= near) left.push({ part, wall: segment.wall, a: at(lo), b: at(hi) })
+            }
+            covered.sort((x, y) => x.lo - y.lo || x.hi - y.hi)
+            let cursor = 0
+            for (const { lo, hi, segment } of covered) {
+              const from = Math.max(lo, cursor)
+              cursor = Math.max(cursor, hi)
+              if (!(hi - from > tolerance('stripLeast'))) continue
+              const [a, b] = [at(from), at(hi)]
+              const span = Math.hypot(segment.b.x - segment.a.x, segment.b.y - segment.a.y)
+              const uAt = (pt: Vec2): number => {
+                const t = ((pt.x - segment.a.x) * (segment.b.x - segment.a.x) + (pt.y - segment.a.y) * (segment.b.y - segment.a.y)) / (span * span)
+                return segment.u[0] + Math.min(1, Math.max(0, t)) * (segment.u[1] - segment.u[0])
+              }
+              strips.push({
+                part,
+                solid: solidIndex,
+                wall: segment.wall,
+                a,
+                b,
+                bottom: [solid.bottom + lift(a), solid.bottom + lift(b)],
+                top: [solid.top + lift(a), solid.top + lift(b)],
+                u: [uAt(a), uAt(b)],
+                ...(segment.glazed && { glazed: true as const })
+              })
+            }
+          }
+        }
+      }
+    }
+  }
+  return { strips, left }
+}
+
+/** The shell with its strips: the sides flush with an outside wall's face, kept apart to be drawn in the wall's material. */
+function withStrips(shell: SceneShell, walls: readonly SceneWall[], exposed: ReadonlySet<string>): SceneShell {
+  const { strips, left } = shellStrips(shell, walls, exposed)
+  return strips.length === 0 && left.length === 0 ? shell : { ...shell, ...(strips.length > 0 && { strips }), ...(left.length > 0 && { stripsLeft: left }) }
+}
+
 export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene3D {
   // CNT-10: the model is the building as it will be after the work.
   const plan = planInState(stated, 'after')
@@ -852,7 +1196,23 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
 
   // The bounds stay the walls' axes and the rooms, as before: the shell reaches out to the walls'
   // faces, which the bounds do not frame either.
-  const shell = options.shell !== undefined ? options.shell : sceneShell(plan)
+  // the outside walls' faces, going round the building, and the shell's sides flush with them.
+  const sides = planWallSides(index)
+  const outdoor = outdoorIds(plan)
+  const outers = new Map<string, Face>()
+  for (const wall of walls) {
+    if (wall.exposure !== 'exterior' || wall.cut === true) continue
+    const outer = outerSide(wall.id, sides, outdoor)
+    if (outer !== null) outers.set(wall.id, outer)
+  }
+  const ring = ringStarts(walls, outers)
+  const ringed = walls.map((wall) => (ring.has(wall.id) ? { ...wall, setOut: ring.get(wall.id)! } : wall))
+  walls.length = 0
+  walls.push(...ringed)
+  const baseShell = options.shell !== undefined ? options.shell : sceneShell(plan)
+  // A wall type that keeps its slabs exposed keeps the slab's colour (`exposedSlabs`).
+  const exposed = new Set(plan.walls.filter((wall) => (wallTypeOf(plan, wall) as { readonly exposedSlabs?: unknown } | null)?.exposedSlabs === true).map((wall) => wall.id))
+  const shell = baseShell === null ? null : withStrips(baseShell, walls, exposed)
 
   const slabs: SceneSlab[] = []
   // A zone's floor is its room's (CNT-8): one slab, the room's.

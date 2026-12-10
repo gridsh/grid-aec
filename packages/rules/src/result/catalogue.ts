@@ -1010,7 +1010,12 @@ export const CODES = {
   'set/sheet-missing': {},
   'set/sheets-not-read': {},
   'brief/room-missing': {},
-  'brief/not-read': {}
+  'brief/not-read': {},
+  // --- WRT-123: a design choice an edit made as asked, and worth a look (`packages/cli/src/edit/refused.ts`)
+  // The edit's answer words them, with its own figures, as `worthALook`: no record carries them.
+  'edit/room-narrow': {},
+  'edit/door-wider-than-room': {},
+  'edit/opening-above-wall': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

@@ -101,7 +101,9 @@ describe('nodes', () => {
     // LVL-4: and the floor's slab and its roof, last. CNT-14: the doors' and windows' parts before them.
     const parts = openingNames(scene)
     expect(parts.length).toBeGreaterThan(0)
-    expect(meshes).toHaveLength(10 + parts.length)
+    // The sides of the slab and the roof that lie on an outside wall, a part for each wall, after the roof.
+    const strips = ['strip_w1', 'strip_w2', 'strip_w3', 'strip_w4']
+    expect(meshes).toHaveLength(10 + parts.length + strips.length)
     expect(meshes.filter((m) => m.name.startsWith('wall_'))).toHaveLength(5)
     expect(meshes.filter((m) => m.name.startsWith('floor_'))).toHaveLength(3)
     expect(meshes.map((m) => m.name)).toEqual([
@@ -109,19 +111,20 @@ describe('nodes', () => {
       ...scene.slabs.map((s) => `floor_${s.roomId}`),
       ...parts,
       'slab_ground',
-      'roof_ground'
+      'roof_ground',
+      ...strips
     ])
     for (const node of glb.json.nodes!) {
       expect(glb.json.meshes![node.mesh!]!.primitives).toHaveLength(1)
     }
-    expect(glb.json.meshes).toHaveLength(10 + parts.length)
+    expect(glb.json.meshes).toHaveLength(10 + parts.length + strips.length)
   })
 
   it('names nodes with letters, digits, underscore, dot and dash only, and uniquely', () => {
     const glb = parseGlb(toGlb(buildScene(samplePlan())))
     const names = readMeshes(glb).map((m) => m.name)
     // CNT-14: the door's, the doorless opening's (none) and the window's parts.
-    expect(names).toEqual(['wall_w1', 'wall_w2', 'wall_w3', 'wall_w4', 'floor_r1', 'frame_o1', 'leaf_o1', 'frame_o2', 'glass_o2', 'frame_o3', 'leaf_o3', 'slab_ground', 'roof_ground'])
+    expect(names).toEqual(['wall_w1', 'wall_w2', 'wall_w3', 'wall_w4', 'floor_r1', 'frame_o1', 'leaf_o1', 'frame_o2', 'glass_o2', 'frame_o3', 'leaf_o3', 'slab_ground', 'roof_ground', 'strip_w1', 'strip_w2', 'strip_w3', 'strip_w4'])
     for (const name of names) expect(name).toMatch(/^[A-Za-z0-9_.-]+$/)
     expect(new Set(names).size).toBe(names.length)
   })
@@ -234,8 +237,8 @@ describe('accessors', () => {
     // disagree with the data in the last digit, and a validator checks it.
     const glb = parseGlb(toGlb(buildScene(samplePlan())))
     const positions = glb.json.meshes!.map((m) => m.primitives[0]!.attributes.POSITION!)
-    // Seven, and since CNT-14 the six of the doors' and window's parts.
-    expect(positions).toHaveLength(13)
+    // Seven, the six of the doors' and window's parts, and the four strips of the walls the slab and roof lie on.
+    expect(positions).toHaveLength(17)
     for (const index of positions) {
       const rows = readAccessor(glb, index)
       const accessor = glb.json.accessors![index]!
@@ -476,7 +479,7 @@ describe('material and shading', () => {
     const names = readMeshes(glb()).map((m) => m.name)
     for (const [i, mesh] of doc.meshes!.entries()) {
       const kind = names[i]!.split('_')[0]!
-      const expected = kind === 'leaf' ? 'door' : kind === 'parapet' ? 'wall' : kind
+      const expected = kind === 'leaf' ? 'door' : kind === 'parapet' || kind === 'strip' ? 'wall' : kind
       for (const primitive of mesh.primitives) expect(materials[primitive.material!]!.name).toBe(expected)
     }
     // Only the materials the file uses, each once.
@@ -514,7 +517,7 @@ describe('a plan that is not sound', () => {
     const names = readMeshes(parseGlb(toGlb(scene))).map((m) => m.name)
     expect(names).not.toContain('wall_bad')
     expect(names).not.toContain('wall_virt')
-    expect(names).toEqual(['wall_w1', 'wall_w2', 'wall_w3', 'wall_w4', 'floor_r1', ...openingNames(scene), 'slab_ground', 'roof_ground'])
+    expect(names).toEqual(['wall_w1', 'wall_w2', 'wall_w3', 'wall_w4', 'floor_r1', ...openingNames(scene), 'slab_ground', 'roof_ground', 'strip_w1', 'strip_w2', 'strip_w3', 'strip_w4'])
   })
 
   it('writes only finite positions', () => {

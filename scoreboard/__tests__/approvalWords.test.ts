@@ -128,7 +128,7 @@ describe('no line Grid writes reads as a pass (MSG-3)', () => {
     expect(found).toEqual([])
   }, 300_000)
 
-  it('over every export file and the drawing of the fixtures and every 100th lab plan, which carry the label', () => {
+  it('over every export file and the drawing of the fixtures and every 100th lab plan; the files carry the label, the drawing (SHT-66) none', () => {
     const sample = [...fixturePlans, ...every(100)]
     const found: string[] = []
     for (const { name, plan } of sample) {
@@ -139,7 +139,8 @@ describe('no line Grid writes reads as a pass (MSG-3)', () => {
       ])
       files.push(['svg', planToSvg(plan)])
       for (const [format, text] of files) {
-        expect(text, `${name} ${format}`).toContain(GENERAL_GUIDANCE_LABEL)
+        if (format === 'svg') expect(text, `${name} ${format}`).not.toContain(GENERAL_GUIDANCE_LABEL)
+        else expect(text, `${name} ${format}`).toContain(GENERAL_GUIDANCE_LABEL)
         const words = approvalWords(text, users)
         if (words.length > 0) found.push(`${name} ${format}: ${words.join(', ')}`)
       }
