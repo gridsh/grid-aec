@@ -5,7 +5,7 @@
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { describe, expect, it } from 'vitest'
-import { settingOut, wallTags } from '../index'
+import { settingOut, wallTags, type FloorPlan } from '../index'
 
 const text = readFileSync(resolve(__dirname, '../../../../../docs/samples/house.json'), 'utf8')
 
@@ -19,7 +19,7 @@ describe('wallTags and settingOut in the library', () => {
   })
 
   it('sets the sample house out from its plot\'s south-west corner, and leaves the plan as it was', () => {
-    const plan = JSON.parse(text) as object
+    const plan = JSON.parse(text) as FloorPlan
     const before = JSON.stringify(plan)
     const result = settingOut(plan)
     if (!result.ok) throw new Error(result.error.message)

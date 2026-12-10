@@ -95,10 +95,14 @@ export function wallTags(plan: FloorPlan): readonly WallTag[] {
   })
 }
 
-/** The tags of one floor's walls, in tag order: the same as `wallTags` gives that floor, working out that floor alone. */
-export function wallTagsOn(plan: FloorPlan, floor: string): WallTag[] {
+/**
+ * The tags of one floor's walls, in tag order: the same as `wallTags` gives that floor, working out
+ * that floor alone, and kept with a frozen plan so each drawing of the floor reuses them.
+ */
+export function wallTagsOn(plan: FloorPlan, floor: string): readonly WallTag[] {
   const numbering = keptFor(plan, 'wallTagNumbering', () => numberingOf(plan))
-  return numbering.floors.includes(floor) ? floorTags(numbering, floor) : []
+  if (!numbering.floors.includes(floor)) return []
+  return keptFor(plan, `wallTagsOn:${floor}`, () => floorTags(numbering, floor))
 }
 
 /** The letter of a wall's n-th segment, counted from 0: a to z, then aa, ab and on. */
