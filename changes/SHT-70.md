@@ -6,6 +6,7 @@
   take, each build-up a wall, a slab or a roof names, is drawn to scale at 1:10 (else 1:20): its
   layers hatched and named with their thicknesses, the total, and for a wall type the hatch the
   plans draw its walls with and how many walls take it, how long and how much face less openings.
+  Like every sheet drawn to a scale, it carries a scale bar, and so do the details.
 - The set has a details sheet: the wall base, the eaves, the window head and sill and the
   threshold, each drawn at 1:10 from the build-ups' layers where the plan's parts meet. A note
   says the fixings, flashings, falls and sizes are the builder's and the engineer's.
