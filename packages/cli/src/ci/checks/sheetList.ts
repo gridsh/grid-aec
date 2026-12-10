@@ -8,11 +8,13 @@
  *
  * What the plan must hold for a family Grid draws: nothing for the cover; walls or rooms for the
  * plans; an outside wall for the elevations; a wall for the sections; rooms, doors or windows for
- * the schedules.
+ * the schedules; for the types (SHT-70), a wall type a wall takes or a build-up a part names; for the
+ * details, an outside wall with a build-up meeting a slab, a roof or an opening.
  */
 import { name, said } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { SET_FAMILIES } from '../../sheet/set/families'
+import { planJunctions, planTypeEntries } from '../../sheet/set/found'
 import type { SetFamilyName } from '../../sheet/set/names'
 import type { CiCheck } from '../context'
 import { finding, fixOf, words, type CiFinding } from '../finding'
@@ -32,6 +34,10 @@ export function sheetGap(plan: FloorPlan, family: SetFamilyName): 'ci.sheet.notM
         return solid.length > 0
       case 'schedules':
         return plan.rooms.length > 0 || plan.openings.length > 0
+      case 'wall-types':
+        return planTypeEntries(plan).length > 0
+      case 'details':
+        return planJunctions(plan).length > 0
       default:
         return true
     }

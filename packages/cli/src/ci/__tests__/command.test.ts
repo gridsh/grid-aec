@@ -81,16 +81,21 @@ describe('grid ci, grid_ci and ciPlan agree', () => {
     const tool = await served(dir, 'plan.json')
     const library = ciPlan(plan, { brief, project: { firmStandards: firm } })
     if (!library.ok) throw new Error('ciPlan refused')
-    expect(library.text.split('\n')).toEqual(findingLines(run.out))
-    expect(findingLines(tool.text)).toEqual(library.text.split('\n'))
+    // QAR-24: grid ci and grid_ci build the construction set and check its sheets as well; ciPlan
+    // does not, and gives the rest. The flat's sheets only warn, so the three that fail are the same.
+    const ofPlan = (lines: string[]): string[] => lines.filter((line) => !/^\w+ sheet\//.test(line))
+    expect(library.text.split('\n')).toEqual(ofPlan(findingLines(run.out)))
+    expect(findingLines(tool.text)).toEqual(findingLines(run.out))
     expect(library.findings.map((f) => f['code'])).toEqual(['set/area-mismatch', 'brief/room-missing', 'set/sheet-missing'])
     expect(library.text.split('\n').at(-1)).toBe('ci: fail (3)')
-    expect(tool.data['findings']).toEqual(library.findings)
-    expect([tool.data['pass'], tool.data['fails'], tool.data['warns']]).toEqual([false, 3, 0])
+    const found = tool.data['findings'] as readonly Record<string, unknown>[]
+    expect(found.filter((f) => !String(f['code']).startsWith('sheet/'))).toEqual(library.findings)
+    expect(found.filter((f) => String(f['code']).startsWith('sheet/')).every((f) => f['severity'] === 'warn')).toBe(true)
+    expect([tool.data['pass'], tool.data['fails'], tool.data['warns']]).toEqual([false, 3, found.length - 3])
     const json = await grid(dir, 'ci', 'plan.json', '--json')
     expect(json.status).toBe(3)
     const data = JSON.parse(json.out) as Record<string, unknown>
-    expect(data['findings']).toEqual(library.findings)
+    expect(data['findings']).toEqual(found)
   })
 
   it('on a set that only warns: exit 0, and 3 with --fail-on warn', async () => {

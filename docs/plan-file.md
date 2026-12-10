@@ -2763,6 +2763,19 @@ no thickness, so its build-up is checked against nothing. Rooms text does not wr
 wall types, slabs and roofs, refusing a name the plan does not hold and layers that do not add up
 to the part's thickness.
 
+A wall drawn from layers is hatched by them (SHT-70): at 1:50 and larger the plans hatch a wall by
+its wall type's `material`, else by its build-up's chief material, its thickest solid layer (the
+first when two are as thick), so a cavity, insulation or membrane never names the hatch. The
+construction set's types sheet draws each type with the same hatch beside it, and its details
+sheet draws the junctions from the layers ([the construction set](construction-set.md#types-and-details)).
+
+Grid ships three examples to start from, named as examples and tied to no country, code or
+standard: `example-timber-stud-wall` (board 12.5 mm, timber stud 90 mm, board 12.5 mm: 115 mm),
+`example-masonry-cavity-wall` (facing masonry 100 mm, air 50 mm, insulation board 100 mm,
+masonry block 100 mm: 350 mm) and `example-concrete-slab` (screed 50 mm, insulation board 50 mm,
+a damp-proof membrane, concrete 150 mm: 250 mm). `grid_set_buildups` with `examples: true` adds
+those the plan does not hold yet; change them to what you build.
+
 | Code | What it says |
 |---|---|
 | `plan/build-up-unknown` | A wall, a wall type, or a floor's slab or roof names a build-up the plan does not hold, with the one most likely meant. The part is drawn with none |

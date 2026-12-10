@@ -16,14 +16,19 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [Wall junctions closed](#wall-junctions-closed)
 - [Every room reached from an entrance](#every-room-reached-from-an-entrance)
 - [Accepted design choices](#accepted-design-choices)
+- [The sheets](#the-sheets)
+- [The same bytes](#the-same-bytes)
 
 `grid ci` reads the plan, the brief beside it (`<plan>.brief.json`) and the firm's sheet list in
 `firm-standards.json` beside it, and fails when they contradict each other: two parts of the set
 that cannot both be right. A design choice the set leaves open only warns, and a warning never
 fails. A building nearer its plot's edge than the set-back asked, or a room no entrance reaches,
 fails too, unless the plan lists it as a choice kept on purpose
-([accepted design choices](#accepted-design-choices)). It checks no building code and says
-nothing of one: that is `grid check`'s, labelled "General guidance, not your local rules".
+([accepted design choices](#accepted-design-choices)). It builds the construction set in memory
+and holds its sheets to the plan too ([the sheets](#the-sheets)), and with `--repeat` builds the
+plan's files twice to see that they are the same ([the same bytes](#the-same-bytes)). It checks
+no building code and says nothing of one: that is `grid check`'s, labelled "General guidance, not
+your local rules".
 
 ## What it checks
 
@@ -41,6 +46,12 @@ nothing of one: that is `grid check`'s, labelled "General guidance, not your loc
 | Dimension chains close | `dimension/chain-not-closed`: a chain of a floor plan, an elevation or a section whose parts do not add up to the overall size it is drawn against, or a plan's overall size that is not the building's extent, within 0.005 m (`setLength`) | `dimension/chains-not-checked`: a plan of more than 600 walls (`chainDrawingsWallsMost`), whose elevations' and sections' chains are not added up |
 | Wall junctions closed | `wall/short`: a wall that stops short of its corner; `wall/gap`: two pieces of one straight side with a gap between; `wall/overrun`: a wall that runs on past its corner | |
 | Every room reached from an entrance | `room/no-route-out` (`room/no-route-to-door-out` where the way out is not drawn): a room no route reaches from a way out; `room/no-door`: a room with no way in; `floor/no-exit`: a ground floor with no door to the outside; `floor/no-stair`: a floor above it nothing joins to it. Unless accepted | |
+| The construction set made | | `sheet/not-built`: the set cannot be made here, so its sheets are not checked |
+| The sheets' tags in their schedules | `sheet/tag-unscheduled`: a door's, window's or wall's tag drawn on a sheet that no row of its schedule or take-off holds; `sheet/tag-undrawn`: one the schedule lists for a floor the set draws, on no sheet | |
+| One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
+| No software trace on a sheet | `sheet/software-trace`: a sheet prints an id of the plan, Grid's name, a tool's name or the label of Grid's answers | |
+| The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.5 mm high |
+| The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF, the DXF, the IFC or the SVG differ | |
 
 The totals are Grid's own sums, and the chains Grid's own drawing: a `set/total-mismatch` or a
 `dimension/chain-not-closed` is Grid's fault, and its line says to report the plan with
@@ -61,6 +72,9 @@ ci: fail (4)
 ```
 
 The last line is `ci: pass` when nothing fails, or `ci: fail (n)` with how many findings fail.
+Every finding that fails has its line. A code that warns more than three times gives its first
+three lines and one counting the rest (`… and 21 more sheet/text-over-line`); the findings of
+`--json` and of `grid_ci`'s data hold every one.
 Lengths and areas are in the plan's display (how its person reads lengths), else metres. A door
 or window that is wider than the clear stretch it stands on is told the stretch's length; one
 that fits the stretch but stands off it is told the offsets that keep it on it ("an offset from
@@ -74,7 +88,7 @@ An accepted finding is listed last and counts in neither `fails` nor `warns`.
 ## On the command line
 
 ```
-grid ci [<plan.json>] [--json] [--fail-on warn] [--project <folder>]
+grid ci [<plan.json>] [--repeat] [--json] [--fail-on warn] [--project <folder>]
 grid ci <file>... --plans-only
 grid ci --install-hook
 ```
@@ -82,6 +96,8 @@ grid ci --install-hook
 `grid ci` prints `grid_ci`'s answer and exits 3 when a finding fails, 0 when none does: no
 `--fail-on` is needed. `--fail-on warn` exits 3 on a warning too. `--json` prints exactly the
 tool's structured answer. The plan is the one file named, or the project's `plan.json`.
+`--repeat` also builds the plan's files twice and compares them ([the same bytes](#the-same-bytes));
+it takes one plan, not `--plans-only`.
 
 `--plans-only` takes any number of files, checks each that holds a plan and passes over the rest
 (a `package.json`, a brief), as the git hook runs it: each plan's lines under its name, and one
@@ -123,13 +139,15 @@ ci: fail (1)
 ```
 
 A change that leaves the set as consistent as it was adds nothing, and the change is made either
-way: the line tells, it never refuses.
+way: the line tells, it never refuses. It builds no construction set: [the sheets](#the-sheets)
+are checked by `grid ci` and `grid_ci`.
 
 ## From code
 
 `ciPlan(plan, { brief, project: { firmStandards } })` gives the same answer in memory: the plan as
 an object or JSON text, the brief as `plan.brief.json` holds it and the firm's standards as
-`firm-standards.json` holds them, each optional. It reads no file. See
+`firm-standards.json` holds them, each optional. It reads no file, and builds no construction
+set: [the sheets](#the-sheets) are checked by `grid ci` and `grid_ci`. See
 [using Grid from code](from-code.md).
 
 ## A room's stated area
@@ -154,9 +172,11 @@ reads the same list; [the firm's standards](firm-standards.md) says how to write
 
 `grid sheet` prints the families on the list it draws and leaves the others out without a word;
 `grid ci` says so. A family on the list fails, `set/sheet-missing`, when Grid draws no sheet of it
-from a plan (it draws the cover, plans, elevations, sections and schedules), or when the
-plan holds nothing it shows: walls or rooms for the plans, an outside wall for the elevations, a
-wall for the sections, rooms, doors or windows for the schedules. A list Grid refuses (a family
+from a plan (it draws the cover, plans, elevations, sections, types, details and schedules), or
+when the plan holds nothing it shows: walls or rooms for the plans, an outside wall for the
+elevations, a wall for the sections, a wall type a wall takes or a build-up a part names for the
+types, an outside wall with a build-up meeting a slab, a roof or an opening for the details, rooms,
+doors or windows for the schedules. A list Grid refuses (a family
 it does not know, one named twice) warns, `set/sheets-not-read`, with why, and the set is held to
 no list. With no `list`, no `sheets` or no file, the set prints every family Grid draws and is
 held to no list.
@@ -259,3 +279,68 @@ window past its wall or wider than its stretch) is no choice: listed, it still f
 ends "listed in accepted, but a contradiction is no design choice and cannot be accepted". An
 entry matches a finding by its code and by one of the ids in the finding's `where`; an edge may
 be given by its number or its way, in any capitals.
+
+## The sheets
+
+`grid ci` and `grid_ci` build the construction set in memory, as `grid sheet` makes it from the
+project (the plan, the words in `<plan>.sheet.json` and the firm's sheet settings), read back what
+each sheet prints and hold it to the plan. Nothing is written. A tag on a sheet that its schedule
+does not list, or one the schedule lists that no sheet draws, fails:
+
+```
+fail sheet/tag-unscheduled Tag "D5": drawn on sheet A-03, in no row of the door and window schedule; a tag the door and window schedule lists: "D1", "D2", "D3" and 1 more
+fail sheet/tag-undrawn Tag "D1": listed in the door and window schedule for Door "d_bb" on Floor "Ground floor", drawn on no sheet; the tag on the plan of Floor "Ground floor"
+```
+
+A door's, window's or doorless opening's tag is held to the door and window schedule the set
+prints, else, in a set that prints none, to the schedule Grid works out; a wall's tag to the wall
+take-off. A tag is expected on a sheet only for a floor the set draws a plan of.
+
+A sheet that writes a figure in a unit that is not the plan's fails, `sheet/unit-mixed`: every
+length in the display's length unit (metres, centimetres, millimetres, feet and inches, shaku or
+ken) and every area in its area unit, figures and the units a table's heading names alike. A
+drawing's scale (`1:100`, `1/4" = 1'-0"`) and the scale bar are no lengths of the building.
+
+A sheet that prints an id of the plan, Grid's name, a tool's name (`grid_view`) or the label of
+Grid's answers fails, `sheet/software-trace`. An id counts when it is in quotes or brackets, or
+stands as a word no sentence would hold (with a figure or an underscore, or of one or two
+letters); a mark Grid prints (`D1`) and a word the person wrote (a room called `WC`, a firm called
+"Grid Studio") are no trace.
+
+A text drawn over a line, a filled shape or another text, or printed less than 2.5 mm high, warns.
+The layout is Grid's own: the line says what to move and by how much, and `--fail-on warn` fails
+on it:
+
+```
+warn sheet/text-over-line Sheet A-03 "Ground floor plan": the text "Note" is over a wall's line; move it 1.2 mm up, clear of every line and text
+warn sheet/text-small Sheet A-03 "Ground floor plan": "Note": 2.0 mm, 2.5 mm needed; text 2.5 mm high or more
+```
+
+A text's box is its ink, as the sheet's typeface sets it. It is over a line when the line's ink
+reaches more than 0.05 mm into it where the line shows: a line a white box drawn after it hides
+(the box round a tag) does not count. The move is the shortest straight up, down, left or right,
+in tenths of a millimetre, that clears it of every line, shape and text on the sheet inside the
+frame; a tag moves with its box. A text's height is its size on the paper, at its drawing's
+scale. A sheet's texts of one height are one line.
+
+When the set cannot be made here (no canvas to set its text, a words file or sheet settings Grid
+refuses) the sheets are not checked, and `sheet/not-built` warns with why. The sheet checks run
+in `grid ci` and `grid_ci` only: [after every change](#after-every-change) and in `ciPlan` they
+are left out, and `checks` does not list them.
+
+## The same bytes
+
+The same plan builds the same files. `grid ci --repeat` also makes, twice, what a project hands
+on from the plan: the construction set's PDF (`grid sheet`), the DXF and the IFC
+(`grid export`) and the plan drawn as an SVG (`grid draw`), each time from a fresh read of the
+file and at one time stamp (the one `--date` would give: `SOURCE_DATE_EPOCH` when set, else now),
+and compares them byte by byte. A file whose two builds differ fails, with the first byte at which
+they part:
+
+```
+fail sheet/bytes-differ The DXF: two builds of the same plan part at byte 3, of 4 and 4 bytes; the same bytes from every build
+```
+
+Its check is listed last in `checks`, as `the same plan builds the same bytes`. Grid's own tests
+hold the sample plans to the same, each file built by the command in a process of its own with
+`SOURCE_DATE_EPOCH` fixed.

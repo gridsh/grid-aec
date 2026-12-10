@@ -353,6 +353,14 @@
  *   names that no type has is said and read as no type, never refused. Optional and never
  *   defaulted: a plan with none reads exactly as before (version 1).
  *
+ *   Reopened by SHT-70: the types drive the drawing. A wall is hatched on the plans by its own
+ *   build-up's chief material (C35) when it names one, else by its type's `material`, else by its
+ *   type's build-up's chief material; the plan's materials keep their order (the types' own
+ *   materials first, then the build-ups'), so a material keeps its hatch on every floor and on
+ *   the construction set's wall types sheet, which draws each type with the hatch the plans give
+ *   it. Nothing is added to the file: a plan reads as before, and only a wall whose type states no
+ *   material and whose build-up does is newly hatched (version 1).
+ *
  * C25 · Columns and a structural grid (CNT-16, lab EL-6)
  *   A plan MAY hold `columns`: each a thing of its own, never a wall, a room or a fixture. A column
  *   is `square` or `round`; `width` is a square column's side along its own x and a round one's
@@ -520,6 +528,14 @@
  *   its own thickness. An id no build-up has is said and read as none, never refused. Optional and
  *   never defaulted: a plan with none reads exactly as before (version 1).
  *
+ *   Reopened by SHT-70: a build-up's chief material is its thickest solid layer's (a layer that
+ *   states no kind is solid), else its thickest layer's; the first of two as thick wins. It is
+ *   the hatch of the walls made of it (C24). The build-ups walls, slabs and roofs name are the
+ *   plan's wall, floor and roof types: the construction set draws each to scale, layer by layer
+ *   (the wall types sheet), and draws the layers where the plan's parts meet (the details). Grid
+ *   ships three neutral examples of the format, named as examples (`EXAMPLE_BUILD_UPS`), and no
+ *   country's build-ups. Nothing is added to the file (version 1).
+ *
  * C36 · A sloping ceiling (LVL-57)
  *   A room's `ceiling` MAY state its `slope`: two or three marks, each a point on the plan (C4)
  *   `at` and the ceiling's `height` there in metres from the room's floor. Two marks: the ceiling
@@ -617,6 +633,20 @@
  *   them, and nothing is placed or sized from them. The site's levels are C7's `site.spotLevels`,
  *   so this adds none. Optional and never defaulted: a roof with none reads exactly as before
  *   (version 1).
+ *
+ * C51 · The model's own drawings, in viewports on the construction set (SHT-70)
+ *   A plan MAY hold `viewports`: drawings of its author's own, each an `id`, a `title`, the
+ *   `sheet` family of the construction set it is printed with (`details` when unstated), its
+ *   `scale` (N in 1:N), its `width` and `height` in metres, and its `paths` and `notes`. A path
+ *   is SVG path data (`d`) in metres in the viewport's own frame: x to the right and y up from
+ *   its bottom left corner, as the plan's own axes run (C4); it MAY name its `weight`, one of the
+ *   set's four pens (`cut`, `medium`, `fine`, `finest`; `fine` when unstated), and be `dashed`.
+ *   A note is a line of text whose start is `at`, a point of the same frame. The set prints each
+ *   viewport true to its scale with its title and scale under it, on a page of its family after
+ *   the family's own, and clips it to its frame: what falls outside is left off and the sheet's
+ *   report says so. That is the one check made: nothing is measured, checked or exported from a
+ *   viewport, and it changes no geometry. An entry that cannot be read is left out on its own.
+ *   Optional and never defaulted: a plan with none reads exactly as before (version 1).
  */
 import { z } from 'zod'
 import { SheetSettingsSchema } from './sheet'
@@ -4530,6 +4560,46 @@ export const AcceptedChoiceSchema = z.object({
   reason: text('name').pipe(z.string().refine((reason) => reason.trim().length > 0, { message: 'is blank: say why the choice is kept' })),
 })
 
+/** SHT-70 (C51): the pens a viewport's path may be drawn in, heaviest first: the set's four line weights. */
+export const VIEWPORT_WEIGHTS = ['cut', 'medium', 'fine', 'finest'] as const
+export type ViewportWeight = (typeof VIEWPORT_WEIGHTS)[number]
+/** SHT-70 (C51): the most characters of one path's data, the most paths and notes one viewport holds, and the scales it may be drawn at. */
+export const VIEWPORT_PATH_MAX = 20_000
+export const VIEWPORT_PATHS_MOST = 2_000
+export const VIEWPORT_NOTES_MOST = 200
+export const VIEWPORT_SCALE = { least: 1, most: 1000 } as const
+/** SHT-70: what SVG path data may hold: its commands, numbers and the space and commas between them. */
+const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/
+
+/** SHT-70 (C51): one path of a viewport: SVG path data in metres, y up, and its pen. */
+export const ViewportPathSchema = z.object({
+  d: z
+    .string()
+    .max(VIEWPORT_PATH_MAX)
+    .regex(PATH_DATA, { message: 'holds something that is no SVG path data: only the commands M, L, H, V, C, S, Q, T, A and Z, numbers, spaces and commas' })
+    .refine((d) => /[Mm]/.test(d), { message: 'draws nothing: path data starts with a move, M' }),
+  weight: z.enum(VIEWPORT_WEIGHTS).optional(),
+  dashed: z.boolean().optional(),
+})
+
+/** SHT-70 (C51): a note of a viewport: one line of text starting at a point of its frame. */
+export const ViewportNoteSchema = z.object({
+  at: Vec2,
+  text: text('name').pipe(z.string().refine((value) => value.trim().length > 0, { message: 'is blank: leave the note out instead' })),
+})
+
+/** SHT-70 (C51): a drawing of the plan's author, printed in a viewport of the construction set. */
+export const ViewportSchema = z.object({
+  id: text('id').pipe(z.string().min(1)),
+  title: text('name').pipe(z.string().min(1)),
+  sheet: text('id').pipe(z.string().min(1)).optional(),
+  scale: finite().min(VIEWPORT_SCALE.least).max(VIEWPORT_SCALE.most),
+  width: finite().positive(),
+  height: finite().positive(),
+  paths: z.array(ViewportPathSchema).max(VIEWPORT_PATHS_MOST).optional(),
+  notes: z.array(ViewportNoteSchema).max(VIEWPORT_NOTES_MOST).optional(),
+})
+
 /** The plan's fields, as an object. Read a plan with `FloorPlanSchema`, which also applies `withFloorHeights`. */
 export const FloorPlanFieldsSchema = z.object({
   version: z.literal('1').default('1'),
@@ -4672,6 +4742,10 @@ export const FloorPlanFieldsSchema = z.object({
   // reports as accepted. Optional and never defaulted (version 1). An entry that cannot be read is
   // left out on its own (MSG-20).
   accepted: parts(AcceptedChoiceSchema, 'accepted choices').optional(),
+  // SHT-70 (C51): the author's own drawings, each printed in a viewport of the construction set
+  // (`ViewportSchema`). Optional and never defaulted (version 1). An entry that cannot be read is
+  // left out on its own (MSG-20).
+  viewports: parts(ViewportSchema, 'viewports').optional(),
   written: z
     .object({
       from: z.literal('rooms'),
@@ -4813,6 +4887,8 @@ export type BeyondWall = (typeof BEYOND_WALL)[number]
 export type WallType = z.infer<typeof WallTypeSchema>
 export type BuildUp = z.infer<typeof BuildUpSchema>
 export type BuildUpLayer = z.infer<typeof BuildUpLayerSchema>
+export type Viewport = z.infer<typeof ViewportSchema>
+export type ViewportPath = z.infer<typeof ViewportPathSchema>
 export type DoorType = z.infer<typeof DoorTypeSchema>
 export type WindowType = z.infer<typeof WindowTypeSchema>
 export type PartTypes = z.infer<typeof PartTypesSchema>

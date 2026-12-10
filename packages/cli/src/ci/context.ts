@@ -14,6 +14,7 @@ import { planAreas, type PlanAreas } from '../quantities/areas'
 import { surveyPlan, type Survey } from '../quantities/survey'
 import type { CiFinding } from './finding'
 import type { SetFamilyName } from '../sheet/set/names'
+import type { PrintedPage } from '../sheet/set/printed'
 
 /** The brief as read: null when there is none; `problem` says why one there could not be read. */
 export interface CiBrief {
@@ -31,15 +32,46 @@ export interface CiSheets {
   readonly problem: string | null
 }
 
+/** QAR-24: one sheet of the construction set, and what it prints (`sheet/set/printed.ts`). */
+export interface CiSheet {
+  /** Its number, as its title block prints it: `A-03`. */
+  readonly number: string
+  readonly title: string
+  /** Its family, by its slot's name (`sheet/set/families.ts`). */
+  readonly family: string
+  /** A floor plan's floor, by id. */
+  readonly floor?: string
+  readonly printed: PrintedPage
+}
+
+/**
+ * QAR-24: the construction set as `grid sheet` makes it from the project, each sheet with what it
+ * prints, or why it could not be made. `grid ci` and `grid_ci` build it; `ciPlan` and the check
+ * after a change do not, and the sheet checks are left out of their answers.
+ */
+export type CiConstruction =
+  | {
+      readonly sheets: readonly CiSheet[]
+      /** The plan as the set drew it, in the set's units. */
+      readonly plan: FloorPlan
+      /** The words the person wrote that a sheet prints: the plan's names and notes, the firm's and the sheet's words. */
+      readonly given: readonly string[]
+    }
+  | { readonly problem: string }
+
 export interface CiSet {
   readonly plan: FloorPlan
   readonly brief: CiBrief
   readonly sheets: CiSheets
+  /** QAR-24: the construction set, when it was built. */
+  readonly construction?: CiConstruction
 }
 
 export interface CiCheck {
   /** The check's name, as the answer lists the checks that ran. */
   readonly name: string
+  /** QAR-24: a check of the construction set's sheets, run only when the set was built. */
+  readonly sheets?: true
   run(context: CiContext): CiFinding[]
 }
 
