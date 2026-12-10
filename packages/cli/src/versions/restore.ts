@@ -14,13 +14,17 @@
  *   `force` is given; then the plan it replaces is still kept as a checkpoint first.
  *
  * They run with the plan's lock held (the server's, `mcp/revisions.ts`, or their own).
+ *
+ * CMD-150: in a git repository the log is kept in the git folder (`kept.ts`), so a commit leaves
+ * it as it was and undo goes on past the last commit; a version whose checkpoint has rolled off is
+ * read from the commit that holds it, where one does (`named.ts`).
  */
 import { historySay } from './words'
 import path from 'path'
 import type { Project } from '../fs/projectFiles'
 import { readRevision, withPlanLock, type PlanAtRevision } from '../edit/revision'
-import { checkpointText, readHistory, recordChange, type HistoryEntry } from './history'
-import { namedVersion, VersionRefused, type NamedVersion } from './named'
+import { readHistory, recordChange, type HistoryEntry } from './history'
+import { namedVersion, textAtRevision, VersionRefused, type NamedVersion } from './named'
 
 export const UNDO_TOOL_NAME = 'grid_undo'
 export const RESTORE_TOOL_NAME = 'grid_restore'
@@ -99,7 +103,8 @@ export function undoLast(project: Project, planFile: string, asker: Asker): Undo
     if (target === undefined) throw new VersionRefused(historySay('tool.history.allUndone', { count: entries.length }))
     if (target.after !== now!.revision) throw new VersionRefused(historySay('tool.history.notAfter', { seq: target.seq, tool: target.tool, revision: target.after, now: now!.revision }))
     if (target.before === null) throw new VersionRefused(historySay('tool.history.undoWrote', { tool: target.tool, file: { name: path.basename(planFile) } }))
-    const text = checkpointText(project, planFile, target.before)
+    // CMD-150: a checkpoint, else a marker or a commit that holds the plan as it was.
+    const text = textAtRevision(project, planFile, target.before)
     if (text === null) throw new VersionRefused(historySay('tool.history.rolledOff', { revision: target.before }))
     const written = write(project, planFile, text)
     const entry = recordChange(project, planFile, now, { tool: UNDO_TOOL_NAME, via: asker.via, by: asker.by, undoes: target.seq })

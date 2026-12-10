@@ -21,7 +21,9 @@
  *   `CHECKPOINTS_MAX` are kept; the oldest by the log is removed. The log keeps its entries.
  *
  * Both are read and written only through `fs/projectFiles.ts`. The plan knows nothing of them,
- * and no export, sheet or drawing reads them.
+ * and no export, sheet or drawing reads them. CMD-150: in a project inside a git repository both
+ * are kept under `.git/grid/` instead of beside the plan (`kept.ts`), so nothing of them is
+ * committed; a log kept beside the plan before is carried over on the next change.
  */
 import path from 'path'
 import { compareBuildings } from '@ongrid/floorplan/geometry'
@@ -32,6 +34,7 @@ import { readRevision, REVISION_DIGITS, revisionOfText, type PlanAtRevision } fr
 import { fieldChangesOfTexts } from './fields'
 import { briefForMarker } from './briefs'
 import { DEFAULT_MARKER, MARKERS_MAX, readMarkers, setMarker } from './markers'
+import { besideFileOf, keptFileOf } from './kept'
 import { historySay } from './words'
 
 /** What the file names add to the plan's name. */
@@ -90,24 +93,29 @@ export interface ChangeMade {
   readonly restored?: string
 }
 
-function stem(planFile: string): string {
-  const name = path.basename(planFile)
-  return name.toLowerCase().endsWith('.json') ? name.slice(0, -'.json'.length) : name
+/** The log of a plan file: `plan.json` has `plan.history.jsonl` beside it, or under `.git/grid/` in git (CMD-150). */
+export function historyFileOf(project: Project, planFile: string): string {
+  return keptFileOf(project, planFile, HISTORY_SUFFIX)
 }
 
-/** The log of a plan file: `plan.json` has `plan.history.jsonl` beside it. */
-export function historyFileOf(planFile: string): string {
-  return path.join(path.dirname(planFile), `${stem(planFile)}${HISTORY_SUFFIX}`)
-}
-
-/** The checkpoints folder of a plan file: `plan.json` has `plan.checkpoints/` beside it. */
-export function checkpointsFolderOf(planFile: string): string {
-  return path.join(path.dirname(planFile), `${stem(planFile)}${CHECKPOINTS_SUFFIX}`)
+/** The checkpoints folder of a plan file: `plan.json` has `plan.checkpoints/` beside it, or under `.git/grid/` in git. */
+export function checkpointsFolderOf(project: Project, planFile: string): string {
+  return keptFileOf(project, planFile, CHECKPOINTS_SUFFIX)
 }
 
 /** The checkpoint of one revision. */
-export function checkpointFileOf(planFile: string, revision: string): string {
-  return path.join(checkpointsFolderOf(planFile), `${revision}.json`)
+export function checkpointFileOf(project: Project, planFile: string, revision: string): string {
+  return path.join(checkpointsFolderOf(project, planFile), `${revision}.json`)
+}
+
+/** CMD-150: a log's text, or null when there is none. */
+function logText(project: Project, file: string): string | null {
+  try {
+    return project.readText(file, HISTORY_FILE_MAX_BYTES).text
+  } catch (error) {
+    if (error instanceof PathRefused) throw error
+    return null
+  }
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -139,13 +147,10 @@ function entryOf(raw: unknown): HistoryEntry | null {
 
 /** The plan's log, oldest first; none when there is no log. A line Grid can't read is skipped. */
 export function readHistory(project: Project, planFile: string): HistoryEntry[] {
-  let text: string | null
-  try {
-    text = project.readText(historyFileOf(planFile), HISTORY_FILE_MAX_BYTES).text
-  } catch (error) {
-    if (error instanceof PathRefused) throw error
-    text = null
-  }
+  const file = historyFileOf(project, planFile)
+  const beside = besideFileOf(planFile, HISTORY_SUFFIX)
+  // CMD-150: a log kept beside the plan before the project was in git is read until the next change carries it over.
+  const text = logText(project, file) ?? (file === beside || project.exists(file) ? null : logText(project, beside))
   if (text === null) return []
   const out: HistoryEntry[] = []
   for (const line of text.split('\n')) {
@@ -163,12 +168,18 @@ export function readHistory(project: Project, planFile: string): HistoryEntry[] 
 /** The plan's text at a revision, from its checkpoint; null when none is kept. */
 export function checkpointText(project: Project, planFile: string, revision: string): string | null {
   if (!REVISION.test(revision)) return null
-  try {
-    const text = project.readTextIfThere(checkpointFileOf(planFile, revision))
-    return text !== null && revisionOfText(text) === revision ? text : null
-  } catch {
-    return null
+  const kept = checkpointFileOf(project, planFile, revision)
+  // CMD-150: and one kept beside the plan before the project was in git.
+  const beside = path.join(besideFileOf(planFile, CHECKPOINTS_SUFFIX), `${revision}.json`)
+  for (const file of kept === beside ? [kept] : [kept, beside]) {
+    try {
+      const text = project.readTextIfThere(file)
+      if (text !== null && revisionOfText(text) === revision) return text
+    } catch {
+      // A checkpoint Grid can't read keeps no version.
+    }
   }
+  return null
 }
 
 function bounded(all: readonly string[], max: number): { kept: string[]; more: number } {
@@ -208,7 +219,7 @@ function rollCheckpoints(project: Project, planFile: string, entries: readonly H
       continue
     }
     try {
-      if (project.exists(checkpointFileOf(planFile, entry.before))) project.removeFile(checkpointFileOf(planFile, entry.before))
+      if (project.exists(checkpointFileOf(project, planFile, entry.before))) project.removeFile(checkpointFileOf(project, planFile, entry.before))
     } catch {
       // Left for the next change to remove.
     }
@@ -243,7 +254,7 @@ export function recordChange(project: Project, planFile: string, before: PlanAtR
     const after = readRevision(project, planFile)
     if (after === null || (before !== null && after.revision === before.revision)) return null
     const entries = readHistory(project, planFile)
-    if (before !== null && checkpointText(project, planFile, before.revision) === null) project.writeFile(checkpointFileOf(planFile, before.revision), before.text)
+    if (before !== null && checkpointText(project, planFile, before.revision) === null) project.writeFile(checkpointFileOf(project, planFile, before.revision), before.text)
     const by = typeof made.by === 'string' && made.by.trim() !== '' ? made.by.trim().slice(0, BY_MAX) : null
     if (before !== null) keepStart(project, planFile, before, entries, by, at)
     const entry: HistoryEntry = {
@@ -258,12 +269,27 @@ export function recordChange(project: Project, planFile: string, before: PlanAtR
       ...(made.undoes === undefined ? {} : { undoes: made.undoes }),
       ...(made.restored === undefined ? {} : { restored: made.restored }),
     }
-    project.appendText(historyFileOf(planFile), `${JSON.stringify(entry)}\n`)
+    appendEntry(project, planFile, `${JSON.stringify(entry)}\n`)
     rollCheckpoints(project, planFile, [...entries, entry])
     return entry
   } catch {
     return null
   }
+}
+
+/**
+ * Adds a line to the log. CMD-150: a log not there yet is written whole, making the folders it
+ * needs (`.git/grid/` in git), starting with the log kept beside the plan when there is one.
+ */
+function appendEntry(project: Project, planFile: string, line: string): void {
+  const file = historyFileOf(project, planFile)
+  if (project.exists(file)) {
+    project.appendText(file, line)
+    return
+  }
+  const beside = besideFileOf(planFile, HISTORY_SUFFIX)
+  const carried = (file === beside ? null : logText(project, beside)) ?? ''
+  project.writeFile(file, `${carried === '' || carried.endsWith('\n') ? carried : `${carried}\n`}${line}`)
 }
 
 /** Runs a change and records it: for `grid edit` and `grid write`, which run without the server. */

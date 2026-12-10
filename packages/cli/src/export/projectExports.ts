@@ -14,19 +14,43 @@ export const EXPORTS_DIR = 'exports'
 const IGNORE_LINES = new Set(['exports', 'exports/', '/exports', '/exports/'])
 
 /**
+ * CMD-150: the lines `grid init` adds to `.gitignore`, so a commit holds only the source: the
+ * exports and sheets (`exports/`), and the files Grid writes beside a plan of its own accord, its
+ * change log, checkpoints and markers when the project is not in git yet (`versions/kept.ts`) and
+ * the preview's record. The plan, the brief, `grid.json` and what the person decided stay in.
+ */
+export const GENERATED_IGNORED: readonly string[] = [`${EXPORTS_DIR}/`, '*.history.jsonl', '*.checkpoints/', '*.markers.json', '*.preview.json']
+
+/** Whether a line of `.gitignore` already leaves out what `wanted` does. */
+function ignores(line: string, wanted: string): boolean {
+  const trimmed = line.trim()
+  return wanted === `${EXPORTS_DIR}/` ? IGNORE_LINES.has(trimmed) : trimmed === wanted || trimmed === `/${wanted}`
+}
+
+/**
+ * Adds each of `lines` the `.gitignore` in `folder` does not have, making the file when it isn't
+ * there. Returns the lines it added.
+ */
+export function ensureIgnored(project: Project, folder: string, lines: readonly string[]): string[] {
+  const file = path.join(folder, '.gitignore')
+  // A linked .gitignore, symbolic or hard, could be a file anywhere. The export still goes
+  // ahead; only the ignore line is left out.
+  if (project.isLinked(file)) return []
+  const text = project.readTextIfThere(file) ?? ''
+  const there = text.split(/\r?\n/)
+  const added = lines.filter((wanted) => !there.some((line) => ignores(line, wanted)))
+  if (added.length === 0) return []
+  const separator = text === '' || text.endsWith('\n') ? '' : '\n'
+  project.appendText(file, `${separator}${added.join('\n')}\n`)
+  return added
+}
+
+/**
  * Adds `exports/` to the `.gitignore` in `folder`, making the file when it isn't there.
  * Returns whether it added the line.
  */
 export function ensureExportsIgnored(project: Project, folder: string): boolean {
-  const file = path.join(folder, '.gitignore')
-  // A linked .gitignore, symbolic or hard, could be a file anywhere. The export still goes
-  // ahead; only the ignore line is left out.
-  if (project.isLinked(file)) return false
-  const text = project.readTextIfThere(file) ?? ''
-  if (text.split(/\r?\n/).some((line) => IGNORE_LINES.has(line.trim()))) return false
-  const separator = text === '' || text.endsWith('\n') ? '' : '\n'
-  project.appendText(file, `${separator}${EXPORTS_DIR}/\n`)
-  return true
+  return ensureIgnored(project, folder, [`${EXPORTS_DIR}/`]).length > 0
 }
 
 /**

@@ -33,7 +33,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 
 | Command | What it does |
 |---|---|
-| `grid init [<folder>]` | Starts a project folder: `grid.json`, a starter `plan.json` and `exports/` (see below) |
+| `grid init [<folder>] [--git]` | Starts a project folder: `grid.json`, a starter `plan.json`, `exports/`, `.gitignore` and `.gitattributes` (see below). `--git` also turns on Grid's diff and merge drivers in the repository's config ([git](git.md)) |
 | `grid write <plan.rooms> \| --layout tidy\|sizes [--plan <plan.json>] [--replace] [--dry-run] [--json]` | Writes a plan from rooms text, the main way to write one: Grid works out the walls (see [Writing a plan rooms first](rooms-first.md)). `--dry-run` tries the rooms text and answers as the write would, writing nothing (CMD-54). With a brief beside the plan, it says each line met or missed ([the brief](brief.md)). `--layout`, in place of the rooms file, writes a first layout from the brief, in a rectangle (`tidy`) or keeping every size (`sizes`), with each size not kept and by how much ([A first layout from the brief](brief.md#a-first-layout-from-the-brief)) |
 | `grid write --scan <scan.json> [--plan <plan.json>] [--replace] [--json]` | Writes a plan from a phone room scan, and keeps the scan beside it as `<plan>.scan.json` (see below) |
 | `grid write --from <drawing.dxf\|.ifc> [--layers <map>] [--units <unit>] [--plan <plan.json>] [--replace] [--json]` | Reads a DXF or IFC drawing into rooms text beside the plan (`<plan>.rooms`) and writes the plan from it: the rooms from their outlines, an IFC's spaces or the regions the wall faces close round, the doors and windows by the gaps they stand in, and an IFC's storeys. `--layers` says what a DXF's layers hold, `--units` the unit of a DXF that states none. Each part keeps its DXF handle or IFC GlobalId as the fact `handle` or `guid`. Check the rooms text, change a line and write it again with `grid write` (CMD-43) |
@@ -133,7 +133,16 @@ npx --no grid export --format dxf
 | `grid.json` | Marks the folder as a Grid project, and holds the project's id |
 | `plan.json` | A starter plan: a two-room flat with its room uses and door swings stated, to change. It stores the same project id |
 | `exports/` | Where `grid export` writes |
-| `.gitignore` | The line `exports/`, added when it isn't there |
+| `.gitignore` | The lines `exports/`, `*.history.jsonl`, `*.checkpoints/`, `*.markers.json` and `*.preview.json`, each added when it isn't there: a commit holds the plan, the brief and `grid.json`, never what Grid makes from them (CMD-150) |
+| `.gitattributes` | `*.plan.json diff=grid merge=grid` and `plan.json diff=grid merge=grid`, after a line saying how to turn the drivers on, each added when it isn't there |
+
+`grid init` changes no git setting unless asked. `grid init --git` also adds Grid's diff and merge
+drivers to the config of the repository that holds the folder, each when it isn't there; in a folder
+that is a Grid project already it adds only those, the ignore lines and the attributes, and says what
+it added. It is refused, changing nothing, when no repository holds the folder (make one with
+`git init` first) or when the repository's config is outside the project folder (run the `git
+config` lines of [git.md](git.md) there instead). Without the drivers git diffs and merges a plan as
+text, as before; [git.md](git.md) says what each word of an architect's work is in git.
 
 With no folder, `grid init` starts the project in the folder it runs in. A folder is a Grid
 project when it holds `grid.json`. In a Grid project (the folder Grid runs in, or the one
@@ -179,6 +188,11 @@ folder:
 These hold on every system, so a path in a plan means the same wherever the plan goes; `\`
 and `/` both separate folders. Grid creates no folder on the way, except `exports/` and the
 one folder `grid init` is asked to make.
+
+One folder outside the project folder is allowed (CMD-150): `grid` inside the git folder of the
+repository that holds the project, found as git finds it, from the project folder up to the first
+`.git`. Grid keeps a plan's change log, checkpoints and markers there, and follows no symbolic link
+inside it.
 
 A file Grid writes gets the mode your umask gives, as a file you make yourself would (`0644`
 under the usual `022`), so a teammate in the same group or a web server can read the plan and
@@ -926,7 +940,8 @@ is; the scan kept beside the plan is replaced by the new one.
 ## What a change did: `grid mark` and `grid diff`
 
 `grid mark` keeps the plan as it is now, under a name (`start` unless you name another), in a
-file of its own beside the plan: `plan.markers.json` beside `plan.json`. The plan knows nothing
+file of its own beside the plan: `plan.markers.json` beside `plan.json`, or in a project inside a
+git repository under `.git/grid/`, so it is never committed (CMD-150). The plan knows nothing
 of it, and no export, sheet or drawing reads it. A plan keeps the latest 20 markers: marking a new
 name past that rolls the oldest off and says which (CMD-44); marking a name again replaces it, and
 `--remove` takes one off. `--who` and `--note` keep who set it and why, and `grid diff` says them.
@@ -988,17 +1003,29 @@ are kept. A change written to another file (`--out`) changes nothing in the plan
 made by hand or by another program is in no entry: Grid sees it as the plan not being at the
 revision its log last wrote.
 
+In a project inside a git repository the log and the checkpoints are kept in the repository's git
+folder instead, at the plan's place in the work tree: `plans/flat.json` keeps
+`.git/grid/plans/flat.history.jsonl` and `.git/grid/plans/flat.checkpoints/` (CMD-150). Git never
+commits its own folder, so a commit holds only the plan and undo goes on past it. A log, checkpoints
+or markers kept beside the plan before the project was in git are still read, and the next change
+carries the log over.
+
 So `--since` and `--to` name any version Grid keeps:
 
 | Name | The version |
 | --- | --- |
 | a marker's name | the plan when the marker was set |
 | `git`, `git~1`, a commit's first 7 or more hex digits | the plan as committed, on the first-parent line of `HEAD` |
-| `first` (CMD-83) | the plan before the first change of it in the log |
-| `last`, `previous` | the plan before the last change in the log |
-| a revision (12 hex digits, as `planRevision` gives it) | the plan now, a checkpoint or a marker with that text |
-| `2026-11-26`, `2026-11-26T10:00` | the plan as it stood then by its log; a date alone is its start, UTC unless a zone is given |
+| `first` (CMD-83) | the plan before the first change of it in the log; with none, the oldest commit that holds the plan |
+| `last`, `previous` | the plan before the last change in the log; with none, the latest committed version that differs from the plan now |
+| a revision (12 hex digits, as `planRevision` gives it) | the plan now, a checkpoint, a marker or a commit with that text |
+| `2026-11-26`, `2026-11-26T10:00` | the plan as it stood then by its log, else as committed then; a date alone is its start, UTC unless a zone is given |
 | `phase` | the plan before its work (`--since` only) |
+
+CMD-150: git has the plan's history, so a version is read from git where git has it. A version the log
+finds that a commit holds is named as that commit (`the plan as committed in 3f9a0c1 (last)`), and
+where the log can't answer (a fresh clone has none) the commits do. Grid looks among the latest 200
+commits on the first-parent line of `HEAD`.
 
 A marker's name is read first, so a marker named like a date keeps its meaning. `--to` compares
 two earlier versions with each other. `--show facts` lists every field that changed, part by part
