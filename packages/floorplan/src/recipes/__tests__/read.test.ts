@@ -1,5 +1,5 @@
 /**
- * SHP-7a, from RE-12.1's "Done": every recipe reads, and passes its checks at each input's least,
+ * SHP-7a: every recipe reads, and passes its checks at each input's least,
  * start and most, before it is accepted. A mistake is refused with `recipe/refused`, naming the
  * step and the nearest valid word; a check that fails is `recipe/check-failed`.
  */

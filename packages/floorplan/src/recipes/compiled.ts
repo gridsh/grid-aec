@@ -32,6 +32,8 @@ export type RecipeWhy =
   | 'too-many-steps'
   | 'too-many-repeats'
   | 'too-many-dials'
+  | 'too-many-names'
+  | 'makes-nothing'
   | 'one-counter'
   | 'one-placing'
   | 'one-shape'
@@ -146,4 +148,6 @@ export interface ReadRecipe {
   readonly checks: readonly (readonly [Expression, number, number])[]
   /** The values every dial had in each case tried, the start first. */
   readonly cases: readonly Readonly<Record<string, Value>>[]
+  /** Whether every corner case was tried, or the reader's budget left some. */
+  readonly everyCorner: boolean
 }

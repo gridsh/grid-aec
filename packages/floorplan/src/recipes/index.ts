@@ -7,6 +7,7 @@
  *   expression works out at each input's least, start and most.
  * - `workOut`: a read recipe for one placing, as plain steps.
  * - `sliders`: what a page shows a slider for.
+ * - `RECIPE_SCHEMA`: the recipe's form as a JSON Schema, for an agent to write recipes against.
  */
 import type { Dial, ReadRecipe } from './compiled'
 
@@ -20,6 +21,8 @@ export { sinDeg, cosDeg, ln, exp, roundHalfAway } from './maths'
 export { RECIPE_LIMITS, FACTS, type FactRange } from './limits'
 export { OPS, PART_WORDS, SHAPE_ANCHORS, type PartWord } from './vocabulary'
 export { RECIPE_EXAMPLES } from './examples'
+export { RECIPE_SCHEMA, type JsonSchema } from './schema'
+export { globMatches, starGlob, templateGlob } from './glob'
 export type { Dial, ReadRecipe, RecipeProblem, RecipeWhy } from './compiled'
 export type * from './types'
 

@@ -141,6 +141,16 @@ describe('the maths every system works out alike', () => {
     expect(exp(0)).toBe(1)
   })
 
+  it('gives these exact numbers, for a Rust mirror to match bit for bit', () => {
+    expect(sinDeg(37.3)).toBe(0.605988400265711)
+    expect(cosDeg(-123.45)).toBe(-0.5512090725833702)
+    expect(sinDeg(1000.1)).toBe(-0.9845031799744366)
+    expect(ln(0.37)).toBe(-0.994252273343867)
+    expect(ln(12345.678)).toBe(9.421061321291832)
+    expect(exp(-2.71)).toBe(0.06653680671501686)
+    expect(exp(7.3)).toBe(1480.299927584545)
+  })
+
   it('rounds a half away from zero', () => {
     expect(roundHalfAway(0.5)).toBe(1)
     expect(roundHalfAway(-0.5)).toBe(-1)

@@ -12,7 +12,9 @@
  * - `num`: any number; `positive`: above 0; `nonNegative`: 0 or more; `nonZero`: not 0;
  *   `count`: a whole number of 1 or more; `levels`: a whole number of 0 or more;
  * - `vec3`, `size3` (each above 0), `scale3` (none 0): three numbers;
- * - `profile`, `profiles`, `path`, `plane`, `heights`: as the free object contract says;
+ * - `profile`: a ring of points or a named profile with its size; `profiles`: two or more;
+ *   `path`: points with whether they close, or an edge of the plan; `plane`: two points;
+ *   `heights`: one number for each profile;
  * - `text`: a word, not checked here (a finish's name is the style's);
  * - a list of words: one of them.
  */
@@ -39,7 +41,7 @@ export type FieldSpec =
 const EDGES = ['all', 'upright', 'top', 'sharp'] as const
 const FACES = ['all', 'top', 'sides', 'bottom', 'outside', 'inside'] as const
 
-/** Every shape step a recipe may write, with its fields in the contract's order. */
+/** Every shape step a recipe may write, with its fields in the order they are handed on. */
 export const OPS: Readonly<Record<string, Readonly<Record<string, FieldSpec>>>> = {
   box: { name: 'name', size: 'size3', at: 'vec3' },
   place: { name: 'name', of: 'of', at: 'vec3', turn: 'vec3', scale: 'scale3' },
@@ -104,7 +106,7 @@ export interface PartWord {
 }
 
 /**
- * The kit's part names, as the parts kit is planned. Provisional: the kit's own data, which both
+ * The kit's part names, as far as they are known today. Provisional: the kit's own data, which both
  * languages will read, replaces this list when it lands, through the reader's `parts` option.
  */
 export const PART_WORDS: readonly PartWord[] = [

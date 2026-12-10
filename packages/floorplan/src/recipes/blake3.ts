@@ -1,11 +1,13 @@
 /**
- * BLAKE3's hash of a short text (SHP-7a): Grid's seeds are its first bytes, as the scene contract's
- * rule for seeds says, so TypeScript and Rust (the `blake3` crate) key every draw alike.
+ * BLAKE3's hash of a short text (SHP-7a): a draw's seed is its first bytes, so TypeScript and Rust
+ * (the `blake3` crate) key every draw alike.
  *
  * Written from the function's published description: J. O'Connor, J.-P. Aumasson, S. Neves and
  * Z. Wilcox-O'Hearn, "BLAKE3: one function, fast everywhere" (2020). Only the plain hash with a
  * 32-byte answer: no key, no key derivation, no longer output. Speed does not matter here; the
- * keys are a few dozen bytes. The tests hold it to the reference implementation's answers.
+ * keys are a few dozen bytes. Its shape (compression, chunk and parent outputs, a stack of
+ * subtrees) is the paper's and the reference implementation's (CC0-1.0 or Apache-2.0). The tests
+ * hold it to the reference implementation's answers.
  */
 
 const IV = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19] as const

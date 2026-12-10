@@ -7,6 +7,7 @@
 import { evaluate, type Expression } from './expression'
 import { RECIPE_LIMITS } from './limits'
 import { drawRange } from './draws'
+import { globMatches, starGlob, type Glob } from './glob'
 import type { CompiledStep, NameTemplate, NumRule, ReadRecipe, RecipeProblem, Tree } from './compiled'
 import type { PlainStep, Recipe, Value } from './types'
 
@@ -23,21 +24,26 @@ export type RunResult =
       readonly values: Readonly<Record<string, Value>>
       /** Each named anchor, as the anchors of the shapes made that it stands for. */
       readonly anchors: Readonly<Record<string, readonly string[]>>
+      /** Shapes made and names listed: what the reader counts against its budget. */
+      readonly work: number
     }
-  | { readonly ok: false; readonly problem: RunProblem }
+  | { readonly ok: false; readonly problem: RunProblem; readonly work: number }
 
 class Stop {
   constructor(readonly problem: RunProblem) {}
 }
 
-const wildcard = (pattern: string): RegExp => new RegExp(`^${pattern.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\-]/g, '\\$&')).join('.*')}$`)
 
 class Runner {
   readonly env: Map<string, Value>
   readonly made: string[] = []
   readonly madeSet = new Set<string>()
   repeats = 0
+  /** Names listed by patterns, in `with` and the anchors. */
+  listed = 0
   step: CompiledStep | null = null
+  /** Each pattern's matches so far, and how far down the shapes made it has looked. */
+  private readonly matches = new Map<string, { readonly glob: Glob; checked: number; readonly hits: string[] }>()
 
   constructor(dials: ReadonlyMap<string, Value>) {
     this.env = new Map(dials)
@@ -80,6 +86,22 @@ class Runner {
     return name
   }
 
+  /** Every shape made so far that a pattern with `*` stands for, in the order made. */
+  matching(pattern: string, field: string): readonly string[] {
+    let entry = this.matches.get(pattern)
+    if (!entry) {
+      entry = { glob: starGlob(pattern), checked: 0, hits: [] }
+      this.matches.set(pattern, entry)
+    }
+    for (; entry.checked < this.made.length; entry.checked++) {
+      const name = this.made[entry.checked]!
+      if (globMatches(entry.glob, name)) entry.hits.push(name)
+    }
+    this.listed += entry.hits.length
+    if (this.listed > RECIPE_LIMITS.names) this.stop({ field, why: 'too-many-names', value: this.listed, range: [0, RECIPE_LIMITS.names] })
+    return entry.hits
+  }
+
   tree(t: Tree): unknown {
     switch (t.k) {
       case 'num':
@@ -90,12 +112,12 @@ class Runner {
         return this.value(t.e, t.field)
       case 'ref':
         return this.shape(t.name, t.field)
-      case 'refs':
-        return t.names.flatMap((template) => {
-          if (!template.text.includes('*')) return [this.shape(template, t.field)]
-          const match = wildcard(this.name(template, t.field))
-          return this.made.filter((m) => match.test(m))
-        })
+      case 'refs': {
+        const names = t.names.flatMap((template) => (template.text.includes('*') ? this.matching(this.name(template, t.field), t.field) : [this.shape(template, t.field)]))
+        // A join, cut or overlap with nothing to work with makes nothing.
+        if (names.length === 0) this.stop({ field: t.field, why: 'makes-nothing' })
+        return names
+      }
       case 'anchor': {
         if (t.name === null) return 'floor'
         const shape = this.shape(t.name, t.field)
@@ -180,16 +202,15 @@ export function run(read: Pick<ReadRecipe, 'steps' | 'out' | 'anchors' | 'checks
     runner.shape(read.out, 'out')
     const anchors: Record<string, string[]> = {}
     for (const [name, template, anchor] of read.anchors) {
-      const match = wildcard(runner.name(template, `anchors.${name}`))
-      anchors[name] = runner.made.filter((m) => match.test(m)).map((m) => (anchor === null ? m : `${m}.${anchor}`))
+      anchors[name] = runner.matching(runner.name(template, `anchors.${name}`), `anchors.${name}`).map((m) => (anchor === null ? m : `${m}.${anchor}`))
     }
     read.checks.forEach(([e, least, most], i) => {
       const v = runner.value(e, `checks[${i}]`) as number
       if (v < least || v > most) runner.stop({ code: 'recipe/check-failed', field: `checks[${i}]`, why: 'check-failed', value: v, range: [least, most] })
     })
-    return { ok: true, steps, made: runner.made, values: Object.fromEntries(runner.env), anchors }
+    return { ok: true, steps, made: runner.made, values: Object.fromEntries(runner.env), anchors, work: runner.made.length + runner.listed }
   } catch (error) {
-    if (error instanceof Stop) return { ok: false, problem: error.problem }
+    if (error instanceof Stop) return { ok: false, problem: error.problem, work: runner.made.length + runner.listed }
     throw error
   }
 }

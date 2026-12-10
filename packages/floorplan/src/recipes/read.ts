@@ -1,7 +1,7 @@
 /**
- * The set recipe reader and checker (SHP-7a, RE-12.1).
+ * The set recipe reader and checker (SHP-7a).
  *
- * A recipe is JSON: its inputs, draws and slots, then flat steps (S3's shape steps, `part`, `use`
+ * A recipe is JSON: its inputs, draws and slots, then flat steps (shape steps such as `box` and `join`, `part`, `use`
  * and `let`), each with at most one `repeat` and one `when`, never holding other steps. Reading it:
  *
  * 1. Its form: every field known, of its kind, none missing. A word not known is refused with
@@ -25,6 +25,7 @@ import { compileExpression, evaluate, RESERVED_WORDS, type Expression, type Expr
 import { drawRange, drawStart } from './draws'
 import { FACTS, RECIPE_LIMITS, type FactRange } from './limits'
 import { roundHalfAway } from './maths'
+import { globMatches, starGlob, templateGlob, type Glob } from './glob'
 import { run } from './run'
 import type { CompiledStep, Dial, NameTemplate, NumRule, ReadRecipe, RecipeProblem, RecipeWhy, Tree } from './compiled'
 import type { Recipe, Unit, Value } from './types'
@@ -84,14 +85,13 @@ function nearestOf(word: string, known: readonly string[]): string | null {
   return likelyId(word, known) ?? closestId(word, known)
 }
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')
 
 /** A shape a step makes, as written, for finding the step a later name means. */
 interface Made {
   readonly text: string
   readonly index: number
   /** Matches a name written with numbers where this one has `${…}`. */
-  readonly pattern: RegExp
+  readonly glob: Glob
   /** The name with every `${…}` as 0, for matching a pattern with `*` against it. */
   readonly sample: string
   readonly anchors: readonly string[]
@@ -101,8 +101,7 @@ interface Made {
 const sampleOf = (text: string): string => text.replace(/\$\{[^}]*\}/g, '0')
 
 function madeOf(text: string, index: number, anchors: readonly string[], conditional: boolean): Made {
-  const pattern = new RegExp(`^${text.split(/\$\{[^}]*\}/).map(escapeRegExp).join('.+')}$`)
-  return { text, index, pattern, sample: sampleOf(text), anchors, conditional }
+  return { text, index, glob: templateGlob(text), sample: sampleOf(text), anchors, conditional }
 }
 
 class Reader {
@@ -222,8 +221,8 @@ class Reader {
   shapesMeant(text: string, field: string, index: number): Made[] | null {
     const sample = sampleOf(text)
     const star = text.includes('*')
-    const starPattern = new RegExp(`^${sample.split('*').map(escapeRegExp).join('.*')}$`)
-    const means = (m: Made): boolean => (star ? starPattern.test(m.sample) : m.text === text || m.pattern.test(sample))
+    const pattern = starGlob(sample)
+    const means = (m: Made): boolean => (star ? globMatches(pattern, m.sample) : m.text === text || globMatches(m.glob, sample))
     const above = this.made.filter((m) => m.index < index && means(m))
     if (above.length > 0) return above
     if (this.named.some((m) => m.index >= index && means(m))) return this.add({ field, why: 'not-made-yet', word: text })
@@ -515,7 +514,8 @@ export function readRecipe(input: unknown, options: ReadOptions = {}): RecipeRea
           else valueKind = k
         } else if (!r.plainNumbers(pair, 2)) good = false
         else if (kind === 'normal') {
-          good = pair[1] > 0 && typeof draw['low'] === 'number' && typeof draw['high'] === 'number' && draw['low'] < draw['high']
+          // The middle inside its range: else nearly every draw would be the nearer end.
+          good = pair[1] > 0 && typeof draw['low'] === 'number' && typeof draw['high'] === 'number' && draw['low'] < draw['high'] && pair[0] >= draw['low'] && pair[0] <= draw['high']
         } else good = pair[0] < pair[1] && (kind !== 'logUniform' || pair[0] > 0)
         if (!good) {
           // Named all the same, so the steps that read it are not refused for it too.
@@ -571,6 +571,8 @@ export function readRecipe(input: unknown, options: ReadOptions = {}): RecipeRea
           ends.least ??= 0
           ends.most ??= 1
         }
+        // Every input has a range, so it can be tried at both its ends; a share's is 0 to 1 unless stated.
+        if (good && !r.required(input, ['least', 'most'].filter((end) => ends[end as 'least' | 'most'] === undefined && !(end in input)), field)) good = false
         if (!good) continue
         if (ends.least !== undefined && ends.most !== undefined && !(ends.least <= ends.most)) {
           r.add({ field, why: 'bad-range', word: name, range: [ends.least, ends.most] })
@@ -650,11 +652,12 @@ export function readRecipe(input: unknown, options: ReadOptions = {}): RecipeRea
     r.add({ field: 'steps', why: 'too-many-steps', value: rawSteps.length, range: [0, RECIPE_LIMITS.steps] })
     return { ok: false, problems: r.problems }
   }
-  for (const input of inputs) base.set(input.name, 'number')
+  // An input refused is still named, so the steps that read it are not refused for it too.
+  for (const name of Object.keys(isObject(json['inputs']) ? json['inputs'] : {})) if (IDENTIFIER.test(name) && !RESERVED_WORDS.includes(name) && !design.has(name) && !vary.has(name)) base.set(name, 'number')
   for (const [name, kind] of design) base.set(name, kind)
   for (const [name, kind] of vary) base.set(name, kind)
   r.named = (rawSteps ?? []).flatMap((raw, index) =>
-    isObject(raw) && typeof raw['name'] === 'string' && !('let' in raw) ? [madeOf(raw['name'], index, [], false)] : []
+    isObject(raw) && typeof raw['name'] === 'string' && raw['name'].length <= RECIPE_LIMITS.nameLength && !('let' in raw) ? [madeOf(raw['name'], index, [], false)] : []
   )
   const lets = new Map<string, Kind>()
   const uses = new Map<number, Recipe>()
@@ -715,10 +718,10 @@ export function readRecipe(input: unknown, options: ReadOptions = {}): RecipeRea
     if (r.usedNames.has(name)) dials.push({ name, from: 'fact', kind: 'number', least: range.least, most: range.most, start: range.start, whole: false, unit: range.unit })
   }
   if (dials.length > RECIPE_LIMITS.dials) return { ok: false, problems: [{ code: 'recipe/refused', recipe: r.recipeId, step: null, field: '', why: 'too-many-dials', value: dials.length, range: [0, RECIPE_LIMITS.dials] }] }
-  const read: Omit<ReadRecipe, 'cases'> = { recipe: json as unknown as Recipe, dials, steps, out: out.template, anchors, checks }
+  const read: Omit<ReadRecipe, 'cases' | 'everyCorner'> = { recipe: json as unknown as Recipe, dials, steps, out: out.template, anchors, checks }
   const tried = tryCases(read)
   if (tried.problems.length > 0) return { ok: false, problems: tried.problems }
-  return { ok: true, recipe: { ...read, cases: tried.cases } }
+  return { ok: true, recipe: { ...read, cases: tried.cases, everyCorner: tried.everyCorner } }
 }
 
 /** Reads one step. */
@@ -865,12 +868,14 @@ type Partial = Map<string, Value | typeof START>
  * rest at their start; and every corner of all the ends together, while there are no more than
  * `RECIPE_LIMITS.corners`. Says each mistake once, at the first case that shows it.
  */
-function tryCases(read: Omit<ReadRecipe, 'cases'>): { cases: Readonly<Record<string, Value>>[]; problems: RecipeProblem[] } {
+function tryCases(read: Omit<ReadRecipe, 'cases' | 'everyCorner'>): { cases: Readonly<Record<string, Value>>[]; problems: RecipeProblem[]; everyCorner: boolean } {
   const startCase: Partial = new Map(read.dials.map((d) => [d.name, START]))
   const partials: Partial[] = [startCase]
   for (const dial of read.dials) for (const end of ends(dial)) partials.push(new Map([...startCase, [dial.name, end]]))
+  const always = partials.length
   const corners = read.dials.reduce((n, d) => n * Math.max(1, ends(d).length), 1)
-  if (corners <= RECIPE_LIMITS.corners) {
+  let everyCorner = corners <= RECIPE_LIMITS.corners
+  if (everyCorner) {
     let all: Partial[] = [new Map()]
     for (const dial of read.dials) {
       const values: readonly (Value | typeof START)[] = ends(dial).length > 0 ? ends(dial) : [START]
@@ -889,7 +894,13 @@ function tryCases(read: Omit<ReadRecipe, 'cases'>): { cases: Readonly<Record<str
     said.add(key)
     problems.push(problem)
   }
-  for (const partial of partials) {
+  let work = 0
+  for (const [i, partial] of partials.entries()) {
+    // The corners are left once the budget is spent; the start and each end are always tried.
+    if (i >= always && work >= RECIPE_LIMITS.readWork) {
+      everyCorner = false
+      break
+    }
     const resolved = startValues(read, partial)
     const record = Object.fromEntries(resolved.values)
     const key = JSON.stringify(read.dials.map((d) => record[d.name] ?? null))
@@ -901,9 +912,10 @@ function tryCases(read: Omit<ReadRecipe, 'cases'>): { cases: Readonly<Record<str
       continue
     }
     const result = run(read, resolved.values)
+    work += result.work
     if (!result.ok) say({ code: 'recipe/refused', recipe: read.recipe.recipe, ...result.problem, case: record })
   }
-  return { cases, problems }
+  return { cases, problems, everyCorner }
 }
 
 /** A case's values, each dial at its start where the case leaves it there. */

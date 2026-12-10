@@ -1,6 +1,6 @@
 /**
- * The set recipe language's types (SHP-7a): a recipe as JSON, field for field the free object
- * contract's `Recipe` (S3), and the plain steps a recipe is worked out to.
+ * The set recipe language's types (SHP-7a): a recipe as JSON, and the plain steps a recipe is
+ * worked out to for the shape kit.
  *
  * Lengths are metres and angles degrees, as in anything a person or agent types. A number may be
  * written as an expression (`expression.ts`); a shape is placed one way, by an anchor of a shape
@@ -32,7 +32,7 @@ export type PathRef =
   | { readonly points: readonly Vec3[]; readonly closed: boolean }
   | { readonly along: 'room-floor' | 'room-ceiling' | 'wall-top' | 'eaves' | 'stair-edge' | 'opening-edge'; readonly of: string }
 
-/** The free object contract's shape steps. Every shape stands with the middle of its base at `at`. */
+/** The shape steps. Every shape stands with the middle of its base at `at`. */
 export type ShapeStep =
   | { readonly op: 'box'; readonly name: string; readonly size: Vec3; readonly at: Vec3 }
   | { readonly op: 'place'; readonly name: string; readonly of: string; readonly at: Vec3; readonly turn: Vec3; readonly scale: Vec3 }
@@ -68,9 +68,14 @@ export type Draw =
 
 /**
  * Where a part goes: by an anchor of a shape already made, never a free x, y, z. An anchor is
- * `<shape>.top`, `.bottom`, `.front`, `.back`, `.left` or `.right`, or one its kit part names; a
- * shape's name alone is the shape as a whole; `floor` is what the object stands on. `corners`
- * puts one copy at each corner of the named face. A `gap` is a space written on purpose.
+ * `<shape>.top`, `.bottom`, `.front`, `.back`, `.left` or `.right`, or one its kit part names;
+ * `floor` is what the object stands on. `corners` puts one copy at each corner of the named face.
+ * A `gap` is a space written on purpose.
+ *
+ * A shape's name alone stands for one anchor, fixed by the placing word, so a place has one
+ * meaning: `on` is its `top`; `under` its `bottom`; `against` its `back`; `in` and `beside` the
+ * face their `side` names (`in` with no side: its middle); `from` and `to` its middle; `corners`
+ * its `top`.
  */
 export type Attach = (
   | { readonly on: string }

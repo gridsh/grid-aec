@@ -9,9 +9,9 @@
  */
 
 export const RECIPE_LIMITS = {
-  /** Steps a recipe may write, before repeats (S3 rule 2). */
+  /** Steps a recipe may write, before repeats. */
   steps: 500,
-  /** Repeats a recipe may make in one working out, all its steps together (S3 rule 9). */
+  /** Repeats a recipe may make in one working out, all its steps together. */
   repeats: 10_000,
   /** Characters in one expression. */
   expressionLength: 1_000,
@@ -21,6 +21,13 @@ export const RECIPE_LIMITS = {
   nameLength: 64,
   /** Pairs a clipped normal draw tries before it takes the nearest end of its range. */
   normalTries: 32,
+  /** Names that patterns with `*` stand for, in `with` and the anchors, in one working out. */
+  names: 20_000,
+  /**
+   * Shapes made and names listed while a recipe is read, every case together. Once it is spent,
+   * the corner cases not yet tried are left; the start and each dial at its ends are always tried.
+   */
+  readWork: 1_000_000,
   /** Inputs, draws and facts a recipe may be worked out at, all together. */
   dials: 32,
   /** Cases of every dial at one of its ends together, tried when there are no more than this many. */
@@ -38,7 +45,7 @@ export interface FactRange {
 }
 
 /**
- * The facts every recipe may read (S3's `Num`), and the range each is tried at when a recipe is
+ * The facts every recipe may read in an expression, and the range each is tried at when a recipe is
  * read. A host is what the object is made for: a window, a wall or a room. A recipe's own `size`
  * range replaces the size facts' when it states one.
  */

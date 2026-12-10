@@ -1,5 +1,5 @@
 /**
- * The seeded draws of the set recipes (SHP-7a, S3 rule 11).
+ * The seeded draws of the set recipes (SHP-7a).
  *
  * Each draw has its own key: the recipe, its version, the design seed, the placing's id (empty for
  * a `design` draw) and the draw's name, joined by `|`. The first 16 bytes of BLAKE3 of the key, as
@@ -22,7 +22,7 @@ import { cosDeg, exp, ln } from './maths'
 import { Pcg32 } from './pcg32'
 import type { Draw, Recipe, Value } from './types'
 
-/** The largest design seed: the scene contract's seed numbers are whole numbers below 2^53. */
+/** The largest design seed: a seed is a whole number from 0 to 2^53 − 1. */
 export const LARGEST_SEED = Number.MAX_SAFE_INTEGER
 
 /** Whether a design seed is one a draw can be keyed by. */
