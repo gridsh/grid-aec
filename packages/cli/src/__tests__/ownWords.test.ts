@@ -165,14 +165,16 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/drawing/ifc.ts': [11, 'notYet'],
   'packages/cli/src/drawing/step.ts': [11, 'notYet'],
   'packages/cli/src/drawing/toRooms.ts': [9, 'notYet'],
-  'packages/cli/src/edit/addOpening.ts': [26, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/addOpening.ts': [3, 'notYet'],
   // WRT-73: the receipts and refusals of marking phases.
   'packages/cli/src/edit/phaseMarks.ts': [18, 'notYet'],
-  'packages/cli/src/edit/addRoom.ts': [18, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/addRoom.ts': [6, 'notYet'],
   // WRT-18: the refusal of a side move that does not fit, and the move that does.
   // CNT-44: the fill's receipts and refusals.
-  'packages/cli/src/edit/fill.ts': [28, 'notYet'],
-  'packages/cli/src/edit/fit.ts': [4, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/fill.ts': [20, 'notYet'],
   // CNT-43: +1, the item at the size given.
   // CNT-61: two more, a list's receipt and an id an entry before it holds.
   'packages/cli/src/edit/place.ts': [14, 'notYet'],
@@ -181,14 +183,17 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-73: one more, a mirror's line when it keeps the north.
   // CMD-50: two fewer, a side named as rooms text names it is refused from the message files.
   // CNT-60: party walls and neighbours changed, their receipts and refusals.
-  'packages/cli/src/edit/context.ts': [24, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/context.ts': [7, 'notYet'],
   // MSG-37: one fewer, a figure said in the display units splits a literal.
-  'packages/cli/src/edit/edits.ts': [63, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/edits.ts': [32, 'notYet'],
   // WRT-59: the notes an edit caused, opening its answer.
   'packages/cli/src/edit/caused.ts': [1, 'notYet'],
   'packages/cli/src/edit/merge.ts': [32, 'notYet'],
   // CMD-65: buildings, flats or rooms moved: the receipt and the refusals.
-  'packages/cli/src/edit/move.ts': [9, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/move.ts': [1, 'notYet'],
   // ARE-92: massing outlines reshaped, its receipt and refusals.
   'packages/cli/src/edit/outline.ts': [10, 'notYet'],
   'packages/cli/src/edit/types.ts': [18, 'notYet'],
@@ -206,18 +211,21 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // LVL-30: five more, the breaklines' and pads' receipts and a level inside a pad not met.
   // ARE-95: the lots written, changed and taken out, and their refusals.
   // ARE-130: one more, a deck on piles or not, and piles in the resize refusal.
-  'packages/cli/src/edit/site.ts': [72, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/site.ts': [40, 'notYet'],
   'packages/cli/src/edit/lots.ts': [8, 'notYet'],
   // VEW-67: the trace image's receipts and refusals.
   'packages/cli/src/edit/trace.ts': [21, 'notYet'],
   // CNT-46: the bays' and the ramp's receipts and refusals.
-  'packages/cli/src/edit/parking.ts': [13, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/parking.ts': [4, 'notYet'],
   'packages/cli/src/edit/split.ts': [19, 'notYet'],
   // WRT-101: a room cut from a corner, its receipts and refusals.
   'packages/cli/src/edit/cornerRoom.ts': [15, 'notYet'],
   // LVL-21: a stair's receipts and refusals.
   // LVL-35: fourteen more, a curved stair's and a stair kind's receipts, summary and refusals.
-  'packages/cli/src/edit/stairs.ts': [29, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/stairs.ts': [10, 'notYet'],
   // LVL-23: a building's receipts and refusals.
   'packages/cli/src/edit/buildings.ts': [9, 'notYet'],
   'packages/cli/src/edit/buildingEdits.ts': [31, 'notYet'],
@@ -230,17 +238,20 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-52: one more, a point's receipt.
   // CNT-55: one more, how high an item hangs in its receipt.
   // CNT-70: lights put in every room or the rooms named, their receipt and refusals.
-  'packages/cli/src/edit/items.ts': [28, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/items.ts': [11, 'notYet'],
   'packages/cli/src/edit/lights.ts': [13, 'notYet'],
   // SHT-22: the receipts and refusals of placing writing on the drawing.
   'packages/cli/src/edit/annotate.ts': [7, 'notYet'],
   // CMD-99: the receipts and refusals of drawing a named flow.
   'packages/cli/src/edit/flows.ts': [23, 'notYet'],
   'packages/cli/src/edit/square.ts': [13, 'notYet'],
-  'packages/cli/src/edit/stretch.ts': [10, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/stretch.ts': [5, 'notYet'],
   // CMD-75: a zone marked in an open room, drawn anew or taken out, its answer and refusals.
   // CMD-79: zone lines across the plan, their answer and refusals.
-  'packages/cli/src/edit/zones.ts': [35, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/cli/src/edit/zones.ts': [10, 'notYet'],
   'packages/cli/src/edit/zoneLines.ts': [11, 'notYet'],
   'packages/cli/src/export/dxfProfile.ts': [5, 'command'],
   'packages/cli/src/export/projectExports.ts': [2, 'command'],
@@ -1029,7 +1040,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-88: three more, a street line's name refused.
   'packages/floorplan/src/rooms/site.ts': [33, 'notYet'],
   // LVL-21: the stair lines' refusals, the stair's summary and the read-back's note.
-  'packages/floorplan/src/rooms/stairs.ts': [39, 'notYet'],
+  // WRT-123: fewer, the edits' refusals and warnings said from the messages.
+  'packages/floorplan/src/rooms/stairs.ts': [35, 'notYet'],
   // CNT-45: the item lines' refusals and guesses. CNT-47: five more, the clear floor at a side.
   // CNT-55: two more, the refusals of an item line's above.
   'packages/floorplan/src/rooms/items.ts': [52, 'notYet'],

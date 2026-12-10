@@ -78,9 +78,10 @@ describe('the app and the picture draw the same SVG', () => {
 
     const file = planToSvg(make(), { width: WIDTH, height: HEIGHT })
     expect(file).toContain(drawn)
-    // MSG-3, VEW-17: the file adds the label after the drawing, in a caption band under it, and nothing else.
-    // VEW-13: and the room key under the drawing, when a room is written as its number.
-    expect(file.slice(file.indexOf(drawn) + drawn.length)).toMatch(/^<\/svg>(<g data-part="key"[^]*)?<g data-part="guidance-label"[^]*General guidance, not your local rules<\/text><\/g><\/svg>\n$/)
+    // SHT-66: the file adds nothing after the drawing but, VEW-13, the room key under it when a
+    // room is written as its number: no label.
+    expect(file.slice(file.indexOf(drawn) + drawn.length)).toMatch(/^<\/svg>(<g data-part="key"[^]*)?<\/svg>\n$/)
+    expect(file).not.toContain('General guidance, not your local rules')
     expect(file).toContain(`viewBox="${svg.getAttribute('viewBox')}"`)
   })
 

@@ -1,10 +1,10 @@
 /**
  * SHT-6: one printable sheet at a true scale. One floor of the plan, in the technical look
  * (SHT-1), drawn at 1:N on a chosen paper (A4 to A0; SHT-38: or a US paper) with a scale bar, a caption (what it is,
- * which floor, the scale), north, a title block (project, drawing, scale, date, status, and SHT-41's
- * client, architect, number, revision and phase from the sheet words) and the
- * label "General guidance, not your local rules". Text is sized in millimetres on the paper:
- * notes 2.5 mm, titles 5 to 6 mm.
+ * which floor, the scale), north and a title block (project, drawing, scale, date, status, and SHT-41's
+ * client, architect, number, revision and phase from the sheet words). SHT-66: no label and
+ * nothing else that says what drew it. Text is sized in millimetres on the paper: notes 2.5 mm,
+ * titles 5 to 6 mm.
  *
  * The sheet is laid out in paper millimetres as SVG elements (`DrawingSheet.nodes`), the one
  * source of all three files: the SVG writes them out, the PDF draws them as paths and text
@@ -93,6 +93,21 @@ export interface DrawingSheetOptions {
   readonly floorWords?: Readonly<Record<string, readonly string[]>>
   /** SHT-41: the sheet words, for the title block's own fields (client, architect, number, revision, phase). */
   readonly titleWords?: SheetWords | null
+  /**
+   * SHT-66: the construction set's own title block (`set/titleBlock.ts`), for the floor's page; the
+   * drawing's own when left out.
+   */
+  readonly block?: (words: DrawingWords, width: number, floor: string, scale: number) => TitleBlock
+  /** SHT-66: the title block's width, in millimetres; 110 when left out. */
+  readonly blockWidth?: number
+  /** SHT-66: a page of a construction set: no caption and no notes in the foot, only the key, scale bar and north. */
+  readonly plain?: boolean
+  /** SHT-66: what the set adds to each floor's picture: its look, its marks, its dimension chains. */
+  readonly picture?: Partial<PictureOptions>
+  /** SHT-66: false leaves the north arrow off; drawn when the plan states its north when left out. */
+  readonly north?: boolean
+  /** SHT-66: every page turned this way, as a set is bound; the way each floor fits best when left out. */
+  readonly orientation?: 'portrait' | 'landscape'
 }
 
 /** What the sheet says, as text, for an answer and for a test reading the PDF back. */
@@ -103,7 +118,8 @@ export interface DrawingWords {
   readonly scale: string
   readonly date: string
   readonly status: string
-  readonly label: string
+  /** A side's export still prints this line under its title block; SHT-66: no sheet or drawing does. */
+  readonly label?: string
   readonly notes: readonly string[]
   /** SHT-41: the title block's own rows from the sheet words, between the drawing and the scale; none when left out. */
   readonly fields?: TitleRows
@@ -206,8 +222,8 @@ export function titleBlock(measure: MeasureText, words: DrawingWords, width: num
     return { fields, laid, height: Math.max(...laid.map((c) => c.height)) }
   })
   const ownHeight = own.reduce((sum, r) => sum + r.height, 0)
-  const labelLines = wrap(measure, words.label, TEXT_MM.note, width - 3)
-  const labelHeight = 1.2 + labelLines.length * lead(TEXT_MM.note) + 0.6
+  const labelLines = words.label === undefined ? [] : wrap(measure, words.label, TEXT_MM.note, width - 3)
+  const labelHeight = labelLines.length === 0 ? 0 : 1.2 + labelLines.length * lead(TEXT_MM.note) + 0.6
   const height = top.height + middle.height + ownHeight + rowHeight + labelHeight
   return {
     width,
@@ -305,11 +321,12 @@ interface Foot {
 
 const BAR_ROW = 2 * NORTH_RADIUS + 4
 
-function footOf(measure: MeasureText, words: DrawingWords, innerWidth: number, language: Language, keyAt?: (widthMm: number) => FootKey | null): Foot {
-  const side = innerWidth - TITLE_BLOCK_WIDTH - GAP >= SIDE_MIN
-  const blockWidth = side ? TITLE_BLOCK_WIDTH : innerWidth
-  const block = titleBlock(measure, words, blockWidth, language)
-  const sideWidth = (side ? innerWidth - TITLE_BLOCK_WIDTH - GAP : innerWidth) - PAD
+function footOf(measure: MeasureText, words: DrawingWords, innerWidth: number, language: Language, keyAt?: (widthMm: number) => FootKey | null, own?: { readonly block?: (width: number) => TitleBlock; readonly width?: number }): Foot {
+  const wanted = own?.width ?? TITLE_BLOCK_WIDTH
+  const side = innerWidth - wanted - GAP >= SIDE_MIN
+  const blockWidth = side ? wanted : innerWidth
+  const block = own?.block?.(blockWidth) ?? titleBlock(measure, words, blockWidth, language)
+  const sideWidth = (side ? innerWidth - wanted - GAP : innerWidth) - PAD
   const captionLines = wrap(measure, words.caption, TEXT_MM.caption, sideWidth)
   const noteLines = words.notes.flatMap((note) => wrap(measure, note, TEXT_MM.note, sideWidth))
   const key = keyAt?.(sideWidth) ?? null
@@ -338,14 +355,14 @@ function drawnSize(framed: Bounds, scale: number): { width: number; height: numb
 const fits = (size: { width: number; height: number }, area: Layout['area']): boolean => size.width <= area.width && size.height <= area.height
 
 /** The orientations to try for a drawing of this shape: the one that matches it first. */
-const orientations = (size: { width: number; height: number }): ('portrait' | 'landscape')[] =>
-  size.width > size.height ? ['landscape', 'portrait'] : ['portrait', 'landscape']
+const orientations = (size: { width: number; height: number }, fixed?: 'portrait' | 'landscape'): ('portrait' | 'landscape')[] =>
+  fixed !== undefined ? [fixed] : size.width > size.height ? ['landscape', 'portrait'] : ['portrait', 'landscape']
 
 /** The first paper (and orientation) at a scale the floor fits, smallest first, or null. */
-function paperFor(framed: Bounds, scale: number, papers: readonly PaperName[], foot: (innerWidth: number) => Foot): (Layout & { foot: Foot }) | null {
+function paperFor(framed: Bounds, scale: number, papers: readonly PaperName[], foot: (innerWidth: number) => Foot, fixed?: 'portrait' | 'landscape'): (Layout & { foot: Foot }) | null {
   const size = drawnSize(framed, scale)
   for (const name of papers) {
-    for (const orientation of orientations(size)) {
+    for (const orientation of orientations(size, fixed)) {
       const laid = layoutOf(name, orientation, foot)
       if (fits(size, laid.area)) return laid
     }
@@ -436,13 +453,16 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
     // The sheet has its own title block, caption and notes: the band under the drawing is left off.
     show: { title: false, key: false },
     language,
+    // SHT-66: the set's look, marks and dimension chains.
+    ...(options.picture ?? {}),
   }
   const unturned = pictureFrame(plan, pictureOptions)
   // VEW-122: a floor view's turn: the paper fits the box round the turned floor, and north turns with it.
   const turn = request.view?.turn ?? 0
   const framed = turn === 0 ? unturned : turnedBounds(unturned, turn)
   const plainNorth = buildFloorPlan(planForFloor(withPatterns(plan), floorId)).north
-  const north = plainNorth === null || turn === 0 ? plainNorth : { ...plainNorth, turn: plainNorth.turn + turn }
+  const turnedNorth = plainNorth === null || turn === 0 ? plainNorth : { ...plainNorth, turn: plainNorth.turn + turn }
+  const north = options.north === false ? null : turnedNorth
   const facts = planFacts(plan)
   // SHT-41: the block's dates in the form of the place the plan states, else as every sheet writes them.
   const dateOf = (day: Date): string => placeDate(day, plan) ?? sheetDate(day, language)
@@ -456,22 +476,22 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
     const caption = floors.length > 1
       ? say(language, 'sheet.drawing.caption.many', { floor: floor.name, number: floorIndex + 1, count: floors.length, scale: scaleText(scale), paper })
       : say(language, 'sheet.drawing.caption.one', { floor: floor.name, scale: scaleText(scale), paper })
-    const notes = [
+    const notes = options.plain === true ? [] : [
       ...(map ? options.floorWords?.[floorId] ?? [] : []),
       ...(part === undefined ? [] : [say(language, 'sheet.drawing.part', { part: part.index, parts: part.count })]),
       notShownNote(plan, floorId, facts.connections.stairs.length > 0, language),
       ...(undecided ? [say(language, 'sheet.undecided')] : []),
-      ...(north === null ? [say(language, 'sheet.north.notStated')] : []),
+      ...(turnedNorth === null ? [say(language, 'sheet.north.notStated')] : []),
     ]
     return {
       // CNT-50: the site's name and address after the project's, as the plan states them.
       project: projectWithPlace(options.project, plan, language),
       drawing: options.drawing ?? drawingTitle,
-      caption,
+      caption: options.plain === true ? '' : caption,
       scale: scaleOn,
       date: dateOf(options.date),
-      status: say(language, 'sheet.status.draft'),
-      label: say(language, 'label'),
+      // SHT-66: the status the plan's sheet settings give, else a draft.
+      status: plan.sheets?.status ?? say(language, 'sheet.status.draft'),
       notes,
       // SHT-41: on a drawing of every floor, the number says which floor's page it is.
       fields: titleFieldRows(options.titleWords, language, dateOf, map ? undefined : { index: floorIndex + 1, count: floors.length }),
@@ -500,7 +520,14 @@ type Laid = Layout & { foot: Foot }
 const footFor = (floor: FloorToDraw, scale: number, paper: PaperName, options: DrawingSheetOptions, part?: SheetPart) => {
   const language = options.language ?? DEFAULT_LANGUAGE
   const words = floor.wordsAt(scale, paper, part)
-  return (innerWidth: number): Foot => footOf(options.measure, words, innerWidth, language, (widthMm) => floor.keyAt(scale, widthMm))
+  return (innerWidth: number): Foot => footOf(options.measure, words, innerWidth, language, (widthMm) => floor.keyAt(scale, widthMm), ownBlock(options, words, floor.id, scale))
+}
+
+/** SHT-66: the set's own title block for a floor's page, and its width, when the options give one. */
+function ownBlock(options: DrawingSheetOptions, words: DrawingWords, floor: string, scale: number): { block?: (width: number) => TitleBlock; width?: number } | undefined {
+  if (options.block === undefined) return undefined
+  const make = options.block
+  return { block: (width) => make(words, width, floor, scale), ...(options.blockWidth === undefined ? {} : { width: options.blockWidth }) }
 }
 
 /**
@@ -511,7 +538,7 @@ const footFor = (floor: FloorToDraw, scale: number, paper: PaperName, options: D
 function splitOf(floor: FloorToDraw, scale: number, paper: PaperName, options: DrawingSheetOptions): { orientation: 'portrait' | 'landscape'; columns: number; rows: number } {
   const size = drawnSize(floor.framed, scale)
   const foot = footFor(floor, scale, paper, options, { index: 99, count: 99 })
-  const ways = orientations(size).map((orientation) => {
+  const ways = orientations(size, options.orientation).map((orientation) => {
     const { area } = layoutOf(paper, orientation, foot)
     return { orientation, columns: Math.max(1, Math.ceil(size.width / area.width)), rows: Math.max(1, Math.ceil(size.height / area.height)) }
   })
@@ -538,7 +565,7 @@ interface PartCut { readonly part: SheetPart; readonly frame: Bounds; readonly c
 function pageOf(loaded: LoadedPlan, floor: FloorToDraw, scale: number, paperName: PaperName, orientation: 'portrait' | 'landscape', options: DrawingSheetOptions, request: DrawingRequest, cut?: PartCut): DrawingSheet {
   const language = options.language ?? DEFAULT_LANGUAGE
   const words = floor.wordsAt(scale, paperName, cut?.part)
-  const laid = layoutOf(paperName, orientation, (innerWidth) => footOf(options.measure, words, innerWidth, language, (widthMm) => floor.keyAt(scale, widthMm)))
+  const laid = layoutOf(paperName, orientation, (innerWidth) => footOf(options.measure, words, innerWidth, language, (widthMm) => floor.keyAt(scale, widthMm), ownBlock(options, words, floor.id, scale)))
   const { paper, area, foot } = laid
   const framed = cut?.frame ?? floor.framed
 
@@ -665,7 +692,7 @@ export function drawingSheets(loaded: LoadedPlan, request: DrawingRequest, optio
   /** The smallest paper every floor fits whole at a scale, each turned its own way, or null. */
   const everyFloorOn = (scale: number): { paper: PaperName; laid: Laid[] } | null => {
     for (const paper of papers) {
-      const laid = floors.map((floor) => paperFor(floor.framed, scale, [paper], footFor(floor, scale, measured, options)))
+      const laid = floors.map((floor) => paperFor(floor.framed, scale, [paper], footFor(floor, scale, measured, options), options.orientation))
       if (laid.every((one) => one !== null)) return { paper, laid: laid as Laid[] }
     }
     return null
@@ -696,7 +723,7 @@ export function drawingSheets(loaded: LoadedPlan, request: DrawingRequest, optio
   // paper asked, else the largest (A0, or ARCH E), the fewest pages.
   const paper = request.paper ?? choices.family[choices.family.length - 1]!
   const sheets = floors.flatMap((floor) => {
-    const laid = paperFor(floor.framed, scale, [paper], footFor(floor, scale, paper, options))
+    const laid = paperFor(floor.framed, scale, [paper], footFor(floor, scale, paper, options), options.orientation)
     return laid === null ? splitPagesOf(loaded, floor, scale, paper, options, request) : [pageOf(loaded, floor, scale, paper, laid.paper.orientation, options, request)]
   })
   return { sheets, scale, paper, chosen, floors: floors.map((floor) => floor.id), tried: scales }

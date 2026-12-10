@@ -16,6 +16,13 @@
  *     ]
  *   }
  *
+ * SHT-66: it may also keep `sheets`, the firm's construction set: the plan's sheet settings (C47:
+ * template, paper, scales, north, dimensions, schedules, status, drawn by, checked by), the sheet
+ * list (`list`, the families in the firm's order) and the set's `language`. A plan's own `sheets`
+ * wins field by field. Grid ships no city's or country's sheet list: the firm writes its own.
+ *
+ *   { "version": "1", "sheets": { "template": "us", "paper": "ARCH D", "list": ["cover", "plans", "elevations", "schedules"] } }
+ *
  * Every figure in it is the firm's own: a least size, never a code's, so it cites no document,
  * has no status and is never `ai-found`. A field a code's figure carries (a document, a clause,
  * a status) is refused and says so. A measure Grid does not know is refused with the ones it
@@ -29,6 +36,10 @@ import { PathRefused, quoted, type Project } from '../fs/projectFiles'
 import { TextNotDecoded } from '../fs/textEncoding'
 import { NAME_MAX } from '../command/planText'
 import { reasonProblem } from '../seen/marks'
+import { readLanguage } from '@ongrid/floorplan/messages'
+import { settingsProblem, SheetSettingsSchema } from '@ongrid/floorplan/types/sheet'
+import type { FirmSheets } from '../sheet/set/settings'
+import { SET_FAMILY_NAMES } from '../sheet/set/names'
 
 /** The firm's file, in the plan's folder. */
 export const FIRM_FILE = 'firm-standards.json'
@@ -136,17 +147,36 @@ function standard(raw: unknown, where: string): FirmStandard {
   }
 }
 
-/** The firm's standards, checked. Refused with the first place that is wrong. */
+/** The firm's standards, checked. Refused with the first place that is wrong. SHT-66: a file that keeps only `sheets` holds none. */
 export function parseFirmStandards(raw: unknown): FirmStandard[] {
   if (!isObject(raw)) throw new FirmRefused('it must be a JSON object with version and standards')
-  onlyKeys(raw, ['version', 'heading', 'standards'], 'the file')
+  onlyKeys(raw, ['version', 'heading', 'standards', 'sheets'], 'the file')
   if (raw['version'] !== '1') throw new FirmRefused('version must be "1"')
   if (raw['heading'] !== undefined) words(raw['heading'], 'heading', NOTE_MAX)
+  if (raw['sheets'] !== undefined) parseFirmSheets(raw['sheets'])
   const list = raw['standards']
+  if (list === undefined && raw['sheets'] !== undefined) return []
   if (!Array.isArray(list)) throw new FirmRefused('standards must be a list')
   if (list.length === 0) throw new FirmRefused('standards holds none: give at least one')
   if (list.length > STANDARDS_MAX) throw new FirmRefused(`standards holds ${list.length.toLocaleString('en-US')} items; it may hold at most ${STANDARDS_MAX}`)
   return list.map((item, i) => standard(item, `standards[${i}]`))
+}
+
+/** SHT-66: the firm's construction set (`sheets`), checked: the plan's sheet settings, the sheet list and the language. */
+export function parseFirmSheets(raw: unknown): FirmSheets {
+  if (!isObject(raw)) throw new FirmRefused('sheets must be an object: the sheet settings, list and language')
+  const { list, language, ...settings } = raw
+  const problem = settingsProblem(settings, 'sheets')
+  if (problem !== null) throw new FirmRefused(problem)
+  const listed = list === undefined ? undefined : wordList(list, 'sheets.list', SET_FAMILY_NAMES, 'sheet families')
+  if (listed !== undefined && new Set(listed).size !== listed.length) throw new FirmRefused('sheets.list names a family twice')
+  const spoken = language === undefined ? undefined : typeof language === 'string' ? readLanguage(language) : null
+  if (spoken === null) throw new FirmRefused('sheets.language must be a language tag, such as en or es')
+  return {
+    ...SheetSettingsSchema.parse(settings),
+    ...(listed === undefined ? {} : { list: listed }),
+    ...(spoken === undefined ? {} : { language: spoken }),
+  }
 }
 
 function oneLine(message: string): string {
@@ -158,6 +188,8 @@ export interface FirmRead {
   /** The firm's file, relative to the project folder. */
   readonly file: string
   readonly standards: readonly FirmStandard[]
+  /** SHT-66: the firm's construction set, when the file keeps one. */
+  readonly sheets?: FirmSheets
   /** Why the file could not be read, when it is there and wrong: then it holds no standards. */
   readonly problem: string | null
 }
@@ -193,7 +225,9 @@ export function readFirm(project: Project, planFile: string): FirmRead | null {
     return problem(`${shown} is not JSON`)
   }
   try {
-    return { file: relative, standards: parseFirmStandards(raw), problem: null }
+    const standards = parseFirmStandards(raw)
+    const sheets = isObject(raw) && raw['sheets'] !== undefined ? { sheets: parseFirmSheets(raw['sheets']) } : {}
+    return { file: relative, standards, ...sheets, problem: null }
   } catch (error) {
     if (error instanceof FirmRefused) return problem(`${shown}: ${error.message}`)
     throw error

@@ -78,6 +78,8 @@ export interface SheetWords {
   readonly viewsPerPage?: number
   /** SHT-55: the order of the client sheet's pages; pages left out follow in Grid's order. */
   readonly pages?: readonly SheetPageName[]
+  /** SHT-66: the construction set's settings (C47); the plan's own `sheets` wins field by field. */
+  readonly sheets?: SheetSettings
 }
 
 export class SheetWordsRefused extends Error {
@@ -113,7 +115,7 @@ function paragraphsProblem(where: string, value: unknown): string | null {
 const TITLE_FIELDS: readonly (readonly [string, number])[] = [
   ['client', NAME_MAX], ['architect', NAME_MAX], ['number', SHEET_CODE_MAX], ['revision', SHEET_CODE_MAX], ['phase', NAME_MAX],
 ]
-const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors', 'author', 'logo', 'brand', 'disclaimer', 'paper', 'views', 'viewsPerPage', 'pages'])
+const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors', 'author', 'logo', 'brand', 'disclaimer', 'paper', 'views', 'viewsPerPage', 'pages', 'sheets'])
 
 /** SHT-41: a revision's day: written `YYYY-MM-DD`, and a day the calendar has. */
 function dayProblem(where: string, value: unknown): string | null {
@@ -184,7 +186,21 @@ export function sheetWordsProblem(raw: unknown, floorIds: readonly string[] | nu
       if (problem) return problem
     }
   }
-  return brandProblem(given)
+  return brandProblem(given) ?? settingsProblem(given['sheets'], 'sheets')
+}
+
+/** SHT-66: the sheet settings, wherever they are kept, or null when they are fine. Names the field, never the text. */
+export function settingsProblem(value: unknown, where: string): string | null {
+  if (value === undefined) return null
+  const read = SheetSettingsSchema.safeParse(value)
+  if (read.success) return null
+  const issue = read.error.issues[0]!
+  const at = issue.path.length === 0 ? where : `${where}.${issue.path.join('.')}`
+  if (issue.code === 'unrecognized_keys') return `${at} holds a field the sheet settings do not have: they take ${Object.keys(SheetSettingsSchema.shape).join(', ')}`
+  if (issue.code === 'invalid_enum_value') return `${at} must be one of ${issue.options.join(', ')}`
+  if (issue.code === 'invalid_type') return `${at} must be ${issue.expected === 'object' ? 'an object' : issue.expected === 'array' ? 'a list' : issue.expected === 'boolean' ? 'true or false' : issue.expected === 'number' ? 'a number' : 'text'}`
+  if (issue.code === 'too_big' || issue.code === 'too_small') return `${at} is ${issue.code === 'too_big' ? 'more' : 'less'} than ${issue.code === 'too_big' ? issue.maximum : issue.minimum}${issue.type === 'string' ? ' characters' : issue.type === 'array' ? ' items' : ''}`
+  return `${at} is not taken: ${issue.message}`
 }
 
 /** SHT-46: the author, logo, brand colour, disclaimer, paper and views, or null when they are fine. */
@@ -233,6 +249,43 @@ function sheetText(max: number): z.ZodTypeAny {
   return text
 }
 
+// ── SHT-66 (C47): the settings of the construction set, kept in the plan ──
+
+/** SHT-66: the two drafting templates a construction set is drawn to: ISO (A sizes, metric, `A-01`) and US (ANSI sizes, ft-in, `A-101`). */
+export const SET_TEMPLATES = ['iso', 'us'] as const
+export type SetTemplate = (typeof SET_TEMPLATES)[number]
+/** SHT-66: the schedules a set may print, by name. */
+export const SET_SCHEDULES = ['doors-windows', 'rooms'] as const
+export type SetSchedule = (typeof SET_SCHEDULES)[number]
+/** SHT-66: the most characters of a status, a paper's name or a person's name in the title block. */
+export const SET_TEXT_MAX = 80
+/** SHT-66: the largest N a set's scale may have, as `grid sheet --scale` takes. */
+export const SET_SCALE_MAX = 1000
+
+const setScale = z.number().int().min(1).max(SET_SCALE_MAX)
+
+/**
+ * SHT-66 (C47): the sheet settings: the template, the paper, the scale of each kind of view (N in
+ * 1:N), whether plans carry a north arrow, which dimension chains the plans carry, which schedules
+ * the set prints, and the title block's status, drawn by and checked by. Every field may be left
+ * out; the set then takes the template's own (`sheet/set/settings.ts`).
+ */
+export const SheetSettingsSchema = z
+  .object({
+    template: z.enum(SET_TEMPLATES).optional(),
+    paper: sheetText(SET_TEXT_MAX).optional(),
+    scales: z.object({ plan: setScale.optional(), elevation: setScale.optional(), section: setScale.optional() }).strict().optional(),
+    north: z.boolean().optional(),
+    dimensions: z.object({ overall: z.boolean().optional(), rooms: z.boolean().optional() }).strict().optional(),
+    schedules: z.array(z.enum(SET_SCHEDULES)).max(SET_SCHEDULES.length).optional(),
+    status: sheetText(SET_TEXT_MAX).optional(),
+    drawnBy: sheetText(SET_TEXT_MAX).optional(),
+    checkedBy: sheetText(SET_TEXT_MAX).optional(),
+  })
+  .strict()
+
+export type SheetSettings = z.infer<typeof SheetSettingsSchema>
+
 const PARAGRAPHS = z.array(sheetText(SHEET_PARAGRAPH_MAX)).max(SHEET_PARAGRAPHS_MAX)
 
 export const SheetWordsSchema = z
@@ -257,6 +310,7 @@ export const SheetWordsSchema = z
     views: z.array(z.object({ view: sheetText(NAME_MAX), caption: sheetText(SHEET_CAPTION_MAX).optional() }).strict()).max(SHEET_VIEWS_MAX).optional(),
     viewsPerPage: z.number().int().min(VIEWS_PER_PAGE.min).max(VIEWS_PER_PAGE.max).optional(),
     pages: z.array(z.enum(SHEET_PAGE_NAMES)).max(SHEET_PAGE_NAMES.length).optional(),
+    sheets: SheetSettingsSchema.optional(),
   })
   .strict()
 
@@ -334,6 +388,9 @@ export function jsonSchemaOf(schema: z.ZodTypeAny): Json {
       }
     case 'ZodRecord':
       return { type: 'object', additionalProperties: jsonSchemaOf(def.valueType) }
+    // SHT-66: a yes or no, such as whether plans carry a north arrow.
+    case 'ZodBoolean':
+      return { type: 'boolean' }
     default:
       throw new Error(`jsonSchemaOf: the zod type ${def.typeName} is not handled`)
   }
@@ -342,4 +399,10 @@ export function jsonSchemaOf(schema: z.ZodTypeAny): Json {
 /** The schema of a sheet file as JSON Schema, for a tool that takes the words as an argument. */
 export function sheetWordsJsonSchema(): Json {
   return jsonSchemaOf(SheetWordsSchema)
+}
+
+
+/** SHT-66: the sheet settings as JSON Schema, for the firm's file and the tools that show it. */
+export function sheetSettingsJsonSchema(): Json {
+  return jsonSchemaOf(SheetSettingsSchema)
 }

@@ -32,7 +32,7 @@ describe('the picture of a comparison in a language (MSG-34)', () => {
     expect(svg).toContain('Sin cambios')
     expect(svg).toContain('Living room: de 18,48 m² a 20,68 m²')
     expect(svg).not.toContain('Removed')
-    expect(svg).toContain('Orientación general, no sus normas locales')
+    expect(svg).not.toContain('Orientación general, no sus normas locales')
   })
 
   it('speaks the later plan\'s own language when none is asked, and stays English for an English plan', () => {

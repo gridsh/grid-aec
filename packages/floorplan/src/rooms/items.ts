@@ -96,6 +96,13 @@ const CLEAR_SIDES = ['back', 'left', 'right'] as const
 /** Why an item's words give no item, in a sentence that names what to change. */
 export class ItemRefused extends Error {
   override readonly name = 'ItemRefused'
+  /** WRT-123: the item has no room to stand in along the side asked, its sentence naming the side's length. */
+  readonly noRoom: boolean
+
+  constructor(message: string, noRoom = false) {
+    super(message)
+    this.noRoom = noRoom
+  }
 }
 
 /** An item placed from its words. */
@@ -265,7 +272,7 @@ export function placeItem(plan: FloorPlan, words: ItemWords, library: Library = 
     }
     if (width === undefined || depth === undefined) throw new ItemRefused("give its size, '<w> x <d>'.")
     const near = tolerance('itemIntoWall')
-    if (width > side.length + near) throw new ItemRefused(`${m(width)} m wide, it does not fit along the ${words.against} side of room ${room.id}, which is ${m(side.length)} m long.`)
+    if (width > side.length + near) throw new ItemRefused(`${m(width)} m wide, it does not fit along the ${words.against} side of room ${room.id}, which is ${m(side.length)} m long.`, true)
     const endWord = words.end ?? words.from?.side
     let s = side.length / 2
     if (endWord !== undefined) {
@@ -277,7 +284,7 @@ export function placeItem(plan: FloorPlan, words: ItemWords, library: Library = 
       const gap = words.from?.distance ?? 0
       if (!(Number.isFinite(gap) && gap >= 0)) throw new ItemRefused("'from' takes a length, 0 or more.")
       s = along < 0 ? gap + width / 2 : side.length - gap - width / 2
-      if (s - width / 2 < -near || s + width / 2 > side.length + near) throw new ItemRefused(`${m(gap)} m from the ${endWord} end, a ${m(width)} m item runs past the ${words.against} side of room ${room.id}, ${m(side.length)} m long.`)
+      if (s - width / 2 < -near || s + width / 2 > side.length + near) throw new ItemRefused(`${m(gap)} m from the ${endWord} end, a ${m(width)} m item runs past the ${words.against} side of room ${room.id}, ${m(side.length)} m long: ${m(Math.max(0, side.length - gap))} m fits from that end.`, true)
     }
     const inward: P = [-side.out[0], -side.out[1]]
     at = add(add(side.a, side.u, s), inward, depth / 2)

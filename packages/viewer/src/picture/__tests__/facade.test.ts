@@ -92,10 +92,10 @@ describe('a facade as a picture', () => {
     expect(tags(svg, 'facade-opening').map((t) => /data-id="([^"]+)"/.exec(t)![1])).toEqual(['porch-door'])
   })
 
-  it('carries the label in its corner, as every picture does (MSG-3)', () => {
+  it('carries no label, as no picture does (SHT-66)', () => {
     const svg = facadeToSvg(house(), { side: 'north' })
-    expect(tags(svg, 'guidance-label')).toHaveLength(1)
-    expect(svg).toContain(GENERAL_GUIDANCE_LABEL)
+    expect(tags(svg, 'guidance-label')).toHaveLength(0)
+    expect(svg).not.toContain(GENERAL_GUIDANCE_LABEL)
     expect(pictureToSvg(facadePicture(house(), { side: 'north' }), 1, { label: false })).not.toContain(GENERAL_GUIDANCE_LABEL)
   })
 

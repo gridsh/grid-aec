@@ -30,7 +30,7 @@ const bed = { id: 'b', kind: 'bed', at: [2, 2], size: [1.6, 2], height: 0.5 }
 const column = { id: 'c', shape: 'square', width: 0.4, at: [5, 3] }
 const grid = { id: 'g', origin: [0, 0], x: { spacing: [5, 5] }, y: { spacing: [6] } }
 
-const EVERYTHING = 'Drawn from the plan alone. Not shown: furniture, stairs, structure, services and landscape.'
+const EVERYTHING = 'Not shown: furniture, stairs, structure, services and landscape.'
 
 describe('the note of what a drawing leaves out (SHT-13)', () => {
   it('lists everything on a plan that draws none of it', () => {
@@ -39,7 +39,7 @@ describe('the note of what a drawing leaves out (SHT-13)', () => {
 
   it('does not list furniture when furniture is drawn on the floor', () => {
     const note = notShownNote(studio({ items: [bed] }), 'ground', false, 'en')
-    expect(note).toBe('Drawn from the plan alone. Not shown: stairs, structure, services and landscape.')
+    expect(note).toBe('Not shown: stairs, structure, services and landscape.')
   })
 
   it('does not list structure when a column or a grid is drawn on the floor', () => {
@@ -53,7 +53,7 @@ describe('the note of what a drawing leaves out (SHT-13)', () => {
 
   it('always lists services and landscape, even when everything else is drawn', () => {
     const plan = studio({ items: [bed], columns: [column] })
-    expect(notShownNote(plan, 'ground', true, 'en')).toBe('Drawn from the plan alone. Not shown: services and landscape.')
+    expect(notShownNote(plan, 'ground', true, 'en')).toBe('Not shown: services and landscape.')
   })
 
   it('reads a fixture as no furniture', () => {
@@ -63,7 +63,7 @@ describe('the note of what a drawing leaves out (SHT-13)', () => {
 
   it('says it in Spanish with the same things left out', () => {
     expect(notShownNote(studio({ items: [bed], columns: [column] }), 'ground', false, 'es'))
-      .toBe('Dibujado solo a partir del plano. No se muestran las escaleras, las instalaciones y el paisajismo.')
+      .toBe('No se muestran las escaleras, las instalaciones y el paisajismo.')
     expect(notShownNote(studio(), 'ground', false, 'es')).toContain('el mobiliario')
   })
 
@@ -72,7 +72,7 @@ describe('the note of what a drawing leaves out (SHT-13)', () => {
     const loaded = { file: 'plan.json', plan, ...validatePlan(plan) }
     const date = new Date('2026-11-22T12:00:00Z')
     const client = sheetPages(loaded, null, 'client', { name: 'x', date })
-    expect(client.pages[1]!.notes).toContain('Drawn from the plan alone. Not shown: stairs, services and landscape.')
+    expect(client.pages[1]!.notes).toContain('Not shown: stairs, services and landscape.')
     const drawing = drawingSheet(loaded, {}, { project: 'Test', date, measure: await sheetMeasure() })
     const text = JSON.stringify(drawing)
     expect(text).toContain('Not shown: stairs, services and landscape.')

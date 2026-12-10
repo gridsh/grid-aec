@@ -14,10 +14,10 @@ import { METRES } from '@ongrid/floorplan/types/units'
 import { levelsAnswer } from '../quantities/site'
 import { northWordsOf, plotCorners, siteEdges, type SetbackWords } from '@ongrid/floorplan/rooms'
 import { SiteSchema, SiteThingSchema, WaterBodySchema, boundaryEdgeCount, type FallToward, type FloorPlan, type LaneDirection, type Site, type SiteThing, type SiteThingKind, type WaterBody } from '@ongrid/floorplan/types/floorplan'
-import { english, name, said as sentence } from '@ongrid/floorplan/messages'
+import { english, joined, name, said as sentence } from '@ongrid/floorplan/messages'
 import type { Survey } from '../quantities/survey'
 import { emptyPatch, type Patch } from './edits'
-import { EditRefused } from './refused'
+import { EditRefused, refusedWith } from './refused'
 import { textProblem } from '../command/planText'
 
 type Pair = [number, number]
@@ -94,13 +94,13 @@ function keepStreetNames(site: Record<string, unknown>, notKept: string[]): void
 /** VEW-88: the streets' names set in place of the site's, each edge named put on a street. */
 function setStreetNames(site: Record<string, unknown>, asked: NonNullable<SiteRequest['streetNames']>, said: string[]): void {
   const points = site['boundary'] as Pair[] | undefined
-  if (asked.length > 0 && points === undefined) throw new EditRefused("A street's name is on an edge of the plot's boundary, which the site does not state: give boundary, or plot_width and plot_depth, with it.")
+  if (asked.length > 0 && points === undefined) throw refusedWith('edit/refused', 'edit.site.streetNameNoBoundary')
   const named = new Map<number, string>()
   for (const { where, name } of asked) {
-    const which = typeof where === 'number' ? `edge ${where}` : `the ${where.side} side`
-    if (name.trim() === '') throw new EditRefused(`The street name for ${which} is empty: give the street's name after the edge, as "2 Harbour Road".`)
+    const which = typeof where === 'number' ? sentence('edit.site.whichEdge', { edge: where }) : sentence('edit.site.whichSide', { side: where.side })
+    if (name.trim() === '') throw refusedWith('edit/refused', 'edit.site.streetNameEmpty', { which })
     const problem = textProblem(name, 'name')
-    if (problem !== null) throw new EditRefused(`The street name for ${which} ${problem}.`)
+    if (problem !== null) throw refusedWith('edit/refused', 'edit.site.streetNameProblem', { which, problem })
     let edges: number[]
     try {
       edges = siteEdges(points!, [where], []).streets
@@ -110,7 +110,7 @@ function setStreetNames(site: Record<string, unknown>, asked: NonNullable<SiteRe
     }
     for (const edge of edges) {
       const before = named.get(edge)
-      if (before !== undefined && before !== name) throw new EditRefused(`Edge ${edge} is given two street names, ${JSON.stringify(before)} and ${JSON.stringify(name)}: give it one.`)
+      if (before !== undefined && before !== name) throw refusedWith('edit/refused', 'edit.site.streetNameTwice', { edge, before: JSON.stringify(before), after: JSON.stringify(name) })
       named.set(edge, name)
     }
   }
@@ -136,7 +136,7 @@ export function setSite(survey: Survey, request: SiteRequest): Patch {
   const guessed: string[] = []
   const gives = Object.entries(request).filter(([k, v]) => v !== undefined && k !== 'remove').length
   if (gives === 0 && (request.remove ?? []).length === 0) {
-    throw new EditRefused('Give the plot (boundary, or plot_width and plot_depth), streets, setbacks, north, origin, latitude and longitude, elevation, ground, country, address or site_name to set, or remove to take one out.')
+    throw refusedWith('edit/refused', 'edit.site.nothingGiven')
   }
   for (const field of request.remove ?? []) {
     if (field === 'north') {
@@ -148,13 +148,13 @@ export function setSite(survey: Survey, request: SiteRequest): Patch {
     for (const key of keys) delete site[key]
     said.push(field === 'boundary' ? "Took the plot's boundary out, with its streets and set-backs, which are measured from it." : `Took the site's ${field} out.`)
   }
-  if (request.boundary !== undefined && request.plot !== undefined) throw new EditRefused('Give the plot as boundary or as plot_width and plot_depth, not both.')
+  if (request.boundary !== undefined && request.plot !== undefined) throw refusedWith('edit/refused', 'edit.site.plotTwice')
   let boundary: Pair[] | null = null
   if (request.plot !== undefined) {
     let at = request.plot.at
     if (at === undefined) {
       const extent = wallExtent(plan)
-      if (extent === null) throw new EditRefused('The plan has no walls to centre the plot on: give plot_x and plot_y, its south-west corner.')
+      if (extent === null) throw refusedWith('edit/refused', 'edit.site.plotNoWalls')
       at = [(extent[0] + extent[2] - request.plot.width) / 2, (extent[1] + extent[3] - request.plot.depth) / 2]
       guessed.push(`the plot's place: centred on the building, its south-west corner at ${P(plotCorners(request.plot.width, request.plot.depth, at)[0]!)}. Give plot_x and plot_y to place it where it is.`)
     }
@@ -182,7 +182,7 @@ export function setSite(survey: Survey, request: SiteRequest): Patch {
   }
   if (request.streets !== undefined || request.setbacks !== undefined) {
     const points = site['boundary'] as Pair[] | undefined
-    if (points === undefined) throw new EditRefused('Streets and set-backs are measured from the plot\'s boundary, which the site does not state: give boundary, or plot_width and plot_depth, with them.')
+    if (points === undefined) throw refusedWith('edit/refused', 'edit.site.edgesNoBoundary')
     let edged: ReturnType<typeof siteEdges>
     try {
       edged = siteEdges(points, request.streets ?? [], request.setbacks ?? [])
@@ -214,7 +214,7 @@ export function setSite(survey: Survey, request: SiteRequest): Patch {
     said.push(`The plan's point ${P(request.origin)} is the one placed on the earth.`)
   }
   if (request.latitude !== undefined || request.longitude !== undefined) {
-    if (request.latitude === undefined || request.longitude === undefined) throw new EditRefused('Give latitude and longitude together: one alone places nothing.')
+    if (request.latitude === undefined || request.longitude === undefined) throw refusedWith('edit/refused', 'edit.site.latitudeLongitude')
     site['latitude'] = request.latitude
     site['longitude'] = request.longitude
     said.push(`Where it is: latitude ${request.latitude}, longitude ${request.longitude}${site['origin'] === undefined ? ', placed nowhere on the drawing until origin names the point it is' : ''}.`)
@@ -237,7 +237,7 @@ export function setSite(survey: Survey, request: SiteRequest): Patch {
     said.push(`The ground falls ${short(request.fall.slope)}% toward the ${request.fall.toward}.`)
   }
   if (request.groundEdges !== undefined) {
-    if (site['boundary'] === undefined) throw new EditRefused("The ground along an edge is read from the plot's boundary, which the site does not state: give boundary, or plot_width and plot_depth, with it.")
+    if (site['boundary'] === undefined) throw refusedWith('edit/refused', 'edit.site.groundEdgesNoBoundary')
     const others = ((site['groundEdges'] as NonNullable<Site['groundEdges']> | undefined) ?? []).filter((g) => !request.groundEdges!.some((r) => r.edge === g.edge))
     const edges = [...others, ...request.groundEdges.map((g) => ({ edge: g.edge, start: g.start, ...(g.end === undefined ? {} : { end: g.end }) }))].sort((a, b) => a.edge - b.edge)
     if (edges.length === 0) delete site['groundEdges']
@@ -292,7 +292,7 @@ export function setSite(survey: Survey, request: SiteRequest): Patch {
     said.push(english(sentence('edit.site.address', { address: name(request.address) })))
   }
   const problem = siteProblem(site)
-  if (problem !== null) throw new EditRefused(`The site would not be read: ${problem}.`)
+  if (problem !== null) throw refusedWith('edit/refused', 'edit.site.notRead', { problem })
   const top: Record<string, unknown> = { site: Object.keys(site).length === 0 ? null : site }
   if (north !== undefined) top['north'] = north
   return { ...emptyPatch(said), plan: top, ...(guessed.length === 0 ? {} : { guessed }), ...(notKept.length === 0 ? {} : { notKept }) }
@@ -403,7 +403,7 @@ function checkedThing(thing: Record<string, unknown>): SiteThing {
   const checked = SiteThingSchema.safeParse(thing)
   if (checked.success) return checked.data
   const issue = checked.error.issues[0]!
-  throw new EditRefused(`The ${String(thing['kind'])} would not be read: ${issue.path.length === 0 ? '' : `${issue.path.join('.')} `}${issue.message}.`)
+  throw refusedWith('edit/refused', 'edit.site.thingNotRead', { kind: String(thing['kind']), path: issue.path.length === 0 ? '' : `${issue.path.join('.')} `, problem: issue.message })
 }
 
 /** One of the site's things added, moved, resized or removed. */
@@ -413,14 +413,21 @@ export function changeSiteThing(survey: Survey, request: ThingRequest): Patch {
   // ARE-90: a level is any thing's; the rest are a pond's or lake's alone.
   const waterFields = [request.bank, request.bottom, request.slope, request.shelfWidth, request.shelfDepth].some((v) => v !== undefined)
   if (request.kind === WATER_KIND || (request.action !== 'add' && (plan.site?.water ?? []).some((w) => w.id === request.id))) return changeWater(plan, request)
-  if (waterFields) throw new EditRefused('bank, bottom, slope, shelf_width and shelf_depth are a pond\'s or lake\'s: give kind water, or the id of one.')
-  if (request.kind === undefined && request.action === 'add') throw new EditRefused(`To add a thing, give its kind: ${[...Object.keys(SITE_THING_WORDS), WATER_KIND].join(', ')}.`)
+  if (waterFields) throw refusedWith('edit/refused', 'edit.site.waterFieldsOnThing')
+  if (request.kind === undefined && request.action === 'add') throw refusedWith('edit/refused', 'edit.site.addNoKind', { kinds: joined([...Object.keys(SITE_THING_WORDS), WATER_KIND], 'join.comma') })
   const kind = request.kind as SiteThingKind | undefined
   const things = plan.site?.things ?? []
+  const more = things.length > 20 ? sentence('edit.site.andMore', { n: things.length - 20 }) : ''
   const named = (): SiteThing => {
-    if (request.id === undefined) throw new EditRefused(`To ${request.action} a thing, name it by id. ${things.length === 0 ? 'The site has none.' : `The site's things: ${things.slice(0, 20).map((t) => `${t.id} (${word(t.kind)})`).join(', ')}${things.length > 20 ? ` and ${things.length - 20} more` : ''}.`}`)
+    if (request.id === undefined) {
+      const listed = things.length === 0 ? sentence('edit.site.thingsNone') : sentence('edit.site.thingsList', { things: joined(things.slice(0, 20).map((t) => sentence('edit.site.thingItem', { id: t.id, kind: word(t.kind) })), 'join.comma'), more })
+      throw refusedWith('edit/refused', `edit.site.noId.${request.action as Exclude<SiteAction, 'add'>}`, { things: listed })
+    }
     const found = things.find((t) => t.id === request.id)
-    if (found === undefined) throw new EditRefused(`The site has no thing with the id ${request.id}. ${things.length === 0 ? 'It has none.' : `Its things: ${things.slice(0, 20).map((t) => t.id).join(', ')}${things.length > 20 ? ` and ${things.length - 20} more` : ''}.`}`)
+    if (found === undefined) {
+      const listed = things.length === 0 ? sentence('edit.site.itHasNone') : sentence('edit.site.itsThings', { things: joined(things.slice(0, 20).map((t) => t.id), 'join.comma'), more })
+      throw refusedWith('edit/refused', 'edit.site.noThing', { id: request.id, things: listed })
+    }
     return found
   }
   const withThings = (list: readonly unknown[]): Patch['plan'] => {
@@ -432,14 +439,14 @@ export function changeSiteThing(survey: Survey, request: ThingRequest): Patch {
   const after = (thing: SiteThing, line: string): string[] => [line, ...[outsideLine(plan, thing)].filter((l): l is string => l !== null)]
 
   if (request.action === 'add') {
-    if (kind === undefined) throw new EditRefused(`To add a thing, give its kind: ${Object.keys(SITE_THING_WORDS).join(', ')}.`)
-    if (request.by !== undefined || request.to !== undefined) throw new EditRefused('by and to move a thing already on the site; a new one is placed by points or at.')
+    if (kind === undefined) throw refusedWith('edit/refused', 'edit.site.addNoKind', { kinds: joined(Object.keys(SITE_THING_WORDS), 'join.comma') })
+    if (request.by !== undefined || request.to !== undefined) throw refusedWith('edit/refused', 'edit.site.addByTo')
     let id = request.id
     if (id === undefined) {
       let n = things.filter((t) => t.kind === kind).length + 1
       while (things.some((t) => t.id === `${kind}-${n}`)) n++
       id = `${kind}-${n}`
-    } else if (things.some((t) => t.id === id)) throw new EditRefused(`The site has a thing with the id ${id} already: give the new one its own, or move or resize that one.`)
+    } else if (things.some((t) => t.id === id)) throw refusedWith('edit/refused', 'edit.site.thingIdTaken', { id })
     const thing = checkedThing({
       id,
       kind: kind,
@@ -463,11 +470,11 @@ export function changeSiteThing(survey: Survey, request: ThingRequest): Patch {
   if (request.action === 'remove') {
     return { ...emptyPatch([`Took the ${word(thing.kind)} ${thing.id} off the site.`]), plan: withThings(things.filter((t) => t !== thing)), extra: { thing: thing.id } }
   }
-  if (kind !== undefined && kind !== thing.kind) throw new EditRefused(`${thing.id} is a ${word(thing.kind)}; a thing keeps its kind. Remove it and add a ${word(kind)} in its place.`)
+  if (kind !== undefined && kind !== thing.kind) throw refusedWith('edit/refused', 'edit.site.keepsKind', { id: thing.id, kind: word(thing.kind), other: word(kind) })
   let change: Record<string, unknown>
   let line: string
   if (request.action === 'move') {
-    if ((request.by === undefined) === (request.to === undefined)) throw new EditRefused('To move a thing, give by (how far, x,y) or to (where its middle goes, x,y), one of them.')
+    if ((request.by === undefined) === (request.to === undefined)) throw refusedWith('edit/refused', 'edit.site.moveByOrTo')
     const middle = middleOf(thing)
     const [dx, dy] = request.by ?? [request.to![0] - middle[0], request.to![1] - middle[1]]
     const shift = (p: readonly number[]): Pair => [Math.round((p[0]! + dx) * 1e6) / 1e6 + 0, Math.round((p[1]! + dy) * 1e6) / 1e6 + 0]
@@ -488,7 +495,7 @@ export function changeSiteThing(survey: Survey, request: ThingRequest): Patch {
       ...(request.piles === undefined ? {} : { piles: request.piles }),
       ...levelFields(request),
     }
-    if (Object.keys(change).length === 0) throw new EditRefused('To resize a thing, give its width, canopy, height, bays, direction, vehicle, points, at, label, levels or piles: what changes.')
+    if (Object.keys(change).length === 0) throw refusedWith('edit/refused', 'edit.site.resizeNothing')
     const was = (key: 'width' | 'canopy' | 'height' | 'vehicle'): string => (thing[key] === undefined ? 'none' : M(thing[key]!))
     const parts = [
       ...(request.width === undefined ? [] : [`width ${was('width')} to ${M(request.width)}`]),
@@ -528,13 +535,13 @@ function changeWater(plan: FloorPlan, request: ThingRequest): Patch {
     const read = WaterBodySchema.safeParse(body)
     if (read.success) return read.data
     const issue = read.error.issues[0]!
-    throw new EditRefused(`The water would not be read: ${issue.path.length === 0 ? '' : `${issue.path.join('.')} `}${issue.message}.`)
+    throw refusedWith('edit/refused', 'edit.site.waterNotRead', { path: issue.path.length === 0 ? '' : `${issue.path.join('.')} `, problem: issue.message })
   }
   const shelfOf = (was?: WaterBody['shelf']): Record<string, unknown> => {
     if (request.shelfWidth === undefined && request.shelfDepth === undefined) return {}
     const width = request.shelfWidth ?? was?.width
     const depth = request.shelfDepth ?? was?.depth
-    if (width === undefined || depth === undefined) throw new EditRefused('A shelf needs shelf_width and shelf_depth: how wide it runs and how far under the water it lies.')
+    if (width === undefined || depth === undefined) throw refusedWith('edit/refused', 'edit.site.shelfBoth')
     return { shelf: { width, depth } }
   }
   const fields = (): Record<string, unknown> => ({
@@ -545,35 +552,38 @@ function changeWater(plan: FloorPlan, request: ThingRequest): Patch {
     ...(request.slope === undefined ? {} : { slope: request.slope }),
     ...(request.label === undefined ? {} : { label: request.label }),
   })
-  if (request.width !== undefined || request.canopy !== undefined || request.height !== undefined || request.at !== undefined) throw new EditRefused('A pond or lake takes points (its shoreline), level, bank, bottom, slope, shelf_width, shelf_depth and label, not width, canopy, height or at.')
+  if (request.width !== undefined || request.canopy !== undefined || request.height !== undefined || request.at !== undefined) throw refusedWith('edit/refused', 'edit.site.waterNotFields')
 
   if (request.action === 'add') {
-    if (request.by !== undefined || request.to !== undefined) throw new EditRefused('by and to move a pond or lake already on the site; a new one is placed by its points.')
-    if (request.points === undefined || request.points.length < 3) throw new EditRefused('To add a pond or lake, give points, three or more round its shoreline at its normal water level, and level, that water level.')
-    if (request.level === undefined) throw new EditRefused("To add a pond or lake, give level: its normal water level, in metres from the ground floor's floor level.")
+    if (request.by !== undefined || request.to !== undefined) throw refusedWith('edit/refused', 'edit.site.waterAddByTo')
+    if (request.points === undefined || request.points.length < 3) throw refusedWith('edit/refused', 'edit.site.waterAddPoints')
+    if (request.level === undefined) throw refusedWith('edit/refused', 'edit.site.waterAddLevel')
     let id = request.id
     const taken = (candidate: string): boolean => bodies.some((w) => w.id === candidate) || things.some((t) => t.id === candidate)
     if (id === undefined) {
       let n = bodies.length + 1
       while (taken(`water-${n}`)) n++
       id = `water-${n}`
-    } else if (taken(id)) throw new EditRefused(`The site has a thing or water with the id ${id} already: give the new one its own, or resize that one.`)
+    } else if (taken(id)) throw refusedWith('edit/refused', 'edit.site.waterIdTaken', { id })
     const body = checked({ id, ...fields(), ...shelfOf() })
     return { ...emptyPatch([`Added the water ${waterLine(body)}. grid_measure what=site gives its shelf band and volumes.`]), plan: withWater([...bodies, body]), extra: { thing: id } }
   }
   const found = bodies.find((w) => w.id === request.id)
-  if (found === undefined) throw new EditRefused(`The site has no pond or lake with the id ${request.id ?? '(none given)'}. ${bodies.length === 0 ? 'It has none.' : `Its water: ${bodies.slice(0, 20).map((w) => w.id).join(', ')}.`}`)
+  if (found === undefined) {
+    const listed = bodies.length === 0 ? sentence('edit.site.itHasNone') : sentence('edit.site.itsWater', { water: joined(bodies.slice(0, 20).map((w) => w.id), 'join.comma') })
+    throw refusedWith('edit/refused', 'edit.site.noWater', { id: request.id ?? sentence('edit.site.noneGiven'), water: listed })
+  }
   if (request.action === 'remove') return { ...emptyPatch([`Took the water ${found.id} off the site.`]), plan: withWater(bodies.filter((w) => w !== found)), extra: { thing: found.id } }
   let next: WaterBody
   if (request.action === 'move') {
-    if ((request.by === undefined) === (request.to === undefined)) throw new EditRefused('To move a pond or lake, give by (how far, x,y) or to (where its middle goes, x,y), one of them.')
+    if ((request.by === undefined) === (request.to === undefined)) throw refusedWith('edit/refused', 'edit.site.waterMoveByOrTo')
     const xs = found.points.map((p) => p[0])
     const ys = found.points.map((p) => p[1])
     const [dx, dy] = request.by ?? [request.to![0] - (Math.min(...xs) + Math.max(...xs)) / 2, request.to![1] - (Math.min(...ys) + Math.max(...ys)) / 2]
     next = checked({ ...found, points: found.points.map((p) => [Math.round((p[0] + dx) * 1e6) / 1e6 + 0, Math.round((p[1] + dy) * 1e6) / 1e6 + 0]) })
   } else {
     const change = { ...fields(), ...shelfOf(found.shelf) }
-    if (Object.keys(change).length === 0) throw new EditRefused('To resize a pond or lake, give its points, level, bank, bottom, slope, shelf_width, shelf_depth or label: what changes.')
+    if (Object.keys(change).length === 0) throw refusedWith('edit/refused', 'edit.site.waterResizeNothing')
     next = checked({ ...found, ...change })
   }
   return { ...emptyPatch([`${request.action === 'move' ? 'Moved' : 'Changed'} the water ${waterLine(next)}.`]), plan: withWater(bodies.map((w) => (w === found ? next : w))), extra: { thing: found.id } }

@@ -7,6 +7,7 @@ plans, or needs to know what a `firm/` note in a check means.
 - [What a standard can measure](#what-a-standard-can-measure)
 - [What the check says](#what-the-check-says)
 - [A file Grid cannot read](#a-file-grid-cannot-read)
+- [The firm's construction set](#the-firms-construction-set)
 - [Skills a firm can own](#skills-a-firm-can-own)
 - [Where Grid points to the file](#where-grid-points-to-the-file)
 
@@ -16,7 +17,8 @@ A firm keeps its standards in `firm-standards.json`, in the plan's folder. Every
 folder is set against them; a plan in another folder needs its own copy. It is plain JSON, so a
 firm can keep it in git with its projects and change it like any other file it owns. Grid reads
 it through the project folder, as every file, and writes nothing to it. The plan knows nothing
-of it, and no export, sheet or drawing reads it.
+of it, and no export, sheet or drawing reads its standards; the construction set reads its
+`sheets` ([below](#the-firms-construction-set)).
 
 ```json
 {
@@ -106,6 +108,31 @@ which says where the file is wrong and never repeats its text: "firm-standards.j
 holds "clause", which a code's figure carries: a firm's standard is the firm's own and cites no
 code." The plan is checked as if the file were not there. A file that is a link out of the
 project folder is refused, as every path is.
+
+## The firm's construction set
+
+The file may also keep `sheets`, the firm's own construction set (SHT-66,
+[the construction set](construction-set.md)): the same settings a plan may keep in its own
+`sheets` (`template`, `paper`, `scales`, `north`, `dimensions`, `schedules`, `status`, `drawnBy`,
+`checkedBy`), and two more:
+
+- `list`: the families the set prints, in the firm's order, from `cover`, `site`,
+  `setting-out`, `plans`, `roof`, `elevations`, `sections`, `interior-elevations`, `wall-types`,
+  `details`, `structure`, `schedules` and `take-off`. Every family Grid draws, in its order, when
+  left out. A family named twice is refused.
+- `language`: the language of the set's words, such as `es`, when neither the call nor the plan
+  says.
+
+```json
+{
+  "version": "1",
+  "sheets": { "template": "us", "paper": "ARCH D", "status": "For permit", "list": ["cover", "plans", "elevations", "sections", "schedules"] }
+}
+```
+
+A file that keeps only `sheets` needs no `standards`. A plan's own `sheets`, and the words file
+beside it, win over the firm's, field by field. Grid ships no city's or country's sheet list: the
+firm writes its own.
 
 ## Skills a firm can own
 

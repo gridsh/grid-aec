@@ -57,7 +57,7 @@ describe('the draft Japanese file (MSG-51)', () => {
 
   it('joins a list with Japanese words and writes a decimal point', async () => {
     await loadLanguage('ja')
-    expect(say('ja', 'sheet.limits', { left: joined(['a', 'b', 'c'], 'join.comma', 'join.and') })).toMatch(/^計画のデータのみから作図。/)
+    expect(say('ja', 'sheet.limits', { left: joined(['a', 'b', 'c'], 'join.comma', 'join.and') })).toBe('表示していないもの：a、bとc。')
     expect(languageDecimal('ja')).toBe('point')
   })
 })

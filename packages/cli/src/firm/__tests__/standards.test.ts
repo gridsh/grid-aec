@@ -108,7 +108,7 @@ describe('the firm\'s standards file (COD-8)', () => {
     expect(refusal({ standards: [] })).toBe('version must be "1"')
     expect(refusal({ version: '1' })).toBe('standards must be a list')
     expect(refusal({ version: '1', standards: [] })).toBe('standards holds none: give at least one')
-    expect(refusal({ version: '1', standards: [{ measure: 'room_width', value: 2, unit: 'm' }], firm: SECRET })).toBe('the file holds a field Grid does not know ("firm"): it may hold only version, heading and standards')
+    expect(refusal({ version: '1', standards: [{ measure: 'room_width', value: 2, unit: 'm' }], firm: SECRET })).toBe('the file holds a field Grid does not know ("firm"): it may hold only version, heading, standards and sheets')
     const many = { version: '1', standards: Array.from({ length: STANDARDS_MAX + 1 }, () => ({ measure: 'room_width', value: 2, unit: 'm' })) }
     expect(refusal(many)).toBe(`standards holds ${STANDARDS_MAX + 1} items; it may hold at most ${STANDARDS_MAX}`)
   })

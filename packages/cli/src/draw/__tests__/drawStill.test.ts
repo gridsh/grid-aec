@@ -49,7 +49,7 @@ describe('drawStill', () => {
     expect(LIGHT_COLORS_3D.background).toBe('#f1eee8')
   })
 
-  it('writes the label in a caption band inside the size asked for, and in the metadata (MSG-3, VEW-17)', async () => {
+  it('writes no label, neither in a band nor in the metadata, and keeps the size asked for (SHT-66)', async () => {
     const pixelsOf = async (png: Uint8Array): Promise<Uint8ClampedArray> => {
       const image = await loadImage(Buffer.from(png))
       const canvas = createCanvas(image.width, image.height)
@@ -59,16 +59,14 @@ describe('drawStill', () => {
     }
     const file = await drawStill(flat)
     expect(pngSize(file)).toEqual([1200, 800])
-    expect(readLabelMetadata(file)).toBe('General guidance, not your local rules')
+    expect(readLabelMetadata(file)).toBeNull()
     expect(readLabelMetadata(await drawStill(flat, { label: false }))).toBeNull()
-    const labelled = await pixelsOf(file)
+    expect(captionHeight(1200)).toBe(0)
+    const still = await pixelsOf(file)
     const row = 1200 * 4
-    // The band is the last rows: paper with the label's ink on it, and none of the still's own.
-    const band = labelled.subarray(800 * row - captionHeight(1200) * row)
-    expect(new Set([...band].filter((_, i) => i % 4 === 0)).size).toBeGreaterThan(1)
-    expect([...band.subarray(0, 4)]).toEqual([255, 255, 255, 255])
-    // Nothing of the label is over the still: its top-left corner is the still's background.
-    expect([...labelled.subarray(0, 3)]).toEqual([0xf1, 0xee, 0xe8])
+    // No band of white paper at the foot: its last row is the still's own, as is its top-left corner.
+    expect([...still.subarray(799 * row, 799 * row + 4)]).not.toEqual([255, 255, 255, 255])
+    expect([...still.subarray(0, 3)]).toEqual([0xf1, 0xee, 0xe8])
   })
 
   it('draws twice as wide and tall at scale 2', async () => {
