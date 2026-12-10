@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { packageManifest, packageReadme } from '../../distribution/listing'
 import { handleLine } from '../../mcp/protocol'
 import { projectResources } from '../../mcp/serveTools'
-import { DOC_PAGES, DOCS_URI_PREFIX } from '../docPages'
+import { DOC_PAGES, DOCS_URI_PREFIX, INTERNAL_PAGES } from '../docPages'
 
 const docs = resolve(__dirname, '../../../../../docs')
 const pages = readdirSync(docs).filter((name) => name.endsWith('.md')).map((name) => name.slice(0, -3))
@@ -18,8 +18,9 @@ async function rpc(method: string, params: Record<string, unknown> = {}): Promis
 }
 
 describe('the pages of docs/ as resources', () => {
-  it('lists a page for every file of docs/ but the guide, which is grid://guide', () => {
-    expect(Object.keys(DOC_PAGES).sort()).toEqual(pages.filter((page) => page !== 'agent-guide').sort())
+  it('lists a page for every file of docs/ but the guide, which is grid://guide, and the pages that only explain Grid\'s own code (CMD-145)', () => {
+    expect(Object.keys(DOC_PAGES).sort()).toEqual(pages.filter((page) => page !== 'agent-guide' && !INTERNAL_PAGES.includes(page)).sort())
+    for (const page of INTERNAL_PAGES) expect(pages).toContain(page)
   })
 
   it('lists each one with its heading as the title, and its own description', async () => {
