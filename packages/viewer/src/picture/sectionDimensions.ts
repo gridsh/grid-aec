@@ -9,12 +9,15 @@
  * Pure: no DOM.
  */
 import type { Dimension, SectionChain, Vec2 } from '@ongrid/floorplan/geometry'
+import type { Figured } from './chainFigures'
 import type { Display } from '@ongrid/floorplan/types/units'
-import { dimensionTextBox, estimateTextWidth, placeDimensionLabel, withDisplay, type Box } from '../canvas2d/labelPlacement'
+import { drawingLengthDisplay, estimateTextWidth, placeDimensionLabel, withDisplay, type Box } from '../canvas2d/labelPlacement'
+import { withSpanFigures } from './chainFigures'
 import { TEXT_PX } from './look'
 import type { Look } from './look'
 import { dimensionClutter } from './markLayout'
-import { dimensionMark, paints } from './scene'
+import { boxRound, dimensionMark, figureLeading, paints } from './scene'
+import { figureBox } from './wallTagMarks'
 import type { SvgNode } from './svgNode'
 import { el } from './svgNode'
 
@@ -44,9 +47,16 @@ export function sectionChainNodes(chains: readonly DrawnChain[], marksPx: number
   const paint = paints(look, mpp, paperScale)
   const count = { vertical: 0, horizontal: 0 }
   const stub = STUB_PX * mpp
-  const setOut = chains.map((chain) => {
+  return withDisplay(units, () => chainNodes(chains, marksPx, mpp, look, paint, part, count, stub))
+}
+
+/** The chains as SVG, in the drawing's display, which `withDisplay` has set. */
+function chainNodes(chains: readonly DrawnChain[], marksPx: number, mpp: number, look: Look, paint: ReturnType<typeof paints>, part: string, count: { vertical: number; horizontal: number }, stub: number): SvgNode[] {
+  // FIX-3: the chains of one stretch printed so that their parts add up to the same overall.
+  const figured = withSpanFigures(chains, drawingLengthDisplay())
+  const setOut = figured.map((chain) => {
     const out = ((chain.axis === 'vertical' ? marksPx : 0) + CHAIN_GAP_PX + count[chain.axis]++ * CHAIN_STEP_PX) * mpp
-    return chain.dimensions.map((d): Dimension => {
+    return chain.dimensions.map((d): Figured => {
       // From the stub's inner end, pushed out to the chain's line.
       const shift = (p: Vec2): Vec2 => ({ x: p.x + d.normal.x * (out - stub), y: p.y + d.normal.y * (out - stub) })
       const from = shift(d.from)
@@ -54,21 +64,26 @@ export function sectionChainNodes(chains: readonly DrawnChain[], marksPx: number
       return { ...d, from, to, offset: stub, labelAt: { x: (from.x + to.x) / 2 + d.normal.x * stub, y: (from.y + to.y) / 2 + d.normal.y * stub } }
     })
   })
-  // As on the plan, a figure keeps off the ticks, the extension lines and the figures placed before it:
-  // one with no room between its ticks is left off the drawing (the answer still gives it).
+  // As on the plan, a figure keeps off the ticks, the extension lines and the figures placed before it.
+  // FIX-3: one with no room between its ticks is led out beside its chain, clear of the building.
   const clutter = dimensionClutter(setOut.flat(), mpp, look.draftedDimensions)
   const placed: Box[] = []
-  return withDisplay(units, () =>
-    chains.map((chain, i) =>
-      el(
-        'g',
-        { 'data-part': part, 'data-chain': chain.kind, 'data-axis': chain.axis },
-        setOut[i]!.map((dim) => {
-          const labelAt = placeDimensionLabel(dim, [...placed, ...clutter], mpp)
-          if (labelAt !== null) placed.push(dimensionTextBox(labelAt, dim, mpp))
-          return dimensionMark(dim, mpp, labelAt, undefined, paint, look.draftedDimensions)
-        })
-      )
+  const building = boxRound(chains.flatMap((chain) => chain.dimensions.flatMap((d) => [d.from, d.to])))
+  const leading = figureLeading(setOut.flat(), building, mpp, look.draftedDimensions)
+  // Each number placed as it is drawn, turned along its line where the look turns it.
+  const drawnBox = (dim: Dimension) => (at: Vec2): Box => figureBox(at, dim, mpp, look.draftedDimensions)
+  return chains.map((chain, i) =>
+    el(
+      'g',
+      { 'data-part': part, 'data-chain': chain.kind, 'data-axis': chain.axis },
+      setOut[i]!.map((dim) => {
+        leading.drawn(dim)
+        const labelAt = placeDimensionLabel(dim, [...placed, ...clutter], mpp, drawnBox(dim))
+        const led = labelAt === null ? leading.lead(dim, [...placed, ...clutter]) : undefined
+        const at = led?.at ?? labelAt
+        if (at !== null) placed.push(drawnBox(dim)(at))
+        return dimensionMark(dim, mpp, labelAt, undefined, paint, look.draftedDimensions, led)
+      })
     )
   )
 }

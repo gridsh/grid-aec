@@ -8697,6 +8697,8 @@ export const en = {
   'line.dimension/chains-not-checked.found': 'more than {most} walls',
   'line.dimension/chains-not-checked.needed': 'a plan of {most} walls or fewer, for grid ci to draw every elevation and section',
   'line.dimension/chains-not-checked.fix': 'Read the chains on the elevations and sections grid sheet draws; the floor plans\' chains were added up.',
+  // ── FIX-3: the printed figures of a chain added up ──────────────────────────────────────────
+  'ci.found.chainPrinted': 'printed parts adding up to {parts}, printed overall {overall}',
 } as const satisfies Record<string, string>
 
 export type MessageKey = keyof typeof en

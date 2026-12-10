@@ -8631,4 +8631,6 @@ export const es: Messages = {
   'line.dimension/chains-not-checked.found': 'más de {most} muros',
   'line.dimension/chains-not-checked.needed': 'un plano de {most} muros o menos, para que grid ci dibuje cada alzado y sección',
   'line.dimension/chains-not-checked.fix': 'Lee las cadenas en los alzados y secciones que dibuja grid sheet; las cadenas de las plantas sí se sumaron.',
+  // ── FIX-3: las cifras impresas de una cadena, sumadas ──
+  'ci.found.chainPrinted': 'partes impresas que suman {parts}, total impreso {overall}',
 }

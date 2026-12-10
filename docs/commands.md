@@ -1313,6 +1313,13 @@ by the box it makes on the page.
   chain runs between the same two outer faces, so it adds up to the overall size. The overall
   width is always below the plan and the overall depth to its left; above and to the right
   there is one only where a chain is.
+- The figures of a chain add up as printed (FIX-3): a line's chains and its overall size are
+  printed with the fewest decimals at which every chain's figures add up to the overall's, so
+  two 3.275 m parts print 3.275, 3.275 and 6.550, never 3.28, 3.28 and 6.55. In feet and
+  inches the inch is split finer instead, to a thirty-second at most. A figure with no room
+  between its ticks, such as a 0.12 m wall at 1:100, is led out beside the chain on a short
+  leader, past the chain's end where that is free, the next one on the other side, and never
+  left off. Elevations and sections print and lead out their chains' figures the same way.
 - A side with a jog (VEW-94): the openings and walls chains are read from the walls on that
   side's outermost face alone, one line, so their figures never mix the faces of two lines.
   The walls of rooms set back from it get a second walls chain, outside the first and inside
@@ -1614,7 +1621,7 @@ Everything on it is the model's own, as the 3D view, the IFC and the take-off re
   chains along the cut: the faces of the walls cut on the floor the line cuts most walls of, and
   the overall length from the first wall face cut to the last. Points closer than `chainSliver`
   ([tolerances.md](tolerances.md)) are one, a chain that says no more than the next one out is
-  left out, and a figure with no room between its ticks is left off the drawing, as on a plan.
+  left out, and a figure with no room between its ticks is led out beside the chain, as on a plan.
   `--hide dimensions` leaves the chains off; `grid_view kind=section` gives every figure in its
   text and its data (`section.dimensions`), and takes `dimensions=false` to leave them off.
 
