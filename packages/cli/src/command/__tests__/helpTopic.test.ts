@@ -96,8 +96,9 @@ describe('grid help <topic> (CMD-145)', () => {
   })
 
   it('leaves the pages that only explain Grid\'s code out of the topics', async () => {
-    expect(INTERNAL_PAGES).toEqual(['architecture'])
+    expect(INTERNAL_PAGES).toEqual(['architecture', 'line-detail'])
     expect(Object.keys(DOC_PAGES)).not.toContain('architecture')
+    expect(Object.keys(DOC_PAGES)).not.toContain('line-detail')
     expect((await grid('help', 'architecture')).status).toBe(EXIT_USAGE)
   })
 
