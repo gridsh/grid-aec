@@ -912,3 +912,8 @@ export function itemClearanceZones(item: Item): { side: ClearSide; zone: Vec2[];
   }
   return out
 }
+
+/** MOD-5: the pen the item's kind draws with, in shares of its own footprint: how a part drawn from the item's own frame reaches the plan. */
+export function itemPen(item: Item): SymbolPen {
+  return penOf(frameOf(item))
+}

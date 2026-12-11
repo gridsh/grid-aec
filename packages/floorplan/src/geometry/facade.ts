@@ -130,7 +130,7 @@ const SIDE_DIRECTION: Readonly<Record<FacadeSide, Vec2>> = {
 export type FacadeFaceKind = 'wall' | 'slab' | 'roof' | 'parapet' | 'roof-plane' | 'plinth' | 'column' | 'item' | 'part'
 
 /** VEW-71: extend exposed edges in plan, keeping the edges cut by the building above. */
-function roofOverhang(roof: MultiPolygon, outline: MultiPolygon): MultiPolygon {
+export function roofOverhang(roof: MultiPolygon, outline: MultiPolygon): MultiPolygon {
   const projection = limit('facadeRoofProjection')
   const patches: Polygon[] = []
   const simplified = roof.map((polygon) => polygon.map(straightened))
