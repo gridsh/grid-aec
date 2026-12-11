@@ -24,9 +24,6 @@ afterAll(() => {
   for (const path of made) rmSync(path, { recursive: true, force: true })
 })
 
-// The set's words (`idea`, `assumed`, `toDecide`, `notes`, `sheets.list`) are read by a library that knows them.
-const wordsKnown = readFileSync(library, 'utf8').includes('toDecide')
-
 describe('the script the guide for agents opens with', () => {
   it('is the guide\'s one block of JavaScript, and its only import of Grid is grid-aec', () => {
     const scripts = [...guide.matchAll(/```js\n([\s\S]*?)\n```/g)]
@@ -35,7 +32,7 @@ describe('the script the guide for agents opens with', () => {
     expect(scripts[0]![1]!.split('\n').length).toBeLessThanOrEqual(45)
   })
 
-  it.skipIf(!wordsKnown)('runs as written: it leaves plan.json, plan.sheet.json and the set\'s PDF, prints a passing check, and the cover holds its idea', () => {
+  it('runs as written: it leaves plan.json, plan.sheet.json and the set\'s PDF, prints a passing check, and the cover holds its idea', () => {
     const script = /```js\n([\s\S]*?)\n```/.exec(guide)![1]!.replace("'grid-aec'", `'${pathToFileURL(library).href}'`)
     const folder = mkdtempSync(join(tmpdir(), 'grid-guide-script-'))
     made.push(folder)
@@ -52,7 +49,10 @@ describe('the script the guide for agents opens with', () => {
     const areas = planAreas(plan)
     if (!areas.ok) throw new Error(areas.error.message)
     expect(areas.areas.net).toBeCloseTo(22.75, 9)
-    expect(checkPlan(plan).count).toBe(0)
+    // The site's path and lake are drawn only: the one line is that note, no problem.
+    const found = checkPlan(plan)
+    expect(found.problems).toBe(0)
+    expect(found.lines.map((line) => line.code)).toEqual(['plan/site-things-drawn-only'])
 
     const words = JSON.parse(readFileSync(join(folder, 'plan.sheet.json'), 'utf8')) as { idea: string[]; assumed: string[]; sheets: { list: string[] } }
     expect(words.sheets.list).toEqual(['cover', 'site', 'plans'])
