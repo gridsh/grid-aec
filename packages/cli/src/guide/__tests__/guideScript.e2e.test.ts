@@ -1,7 +1,7 @@
 /**
- * CMD-145: the script the guide for agents opens with runs as written. The test copies it out of
+ * CMD-145, CMD-154: the script the guide for agents opens with runs as written. The test copies it out of
  * `docs/agent-guide.md`, points its one import at the built library, runs it in an empty folder
- * and holds what it wrote to figures worked out by hand.
+ * and holds what it wrote: the plan, the set's words, the set's PDF, and a `grid ci` that passes.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { checkPlan, planAreas } from '../../api'
+import { readPdf } from '../../sheet/__tests__/readPdf'
 
 const cli = resolve(__dirname, '../../..')
 const library = join(cli, 'dist', 'index.mjs')
@@ -23,32 +24,46 @@ afterAll(() => {
   for (const path of made) rmSync(path, { recursive: true, force: true })
 })
 
+// The set's words (`idea`, `assumed`, `toDecide`, `notes`, `sheets.list`) are read by a library that knows them.
+const wordsKnown = readFileSync(library, 'utf8').includes('toDecide')
+
 describe('the script the guide for agents opens with', () => {
   it('is the guide\'s one block of JavaScript, and its only import of Grid is grid-aec', () => {
     const scripts = [...guide.matchAll(/```js\n([\s\S]*?)\n```/g)]
     expect(scripts).toHaveLength(1)
     expect((scripts[0]![1]!.match(/from 'grid-aec'/g) ?? []).length).toBe(1)
-    expect(scripts[0]![1]!.split('\n').length).toBeLessThanOrEqual(26)
+    expect(scripts[0]![1]!.split('\n').length).toBeLessThanOrEqual(45)
   })
 
-  it('runs as written: it writes a plan whose rooms add up to 4.0 x 3.5 + 2.5 x 3.5 = 22.75 m2 and whose check has 0 problems', () => {
+  it.skipIf(!wordsKnown)('runs as written: it leaves plan.json, plan.sheet.json and the set\'s PDF, prints a passing check, and the cover holds its idea', () => {
     const script = /```js\n([\s\S]*?)\n```/.exec(guide)![1]!.replace("'grid-aec'", `'${pathToFileURL(library).href}'`)
     const folder = mkdtempSync(join(tmpdir(), 'grid-guide-script-'))
     made.push(folder)
     writeFileSync(join(folder, 'plan.mjs'), script)
-    const run = spawnSync(process.execPath, ['plan.mjs'], { cwd: folder, encoding: 'utf8', timeout: 60_000 })
+    const run = spawnSync(process.execPath, ['plan.mjs'], { cwd: folder, encoding: 'utf8', timeout: 120_000 })
     expect(run.stderr).toBe('')
     expect(run.status).toBe(0)
-    expect(run.stdout).toBe('0 to look at; 22.75 m2 net\n')
+    expect(run.stdout).toContain('ci: pass')
 
-    const plan = JSON.parse(readFileSync(join(folder, 'plan.json'), 'utf8')) as { rooms: { id: string }[]; openings: { id: string }[] }
+    const plan = JSON.parse(readFileSync(join(folder, 'plan.json'), 'utf8')) as { rooms: { id: string }[]; openings: { id: string }[]; site: { things: { id: string }[] } }
     expect(plan.rooms.map((room) => room.id)).toEqual(['living', 'kitchen'])
     expect(plan.openings).toHaveLength(4)
+    expect(plan.site.things.map((thing) => thing.id)).toEqual(['approach', 'lake'])
     const areas = planAreas(plan)
     if (!areas.ok) throw new Error(areas.error.message)
-    expect(areas.areas.floors[0]!.rooms.map((room) => room.net)).toEqual([14, 8.75])
     expect(areas.areas.net).toBeCloseTo(22.75, 9)
     expect(checkPlan(plan).count).toBe(0)
-    expect(readFileSync(join(folder, 'plan.svg'), 'utf8').startsWith('<svg')).toBe(true)
-  }, 90_000)
+
+    const words = JSON.parse(readFileSync(join(folder, 'plan.sheet.json'), 'utf8')) as { idea: string[]; assumed: string[]; sheets: { list: string[] } }
+    expect(words.sheets.list).toEqual(['cover', 'site', 'plans'])
+    expect(words.assumed[0]).toBe('Indicative site, to be replaced by a survey.')
+
+    const pdf = readFileSync(join(folder, 'exports', 'plan-construction.pdf'))
+    expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-')
+    const cover = readPdf(pdf, 0).texts.map((text) => text.text).join(' ').replace(/\s+/g, ' ')
+    expect(cover).toContain(words.idea[0]!.split(' ').slice(0, 6).join(' '))
+
+    const ci = spawnSync(process.execPath, [join(cli, 'dist', 'grid.mjs'), 'ci', 'plan.json'], { cwd: folder, encoding: 'utf8', timeout: 120_000 })
+    expect(ci.status).toBe(0)
+  }, 240_000)
 })

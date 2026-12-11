@@ -1,16 +1,29 @@
 # The guide for agents
 
-Read this before you write your first plan with Grid. It is one page: a script first, then rooms text, then where to read more. The script builds the plan, checks it and draws it in one run, and it is the record of what you did. [from-code.md](from-code.md) says how to import Grid and [library.md](library.md) how to place a fixture, a piece of furniture or a typical room by name.
+Read this before you write your first plan with Grid. It is one page: the order of work, a script, then rooms text, then where to read more. You design the building and compose the set; Grid draws, checks and records it. The script builds the plan, prints the construction set and checks it in one run, and it is the record of what you did. [from-code.md](from-code.md) says how to import Grid and [library.md](library.md) how to place a fixture, a piece of furniture or a typical room by name.
 
 Prefer one Node script to many tool calls: import grid-aec, build with compileRooms and addOpening, check, measure and draw with checkPlan, planAreas and planToSvg.
 
+## The order of work
+
+You design the building and compose the set; Grid draws, checks and records it, and picks no layout for you. Keep the brief, design the rooms yourself, write the set's words in <plan>.sheet.json (idea, assumed, toDecide, notes and sheets.list), draw in viewports what Grid does not draw, print the construction set with grid_sheet, and run grid_ci before you hand anything over.
+
+1. Keep the brief with `grid_write_brief`: what the person asked for, each wish given or assumed.
+2. Design it yourself. Grid does not design: no tool picks a layout for you. Choose the rooms, their sizes and neighbours, and say why.
+3. Write the rooms text and check it (`checkPlan`, `grid_check`).
+4. Write the set's words in `<plan>.sheet.json` ([below](#the-sets-words-are-yours)).
+5. Draw in viewports what Grid does not draw ([below](#your-own-drawings)).
+6. Print the construction set with `grid_sheet` (`planSheet` in code, or `grid sheet` from a script).
+7. Run `grid ci` (`grid_ci`, `ciPlan` in code) before you hand anything over.
+8. Retell what the checks found and what they did not check ([below](#retelling-what-grid-says)).
+
 ## Start here: one script
 
-This script builds a small house from rooms text, adds a second window, writes `plan.json` and `plan.svg`, and prints the check. Save it as `plan.mjs` and run `node plan.mjs` in the project folder:
+This script builds a small cabin from rooms text, adds a second window, states an indicative site, writes the set's words, prints the construction set and runs the check `grid ci` runs. Save it as `plan.mjs` and run `node plan.mjs` in the project folder:
 
 ```js
-import { writeFileSync as save } from 'node:fs'
-import { addOpening, checkPlan, compileRooms, planAreas, planToSvg } from 'grid-aec'
+import { mkdirSync, writeFileSync as save } from 'node:fs'
+import { addOpening, ciPlan, compileRooms, planSheet } from 'grid-aec'
 
 // A refusal is returned, never thrown: stop on it and say why.
 const ok = (result) => {
@@ -24,16 +37,62 @@ room kitchen "Kitchen"     kitchen 2.5 x 3.5 east of living
 door front in living south, centred, 0.9 wide, opens in
 opening pass between living and kitchen, centred, 0.9 wide
 window w-kitchen in kitchen east, centred, 1.2 wide
+plot 14 x 20 at -4,-6
+street south "Lake Road"
+north up
+site path approach 4,-6 4,-0.5 width 1.5 "Approach"
+site other lake 0,9 10,9 10,14 0,14 "Lake"
 `))
 const plan = ok(addOpening(written.file, { room: 'living', side: 'north', type: 'window', width: 1.6 })).file
 
+// The set's words are yours: the idea, what you assumed, what is left to decide.
+const words = {
+  version: '1',
+  name: 'Lake cabin',
+  idea: ['A small cabin that gives the living room the lake view and keeps the kitchen behind it.'],
+  assumed: ['Indicative site, to be replaced by a survey.', 'North is up the drawing.'],
+  toDecide: ['The frame, with an engineer.'],
+  notes: ['Sizes are to the inside faces of the walls.'],
+  sheets: { list: ['cover', 'site', 'plans'] },
+}
+const set = ok(await planSheet(plan, {}, { files: { 'plan.sheet.json': JSON.stringify(words) } }))
+const check = ok(ciPlan(plan))
+
+mkdirSync('exports', { recursive: true })
 save('plan.json', JSON.stringify(plan, null, 2))
-save('plan.svg', ok(planToSvg(plan)).svg)
-const check = checkPlan(plan)
-console.log(`${check.count} to look at; ${ok(planAreas(plan)).areas.net} m2 net`)
+save('plan.sheet.json', JSON.stringify(words, null, 2))
+save(set.name, set.bytes)
+console.log(`${set.text}\n${check.text}`)
 ```
 
-It prints `0 to look at; 22.75 m2 net`: the two rooms measured inside, 4.0 x 3.5 and 2.5 x 3.5 metres. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan`, `planAreas` and `planToSvg` read it. A script that needs a tool Grid has only as a tool, a sheet or an export, runs `grid sheet`, or `exportPlan`, or starts the tool server ([from-code.md](from-code.md#two-ways-in)).
+It writes `plan.json`, `plan.sheet.json` and the set's PDF in `exports/`, and prints what the sheet call and the check say: the pages of the set, then `ci: pass` or `ci: fail (n)` with each finding. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan` and `planAreas` read it, `planSheet` makes the set and `ciPlan` checks it. A script that needs an export runs `exportPlan`, or starts the tool server ([from-code.md](from-code.md#two-ways-in)).
+
+## The set's words are yours
+
+The words of the set are written by you, in `<plan>.sheet.json` beside the plan (`house.json` reads `house.sheet.json`). Grid writes none in your place: the cover carries what you put here and the plan's name.
+
+- `idea`: a few sentences, in paragraphs, on what the design is for and how it answers the brief.
+- `assumed`: a list of short lines, every figure you chose that the person did not give (a size, a height, the north, a site). Written so the person can say yes or no to each: "Assumed, please confirm".
+- `toDecide`: a list of short lines, what needs the person or an engineer (the frame, the finishes, the survey). "To be decided".
+- `notes`: a list of short lines, what a reader of the set should know (how the sizes are measured, what is left out).
+- `sheets.list`: the families to print, in order (`cover`, `site`, `plans`, `elevations`, `sections`, `schedules` and the others in [construction-set.md](construction-set.md#what-is-in-it-and-in-what-order)). A family left out is not printed.
+
+## Your own drawings
+
+What Grid does not draw, you draw: a framing principle with starting sizes for the engineer, a glazing elevation, a detail. Put it in a viewport of the plan, on the family it belongs to ([construction-set.md](construction-set.md#the-plans-own-drawings-in-viewports)): a frame in metres, a scale, SVG path data and notes. The set prints it under its title and scale, and checks only that it stays in its frame. For example, a glazing elevation of the lake side, printed with the elevations:
+
+```json
+"viewports": [
+  { "id": "lake-glazing", "title": "Glazing, lake side", "sheet": "elevations", "scale": 50,
+    "width": 6.5, "height": 2.8,
+    "paths": [{ "d": "M0 0 L6.5 0 L6.5 2.6 L0 2.6 Z M1 0.9 L5.5 0.9 L5.5 2.3 L1 2.3 Z", "weight": "medium" }],
+    "notes": [{ "at": [1, 2.5], "text": "Fixed glazing, 4.5 x 1.4 m, assumed" }] }
+]
+```
+
+## An indicative site
+
+When the brief gives no plot, state an indicative one from the brief and say so. The script does it: a `plot` line, the `street` the building faces, `north`, and the site's things (`site path` for the approach, `site other` for the lake's edge), all in rooms text. A neighbour is a `context` shape in the plan file ([plan-file.md](plan-file.md#part-of-a-larger-building)), set by a tool or in the script; rooms text has no line for it. Every figure of it goes under `assumed` ("indicative site, to be replaced by a survey"), north too unless the person gave it. The site plan prints it as drawn from the brief, never as a survey.
 
 ## The plan file is the single source
 
@@ -150,4 +209,4 @@ Room names and ids go into every export (DXF, IFC, OBJ, GLB) and sheet, and trav
 - [plan-file.md](plan-file.md) and [conventions.md](conventions.md): every part a plan file may hold, its five conventions, and what each drawing check's code means.
 - The plan's structure as a JSON Schema (draft-07): the resource `grid://schema/plan` and `plan.schema.json` beside the built command. Grid reads past a field it does not know and names it in a note; `checkPlan` checks what JSON Schema cannot say.
 - [tool-server.md](tool-server.md) and [commands.md](commands.md): every tool and every command.
-- [git.md](git.md): in a project kept in git, a version is a commit, a design option a branch, combining options a merge, a proposal for the client's review a pull request, an issue a tag, who changed a wall and why is blame, and undoing a change a revert. The person never types git; you run it, and a commit holds the plan and the brief, never what Grid makes from them.
+- [git.md](git.md): in a project kept in git, a version is a commit, a design alternative a branch, combining alternatives a merge, a proposal for the client's review a pull request, an issue a tag, who changed a wall and why is blame, and undoing a change a revert. The person never types git; you run it, and a commit holds the plan and the brief, never what Grid makes from them.
