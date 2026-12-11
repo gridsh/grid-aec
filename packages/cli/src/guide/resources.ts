@@ -16,7 +16,7 @@ export function guideResources(): ServerResource[] {
         uri: GUIDE_URI,
         name: 'grid-guide',
         title: 'Guide for agents',
-        description: 'How to write a plan: rooms first, the raw-wall form, and the answers to what agents ask before a first plan. Read it before writing one.',
+        description: 'How to design a plan and compose its set: the order of work, rooms first, the set\'s words, your own drawings, and the answers to what agents ask before a first plan. Read it before writing one.',
         mimeType: 'text/markdown',
       },
       read: async () => ({ text: agentGuide() }),
