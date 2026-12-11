@@ -477,8 +477,10 @@ SHT-68: a plan drawn at 1:50 is a working plan, as full as the one an architect 
   house's first floor `+2.850`;
 - each door and window by its mark, as the schedule lists it, and each wall segment by its tag
   ([wall tags](#wall-tags));
-- the section marks where the sections cut, and an elevation mark outside each side of the
-  building, a disc with an arrow pointing at the side and the side's letter;
+- the section marks where the sections cut, each line broken where it would run through a room's
+  name, an area, a tag or a figure (the lines' two ends, arrows and letters stay where they are),
+  and an elevation mark outside each side of the building, a disc with an arrow pointing at the
+  side and the side's letter;
 - the furniture and the fixtures the plan places, the furniture with the finest pen;
 - the walls hatched by the material of their type, as the key beside the plan lists them.
 
