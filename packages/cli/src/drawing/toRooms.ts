@@ -164,7 +164,7 @@ export function roomsTextOf(drawing: Drawing, file: string): DrawingRooms {
 
   // Rooms, floor by floor.
   const lines: string[] = [
-    `# Read from ${file} by grid write --from. Check it and change any line, then write it again with grid write.`,
+    `# Read from ${file} by grid_write_rooms with from. Check it and change any line, then write it again with grid_write_rooms.`,
     `# Units: ${drawing.unit.name}${drawing.unit.from === 'file' ? ', as the file states' : drawing.unit.from === 'asked' ? ', as asked' : ', guessed from its size'}. Every length below is in metres.`,
   ]
   for (const l of drawing.layers) lines.push(`# ${drawing.format === 'dxf' ? 'Layer' : 'Class'} ${l.layer} (${l.entities}): ${l.readAs === 'nothing' ? 'not read' : `read as ${l.readAs}`}${l.why === 'name' ? ', by its name' : l.why === 'asked' ? ', as asked' : l.why === 'content' ? ', by what it holds' : ''}.`)

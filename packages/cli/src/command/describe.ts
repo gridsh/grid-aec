@@ -18,7 +18,7 @@ import { isOwnItemKind, itemKinds, itemKindWord, type ItemGroup } from '@ongrid/
 import { DEFAULT_LANGUAGE, joined, said, say, type Language, type MessageKey } from '@ongrid/floorplan/messages'
 import { planRevision, readRoomsText, withPlainIds } from '@ongrid/floorplan/rooms'
 import { fitOutOwn } from '../edit/baseWork'
-import { DESCRIBE_AUDIENCES, DESCRIBE_LENGTHS, describeText, type DescribeAudience, type DescribeLength, type Words } from '../describe/card'
+import { describeText, type DescribeAudience, type DescribeLength, type Words } from '../describe/card'
 import { planFacts } from '../describe/facts'
 import { personFacing } from '../describe/facing'
 import { factsOnFloors } from '../describe/onFloors'
@@ -26,37 +26,10 @@ import { personSite, placeLines } from '../describe/site'
 import { facingDescription } from '../quantities/facing'
 import { fixtureCountText, planFixtures, type Fixtures } from '../quantities/fixtures'
 import { siteDescription } from '../quantities/site'
-import { askedLanguage, LANG_OPTION } from './language'
 import { frontText } from '../describe/fromFront'
 import { planWalk, walkText, type PlanWalk, type WalkStop } from '../describe/walk'
 import { surveyPlan, type Survey } from '../quantities/survey'
 import type { LoadedPlan } from './plan'
-import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
-
-export const DESCRIBE_OPTIONS: OptionSpecs = {
-  '--length': {
-    takesValue: true,
-    help: 'line (one line), rooms (each room, its openings and neighbours), walls (the rooms, then every wall and its openings) or walk (the plan walked room by room from its way in: in each doorway, what is ahead, left, right and in the wall you stand in) or front (the home said from its front door, for a person: where each room is, front, back, left or right as you face in, and what is in each of its walls, with no compass point or coordinate). rooms when left out.',
-  },
-  '--floor': {
-    takesValue: true,
-    help: 'Describe or walk only this floor (a floor id from the plan). Every floor when left out, a floor laid out like an earlier one said once.',
-  },
-  '--pictures': {
-    takesValue: true,
-    help: 'With --length walk: a folder to write a picture into from each doorway, at eye height, looking ahead: walk-01.png, walk-02.png and on. The folder must be there.',
-  },
-  '--for': {
-    takesValue: true,
-    help: 'person (names only, never an id) or agent (terse, with every id, to edit the plan from). person when left out.',
-  },
-  '--as': {
-    takesValue: true,
-    help: 'rooms: the plan as rooms text, to change and write again with grid write. It takes no --length or --for.',
-  },
-  ...LANG_OPTION,
-  ...PROJECT_OPTION,
-}
 
 export interface DescribeRequest {
   readonly length?: string | undefined
@@ -73,31 +46,6 @@ export interface DescribeOptions {
   readonly floors?: readonly string[] | undefined
   /** MSG-11: the language to write in, its messages loaded (`languageFor`). English when left out. */
   readonly language?: Language | undefined
-}
-
-function oneOf<T extends string>(option: string, value: string | undefined, allowed: readonly T[], fallback: T): T {
-  if (value === undefined) return fallback
-  if ((allowed as readonly string[]).includes(value)) return value as T
-  const names = allowed.map((name) => name).join(', ')
-  throw new UsageError(`${option} takes one of ${names}: got ${JSON.stringify(value)}.`)
-}
-
-/** The length and audience asked for, checked before the plan is read. */
-export function checkDescribeRequest(request: DescribeRequest): { length: DescribeLength; audience: DescribeAudience; as: 'words' | 'rooms'; language: Language | undefined } {
-  const as = oneOf('--as', request.as, ['rooms'] as const, 'rooms')
-  if (request.as !== undefined && (request.length !== undefined || request.for !== undefined)) {
-    throw new UsageError(`--as ${as} reads the plan back as rooms text, which has no ${request.length !== undefined ? '--length' : '--for'}: leave it out.`)
-  }
-  const length = oneOf('--length', request.length, DESCRIBE_LENGTHS, 'rooms')
-  // CMD-108: --floor takes every length of words; --as rooms reads back the whole plan, and --pictures draws from a walk.
-  if (request.floor !== undefined && request.as !== undefined) throw new UsageError('--floor goes with a --length: --as rooms reads back the whole plan.')
-  if (request.pictures !== undefined && length !== 'walk') throw new UsageError(`--pictures goes with --length walk only: ${request.as !== undefined ? '--as rooms reads back the whole plan' : `--length ${length} describes every floor and draws nothing`}.`)
-  return {
-    length,
-    audience: oneOf('--for', request.for, DESCRIBE_AUDIENCES, 'person'),
-    as: request.as === undefined ? 'words' : as,
-    language: askedLanguage(request.lang),
-  }
 }
 
 /**

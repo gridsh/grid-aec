@@ -3,7 +3,7 @@
 # entrance hall and a stair up to the roof terrace, which is not drawn.
 # The plan file beside this one adds what rooms text has no words for: the site, with its
 # plot, its ground level and its place, the United States, whose model codes are the only
-# figures Grid applies today. Write it again with: grid write open-plan.rooms --plan open-plan.json
+# figures Grid applies today. Write it again with grid_write_rooms (plan open-plan.json), or compileRooms in code
 plan "Open-plan home"
 walls outside 0.3 inside 0.1 height 2.7
 windows sill 0.9 height 1.4

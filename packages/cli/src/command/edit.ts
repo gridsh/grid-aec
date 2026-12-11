@@ -1,101 +1,14 @@
 /**
- * `grid edit <verb>`: the changes to a plan, as verbs of the command (WRT-3, CMD-4). Each verb is
- * one of the tool server's change tools, run the same way, so a sentence of request is one
- * command line as it is one call: `grid edit merge --room living --with kitchen`.
- *
- * A verb's options are its tool's arguments, with dashes for underscores; the plan file is the
- * one file it names, or the project's own plan. The answer is the tool's: what changed, what was
- * guessed and what could not be kept, with the file as a path in the project. With --json, the
- * same as data.
+ * How a tool's arguments are typed as options on the command line (WRT-3, CMD-4, CMD-29): a name with
+ * dashes for underscores, a value read as the argument's type, a yes-or-no given by naming it.
+ * `grid areas`, `schedule`, `takeoff` and `ci` take their tool's arguments this way (`read.ts`).
+ * The commands that changed a plan with these options left the command line (CMD-149): each change
+ * is a tool and a library function (`docs/from-code.md`).
  */
-import { openProject } from '../fs/projectFiles'
-import { GRID_TOOLS } from '../mcp/serveTools'
-import { planFileOf, readArgs, ToolRefusal, type ArgSpec, type GridTool } from '../mcp/toolkit'
-import { recorded } from '../versions/history'
-import { readRevision } from '../edit/revision'
-import { shapedData } from '../mcp/figures'
-import { REVISION_DATA_NAME } from '../mcp/revisions'
-import { DETAIL_ASKED_COMMAND, DETAIL_OPTION, helpText, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
-import { shortText } from '../mcp/shortText'
-import { DEFAULT_LANGUAGE } from '@ongrid/floorplan/messages'
+import type { ArgSpec, GridTool } from '../mcp/toolkit'
+import { UsageError } from './options'
 
-/** A change the tool refused: one line, nothing written. */
-export class EditCommandRefused extends Error {
-  override readonly name = 'EditCommandRefused'
-}
-
-/** The verbs, each with the tool it runs. */
-export const EDIT_VERBS = {
-  opening: 'grid_change_opening',
-  // WRT-38: one wall's thickness.
-  wall: 'grid_change_wall',
-  // CNT-15: one named wall, door or window type, which every part of it takes.
-  type: 'grid_change_type',
-  'move-side': 'grid_move_room_side',
-  merge: 'grid_merge_rooms',
-  split: 'grid_split_room',
-  'add-room': 'grid_add_room',
-  // WRT-108: an extension across a side of the building.
-  extend: 'grid_add_extension',
-  stretch: 'grid_stretch',
-  rename: 'grid_rename_room',
-  mirror: 'grid_mirror',
-  square: 'grid_square_scan',
-  // CNT-20: a library item or typical room placed by name.
-  place: 'grid_place_item',
-  // CNT-44: a room or zone filled with desks or seats at a pitch.
-  fill: 'grid_fill_room',
-  // WRT-72: a door, window or opening added to the plan.
-  'add-opening': 'grid_add_opening',
-  // WRT-73: phases set without hand-editing the file.
-  phase: 'grid_set_phase',
-  'start-works': 'grid_start_works',
-  'phase-from': 'grid_phase_from',
-  // CMD-88: a wall taken down and rebuilt in its place.
-  rebuild: 'grid_rebuild_wall',
-  // VEW-67: the trace image under the plan set, placed, scaled and turned.
-  trace: 'grid_place_trace',
-  // WRT-75: a fit-out started on a base plan.
-  'fit-out': 'grid_start_fit_out',
-  // CMD-60: a plan copied to a new option file; grid copy runs it too.
-  copy: 'grid_copy_plan',
-  // CMD-65: buildings, flats or rooms moved by an offset or to a line.
-  move: 'grid_move',
-  // CMD-131: a drafter's changes to an exported DXF or IFC read back into the plan.
-  'read-back': 'grid_read_back',
-} as const
-
-type Verb = keyof typeof EDIT_VERBS
-
-const toolOf = (verb: Verb): GridTool => GRID_TOOLS.find((tool) => tool.name === EDIT_VERBS[verb])!
 export const optionOf = (arg: string): `--${string}` => `--${arg.replace(/_/g, '-')}`
-
-function verbOptions(tool: GridTool): OptionSpecs {
-  const specs: Record<`--${string}`, { takesValue: boolean; help: string }> = {}
-  for (const [name, spec] of Object.entries(tool.args)) {
-    if (name === 'plan') continue
-    specs[optionOf(name)] = { takesValue: spec.type !== 'boolean', help: spec.description }
-  }
-  return { ...specs, '--json': { takesValue: false, help: 'Print the answer as JSON.' }, ...DETAIL_OPTION, ...PROJECT_OPTION, '--help': { takesValue: false, help: 'Show this help.' } }
-}
-
-export const EDIT_SUMMARY = `Changes the plan: one sentence of request is one command. Verbs: ${Object.keys(EDIT_VERBS).join(', ')}.`
-export const EDIT_USAGE = 'grid edit <verb> [<plan.json>] [options] [--json] [--project <folder>]'
-
-function editHelp(): string {
-  const width = Math.max(...Object.keys(EDIT_VERBS).map((v) => v.length))
-  return [
-    `Usage: ${EDIT_USAGE}`,
-    '',
-    EDIT_SUMMARY,
-    '',
-    'Verbs:',
-    ...(Object.keys(EDIT_VERBS) as Verb[]).map((verb) => `  ${verb.padEnd(width + 2)}${toolOf(verb).title}.`),
-    '',
-    'Run grid edit <verb> --help for its options. The plan file is replaced unless --out names another.',
-    '',
-  ].join('\n')
-}
 
 /** An option's text as the argument its tool takes. */
 export function valueOf(name: string, spec: ArgSpec, text: string | true): unknown {
@@ -146,59 +59,4 @@ export function asOptions(message: string, tool: GridTool): string {
     text = text.replace(new RegExp(`^(- )?${name} `, 'gm'), `$1${optionOf(name)} `).replace(new RegExp(`^(- )?Pass ${name}:`, 'gm'), `$1Pass ${optionOf(name)}:`)
   }
   return text
-}
-
-/** `command` is how the verb was typed: `edit copy`, or `copy` for CMD-60's `grid copy`. */
-export async function runEdit(args: readonly string[], cwd: string, stdout: (text: string) => void, command?: string): Promise<void> {
-  const [verb, ...rest] = args
-  if (verb === undefined || verb === '--help' || verb === '-h') {
-    if (verb === undefined) throw new UsageError(`edit needs a verb: ${Object.keys(EDIT_VERBS).join(', ')}. Run grid edit --help for more.`)
-    stdout(editHelp())
-    return
-  }
-  if (!Object.hasOwn(EDIT_VERBS, verb)) throw new UsageError(`edit has no verb ${JSON.stringify(verb)}. Its verbs: ${Object.keys(EDIT_VERBS).join(', ')}.`)
-  const tool = toolOf(verb as Verb)
-  const options = verbOptions(tool)
-  const typed = command ?? `edit ${verb}`
-  const parsed = parseOptions(typed, withBooleanWords(rest, tool), options)
-  if (parsed.values.has('--help')) {
-    stdout(helpText(`grid ${typed} [<plan.json>] [options]`, `${tool.title}. ${tool.description.replace(/^Use this when /, 'For when ')}`, options))
-    return
-  }
-  if (parsed.positionals.length > 1) throw new UsageError(`${typed} takes one plan file, but was given ${parsed.positionals.length}.`)
-  const plan = parsed.positionals[0]
-  if (plan === '-') throw new UsageError(`${typed} reads a plan from a file, not from standard input: name the file.`)
-  const given: Record<string, unknown> = plan === undefined ? {} : { plan }
-  for (const [name, spec] of Object.entries(tool.args)) {
-    const value = parsed.values.get(optionOf(name))
-    if (value !== undefined) given[name] = valueOf(name, spec, value)
-  }
-  let checked: Record<string, unknown>
-  try {
-    checked = readArgs(tool, given)
-  } catch (error) {
-    if (error instanceof ToolRefusal) throw new UsageError(asOptions(error.message, tool))
-    throw error
-  }
-  const project = openProject(textOf(parsed, '--project'), cwd, 'project')
-  // CMD-147: the plan's revision as the tool server gives it: after a change, else as the call found it (CMD-41).
-  const revisionOf = (): string | null => (Object.hasOwn(tool.args, 'plan') ? readRevision(project, planFileOf(project, checked['plan']))?.revision ?? null : null)
-  const found = tool.hint === 'change-plan' ? null : revisionOf()
-  let answer
-  try {
-    // CMD-44: the change logged beside the plan, with the plan it replaced kept.
-    answer = await recorded(project, planFileOf(project, checked['plan']), { tool: tool.name, via: 'grid edit' }, () => tool.run(checked, { project }))
-  } catch (error) {
-    if (error instanceof ToolRefusal) throw new EditCommandRefused(asOptions(error.message, tool).replace(/\s+/g, ' ').trim(), { cause: error })
-    throw error
-  }
-  if (!parsed.values.has('--json')) {
-    // CMD-146: short, as the tool server answers, unless --detail.
-    stdout(`${parsed.values.has('--detail') ? answer.text : shortText(tool, checked, answer.text, answer.data, DEFAULT_LANGUAGE, DETAIL_ASKED_COMMAND)}\n`)
-    return
-  }
-  // CMD-147: the data as `grid_<change>` answers it, its figures written as its text writes them (CMD-22), with the plan's revision.
-  const revision = tool.hint === 'change-plan' ? revisionOf() : found
-  const data = shapedData(tool, checked, answer.data)
-  stdout(`${JSON.stringify(revision === null ? data : { ...data, [REVISION_DATA_NAME]: revision }, null, 2)}\n`)
 }

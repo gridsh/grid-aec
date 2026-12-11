@@ -7,8 +7,8 @@ import { bench } from './replay/harness'
 
 /**
  * VEW-103: grid_map writes a robot map, an occupancy grid: an image and its YAML per floor, every
- * floor in one frame, into exports/ beside the plan or to out; grid_export format=map and grid
- * export --format map write the same.
+ * floor in one frame, into exports/ beside the plan or to out; grid_export format=map writes the
+ * same.
  */
 
 const house = JSON.parse(readFileSync(resolve(__dirname, '../../../fixtures/two-floor-house.json'), 'utf8')) as Record<string, unknown>
@@ -49,6 +49,14 @@ describe('grid_map (VEW-103)', () => {
     expect(reply.text).toContain('Floors not in this map: "ground".')
   })
 
+  it('writes a PNG of one floor into exports/ by default, at the resolution asked', async () => {
+    const reply = await b.call('grid_map', { plan: 'house.json', floor: 'ground', format: 'png', resolution: 0.1 })
+    expect(reply.isError, reply.text).toBe(false)
+    expect(reply.data).toMatchObject({ written: 'exports/house-map-ground-floor.yaml', image: 'png', resolution: 0.1 })
+    expect(readFileSync(join(b.folder, 'exports', 'house-map-ground-floor.yaml'), 'utf8')).toContain('resolution: 0.1')
+    expect(readFileSync(join(b.folder, 'exports', 'house-map-ground-floor.png')).subarray(1, 4).toString('latin1')).toBe('PNG')
+  })
+
   it('names a plan of one floor without a floor', async () => {
     const reply = await b.call('grid_map', { plan: 'flat.json' })
     expect(reply.data).toMatchObject({ written: 'exports/flat-map.yaml' })
@@ -59,6 +67,7 @@ describe('grid_map (VEW-103)', () => {
     expect(await b.call('grid_map', { plan: 'house.json', resolution: 5 })).toMatchObject({ isError: true })
     expect((await b.call('grid_map', { plan: 'house.json', origin: 'here' })).text).toContain('origin "here" is not a point')
     expect((await b.call('grid_map', { plan: 'house.json', origin: '3,3' })).text).toContain('would cut the building off')
+    expect((await b.call('grid_map', { plan: 'house.json', obstacles: 'trees' })).text).toContain('obstacles takes one of walls, fixtures')
     expect((await b.call('grid_map', { plan: 'house.json', out: 'maps/all.yaml' })).text).toContain('name one floor')
     expect((await b.call('grid_map', { plan: 'house.json', floor: 'first', out: 'maps/first.pgm' })).text).toContain('does not end in .yaml')
     expect((await b.call('grid_map', { plan: 'empty.json' })).text).toContain('Nothing to map')
@@ -74,7 +83,7 @@ describe('grid_map (VEW-103)', () => {
   })
 })
 
-describe('grid export --format map and grid seats (VEW-103)', () => {
+describe('grid seats (VEW-103)', () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'grid-map-')))
   writeFileSync(join(root, 'house.json'), JSON.stringify(house))
   afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -85,26 +94,10 @@ describe('grid export --format map and grid seats (VEW-103)', () => {
     return { code, out, err }
   }
 
-  it('writes the map grid_map writes', async () => {
-    const done = await run(['export', 'house.json', '--format', 'map', '--image', 'png', '--resolution', '0.1', '--floor', 'ground'])
-    expect(done).toMatchObject({ code: 0, err: '' })
-    expect(done.out).toContain('Wrote "exports/house-map-ground-floor.yaml" and "exports/house-map-ground-floor.png"')
-    expect(readFileSync(join(root, 'exports', 'house-map-ground-floor.yaml'), 'utf8')).toContain('resolution: 0.1')
-  })
-
-  it('refuses the map\'s options for another format, and another format\'s for a map', async () => {
-    expect(await run(['export', 'house.json', '--format', 'dxf', '--resolution', '0.1'])).toMatchObject({ code: 2 })
-    expect((await run(['export', 'house.json', '--format', 'map', '--scale', '100'])).err).toContain('--scale is not for a map')
-    expect((await run(['export', 'house.json', '--format', 'map', '--obstacles', 'trees'])).err).toContain('use one of walls, fixtures')
-    expect((await run(['export', 'house.json', '--format', 'map', '--origin', '5,5'])).err).toContain('--origin 5,5 would cut the building off')
-  })
-
-  it('lists who sits where as seats, and as occupancy, its earlier name', async () => {
-    for (const name of ['seats', 'occupancy']) {
-      const done = await run([name, 'house.json'])
-      expect(done.code).toBe(1)
-      expect(done.err).toContain('There is no house.occupancy.json')
-    }
+  it('lists who sits where, and says so when no occupancy file is kept', async () => {
+    const done = await run(['seats', 'house.json'])
+    expect(done.code).toBe(1)
+    expect(done.err).toContain('There is no house.occupancy.json')
     expect((await run(['seats', '--help'])).out).toContain('For a robot map, an occupancy grid, use grid export --format map.')
   })
 })

@@ -5,7 +5,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { runEdit } from '../../command/edit'
 import { bench, type Bench } from './replay/harness'
 
 type Part = { id: string; boundary?: string[] }
@@ -93,12 +92,5 @@ describe('grid_start_fit_out (WRT-75)', () => {
     expect(file.base).toBe('shell.json')
     expect(file.walls).toEqual([])
     expect(file.rooms.find((r) => r.id === 'left')!.boundary).toEqual(['s1', 'mid', 'n1', 'west'])
-  })
-
-  it('is the verb fit-out of grid edit', async () => {
-    let out = ''
-    await runEdit(['fit-out', 'cli.json', '--base', 'shell.json', '--project', b.folder], b.folder, (text) => { out += text })
-    expect(out).toContain('Started a fit-out on the base plan "shell.json"')
-    expect(onDisk('cli.json').base).toBe('shell.json')
   })
 })

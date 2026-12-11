@@ -4,7 +4,7 @@ Read this before you open a GLB or OBJ from Grid in a game engine, a renderer, a
 3D program, or write code that reads one: which way is up, the units, what each node and object
 is called, the materials, the normals and UVs, and how to make the file lighter.
 
-`grid export --format glb|obj` and `grid_export` write them ([commands](commands.md)). Both hold
+`grid_export` with `format` glb or obj writes them (`exportPlan` in code; [the tool server](tool-server.md)). Both hold
 what the 3D view draws, from the same triangles. A USDZ, for a phone's AR view, is the GLB's model written as USD ([USDZ](#usdz-for-a-phones-ar-view-vew-126)).
 
 ## Axes and units
@@ -436,7 +436,7 @@ root node's extras and in `asset.extras`.
 
 ## USDZ for a phone's AR view (VEW-126)
 
-`grid export --format usdz` and `grid_export format=usdz` write a `.usdz`, the file a phone opens in
+`grid_export format=usdz` writes a `.usdz`, the file a phone opens in
 its AR view (AR Quick Look on an iPhone or iPad opens it from Files, Messages or Mail as it is).
 Grid writes the GLB of the same request and writes it again as USD, so the two are one model:
 

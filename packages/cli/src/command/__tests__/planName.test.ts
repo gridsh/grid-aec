@@ -1,57 +1,43 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
+import { readFileSync } from 'fs'
 import { join, resolve } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { runGrid } from '../main'
+import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 /** SHT-14: the name on a rooms text's `plan` line stays in the plan and reaches the sheet, the IFC and the read-back. */
 
 const FLAT = readFileSync(resolve(__dirname, '../../../../floorplan/fixtures/rooms/flat.rooms'), 'utf8')
-const made: string[] = []
+const made: Bench[] = []
 afterAll(() => {
-  for (const path of made) rmSync(path, { recursive: true, force: true })
+  for (const b of made) b.close()
 })
 
-async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
-  let out = ''
-  let err = ''
-  const status = await runGrid(args, {
-    stdout: (data) => (out += typeof data === 'string' ? data : Buffer.from(data).toString('utf8')),
-    stderr: (text) => (err += text),
-    stdoutIsTerminal: false,
-    cwd: dir,
-  })
-  return { status, out, err }
-}
-
-async function written(): Promise<string> {
-  const dir = mkdtempSync(join(tmpdir(), 'grid-name-'))
-  made.push(dir)
-  expect((await grid(dir, 'init')).status).toBe(0)
-  writeFileSync(join(dir, 'plan.rooms'), FLAT)
-  expect((await grid(dir, 'write', 'plan.rooms')).status).toBe(0)
-  return dir
+async function written(): Promise<Bench> {
+  const b = bench({})
+  made.push(b)
+  expect((await b.call('grid_write_rooms', { plan: 'plan.json', rooms: FLAT })).isError).toBe(false)
+  return b
 }
 
 describe('the plan keeps its name', () => {
   it('stores the name of the plan line, and reads it back', async () => {
-    const dir = await written()
-    expect((JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')) as { name?: string }).name).toBe('Two-bedroom flat')
-    const back = await grid(dir, 'describe', '--as', 'rooms')
-    expect(back.out).toContain('plan "Two-bedroom flat"')
+    const b = await written()
+    expect((JSON.parse(readFileSync(join(b.folder, 'plan.json'), 'utf8')) as { name?: string }).name).toBe('Two-bedroom flat')
+    const back = await b.call('grid_describe', { plan: 'plan.json', as: 'rooms' })
+    expect(back.text).toContain('plan "Two-bedroom flat"')
   })
 
   it('keeps the name when a later rooms text has no plan line', async () => {
-    const dir = await written()
-    writeFileSync(join(dir, 'plan.rooms'), FLAT.replace(/^plan .*\n/m, ''))
-    expect((await grid(dir, 'write', 'plan.rooms', '--replace')).status).toBe(0)
-    expect((JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')) as { name?: string }).name).toBe('Two-bedroom flat')
+    const b = await written()
+    const again = await b.call('grid_write_rooms', { plan: 'plan.json', rooms: FLAT.replace(/^plan .*\n/m, ''), replace: true })
+    expect(again.isError, again.text).toBe(false)
+    expect((JSON.parse(readFileSync(join(b.folder, 'plan.json'), 'utf8')) as { name?: string }).name).toBe('Two-bedroom flat')
   })
 
   it('names the IFC project file with it, not with the file name', async () => {
-    const dir = await written()
-    expect((await grid(dir, 'export', '--format', 'ifc')).status).toBe(0)
-    const ifc = readFileSync(join(dir, 'exports', 'plan.ifc'), 'utf8')
+    const b = await written()
+    const exported = await b.call('grid_export', { plan: 'plan.json', format: 'ifc' })
+    expect(exported.isError, exported.text).toBe(false)
+    const ifc = readFileSync(join(b.folder, 'exports', 'plan.ifc'), 'utf8')
     expect(ifc).toContain("FILE_NAME('Two-bedroom flat'")
   })
 })

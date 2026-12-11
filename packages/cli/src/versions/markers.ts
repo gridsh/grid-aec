@@ -214,7 +214,7 @@ export function removeMarker(project: Project, planFile: string, name: string): 
 
 function noMarker(name: string, markers: readonly Marker[]): string {
   const there = markers.length === 0 ? 'it has none' : `it has ${markers.map((m) => m.name).join(', ')}`
-  return `The plan has no marker ${JSON.stringify(name)}: ${there}. Set one with grid mark ${name} (the tool grid_mark_start) before the edit.`
+  return `The plan has no marker ${JSON.stringify(name)}: ${there}. Set one with the tool grid_mark_start (name ${name}) before the edit.`
 }
 
 /** The marker of that name. Refused, naming the markers there are, when there is none. */

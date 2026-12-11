@@ -1,12 +1,15 @@
 /**
  * VEW-15: a drawing's numbered notes are exactly `grid check`'s. The fields Grid writes itself
  * when it reads a plan (`unstated`, `typed`, `fromLibrary`, `placedBy`) are never named as a field
- * Grid does not know, in `grid draw`, `grid_view` or `grid diff`; a file that writes one still is.
+ * Grid does not know, in a drawing, `grid_view` or `grid diff`; a file that writes one still is.
  */
 import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { drawFile, DRAW_LOOK } from '../../command/draw'
 import { runGrid } from '../../command/main'
+import { loadPlan } from '../../command/plan'
+import { openProject } from '../../fs/projectFiles'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 /** A bedroom whose walls state no height of their own: the floor states one. */
@@ -37,7 +40,7 @@ async function grid(...args: string[]): Promise<{ status: number; out: string; e
 const marks = (svg: string): number => (svg.match(/data-part="fault-mark"/g) ?? []).length
 
 describe('the reading\'s own fields are not notes', () => {
-  it('leaves grid draw with the notes grid check lists (none) for walls with no height and a placed fixture', async () => {
+  it('leaves a drawing with the notes grid check lists (none) for walls with no height and a placed fixture', async () => {
     const placed = await b.call('grid_place_item', { plan: 'plan.json', name: 'double-bed', x: 1.9, y: 1.9 })
     expect(placed.isError, placed.text).toBe(false)
     const typed = await b.call('grid_change_type', { plan: 'plan.json', of: 'wall', type: 'stud', name: 'Stud', thickness: 0.2, parts: ['n'] })
@@ -45,9 +48,9 @@ describe('the reading\'s own fields are not notes', () => {
     const check = await grid('check', 'plan.json', '--json')
     expect(check.out).not.toContain('plan/unknown-field')
     expect((JSON.parse(check.out) as { issues: unknown[] }).issues).toEqual([])
-    const drawn = await grid('draw', 'plan.json')
-    expect(drawn.status, drawn.err).toBe(0)
-    expect(marks(drawn.out)).toBe(0)
+    const project = openProject(b.folder, b.folder)
+    const drawn = await drawFile(loadPlan(project, 'plan.json'), { png: false }, 1, DRAW_LOOK, project)
+    expect(marks(drawn.file as string)).toBe(0)
   })
 
   it('leaves grid_view with none, and grid diff with no issue about them', async () => {

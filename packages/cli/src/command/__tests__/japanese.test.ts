@@ -3,11 +3,11 @@
  * lacks the language, the check starts with the Japanese label, the drawing's key is in Japanese,
  * a room's Japanese use word is read as its use, and the one floor is named in Japanese.
  */
-import { mkdtempSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
+import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { approvalWords } from '@ongrid/rules'
+import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 import { runGrid } from '../main'
 
 const t = 0.2
@@ -24,13 +24,13 @@ const plan = {
   openings: [{ id: 'door', wall: 'mid', type: 'door', offset: 1.5, width: 0.8, sill: 0, height: 2.1, hinge: 'start', swing: 'left' }],
 }
 
+let tools: Bench
 let dir: string
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'grid-ja-'))
-  writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
-  writeFileSync(join(dir, 'ja.json'), JSON.stringify({ ...plan, display: { language: 'ja-JP' } }))
+  tools = bench({ 'plan.json': plan, 'ja.json': { ...plan, display: { language: 'ja-JP' } } })
+  dir = tools.folder
 })
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+afterAll(() => tools.close())
 
 async function grid(...args: string[]): Promise<{ out: string; err: string }> {
   let out = ''
@@ -57,13 +57,15 @@ describe('grid with --lang ja (MSG-51)', () => {
   })
 
   it('names the drawing in Japanese, for a plan whose own language is ja-JP', async () => {
-    const { out, err } = await grid('draw', 'ja.json')
-    expectTaken(err)
-    expect(out).toContain('aria-label="2 室の平面図と、確認すべき箇所の凡例"')
+    const view = await tools.call('grid_view', { plan: 'ja.json', kind: 'plan', out: 'ja.svg' })
+    expect(view.isError, view.text).toBe(false)
+    expect(readFileSync(join(dir, 'exports', 'ja.svg'), 'utf8')).toContain('aria-label="2 室の平面図と、確認すべき箇所の凡例"')
   })
 
   it('reads the Japanese use words and names the one floor in Japanese', async () => {
-    const { out } = await grid('describe', 'plan.json', '--lang', 'ja', '--for', 'agent')
+    const told = await tools.call('grid_describe', { plan: 'plan.json', language: 'ja', for: 'agent' })
+    expect(told.isError, told.text).toBe(false)
+    const out = told.text
     expect(out).toContain('"1階"')
     expect(out).toContain('2 rooms')
     expect(out).toMatch(/daidokoro "台所" (?:kitchen|キッチン)/)

@@ -9,7 +9,6 @@ import { ID_PATTERN as RULE } from '@ongrid/floorplan/types/floorplan'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 import { ID_PATTERN, toolDefinition } from '../../mcp/toolkit'
 import { checkDiffRequest } from '../diff'
-import { runGrid } from '../main'
 import { UsageError } from '../options'
 import { EDIT_TOOLS } from '../../mcp/editTools'
 
@@ -33,15 +32,6 @@ beforeAll(() => {
 })
 afterAll(() => b.close())
 
-async function grid(...args: string[]): Promise<string> {
-  let out = ''
-  let err = ''
-  const status = await runGrid(args, { stdout: (d) => (out += typeof d === 'string' ? d : ''), stderr: (e) => (err += e), stdoutIsTerminal: false, cwd: b.folder })
-  expect(err).toBe('')
-  expect(status).toBe(0)
-  return out
-}
-
 describe('one id rule', () => {
   it('is the schema pattern of every id argument', () => {
     expect(ID_PATTERN).toBe(RULE)
@@ -64,13 +54,13 @@ describe('one id rule', () => {
 
 describe('a plan whose file holds ids with no plain form', () => {
   it('reads back as rooms text with plain ids, names as written, and writes back over the plan', async () => {
-    const text = await grid('describe', 'plan.json', '--as', 'rooms')
+    const told = await b.call('grid_describe', { plan: 'plan.json', as: 'rooms' })
+    expect(told.isError, told.text).toBe(false)
+    const text = told.text
     expect(text).toContain("'客厅' is 'living'")
     expect(text).toContain('room living "客厅"')
     expect(text).toContain('room bedroom "卧室"')
     expect(text).not.toMatch(/^room 客厅/mu)
-    const told = await b.call('grid_describe', { plan: 'plan.json', as: 'rooms' })
-    expect(told.isError, told.text).toBe(false)
     const written = await b.call('grid_write_rooms', { plan: 'plan.json', rooms: (told.data as { text: string }).text })
     expect(written.isError, written.text).toBe(false)
     const after = JSON.parse(readFileSync(join(b.folder, 'plan.json'), 'utf8')) as typeof plan

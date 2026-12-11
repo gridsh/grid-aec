@@ -68,14 +68,14 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/brief/wings.ts': [5, 'notYet'],
   // CMD-48: two more, the help and the refusal of --fail-on.
   'packages/cli/src/command/check.ts': [11, 'command'],
-  'packages/cli/src/command/describe.ts': [11, 'command'],
+  'packages/cli/src/command/describe.ts': [2, 'command'],
   // CMD-32: one fewer, --floor no longer needs --picture.
   // CMD-44: three more, the help of --to, --who and --note.
   // CMD-86: five more, the help of --against, --within, --layers and --units and their refusals.
   // CMD-116: one more, the help of --plan.
   // CMD-81: two more, the help of --list and --replace.
   // CMD-151: five more, git's diff driver's help lines and refusals.
-  'packages/cli/src/command/diff.ts': [30, 'command'],
+  'packages/cli/src/command/diff.ts': [22, 'command'],
   // SHT-10: one more, the refusal of --look dark for a file.
   // VEW-85: four more, the help of --site and --with-site and their refusals.
   // VEW-111: three more, the help of --from, --tilt and --distance.
@@ -83,11 +83,11 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-45: one fewer, the help of --colour now comes from the message files.
   // SHT-40: three more, the help of --state and its two refusals.
   // SHT-33: three more, a facade's --hide and --marks refused but for dimensions and openings, and both together.
-  'packages/cli/src/command/draw.ts': [59, 'command'],
+  'packages/cli/src/command/draw.ts': [36, 'command'],
   'packages/cli/src/command/drawCamera.ts': [5, 'command'],
   'packages/cli/src/command/labelsArg.ts': [2, 'command'],
   'packages/cli/src/command/drawShow.ts': [4, 'command'],
-  'packages/cli/src/command/edit.ts': [9, 'command'],
+  'packages/cli/src/command/edit.ts': [1, 'command'],
   // VEW-72: five more, the help of --scale, its refusals, --floor all with --out and a plan with nothing on any floor.
   // VEW-73: five more, the help of --no-roofs and --arc-segments and their refusals.
   // CNT-58: one more, sun refused for a format other than glb.
@@ -100,14 +100,13 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-121: three more, --schema's help and its two refusals.
   // VEW-123: four more, the help of --redact and its refusals.
   // VEW-125: five more, the help of --profile and --seats and their refusals.
-  'packages/cli/src/command/export.ts': [64, 'command'],
+  'packages/cli/src/command/export.ts': [38, 'command'],
   // CMD-150: nine more, the help of --git and its two refusals, what .gitattributes and the drivers are for, the
   // attributes' note, the merge driver's name and what --git says in a project already.
   'packages/cli/src/command/init.ts': [25, 'command'],
   // MSG-39: one fewer, a word that is no language tag is answered, not refused.
   'packages/cli/src/command/language.ts': [1, 'command'],
   // CMD-98: grid batch's help and refusals.
-  'packages/cli/src/command/batch.ts': [6, 'command'],
   // CMD-43: three more, the --from refusals.
   // CMD-52: one more, the help of --tools.
   // VEW-83: three more, a table's refusals of options of the other kind and of no --what.
@@ -118,9 +117,11 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-98: two more, grid batch's usage and summary.
   // CMD-116: one more, grid diff's refusal of a plan named twice.
   // CMD-81: one more, grid mark's --list and --replace.
-  'packages/cli/src/command/main.ts': [82, 'command'],
+  // CMD-149: 27 fewer, the command line keeps init, ci, check, areas, schedule, takeoff, diff, sheet, seats, preview and mcp.
+  'packages/cli/src/command/main.ts': [55, 'command'],
+  // CMD-149: the line each command that left the command line is refused with, and what it did.
+  'packages/cli/src/command/moved.ts': [25, 'command'],
   // VEW-103: grid export --format map's refusals.
-  'packages/cli/src/command/mapCommand.ts': [3, 'command'],
   // CMD-146: one more, the help of --detail on the commands that print a tool's answer.
   'packages/cli/src/command/options.ts': [10, 'command'],
   // CMD-85: one fewer, a base that names a base is read, and a chain that comes back is said from the message files.
@@ -129,13 +130,15 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/planText.ts': [20, 'command'],
   // CMD-48: the reading commands' summaries, their --fail-on conditions and refusals.
   // QAR-22: two more, grid ci's summary and its --fail-on warn.
-  'packages/cli/src/command/read.ts': [36, 'command'],
+  // CMD-149: fifteen fewer, the commands that left the command line.
+  'packages/cli/src/command/read.ts': [21, 'command'],
   'packages/cli/src/command/scan.ts': [22, 'command'],
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
   // VEW-122: one more, the help of --view.
-  'packages/cli/src/command/sheet.ts': [13, 'command'],
-  'packages/cli/src/command/tidy.ts': [12, 'command'],
+  // CMD-149: one more, the help of --detail on grid sheet.
+  'packages/cli/src/command/sheet.ts': [14, 'command'],
+  'packages/cli/src/command/tidy.ts': [1, 'command'],
   // WRT-57: one less, the count of problems now said from the messages.
   // CMD-30: one more, the refusal of a read-only plan.
   // LVL-21: two more, the file's stairs kept when the text writes none.
@@ -145,7 +148,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CNT-46: four more, the file's bays and ramps kept when the text writes none.
   // WRT-81: one fewer, the refusal over a plan with phases is in the message files now.
   // CMD-54: one more, the help of --dry-run.
-  'packages/cli/src/command/write.ts': [48, 'command'],
+  'packages/cli/src/command/write.ts': [37, 'command'],
   // ARE-18: one more, the agent's line for a way in across open sides.
   // LVL-57: one more, the agent key's slope clause, said only when a room has a sloping ceiling.
   'packages/cli/src/describe/card.ts': [16, 'agentForm'],

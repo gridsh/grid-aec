@@ -1,14 +1,17 @@
 import { spawnSync } from 'child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
-import { join, posix, resolve } from 'path'
+import { join, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { openProject } from '../../fs/projectFiles'
+import { handleLine } from '../../mcp/protocol'
+import { projectTools } from '../../mcp/serveTools'
 import { starterPlanText } from '../init'
 
 /**
- * CMD-6: `grid init` starts a project folder, and inside one `check`, `draw` and `export` need
- * no plan file. Run as a person runs it: the built file, as its own Node process, in a
- * temporary folder.
+ * CMD-6: `grid init` starts a project folder, and inside one `check` and the tools of the tool
+ * server need no plan file. Run as a person runs it: the built file, as its own Node process, in a
+ * temporary folder; the tools are called in this process on the same folder.
  */
 
 const cli = resolve(__dirname, '../../..')
@@ -41,6 +44,14 @@ function grid(args: readonly string[], cwd: string, env: NodeJS.ProcessEnv = pro
   const run = spawnSync(process.execPath, [bundle, ...args], { cwd, env })
   if (run.error) throw run.error
   return { status: run.status, out: run.stdout.toString('utf8'), err: run.stderr.toString('utf8') }
+}
+
+/** One call of a tool of the tool server, on a project folder, as an agent's host makes it. */
+async function callTool(folder: string, name: string, args: Record<string, unknown>): Promise<{ text: string; isError: boolean }> {
+  const tools = projectTools(openProject(folder, folder, 'project'))
+  const line = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { detail: true, ...args } } })
+  const out = JSON.parse((await handleLine(line, tools)) as string) as { result: { content: Array<{ type: string; text?: string }>; isError?: boolean } }
+  return { text: out.result.content.find((c) => c.type === 'text')?.text ?? '', isError: out.result.isError === true }
 }
 
 /** Every entry under a folder, folders ending in `/`, sorted. */
@@ -248,45 +259,42 @@ describe('inside a project grid init made', () => {
     expect(result.report.rules.length).toBeGreaterThan(0)
   })
 
-  it('grid export --format dxf writes only exports/plan.dxf', () => {
+  it('grid_export of plan.json writes only exports/plan.dxf', async () => {
     const before = snapshot(demo)
-    const run = grid(['export', '--format', 'dxf'], demo)
-    expect(run.status).toBe(0)
-    expect(run.out).toBe(`Wrote ${posix.join('exports', 'plan.dxf')}\n`)
-    expect(run.err).toBe('')
+    const answer = await callTool(demo, 'grid_export', { plan: 'plan.json', format: 'dxf' })
+    expect(answer.isError, answer.text).toBe(false)
+    expect(answer.text).toContain('Wrote "exports/plan.dxf" in the project folder.')
     expect(tree(demo)).toEqual([...LAYOUT, 'exports/plan.dxf'].sort())
     expect(snapshot(demo)).toMatchObject(before)
     expect(readFileSync(join(demo, 'exports', 'plan.dxf'), 'utf8')).toContain('SECTION')
   })
 
-  it.each(['ifc', 'glb', 'obj'])('grid export --format %s writes into exports/', (format) => {
-    expect(grid(['export', '--format', format], demo).status).toBe(0)
+  it.each(['ifc', 'glb', 'obj'])('grid_export format %s writes into exports/', async (format) => {
+    expect((await callTool(demo, 'grid_export', { plan: 'plan.json', format })).isError).toBe(false)
     // VEW-73: an OBJ comes with its materials.
     expect(tree(join(demo, 'exports'))).toEqual(format === 'obj' ? ['grid.mtl', 'plan.obj'] : [`plan.${format}`])
   })
 
-  it('QAR-5 gives the IFC the same identities whatever the plan file is called', () => {
+  it('QAR-5 gives the IFC the same identities whatever the plan file is called', async () => {
     writeFileSync(join(demo, 'House.json'), readFileSync(join(demo, 'plan.json')))
-    expect(grid(['export', '--format', 'ifc'], demo).status).toBe(0)
-    expect(grid(['export', '--format', 'ifc', 'House.json'], demo).status).toBe(0)
+    expect((await callTool(demo, 'grid_export', { plan: 'plan.json', format: 'ifc' })).isError).toBe(false)
+    expect((await callTool(demo, 'grid_export', { format: 'ifc', plan: 'House.json' })).isError).toBe(false)
     const guids = (name: string): string[] =>
       [...readFileSync(join(demo, 'exports', name), 'utf8').matchAll(/^#\d+=IFC\w+\('([0-9A-Za-z_$]{22})'/gm)].map((m) => m[1]!)
     expect(guids('plan.ifc').length).toBeGreaterThan(10)
     expect(guids('house.ifc')).toEqual(guids('plan.ifc'))
   })
 
-  it('finds the project with --project from another folder too, and writes into its exports/', () => {
-    const run = grid(['export', '--format', 'dxf', '--project', 'demo'], base)
-    expect(run.status).toBe(0)
-    expect(run.out).toBe(`Wrote ${posix.join('demo', 'exports', 'plan.dxf')}\n`)
-    expect(tree(base)).toEqual(['demo/', ...[...LAYOUT, 'exports/plan.dxf'].map((name) => `demo/${name}`)].sort())
+  it('finds the project with --project from another folder too', () => {
     expect(grid(['check', '--project', 'demo'], base).status).toBe(0)
+    expect(grid(['areas', '--project', 'demo'], base).status).toBe(0)
+    expect(tree(base)).toEqual(['demo/', ...LAYOUT.map((name) => `demo/${name}`)].sort())
   })
 
-  it('grid draw prints the plan with no path', () => {
-    const run = grid(['draw'], demo)
-    expect(run.status).toBe(0)
-    expect(run.out.startsWith('<svg')).toBe(true)
+  it('grid_view draws the plan with no path', async () => {
+    const answer = await callTool(demo, 'grid_view', { kind: 'plan', format: 'svg' })
+    expect(answer.isError).toBe(false)
+    expect(answer.text).toContain('Plan of floor')
   })
 
   it('a plan named on the command line still wins', () => {
@@ -307,7 +315,7 @@ describe('inside a project grid init made', () => {
 })
 
 describe('outside a project (CMD-18)', () => {
-  it.each([[['check']], [['describe']], [['export', '--format', 'dxf']]])('%j reads plan.json in the folder, with no grid.json', (args) => {
+  it.each([[['check']], [['areas']], [['schedule']]])('%j reads plan.json in the folder, with no grid.json', (args) => {
     writeFileSync(join(base, 'plan.json'), starterPlanText())
     expect(grid(args, base).status).toBe(0)
     expect(tree(base)).not.toContain('grid.json')

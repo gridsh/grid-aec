@@ -52,6 +52,7 @@ import { DEFAULT_LANGUAGE, isLanguage, listenForKeys, readLanguage } from '@ongr
 import { INIT_GIT_OPTION, INIT_OPTIONS, initFolder, initProject, InitRefused, initText, PROJECT_FILE, PROJECT_PLAN, projectPlanFile, missingDefaultPlan } from './init'
 import { DETAIL_ASKED_COMMAND, helpText, onePlanFile, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
 import { loadPlan, PlanRefused, type LoadedPlan } from './plan'
+import { ExportWriteFailed } from './export'
 import { SHEET_OPTIONS } from './sheet'
 import { RoomsRefused } from './write'
 import { REFUSAL_DATA_NAME, refusalRecord, type RefusalCodeName } from '../refusal/record'
@@ -106,7 +107,7 @@ const COMMANDS = {
   // CMD-48: the tool server's reading tools that stay commands, each one a command.
   ci: readEntry('ci'),
   check: {
-    usage: 'grid check [<plan.json>] [--floor <id>] [--full] [--json] [--fail-on problems|notes] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
+    usage: 'grid check [<plan.json>] [--floor <id>] [--full] [--detail] [--json] [--fail-on problems|notes] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
     summary: 'Checks a plan and prints the report: what the drawing checks find, never a verdict. Short, about this plan, unless --full. --seen sets a note aside as seen, with your reason and name, in the marks file beside the plan.',
     options: CHECK_OPTIONS,
   },
@@ -114,18 +115,18 @@ const COMMANDS = {
   schedule: readEntry('schedule'),
   takeoff: readEntry('takeoff'),
   diff: {
-    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--lock <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--json] [--project <folder>] | grid diff <issue> [<issue>] --client [--plan <plan.json>] [--since <issue>] [--to <issue>] [--against <other.json>] [--json] [--project <folder>] | grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode> | grid diff --textconv <file>',
+    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--lock <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--detail] [--json] [--project <folder>] | grid diff <issue> [<issue>] --client [--plan <plan.json>] [--since <issue>] [--to <issue>] [--against <other.json>] [--json] [--project <folder>] | grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode> | grid diff --textconv <file>',
     summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it. --against compares it with another plan file, or with a DXF or IFC drawing by what differs from it.',
     options: { ...DIFF_OPTIONS, ...DIFF_DRIVER_OPTIONS },
   },
   sheet: {
-    usage: 'grid sheet [<plan.json>] [--set construction] [--layout client|check|access|works|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--since <issue>] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E|ANSI-A..ANSI-E] [--floor <id>] [--split] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--date <date>] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
+    usage: 'grid sheet [<plan.json>] [--set construction] [--layout client|check|access|works|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--since <issue>] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E|ANSI-A..ANSI-E] [--floor <id>] [--split] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--date <date>] [--out <file.pdf>] [--detail] [--lang en|es] [--project <folder>]',
     summary: 'Writes the plan as an A3 PDF for people (client, with the words of <plan>.sheet.json, or check, with ids and findings), or one floor at a true scale as a PDF, SVG and PNG (drawing).',
     options: SHEET_OPTIONS,
   },
   seats: {
     usage: 'grid seats [<plan.json>] [--project <folder>]',
-    summary: 'Lists who sits where, from the occupancy file beside the plan (plan.occupancy.json), by room. No export carries it. For a robot map, an occupancy grid, use grid export --format map.',
+    summary: 'Lists who sits where, from the occupancy file beside the plan (plan.occupancy.json), by room. No export carries it. For a robot map, an occupancy grid, use grid_export with format map.',
     options: PROJECT_OPTION,
   },
   preview: {
@@ -564,7 +565,7 @@ export async function runGrid(argv: readonly string[], io: CommandIo): Promise<n
       if (json && readsJson(argv, error)) io.stdout(refusalJson(error, 'call/usage'))
       return EXIT_USAGE
     }
-    if (error instanceof PlanRefused || error instanceof RoomsRefused || error instanceof ReadCommandRefused || error instanceof PathRefused || error instanceof TextNotDecoded || error instanceof WriteFailed || error instanceof InitRefused || error instanceof OccupancyRefused || error instanceof SeenRefused || error instanceof MarkerRefused || error instanceof GitUnread || error instanceof CanvasMissing || error instanceof FontsMissing) {
+    if (error instanceof PlanRefused || error instanceof RoomsRefused || error instanceof ExportWriteFailed || error instanceof ReadCommandRefused || error instanceof PathRefused || error instanceof TextNotDecoded || error instanceof WriteFailed || error instanceof InitRefused || error instanceof OccupancyRefused || error instanceof SeenRefused || error instanceof MarkerRefused || error instanceof GitUnread || error instanceof CanvasMissing || error instanceof FontsMissing) {
       io.stderr(`grid: ${error.message}\n`)
       if (json) io.stdout(refusalJson(error, error instanceof WriteFailed ? 'call/write-failed' : 'call/refused'))
       return EXIT_REFUSED

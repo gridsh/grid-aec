@@ -1,8 +1,7 @@
 # Writing a plan rooms first
 
 Read this first to write a plan. Rooms text names the rooms, doors and windows; Grid works out
-the walls. The command is `grid write` ([commands.md](commands.md)) and the tool
-`grid_write_rooms` ([tool-server.md](tool-server.md)).
+the walls. The tool is `grid_write_rooms` ([tool-server.md](tool-server.md)), and the library function `compileRooms` with `writeRooms` ([from-code.md](from-code.md)).
 
 The main way to write a plan, for an agent or a person: name the rooms with their inside sizes
 and where each goes, and the doors and windows by the rooms they join. Grid works out the walls,
@@ -24,8 +23,7 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   `room living "Living room" living 14ft x 12'6"` is as good as `4.267 x 3.81`. Feet and inches
   are read as US drawings write them too, the space and the dash included: `23'-7 1/2"`,
   `23'7-1/2"`, `23' 7 1/2"`, `7 1/2"`, `23'-7½"`, in a size, `at`, a polygon's points or a height
-  (WRT-103). Under `display ... decimal comma`, or `grid write --decimal comma` (`decimal` on
-  `grid_write_rooms`, as the edit tools take it), `3,20 x 2,80` is read with its comma; without
+  (WRT-103). Under `display ... decimal comma`, or `grid_write_rooms` with `decimal` `comma` (the edit tools take `decimal` too), `3,20 x 2,80` is read with its comma; without
   either, `3,20` is refused as `rooms/units` with one line naming the decimal comma and both fixes.
   A point stays `x,y`, its lengths written with a decimal point (`at 3.2,0.5`). A `display` line
   (`display ft-in`, `display mm`, `display m decimal comma`) records how the person reads lengths
@@ -44,7 +42,7 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   file's own JSON and stay in metres.
 - `language <tag>` at the end of a display line (`display mm numbers mm language es`, or
   `display language es` alone) is the language Grid writes its words in for the plan (WRT-87,
-  [Languages](languages.md)): `grid write` sets it, and the read-back writes it again, so it
+  [Languages](languages.md)): `grid_write_rooms` sets it, and the read-back writes it again, so it
   stays with the plan written to another file.
 - An id is written in plain letters, so every tool and edit takes it (MSG-22): a word outside
   quotes has its accents taken off, so `room baño "Baño" baño 2 x 2` writes the id `bano`, and
@@ -150,14 +148,14 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   and the answer says so once; a `wall between` line with a thickness, a kind or `railing` walls or
   guards that edge instead, and `wall <t>` after its place gives a wall. A void on a floor with no
   floor under it, or with `outdoor`, `floor <m>`, `conditioned` or `unconditioned` on its line, is
-  refused. `grid describe --as rooms` writes `void` on its line.
+  refused. `grid_describe` with `as` `rooms` writes `void` on its line.
 - `number "2.03"` on a room line states its room number, `dept "ED"` its department (the fact
   `department`) and `facts department=Sales capacity=4 "head count"=8` facts of the person's own
   (WRT-74, [the plan file](plan-file.md#facts-of-your-own-and-room-numbers)). A value in quotes is
   text; one out of quotes is a number when it reads as one (`4`, not `007`), yes or no for `yes`,
   `no`, `true` or `false`, and text otherwise. A fact given twice, under any spelling, or with no
   value is refused, and so are the three words in a unit, which is placed many times: give each
-  placed room its own with `grid_set_facts`, by its id. `grid describe --as rooms` writes a room's
+  placed room its own with `grid_set_facts`, by its id. `grid_describe` with `as` `rooms` writes a room's
   number and facts on its line; one it could not write so that it reads back the same is kept by
   id when the text is written again, as before.
 - `outdoor terrace` on a room line marks it as outdoor space (CNT-7), one of `garden`,
@@ -409,7 +407,7 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   (`rooms/stair`), and an end that lands in no room is said with its line (`rooms/stair-end`).
   `raw stair {...}` takes the plan file's own JSON for a stair, kept as written. The read-back
   writes every stair as a line: in its room when the room gives back its walking line, along
-  its walking line otherwise, and raw when Grid cannot lay it out. `grid write` keeps the file's
+  its walking line otherwise, and raw when Grid cannot lay it out. `grid_write_rooms` keeps the file's
   stairs when the text writes no stair line, and says so; `grid_add_stair` and
   `grid_change_stair` write and change the same stairs on the tool server.
 - Writing on the drawing and its sketch are lines of their own (SHT-22): `note "<text>"` and
@@ -636,7 +634,7 @@ place flat1 as B east of riser gap 0.3 mirror east-west fh=east
 ```
 
 A floor copied from one with flats has them too, each with its floor's id in front when the label
-is on an earlier floor too (`f1-A`). `grid write` writes the flat types and the flats a text places
+is on an earlier floor too (`f1-A`). `grid_write_rooms` writes the flat types and the flats a text places
 over the file's; a text that places none keeps the file's, and says so.
 
 The walls between two flats are separating walls (WRT-105), party walls in the plan's own word,
@@ -700,7 +698,7 @@ stretch of it; the plan file keeps it by that wall's id, and the text keeps the 
 no wall id is written by hand. A side that is more than one wall, or none, is refused
 (`rooms/no-side`), and a pattern whose openings cannot all be placed is refused with the check's
 words. A unit cannot hold one: write it after the line that places the unit, naming a placed room.
-`grid describe --as rooms` writes every pattern back, on a room's side where one holds it, else as
+`grid_describe` with `as` `rooms` writes every pattern back, on a room's side where one holds it, else as
 `raw pattern`; a text that writes no pattern line keeps the file's, as before, and
 `grid_add_opening` with `count` or `every` adds one to a plan already written. A row's outside wall
 can carry a pattern on its own floor and, with its `floors`, on the floors copied from it. Its openings take ids of their own,
@@ -708,14 +706,14 @@ can carry a pattern on its own floor and, with its `floors`, on the floors copie
 left out and named (`pattern/id-clash`). A pattern counts from its wall's start, so for a row that
 grows, write that wall to start where the row starts (`wall 1 north reversed`): then its openings,
 like the rooms, keep their ids when the row grows by one. When the walls written leave a kept
-pattern without its wall, `grid write` says so in its answer.
+pattern without its wall, `grid_write_rooms` says so in its answer.
 
 Fixtures and furniture (the plan file's `items`) are written in `item` lines of their own (CNT-45,
-[Items](#items)): against a side of a room, their turn worked out, or at a point. `grid describe
---as rooms` writes every item back as an item line, so writing the text again keeps it; the text's
+[Items](#items)): against a side of a room, their turn worked out, or at a point. `grid_describe`
+with `as` `rooms` writes every item back as an item line, so writing the text again keeps it; the text's
 item lines replace the file's items. A text that writes no item line never clears them: they stay
 as the file has them, each one that stands against a wall moved with that wall, and their ids
-stay taken. `grid write` and `grid_write_rooms` say how many they kept, each one with the room it
+stay taken. `grid_write_rooms` says how many it kept, each one with the room it
 stands in now, and name at once one the new walls run into or that now stands in no room
 (`itemsKept` in the tool's answer, WRT-46). `grid_add_item`, `grid_move_item` and
 `grid_remove_item` add, move and take out one without rewriting the plan. A refusal of a taken id
@@ -735,7 +733,7 @@ one keeps placing its openings.
 
 **The plan file is the source of truth.** Its walls stay in it, and they can still be changed
 there or with the tools; rooms text is a way of writing the plan and of reading it.
-`grid describe --as rooms` reads any plan back as rooms text, and writing that text again
+`grid_describe` with `as` `rooms` reads any plan back as rooms text, and writing that text again
 changes nothing: the walls line comes with every exception the plan holds (a wall's height,
 thickness, kind, id or direction), and a floor that rooms text cannot give back as it is comes in
 the plan's own terms. Whatever comes in the plan's own terms is named in a comment line above it,
@@ -754,7 +752,7 @@ thickness (the notch between two flats of a row) the wall between them is left o
 opening put there is refused with its line; a `raw wall` whose two ends are one point is refused
 with its line (`rooms/raw`). The walls line's height is one the walls state themselves (WRT-40): a wall
 that takes its height from its floor, or rises to its floor's roof, gets it again from the floor
-line, never the roof's ridge written as a wall height. So that nothing is lost unseen, `grid write` refuses, with the difference,
+line, never the roof's ridge written as a wall height. So that nothing is lost unseen, `grid_write_rooms` refuses, with the difference,
 rooms text read from an earlier version of the plan (its `based on` line) and rooms text written
 over a plan changed some other way since Grid last wrote it; `--replace` writes over it anyway.
 It also refuses rooms text that names fewer floors than the plan holds, naming each floor it would
@@ -762,9 +760,9 @@ drop with its rooms, outline, homes and parking (WRT-16): read the whole plan ba
 add `--replace` to drop them, which the answer then lists. Rooms text with no rooms is refused
 even with `--replace`.
 
-**A plan reads back as the text it was written from** (WRT-87). `grid write` keeps the rooms
+**A plan reads back as the text it was written from** (WRT-87). `grid_write_rooms` keeps the rooms
 text in the plan (`written.text`, [the plan file](plan-file.md#written-from-rooms-text)). While
-that text still writes the plan as the file holds it, `grid describe --as rooms` gives it back as
+that text still writes the plan as the file holds it, `grid_describe` with `as` `rooms` gives it back as
 it was written, with its units and repeats, its copied floors and rooms through floors, its own
 lengths in its own units (`1400` under `display mm numbers mm`), its comments and its order;
 only its `based on` line is set to the plan as it is now. A plan renamed since gets its `plan`
@@ -774,7 +772,7 @@ its lines at the end, so a change made with a tool after the write costs a line,
 plan written out. When the text no longer writes the plan (a wall moved, a room added by a tool)
 it is not given: the plan is read back worked out, as above. Either way, what no rooms text holds
 (the part types, the trace image, the facts on walls, openings and floors, saved views and the
-like) is named by its key in one comment line at the top: `grid write` keeps it when the text is
+like) is named by its key in one comment line at the top: `grid_write_rooms` keeps it when the text is
 written over the same plan file, and a text written to another file goes without it.
 
 **Build-ups go both ways** (WRT-120). A plan's build-ups ([the plan file](plan-file.md), C35:
@@ -792,7 +790,7 @@ outside face in and a slab's or roof's from the top down; a kind is solid, cavit
 screed, covering or membrane (only a membrane may be 0 thick); a material of more than one word,
 or with a number in it, goes in quotes. `walls` names walls by the plan's ids (as `mark wall`
 does), `slabs` and `roofs` floors by id; with no name, the id is the name. A wall or floor the
-plan does not have, or a part two lines name, is refused. `grid describe --as rooms` writes every
+plan does not have, or a part two lines name, is refused. `grid_describe` with `as` `rooms` writes every
 build-up so, its materials and name in quotes, after the other lines; a kept text written before a
 build-up was given has the lines added at its end. A text with no `buildup` line written over the
 same plan file keeps the file's build-ups, and each wall and floor keeps the one it named; a text
@@ -811,7 +809,7 @@ colours "Fire zone" "Zone A" "#112233", "Zone B" "#445566"
 then each value and its colour as a hex code, parted by commas. `#` starts a comment, so a colour
 goes in quotes or is written without its `#`; a field or value of more than one word goes in
 quotes, and words are kept as written. A value written twice in one line, or a field written on
-two lines (in any letter case), is refused. `grid describe --as rooms` writes every palette so,
+two lines (in any letter case), is refused. `grid_describe` with `as` `rooms` writes every palette so,
 each word in quotes, last; a kept text written before the colours were set has the lines added
 at its end. A text with no `colours` line written over the same plan file keeps the file's
 colours; a text with `colours` lines replaces them.
@@ -834,7 +832,7 @@ stage written twice are refused. `replace <old wall> with <new wall>` names both
 plan's ids, as `mark wall` does; a wall the plan does not have, or a new wall two lines name, is
 refused, and whether the pair makes sense (the old wall demolished, the new one new) is the plan
 check's to say (`wall/replaces`). In a phased text the two walls stand in different states of the
-work, so the line is set on the one plan they make. `grid describe --as rooms` writes these lines
+work, so the line is set on the one plan they make. `grid_describe` with `as` `rooms` writes these lines
 last; before, it named `stages` among what the text does not hold, and a wall with `replaces` sent
 its whole floor to Grid's own terms. A kept text written before either was given has the lines
 added at its end. A text with no `stage` line written over the same plan file keeps the file's

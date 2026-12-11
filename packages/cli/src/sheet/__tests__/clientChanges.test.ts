@@ -1,11 +1,12 @@
 import { spawnSync } from 'child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { SvgChild, SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import { clientChanges } from '../../api'
 import { runGrid } from '../../command/main'
+import { writeRoomsIntoProject } from '../../command/write'
 import { openProject } from '../../fs/projectFiles'
 import { serverTool } from '../../mcp/serveTools'
 import { diffTool } from '../../mcp/diffTools'
@@ -34,16 +35,14 @@ async function grid(dir: string, ...argv: string[]): Promise<{ status: number; o
 }
 
 /** A project in git with two issues: the rooms text of each, written as the plan, committed and tagged. */
-async function twoIssues(prefix: string, first: string, second: string): Promise<string> {
+function twoIssues(prefix: string, first: string, second: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix))
   git(dir, '2026-11-02T10:00:00+01:00', 'init', '-q', '-b', 'main')
-  writeFileSync(join(dir, 'layout.rooms'), first)
-  expect((await grid(dir, 'write', 'layout.rooms')).status).toBe(0)
+  writeRoomsIntoProject(openProject(dir, dir), first, 'plan.json')
   git(dir, '2026-11-02T10:00:00+01:00', 'add', 'plan.json')
   git(dir, '2026-11-02T10:00:00+01:00', 'commit', '-q', '-m', 'First layout')
   git(dir, '2026-11-02T10:00:00+01:00', 'tag', '-a', 'rev-A', '-m', 'Issued for comment')
-  writeFileSync(join(dir, 'layout.rooms'), second)
-  expect((await grid(dir, 'write', 'layout.rooms')).status).toBe(0)
+  writeRoomsIntoProject(openProject(dir, dir), second, 'plan.json')
   git(dir, '2026-11-20T09:00:00+01:00', 'commit', '-q', '-am', 'Second layout')
   git(dir, '2026-11-20T09:00:00+01:00', 'tag', '-a', 'rev-B', '-m', 'Issued for the client')
   return dir
@@ -71,7 +70,7 @@ room dining "Dining room" dining 4 x 3 east of kitchen
 describe.skipIf(!gitThere)('the client\'s changes from git (CMD-148)', () => {
   let swap: string
   beforeAll(async () => {
-    swap = await twoIssues('grid-client-swap-', KITCHEN_FIRST, DINING_FIRST)
+    swap = twoIssues('grid-client-swap-', KITCHEN_FIRST, DINING_FIRST)
   }, 240_000)
   afterAll(() => rmSync(swap, { recursive: true, force: true }))
 
@@ -173,7 +172,7 @@ room dining "Dining room" dining 3 x 3 east of kitchen
 door d1 between kitchen and dining, 1 from south, ${width} wide
 `
   beforeAll(async () => {
-    dir = await twoIssues('grid-client-door-', rooms('0.8'), rooms('0.9'))
+    dir = twoIssues('grid-client-door-', rooms('0.8'), rooms('0.9'))
   }, 240_000)
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
@@ -192,10 +191,7 @@ door d1 between kitchen and dining, 1 from south, ${width} wide
     try {
       spawnSync('cp', ['-R', `${dir}/.`, feet])
       const text = rooms('0.9').replace('\n', '\ndisplay ft-in numbers m\n')
-      writeFileSync(join(feet, 'layout.rooms'), text)
-      const wrote = await grid(feet, 'write', 'layout.rooms')
-      expect(wrote.err).toBe('')
-      expect(wrote.status).toBe(0)
+      writeRoomsIntoProject(openProject(feet, feet), text, 'plan.json')
       git(feet, '2026-11-25T09:00:00+01:00', 'commit', '-q', '-am', 'In feet')
       git(feet, '2026-11-25T09:00:00+01:00', 'tag', '-a', 'rev-C', '-m', 'Issued in feet')
       const project = openProject(feet, feet)

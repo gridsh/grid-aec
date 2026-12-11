@@ -103,7 +103,7 @@ paths. A file that is not a plan Grid reads (not JSON, or JSON that is no plan) 
 text, line by line, as git would, and never stops git with an error.
 
 `git log -p`, `git show` and `git blame` diff what `grid diff --textconv` prints for each version:
-the plan as rooms text, as `grid describe --as rooms` writes it, without its `based on` line (its
+the plan as rooms text, as `grid_describe` with `as` rooms writes it, without its `based on` line (its
 revision is another in every version). A room made deeper is one changed line, and `git blame`
 names the commit that changed each room's line. A file that is not a plan is printed as it is.
 

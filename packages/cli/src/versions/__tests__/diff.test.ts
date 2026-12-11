@@ -12,10 +12,12 @@ import { openProject } from '../../fs/projectFiles'
 import { bench } from '../../mcp/__tests__/replay/harness'
 import { committedVersion, lastCommitted } from '../git'
 import { MARKERS_MAX, readMarkers } from '../markers'
+import { callIn, markStart, writeRoomsFile } from './inFolder'
 
 /**
- * WRT-8: `grid mark`, `grid diff` and the tools `grid_mark_start` and `grid_diff`, run in this
- * process through `runGrid` and the tool server, in folders with no git and with one.
+ * WRT-8: `grid diff` and the tools `grid_mark_start` and `grid_diff`, run in this process through
+ * `runGrid` and the tool server, in folders with no git and with one. A plain `grid diff` is
+ * read in full, with `--detail`.
  */
 
 const FIXTURES = resolve(__dirname, '../../../../floorplan/fixtures')
@@ -34,10 +36,13 @@ function project(files: Record<string, string> = { 'plan.json': flat }): string 
   return dir
 }
 
+/** CMD-146: a plain `grid diff` prints a short text; the tests read it in full, so `--detail` goes with it. */
+const inFull = (args: readonly string[]): string[] => (args[0] === 'diff' && !args.includes('--json') && !args.includes('--detail') ? [...args, '--detail'] : [...args])
+
 async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
   let out = ''
   let err = ''
-  const status = await runGrid(args, {
+  const status = await runGrid(inFull(args), {
     stdout: (data) => (out += typeof data === 'string' ? data : Buffer.from(data).toString('utf8')),
     stderr: (text) => (err += text),
     stdoutIsTerminal: false,
@@ -57,11 +62,11 @@ describe('a start marker, an edit and grid diff, in a folder with no git (done-w
   it('names the door that now joins other rooms, and reads a split merged back as no change', async () => {
     const dir = project()
     expect(existsSync(join(dir, '.git'))).toBe(false)
-    expect(await grid(dir, 'mark', 'start')).toMatchObject({ status: 0, out: expect.stringContaining('Marked "start"') })
+    expect(await markStart(dir)).toMatchObject({ isError: false, text: expect.stringContaining('Marked "start"') })
 
     // Split the first bedroom: its door, near its west side, now opens into the new store.
-    const split = await grid(dir, 'edit', 'split', '--room', 'bed1', '--side', 'west', '--size', '1.45', '--new-room', 'store', '--new-name', 'Store', '--new-use', 'storage')
-    expect(split.status, split.err).toBe(0)
+    const split = await callIn(dir, 'grid_split_room', { room: 'bed1', side: 'west', size: 1.45, new_room: 'store', new_name: 'Store', new_use: 'storage' })
+    expect(split.isError, split.text).toBe(false)
     const after = await grid(dir, 'diff', '--since', 'start', '--rooms', 'bed1')
     expect(after.status, after.err).toBe(0)
     const issues = after.out.split('Verdict:')[0]!
@@ -72,8 +77,8 @@ describe('a start marker, an edit and grid diff, in a folder with no git (done-w
     expect(after.out).toContain('Nothing changed outside the rooms named ("bed1")')
 
     // CNT-8: merging rooms of two uses asks which one; the split took a bedroom, so it goes back as one.
-    const merged = await grid(dir, 'edit', 'merge', '--room', 'bed1', '--with', 'store', '--use', 'bedroom')
-    expect(merged.status, merged.err).toBe(0)
+    const merged = await callIn(dir, 'grid_merge_rooms', { room: 'bed1', with: 'store', use: 'bedroom' })
+    expect(merged.isError, merged.text).toBe(false)
     const back = await grid(dir, 'diff')
     expect(back.status, back.err).toBe(0)
     expect(back.out).toContain('Verdict: Same building: every room, wall and opening stands where it stood.')
@@ -168,18 +173,18 @@ describe('a plan mirrored or turned (WRT-4, lab Y-5)', () => {
     }
   })
 
-  it('says a quarter turn is a quarter turn, from grid edit mirror --turn, either way', async () => {
+  it('says a quarter turn is a quarter turn, from grid_mirror turn, either way', async () => {
     const dir = project()
-    expect((await grid(dir, 'mark', 'start')).status).toBe(0)
-    const turned = await grid(dir, 'edit', 'mirror', '--turn', '90')
-    expect(turned.status, turned.err).toBe(0)
-    expect(turned.out).toContain('Turned the plan a quarter counter-clockwise (90°) about the middle of its walls')
+    expect((await markStart(dir)).isError).toBe(false)
+    const turned = await callIn(dir, 'grid_mirror', { turn: 90 })
+    expect(turned.isError, turned.text).toBe(false)
+    expect(turned.text).toContain('Turned the plan a quarter counter-clockwise (90°) about the middle of its walls')
     const after = await grid(dir, 'diff')
     expect(after.status, after.err).toBe(0)
     expect(firstLine(after.out)).toBe('The plan is turned a quarter counter-clockwise, and every room keeps its size.')
     expect(after.out).toContain('Changes: none.')
-    expect((await grid(dir, 'mark', 'start', '--replace')).status).toBe(0)
-    expect((await grid(dir, 'edit', 'mirror', '--turn', '-90')).status).toBe(0)
+    expect((await markStart(dir, { replace: true })).isError).toBe(false)
+    expect((await callIn(dir, 'grid_mirror', { turn: -90 })).isError).toBe(false)
     expect(firstLine((await grid(dir, 'diff')).out)).toBe('The plan is turned a quarter clockwise, and every room keeps its size.')
   })
 })
@@ -187,10 +192,10 @@ describe('a plan mirrored or turned (WRT-4, lab Y-5)', () => {
 describe('a one-number edit to a flat written rooms first (done-when 2)', () => {
   it('has at most two change lines and says the kitchen door stayed where it was', async () => {
     const dir = project({ 'flat.rooms': roomsText })
-    expect((await grid(dir, 'write', 'flat.rooms')).status).toBe(0)
-    expect((await grid(dir, 'mark')).status).toBe(0)
+    expect((await writeRoomsFile(dir, 'flat.rooms')).isError).toBe(false)
+    expect((await markStart(dir)).isError).toBe(false)
     writeFileSync(join(dir, 'flat.rooms'), roomsText.replace('living   4.4 x 4.2', 'living   4.7 x 4.2'))
-    expect((await grid(dir, 'write', 'flat.rooms', '--replace')).status).toBe(0)
+    expect((await writeRoomsFile(dir, 'flat.rooms', { replace: true })).isError).toBe(false)
     const run = await grid(dir, 'diff', '--json')
     const data = JSON.parse(run.out) as { roomsFirst: boolean; changes: Array<{ text: string }>; stayed: Array<{ opening: string; text: string }> }
     expect(data.roomsFirst).toBe(true)
@@ -202,8 +207,8 @@ describe('a one-number edit to a flat written rooms first (done-when 2)', () => 
 describe('a survey written rooms first whose rear wall was made thinner (WRT-19)', () => {
   it('lists the wall before and after, in the text and the data, and names it in the rooms behind it', async () => {
     const dir = project({ 'flat.rooms': roomsText.replace('walls outside 0.3 ', 'walls outside 0.34 ') })
-    expect((await grid(dir, 'write', 'flat.rooms')).status).toBe(0)
-    expect((await grid(dir, 'mark')).status).toBe(0)
+    expect((await writeRoomsFile(dir, 'flat.rooms')).isError).toBe(false)
+    expect((await markStart(dir)).isError).toBe(false)
     const plan = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')) as { walls: Array<{ id: string; thickness: number }> }
     plan.walls.find((w) => w.id === 'ext-north')!.thickness = 0.3
     writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan, null, 2))
@@ -223,10 +228,10 @@ describe('a house written again with a floor above it (WRT-20)', () => {
     const ground = 'room living "Living" living 2.8 x 4.7 at 0.15,0.15\nroom kitchen "Kitchen" kitchen 2.8 x 4.7 east of living\n'
     const head = 'plan "House"\nwalls outside 0.3 inside 0.1 height 2.7\n'
     const dir = project({ 'house.rooms': `${head}\n${ground}` })
-    expect((await grid(dir, 'write', 'house.rooms')).status).toBe(0)
-    expect((await grid(dir, 'mark')).status).toBe(0)
+    expect((await writeRoomsFile(dir, 'house.rooms')).isError).toBe(false)
+    expect((await markStart(dir)).isError).toBe(false)
     writeFileSync(join(dir, 'house.rooms'), `${head}\nfloor ground "Ground floor" level 0\n${ground}\nfloor first "First floor" level 1\ncopy ground\nrename living bed "Bedroom" bedroom\nrename kitchen bath "Bath" -\n`)
-    expect((await grid(dir, 'write', 'house.rooms', '--replace')).status).toBe(0)
+    expect((await writeRoomsFile(dir, 'house.rooms', { replace: true })).isError).toBe(false)
     const run = await grid(dir, 'diff')
     expect(run.status, run.err).toBe(0)
     expect(run.out).toMatch(/Floor added: "First floor", 2 rooms, \d+\.\d\d m²/)
@@ -241,13 +246,13 @@ describe('a mezzanine written again lower down (WRT-25)', () => {
     const text = (elevation: string): string =>
       `plan "Warehouse"\nwalls outside 0.3 inside 0.1 height 3\nfloor ground "Ground" level 0 elevation 0 height 13\nroom hall "Hall" storage 20 x 10 at 0,0\nfloor mezz "Mezzanine" level 1 elevation ${elevation} height 3\nroom office "Office" office 6 x 4 at 0,0\n`
     const dir = project({ 'store.rooms': text('13.75') })
-    expect((await grid(dir, 'write', 'store.rooms')).status).toBe(0)
-    expect((await grid(dir, 'mark')).status).toBe(0)
+    expect((await writeRoomsFile(dir, 'store.rooms')).isError).toBe(false)
+    expect((await markStart(dir)).isError).toBe(false)
     writeFileSync(join(dir, 'store.rooms'), text('4.25'))
-    const written = await grid(dir, 'write', 'store.rooms')
-    expect(written.status, written.err).toBe(0)
-    expect(written.out).not.toContain('the same building')
-    expect(written.out).toContain('but floor "Mezzanine" moved down 9.50 m: elevation 13.75 m → 4.25 m.')
+    const written = await writeRoomsFile(dir, 'store.rooms')
+    expect(written.isError, written.text).toBe(false)
+    expect(written.text).not.toContain('the same building')
+    expect(written.text).toContain('but floor "Mezzanine" moved down 9.50 m: elevation 13.75 m → 4.25 m.')
     const run = await grid(dir, 'diff')
     expect(run.status, run.err).toBe(0)
     // VEW-33: the ground floor's walls now rise past the lowered mezzanine, and the check says so.
@@ -271,39 +276,22 @@ describe('a mezzanine written again lower down (WRT-25)', () => {
 })
 
 describe('the markers', () => {
-  it('CMD-81: lists the markers with their dates, and refuses a name that is set unless --replace is given', async () => {
-    const dir = project()
-    const none = await grid(dir, 'mark', '--list')
-    expect(none).toMatchObject({ status: 0, out: expect.stringContaining('The plan has no markers.') })
-    expect((await grid(dir, 'mark', 'start', '--who', 'lead', '--note', 'first')).status).toBe(0)
-    const stored = readMarkers(openProject(dir, dir), 'plan.json')
-    const again = await grid(dir, 'mark')
-    expect(again.status).not.toBe(0)
-    expect(again.err).toContain('The plan already has a marker "start", set ')
-    expect(readMarkers(openProject(dir, dir), 'plan.json')).toEqual(stored)
-    const listed = await grid(dir, 'mark', '--list')
-    expect(listed.status, listed.err).toBe(0)
-    expect(listed.out).toContain('The plan has 1 markers')
-    expect(listed.out).toContain('"start": set ')
-    expect(listed.out).toContain(' by lead (first)')
-    expect(listed.out).not.toContain('"version"')
-    expect((await grid(dir, 'mark', 'x', '--list')).status).not.toBe(0)
-  })
-
   it('keeps the latest few, rolling the oldest off, replaces one set again, takes one off, and names them when one is missing', async () => {
     const dir = project()
-    for (let i = 1; i <= MARKERS_MAX; i++) expect((await grid(dir, 'mark', `m${i}`)).status).toBe(0)
+    for (let i = 1; i <= MARKERS_MAX; i++) expect((await markStart(dir, { name: `m${i}` })).isError).toBe(false)
     // CMD-44: one past the limit rolls the oldest off, and says so, where it used to be refused.
-    const past = await grid(dir, 'mark', `m${MARKERS_MAX + 1}`)
-    expect(past).toMatchObject({ status: 0, out: expect.stringContaining(`Marker "m1", the oldest, rolled off: a plan keeps the latest ${MARKERS_MAX}.`) })
-    expect(await grid(dir, 'mark', 'm2', '--replace')).toMatchObject({ status: 0, out: expect.stringContaining('Set marker "m2"') })
-    expect((await grid(dir, 'mark', 'm3', '--remove')).status).toBe(0)
+    const past = await markStart(dir, { name: `m${MARKERS_MAX + 1}` })
+    expect(past).toMatchObject({ isError: false, text: expect.stringContaining(`Marker "m1", the oldest, rolled off: a plan keeps the latest ${MARKERS_MAX}.`) })
+    expect(await markStart(dir, { name: 'm2', replace: true })).toMatchObject({ isError: false, text: expect.stringContaining('Set marker "m2"') })
+    expect((await markStart(dir, { name: 'm3', remove: true })).isError).toBe(false)
     const left = ['m2', ...Array.from({ length: MARKERS_MAX - 2 }, (_, i) => `m${i + 4}`)]
     expect(readMarkers(openProject(dir, dir), 'plan.json').map((m) => m.name)).toEqual(left)
     const missing = await grid(dir, 'diff', '--since', 'start')
     expect(missing).toMatchObject({ status: 1 })
     expect(missing.err).toContain(`The plan has no marker "start": it has ${left.join(', ')}.`)
-    expect((await grid(dir, 'mark', 'git')).err).toContain('names the last committed version')
+    const git = await markStart(dir, { name: 'git' })
+    expect(git.isError).toBe(true)
+    expect(git.text).toContain('names the last committed version')
     expect((await grid(dir, 'diff', '--show', 'everything')).status).toBe(2)
   })
 
@@ -312,7 +300,7 @@ describe('the markers', () => {
     const run = await grid(dir, 'diff')
     expect(run.status).toBe(1)
     expect(run.err).toContain('There is nothing to compare the plan with')
-    expect(run.err).toContain('grid mark start')
+    expect(run.err).toContain('grid_mark_start')
   })
 })
 
@@ -402,7 +390,7 @@ describe('a part whose phase changed between two versions (MSG-25)', () => {
 
   it('names a window blocked up since the marker, with its phase before and after', async () => {
     const dir = project({ 'plan.json': phased({ 'win-bath': 'demolished' }) })
-    expect((await grid(dir, 'mark', 'start')).status).toBe(0)
+    expect((await markStart(dir)).isError).toBe(false)
     writeFileSync(join(dir, 'plan.json'), phased({ 'win-bath': 'demolished', 'win-bed1': 'demolished' }))
     const after = await grid(dir, 'diff', '--since', 'start')
     expect(after.status, after.err).toBe(0)
@@ -454,12 +442,12 @@ describe('the floor a comparison is narrowed to (CMD-32)', () => {
   /** A house of two floors, marked, then a room made wider on each floor. */
   async function edited(): Promise<string> {
     const dir = project({ 'house.rooms': house('2.8', '2.8') })
-    const written = await grid(dir, 'write', 'house.rooms')
-    expect(written.status, written.err).toBe(0)
-    expect((await grid(dir, 'mark')).status).toBe(0)
+    const written = await writeRoomsFile(dir, 'house.rooms')
+    expect(written.isError, written.text).toBe(false)
+    expect((await markStart(dir)).isError).toBe(false)
     writeFileSync(join(dir, 'house.rooms'), house('3.4', '3.2'))
-    const again = await grid(dir, 'write', 'house.rooms', '--replace')
-    expect(again.status, again.err).toBe(0)
+    const again = await writeRoomsFile(dir, 'house.rooms', { replace: true })
+    expect(again.isError, again.text).toBe(false)
     return dir
   }
 
@@ -539,11 +527,11 @@ describe('a grouped note whose rooms changed (WRT-64)', () => {
 
   it('says the no-door note of three offices, two of them merged into a meeting room, as one issue', async () => {
     const dir = project({ 'plan.rooms': office('room a "Office 1" office 3 x 3 north of hall\nroom b "Office 2" office 3 x 3 east of a\nroom c "Office 3" office 3 x 3 east of b\n') })
-    expect((await grid(dir, 'write', 'plan.rooms')).status).toBe(0)
-    expect((await grid(dir, 'mark')).status).toBe(0)
+    expect((await writeRoomsFile(dir, 'plan.rooms')).isError).toBe(false)
+    expect((await markStart(dir)).isError).toBe(false)
     writeFileSync(join(dir, 'plan.rooms'), office('room a "Office 1" office 3 x 3 north of hall\nroom m "Meeting" meeting 6.1 x 3 east of a\n'))
-    const again = await grid(dir, 'write', 'plan.rooms', '--replace')
-    expect(again.status, again.err).toBe(0)
+    const again = await writeRoomsFile(dir, 'plan.rooms', { replace: true })
+    expect(again.isError, again.text).toBe(false)
     const json = JSON.parse((await grid(dir, 'diff', '--json')).out) as { issues: { code: string; message: string }[]; verdict: string }
     expect(json.issues.filter((i) => i.code.startsWith('note_'))).toEqual([
       expect.objectContaining({ code: 'note_changed', message: expect.stringMatching(/^Note room\/no-door changed \(now also "Meeting"; "Office 2" and "Office 3" no longer\): /) })
@@ -552,36 +540,18 @@ describe('a grouped note whose rooms changed (WRT-64)', () => {
   })
 })
 
-describe('grid mark takes the plan as every command does (CMD-36)', () => {
-  it('marks a plan named after the marker, or alone, or with --plan', async () => {
+describe('grid_mark_start takes the plan as every tool does (CMD-36)', () => {
+  it('marks the plan named, in a markers file named after it, and grid diff reads that marker', async () => {
     const dir = project({ 'plan.json': flat, 'other.json': flat })
-    const alone = await grid(dir, 'mark', 'other.json')
-    expect(alone.status, alone.err).toBe(0)
-    expect(alone.out).toContain('Marked "start"')
-    expect(alone.out).toContain('other.markers.json')
-    const named = await grid(dir, 'mark', 'before', 'other.json')
-    expect(named.status, named.err).toBe(0)
-    expect(named.out).toContain('Marked "before"')
-    const first = await grid(dir, 'mark', 'other.json', 'after')
-    expect(first.status, first.err).toBe(0)
-    expect(first.out).toContain('Marked "after"')
-    const alias = await grid(dir, 'mark', 'viaflag', '--plan', 'other.json')
-    expect(alias.status, alias.err).toBe(0)
-    expect(alias.out).toContain('other.markers.json')
+    const alone = await markStart(dir, { plan: 'other.json' })
+    expect(alone.isError, alone.text).toBe(false)
+    expect(alone.text).toContain('Marked "start"')
+    expect(alone.text).toContain('other.markers.json')
+    const named = await markStart(dir, { name: 'before', plan: 'other.json' })
+    expect(named.isError, named.text).toBe(false)
+    expect(named.text).toContain('Marked "before"')
+    expect(readMarkers(openProject(dir, dir), 'plan.json')).toEqual([])
     expect((await grid(dir, 'diff', 'other.json', '--since', 'before')).status).toBe(0)
-  })
-
-  it('refuses two plans and two names', async () => {
-    const dir = project({ 'plan.json': flat, 'other.json': flat })
-    const two = await grid(dir, 'mark', 'plan.json', 'other.json')
-    expect(two.status).toBe(2)
-    expect(two.err).toContain('mark takes one plan')
-    const both = await grid(dir, 'mark', 'other.json', '--plan', 'plan.json')
-    expect(both.status).toBe(2)
-    expect(both.err).toContain('mark takes one plan')
-    const names = await grid(dir, 'mark', 'a', 'b')
-    expect(names.status).toBe(2)
-    expect(names.err).toContain('mark takes one marker name')
   })
 })
 
@@ -595,7 +565,7 @@ describe('a change of finish, of type and of curve, with grid diff (WRT-86)', ()
     }
     plan.rooms[0]!.finishes = { floor: 'Oak' }
     const dir = project({ 'plan.json': JSON.stringify(plan) })
-    expect((await grid(dir, 'mark', 'start')).status).toBe(0)
+    expect((await markStart(dir)).isError).toBe(false)
 
     plan.rooms[0]!.finishes = { floor: 'Porcelain tile' }
     writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
@@ -633,7 +603,7 @@ describe('like changes on many floors (MSG-36)', () => {
 
   it('says a change made on every floor once in the words, and keeps each in the data', async () => {
     const dir = project({ 'plan.json': JSON.stringify(tower(5)) })
-    expect((await grid(dir, 'mark')).status).toBe(0)
+    expect((await markStart(dir)).isError).toBe(false)
     const later = tower(5)
     later.openings = later.openings.filter((o) => !o.id.endsWith('-win_k'))
     writeFileSync(join(dir, 'plan.json'), JSON.stringify(later))
@@ -647,7 +617,7 @@ describe('like changes on many floors (MSG-36)', () => {
 
   it('says ids renamed by one pattern as that pattern', async () => {
     const dir = project({ 'plan.json': JSON.stringify(tower(3)) })
-    expect((await grid(dir, 'mark')).status).toBe(0)
+    expect((await markStart(dir)).isError).toBe(false)
     const renamed = tower(3)
     const name = (id: string): string => `b-${id}`
     renamed.walls = renamed.walls.map((w) => ({ ...w, id: name(w.id) }))
@@ -664,16 +634,16 @@ describe('a plan against another plan file (CMD-84)', () => {
   /** The survey as it was, and a proposal made from it by splitting a bedroom. */
   async function twoFiles(): Promise<string> {
     const dir = project({ 'survey.json': flat, 'plan.json': flat })
-    const split = await grid(dir, 'edit', 'split', '--room', 'bed1', '--side', 'west', '--size', '1.45', '--new-room', 'store', '--new-name', 'Store', '--new-use', 'storage')
-    expect(split.status, split.err).toBe(0)
+    const split = await callIn(dir, 'grid_split_room', { room: 'bed1', side: 'west', size: 1.45, new_room: 'store', new_name: 'Store', new_use: 'storage' })
+    expect(split.isError, split.text).toBe(false)
     return dir
   }
 
   it('gives the answer a marker gives, pairing by place', async () => {
     const dir = project({ 'survey.json': flat, 'plan.json': flat })
-    expect((await grid(dir, 'mark', 'start')).status).toBe(0)
-    const split = await grid(dir, 'edit', 'split', '--room', 'bed1', '--side', 'west', '--size', '1.45', '--new-room', 'store', '--new-name', 'Store', '--new-use', 'storage')
-    expect(split.status, split.err).toBe(0)
+    expect((await markStart(dir)).isError).toBe(false)
+    const split = await callIn(dir, 'grid_split_room', { room: 'bed1', side: 'west', size: 1.45, new_room: 'store', new_name: 'Store', new_use: 'storage' })
+    expect(split.isError, split.text).toBe(false)
     const markedRun = await grid(dir, 'diff', '--since', 'start', '--json')
     expect(markedRun.status, markedRun.err).toBe(0)
     const marked = JSON.parse(markedRun.out) as Record<string, unknown>

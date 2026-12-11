@@ -3,7 +3,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { english } from '@ongrid/floorplan/messages'
-import { runGrid } from '../../command/main'
+import { callIn, writeRoomsFile } from './inFolder'
 import { loadPlanText } from '../../command/plan'
 import { mergePlanTexts, mergeSequence, type MergeOutcome } from '../merge'
 import { bedWidened, changed, doorInW04, fileText, fiveRoomFlat, kitchenWindow, movedWall, studyRemoved, withKitchenWindow, type PlanJson } from './fiveRoomFlat'
@@ -219,8 +219,8 @@ describe('merging plans written rooms first', () => {
   /** The plan Grid writes from rooms text, as its file holds it. */
   async function written(name: string, text: readonly string[]): Promise<Record<string, unknown>> {
     writeFileSync(join(dir, `${name}.rooms`), `${text.join('\n')}\n`)
-    const code = await runGrid(['write', `${name}.rooms`, '--plan', `${name}.json`], { stdout: () => {}, stderr: () => {}, stdoutIsTerminal: false, cwd: dir })
-    expect(code).toBe(0)
+    const done = await writeRoomsFile(dir, `${name}.rooms`, { plan: `${name}.json` })
+    expect(done.isError, done.text).toBe(false)
     return JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8')) as Record<string, unknown>
   }
 
@@ -241,8 +241,9 @@ describe('merging plans written rooms first', () => {
     expect(issues.filter((issue) => issue.severity === 'error')).toEqual([])
     // Read back as rooms text, the merged plan holds both changes.
     writeFileSync(join(dir, 'merged.json'), fileText(outcome.plan))
-    let text = ''
-    expect(await runGrid(['describe', 'merged.json', '--as', 'rooms'], { stdout: (data) => (text += String(data)), stderr: () => {}, stdoutIsTerminal: false, cwd: dir })).toBe(0)
+    const described = await callIn(dir, 'grid_describe', { plan: 'merged.json', as: 'rooms' })
+    expect(described.isError, described.text).toBe(false)
+    const text = described.text
     expect(text).toMatch(/room bed1 "Bed 1" bedroom 3\.3 x 3\.2/)
     expect(text).toMatch(/window wl in living west/)
   })

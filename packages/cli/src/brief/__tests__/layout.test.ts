@@ -7,15 +7,13 @@
  * (`attempt-2-tidy-outline.json`). The sizes below are the five rooms as the exact-sizes plan
  * draws them, to the faces of the walls: the listing's own text is not kept in the lab data.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
+import { readFileSync } from 'fs'
 import { join, resolve } from 'path'
 import { gunzipSync } from 'zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 import type { BriefLine } from '../lines'
-import { runGrid } from '../../command/main'
 
 const LAB = resolve(__dirname, '../../../../../scoreboard/data/lab-plans.ndjson.gz')
 
@@ -131,34 +129,11 @@ describe('WR-19: the estate agent\'s five rooms', () => {
     expect(missed(linesOf({ lines: (done.data?.['brief'] as { lines: BriefLine[] }).lines }))).toEqual([])
   })
 
-  it('writes the same layout through grid write --layout, and refuses it with no brief', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'grid-layout-'))
-    try {
-      const run = async (...args: string[]): Promise<{ status: number; out: string; err: string }> => {
-        let out = ''
-        let err = ''
-        const status = await runGrid(args, { stdout: (d) => (out += typeof d === 'string' ? d : Buffer.from(d).toString('utf8')), stderr: (t) => (err += t), stdoutIsTerminal: false, cwd: dir })
-        return { status, out, err }
-      }
-      expect((await run('init')).status).toBe(0)
-      const none = await run('write', '--layout', 'tidy')
-      expect(none.status).toBe(1)
-      expect(none.err).toMatch(/^grid: No first layout was written: there is no brief beside the plan \("plan\.brief\.json"\)/)
-      expect((await run('write', '--layout', 'square')).err).toContain('--layout takes tidy or sizes')
-      expect((await run('write', 'plan.rooms', '--layout', 'tidy')).err).toContain('a rooms text file or --layout, not both')
-      // HND-12's scan is a third way in: a layout and a scan together are refused, naming both.
-      const withScan = await run('write', '--layout', 'tidy', '--scan', 'scans/flat.json')
-      expect(withScan.status).toBe(2)
-      expect(withScan.err).toContain('write takes --layout or --scan, not both')
-      expect((await run('write')).err).toContain('grid write <plan.rooms>, --layout tidy|sizes, --scan <scan.json> or --from <drawing.dxf>')
-      writeFileSync(join(dir, 'plan.brief.json'), JSON.stringify({ version: '1', ...LISTING }))
-      const done = await run('write', '--layout', 'tidy')
-      expect(done.status, done.err).toBe(0)
-      expect(done.out).toContain('Sizes not kept (3):')
-      expect(done.out).toContain('missed (must): "Bathroom" inside asked 1.7 x 2, drawn 1.70 x 3.10 m: 1.87 m² more.')
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
+  it('refuses a layout with no brief beside the plan, naming the file', async () => {
+    b = bench({})
+    const none = await b.call('grid_write_rooms', { plan: 'plan.json', layout: 'tidy' })
+    expect(none.isError).toBe(true)
+    expect(none.text).toMatch(/^No first layout was written: there is no brief beside the plan \("plan\.brief\.json"\)/)
   })
 
   it('names the rooms it could not place, and refuses rooms text, a layout and a scan together', async () => {

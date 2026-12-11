@@ -1,11 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
+import { readFileSync } from 'fs'
 import { join, resolve } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { validatePlan } from '@ongrid/floorplan/geometry'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { inspectPlan } from '@ongrid/rules'
-import { runGrid } from '../../command/main'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 import { planAreas } from '../../quantities/areas'
 import { roomSchedule } from '../../quantities/schedule'
@@ -163,42 +161,28 @@ describe('merging two rooms of different uses (CNT-8, lab AB-9)', () => {
   })
 })
 
-describe('grid edit merge (CNT-8)', () => {
-  const made: string[] = []
+describe('grid_merge_rooms asked to merge rooms of two uses (CNT-8)', () => {
+  const made: Bench[] = []
   afterAll(() => {
-    for (const path of made) rmSync(path, { recursive: true, force: true })
+    for (const bb of made) bb.close()
   })
-  function project(): string {
-    const dir = mkdtempSync(join(tmpdir(), 'grid-zones-'))
-    made.push(dir)
-    writeFileSync(join(dir, 'grid.json'), '{"version":1}\n')
-    writeFileSync(join(dir, 'plan.json'), readFileSync(FLAT))
-    return dir
-  }
-  async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
-    let out = ''
-    let err = ''
-    const status = await runGrid(args, {
-      stdout: (d) => (out += typeof d === 'string' ? d : Buffer.from(d).toString('utf8')),
-      stderr: (text) => (err += text),
-      stdoutIsTerminal: false,
-      cwd: dir,
-    })
-    return { status, out, err }
+  function project(): Bench {
+    const bb = bench({ 'plan.json': flat() })
+    made.push(bb)
+    return bb
   }
 
-  it('asks, writes nothing, and keeps both uses with --zones', async () => {
-    const dir = project()
-    const before = readFileSync(join(dir, 'plan.json'), 'utf8')
-    const asked = await grid(dir, 'edit', 'merge', '--room', 'kitchen', '--with', 'living')
-    expect(asked.status).toBe(1)
-    expect(asked.err).toMatch(/one room has one use\. Say the merged room's use with use \(kitchen, living or another\), or keep both uses with zones: true/)
-    expect(readFileSync(join(dir, 'plan.json'), 'utf8')).toBe(before)
-    const kept = await grid(dir, 'edit', 'merge', '--room', 'kitchen', '--with', 'living', '--zones', '--new-room', 'open-plan')
-    expect(kept.err).toBe('')
-    expect(kept.status).toBe(0)
-    expect(kept.out).toMatch(/are kept as its zones/)
-    const plan = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')) as { rooms: Array<{ id: string; partOf?: string }> }
+  it('asks, writes nothing, and keeps both uses with zones', async () => {
+    const bb = project()
+    const before = readFileSync(join(bb.folder, 'plan.json'), 'utf8')
+    const asked = await bb.call('grid_merge_rooms', { plan: 'plan.json', room: 'kitchen', with: 'living' })
+    expect(asked.isError).toBe(true)
+    expect(asked.text).toMatch(/one room has one use\. Say the merged room's use with use \(kitchen, living or another\), or keep both uses with zones: true/)
+    expect(readFileSync(join(bb.folder, 'plan.json'), 'utf8')).toBe(before)
+    const kept = await bb.call('grid_merge_rooms', { plan: 'plan.json', room: 'kitchen', with: 'living', zones: true, new_room: 'open-plan' })
+    expect(kept.isError, kept.text).toBe(false)
+    expect(kept.text).toMatch(/are kept as its zones/)
+    const plan = JSON.parse(readFileSync(join(bb.folder, 'plan.json'), 'utf8')) as { rooms: Array<{ id: string; partOf?: string }> }
     expect(plan.rooms.filter((r) => r.partOf === 'open-plan').map((r) => r.id).sort()).toEqual(['kitchen', 'living'])
   })
 })

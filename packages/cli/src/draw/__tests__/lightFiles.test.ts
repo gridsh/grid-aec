@@ -12,7 +12,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { loadImage, createCanvas } from '@napi-rs/canvas'
 import { DARK_LOOK, LIGHT_LOOK, fileLookOf, lookOf, relativeLuminance } from '@ongrid/viewer/src/picture'
 import { SHEET_LOOK } from '../../sheet/pages'
-import { runGrid } from '../../command/main'
+import { checkDrawRequest } from '../../command/draw'
 import { openProject } from '../../fs/projectFiles'
 import { handleLine } from '../../mcp/protocol'
 import { GRID_TOOLS, projectResources, projectTools } from '../../mcp/serveTools'
@@ -78,12 +78,8 @@ describe('a file is always on light paper (SHT-10)', () => {
     expect(answer.text).toContain('working (asked as dark)')
   })
 
-  it('refuses grid draw --look dark by name, saying why', async () => {
-    const dir = folder()
-    let err = ''
-    const status = await runGrid(['draw', 'plan.json', '--look', 'dark'], { stdout: () => {}, stderr: (t) => (err += t), stdoutIsTerminal: false, cwd: dir })
-    expect(status).toBe(2)
-    expect(err).toContain("--look dark is the screen's dark theme, and a file is always drawn on light paper: use one of working, technical, simple, large.")
+  it('refuses a drawing request for the dark look by name, saying why', () => {
+    expect(() => checkDrawRequest({ png: false, look: 'dark' })).toThrow("--look dark is the screen's dark theme, and a file is always drawn on light paper: use one of working, technical, simple, large.")
   })
 
   it('keeps the preview page\'s own drawing dark on a dark page, and hands its picture on light', async () => {

@@ -5,7 +5,7 @@ wayfinding app, a digital twin, a GIS layer): the frame, every member of the fil
 means, the facts the person keeps for what Grid does not model, and the same values one part at
 a time from `grid_find`.
 
-`grid export --format geojson|json` and `grid_export format=geojson|json` write it
+`grid_export format=geojson|json` (`exportPlan` in code) writes it
 ([commands](commands.md)). The plan file stays the source of truth: a room in it is a list of
 walls and a door a wall and an offset, and this file is that plan worked out into coordinates,
 so no reader has to work out a polygon again.

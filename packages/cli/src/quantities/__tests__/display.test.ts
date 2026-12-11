@@ -31,18 +31,18 @@ beforeAll(() => {
 })
 afterAll(() => b.close())
 
-async function grid(...args: string[]): Promise<string> {
-  let out = ''
-  let err = ''
-  const status = await runGrid(args, { stdout: (d) => (out += typeof d === 'string' ? d : ''), stderr: (e) => (err += e), stdoutIsTerminal: false, cwd: b.folder })
-  expect(err).toBe('')
-  expect(status).toBe(0)
-  return out
+/** The plan's floor plan drawn to an SVG file, in the display asked, and the file's text. */
+let drawn = 0
+async function draw(file: string, args: Record<string, unknown> = {}): Promise<string> {
+  const out = `drawn-${drawn++}.svg`
+  const reply = await b.call('grid_view', { plan: file, kind: 'plan', out, ...args })
+  expect(reply.isError, reply.text).toBe(false)
+  return readFileSync(join(b.folder, 'exports', out), 'utf8')
 }
 
 describe('feet and inches (WRT-7)', () => {
   it('prints dimensions as 12\'-6" and the window sill as 48" in the schedule', async () => {
-    const svg = await grid('draw', 'plan.json', '--units', 'ft-in')
+    const svg = await draw('plan.json', { units: 'ft-in' })
     expect(svg).toContain(`12'-6"`)
     expect(svg).toMatch(/sq ft/)
     const schedule = await b.call('grid_schedule', { units: 'ft-in' })
@@ -52,14 +52,14 @@ describe('feet and inches (WRT-7)', () => {
   })
 
   it('takes the plan\'s own display when the call names none', async () => {
-    expect(await grid('draw', 'feet.json')).toContain(`12'-6"`)
+    expect(await draw('feet.json')).toContain(`12'-6"`)
     expect((await b.call('grid_schedule', { plan: 'feet.json' })).text).toContain('sill 48"')
   })
 })
 
 describe('millimetres and the decimal comma (WRT-7)', () => {
   it('prints dimensions as 3810 and 2860, and areas with the decimal comma', async () => {
-    const svg = await grid('draw', 'plan.json', '--units', 'mm')
+    const svg = await draw('plan.json', { units: 'mm' })
     expect(svg).toContain('>3810<')
     expect(svg).toContain('>2860<')
     const areas = await b.call('grid_areas', { units: 'm', decimal: 'comma' })
@@ -72,7 +72,7 @@ describe('the file stays in metres (WRT-7)', () => {
     const before = readFileSync(join(b.folder, 'plan.json'), 'utf8')
     for (const units of ['m', 'cm', 'mm', 'ft-in']) {
       for (const decimal of ['point', 'comma']) {
-        await grid('draw', 'plan.json', '--units', units, '--decimal', decimal)
+        await draw('plan.json', { units, decimal })
         await b.call('grid_areas', { units, decimal })
         await b.call('grid_schedule', { units, decimal })
       }
@@ -83,7 +83,8 @@ describe('the file stays in metres (WRT-7)', () => {
   it('writes the same file for the same change typed in any unit and either decimal mark', async () => {
     const written = new Set<string>()
     for (const [i, [by, decimal]] of ([['0,3', 'comma'], ['300 mm', 'point'], ['30 cm', 'point'], ['0.3', 'point']] as const).entries()) {
-      await grid('edit', 'move-side', 'plan.json', '--room', 'bed', '--side', 'east', '--by', by, '--decimal', decimal, '--out', `moved-${i}.json`)
+      const moved = await b.call('grid_move_room_side', { plan: 'plan.json', room: 'bed', side: 'east', by, decimal, out: `moved-${i}.json` })
+      expect(moved.isError, moved.text).toBe(false)
       written.add(readFileSync(join(b.folder, `moved-${i}.json`), 'utf8'))
     }
     expect(written.size).toBe(1)

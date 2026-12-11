@@ -152,14 +152,14 @@ grid_add_item name=bathroom room=bath
 grid_add_item name=kitchen room=kitchen
 ```
 
-`grid_place_item` (`grid edit place`) puts an entry in the plan by name, at `x` and `y`: an
+`grid_place_item` puts an entry in the plan by name, at `x` and `y`: an
 item's middle, or a typical room's inside back-left corner, whose items are set out from there.
 Unturned, an item's back faces down the drawing (-y); `turn` turns it, or the whole typical room
 about its corner, counter-clockwise in degrees.
 
-```bash
-grid edit place --name double-bedroom --x 0.1 --y 0.1
-grid edit place --name wc --x 5.55 --y 0.33 --turn 90
+```text
+grid_place_item name=double-bedroom x=0.1 y=0.1
+grid_place_item name=wc x=5.55 y=0.33 turn=90
 ```
 
 An item may take its own figures: `width` and `depth` (together), `height`, `clearance` and
@@ -169,9 +169,9 @@ library has no entry for is placed by its kind with its width, depth and height:
 `storage`, an exam table as `table`. A typical room takes none of these, as it is many items:
 place its items one by one to size them.
 
-```bash
-grid edit place --name desk --x 2 --y 1 --width 1.4 --depth 0.7
-grid edit place --name storage --id kennel-1 --x 1 --y 3 --width 1.2 --depth 0.9 --height 0.9 --label Kennel
+```text
+grid_place_item name=desk x=2 y=1 width=1.4 depth=0.7
+grid_place_item name=storage id=kennel-1 x=1 y=3 width=1.2 depth=0.9 height=0.9 label=Kennel
 ```
 
 The answer names the room each item landed in and whether it fits: a wall it runs into, an item
@@ -184,10 +184,10 @@ answer every time.
 Several entries go in one call as `items`, a list of the same fields one call takes, placed in
 order as one change (CNT-61). Ids are made unique along the list (`bedside-table`,
 `bedside-table-2`); one entry Grid cannot place refuses the whole list, naming it by its place
-("Entry 2 of items"), and nothing is written. On the command line the list is JSON.
+("Entry 2 of items"), and nothing is written.
 
-```bash
-grid edit place --items '[{"name":"double-bed","x":2.25,"y":5.3},{"name":"bedside-table","x":1.2,"y":4.5},{"name":"wardrobe","x":3.5,"y":7.4,"turn":180}]'
+```text
+grid_place_item items=[{"name":"double-bed","x":2.25,"y":5.3},{"name":"bedside-table","x":1.2,"y":4.5},{"name":"wardrobe","x":3.5,"y":7.4,"turn":180}]
 ```
 
 ## Furnishing rooms
@@ -251,8 +251,8 @@ answers the same and writes nothing; `replace` takes the group's earlier items o
 again, so trying another pitch is one more call. A plan that already holds the group is refused
 without `replace`.
 
-```bash
-grid edit fill --room hot-desks --name desk --pitch 1.6 --aisle 1.2 --back-to-back --dry-run
+```text
+grid_fill_room room=hot-desks name=desk pitch=1.6 aisle=1.2 back_to_back=true dry_run=true
 ```
 
 ## Seat rows along an edge

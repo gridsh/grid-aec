@@ -83,7 +83,8 @@ describe('what docs/from-code.md says of the commands', () => {
 
   it('names every command, with --json or without it', async () => {
     const overview = (await grid(['--help'], folder())).out
-    const commands = [...overview.split('Commands:\n')[1]!.split('\n\n')[0]!.matchAll(/^ {2}(\w+)/gm)].map((m) => m[1]!)
+    // `issue` is left out of the overview, as git's merge driver is, and still takes `--json`.
+    const commands = [...overview.split('Commands:\n')[1]!.split('\n\n')[0]!.matchAll(/^ {2}(\w+)/gm)].map((m) => m[1]!).concat('issue')
     const withJson: string[] = []
     for (const command of commands) if ((await grid([command, '--help'], folder())).out.includes('--json')) withJson.push(command)
     const text = section('Commands that answer in JSON')
@@ -105,9 +106,9 @@ describe('what docs/from-code.md says of the commands', () => {
     expect(JSON.parse(refused.out)).toEqual({ error: expect.objectContaining({ code: 'call/plan-not-read', message: refused.err.slice('grid: '.length, -1), retryable: false }) })
     expect(section('What a failure looks like')).toContain('"code": "call/plan-not-read"')
     expect(await grid(['check', '--no-such-option'], dir)).toMatchObject({ status: EXIT_USAGE, out: '' })
-    const failed = await grid(['find', '--kind', 'door', '--fail-on', 'found', '--json'], dir)
+    const failed = await grid(['schedule', '--of', 'doors', '--fail-on', 'found', '--json'], dir)
     expect(failed.status).toBe(EXIT_FAILED_ON)
-    expect(JSON.parse(failed.out)).toHaveProperty('count')
+    expect(JSON.parse(failed.out)).toHaveProperty('rows')
     const checked = await grid(['check', '--json'], dir)
     expect(checked.status).toBe(EXIT_OK)
     expect(JSON.parse(checked.out).result).toHaveProperty('lines')

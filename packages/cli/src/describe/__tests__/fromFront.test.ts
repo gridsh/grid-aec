@@ -17,7 +17,6 @@ import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { surveyPlan } from '../../quantities/survey'
 import { planWalk } from '../walk'
 import { frontFrame, frontText } from '../fromFront'
-import { runGrid } from '../../command/main'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 const FIXTURES = resolve(__dirname, '../../../../floorplan/fixtures/rooms')
@@ -110,18 +109,9 @@ describe('the home from its front door', () => {
   })
 })
 
-describe('grid describe --length front and grid_describe length=front', () => {
+describe('grid_describe length=front', () => {
   let b: Bench
   afterEach(() => b?.close())
-
-  it('the command says the home from its front door after the label', async () => {
-    b = bench({ 'house.json': { ...L_HOUSE, front: { opening: 'front' } } })
-    let out = ''
-    const code = await runGrid(['describe', 'house.json', '--length', 'front'], { stdout: (d) => { out += String(d) }, stderr: () => {}, stdoutIsTerminal: false, cwd: b.folder })
-    expect(code).toBe(0)
-    expect(out).not.toContain('General guidance')
-    expect(out).toContain('1. Kitchen, at the front, on the right.')
-  })
 
   it('the tool answers in a person\'s words, whatever for says, with no take-off pointer', async () => {
     b = bench({ 'house.json': { ...L_HOUSE, front: { opening: 'front' } } })

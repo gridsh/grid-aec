@@ -111,8 +111,6 @@ export const READ_COMMANDS: Readonly<Record<string, ReadCommand>> = {
   },
 }
 
-export const READ_COMMAND_NAMES = Object.keys(READ_COMMANDS)
-
 export function isReadCommand(name: string): boolean {
   return Object.hasOwn(READ_COMMANDS, name)
 }

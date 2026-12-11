@@ -33,62 +33,11 @@ import starterPlan from './starter-plan.json'
 import { loadBase, loadPlan, PlanRefused } from './plan'
 import { refuseGridFile } from './planFile'
 import { nameNotes, PLAN_FILE_MAX_BYTES, planTextProblem } from './planText'
-import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
 import { droppedWords, floorsDropped, type DroppedFloor } from './writeLoss'
 import { levelLines } from '../edit/levels'
 import { fitOutOwn } from '../edit/baseWork'
 import { placedText, placeSizesLine, resultCountedBack } from './placeLines'
 import { raisedText, storeysLines } from './storeysRaised'
-
-export const WRITE_OPTIONS: OptionSpecs = {
-  '--plan': {
-    takesValue: true,
-    help: 'The plan file to write, ending in .json. In a project folder, its plan.json when left out.',
-  },
-  '--replace': {
-    takesValue: false,
-    help: 'Write over a plan that was not written from this rooms text, scan or drawing, or was changed since. Grid refuses that otherwise, with the difference.',
-  },
-  '--scan': {
-    takesValue: true,
-    help: 'Write the plan from a phone room scan in the project (Apple\'s room model, as JSON) in place of rooms text. The scan is kept beside the plan as <plan>.scan.json.',
-  },
-  '--from': {
-    takesValue: true,
-    help: 'In place of rooms text: a DXF or IFC drawing in the project. Its rooms text is written beside the plan as <plan>.rooms, then the plan from it.',
-  },
-  '--layers': {
-    takesValue: true,
-    help: 'With --from and a DXF: what layers hold, over their names, as walls=<layer>,<layer>;doors=<layer>;windows=<layer>;openings=<layer>;rooms=<layer>;names=<layer>;nothing=<layer>.',
-  },
-  '--units': {
-    takesValue: true,
-    help: 'With --from and a DXF that states no unit: m, cm, mm, in or ft.',
-  },
-  '--layout': {
-    takesValue: true,
-    help: 'In place of a rooms file: a first layout from the brief beside the plan. tidy: a rectangle; sizes: every size kept.',
-  },
-  // CMD-54: rooms text tried against the plan, and nothing written.
-  '--dry-run': {
-    takesValue: false,
-    help: 'Compile the rooms text against the plan and answer as the write would, writing nothing: no plan file, no change log entry. Rooms text only.',
-  },
-  // WRT-103: the decimal mark of the rooms text's lengths, as grid edit takes it.
-  '--decimal': {
-    takesValue: true,
-    help: 'The decimal mark the rooms text\'s lengths are typed in: point (3.20) or comma (3,20 x 2,80). The text\'s display line, else point, when left out. A point is x,y either way.',
-  },
-  '--json': { takesValue: false, help: 'Print the answer as JSON.' },
-  ...PROJECT_OPTION,
-}
-
-/** WRT-103: `--decimal` read, as the option to write rooms text with; nothing when left out. */
-export function decimalOfWrite(given: string | undefined): { readonly decimal?: 'point' | 'comma' } {
-  if (given === undefined) return {}
-  if (given !== 'point' && given !== 'comma') throw new UsageError('--decimal takes point or comma.')
-  return { decimal: given }
-}
 
 /** Why rooms text was not written: its problems, or a plan that would lose a change. The message is one line. */
 export class RoomsRefused extends Error {

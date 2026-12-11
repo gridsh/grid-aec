@@ -1,8 +1,9 @@
 /**
  * CMD-147: one engine, three doors. For every tool that reads or changes a plan, on each of the
  * three sample plans, the library's function answers what the tool server answers over its
- * protocol (`structuredContent`), and the command that runs the tool prints the same with
- * `--json`; a change leaves the same plan file. One generated test per tool.
+ * protocol (`structuredContent`), and, for the tools the command line keeps (areas, schedule,
+ * takeoff), the command that runs the tool prints the same with `--json`; a change leaves the
+ * same plan file. One generated test per tool.
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -14,7 +15,6 @@ import { GRID_TOOLS, projectTools } from '../../mcp/serveTools'
 import type { GridTool } from '../../mcp/toolkit'
 import { runGrid } from '../../command/main'
 import { GRID_VERSION } from '../../gridVersion'
-import { EDIT_VERBS } from '../../command/edit'
 import { READ_COMMANDS } from '../../command/read'
 import * as grid from '../index'
 import { callTool, PLAN_IN_MEMORY, type FilesBeside, type ToolAnswered } from '../engine'
@@ -194,19 +194,13 @@ function optionWords(args: Record<string, unknown>): string[] {
   })
 }
 
-/** The command line that runs a tool, when one does: a reading command or a verb of `grid edit`. */
+/** The command line that runs a tool, when one does: one of the reading commands the command line keeps. */
 function commandOf(tool: GridTool, args: Record<string, unknown>): string[] | null {
   const plan = Object.hasOwn(tool.args, 'plan') ? [PLAN_IN_MEMORY] : []
   const read = Object.entries(READ_COMMANDS).find(([, command]) => command.tool === tool.name)
   if (read !== undefined) {
-    if (read[0] === 'compare') {
-      const { plans, ...rest } = args as { plans: string[] }
-      return ['compare', ...plans, ...optionWords(rest)]
-    }
     return [read[0], ...plan, ...optionWords(args)]
   }
-  const verb = Object.entries(EDIT_VERBS).find(([, name]) => name === tool.name)
-  if (verb !== undefined) return ['edit', verb[0], ...plan, ...optionWords(args)]
   return null
 }
 
@@ -263,7 +257,7 @@ describe('every tool, through the library, the tool server and the command', () 
   })
 
   for (const tool of GRID_TOOLS.filter((each) => !NOT_A_PLAN_CALL.has(each.name) && each.name !== 'grid_diff')) {
-    it(`${tool.name}: the library's answer is the tool's structuredContent and the command's --json`, async () => {
+    it(`${tool.name}: the library's answer is the tool's structuredContent, and the kept command's --json`, async () => {
       for (const sample of SAMPLES) {
         const args = argsOf(tool, sample)
         const files = CASES[tool.name]?.files?.(sample) ?? {}
@@ -295,7 +289,7 @@ describe('every tool, through the library, the tool server and the command', () 
       const served = await overProtocol(server, 'grid_diff', { plan: PLAN_IN_MEMORY })
       expect(dataOf(library)).toEqual(served)
       const command = folder(sample, {})
-      await runGrid(['mark', PLAN_IN_MEMORY], { stdout: () => undefined, stderr: () => undefined, stdoutIsTerminal: false, cwd: command })
+      await overProtocol(command, 'grid_mark_start', { plan: PLAN_IN_MEMORY })
       writeFileSync(join(command, PLAN_IN_MEMORY), renamed(sample))
       const printed = await commandJson(command, ['diff', PLAN_IN_MEMORY])
       // The command draws its picture only when asked (--picture), and the tool's data describes the one it sends.
@@ -341,7 +335,7 @@ describe('every tool, through the library, the tool server and the command', () 
 })
 
 describe('known answers', () => {
-  it('exportPlan gives the bytes grid export --format dxf writes for the sample house', async () => {
+  it('exportPlan gives the bytes grid_export writes for the sample house', async () => {
     const epoch = process.env['SOURCE_DATE_EPOCH']
     process.env['SOURCE_DATE_EPOCH'] = '1767225600'
     try {
@@ -349,8 +343,8 @@ describe('known answers', () => {
       if (!made.ok) throw new Error(made.error.message)
       expect(made.name).toBe('exports/plan.dxf')
       const command = folder('house', {})
-      const code = await runGrid(['export', PLAN_IN_MEMORY, '--format', 'dxf', '--out', 'house.dxf'], { stdout: () => undefined, stderr: () => undefined, stdoutIsTerminal: false, cwd: command })
-      expect(code).toBe(0)
+      const served = await overProtocol(command, 'grid_export', { plan: PLAN_IN_MEMORY, format: 'dxf', out: 'house.dxf' })
+      expect(served['written']).toBe('house.dxf')
       const written = new Uint8Array(readFileSync(join(command, 'house.dxf')))
       expect(made.bytes.length).toBeGreaterThan(10_000)
       expect(Buffer.from(made.bytes).equals(Buffer.from(written))).toBe(true)

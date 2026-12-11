@@ -3,6 +3,8 @@ import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { runGrid } from '../../command/main'
+import { writeRoomsIntoProject } from '../../command/write'
+import { openProject } from '../../fs/projectFiles'
 import { pdfPageCount, readPdf, type PdfPage } from './readPdf'
 
 /**
@@ -172,9 +174,7 @@ describe('the construction set (SHT-66)', () => {
 
   it('with the US template, a room 3.81 m across reads 12\'-6" on its plan', async () => {
     // 3.81 m / 0.3048 m a foot = 12.5 ft = 12'-6".
-    writeFileSync(join(dir, 'one.rooms'), 'walls outside 0.3 inside 0.1 height 2.6\nroom living "Living room" living 5 x 3.81\ndoor front in living south, centred, 0.9 wide, opens in\n')
-    const written = await grid('write', 'one.rooms', '--plan', 'one.json')
-    expect(written.status).toBe(0)
+    writeRoomsIntoProject(openProject(dir, dir), 'walls outside 0.3 inside 0.1 height 2.6\nroom living "Living room" living 5 x 3.81\ndoor front in living south, centred, 0.9 wide, opens in\n', 'one.json')
     const plan = { ...(JSON.parse(readFileSync(join(dir, 'one.json'), 'utf8')) as Record<string, unknown>), sheets: { template: 'us' } }
     const us = await setOf(plan, 'one-us.json')
     const plans = us.pages.filter((page) => /^A-1\d\d$/.test(numberOf(page)) && titleOf(page) !== 'Setting-out plan')

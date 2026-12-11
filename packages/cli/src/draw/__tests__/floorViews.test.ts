@@ -1,6 +1,6 @@
 /**
  * VEW-122: floor views: a named view of one floor with its own annotations and a turn, saved
- * beside the plan by grid_save_view, drawn by grid draw --view and printed by grid sheet --view.
+ * beside the plan by grid_save_view, drawn by drawFile and printed by grid sheet --view.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -8,10 +8,12 @@ import { join, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
+import { drawFile } from '../../command/draw'
 import { runGrid } from '../../command/main'
+import { loadPlan } from '../../command/plan'
 import { openProject } from '../../fs/projectFiles'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
-import { floorViewOf, floorViewProblem, floorViewsFileOf, readFloorViews, turnedTransform, viewedPlan, writeFloorViews } from '../floorViews'
+import { checkFloorViewDraw, findFloorView, floorViewOf, floorViewProblem, floorViewsFileOf, readFloorViews, turnedTransform, viewedPlan, writeFloorViews } from '../floorViews'
 
 const house = (): FloorPlan => ({
   ...(JSON.parse(readFileSync(resolve(__dirname, '../../../fixtures/two-floor-house.json'), 'utf8')) as FloorPlan),
@@ -140,39 +142,41 @@ describe('grid_save_view with floor', () => {
   })
 })
 
-describe('grid draw --view and grid sheet --view with a floor view', () => {
+describe('drawing a floor view, and grid sheet --view with one', () => {
   let dir: string
   beforeEach(() => {
     dir = folder()
     writeFileSync(join(dir, 'house.floor-views.json'), JSON.stringify({ version: '1', views: [{ name: 'Stair A', floor: 'ground', annotations: ['here-a'], turn: 90 }, { name: 'Flat', floor: 'first', turn: 0 }] }))
   })
 
+  /** Draws the floor view of a name, as the drawing of a saved floor view does. */
+  async function drawn(name: string, png = false) {
+    const project = openProject(dir, dir)
+    const view = findFloorView(readFloorViews(project, 'house.json').views, name)!
+    return drawFile(loadPlan(project, 'house.json'), { png, floorView: view }, 1, 'working', project)
+  }
+
   it('draws the floor turned, with only its annotations, its text upright', async () => {
-    const drawn = await grid(dir, 'draw', 'house.json', '--view', 'stair a', '--look', 'working')
-    expect(drawn.status, drawn.err).toBe(0)
-    expect(drawn.out).toContain('<svg')
-    expect(drawn.out).toContain('data-part="turned" transform="rotate(-90 ')
-    expect(drawn.out).toContain('You are here A')
-    expect(drawn.out).not.toContain('You are here B')
-    expect(drawn.out).toMatch(/<text [^>]*transform="[^"]*rotate\(90 /)
+    const svg = (await drawn('stair a')).file as string
+    expect(svg).toContain('<svg')
+    expect(svg).toContain('data-part="turned" transform="rotate(-90 ')
+    expect(svg).toContain('You are here A')
+    expect(svg).not.toContain('You are here B')
+    expect(svg).toMatch(/<text [^>]*transform="[^"]*rotate\(90 /)
   })
 
-  it('draws a view of no turn as the floor it names, and writes a turned world file for a PNG', async () => {
-    const flat = await grid(dir, 'draw', 'house.json', '--view', 'Flat')
-    expect(flat.status, flat.err).toBe(0)
-    expect(flat.out).not.toContain('data-part="turned"')
-    const png = await grid(dir, 'draw', 'house.json', '--view', 'Stair A', '--out', 'stair.png')
-    expect(png.status, png.err).toBe(0)
-    const world = readFileSync(join(dir, 'stair.pgw'), 'utf8').trim().split('\n').map(Number)
+  it('draws a view of no turn as the floor it names, and gives a turned pixel map for a PNG', async () => {
+    expect((await drawn('Flat')).file as string).not.toContain('data-part="turned"')
+    const png = await drawn('Stair A', true)
+    expect(Buffer.from(png.file as Uint8Array).subarray(1, 4).toString('latin1')).toBe('PNG')
+    const [a, , c] = png.pixelToMetres!.coefficients
     // A quarter turn: the pixel's x runs along the plan's y.
-    expect(Math.abs(world[0]!)).toBeLessThan(1e-9)
-    expect(Math.abs(world[1]!)).toBeGreaterThan(0)
+    expect(Math.abs(a!)).toBeLessThan(1e-9)
+    expect(Math.abs(c!)).toBeGreaterThan(0)
   })
 
-  it('refuses a floor beside a floor view', async () => {
-    const refused = await grid(dir, 'draw', 'house.json', '--view', 'Stair A', '--floor', 'first')
-    expect(refused.status).not.toBe(0)
-    expect(refused.err).toContain('leave --floor out')
+  it('refuses a floor beside a floor view', () => {
+    expect(() => checkFloorViewDraw({ png: false, floor: 'first' })).toThrow('leave --floor out')
   })
 
   it('prints the floor view at a true scale, turned, with north turned with it', async () => {

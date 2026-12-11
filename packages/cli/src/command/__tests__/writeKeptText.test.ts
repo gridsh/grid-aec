@@ -1,32 +1,26 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
+import { readFileSync } from 'fs'
 import { join, resolve } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { runGrid } from '../main'
+import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 /**
- * WRT-87: `grid write` keeps the rooms text it wrote the plan from and the language its display
- * line names, and `grid describe --as rooms` gives that text back; written to another plan file
- * and read again, the name, the language and the repeats are all still there.
+ * WRT-87: `grid_write_rooms` keeps the rooms text it wrote the plan from and the language its
+ * display line names, and `grid_describe as=rooms` gives that text back; written to another plan
+ * file and read again, the name, the language and the repeats are all still there.
  */
 
 const HOTEL = readFileSync(resolve(__dirname, '../../../../floorplan/fixtures/rooms/hotel.rooms'), 'utf8')
 const SPOKEN = HOTEL.replace(/^(plan .*)$/m, '$1\ndisplay language es')
-const made: string[] = []
+
+const made: Bench[] = []
 afterAll(() => {
-  for (const path of made) rmSync(path, { recursive: true, force: true })
+  for (const b of made) b.close()
 })
 
-async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
-  let out = ''
-  let err = ''
-  const status = await runGrid(args, {
-    stdout: (data) => (out += typeof data === 'string' ? data : Buffer.from(data).toString('utf8')),
-    stderr: (text) => (err += text),
-    stdoutIsTerminal: false,
-    cwd: dir,
-  })
-  return { status, out, err }
+function project(): Bench {
+  const b = bench({})
+  made.push(b)
+  return b
 }
 
 interface PlanFile {
@@ -36,46 +30,39 @@ interface PlanFile {
   rooms: unknown[]
 }
 
-const planOf = (dir: string, file: string): PlanFile => JSON.parse(readFileSync(join(dir, file), 'utf8')) as PlanFile
+const planOf = (b: Bench, file: string): PlanFile => JSON.parse(readFileSync(join(b.folder, file), 'utf8')) as PlanFile
 
 describe('the rooms text a plan was written from (WRT-87)', () => {
   it('is kept in the plan, with the language its display line names', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'grid-kept-text-'))
-    made.push(dir)
-    expect((await grid(dir, 'init')).status).toBe(0)
-    writeFileSync(join(dir, 'plan.rooms'), SPOKEN)
-    const wrote = await grid(dir, 'write', 'plan.rooms', '--plan', 'hotel.json')
-    expect(wrote.err).toBe('')
-    expect(wrote.status).toBe(0)
-    const plan = planOf(dir, 'hotel.json')
+    const b = project()
+    const wrote = await b.call('grid_write_rooms', { plan: 'hotel.json', rooms: SPOKEN })
+    expect(wrote.isError, wrote.text).toBe(false)
+    const plan = planOf(b, 'hotel.json')
     expect(plan.written?.text).toBe(SPOKEN)
     expect(plan.display?.language).toBe('es')
   })
 
   it('reads back as written, and written to another file and read again it keeps the name, the language and the repeats', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'grid-kept-text-'))
-    made.push(dir)
-    expect((await grid(dir, 'init')).status).toBe(0)
-    writeFileSync(join(dir, 'plan.rooms'), SPOKEN)
-    expect((await grid(dir, 'write', 'plan.rooms', '--plan', 'hotel.json')).status).toBe(0)
-    const back = await grid(dir, 'describe', 'hotel.json', '--as', 'rooms')
-    expect(back.status).toBe(0)
-    expect(back.out.match(/^repeat guest 6 east/gm)).toHaveLength(2)
-    expect(back.out).toMatch(/^display language es$/m)
-    expect(back.out.split('\n').length).toBeLessThan(SPOKEN.split('\n').length + 4)
-    writeFileSync(join(dir, 'copy.rooms'), back.out)
-    const wrote = await grid(dir, 'write', 'copy.rooms', '--plan', 'copy.json')
-    expect(wrote.err).toBe('')
-    expect(wrote.status).toBe(0)
-    const copy = planOf(dir, 'copy.json')
-    const plan = planOf(dir, 'hotel.json')
+    const b = project()
+    expect((await b.call('grid_write_rooms', { plan: 'hotel.json', rooms: SPOKEN })).isError).toBe(false)
+    const back = await b.call('grid_describe', { plan: 'hotel.json', as: 'rooms' })
+    expect(back.isError).toBe(false)
+    expect(back.text.match(/^repeat guest 6 east/gm)).toHaveLength(2)
+    expect(back.text).toMatch(/^display language es$/m)
+    expect(back.text.split('\n').length).toBeLessThan(SPOKEN.split('\n').length + 4)
+    // The rooms text is the answer's data: its text also carries Grid's note on the language, which is no part of it.
+    const roomsOf = (reply: { data: Record<string, unknown> | undefined }): string => reply.data!['text'] as string
+    const wrote = await b.call('grid_write_rooms', { plan: 'copy.json', rooms: roomsOf(back) })
+    expect(wrote.isError, wrote.text).toBe(false)
+    const copy = planOf(b, 'copy.json')
+    const plan = planOf(b, 'hotel.json')
     expect(copy.name).toBe(plan.name)
     expect(copy.display?.language).toBe('es')
     expect(copy.rooms).toEqual(plan.rooms)
-    const again = await grid(dir, 'describe', 'copy.json', '--as', 'rooms')
-    expect(again.out.match(/^repeat guest 6 east/gm)).toHaveLength(2)
+    const again = await b.call('grid_describe', { plan: 'copy.json', as: 'rooms' })
+    expect(again.text.match(/^repeat guest 6 east/gm)).toHaveLength(2)
     // No comment line is added by a reading, so none grows with each one.
-    expect(again.out.split('\n').filter((line) => line.startsWith('# '))).toEqual(back.out.split('\n').filter((line) => line.startsWith('# ')))
-    expect(back.out).not.toContain('General guidance')
+    expect(roomsOf(again).split('\n').filter((line) => line.startsWith('# '))).toEqual(roomsOf(back).split('\n').filter((line) => line.startsWith('# ')))
+    expect(back.text).not.toContain('General guidance')
   })
 })

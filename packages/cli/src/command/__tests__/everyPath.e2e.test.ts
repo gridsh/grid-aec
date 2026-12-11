@@ -4,11 +4,12 @@ import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { LINK_CASES_SKIPPED_ON_WINDOWS, T5_TRACE_IMAGE_PATHS } from '../../fs/__tests__/attackCases'
+import { bench } from '../../mcp/__tests__/replay/harness'
 
 /**
  * CMD-15: every path a command or a tool takes, through every slot that takes one, and the
- * trace image a plan names. `paths.e2e.test.ts` holds the deeper cases for check, draw, export
- * and grid_export; this file holds the breadth. The slots are listed by hand, and the tests
+ * trace image a plan names. `paths.e2e.test.ts` holds the deeper cases for check and the tools
+ * that export and draw; this file holds the breadth. The slots are listed by hand, and the tests
  * fail when a command or a tool with a path argument is added without its slot here.
  *
  * Run as a person and an agent's host run Grid: the built file, as its own Node process, with
@@ -29,7 +30,7 @@ let project: string
 let real: string
 /** A folder beside the project, holding what must never be read or written. */
 let outside: string
-/** The rooms text of the sample plan, for grid write and grid_write_rooms. */
+/** The rooms text of the sample plan, for grid_write_rooms. */
 let roomsText: string
 
 function tempDir(prefix: string): string {
@@ -72,10 +73,10 @@ interface ToolAnswer {
   readonly isError: boolean
 }
 
-/** Starts `grid serve`, sends the requests, and gives each answer's text in order. */
+/** Starts `grid mcp`, sends the requests, and gives each answer's text in order. */
 function rpc(requests: ReadonlyArray<{ method: string; params?: unknown }>, options: { cwd?: string; args?: string[]; env?: NodeJS.ProcessEnv } = {}): Promise<unknown[]> {
   return new Promise((done, fail) => {
-    const child = spawn(process.execPath, [bundle, 'serve', ...(options.args ?? [])], {
+    const child = spawn(process.execPath, [bundle, 'mcp', ...(options.args ?? [])], {
       cwd: options.cwd ?? project,
       env: options.env ?? process.env,
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -123,31 +124,14 @@ const asIs = (path: string): string => path
 const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
   // Its folder is the project folder itself, refused by other rules (paths.e2e and init.e2e).
   init: [],
-  write: [
-    { label: 'the rooms text', args: (p) => ['write', p, '--plan', 'new.json'], given: asIs },
-    { label: '--plan', args: (p) => ['write', ROOMS, '--plan', `${p}.json`], given: (p) => `${p}.json` },
-    // BRF-6: a first layout reads the brief beside the plan, and writes the plan.
-    { label: '--plan, with --layout', args: (p) => ['write', '--layout', 'tidy', '--plan', `${p}.json`], given: (p) => `${p}.json` },
-    // HND-12: a phone room scan, read like a plan; its evidence file is the plan's name beside the plan.
-    { label: '--scan', args: (p) => ['write', '--scan', p, '--plan', 'new.json'], given: asIs },
-    // CMD-43: a DXF or IFC drawing, read like a scan; its rooms text is the plan's name beside the plan.
-    { label: '--from', args: (p) => ['write', '--from', p, '--plan', 'new.json'], given: asIs },
-  ],
   check: [
     { label: 'the plan', args: (p) => ['check', p], given: asIs },
     // MSG-10: marking a note writes the marks file beside the plan, named after it.
     { label: 'the plan, marking a note seen', args: (p) => ['check', p, '--seen', '1', '--reason', 'Seen', '--by', 'Owner'], given: asIs },
   ],
-  describe: [
-    { label: 'the plan', args: (p) => ['describe', p], given: asIs },
-    // VEW-9: the walk's pictures go into a folder, each named in it.
-    { label: '--pictures', args: (p) => ['describe', PLAN, '--length', 'walk', '--pictures', p], given: (p) => `${p}/walk-01.png` },
-  ],
-  // WRT-8: the markers file is the plan's name beside the plan, never a path of its own.
-  mark: [{ label: '--plan', args: (p) => ['mark', 'start', '--plan', p], given: asIs }],
-  // CMD-153: the plan to issue, named as grid mark names it; the tag is made in the project's own git folder, never at a path of its own.
+  // CMD-153: the plan to issue, named as a plan word is in diff; the tag is made in the project's own git folder, never at a path of its own.
   issue: [
-    // A plan word ends in .json, as grid mark reads it; any other word is the issue's name.
+    // A plan word ends in .json; any other word is the issue's name.
     { label: 'the plan', args: (p) => ['issue', 'rev-A', `${p}.json`], given: (p) => `${p}.json` },
     { label: '--plan', args: (p) => ['issue', 'rev-A', '--plan', p], given: asIs },
   ],
@@ -155,40 +139,17 @@ const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
     { label: 'the plan', args: (p) => ['diff', p], given: asIs },
     // CMD-84: another plan file is the earlier side.
     { label: '--against', args: (p) => ['diff', PLAN, '--against', p], given: asIs },
-    // CMD-116: the plan named with --plan, as grid mark names it.
+    // CMD-116: the plan named with --plan.
     { label: '--plan', args: (p) => ['diff', '--plan', p], given: asIs },
     { label: '--picture', args: (p) => ['diff', PLAN, '--since', 'start', '--picture', `${p}.png`], given: (p) => `${p}.png` },
     { label: '--out', args: (p) => ['diff', PLAN, '--since', 'start', '--out', `${p}.png`], given: (p) => `${p}.png` },
-    // CMD-86: a DXF or IFC drawing to compare the plan with, read as write's --from reads it.
+    // CMD-86: a DXF or IFC drawing to compare the plan with.
     { label: '--against', args: (p) => ['diff', PLAN, '--against', p], given: asIs },
-  ],
-  draw: [
-    { label: 'the plan', args: (p) => ['draw', p], given: asIs },
-    { label: '--out', args: (p) => ['draw', PLAN, '--out', `${p}.svg`], given: (p) => `${p}.svg` },
-  ],
-  export: [
-    { label: 'the plan', args: (p) => ['export', p, '--format', 'dxf'], given: asIs },
-    { label: '--out', args: (p) => ['export', PLAN, '--format', 'dxf', '--out', `${p}.dxf`], given: (p) => `${p}.dxf` },
-    // VEW-103: a robot map's YAML, its image beside it.
-    { label: '--out (map)', args: (p) => ['export', PLAN, '--format', 'map', '--out', `${p}.yaml`], given: (p) => `${p}.yaml` },
   ],
   sheet: [
     { label: 'the plan', args: (p) => ['sheet', p, '--layout', 'check'], given: asIs },
     { label: '--sheet', args: (p) => ['sheet', PLAN, '--layout', 'client', '--sheet', p], given: asIs },
     { label: '--out', args: (p) => ['sheet', PLAN, '--layout', 'check', '--out', `${p}.pdf`], given: (p) => `${p}.pdf` },
-  ],
-  tidy: [
-    { label: 'the plan', args: (p) => ['tidy', p], given: asIs },
-    { label: '--out', args: (p) => ['tidy', PLAN, '--apply', 'all', '--out', `${p}.json`], given: (p) => `${p}.json` },
-  ],
-  edit: [
-    { label: 'the plan', args: (p) => ['edit', 'rename', p, '--room', 'lounge', '--name', 'Lounge'], given: asIs },
-    { label: '--out', args: (p) => ['edit', 'rename', PLAN, '--room', 'lounge', '--name', 'Lounge', '--out', `${p}.json`], given: (p) => `${p}.json` },
-  ],
-  // CMD-60: grid copy reads the plan and writes the copy.
-  copy: [
-    { label: 'the plan', args: (p) => ['copy', p, '--out', 'copy.json', '--replace'], given: asIs },
-    { label: '--out', args: (p) => ['copy', PLAN, '--out', `${p}.json`, '--replace'], given: (p) => `${p}.json` },
   ],
   // CMD-48: the reading tools' commands read the plan as their tools do; takeoff reads a rates file too.
   areas: [{ label: 'the plan', args: (p) => ['areas', p], given: asIs }],
@@ -197,50 +158,29 @@ const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
     { label: 'the plan', args: (p) => ['takeoff', p], given: asIs },
     { label: '--rates', args: (p) => ['takeoff', PLAN, '--for', 'estimate', '--rates', p], given: asIs },
   ],
-  measure: [{ label: 'the plan', args: (p) => ['measure', 'narrow', p, '--under', '0.8'], given: asIs }],
-  count: [{ label: 'the plan', args: (p) => ['count', p], given: asIs }],
-  find: [{ label: 'the plan', args: (p) => ['find', p], given: asIs }],
-  fields: [{ label: 'the plan', args: (p) => ['fields', p], given: asIs }],
-  compare: [
-    { label: 'the first plan', args: (p) => ['compare', p, PLAN], given: asIs },
-    { label: 'another plan', args: (p) => ['compare', PLAN, p], given: asIs },
-  ],
-  // Its brief is the plan's name beside the plan, never a path of its own.
-  brief: [{ label: 'the plan', args: (p) => ['brief', p], given: asIs }],
   // QAR-22: the plan, or each file the git hook hands it; --install-hook writes in the project's .git only.
   ci: [
     { label: 'the plan', args: (p) => ['ci', p], given: asIs },
     { label: 'a file of --plans-only', args: (p) => ['ci', '--plans-only', PLAN, p], given: asIs },
   ],
   // HND-9: its occupancy file is the plan's name beside the plan, never a path of its own.
-  // VEW-103: seats is its name now, occupancy its earlier one.
   seats: [{ label: 'the plan', args: (p) => ['seats', p], given: asIs }],
-  occupancy: [{ label: 'the plan', args: (p) => ['occupancy', p], given: asIs }],
   // VEW-4: the plan is refused before the page's server starts; its preview record is the plan's name beside it.
   preview: [{ label: 'the plan', args: (p) => ['preview', p, '--port', '0'], given: asIs }],
   // The tool server: its tools' paths are below. --project is the project folder itself.
-  serve: [],
-  // CMD-98: grid batch runs the tool server's tools; their paths are below.
-  batch: [],
   mcp: [],
 }
 
 /** The commands that read a plan file, as they are given one. */
 const PLAN_READERS: ReadonlyArray<readonly [label: string, args: (plan: string) => string[]]> = [
   ['check', (p) => ['check', p]],
-  ['describe', (p) => ['describe', p]],
-  ['draw', (p) => ['draw', p]],
-  ['draw --3d', (p) => ['draw', p, '--3d', '--out', 'still.png']],
-  ['export', (p) => ['export', p, '--format', 'ifc']],
   ['sheet', (p) => ['sheet', p, '--layout', 'check']],
-  ['tidy', (p) => ['tidy', p]],
-  ['occupancy', (p) => ['occupancy', p]],
+  ['seats', (p) => ['seats', p]],
   // CMD-48: the reading tools' commands.
   ['areas', (p) => ['areas', p]],
-  ['compare', (p) => ['compare', p, p]],
-  ['mark', (p) => ['mark', 'start', '--plan', p]],
+  ['schedule', (p) => ['schedule', p]],
+  ['takeoff', (p) => ['takeoff', p]],
   ['diff', (p) => ['diff', p]],
-  ['write --replace', (p) => ['write', ROOMS, '--plan', p, '--replace']],
 ]
 
 /** One way to hand a tool a path. */
@@ -704,13 +644,16 @@ const PLAN_TOOLS: ReadonlyArray<readonly [name: string, call: (plan: string) => 
 
 // ---------------------------------------------------------------------------------------------
 
-beforeAll(() => {
+beforeAll(async () => {
   if (!existsSync(bundle)) throw new Error('dist/grid.mjs is missing: run npm run build first (npm test does it)')
-  const dir = tempDir('grid-rooms-')
-  writeFileSync(join(dir, PLAN), sample)
-  const run = grid(['describe', PLAN, '--as', 'rooms'], { cwd: dir })
-  expect(run.status).toBe(0)
-  roomsText = run.out
+  const b = bench({ [PLAN]: JSON.parse(sample) })
+  try {
+    const reply = await b.call('grid_describe', { plan: PLAN, as: 'rooms' })
+    expect(reply.isError).toBe(false)
+    roomsText = reply.text
+  } finally {
+    b.close()
+  }
 })
 
 beforeEach(() => {
@@ -768,7 +711,8 @@ describe('the slots this file lists', () => {
   it('cover every command grid --help lists', () => {
     const help = grid(['--help']).out
     const commands = [...help.split('Commands:')[1]!.split('\n\n')[0]!.matchAll(/^ {2}([a-z]+)\s/gm)].map((m) => m[1])
-    expect(commands.sort()).toEqual(Object.keys(COMMAND_SLOTS).sort())
+    // CMD-153: issue is left out of the overview, with the commands git runs; its slots are listed all the same.
+    expect(commands.sort()).toEqual(Object.keys(COMMAND_SLOTS).filter((name) => name !== 'issue').sort())
   })
 
   it('cover every tool argument that is a path, and no other', async () => {
@@ -905,7 +849,6 @@ describe('the trace image a plan names, set to each hostile path', () => {
   it.skipIf(windows)(`is never followed through a link to a file outside (${LINK_CASES_SKIPPED_ON_WINDOWS})`, async () => {
     symlinkSync(join(outside, 'victim.svg'), join(project, 'trace.png'))
     const plan = tracePlan('traced.json', 'trace.png')
-    expect(grid(['describe', plan]).status).toBe(0)
     expectTraceLeftOut(grid(['check', plan]).out, 'trace.png', 'through a symbolic link')
     const [answer] = await callTools([{ name: 'grid_check', arguments: { plan, detail: true } }])
     expectTraceLeftOut(answer!.text, 'trace.png', 'through a symbolic link')
@@ -976,7 +919,7 @@ describe('the base plan a fit-out names (CNT-10)', () => {
 })
 
 describe('every file Grid writes lands under the project folder', () => {
-  it('from a folder outside the project, with --project, by the command and the tool server', async () => {
+  it('from a folder outside the project, with --project, by the sheet command and the tool server', async () => {
     const work = join(base, 'elsewhere')
     const home = join(base, 'home')
     const temp = join(base, 'temp')
@@ -987,24 +930,21 @@ describe('every file Grid writes lands under the project folder', () => {
     const env = { ...process.env, HOME: home, USERPROFILE: home, TMPDIR: temp, TMP: temp, TEMP: temp }
     const plan = join('..', 'project', 'plans', 'flat.json')
     const at = ['--project', project]
-    const runs = [
-      ...['dxf', 'ifc', 'obj', 'glb'].map((format) => grid(['export', plan, '--format', format, ...at], { cwd: work, env })),
-      grid(['export', plan, '--format', 'dxf', '--out', '../project/plans/copy.dxf', ...at], { cwd: work, env }),
-      grid(['draw', plan, '--out', '../project/plans/flat.svg', ...at], { cwd: work, env }),
-      grid(['draw', plan, '--png', '--out', '../project/plans/flat.png', ...at], { cwd: work, env }),
-      grid(['sheet', plan, '--layout', 'check', ...at], { cwd: work, env }),
-      // The sample has no wall fault, so this writes nothing; its --out is still checked.
-      grid(['tidy', plan, '--apply', 'all', '--out', '../project/plans/tidied.json', ...at], { cwd: work, env }),
-      grid(['write', `../project/${ROOMS}`, '--plan', '../project/plans/written.json', ...at], { cwd: work, env }),
-    ]
+    const runs = [grid(['sheet', plan, '--layout', 'check', ...at], { cwd: work, env })]
     for (const run of runs) expect([run.status, run.err]).toEqual([0, expect.any(String)])
     const answers = await callTools([
-      { name: 'grid_export', arguments: { plan: 'plans/flat.json', format: 'glb' } },
+      ...['dxf', 'ifc', 'obj', 'glb'].map((format) => ({ name: 'grid_export', arguments: { plan: 'plans/flat.json', format } })),
+      { name: 'grid_export', arguments: { plan: 'plans/flat.json', format: 'dxf', out: 'plans/copy.dxf' } },
+      { name: 'grid_view', arguments: { plan: 'plans/flat.json', kind: 'plan', out: 'plans/flat.svg' } },
+      { name: 'grid_view', arguments: { plan: 'plans/flat.json', kind: 'plan', out: 'plans/flat.png' } },
       { name: 'grid_sheet', arguments: { plan: 'plans/flat.json', layout: 'check' } },
+      // The sample has no wall fault, so this writes nothing; its out is still checked.
+      { name: 'grid_tidy', arguments: { plan: 'plans/flat.json', all: true, out: 'plans/tidied.json' } },
       { name: 'grid_mirror', arguments: { plan: 'plans/flat.json', how: 'left-right', out: 'plans/mirrored.json' } },
       { name: 'grid_move_room_side', arguments: { plan: 'plans/flat.json', room: 'kitchen', side: 'east', by: 0.2, out: 'plans/wider.json' } },
       { name: 'grid_change_opening', arguments: { plan: 'plans/flat.json', opening: 'bed2-door', hinge: 'end', out: 'plans/hinged.json' } },
       { name: 'grid_write_rooms', arguments: { plan: 'plans/tool.json', rooms: roomsText } },
+      { name: 'grid_write_rooms', arguments: { plan: 'plans/written.json', roomsFile: ROOMS } },
     ], { cwd: work, args: at, env })
     for (const answer of answers) expect(answer).toEqual({ text: expect.any(String), isError: false })
 
@@ -1014,7 +954,7 @@ describe('every file Grid writes lands under the project folder', () => {
       ROOMS, PLAN,
       'plans/.gitignore', 'plans/copy.dxf',
       'plans/exports/flat.dxf', 'plans/exports/flat.glb', 'plans/exports/flat.ifc', 'plans/exports/flat.obj', `plans/exports/${sheets[0]}`, 'plans/exports/grid.mtl',
-      'plans/flat.json', 'plans/flat.pgw', 'plans/flat.png', 'plans/flat.svg',
+      'plans/flat.json', 'plans/flat.pgw', 'plans/flat.png', 'plans/flat.svg', 'plans/flat.view.json',
       'plans/hinged.json', 'plans/mirrored.json', 'plans/tool.json', 'plans/wider.json', 'plans/written.json',
       // CMD-44: each plan Grid wrote has its change log beside it; a change written to out logs nothing.
       'plans/tool.history.jsonl', 'plans/written.history.jsonl',

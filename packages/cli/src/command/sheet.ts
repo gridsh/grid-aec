@@ -5,11 +5,11 @@
  * an SVG and a PNG (SHT-6, SHT-20). The work is in `src/sheet/`; this file holds the options.
  */
 import { LANG_OPTION } from './language'
-import { DETAIL_OPTION, PROJECT_OPTION, type OptionSpecs } from './options'
+import { PROJECT_OPTION, type OptionSpecs } from './options'
 import { LABELS_HELP } from './labelsArg'
 
 export const SHEET_OPTIONS: OptionSpecs = {
-  ...DETAIL_OPTION,
+  '--detail': { takesValue: false, help: 'After the file written, list what is on each page, one line each.' },
   '--set': { takesValue: true, help: 'construction: the construction set, the default when no --layout is given. A cover with the drawing index, a plan of each floor, the elevations, the sections and the door, window and room schedules, each sheet numbered under one title block, black on white, true to scale, in one PDF. Its template (iso or us), paper, scales, status, drawn by and checked by come from the plan\'s sheets, then <plan>.sheet.json, then firm-standards.json.' },
   '--layout': { takesValue: true, help: 'Left out: the construction set, every sheet numbered in one PDF (SHT-66). client (a presentation, with the words of <plan>.sheet.json), check (a working set with findings), access, for the access measurements (drawn on each floor, then their tables against your own figures from the brief), works, for the building work of a plan with phases (each floor existing, demolition and proposed, the elevations before and after, the quantities and schedules of the work) or drawing (one floor at a true scale; --scale or --paper alone means it).' },
   '--sheet': { takesValue: true, help: 'Client and drawing: the words, as a sheet.json file inside the project (a drawing takes its name). <plan>.sheet.json beside the plan when left out.' },

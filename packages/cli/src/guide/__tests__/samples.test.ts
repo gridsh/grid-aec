@@ -1,6 +1,6 @@
 /**
  * CMD-7 (lab F6, Z-11): the sample plans in `docs/samples/` are realistic and whole: a flat, a
- * two-storey house and an open-plan home, each as rooms text and as the plan file `grid write`
+ * two-storey house and an open-plan home, each as rooms text and as the plan file `grid_write_rooms`
  * writes from it (with the site, which rooms text has no words for). Each is read by
  * `parseFloorPlan`, has no drawing problem and nothing to look at, and every check looks at more
  * than none of its parts, so no check skips it.

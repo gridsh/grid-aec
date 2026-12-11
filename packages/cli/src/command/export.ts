@@ -10,21 +10,9 @@
  * GLB's model, and takes the options that shape it.
  */
 import path from 'path'
-import { ARC_SEGMENTS_RANGE, DXF_SCALE_RANGE, DXF_SHEET_SCALES, floorElevations, GLB_BUILDING_NODE, PlacementRefused, readModelScale, readOrigin, resolvePlacement, type Placement, EXPORT_ORIGINS, GLB_DOOR_MODES, GLB_WALL_MODES, OBJ_PROFILES, SEATING_MODES, SURFACE_CLASSES, type GlbDoorMode, type ObjProfile, type SeatingMode, type GlbWallMode, inIdOrder, metresText, OBJ_MATERIALS_FILE, planFloors, planSunAt, resolveFloor, type DxfSheet, type FloorPlan, type PlanState, type PlanSun } from '@ongrid/floorplan/geometry'
+import { ARC_SEGMENTS_RANGE, DXF_SCALE_RANGE, DXF_SHEET_SCALES, floorElevations, GLB_BUILDING_NODE, PlacementRefused, readModelScale, readOrigin, resolvePlacement, type Placement, GLB_DOOR_MODES, GLB_WALL_MODES, OBJ_PROFILES, SEATING_MODES, type GlbDoorMode, type ObjProfile, type SeatingMode, type GlbWallMode, inIdOrder, metresText, OBJ_MATERIALS_FILE, planFloors, planSunAt, resolveFloor, type DxfSheet, type FloorPlan, type PlanState, type PlanSun } from '@ongrid/floorplan/geometry'
 import { english, joined, name, num, said, type Said } from '@ongrid/floorplan/messages'
-import {
-  EXPORT_FORMATS,
-  exportContents,
-  exportFileName,
-  exportPlan,
-  isExportFormat,
-  kindsText,
-  partNames,
-  type ApproximatedPart,
-  type ExportFormat as FileFormat,
-  type LeftOutPart,
-  type PlanExport
-} from '@ongrid/floorplan/export'
+import { EXPORT_FORMATS, exportContents, exportFileName, exportPlan, isExportFormat, kindsText, partNames, type ApproximatedPart, type ExportFormat as FileFormat, type LeftOutPart, type PlanExport } from '@ongrid/floorplan/export'
 import { DATA_FORMATS, isDataFormat, planData, planDataText, type DataFormat } from '../export/planData'
 import { writeProjectExport } from '../export/projectExports'
 import { readRedact, REDACT_WHATS, REDACTED_NAME, redactedFileName, redactedLoaded, redactedText, type RedactCounts, type RedactWhat } from '../export/redact'
@@ -37,7 +25,7 @@ import { openingSchedule } from '../quantities/schedule'
 import { surveyPlan } from '../quantities/survey'
 import { placeOf, readMoment, SunAskRefused } from '../quantities/sunPath'
 import { loadedInState } from '../quantities/phaseState'
-import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
+import { UsageError } from './options'
 
 /** VEW-80: the formats Grid exports: the core's files, then the plan's geometry as data. */
 export type ExportFormat = FileFormat | DataFormat
@@ -48,43 +36,6 @@ const glbModel = (format: ExportFormat): boolean => format === 'glb' || format =
 
 export function isGridExportFormat(value: unknown): value is ExportFormat {
   return isExportFormat(value) || isDataFormat(value)
-}
-
-export const EXPORT_OPTIONS: OptionSpecs = {
-  '--format': { takesValue: true, help: `The file format: ${GRID_EXPORT_FORMATS.join(', ')}, csv, xlsx, or map for a robot map, an occupancy grid (a PGM or PNG and its YAML per floor, every floor in one frame); for a side or a section, dxf, pdf or svg.` },
-  // SHT-29: a side of the building or a section, as a file.
-  '--side': { takesValue: true, help: 'Export one side of the building in elevation instead of the plan: north, east, south or west, the sides of the drawing (north is its top). With --format dxf, pdf or svg.' },
-  '--section': { takesValue: true, help: 'Export a section instead of the plan: the line to cut along, x1,y1:x2,y2 in metres, through every floor. With --format dxf, pdf or svg.' },
-  '--toward': { takesValue: true, help: 'With --section: the side of the line the section looks toward, walking from its first point to its second: left (the default) or right.' },
-  '--floor': { takesValue: true, help: 'DXF, OBJ, GLB, USDZ, GeoJSON and JSON: the floor to export, by its id or its name, or all for one file per floor. Left out, the file holds every floor: OBJ and GLB each at its elevation, DXF each on a layout of its own.' },
-  '--scale': { takesValue: true, help: 'DXF: the scale its sheets show the plan at, 200 or 1:200. Left out, the scale dxf-layers.json states, else the largest standard scale every floor fits on A3 at. A side or a section in PDF or SVG: the scale it is drawn at, else 1:100, 1:200 or 1:500, the first it fits at.' },
-  '--no-roofs': { takesValue: false, help: 'GLB, USDZ and OBJ: leave out every roof and the parapets on them, to look into the model or walk through it.' },
-  '--arc-segments': { takesValue: true, help: `GLB, USDZ and OBJ: the straight pieces a whole circle of curved wall is written with, a whole number from ${ARC_SEGMENTS_RANGE.min} to ${ARC_SEGMENTS_RANGE.max}, such as 32 for a light model. Left out, as finely as the plan is measured.` },
-  '--doors': { takesValue: true, help: `GLB and USDZ: what each door is in the file: ${GLB_DOOR_MODES.join(', ')}. closed has each leaf shut on its hinge, open turns the swinging leaves open, gaps leaves the leaves out and keeps the frames, markers writes an empty node in each door's place. Left out, closed. A map: open, closed, or stated (the default) by each door's door state fact.` },
-  // VEW-103: a robot map's own options.
-  '--image': { takesValue: true, help: 'A map: pgm (the default) or png.' },
-  '--resolution': { takesValue: true, help: 'A map: metres per cell, such as 0.05 (the default) or 0.1.' },
-  '--obstacles': { takesValue: true, help: 'A map: walls (with windows, columns and kept-out rooms), or fixtures (the default), fixtures and furniture too.' },
-  '--walls': { takesValue: true, help: `GLB and USDZ: ${GLB_WALL_MODES.join(' or ')}. rooms writes each straight wall as a piece for each stretch between the rooms beside it, named by them. Left out, whole.` },
-  '--walkable': { takesValue: false, help: 'GLB and USDZ: write each floor\'s walkable floor as a mesh of its own, navmesh_<floor> under walkable_<floor>, for an engine\'s navigation.' },
-  // VEW-97: where a GLB's zero is, and how big the model is.
-  '--origin': { takesValue: true, help: `GLB and USDZ: where the model's zero is: ${EXPORT_ORIGINS.join(', ')}, or a point as x,y in plan metres. plan is the plan's own (0, 0); centre and corner are the middle and the lowest x and y of the ground floor's walls; door is the middle of its widest outside door. Height 0 is the ground floor's level. Left out, plan. A map: the image's lower-left corner as x,y in the plan's metres. Left out, the building's corner less a margin.` },
-  '--model-scale': { takesValue: true, help: 'GLB and USDZ: the size the model is written at, 1:50 or a factor such as 0.02. One root node carries it; the parts keep their true sizes. Left out, 1:1. (--scale is the DXF sheets\' scale.)' },
-  '--colliders': { takesValue: false, help: 'GLB: add a simple box collider for each stretch of wall between its openings and over and under each, each item and each closed door leaf, grouped on each floor as colliders_<floor>.' },
-  '--schema': { takesValue: true, help: 'IFC: the schema, IFC2X3 or IFC4. Left out, IFC2X3. Either is in the plan\'s display length unit, its shapes on the layers of dxf-layers.json, else Grid\'s own.' },
-  // VEW-125: an OBJ grouped by surface class, for acoustic and render tools.
-  '--profile': { takesValue: true, help: `OBJ: ${OBJ_PROFILES.join(' or ')}. acoustic groups every part by its surface class (${SURFACE_CLASSES.join(', ')}), each with its material from the plan. Left out, parts.` },
-  '--seats': { takesValue: true, help: `OBJ with --profile acoustic: ${SEATING_MODES.join(' or ')}. volumes writes one seating volume per block of seats between the aisles. Left out, blocks.` },
-  '--date': { takesValue: true, help: 'IFC: the time stamp to write, a date (2026-01-31) or a time (2026-01-31T09:00:00Z). SOURCE_DATE_EPOCH when left out, else now. The same date gives the same file.' },
-  // VEW-123: a copy safe to share.
-  '--redact': { takesValue: true, help: `A copy to share that leaves out what is named, a comma list of ${REDACT_WHATS.join(', ')}: names makes the rooms Room 1 and on and leaves out every other name, note and the address; facts leaves out the facts of your own and room numbers; dimensions (DXF) the dimension lines and areas. Written as redacted.<format>, or <plan>-redacted.<format>.` },
-  '--out': { takesValue: true, help: 'The file to write, inside the project, ending in the format\'s extension. exports/ beside the plan when left out.' },
-  // VEW-83: a table as a CSV or XLSX file.
-  '--what': { takesValue: true, help: 'CSV and XLSX: the table, estimate, takeoff, areas, doors, windows, rooms or finishes. Needed for them.' },
-  '--csv': { takesValue: true, help: 'The table named, as CSV: the same as --format csv --what <table>.' },
-  '--units': { takesValue: true, help: 'CSV and XLSX: the unit of the lengths, m, cm, mm or ft-in. The plan\'s own display when left out.' },
-  '--decimal': { takesValue: true, help: 'CSV and XLSX: point (fields split by commas) or comma (split by semicolons). The plan\'s own display when left out.' },
-  ...PROJECT_OPTION,
 }
 
 export interface ExportRequest {

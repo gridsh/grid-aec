@@ -14,13 +14,11 @@
  * or any version `--since` names. QAR-25: `--lock <ids>` holds every part outside the parts named
  * to its place and size, names each that changed, and exits 3 when one did (`runLockDiff`).
  */
-import { historySay } from '../versions/words'
 import { readPlainId } from '@ongrid/floorplan/types/floorplan'
 import { resolveFloor } from '@ongrid/floorplan/geometry'
 import { openProject, type Project } from '../fs/projectFiles'
 import { DIFF_SHOWS, diffData, diffPictureTold, diffSince, diffText, withLock, type DiffShow } from '../versions/diff'
-import { DEFAULT_MARKER, MARKERS_MAX, listMarkers, markerListText, removeMarker, setMarker, type MarkerWords } from '../versions/markers'
-import { briefForMarker } from '../versions/briefs'
+import { DEFAULT_MARKER } from '../versions/markers'
 import { floorOption, loadPlan, PlanRefused } from './plan'
 import { missingDefaultPlan, projectPlanFile } from './init'
 import { LockRefused } from '../ci/checks/lock'
@@ -55,18 +53,6 @@ export const DIFF_OPTIONS: OptionSpecs = {
   '--within': { takesValue: true, help: 'With --against: how far apart, in metres, a wall face, room outline or opening may be and still agree. 0.02 when left out.' },
   '--layers': { takesValue: true, help: 'With --against and a DXF: what layers hold, over their names, as grid write --from takes it (walls=<layer>,<layer>;doors=<layer>;...).' },
   '--units': { takesValue: true, help: 'With --against and a DXF that states no unit: m, cm, mm, in or ft.' },
-  ...PROJECT_OPTION,
-}
-
-export const MARK_OPTIONS: OptionSpecs = {
-  '--plan': { takesValue: true, help: 'The plan file to mark, the same as naming it after the marker: grid mark <name> <plan.json>. The project\'s plan.json when left out, in a folder grid init made.' },
-  '--remove': { takesValue: false, help: 'Take the marker off.' },
-  // CMD-81: which markers there are, and a name already set.
-  '--list': { takesValue: false, help: 'List the markers the plan keeps, each with when it was set, who set it and why. Writes nothing.' },
-  '--replace': { takesValue: false, help: 'Set the marker although the plan already has one of that name, replacing it. Left out, that is refused.' },
-  // CMD-44: who set the marker and why.
-  '--who': { takesValue: true, help: 'Who sets the marker, as you name yourself.' },
-  '--note': { takesValue: true, help: 'Why the marker is set, kept with it.' },
   ...PROJECT_OPTION,
 }
 
@@ -320,21 +306,4 @@ async function runLockDiff(args: readonly string[], out: (text: string) => void,
     out(json ? done.json : `${done.text}${say('en', 'tool.lock.picture', { floor: name(done.floor ?? ''), file: written })}\n`)
   } else out(json ? done.json : done.text)
   return done.held === false ? EXIT_LOCK_BROKEN : 0
-}
-
-/** `grid mark [<name>]`: sets, or with `--remove` takes off, a start marker. */
-export function runMark(project: Project, planFile: string, name: string | undefined, remove: boolean, words: MarkerWords = {}, list = false): string {
-  if (list) return `${markerListText(listMarkers(project, planFile))}\n`
-  const marker = name ?? DEFAULT_MARKER
-  if (remove) {
-    const done = removeMarker(project, planFile, marker)
-    return `Took marker ${JSON.stringify(marker)} off. Markers kept in ${done.file}: ${done.names.join(', ') || 'none'}.\n`
-  }
-  const loaded = loadPlan(project, planFile)
-  // CMD-57: the brief beside the plan is kept with the marker.
-  const brief = briefForMarker(project, planFile)
-  const done = setMarker(project, planFile, marker, loaded.text ?? JSON.stringify(loaded.plan), undefined, { ...words, brief })
-  const briefLine = `${historySay(typeof brief === 'string' ? 'tool.brief.markKept' : brief === null ? 'tool.brief.markNone' : 'tool.brief.markUnread', { name: marker })}\n`
-  const rolled = done.rolled === null ? '' : `${historySay('tool.history.markerRolled', { name: { name: done.rolled.name }, max: MARKERS_MAX })}\n`
-  return `${done.replaced ? 'Set marker' : 'Marked'} ${JSON.stringify(marker)}: the plan as it is now, kept in ${done.file}. Markers: ${done.names.join(', ')} (at most ${MARKERS_MAX}). After the edit, grid diff --since ${marker} says what changed.\n${briefLine}${rolled}`
 }

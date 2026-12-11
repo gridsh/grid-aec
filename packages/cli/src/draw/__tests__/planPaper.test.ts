@@ -1,16 +1,18 @@
 /**
  * VEW-105: a floor plan at a stated paper scale and on a stated paper: laid out at the sheet's
  * pixels a metre, its pens the stated scale's and never the fitted size's, the scale picked for a
- * paper alone, and `grid draw --paper-scale` and `--paper` reaching it.
+ * paper alone, and a drawing's paper scale and paper reaching it.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { FloorPlanSchema, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { PAPER_PENS, pictureToSvg, planPicture } from '@ongrid/viewer/src/picture'
 import { PaperDoesNotFit, PAPER_PPI, paperOrientation, planPaperPicture, readPaper, readPaperScale } from '../planPaper'
-import { runGrid } from '../../command/main'
+import { drawFile, DRAW_LOOK, paperAskOf, type DrawRequest } from '../../command/draw'
+import { loadPlan } from '../../command/plan'
+import { openProject } from '../../fs/projectFiles'
 
 const wall = (id: string, start: number[], end: number[]) => ({ id, start, end, thickness: 0.3, height: 2.7 })
 
@@ -68,7 +70,7 @@ describe('a floor plan at a paper scale (VEW-105)', () => {
   })
 })
 
-describe('grid draw --paper-scale and --paper (VEW-105)', () => {
+describe('a drawing at a paper scale and on a paper (VEW-105)', () => {
   const made: string[] = []
   let dir: string
   afterAll(() => { for (const path of made) rmSync(path, { recursive: true, force: true }) })
@@ -77,35 +79,29 @@ describe('grid draw --paper-scale and --paper (VEW-105)', () => {
     made.push(dir)
     writeFileSync(join(dir, 'house.json'), JSON.stringify(HOUSE))
   })
-  async function grid(...args: string[]): Promise<{ status: number; out: string; err: string }> {
-    let out = ''
-    let err = ''
-    const status = await runGrid(args, { stdout: (text) => (out += text), stderr: (text) => (err += text), stdoutIsTerminal: false, cwd: dir })
-    return { status, out, err }
+  const drawn = (request: Partial<DrawRequest>) => {
+    const project = openProject(dir, dir)
+    return drawFile(loadPlan(project, 'house.json'), { png: false, ...request }, 1, DRAW_LOOK, project)
   }
 
   it('draws the floor plan at the scale with its band, and says how it prints', async () => {
-    const run = await grid('draw', 'house.json', '--paper-scale', '1:100', '--paper', 'a4', '--out', 'plan.svg')
-    expect(run.status, run.err).toBe(0)
-    const svg = readFileSync(join(dir, 'plan.svg'), 'utf8')
+    const run = await drawn({ paperScale: '1:100', paper: 'a4' })
+    const svg = run.file as string
     expect(svg).toMatch(/data-part="title"[^>]*>[^<]+ plan 1:100 on A4</)
     expect(svg).toContain('data-part="north-point"')
     expect(svg).toContain('data-part="scale-bar"')
-    expect(run.err).toContain("Drawn at 1:100 with that scale's pen set")
-    expect(run.err).toContain('It fits on A4 portrait')
+    expect(run.paperNote).toContain("Drawn at 1:100 with that scale's pen set")
+    expect(run.paperNote).toContain('It fits on A4 portrait')
     expect(svg).not.toContain('data-part="north-arrow"')
   })
 
   it('refuses a scale or paper it does not take, a picture of another kind, and a paper too small', async () => {
-    expect((await grid('draw', 'house.json', '--paper-scale', '1:20')).err).toContain('--paper-scale takes one of 1:50, 1:100, 1:200: got "1:20".')
-    expect((await grid('draw', 'house.json', '--paper', 'B5')).err).toContain('--paper takes one of A4, A3, A2, A1, A0: got "B5".')
-    for (const other of [['--facade', 'north'], ['--3d'], ['--site'], ['--section', '2,-1:2,9']]) {
-      const run = await grid('draw', 'house.json', '--paper-scale', '1:100', ...other, '--out', 'x.png')
-      expect(run.status).not.toBe(0)
-      expect(run.err).toContain(`it does not go with ${other[0]}`)
+    expect(() => paperAskOf({ png: false, paperScale: '1:20' })).toThrow('--paper-scale takes one of 1:50, 1:100, 1:200: got "1:20".')
+    expect(() => paperAskOf({ png: false, paper: 'B5' })).toThrow('--paper takes one of A4, A3, A2, A1, A0: got "B5".')
+    const others: [string, Partial<DrawRequest>][] = [['--facade', { facade: 'north' }], ['--3d', { threeD: true }], ['--site', { site: true }], ['--section', { section: '2,-1:2,9' }]]
+    for (const [flag, other] of others) {
+      expect(() => paperAskOf({ png: false, paperScale: '1:100', ...other }), flag).toThrow(`it does not go with ${flag}`)
     }
-    const small = await grid('draw', 'house.json', '--paper-scale', '1:50', '--paper', 'A4')
-    expect(small.status).not.toBe(0)
-    expect(small.err).toContain('on A4 it fits at 1:100 or 1:200')
+    await expect(drawn({ paperScale: '1:50', paper: 'A4' })).rejects.toThrow('on A4 it fits at 1:100 or 1:200')
   })
 })

@@ -21,7 +21,7 @@ const WORDS = {
   'tool.history.badDate': '{date} is not a date Grid reads: write it as 2026-11-26 or 2026-11-26T10:00, UTC unless a zone such as +01:00 is given.',
   'tool.history.noMarkers': 'it has none',
   'tool.history.markers': 'it has {names}',
-  'tool.history.unknown': 'The plan has no marker {name}: {there}. Nor does Grid read {name} as another version: a version is a marker\'s name, git, git~1, a commit by its first 7 hex digits, first, last (or previous), a revision of 12 hex digits or a date such as 2026-11-26. Set a marker with grid mark (the tool grid_mark_start).',
+  'tool.history.unknown': 'The plan has no marker {name}: {there}. Nor does Grid read {name} as another version: a version is a marker\'s name, git, git~1, a commit by its first 7 hex digits, first, last (or previous), a revision of 12 hex digits or a date such as 2026-11-26. Set a marker with the tool grid_mark_start.',
   'tool.history.elsewhere': '{file} changed outside the changes in its log: the log last wrote revision {logged}, with {tool}, and the plan is at {now}. Undoing now would lose that change, so nothing was written. grid_diff since={logged} says what changed; grid_restore with force=true puts back a version all the same.',
   'tool.history.elsewhereRestore': '{file} changed outside the changes in its log: the log last wrote revision {logged}, with {tool}, and the plan is at {now}. Restoring would replace that change, so nothing was written. grid_diff since={logged} says what changed; pass force=true to restore all the same, keeping the plan as it is now as a checkpoint.',
   'tool.history.notThere': 'not there',
@@ -39,7 +39,7 @@ const WORDS = {
   'tool.history.backWhat': 'What changed back: {verdict}',
   'tool.history.noStart': 'There is nothing named to compare the plan with: it has no start marker, and the last committed version can\'t be read ({why}). Its change log keeps the plan before each change: pass since=first for the plan before its first change, since=last (or previous) for the plan before the last change, a revision or a date. To keep a version from now on, set one with grid_mark_start.',
   // CMD-83: no baseline yet, and the start marker Grid keeps by itself.
-  'tool.history.noBaseline': 'There is nothing to compare the plan with yet: it has no start marker, its change log holds no change of it, and the last committed version can\'t be read ({why}). Nothing has changed since Grid first saw it. The first change Grid makes keeps the plan as it was as the marker start, and grid_diff then compares with it; to keep this version now, set a marker with grid_mark_start (grid mark start) before the edit.',
+  'tool.history.noBaseline': 'There is nothing to compare the plan with yet: it has no start marker, its change log holds no change of it, and the last committed version can\'t be read ({why}). Nothing has changed since Grid first saw it. The first change Grid makes keeps the plan as it was as the marker start, and grid_diff then compares with it; to keep this version now, set a marker with grid_mark_start before the edit.',
   'tool.history.autoNote': 'kept by Grid before the first change',
   'tool.history.noFirst': 'The plan has no change of it in its log yet, so there is no first version to compare with: every change Grid makes from now on is kept, the first as the marker start.',
   'tool.history.named.marker': '{file} at marker {name}',
@@ -73,11 +73,11 @@ const WORDS = {
   'tool.history.entry.more': 'and {count} more',
   'tool.history.markerRolled': 'Marker {name}, the oldest, rolled off: a plan keeps the latest {max}.',
   // CMD-81: the list of markers, and a name already set.
-  'tool.history.markerListNone': 'The plan has no markers. Set one with grid mark (the tool grid_mark_start) before the edit.',
+  'tool.history.markerListNone': 'The plan has no markers. Set one with the tool grid_mark_start before the edit.',
   'tool.history.markerListHeading': 'The plan has {count} markers (at most {max}), oldest first:',
   'tool.history.markerListLine': '{name}: set {at}{by}{note}{brief}',
   'tool.history.markerListBrief': ', keeps the brief',
-  'tool.history.markerExists': 'The plan already has a marker {name}, set {at}{by}{note}. Setting it again would replace that version, so nothing was written: choose another name, or pass replace (grid mark --replace) to put the plan as it is now in its place. The markers there are {names}.',
+  'tool.history.markerExists': 'The plan already has a marker {name}, set {at}{by}{note}. Setting it again would replace that version, so nothing was written: choose another name, or pass replace (grid_mark_start with replace) to put the plan as it is now in its place. The markers there are {names}.',
   // CMD-57: the brief kept with a marker, and how it changed.
   'tool.brief.field': '{field} {before} → {after}',
   'tool.brief.added': '{where} added: {wish}',
