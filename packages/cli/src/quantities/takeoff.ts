@@ -44,6 +44,7 @@ import {
   tolerance,
   wallCurve,
   wallFrameAt,
+  wallGlazed,
   wallJoints,
   wallTypeOf,
   type FloorEnvelope,
@@ -886,6 +887,9 @@ export function wallTakeoff(survey: Survey, floors?: readonly string[]): WallTak
     const type = wallTypeOf(plan, wall)
     const openings = plan.openings.filter((o) => o.wall === wall.id)
     const ends = joints.get(wall.id)
+    const carried = carriedEnds(plan, wallFloor, wall, ends)
+    // The square end of a wall carried past glass is part of the outline: its face is the wall's outside face.
+    const endFaces = (first: boolean, last: boolean): number => ((first && carried.start ? 1 : 0) + (last && carried.end ? 1 : 0)) * wall.thickness
     pieces.forEach((piece, i) => {
       const first = i === 0
       const last = i === pieces.length - 1
@@ -919,7 +923,7 @@ export function wallTakeoff(survey: Survey, floors?: readonly string[]): WallTak
             if (!rooms.includes(room)) rooms.push(room)
           }
         }
-        const faceLength = rooms.length > 0 ? along : endToEnd(wall, side, piece.from, piece.to, length, ends)
+        const faceLength = rooms.length > 0 ? along : endToEnd(wall, side, piece.from, piece.to, length, ends) + (outside ? endFaces(first, last) : 0)
         const gross = faceLength * meanHeight
         return { side, outside, rooms, length: faceLength, gross, net: Math.max(0, gross - holeArea) }
       }
@@ -971,6 +975,21 @@ export function wallTakeoff(survey: Survey, floors?: readonly string[]): WallTak
       return of.length === 0 ? [] : [{ type: type.id, name: type.name, ...total(of) }]
     })
   return { segments, byKind, byType, rules: [TAKEOFF_RULES.walls, wallSegmentRule()] }
+}
+
+/**
+ * FIX-8: which ends of a solid `wall` are carried on past a glass wall that meets it at the corner (FIX-6):
+ * its end is cut square, both faces reach past the axis, and a glazed wall ends at the same point. That
+ * end's face is exposed, part of the outline, so it is counted with the wall's outside face.
+ */
+function carriedEnds(plan: FloorPlan, floorOf: ReadonlyMap<string, string>, wall: Wall, ends: WallEnds | undefined): { readonly start: boolean; readonly end: boolean } {
+  if (ends === undefined || wall.arc !== undefined || wallGlazed(plan, wall)) return { start: false, end: false }
+  const none = tolerance('noLength')
+  const carried = (reach: WallEnds['start'], at: readonly [number, number]): boolean =>
+    reach.left > none && reach.right > none && Math.abs(reach.left - reach.right) <= none &&
+    plan.walls.some((other) => other !== wall && floorOf.get(other.id) === floorOf.get(wall.id) && other.arc === undefined && other.virtual !== true && wallGlazed(plan, other) &&
+      [other.start, other.end].some((p) => Math.hypot(p[0] - at[0], p[1] - at[1]) <= none))
+  return { start: carried(ends.start, wall.start), end: carried(ends.end, wall.end) }
 }
 
 /** Where `p` lies along `wall`'s centre line, in metres from its start: along a curve, by its angle. */

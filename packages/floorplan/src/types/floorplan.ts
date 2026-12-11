@@ -134,9 +134,8 @@
  *   format is still named (MSG-4). A room MAY state its room number in `number`. Grid checks
  *   nothing against a fact. Optional and never defaulted (version 1).
  *   CNT-59 widens it: a wall, an opening, a room and a floor MAY state what another tool calls
- *   it in `identity` (`guid`, an IFC GlobalId or a UUID; `name`; `tag`), kept from an import and
- *   written into the IFC and the DXF in place of Grid's own. The id stays Grid's. Optional and
- *   never defaulted (version 1).
+ *   it in `identity` (`guid`, an IFC GlobalId or a UUID; `name`; `tag`), kept from an import.
+ *   The id stays Grid's. Optional and never defaulted (version 1).
  *
  * C10 · The place (COD-3)
  *   `site.country` names the country the building will be built in, by a name or a code on
@@ -242,7 +241,7 @@
  *   flat type is stated once, in `flatTypes` (an id and a name), and placed many times: a flat
  *   that is its type's mirror image says so (`mirrored`). A flat is a named group of rooms, never
  *   a room: it adds no floor and closes no outline, and a room is in one flat at most. The areas
- *   per flat, the mix by type, the flat's outline on the drawing and the IFC's zones are worked
+ *   per flat, the mix by type, the flat's outline on the drawing are worked
  *   out from the list (`geometry/flats.ts`), never from the rooms' names. Ids a flat names that
  *   are no room or no type are named and left out of its figures, never refused. Both optional
  *   and never defaulted (version 1). ARE-108: a type MAY state its `keys`, how many keys a flat
@@ -761,8 +760,8 @@ export const PropertiesSchema = z
 
 /**
  * CNT-59 (C9): what another tool calls the part: its GlobalId (IFC's 22-character form or a
- * UUID), its name and its tag, each optional, kept from an import and written into the IFC and
- * the DXF in place of Grid's own. Strict, so a misspelt field is named. Grid's id stays the id.
+ * UUID), its name and its tag, each optional, kept from an import. Strict, so a misspelt field is
+ * named. Grid's id stays the id.
  */
 export const IdentitySchema = z
   .object({
@@ -1057,7 +1056,7 @@ export const RoofDrainageSchema = z
  * A sloped roof states its `pitch` in degrees, or its `ridge`, the underside's height at the top
  * (the high side of a mono-pitch roof), never both. `rooflights` are its windows. `dormers`
  * (LVL-20, `DormerSchema`) raise its underside where they stand: sections, headroom, elevations
- * and the 3D model read them (SHT-63); the IFC and DXF files and the take-off do not yet, and the
+ * and the 3D model read them (SHT-63); the take-off does not yet, and the
  * check says so. `overhang` and
  * `parts` (LVL-29, `RoofOverhangSchema`, `RoofPartSchema`) carry it past the walls.
  *
@@ -2002,7 +2001,7 @@ export const CeilingSlopeSchema = z
 /**
  * LVL-4: a room's ceiling. It is flat, at the room's `height` (ARE-10) above its floor, or, when
  * the room states none, as high as its storey; `lowered` are the zones under it at their own
- * heights. Stating `ceiling` says the room has one: the IFC writes it, and a ceiling plan, lights
+ * heights. Stating `ceiling` says the room has one; a ceiling plan, lights
  * and grilles come later.
  *
  * LVL-57 (C36): `slope` makes it a sloping ceiling (`geometry/ceilingSlope.ts`).
@@ -2169,7 +2168,7 @@ export const RoomSchema = z.object({
   // Optional and never defaulted (version 1).
   roomType: text('name').optional(),
   // CNT-9 (C9): the room's number as the person states it, text: "101", "G.04", "B-12a". The
-  // schedules give it in place of the number Grid counts, and the IFC space takes it as its name.
+  // schedules give it in place of the number Grid counts.
   // Optional and never defaulted (version 1).
   number: text('id').pipe(z.string().refine((value) => value.trim().length > 0, { message: 'is blank: leave the number out instead' })).optional(),
   // CNT-9 (C9): facts of the person's own. Optional and never defaulted (version 1).
@@ -3886,7 +3885,7 @@ const materialName = () => text('name').pipe(z.string().refine((value) => value.
  * CNT-15 (C24): a named wall type. It fills what a wall that names it leaves out: its thickness,
  * its height (metres, or `floor`: as high as a wall on its floor that states none) and its kind.
  * `glazed` says the wall is glass (a glazed partition, a curtain wall); `material` is what it is
- * made of, which the IFC writes, as one layer. Layered build-ups are not held.
+ * made of, as one layer. Layered build-ups are not held.
  */
 export const WallTypeSchema = z.object({
   id: text('id').pipe(z.string().min(1)),
@@ -4637,13 +4636,11 @@ export const FloorPlanFieldsSchema = z.object({
   // itself (`Floor.building`). Optional and never defaulted: unstated, the plan does not say,
   // and the figure checks run as they did before CNT-5 (version 1).
   building: z.preprocess(readBuilding, BuildingTypeSchema).optional(),
-  // QAR-5: the project's own id, which the IFC builds every element's identity from (with the
-  // element's kind, floor and id), so a re-export of the project is recognised as the same
-  // model whatever the file is called. `grid init` writes it. Keep it, and the parts' ids,
+  // QAR-5: the project's own id, which `grid init` writes. Keep it, and the parts' ids,
   // stable: a new id reads as a new element. Optional and never defaulted (version 1).
   projectId: text('id').pipe(z.string().min(1)).optional(),
   // SHT-14: the plan's name, as the `plan "<name>"` line of rooms text gives it. The sheet's
-  // cover and the IFC project carry it. Optional and never defaulted (version 1).
+  // cover carries it. Optional and never defaulted (version 1).
   name: text('name').pipe(z.string().min(1)).optional(),
   walls: parts(WallSchema, 'walls').default([]),
   rooms: parts(RoomSchema, 'rooms').default([]),

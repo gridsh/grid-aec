@@ -8746,7 +8746,7 @@ grid-aec 0.1.0 ships the entries below, down to the next release heading.
   them (`GRID-WALLS-FILL`, `GRID-DOORS`, `GRID-WINDOWS`, `GRID-ROOM-TAGS`, `GRID-DIMENSIONS`,
   `GRID-SHEET`, `GRID-VIEWPORT`); a room's name and area are attributes of its tag, no longer
   texts on `GRID-LABELS`, which now holds the label only. A layer is listed only when something is
-  drawn on it. See [what the DXF holds](commands.md#what-the-dxf-holds-hnd-1).
+  drawn on it. See [what an export holds and leaves out](commands.md#what-an-export-leaves-out-hnd-6).
 
 ### 2026-11-22: facades, and opening patterns (LVL-8)
 
