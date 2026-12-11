@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { OpeningPartKind, SceneOpening } from '@ongrid/floorplan/geometry'
 import { stairBlockGeometry } from './Stair3D'
+import { facadeSolidGeometry } from './FacadePart3D'
 import { GLASS } from './finishTint'
 
 /**
@@ -28,7 +29,11 @@ export function drawnAsGlass(opening: Pick<SceneOpening, 'glazed'>, part: Openin
 
 export function Opening3D({ opening, colors, glow = 0 }: { opening: SceneOpening; colors: OpeningColors; glow?: number }): JSX.Element {
   const parts = useMemo(
-    () => opening.parts.filter((p) => p.top > p.bottom).map((p) => ({ part: p.part, geometry: stairBlockGeometry(p) })),
+    // MOD-5: a window that follows the roof is drawn from its exact glazing, in place of the strips.
+    () =>
+      opening.shaped !== undefined
+        ? opening.shaped.map((s) => ({ part: s.part, geometry: facadeSolidGeometry(s.solid) }))
+        : opening.parts.filter((p) => p.top > p.bottom).map((p) => ({ part: p.part, geometry: stairBlockGeometry(p) })),
     [opening]
   )
   useEffect(() => () => parts.forEach(({ geometry }) => geometry.dispose()), [parts])

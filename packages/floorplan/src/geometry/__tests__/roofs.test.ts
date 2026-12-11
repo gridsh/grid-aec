@@ -204,10 +204,12 @@ describe('the roof itself', () => {
     expect(roof.area).toBeCloseTo(8.3 * 6.3, 6)
     expect(roof.facets.reduce((t, f) => t + f.area, 0)).toBeCloseTo(roof.area, 6)
     expect(roof.slopeArea).toBeCloseTo(roof.area * Math.hypot(1, 2.6 / 3), 6)
-    // The mesh is a closed solid as large as the roof's plan area times its thickness.
+    // The mesh is a closed solid as large as its plan area times its thickness. MOD-5: the model's roof, which states
+    // no overhang, reaches the facade's default projection past its walls on every side, as the elevations draw it.
     const shell = buildScene(plan).shell!
     expect(shell.roof!.pieces.every((p) => p.rise !== undefined)).toBe(true)
-    expect(closedVolume(shellMesh([shell.roof!])!)).toBeCloseTo(roof.area * roof.thickness, 6)
+    const reach = 2 * 0.3
+    expect(closedVolume(shellMesh([shell.roof!])!)).toBeCloseTo((8.3 + reach) * (6.3 + reach) * roof.thickness, 6)
     // At the ridge the underside is 3.6 m up.
     const ridge = shellMesh([shell.roof!])!.points.filter((p) => Math.abs(p.y - 3) < 1e-6)
     expect(Math.min(...ridge.map((p) => p.z))).toBeCloseTo(3.6, 6)

@@ -120,6 +120,71 @@ A glass wall's panes are one part, `pane_<wall id>`, however many they are: a to
 is not written once; the scene's `glassWalls` lists each bay of one size once for a program that reads
 the scene, not the file.
 
+## Decks, kitchen runs, rooflights, beams and porch posts (MOD-5)
+
+The plan's own parts are drawn as themselves, from convex solids the scene holds (`Scene3D.fittings`),
+in the 3D view, the preview page and the stills, and in a GLB asked for them. An item that is drawn
+so is marked `detailed` in the scene and keeps its blocks for everything that reads blocks (the
+drawings, the colliders).
+
+- A deck: boards `deckBoard` wide across its depth with `deckBoardGap` between them, the last one
+  ripped to end flush with the deck's front, joists at the
+  centres its layout gives (the two at the ends drawn whole, flush with the deck's sides), posts
+  under its frame and the treads of its steps.
+- A kitchen run: a carcass for each unit with 3 mm between neighbours, none at the run's ends, on a
+  plinth that stands back from the fronts; a worktop at the thickness the run states, with the
+  overhang it states (none when it states none, as the cut list has it), in pieces of the stock length it states, butt-jointed where two legs meet (the earlier leg's piece runs through, the later one butts into it, and the stock cuts fall where the cut list puts them) and cut for each
+  sink and hob (the size the unit states, else the unit's width and depth less a margin); and a
+  cornice along the line of the wall units' fronts, hung from the room's ceiling. A curved run has
+  its carcasses, plinth and worktop in facets along its curve, with no mitre and no cut.
+- A rooflight: a kerb round the hole, a frame on the kerb, the glass in the frame, and the reveal's
+  lining down through the roof, on the roof's slope. Its portal is the glass's outline.
+- A downstand beam (a structural grid's beam): a box along each of its pieces, from its underside to
+  the underside of the slab or roof it hangs from. A beam shows where it hangs over a room and stops
+  at the face of a wall, so one laid on an outside wall's line is not drawn through the wall.
+- A roofed outdoor space stands on posts, with its own edges as dividing lines, in every 3D scene
+  (`SceneOptions.porch`); the scene the drawings read has none.
+
+A pitched roof that states no overhang reaches the facade's default projection (`facadeRoofProjection`)
+past the walls in the 3D model, as the elevations draw it; a stated overhang wins. The roof's area in
+the measures is unchanged.
+
+A size the plan does not state is Grid's own, and the fitting says so: `fallbacks` lists each by
+name with the size in metres, once. In a GLB with `detail` each part's node carries `gridFitting`,
+`gridLod` (the element of the level-of-development scheme the part stands for), `gridFallbacks` and,
+for a rooflight, `gridPortal`; each material of a fitting is a node of its own, named for the part
+and the item or rooflight it is drawn for. A GLB without `detail` writes the items' blocks as it did.
+
+## A window that follows the roof (MOD-5)
+
+A window whose top follows the roof (`toRoof`) in a straight wall is drawn from its exact glazing in
+the 3D view and the files: its glass is the shape of its hole drawn in by the frame's face, and its
+frame is a mitred piece along each edge of that shape, so the glass and the frame together fill the
+hole with no gap, on a gable of any pitch. Where the apex is so sharp that a mitre would run a long
+way in, the glass is cut short square to the bisector and the tip is capped in frame. A shape that is
+not convex is cut into convex pieces of glass. The drawings keep the strips the scene's `parts` give;
+the exact solids are `SceneOpening.shaped`.
+
+## Faces from the plan's build-ups (MOD-5)
+
+A plan's build-ups say what each face is made of, and a GLB written with them (`BuildingGlbOptions.layerMaterials`
+and a `builds` for each storey, from `surfaceMaterials` and `storeyBuilds`) draws it so:
+
+- A wall's outside is its build-up's first layer (a wall's layers run from its outside face in). Its
+  inside is the finish of the room it faces, else the last layer. The sides come from the rooms on
+  the wall's left and right and its exposure: a wall with no room on either side, or standing apart,
+  shows its outside on both.
+- A roof's top is the first layer of its floor's roof build-up; a room's floor is the first layer of
+  its floor's slab build-up, unless the room states a floor finish. A porch, a terrace or a balcony is
+  the outside: a wall with one against it keeps its outside face, and the space takes no slab covering.
+- A window's reveal is split at the cladding: the outside layer's thickness from the outside face in
+  the outside material, the rest in the inside's, and a board (`joinery`) covers the sill's inside.
+- A layer's material is `layer_<words>`, its colour read from its words as a finish's is. A wall
+  that names no build-up keeps its type's material, and a plan with none changes nothing.
+
+The material of a face that is not its part's is `Mesh.faceMaterials`, and the GLB writes one
+primitive for each material a mesh's faces take.
+
 ## Nodes and objects
 
 Every part is one node (GLB) or one `o` object (OBJ), named `<kind>_<id>` from the plan's id, with
@@ -341,6 +406,7 @@ reaches every part of that kind:
 | `trunk` | A tree's trunk |
 | `water`, `pond` | A pool's and a pond's water, seen through |
 | `context` | Neighbouring buildings and other shapes of context |
+| `joinery`, `worktop`, `timber` | A kitchen run's carcasses, plinth, cornice and a window's board; its worktop; a deck's joists and posts (MOD-5) |
 
 The colours are plain and only tell the kinds apart; no material is metallic.
 

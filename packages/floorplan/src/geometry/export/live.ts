@@ -18,7 +18,7 @@ import { inIdOrder } from '../order'
 import { withPatterns } from '../patterns'
 import { siteScene } from '../siteScene'
 import { sceneGround } from '../groundPlane'
-import { MESH_MATERIALS, OPENING_PART_KINDS, drawnPieces, columnMesh, floorMesh, groundMesh, itemMesh, openingPartMesh, shellMesh, siteMaterial, siteMesh, stairMesh, wallMesh, type Mesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, drawnPieces, columnMesh, floorMesh, groundMesh, itemMesh, drawnOpeningPartMesh, shellMesh, siteMaterial, siteMesh, solidsMesh, stairMesh, wallMesh, type Mesh } from './mesh'
 import { NO_SURFACES, openingPartMaterial, wallMaterial } from './surfaces'
 import { wallMaterialOf } from './obj'
 
@@ -28,7 +28,7 @@ export const LIVE_MODEL_SCALE = 1000
 export interface LivePart {
   /** The plan's id of the part (a wall's, a room's for its floor, a door's or window's for each of its parts, a stair's, a column's, an item's); a floor's id for its slab, roof and parapet; null for the site. */
   readonly id: string | null
-  /** What it is: the mesh's word (`wall`, `floor`, `frame`, `leaf`, `glass`, `stair`, `column`, `item`, `slab`, `roof`, `parapet`, `guard`, `guardglass`, `guardsolid`, `mullion`, `transom`, `pane`, `ground` or a site thing's kind). */
+  /** What it is: the mesh's word (`wall`, `floor`, `frame`, `leaf`, `glass`, `stair`, `column`, `item`, `slab`, `roof`, `parapet`, `guard`, `guardglass`, `guardsolid`, `mullion`, `transom`, `pane`, `deck`, `kitchen-run`, `rooflight`, `beam`, `ground` or a site thing's kind). */
   readonly kind: string
   /** The floor it stands on, or null for the site, which every cut shows. */
   readonly floor: string | null
@@ -74,9 +74,15 @@ function floorParts(scene: Scene3D, floor: string, lift: number, out: LivePart[]
   for (const slab of scene.slabs) add(slab.roomId, 'floor', floorMesh(slab), 'floor')
   for (const stair of scene.stairs) add(stair.id, 'stair', stairMesh(stair), 'stair')
   for (const column of scene.columns ?? []) add(column.id, 'column', columnMesh(column), 'column')
-  for (const item of scene.items ?? []) add(item.id, 'item', itemMesh(item), 'item')
+  // MOD-5: a deck and a kitchen run are drawn as themselves, each material of theirs a part; the rooflights and beams too.
+  for (const item of scene.items ?? []) if (item.detailed !== true) add(item.id, 'item', itemMesh(item), 'item')
+  for (const fitting of scene.fittings ?? []) {
+    for (const material of new Set(fitting.members.map((m) => m.material))) {
+      add(fitting.source, fitting.part, solidsMesh(fitting.members.filter((m) => m.material === material).map((m) => m.solid)), material)
+    }
+  }
   for (const opening of scene.openings) {
-    for (const kind of OPENING_PART_KINDS) add(opening.id, kind, openingPartMesh(opening, kind), openingPartMaterial(opening, kind, NO_SURFACES))
+    for (const kind of OPENING_PART_KINDS) add(opening.id, kind, drawnOpeningPartMesh(opening, kind), openingPartMaterial(opening, kind, NO_SURFACES))
   }
   const shell = scene.shell
   if (shell !== null) {
@@ -127,7 +133,7 @@ export function liveModel(stated: FloorPlan): LiveModel {
   const floors = planFloors(plan)
   const lowestFirst = shownFloors(plan, null)
   const parts: LivePart[] = []
-  for (const id of lowestFirst) floorParts(buildScene(planForFloor(plan, id)), id, levels.get(id)?.base ?? 0, parts)
+  for (const id of lowestFirst) floorParts(buildScene(planForFloor(plan, id), { porch: true }), id, levels.get(id)?.base ?? 0, parts)
   siteParts(plan, parts)
   return {
     materials: MESH_MATERIALS.map((m) => ({ name: m.name, colour: m.colour, opacity: m.opacity })),
