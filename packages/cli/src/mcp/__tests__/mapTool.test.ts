@@ -98,6 +98,6 @@ describe('grid seats (VEW-103)', () => {
     const done = await run(['seats', 'house.json'])
     expect(done.code).toBe(1)
     expect(done.err).toContain('There is no house.occupancy.json')
-    expect((await run(['seats', '--help'])).out).toContain('For a robot map, an occupancy grid, use grid export --format map.')
+    expect((await run(['seats', '--help'])).out).toContain('For a robot map, an occupancy grid, use grid_export with format map.')
   })
 })
