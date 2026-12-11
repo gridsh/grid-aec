@@ -873,7 +873,10 @@ export const CODES = {
   'lock/moved': {},
   'lock/resized': {},
   'lock/removed': {},
-  'lock/added': {}
+  'lock/added': {},
+  // --- QAR-26: glass meeting a solid wall on a mitre or running into it (`packages/cli/src/ci/checks/glassJoints.ts`)
+  // grid ci words it from these lines, with its own figures: no record carries it.
+  'wall/glass-joint': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

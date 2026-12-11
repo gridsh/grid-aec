@@ -96,8 +96,10 @@ export function cutElevation(elevation: WallElevation, height: number): WallElev
 /** A door or window with its boxes held under `height`: a part wholly above it is not drawn. */
 export function cutOpening(opening: SceneOpening, height: number): SceneOpening {
   if (opening.parts.every((part) => part.top <= height)) return opening
+  // MOD-5: cut, a window that follows the roof is its strips again: its exact glazing is whole or not at all.
   return {
     ...opening,
+    shaped: undefined,
     parts: opening.parts.filter((part) => part.bottom < height).map((part) => ({ ...part, top: Math.min(part.top, height) }))
   }
 }

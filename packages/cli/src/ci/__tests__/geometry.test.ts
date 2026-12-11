@@ -38,7 +38,7 @@ function houseOnPlot(north: number, extra: Partial<FloorPlan> = {}): FloorPlan {
 describe('the checks QAR-23 adds', () => {
   it('run after the eight of grid ci, in order', () => {
     const result = ci(flat())
-    expect(result.checks.slice(8)).toEqual(['the building inside its set-backs', 'dimension chains close', 'wall junctions closed', 'every room reached from an entrance'])
+    expect(result.checks.slice(8, 12)).toEqual(['the building inside its set-backs', 'dimension chains close', 'wall junctions closed', 'every room reached from an entrance'])
     expect(result.text).toBe('ci: pass')
   })
 })

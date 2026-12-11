@@ -8863,6 +8863,20 @@ export const en = {
   'line.lock/added.found': 'added',
   'line.lock/added.needed': 'nothing new outside the parts named',
   'line.lock/added.fix': 'Take it out, or name it among the parts meant to change if the change was to add it.',
+  // ── QAR-26: glass meeting a solid wall ──
+  'ci.check.glassJoints': 'glass meets solid walls at a face or a post',
+  'ci.thing.glassWall': 'Glass wall {tag} {id}',
+  'ci.thing.wallTagged': '{tag} {id}',
+  'ci.found.glassMitre': 'meets solid wall {other} on a mitre at {point}, on {floor}',
+  'ci.found.glassOverlap': 'runs {by} into solid wall {other}, an overlap at {point}, on {floor}',
+  'ci.found.solidOverlap': 'solid wall {other} runs {by} into it, an overlap at {point}, on {floor}',
+  'ci.fits.glassStop': 'the glass ending at {point}, at the face of wall {other}, which ends square',
+  'ci.fits.solidStop': 'wall {other} ending square at {point}, at the face of the glass',
+  'ci.fits.glassJoint': 'the solid wall ending square at the glass, and the glass starting at its face or at a post',
+  'line.wall/glass-joint.says': '{label} meets a solid wall on a mitre or runs into it',
+  'line.wall/glass-joint.found': 'glass on a mitre or an overlap',
+  'line.wall/glass-joint.needed': 'glass that starts at a solid wall\'s face or at a post, the solid wall ending square at the glass',
+  'line.wall/glass-joint.fix': 'End the solid wall square at the glass, and start the glass at the solid wall\'s face or at a post. In rooms text, take glazed off the wall line and glaze that side with a window from face to face (window <id> in <room> <side>, centred, <w> wide, sill 0, and height to roof under a gable). With the change tools, grid_change_type gives the glass wall a wall type that is not glazed and grid_add_opening puts that window in it.',
 } as const satisfies Record<string, string>
 
 export type MessageKey = keyof typeof en
