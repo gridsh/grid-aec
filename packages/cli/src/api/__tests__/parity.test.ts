@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { openProject } from '../../fs/projectFiles'
 import { handleLine } from '../../mcp/protocol'
 import { GRID_TOOLS, projectTools } from '../../mcp/serveTools'
+import { TOOL_GROUPS } from '../../mcp/toolGroups'
 import type { GridTool } from '../../mcp/toolkit'
 import { runGrid } from '../../command/main'
 import { GRID_VERSION } from '../../gridVersion'
@@ -177,7 +178,8 @@ function folderWith(sample: Sample, files: FilesBeside, plan = text(sample)): st
 let id = 1
 /** The tool called over the tool server's protocol, as a host calls it: its `structuredContent`. */
 async function overProtocol(folder: string, name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const tools = projectTools(openProject(folder, folder, 'project'))
+  // CMD-156: every group, the layout generators too.
+  const tools = projectTools(openProject(folder, folder, 'project'), [...TOOL_GROUPS])
   const line = JSON.stringify({ jsonrpc: '2.0', id: id++, method: 'tools/call', params: { name, arguments: { ...args, whole: true } } })
   const out = JSON.parse((await handleLine(line, tools)) as string) as { result: { structuredContent: Record<string, unknown> } }
   return out.result.structuredContent

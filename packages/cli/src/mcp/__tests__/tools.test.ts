@@ -5,7 +5,7 @@ import { PathRefused } from '../../fs/projectFiles'
 import { handleLine } from '../protocol'
 import { GRID_TOOLS, projectTools } from '../serveTools'
 import { toolDefinition } from '../toolkit'
-import { bench, type Bench } from './replay/harness'
+import { bench, layoutBench, type Bench } from './replay/harness'
 import { agentFlat, twoBedFlat } from './replay/plans'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
 import { exportPlan } from '@ongrid/floorplan/export'
@@ -171,7 +171,8 @@ function allowed(property: Record<string, unknown>): boolean {
 
 describe('tools/list', () => {
   it('gives every tool in its fixed order', async () => {
-    expect((await listed()).map((tool) => tool.name)).toEqual(ORDER)
+    // CMD-156: grid_start_homes is in the layout group, which the default list leaves out.
+    expect((await listed()).map((tool) => tool.name)).toEqual(ORDER.filter((name) => name !== 'grid_start_homes'))
   })
 
   it('shows how to measure travel distance to the nearest exit', async () => {
@@ -406,7 +407,7 @@ describe('the tools on a two-bedroom flat', () => {
   beforeAll(async () => {
     // MSG-10: noted.json has one note to mark, a field Grid does not read.
     // WRT-8: plan.markers.json holds a start marker, the plan as it is.
-    b = bench({ 'undo.json': twoBedFlat(), 'plan.json': twoBedFlat(), 'flat.json': agentFlat(), 'house.json': twoFloorHouse(), 'massing.json': { version: '1', units: 'm', floors: [{ id: 'l0', name: 'Level 0', level: 0, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }, { id: 'l1', name: 'Level 1', level: 1, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }], walls: [], rooms: [], openings: [] }, 'noted.json': { ...twoBedFlat(), colour: 'red' }, 'lot.json': { ...twoBedFlat(), site: { boundary: [[-20, -20], [40, -20], [40, 40], [-20, 40]] } }, 'plan.markers.json': { version: '1', markers: [{ name: 'start', at: '2026-11-22T10:00:00.000Z', text: JSON.stringify(twoBedFlat()) }] } })
+    b = layoutBench({ 'undo.json': twoBedFlat(), 'plan.json': twoBedFlat(), 'flat.json': agentFlat(), 'house.json': twoFloorHouse(), 'massing.json': { version: '1', units: 'm', floors: [{ id: 'l0', name: 'Level 0', level: 0, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }, { id: 'l1', name: 'Level 1', level: 1, outline: [[0, 0], [12, 0], [12, 8], [0, 8]] }], walls: [], rooms: [], openings: [] }, 'noted.json': { ...twoBedFlat(), colour: 'red' }, 'lot.json': { ...twoBedFlat(), site: { boundary: [[-20, -20], [40, -20], [40, 40], [-20, 40]] } }, 'plan.markers.json': { version: '1', markers: [{ name: 'start', at: '2026-11-22T10:00:00.000Z', text: JSON.stringify(twoBedFlat()) }] } })
     // CMD-86: the flat as Grid's own DXF, for grid_diff_drawing to compare the plan with.
     writeFileSync(join(b.folder, 'drawn.dxf'), exportPlan(parseFloorPlan(twoBedFlat()), 'dxf', { projectId: 'p', projectName: 'p', now: new Date(0) }).data as string)
     // CMD-44: one change in undo.json's log, for grid_undo to take back.
