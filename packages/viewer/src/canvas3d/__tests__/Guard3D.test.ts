@@ -56,6 +56,19 @@ describe('a floor\'s scene in the view', () => {
   })
 })
 
+describe('a floor\'s scene when a grid\'s beam is edited', () => {
+  const withBeam = (depth: number): FloorPlan => ({ ...shop(), grids: [{ id: 'g', origin: [0, 0], x: { spacing: [4, 4], beam: { depth } }, y: { spacing: [5] } }] }) as FloorPlan
+
+  it('is built again, and draws the beam at its new depth', () => {
+    const memo = createSceneMemo()
+    const shallow = memo(withBeam(0.3))
+    expect(memo(withBeam(0.3))).toBe(shallow)
+    const deep = memo(withBeam(0.6))
+    expect(deep).not.toBe(shallow)
+    expect(deep.fittings?.length).toBeGreaterThan(0)
+  })
+})
+
 /** A tall building: `count` storeys of 8 x 5 m, a railing across each when `railed`, the storey `tall` 1 m higher. */
 function tower(count: number, railed: boolean, tall = -1): FloorPlan {
   const floors = Array.from({ length: count }, (_, i) => ({ id: `f${i}`, name: `Floor ${i}`, level: i }))

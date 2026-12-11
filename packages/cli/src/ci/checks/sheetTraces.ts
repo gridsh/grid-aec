@@ -8,6 +8,9 @@
  *   is also a mark Grid prints (`D1`) or a word the person wrote (a room named `WC`) is no trace;
  * - Grid's name, past the words the person wrote (a firm called "Grid Studio" keeps its name);
  * - a tool's name (`grid_view`) or the package's (`@ongrid/cli`);
+ *
+ * SHT-75: a line the sheet wrapped from the person's words (the cover's idea, assumptions and
+ * notes, marked `AUTHOR_WORDS`) is theirs, as the whole text is.
  */
 import { joined, name, said, type Value } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
@@ -15,6 +18,7 @@ import type { CiCheck, CiSheet } from '../context'
 import { finding, fixOf, words, type CiFinding } from '../finding'
 import { builtSheets, sheetLabel, sheetWhere } from './sheetCommon'
 import { SCHEDULE_ROW_MARK } from '../../sheet/set/schedules'
+import { AUTHOR_WORDS } from '../../sheet/set/coverWords'
 
 /** How many traces a line names before it counts the rest. */
 const LISTED = 3
@@ -64,6 +68,7 @@ function traces(sheet: CiSheet, ids: ReadonlySet<string>, given: readonly string
   const own = new Set([...given, ...marks])
   const found: Value[] = []
   for (const text of printed) {
+    if (text.parts.includes(AUTHOR_WORDS) && given.some((word) => word.includes(text.text.trim()))) continue
     const rest = pastWords(text.text, given)
     const id = text.tag === undefined ? idIn(rest, ids, own) : null
     const tool = TOOL.exec(rest)?.[0]

@@ -25,8 +25,8 @@ export const SCHEDULE_ROW_MARK = 'schedule-row-mark'
 
 const capital = (text: string): string => (text === '' ? text : text[0]!.toUpperCase() + text.slice(1))
 
-/** An area in the display's unit, as a figure without its unit, and the unit's word. */
-function areaWords(display: Display): { figure: (squareMetres: number) => string; unit: string } {
+/** An area in the display's unit, as a figure without its unit, and the unit's word. SHT-75: the cover's areas print by it too. */
+export function areaWords(display: Display): { figure: (squareMetres: number) => string; unit: string } {
   const unit = shownAreaUnit(display)
   const decimals = unit === 'ft2' ? 0 : unit === 'tsubo' ? 2 : 1
   const mark = (text: string): string => (display.decimal === 'comma' ? text.replace('.', ',') : text)

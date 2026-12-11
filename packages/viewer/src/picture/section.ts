@@ -9,7 +9,9 @@
  *   behind it, in the light `beyond` line;
  * - the cut parts solid, in the walls' tone, under the heavy outline the plan's cut walls have
  *   (written twice the `cut` pen, its inner half under the fill), or solid with no outline in a
- *   screen look;
+ *   screen look; SHT-76: in a paper look, paper under that outline, each part hatched by what it
+ *   is made of and, at 1:50 and larger, in its layers, a glazed part two thin lines
+ *   (`sectionCut.ts`), and nothing tinted;
  * - CNT-48: the fixtures and furniture the line cuts, in paper with a light outline, over the cut;
  * - what the section takes that the plan does not state, over the cut in a light tint and a dashed
  *   outline, never a hatch (a hatch reads as a material);
@@ -25,9 +27,10 @@
  * Pure: no DOM, no React.
  */
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import type { Bounds, PlanSection, PlanState, SectionChain, SectionLine, SectionPiece, Vec2 } from '@ongrid/floorplan/geometry'
-import { hatchRings, levelText, limit, metresText, planSection, sectionBuildUp, sectionChains, sectionEarth, sectionGroundLine } from '@ongrid/floorplan/geometry'
+import type { Bounds, MaterialHatch, SectionLayer, PlanSection, PlanState, SectionChain, SectionLine, SectionPiece, Vec2 } from '@ongrid/floorplan/geometry'
+import { hatchRings, levelText, limit, metresText, planSection, sectionBuildUp, sectionChains, sectionEarth, sectionGroundLine, tolerance } from '@ongrid/floorplan/geometry'
 import { buildUpNodes } from './sectionBuildUp'
+import { CUT_HATCHES, cutDrafting, cutKindOf, hatchedPiece, hatchesClearOf, materialCutKind, type CutDrafting } from './sectionCut'
 import { estimateTextWidth } from '../canvas2d/labelPlacement'
 import { FRAME_MARGIN, fitTo, pathOf } from '../canvas2d/viewport'
 import { labelObstacles, placeLabel } from './sectionLabels'
@@ -98,6 +101,12 @@ export interface SectionPictureOptions {
   readonly lines?: ModelLines
   /** Scale figures in the rooms cut, in the finest pen; none when left out. */
   readonly figures?: FigureSettings
+  /**
+   * SHT-76: in a paper look at 1:50 and larger, the hatch a stated build-up's layer is drawn with,
+   * by its material: the construction set gives the one its types sheet draws it with. Left out,
+   * or null for a material, a layer is hatched by the kind its material names (`sectionCut.ts`).
+   */
+  readonly layerHatch?: (material: string) => MaterialHatch | null
 }
 
 /** A section's picture, with the section it was drawn from, for the words that go with it. */
@@ -117,12 +126,16 @@ const ASSUMED_TINT = 0.22
 /** A dash and its gap, in pixels, in the key's swatch. */
 const ASSUMED_DASH_PX = [4, 3] as const
 const KEY_MARGIN_PX = 16
+/** SHT-76: how far a part's hatch keeps clear of a word over it, in pixels: the paper halo round room names. */
+const HALO_PX = 2
 const KEY_LINE_PX = 17
 /** VEW-65: how far apart the earth's hatch lines are: in millimetres on paper, in pixels on screen. */
 const EARTH_MM = 2
 const EARTH_PX = 9
 
 const n = (value: number): string => lengthText(value)
+/** What an assumed part, a ceiling void and the key's swatch are filled with: a light tint, or none in a drafted look (SHT-76). */
+const assumedFill = (look: Look, tinted: boolean): Attrs => (tinted ? { fill: look.colors.dimension, 'fill-opacity': ASSUMED_TINT } : { fill: 'none' })
 const pixelGroup = (at: Vec2, mpp: number): string => `translate(${n(at.x)} ${n(-at.y)}) scale(${n(mpp)})`
 const piecesPath = (pieces: readonly SectionPiece[]): string => pieces.map((p) => pathOf(p.outline) + p.holes.map(pathOf).join('')).join('')
 const lineOf = (a: Vec2, b: Vec2): string => `M${a.x.toFixed(4)},${(-a.y).toFixed(4)}L${b.x.toFixed(4)},${(-b.y).toFixed(4)}`
@@ -227,7 +240,7 @@ function words(at: Vec2, text: string, mpp: number, attrs: Attrs, dy = 0): SvgNo
 }
 
 /** The band under the drawing: the section's name and line, then what was taken, marked first. */
-function sectionKey(section: PlanSection, label: string, width: number, look: Look, tongue: DrawingWords, heading?: { readonly scale: number; readonly metresPerPixel: number }, name?: string, more: readonly { readonly words: string; readonly said?: Said }[] = []): PictureKey {
+function sectionKey(section: PlanSection, label: string, width: number, look: Look, tongue: DrawingWords, heading?: { readonly scale: number; readonly metresPerPixel: number }, name?: string, more: readonly { readonly words: string; readonly said?: Said }[] = [], tinted = true): PictureKey {
   const nodes: SvgNode[] = []
   const text = (y: number, words: string, x = KEY_MARGIN_PX, size: number = TEXT_PX.warning): SvgNode => el('text', { x, y: n(y), fill: look.colors.label, 'font-family': look.colors.font, 'font-size': size }, [words])
   const { from, to, toward } = section.line
@@ -270,7 +283,7 @@ function sectionKey(section: PlanSection, label: string, width: number, look: Lo
   if (marked.length > 0) {
     y += KEY_LINE_PX
     nodes.push(text(y, drawingText(tongue, 'drawing.section.hatched')))
-    for (const a of marked) entry(saidText(tongue, a.words, a.said), el('rect', { 'data-part': 'key-swatch', x: 0, y: 0, width: 22, height: 10, fill: look.colors.dimension, 'fill-opacity': ASSUMED_TINT, stroke: look.colors.label, 'stroke-width': 1, 'stroke-dasharray': ASSUMED_DASH_PX.join(' ') }))
+    for (const a of marked) entry(saidText(tongue, a.words, a.said), el('rect', { 'data-part': 'key-swatch', x: 0, y: 0, width: 22, height: 10, ...assumedFill(look, tinted), stroke: look.colors.label, 'stroke-width': 1, 'stroke-dasharray': ASSUMED_DASH_PX.join(' ') }))
   }
   if (listed.length > 0) {
     y += KEY_LINE_PX
@@ -285,6 +298,49 @@ function sectionKey(section: PlanSection, label: string, width: number, look: Lo
     for (const note of round) entry(saidText(tongue, note.words, note.said), null)
   }
   return { height: Math.ceil(y + KEY_MARGIN_PX), nodes }
+}
+
+/**
+ * SHT-76: the parts of the cut, each paper hatched by its kind, over the cut's paper and inside
+ * its heavy outline, which is their one edge, as a poche has: every part at 1:100 and smaller, each as one poche; at 1:50
+ * and larger each piece no layer of its part lies in (a part with no build-up, a rib a slab's
+ * layers skip).
+ */
+function cutPartNodes(section: PlanSection, drafting: CutDrafting, layers: readonly SectionLayer[], kinds: ReadonlyMap<string, keyof typeof CUT_HATCHES>, look: Look): SvgNode[] {
+  const near = tolerance('shellGrid')
+  const within = (inner: readonly Vec2[], outer: readonly Vec2[]): boolean => {
+    const xs = outer.map((p) => p.x)
+    const ys = outer.map((p) => p.y)
+    return inner.every((p) => p.x >= Math.min(...xs) - near && p.x <= Math.max(...xs) + near && p.y >= Math.min(...ys) - near && p.y <= Math.max(...ys) + near)
+  }
+  return section.parts.flatMap((part) => {
+    if (part.kind === 'item' || part.glazed === true) return []
+    const key = `${part.kind}:${part.id}`
+    const own = layers.filter((layer) => layer.part === part.kind && layer.id === part.id)
+    const rings = part.rings.filter((ring) => !own.some((layer) => within(layer.ring, ring)))
+    if (rings.length === 0) return []
+    const kind = kinds.get(key) ?? 'concrete'
+    return [hatchedPiece({ 'data-part': 'section-cut-part', 'data-kind': part.kind, 'data-id': part.id, 'data-floor': part.floor, 'data-material': kind }, rings, CUT_HATCHES[kind], drafting, look, false)]
+  })
+}
+
+/** SHT-76: a pane cut, as a drafter draws glass: its two long faces in thin lines, nothing filled. */
+function draftedGlass(id: string, ring: readonly Vec2[], pen: number, ink: string): SvgNode {
+  const xs = ring.map((p) => p.x)
+  const ys = ring.map((p) => p.y)
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  // A pane on a slope (a rooflight's) is a four-sided band: its long sides are its faces.
+  const slant = ring.length === 4 && ring.some((p, i) => p.x !== ring[(i + 1) % 4]!.x && p.y !== ring[(i + 1) % 4]!.y)
+  const [p0, p1, p2, p3] = ring as [Vec2, Vec2, Vec2, Vec2]
+  const length = (a: Vec2, b: Vec2): number => Math.hypot(b.x - a.x, b.y - a.y)
+  const faces = slant
+    ? length(p0, p1) + length(p2, p3) >= length(p1, p2) + length(p3, p0)
+      ? lineOf(p0, p1) + lineOf(p2, p3)
+      : lineOf(p1, p2) + lineOf(p3, p0)
+    : x1 - x0 >= y1 - y0
+      ? lineOf({ x: x0, y: y0 }, { x: x1, y: y0 }) + lineOf({ x: x0, y: y1 }, { x: x1, y: y1 })
+      : lineOf({ x: x0, y: y0 }, { x: x0, y: y1 }) + lineOf({ x: x1, y: y0 }, { x: x1, y: y1 })
+  return el('g', { 'data-part': 'section-glass', 'data-id': id }, [el('path', { 'data-part': 'section-glass-face', d: faces, fill: 'none', stroke: ink, 'stroke-width': n(pen) })])
 }
 
 /**
@@ -306,12 +362,15 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   const lines = lineMetres(look, mpp, options.paperScale)
   const paper = look.colors.paper
   const nodes: SvgNode[] = []
+  // SHT-76: a paper look drafts its cut: paper, hatched by what each part is made of; no tint.
+  const drafting = cutDrafting(look, mpp, options.paperScale)
+  const cutFill = drafting === null ? look.colors.wall : paper
 
   // SHT-47: the structural grid's lines, under everything the drawing draws.
   nodes.push(...gridMarkNodes(section.gridMarks, section.bounds.min.y, section.bounds.max.y, mpp, look, options.paperScale))
 
   // What lies beyond, farthest first: each face hides what is behind it.
-  const pens: OpeningPens = { ink: look.wallOutline ?? look.ink, paper, solid: look.colors.wall, heavy: lines.width('wallOutline'), light: lines.width('elevationBack'), mpp }
+  const pens: OpeningPens = { ink: look.wallOutline ?? look.ink, paper, solid: cutFill, heavy: lines.width('wallOutline'), light: lines.width('elevationBack'), mpp }
   const tiers = sectionTiers(section.beyond)
   const beyond: SvgNode[] = section.beyond.flatMap((face, i) => {
     const tier = tiers[i]!
@@ -327,7 +386,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   // SHT-60: the guards: those seen beyond the cut here, over the faces; those cut over the cut, below.
   const guardRects = (cut: boolean): GuardRect[] => section.guards.filter((g) => g.cut === cut).map((g) => ({ id: g.id, kind: g.kind, stated: g.stated, cut, x0: g.from, x1: g.to, bottom: g.bottom, top: g.top }))
   const seenGuards = guardRects(false)
-  if (seenGuards.length > 0) nodes.push(el('g', { 'data-part': 'section-guard-group', 'data-cut': 'false' }, guardNodes('section-guard', seenGuards, { ink: look.colors.dimension, paper, cutFill: look.colors.wall, width: n(lines.width('elevationBack')), text: n })))
+  if (seenGuards.length > 0) nodes.push(el('g', { 'data-part': 'section-guard-group', 'data-cut': 'false' }, guardNodes('section-guard', seenGuards, { ink: look.colors.dimension, paper, cutFill, width: n(lines.width('elevationBack')), text: n })))
 
   // VEW-65: the earth, in the cut over the picture's whole width: paper, so it hides what lies beyond
   // it, hatched at 45 degrees as a material is, the building's part below the ground left out.
@@ -369,21 +428,36 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     if (fills.length > 0) nodes.push(el('g', { 'data-part': 'section-uses' }, fills))
   }
   // SHT-44: the neighbours and their footings under the cut; the underpinning and party walls over it.
-  const context = sectionContextNodes(section, look, lines, mpp, tongue, units)
+  const context = sectionContextNodes(section, look, lines, mpp, tongue, units, drafting)
   nodes.push(...context.under)
   // SHT-62: the build-ups and foundations, worked out beside the section; the footings go under the cut.
   const built = options.buildUps === false ? null : sectionBuildUp(plan, section)
-  const buildUp = built === null ? null : buildUpNodes(built, look, lines, mpp, options.paperScale)
+  const kinds = new Map(section.parts.map((part) => [`${part.kind}:${part.id}`, cutKindOf(plan, part)]))
+  const kindHatch = (key: string): MaterialHatch => CUT_HATCHES[kinds.get(key) ?? 'concrete']
+  // SHT-76: a layer of a stated build-up by its material's hatch, else by what its material or its part is.
+  const layerHatch = (layer: { readonly part: string; readonly id: string; readonly kind: string; readonly material?: string }): MaterialHatch | null => {
+    if (layer.material !== undefined) {
+      const named = options.layerHatch?.(layer.material) ?? null
+      const kind = named === null ? materialCutKind(layer.material) : null
+      return named ?? (kind === null ? kindHatch(`${layer.part}:${layer.id}`) : CUT_HATCHES[kind])
+    }
+    // A layer Grid takes: its part's solid by the part's kind; a screed or covering open.
+    return layer.kind === 'solid' ? kindHatch(`${layer.part}:${layer.id}`) : null
+  }
+  const buildUp = built === null ? null : buildUpNodes(built, look, lines, mpp, options.paperScale, drafting === null ? null : { drafting, hatchOf: layerHatch })
   if (buildUp?.under != null) nodes.push(buildUp.under)
 
-  // The cut: solid, under the heavy outline in a paper look.
+  // The cut: solid, under the heavy outline in a paper look; SHT-76: drafted, each part hatched in it.
   const cutPath = piecesPath(section.cut)
   if (cutPath !== '') {
     const cut: SvgNode[] = []
     if (look.wallOutline !== null) {
       cut.push(el('path', { 'data-part': 'section-cut-outline', d: cutPath, fill: 'none', stroke: look.wallOutline, 'stroke-width': n(2 * lines.width('wallOutline')), 'stroke-linejoin': 'miter' }))
     }
-    cut.push(el('path', { 'data-part': 'section-cut', d: cutPath, fill: look.colors.wall, 'fill-rule': 'evenodd' }))
+    cut.push(el('path', { 'data-part': 'section-cut', d: cutPath, fill: cutFill, 'fill-rule': 'evenodd' }))
+    // The layers drawn: those of the parts the build-ups drew in layers.
+    const drawnLayers = (built?.layers ?? []).filter((layer) => (buildUp?.layered ?? []).includes(`${layer.part}:${layer.id}`))
+    if (drafting !== null) cut.push(...cutPartNodes(section, drafting, drawnLayers, kinds, look))
     nodes.push(el('g', { 'data-part': 'section-cut-group' }, cut))
   }
 
@@ -392,7 +466,8 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   // VEW-23: a glazed wall is cut as glass in a frame, never solid: paper inside a frame, a glass
   // line along its long way, and a mullion where the cut ends (the frame's short sides).
   const panes = section.glass.flatMap((part) => part.rings.map((ring) => ({ id: part.id, ring })))
-  if (panes.length > 0) {
+  if (panes.length > 0 && drafting !== null) nodes.push(el('g', { 'data-part': 'section-glass-group' }, panes.map(({ id, ring }) => draftedGlass(id, ring, lines.width('glass'), look.ink))))
+  else if (panes.length > 0) {
     const frame = look.wallOutline ?? look.ink
     const glassNodes: SvgNode[] = panes.map(({ id, ring }) => {
       const xs = ring.map((p) => p.x)
@@ -444,7 +519,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   const figuresAt = nodes.length
 
   const cutGuards = guardRects(true)
-  if (cutGuards.length > 0) nodes.push(el('g', { 'data-part': 'section-guard-group', 'data-cut': 'true' }, guardNodes('section-guard', cutGuards, { ink: look.wallOutline ?? look.ink, paper, cutFill: look.colors.wall, width: n(Math.max(lines.width('wallOutline'), lines.width('elevationBack'))), text: n })))
+  if (cutGuards.length > 0) nodes.push(el('g', { 'data-part': 'section-guard-group', 'data-cut': 'true' }, guardNodes('section-guard', cutGuards, { ink: look.wallOutline ?? look.ink, paper, cutFill, width: n(Math.max(lines.width('wallOutline'), lines.width('elevationBack'))), text: n })))
 
   // SHT-54: a stated ceiling: the void over it in a light tint and a dashed outline, as what Grid
   // took is, then its boards solid in the cut's ink, the bulkheads' sides with them.
@@ -454,7 +529,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     const ink = look.lines.unit === 'mm' ? look.ink : look.colors.label
     nodes.push(
       el('g', { 'data-part': 'section-ceiling-group' }, ceilings.map((c) => el('g', { 'data-part': 'section-ceiling', 'data-id': c.room, 'data-floor': c.floor }, [
-        ...(c.above.length === 0 ? [] : [el('path', { 'data-part': 'section-ceiling-void', d: piecesPath(c.above), fill: look.colors.dimension, 'fill-opacity': ASSUMED_TINT, 'fill-rule': 'evenodd', stroke: ink, 'stroke-width': n(pen), 'stroke-dasharray': `${n(pen * 6)} ${n(pen * 4)}`, 'stroke-linejoin': 'round' })]),
+        ...(c.above.length === 0 ? [] : [el('path', { 'data-part': 'section-ceiling-void', d: piecesPath(c.above), ...assumedFill(look, drafting === null), 'fill-rule': 'evenodd', stroke: ink, 'stroke-width': n(pen), 'stroke-dasharray': `${n(pen * 6)} ${n(pen * 4)}`, 'stroke-linejoin': 'round' })]),
         ...(c.cut.length === 0 ? [] : [el('path', { 'data-part': 'section-ceiling-cut', d: piecesPath(c.cut), fill: look.ink, 'fill-rule': 'evenodd', stroke: look.ink, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'miter' })])
       ])))
     )
@@ -465,7 +540,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   if (marked.length > 0) {
     const pen = lines.width('hatch')
     const outline = look.lines.unit === 'mm' ? look.ink : look.colors.label
-    nodes.push(el('g', { 'data-part': 'section-assumed-group' }, marked.map((a) => el('path', { 'data-part': 'section-assumed', 'data-kind': a.kind, 'data-ids': a.ids.join(' '), d: piecesPath(a.pieces), fill: look.colors.dimension, 'fill-opacity': ASSUMED_TINT, 'fill-rule': 'evenodd', stroke: outline, 'stroke-width': n(pen), 'stroke-dasharray': `${n(pen * 6)} ${n(pen * 4)}`, 'stroke-linejoin': 'round' }))))
+    nodes.push(el('g', { 'data-part': 'section-assumed-group' }, marked.map((a) => el('path', { 'data-part': 'section-assumed', 'data-kind': a.kind, 'data-ids': a.ids.join(' '), d: piecesPath(a.pieces), ...assumedFill(look, drafting === null), 'fill-rule': 'evenodd', stroke: outline, 'stroke-width': n(pen), 'stroke-dasharray': `${n(pen * 6)} ${n(pen * 4)}`, 'stroke-linejoin': 'round' }))))
   }
 
   // The ground outside the building, in a facade's ground line (LVL-8), so the two drawings match;
@@ -595,13 +670,19 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
 
   // VEW-89: the dimension chains, past the level marks on the left and under the drawing.
   if (chains.length > 0) nodes.push(el('g', { 'data-part': 'section-dimensions' }, sectionChainNodes(chains, levelMarksWidth(sides.left), mpp, look, options.paperScale, units)))
+  // SHT-76: each part's hatch kept clear of the words over it, a halo's width round them.
+  if (drafting !== null) {
+    const halo = HALO_PX * mpp
+    const clear = wordBoxes(nodes).map(([x0, y0, x1, y1]) => [x0 - halo, y0 - halo, x1 + halo, y1 + halo] as const)
+    nodes.splice(0, nodes.length, ...(hatchesClearOf(nodes, clear) as SvgNode[]))
+  }
 
   // The words are placed first; a figure moves or is left out, never a word.
   const figureSettings = options.figures
   const figures = figureSettings === undefined ? null : figureNodes(sectionFigures(plan, section, { figures: figureSettings, scale: options.paperScale ?? paperScaleOf(mpp), avoid: wordBoxes(nodes) }).figures, figureSettings.treatment, look, lines.width('elevationOpening'))
   if (figures !== null) nodes.splice(figuresAt, 0, figures)
 
-  const key =keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }, options.title, buildUp?.notes ?? []), usesKeyBand(tinted, look, tongue, width))
+  const key =keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }, options.title, buildUp?.notes ?? [], drafting === null), usesKeyBand(tinted, look, tongue, width))
   const cutRooms = new Set(section.rooms.map((r) => `${r.floor}\u0000${r.room}`)).size
   const title = drawingText(tongue, cutRooms === 1 ? 'drawing.section.title.one' : 'drawing.section.title.many', { section: said('drawing.section.name', { label }), count: cutRooms })
   // SHT-40: the work of its state marked, and keyed under its own band.

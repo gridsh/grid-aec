@@ -5,6 +5,8 @@ consultant reads: numbered sheets, true to scale, black on white, in one PDF.
 
 - [Making the set](#making-the-set)
 - [What is in it, and in what order](#what-is-in-it-and-in-what-order)
+- [The cover](#the-cover)
+- [How the sections are drawn](#how-the-sections-are-drawn)
 - [The site plan](#the-site-plan)
 - [Setting out](#setting-out)
 - [The roof plan](#the-roof-plan)
@@ -32,14 +34,14 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 
 | Family | Sheets | ISO number | US number |
 |---|---|---|---|
-| Cover and index | the project, the drawing index (every sheet that follows by its number, title, scale and revision), and the symbols and abbreviations the set uses | A-00 | A-000 |
+| Cover and index | the project, the author's design idea, what is assumed and still to decide, the notes, the areas by level and the key figures ([below](#the-cover)), the drawing index (every sheet that follows by its number, title, scale and revision), and the symbols and abbreviations the set uses | A-00 | A-000 |
 | Site plan | the plot with each side's length and bearing, the set-backs drawn and dimensioned, the building tied to the boundary, the ways in, the spot levels and the neighbours in grey ([below](#the-site-plan)) | A-01 | A-001 |
 | Setting-out | the building's outline on its plot with the origin, the numbered points and each outside wall's distance to the boundary, and the tables of the points and the distances ([below](#setting-out)) | A-01 | A-101 |
 | Plans | a plan of each floor, lowest first: its three dimension chains on each side and each room's inside sizes, room names, numbers, areas and floor levels, door and window marks, the wall segments' tags, section and elevation marks, the furniture and fixtures, the walls hatched by their type at 1:50, and north ([below](#the-plans-at-150)) | A-02, A-03 … | A-102, A-103 … |
 | Roof plan | every roof from above with its overhangs, ridges, hips and valleys, an arrow down each slope with its pitch, the gutters and downpipes, the eaves dimensions and the walls below dashed ([below](#the-roof-plan)) | on from the plans | A-1xx, after the plans |
 | Lighting and sockets | each floor with a light, a switch, a socket or a data point on it, at the plans' scale, with a legend beside the title block: each of those kinds placed on the floor, its symbol, its name and how many | on from the plans | A-1xx, after the plans |
 | Elevations | the four sides of the building on one sheet, more when they do not fit | on from the plans | A-201 … |
-| Sections | the cuts the plans mark: the plan's own `sections`, else those Grid chooses, one along each wing and one along the stair ([below](#the-sections-grid-chooses)) | on | A-301 … |
+| Sections | the cuts the plans mark: the plan's own `sections`, else those Grid chooses, one along each wing and one along the stair ([below](#the-sections-grid-chooses)), each part cut hatched by what it is made of ([below](#how-the-sections-are-drawn)) | on | A-301 … |
 | Interior elevations | every wall of each kitchen, bathroom, toilet and utility room seen from inside, one view a wall ([below](#interior-elevations)) | on | A-401 … |
 | Wall, floor and roof types | each wall type the walls take, each build-up a wall names as its own, each slab's and each roof's, drawn to scale (1:10, else 1:20; 1" = 1'-0" on the US template): its layers hatched and named with their thicknesses, the total, and for a wall type the hatch the plans draw its walls with and its quantity from the take-off ([below](#types-and-details)) | on | A-501 … |
 | Details | the wall base, the eaves, the window head and sill and the threshold, each drawn at 1:10 (else 1:20) from the build-ups' layers where the plan's parts meet ([below](#types-and-details)) | on | A-5xx, after the types |
@@ -51,7 +53,47 @@ Every family in the registry, `packages/cli/src/sheet/set/families.ts`, is drawn
 drawings, in viewports, print with the family they name
 ([below](#the-plans-own-drawings-in-viewports)).
 A family with nothing to draw prints no sheet, and a sheet
-too full goes on over the next (a long schedule says "continued").
+too full goes on over the next (a long schedule says "continued"). A family a sheet list names
+that has nothing to draw for the plan (no structure stated, no lights or sockets placed) is said
+in one line of the set's notes, not printed empty.
+
+## The cover
+
+The cover is what the person reads first (SHT-75). From the top, under the project's name:
+
+1. **The idea**: `idea` in the words file beside the plan, up to 3 paragraphs, the design idea in
+   the author's words.
+2. **Assumed, please confirm**: the words file's `assumed` lines, then each wish the brief beside
+   the plan marks `assumed` ([the brief](brief.md#what-the-brief-holds)) that none of those lines
+   already says, in the brief's own words and figures (`"Bathroom" area assumed 4.5 m²`), once a
+   wish and never with what was drawn. A line of the author's says a wish when it names the
+   wish's room or subject and every figure it asks for.
+3. **To be decided**: the `toDecide` lines, each an item to decide with the person or their
+   architect.
+4. **Notes**: the `notes` lines, general notes for the set.
+5. **Areas by level**: each floor's gross internal and net area and the totals, then the **key
+   figures**: the gross internal and net area, the storeys and the height to the top of the roof.
+   They are the figures `grid_areas` gives and the room schedule prints, in the set's units, never
+   worked out again.
+6. The drawing index and the symbols and abbreviations, as above.
+
+A heading whose list is empty is left out. The author's words are printed as written; what does
+not fit goes on over the next cover page, under the same heading with "(continued)", and nothing
+is cut. The index starts under them, or on the next cover page when too little is left.
+
+```json
+{
+  "version": "1",
+  "idea": ["A narrow house that turns its back to the lane and opens to the garden."],
+  "assumed": ["Ceilings 2.50 m high on both floors"],
+  "toDecide": ["Whether the study needs a door to the landing"],
+  "notes": ["All sizes in metres; confirm every size on site."]
+}
+```
+
+A set made with none of `idea`, `assumed` and `toDecide` (and no assumed wish in the brief) says
+so in one line of its notes (`grid sheet` writes it on standard error, `grid_sheet` in its
+`note`), naming the three fields. It is not a refusal and not a code: the set is made as asked.
 
 ## Structure and services
 
@@ -71,8 +113,8 @@ it; the legend beside the title block lists only the kinds placed, each counted 
 draws them. The sheet gives positions only: no circuit, rating or size, and a note says those are
 the electrical designer's.
 
-A firm can choose which families print and in what order with `list` in its standards file (see
-[below](#the-settings-and-which-wins)).
+A firm can choose which families print and in what order with `list` in its standards file, and
+a plan with `list` in its words file (see [below](#the-settings-and-which-wins)).
 
 ## Types and details
 
@@ -139,6 +181,39 @@ its left, and is moved off any wall that runs along it, so it never cuts along a
 line within half a metre are one, and one that misses the building is left out. Grid gives the
 cuts it chose as the plan's `sections` hold them, to copy into the plan and move; once there,
 they are the plan's own.
+
+## How the sections are drawn
+
+A section is drawn as a drafter draws one, never in a flat tone. Where the line cuts a wall, a
+slab, a roof, a stair or a footing, the cut's outline is the heaviest of the set's four pens
+(0.7 mm at 1:50, 0.5 mm at 1:100, 0.35 mm at 1:200), and inside it each part is white paper,
+hatched:
+
+- **At 1:50 and larger** (any scale drawn with the 1:50 pens, up to 1:70), each part in its
+  layers. A wall, slab or roof that names a build-up ([the plan file](plan-file.md#build-ups-layer-by-layer))
+  is drawn layer by layer, in the build-up's order (a wall's from its outside face in, a slab's
+  and a roof's from the top down), each layer as thick as its share of the part. Each layer is
+  hatched as the types sheet hatches it, by the same function: by its material, insulation in
+  its close diagonal (1 mm apart), a cavity left open, a membrane a line. A 102 mm brick, 50 mm
+  cavity, 100 mm insulation, 100 mm block and 13 mm plaster wall is five strips, 2.04, 1.0, 2.0,
+  2.0 and 0.26 mm wide on paper at 1:50. A part with no build-up is drawn in Grid's typical
+  layers, its solid parts hatched by what the part is made of (below), or as one piece when it has
+  none (an inside wall).
+- **At 1:100 and smaller**, each part as one piece, its layers merged as drafting merges them:
+  outlined, and hatched by what it is made of. The same 365 mm wall is one strip 3.65 mm wide at
+  1:100.
+
+What a part is made of is read from the material its wall type or build-up names, in the person's
+own words (its chief material: [the plan file](plan-file.md#build-ups-layer-by-layer)): brick,
+block, stone or render is masonry, hatched diagonally; concrete is concrete, crossed; timber,
+board or cladding is timber, diagonally at twice the spacing. A part whose material says none of
+these is read from what it is: a partition is timber, any other wall masonry; a slab, a stair, a
+ramp, a column, a beam and a footing concrete; a flat roof concrete and a sloped roof timber.
+
+A hatch stops short of a room's name that runs over it, as a drafter leaves it clear. A glazed
+wall or a rooflight is cut as glass: two thin lines along its faces, nothing filled.
+What lies beyond the cut stays in the thinner pens and white, and a slab or roof the plan does not
+state is drawn as the others are. The same rules draw the client sheet's sections.
 
 ## The site plan
 
@@ -429,11 +504,23 @@ The plan file may keep the set's settings in `sheets` (C47, [the plan file](plan
 Each field is taken from the first of these that states it:
 
 1. the plan's own `sheets`;
-2. `sheets` in the words file beside the plan, `<plan>.sheet.json`, which still reads;
+2. `sheets` in the words file beside the plan, `<plan>.sheet.json`, which still reads, and which
+   may also give `list`, the families this plan's set prints, in its order;
 3. `sheets` in the firm's `firm-standards.json` ([a firm's own standards](firm-standards.md#the-firms-construction-set)), which may also give `list`, the families in the firm's order, and `language`;
 4. the template's own.
 
 A paper Grid does not print on is refused, naming the papers it does.
+
+The list (SHT-75) is the words file's when it gives one, else the firm's, else every family Grid
+draws in its order. It names families as the firm's list does (`cover`, `site`, `setting-out`,
+`plans`, `roof`, `services`, `elevations`, `sections`, `interior-elevations`, `wall-types`,
+`details`, `structure`, `schedules`, `take-off`), each once, and the set prints those and no other,
+in the list's order. The cover and its index are always printed, first, even when a list leaves
+them out. The plan file keeps no list: it is the words file's.
+
+```json
+{ "version": "1", "sheets": { "list": ["cover", "plans", "sections"] } }
+```
 
 ## Interior elevations
 
@@ -477,8 +564,10 @@ SHT-68: a plan drawn at 1:50 is a working plan, as full as the one an architect 
   house's first floor `+2.850`;
 - each door and window by its mark, as the schedule lists it, and each wall segment by its tag
   ([wall tags](#wall-tags));
-- the section marks where the sections cut, and an elevation mark outside each side of the
-  building, a disc with an arrow pointing at the side and the side's letter;
+- the section marks where the sections cut, each line broken where it would run through a room's
+  name, an area, a tag or a figure (the lines' two ends, arrows and letters stay where they are),
+  and an elevation mark outside each side of the building, a disc with an arrow pointing at the
+  side and the side's letter;
 - the furniture and the fixtures the plan places, the furniture with the finest pen;
 - the walls hatched by the material of their type, as the key beside the plan lists them.
 
@@ -522,7 +611,9 @@ for notes and figures, 3.5 mm for room names and 5 mm for titles, in one typefac
 
 Black lines on white paper, true to scale and vector throughout: no picture, no colour, no
 shadow and no 3D view. One grey is kept for what lies beyond a cut and for what stands already
-on a plan with phases. Walls cut by a plan are drawn white inside their black outline.
+on a plan with phases. Walls cut by a plan are drawn white inside their black outline, and the
+parts a section cuts white and hatched by what they are made of
+([above](#how-the-sections-are-drawn)).
 
 No sheet says what drew it: no label, no program's name, no id of the plan's parts (a room is
 named, a door or window marked as in the schedule), and the PDF's metadata holds its title only.

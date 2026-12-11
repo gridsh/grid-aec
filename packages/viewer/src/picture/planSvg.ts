@@ -60,7 +60,7 @@ import { framedByLayout, layoutMarks, markObstacles } from './markLayout'
 import { wallTagsOn } from '@ongrid/floorplan/geometry/wallTags'
 import { ROOM_USES } from '@ongrid/floorplan/types/floorplan'
 import type { SvgNode } from './svgNode'
-import { modelLineNodes, planModelOutlines, type ModelLines } from './modelLines'
+import { modelLineNodes, planModelOutlines, wordBoxes, type ModelLines } from './modelLines'
 import { el, toSvg } from './svgNode'
 import { ENGLISH_WORDS, drawingText, saidText, wordsOf, type DrawingWords } from './words'
 
@@ -625,7 +625,7 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
   // CNT-3: a plan that states its north gets a north arrow in the corner of the view.
   // SHT-68: the scene drew the rooms' levels and interior marks under their labels.
   const outside = marks === null ? null : { ...marks, levels: [], interiors: [] }
-  const withMarkNodes = outside === null ? scene : [...scene, ...drawingMarkNodes(outside, look, view.width / width, options.paperScale, words, markObstacles(drawing, layoutMarks(drawing, dimensions), view.width / width, look.draftedDimensions))]
+  const withMarkNodes = outside === null ? scene : [...scene, ...drawingMarkNodes(outside, look, view.width / width, options.paperScale, words, markObstacles(drawing, layoutMarks(drawing, dimensions), view.width / width, look.draftedDimensions), outside.section === null && outside.sections.length === 0 ? [] : wordBoxes(scene))]
   const withNorth = drawing.north === null ? withMarkNodes : [...withMarkNodes, northArrowNode(drawing.north, view, view.width / width, look.colors)]
   // HND-10: the trace image over the rooms' fills, which would hide it, and under every line the
   // plan draws: walls, openings, dimensions and labels.

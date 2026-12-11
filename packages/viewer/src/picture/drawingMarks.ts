@@ -13,11 +13,14 @@
  *
  * Pure: no DOM, no React.
  */
+import type { Box as WordBox } from '@ongrid/floorplan/figures/types'
 import type { CompassPoint, DrawingMarks, InteriorMark, LevelMark, ScheduleMark, SetOutMark, Vec2 } from '@ongrid/floorplan/geometry'
 import { levelText } from '@ongrid/floorplan/geometry'
 import { dimensionText, estimateTextWidth, labelTextBottom, overlaps, type Box, type LabelKept, type PlacedLabel } from '../canvas2d/labelPlacement'
 import type { Look } from './look'
 import { TEXT_PX, lengthText, lineMetres } from './look'
+import { wordBoxes } from './modelLines'
+import { drawnStretches, stretchesWithin } from './sectionBreaks'
 import type { Attrs, SvgNode } from './svgNode'
 import { el } from './svgNode'
 import { ENGLISH_WORDS, drawingText, type DrawingWords } from './words'
@@ -44,6 +47,9 @@ const DOOR_LEVEL_PX = 12
 /** SHT-7's tag: its height, and the room either side of its words, in pixels. */
 const TAG_HEIGHT_PX = 17
 const TAG_PAD_PX = 10
+
+/** SHT-77: how much room a word gets round its estimated box beyond the pen's width, in pixels: the estimate is a little narrow for the widest capitals. */
+const WORD_SLACK_PX = 2
 
 /** SHT-72: an interior elevation mark's disc, how far its arrows and numbers reach from its middle, and how far under the room's label point it stands at most and at least, in pixels. */
 const INTERIOR_DISC_PX = 5
@@ -98,45 +104,11 @@ function arrow(dir: Vec2, from: number, to: number, half: number): string {
 }
 
 /** The marks' elements, over the drawing and under the north arrow. `mpp` is metres per pixel. */
-export function drawingMarkNodes(marks: DrawingMarks, look: Look, mpp: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, avoid: readonly Box[] = []): SvgNode[] {
+export function drawingMarkNodes(marks: DrawingMarks, look: Look, mpp: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, avoid: readonly Box[] = [], texts: readonly WordBox[] = []): SvgNode[] {
   const lines = lineMetres(look, mpp, paperScale)
   const ink = look.ink
   const nodes: SvgNode[] = []
   const name: Attrs = { 'text-anchor': 'middle', fill: look.colors.label, 'font-family': look.colors.font, 'font-size': TEXT_PX.note, 'font-weight': 'bold' }
-
-  // SHT-23: the section named A, then any further ones, each drawn the same way under its own name.
-  for (const cut of [...(marks.section === null ? [] : [marks.section]), ...marks.sections]) {
-    const heavy = Math.max(lines.width('elevationGround'), lines.width('mark'))
-    const span = { x: cut.to.x - cut.from.x, y: cut.to.y - cut.from.y }
-    const length = Math.hypot(span.x, span.y)
-    const along = length === 0 ? { x: 1, y: 0 } : { x: span.x / length, y: span.y / length }
-    const endBit = (at: Vec2, inward: Vec2): SvgNode => {
-      const end = { x: at.x + inward.x * END_PX * mpp, y: at.y + inward.y * END_PX * mpp }
-      return el('path', { 'data-part': 'section-mark-end', d: `M${n(at.x)},${n(-at.y)}L${n(end.x)},${n(-end.y)}`, fill: 'none', stroke: ink, 'stroke-width': n(heavy) })
-    }
-    // VEW-31: a head that would stand on a chain or a bubble slides out along the cut's line, which runs on to it.
-    const headAt = (at: Vec2, out: Vec2): Vec2 => clearOf(at, out, HEAD_REACH_PX, avoid, mpp, { x: cut.look.x * (NAME_PX / 2), y: cut.look.y * (NAME_PX / 2) })
-    const head = (at: Vec2, out: Vec2): SvgNode[] => {
-      const stands = headAt(at, out)
-      const lead = stands === at ? [] : [el('path', { 'data-part': 'section-mark-lead', d: `M${n(at.x)},${n(-at.y)}L${n(stands.x)},${n(-stands.y)}`, fill: 'none', stroke: ink, 'stroke-width': n(lines.width('mark')), 'stroke-dasharray': lines.dash('chain').map(n).join(' ') })]
-      return [
-        ...lead,
-        el('g', { 'data-part': 'section-mark-head', transform: pixelGroup(stands, mpp) }, [
-          el('path', { d: arrow(cut.look, 2, ARROW_PX + 2, 6), fill: ink }),
-          el('text', { x: n(cut.look.x * NAME_PX), y: n(-cut.look.y * NAME_PX + 5), ...name }, [cut.label])
-        ])
-      ]
-    }
-    nodes.push(
-      el('g', { 'data-part': 'section-mark', 'data-label': cut.label }, [
-        el('path', { 'data-part': 'section-mark-line', d: `M${n(cut.from.x)},${n(-cut.from.y)}L${n(cut.to.x)},${n(-cut.to.y)}`, fill: 'none', stroke: ink, 'stroke-width': n(lines.width('mark')), 'stroke-dasharray': lines.dash('chain').map(n).join(' ') }),
-        endBit(cut.from, along),
-        endBit(cut.to, { x: -along.x, y: -along.y }),
-        ...head(cut.from, { x: -along.x, y: -along.y }),
-        ...head(cut.to, along)
-      ])
-    )
-  }
 
   for (const mark of marks.elevations) {
     nodes.push(
@@ -182,9 +154,58 @@ export function drawingMarkNodes(marks: DrawingMarks, look: Look, mpp: number, p
   if (marks.access !== null) nodes.push(...accessMarkNodes(marks.access, look, mpp, lines))
   for (const mark of marks.setOut) nodes.push(setOutMarkNode(mark, look, mpp, lines))
 
+  // SHT-23: the section named A, then any further ones, each drawn the same way under its own name,
+  // under the other marks, which is why they are drawn last and put first.
+  // SHT-77: every stroke of a cut is lifted where it would run through words, by the pen's width round
+  // each word; the heads stand where they are.
+  const cuts: SvgNode[] = []
+  const cutAround = [...texts, ...wordBoxes(nodes)]
+  const clear = lines.width('mark') + WORD_SLACK_PX * mpp
+  /** The strokes from `at` along the unit `way`, over the stretches given, as one path's data. */
+  const strokes = (at: Vec2, way: Vec2, stretches: readonly (readonly [number, number])[]): string =>
+    stretches.map(([t0, t1]) => `M${n(at.x + way.x * t0)},${n(-(at.y + way.y * t0))}L${n(at.x + way.x * t1)},${n(-(at.y + way.y * t1))}`).join('')
+  for (const cut of [...(marks.section === null ? [] : [marks.section]), ...marks.sections]) {
+    const heavy = Math.max(lines.width('elevationGround'), lines.width('mark'))
+    const span = { x: cut.to.x - cut.from.x, y: cut.to.y - cut.from.y }
+    const length = Math.hypot(span.x, span.y)
+    const along = length === 0 ? { x: 1, y: 0 } : { x: span.x / length, y: span.y / length }
+    const lifted = drawnStretches(cut.from, cut.to, cutAround, clear, END_PX * mpp)
+    /** The heavy mark at the end `at`, where the line has stretches within `END_PX` of it; `last` is the end the line runs to. */
+    const endBit = (at: Vec2, inward: Vec2, last: boolean): SvgNode => {
+      const reach = Math.min(END_PX * mpp, length)
+      const near = last ? stretchesWithin(lifted, length - reach, length).map(([t0, t1]) => [length - t1, length - t0] as const).reverse() : stretchesWithin(lifted, 0, reach)
+      return el('path', { 'data-part': 'section-mark-end', d: strokes(at, inward, near), fill: 'none', stroke: ink, 'stroke-width': n(heavy) })
+    }
+    // VEW-31: a head that would stand on a chain or a bubble slides out along the cut's line, which runs on to it.
+    const headAt = (at: Vec2, out: Vec2): Vec2 => clearOf(at, out, HEAD_REACH_PX, avoid, mpp, { x: cut.look.x * (NAME_PX / 2), y: cut.look.y * (NAME_PX / 2) })
+    const head = (at: Vec2, out: Vec2): SvgNode[] => {
+      const stands = headAt(at, out)
+      // The lead, which runs the line on to a head that slid out, is no mark of its own: lifted wholly, it is left out.
+      const kept = stands === at ? [] : drawnStretches(at, stands, cutAround, clear, 0).filter(([t0, t1]) => t1 > t0)
+      const lead = kept.length === 0 ? [] : [el('path', { 'data-part': 'section-mark-lead', d: strokes(at, out, kept), fill: 'none', stroke: ink, 'stroke-width': n(lines.width('mark')), 'stroke-dasharray': lines.dash('chain').map(n).join(' ') })]
+      return [
+        ...lead,
+        el('g', { 'data-part': 'section-mark-head', transform: pixelGroup(stands, mpp) }, [
+          el('path', { d: arrow(cut.look, 2, ARROW_PX + 2, 6), fill: ink }),
+          el('text', { x: n(cut.look.x * NAME_PX), y: n(-cut.look.y * NAME_PX + 5), ...name }, [cut.label])
+        ])
+      ]
+    }
+    const away = { x: -along.x, y: -along.y }
+    cuts.push(
+      el('g', { 'data-part': 'section-mark', 'data-label': cut.label }, [
+        el('path', { 'data-part': 'section-mark-line', d: strokes(cut.from, along, lifted), fill: 'none', stroke: ink, 'stroke-width': n(lines.width('mark')), 'stroke-dasharray': lines.dash('chain').map(n).join(' ') }),
+        endBit(cut.from, along, false),
+        endBit(cut.to, away, true),
+        ...head(cut.from, away),
+        ...head(cut.to, along)
+      ])
+    )
+  }
+
   // ARE-15's schedule marks are drawn by the scene, over the room labels where it placed them
   // (`scheduleMarkNodes`).
-  return nodes
+  return [...cuts, ...nodes]
 }
 
 /** A room's level: a small triangle and the level from ±0.000, its words' baseline `dy` pixels under `at` and starting `x` pixels across, turned with a label turned `angle` degrees. */

@@ -4,7 +4,8 @@
  * `<plan>.brief.json` (`plan.brief.json` beside `plan.json`), read and written only through
  * `fs/projectFiles.ts`. The plan knows nothing of it, and no export, sheet or drawing reads it:
  * the person's words stay with the person's project. SHT-64: a sheet prints its lines only when
- * asked to (`--include brief`).
+ * asked to (`--include brief`). SHT-75: the construction set's cover lists the wishes marked
+ * `assumed`, never a quote, for the person to confirm.
  *
  *   {
  *     "version": "1",

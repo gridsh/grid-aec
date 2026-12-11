@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { NAME_MAX } from '../planText'
-import { jsonSchemaOf, parseSheetWords, sheetWordsJsonSchema, sheetWordsProblem, SHEET_CODE_MAX, SHEET_DISCLAIMER_MAX, SHEET_HEADLINE_MAX, SHEET_PARAGRAPH_MAX, SHEET_VIEWS_MAX, SheetWordsRefused } from '../sheet'
+import { jsonSchemaOf, parseSheetWords, SET_FAMILY_NAMES, SheetSettingsSchema, sheetWordsJsonSchema, sheetWordsProblem, SHEET_CODE_MAX, SHEET_DISCLAIMER_MAX, SHEET_HEADLINE_MAX, SHEET_LINE_MAX, SHEET_LINES_MAX, SHEET_PARAGRAPH_MAX, SHEET_PARAGRAPHS_MAX, SHEET_VIEWS_MAX, SheetWordsRefused } from '../sheet'
 
 const floors = ['ground', 'first']
 const ok = { version: '1', name: 'Solace House', drawing: 'Ground floor, as built', headline: 'A retreat', intro: ['One.'], floors: { ground: ['Two.'] } }
@@ -178,5 +178,47 @@ describe('the author, branding, paper and views in sheet.json (SHT-46)', () => {
     expect(properties['paper']).toEqual({ type: 'string', enum: ['A3 landscape', 'A4 portrait', 'square'] })
     expect(properties['viewsPerPage']).toEqual({ type: 'integer', minimum: 2, maximum: 4 })
     expect(properties['views']).toMatchObject({ type: 'array', maxItems: SHEET_VIEWS_MAX, items: { type: 'object', required: ['view'], additionalProperties: false } })
+  })
+})
+
+describe('the cover\'s own words and the plan\'s list of sheets in sheet.json (SHT-75)', () => {
+  const covered = {
+    version: '1',
+    idea: ['A house that turns its back to the lane.', 'Every room upstairs is reached from one landing.'],
+    assumed: ['Ceilings 2.50 m high'],
+    toDecide: ['A door to the study, or none'],
+    notes: ['All sizes in metres.'],
+    sheets: { list: ['cover', 'plans', 'sections'], status: 'For comment' },
+  }
+  it('takes an idea of paragraphs, the three lists of short lines and a list of sheets', () => {
+    expect(sheetWordsProblem(covered, floors)).toBeNull()
+    const words = parseSheetWords(covered, floors)
+    expect(words.idea).toHaveLength(2)
+    expect(words.assumed).toEqual(['Ceilings 2.50 m high'])
+    expect(words.toDecide).toEqual(['A door to the study, or none'])
+    expect(words.notes).toEqual(['All sizes in metres.'])
+    expect(words.sheets).toEqual({ list: ['cover', 'plans', 'sections'], status: 'For comment' })
+  })
+  it('refuses each with the field and the limit, never the text', () => {
+    expect(sheetWordsProblem({ version: '1', idea: ['a', 'b', 'c', 'd'] }, floors)).toBe(`idea has more than ${SHEET_PARAGRAPHS_MAX} paragraphs`)
+    expect(sheetWordsProblem({ version: '1', idea: ['secret'.repeat(SHEET_PARAGRAPH_MAX)] }, floors)).toBe(`idea[0] is longer than ${SHEET_PARAGRAPH_MAX} characters`)
+    expect(sheetWordsProblem({ version: '1', assumed: ['secret'.repeat(60)] }, floors)).toBe(`assumed[0] is longer than ${SHEET_LINE_MAX} characters`)
+    expect(sheetWordsProblem({ version: '1', toDecide: Array.from({ length: SHEET_LINES_MAX + 1 }, () => 'x') }, floors)).toBe(`toDecide has more than ${SHEET_LINES_MAX} lines`)
+    expect(sheetWordsProblem({ version: '1', notes: 'All sizes in metres.' }, floors)).toBe('notes must be a list of short lines')
+    expect(sheetWordsProblem({ version: '1', notes: ['two\nlines'] }, floors)).toMatch(/^notes\[0\] holds a character Grid does not take/)
+    expect(sheetWordsProblem({ version: '1', assumed: [''] }, floors)).toBe('assumed[0] is empty')
+  })
+  it('takes only the set\'s family names in the list, each once', () => {
+    expect(sheetWordsProblem({ version: '1', sheets: { list: ['cover', 'floor plans'] } }, floors)).toBe(`sheets.list.1 must be one of ${SET_FAMILY_NAMES.join(', ')}`)
+    expect(sheetWordsProblem({ version: '1', sheets: { list: ['plans', 'plans'] } }, floors)).toBe('sheets.list names a family twice')
+    expect(sheetWordsProblem({ version: '1', sheets: { list: 'plans' } }, floors)).toBe('sheets.list must be a list')
+    // The plan's own settings keep no list: it is the words file's.
+    expect(SheetSettingsSchema.safeParse({ list: ['plans'] }).success).toBe(false)
+  })
+  it('shows them in the JSON Schema a tool shows', () => {
+    const { properties } = sheetWordsJsonSchema() as { properties: Record<string, Record<string, unknown>> }
+    expect(properties['idea']).toEqual({ type: 'array', maxItems: SHEET_PARAGRAPHS_MAX, items: { type: 'string', minLength: 1, maxLength: SHEET_PARAGRAPH_MAX } })
+    for (const field of ['assumed', 'toDecide', 'notes']) expect(properties[field]).toEqual({ type: 'array', maxItems: SHEET_LINES_MAX, items: { type: 'string', minLength: 1, maxLength: SHEET_LINE_MAX } })
+    expect((properties['sheets'] as { properties: Record<string, unknown> }).properties['list']).toEqual({ type: 'array', maxItems: SET_FAMILY_NAMES.length, items: { type: 'string', enum: [...SET_FAMILY_NAMES] } })
   })
 })
