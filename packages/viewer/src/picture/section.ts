@@ -316,7 +316,7 @@ function cutPartNodes(section: PlanSection, drafting: CutDrafting, layers: reado
   return section.parts.flatMap((part) => {
     if (part.kind === 'item' || part.glazed === true) return []
     const key = `${part.kind}:${part.id}`
-    const own = drafting.layers ? layers.filter((layer) => layer.part === part.kind && layer.id === part.id) : []
+    const own = layers.filter((layer) => layer.part === part.kind && layer.id === part.id)
     const rings = part.rings.filter((ring) => !own.some((layer) => within(layer.ring, ring)))
     if (rings.length === 0) return []
     const kind = kinds.get(key) ?? 'concrete'
@@ -455,7 +455,9 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
       cut.push(el('path', { 'data-part': 'section-cut-outline', d: cutPath, fill: 'none', stroke: look.wallOutline, 'stroke-width': n(2 * lines.width('wallOutline')), 'stroke-linejoin': 'miter' }))
     }
     cut.push(el('path', { 'data-part': 'section-cut', d: cutPath, fill: cutFill, 'fill-rule': 'evenodd' }))
-    if (drafting !== null) cut.push(...cutPartNodes(section, drafting, built?.layers ?? [], kinds, look))
+    // The layers drawn: those of the parts the build-ups drew in layers.
+    const drawnLayers = (built?.layers ?? []).filter((layer) => (buildUp?.layered ?? []).includes(`${layer.part}:${layer.id}`))
+    if (drafting !== null) cut.push(...cutPartNodes(section, drafting, drawnLayers, kinds, look))
     nodes.push(el('g', { 'data-part': 'section-cut-group' }, cut))
   }
 

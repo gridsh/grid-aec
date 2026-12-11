@@ -164,21 +164,25 @@ function draftedNodes(built: SectionBuildUp, look: Look, lines: LineMetres, mpp:
       hatchedPiece({}, [f.ring], CUT_HATCHES.concrete, drafting, look)
     ])
   )
-  if (!drafting.layers) return painted(built, footings, [], ceilingNodes(built, look, lines), [], false)
+  if (drafting.layers === false) return painted(built, footings, [], ceilingNodes(built, look, lines), [], false)
+  // A picture at no paper scale: only the parts whose every layer reads on it, as a screen look's.
+  const least = drafting.layers === 'readable' ? LAYER_LEAST_PX * mpp : 0
+  const thin = new Set(built.layers.filter((layer) => layer.thickness < least).map((layer) => `${layer.part}:${layer.id}`))
+  const shown = (part: string, id: string): boolean => !thin.has(`${part}:${id}`)
   // Insulation as every section has hatched it, its lines 1 mm apart on paper at 135 degrees.
   const insulation: MaterialHatch = { angles: [135], spacing: (INSULATION_MM * (paperScale ?? paperScaleOf(mpp))) / 1000 / drafting.spacing }
-  const layerNodes = built.layers.map((layer) => {
+  const layerNodes = built.layers.filter((layer) => shown(layer.part, layer.id)).map((layer) => {
     const hatch = layer.kind === 'insulation' ? insulation : layer.kind === 'cavity' ? null : hatchOf(layer)
     const attrs: Record<string, string> = { 'data-part': 'section-layer', 'data-kind': layer.kind, 'data-id': layer.id, 'data-of': layer.part, 'data-thickness': n(layer.thickness), ...(layer.material === undefined ? {} : { 'data-material': layer.material }) }
     return hatchedPiece(attrs, [layer.ring], hatch, drafting, look)
   })
-  const membranes = built.membranes.map((m) => el('path', { 'data-part': 'section-membrane', 'data-id': m.id, 'data-of': m.part, d: lineOf(m.line[0], m.line[1]), fill: 'none', stroke: look.ink, 'stroke-width': n(drafting.pen('medium')) }))
-  const falls = built.falls.map((f) =>
+  const membranes = built.membranes.filter((m) => shown(m.part, m.id)).map((m) => el('path', { 'data-part': 'section-membrane', 'data-id': m.id, 'data-of': m.part, d: lineOf(m.line[0], m.line[1]), fill: 'none', stroke: look.ink, 'stroke-width': n(drafting.pen('medium')) }))
+  const falls = built.falls.filter((f) => shown('roof', f.id)).map((f) =>
     el('g', { 'data-part': 'section-fall', 'data-floor': f.floor }, [
       hatchedPiece({}, [f.ring], insulation, drafting, look),
       el('path', { 'data-part': 'section-membrane', d: polylineOf(f.top), fill: 'none', stroke: look.ink, 'stroke-width': n(drafting.pen('medium')) })
     ])
   )
-  const layered = [...new Set(built.layers.map((layer) => `${layer.part}:${layer.id}`))]
+  const layered = [...new Set(built.layers.filter((layer) => shown(layer.part, layer.id)).map((layer) => `${layer.part}:${layer.id}`))]
   return painted(built, footings, [...layerNodes, ...membranes, ...falls], ceilingNodes(built, look, lines), layered, falls.length > 0)
 }

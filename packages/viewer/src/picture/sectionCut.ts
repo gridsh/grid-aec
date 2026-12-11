@@ -81,8 +81,11 @@ export function cutKindOf(plan: FloorPlan, part: SectionPart): CutKind {
 
 /** How a paper look draws its cut, at one zoom and scale; null for a look that fills its cut. */
 export interface CutDrafting {
-  /** Whether the parts are drawn in their layers: at the look's detail scale. */
-  readonly layers: boolean
+  /**
+   * Whether the parts are drawn in their layers: at a paper scale, at the look's detail scale; a
+   * picture asked at no paper scale, each part whose every layer reads on it (`LAYER_LEAST_PX`).
+   */
+  readonly layers: boolean | 'readable'
   /** How far apart a hatch's lines are at its spacing 1, in metres. */
   readonly spacing: number
   /** A pen of the look at this scale, in metres. */
@@ -99,7 +102,7 @@ export function cutDrafting(look: Look, metresPerPixel: number, paperScale?: num
   const scale = paperScale ?? paperScaleOf(metresPerPixel)
   const pens = lines.pens[penSetFor(scale)]
   return {
-    layers: detailShown(look, metresPerPixel, paperScale),
+    layers: paperScale === undefined ? 'readable' : detailShown(look, metresPerPixel, paperScale),
     spacing: hatchSpacingMetres(look, metresPerPixel, paperScale),
     pen: (pen) => (pens[pen] * scale) / 1000
   }
