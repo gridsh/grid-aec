@@ -958,7 +958,7 @@ instead of `--since` and `--to`; the file must be inside the project folder (CMD
 `grid diff --lock kitchen,dining` proves a change touched only the parts it was meant to: every
 wall, opening, room, fixture, column and floor not named, and not freed by one named, is held to
 its place and size in the earlier version, and each that moved, changed size, went or came is
-listed after the change lines, with how far:
+listed under `Lock:`, after the rooms and before the changes, with how far:
 
 ```
 Lock: 1 changed outside "kitchen" and "dining":
@@ -966,7 +966,8 @@ Lock: 1 changed outside "kitchen" and "dining":
 ```
 
 With none it says `Lock: nothing outside "kitchen" and "dining" moved, changed size, went or
-came.`, and exits 0; with one it exits 3, as `--fail-on` exits, so a script can stop on it. A room
+came.`, and exits 0; with one it exits 3, as `--fail-on` exits, so a script can stop on it
+(`--show issues`, `facts` and `history` leave the lines out, not the exit status). A room
 named frees its own walls, the doors and windows into it and what stands in it, but not the room
 beside it: widening Bed 2 by moving the wall it shares with Bed 3, locked on `bed2`, names
 `Room "Bed 3": resized by 0.20 m`. It takes every option `grid diff` takes but `--against` a DXF or

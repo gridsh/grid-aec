@@ -15,7 +15,7 @@
 
 ## For agents
 
-- `grid_diff` takes `lock`, the ids of the parts meant to change: its text ends with `Lock:` and a
+- `grid_diff` takes `lock`, the ids of the parts meant to change: its text has `Lock:`, after the rooms, and a
   line for each part outside them that moved, changed size, went or came, and its data has `lock`
   (`ids`, `pass`, `findings` as `grid_ci` gives them), null with none. An id neither version has
   is refused.

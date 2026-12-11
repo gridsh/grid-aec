@@ -434,5 +434,5 @@ and runs only with a lock: [after every change](#after-every-change) and `ciPlan
 `lock` is the ids and the version the plan was held to, in words, or null with none.
 
 The same comparison is `grid diff --lock <ids>`, which prints the lines under `Lock:` after the
-change lines and exits 3 when one fails ([commands.md](commands.md#what-a-change-was-to-keep-as-it-was---lock-qar-25)),
+rooms, before the changes, and exits 3 when one fails ([commands.md](commands.md#what-a-change-was-to-keep-as-it-was---lock-qar-25)),
 and `grid_diff` with `lock`.
