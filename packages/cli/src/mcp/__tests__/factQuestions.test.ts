@@ -4,13 +4,11 @@
  * dates compared as dates, the people the occupancy file seats, two rooms numbered alike, and
  * the plan coloured by any fact, numbers on an ordered ramp.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
+import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { runGrid } from '../../command/main'
 import { RAMP_COLOURS } from '../../quantities/colourBy'
 import { bench, type Bench, type Reply } from './replay/harness'
 
@@ -179,28 +177,19 @@ describe('coloured by any fact', () => {
     expect(reply.text).toContain(`Coloured by "workstations" on a ramp, lightest for the lowest, in value order: "4" 1 (${RAMP_COLOURS[0]}), "5" 1 (${RAMP_COLOURS[3]}), "6" 1 (${RAMP_COLOURS[6]})`)
   })
 
-  it('grid draw --colour names any fact, and refuses a name the plan has none of', async () => {
-    const svg = await drawn(['--colour', 'department'])
-    expect(svg.status).toBe(0)
-    expect(svg.text).toContain('department: Sales')
-    expect(svg.text).toContain('department: Finance')
-    const ramp = await drawn(['--colour', 'workstations'])
-    expect(ramp.text.indexOf('workstations: 4')).toBeLessThan(ramp.text.indexOf('workstations: 6'))
-    const wrong = await drawn(['--colour', 'departmnt'])
-    expect(wrong.status).not.toBe(0)
-    expect(wrong.err).toContain('--colour names no field of the plan')
-    expect(wrong.err).toContain('"department"')
+  it('grid_view colour names any fact in a file it writes, and refuses a name the plan has none of', async () => {
+    const svgOf = async (colour: string, out: string): Promise<string> => {
+      await ok('grid_view', { plan: 'plan.json', kind: 'plan', colour, out })
+      return readFileSync(join(b.folder, 'exports', out), 'utf8')
+    }
+    const svg = await svgOf('department', 'department.svg')
+    expect(svg).toContain('department: Sales')
+    expect(svg).toContain('department: Finance')
+    const ramp = await svgOf('workstations', 'ramp.svg')
+    expect(ramp.indexOf('workstations: 4')).toBeLessThan(ramp.indexOf('workstations: 6'))
+    const wrong = await b.call('grid_view', { plan: 'plan.json', kind: 'plan', colour: 'departmnt', out: 'wrong.svg' })
+    expect(wrong.isError).toBe(true)
+    expect(wrong.text).toContain('names no field of the plan')
+    expect(wrong.text).toContain('"department"')
   })
 })
-
-async function drawn(extra: string[]): Promise<{ status: number; text: string; err: string }> {
-  const dir = mkdtempSync(join(tmpdir(), 'grid-colour-'))
-  try {
-    writeFileSync(join(dir, 'plan.json'), JSON.stringify(office()))
-    let err = ''
-    const status = await runGrid(['draw', 'plan.json', '--out', 'plan.svg', ...extra], { stdout: () => undefined, stderr: (text) => (err += text), stdoutIsTerminal: true, cwd: dir })
-    return { status, err, text: status === 0 ? readFileSync(join(dir, 'plan.svg'), 'utf8') : '' }
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-}

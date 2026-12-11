@@ -1,17 +1,19 @@
 /**
- * The `grid` command, which `grid-aec` runs too: `init`, `write`, `edit`, `copy` (CMD-60), `mark`, `diff`, `check`,
- * `describe`, the reading tools' commands (`areas`, `schedule`, `takeoff`, `measure`, `count`, `find`,
- * `fields`, `compare` and `brief`, CMD-48, `read.ts`), `draw`, `export`, `tidy`, `occupancy`, `serve`
- * and `mcp`, the same server under the name an agent's host types (`npx -y grid-aec mcp`, CMD-9).
+ * The `grid` command, which `grid-aec` runs too. It keeps what a model cannot work out on its own
+ * (CMD-149): `init`, `ci`, `check`, `areas`, `schedule`, `takeoff` (the reading commands, CMD-48,
+ * `read.ts`), `diff`, `sheet`, `seats`, `preview` and `mcp`, the tool server under the name an agent's
+ * host types (`npx -y grid-aec mcp`, CMD-9), and what git and the set's issues run (`merge-plan`,
+ * `issue`, `diff --git`). Every other operation is a library function and a tool of the tool
+ * server; typing one of the commands that left says which (`moved.ts`).
  *
  * A thin front end. Each command reads its own options strictly (see `options.ts`), reads the
- * plan, hands it to Grid's packages, and writes what comes back. `serve` starts the tool server
- * an agent's host talks to, from the same file.
+ * plan, hands it to Grid's packages, and writes what comes back. `mcp` starts the tool server
+ * an agent's host talks to, from the same file. Each prints a short answer unless `--detail` (CMD-146).
  *
  * Every file a command reads or writes is inside the project folder: the folder named with
  * `--project`, or else the folder it runs in. Any other path is refused (`fs/projectFiles.ts`).
  * A project folder that holds `grid.json`, as `grid init` makes it, is a Grid project: there
- * `check`, `describe`, `draw` and `export` read its `plan.json` when no plan file is named
+ * `check`, `areas`, `schedule`, `takeoff`, `diff` and `sheet` read its `plan.json` when no plan file is named
  * (`init.ts`).
  *
  * Exit codes: 0 when the command did its work, 1 when the plan or a path was refused or a file
@@ -26,9 +28,11 @@ import { TextNotDecoded } from '../fs/textEncoding'
 import { FontsMissing } from '../sheet/fonts'
 import { linkSeats, occupancyFileOf, occupancyText, OccupancyRefused, readOccupancy } from '../occupancy/occupancy'
 import { checkDrawingRequest, drawingIntoProject, drawingLine, drawingOutFiles, includeOption, makeDrawing, makeSheet, readSheetWords, sheetIntoProject, sheetKindOf, sheetLanguage, type SheetRequest } from '../sheet/sheetFile'
-import { askedLanguage, languageFor, spokenPlan, unknownLanguage } from './language'
+import { askedLanguage, languageFor, unknownLanguage } from './language'
 import { closingLine, unknownLanguageLine } from '../mcp/closingLine'
 import { inLanguage } from './words'
+import { shortText } from '../mcp/shortText'
+import { isMovedCommand, movedLine } from './moved'
 import { startToolServer } from '../mcp/serve'
 import { HTTP_ENDPOINT, HTTP_HOST, HTTP_PORT, HttpRefused, startHttpToolServer } from '../mcp/http'
 import { PREVIEW_PORT, startLocalPreview } from '../preview/localServer'
@@ -38,41 +42,19 @@ import { CHECK_OPTIONS, checkFailOn, checkFails, checkJson, checkPlan, checkText
 import { readSeen, SeenRefused } from '../seen/marks'
 import { firmForCheck } from '../firm/measure'
 import { briefMissedText } from '../brief/answer'
-import { BATCH_OPTIONS, runBatch } from './batch'
-import { EDIT_SUMMARY, EDIT_USAGE, EditCommandRefused, runEdit } from './edit'
 import { isReadCommand, READ_COMMANDS, ReadCommandRefused, runRead } from './read'
-import { isTableFormat, isTableWhat, TABLE_WHATS, writeTable, type TableFormat, type TableWhat } from '../mcp/tableExport'
-import { mapCommand, mapRequestOf } from './mapCommand'
-import { ToolRefusal } from '../mcp/toolkit'
-import { checkDescribeRequest, DESCRIBE_OPTIONS, describePlan, describeRooms, describeWalk, walkOf } from './describe'
-import { walkPictures } from '../describe/walkPictures'
-import type { WalkStop } from '../describe/walk'
-import { DIFF_DRIVER_OPTIONS, DIFF_OPTIONS, isDiffDriver, MARK_OPTIONS, runDiff, runDiffDriver, runMark } from './diff'
+import { DIFF_DRIVER_OPTIONS, DIFF_OPTIONS, isDiffDriver, runDiff, runDiffDriver } from './diff'
 import { MERGE_PLAN_COMMAND, runMergePlan } from './mergePlan'
 import { ISSUE_COMMAND, runIssue } from './issue'
-import { recorded } from '../versions/history'
-import { MARKERS_MAX, MarkerRefused } from '../versions/markers'
+import { MarkerRefused } from '../versions/markers'
 import { GitUnread } from '../versions/git'
-import { worldFileName } from '../draw/pictureFiles'
-import { worldFileText } from '../draw/pictureTransform'
-import { DEFAULT_LANGUAGE, isLanguage, listenForKeys, readLanguage, say } from '@ongrid/floorplan/messages'
-import { findFloorView, readFloorViews, type FloorView } from '../draw/floorViews'
-import { checkDrawRequest, DRAW_OPTIONS, drawFormat, drawFile, drawsPng, PNG_TO_TERMINAL, undecidedNote } from './draw'
-import { ALL_FLOORS, approximatedText, checkExportRequest, dxfProfileLine, emptyFloorsText, EXPORT_OPTIONS, exportsIntoProject, exportToOut, ExportWriteFailed, floorsText, leftOutText, sheetsText } from './export'
-import { DxfProfileRefused } from '../export/dxfProfile'
-import { asksForSide, checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
-import type { LeftOutPart } from '@ongrid/floorplan/export'
+import { DEFAULT_LANGUAGE, isLanguage, listenForKeys, readLanguage } from '@ongrid/floorplan/messages'
 import { INIT_GIT_OPTION, INIT_OPTIONS, initFolder, initProject, InitRefused, initText, PROJECT_FILE, PROJECT_PLAN, projectPlanFile, missingDefaultPlan } from './init'
-import { helpText, onePlanFile, parseOptions, PROJECT_OPTION, textOf, textsOf, UsageError, type OptionSpecs } from './options'
-import { floorOption, loadPlan, PlanRefused, type LoadedPlan } from './plan'
-import { refusePlanTarget } from './planFile'
+import { DETAIL_ASKED_COMMAND, helpText, onePlanFile, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
+import { loadPlan, PlanRefused, type LoadedPlan } from './plan'
+import { ExportWriteFailed } from './export'
 import { SHEET_OPTIONS } from './sheet'
-import { checkTidyRequest, TIDY_OPTIONS, tidyAppliedText, tidyFile, tidyList, tidyListText } from './tidy'
-import { decimalOfWrite, readRoomsFile, RoomsRefused, WRITE_OPTIONS, writeRoomsIntoProject } from './write'
-import { writeLayout } from '../brief/layout'
-import { LAYOUT_SHAPES, type LayoutShape } from '@ongrid/floorplan/rooms'
-import { writeScanIntoProject } from './scan'
-import { writeDrawingIntoProject } from '../drawing/fromDrawing'
+import { RoomsRefused } from './write'
 import { REFUSAL_DATA_NAME, refusalRecord, type RefusalCodeName } from '../refusal/record'
 import { andCommands, oneTopicOnly, readTopic, topicsOverview } from '../guide/helpTopics'
 
@@ -88,8 +70,6 @@ export interface CommandIo {
   /** Whether standard output is a terminal, where a PNG's bytes would be noise. */
   readonly stdoutIsTerminal: boolean
   readonly cwd: string
-  /** CMD-98: standard input, which `grid batch` reads its calls from. */
-  readonly stdin?: NodeJS.ReadableStream
 }
 
 /** Why a file could not be written. The message is one line. */
@@ -124,85 +104,29 @@ const COMMANDS = {
     summary: `Starts a project folder: ${PROJECT_FILE}, a starter ${PROJECT_PLAN} and exports/. Makes the folder when it isn't there.`,
     options: { ...INIT_OPTIONS, ...INIT_GIT_OPTION },
   },
-  write: {
-    usage: 'grid write <plan.rooms> | --layout tidy|sizes | --scan <scan.json> | --from <drawing.dxf|.ifc> [--layers <map>] [--units <unit>] [--decimal point|comma] [--plan <plan.json>] [--replace] [--dry-run] [--json] [--project <folder>]',
-    summary: 'Writes a plan from rooms text: name the rooms with their sizes and neighbours, and Grid works out the walls. The main way to write a plan; --dry-run tries the text and writes nothing. With --layout, a first layout from the brief beside the plan; --scan writes it from a phone room scan instead; --from reads a DXF or IFC drawing into rooms text beside the plan and writes the plan from it.',
-    options: WRITE_OPTIONS,
-  },
-  edit: {
-    usage: EDIT_USAGE,
-    summary: EDIT_SUMMARY,
-    // Each verb takes its own options: grid edit <verb> --help.
-    options: {},
-  },
-  // CMD-60: the tool server's grid_copy_plan, run as grid edit copy.
-  copy: {
-    usage: 'grid copy [<plan.json>] --out <file.json> [--name <name>] [--replace] [--json] [--project <folder>]',
-    summary: 'Copies the plan to a new file, as written, to start another option from it; the plan stays as it is.',
-    options: {},
-  },
-  mark: {
-    usage: 'grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list | --remove | --replace] [--who <name>] [--note <text>] [--project <folder>]',
-    summary: `Keeps the plan as it is now under a name (start unless named), beside it, for grid diff --since <name> to compare with: no git needed. At most ${MARKERS_MAX}. A name the plan already has is refused unless --replace; --list says which markers there are.`,
-    options: MARK_OPTIONS,
-  },
-  diff: {
-    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--lock <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--json] [--project <folder>] | grid diff <issue> [<issue>] --client [--plan <plan.json>] [--since <issue>] [--to <issue>] [--against <other.json>] [--json] [--project <folder>] | grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode> | grid diff --textconv <file>',
-    summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it. --against compares it with another plan file, or with a DXF or IFC drawing by what differs from it.',
-    options: { ...DIFF_OPTIONS, ...DIFF_DRIVER_OPTIONS },
-  },
+  // CMD-48: the tool server's reading tools that stay commands, each one a command.
+  ci: readEntry('ci'),
   check: {
-    usage: 'grid check [<plan.json>] [--floor <id>] [--full] [--json] [--fail-on problems|notes] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
+    usage: 'grid check [<plan.json>] [--floor <id>] [--full] [--detail] [--json] [--fail-on problems|notes] [--seen <n> --reason <text> --by <name> | --unseen <n>] [--lang en|es] [--project <folder>]',
     summary: 'Checks a plan and prints the report: what the drawing checks find, never a verdict. Short, about this plan, unless --full. --seen sets a note aside as seen, with your reason and name, in the marks file beside the plan.',
     options: CHECK_OPTIONS,
   },
-  describe: {
-    usage: 'grid describe [<plan.json>] [--length line|rooms|walls|walk] [--for person|agent] [--as rooms] [--floor <id>] [--pictures <folder>] [--lang en|es] [--project <folder>]',
-    summary: 'Describes the plan in a few lines: its rooms, which rooms each opening joins, and its walls with --length walls, and with --length walk the plan walked room by room from its way in, with --pictures a picture from each doorway. --for agent adds the ids. --as rooms reads it back as rooms text to change and write again.',
-    options: DESCRIBE_OPTIONS,
-  },
-  // CMD-48: the tool server's reading tools, each a command.
   areas: readEntry('areas'),
   schedule: readEntry('schedule'),
   takeoff: readEntry('takeoff'),
-  measure: readEntry('measure'),
-  count: readEntry('count'),
-  find: readEntry('find'),
-  fields: readEntry('fields'),
-  compare: readEntry('compare'),
-  brief: readEntry('brief'),
-  ci: readEntry('ci'),
-  'merge-plan': MERGE_PLAN_COMMAND,
-  issue: ISSUE_COMMAND,
-  draw: {
-    usage: 'grid draw [<plan.json>] [--png | --3d [--from <side>] [--tilt <deg>] [--distance <m>] | --view <name>] [--facade <side>] [--look <name>] [--hide <parts>] [--colour use|<field>] [--key] [--ids] [--labels rooms|units|none] [--units <unit>] [--decimal point|comma] [--marks <marks>] [--section [<letter>[ <title>]=]<x1,y1:x2,y2> ... [--toward left|right]] [--state before|after] [--site | --stack | --with-site] [--paper-scale 1:50|1:100|1:200] [--paper A4..A0] [--out <file>] [--floor <id>] [--frame building|floor] [--scale <n>] [--lang en|es] [--project <folder>]',
-    summary: 'Draws one floor of a plan as an SVG picture, or a PNG with --png, in the technical look unless --look names another, with what grid check finds marked on it by its numbers and listed under it. With --section, draws a section along a line through every floor instead. With --3d, draws the 3D model as the app opens it, as a PNG. With --facade north (east, south or west), draws that side of the building in elevation, every floor at its level.',
-    options: DRAW_OPTIONS,
-  },
-  export: {
-    usage: 'grid export [<plan.json>] --format dxf|ifc|glb|obj|usdz|geojson|json|csv|xlsx|map|pdf|svg [--side <side> | --section x1,y1:x2,y2 [--toward left|right]] [--what <table>] [--csv <table>] [--units <unit>] [--decimal point|comma] [--floor <id>] [--scale <n>] [--no-roofs] [--arc-segments <n>] [--doors closed|open|gaps|markers] [--walls whole|rooms] [--walkable] [--colliders] [--model-scale <scale>] [--image pgm|png] [--resolution <m>] [--origin <x,y>] [--obstacles walls|fixtures] [--profile parts|acoustic] [--seats blocks|volumes] [--redact names,openings,doors,windows,facts,dimensions] [--schema IFC2X3|IFC4] [--date <date>] [--out <file>] [--project <folder>]',
-    summary: 'Writes the plan as a file for another program, one of its tables as CSV or XLSX for a spreadsheet, or a robot map (an occupancy grid), into exports/ beside the plan unless --out names one.',
-    options: EXPORT_OPTIONS,
+  diff: {
+    usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--lock <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--detail] [--json] [--project <folder>] | grid diff <issue> [<issue>] --client [--plan <plan.json>] [--since <issue>] [--to <issue>] [--against <other.json>] [--json] [--project <folder>] | grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode> | grid diff --textconv <file>',
+    summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it. --against compares it with another plan file, or with a DXF or IFC drawing by what differs from it.',
+    options: { ...DIFF_OPTIONS, ...DIFF_DRIVER_OPTIONS },
   },
   sheet: {
-    usage: 'grid sheet [<plan.json>] [--set construction] [--layout client|check|access|works|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--since <issue>] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E|ANSI-A..ANSI-E] [--floor <id>] [--split] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--date <date>] [--out <file.pdf>] [--lang en|es] [--project <folder>]',
+    usage: 'grid sheet [<plan.json>] [--set construction] [--layout client|check|access|works|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--since <issue>] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E|ANSI-A..ANSI-E] [--floor <id>] [--split] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--date <date>] [--out <file.pdf>] [--detail] [--lang en|es] [--project <folder>]',
     summary: 'Writes the plan as an A3 PDF for people (client, with the words of <plan>.sheet.json, or check, with ids and findings), or one floor at a true scale as a PDF, SVG and PNG (drawing).',
     options: SHEET_OPTIONS,
   },
-  tidy: {
-    usage: 'grid tidy [<plan.json>] [--apply <ids>|all] [--out <file.json>] [--json] [--project <folder>]',
-    summary: 'Lists the faults where walls meet, each with the fix Grid offers. With --apply, makes the fixes chosen on the plan file.',
-    options: TIDY_OPTIONS,
-  },
   seats: {
     usage: 'grid seats [<plan.json>] [--project <folder>]',
-    summary: 'Lists who sits where, from the occupancy file beside the plan (plan.occupancy.json), by room. No export carries it. For a robot map, an occupancy grid, use grid export --format map.',
-    options: PROJECT_OPTION,
-  },
-  // VEW-103: seats' earlier name, kept so a script that runs it still works.
-  occupancy: {
-    usage: 'grid occupancy [<plan.json>] [--project <folder>]',
-    summary: 'The same as seats, under its earlier name.',
+    summary: 'Lists who sits where, from the occupancy file beside the plan (plan.occupancy.json), by room. No export carries it. For a robot map, an occupancy grid, use grid_export with format map.',
     options: PROJECT_OPTION,
   },
   preview: {
@@ -210,22 +134,14 @@ const COMMANDS = {
     summary: 'Opens the preview as a page in your browser, on this computer only: the plan in 2D and 3D, the part you click shared with the agent, and the room it frames or the parts it picks out. It draws again within 2 s of the plan changing. Ctrl+C stops it.',
     options: PREVIEW_OPTIONS,
   },
-  serve: {
-    usage: 'grid serve [--project <folder>] [--tools <groups>] [--http [--port <n>] [--host <address> [--open-to-network]] [--projects <folder>]]',
-    summary: "Starts Grid's tool server on standard input and output, for an agent's host to talk to.",
-    options: SERVE_OPTIONS,
-  },
-  // CMD-98: tool calls read from standard input, one JSON line each.
-  batch: {
-    usage: 'grid batch [--project <folder>] [--tools <groups>]  < calls.jsonl',
-    summary: 'Reads one JSON tool call per line on standard input ({"tool": "grid_check", "arguments": {}}) and writes one JSON answer per line: the tool server without the handshake, for shells and CI. Exit 1 when any call failed.',
-    options: BATCH_OPTIONS,
-  },
   mcp: {
     usage: 'grid mcp [--project <folder>] [--tools <groups>] [--http [--port <n>] [--host <address> [--open-to-network]] [--projects <folder>]]',
-    summary: 'The same as serve, under the name agents start it by: npx -y grid-aec mcp.',
+    summary: "Starts Grid's tool server on standard input and output, for an agent's host to talk to: npx -y grid-aec mcp. With --http, over HTTP.",
     options: SERVE_OPTIONS,
   },
+  // CMD-152 and CMD-153: what git runs and an issue of the set, left out of the overview.
+  'merge-plan': MERGE_PLAN_COMMAND,
+  issue: ISSUE_COMMAND,
 } as const satisfies Record<string, { usage: string; summary: string; options: OptionSpecs }>
 
 type CommandName = keyof typeof COMMANDS
@@ -238,8 +154,8 @@ const OVERVIEW = [
   'Usage: grid <command> [options]   (grid-aec does the same)',
   '',
   'Commands:',
-  // A name of eight letters or more (describe) still gets a space before its summary.
-  // CMD-152: a command git runs, such as its merge driver, is left out.
+  // A name of eight letters or more still gets a space before its summary.
+  // CMD-152: a command git runs, such as its merge driver, is left out; so is issue (CMD-153).
   ...Object.entries(COMMANDS)
     .filter(([, command]) => !('hidden' in command))
     .map(([name, command]) => `  ${name.length < 8 ? name.padEnd(8) : `${name} `}${command.summary}`),
@@ -250,14 +166,18 @@ const OVERVIEW = [
   'one named with --project. The top of a disk and the home folder are never a project folder.',
   'A path outside it, also through a symbolic link, is refused, and so are web addresses,',
   'network paths and names Windows keeps for devices, such as CON or NUL. A relative path',
-  'starts from the folder Grid runs in; for the tools of grid serve, from the project folder.',
+  'starts from the folder Grid runs in; for the tools of grid mcp, from the project folder.',
   '',
   `With no plan file named, every command uses ${PROJECT_PLAN} in the folder it runs in; a folder that holds ${PROJECT_FILE}, as grid init makes it, is a Grid project. There,`,
-  `write writes ${PROJECT_PLAN}, and check, describe, draw, export, sheet, tidy, seats, mark and diff read it when no plan file is named, and export`,
-  'writes into exports/. grid init never replaces a file: it refuses a folder that already holds',
-  `${PROJECT_FILE} or ${PROJECT_PLAN}.`,
+  `check, areas, schedule, takeoff, sheet, seats, preview and diff read ${PROJECT_PLAN} when no plan file is named. grid init never replaces a file: it refuses`,
+  `a folder that already holds ${PROJECT_FILE} or ${PROJECT_PLAN}.`,
   '',
 ].join('\n')
+
+/** The commands `grid --help` lists: every one but those git runs and `issue`. */
+function shownCommands(): string[] {
+  return Object.entries(COMMANDS).filter(([, command]) => !('hidden' in command)).map(([name]) => name)
+}
 
 function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
@@ -291,21 +211,15 @@ function checkWritable(project: Project, file: string): void {
 }
 
 /**
- * Says, on standard error, which parts a picture or an export leaves out. An export says what its
- * own file leaves out (HND-6, `exported`); a picture, what the plan cannot draw.
+ * Says, on standard error, which parts a sheet leaves out: what the plan cannot draw.
  */
-function warnLeftOut(io: CommandIo, loaded: LoadedPlan, exported?: readonly LeftOutPart[]): void {
+function warnLeftOut(io: CommandIo, loaded: LoadedPlan): void {
   // MSG-6: a part the reader left out is named by its id, or its place when it has none.
   const faults = loaded.faults ?? []
   const read = faults.flatMap((f) => (f.kind === 'read-as-meant' || f.kind === 'value-left-out' ? [] : [f.part.id ?? `${f.part.list}[${f.part.index}]`]))
   const ids = [...new Set([...loaded.broken, ...read])].sort()
   const otherwise = faults.length - read.length
   if (otherwise > 0) io.stderr(`Read ${otherwise} value${otherwise === 1 ? '' : 's'} otherwise than written. grid check says which.\n`)
-  if (exported !== undefined) {
-    const line = leftOutText(exported)
-    if (line !== null) io.stderr(`${line}\n`)
-    return
-  }
   if (ids.length === 0) return
   const list = ids.length > 5 ? `${ids.slice(0, 5).join(', ')} and ${ids.length - 5} more` : ids.join(', ')
   io.stderr(`Left out ${ids.length} part${ids.length === 1 ? '' : 's'} that can't be drawn: ${list}. grid check says why.\n`)
@@ -342,12 +256,6 @@ function markAsk(parsed: ReturnType<typeof parseOptions>): MarkAsk | null {
  * floor at one scale when none is named, one PDF page and one SVG and PNG each; `--split` cuts a
  * floor too large for the paper over pages.
  */
-/** VEW-122: the floor view `--view` names, from the file beside the plan; undefined when it names none. */
-function floorViewAsked(projectOption: string | undefined, cwd: string, planFile: string, name: string | undefined): FloorView | undefined {
-  if (name === undefined) return undefined
-  return findFloorView(readFloorViews(openProject(projectOption, cwd), planFile).views, name) ?? undefined
-}
-
 async function drawingCommand(io: CommandIo, projectOption: string | undefined, planFile: string, request: SheetRequest): Promise<number> {
   const asked = checkDrawingRequest(request)
   const project = openProject(projectOption, io.cwd)
@@ -372,15 +280,18 @@ async function drawingCommand(io: CommandIo, projectOption: string | undefined, 
   return EXIT_OK
 }
 
+/** CMD-146: `grid diff`'s text short, as grid_diff answers, unless --detail asks for every line. */
+function diffShown(done: { readonly text: string; readonly json: string }, detail: boolean): string {
+  if (detail) return done.text
+  return `${shortText({ name: 'grid_diff' }, {}, done.text.replace(/\n$/, ''), JSON.parse(done.json) as Record<string, unknown>, DEFAULT_LANGUAGE, DETAIL_ASKED_COMMAND)}\n`
+}
+
+/** `grid sheet --detail`: what is on each page, one line each, after the file named. */
+function pagesText(pages: readonly { readonly kind: string; readonly title: string | null; readonly floor?: string }[]): string {
+  return pages.map((page, i) => `  ${i + 1}. ${page.kind}${page.title === null ? '' : `: ${page.title}`}${page.floor === undefined ? '' : ` (floor ${page.floor})`}\n`).join('')
+}
+
 async function runCommand(name: CommandName, args: readonly string[], io: CommandIo): Promise<number> {
-  if (name === 'edit') {
-    await runEdit(args, io.cwd, (text) => io.stdout(text))
-    return EXIT_OK
-  }
-  if (name === 'copy') {
-    await runEdit(['copy', ...args], io.cwd, (text) => io.stdout(text), 'copy')
-    return EXIT_OK
-  }
   // CMD-151: git's diff driver and textconv: the words after the form are git's, read by their place.
   if (name === 'diff' && isDiffDriver(args)) return runDiffDriver(args, (text) => io.stdout(text), io.cwd)
   if (isReadCommand(name)) return (await runRead(name, args, io.cwd, (text) => io.stdout(text))) ? EXIT_FAILED_ON : EXIT_OK
@@ -398,13 +309,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
   // CMD-153: an issue of the set as a git tag (`issue.ts`).
   if (name === 'issue') return runIssue(parsed, io.cwd, (text) => io.stdout(text))
 
-  if (name === 'batch') {
-    if (parsed.positionals.length > 0) throw new UsageError(`batch takes no arguments: got ${parsed.positionals.join(', ')}. Its calls come from standard input.`)
-    const worked = await runBatch({ project: projectOption, tools: textOf(parsed, '--tools'), cwd: io.cwd, stdin: io.stdin, out: (text) => io.stdout(text) })
-    return worked ? EXIT_OK : EXIT_REFUSED
-  }
-
-  if (name === 'serve' || name === 'mcp') {
+  if (name === 'mcp') {
     if (parsed.positionals.length > 0) throw new UsageError(`${name} takes no arguments: got ${parsed.positionals.join(', ')}.`)
     let project: Project | PathRefused
     try {
@@ -456,92 +361,6 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     return EXIT_OK
   }
 
-  if (name === 'write' && !parsed.values.has('--from')) {
-    const alone = ['--layers', '--units'].find((option) => parsed.values.has(option))
-    if (alone !== undefined) throw new UsageError(`${alone} goes with --from: it says how to read a DXF drawing.`)
-  }
-
-  // CMD-54: a dry run tries rooms text only; the others write files of their own beside the plan.
-  if (name === 'write' && parsed.values.has('--dry-run')) {
-    const other = ['--layout', '--scan', '--from'].find((option) => parsed.values.has(option))
-    if (other !== undefined) throw new UsageError(`--dry-run goes with a rooms text file, not ${other}: it tries rooms text and writes nothing.`)
-  }
-
-  if (name === 'write' && parsed.values.has('--from')) {
-    // CMD-43: a DXF or IFC drawing, read into rooms text beside the plan.
-    const other = ['--layout', '--scan'].find((option) => parsed.values.has(option))
-    if (other !== undefined) throw new UsageError(`write takes --from or ${other}, not both: --from reads a DXF or IFC drawing in place of rooms text.`)
-    if (parsed.positionals.length > 0) throw new UsageError('write --from reads the drawing in place of rooms text: name one or the other, not both.')
-    const project = openProject(projectOption, io.cwd)
-    const target = textOf(parsed, '--plan') ?? projectPlanFile(project)
-    const layers = textOf(parsed, '--layers')
-    const units = textOf(parsed, '--units')
-    // CMD-44: every write is logged beside the plan, with the plan it replaced kept.
-    const done = await recorded(project, target, { tool: 'write --from', via: 'grid write' }, () => writeDrawingIntoProject(project, textOf(parsed, '--from')!, target, { replace: parsed.values.has('--replace'), ...(layers === undefined ? {} : { layers }), ...(units === undefined ? {} : { units }) }))
-    if (parsed.values.has('--json')) {
-      const r = done.reading
-      io.stdout(`${JSON.stringify({ written: done.done.written, origin: done.done.origin, roomsFile: done.roomsFile, format: done.drawing.format, unit: done.drawing.unit, layers: done.drawing.layers, rooms: r.rooms, openings: r.openings, factName: r.factName, assumed: r.assumed, leftOut: r.leftOut, verdict: done.done.verdict, drawingProblems: done.done.drawingProblems, toLookAt: done.done.toLookAt }, null, 2)}\n`)
-    } else io.stdout(`${done.lines.join('\n')}\n`)
-    return EXIT_OK
-  }
-
-  if (name === 'write' && parsed.values.has('--scan')) {
-    // HND-12: a phone room scan in place of rooms text.
-    if (parsed.values.has('--layout')) throw new UsageError('write takes --layout or --scan, not both: --layout writes a first layout from the brief, --scan writes the plan from a phone room scan.')
-    if (parsed.positionals.length > 0) throw new UsageError(`write --scan reads the scan in place of rooms text: name one or the other, not both.`)
-    const project = openProject(projectOption, io.cwd)
-    const target = textOf(parsed, '--plan') ?? projectPlanFile(project)
-    const done = await recorded(project, target, { tool: 'write --scan', via: 'grid write' }, () => writeScanIntoProject(project, textOf(parsed, '--scan')!, target, { replace: parsed.values.has('--replace') }))
-    if (parsed.values.has('--json')) {
-      const c = done.conversion
-      io.stdout(`${JSON.stringify({ written: done.written, origin: done.origin, evidence: done.evidence, rooms: c.rooms, paired: c.paired, oneSided: c.oneSided, openings: c.plan.openings.length, items: c.plan.items?.length ?? 0, assumed: c.assumed, leftOut: c.leftOut, match: c.match, frame: c.frame, verdict: done.verdict, drawingProblems: done.drawingProblems }, null, 2)}\n`)
-    } else io.stdout(`${done.lines.join('\n')}\n`)
-    return EXIT_OK
-  }
-
-  if (name === 'write') {
-    // BRF-6: --layout writes a first layout from the brief beside the plan, in place of a rooms file.
-    const shape = textOf(parsed, '--layout')
-    if (shape !== undefined && !(LAYOUT_SHAPES as readonly string[]).includes(shape)) throw new UsageError(`--layout takes ${LAYOUT_SHAPES.join(' or ')}: tidy for a rectangle, sizes to keep every size.`)
-    if (shape !== undefined && parsed.positionals.length > 0) throw new UsageError('write takes a rooms text file or --layout, not both: --layout writes a first layout from the brief beside the plan.')
-    if (shape === undefined && parsed.positionals.length !== 1) throw new UsageError(`write takes one rooms text file: grid write <plan.rooms>, --layout tidy|sizes, --scan <scan.json> or --from <drawing.dxf>${parsed.positionals.length > 1 ? `, but was given ${parsed.positionals.length}` : ''}.`)
-    const roomsFile = parsed.positionals[0]
-    if (roomsFile === '-') throw new UsageError('write reads rooms text from a file, not from standard input: name the file.')
-    if (roomsFile?.toLowerCase().endsWith('.json')) throw new UsageError(`write reads rooms text, not a plan: ${JSON.stringify(roomsFile)} ends in .json. Name the plan to write with --plan.`)
-    const project = openProject(projectOption, io.cwd)
-    const target = textOf(parsed, '--plan') ?? projectPlanFile(project)
-    const options = { replace: parsed.values.has('--replace') }
-    // WRT-103: the decimal mark the rooms text's lengths are typed in, as grid edit takes it.
-    const decimal = decimalOfWrite(textOf(parsed, '--decimal'))
-    // CMD-54: a dry run writes nothing, so there is no change to log.
-    const dryRun = parsed.values.has('--dry-run')
-    const { laid, done } = dryRun ? { laid: null, done: writeRoomsIntoProject(project, readRoomsFile(project, roomsFile!), target, { ...options, ...decimal, dryRun }) } : await recorded(project, target, { tool: shape === undefined ? 'write' : 'write --layout', via: 'grid write' }, () => {
-      const laid = shape === undefined ? null : writeLayout(project, target, shape as LayoutShape, options)
-      return { laid, done: laid?.done ?? writeRoomsIntoProject(project, readRoomsFile(project, roomsFile!), target, { ...options, ...decimal }) }
-    })
-    if (parsed.values.has('--json')) {
-      const r = done.result
-      io.stdout(`${JSON.stringify({ written: done.written, dryRun: done.dryRun, origin: done.origin, rooms: r.rooms, walls: r.walls.map((w) => ({ id: w.id, kind: w.kind, virtual: w.virtual, thickness: w.thickness, length: w.length, rooms: w.rooms })), openings: r.openings, guesses: r.guesses, warnings: r.warnings, sizes: r.sizes, verdict: done.verdict, drawingProblems: done.drawingProblems, toLookAt: done.toLookAt, doors: done.doors, itemsKept: done.itemsKept, ...(laid === null ? {} : { layout: laid.layout }) }, null, 2)}\n`)
-    } else io.stdout(`${(laid?.lines ?? done.lines).join('\n')}\n`)
-    return EXIT_OK
-  }
-
-  if (name === 'mark') {
-    // CMD-36: the plan is taken as in every other command, as a positional (a name ending in .json), with --plan as its alias.
-    const isPlan = (word: string): boolean => word.toLowerCase().endsWith('.json')
-    const planWords = parsed.positionals.filter(isPlan)
-    const names = parsed.positionals.filter((word) => !isPlan(word))
-    if (names.length > 1) throw new UsageError(`mark takes one marker name: grid mark [<name>] [<plan.json>], but was given ${names.length}.`)
-    if (planWords.length > 1 || (planWords.length === 1 && parsed.values.has('--plan'))) throw new UsageError('mark takes one plan: name it once, as grid mark [<name>] <plan.json> or with --plan.')
-    const marker = names[0]
-    const project = openProject(projectOption, io.cwd)
-    const target = planWords[0] ?? textOf(parsed, '--plan') ?? projectPlanFile(project)
-    const list = parsed.values.has('--list')
-    if (list && (marker !== undefined || parsed.values.has('--remove') || parsed.values.has('--replace'))) throw new UsageError('mark --list only reads: use it without a name, --remove or --replace.')
-    io.stdout(runMark(project, target, marker, parsed.values.has('--remove'), { by: textOf(parsed, '--who'), note: textOf(parsed, '--note'), replace: parsed.values.has('--replace') }, list))
-    return EXIT_OK
-  }
-
   // A plan file named on the command line, or else the plan of the Grid project it runs in.
   let planFile: string
   // CMD-116: grid diff takes the plan with --plan too, as grid mark does.
@@ -577,7 +396,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     const result = withSeen(checkPlan(loaded, { floor: textOf(parsed, '--floor'), firm, ...speech }), loaded, readSeen(project, planFile))
     if (json) io.stdout(checkJson(result, done ?? undefined))
     else {
-      const report = checkText(result, planFloors(loaded.plan).length, { full: parsed.values.has('--full') })
+      const report = checkText(result, planFloors(loaded.plan).length, { full: parsed.values.has('--full') || parsed.values.has('--detail') })
       // ARE-27: the person's own figures from the brief beside the plan that the drawing misses, after the report.
       const missed = briefMissedText(project, planFile, loaded.plan)
       const text = missed.length === 0 ? report : `${report.replace(/\n*$/, '')}\n\n${missed.join('\n')}\n`
@@ -595,128 +414,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     const done = await runDiff(project, planFile, request)
     if (done.png !== null && request.picture !== undefined) {
       const written = project.shown(write(project, request.picture, done.png))
-      io.stdout(parsed.values.has('--json') ? done.json : `${done.text}Wrote the picture of floor ${JSON.stringify(done.floor)} to ${written}\n`)
-    } else io.stdout(parsed.values.has('--json') ? done.json : done.text)
-    return EXIT_OK
-  }
-
-  if (name === 'describe') {
-    const request = { length: textOf(parsed, '--length'), for: textOf(parsed, '--for'), as: textOf(parsed, '--as'), floor: textOf(parsed, '--floor'), pictures: textOf(parsed, '--pictures'), lang: textOf(parsed, '--lang') }
-    const { length, audience, as, language: asked } = checkDescribeRequest(request)
-    const project = openProject(projectOption, io.cwd)
-    // VEW-9: the pictures' folder is checked before anything is read or drawn (CMD-15).
-    const pictureFile = (n: number): string => `${request.pictures!.replace(/[\\/]+$/, '')}/walk-${String(n).padStart(2, '0')}.png`
-    if (request.pictures !== undefined) checkWritable(project, pictureFile(1))
-    const read = loadPlan(project, planFile)
-    const language = await languageFor(asked, read.plan)
-    // MSG-22: the floor the plan names in no list, named in the language it is described in.
-    const loaded = spokenPlan(read, language)
-    if (length === 'walk') {
-      const { survey, walk } = walkOf(loaded, floorOption(loaded.plan, request.floor))
-      const pictures = new Map<WalkStop, string>()
-      if (request.pictures !== undefined) {
-        const shots = await walkPictures(survey, walk)
-        shots.forEach((shot, i) => pictures.set(shot.stop, project.shown(write(project, pictureFile(i + 1), shot.png))))
-      }
-      io.stdout(describeWalk(survey, walk, audience, pictures, { language }))
-      return EXIT_OK
-    }
-    io.stdout(as === 'rooms' ? describeRooms(loaded, { language }) : describePlan(loaded, length, audience, { language, ...(request.floor === undefined ? {} : { floors: [floorOption(loaded.plan, request.floor)!] }) }))
-    return EXIT_OK
-  }
-
-  if (name === 'draw') {
-    // VEW-122: a floor view's name draws its floor plan; any other is a camera view's.
-    const floorView = floorViewAsked(projectOption, io.cwd, planFile, textOf(parsed, '--view'))
-    const request = drawFormat({
-      png: parsed.values.has('--png'),
-      // VEW-3: a saved view is the 3D model through its camera.
-      threeD: parsed.values.has('--3d') || (parsed.values.has('--view') && floorView === undefined),
-      ...(floorView === undefined ? { view: textOf(parsed, '--view') } : { floorView }),
-      from: textOf(parsed, '--from'),
-      tilt: textOf(parsed, '--tilt'),
-      distance: textOf(parsed, '--distance'),
-      facade: textOf(parsed, '--facade'),
-      out: textOf(parsed, '--out'),
-      floor: textOf(parsed, '--floor'),
-      frame: textOf(parsed, '--frame'),
-      scale: textOf(parsed, '--scale'),
-      ids: parsed.values.has('--ids'),
-      labels: textOf(parsed, '--labels'),
-      units: textOf(parsed, '--units'),
-      decimal: textOf(parsed, '--decimal'),
-      look: textOf(parsed, '--look'),
-      hide: textOf(parsed, '--hide'),
-      colour: textOf(parsed, '--colour'),
-      key: parsed.values.has('--key'),
-      lang: textOf(parsed, '--lang'),
-      section: textOf(parsed, '--section'),
-      sections: textsOf(parsed, '--section'),
-      toward: textOf(parsed, '--toward'),
-      marks: textOf(parsed, '--marks'),
-      site: parsed.values.has('--site'),
-      withSite: parsed.values.has('--with-site'),
-      paperScale: textOf(parsed, '--paper-scale'),
-      paper: textOf(parsed, '--paper'),
-      stack: parsed.values.has('--stack'),
-      state: textOf(parsed, '--state'),
-    })
-    const { scale, look } = checkDrawRequest(request)
-    if (drawsPng(request) && request.out === undefined && io.stdoutIsTerminal) {
-      throw new UsageError(PNG_TO_TERMINAL)
-    }
-    const project = openProject(projectOption, io.cwd)
-    const loaded = loadPlan(project, planFile)
-    const { file: picture, undecidedDoors, sectionNote, traceNote, pixelToMetres, paperNote } = await drawFile(loaded, request, scale, look, project)
-    warnLeftOut(io, loaded)
-    const undecided = undecidedNote(undecidedDoors)
-    if (undecided) io.stderr(undecided)
-    if (sectionNote) io.stderr(sectionNote)
-    // HND-10: what became of the plan's trace image.
-    if (traceNote) io.stderr(`${traceNote}\n`)
-    // VEW-105: the scale, the paper and the print size of a floor plan at a paper scale.
-    if (paperNote) io.stderr(`${paperNote}\n`)
-    if (request.out === undefined) {
-      io.stdout(picture)
-    } else {
-      const world = drawsPng(request) ? worldFileName(request.out) : null
-      if (world !== null && pixelToMetres === undefined && project.exists(world)) {
-        throw new UsageError(say('en', 'view.worldFile.stale', { file: project.shown(world) }))
-      }
-      if (world !== null && pixelToMetres !== undefined) {
-        checkWritable(project, world)
-        const targets = [request.out, world, loaded.file].map((file) => project.resolve(file))
-        if (new Set(targets).size !== targets.length) throw new UsageError(say('en', 'view.files.distinct'))
-      }
-      io.stdout(`Wrote ${project.shown(write(project, request.out, picture))}\n`)
-      if (world !== null && pixelToMetres !== undefined) {
-        const file = project.shown(write(project, world, worldFileText(pixelToMetres)))
-        io.stdout(`${say('en', 'view.worldFile', { file })}\n`)
-      }
-    }
-    return EXIT_OK
-  }
-
-  if (name === 'tidy') {
-    const json = parsed.values.has('--json')
-    const out = textOf(parsed, '--out')
-    const ids = checkTidyRequest({ apply: textOf(parsed, '--apply'), out })
-    const project = openProject(projectOption, io.cwd)
-    // CMD-15: --out is checked even when no fix is made and nothing is written.
-    if (out !== undefined) project.resolve(out)
-    // Read whole: tidy writes the file back, and must not drop a part the reader would leave out.
-    const loaded = loadPlan(project, planFile, { whole: true })
-    if (ids === null) {
-      const list = tidyList(loaded)
-      io.stdout(json ? `${JSON.stringify(list, null, 2)}\n` : tidyListText(list))
-      return EXIT_OK
-    }
-    // CMD-45: --out is never one of Grid's own files, nor a file there already that holds no plan.
-    if (out !== undefined) refusePlanTarget(project, out)
-    const done = tidyFile(project, planFile, ids)
-    const written = done.text === null ? null : project.shown(await recorded(project, planFile, { tool: 'tidy', via: 'grid tidy' }, () => write(project, out ?? planFile, done.text!)))
-    const result = { applied: done.applied, skipped: done.skipped, left: done.left, outside: done.outside, written }
-    io.stdout(json ? `${JSON.stringify(result, null, 2)}\n` : tidyAppliedText(result))
+      io.stdout(parsed.values.has('--json') ? done.json : `${diffShown(done, parsed.values.has('--detail'))}Wrote the picture of floor ${JSON.stringify(done.floor)} to ${written}\n`)
+    } else io.stdout(parsed.values.has('--json') ? done.json : diffShown(done, parsed.values.has('--detail')))
     return EXIT_OK
   }
 
@@ -739,7 +438,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     return EXIT_OK
   }
 
-  if (name === 'seats' || name === 'occupancy') {
+  if (name === 'seats') {
     const project = openProject(projectOption, io.cwd)
     const loaded = loadPlan(project, planFile)
     const read = readOccupancy(project, planFile)
@@ -772,7 +471,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
       const done = await sheetIntoProject(project, planFile, layout, words, sheetLanguage(request), request.date, false, making)
       warnLeftOut(io, done.loaded)
       if (done.note) io.stderr(`${done.note}\n`)
-      io.stdout(`Wrote ${project.shown(done.written)}\n`)
+      io.stdout(`Wrote ${project.shown(done.written)}\n${parsed.values.has('--detail') ? pagesText(done.pages) : ''}`)
       return EXIT_OK
     }
     // Drawing a large plan takes seconds: a file that can't be written is refused first.
@@ -780,120 +479,14 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     const made = await makeSheet(project, planFile, layout, words, sheetLanguage(request), request.date, false, making)
     warnLeftOut(io, made.loaded)
     if (made.note) io.stderr(`${made.note}\n`)
-    io.stdout(`Wrote ${project.shown(write(project, request.out, made.pdf))}\n`)
+    io.stdout(`Wrote ${project.shown(write(project, request.out, made.pdf))}\n${parsed.values.has('--detail') ? pagesText(made.pages) : ''}`)
     return EXIT_OK
   }
 
-  // VEW-103: a robot map, an occupancy grid, written by grid_map's own code.
-  const mapAsked = mapRequestOf(parsed, planFile)
-  if (mapAsked !== null) {
-    mapCommand(io, projectOption, mapAsked)
-    return EXIT_OK
-  }
-  // SHT-29: a side of the building or a section, as a DXF, PDF or SVG.
-  const sideAsked = { side: textOf(parsed, '--side'), section: textOf(parsed, '--section'), toward: textOf(parsed, '--toward') }
-  if (asksForSide(sideAsked)) return sideCommand(io, projectOption, planFile, parsed, sideAsked)
-  // VEW-83: a table as a CSV or XLSX file, written by grid_export's own code.
-  const tableAsked = tableRequestOf(parsed)
-  if (tableAsked !== null) return tableCommand(io, projectOption, planFile, tableAsked)
-  const request = { format: textOf(parsed, '--format'), floor: textOf(parsed, '--floor'), out: textOf(parsed, '--out'), date: textOf(parsed, '--date'), scale: textOf(parsed, '--scale'), arcSegments: textOf(parsed, '--arc-segments'), doors: textOf(parsed, '--doors'), walls: textOf(parsed, '--walls'), origin: textOf(parsed, '--origin'), modelScale: textOf(parsed, '--model-scale'), profile: textOf(parsed, '--profile'), seats: textOf(parsed, '--seats'), schema: textOf(parsed, '--schema'), ...(parsed.values.has('--no-roofs') ? { roofs: false } : {}), ...(parsed.values.has('--walkable') ? { walkable: true } : {}), ...(parsed.values.has('--colliders') ? { colliders: true } : {}), ...(textOf(parsed, '--redact') === undefined ? {} : { redact: textOf(parsed, '--redact')!.split(',').map((word) => word.trim()).filter((word) => word !== '') }) }
-  const format = checkExportRequest(request)
-  const project = openProject(projectOption, io.cwd)
-  if (request.out === undefined) {
-    // VEW-72: one file, or with --floor all one per floor.
-    const { done: files, empty } = exportsIntoProject(project, planFile, format, request)
-    for (const done of files) {
-      warnLeftOut(io, done.loaded, done.leftOut)
-      // VEW-64: which floors the file holds, and which it does not; a file of each floor asked for says neither.
-      const held = request.floor === ALL_FLOORS && files.length > 1 ? null : floorsText(done, format)
-      if (held !== null) io.stderr(`${held}\n`)
-      // VEW-72: a DXF's scale, and a floor that does not fit at it.
-      const sheets = sheetsText(done.sheets)
-      if (sheets !== null) io.stderr(`${sheets}\n`)
-      const curves = approximatedText(done.approximated)
-      if (curves !== null) io.stderr(`${curves}\n`)
-      if (done.note) io.stderr(`${done.note}\n`)
-      if (done.dxfProfile !== null) io.stderr(`${dxfProfileLine(done.dxfProfile)}\n`)
-      // VEW-123: what a copy to share leaves out.
-      if (done.redacted !== undefined) io.stderr(`${done.redacted}\n`)
-      io.stdout(`Wrote ${project.shown(done.written)}\n`)
-      if (done.materials !== null) io.stdout(`Wrote ${project.shown(done.materials)}\n`)
-    }
-    const nothing = emptyFloorsText(empty)
-    if (nothing !== null) io.stderr(`${nothing}\n`)
-    return EXIT_OK
-  }
-  const out = request.out
-  // CMD-147: written as grid_export writes out; its notes said before the file is named.
-  const made = exportToOut(project, loadPlan(project, planFile), planFile, format, request, (data) => write(project, out, data))
-  warnLeftOut(io, made.loaded, made.leftOut)
-  const held = floorsText(made, format)
-  if (held !== null) io.stderr(`${held}\n`)
-  const sheets = sheetsText(made.sheets)
-  if (sheets !== null) io.stderr(`${sheets}\n`)
-  const curves = approximatedText(made.approximated)
-  if (curves !== null) io.stderr(`${curves}\n`)
-  if (made.dxfProfile !== null) io.stderr(`${dxfProfileLine(made.dxfProfile)}\n`)
-  if (made.redacted !== undefined) io.stderr(`${made.redacted}\n`)
-  io.stdout(`Wrote ${project.shown(made.written)}\n`)
-  // VEW-73: the OBJ's materials, beside the file named.
-  if (made.materials !== null) io.stdout(`Wrote ${project.shown(made.materials)}\n`)
-  return EXIT_OK
+  throw new Error(`The command ${name} is listed and has no code to run.`)
+
 }
 
-/** SHT-29: writes a side or a section and says where, what it is and what a section took. */
-async function sideCommand(io: CommandIo, projectOption: string | undefined, planFile: string, parsed: ReturnType<typeof parseOptions>, asked: { side?: string | undefined; section?: string | undefined; toward?: string | undefined }): Promise<number> {
-  const others = ['--floor', '--no-roofs', '--arc-segments', '--doors', '--walls', '--what', '--csv', '--units', '--decimal'].filter((option) => parsed.values.has(option))
-  const checked = checkSideRequest({ ...asked, format: textOf(parsed, '--format'), scale: textOf(parsed, '--scale'), out: textOf(parsed, '--out'), date: textOf(parsed, '--date') }, others)
-  const project = openProject(projectOption, io.cwd)
-  if (checked.out !== undefined) checkWritable(project, checked.out)
-  const done = await sideIntoProject(project, planFile, checked)
-  warnLeftOut(io, done.loaded)
-  for (const line of sideLines(done.made)) io.stderr(`${line}\n`)
-  if (done.made.dxfProfile !== null) io.stderr(`${dxfProfileLine(done.made.dxfProfile)}\n`)
-  io.stdout(`Wrote ${project.shown(done.written)}\n`)
-  return EXIT_OK
-}
-
-/**
- * VEW-83: `grid export --format csv|xlsx --what <table>` (or `--csv <table>`): the table asked for,
- * or null for a drawing or a model. The options of the other's kind are refused by name.
- */
-function tableRequestOf(parsed: ReturnType<typeof parseOptions>): { format: TableFormat; what: string; floor?: string; units?: string; decimal?: string; out?: string } | null {
-  const format = textOf(parsed, '--format')
-  const csvWhat = textOf(parsed, '--csv')
-  const tableOnly = ['--what', '--csv', '--units', '--decimal'].filter((option) => parsed.values.has(option))
-  if (csvWhat === undefined && !isTableFormat(format)) {
-    if (tableOnly.length > 0) throw new UsageError(`${tableOnly.join(' and ')} ${tableOnly.length === 1 ? 'is' : 'are'} for CSV and XLSX only: leave ${tableOnly.length === 1 ? 'it' : 'them'} out.`)
-    return null
-  }
-  if (csvWhat !== undefined && format !== undefined && format !== 'csv') throw new UsageError(`--csv writes CSV, not ${format}: leave --format out, or use --format ${format} --what ${csvWhat}.`)
-  if (csvWhat !== undefined && parsed.values.has('--what')) throw new UsageError('--csv names the table already: leave --what out.')
-  const drawingOnly = ['--scale', '--no-roofs', '--arc-segments', '--doors', '--walls', '--walkable', '--colliders', '--profile', '--seats', '--date', '--redact'].filter((option) => parsed.values.has(option))
-  if (drawingOnly.length > 0) throw new UsageError(`${drawingOnly.join(' and ')} ${drawingOnly.length === 1 ? 'is' : 'are'} for drawings and models, not a table: leave ${drawingOnly.length === 1 ? 'it' : 'them'} out.`)
-  const what = csvWhat ?? textOf(parsed, '--what')
-  if (what === undefined) throw new UsageError(`--format ${format} needs --what: the table, one of ${TABLE_WHATS.join(', ')}.`)
-  if (!isTableWhat(what)) throw new UsageError(`--what ${JSON.stringify(what)} is not a table Grid writes: use one of ${TABLE_WHATS.join(', ')}.`)
-  const optional = (option: string, key: string): Record<string, string> => {
-    const value = textOf(parsed, option)
-    return value === undefined ? {} : { [key]: value }
-  }
-  return { format: csvWhat !== undefined ? 'csv' : (format as TableFormat), what, ...optional('--floor', 'floor'), ...optional('--units', 'units'), ...optional('--decimal', 'decimal'), ...optional('--out', 'out') }
-}
-
-/** VEW-83: writes the table and says where; a refusal names the options as the command takes them. */
-async function tableCommand(io: CommandIo, projectOption: string | undefined, planFile: string, asked: NonNullable<ReturnType<typeof tableRequestOf>>): Promise<number> {
-  const project = openProject(projectOption, io.cwd)
-  try {
-    const done = await writeTable({ project }, { plan: planFile, ...asked, what: asked.what as TableWhat })
-    if (done.note) io.stderr(`${done.note}\n`)
-    io.stdout(`Wrote ${project.shown(done.written)}\n`)
-    return EXIT_OK
-  } catch (error) {
-    if (error instanceof ToolRefusal) throw new ReadCommandRefused(error.message.replace(/(^|Pass |\. )(floor|units|decimal|out|what|state)\b/g, '$1--$2').replace(/\s+/g, ' ').trim(), { cause: error })
-    throw error
-  }
-}
 
 /**
  * MSG-40: whether a refused command line still asked for JSON: `--json` given once, as a switch
@@ -934,7 +527,7 @@ export async function runGrid(argv: readonly string[], io: CommandIo): Promise<n
   const [first, ...rest] = argv
   try {
     if (first === undefined) {
-      throw new UsageError(`Name a command: ${Object.keys(COMMANDS).join(', ')}. Run grid --help for more.`)
+      throw new UsageError(`Name a command: ${shownCommands().join(', ')}. Run grid --help for more.`)
     }
     if (first === '--help' || first === '-h' || first === 'help') {
       if (first === 'help' && rest.length > 0) {
@@ -943,7 +536,7 @@ export async function runGrid(argv: readonly string[], io: CommandIo): Promise<n
         // CMD-145: a topic is a page of the documentation, or a section of one (page#section).
         if (extra.length > 0) throw new UsageError(oneTopicOnly(rest))
         const read = await readTopic(topic ?? '')
-        if (!read.ok) throw new UsageError(andCommands(read.message, Object.keys(COMMANDS)))
+        if (!read.ok) throw new UsageError(andCommands(read.message, shownCommands()))
         io.stdout(`${read.answer.text}\n`)
         return EXIT_OK
       }
@@ -958,8 +551,10 @@ export async function runGrid(argv: readonly string[], io: CommandIo): Promise<n
       io.stdout(`${version}\n`)
       return EXIT_OK
     }
+    // CMD-149: a command that left the command line says where it went.
+    if (isMovedCommand(first)) throw new UsageError(movedLine(first))
     if (!isCommand(first)) {
-      throw new UsageError(`There is no command ${JSON.stringify(first)}. Its commands: ${Object.keys(COMMANDS).join(', ')}.`)
+      throw new UsageError(`There is no command ${JSON.stringify(first)}. Its commands: ${shownCommands().join(', ')}.`)
     }
     return await (Object.hasOwn(COMMANDS[first].options, '--lang') ? runSayingItsLanguage(first, rest, io) : runCommand(first, rest, io))
   } catch (error) {
@@ -970,7 +565,7 @@ export async function runGrid(argv: readonly string[], io: CommandIo): Promise<n
       if (json && readsJson(argv, error)) io.stdout(refusalJson(error, 'call/usage'))
       return EXIT_USAGE
     }
-    if (error instanceof PlanRefused || error instanceof DxfProfileRefused || error instanceof RoomsRefused || error instanceof EditCommandRefused || error instanceof ReadCommandRefused || error instanceof PathRefused || error instanceof TextNotDecoded || error instanceof WriteFailed || error instanceof ExportWriteFailed || error instanceof InitRefused || error instanceof OccupancyRefused || error instanceof SeenRefused || error instanceof MarkerRefused || error instanceof GitUnread || error instanceof CanvasMissing || error instanceof FontsMissing) {
+    if (error instanceof PlanRefused || error instanceof RoomsRefused || error instanceof ExportWriteFailed || error instanceof ReadCommandRefused || error instanceof PathRefused || error instanceof TextNotDecoded || error instanceof WriteFailed || error instanceof InitRefused || error instanceof OccupancyRefused || error instanceof SeenRefused || error instanceof MarkerRefused || error instanceof GitUnread || error instanceof CanvasMissing || error instanceof FontsMissing) {
       io.stderr(`grid: ${error.message}\n`)
       if (json) io.stdout(refusalJson(error, error instanceof WriteFailed ? 'call/write-failed' : 'call/refused'))
       return EXIT_REFUSED

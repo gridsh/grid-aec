@@ -80,10 +80,10 @@ describe('the tool server', () => {
   }, 30_000)
 
   // npm test builds the command first; the picture needs the native canvas from node_modules.
-  it('draws a picture through grid serve, the way a host starts it', async () => {
+  it('draws a picture through grid mcp, the way a host starts it', async () => {
     const replies = await exchange([
       { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'grid_view', arguments: { kind: 'plan' } } },
-    ], [join(__dirname, '..', '..', '..', 'bin', 'grid.mjs'), 'serve'])
+    ], [join(__dirname, '..', '..', '..', 'bin', 'grid.mjs'), 'mcp'])
     expect(replies[0]).toMatchObject({ result: { content: [{ type: 'text' }, { type: 'image', mimeType: 'image/png' }, { type: 'text', text: expect.stringContaining('is at revision') }] } })
   }, 30_000)
 })

@@ -111,12 +111,12 @@ it('grid_check carries no label, in its text or its data', async () => {
 })
 
 describe('no drawing carries a label (SHT-66)', () => {
-  it.each(plans)('grid draw writes none in the SVG of %s', (name) => {
-    const svg = spawnSync(process.execPath, [bundle, 'draw', name], { cwd: dir, encoding: 'utf8' })
-    expect(svg.stdout, svg.stderr).toMatch(/<\/svg>\n$/)
-    expect(svg.stdout).not.toContain('guidance-label')
-    noLabel(svg.stdout, name)
-    expect(svg.stdout).not.toMatch(APPROVAL)
+  it.each(plans)('a drawing writes none in the SVG of %s', async (name) => {
+    const svg = await drawPlan(FloorPlanSchema.parse(read(name)), { format: 'svg', look: 'technical' })
+    expect(svg).toMatch(/<\/svg>\n?$/)
+    expect(svg).not.toContain('guidance-label')
+    noLabel(svg, name)
+    expect(svg).not.toMatch(APPROVAL)
   })
 
   it('the PNG carries no label: no caption band under it and none in its metadata', async () => {

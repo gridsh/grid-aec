@@ -1,7 +1,7 @@
 /**
  * VEW-88, as an agent meets it: `grid_set_site street_names` names the street an edge of the plot
  * is on, the site plan writes the name along the edge (`grid_view kind=site`, its text, data and
- * picture, and `grid draw --site`), `grid_measure what=site` and rooms text read it back, and a
+ * picture, and the SVG file it writes), `grid_measure what=site` and rooms text read it back, and a
  * name that is empty or too long is refused with nothing written. The site is VEW-85's invented
  * one, a 40 × 30 m plot with a street to the south (edge 1); every street name is invented.
  */
@@ -9,7 +9,6 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sitePlanFixture } from '@ongrid/floorplan/test-support/sitePlan'
-import { runGrid } from '../../command/main'
 import { bench, type Bench, type Reply } from './replay/harness'
 
 let b: Bench
@@ -82,11 +81,9 @@ describe('street names read back', () => {
     expect(reply.text).toContain('grid_set_site street_names names it.')
   })
 
-  it('grid draw --site writes the name in the SVG file', async () => {
-    let err = ''
-    const status = await runGrid(['draw', 'read.json', '--site', '--out', 'read-site.svg'], { stdout: () => undefined, stderr: (text) => (err += text), stdoutIsTerminal: false, cwd: b.folder })
-    expect(status, err).toBe(0)
-    expect(readFileSync(join(b.folder, 'read-site.svg'), 'utf8')).toContain('>Harbour Road<')
+  it('grid_view kind=site writes the name in the SVG file', async () => {
+    await ok('grid_view', { plan: 'read.json', kind: 'site', look: 'technical', out: 'read-site.svg' })
+    expect(readFileSync(join(b.folder, 'exports', 'read-site.svg'), 'utf8')).toContain('>Harbour Road<')
   })
 
   it('grid_measure what=site names the street, and rooms text writes it back', async () => {

@@ -133,11 +133,11 @@ describe('the exports', () => {
   })
 })
 
-describe('grid occupancy', () => {
+describe('grid seats', () => {
   async function run(args: string[]): Promise<{ code: number; out: string; err: string }> {
     let out = ''
     let err = ''
-    const code = await runGrid(['occupancy', ...args], { stdout: (data) => { out += String(data) }, stderr: (text) => { err += text }, stdoutIsTerminal: false, cwd: root })
+    const code = await runGrid(['seats', ...args], { stdout: (data) => { out += String(data) }, stderr: (text) => { err += text }, stdoutIsTerminal: false, cwd: root })
     return { code, out, err }
   }
 

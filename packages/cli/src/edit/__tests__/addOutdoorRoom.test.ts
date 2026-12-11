@@ -9,7 +9,6 @@ import { indexPlan, planAreaFigures, roomColumns, type FloorPlan } from '@ongrid
 import { compileRoomsText, readRoomsText } from '@ongrid/floorplan/rooms'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { surveyPlan } from '../../quantities/survey'
-import { runEdit } from '../../command/edit'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 const written = compileRoomsText('walls outside 0.3 inside 0.1 height 2.7\nroom living "Living room" living 6 x 4 at 0,0\n')
@@ -132,17 +131,6 @@ describe('grid_add_room adds outdoor space', () => {
     expect(reply.isError).toBe(true)
     expect(reply.text).toContain(words)
     expect(() => read('no.json')).toThrow()
-  })
-
-  it('is taken by grid edit add-room', async () => {
-    let said = ''
-    await runEdit(
-      ['add-room', 'house.json', '--room', 'lanai', '--name', 'Lanai', '--against', 'living', '--side', 'south', '--width', '4', '--depth', '3', '--outdoor', 'porch', '--roofed', 'no', '--edge', 'posts', '--out', 'cli.json'],
-      b.folder,
-      (text) => (said += text),
-    )
-    expect(said).toContain('is outdoor space (porch)')
-    expect(room(read('cli.json'))).toMatchObject({ outdoor: 'porch', roofed: false })
   })
 
   it('writes a porch said to have no roof', async () => {

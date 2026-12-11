@@ -4,10 +4,11 @@ import { join } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
 import { runGrid } from '../../command/main'
+import { markStart } from './inFolder'
 
 /**
  * CMD-116: a tower written again at another twist is one floor line in `grid diff`, its rooms
- * left out of the room list, and `grid diff` takes the plan with `--plan`, as `grid mark` does.
+ * left out of the room list, and `grid diff` takes the plan with `--plan`.
  */
 
 const tower = (turn: number): string => {
@@ -52,9 +53,9 @@ async function grid(dir: string, ...args: string[]): Promise<{ status: number; o
 describe('grid diff of a tower written again at another twist', () => {
   it('says the turned floors in one line and lists none of their rooms', async () => {
     const dir = project({ 'tower.json': tower(3) })
-    expect((await grid(dir, 'mark', 'start', '--plan', 'tower.json')).status).toBe(0)
+    expect((await markStart(dir, { plan: 'tower.json' })).isError).toBe(false)
     writeFileSync(join(dir, 'tower.json'), tower(4))
-    const run = await grid(dir, 'diff', '--plan', 'tower.json', '--since', 'start')
+    const run = await grid(dir, 'diff', '--plan', 'tower.json', '--since', 'start', '--detail')
     expect(run.err).toBe('')
     expect(run.status).toBe(0)
     expect(run.out).toContain('Floors "f01" to "f09" turned 1° to 9° counter-clockwise, 1° more each floor up, areas unchanged')
@@ -65,7 +66,7 @@ describe('grid diff of a tower written again at another twist', () => {
 
   it('gives the floors, their turns and their rooms as data', async () => {
     const dir = project({ 'tower.json': tower(3) })
-    expect((await grid(dir, 'mark', '--plan', 'tower.json')).status).toBe(0)
+    expect((await markStart(dir, { plan: 'tower.json' })).isError).toBe(false)
     writeFileSync(join(dir, 'tower.json'), tower(4))
     const run = await grid(dir, 'diff', '--plan', 'tower.json', '--json')
     const data = JSON.parse(run.out) as { floorMotions: { floor: string; degrees: number }[]; rooms: { status: string; withFloor: string | null }[] }

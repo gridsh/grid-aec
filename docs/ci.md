@@ -274,7 +274,7 @@ fail wall/short Wall "e": stops 0.05 m short of wall "n", at its corner in Room 
 fail wall/gap Wall "s1": leaves 0.05 m to wall "s2", on one straight side of Room "Bed 1"; move its end from (1.50, 0.00) to (1.55, 0.00)
 ```
 
-`grid check` warns of each and measures the room as if the walls met; `grid tidy` makes the move.
+`grid check` warns of each and measures the room as if the walls met; `grid_tidy` makes the move.
 
 ## Every room reached from an entrance
 
@@ -371,7 +371,7 @@ are left out, and `checks` does not list them.
 
 The same plan builds the same files. `grid ci --repeat` also makes, twice, what a project hands
 on from the plan: the construction set's PDF (`grid sheet`), the DXF and the IFC
-(`grid export`) and the plan drawn as an SVG (`grid draw`), each time from a fresh read of the
+(`grid_export`) and the plan drawn as an SVG (`grid_view`), each time from a fresh read of the
 file and at one time stamp (the one `--date` would give: `SOURCE_DATE_EPOCH` when set, else now),
 and compares them byte by byte. A file whose two builds differ fails, with the first byte at which
 they part:
@@ -390,7 +390,7 @@ A change that was to touch some parts and keep everything else as it is can prov
 `--lock` names the parts meant to change, by id: rooms, walls, openings, fixtures, columns or
 floors, separated by commas. Every other wall, opening, room, fixture, column and floor is
 compared with the version `--since` names (a marker, `git`, `first`, `last`, a revision or a
-date, as [`grid diff`](commands.md#what-a-change-did-grid-mark-and-grid-diff) names them; the
+date, as [`grid diff`](commands.md#what-a-change-did-grid-diff-and-the-markers) names them; the
 marker `start` when the plan has one, else the last commit, when left out), and each that moved,
 changed size, went or came fails, with how far:
 

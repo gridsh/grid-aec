@@ -6,7 +6,9 @@ import { validatePlan } from '@ongrid/floorplan/geometry'
 import { FloorPlanSchema } from '@ongrid/floorplan/types/floorplan'
 import { fitTo } from '@ongrid/viewer/src/canvas2d/viewport'
 import { planPicture } from '@ongrid/viewer/src/picture'
-import { runGrid } from '../../command/main'
+import type { LookName } from '@ongrid/viewer/src/picture'
+import { checkDrawRequest, drawFile, DRAW_LOOK, undecidedNote, type DrawRequest } from '../../command/draw'
+import { loadPlan } from '../../command/plan'
 import { openProject } from '../../fs/projectFiles'
 import { GRID_TOOLS } from '../../mcp/serveTools'
 import { PLAN_BOX, SHEET_LOOK, UNDECIDED_NOTE, planPictureOptions, sheetPages } from '../../sheet/pages'
@@ -15,7 +17,7 @@ import { drawPlan } from '../drawPlan'
 
 /**
  * SHT-1: which look each way of drawing a plan uses. Working for every picture an agent gets
- * (`grid_view`), technical for sheets and files to hand on (`grid sheet`, `grid draw`).
+ * (`grid_view`), technical for sheets and files to hand on (`grid sheet`, and files drawn by `drawFile`).
  */
 
 const fixtures = resolve(__dirname, '../../../fixtures')
@@ -35,46 +37,39 @@ function folder(): string {
   return dir
 }
 
-async function grid(dir: string, ...args: string[]) {
-  let out = ''
-  let err = ''
-  const status = await runGrid(args, { stdout: (d) => (out += String(d)), stderr: (t) => (err += t), stdoutIsTerminal: false, cwd: dir })
-  return { status, out, err }
+/** Draws a plan of the folder to a file, as a drawing to hand on is drawn, in the look asked. */
+async function drawn(dir: string, file: string, request: Partial<DrawRequest>, look: LookName = DRAW_LOOK) {
+  const project = openProject(dir, dir)
+  return drawFile(loadPlan(project, file), { png: false, ...request }, 1, look, project)
 }
 
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'))
 const view = GRID_TOOLS.find((t) => t.name === 'grid_view')!
 
-describe('grid draw: a file to hand on', () => {
-  it('draws the technical look unless --look names another', async () => {
+describe('drawing a file to hand on', () => {
+  it('draws the technical look unless another is named', async () => {
     const dir = folder()
-    const drawn = await grid(dir, 'draw', 'flat.json')
-    expect(drawn.status).toBe(0)
-    // With what grid check finds marked on it, as grid draw always draws it (MSG-8).
+    const svg = (await drawn(dir, 'flat.json', {})).file as string
+    // With what grid check finds marked on it, as a drawing to hand on is always drawn (MSG-8).
     const faults = inspectPlan(read(flat)).lines
-    expect(drawn.out).toBe(await drawPlan(read(flat), { format: 'svg', look: 'technical', faults }))
-    expect(drawn.out).toContain('data-part="wall-outlines"')
-    const working = await grid(dir, 'draw', 'flat.json', '--look', 'working')
-    expect(working.out).toBe(await drawPlan(read(flat), { format: 'svg', faults }))
+    expect(svg).toBe(await drawPlan(read(flat), { format: 'svg', look: 'technical', faults }))
+    expect(svg).toContain('data-part="wall-outlines"')
+    const working = (await drawn(dir, 'flat.json', {}, 'working')).file as string
+    expect(working).toBe(await drawPlan(read(flat), { format: 'svg', faults }))
   })
 
-  it('names the doors it draws as undecided, on standard error', async () => {
+  it('names the doors it draws as undecided', async () => {
     const dir = folder()
-    const drawn = await grid(dir, 'draw', 'house.json', '--floor', 'first')
-    expect(drawn.status).toBe(0)
-    expect(drawn.err).toBe('Drew 2 doors with no stated swing as undecided, a dashed line and "?": "balcony", "d_up". Set each one\'s hinge and swing in the plan.\n')
-    expect((await grid(dir, 'draw', 'house.json', '--floor', 'first', '--look', 'working')).err).toBe('')
+    const technical = await drawn(dir, 'house.json', { floor: 'first' })
+    expect(technical.undecidedDoors).toEqual(['balcony', 'd_up'])
+    expect(undecidedNote(technical.undecidedDoors)).toBe('Drew 2 doors with no stated swing as undecided, a dashed line and "?": "balcony", "d_up". Set each one\'s hinge and swing in the plan.\n')
+    expect((await drawn(dir, 'house.json', { floor: 'first' }, 'working')).undecidedDoors).toEqual([])
   })
 
-  it('refuses a look it does not have, and a look a 3D picture does not take', async () => {
-    const dir = folder()
-    const unknown = await grid(dir, 'draw', 'flat.json', '--look', 'sketch')
-    expect(unknown.status).toBe(2)
+  it('refuses a look it does not have, and a look a 3D picture does not take', () => {
     // SHT-10: a file is always on light paper, so the dark look is no longer one of them.
-    expect(unknown.err).toContain('--look "sketch" is not a look Grid draws: use one of working, technical, simple, large.')
-    const still = await grid(dir, 'draw', 'flat.json', '--3d', '--look', 'technical')
-    expect(still.status).toBe(2)
-    expect(still.err).toContain('--look with --3d or --view takes light or presentation.')
+    expect(() => checkDrawRequest({ png: false, look: 'sketch' })).toThrow('--look "sketch" is not a look Grid draws: use one of working, technical, simple, large.')
+    expect(() => checkDrawRequest({ png: false, threeD: true, look: 'technical' })).toThrow('--look with --3d or --view takes light or presentation.')
   })
 })
 

@@ -206,7 +206,7 @@ or renaming a room changes no tag. A wall that comes to meet another cuts it, so
 tag gains letters (`W03` becomes `W03a` and `W03b`), and every other tag stays. Grid's own ids
 never show on a drawing.
 
-The floor plans drawn in the technical look, the drawing to build from (`grid draw`, the app's
+The floor plans drawn in the technical look, the drawing to build from (`grid_view`, the app's
 technical view, and the plans of `grid sheet`), print each segment's tag in a small box by its
 middle: outside the wall on an outside wall, beside it on any other. A box is never drawn over a
 wall, a dimension line or its figure, a room's label, a door's swing or another tag: it slides

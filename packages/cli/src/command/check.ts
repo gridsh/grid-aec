@@ -33,7 +33,7 @@ import { floorOption } from './plan'
 import { inLanguage, reportLanguage, t, tv } from './words'
 import type { LoadedPlan } from './plan'
 import { LANG_OPTION } from './language'
-import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
+import { DETAIL_OPTION, PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
 import type { Project } from '../fs/projectFiles'
 import { markDay, markSeen, partText, seenStates, unmarkSeen, type SeenMark, type SeenRead, type SeenState } from '../seen/marks'
 import { tapedTable } from '../taped/table'
@@ -43,6 +43,8 @@ export const CHECK_OPTIONS: OptionSpecs = {
   '--json': { takesValue: false, help: 'Print the report as JSON.' },
   // CMD-48: what fails a build: exit 3 after the report.
   '--fail-on': { takesValue: true, help: 'Exit 3, after printing the report, when problems: there is a problem to act on; notes: there is a note not set aside as seen.' },
+  // CMD-146: --detail gives the whole report too, as the tool's detail does.
+  ...DETAIL_OPTION,
   // MSG-10: the report is short by default; this gives every section.
   '--full': { takesValue: false, help: 'Print the whole report: the checks run, every figure, what each check looked at part by part, and what these checks never look at.' },
   // MSG-10: a note set aside as seen, with the person's reason and name, in the marks file beside the plan.

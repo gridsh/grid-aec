@@ -36,7 +36,7 @@ export const BASED_ON_ARG_NAME = 'based_on'
 export const WHO_ARG_NAME = 'who'
 
 /** What made a change on the tool server, in the change log. */
-export const VIA_SERVER = 'grid serve'
+export const VIA_SERVER = 'grid mcp'
 
 export const WHO_ARG: ArgSpec = {
   type: 'string',

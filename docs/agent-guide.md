@@ -33,7 +33,7 @@ const check = checkPlan(plan)
 console.log(`${check.count} to look at; ${ok(planAreas(plan)).areas.net} m2 net`)
 ```
 
-It prints `0 to look at; 22.75 m2 net`: the two rooms measured inside, 4.0 x 3.5 and 2.5 x 3.5 metres. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan`, `planAreas` and `planToSvg` read it. A script that needs a tool Grid has only as a tool, a sheet or an export, runs the command (`grid sheet`, `grid export`) or starts the tool server ([from-code.md](from-code.md#two-ways-in)).
+It prints `0 to look at; 22.75 m2 net`: the two rooms measured inside, 4.0 x 3.5 and 2.5 x 3.5 metres. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan`, `planAreas` and `planToSvg` read it. A script that needs a tool Grid has only as a tool, a sheet or an export, runs `grid sheet`, or `exportPlan`, or starts the tool server ([from-code.md](from-code.md#two-ways-in)).
 
 ## The plan file is the single source
 
@@ -126,7 +126,7 @@ Take the plot's location (a country, or a town) from the brief, or ask the perso
 ## Check, read back and change
 
 - `checkPlan` after every change: what to look at first, then what each check looked at. A clean check only means these checks found nothing.
-- `grid describe --as rooms` (`grid_describe` with `as=rooms`) reads any plan back as rooms text, which writes the same plan again.
+- `grid_describe` with `as=rooms` (`describePlan` in code) reads any plan back as rooms text, which writes the same plan again.
 - To change a plan: a function of the library for one change (`addRoom`, `addOpening`, `moveRoomSide`, `mergeRooms`), or read the plan back as rooms, change the text and write it again.
 - To count columns and parking bays, call `grid takeoff` (`grid_takeoff`); never count them from the plan file.
 
@@ -134,7 +134,7 @@ Take the plot's location (a country, or a town) from the brief, or ask the perso
 
 Grid draws floor plans for any small space (a van, a cabin, a module, a container) as well as whole buildings, and gives a picture and the free-floor numbers in one or two calls: grid_view draws, grid_areas measures, and grid_export and grid_sheet make files, a whole-building 3D model (GLB) among them. Grid's tools read, measure, check, draw and change floor plans kept in plan files inside the project folder. Pass plan: the plan file, as a path inside that folder.
 
-The tools and the commands do the same things as the library: `grid_write_rooms` is `grid write`, `grid_check` is `grid check`, `grid_describe` is `grid describe`, `grid_view` is `grid draw`. `grid help <topic>` (and `grid_help` with `topic`) gives any page below, or one section of it as `page#section`.
+The tools and the library do the same things: `grid_write_rooms` is `compileRooms` and `writeRooms`, `grid_check` is `checkPlan` (and `grid check`), `grid_describe` is `describePlan`, `grid_view` is `drawPlan`. The few commands that stay are in [commands](commands.md). `grid help <topic>` (and `grid_help` with `topic`) gives any page below, or one section of it as `page#section`.
 
 ## Retelling what Grid says
 

@@ -2,13 +2,12 @@
  * VEW-85, as an agent meets it: `grid_view kind=site` draws the plot with every building of the plan
  * on it, each named with its storeys and height, the labelled things, the set-back lines and the
  * street; `kind=plan` with `with_site` draws the site faint under an upper floor, framed with it;
- * `grid draw --site` and `--with-site` draw the same as files.
+ * the site plan is written to a file too.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sitePlanFixture } from '@ongrid/floorplan/test-support/sitePlan'
-import { runGrid } from '../../command/main'
 import { bench, type Bench, type Reply } from './replay/harness'
 
 let b: Bench
@@ -21,13 +20,6 @@ async function ok(tool: string, args: Record<string, unknown>): Promise<Reply> {
   const reply = await b.call(tool, args)
   expect(reply.isError, reply.text).toBe(false)
   return reply
-}
-
-async function grid(...args: string[]): Promise<{ status: number; out: string; err: string }> {
-  let out = ''
-  let err = ''
-  const status = await runGrid(args, { stdout: (text) => (out += text), stderr: (text) => (err += text), stdoutIsTerminal: false, cwd: b.folder })
-  return { status, out, err }
 }
 
 describe('grid_view kind=site', () => {
@@ -81,25 +73,11 @@ describe('grid_view kind=plan with with_site', () => {
   })
 })
 
-describe('grid draw --site and --with-site', () => {
-  it('writes the site plan, and the site under a floor', async () => {
-    const site = await grid('draw', 'site.json', '--site', '--out', 'drawn-site.svg')
-    expect(site.status, site.err).toBe(0)
-    const svg = readFileSync(join(b.folder, 'drawn-site.svg'), 'utf8')
+describe('the site plan written to a file', () => {
+  it('writes the site plan with every building and a scale bar', async () => {
+    await ok('grid_view', { plan: 'site.json', kind: 'site', look: 'technical', out: 'drawn-site.svg' })
+    const svg = readFileSync(join(b.folder, 'exports', 'drawn-site.svg'), 'utf8')
     expect(svg.match(/data-part="site-building"/g)).toHaveLength(3)
     expect(svg).toContain('data-part="scale-bar"')
-    const under = await grid('draw', 'site.json', '--floor', 'up', '--with-site', '--out', 'drawn-up.svg')
-    expect(under.status, under.err).toBe(0)
-    expect(readFileSync(join(b.folder, 'drawn-up.svg'), 'utf8')).toContain('data-part="site-under"')
-  })
-
-  it('refuses what does not go with them', async () => {
-    const floor = await grid('draw', 'site.json', '--site', '--floor', 'up')
-    expect(floor.status).not.toBe(0)
-    expect(floor.err).toContain('--floor does not go with --site')
-    const both = await grid('draw', 'site.json', '--site', '--with-site')
-    expect(both.status).not.toBe(0)
-    const facade = await grid('draw', 'site.json', '--with-site', '--facade', 'north')
-    expect(facade.status).not.toBe(0)
   })
 })

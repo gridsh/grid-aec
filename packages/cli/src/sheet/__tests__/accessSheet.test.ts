@@ -7,14 +7,13 @@
  * puts wheelchair, step-free and accessible first.
  */
 import { readFileSync } from 'fs'
-import { resolve } from 'path'
+import { join, resolve } from 'path'
 import { gunzipSync } from 'zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import { say } from '@ongrid/floorplan/messages'
 import { pictureToSvg, planPicture } from '@ongrid/viewer/src/picture'
 import { openProject } from '../../fs/projectFiles'
 import { loadPlan } from '../../command/plan'
-import { runGrid } from '../../command/main'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 import { NOT_LOOKED_AT } from '../../quantities/access'
 import { accessMarkLabels, readAccess } from '../../quantities/accessMarks'
@@ -87,14 +86,13 @@ describe('SHT-27 the access marks on a plan', () => {
     expect(labels.doors.every((d) => !d.label.includes('your'))).toBe(true)
   })
 
-  it('is asked for by grid draw --marks access, and by grid_view marks access', async () => {
+  it('is asked for by grid_view marks access', async () => {
     await withBrief()
-    let out = ''
-    let err = ''
-    const code = await runGrid(['draw', 'probe.json', '--marks', 'access'], { stdout: (data) => { out += String(data) }, stderr: (data) => { err += String(data) }, stdoutIsTerminal: false, cwd: b!.folder })
-    expect(code, err).toBe(0)
-    expect(out).toContain('data-part="access-door"')
-    expect(out).toContain('under your 0.80 m')
+    const drawn = await b!.call('grid_view', { plan: 'probe.json', kind: 'plan', marks: ['access'], out: 'access.svg' })
+    expect(drawn.isError, drawn.text).toBe(false)
+    const svg = readFileSync(join(b!.folder, 'exports', 'access.svg'), 'utf8')
+    expect(svg).toContain('data-part="access-door"')
+    expect(svg).toContain('under your 0.80 m')
     const view = await b!.call('grid_view', { plan: 'probe.json', kind: 'plan', marks: ['access'] })
     expect(view.isError, view.text).toBe(false)
     expect(view.text).toMatch(/what grid_measure what=access measures, as tags: \d+ ways in/)

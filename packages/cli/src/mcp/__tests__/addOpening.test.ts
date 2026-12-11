@@ -106,15 +106,6 @@ describe('grid_add_opening', () => {
     expect(onDisk().find((o) => o.type === 'window')?.phase).toBe('new')
   })
 
-  it('runs as grid edit add-opening', async () => {
-    const { runEdit } = await import('../../command/edit')
-    b.write('plan.json', twoRooms())
-    let out = ''
-    await runEdit(['add-opening', 'plan.json', '--type', 'window', '--room', 'hall', '--side', 'north', '--width', '1.2m', '--project', b.folder], b.folder, (text) => { out += text })
-    expect(out).toContain('New window')
-    expect(onDisk().some((o) => o.type === 'window' && o.width === 1.2)).toBe(true)
-  })
-
   it('puts a door on the room\'s floor of a core that rises through floors, clear of the door below it (LVL-38)', async () => {
     const wall = (id: string, start: [number, number], end: [number, number]) => ({ id, start, end, thickness: 0.2, height: 2.7, kind: 'interior', floor: 'ground', through: 'first' })
     const core = {

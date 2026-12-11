@@ -41,13 +41,13 @@ const planOf = (file: string): typeof plan => JSON.parse(readFileSync(join(b.fol
 
 describe('the one floor, in the language it is read in', () => {
   it('is "Planta baja" in a Spanish description and check, and "Ground floor" in English', async () => {
-    expect(await grid('describe', 'plan.json', '--lang', 'es', '--for', 'agent')).toContain('Planta baja')
-    expect(await grid('describe', 'plan.json', '--for', 'agent')).toContain('Ground floor')
+    expect((await b.call('grid_describe', { plan: 'plan.json', language: 'es', for: 'agent' })).text).toContain('Planta baja')
+    expect((await b.call('grid_describe', { plan: 'plan.json', for: 'agent' })).text).toContain('Ground floor')
     expect(await grid('check', 'plan.json', '--lang', 'es', '--json')).not.toContain('Ground floor')
   })
 
   it('reads a plan whose language has a region (es-MX) as Spanish', async () => {
-    const text = await grid('describe', 'es.json', '--for', 'agent')
+    const text = (await b.call('grid_describe', { plan: 'es.json', for: 'agent' })).text
     expect(text).toContain('Planta baja')
     const told = await b.call('grid_describe', { plan: 'plan.json', language: 'es-ES', for: 'agent' })
     expect(told.isError, told.text).toBe(false)
@@ -56,12 +56,13 @@ describe('the one floor, in the language it is read in', () => {
 })
 
 describe('a use in the person\'s own words', () => {
-  it('is read as the use by the rename tool and by grid edit', async () => {
+  it('is read as the use by the rename tool, a word of the plan\'s own language too', async () => {
     b.write('uses.json', plan)
     const renamed = await b.call('grid_rename_room', { plan: 'uses.json', room: 'cocina', use: 'Flur' })
     expect(renamed.isError, renamed.text).toBe(false)
     expect(planOf('uses.json').rooms.find((r) => r.id === 'cocina')!.use).toBe('corridor')
-    await grid('edit', 'rename', 'uses.json', '--room', 'cocina', '--use', 'cocina')
+    const spoken = await b.call('grid_rename_room', { plan: 'uses.json', room: 'cocina', use: 'cocina' })
+    expect(spoken.isError, spoken.text).toBe(false)
     expect(planOf('uses.json').rooms.find((r) => r.id === 'cocina')!.use).toBe('kitchen')
     const none = await b.call('grid_rename_room', { plan: 'uses.json', room: 'cocina', use: 'none' })
     expect(none.isError, none.text).toBe(false)

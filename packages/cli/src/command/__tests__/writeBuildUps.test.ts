@@ -1,31 +1,18 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
+import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { runGrid } from '../main'
+import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 /**
- * WRT-120: a plan's build-ups go through rooms text both ways: `grid describe --as rooms` writes
+ * WRT-120: a plan's build-ups go through rooms text both ways: `grid_describe as=rooms` writes
  * them, and that text written to another plan file gives them back. A text with no build-up line
  * written over the same file keeps the file's; one with build-up lines replaces them.
  */
 
-const made: string[] = []
+const made: Bench[] = []
 afterAll(() => {
-  for (const path of made) rmSync(path, { recursive: true, force: true })
+  for (const b of made) b.close()
 })
-
-async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
-  let out = ''
-  let err = ''
-  const status = await runGrid(args, {
-    stdout: (data) => (out += typeof data === 'string' ? data : Buffer.from(data).toString('utf8')),
-    stderr: (text) => (err += text),
-    stdoutIsTerminal: false,
-    cwd: dir,
-  })
-  return { status, out, err }
-}
 
 interface PlanFile {
   buildUps?: Array<{ id: string; name: string; layers: unknown[] }>
@@ -33,7 +20,7 @@ interface PlanFile {
   floors?: Array<{ id: string; slabBuildUp?: string; roofBuildUp?: string }>
 }
 
-const planOf = (dir: string, file: string): PlanFile => JSON.parse(readFileSync(join(dir, file), 'utf8')) as PlanFile
+const planOf = (b: Bench, file: string): PlanFile => JSON.parse(readFileSync(join(b.folder, file), 'utf8')) as PlanFile
 const buildUpsOf = (plan: PlanFile): unknown => ({
   buildUps: plan.buildUps,
   walls: plan.walls.filter((w) => w.buildUp !== undefined).map((w) => [w.id, w.buildUp]),
@@ -51,50 +38,40 @@ const HOUSE = [
 ]
 const LINES = ['buildup cavity "Cavity wall" walls s-wall layers "Facing brick" 0.1, cavity 0.05 cavity, "Mineral wool" 0.05 insulation, block 0.1', 'buildup slab "Ground slab" slabs ground layers screed 0.05 screed, concrete 0.25']
 
-async function project(): Promise<string> {
-  const dir = mkdtempSync(join(tmpdir(), 'grid-build-ups-'))
-  made.push(dir)
-  expect((await grid(dir, 'init')).status).toBe(0)
-  return dir
+function project(): Bench {
+  const b = bench({})
+  made.push(b)
+  return b
 }
 
 describe('build-ups through rooms text (WRT-120)', () => {
   it('are written from the text, read back, and written again into another file the same', async () => {
-    const dir = await project()
-    writeFileSync(join(dir, 'plan.rooms'), `${[...HOUSE, ...LINES].join('\n')}\n`)
-    const wrote = await grid(dir, 'write', 'plan.rooms', '--plan', 'house.json')
-    expect(wrote.err).toBe('')
-    expect(wrote.status).toBe(0)
-    const plan = planOf(dir, 'house.json')
-    expect(plan.buildUps!.map((b) => b.id)).toEqual(['cavity', 'slab'])
+    const b = project()
+    const wrote = await b.call('grid_write_rooms', { plan: 'house.json', rooms: `${[...HOUSE, ...LINES].join('\n')}\n` })
+    expect(wrote.isError, wrote.text).toBe(false)
+    const plan = planOf(b, 'house.json')
+    expect(plan.buildUps!.map((x) => x.id)).toEqual(['cavity', 'slab'])
     expect(plan.walls.find((w) => w.id === 's-wall')!.buildUp).toBe('cavity')
     expect(plan.floors![0]!.slabBuildUp).toBe('slab')
-    const back = await grid(dir, 'describe', 'house.json', '--as', 'rooms')
-    expect(back.status).toBe(0)
-    expect(back.out).toContain('buildup cavity "Cavity wall" walls s-wall layers')
-    writeFileSync(join(dir, 'back.rooms'), back.out)
-    const copied = await grid(dir, 'write', 'back.rooms', '--plan', 'copy.json')
-    expect(copied.err).toBe('')
-    expect(copied.status).toBe(0)
-    expect(buildUpsOf(planOf(dir, 'copy.json'))).toEqual(buildUpsOf(plan))
+    const back = await b.call('grid_describe', { plan: 'house.json', as: 'rooms' })
+    expect(back.isError).toBe(false)
+    expect(back.text).toContain('buildup cavity "Cavity wall" walls s-wall layers')
+    const copied = await b.call('grid_write_rooms', { plan: 'copy.json', rooms: back.text })
+    expect(copied.isError, copied.text).toBe(false)
+    expect(buildUpsOf(planOf(b, 'copy.json'))).toEqual(buildUpsOf(plan))
   })
 
   it('are kept when a text with no build-up line is written over the same file, and replaced by one that writes some', async () => {
-    const dir = await project()
-    writeFileSync(join(dir, 'plan.rooms'), `${[...HOUSE, ...LINES].join('\n')}\n`)
-    expect((await grid(dir, 'write', 'plan.rooms', '--plan', 'house.json')).status).toBe(0)
-    const first = buildUpsOf(planOf(dir, 'house.json'))
-    writeFileSync(join(dir, 'plain.rooms'), `${HOUSE.join('\n')}\n`)
-    const plain = await grid(dir, 'write', 'plain.rooms', '--plan', 'house.json')
-    expect(plain.err).toBe('')
-    expect(plain.status).toBe(0)
-    expect(buildUpsOf(planOf(dir, 'house.json'))).toEqual(first)
-    writeFileSync(join(dir, 'other.rooms'), `${[...HOUSE, 'buildup timber "Timber frame" walls s-wall layers board 0.3'].join('\n')}\n`)
-    const other = await grid(dir, 'write', 'other.rooms', '--plan', 'house.json')
-    expect(other.err).toBe('')
-    expect(other.status).toBe(0)
-    const now = planOf(dir, 'house.json')
-    expect(now.buildUps!.map((b) => b.id)).toEqual(['timber'])
+    const b = project()
+    expect((await b.call('grid_write_rooms', { plan: 'house.json', rooms: `${[...HOUSE, ...LINES].join('\n')}\n` })).isError).toBe(false)
+    const first = buildUpsOf(planOf(b, 'house.json'))
+    const plain = await b.call('grid_write_rooms', { plan: 'house.json', rooms: `${HOUSE.join('\n')}\n` })
+    expect(plain.isError, plain.text).toBe(false)
+    expect(buildUpsOf(planOf(b, 'house.json'))).toEqual(first)
+    const other = await b.call('grid_write_rooms', { plan: 'house.json', rooms: `${[...HOUSE, 'buildup timber "Timber frame" walls s-wall layers board 0.3'].join('\n')}\n` })
+    expect(other.isError, other.text).toBe(false)
+    const now = planOf(b, 'house.json')
+    expect(now.buildUps!.map((x) => x.id)).toEqual(['timber'])
     expect(now.walls.find((w) => w.id === 's-wall')!.buildUp).toBe('timber')
     expect(now.floors![0]!.slabBuildUp).toBeUndefined()
   })

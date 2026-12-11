@@ -5,7 +5,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { runEdit } from '../../command/edit'
 import { bench, type Bench, type Reply } from './replay/harness'
 
 type Part = Record<string, unknown>
@@ -171,10 +170,9 @@ describe('grid_move: buildings', () => {
     expect(() => file('over.json')).toThrow()
   })
 
-  it('is grid edit move on the command line', async () => {
-    const lines: string[] = []
-    await runEdit(['move', 'site.json', '--ids', 'a,b', '--west', '100', '--out', 'cli.json'], b.folder, (text) => lines.push(text))
-    expect(lines.join('\n')).toContain('Moved buildings a and b')
+  it('puts the west faces of buildings on a line', async () => {
+    const reply = await call({ plan: 'site.json', ids: ['a', 'b'], west: 100, out: 'cli.json' })
+    expect(reply.text).toContain('Moved buildings a and b')
     const xs = list(file('cli.json'), 'walls').filter((w) => ['ag', 'a1'].includes(w['floor'] as string)).flatMap((w) => [(w['start'] as number[])[0]!, (w['end'] as number[])[0]!])
     // Its west faces, half an outside wall (0.3 m) west of the centre lines, are on x = 100.
     expect(Math.min(...xs)).toBeCloseTo(100.15, 6)

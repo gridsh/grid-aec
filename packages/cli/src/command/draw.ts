@@ -25,12 +25,12 @@ import { COLOUR_BY, drawShowOf, type DrawShow } from './drawShow'
 import { askPlan, fieldOf, QueryRefused } from '../quantities/query'
 import { paintByField } from '../quantities/colourBy'
 import { surveyPlan } from '../quantities/survey'
-import { LABELS_HELP, labelledOf } from './labelsArg'
+import { labelledOf } from './labelsArg'
 import { floorOption, PlanRefused, type LoadedPlan } from './plan'
 import { nothingToDraw } from './planFile'
 import { say } from '@ongrid/floorplan/messages'
-import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
-import { askedLanguage, LANG_OPTION, languageFor, spokenPlan } from './language'
+import { UsageError } from './options'
+import { askedLanguage, languageFor, spokenPlan } from './language'
 import type { SectionLine } from '@ongrid/floorplan/geometry/section'
 import type { DrawingMarksAsked } from '@ongrid/floorplan/geometry/drawingMarks'
 import { marksAsked, readMarks, readSectionOption, towardOf } from './section'
@@ -44,43 +44,6 @@ import { PAPER_SCALE_TEXTS, PaperDoesNotFit, planPaperLines, planPaperPicture, r
 import { PAPER_NAMES } from '../sheet/drawingPapers'
 import { turnedPicture } from '@ongrid/viewer/src/picture/turned'
 import { checkFloorViewDraw, turnedTransform, viewedPlan, type FloorView } from '../draw/floorViews'
-
-export const DRAW_OPTIONS: OptionSpecs = {
-  '--png': { takesValue: false, help: 'Draw a PNG instead of an SVG.' },
-  '--3d': { takesValue: false, help: 'Draw the 3D model as the app opens it, as a PNG of 1200 by 800 pixels.' },
-  '--from': { takesValue: true, help: 'With --3d: the side or corner of the drawing the camera stands on (north, north-east, east, south-east, south, south-west, west, north-west), or above, as grid_view\'s from does. south-east when left out.' },
-  '--tilt': { takesValue: true, help: 'With --3d: degrees the camera looks down at what it is pointed at; below 0 it looks up. 30 when left out (80 with --from above).' },
-  '--distance': { takesValue: true, help: 'With --3d: metres from the camera to what it is pointed at. As far as the whole building needs when left out.' },
-  '--facade': { takesValue: true, help: 'Draw one side of the building in elevation instead of a floor plan: north, east, south or west, the sides of the drawing (north is its top). Every floor at its level, with its levels, overall height and overall width dimensioned. Not with --3d, --view or --floor.' },
-  '--view': { takesValue: true, help: 'Draw a view saved with the plan (grid_save_view), by name: the 3D model through its camera, as a PNG of 1200 by 800 pixels, or a floor view as its floor plan, with its own annotations and turned as it was saved.' },
-  '--out': { takesValue: true, help: 'The file to write, inside the project, ending in .svg or .png: the format follows the ending when --png and --3d are left out. Standard output when left out.' },
-  '--floor': { takesValue: true, help: 'The floor to draw (a floor id from the plan). The ground floor when left out. With --3d, that floor as a cutaway; the whole building when left out.' },
-  '--frame': { takesValue: true, help: say('en', 'view.frame.flag') },
-  '--look': { takesValue: true, help: 'How the plan is drawn: technical (the default: black on white, lines in millimetres on paper) or working (as on screen, on light paper). With --3d or --view: light (the default) or presentation, a picture to show a person.' },
-  '--hide': { takesValue: true, help: 'Parts to leave off, joined by commas: title, key, notes, sketch, dimensions, areas, swings, warnings, above (the dashed outline of the floor above). With --section or --facade, only dimensions: its dimension chains. Not with --3d.' },
-  '--colour': { takesValue: true, help: say('en', 'draw.colour.flag') },
-  '--key': { takesValue: false, help: 'Add a key under the drawing, even where the plan asks for none. Not with --3d.' },
-  '--ids': { takesValue: false, help: 'The check view: draw the id of every room, door and window, as the plan file holds them. Not with --3d.' },
-  '--labels': { takesValue: true, help: `${LABELS_HELP} Not with --3d.` },
-  '--scale': { takesValue: true, help: 'PNG only: pixels per picture pixel, above 0 and up to 8 (up to 4 with --3d). 1 when left out.' },
-  '--units': { takesValue: true, help: 'How areas and dimensions are written: m, cm, mm or ft-in. The plan\'s own display, or m, when left out. Not with --3d.' },
-  '--decimal': { takesValue: true, help: 'The decimal mark: point or comma. The plan\'s own display, or point, when left out.' },
-  ...LANG_OPTION,
-  '--section': { takesValue: true, repeats: true, help: 'Draw a section instead of a floor plan: the line to cut along, x1,y1:x2,y2 in metres, through every floor, with its levels and room heights, and what it takes that the plan does not state dashed and listed. Its letter and title may come first, as B Through the stair=x1,y1:x2,y2. Give it again for more sections, to mark them all with --marks section. Not with --3d, --view or --facade.' },
-  // SHT-40: an elevation or a section before or after the work.
-  '--state': { takesValue: true, help: 'With --facade or --section, on a plan with phases: before draws the building before the work, its parts to be demolished dashed; after (the default) draws it after the work, its new parts toned. Each has a key naming the state.' },
-  '--toward': { takesValue: true, help: 'With --section: the side of the line the section looks toward, walking from its first point to its second: left (the default) or right.' },
-  '--marks': { takesValue: true, help: 'Marks to add to a floor plan, joined by commas: levels (each room\'s floor level), elevations (where each side of the building is seen from), section (the line of --section and the way it looks, on the plan, instead of drawing the section), schedule (each room\'s and opening\'s mark in the schedules: the room\'s number, D1, W1, O1), access, for what grid_measure what=access measures (each way in and route marked, each room\'s turning circle, each door\'s clear width and sill, each step, a number short of your own figure saying so), setout (each fixture\'s centre line and its dimensions from the wall faces). With --facade, only openings: each door\'s and window\'s sides, sill and head added to its dimension chains. Not with --3d or --view.' },
-  // VEW-85: the site plan, and the site faint under a floor.
-  '--site': { takesValue: false, help: 'Draw the site plan instead of a floor plan: the plot, every building in solid fill with its name, storeys and height, the site\'s things with their labels, the set-back lines, the street edges, a scale bar and north. Takes --look, --png, --scale, --units, --decimal and --out.' },
-  // SHT-45: the stacking diagram.
-  '--stack': { takesValue: false, help: say('en', 'draw.stack.flag') },
-  '--with-site': { takesValue: false, help: 'Draw the site faint under the floor plan, framed with it: the plot, its things, the set-back lines and every building\'s footprint.' },
-  // VEW-105: a floor plan at a stated scale, on a stated paper.
-  '--paper-scale': { takesValue: true, help: say('en', 'view.paperScale.flag') },
-  '--paper': { takesValue: true, help: say('en', 'view.paper.paperFlag') },
-  ...PROJECT_OPTION,
-}
 
 export const MAX_SCALE = 8
 /** A 3D still is drawn pixel by pixel in memory: 4 makes it 4800 by 3200. */
@@ -170,24 +133,6 @@ export interface DrawnFile {
   /** VEW-105: how a floor plan at a paper scale was drawn and prints, for standard error. */
   readonly paperNote?: string | null
 }
-
-/** CMD-25: the picture asked for is a PNG, whichever kind: a floor plan, the model, a saved view, a facade or a section. */
-export function drawsPng(request: DrawRequest): boolean {
-  return request.png || request.threeD === true
-}
-
-/**
- * CMD-27: the format follows the `--out` extension when no format is named: a `.png` file is a PNG
- * without `--png`. `--3d` and `--view` are PNGs already; an extension that clashes with a named
- * format is refused by `checkDrawRequest`.
- */
-export function drawFormat<R extends DrawRequest>(request: R): R {
-  if (request.png || request.threeD || request.out === undefined) return request
-  return request.out.toLowerCase().endsWith('.png') ? { ...request, png: true } : request
-}
-
-/** CMD-25: said when a PNG would go to a terminal. */
-export const PNG_TO_TERMINAL = 'A PNG is not shown in a terminal: name a file with --out, or send the output to a file or another program.'
 
 /** The look `grid draw` uses when none is named: a file to hand on. */
 export const DRAW_LOOK: LookName = 'technical'

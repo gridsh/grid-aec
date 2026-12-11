@@ -1,14 +1,13 @@
 /**
  * SHT-45, as an agent meets it: `grid_view kind=stack` draws the stacking diagram of a mixed-use
  * tower, every floor a band with its area and keys or units, the lift banks beside it, coloured by
- * kind, zone or use; `kind=section` and `kind=facade` take `colour use`; `grid draw --stack` and
- * `--colour use` with `--section` and `--facade` draw the same as files.
+ * kind, zone or use; `kind=section` and `kind=facade` take `colour use`; all of them are written to
+ * a file too.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { stackTower } from '@ongrid/floorplan/test-support/stackTower'
-import { runGrid } from '../../command/main'
 import { bench, type Bench, type Reply } from './replay/harness'
 
 let b: Bench
@@ -21,13 +20,6 @@ async function ok(tool: string, args: Record<string, unknown>): Promise<Reply> {
   const reply = await b.call(tool, args)
   expect(reply.isError, reply.text).toBe(false)
   return reply
-}
-
-async function grid(...args: string[]): Promise<{ status: number; out: string; err: string }> {
-  let out = ''
-  let err = ''
-  const status = await runGrid(args, { stdout: (text) => (out += text), stderr: (text) => (err += text), stdoutIsTerminal: false, cwd: b.folder })
-  return { status, out, err }
 }
 
 interface StackData {
@@ -60,6 +52,8 @@ describe('grid_view kind=stack', () => {
     const svg = readFileSync(join(b.folder, 'exports', 'stack.svg'), 'utf8')
     expect(svg).toContain('data-part="stack-band"')
     expect(svg).toContain('Zone: Residential')
+    expect(svg).toContain('Stacking diagram by zone')
+    expect(svg).toContain('data-part="stack-lifts"')
     const use = await ok('grid_view', { plan: 'tower.json', kind: 'stack', colour: 'use' })
     expect(use.text).toContain("coloured by each room's use")
   })
@@ -81,41 +75,12 @@ describe('colour use on a section and a facade', () => {
     const section = await ok('grid_view', { plan: 'tower.json', kind: 'section', cut: { from: [6, -2], to: [6, 12] }, colour: 'use', out: 'section-use-view.svg' })
     expect(section.text).toContain('Each room cut is filled by its use')
     expect(readFileSync(join(b.folder, 'exports', 'section-use-view.svg'), 'utf8')).toContain('section-room-use')
-    const facade = await ok('grid_view', { plan: 'tower.json', kind: 'facade', side: 'south', colour: 'use' })
+    expect(readFileSync(join(b.folder, 'exports', 'section-use-view.svg'), 'utf8')).toContain('data-part="section-room-use"')
+    const facade = await ok('grid_view', { plan: 'tower.json', kind: 'facade', side: 'south', colour: 'use', out: 'facade-use.svg' })
     expect(facade.text).toContain('Each face is tinted by the use of the room behind its wall')
+    expect(readFileSync(join(b.folder, 'exports', 'facade-use.svg'), 'utf8')).toContain('Room: retail')
     const other = await b.call('grid_view', { plan: 'tower.json', kind: 'facade', side: 'south', colour: 'department' })
     expect(other.isError).toBe(true)
     expect(other.text).toContain('kind=facade takes colour use')
-  })
-})
-
-describe('grid draw --stack, and --colour use with --section and --facade', () => {
-  it('draws the stacking diagram as a file, by the colour asked', async () => {
-    const drawn = await grid('draw', 'tower.json', '--stack', '--colour', 'zone', '--out', 'stack-zone.svg')
-    expect(drawn.status, drawn.err).toBe(0)
-    const svg = readFileSync(join(b.folder, 'stack-zone.svg'), 'utf8')
-    expect(svg).toContain('Stacking diagram by zone')
-    expect(svg).toContain('data-part="stack-lifts"')
-  })
-
-  it('refuses what does not go with a stack, and a colour it does not draw', async () => {
-    const floor = await grid('draw', 'tower.json', '--stack', '--floor', 'h1')
-    expect(floor.status).not.toBe(0)
-    expect(floor.err).toContain('--floor does not go with --stack')
-    const colour = await grid('draw', 'tower.json', '--stack', '--colour', 'finish')
-    expect(colour.status).not.toBe(0)
-    expect(colour.err).toContain('use kind, zone or use')
-  })
-
-  it('fills a section and a facade by use, where --colour was refused before', async () => {
-    const section = await grid('draw', 'tower.json', '--section', '6,-2:6,12', '--colour', 'use', '--out', 'section-use.svg')
-    expect(section.status, section.err).toBe(0)
-    expect(readFileSync(join(b.folder, 'section-use.svg'), 'utf8')).toContain('data-part="section-room-use"')
-    const facade = await grid('draw', 'tower.json', '--facade', 'south', '--colour', 'use', '--out', 'facade-use.svg')
-    expect(facade.status, facade.err).toBe(0)
-    expect(readFileSync(join(b.folder, 'facade-use.svg'), 'utf8')).toContain('Room: retail')
-    const finish = await grid('draw', 'tower.json', '--facade', 'south', '--colour', 'finish')
-    expect(finish.status).not.toBe(0)
-    expect(finish.err).toContain('is not a way Grid colours a section or a facade')
   })
 })

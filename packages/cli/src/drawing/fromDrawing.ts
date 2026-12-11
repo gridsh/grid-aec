@@ -145,7 +145,7 @@ export function writeDrawingIntoProject(project: Project, file: string, planFile
     done = writeRoomsIntoProject(project, reading.text, planFile, { replace: options.replace === true, brief: options.brief === true, facts: { ...reading.facts, identities: reading.identities } })
   } catch (error) {
     if (error instanceof RoomsRefused) {
-      throw new RoomsRefused(error.code, `Read ${shownDrawing} into rooms text, written to ${writtenRooms}, but the plan was not written: ${error.message} Change the lines it names in ${writtenRooms} and write it with grid write ${writtenRooms}.`, error.problems)
+      throw new RoomsRefused(error.code, `Read ${shownDrawing} into rooms text, written to ${writtenRooms}, but the plan was not written: ${error.message} Change the lines it names in ${writtenRooms} and write it with grid_write_rooms roomsFile=${writtenRooms}.`, error.problems)
     }
     throw error
   }
@@ -161,7 +161,7 @@ export function writeDrawingIntoProject(project: Project, file: string, planFile
   const listed = r.rooms.length <= ROOMS_LISTED_MAX ? r.rooms : r.rooms.filter(apart)
   const roomWords = (x: (typeof r.rooms)[number]): string => `${JSON.stringify(x.name)} ${m2(x.area)} (drawn ${m2(x.drawn)}${x.stated === null ? '' : `, its label says ${m2(x.stated)}`})`
   const lines = [
-    `Read ${shownDrawing} (${drawing.format.toUpperCase()}, in ${drawing.unit.name}): ${count(r.rooms.length, 'room')}${floors > 0 ? ` on ${count(floors, 'floor')}` : ''}, ${count(kinds('door'), 'door')}, ${count(kinds('window'), 'window')} and ${count(kinds('opening'), 'doorless opening')}. Its rooms text is in ${writtenRooms}: check it, change any line and write it again with grid write ${writtenRooms}.`,
+    `Read ${shownDrawing} (${drawing.format.toUpperCase()}, in ${drawing.unit.name}): ${count(r.rooms.length, 'room')}${floors > 0 ? ` on ${count(floors, 'floor')}` : ''}, ${count(kinds('door'), 'door')}, ${count(kinds('window'), 'window')} and ${count(kinds('opening'), 'doorless opening')}. Its rooms text is in ${writtenRooms}: check it, change any line and write it again with grid_write_rooms roomsFile=${writtenRooms}.`,
     `How it was read: ${drawing.layers.map((l) => `${l.layer} ${l.readAs === 'nothing' ? 'not read' : `as ${l.readAs}`} (${l.entities})`).join('; ')}.${drawing.format === 'dxf' ? ' Pass layers (walls=<layer>,<layer>;doors=<layer>;...) to read a layer otherwise.' : ''}`,
     ...(listed.length === 0 ? [`Each room's area in the plan is the drawn one${r.rooms.some((x) => x.stated !== null) ? ', and the one its label states' : ''}.`] : [`Each room's area against the drawing: ${listed.map(roomWords).join('; ')}${listed.length < r.rooms.length ? `; the other ${r.rooms.length - listed.length} are as drawn` : ''}.`]),
     `Openings against the drawing: ${placed.length} of ${openings.length} placed${openings.some((o) => o.written === 'raw') ? ` (${openings.filter((o) => o.written === 'raw').length} written raw on their wall)` : ''}, the furthest ${(furthest * 1000).toFixed(1)} mm along its wall from where the drawing has it.`,

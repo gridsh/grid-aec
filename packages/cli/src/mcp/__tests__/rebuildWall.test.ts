@@ -8,7 +8,6 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { phaseClashes } from '@ongrid/floorplan/geometry'
-import { runEdit } from '../../command/edit'
 import { bench, type Bench } from './replay/harness'
 
 type Part = { id: string; phase?: string; replaces?: string; start?: number[]; end?: number[]; wall?: string; boundary?: string[]; thickness?: number }
@@ -138,13 +137,5 @@ describe('grid_rebuild_wall (CMD-88)', () => {
     expect(file.openings.find((o) => o.id === 'win-rear')?.phase).toBe('existing')
     expect(file.walls.filter((w) => w.id.startsWith('wn')).map((w) => [w.id, w.phase, w.thickness])).toEqual([['wn', 'new', 0.3], ['wn-before', 'demolished', 0.2]])
     expect(phaseClashes(parseFloorPlan(file))).toEqual([])
-  })
-
-  it('is the verb rebuild of grid edit', async () => {
-    b.write('v.json', TERRACE)
-    let out = ''
-    await runEdit(['rebuild', 'v.json', '--wall', 'ws', '--thickness', '0.25', '--project', b.folder], b.folder, (text) => { out += text })
-    expect(out).toContain('Wall "ws" is taken down and rebuilt')
-    expect(onDisk('v.json').walls.find((w) => w.id === 'ws-before')?.phase).toBe('demolished')
   })
 })

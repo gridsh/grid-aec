@@ -16,6 +16,7 @@ import { readIfc } from '../../drawing/ifc'
 import { roomsTextOf } from '../../drawing/toRooms'
 import { smallIfc, surveyFlat } from '../../drawing/__tests__/drawings'
 import { againstLines, compareWithDrawing } from '../against'
+import { callIn, writeRoomsFile } from './inFolder'
 
 const FLAT = [
   'walls outside 0.3 inside 0.1 height 2.6',
@@ -156,7 +157,7 @@ describe('grid diff --against and grid_diff_drawing, on a survey written from it
     made.push(dir)
     expect((await grid(dir, 'init')).status).toBe(0)
     writeFileSync(join(dir, 'survey.dxf'), surveyFlat())
-    expect((await grid(dir, 'write', '--from', 'survey.dxf')).status).toBe(0)
+    expect((await callIn(dir, 'grid_write_rooms', { from: 'survey.dxf' })).isError).toBe(false)
     const same = await grid(dir, 'diff', '--against', 'survey.dxf')
     expect(same.err).toBe('')
     expect(same.status).toBe(0)
@@ -166,7 +167,7 @@ describe('grid diff --against and grid_diff_drawing, on a survey written from it
     // The plan's kitchen grown 0.2 m: the plan written from its rooms text, changed.
     const text = readFileSync(join(dir, 'plan.rooms'), 'utf8').replace('room kitchen "Kitchen" kitchen polygon 6.9,0.3 6.9,4.3 4.4,4.3 4.4,0.3', 'room kitchen "Kitchen" kitchen polygon 6.9,0.3 6.9,4.5 4.4,4.5 4.4,0.3')
     writeFileSync(join(dir, 'changed.rooms'), text)
-    expect((await grid(dir, 'write', 'changed.rooms', '--plan', 'changed.json')).status).toBe(0)
+    expect((await writeRoomsFile(dir, 'changed.rooms', { plan: 'changed.json' })).isError).toBe(false)
     const run = await grid(dir, 'diff', 'changed.json', '--against', 'survey.dxf', '--picture', 'against.png')
     expect(run.err).toBe('')
     expect(run.status).toBe(0)
@@ -185,7 +186,7 @@ describe('grid diff --against and grid_diff_drawing, on a survey written from it
     made.push(dir)
     expect((await grid(dir, 'init')).status).toBe(0)
     writeFileSync(join(dir, 'survey.dxf'), surveyFlat())
-    expect((await grid(dir, 'write', '--from', 'survey.dxf')).status).toBe(0)
+    expect((await callIn(dir, 'grid_write_rooms', { from: 'survey.dxf' })).isError).toBe(false)
     // CMD-84: a file that is no .dxf or .ifc is another plan file, compared as a marker is.
     expect((await grid(dir, 'diff', '--against', 'plan.json')).status).toBe(0)
     expect((await grid(dir, 'diff', '--against', 'survey.dxf', '--since', 'start')).err).toContain('--since names an earlier version of the plan')

@@ -21,7 +21,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { surveyPlan } from '../../quantities/survey'
 import { planWalk, walkText, type WalkStop, type WalkThing } from '../walk'
-import { runGrid } from '../../command/main'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 const LAB = resolve(__dirname, '../../../../../scoreboard/data/lab-plans.ndjson.gz')
@@ -204,41 +203,18 @@ describe('the walk in words', () => {
   })
 })
 
-describe('grid describe --length walk', () => {
+describe('grid_describe length=walk, one floor', () => {
   let b: Bench
   afterEach(() => b?.close())
 
-  async function grid(args: string[]): Promise<{ code: number; out: string; err: string }> {
-    let out = ''
-    let err = ''
-    const code = await runGrid(args, { stdout: (d) => { out += String(d) }, stderr: (d) => { err += String(d) }, stdoutIsTerminal: false, cwd: b.folder })
-    return { code, out, err }
-  }
-
-  it('walks one floor with --floor, and refuses --pictures with another length', async () => {
+  it('walks one floor with floor', async () => {
     b = bench({ 'block.json': BLOCK })
-    const run = await grid(['describe', 'block.json', '--length', 'walk', '--floor', 'ground'])
-    expect(run.code).toBe(0)
-    expect(run.out).not.toContain('General guidance')
-    expect(run.out).toContain('Ground floor: 9 rooms walked.')
-    expect(run.out).not.toContain('Floor 1')
-    // CMD-108: --floor takes every length now; --as rooms still reads back the whole plan.
-    const refused = await grid(['describe', 'block.json', '--as', 'rooms', '--floor', 'ground'])
-    expect(refused.code).not.toBe(0)
-    const pictures = await grid(['describe', 'block.json', '--length', 'rooms', '--pictures', 'walk'])
-    expect(pictures.err).toContain('--pictures goes with --length walk only')
+    const run = await b.call('grid_describe', { plan: 'block.json', length: 'walk', floor: 'ground', for: 'person' })
+    expect(run.isError, run.text).toBe(false)
+    expect(run.text).not.toContain('General guidance')
+    expect(run.text).toContain('Ground floor: 9 rooms walked.')
+    expect(run.text).not.toContain('Floor 1')
   })
-
-  it('writes a picture from each doorway with --pictures, and names it under its room', async () => {
-    b = bench({ 'flat.json': FLAT })
-    const { mkdirSync, readdirSync } = await import('fs')
-    const { join } = await import('path')
-    mkdirSync(join(b.folder, 'walk'))
-    const run = await grid(['describe', 'flat.json', '--length', 'walk', '--pictures', 'walk'])
-    expect(run.code).toBe(0)
-    expect(readdirSync(join(b.folder, 'walk')).sort()).toEqual(['walk-01.png', 'walk-02.png', 'walk-03.png', 'walk-04.png', 'walk-05.png', 'walk-06.png'])
-    expect(run.out).toContain('   Picture: walk/walk-01.png, at eye height (1.6 m), a step in, looking ahead.')
-  }, 30_000)
 })
 
 describe('grid_describe length=walk', () => {

@@ -10,10 +10,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
 import type { FloorPlan } from '@ongrid/floorplan/geometry'
 import { exportFile, exportsIntoProject, GRID_EXPORT_FORMATS } from '../../command/export'
-import { runGrid } from '../../command/main'
 import { loadPlan } from '../../command/plan'
 import { UsageError } from '../../command/options'
 import { openProject, type Project } from '../../fs/projectFiles'
+import { bench } from '../../mcp/__tests__/replay/harness'
 import { readRedact, redactedFileName, redactPlan } from '../redact'
 
 const PLAN = 'two-bed-flat.json'
@@ -137,13 +137,16 @@ describe('the files', () => {
     expect(() => exportFile(project, loaded, FILE, 'dxf', { redact: ['people'] })).toThrow(/is not one Grid leaves out/)
   })
 
-  it('grid export --redact writes the copy and says what it leaves out', async () => {
-    const out: string[] = []
-    const err: string[] = []
-    const code = await runGrid(['export', FILE, '--format', 'dxf', '--redact', 'names,doors', '--project', root], { cwd: root, stdoutIsTerminal: false, stdout: (text) => out.push(String(text)), stderr: (text) => err.push(text) })
-    expect(code).toBe(0)
-    expect(out.join('')).toContain('redacted.dxf')
-    expect(err.join('')).toContain('A copy to share: it leaves out the names')
-    expect(err.join('')).toContain('the doors (4)')
+  it('grid_export with redact writes the copy and says what it leaves out', async () => {
+    const b = bench({ [FILE]: secure() })
+    try {
+      const reply = await b.call('grid_export', { plan: FILE, format: 'dxf', redact: ['names', 'doors'] })
+      expect(reply.isError, reply.text).toBe(false)
+      expect(reply.data!['written']).toBe('exports/redacted.dxf')
+      expect(reply.text).toContain('A copy to share: it leaves out the names')
+      expect(reply.text).toContain('the doors (4)')
+    } finally {
+      b.close()
+    }
   })
 })

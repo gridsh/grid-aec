@@ -6,7 +6,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { runEdit } from '../../command/edit'
 import { GRID_TOOLS } from '../serveTools'
 import { bench, type Bench } from './replay/harness'
 
@@ -298,18 +297,5 @@ describe('a survey fix made without correction (CMD-64)', () => {
     b.write('sn.json', PLAN)
     const plain = await ok('grid_change_opening', { plan: 'sn.json', opening: 'd-mid', width: 0.9 })
     expect(guessed(plain).some((line) => firstWork.test(line))).toBe(false)
-  })
-})
-
-describe('grid edit', () => {
-  it('runs phase and start-works from the command line', async () => {
-    b.write('e.json', PLAN)
-    let out = ''
-    await runEdit(['start-works', 'e.json', '--project', b.folder], b.folder, (text) => { out += text })
-    expect(out).toContain('as existing')
-    out = ''
-    await runEdit(['phase', 'e.json', '--phase', 'demolished', '--rooms', 'kitchen', '--project', b.folder], b.folder, (text) => { out += text })
-    expect(out).toContain('to be demolished')
-    expect(phases(onDisk('e.json').rooms)['kitchen']).toBe('demolished')
   })
 })

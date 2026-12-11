@@ -111,6 +111,8 @@ describe('every tool short by default (CMD-146)', () => {
         // A refusal says what to put right, every fault of the call: it is not an answer to shorten.
         if (reply.isError) continue
         answered++
+        // grid_help is the guide itself, given whole on purpose: its text is the content asked for.
+        if (tool.name === 'grid_help') continue
         expect(lines(reply.text).length, `${tool.name} on ${name}: ${reply.text}`).toBeLessThanOrEqual(SHORT_LINES)
       }
     }

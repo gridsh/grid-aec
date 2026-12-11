@@ -20,10 +20,12 @@ export const ISSUE_OPTIONS: OptionSpecs = {
 }
 
 /** The command's entry in the list of commands. */
-export const ISSUE_COMMAND: { readonly usage: string; readonly summary: string; readonly options: OptionSpecs } = {
+export const ISSUE_COMMAND: { readonly usage: string; readonly summary: string; readonly options: OptionSpecs; readonly hidden: true } = {
   usage: 'grid issue <name> [<plan.json>] [--plan <plan.json>] [--message <text>] [--date <date>] [--json] [--lang en|es] [--project <folder>]',
   summary: say('en', 'issue.summary'),
   options: ISSUE_OPTIONS,
+  // CMD-149: left out of the overview, as the git drivers' command is.
+  hidden: true,
 }
 
 /** What an issue answers, as data: the same for the command's `--json` and the tool's answer. */

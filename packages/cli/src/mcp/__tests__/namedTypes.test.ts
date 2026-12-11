@@ -98,11 +98,9 @@ describe('CNT-15 one change to a type changes every part of it (done when 1)', (
     expect(refused.text).toContain('A door type has no thickness')
   })
 
-  it('works the same from the command line: grid edit type', async () => {
-    const { runEdit } = await import('../../command/edit')
-    let out = ''
-    await runEdit(['type', 'thicker.json', '--of', 'door', '--type', 'D80', '--name', 'Internal door 800', '--width', '0.8', '--material', 'Oak', '--parts', 'door-living,door-kitchen,door-bed1,door-bed2'], b.folder, (text) => (out += text))
-    expect(out).toContain('Added door type "D80" ("Internal door 800").')
+  it('adds a door type and gives it to the doors named', async () => {
+    const reply = await ok('grid_change_type', { plan: 'thicker.json', of: 'door', type: 'D80', name: 'Internal door 800', width: 0.8, material: 'Oak', parts: ['door-living', 'door-kitchen', 'door-bed1', 'door-bed2'] })
+    expect(reply.text).toContain('Added door type "D80" ("Internal door 800").')
     const read = readOf('thicker.json')
     expect(read.openings.filter((o) => o.doorType === 'D80').map((o) => o.id).sort()).toEqual(['door-bed1', 'door-bed2', 'door-kitchen', 'door-living'])
   })

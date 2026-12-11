@@ -1,16 +1,11 @@
 /**
- * LVL-8: `grid draw --facade <side>`, run the way a person runs it: the built file, as its own
- * Node process, on a plan file with two floors and an opening pattern. `npm test` builds it first.
+ * LVL-8: `grid_view kind=facade` draws a side of the building as an SVG, on a plan file with two
+ * floors and an opening pattern: what the picture holds, and the dimension chains it draws.
  */
-import { spawnSync, type SpawnSyncReturns } from 'child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
-import { join, resolve } from 'path'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-
-const bundle = join(resolve(__dirname, '../../..'), 'dist', 'grid.mjs')
-const made: string[] = []
-let dir: string
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 const wall = (id: string, start: number[], end: number[], floor: string) => ({ id, start, end, thickness: 0.3, height: 2.7, floor })
 const PLAN = {
@@ -37,79 +32,35 @@ const PLAN = {
   patterns: [{ id: 'row', wall: 'fs', opening: { type: 'window', width: 1, height: 1.2, sill: 0.9 }, count: 3, margins: { start: 0.6, end: 0.6 } }],
 }
 
+let b: Bench
 beforeAll(() => {
-  if (!existsSync(bundle)) throw new Error('dist/grid.mjs is missing: run npm run build first (npm test does it)')
+  b = bench({ 'plan.json': PLAN })
 })
+afterAll(() => b.close())
 
-beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'grid-facade-'))
-  made.push(dir)
-  writeFileSync(join(dir, 'plan.json'), JSON.stringify(PLAN))
-})
-
-afterAll(() => {
-  for (const path of made) rmSync(path, { recursive: true, force: true })
-})
-
-function grid(...args: string[]): { status: number | null; out: string; err: string; stdout: Buffer } {
-  const run: SpawnSyncReturns<Buffer> = spawnSync(process.execPath, [bundle, ...args], { cwd: dir, timeout: 60_000 })
-  if (run.error) throw run.error
-  return { status: run.status, out: run.stdout.toString('utf8'), err: run.stderr.toString('utf8'), stdout: run.stdout }
+/** Draws a side to an SVG file and gives the file's text. */
+async function svgOf(args: Record<string, unknown>, out: string): Promise<string> {
+  const reply = await b.call('grid_view', { plan: 'plan.json', kind: 'facade', out, ...args })
+  expect(reply.isError, reply.text).toBe(false)
+  return readFileSync(join(b.folder, 'exports', out), 'utf8')
 }
 
-describe('grid draw --facade', () => {
-  it('draws a side of the building as an SVG in the technical look, with every floor and the pattern\'s windows, and no label (SHT-66)', () => {
-    const run = grid('draw', 'plan.json', '--facade', 'south')
-    expect(run.status, run.err).toBe(0)
-    expect(run.out.startsWith('<svg')).toBe(true)
-    expect(run.out).toContain('aria-label="South facade of the plan, 2 floors at their levels"')
-    expect(run.out).not.toContain('General guidance')
-    expect(run.out).toContain('data-part="facade-ground"')
-    expect(run.out).toContain('stroke="#000000"')
-    for (const id of ['front', 'row-first-1', 'row-first-2', 'row-first-3']) expect(run.out).toContain(`data-id="${id}"`)
-  })
-
-  it('writes a PNG with --png and --out, and takes --look and --scale', () => {
-    const run = grid('draw', 'plan.json', '--facade', 'east', '--png', '--look', 'working', '--scale', '2', '--out', 'east.png')
-    expect(run.status, run.err).toBe(0)
-    const png = readFileSync(join(dir, 'east.png'))
-    expect(png.subarray(1, 4).toString('ascii')).toBe('PNG')
-    // 1200 px wide at scale 1, so 2400 px at scale 2.
-    expect(png.readUInt32BE(16)).toBe(2400)
+describe('grid_view kind=facade, as an SVG', () => {
+  it('draws a side of the building in the technical look, with every floor and the pattern\'s windows, and no label (SHT-66)', async () => {
+    const svg = await svgOf({ side: 'south', look: 'technical' }, 'south.svg')
+    expect(svg.startsWith('<svg')).toBe(true)
+    expect(svg).toContain('aria-label="South facade of the plan, 2 floors at their levels"')
+    expect(svg).not.toContain('General guidance')
+    expect(svg).toContain('data-part="facade-ground"')
+    expect(svg).toContain('stroke="#000000"')
+    for (const id of ['front', 'row-first-1', 'row-first-2', 'row-first-3']) expect(svg).toContain(`data-id="${id}"`)
   })
 
   // SHT-33: an elevation carries its levels, height and width; the doors' and windows' on request.
-  it('dimensions the elevation by default, adds the openings with --marks openings and leaves the chains off with --hide dimensions', () => {
-    const chains = (out: string): string[] => [...out.matchAll(/data-part="facade-chain" data-chain="([a-z]+)" data-axis="([a-z]+)"/g)].map((m) => `${m[2]} ${m[1]}`)
-    const plain = grid('draw', 'plan.json', '--facade', 'south')
-    expect(plain.status, plain.err).toBe(0)
-    expect(chains(plain.out)).toEqual(['vertical levels', 'vertical height', 'horizontal width'])
-    const openings = grid('draw', 'plan.json', '--facade', 'south', '--marks', 'openings')
-    expect(openings.status, openings.err).toBe(0)
-    expect(chains(openings.out)).toEqual(['vertical openings', 'vertical levels', 'vertical height', 'horizontal openings', 'horizontal width'])
-    const off = grid('draw', 'plan.json', '--facade', 'south', '--hide', 'dimensions')
-    expect(off.status, off.err).toBe(0)
-    expect(chains(off.out)).toEqual([])
-  })
-
-  it('refuses a side Grid does not draw, and what belongs to a floor plan or the 3D model, by name', () => {
-    const cases: [string[], string][] = [
-      [['--facade', 'up'], '--facade "up" is not a side Grid draws: use one of north, east, south, west'],
-      [['--facade', 'north', '--3d'], '--facade draws one side of the building and --3d the model'],
-      [['--facade', 'north', '--floor', 'first'], 'a facade shows every floor at its level'],
-      [['--facade', 'north', '--ids'], '--ids is for a floor plan, not a facade'],
-      [['--facade', 'north', '--hide', 'areas'], '--hide with --facade takes dimensions only'],
-      [['--facade', 'north', '--marks', 'levels'], '--marks with --facade takes openings only'],
-      [['--facade', 'north', '--marks', 'openings', '--hide', 'dimensions'], 'give one of them'],
-      [['--facade', 'north', '--units', 'mm'], '--units is for a floor plan, not a facade'],
-      [['--facade', 'north', '--scale', '2'], '--scale only applies to a PNG'],
-      [['--facade', 'north', '--facade', 'south'], '--facade was given more than once'],
-    ]
-    for (const [args, words] of cases) {
-      const run = grid('draw', 'plan.json', ...args)
-      expect(run.status, args.join(' ')).toBe(2)
-      expect(run.out).toBe('')
-      expect(run.err).toContain(words)
-    }
+  it('dimensions the elevation by default, adds the openings with marks openings and leaves the chains off with dimensions false', async () => {
+    const chains = (svg: string): string[] => [...svg.matchAll(/data-part="facade-chain" data-chain="([a-z]+)" data-axis="([a-z]+)"/g)].map((m) => `${m[2]} ${m[1]}`)
+    expect(chains(await svgOf({ side: 'south' }, 'plain.svg'))).toEqual(['vertical levels', 'vertical height', 'horizontal width'])
+    expect(chains(await svgOf({ side: 'south', marks: ['openings'] }, 'marks.svg'))).toEqual(['vertical openings', 'vertical levels', 'vertical height', 'horizontal openings', 'horizontal width'])
+    expect(chains(await svgOf({ side: 'south', dimensions: false }, 'off.svg'))).toEqual([])
   })
 })

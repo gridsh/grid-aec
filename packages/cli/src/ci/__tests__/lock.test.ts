@@ -8,6 +8,7 @@ import { openProject } from '../../fs/projectFiles'
 import { serverTool } from '../../mcp/serveTools'
 import { diffTool } from '../../mcp/diffTools'
 import { ciTool } from '../../mcp/ciTool'
+import { markStart, writeRoomsFile } from '../../versions/__tests__/inFolder'
 
 /**
  * QAR-25: a lock, the proof that a change touched only what it should. `grid diff --lock`, the
@@ -37,11 +38,11 @@ async function changed(prefix: string, first: string, second: string): Promise<s
   made.push(dir)
   writeFileSync(join(dir, 'grid.json'), '{"version":1}\n')
   writeFileSync(join(dir, 'layout.rooms'), first)
-  expect((await grid(dir, 'write', 'layout.rooms')).status).toBe(0)
-  expect((await grid(dir, 'mark', 'start', '--replace')).status).toBe(0)
+  expect((await writeRoomsFile(dir, 'layout.rooms')).isError).toBe(false)
+  expect((await markStart(dir, { replace: true })).isError).toBe(false)
   if (second !== first) {
     writeFileSync(join(dir, 'layout.rooms'), second)
-    expect((await grid(dir, 'write', 'layout.rooms')).status).toBe(0)
+    expect((await writeRoomsFile(dir, 'layout.rooms')).isError).toBe(false)
   }
   return dir
 }

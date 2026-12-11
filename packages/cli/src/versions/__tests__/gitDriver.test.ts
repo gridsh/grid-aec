@@ -4,10 +4,10 @@ import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { build } from 'esbuild'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { runGrid } from '../../command/main'
 import { isDiffDriver, runDiffDriver } from '../../command/diff'
 import { UsageError } from '../../command/options'
 import { gitDiffText, NO_FILE } from '../gitDriver'
+import { writeRoomsFile } from './inFolder'
 
 /**
  * CMD-151: git's diff driver and textconv for plan files, run by the real git in a repository of
@@ -87,13 +87,12 @@ function commit(r: Repo, message: string, ...files: string[]): void {
   }
 }
 
-/** Writes rooms text as a plan file, as `grid write` does, in the repository's folder. */
+/** Writes rooms text as a plan file, as grid_write_rooms does, in the repository's folder. */
 async function writePlan(dir: string, rooms: string, file: string): Promise<void> {
   const source = `${file}.rooms`
   writeFileSync(join(dir, source), rooms)
-  let err = ''
-  const status = await runGrid(['write', source, '--plan', file], { stdout: () => {}, stderr: (text) => (err += text), stdoutIsTerminal: false, cwd: dir })
-  if (status !== 0) throw new Error(`grid write ${source}: ${err}`)
+  const done = await writeRoomsFile(dir, source, { plan: file })
+  if (done.isError) throw new Error(`grid_write_rooms ${source}: ${done.text}`)
 }
 
 /** A kitchen 3.80 x 3.00 m north of a living room 4.00 x 3.00 m, joined by door D3, 0.80 m wide. */

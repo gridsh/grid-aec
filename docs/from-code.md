@@ -77,7 +77,7 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `planAreas(plan, options)` | The areas of `grid_areas` |
 | `ciPlan(plan, { brief, project })` | The set checked against itself, as `grid_ci` and [`grid ci`](ci.md): the brief and `project.firmStandards` given, never read; it builds no construction set, so the sheet checks are not run (`callTool('grid_ci', …)` runs them) |
 | `lockCheck(before, after, ids)` | Every part of `after` outside the parts named held to its place and size in `before`, as `grid ci --lock` and `grid diff --lock` ([a lock](ci.md#a-lock-everything-else-kept-as-it-was)): `pass`, `fails`, `findings` and `text` |
-| `planToSvg(plan, options)` | One floor drawn as SVG, as `grid draw` writes it |
+| `planToSvg(plan, options)` | One floor drawn as SVG, as `grid_view` draws it |
 | `wallTags(plan)` | A tag on every wall segment, `W01a`, as the floor plans print them ([setting out](construction-set.md#setting-out)) |
 | `wallTakeoff(plan, { floor })` | The take-off by wall, as `grid_takeoff by=wall`: every wall segment by its tag, its faces, gross and net areas and the openings off it, with the totals |
 | `settingOut(plan, options)` | E and N of the building's corners and every wall segment's ends from a corner of the plot, and each outside wall's distance to the boundary ([setting out](construction-set.md#setting-out)) |
@@ -97,7 +97,7 @@ and a trace image is neither followed nor drawn. The functions below take such f
 Every tool that reads or changes a plan is a function too, and it is the tool itself: the library
 runs the tool server's own call on a project folder held in memory, so its answer is the tool's
 answer, word for word and field for field, and no file is read or written. The command that runs
-the same tool (`grid find --json`, `grid edit merge --json`) prints the same data, less
+the same tool (`grid areas --json`, `grid diff --json`) prints the same data, less
 `gridVersion`.
 
 ```text
@@ -123,7 +123,7 @@ if (moved.ok) plan = moved.file                            // the plan after the
 |---|---|
 | `describePlan`, `planSchedule`, `planTakeoff`, `measurePlan`, `countPlan`, `findInPlan`, `planFields` | `grid_describe`, `grid_schedule`, `grid_takeoff`, `grid_measure`, `grid_count`, `grid_find`, `grid_fields` |
 | `viewPlan`, `planLots`, `planStages`, `fitOnSite`, `diffDrawing`, `problemReport`, `planMarks` | `grid_view`, `grid_lots`, `grid_stages`, `grid_fit_on_site`, `grid_diff_drawing`, `grid_report_problem`, `grid_marks` |
-| `exportPlan(plan, { format })` | `grid_export`: the file's `bytes` and `name`, the same bytes `grid export` writes; `exportFile` gives the tool's answer as it is |
+| `exportPlan(plan, { format })` | `grid_export`: the file's `bytes` and `name`, the same bytes the tool writes; `exportFile` gives the tool's answer as it is |
 | `drawPlan(plan, options)` | `grid_view`: the picture's `bytes`, SVG unless `format: 'png'`, `kind: 'plan'` unless named |
 | `planSheet(plan, options)` | `grid_sheet`: the PDF's `bytes`; `sheetFile` gives the tool's answer as it is |
 | `diffPlans(earlier, later, options)` | `grid_diff`, the later plan against the earlier one kept as its start marker |
@@ -372,29 +372,28 @@ is the only state.
 
 ## Commands that answer in JSON
 
-These commands take `--json`: `write`, `edit` (every verb), `copy`, `diff`, `check`, `areas`,
-`schedule`, `takeoff`, `measure`, `count`, `find`, `fields`, `compare`, `brief`, `ci`, `issue` and `tidy`.
+These commands take `--json`: `ci`, `check`, `areas`, `schedule`, `takeoff`, `diff` and `issue`.
 
 ```bash
 grid check plan.json --json
-grid find plan.json --kind door --json
+grid areas plan.json --json
 ```
 
 - With `--json`, standard output holds one JSON document when the command did its work. Warnings,
   such as a part of the plan that was left out, go to standard error, so parse standard output
   alone.
-- The reading commands (`areas`, `schedule`, `takeoff`, `measure`, `count`, `find`, `fields`,
-  `compare` and `brief`) print their tool's `structuredContent`, never shortened
-  ([the reading tools as commands](commands.md#the-reading-tools-as-commands-grid-areas-grid-find-and-the-others)).
-  `grid edit <verb> --json` prints its change tool's, and `grid diff --json` the data of
+- The reading commands (`areas`, `schedule` and `takeoff`) print their tool's `structuredContent`, never shortened
+  ([the reading tools as commands](commands.md#the-reading-tools-as-commands-grid-areas-grid-schedule-and-grid-takeoff)).
+  `grid diff --json` prints the data of
   `grid_diff` less the picture it draws only with `--picture`: each with the plan's
   `planRevision`, its figures written as the tool writes them, and no `gridVersion`.
 - `grid check --json` holds the [result record](result-contract.md#the-record) in `result`:
   `result.count` and `result.lines`. The tool `grid_check` gives `count` and `lines` at the top of
   its data instead.
-- `init`, `mark`, `describe`, `draw`, `export`, `sheet`, `seats` (and its earlier name `occupancy`), `preview`, `serve`, `mcp` and `batch`
-  (whose answers are JSON lines already, CMD-98) take no `--json`. For the plan's geometry as data, `grid export --format json` or
-  `--format geojson` writes a file ([the plan as data](plan-data.md)).
+- `init`, `sheet`, `seats`, `preview` and `mcp` take no `--json`. The other work a command did
+  is a tool with a function of the same answer: `describePlan`, `measurePlan`, `writeRooms`,
+  `exportPlan` and the rest, above. For the plan's geometry as data, `grid_export` with `format` `json` or
+  `geojson` writes a file ([the plan as data](plan-data.md)).
 - `--help` after a command lists its options.
 
 ## Exit codes

@@ -120,8 +120,8 @@ rename one to. A blank id, and an id that differs from an earlier one only in ca
 leave the part out (`plan/blank-id`, `plan/similar-id`). What is wrong at the plan's top level (a
 version Grid does not read, `walls` that is not a list) still refuses the plan.
 
-`grid check`, `draw`, `export`, `describe` and the reading tools read a plan this way. `grid tidy`,
-`grid write` and the tools that change the plan write it back, so they read it whole and refuse a
+`grid check`, `grid_view`, `grid_export`, `grid_describe` and the reading tools read a plan this way. `grid_tidy`,
+`grid_write_rooms` and the other tools that change the plan write it back, so they read it whole and refuse a
 plan with anything left out, naming the first. The record's codes are in
 [the result contract](result-contract.md).
 
@@ -197,10 +197,10 @@ somewhere](#a-way-out-that-leads-somewhere-and-rooms-to-let)). No check reads `r
 The plan file stores metres, always (WRT-7). The person's own units are read and written at
 the edge, chosen per person:
 
-- **Reading.** Every length a tool or `grid edit` takes is a number in metres, or text with its
+- **Reading.** Every length a tool takes is a number in metres, or text with its
   unit: `3.81`, `3.81 m`, `381 cm`, `3810 mm`, `12'6"`, `12' 6"`, `12'-6"`, `12 ft 6 in`, `150"`,
   `6 1/2"`, `23'-7 1/2"`, `23'7-1/2"`, `7½"` (WRT-103), and in shaku or ken (ARE-109): `9 shaku`, `9shaku`, `9尺`, `3 ken`, `3間` (a shaku is
-  10/33 m, a ken six shaku). With the call's `decimal` set to `comma` (`--decimal comma`), `3,81` is 3.81 m; without
+  10/33 m, a ken six shaku). With the call's `decimal` set to `comma`, `3,81` is 3.81 m; without
   it, `3,81` is refused with one line that names the decimal comma. A length past Grid's largest,
   or text Grid cannot read, is refused in words, by the argument's name. A plan file that states
   `"units": "mm"` (or `cm`, `ft`, `in`) is read in that unit and written back in metres.
@@ -225,7 +225,7 @@ the edge, chosen per person:
   | `words` | the plan's own words for Grid's keys, per language (C32, [below](#grids-words-in-another-language)) | none |
   | `precision` | decimals shown, 0 to 5; in feet and inches, the inch in 2^n parts (0 whole inches, 3 eighths) | 2 for m, 1 for cm, 0 for mm and ft-in |
 
-  A call's `units` and `decimal` (`--units`, `--decimal` on `grid draw`) win over the plan's
+  A call's `units` and `decimal` win over the plan's
   `display`. ARE-109: a call's `units` may also be `shaku` or `ken` (lengths in them, areas in
   tsubo), or `tsubo` or `jo` (areas only, `jo` by the plan's `mat`, the plan's own lengths); the
   plan's own `length` stays one of the four above, as rooms text reads it. An answer writes an
@@ -359,7 +359,7 @@ each door or doorless opening between them, on the lower room's face of the wall
 dividing line between them. A window gets none. Beside it, once for each pair of rooms, at the
 middle of their longest step, stands a level mark: a small triangle and the figure, `−0.15` or
 `+0.60`, in the room further off its storey's floor (the genkan, the stage) and in the drawing's
-display. `grid describe` says the step on both rooms' lines ("Its floor is 150 mm below Hall's.";
+display. `grid_describe` says the step on both rooms' lines ("Its floor is 150 mm below Hall's.";
 `step:hall-0.15` for an agent), and `grid_write_rooms` lists every step after writing. In 3D, in the OBJ and glTF files and in the IFC
 file, the room's floor and space stand at its own level, and a raised room is solid down to the
 storey's floor. A room set more than 1.5 m off its storey, or raised to the height its floor
@@ -383,7 +383,7 @@ middle of the way through, so a floor that falls away from a door at its neighbo
 step there, and the access measure counts none; where the two floors do differ at the door, the
 step is drawn and counted as in [A step inside a floor](#a-step-inside-a-floor). The ceiling is
 not moved: it stays level at the room's floor level and its height, so the room is lower over the
-highest part of its floor, and `grid describe` says the fall and the height under the ceiling at
+highest part of its floor, and `grid_describe` says the fall and the height under the ceiling at
 both ends ("Its floor falls 40 mm across it, under a level ceiling 2.36 to 2.4 m above it.";
 `fall:0.04` for an agent). Spots that lie on no one plane by more than 5 mm (`sameFloorLevel`)
 are said with the furthest one (`room/spot-off-plane`); a spot outside the room's outline is said
@@ -581,7 +581,7 @@ names where that is) or whose walking line is less than half its width from the 
 From the two floors' levels (and the floor offset of the rooms the stair starts and ends in),
 Grid works out the rise, the number of risers and their height, the going and the pitch, and
 which room the stair leaves from and arrives in (`planStairs`). For the stair above: a 2.95 m
-rise in 14 risers of 0.211 m, treads of 0.215 m. `grid describe` says them. The 2D drawing
+rise in 14 risers of 0.211 m, treads of 0.215 m. `grid_describe` says them. The 2D drawing
 shows the stair on both floors, with a line at every riser and its walking line ending in an
 arrow pointing up. On the floor it rises from, the plan is cut 1.2 m above the floor
 (`planCutHeight`): the stair is solid up to where its flight reaches that height, a break line
@@ -623,7 +623,7 @@ the other half beside it, and a floor with no floor under it, such as the lower 
 level, is set against none. A lift shaft is drawn with a cross in it, corner to corner, on every floor
 (SHT-11). A lift is never taken as a way out. LVL-54: lift rooms joined floor to floor this way
 are one lift, however many floors it serves, named by the name its rooms share (else its lowest
-room's name or id): `grid describe` says each lift once with its floors, and a brief's count of
+room's name or id): `grid_describe` says each lift once with its floors, and a brief's count of
 lifts counts lifts, not lift rooms, an inclined lift among them. The lift rooms one over the other are one car
 (LVL-55): it stops at a floor where its room has a door, an opening or an open side, and passes a
 floor where it has none. A floor it passes needs no door and no route, so an express bank drawn
@@ -635,7 +635,7 @@ lift). A floor no stair joins to the ground floor
 is said not to be checked. A floor above the ground with nothing on it to reach it by (no room
 used as a stair or a lift, and no stair or ramp stated from or to it) is a finding,
 `floor/no-stair`, when the plan draws a ground floor; its fix is the rooms-text line that adds a
-stair room on the ground floor rising `through` it, and `grid write` says it as soon as the plan
+stair room on the ground floor rising `through` it, and `grid_write_rooms` says it as soon as the plan
 is written. A stair that cannot be laid out is said and left out
 (`stair/unknown-floor`, `stair/same-floor`, `stair/no-rise`, `stair/run-too-short`,
 `stair/too-few-risers`, `stair/duplicate-id`), and one whose end stands in no room joins nothing
@@ -705,7 +705,7 @@ and no roof, and a garden wall standing apart carries neither.
 | `site.datums` | ARE-91: the named levels the site is designed against, each `{ "id": "flood", "kind": "flood", "level": m, "name": "Base flood elevation" }`, `kind` one of `street-crown`, `flood`, `grade`, `other`, the level in the same datum: the person's own figures, never a default. Every floor's finished floor is said against them (`grid_measure what=site`), a floor below the highest `flood` datum is noted (`floor/below-flood-level`), and the elevations draw each as a dashed line marked with its level and name. `grid_set_datums` writes them |
 | `site.datumReference` | ARE-91: the person's own survey reference and the ground floor's finished floor in it, `{ "name": "NAVD88", "zero": m }`. It changes only how a level is said: every stored level stays from the ground floor's finished floor |
 | floor `parapet` | Metres the floor's outside walls rise above its roof. Unstated, no parapet |
-| floor `clearHeight` | SHT-36: metres from the floor's level up to the underside of the structure over it (the roof's beams, trusses or frame): the height free to use, such as 12 m clear under 13.5 m eaves. Grid models no structure: the section dimensions it beside the eaves of the roof the floor states (else the underside over the storey) with the depth between, `grid describe` and the sheet's cover say it. `grid_set` sets it. Unstated, none |
+| floor `clearHeight` | SHT-36: metres from the floor's level up to the underside of the structure over it (the roof's beams, trusses or frame): the height free to use, such as 12 m clear under 13.5 m eaves. Grid models no structure: the section dimensions it beside the eaves of the roof the floor states (else the underside over the storey) with the depth between, `grid_describe` and the sheet's cover say it. `grid_set` sets it. Unstated, none |
 | room `clearHeight` | SHT-36: the same for one room, from its own floor, read before its floor's |
 | room `void` | The room is open to the floor below: no floor of its own |
 | room `ceiling` | The room has a ceiling, at its `height` (else its storey's). `lowered` lists the zones lower than the rest, each with `points` (its outline, three or more) and `height` (from the room's floor), and an optional `name`. A zone is clipped to its room |
@@ -1141,7 +1141,7 @@ of it. Otherwise it is counted as a room of its own and named:
 |---|---|
 | `room/zone-not-in-room` | A room marked as a zone of another that is not on its floor, is a zone itself, or does not hold it, with how much of it lies outside |
 
-Merging two rooms of different uses (`grid_merge_rooms`, `grid edit merge`) asks for the merged
+Merging two rooms of different uses (`grid_merge_rooms`) asks for the merged
 room's use, or keeps both as zones with `zones`: the stretch of wall between them becomes a
 dividing line, each keeps its id, name and use, and a new room holds them.
 
@@ -1625,7 +1625,7 @@ the part it lies in. A curve with one end each side of the line, one end on a mo
 under a new wall is still refused by name.
 
 Squaring a scan leaves a curved wall as it is, and refuses to square a wall that ends on one.
-The wall faults leave a curved wall out: none of them is about one, and `grid tidy` moves none.
+The wall faults leave a curved wall out: none of them is about one, and `grid_tidy` moves none.
 
 | Code | What it says |
 |---|---|
@@ -1707,8 +1707,8 @@ plan, so every view, the checks (a window a pattern places counts for escape lik
 hand), the schedules and every export read plain openings only: a plan with a pattern exports
 exactly the DXF, IFC, OBJ and GLB of the same plan with those openings written out by hand. Each
 offset is kept to the micrometre, as a person writes it. The file keeps the pattern, never its
-openings: `grid write`, `grid tidy` and the tools that change the plan leave `patterns` as the
-file has them, and rooms text (`grid describe --as rooms`) holds the openings the file states and
+openings: `grid_write_rooms`, `grid_tidy` and the other tools that change the plan leave `patterns` as the
+file has them, and rooms text (`grid_describe` with `as` `rooms`) holds the openings the file states and
 says the patterns are kept apart. A pattern on a wall that moves follows it; one whose wall is cut
 or renamed by an edit names a wall that is gone, and says so.
 
@@ -1940,7 +1940,7 @@ comes off the room's area, exports as a column and draws as one.
   storey's level to its top, with its length, cross-section and volume; the DXF puts it on its own
   layer (`GRID-COLUMNS`), a round one as a true circle; the OBJ and the GLB hold a solid for each
   (`column_<id>`); the 3D view and the sheet's still show it. `grid_takeoff` counts the columns by
-  shape and size, with their metres and volume, and `grid describe` says each floor's.
+  shape and size, with their metres and volume, and `grid_describe` says each floor's.
   `grid_find` and `grid_count` take `kind: ["column"]` and ask of them by room, room use, shape
   and size (CMD-53, [the tool server](tool-server.md#what-stands-in-a-room)).
 
@@ -1957,7 +1957,7 @@ The grid is drawn only: each line a chain line running `gridOverrun` (1.5 m) pas
 line across it, its name in a circle past both ends, and its spacing dimensioned line to line
 along the lines' start and in all along their other end (dimensions of kind `grid`, to the lines'
 centre lines). Both looks draw it, so it is on the screen, in every picture, on the sheet and in
-`grid draw`; the DXF puts the lines, circles and names on `GRID-STRUCTURAL-GRID` and the spacing
+`grid_view`; the DXF puts the lines, circles and names on `GRID-STRUCTURAL-GRID` and the spacing
 with the other dimensions. It is in no measure, check or count, and places no column: a column
 states its own `at`.
 
@@ -2062,7 +2062,7 @@ is a number.
   `motorcycle`, `compact` or `van` (another word is refused). A bay that states none counts as
   standard. Set it with `grid_set` on the bays' ids (`kind` of `bay`), never in the number. The
   drawing writes a short mark under the number of every bay but a standard one (`EV`, `A`, `PC`,
-  `M`, `C`, `V`). `grid_takeoff` and `grid describe` count each floor's bays by kind beside the
+  `M`, `C`, `V`). `grid_takeoff` and `grid_describe` count each floor's bays by kind beside the
   count by number (`kinds`), when any bay on the floor states one.
 - Bays are counted per floor, numbered or not, and a floor's numbers are listed in number order (2
   before 10). A bay takes nothing off the area of the room it stands in: a car park's floor is its
@@ -2122,7 +2122,7 @@ is a number.
   MAY leave its `length` out, and Grid works it out from the rise the others leave. A 1 in 10 ramp
   with 1 in 20 transitions of 3.6 m at each end is
   `"profile": [{ "slope": 5, "length": 3.6 }, { "slope": 10 }, { "slope": 5, "length": 3.6 }]`.
-  `grid_takeoff` and `grid describe` give each stretch from the lower end with its slope and
+  `grid_takeoff` and `grid_describe` give each stretch from the lower end with its slope and
   length, and the length the profile takes in all. Grid says when the stretches do not climb the
   floors' rise by more than `rampProfileRiseDiffers` (0.02 m, `plan/ramp-profile-rise-differs`),
   and when they need a run longer or shorter than the one drawn by more than
@@ -2181,15 +2181,15 @@ is a number.
 - Each bay is drawn as its marking, its number in its middle; each ramp on both floors it joins,
   its outline, its middle line ending in an arrow head pointing up, and its slope written halfway
   along. Both looks draw them, so they are on the screen, in every picture, on the sheet and in
-  `grid draw`, with entries in the drawing's key. `grid_takeoff` counts the bays on each floor
+  `grid_view`, with entries in the drawing's key. `grid_takeoff` counts the bays on each floor
   with their numbers and gives each ramp's two levels, rise, length and slope as numbers (`bays`
-  and `ramps`), and `grid describe` says each floor's.
+  and `ramps`), and `grid_describe` says each floor's.
 - Rooms text writes them in lines of their own after the rooms (CNT-46): `bays <group> in <room>
   fill, 2.5 x 5, aisle 6` fills a room with rows of bays and their aisles, `bays ... along <side>`
   is one row against a wall, `bay <id> at x,y, ...` one bay, and `ramp <id> from <floor> to
   <floor> in <room>, 3.5 wide, helix` or `..., straight, runs north` a ramp, whose helix Grid
   writes as the points of its middle line round the circle ([rooms-first.md](rooms-first.md#parking)).
-  `grid describe --as rooms` writes them back, and `grid write` keeps the file's bays and ramps
+  `grid_describe` with `as` `rooms` writes them back, and `grid_write_rooms` keeps the file's bays and ramps
   when the text writes none. `grid_place_bays` and `grid_add_ramp` write the same through the tools.
 - Whether a car can turn into a bay or up a ramp is a swept-path check: bays and ramps make one
   possible, and Grid does not make it. Nothing here says a bay or a ramp is large enough or not
@@ -2244,10 +2244,10 @@ between them is a gap and no floor area, and the plan can count its modules by t
 
 ## The plan's name
 
-`name` is the plan's own name, as the `plan "<name>"` line of rooms text gives it. `grid write`
+`name` is the plan's own name, as the `plan "<name>"` line of rooms text gives it. `grid_write_rooms`
 keeps it, and a rooms text with no `plan` line leaves the file's name as it is. The client and
 check sheets head their pages with it (a name in `sheet.json` still names the client sheet), the
-IFC project carries it, and `grid describe --as rooms` writes the `plan` line back. A plan with
+IFC project carries it, and `grid_describe` with `as` `rooms` writes the `plan` line back. A plan with
 no name is called after its file, as before. It is not the `title`, which is drawn on the picture.
 
 `projectId` is the project's own id (QAR-5), which `grid init` writes. The IFC builds every
@@ -2330,12 +2330,12 @@ entry Grid cannot read is left out on its own, with its line, and the rest are k
 ## Written from rooms text
 
 `written` records that the plan was last written from rooms text (WRT-2): `revision`, the plan's
-fingerprint as Grid wrote it, against which `grid write` checks a text's `based on` line;
+fingerprint as Grid wrote it, against which `grid_write_rooms` checks a text's `based on` line;
 `boundaries`, each room's boundary fingerprint, so a boundary edited by hand is found
 (`room/derived-edited`); `text` (WRT-87), the rooms text itself, as it was written; and
 `gridVersion` (CMD-106), the version of Grid that wrote it, kept out of the fingerprint (a plan
 written earlier has none).
-`grid describe --as rooms` gives that text back while it still writes the plan as the file holds
+`grid_describe` with `as` `rooms` gives that text back while it still writes the plan as the file holds
 it, and works the plan out otherwise ([reading a plan back](rooms-first.md)). A plan with no
 `text` reads back as before. Taking `written` out keeps the plan as a hand-written one.
 
@@ -2438,7 +2438,7 @@ or a wall meets one, and no check reads one. What Grid does with them:
   the second's facts the first does not carry, add up the numbers both carry (4 and 6 seats are
   10), and say each sum, each number only one of them carried, what the second said otherwise and
   which number is gone. A merge that gives the room another use names the first room's facts it
-  keeps, which may no longer fit. `grid tidy` does the same: a copy of a wall taken out gives its
+  keeps, which may no longer fit. `grid_tidy` does the same: a copy of a wall taken out gives its
   facts to the wall kept, where it has none of that name, and a room split along a wall across it
   gives both parts its facts that describe the place, its numbers staying with the room. A plan read
   back as rooms text and written again keeps each part's facts and number by its id, and names
@@ -2461,7 +2461,7 @@ or a wall meets one, and no check reads one. What Grid does with them:
 - **A tool and a room line write them** (WRT-74): `grid_set_facts` sets and takes out facts and
   a room's number on parts by id, or on every part a `where` picks; rooms text writes a room's on
   its line, `number "2.03"`, `dept "ED"` (the fact `department`) and `facts department=Sales
-  capacity=4`, and `grid describe --as rooms` writes them back there ([rooms-first.md](rooms-first.md)).
+  capacity=4`, and `grid_describe` with `as` `rooms` writes them back there ([rooms-first.md](rooms-first.md)).
 - **Two are read by name, when asked** (ARE-103): a room's `zone` (`facts zone=dirty`) and a
   door's `one way`, the id of the room it is passed into (`outside` for a door out), are what
   `grid_measure what=separation` reads to say whether two zones are kept apart except through a
@@ -2531,7 +2531,7 @@ id stays Grid's: every tool and edit takes the id, and the identity sits beside 
 - `guid` is an IFC GlobalId, 22 characters of IFC's alphabet starting `0` to `3`, or a UUID
   (with or without dashes and braces), which the IFC writes in IFC's 22-character form. Other
   text, or an `identity` with a misspelt field, is left out with a `plan/value-left-out` line.
-- **An import keeps it.** `grid write --from model.ifc` sets each part's identity from its
+- **An import keeps it.** `grid_write_rooms` with `from` set to an IFC file sets each part's identity from its
   element: a wall's, door's, window's and opening's GlobalId, Name and Tag, a room's space's
   GlobalId and Name, a floor's storey's GlobalId and Name. A wall drawn as one element that Grid
   writes as several keeps the element's identity on the longest of them. A DXF's handles are not
@@ -2838,7 +2838,7 @@ What Grid does with each state:
   `room/phase-wall`): a new door in a wall to be demolished, an existing room round a new wall.
   Every area, size, schedule, take-off, description and plan check is of the building after the
   work, and says so: `grid check` gives one line, `plan/read-after-work`, with the counts;
-  `grid_areas` a note; `grid describe` a sentence. Two rooms knocked into one are both
+  `grid_areas` a note; `grid_describe` a sentence. Two rooms knocked into one are both
   `demolished`, and the room they become is `new`.
 - **Drawing.** Each phase as the table says, through every look, with a key. Sizes are of the
   building after the work: a demolished wall has none. VEW-104: a new opening made through an
@@ -2888,12 +2888,12 @@ What Grid does with each state:
   room again. A new room that names a floor finish (`finishes.floor`) its old room did not is new
   finish over that old room too, keyed `new:floor:<use>:<finish>`; a rate for `new:floor:<use>`
   still covers it. Rooms that stand before and after are left out.
-- **Setting them.** No file needs editing by hand. `grid_start_works` (`grid edit start-works`)
+- **Setting them.** No file needs editing by hand. `grid_start_works`
   marks every wall, door, window and room that states no phase as `existing`; a door or window
   with none on a wall that is demolished or new is left to go with its wall. `grid_set_phase`
-  (`grid edit phase`) marks parts by id, or rooms, each with the walls only it uses and the doors
+  marks parts by id, or rooms, each with the walls only it uses and the doors
   and windows in them; a wall another room still stands against is left, and named.
-  `grid_phase_from` (`grid edit phase-from`) writes one plan from two plans with no phases, the
+  `grid_phase_from` writes one plan from two plans with no phases, the
   building `before` and `after` the work, pairing parts by id: only in the first is demolished,
   only in the second new, the same in both existing, and a part that changed is new beside
   `<id>-before`, demolished. Fixtures, stairs and everything else are the second plan's.
@@ -2908,7 +2908,7 @@ What Grid does with each state:
   it under `demolish:wall:<kind>:<thickness>:rebuilt` ("Walls taken down to be rebuilt", less
   the openings kept in it, with no floor made good) and `new:wall:<kind>:<thickness>:rebuilt`
   ("Walls rebuilt in place"), which the shorter `demolish:wall` and `new:wall` keys still price.
-  `grid_rebuild_wall` (`grid edit rebuild`) makes one from a wall that stands: the wall keeps its
+  `grid_rebuild_wall` makes one from a wall that stands: the wall keeps its
   id, becomes new at `thickness` and keeps its centre line or the face toward the room in
   `keep`; its old self is kept as `<id>-before`, demolished; the doors and windows in it that
   state no phase are marked existing. `grid_phase_from` reads a wall that changed only in its
@@ -2930,7 +2930,7 @@ What Grid does with each state:
 
   Rooms text does not write `replaces` yet: a floor with one is read back in Grid's own terms
   (raw lines), so nothing is lost.
-- **Corrections.** To fix the survey rather than make work, pass `correction` (`--correction`) to
+- **Corrections.** To fix the survey rather than make work, pass `correction` to
   a change of an opening or a wall, a side moved, a stretch, a mirror or turn, a merge, a split, a
   room or opening added, or a scan squared. The change is made in place and no part's phase
   changes; a part it adds states none, so it is existing (new on a wall that is new). A mirror or
@@ -2953,9 +2953,9 @@ What Grid does with each state:
   place along its wall changes only because the wall's start moved is not new work. The answer
   lists what stays to be demolished and what is new, and the comparison by phase reads a room kept
   as `<id>-before` as the room it became. A curved wall a change moves is changed in place, and
-  the answer says so under what it could not keep. `grid write` will not
-  write rooms text over a plan with phases without `--replace` (rooms text holds no phase), and
-  `grid tidy --apply` will not change one.
+  the answer says so under what it could not keep. `grid_write_rooms` will not
+  write rooms text over a plan with phases without `replace` (rooms text holds no phase), and
+  `grid_tidy` with `apply` will not change one.
 
 ### A fit-out on a base plan
 
@@ -3015,12 +3015,11 @@ earlier phase built for every fit-out on it, change the base plan.
 A fit-out is written in rooms text by its first line, `base <plan>` (WRT-75): the rooms are
 written by their inside faces as always, and a wall Grid works out whose room faces lie on the
 faces of a base wall is not written: the room names the base's wall in its boundary instead, by
-the base's id. `grid write` and `grid_write_rooms` read the base through the same resolver and
-write `base` into the plan with only the fit-out's own walls, rooms and openings; a door or window
-the text puts in a base wall is refused. `grid describe --as rooms` reads a fit-out back with its
+the base's id. `grid_write_rooms` reads the base through the same resolver and
+writes `base` into the plan with only the fit-out's own walls, rooms and openings; a door or window
+the text puts in a base wall is refused. `grid_describe` with `as` `rooms` reads a fit-out back with its
 `base` line, and that text writes the same fit-out again; rooms text that names another base, or
-none, over a fit-out is refused unless `--replace` is given. `grid_start_fit_out` (`grid edit
-fit-out --base <plan>`) starts one: a new plan naming the base, with the base's rooms as its own.
+none, over a fit-out is refused unless `replace` is given. `grid_start_fit_out` (with `base`) starts one: a new plan naming the base, with the base's rooms as its own.
 
 ### Stages of the work
 
@@ -3170,9 +3169,9 @@ the same guess would take 4 cm off each room beside it.
 Grid reads the wall on its centre line, so every drawing, measure, check and export reads it as
 any other wall. Its edits keep the face: a wall moved, cut in two or stretched stays placed by
 the same face, on that face's line, and a mirrored plan turns each such wall to its other face,
-so the inside stays inside. `grid tidy` does the same. Moving a side of a room carries the walls
+so the inside stays inside. `grid_tidy` does the same. Moving a side of a room carries the walls
 placed by their faces that end on it, as it carries walls on their centre lines (WRT-38).
-`grid_change_wall` (`grid edit wall`) sets one wall's thickness: a wall placed by its face keeps
+`grid_change_wall` sets one wall's thickness: a wall placed by its face keeps
 that face and grows or shrinks on its other side, any other wall keeps its centre line, and a wall
 that ended in a thinner wall is carried to its new centre line, so it stays joined. The answer of
 every change, its areas and its taped lengths among them, is measured on the plan as the written
@@ -3226,7 +3225,7 @@ meet, is the outline's corner where their inside faces cross (CNT-32). Where the
 meet at two corners of the room, as a half-round bay closed by one straight wall does, the order
 they are named in tells the corners apart: going round the room counter-clockwise, `["W", "S"]` is
 the corner where wall `W` gives way to wall `S`, and `["S", "W"]` the other. `grid check` and `grid_check` print the table after the notes, and every change
-to the plan (the edit tools, `grid edit`, `grid write`, `grid_write_rooms`) prints it in its
+to the plan (the edit tools and `grid_write_rooms`) prints it in its
 answer, the ones that differ first ([the result contract](result-contract.md#taped-against-drawn)):
 
 ```text
@@ -3249,7 +3248,7 @@ facing north, `taped kitchen sw to ne 5.12 within 0.01 id d1` the diagonal betwe
 corners, a corner `ne`, `nw`, `se` or `sw`, or its two sides with a slash (`north.2/east`); the
 words are set on the plan as drawn and the record keeps the walls' ids. `raw taped {...}` writes
 the record as it is. `grid_record_taped` records them, by the same words, in a plan already
-written, and takes them off by id or by place (`#2`). The read-back (`grid describe --as rooms`,
+written, and takes them off by id or by place (`#2`). The read-back (`grid_describe` with `as` `rooms`,
 `grid_describe as=rooms`) writes each again as its words, or raw when the words would not give
 back the very record.
 
@@ -3262,9 +3261,8 @@ later grows away from the room.
 
 A scan, a photo, a sketch or a page of a PDF can be traced over (HND-10, C31). The plan names it
 in `referenceImage`, says where it lies and how large it is, and Grid draws it under that floor's
-plan in every picture an agent gets: `grid_view`, `grid draw` and the preview, its picture and
-its page's own drawing. It is in no measure, check, export or sheet. `grid_place_trace` and
-`grid edit trace` (VEW-67) write it without editing the file by hand: the picture, its floor and
+plan in every picture an agent gets: `grid_view` and the preview, its picture and
+its page's own drawing. It is in no measure, check, export or sheet. `grid_place_trace` (VEW-67) writes it without editing the file by hand: the picture, its floor and
 opacity, its corner and turn, and its scale stated, set from two points on it and their length
 (a scale bar's two ends and the length marked on it), or with its corner and turn from two of its
 pixels pinned to the two points of the plan they show.
@@ -3304,7 +3302,7 @@ image ([a fault stays where it is](#a-fault-stays-where-it-is)).
 
 It is drawn over the rooms' fills and under every line of the plan, so a wall traced off its line
 shows by eye, and the view frames the picture with the drawing: on a floor with nothing drawn
-yet, the picture alone. `grid_view`'s answer and `grid draw`'s standard error say where it lies,
+yet, the picture alone. `grid_view`'s answer says where it lies,
 its scale and where it came from, and how to turn a pixel into a point of the plan:
 
 ```text
@@ -3331,7 +3329,7 @@ and anything you took from the picture alone as `assumed`, for the person to con
 ## North, front and where the building is
 
 The drawing's sides have names of their own: its top is called north, as rooms text, the
-anchors, `grid describe` and the edits call it. A plan may also say how it sits on the earth
+anchors, `grid_describe` and the edits call it. A plan may also say how it sits on the earth
 (CNT-3). All four fields are optional; a plan that states none reads, draws and exports as
 before, with no north and y up the page.
 
@@ -3344,11 +3342,11 @@ before, with no north and y up the page.
 | `north` | Where north lies on the drawing, in degrees counter-clockwise from its top (+y), as a north symbol's `turn` is: 0 is up the drawing, 90 to the left (-x), -90 or 270 to the right (+x). Rooms text writes it as `north 30`, `north 30 clockwise` or `north up-left`, and `grid_set_site` as `north` or `north_points` (CNT-41) |
 | `yAxis` | Which way +y runs on the page with +x to the right: `up`, as Grid draws every plan, or `down`, as a screen or an image's pixels run. Unstated, it is `up` |
 | `front` | The part whose outside face is the front of the building: `wall`, a wall's id, or `opening`, an opening's id such as the front door, by the wall it is in. One of the two |
-| `site` | Where the building sits: `origin`, a point of the plan in metres, and, if known, where that point is on the earth: `latitude` and `longitude` in degrees (north and east positive, given together) and `elevation`, metres above sea level. Each is optional; `latitude`, `longitude` and `elevation` stated without `origin` are where (0, 0) is (ARE-129); a field Grid does not hold is named and read without. A plan kept at survey coordinates states a point near the building as `origin`, and is measured and exported from it ([survey coordinates at a stored origin](#survey-coordinates-at-a-stored-origin)). `site` also holds `ground`, the level of the ground outside ([slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground)), which needs no `origin`. `country` is [the place](#the-place), a plain fact that switches no check, and `boundary`, `streets`, `setbacks` and `things` are [the plot](#the-plot-its-boundary-set-backs-and-what-is-on-it). `address` and `name` (CNT-50) are the site's address and its own name ("Harbour House") in the person's words, one line each, kept as written: Grid never looks an address up or checks it against a map, and only `latitude` and `longitude` place the building on the earth. `grid describe`, the sheets and the band under a drawing show them; `grid_set_plan` and `grid_set_site` set them, and rooms text writes them as `site address "..."` and `site name "..."` |
+| `site` | Where the building sits: `origin`, a point of the plan in metres, and, if known, where that point is on the earth: `latitude` and `longitude` in degrees (north and east positive, given together) and `elevation`, metres above sea level. Each is optional; `latitude`, `longitude` and `elevation` stated without `origin` are where (0, 0) is (ARE-129); a field Grid does not hold is named and read without. A plan kept at survey coordinates states a point near the building as `origin`, and is measured and exported from it ([survey coordinates at a stored origin](#survey-coordinates-at-a-stored-origin)). `site` also holds `ground`, the level of the ground outside ([slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground)), which needs no `origin`. `country` is [the place](#the-place), a plain fact that switches no check, and `boundary`, `streets`, `setbacks` and `things` are [the plot](#the-plot-its-boundary-set-backs-and-what-is-on-it). `address` and `name` (CNT-50) are the site's address and its own name ("Harbour House") in the person's words, one line each, kept as written: Grid never looks an address up or checks it against a map, and only `latitude` and `longitude` place the building on the earth. `grid_describe`, the sheets and the band under a drawing show them; `grid_set_plan` and `grid_set_site` set them, and rooms text writes them as `site address "..."` and `site name "..."` |
 
 North is drawn and written where the plan states it:
 
-- **The drawing.** Each floor's plan, in `grid draw`, `grid_view` and the sheet, shows a north
+- **The drawing.** Each floor's plan, in `grid_view` and the sheet, shows a north
   arrow in the top-right corner of its view, turned to the stated north: the north symbol of
   [the writing on the drawing](#writing-on-the-drawing-and-the-sketch-layer), on a disc. A
   floor that places a north symbol of its own gets no second arrow, and a north symbol that
@@ -3379,7 +3377,7 @@ North is drawn and written where the plan states it:
   ```
 
   A plan that states no north is answered with north taken as the top of the drawing, and the
-  answer says first that this is not known to be north. `grid describe` adds the same in a few
+  answer says first that this is not known to be north. `grid_describe` adds the same in a few
   lines, with which real way each side of the drawing faces, for a plan that states its north
   or its front. `grid_measure` with `what=sun` lists each room's window walls, the way each faces,
   the window area against the floor area and the depth from each wall, as a table of geometry
@@ -3608,7 +3606,7 @@ it reaches; nothing outside the walls, such as eaves or steps, is drawn to measu
 
 `grid_measure` with `what=site` answers with all three
 ([tool-server.md](tool-server.md#the-plot-distances-to-the-boundary-and-the-coverage)), and
-`grid describe` with the plot's area, its coverage and the edge the building comes nearest.
+`grid_describe` with the plot's area, its coverage and the edge the building comes nearest.
 
 | Code | What it says |
 |---|---|
@@ -3649,7 +3647,7 @@ write the code. It is kept as written. Anything else is not a place: the plan is
 the `site` kept, and `grid check` says so with a `plan/value-left-out` line at `site.country`
 that names the field and never repeats the text.
 
-`grid write` keeps `site` as the file has it, so rooms text, which holds the walls, rooms and
+`grid_write_rooms` keeps `site` as the file has it, so rooms text, which holds the walls, rooms and
 openings, loses nothing of the place. The sheet does not print it.
 
 ## Where a value came from
@@ -3703,15 +3701,15 @@ apart, in `plan.seen.json` beside the plan ([a note set aside as seen](tool-serv
   with no tolerance says the range is not stated. Each range names what it rests on ("rooms marked
   give or take: 2; walls with an assumed thickness: 4"). Corners where marked walls meet are left
   out, so it is a first figure, not a bound.
-- **Squaring a scan** is a step of its own: `grid_square_scan`, or `grid edit square`. It turns
+- **Squaring a scan** is a step of its own: `grid_square_scan`. It turns
   each wall marked scanned (every wall with `all`) that is within about 3 degrees of the plan's
   main directions (`squareWithin`, see [tolerances.md](tolerances.md)) onto them, about its
   middle, puts each corner back where the new lines cross, and answers with how far each wall
   turned and how far its ends moved. A wall further off is left as it is and named. The marks
   stay.
-- **Written from a scan.** `grid write --scan` marks every part it draws `scanned` and each
+- **Written from a scan.** `grid_write_rooms` with `scan` marks every part it draws `scanned` and each
   value it assumed `assumed` (an outside wall's thickness, a fixture's turn), and keeps the scan
-  beside the plan in `plan.scan.json`, not in the plan ([a plan from a phone room scan](commands.md#a-plan-from-a-phone-room-scan-grid-write---scan)).
+  beside the plan in `plan.scan.json`, not in the plan ([a plan from a phone room scan](commands.md#a-plan-from-a-phone-room-scan-grid_write_rooms-with-scan)).
 
 | Code | What it says |
 |---|---|
@@ -3722,8 +3720,8 @@ apart, in `plan.seen.json` beside the plan ([a note set aside as seen](tool-serv
 
 A wall may leave out its thickness, height and kind. Grid draws and measures it with its floor's
 `height`, or 2.7 m high, 0.2 m thick and `interior`, but the reading keeps that the file stated
-none (lab AU3-6). `grid describe` says "wall height not stated (drawn 2.7 m high)", never "walls 2.7 m high";
-`grid describe --as rooms` writes no height for such walls; `grid write` writes a wall the rooms
+none (lab AU3-6). `grid_describe` says "wall height not stated (drawn 2.7 m high)", never "walls 2.7 m high";
+`grid_describe` with `as` `rooms` writes no height for such walls; `grid_write_rooms` writes a wall the rooms
 text gives no height with none, so its floor's height or the default reaches it when the plan is
 read; and Grid's edits never write a filled-in value into a file that stated none: a wall cut in
 two, or a new wall beside walls with no stated height, states none either. A wall that takes its
@@ -3731,10 +3729,10 @@ floor's height states none of its own, so the height is said once, on the floor.
 
 ## Saved views, and the camera record
 
-Every 3D picture Grid takes, in `grid_view`, `grid draw --view` and the app's 3D view when it is
+Every 3D picture Grid takes, in `grid_view` and the app's 3D view when it is
 handed one, comes from one camera record (VEW-3, `cameraRecord` in
 `packages/floorplan/src/geometry/camera.ts`). A plan may keep cameras by name in `views`, saved
-with `grid_save_view`; called up again (`grid_view view=…`, `grid draw --view …`) a view gives
+with `grid_save_view`; called up again (`grid_view view=…`) a view gives
 the same record, digit for digit, while the plan keeps what it was taken of. A plan with no
 `views` reads as before.
 
@@ -3846,7 +3844,7 @@ tool of the tool server reads it.
 
 Ids, desk labels and names follow the plan's text rule: an id at most 64 characters, a label or
 name 120, each one line. A file that is wrong is refused naming the place (`seats[2].occupants[0]`)
-and never the text, which is a person's name. `grid seats` (`grid occupancy` is its earlier name) lists who sits where by room name
+and never the text, which is a person's name. `grid seats` lists who sits where by room name
 and names any seat whose room the plan no longer has ([commands.md](commands.md#who-sits-where-grid-seats)).
 The query tools read it as a count only (CMD-94): `occupants` is how many people it seats in a room,
 or on a floor, and no tool answer carries a name from it.

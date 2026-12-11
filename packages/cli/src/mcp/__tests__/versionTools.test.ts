@@ -33,7 +33,7 @@ describe('the change log beside the plan', () => {
     expect(numbered.isError, numbered.text).toBe(false)
     const entries = log()
     expect(entries).toHaveLength(2)
-    expect(entries[0]).toMatchObject({ seq: 1, by: 'reviewer-2', via: 'grid serve', tool: 'grid_set_facts', before: revision(first) })
+    expect(entries[0]).toMatchObject({ seq: 1, by: 'reviewer-2', via: 'grid mcp', tool: 'grid_set_facts', before: revision(first) })
     const factLines = (entries[0]!['fields'] as string[]).join('\n')
     expect(factLines).toContain('rooms["bed2"].properties')
     expect(factLines).toContain('"Sales"')

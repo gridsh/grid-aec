@@ -5,7 +5,7 @@
  * into the plan file.
  *
  * The plan file is the source of truth, and its walls stay in it and stay editable; rooms text
- * is a way of writing it, and `grid describe --as rooms` reads any plan back as rooms text. So
+ * is a way of writing it, and `grid_describe as=rooms` reads any plan back as rooms text. So
  * writing never loses a change made to the plan some other way: rooms text read from an
  * earlier version of the plan (its `based on` line), or written over a plan that was changed
  * since Grid last wrote it from rooms text, is refused with the difference, and nothing is
@@ -33,62 +33,11 @@ import starterPlan from './starter-plan.json'
 import { loadBase, loadPlan, PlanRefused } from './plan'
 import { refuseGridFile } from './planFile'
 import { nameNotes, PLAN_FILE_MAX_BYTES, planTextProblem } from './planText'
-import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
 import { droppedWords, floorsDropped, type DroppedFloor } from './writeLoss'
 import { levelLines } from '../edit/levels'
 import { fitOutOwn } from '../edit/baseWork'
 import { placedText, placeSizesLine, resultCountedBack } from './placeLines'
 import { raisedText, storeysLines } from './storeysRaised'
-
-export const WRITE_OPTIONS: OptionSpecs = {
-  '--plan': {
-    takesValue: true,
-    help: 'The plan file to write, ending in .json. In a project folder, its plan.json when left out.',
-  },
-  '--replace': {
-    takesValue: false,
-    help: 'Write over a plan that was not written from this rooms text, scan or drawing, or was changed since. Grid refuses that otherwise, with the difference.',
-  },
-  '--scan': {
-    takesValue: true,
-    help: 'Write the plan from a phone room scan in the project (Apple\'s room model, as JSON) in place of rooms text. The scan is kept beside the plan as <plan>.scan.json.',
-  },
-  '--from': {
-    takesValue: true,
-    help: 'In place of rooms text: a DXF or IFC drawing in the project. Its rooms text is written beside the plan as <plan>.rooms, then the plan from it.',
-  },
-  '--layers': {
-    takesValue: true,
-    help: 'With --from and a DXF: what layers hold, over their names, as walls=<layer>,<layer>;doors=<layer>;windows=<layer>;openings=<layer>;rooms=<layer>;names=<layer>;nothing=<layer>.',
-  },
-  '--units': {
-    takesValue: true,
-    help: 'With --from and a DXF that states no unit: m, cm, mm, in or ft.',
-  },
-  '--layout': {
-    takesValue: true,
-    help: 'In place of a rooms file: a first layout from the brief beside the plan. tidy: a rectangle; sizes: every size kept.',
-  },
-  // CMD-54: rooms text tried against the plan, and nothing written.
-  '--dry-run': {
-    takesValue: false,
-    help: 'Compile the rooms text against the plan and answer as the write would, writing nothing: no plan file, no change log entry. Rooms text only.',
-  },
-  // WRT-103: the decimal mark of the rooms text's lengths, as grid edit takes it.
-  '--decimal': {
-    takesValue: true,
-    help: 'The decimal mark the rooms text\'s lengths are typed in: point (3.20) or comma (3,20 x 2,80). The text\'s display line, else point, when left out. A point is x,y either way.',
-  },
-  '--json': { takesValue: false, help: 'Print the answer as JSON.' },
-  ...PROJECT_OPTION,
-}
-
-/** WRT-103: `--decimal` read, as the option to write rooms text with; nothing when left out. */
-export function decimalOfWrite(given: string | undefined): { readonly decimal?: 'point' | 'comma' } {
-  if (given === undefined) return {}
-  if (given !== 'point' && given !== 'comma') throw new UsageError('--decimal takes point or comma.')
-  return { decimal: given }
-}
 
 /** Why rooms text was not written: its problems, or a plan that would lose a change. The message is one line. */
 export class RoomsRefused extends Error {
@@ -401,7 +350,7 @@ export function writeRoomsIntoProject(project: Project, given: string, planFile:
   let plan = parsed.data
   // WRT-16: a text with no rooms would write an empty plan, whatever --replace says.
   if (plan.rooms.length === 0) {
-    throw new RoomsRefused('rooms/empty', 'The rooms text was not written, and the plan is as it was: it has no rooms, so it would write an empty plan. Add the rooms (room <id> "<name>" <use> <width> x <depth> ...), or read the plan back as rooms text (grid describe --as rooms) and change that.')
+    throw new RoomsRefused('rooms/empty', 'The rooms text was not written, and the plan is as it was: it has no rooms, so it would write an empty plan. Add the rooms (room <id> "<name>" <use> <width> x <depth> ...), or read the plan back as rooms text (grid_describe as=rooms) and change that.')
   }
 
   // The plan now, if there is one, and whether writing over it would lose a change.
@@ -437,7 +386,7 @@ export function writeRoomsIntoProject(project: Project, given: string, planFile:
       const shown = dropped.slice(0, 10).map(droppedWords).join('; ')
       throw new RoomsRefused(
         'rooms/floors-dropped',
-        `${shownFile} has ${dropped.length === 1 ? 'a floor' : `${dropped.length} floors`} this rooms text does not mention, and writing it would drop ${dropped.length === 1 ? 'it' : 'them'}: ${shown}${dropped.length > 10 ? ` and ${dropped.length - 10} more` : ''}. Nothing was written. Read the whole plan back as rooms text (grid describe --as rooms), change that and write it, which keeps every floor; or add --replace to drop ${dropped.length === 1 ? 'it' : 'them'}.`
+        `${shownFile} has ${dropped.length === 1 ? 'a floor' : `${dropped.length} floors`} this rooms text does not mention, and writing it would drop ${dropped.length === 1 ? 'it' : 'them'}: ${shown}${dropped.length > 10 ? ` and ${dropped.length - 10} more` : ''}. Nothing was written. Read the whole plan back as rooms text (grid_describe as=rooms), change that and write it, which keeps every floor; or add --replace to drop ${dropped.length === 1 ? 'it' : 'them'}.`
       )
     }
     const now = planRevision(own)
@@ -445,7 +394,7 @@ export function writeRoomsIntoProject(project: Project, given: string, planFile:
       if (result.basedOn !== null && result.basedOn !== now) {
         throw new RoomsRefused(
           'rooms/stale',
-          `This rooms text was read from another version of ${shownFile} (based on ${result.basedOn}; the plan is now ${now}), so writing it would undo what changed since. ${differenceLine(before, withShell(plan))} Read the plan back again (grid describe --as rooms), make the change there and write that; or add --replace to write over it.`
+          `This rooms text was read from another version of ${shownFile} (based on ${result.basedOn}; the plan is now ${now}), so writing it would undo what changed since. ${differenceLine(before, withShell(plan))} Read the plan back again (grid_describe as=rooms), make the change there and write that; or add --replace to write over it.`
         )
       }
       const unchanged = before.written !== undefined && before.written.revision === now
@@ -453,7 +402,7 @@ export function writeRoomsIntoProject(project: Project, given: string, planFile:
         const why = before.written === undefined ? 'was not written from rooms text' : 'was changed since Grid last wrote it from rooms text'
         throw new RoomsRefused(
           'rooms/plan-changed',
-          `${shownFile} ${why}, and writing this text over it would lose that. ${differenceLine(before, withShell(plan))} Read the plan back as rooms text (grid describe --as rooms), which keeps it, and change that; or add --replace to write over it.`
+          `${shownFile} ${why}, and writing this text over it would lose that. ${differenceLine(before, withShell(plan))} Read the plan back as rooms text (grid_describe as=rooms), which keeps it, and change that; or add --replace to write over it.`
         )
       }
     }
@@ -596,9 +545,9 @@ export function writeRoomsIntoProject(project: Project, given: string, planFile:
     ...(itemsFollowed === 0 ? [] : [`${itemsFollowed === 1 ? 'One kept item stands' : `${itemsFollowed} kept items stand`} against a wall that moved, and moved with it.`]),
     // CNT-41: the plot in a line or two when the text wrote any of the site.
     ...(plan.site === undefined ? [] : siteDescription(nextPlan, 'agent')),
-    ...(plan.stairs !== undefined || (before?.stairs ?? []).length === 0 ? [] : [`Kept the plan's ${before!.stairs!.length === 1 ? 'stair' : `${before!.stairs!.length} stairs`} as the file has ${before!.stairs!.length === 1 ? 'it' : 'them'}: this rooms text writes no stair line. grid describe --as rooms writes ${before!.stairs!.length === 1 ? 'it' : 'them'} as stair lines.`]),
-    ...(plan.bays !== undefined || (before?.bays ?? []).length === 0 ? [] : [`Kept the plan's ${before!.bays!.length === 1 ? 'parking bay' : `${before!.bays!.length} parking bays`} as the file has ${before!.bays!.length === 1 ? 'it' : 'them'}: this rooms text writes no bay line. grid describe --as rooms writes ${before!.bays!.length === 1 ? 'it' : 'them'} as bay lines.`]),
-    ...(plan.ramps !== undefined || (before?.ramps ?? []).length === 0 ? [] : [`Kept the plan's ${before!.ramps!.length === 1 ? 'ramp' : `${before!.ramps!.length} ramps`} as the file has ${before!.ramps!.length === 1 ? 'it' : 'them'}: this rooms text writes no ramp line. grid describe --as rooms writes ${before!.ramps!.length === 1 ? 'it' : 'them'} as ramp lines.`]),
+    ...(plan.stairs !== undefined || (before?.stairs ?? []).length === 0 ? [] : [`Kept the plan's ${before!.stairs!.length === 1 ? 'stair' : `${before!.stairs!.length} stairs`} as the file has ${before!.stairs!.length === 1 ? 'it' : 'them'}: this rooms text writes no stair line. grid_describe as=rooms writes ${before!.stairs!.length === 1 ? 'it' : 'them'} as stair lines.`]),
+    ...(plan.bays !== undefined || (before?.bays ?? []).length === 0 ? [] : [`Kept the plan's ${before!.bays!.length === 1 ? 'parking bay' : `${before!.bays!.length} parking bays`} as the file has ${before!.bays!.length === 1 ? 'it' : 'them'}: this rooms text writes no bay line. grid_describe as=rooms writes ${before!.bays!.length === 1 ? 'it' : 'them'} as bay lines.`]),
+    ...(plan.ramps !== undefined || (before?.ramps ?? []).length === 0 ? [] : [`Kept the plan's ${before!.ramps!.length === 1 ? 'ramp' : `${before!.ramps!.length} ramps`} as the file has ${before!.ramps!.length === 1 ? 'it' : 'them'}: this rooms text writes no ramp line. grid_describe as=rooms writes ${before!.ramps!.length === 1 ? 'it' : 'them'} as ramp lines.`]),
     ...(plan.flats !== undefined || (before?.flats ?? []).length === 0 ? [] : [`Kept the plan's ${before!.flats!.length === 1 ? 'flat' : `${before!.flats!.length} flats`} as the file has ${before!.flats!.length === 1 ? 'it' : 'them'}: this rooms text places no flat type. grid check names a room a flat lists that the text no longer has.`]),
     ...doors,
     english(said('write.toLookAt', { before: toLookAt.before, after: toLookAt.after, drawingBefore: drawingProblems.before, drawingAfter: drawingProblems.after })),

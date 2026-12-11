@@ -1,70 +1,56 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
-import { join, resolve } from 'path'
+import { readFileSync } from 'fs'
+import { resolve } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { runGrid } from '../main'
+import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
-/** VEW-111: grid draw --3d takes --from, --tilt and --distance. */
+/** VEW-111: the 3D picture takes a side to look from, a tilt and a distance. */
 
-const sample = resolve(__dirname, '../../../fixtures/two-floor-house.json')
-let dir: string
+const sample = JSON.parse(readFileSync(resolve(__dirname, '../../../fixtures/two-floor-house.json'), 'utf8')) as unknown
+let b: Bench
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'grid-draw-camera-'))
-  writeFileSync(join(dir, 'house.json'), readFileSync(sample))
+  b = bench({ 'house.json': sample })
 })
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+afterAll(() => b.close())
 
-async function grid(...args: string[]): Promise<{ status: number; err: string }> {
-  let err = ''
-  const status = await runGrid(args, { stdout: () => undefined, stderr: (text) => (err += text), stdoutIsTerminal: true, cwd: dir })
-  return { status, err }
-}
-const bytes = (name: string): Buffer => readFileSync(join(dir, name))
+const view = (args: Record<string, unknown>) => b.call('grid_view', { plan: 'house.json', kind: '3d', ...args })
+const cameraOf = (reply: { data: Record<string, unknown> | undefined }) => reply.data!['camera'] as { cut: string | null; position: number[] }
 
-describe('grid draw --3d: the camera options', () => {
+describe('a 3D view: the camera options', () => {
   it('draws a different picture for each option', async () => {
-    const runs: [string, string[]][] = [
-      ['base.png', []],
-      ['above.png', ['--from', 'above']],
-      ['west.png', ['--from', 'west']],
-      ['tilt.png', ['--tilt', '60']],
-      ['far.png', ['--distance', '40']],
-    ]
-    for (const [name, extra] of runs) expect((await grid('draw', 'house.json', '--3d', ...extra, '--out', name)).status).toBe(0)
-    const seen = new Set(runs.map(([name]) => bytes(name).toString('base64')))
+    const runs: Record<string, unknown>[] = [{}, { from: 'above' }, { from: 'west' }, { tilt: 60 }, { distance: 40 }]
+    const seen = new Set<string>()
+    for (const args of runs) {
+      const reply = await view(args)
+      expect(reply.isError, reply.text).toBe(false)
+      expect(reply.image).toBe(true)
+      seen.add(JSON.stringify(cameraOf(reply)))
+    }
     expect(seen.size).toBe(runs.length)
   })
 
   it('takes the floor cut away with a camera', async () => {
-    const run = await grid('draw', 'house.json', '--3d', '--from', 'above', '--floor', 'ground', '--out', 'cut.png')
-    expect(run.status).toBe(0)
-    expect(bytes('cut.png').subarray(1, 4).toString('latin1')).toBe('PNG')
+    const reply = await view({ from: 'above', floor: 'ground' })
+    expect(reply.isError, reply.text).toBe(false)
+    expect(reply.image).toBe(true)
+    expect(cameraOf(reply).cut).toBe('ground')
+    expect(reply.text).toContain('floor "ground" cut away')
   })
 
-  it('refuses a side that is not one, naming it', async () => {
-    const run = await grid('draw', 'house.json', '--3d', '--from', 'sideways', '--out', 'x.png')
-    expect(run.status).toBe(2)
-    expect(run.err).toContain('--from')
-    expect(run.err).toContain('above')
+  it('refuses a side that is not one, naming the sides', async () => {
+    const reply = await view({ from: 'sideways' })
+    expect(reply.isError).toBe(true)
+    expect(reply.text).toContain('from takes one of north')
+    expect(reply.text).toContain('above')
   })
 
   it('refuses a tilt that is not a number and a distance of 0 or less', async () => {
-    expect((await grid('draw', 'house.json', '--3d', '--tilt', 'steep', '--out', 'x.png')).err).toContain('--tilt takes a number')
-    expect((await grid('draw', 'house.json', '--3d', '--distance', '0', '--out', 'x.png')).err).toContain('--distance takes metres above 0')
+    expect((await view({ tilt: 'steep' })).text).toContain('tilt takes a number')
+    expect((await view({ distance: 0 })).text).toContain('it takes a length from 0.1 to 100000 m')
   })
 
-  it('refuses a tilt past what a camera may, as grid_view does', async () => {
-    const run = await grid('draw', 'house.json', '--3d', '--tilt', '120', '--out', 'x.png')
-    expect(run.status).toBe(2)
-    expect(run.err).toContain('tilts the camera')
-  })
-
-  it('refuses the options without --3d and with --view', async () => {
-    const plain = await grid('draw', 'house.json', '--from', 'above', '--out', 'x.svg')
-    expect(plain.status).toBe(2)
-    expect(plain.err).toContain('add --3d')
-    const view = await grid('draw', 'house.json', '--view', 'front', '--tilt', '20', '--out', 'x.png')
-    expect(view.status).toBe(2)
-    expect(view.err).toContain('--view')
+  it('refuses a tilt past what a camera may', async () => {
+    const reply = await view({ tilt: 120 })
+    expect(reply.isError).toBe(true)
+    expect(reply.text).toContain('tilt takes a number from -89 to 89')
   })
 })

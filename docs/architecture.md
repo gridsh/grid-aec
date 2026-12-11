@@ -160,7 +160,7 @@ One note per module, in the order the packages build on each other. A note for a
   type when the plan is read, records it in `typed` and `statedWall` and `statedOpening` leave it
   out of the file, so a reader reads the part and a change to the type reaches every part of it.
   The quantities by type and finish are the CLI's `quantities/finishes.ts`; the change is
-  `edit/types.ts` (`grid_change_type`, `grid edit type`).
+  `edit/types.ts` (`grid_change_type`).
 - `packages/floorplan/src/geometry/itemKinds.ts` (CNT-20): the one registry of the kinds of
   thing an item may be (`ITEM_KIND_DEFINITIONS`, `registerItemKind`): each kind's group (a fixture
   takes free floor, furniture none), word, agent text, plain symbol and own checks. Every reader
@@ -248,21 +248,21 @@ One note per module, in the order the packages build on each other. A note for a
 - `packages/viewer`: the 2D and 3D views. It draws what the core gives it and never
   computes geometry of its own. A look (SHT-1, `src/picture/look.ts`) is a named set of values
   the one drawing function, `planScene`, applies to the same geometry: `working` for the screen
-  and every picture an agent gets, `technical` for sheets and `grid draw`, black on white with
+  and every picture an agent gets, `technical` for sheets and `grid_view`, black on white with
   line weights in millimetres on paper from a pen set chosen by scale (1:50, 1:100, 1:200).
   The maps for a program, `minimap` and `bare` (VEW-109, `src/picture/minimap.ts`), are drawn
   apart from `planScene`, with no text, at a set pixels per metre and with rooms left out as wall.
-- `packages/cli`: the `grid` command (`grid-aec` runs the same file): `init`, `write`, `edit`, `mark`, `diff`, `check`,
-  `describe`, `draw`, `export`, `sheet`, `tidy`, `preview`, `serve` and `mcp`, in `src/command/`. `write`
-  (WRT-2) writes a plan from rooms text, the main way to write one, or with `--scan` from a phone
-  room scan (HND-12); `describe --as rooms` reads
-  it back. `tidy` (MSG-12) lists the
-  library's wall faults and makes the chosen fixes on the plan file as read. `describe` (VEW-5, `src/describe/`)
-  prints the plan in three lengths, for a person (never an id) or an agent (`--for agent`), and
-  walked room by room as its long form (VEW-9, `walk.ts`, `--length walk`); a route's walked
+- `packages/cli`: the `grid` command (`grid-aec` runs the same file): `init`, `check`, `ci`, `areas`, `schedule`,
+  `takeoff`, `diff`, `sheet`, `seats`, `preview` and `mcp`, in `src/command/`; the commands that left the command
+  line (CMD-149) and where each went are in `src/command/moved.ts`. Writing a plan from rooms text, the main way
+  to write one (WRT-2, `grid_write_rooms`), or from a phone room scan (HND-12), is a tool and a library function,
+  and so is reading it back (`grid_describe` with `as` `rooms`). `grid_tidy` (MSG-12) lists the
+  library's wall faults and makes the chosen fixes on the plan file as read. `grid_describe` (VEW-5, `src/describe/`)
+  gives the plan in three lengths, for a person (never an id) or an agent (`for` `agent`), and
+  walked room by room as its long form (VEW-9, `walk.ts`, `length` `walk`); a route's walked
   length is `src/quantities/walked.ts`. A
   folder holding `grid.json` (`grid init` writes it) is a Grid project: there `check`,
-  `describe`, `draw`, `export` and `sheet` read its `plan.json` when no plan is named. `check`
+  `areas` and `sheet` read its `plan.json` when no plan is named. `check`
   (MSG-10) is short by default and whole with `--full`; `--seen <n>` sets a note aside as seen in
   `<plan>.seen.json` beside the plan (`src/seen/marks.ts`), keyed to the content of the parts the
   note is about, so a change to one of them makes it new again. A seen note is always listed. `npm run build` bundles it with esbuild into
@@ -270,13 +270,13 @@ One note per module, in the order the packages build on each other. A note for a
   `bin/grid.mjs`, a committed launcher that runs it, because npm links bins at install time. Its end-to-end tests run that file as a
   child process; `npm test` builds it first. Every option is strict: an unknown, repeated or
   meaningless one is refused by name.
-- `grid serve` (CMD-5, `packages/cli/src/mcp/`) is the tool server an agent uses: 106 tools named
+- `grid mcp` (CMD-5, `packages/cli/src/mcp/`) is the tool server an agent uses: 106 tools named
   `grid_…`, in a fixed order (`grid_project` first, `projectTool.ts` (CMD-18); `grid_help` second (CMD-52, `helpTool.ts`); then reading tools by the requests they answer, the problem report
   last of them (CMD-13, `src/report/`, which sends nothing), then the preview and the preview
   page's own call (VEW-4, `previewTools.ts`), the
   export, the sheet, the start marker (WRT-8), the seen mark (MSG-10, `seenTool.ts`), the brief (BRF-1,
   `briefTool.ts`), Grid's words in the person's language (MSG-24, `wordsTool.ts`), the last change undone and an earlier version restored (CMD-44, `versionTools.ts`), and the tools that change the plan, tidy's fixes where walls meet (WRT-36,
-  `tidyTool.ts`), a fit-out started on a base plan (WRT-75, `fitOutTool.ts`, its plan `edit/fitOut.ts`), a plan copied to a new option file (CMD-60, `copyTool.ts`, and `grid copy`), one design written in several sizes and read back with one take-off across them (CMD-90, `sizesTool.ts`, its design and writing in `src/sizes/`, see below), any other field of a part set by id (CMD-42, `setTool.ts`, its change `edit/set.ts`), facts of the person's own and a room's number (WRT-74, `factsTool.ts`, its change
+  `tidyTool.ts`), a fit-out started on a base plan (WRT-75, `fitOutTool.ts`, its plan `edit/fitOut.ts`), a plan copied to a new option file (CMD-60, `copyTool.ts`, the tool `grid_copy_plan`), one design written in several sizes and read back with one take-off across them (CMD-90, `sizesTool.ts`, its design and writing in `src/sizes/`, see below), any other field of a part set by id (CMD-42, `setTool.ts`, its change `edit/set.ts`), facts of the person's own and a room's number (WRT-74, `factsTool.ts`, its change
   `edit/facts.ts`), lengths taped on site recorded (WRT-97, `tapedTool.ts`, its change `edit/taped.ts`), the finishes of many rooms, per wall face and in height bands (CNT-51, `finishesTool.ts`, its change `edit/finishes.ts`), zones drawn across the plan by lines that split rooms and mark bulkheads, every room given its zone as a fact (CMD-79, `zoneLinesTool.ts`, its change `edit/zoneLines.ts`), zones marked inside one open room by an outline or a strip, no wall drawn (CMD-75, `zoneTool.ts`, its change `edit/zones.ts`), a stair between two floors (LVL-21, `stairTools.ts`, its changes `edit/stairs.ts`,
   its rooms text line `packages/floorplan/src/rooms/stairs.ts`), the buildings of a site (LVL-23, `buildingTools.ts`, its change `edit/buildings.ts`) and one of them read back, written, added to, taken out and placed again (CMD-47, the changes in `edit/buildingEdits.ts`, its parts found by `edit/buildingParts.ts`), buildings, flats or rooms moved by an offset or to a line (CMD-65, `moveTool.ts`, its change `edit/move.ts`), a drafter's changes to an exported DXF or IFC read back by the ids Grid wrote into it (CMD-131, `readBackTool.ts`, its reading `src/readBack/`), massing floors' outlines moved, turned and resized on all a building's floors (ARE-92, `outlineTool.ts`, its change `edit/outline.ts`), the floors' floor-to-floor, written as their levels (LVL-24, `levelsTool.ts`, its change `edit/levels.ts`, the levels read in `packages/floorplan/src/geometry/floorToFloor.ts`), fixtures and furniture added against a wall,
   moved and taken out, and rooms furnished with their usual sets, and seat rows laid out along an edge (CNT-45, `itemTools.ts`, its changes `edit/items.ts`, CNT-61's `edit/furnish.ts`, CNT-65's `edit/seatRows.ts`, its rooms text line
@@ -304,7 +304,7 @@ One note per module, in the order the packages build on each other. A note for a
   walls change (an opening's `anchor`, else its place in the building). `phaseMarks.ts` (WRT-73,
   tools in `src/mcp/phaseTools.ts`) sets phases: the survey marked existing, parts by id or room,
   one plan from a before and an after; an edit given `correction` skips `phasedPatch`. The room edits are the
-  tools in `src/mcp/editTools.ts` and the verbs of `grid edit` (`src/command/edit.ts`), made
+  tools in `src/mcp/editTools.ts`, made
   from the tools' own arguments. `edit/__tests__/requests.test.ts` replays the lab's six flat
   requests (WR-2) against the hand-made versions in `packages/floorplan/fixtures/edits/`.
   `batch.ts` (CMD-91) gives many rooms or openings, picked as `grid_find` picks, the same change
@@ -331,14 +331,14 @@ One note per module, in the order the packages build on each other. A note for a
   one: a named person checked it. No line says a plan is accessible. `doorApproach.ts` (CMD-117)
   adds each door's clear floor on both faces and beside its latch edge, the corridors with each
   door that swings into them open, and the depth between two doors in series.
-- `grid diff` and `grid mark` (WRT-8, `packages/cli/src/versions/`, tools `grid_diff` and
+- `grid diff` and `grid_mark_start` (WRT-8, `packages/cli/src/versions/`, tools `grid_diff` and
   `grid_mark_start` in `src/mcp/diffTools.ts`): the plan against a start marker
   (`plan.markers.json` beside it, or under `.git/grid/` in a git repository, the latest `MARKERS_MAX`) or a commit, read from the
   project's own `.git` without running git (`git.ts`). CMD-44: every change to a plan file is
   logged in `plan.history.jsonl` beside it with the plan it replaced kept in `plan.checkpoints/`, or
   both under `.git/grid/` in a git repository (CMD-150)
   (`history.ts`, written by `guardedRun` in `src/mcp/revisions.ts` for the tool server and by
-  `recorded` for `grid edit`, `grid write` and `grid tidy`); `named.ts` is the one reading of a
+  `recorded` for every other change to a plan file); `named.ts` is the one reading of a
   version's name (`since`, `to`), `fields.ts` every field that changed, and `restore.ts` what
   `grid_undo` and `grid_restore` (`src/mcp/versionTools.ts`) put back. The comparison is the core's
   `compareBuildings` (`packages/floorplan/src/geometry/diff/building.ts`), which pairs by place

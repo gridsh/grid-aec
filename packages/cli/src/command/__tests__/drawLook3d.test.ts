@@ -6,12 +6,11 @@ import { cameraRecord, storedView } from '@ongrid/floorplan/geometry'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { openProject } from '../../fs/projectFiles'
 import { GRID_TOOLS } from '../../mcp/serveTools'
-import { runGrid } from '../main'
 
 /**
- * MOD-4: `grid draw --3d --look presentation` (and `--view`) gives the picture `grid_view kind=3d
- * look=presentation` gives, byte for byte; `--look light` is the look it always had; any other
- * look is refused in one sentence.
+ * MOD-4: `grid_view kind=3d look=presentation` draws a picture of its own, for a floor cut away, a
+ * camera and a saved view too, and a portrait saved view stands up at 800 by 1200. The looks the
+ * tool refuses are in presentationView.test.ts.
  */
 
 const fixtures = ['two-bed-flat', 'two-floor-house', 'tiny-loft', 'bathrooms-through-study', 'front-door-into-bedroom']
@@ -31,79 +30,37 @@ beforeAll(() => {
 })
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-async function grid(...args: string[]): Promise<{ status: number; err: string }> {
-  let err = ''
-  const status = await runGrid(args, { stdout: () => undefined, stderr: (text) => (err += text), stdoutIsTerminal: true, cwd: dir })
-  return { status, err }
-}
-const bytes = (name: string): Buffer => readFileSync(join(dir, name))
 const tool = async (args: Record<string, unknown>): Promise<Buffer> => {
   const answer = await view.run(args, { project: openProject(dir, dir) })
   return Buffer.from(answer.image!.data)
 }
 
-describe('grid draw --3d --look', () => {
-  it.each(fixtures)('gives the bytes grid_view kind=3d look=presentation gives, on %s', async (name) => {
-    expect((await grid('draw', `${name}.json`, '--3d', '--look', 'presentation', '--out', `${name}.png`)).status).toBe(0)
-    expect(bytes(`${name}.png`).equals(await tool({ plan: `${name}.json`, kind: '3d', look: 'presentation' }))).toBe(true)
+describe('grid_view kind=3d look=presentation', () => {
+  it.each(fixtures)('draws a picture other than the working model, on %s', async (name) => {
+    const shown = await tool({ plan: `${name}.json`, kind: '3d', look: 'presentation' })
+    expect(shown.subarray(1, 4).toString('latin1')).toBe('PNG')
+    expect(shown.equals(await tool({ plan: `${name}.json`, kind: '3d' }))).toBe(false)
   })
 
-  it('draws a floor as a cutaway with --floor, as the tool does', async () => {
-    expect((await grid('draw', 'two-floor-house.json', '--3d', '--look', 'presentation', '--floor', 'ground', '--out', 'cut.png')).status).toBe(0)
-    expect(bytes('cut.png').equals(await tool({ plan: 'two-floor-house.json', kind: '3d', look: 'presentation', floor: 'ground' }))).toBe(true)
-    // Not the same picture as the whole building.
-    expect(bytes('cut.png').equals(bytes('two-floor-house.png'))).toBe(false)
+  it('draws a floor as a cutaway with floor, other than the whole building', async () => {
+    const cut = await tool({ plan: 'two-floor-house.json', kind: '3d', look: 'presentation', floor: 'ground' })
+    expect(cut.equals(await tool({ plan: 'two-floor-house.json', kind: '3d', look: 'presentation' }))).toBe(false)
   })
 
-  it('takes the camera options with it, as the tool does', async () => {
-    expect((await grid('draw', 'two-floor-house.json', '--3d', '--look', 'presentation', '--from', 'north-west', '--tilt', '40', '--out', 'cam.png')).status).toBe(0)
-    expect(bytes('cam.png').equals(await tool({ plan: 'two-floor-house.json', kind: '3d', look: 'presentation', from: 'north-west', tilt: 40 }))).toBe(true)
+  it('takes the camera options with it', async () => {
+    const turned = await tool({ plan: 'two-floor-house.json', kind: '3d', look: 'presentation', from: 'north-west', tilt: 40 })
+    expect(turned.equals(await tool({ plan: 'two-floor-house.json', kind: '3d', look: 'presentation' }))).toBe(false)
+    expect(turned.equals(await tool({ plan: 'two-floor-house.json', kind: '3d', look: 'presentation', from: 'north-west', tilt: 40 }))).toBe(true)
   })
 
-  it('draws a saved view in the presentation look with --view, as the tool does', async () => {
-    expect((await grid('draw', 'viewed.json', '--view', 'Garden corner', '--look', 'presentation', '--out', 'saved.png')).status).toBe(0)
-    expect(bytes('saved.png').equals(await tool({ plan: 'viewed.json', kind: '3d', view: 'Garden corner', look: 'presentation' }))).toBe(true)
-    // A look changes the picture.
-    expect((await grid('draw', 'viewed.json', '--view', 'Garden corner', '--out', 'plainsaved.png')).status).toBe(0)
-    expect(bytes('saved.png').equals(bytes('plainsaved.png'))).toBe(false)
+  it('draws a saved view in the presentation look, other than in the working look', async () => {
+    const saved = await tool({ plan: 'viewed.json', kind: '3d', view: 'Garden corner', look: 'presentation' })
+    expect(saved.equals(await tool({ plan: 'viewed.json', kind: '3d', view: 'Garden corner' }))).toBe(false)
   })
 
-  it('draws a portrait saved view standing up, as the tool does', async () => {
-    expect((await grid('draw', 'viewed.json', '--view', 'Tall corner', '--look', 'presentation', '--out', 'tall.png')).status).toBe(0)
-    const png = bytes('tall.png')
+  it('draws a portrait saved view standing up', async () => {
+    const png = await tool({ plan: 'viewed.json', kind: '3d', view: 'Tall corner', look: 'presentation' })
     // A PNG's size is in its header: 800 wide, 1200 high.
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([800, 1200])
-    expect(png.equals(await tool({ plan: 'viewed.json', kind: '3d', view: 'Tall corner', look: 'presentation' }))).toBe(true)
-  })
-
-  it('draws light as it always has: the picture with no look', async () => {
-    expect((await grid('draw', 'two-floor-house.json', '--3d', '--out', 'plain.png')).status).toBe(0)
-    expect((await grid('draw', 'two-floor-house.json', '--3d', '--look', 'light', '--out', 'light.png')).status).toBe(0)
-    expect(bytes('light.png').equals(bytes('plain.png'))).toBe(true)
-    expect(bytes('light.png').equals(bytes('two-floor-house.png'))).toBe(false)
-    expect((await grid('draw', 'viewed.json', '--view', 'Garden corner', '--look', 'light', '--out', 'savedlight.png')).status).toBe(0)
-    expect(bytes('savedlight.png').equals(bytes('plainsaved.png'))).toBe(true)
-  })
-
-  it('refuses any other look with --3d, in one sentence', async () => {
-    for (const look of ['technical', 'working', 'simple', 'large', 'dark', 'sketch']) {
-      const run = await grid('draw', 'two-bed-flat.json', '--3d', '--look', look, '--out', 'no.png')
-      expect(run.status, look).toBe(2)
-      expect(run.err.trim(), look).toBe('grid: --look with --3d or --view takes light or presentation.')
-    }
-  })
-
-  it('refuses any other look with --view too, in the same sentence', async () => {
-    for (const look of ['technical', 'working', 'dark']) {
-      const run = await grid('draw', 'viewed.json', '--view', 'Garden corner', '--look', look, '--out', 'no.png')
-      expect(run.status, look).toBe(2)
-      expect(run.err.trim(), look).toBe('grid: --look with --3d or --view takes light or presentation.')
-    }
-  })
-
-  it('still refuses presentation for a plan, and says what looks a plan has', async () => {
-    const run = await grid('draw', 'two-bed-flat.json', '--look', 'presentation')
-    expect(run.status).toBe(2)
-    expect(run.err).toContain('use one of working, technical, simple, large')
   })
 })

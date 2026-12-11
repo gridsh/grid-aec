@@ -485,7 +485,7 @@ export class SiteLines {
     const edged = [...this.streets, ...this.setbacks]
     if (points === null && edged.length > 0) {
       const line = edged[0]!.line
-      problems.push({ code: 'rooms/site', line, message: `line ${line}: a street or set-back is measured from the plot's boundary, which this text does not write: add 'plot <width> x <depth> [at x,y]' or 'site boundary x,y x,y x,y ...' (grid describe --as rooms writes the plan's own).` })
+      problems.push({ code: 'rooms/site', line, message: `line ${line}: a street or set-back is measured from the plot's boundary, which this text does not write: add 'plot <width> x <depth> [at x,y]' or 'site boundary x,y x,y x,y ...' (grid_describe as=rooms writes the plan's own).` })
       return out
     }
     try {

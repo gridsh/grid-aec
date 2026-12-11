@@ -144,7 +144,6 @@ describe('grid sheet (VEW-7)', () => {
   it('refuses to write into exports/ when the sheet\'s name there is a folder, in one line', () => {
     mkdirSync(join(dir, 'exports', 'two-floor-house-client.pdf'), { recursive: true })
     const run = grid(['sheet', 'two-floor-house.json', '--layout', 'client'])
-    // The same line grid export gives when its file in exports/ is a folder.
     expect(run.status).toBe(1)
     expect(run.err.trimEnd().split('\n')).toHaveLength(1)
     expect(run.err).toMatch(/^grid: Can't write the export beside two-floor-house\.json: /)
@@ -169,13 +168,11 @@ describe('grid sheet (VEW-7)', () => {
     writeFileSync(join(dir, 'bad.json'), '{"walls": 1}')
     expectCleanRefusal(grid(['sheet', 'bad.json', '--layout', 'check']), 1)
   })
-  it.each([[[]], [['--out', 'set.pdf']]])('says which parts it leaves out, as grid draw does (%j)', (out) => {
+  it.each([[[]], [['--out', 'set.pdf']]])('says which parts it leaves out (%j)', (out) => {
     const plan = JSON.parse(readFileSync(join(cli, 'fixtures', 'two-floor-house.json'), 'utf8')) as { rooms: { id: string; boundary: string[] }[] }
     plan.rooms.find((r) => r.id === 'study')!.boundary = ['nope-a', 'nope-b', 'nope-c']
     writeFileSync(join(dir, 'broken.json'), JSON.stringify(plan))
     const line = 'Left out 1 part that can\'t be drawn: study. grid check says why.\n'
-    // grid draw then names the doors it drew as undecided (SHT-1); the sheet says that on the page.
-    expect(grid(['draw', 'broken.json', '--floor', 'first']).err).toBe(`${line}Drew 2 doors with no stated swing as undecided, a dashed line and "?": "balcony", "d_up". Set each one's hinge and swing in the plan.\n`)
     const run = grid(['sheet', 'broken.json', '--layout', 'client', ...out])
     expect(run.status).toBe(0)
     expect(run.err).toBe(line)

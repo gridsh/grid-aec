@@ -142,8 +142,8 @@ back under their line.
 
 A line's number is its place in `lines`, counting from 1. `grid check` prints it before the line,
 and keeps it when only one floor is shown (`--floor`), so a floor's lines can skip numbers.
-`grid draw` and `grid_view` mark each line with the same number on the part it is about, and
-list them under the drawing (MSG-8). The numbers follow the record the drawing was made from:
+`grid_view` marks each line with the same number on the part it is about, and
+lists them under the drawing (MSG-8). The numbers follow the record the drawing was made from:
 A change to the plan can add or take away lines, and with them change the numbers after them.
 
 ### One wording per code
@@ -586,7 +586,7 @@ and the brief.
 A plan may keep the lengths taped on site in `taped` (HND-11, lab WR-14;
 [plan-file.md](plan-file.md#lengths-taped-on-site)). Every run sets each one against the drawing:
 `grid check` and `grid_check` print the table after the notes, and the answer of every change to
-the plan (the edit tools, `grid edit`, `grid_write_rooms`, `grid write`) prints it too, at most 12
+the plan (the edit tools and `grid_write_rooms`) prints it too, at most 12
 rows, the ones that differ first. A row in `taped` (the record's, and `taped` in `grid_check`'s
 and every change's receipt, empty there for a plan that keeps none) holds:
 
@@ -836,7 +836,8 @@ answer when the opening is made, and a problem only when its sill leaves it no h
 
 Every answer's text is short by default (CMD-146): at most five lines, what was found or changed
 and its count first, then one line saying where the rest is. `detail: true` on any tool, and
-`--detail` on the commands that print a tool's answer, give every line. `structuredContent` is the
+`--detail` on the commands that print a tool's answer (`grid check`, `areas`, `schedule`,
+`takeoff`, `ci`, `diff` and `sheet`), give every line. `structuredContent` is the
 same with and without `detail`, field for field: no field is left out of a short answer, so read
 the data, never the text. A refusal, rooms text, a CSV table and `grid_check` with `full: true`
 are given whole. `grid_check`'s short text is its first line, with the count of lines to look at
@@ -855,7 +856,7 @@ its text, which says the same.
 | `grid_preview` | `floor`, `view`, `room` (the room framed), `note`, `highlight`, `selected`, `camera`, `revision`, `planFile`, `previewFile` (the record beside the plan, inside the project) and `shown` (false when it only read the selection and wrote nothing). It never writes the plan ([The preview, shared with the person](tool-server.md#the-preview-shared-with-the-person)). |
 | `grid_mark_seen` | `written` (the marks file, inside the project), `line` and `code` (the note marked), `unmarked` (true when a mark was taken off), `mark` (`reason`, `by`, `at` and `parts`, each `{ kind, id }`; null when `unmark` found none). It never writes the plan. |
 | `grid_write_brief` | `written` (the brief file, inside the project; null when `brief` was left out and nothing was written), `file` (the brief file), `planDrawn` (false before the plan is written), `problem` (why the brief there can't be read, or null) and `lines`, each line of the brief as below. It never writes the plan. |
-| `grid_change_opening`, `grid_move_room_side`, `grid_mirror`, `grid_merge_rooms`, `grid_split_room`, `grid_add_room`, `grid_stretch`, `grid_rename_room`, `grid_square_scan` | `written` (the plan's path in the project, never the full path), `changed` (each change in words), `verdict` (the plan before and after), `drawingProblems` and `toLookAt` (the record's `count`), each `before` and `after`, `doors` (each door that now joins other rooms), `guessed` (what the request left open and Grid chose), `couldNotKeep` (what the change could not keep as it was), `brief` (`file`, `problem`, `lines`: the brief beside the plan against the plan as changed), `taped` (each length taped on site against the plan as changed, as in "Taped against drawn"; empty when it keeps none, HND-11) and `seenNew` (each note set aside as seen that the change made new again, MSG-29, see "The short report, and seen notes"). `grid_rename_room` adds `checks`: the ids of the figure rules that now look at the room (`now`) and no longer do (`noLonger`). `grid_square_scan` adds `moves` (each wall it moved: `wall`, `turned` in degrees, anticlockwise positive, and `moved`, how far its farther end moved, in metres) and `leftAsTheyAre` (the walls too far off square to turn). `grid_write_rooms` adds `brief` and `taped` too, `reminder`: one line on a first plan with no brief beside it, else null, and `layout`: null, or for a first layout from the brief (BRF-6) its `shape`, `rooms` (the rooms text written), `outline`, `added`, `notKept` (each `room`, `name`, `text`, `by`), `notPlaced` and `touch` ([brief.md](brief.md#a-first-layout-from-the-brief)), and `scan`: null, or for a phone room scan (HND-12) its `evidence`, `paired`, `oneSided`, `areas`, `assumed`, `leftOut` and `match` ([commands.md](commands.md#a-plan-from-a-phone-room-scan-grid-write---scan)). |
+| `grid_change_opening`, `grid_move_room_side`, `grid_mirror`, `grid_merge_rooms`, `grid_split_room`, `grid_add_room`, `grid_stretch`, `grid_rename_room`, `grid_square_scan` | `written` (the plan's path in the project, never the full path), `changed` (each change in words), `verdict` (the plan before and after), `drawingProblems` and `toLookAt` (the record's `count`), each `before` and `after`, `doors` (each door that now joins other rooms), `guessed` (what the request left open and Grid chose), `couldNotKeep` (what the change could not keep as it was), `brief` (`file`, `problem`, `lines`: the brief beside the plan against the plan as changed), `taped` (each length taped on site against the plan as changed, as in "Taped against drawn"; empty when it keeps none, HND-11) and `seenNew` (each note set aside as seen that the change made new again, MSG-29, see "The short report, and seen notes"). `grid_rename_room` adds `checks`: the ids of the figure rules that now look at the room (`now`) and no longer do (`noLonger`). `grid_square_scan` adds `moves` (each wall it moved: `wall`, `turned` in degrees, anticlockwise positive, and `moved`, how far its farther end moved, in metres) and `leftAsTheyAre` (the walls too far off square to turn). `grid_write_rooms` adds `brief` and `taped` too, `reminder`: one line on a first plan with no brief beside it, else null, and `layout`: null, or for a first layout from the brief (BRF-6) its `shape`, `rooms` (the rooms text written), `outline`, `added`, `notKept` (each `room`, `name`, `text`, `by`), `notPlaced` and `touch` ([brief.md](brief.md#a-first-layout-from-the-brief)), and `scan`: null, or for a phone room scan (HND-12) its `evidence`, `paired`, `oneSided`, `areas`, `assumed`, `leftOut` and `match` ([commands.md](commands.md#a-plan-from-a-phone-room-scan-grid_write_rooms-with-scan)). |
 
 A line of the brief (BRF-1, [brief.md](brief.md)) has a `state` (`met`, `missed`, `open`, or
 `differs` for a size in a room's name), `wish` (`room`, `rooms`, `footprint`, `touch`, a figure's

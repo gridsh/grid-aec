@@ -213,7 +213,7 @@ its quote; the footprint, a figure and `people` by their key. A wish is:
 - **changed** for anything else: a quote, its source, an about size, a level to or from avoid;
 - **removed** or **added**.
 
-The weakened and removed come first. `grid_mark_start` (and `grid mark`) keeps the brief beside
+The weakened and removed come first. `grid_mark_start` keeps the brief beside
 the plan with the marker, and `grid_diff` since that marker lists the brief's changes the same way
 (see [the tool server](tool-server.md#what-a-change-did)).
 
@@ -361,7 +361,7 @@ gross internal area per pupil or the net per key; a figure in the call comes fir
 ## Met and missed after every change
 
 Every change to the plan answers with the brief beside the plan it read, line by line, against
-the plan as it now is: each edit tool, `grid edit`, `grid_write_rooms` and `grid write`. The
+the plan as it now is: each edit tool and `grid_write_rooms`. The
 answer's data holds the lines as `brief`: `{ file, problem, lines }`, each line with its `state`,
 `wish`, `level`, `source`, `quote`, `asked`, `drawn`, `unit`, the `parts` it is about and its
 `text`, and `where`, its wish's place in the brief (ARE-69). An edit lists 12 lines, missed first; `grid_write_brief` with no `brief` lists them all.
@@ -481,7 +481,7 @@ the other edit tools) says in its answer, "Worth a look after this change: …",
 
 ## The first plan with no brief
 
-When a plan is first written (`grid_write_rooms` or `grid write` on a plan that is not there, is
+When a plan is first written (`grid_write_rooms` on a plan that is not there, is
 empty or is still the starter plan) and no brief is kept beside it, the answer gives one line
 saying so, and the plan is written as asked. It is a reminder, never a refusal, and it is not
 repeated on the writes after.
@@ -489,7 +489,7 @@ repeated on the writes after.
 ## A first layout from the brief
 
 From the brief's rooms, with their sizes and the rooms it wants to touch, Grid writes a first
-layout (BRF-6): `grid_write_rooms` with `layout` in place of `rooms`, or `grid write --layout`.
+layout (BRF-6): `grid_write_rooms` with `layout` in place of `rooms`.
 It packs the rooms into rooms text and writes that as any rooms text is
 ([rooms-first.md](rooms-first.md)), so the plan is an ordinary plan written rooms first, and
 the answer gives the rooms text back to change and write again.
@@ -529,9 +529,9 @@ Sizes not kept (3):
 - With no brief beside the plan, or one that can't be read, nothing is written. Over a plan
   written some other way it is refused as rooms text is, and `replace` writes over it.
 - `layout` is one of three ways in, with `rooms` and `scan` (a phone room scan,
-  [commands.md](commands.md#a-plan-from-a-phone-room-scan-grid-write---scan)): a call with none of
-  them, or more than one, is refused naming them, and so is `grid write --layout` with a rooms
-  file or `--scan`.
+  [commands.md](commands.md#a-plan-from-a-phone-room-scan-grid_write_rooms-with-scan)): a call with none of
+  them, or more than one, is refused naming them, and so is `layout` with a rooms
+  file or `scan`.
 
 The answer's data adds `layout`: `shape`, `rooms` (the rooms text written), `outline`, `added`
 (the hall Grid added, by name, or null), `notKept` (each `room`, `name`, `text` and `by`, the

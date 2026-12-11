@@ -1,37 +1,24 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
+import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { runGrid } from '../main'
+import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 /**
- * WRT-122: a plan's stages go through rooms text both ways: `grid describe --as rooms` writes
+ * WRT-122: a plan's stages go through rooms text both ways: `grid_describe as=rooms` writes
  * them, and that text written to another plan file gives them back. A text with no stage line
  * written over the same file keeps the file's; one with stage lines replaces them.
  */
 
-const made: string[] = []
+const made: Bench[] = []
 afterAll(() => {
-  for (const path of made) rmSync(path, { recursive: true, force: true })
+  for (const b of made) b.close()
 })
-
-async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
-  let out = ''
-  let err = ''
-  const status = await runGrid(args, {
-    stdout: (data) => (out += typeof data === 'string' ? data : Buffer.from(data).toString('utf8')),
-    stderr: (text) => (err += text),
-    stdoutIsTerminal: false,
-    cwd: dir,
-  })
-  return { status, out, err }
-}
 
 interface PlanFile {
   stages?: Array<{ id: string; name: string }>
 }
 
-const planOf = (dir: string, file: string): PlanFile => JSON.parse(readFileSync(join(dir, file), 'utf8')) as PlanFile
+const planOf = (b: Bench, file: string): PlanFile => JSON.parse(readFileSync(join(b.folder, file), 'utf8')) as PlanFile
 
 const HOUSE = [
   'plan "Staged house"',
@@ -42,49 +29,39 @@ const HOUSE = [
 ]
 const LINES = ['stage strip "Strip out" start 2027-03-01 end 2027-03-12', 'stage build "Build" start 2027-03-15 builds d1']
 
-async function project(): Promise<string> {
-  const dir = mkdtempSync(join(tmpdir(), 'grid-stages-'))
-  made.push(dir)
-  expect((await grid(dir, 'init')).status).toBe(0)
-  return dir
+function project(): Bench {
+  const b = bench({})
+  made.push(b)
+  return b
 }
 
 describe('stages through rooms text (WRT-122)', () => {
   it('are written from the text, read back, and written again into another file the same', async () => {
-    const dir = await project()
-    writeFileSync(join(dir, 'plan.rooms'), `${[...HOUSE, ...LINES].join('\n')}\n`)
-    const wrote = await grid(dir, 'write', 'plan.rooms', '--plan', 'house.json')
-    expect(wrote.err).toBe('')
-    expect(wrote.status).toBe(0)
-    const plan = planOf(dir, 'house.json')
+    const b = project()
+    const wrote = await b.call('grid_write_rooms', { plan: 'house.json', rooms: `${[...HOUSE, ...LINES].join('\n')}\n` })
+    expect(wrote.isError, wrote.text).toBe(false)
+    const plan = planOf(b, 'house.json')
     expect(plan.stages).toEqual([
       { id: 'strip', name: 'Strip out', start: '2027-03-01', end: '2027-03-12' },
       { id: 'build', name: 'Build', start: '2027-03-15', builds: ['d1'] },
     ])
-    const back = await grid(dir, 'describe', 'house.json', '--as', 'rooms')
-    expect(back.status).toBe(0)
-    expect(back.out).toContain('stage strip "Strip out" start 2027-03-01 end 2027-03-12')
-    writeFileSync(join(dir, 'back.rooms'), back.out)
-    const copied = await grid(dir, 'write', 'back.rooms', '--plan', 'copy.json')
-    expect(copied.err).toBe('')
-    expect(copied.status).toBe(0)
-    expect(planOf(dir, 'copy.json').stages).toEqual(plan.stages)
+    const back = await b.call('grid_describe', { plan: 'house.json', as: 'rooms' })
+    expect(back.isError).toBe(false)
+    expect(back.text).toContain('stage strip "Strip out" start 2027-03-01 end 2027-03-12')
+    const copied = await b.call('grid_write_rooms', { plan: 'copy.json', rooms: back.text })
+    expect(copied.isError, copied.text).toBe(false)
+    expect(planOf(b, 'copy.json').stages).toEqual(plan.stages)
   })
 
   it('are kept when a text with no stage line is written over the same file, and replaced by one that writes some', async () => {
-    const dir = await project()
-    writeFileSync(join(dir, 'plan.rooms'), `${[...HOUSE, ...LINES].join('\n')}\n`)
-    expect((await grid(dir, 'write', 'plan.rooms', '--plan', 'house.json')).status).toBe(0)
-    const first = planOf(dir, 'house.json').stages
-    writeFileSync(join(dir, 'plain.rooms'), `${HOUSE.join('\n')}\n`)
-    const plain = await grid(dir, 'write', 'plain.rooms', '--plan', 'house.json')
-    expect(plain.err).toBe('')
-    expect(plain.status).toBe(0)
-    expect(planOf(dir, 'house.json').stages).toEqual(first)
-    writeFileSync(join(dir, 'other.rooms'), `${[...HOUSE, 'stage all "All the work"'].join('\n')}\n`)
-    const other = await grid(dir, 'write', 'other.rooms', '--plan', 'house.json')
-    expect(other.err).toBe('')
-    expect(other.status).toBe(0)
-    expect(planOf(dir, 'house.json').stages).toEqual([{ id: 'all', name: 'All the work' }])
+    const b = project()
+    expect((await b.call('grid_write_rooms', { plan: 'house.json', rooms: `${[...HOUSE, ...LINES].join('\n')}\n` })).isError).toBe(false)
+    const first = planOf(b, 'house.json').stages
+    const plain = await b.call('grid_write_rooms', { plan: 'house.json', rooms: `${HOUSE.join('\n')}\n` })
+    expect(plain.isError, plain.text).toBe(false)
+    expect(planOf(b, 'house.json').stages).toEqual(first)
+    const other = await b.call('grid_write_rooms', { plan: 'house.json', rooms: `${[...HOUSE, 'stage all "All the work"'].join('\n')}\n` })
+    expect(other.isError, other.text).toBe(false)
+    expect(planOf(b, 'house.json').stages).toEqual([{ id: 'all', name: 'All the work' }])
   })
 })

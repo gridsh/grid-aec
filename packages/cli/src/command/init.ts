@@ -199,7 +199,7 @@ export function initProject(folder: string | undefined, cwd: string, asked: Init
   // The exports folder first: a file in its place is the last thing that can refuse the folder.
   try {
     const real = project.makeFolder(at(EXPORTS_DIR))
-    if (!exportsThere) written.push({ real, what: 'where grid export writes' })
+    if (!exportsThere) written.push({ real, what: 'where grid_export writes' })
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOTDIR') {
       throw new InitRefused(`${where} holds a file named ${EXPORTS_DIR}, where the exports folder goes. grid init changed nothing; move the file, then run it again.`)
@@ -284,5 +284,5 @@ export function missingDefaultPlan(project: Project, file: string): string {
   const why = defaultPlanOrigin(project) === 'project'
     ? `the project's plan is ${PROJECT_PLAN}`
     : `it holds no ${PROJECT_FILE}, so the plan is ${PROJECT_PLAN} in it`
-  return `No plan was named, and ${shown} holds no ${path.basename(file)} (${why}). Name a plan file, write one here (grid write, grid_write_rooms), or start a project with grid init.`
+  return `No plan was named, and ${shown} holds no ${path.basename(file)} (${why}). Name a plan file, write one here (grid_write_rooms), or start a project with grid init.`
 }

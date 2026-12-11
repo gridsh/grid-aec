@@ -2,7 +2,7 @@
 # bathroom and a study upstairs, and one dog-leg stair joining the two floors.
 # The plan file beside this one adds what rooms text has no words for: the site, with its
 # plot, its ground level and its place, the United States, whose model codes are the only
-# figures Grid applies today. Write it again with: grid write house.rooms --plan house.json
+# figures Grid applies today. Write it again with grid_write_rooms (plan house.json), or compileRooms in code
 plan "Two-storey house"
 walls outside 0.3 inside 0.1 height 2.6
 windows sill 0.9 height 1.3

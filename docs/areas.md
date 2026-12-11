@@ -620,7 +620,7 @@ means it on a plan where no room states a room type. `grid_areas by=type` adds t
 ### Marks
 
 Every row of the room and opening schedules has a mark, and `grid_view` with `marks schedule`
-(`grid draw --marks schedule`, and every floor page of `grid sheet --layout check`) draws it
+(`grid_view` with `marks` schedule, and every floor page of `grid sheet --layout check`) draws it
 beside its part, so the drawing and the schedules point at each other (ARE-15):
 
 - a room's mark is its number in the room schedule of every floor: the number it states, else

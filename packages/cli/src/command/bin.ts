@@ -9,8 +9,7 @@ const code = await runGrid(process.argv.slice(2), {
   stderr: (text) => { process.stderr.write(text) },
   stdoutIsTerminal: process.stdout.isTTY === true,
   cwd: process.cwd(),
-  get stdin() { return process.stdin },
 })
-// exitCode, not exit(): what is still being written to a pipe gets written. `grid serve`
+// exitCode, not exit(): what is still being written to a pipe gets written. `grid mcp`
 // returns at once and keeps running until its host closes standard input.
 process.exitCode = code

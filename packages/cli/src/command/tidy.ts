@@ -12,42 +12,12 @@ import { planHasPhases, planInState, tidyPlan, wallFaults, type EditablePlan, ty
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { Project } from '../fs/projectFiles'
 import { outsideLines } from '../quantities/outside'
-import { PROJECT_OPTION, UsageError, type OptionSpecs } from './options'
+import { UsageError } from './options'
 import type { LoadedPlan } from './plan'
-import { UNSAFE_TEXT } from './planText'
-
-export const TIDY_OPTIONS: OptionSpecs = {
-  '--apply': { takesValue: true, help: 'Make these fixes: fault ids separated by commas, as the list names them, or all.' },
-  '--out': { takesValue: true, help: 'With --apply: write the tidied plan to this .json file and leave the plan as it is.' },
-  '--json': { takesValue: false, help: 'Print the faults, or what was applied, as JSON.' },
-  ...PROJECT_OPTION,
-}
 
 export interface TidyRequest {
   readonly apply?: string
   readonly out?: string
-}
-
-/** The longest `--apply` value taken. */
-const APPLY_MAX = 4096
-
-/** The fault ids asked for, or `all`; refused by name when they make no sense. */
-export function checkTidyRequest(request: TidyRequest): readonly string[] | 'all' | null {
-  if (request.out !== undefined && request.apply === undefined) {
-    throw new UsageError('--out goes with --apply: without it, grid tidy only lists the faults and writes nothing.')
-  }
-  if (request.out !== undefined && !request.out.toLowerCase().endsWith('.json')) {
-    throw new UsageError('--out must name a .json file.')
-  }
-  if (request.apply === undefined) return null
-  const apply = request.apply.trim()
-  if (apply.length > APPLY_MAX || UNSAFE_TEXT.test(apply)) {
-    throw new UsageError('--apply takes fault ids separated by commas, on one line, as grid tidy lists them.')
-  }
-  if (apply === 'all') return 'all'
-  const ids = apply.split(',').map((id) => id.trim()).filter((id) => id !== '')
-  if (ids.length === 0) throw new UsageError('--apply needs fault ids separated by commas, or all.')
-  return [...new Set(ids)]
 }
 
 export interface TidyFault {
@@ -111,7 +81,7 @@ export function tidyFile(
   // CNT-10: a fix joins, cuts or takes out walls of the file, which knows nothing of the states a
   // plan with phases holds, or of the shell a fit-out stands in.
   if (planHasPhases(parseFloorPlan(raw))) {
-    throw new UsageError('grid tidy --apply does not change a plan with phases or a base plan yet: its fixes would join, cut or take out walls across what stands before and after the work, or the shell. Make the fixes with grid edit, which keeps each part\'s phase and leaves the base as it is.')
+    throw new UsageError('grid_tidy with apply does not change a plan with phases or a base plan yet: its fixes would join, cut or take out walls across what stands before and after the work, or the shell. Make the fixes with the edit tools, which keep each part\'s phase and leaves the base as it is.')
   }
   const result = tidyPlan(raw, ids === 'all' ? undefined : ids, (plan) => parseFloorPlan(plan))
   // A plan written rooms first keeps its derived boundaries derived through Grid's own fixes (WRT-2).
@@ -129,32 +99,3 @@ export function tidyFile(
 /** A plan file as read: what a fix changes, and every other key as it was. */
 type RawPlan = EditablePlan & Record<string, unknown>
 
-const q = (text: string): string => JSON.stringify(text)
-
-function section(title: string, lines: readonly string[]): string[] {
-  return ['', `${title} (${lines.length}):`, ...lines.map((line) => `  - ${line}`)]
-}
-
-/** The list as text; ids from the plan are quoted. */
-export function tidyListText(list: TidyList): string {
-  const lines: string[] = []
-  if (list.faults.length === 0) {
-    lines.push('Wall faults: none found where walls meet.')
-    return `${lines.join('\n')}\n`
-  }
-  lines.push(...section('Wall faults', list.faults.map((f) => `${q(f.id)}: ${f.message}${f.fix ? '' : ' (No fix is offered.)'}`)))
-  const fixable = list.faults.filter((f) => f.fix !== null)
-  if (fixable.length > 0) {
-    lines.push('', `Make a fix with grid tidy --apply ${fixable[0]!.id}, several with their ids separated by commas, or every fix offered with --apply all.`)
-  }
-  return `${lines.join('\n')}\n`
-}
-
-export function tidyAppliedText(result: TidyApplied): string {
-  const lines: string[] = [`Applied (${result.applied.length}):`, ...result.applied.map((f) => `  - ${q(f.id)}: ${f.fix ?? f.message}`)]
-  if (result.skipped.length > 0) lines.push(...section('Skipped', result.skipped.map((s) => `${q(s.id)}: ${s.why}`)))
-  if (result.outside.length > 0) lines.push('', ...result.outside)
-  lines.push('', `Wall faults left: ${result.left.length === 0 ? 'none' : result.left.length}.`)
-  lines.push(result.written === null ? 'No fix was made, so nothing was written.' : `Wrote ${result.written}`)
-  return `${lines.join('\n')}\n`
-}

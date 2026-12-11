@@ -60,7 +60,7 @@ command or a tool call may ask for one (`--lang es` on `grid check`, `describe`,
 `sheet`; `language: "es"` on every tool, MSG-34), which wins. `grid_set_plan` sets the plan's
 language; `grid_write_rooms` records it when the plan states none, from the call's `language` or
 the language the rooms' names are plainly in (`languageOfNames` in `uses.ts`). Rooms text states it
-on its display line (`display mm language es`, or `display language es`, WRT-87), which `grid write`
+on its display line (`display mm language es`, or `display language es`, WRT-87), which `grid_write_rooms`
 sets over either, and the read-back writes it again. Every tool's answer
 is in the language: `grid_check`, `grid_describe`, `grid_view`, `grid_sheet`, `grid_areas` and
 `grid_schedule` in their own words, and every other tool, whose sentences are English yet, closes
