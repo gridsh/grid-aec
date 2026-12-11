@@ -375,6 +375,7 @@ is not asked whether it was typed in feet.
 | `chainDrawingsWallsMost` | limit | 600 count | The most walls a plan may have for `grid ci` to draw its elevations and sections and add up their dimension chains, about a second's work, done again after every change; a larger plan has its floor plans' chains added up and a warning, `dimension/chains-not-checked` (QAR-23) |
 | `sheetTextLeast` | limit | 2.5 mm | The least height a text on a sheet may print at, on the paper (QAR-24) |
 | `sheetTextTouch` | tolerance | 0.05 mm | How far a line or another text may reach into a text's ink on a sheet and still be read as clear of it, a twentieth of a millimetre on the paper (QAR-24) |
+| `glassJoint` | tolerance | 0.001 m | How far a glazed wall and a solid wall may run into each other as drawn, and how far a glazed wall's end cut may stray from square where it meets a solid one, before `grid ci` warns, `wall/glass-joint` (QAR-26) |
 | `groundSplitsMost` | limit | 2000 count | How many points the ground's triangles may add on the middles of the breaklines and pad edges they miss, so each is an edge of a triangle (LVL-30) |
 | `retainingWallDrawn` | limit | 0.25 m | How thick a retaining wall on the site that states no width is taken to be, so the ground on each side runs up to its face and steps down across it; drawn only (ARE-90) |
 | `routeTableMost` | limit | 2000 count | The most routes one table of routes may walk, every start against every target; more is refused, with how many were asked (ARE-98) |
