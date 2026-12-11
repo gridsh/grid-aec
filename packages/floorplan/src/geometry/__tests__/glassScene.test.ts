@@ -87,8 +87,9 @@ describe('a glass wall is panes and members, never a solid of glass', () => {
     const glass = glassOf(shop())
     const area = (ring: readonly { x: number; y: number }[]): number => Math.abs(ring.reduce((sum, p, i) => sum + (p.x * ring[(i + 1) % ring.length]!.y - ring[(i + 1) % ring.length]!.x * p.y), 0)) / 2
     const panes = glass.panes.reduce((sum, p) => sum + area(p.outline) - p.holes.reduce((s, h) => s + area(h), 0), 0)
-    // 11 x 3 m, less seven 50 mm mullions 3 m high and one 50 mm transom 11 m long (the mullions' crossings once).
-    expect(panes).toBeCloseTo(11 * 3 - 7 * 0.05 * 3 - 0.05 * 11 + 7 * 0.05 * 0.05, 4)
+    // FIX-6: the glass stops at the solid side walls' inside faces, x 0.15 to 10.85: 10.70 x 3 m,
+    // less seven 50 mm mullions 3 m high and one 50 mm transom 10.70 m long (the crossings once).
+    expect(panes).toBeCloseTo(10.7 * 3 - 7 * 0.05 * 3 - 0.05 * 10.7 + 7 * 0.05 * 0.05, 4)
   })
 })
 
@@ -96,7 +97,8 @@ describe('its mullions and transoms', () => {
   it('stand at the type\'s spacing, 50 mm across and 120 mm deep when the type states none', () => {
     const glass = glassOf(shop({ mullionSpacing: 2, transomSpacing: 1 }))
     const mullions = membersOf(glass, 'mullion')
-    expect(mullions.map((b) => Number(((b.min[0] + b.max[0]) / 2).toFixed(6)))).toEqual([2, 4, 6, 8, 10])
+    // FIX-6: every 2 m from the glass's end at the west wall's inside face, x 0.15.
+    expect(mullions.map((b) => Number(((b.min[0] + b.max[0]) / 2).toFixed(6)))).toEqual([2.15, 4.15, 6.15, 8.15, 10.15])
     for (const box of mullions) {
       expect(box.max[0] - box.min[0]).toBeCloseTo(0.05, 9)
       expect(box.max[1] - box.min[1]).toBeCloseTo(0.12, 9)

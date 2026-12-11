@@ -321,7 +321,7 @@ export function validateFloorDoorSweeps(
   // Every real wall this storey draws, as the rectangles a leaf can hit.
   const blockers: { readonly id: string; readonly parts: readonly Vec2[][] }[] = []
   const drawnWalls = new Set(drawing.walls.map((w) => w.id))
-  const joints = wallJoints(slice.walls.filter((w) => drawnWalls.has(w.id)))
+  const joints = wallJoints(slice.walls.filter((w) => drawnWalls.has(w.id)), slice)
   const openingsByWall = new Map<string, Opening[]>()
   for (const o of slice.openings) {
     if (!drawnById.has(o.id)) continue

@@ -55,7 +55,11 @@ describe('the wall materials on an elevation (SHT-35)', () => {
 
   it('draws no material on a glass wall, nor on a plan whose types name none', () => {
     const glass = house({ walls: [{ id: 'brick', name: 'Curtain wall', material: 'Glass' }, { id: 'render', name: 'Render', material: 'Render' }] })
-    expect(facadeMaterials(glass, planFacade(glass, 'south'))).toEqual([])
+    // FIX-6: the rendered east wall carries on past the glass to the corner, so its end, 0.30 m
+    // wide, is seen at the south elevation's east corner, and only it takes a material.
+    const south = planFacade(glass, 'south')
+    const found = facadeMaterials(glass, south)
+    expect(found.map((m) => [m.material, m.faces.map((i) => [south.faces[i]!.wall, south.faces[i]!.u0, south.faces[i]!.u1])])).toEqual([['Render', [['e', 7.85, 8.15]]]])
     const plain = house(null)
     expect(facadeMaterials(plain, planFacade(plain, 'south'))).toEqual([])
   })

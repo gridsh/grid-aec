@@ -37,7 +37,7 @@ export const ciTool: GridTool = {
   description:
     'Use this when you need to know, before a commit, a handover or the next change, whether the drawing set contradicts itself: one check of the whole project. '
     + 'It fails on a room whose stated area (its fact area stated) is not the area its walls enclose, totals that do not add up, a tag not in the schedule or a count that differs, a take-off whose wall lengths are not the plan\'s, a room not closed, an opening that does not fit its wall, an item into a wall, a room the brief asks for that is not drawn, and a sheet the firm\'s firm-standards.json sheet list names that the set does not hold; and, as geometry that contradicts itself, the building inside its set-backs, dimension chains close, wall junctions closed and every room reached from an entrance. '
-    + 'Each line says the figure that would fit, in the plan\'s display (how its person reads lengths), else metres; the last says ci: pass or ci: fail (n). Warnings (a type nothing names, a room the brief only should have) never fail. '
+    + 'Each line says the figure that would fit, in the plan\'s display (how its person reads lengths), else metres; the last says ci: pass or ci: fail (n). Warnings (a type nothing names, a room the brief only should have, glass meeting a solid wall on a mitre or running into it) never fail. '
     + say('en', 'ci.lock.toolSays') + ' '
     + 'It checks no building code and says nothing of one. Do not use for the drawing\'s own problems one by one (grid_check) or for the brief line by line (grid_write_brief).',
   args: {

@@ -85,7 +85,8 @@ import { floorRoofShape, planeAt, topAt, wallTopProfile, type RoofPlane } from '
 import { overhangSides } from './roofParts'
 import { floorFacadeParts, partSeen, type FacadePartKind } from './facadeParts'
 import type { Vec2 } from './vec2'
-import { straightPieces, wallFrameAt, wallPointAt, wallPolygon } from './wall'
+import { straightPieces, wallFrameAt, wallPointAt, wallPolygon, type WallEnds } from './wall'
+import { wallJoints } from './joints'
 import { openingParts } from './openingParts'
 import type { OpeningSetAt } from './openingSet'
 import { planOpeningSetAt } from './openingSet'
@@ -563,8 +564,13 @@ interface Cover {
   readonly t1: number
 }
 
-/** The walls whose face lies on the edge, and where along it. */
-function coversOf(edge: { a: Vec2; e: Vec2; length: number }, walls: readonly Wall[], owners: ReadonlyMap<Wall, Wall> = new Map()): Cover[] {
+/**
+ * The walls whose face lies on the edge, and where along it. A straight wall's face runs as far as
+ * its corners carry it (`joints`, SHT-2), and an end its corner cuts square, carried on past its
+ * axis, is seen where it lies on the edge: a solid wall carried on past glass to the outside
+ * corner shows its end there, and the glass stops at it (FIX-6).
+ */
+function coversOf(edge: { a: Vec2; e: Vec2; length: number }, walls: readonly Wall[], owners: ReadonlyMap<Wall, Wall> = new Map(), joints: ReadonlyMap<string, WallEnds> = new Map()): Cover[] {
   const near = tolerance('facadeOnFace')
   const outward = { x: edge.e.y, y: -edge.e.x }
   const along = (p: Vec2): number => (p.x - edge.a.x) * edge.e.x + (p.y - edge.a.y) * edge.e.y
@@ -580,11 +586,27 @@ function coversOf(edge: { a: Vec2; e: Vec2; length: number }, walls: readonly Wa
     // The face that looks out the way the edge does.
     const sign = dot(normal, outward) >= 0 ? 1 : -1
     const half = (wall.thickness / 2) * sign
-    const p = { x: sx + normal.x * half, y: sy + normal.y * half }
-    const q = { x: wall.end[0] + normal.x * half, y: wall.end[1] + normal.y * half }
+    const owner = owners.get(wall)
+    const ends = owner === undefined ? joints.get(wall.id) : undefined
+    const face = sign > 0 ? 'left' : 'right'
+    const dir = { x: dx / length, y: dy / length }
+    const back = ends?.start[face] ?? 0
+    const on = ends?.end[face] ?? 0
+    const p = { x: sx + normal.x * half - dir.x * back, y: sy + normal.y * half - dir.y * back }
+    const q = { x: wall.end[0] + normal.x * half + dir.x * on, y: wall.end[1] + normal.y * half + dir.y * on }
+    if (ends !== undefined) {
+      for (const [at, reach, way] of [[{ x: sx, y: sy }, ends.start, -1], [{ x: wall.end[0], y: wall.end[1] }, ends.end, 1]] as const) {
+        if (Math.abs(reach.left - reach.right) > tolerance('noLength') || !(reach.left > tolerance('noLength'))) continue
+        const tip = { x: at.x + dir.x * reach.left * way, y: at.y + dir.y * reach.left * way }
+        const l = { x: tip.x + normal.x * (wall.thickness / 2), y: tip.y + normal.y * (wall.thickness / 2) }
+        const r = { x: tip.x - normal.x * (wall.thickness / 2), y: tip.y - normal.y * (wall.thickness / 2) }
+        if (off(l) > near || off(r) > near) continue
+        const [e0, e1] = [Math.max(0, Math.min(along(l), along(r))), Math.min(edge.length, Math.max(along(l), along(r)))]
+        if (e1 - e0 > tolerance('noLength')) covers.push({ wall, t0: e0, t1: e1 })
+      }
+    }
     // A piece of a curved wall lies on the curve, which bows off a straightened edge of the
     // outline (CNT-18, VEW-36: `curveBow`).
-    const owner = owners.get(wall)
     const bow = owner === undefined ? 0 : curveBow(edge, owner)
     if (off(p) > near + bow || off(q) > near + bow) continue
     const t0 = Math.max(0, Math.min(along(p), along(q)))
@@ -1228,6 +1250,8 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
     // top: it does not rise to the slab over it, so the doors behind it show above it.
     const fenced = outdoorOnlyWalls(indexPlan(slice))
     const thickest = Math.max(0, ...walls.map((w) => w.thickness))
+    // The corners as the drawing joins them, so a face runs as far as it is drawn (FIX-6).
+    const joints = wallJoints(slice.walls.filter((w) => !broken.has(w.id)), plan)
     const openingsOf = new Map<string, Opening[]>()
     for (const opening of slice.openings) {
       if (broken.has(opening.id)) continue
@@ -1252,7 +1276,7 @@ function workOutFacade(stated: FloorPlan, side: FacadeSide, state: PlanState): F
     }
     for (const outline of outlines) {
       for (const edge of outline === env.outline ? edges : edgesFacing(outline, direction)) {
-        for (const stretch of stretchesOf(edge, coversOf(edge, faces, owners), thickest)) {
+        for (const stretch of stretchesOf(edge, coversOf(edge, faces, owners, joints), thickest)) {
           add({
             kind: 'wall',
             floor: floor.id,

@@ -2613,6 +2613,10 @@ type changes every part of it: "make every partition 120 mm" is one change, to t
   value the part states itself wins: the type fills only what the part leaves out. So a door of
   the type that states its own width is still of the type, and a supplier's schedule lists it as
   a type apart. A dividing line takes no type.
+- **A glazed wall type meets a solid wall square.** Where a wall of a glazed type and a solid wall
+  meet at a corner, every drawing, section, elevation and 3D file carries the solid wall on to the
+  outside corner, its end square, and stops the glass at the solid wall's inside face; two solid
+  walls, or two glass walls, are mitred.
 - **The reading fills the part** before anything else reads it, and says what it filled in
   `typed`, which no file writes (a file that does is told it is not read) and no change writes
   back: the file keeps only what the part states. Every reader, the drawing, the checks, the
