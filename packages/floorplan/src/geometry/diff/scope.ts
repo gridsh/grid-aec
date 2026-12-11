@@ -24,12 +24,20 @@
  * a warning. Nothing named means nothing checked: no area is guessed.
  */
 
-import type { FloorPlan, Opening, Room, Wall } from '../plan'
+import type { FloorPlan, Opening, PlanIndex, Room, Wall } from '../plan'
 import { indexPlan, roomWallIds } from '../plan'
 import { columnRoom } from '../columns'
 import { itemRoom, roomShapes } from '../items'
-import { DEFAULT_FLOOR, floorOf } from '../floors'
-import { compareIssues } from './order'
+import { DEFAULT_FLOOR, floorOf, planFloors } from '../floors'
+import { floorElevations } from '../elevations'
+import { openingMiddle } from '../floorFall'
+import { withPatterns } from '../patterns'
+import { roomFloorArea, tryRoomPolygon } from '../room'
+import { openingFaces } from '../rules/doors'
+import type { Vec2 } from '../vec2'
+import { wallLength } from '../wall'
+import { alignPlans } from './place'
+import { compareIssues, compareRefs } from './order'
 import { openingProps, roomProps, wallProps } from './props'
 import { assess, assessmentIssues } from './validity'
 import { TOLERANCES, tolerance } from '../tolerances'
@@ -333,5 +341,239 @@ export function changesOutsideScope(
     checked: true,
     changes: diff.changes.filter((c) => returned.has(c.id)),
     issues: issues.sort(compareIssues)
+  }
+}
+
+// ── QAR-25: the lock ────────────────────────────────────────────────────────────────────────────
+
+/** What a lock found of one part outside the parts named: it moved, changed size, went or came. */
+export type LockKind = 'moved' | 'resized' | 'removed' | 'added'
+
+/** A figure of a part's size, as a lock compares it. */
+export type LockFigure = 'length' | 'thickness' | 'width' | 'depth' | 'height' | 'slab' | 'area'
+
+export interface LockBreak {
+  readonly kind: LockKind
+  readonly entity: EntityRef
+  /** The floor it stands on: the later one, else the earlier. */
+  readonly floor: string
+  /**
+   * How far it moved, or the most a length of its size changed, in metres. Null for one removed
+   * or added, and for a room whose area alone changed.
+   */
+  readonly by: number | null
+  /** One that moved: how far east and north on the drawing and how far up, in metres. Null otherwise. */
+  readonly move: { readonly east: number; readonly north: number; readonly up: number } | null
+  /** One that changed size: each figure that changed, before and after, in metres (an area in square metres). Empty otherwise. */
+  readonly sizes: readonly { readonly figure: LockFigure; readonly before: number; readonly after: number }[]
+}
+
+export interface LockResult {
+  /** The ids named that neither version has. Nothing is compared while there is one. */
+  readonly unknown: readonly string[]
+  /** How far the whole drawing moved, east and north, in metres; null when it stayed. */
+  readonly shift: readonly [number, number] | null
+  /** Each part outside the parts named that moved, changed size, went or came, by type and id. */
+  readonly breaks: readonly LockBreak[]
+}
+
+type Point = readonly [number, number]
+
+const apart = (a: Point, b: Point): number => Math.hypot(b[0] - a[0], b[1] - a[1])
+
+/** The box round a room's outline and its area; null for a room that does not close. */
+function roomBox(room: Room, index: PlanIndex): { min: Vec2; max: Vec2; area: number } | null {
+  const outline = tryRoomPolygon(room, index)
+  if (outline === null || outline.length === 0) return null
+  const xs = outline.map((p) => p.x)
+  const ys = outline.map((p) => p.y)
+  return { min: { x: Math.min(...xs), y: Math.min(...ys) }, max: { x: Math.max(...xs), y: Math.max(...ys) }, area: roomFloorArea(room, index, outline) }
+}
+
+/** Each floor's level, as the building stacks it; empty when the plan's levels cannot be worked out. */
+function levelsOf(plan: FloorPlan): ReadonlyMap<string, number> {
+  try {
+    return new Map([...floorElevations(plan).floors].map(([id, level]) => [id, level.floorLevel] as const))
+  } catch {
+    return new Map()
+  }
+}
+
+/**
+ * QAR-25: whether everything outside the parts named kept its place and size between `before`
+ * and `after`. `ids` are the parts meant to change: rooms, walls, openings, fixtures, columns or
+ * floors, by id in either version. Free to change are the parts named, the walls round a room
+ * named, the openings into it, the fixtures and columns standing in it, and everything on a floor
+ * named. Every other wall, opening, room, fixture, column and floor is compared, paired by place
+ * as `grid diff` pairs them, and each that moved, changed size, went or came is returned with how
+ * far.
+ *
+ * Unlike the scope check, a room that only borders one named is held too: widening one bedroom
+ * into the next is a change to the next. In a plan written rooms first, a wall round a room
+ * follows its rooms, so it is compared by its own figures (its thickness and height) and its
+ * place is said by the rooms. A whole drawing moved is returned once, as `shift`, and the parts
+ * are compared from there. Movements under `minMovement` are rounding, not changes.
+ */
+export function changesOutsideLock(before: FloorPlan, after: FloorPlan, ids: readonly string[], options: ScopeOptions = {}): LockResult {
+  const least = options.minMovement ?? tolerance('diffMovement')
+  const areaSlack = tolerance('areaReported')
+  const earlier = withPatterns(before)
+  const later = withPatterns(after)
+  const roomsFirst = earlier.written?.from === 'rooms' && later.written?.from === 'rooms'
+
+  const named = new Set(ids)
+  const known = new Set<string>()
+  for (const plan of [earlier, later]) {
+    for (const part of [...plan.walls, ...plan.openings, ...plan.rooms, ...(plan.items ?? []), ...(plan.columns ?? []), ...planFloors(plan)]) known.add(part.id)
+  }
+  const unknown = [...named].filter((id) => !known.has(id))
+  if (unknown.length > 0) return { unknown, shift: null, breaks: [] }
+
+  const alignment = alignPlans(earlier, later, { idsFirst: roomsFirst })
+  const base = alignment.aligned
+  const head = later
+  // An earlier id names the part it was paired with, so either version's id names it.
+  for (const map of [alignment.walls, alignment.openings, alignment.rooms]) {
+    for (const [was, is] of map) if (named.has(was)) named.add(is)
+  }
+  const floors = new Set([...planFloors(base), ...planFloors(head)].map((f) => f.id).filter((id) => named.has(id)))
+  const onFloorNamed = (floor: string | undefined): boolean => floor !== undefined && floors.has(floor)
+
+  // What may change: the parts named, the walls round a room named, the openings into it and the parts standing in it.
+  const rooms = new Set([...base.rooms, ...head.rooms].map((r) => r.id).filter((id) => named.has(id)))
+  const wallsNamed = new Set([...base.walls, ...head.walls].map((w) => w.id).filter((id) => named.has(id)))
+  const walls = new Set(wallsNamed)
+  for (const room of [...base.rooms, ...head.rooms]) if (rooms.has(room.id)) for (const id of roomWallIds(room)) walls.add(id)
+  const openings = new Set<string>()
+  const parts = new Set<string>()
+  for (const plan of [base, head]) {
+    for (const opening of plan.openings) if (named.has(opening.id) || wallsNamed.has(opening.wall)) openings.add(opening.id)
+    for (const [id, faces] of openingFaces(plan, { windows: true })) {
+      if (faces.sides.some((side) => 'room' in side && rooms.has(side.room))) openings.add(id)
+    }
+    const shapes = roomShapes(indexPlan(plan))
+    for (const item of plan.items ?? []) {
+      const room = itemRoom(item, shapes)
+      if (named.has(item.id) || (room !== null && rooms.has(room.id))) parts.add(item.id)
+    }
+    for (const column of plan.columns ?? []) {
+      const room = columnRoom(column, shapes)
+      if (named.has(column.id) || (room !== null && rooms.has(room.id))) parts.add(column.id)
+    }
+  }
+  const wallFloor = new Map<string, string>()
+  for (const wall of [...base.walls, ...head.walls]) wallFloor.set(wall.id, floorOf(wall))
+  const openingFloor = (opening: Opening): string => wallFloor.get(opening.wall) ?? DEFAULT_FLOOR.id
+
+  const breaks: LockBreak[] = []
+  const add = (kind: LockKind, entity: EntityRef, floor: string, found: Partial<Pick<LockBreak, 'by' | 'move' | 'sizes'>> = {}): void => {
+    breaks.push({ kind, entity, floor, by: found.by ?? null, move: found.move ?? null, sizes: found.sizes ?? [] })
+  }
+  /** The figures that changed by `least` or more (an area by more than the area it is reported to). */
+  const sized = (figures: readonly (readonly [LockFigure, number | undefined, number | undefined])[]): LockBreak['sizes'] =>
+    figures.flatMap(([figure, was, is]) => {
+      if (was === undefined || is === undefined) return []
+      const changed = figure === 'area' ? Math.abs(is - was) > areaSlack : Math.abs(is - was) >= least
+      return changed ? [{ figure, before: was, after: is }] : []
+    })
+  const moved = (east: number, north: number, up = 0): LockBreak['move'] => (Math.hypot(east, north, up) < least ? null : { east, north, up })
+  /** One part in both versions: resized when a figure of its size changed, else moved when it moved. */
+  const compare = (entity: EntityRef, floor: string, sizes: LockBreak['sizes'], move: LockBreak['move'], movedBy?: number): void => {
+    if (sizes.length > 0) {
+      const lengths = sizes.filter((s) => s.figure !== 'area').map((s) => Math.abs(s.after - s.before))
+      add('resized', entity, floor, { by: lengths.length === 0 ? null : Math.max(...lengths), sizes })
+    } else if (move !== null) add('moved', entity, floor, { by: movedBy ?? Math.hypot(move.east, move.north, move.up), move })
+  }
+  /** Each part of a kind, held when free in neither version: removed, added, or compared by `both`. */
+  const pair = <T extends { readonly id: string }>(
+    type: EntityRef['type'],
+    was: readonly T[],
+    is: readonly T[],
+    free: (part: T) => boolean,
+    floorOfPart: (part: T) => string,
+    both: (a: T, b: T) => void
+  ): void => {
+    const now = new Map(is.map((part) => [part.id, part] as const))
+    const then = new Set(was.map((part) => part.id))
+    for (const part of was) {
+      const kept = now.get(part.id)
+      if (kept === undefined) {
+        if (!free(part)) add('removed', { type, id: part.id }, floorOfPart(part))
+      } else if (!free(part) && !free(kept)) both(part, kept)
+    }
+    for (const part of is) if (!then.has(part.id) && !free(part)) add('added', { type, id: part.id }, floorOfPart(part))
+  }
+
+  // The floors, as the building stacks them.
+  const levelsBefore = levelsOf(base)
+  const levelsAfter = levelsOf(head)
+  pair('floor', planFloors(base), planFloors(head), (f) => floors.has(f.id), (f) => f.id, (was, is) => {
+    const up = (levelsAfter.get(is.id) ?? 0) - (levelsBefore.get(was.id) ?? 0)
+    compare({ type: 'floor', id: is.id }, is.id, sized([['height', was.height, is.height], ['slab', was.slab, is.slab]]), moved(0, 0, up))
+  })
+
+  // The rooms, by their outlines.
+  const baseIndex = indexPlan(base)
+  const headIndex = indexPlan(head)
+  pair('room', base.rooms, head.rooms, (r) => rooms.has(r.id) || onFloorNamed(floorOf(r)), (r) => floorOf(r), (was, is) => {
+    const a = roomBox(was, baseIndex)
+    const b = roomBox(is, headIndex)
+    // A room that no longer closes is the drawing check's to name.
+    if (a === null || b === null) return
+    const sizes = sized([
+      ['width', a.max.x - a.min.x, b.max.x - b.min.x],
+      ['depth', a.max.y - a.min.y, b.max.y - b.min.y],
+      ['height', was.height, is.height],
+      ['area', a.area, b.area]
+    ])
+    compare({ type: 'room', id: is.id }, floorOf(is), sizes, moved(b.min.x - a.min.x, b.min.y - a.min.y, (is.floorOffset ?? 0) - (was.floorOffset ?? 0)))
+  })
+
+  // The walls: their ends, length, thickness and height. Written rooms first, a wall round a room follows the room.
+  const bounding = new Set([...base.rooms, ...head.rooms].flatMap((r) => roomWallIds(r)))
+  const followsRooms = (wall: Wall): boolean => roomsFirst && bounding.has(wall.id)
+  pair('wall', base.walls, head.walls, (w) => walls.has(w.id) || onFloorNamed(floorOf(w)), (w) => floorOf(w), (was, is) => {
+    const own = sized([['thickness', was.thickness, is.thickness], ['height', was.height, is.height]])
+    if (followsRooms(was) || followsRooms(is)) {
+      compare({ type: 'wall', id: is.id }, floorOf(is), own, null)
+      return
+    }
+    // Paired either way round: its ends' moves the nearer way.
+    const ahead = Math.max(apart(was.start, is.start), apart(was.end, is.end))
+    const back = Math.max(apart(was.start, is.end), apart(was.end, is.start))
+    const [from, to] = ahead <= back ? [is.start, is.end] : [is.end, is.start]
+    const east = (from[0] - was.start[0] + to[0] - was.end[0]) / 2
+    const north = (from[1] - was.start[1] + to[1] - was.end[1]) / 2
+    const ends = Math.min(ahead, back)
+    compare({ type: 'wall', id: is.id }, floorOf(is), [...sized([['length', wallLength(was), wallLength(is)]]), ...own], ends < least ? null : { east, north, up: 0 }, ends)
+  })
+  // Written rooms first, a wall round a room that came or went is said by the room.
+  const said = roomsFirst ? breaks.filter((b) => !(b.entity.type === 'wall' && (b.kind === 'added' || b.kind === 'removed') && bounding.has(b.entity.id))) : breaks
+  breaks.splice(0, breaks.length, ...said)
+
+  // The openings: where their middle stands and their sill, their width and height.
+  pair('opening', base.openings, head.openings, (o) => openings.has(o.id) || onFloorNamed(wallFloor.get(o.wall)), openingFloor, (was, is) => {
+    const a = openingMiddle(baseIndex, was)
+    const b = openingMiddle(headIndex, is)
+    const east = a === null || b === null ? 0 : b.x - a.x
+    const north = a === null || b === null ? 0 : b.y - a.y
+    compare({ type: 'opening', id: is.id }, openingFloor(is), sized([['width', was.width, is.width], ['height', was.height, is.height]]), moved(east, north, is.sill - was.sill))
+  })
+
+  // The fixtures and the columns: where they stand and their size.
+  pair('item', base.items ?? [], head.items ?? [], (p) => parts.has(p.id) || onFloorNamed(floorOf(p)), (p) => floorOf(p), (was, is) => {
+    const sizes = sized([['width', was.size[0], is.size[0]], ['depth', was.size[1], is.size[1]], ['height', was.height, is.height]])
+    compare({ type: 'item', id: is.id }, floorOf(is), sizes, moved(is.at[0] - was.at[0], is.at[1] - was.at[1], (is.elevation ?? 0) - (was.elevation ?? 0)))
+  })
+  pair('column', base.columns ?? [], head.columns ?? [], (p) => parts.has(p.id) || onFloorNamed(floorOf(p)), (p) => floorOf(p), (was, is) => {
+    const sizes = sized([['width', was.width, is.width], ['depth', was.depth, is.depth], ['height', was.height, is.height]])
+    compare({ type: 'column', id: is.id }, floorOf(is), sizes, moved(is.at[0] - was.at[0], is.at[1] - was.at[1]))
+  })
+
+  const [sx, sy] = alignment.shift
+  return {
+    unknown: [],
+    shift: Math.hypot(sx, sy) < least ? null : [sx, sy],
+    breaks: breaks.sort((a, b) => compareRefs(a.entity, b.entity))
   }
 }

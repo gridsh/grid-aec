@@ -1,12 +1,20 @@
 /**
  * `grid_ci` (QAR-22): one check of the whole set, the plan, the brief beside it and the firm's
  * sheet list, against itself (`packages/cli/src/ci/`). Each line is a finding with the figure that
- * would fit; the last says `ci: pass` or `ci: fail (n)`. It checks no building code.
+ * would fit; the last says `ci: pass` or `ci: fail (n)`. It checks no building code. QAR-25: with
+ * `lock` (and `since`), every part outside the parts named is held to its place and size since
+ * that version (`ci/checks/lock.ts`).
  */
 import { ciLines, findingData, runCi } from '../ci/run'
 import { ciSetOfFile } from '../ci/read'
 import { withConstruction } from '../ci/construction'
-import { BOOLEAN, listSchema, NULLABLE_STRING, NUMBER, objectSchema, PLAN_ARG, readPlan, STRING, type GridTool } from './toolkit'
+import { LockRefused } from '../ci/checks/lock'
+import type { CiLock } from '../ci/context'
+import { GitUnread } from '../versions/git'
+import { MarkerRefused } from '../versions/markers'
+import { earlierVersion, sinceWords } from '../versions/diff'
+import { say } from '@ongrid/floorplan/messages'
+import { asRefusal, BOOLEAN, listSchema, NULLABLE_STRING, NUMBER, objectSchema, PLAN_ARG, readPlan, STRING, ToolRefusal, type GridTool } from './toolkit'
 
 export const CI_TOOL_NAME = 'grid_ci'
 
@@ -30,9 +38,20 @@ export const ciTool: GridTool = {
     'Use this when you need to know, before a commit, a handover or the next change, whether the drawing set contradicts itself: one check of the whole project. '
     + 'It fails on a room whose stated area (its fact area stated) is not the area its walls enclose, totals that do not add up, a tag not in the schedule or a count that differs, a take-off whose wall lengths are not the plan\'s, a room not closed, an opening that does not fit its wall, an item into a wall, a room the brief asks for that is not drawn, and a sheet the firm\'s firm-standards.json sheet list names that the set does not hold; and, as geometry that contradicts itself, the building inside its set-backs, dimension chains close, wall junctions closed and every room reached from an entrance. '
     + 'Each line says the figure that would fit, in the plan\'s display (how its person reads lengths), else metres; the last says ci: pass or ci: fail (n). Warnings (a type nothing names, a room the brief only should have) never fail. '
+    + say('en', 'ci.lock.toolSays') + ' '
     + 'It checks no building code and says nothing of one. Do not use for the drawing\'s own problems one by one (grid_check) or for the brief line by line (grid_write_brief).',
   args: {
     plan: PLAN_ARG,
+    // QAR-25: the parts meant to change, and the version everything else is held to.
+    lock: {
+      type: 'array',
+      description: say('en', 'ci.lock.argSays'),
+      examples: [['kitchen', 'dining'], ['bed2']],
+      items: { id: true },
+      minItems: 1,
+      maxItems: 200,
+    },
+    since: { type: 'string', maxLength: 40, description: say('en', 'ci.lock.sinceSays'), examples: ['start', 'git', 'last'] },
   },
   outputSchema: objectSchema({
     file: STRING,
@@ -44,12 +63,32 @@ export const ciTool: GridTool = {
     checks: { ...listSchema(STRING), description: 'The checks that ran, by name, in order.' },
     brief: { ...NULLABLE_STRING, description: 'The brief file read beside the plan, relative to the project; null when there is none.' },
     sheets: { ...NULLABLE_STRING, description: 'The firm\'s file whose sheet list (sheets.list) the set was held to, relative to the project; null when it lists none.' },
+    // QAR-25: the lock given, with the version it held the plan to; null with none.
+    lock: { type: ['object', 'null'] },
   }),
   async run(args, context) {
     const { loaded, project, file } = readPlan(context, args['plan'])
+    // QAR-25: the lock, held to the version since names.
+    const ids = args['lock'] as string[] | undefined
+    if (args['since'] !== undefined && ids === undefined) throw new ToolRefusal(say('en', 'ci.lock.sinceAlone', { since: 'since', lock: 'lock' }))
+    let lock: CiLock | undefined
+    if (ids !== undefined) {
+      try {
+        const earlier = earlierVersion(project, file, args['since'] as string | undefined)
+        lock = { ids, before: earlier.loaded.plan, since: sinceWords(earlier.since) }
+      } catch (error) {
+        throw error instanceof MarkerRefused || error instanceof GitUnread ? new ToolRefusal(error.message) : asRefusal(error)
+      }
+    }
     // QAR-24: with the construction set built in memory, for the sheet checks.
-    const set = await withConstruction(ciSetOfFile(project, file, loaded.plan), project, file, loaded)
-    const result = runCi(set)
+    const set = await withConstruction({ ...ciSetOfFile(project, file, loaded.plan), ...(lock === undefined ? {} : { lock }) }, project, file, loaded)
+    let result: ReturnType<typeof runCi>
+    try {
+      result = runCi(set)
+    } catch (error) {
+      if (error instanceof LockRefused) throw new ToolRefusal(error.message)
+      throw error
+    }
     return {
       text: ciLines(result).join('\n'),
       data: {
@@ -62,6 +101,7 @@ export const ciTool: GridTool = {
         checks: [...result.checks],
         brief: set.brief.brief === null && set.brief.problem === null ? null : set.brief.file,
         sheets: set.sheets.families === null && set.sheets.problem === null ? null : set.sheets.file,
+        lock: lock === undefined ? null : { ids: [...lock.ids], since: lock.since },
       },
     }
   },

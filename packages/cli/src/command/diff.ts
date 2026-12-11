@@ -11,23 +11,26 @@
  * with a DXF or IFC drawing instead (`versions/against.ts`). CMD-151: `--git` and `--textconv` are
  * git's diff driver and textconv for plan files (`versions/gitDriver.ts`). CMD-148: `--client`
  * writes the client's changes, `changes.pdf` (`sheet/clientChanges.ts`), from an issue (a git tag)
- * or any version `--since` names.
+ * or any version `--since` names. QAR-25: `--lock <ids>` holds every part outside the parts named
+ * to its place and size, names each that changed, and exits 3 when one did (`runLockDiff`).
  */
 import { historySay } from '../versions/words'
 import { readPlainId } from '@ongrid/floorplan/types/floorplan'
 import { resolveFloor } from '@ongrid/floorplan/geometry'
 import { openProject, type Project } from '../fs/projectFiles'
-import { DIFF_SHOWS, diffData, diffPictureTold, diffSince, diffText, type DiffShow } from '../versions/diff'
+import { DIFF_SHOWS, diffData, diffPictureTold, diffSince, diffText, withLock, type DiffShow } from '../versions/diff'
 import { DEFAULT_MARKER, MARKERS_MAX, listMarkers, markerListText, removeMarker, setMarker, type MarkerWords } from '../versions/markers'
 import { briefForMarker } from '../versions/briefs'
-import { floorOption, loadPlan } from './plan'
+import { floorOption, loadPlan, PlanRefused } from './plan'
+import { missingDefaultPlan, projectPlanFile } from './init'
+import { LockRefused } from '../ci/checks/lock'
 import { againstData, againstPicture, compareAgainst, withinRefusal } from '../versions/againstFile'
-import { parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
+import { onePlanFile, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
 import { roundedData } from '../mcp/figures'
 import { REVISION_DATA_NAME } from '../mcp/revisions'
 import { readRevision } from '../edit/revision'
 import { gitDiffText, gitUnmergedText, textconvText } from '../versions/gitDriver'
-import { say } from '@ongrid/floorplan/messages'
+import { name, say } from '@ongrid/floorplan/messages'
 import { diffTool } from '../mcp/diffTools'
 import { serverTool } from '../mcp/serveTools'
 import { ReadCommandRefused } from './read'
@@ -41,6 +44,8 @@ export const DIFF_OPTIONS: OptionSpecs = {
   // CMD-86: a .dxf or .ifc file given to --against is a drawing, compared by what differs from it.
   '--against': { takesValue: true, help: 'Another plan file in the project to compare the plan with, as a marker would be: a survey file against a proposal file. It is the earlier side. Give it instead of --since and --to. A DXF or IFC drawing (.dxf, .ifc) is compared instead by the rooms, walls and openings that differ from it by more than --within, in room words.' },
   '--rooms': { takesValue: true, help: 'The rooms meant to be edited, by id, separated by commas: every change outside them is named.' },
+  // QAR-25: the parts meant to change; every other part held to its place and size.
+  '--lock': { takesValue: true, help: say('en', 'tool.lock.option') },
   '--show': { takesValue: true, help: `What to print: ${DIFF_SHOWS.join(', ')}. all when left out.` },
   '--picture': { takesValue: true, help: 'Write the comparison as a PNG to this file: removed in red, added in green, what changed in amber, the rest pale.' },
   '--out': { takesValue: true, help: 'The same as --picture, named as grid draw and grid sheet name their file.' },
@@ -69,6 +74,8 @@ export interface DiffRequest {
   readonly to?: string
   readonly against?: string
   readonly rooms?: string
+  /** QAR-25: the parts meant to change, by id, separated by commas. */
+  readonly lock?: string
   readonly show?: string
   readonly picture?: string
   readonly floor?: string
@@ -79,7 +86,7 @@ export interface DiffRequest {
 }
 
 /** The options of `grid diff`, checked before anything is read. */
-export function checkDiffRequest(request: DiffRequest): { show: DiffShow; rooms: string[] | undefined } {
+export function checkDiffRequest(request: DiffRequest): { show: DiffShow; rooms: string[] | undefined; lock: string[] | undefined } {
   if (request.show !== undefined && !(DIFF_SHOWS as readonly string[]).includes(request.show)) throw new UsageError(`--show takes ${DIFF_SHOWS.join(', ')}.`)
   let rooms: string[] | undefined
   if (request.rooms !== undefined) {
@@ -90,7 +97,9 @@ export function checkDiffRequest(request: DiffRequest): { show: DiffShow; rooms:
     if (plain.some((id) => id === null)) throw new UsageError('--rooms takes room ids: letters, digits, dots, dashes and underscores, separated by commas.')
     rooms = plain as string[]
   }
-  return { show: (request.show as DiffShow | undefined) ?? 'all', rooms }
+  // QAR-25: the lock's ids, read by the same rule; one neither version has is refused once both are read.
+  const lock = request.lock === undefined ? undefined : request.lock.split(',').map((id) => id.trim()).filter((id) => id !== '').map((id) => readPlainId(id) ?? id)
+  return { show: (request.show as DiffShow | undefined) ?? 'all', rooms, lock }
 }
 
 export interface DiffDone {
@@ -99,6 +108,8 @@ export interface DiffDone {
   /** The picture's bytes, when one was asked for and something changed. */
   readonly png: Uint8Array | null
   readonly floor: string | null
+  /** QAR-25: whether every part outside the parts named held, with a lock; null with none. */
+  readonly held: boolean | null
 }
 
 /** CMD-86: a DXF or IFC drawing, by its file's ending; any other file is a plan (CMD-84). */
@@ -108,10 +119,17 @@ export async function runDiff(project: Project, planFile: string, request: DiffR
   // CMD-86: --against takes another plan file (CMD-84) or a drawing, told apart by the file's ending.
   if (request.against !== undefined && isDrawing(request.against)) return runAgainst(project, planFile, request)
   for (const name of ['within', 'layers', 'units'] as const) if (request[name] !== undefined) throw new UsageError(`--${name} goes with --against and a drawing: it says how to compare the plan with a .dxf or .ifc file.`)
-  const { show, rooms } = checkDiffRequest(request)
+  const { show, rooms, lock } = checkDiffRequest(request)
   // CMD-15: the picture's path is checked before the plans are read.
   if (request.picture !== undefined) project.writable(request.picture)
-  const run = diffSince(project, planFile, request.since, rooms, request.to, request.against)
+  const compared = diffSince(project, planFile, request.since, rooms, request.to, request.against)
+  let run = compared
+  try {
+    run = lock === undefined ? compared : withLock(compared, lock, '--lock')
+  } catch (error) {
+    if (error instanceof LockRefused) throw new UsageError(error.message)
+    throw error
+  }
   // CMD-32: a floor the plan does not have is refused by name, never drawn as another.
   const asked = floorOption(run.later.plan, request.floor)
   const data = diffData(run, show, asked)
@@ -131,7 +149,7 @@ export async function runDiff(project: Project, planFile: string, request: DiffR
   }
   // CMD-147: its figures written as grid_diff's data writes them (CMD-22), with the plan's revision.
   const revision = readRevision(project, planFile)?.revision
-  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify(roundedData({ ...data, ...(revision === undefined ? {} : { [REVISION_DATA_NAME]: revision }) }), null, 2)}\n`, png, floor }
+  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify(roundedData({ ...data, ...(revision === undefined ? {} : { [REVISION_DATA_NAME]: revision }) }), null, 2)}\n`, png, floor, held: run.lock === undefined ? null : run.lock.findings.length === 0 }
 }
 
 /**
@@ -140,7 +158,7 @@ export async function runDiff(project: Project, planFile: string, request: DiffR
  * `--picture`. An earlier version's options are refused beside it.
  */
 async function runAgainst(project: Project, planFile: string, request: DiffRequest): Promise<DiffDone> {
-  for (const name of ['since', 'to', 'rooms', 'show'] as const) if (request[name] !== undefined) throw new UsageError(`--${name} names an earlier version of the plan: --against compares it with a drawing instead. Leave one out.`)
+  for (const name of ['since', 'to', 'rooms', 'show', 'lock'] as const) if (request[name] !== undefined) throw new UsageError(`--${name} names an earlier version of the plan: --against compares it with a drawing instead. Leave one out.`)
   const within = request.within === undefined ? undefined : Number(request.within)
   const refusal = withinRefusal(within)
   if (refusal !== null || (request.within !== undefined && request.within.trim() === '')) throw new UsageError(`--${refusal ?? 'within takes a distance in metres.'}`)
@@ -159,7 +177,7 @@ async function runAgainst(project: Project, planFile: string, request: DiffReque
       floor = view.floor
     }
   }
-  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify(againstData(done), null, 2)}\n`, png, floor }
+  return { text: `${lines.join('\n')}\n`, json: `${JSON.stringify(againstData(done), null, 2)}\n`, png, floor, held: null }
 }
 
 /**
@@ -182,6 +200,8 @@ export const DIFF_DRIVER_FORMS = ['--git', '--textconv'] as const
  */
 export function isDiffDriver(args: readonly string[]): boolean {
   if (args.includes('--client')) return !args.includes('--help')
+  // QAR-25: a lock, which exits 3 when a part outside the parts named changed.
+  if (isLockCall(args)) return !args.includes('--help')
   return (DIFF_DRIVER_FORMS as readonly string[]).includes(args[0] ?? '') && !(args.length === 2 && args[1] === '--help')
 }
 
@@ -198,6 +218,7 @@ const CLIENT_OPTIONS: readonly string[] = ['--client', '--plan', '--since', '--t
  */
 export async function runDiffDriver(args: readonly string[], out: (text: string) => void, cwd: string): Promise<number> {
   if (args.includes('--client')) return runClientDiff(args, out, cwd)
+  if (isLockCall(args)) return runLockDiff(args, out, cwd)
   const [form, ...words] = args
   if (form === '--textconv') {
     if (words.length !== 1) throw new UsageError(`diff --textconv takes the one file git names: grid diff --textconv <file>${words.length === 0 ? '' : `, but was given ${words.length}`}.`)
@@ -247,6 +268,54 @@ async function runClientDiff(args: readonly string[], out: (text: string) => voi
   if (answer.isError === true) throw new ReadCommandRefused(answer.text.replace(/\s+/g, ' ').trim())
   out(parsed.values.has('--json') ? `${JSON.stringify(answer.data ?? {}, null, 2)}\n` : answer.text.endsWith('\n') ? answer.text : `${answer.text}\n`)
   return 0
+}
+
+/** QAR-25: whether `grid diff`'s arguments give a lock, `--lock <ids>` or `--lock=<ids>`. */
+function isLockCall(args: readonly string[]): boolean {
+  return args.some((word) => word === '--lock' || word.startsWith('--lock='))
+}
+
+/** The exit status of a lock a part outside the parts named broke: 3, as `--fail-on` exits. */
+const EXIT_LOCK_BROKEN = 3
+
+/**
+ * QAR-25: `grid diff [<plan.json>] --lock <ids> [...]`: the comparison `grid diff` prints, with
+ * every part outside the parts named held to its place and size, each that moved, changed size,
+ * went or came named with how far. It takes every option `grid diff` takes, and exits 3 when a
+ * part broke the lock, so a script or a hook can stop on it.
+ */
+async function runLockDiff(args: readonly string[], out: (text: string) => void, cwd: string): Promise<number> {
+  const parsed = parseOptions('diff', args, { ...DIFF_OPTIONS, ...DIFF_DRIVER_OPTIONS })
+  const project = openProject(textOf(parsed, '--project'), cwd)
+  const planOption = textOf(parsed, '--plan')
+  const named = [...(planOption === undefined ? [] : [planOption]), ...parsed.positionals]
+  let planFile: string
+  if (named.length > 0) planFile = onePlanFile('diff', named)
+  else {
+    planFile = projectPlanFile(project)
+    if (!project.exists(planFile)) throw new PlanRefused(missingDefaultPlan(project, planFile))
+  }
+  if (parsed.values.has('--out') && parsed.values.has('--picture')) throw new UsageError(say('en', 'tool.lock.samePicture'))
+  const request: DiffRequest = {
+    since: textOf(parsed, '--since'),
+    to: textOf(parsed, '--to'),
+    against: textOf(parsed, '--against'),
+    rooms: textOf(parsed, '--rooms'),
+    lock: textOf(parsed, '--lock') ?? '',
+    show: textOf(parsed, '--show'),
+    picture: textOf(parsed, '--out') ?? textOf(parsed, '--picture'),
+    floor: textOf(parsed, '--floor'),
+    within: textOf(parsed, '--within'),
+    layers: textOf(parsed, '--layers'),
+    units: textOf(parsed, '--units'),
+  }
+  const done = await runDiff(project, planFile, request)
+  const json = parsed.values.has('--json')
+  if (done.png !== null && request.picture !== undefined) {
+    const written = project.shown(project.writeFile(request.picture, done.png))
+    out(json ? done.json : `${done.text}${say('en', 'tool.lock.picture', { floor: name(done.floor ?? ''), file: written })}\n`)
+  } else out(json ? done.json : done.text)
+  return done.held === false ? EXIT_LOCK_BROKEN : 0
 }
 
 /** `grid mark [<name>]`: sets, or with `--remove` takes off, a start marker. */

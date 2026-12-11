@@ -54,6 +54,8 @@ export type { AddItemRequest, AddOpeningRequest, AddRoomRequest, MergeRequest, M
 // CMD-147: every tool that reads or changes a plan, run in memory as the tool server runs it.
 export { callTool, type CallOptions, type FilesBeside, type ToolAnswered, type ToolOptions } from './engine'
 export { clientChanges, comparePlans, diffPlans, drawPlan, exportPlan, planSheet, type DrawPlanOptions, type Drawn, type FileMade } from './files'
+// QAR-25: everything outside the parts named held to its place and size.
+export { lockCheck, type LockCheckResult } from './lock'
 export {
   addExtension, addRamp, addStair, addStorey, annotatePlan, changeNeighbour, changeRooms, changeSite, changeStair, changeType, changeWall, copyPlan, countPlan, describePlan,
   diffDrawing, drawFlow, exportFile, fillRoom, findInPlan, fitOnSite, furnishRooms, groupFlat, laySeats, linkParts, markAccessible, markSeen, markSource, markStart, markZone,

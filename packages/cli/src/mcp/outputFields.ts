@@ -332,6 +332,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   living: `Living area: the net of the rooms used to live in (bedrooms, living and dining rooms, kitchens, studies). ${M2}`,
   livingEach: `Living area of one, on average. ${M2}`,
   local: 'What belongs to this place only, as data.',
+  // QAR-25: grid_diff's and grid_ci's lock.
+  lock: say('en', 'tool.lock.field'),
   areaTable: `The area table quoted in Germany, Austria or Switzerland, by its names there: per floor and in all, gross, construction, net room floor and its usable, technical, circulation and use-not-said parts. ${M2}`,
   frenchAreas: `A French way of measuring the habitable, lot and floor areas per flat, level and building, as data; no call gives one now, as no country picks a method (COD-9). ${M2}`,
   lookedAt: `What was looked at. ${COUNT}, or the things.`,

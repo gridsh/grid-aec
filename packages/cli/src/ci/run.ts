@@ -23,8 +23,8 @@ export interface CiResult {
 
 export function runCi(set: CiSet): CiResult {
   const context = new CiContext(set)
-  // QAR-24: the sheet checks run on the construction set, when it was built.
-  const run = CI_CHECKS.filter((check) => check.sheets !== true || set.construction !== undefined)
+  // QAR-24: the sheet checks run on the construction set, when it was built; QAR-25: the lock's, with a lock.
+  const run = CI_CHECKS.filter((check) => (check.sheets !== true || set.construction !== undefined) && (check.lock !== true || set.lock !== undefined))
   const found = withAccepted(set.plan, run.flatMap((check) => check.run(context)))
   const of = (severity: CiFinding['severity']): CiFinding[] => found.filter((f) => f.severity === severity)
   const findings = [...of('fail'), ...of('warn'), ...of('accepted')]
