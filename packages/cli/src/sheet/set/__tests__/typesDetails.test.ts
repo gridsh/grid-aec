@@ -20,6 +20,8 @@ import type { SetPage } from '../page'
 import { planTypeEntries } from '../types'
 import { cutToFrame, pathPolylines } from '../viewport'
 
+/** SHT-75: the note a set whose cover has no idea and no assumptions carries. */
+const COVER_EMPTY = 'The cover carries no design idea and no assumptions: write them in the sheet file beside the plan as idea, assumed and toDecide.'
 const date = new Date('2026-12-10T12:00:00Z')
 const measure = await sheetMeasure()
 
@@ -306,6 +308,8 @@ describe('the plan\'s own drawings in viewports (SHT-70, C51)', () => {
     expect(set.notes).toEqual([
       'Viewport "Gutter at the eaves": paths that run past its frame, cut to it: 1.',
       'Viewport "Gutter at the eaves": notes that start outside its frame, left off: 1.',
+      // SHT-75: a set with no words beside the plan says which fields would hold the cover's idea and assumptions.
+      COVER_EMPTY,
     ])
   })
 
@@ -330,7 +334,7 @@ describe('the plan\'s own drawings in viewports (SHT-70, C51)', () => {
     const plan = house({ viewports: [{ id: 'big', title: 'Too big', scale: 1, width: 1, height: 1, paths: [{ d: 'M0 0 L1 1' }] }] })
     const set = await setOf(plan)
     expect(set.pages.some((p) => parts(p, 'viewport').length > 0)).toBe(false)
-    expect(set.notes).toEqual(['Viewport "Too big" does not fit A3 at 1:1, so it is not printed: give it a smaller frame or scale.'])
+    expect(set.notes).toEqual(['Viewport "Too big" does not fit A3 at 1:1, so it is not printed: give it a smaller frame or scale.', COVER_EMPTY])
   })
 
   it('refuses path data with words in it, and a path that starts with no move', () => {

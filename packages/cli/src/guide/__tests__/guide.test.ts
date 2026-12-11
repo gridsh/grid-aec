@@ -47,10 +47,10 @@ describe('the guide for agents', () => {
     expect(readFileSync(usesPage, 'utf8'), 'write it again: GRID_WRITE_GUIDE=1 npx vitest run packages/cli/src/guide').toBe(roomUsesPage())
   })
 
-  it('is one page: at most 160 lines, opening with a script that imports grid-aec and links from-code.md and library.md in its first 30 lines (CMD-145)', () => {
+  it('is one page: at most 220 lines, with the order of work and then a script that imports grid-aec, and from-code.md and library.md linked, in its first 60 lines (CMD-145, CMD-154)', () => {
     const lines = agentGuide().split('\n')
-    expect(lines.length).toBeLessThanOrEqual(160)
-    const first = lines.slice(0, 30).join('\n')
+    expect(lines.length).toBeLessThanOrEqual(220)
+    const first = lines.slice(0, 60).join('\n')
     expect(first).toContain('import')
     expect(first).toContain('grid-aec')
     expect(first).toContain('](from-code.md')

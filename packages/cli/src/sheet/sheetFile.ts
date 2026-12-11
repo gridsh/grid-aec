@@ -392,9 +392,11 @@ export async function readConstructionSet(project: Project, planFile: string, gi
   const { sheetMeasure } = await import('./drawingFiles')
   const name = words?.name ?? loaded.plan.name ?? loaded.plan.title ?? loaded.plan.site?.name ?? base
   const revisions = await readSetRevisions(project, planFile, read, lang, made.since)
+  // SHT-75: the brief's assumed wishes go on the cover, for the person to confirm; a brief that can't be read gives none.
+  const brief = readBrief(project, planFile).brief
   let set: ConstructionSet
   try {
-    set = await constructionSet(loaded, { name, words, firm, language: lang, date: sheetDay(date), measure: await sheetMeasure(), revisions })
+    set = await constructionSet(loaded, { name, words, firm, language: lang, date: sheetDay(date), measure: await sheetMeasure(), revisions, brief })
   } catch (error) {
     if (error instanceof SetSettingsRefused) throw new PlanRefused(error.message)
     throw error
