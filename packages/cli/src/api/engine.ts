@@ -80,7 +80,8 @@ export async function callTool(name: string, plan: PlanInput | null, args: ToolO
   }
   const memory = memoryProject(given)
   const before = new Map([...memory.files].map(([path, bytes]) => [path, new Uint8Array(bytes)]))
-  const answer = await serverTool(tool, { project: memory.project }).call({ ...args, ...(plan === null ? {} : { plan: PLAN_IN_MEMORY }), whole: true })
+  // CMD-146: the text whole too, as the data is: the library hands back data, not a short reply.
+  const answer = await serverTool(tool, { project: memory.project }).call({ detail: true, ...args, ...(plan === null ? {} : { plan: PLAN_IN_MEMORY }), whole: true })
   // CMD-106: every structured answer says which Grid made it, as `structuredContent` does (a tool's own stands).
   const data: Record<string, unknown> = { gridVersion: GRID_VERSION, ...(answer.data ?? {}) }
   if (answer.isError === true) {

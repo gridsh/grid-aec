@@ -35,7 +35,9 @@ place". It never throws: a check that fails inside Grid becomes a line
 
 `grid check` prints the record (`--json` gives it as `result`), and `grid_check` returns its
 `count` and `lines` beside the older lists, which it keeps for now. Both print a short report by
-default, and the whole one on request (MSG-10, see "The short report, and seen notes").
+default, and the whole one on request (MSG-10, see "The short report, and seen notes");
+`grid_check`'s text is shorter still unless the call asks for `detail` (see "The text of an
+answer").
 
 ## The record
 
@@ -829,6 +831,17 @@ answer when the opening is made, and a problem only when its sill leaves it no h
 `warn` for a choice to look at, which never does; `accepted` for a design choice the plan lists in
 `accepted`, which never does either, listed last and counted in neither `fails` nor `warns`
 ([grid ci](ci.md)).
+
+## The text of an answer
+
+Every answer's text is short by default (CMD-146): at most five lines, what was found or changed
+and its count first, then one line saying where the rest is. `detail: true` on any tool, and
+`--detail` on the commands that print a tool's answer, give every line. `structuredContent` is the
+same with and without `detail`, field for field: no field is left out of a short answer, so read
+the data, never the text. A refusal, rooms text, a CSV table and `grid_check` with `full: true`
+are given whole. `grid_check`'s short text is its first line, with the count of lines to look at
+and their kinds, and no codes: the codes are in `lines`, and in its text with `detail: true`
+([A short answer, and detail](tool-server.md#a-short-answer-and-detail)).
 
 ## Receipts
 

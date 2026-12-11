@@ -17,7 +17,7 @@ import { REFUSAL_DATA_NAME } from '../refusal/record'
 import { CI_OPTIONS, runCiOptions } from '../ci/command'
 import { HookRefused } from '../ci/hook'
 import { asOptions, optionOf, valueOf, withBooleanWords } from './edit'
-import { helpText, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
+import { DETAIL_ASKED_COMMAND, DETAIL_OPTION, helpText, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
 
 /** A reading tool refused the call: one line, exit 1. */
 export class ReadCommandRefused extends Error {
@@ -237,6 +237,8 @@ export function readOptions(command: ReadCommand): OptionSpecs {
   const specs: Record<`--${string}`, { takesValue: boolean; help: string }> = {}
   for (const [name, spec] of argsOf(command, tool)) specs[optionOf(name)] = { takesValue: spec.type !== 'boolean', help: spec.description }
   specs['--json'] = { takesValue: false, help: "Print exactly the tool's structured answer, as JSON." }
+  // CMD-146: the answer short unless --detail.
+  Object.assign(specs, DETAIL_OPTION)
   if (command.csv !== undefined) specs['--csv'] = { takesValue: false, help: 'Print the table as comma-separated values, its header on line 1.' }
   const conditions = Object.entries(command.failOn)
   if (conditions.length > 0) specs['--fail-on'] = { takesValue: true, help: `Exit 3, after printing the answer, when ${conditions.map(([word, condition]) => `${word}: ${condition.help}`).join('; ')}.` }
@@ -288,7 +290,7 @@ export async function runRead(name: string, args: readonly string[], cwd: string
   }
   if (name === 'ci') {
     // QAR-25: with the tool's other arguments for each plan, the lock among them.
-    const run = (file: string, args: Readonly<Record<string, unknown>>) => serverTool(tool, { project: openProject(textOf(parsed, '--project'), cwd, 'project') }).call({ ...args, plan: file, whole: true })
+    const run = (file: string, args: Readonly<Record<string, unknown>>) => serverTool(tool, { project: openProject(textOf(parsed, '--project'), cwd, 'project'), detailAsked: DETAIL_ASKED_COMMAND }).call({ ...args, plan: file, whole: true, detail: parsed.values.has('--detail') })
     const ran = await runCiOptions(
       parsed,
       () => openProject(textOf(parsed, '--project'), cwd, 'project'),
@@ -325,8 +327,9 @@ export async function runRead(name: string, args: readonly string[], cwd: string
   const refused = condition?.refuse?.(checked) ?? null
   if (refused !== null) throw new UsageError(refused)
   const project = openProject(textOf(parsed, '--project'), cwd, 'project')
-  // The tool server's own path, so the text and the data are the server's; whole, never shortened.
-  const answer = await serverTool(tool, { project }).call({ ...given, whole: true })
+  // The tool server's own path, so the text and the data are the server's; whole, never cut to
+  // the size budget. CMD-146: the text short, as the server's, unless --detail.
+  const answer = await serverTool(tool, { project, detailAsked: DETAIL_ASKED_COMMAND }).call({ ...given, whole: true, detail: parsed.values.has('--detail') })
   if (answer.isError === true) throw new ReadCommandRefused(spelt(answer.text, tool).replace(/\s+/g, ' ').trim(), refusalOf(answer.data))
   const data = answer.data ?? {}
   if (json) stdout(`${JSON.stringify(data, null, 2)}\n`)

@@ -95,7 +95,7 @@ const INITIALIZE = [
 ]
 
 function describeCall(id: number, plan: string, modern = false): Record<string, unknown> {
-  return { jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'grid_describe', arguments: { plan }, ...(modern ? { _meta: meta() } : {}) } }
+  return { jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'grid_describe', arguments: { plan, detail: true }, ...(modern ? { _meta: meta() } : {}) } }
 }
 
 function text(reply: Reply | undefined): string {

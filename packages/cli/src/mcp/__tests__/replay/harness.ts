@@ -27,7 +27,11 @@ export interface Bench {
 
 let next = 1
 
-export function bench(plans: Record<string, unknown>, gridProject = true): Bench {
+/**
+ * CMD-146: the tests of a tool's answer read its text in full, as `detail: true` gives it, unless
+ * the bench is made `short` or the call gives `detail` itself; the short text has its own tests.
+ */
+export function bench(plans: Record<string, unknown>, gridProject = true, options: { readonly short?: boolean } = {}): Bench {
   const folder = mkdtempSync(join(tmpdir(), 'grid-tools-'))
   if (gridProject) writeFileSync(join(folder, 'grid.json'), '{"version":1}\n')
   const write = (file: string, plan: unknown): void => writeFileSync(join(folder, file), `${JSON.stringify(plan, null, 1)}\n`)
@@ -37,7 +41,8 @@ export function bench(plans: Record<string, unknown>, gridProject = true): Bench
     folder,
     write,
     async call(name, args) {
-      const line = JSON.stringify({ jsonrpc: '2.0', id: next++, method: 'tools/call', params: { name, arguments: args } })
+      const asked = options.short === true || Object.hasOwn(args, 'detail') ? args : { detail: true, ...args }
+      const line = JSON.stringify({ jsonrpc: '2.0', id: next++, method: 'tools/call', params: { name, arguments: asked } })
       const out = JSON.parse((await handleLine(line, tools)) as string) as {
         result?: { content: Array<{ type: string; text?: string}>; isError?: boolean; structuredContent?: Record<string, unknown> }
         error?: { message: string }

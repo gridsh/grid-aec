@@ -38,7 +38,7 @@ async function grid(dir: string, ...args: string[]): Promise<{ status: number; o
 describe('grid edit', () => {
   it('renames a room of the project\'s plan and says which checks now apply differently', async () => {
     const dir = project()
-    const ran = await grid(dir, 'edit', 'rename', '--room', 'bed2', '--name', 'Study', '--use', 'other')
+    const ran = await grid(dir, 'edit', 'rename', '--room', 'bed2', '--name', 'Study', '--use', 'other', '--detail')
     expect(ran.err).toBe('')
     expect(ran.status).toBe(0)
     expect(ran.out.split('\n').slice(0, 2)).toEqual(['Renamed "Bedroom 2" to "Study".', '"Study" is used as other now, not bedroom.'])
@@ -61,7 +61,7 @@ describe('grid edit', () => {
   it('refuses an option the verb does not take, by name', async () => {
     const ran = await grid(project(), 'edit', 'merge', '--room', 'living', '--by', '2')
     expect(ran.status).toBe(2)
-    expect(ran.err).toMatch(/^grid: edit merge has no option "--by"\. Its options: --room, --with, --name, --use, --type, --zones, --new-room, --items, --item-kinds, --correction, --out, --json, --project, --help\.\n$/)
+    expect(ran.err).toMatch(/^grid: edit merge has no option "--by"\. Its options: --room, --with, --name, --use, --type, --zones, --new-room, --items, --item-kinds, --correction, --out, --json, --detail, --project, --help\.\n$/)
   })
 
   it('names a missing option as the command line spells it', async () => {

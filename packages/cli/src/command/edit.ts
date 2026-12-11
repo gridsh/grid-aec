@@ -15,7 +15,9 @@ import { recorded } from '../versions/history'
 import { readRevision } from '../edit/revision'
 import { shapedData } from '../mcp/figures'
 import { REVISION_DATA_NAME } from '../mcp/revisions'
-import { helpText, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
+import { DETAIL_ASKED_COMMAND, DETAIL_OPTION, helpText, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
+import { shortText } from '../mcp/shortText'
+import { DEFAULT_LANGUAGE } from '@ongrid/floorplan/messages'
 
 /** A change the tool refused: one line, nothing written. */
 export class EditCommandRefused extends Error {
@@ -74,7 +76,7 @@ function verbOptions(tool: GridTool): OptionSpecs {
     if (name === 'plan') continue
     specs[optionOf(name)] = { takesValue: spec.type !== 'boolean', help: spec.description }
   }
-  return { ...specs, '--json': { takesValue: false, help: 'Print the answer as JSON.' }, ...PROJECT_OPTION, '--help': { takesValue: false, help: 'Show this help.' } }
+  return { ...specs, '--json': { takesValue: false, help: 'Print the answer as JSON.' }, ...DETAIL_OPTION, ...PROJECT_OPTION, '--help': { takesValue: false, help: 'Show this help.' } }
 }
 
 export const EDIT_SUMMARY = `Changes the plan: one sentence of request is one command. Verbs: ${Object.keys(EDIT_VERBS).join(', ')}.`
@@ -191,7 +193,8 @@ export async function runEdit(args: readonly string[], cwd: string, stdout: (tex
     throw error
   }
   if (!parsed.values.has('--json')) {
-    stdout(`${answer.text}\n`)
+    // CMD-146: short, as the tool server answers, unless --detail.
+    stdout(`${parsed.values.has('--detail') ? answer.text : shortText(tool, checked, answer.text, answer.data, DEFAULT_LANGUAGE, DETAIL_ASKED_COMMAND)}\n`)
     return
   }
   // CMD-147: the data as `grid_<change>` answers it, its figures written as its text writes them (CMD-22), with the plan's revision.

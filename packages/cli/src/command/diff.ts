@@ -257,7 +257,8 @@ async function runClientDiff(args: readonly string[], out: (text: string) => voi
   const to = textOf(parsed, '--to')
   if (versions.length > 2 || (versions.length > 0 && since !== undefined) || (versions.length > 1 && to !== undefined)) throw new UsageError(say('en', 'sheet.changes.versions'))
   const project = openProject(textOf(parsed, '--project'), cwd, 'project')
-  const given: Record<string, unknown> = { client: true, whole: true }
+  // CMD-146: what it wrote and what changed, every line, as before.
+  const given: Record<string, unknown> = { client: true, whole: true, detail: true }
   const file = plan ?? files[0]
   if (file !== undefined) given['plan'] = file
   const from = versions[0] ?? since
