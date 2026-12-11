@@ -31,7 +31,8 @@ import { diffTool, markStartTool } from './diffTools'
 import { drawingDiffTool } from './drawingDiffTool'
 import { shapedData } from './figures'
 import { checkPage, PageRefused, PAGE_ARG_NAME, WHOLE_ARG_NAME, withinBudget } from './budget'
-import { readArgs, ToolRefusal, type GridTool, type ToolContext } from './toolkit'
+import { DETAIL_ARG_NAME, readArgs, ToolRefusal, type AnswerSession, type GridTool, type ToolContext } from './toolkit'
+import { shortText } from './shortText'
 import { WRITE_TOOLS } from './writeTools'
 import { guideResources } from '../guide/resources'
 import { roomsGrammarMarkdown, ROOMS_GRAMMAR_URI } from './roomsGrammar'
@@ -242,6 +243,10 @@ async function answer(tool: GridTool, raw: unknown, context: ToolContext): Promi
     const page = Object.hasOwn(tool.args, PAGE_ARG_NAME) ? undefined : checkPage(args)
     if (!Object.hasOwn(tool.args, WHOLE_ARG_NAME)) delete args[WHOLE_ARG_NAME]
     if (!Object.hasOwn(tool.args, PAGE_ARG_NAME)) delete args[PAGE_ARG_NAME]
+    // CMD-146: the details are the server's to give too: every line of the text, else a short one.
+    // A piece of the text asked for by page is the details.
+    const detail = Object.hasOwn(tool.args, DETAIL_ARG_NAME) || args[DETAIL_ARG_NAME] === true || page !== undefined
+    if (!Object.hasOwn(tool.args, DETAIL_ARG_NAME)) delete args[DETAIL_ARG_NAME]
     // MSG-39: a word that is no language tag is a language Grid lacks: the call is made in English
     // and says so at its end. A tool that writes the language into the plan refuses it itself.
     const unknown = WRITES_THE_LANGUAGE.has(tool.name) ? null : unknownLanguage(args[LANGUAGE_ARG_NAME])
@@ -266,15 +271,19 @@ async function answer(tool: GridTool, raw: unknown, context: ToolContext): Promi
     const language: Language = (own ? askedAnswerLanguage(args[LANGUAGE_ARG_NAME]) : asked) ?? spoken.display?.language ?? DEFAULT_LANGUAGE
     // grid_words lists Grid's words for the agent to translate: it closes with no such line.
     const line = tool.name === WORDS_TOOL_NAME ? null : unknown === null ? closingLine(language, keys) : unknownLanguageLine(unknown)
-    const closing = line === null ? [] : [closingIn(tool, args, line)]
+    // CMD-146: said once a session, unless the details are asked for.
+    const closing = line === null || (!detail && context.session?.said.has(line) === true) ? [] : [closingIn(tool, args, line)]
+    if (line !== null) context.session?.said.add(line)
     const result = closing.length === 0 ? made : { ...made, text: [made.text, ...closing].join('\n') }
     // CMD-22: the figures in the data are written as the text writes them, once, here.
     const shaped = shapedData(tool, args, result.data)
     // CMD-39: kept to the size an agent's host takes, unless asked for whole; its notes in the answer's language.
     const bounded = whole ? { text: result.text, data: shaped } : withinBudget(tool, { ...args, [LANGUAGE_ARG_NAME]: language }, result.text, shaped, page)
     const revised = guarded.revision === null || guarded.file === null ? null : { revision: guarded.revision, footnote: revisionLine(guarded.file, guarded.revision) }
+    // CMD-146: the text short unless the details were asked for; the data the same either way.
+    const text = detail ? bounded.text : shortText(tool, args, bounded.text, bounded.data, language, context.detailAsked, closing)
     return {
-      text: bounded.text,
+      text,
       data: revised === null ? bounded.data : { ...bounded.data, [REVISION_DATA_NAME]: revised.revision },
       ...(result.image ? { image: result.image } : {}),
       ...(result.images ? { images: result.images } : {}),
@@ -339,7 +348,9 @@ export function serverTool(tool: GridTool, context: ToolContext, linkFiles?: Lin
  */
 export function projectTools(project: Project | PathRefused, groups?: readonly ToolGroup[], linkFiles?: LinkFiles): ServerTool[] {
   const listed = GRID_TOOLS.filter((tool) => inGroups(tool, groups))
-  const context: ToolContext = { project, tools: { all: GRID_TOOLS, listed: new Set(listed.map((tool) => tool.name)), groups: groups === undefined ? null : [...groups] } }
+  // CMD-146: one session for the server's tools, so what is said once a session is said once.
+  const session: AnswerSession = { said: new Set() }
+  const context: ToolContext = { project, session, tools: { all: GRID_TOOLS, listed: new Set(listed.map((tool) => tool.name)), groups: groups === undefined ? null : [...groups] } }
   return listed.map((tool) => serverTool(tool, context, linkFiles))
 }
 

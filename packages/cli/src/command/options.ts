@@ -31,6 +31,20 @@ export const PROJECT_OPTION: OptionSpecs = {
   },
 }
 
+/**
+ * CMD-146: the commands that print a tool's answer print it short, at most five lines, unless
+ * asked for the details, as the tool server's `detail` argument asks.
+ */
+export const DETAIL_OPTION: OptionSpecs = {
+  '--detail': {
+    takesValue: false,
+    help: "Print every line of the answer. Otherwise it is short, at most 5 lines: what was found or changed, its count and where the rest is; --json prints all of the data either way.",
+  },
+}
+
+/** CMD-146: how a short answer printed by a command says its details are asked for. */
+export const DETAIL_ASKED_COMMAND = '--detail'
+
 export interface ParsedArgs {
   readonly positionals: readonly string[]
   /** A switch's value is `true`; any other option's value is its text. */

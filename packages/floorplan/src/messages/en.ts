@@ -2889,6 +2889,12 @@ export const en = {
   'tool.budget.howReadOne': ' whole=true gives all of it at once{floor}.',
   'tool.budget.noPageOne': 'This answer\'s text is one piece: leave page out.',
   'tool.budget.pageWhole': 'page takes a whole number, from 1.',
+  // ── CMD-146: short answers, details on request ──
+  'tool.short.more': '… and {count} more lines: {how} gives them.',
+  'tool.short.more.one': '… and 1 more line: {how} gives it.',
+  'tool.short.areas.count': 'Rooms measured: {rooms}, on {floors} floor(s).',
+  'tool.short.areas.more': "{how} gives each room's line, each floor's figures and the rule each figure follows.",
+  'tool.short.check.more': '{how} names each one with its code, what was found and needed, and the fix.',
   // --- CMD-41: the plan's revision, and a change refused when the plan changed since it was read
   'tool.revision.line': '{file} is at revision {revision}. A change given based_on={revision} is refused if the plan changes first.',
   'tool.revision.changed': 'The plan changed since you read it: {file} was at revision {read} and is at {now} now, so nothing was written.',

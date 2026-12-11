@@ -23,6 +23,7 @@ import { loadedAtStage } from '../stages/read'
 import { StagesRefused } from '../stages/model'
 import { ID_MAX as PLAN_ID_MAX, UNSAFE_TEXT } from '../command/planText'
 import { budgetArgs, LEFT_OUT_SCHEMA } from './budget'
+import { SHORT_LINES } from './shortText'
 import { dryRunArgs } from './dryRun'
 import { REVISION_DATA_NAME, REVISION_SCHEMA, revisionArgs } from './revisions'
 import { heardPlan, languageArgs, type Spoken } from './answerLanguage'
@@ -190,6 +191,16 @@ export interface ToolContext {
   readonly tools?: { readonly all: readonly GridTool[]; readonly listed: ReadonlySet<string>; readonly groups: readonly string[] | null }
   /** CMD-82: the stage of the work a reading call asked for (`mcp/stageArg.ts`); every plan it reads is seen from it. */
   readonly stage?: string
+  /** CMD-146: what the server has said once in this session (the closing line about language); none kept when left out. */
+  readonly session?: AnswerSession
+  /** CMD-146: how the caller asks for an answer's details, for a short answer to say: `--detail` on the command line. */
+  readonly detailAsked?: string
+}
+
+/** CMD-146: what one session of the tool server keeps between its calls. */
+export interface AnswerSession {
+  /** The lines said once a session, each kept once said. */
+  readonly said: Set<string>
 }
 
 const HINTS: Record<Hint, Record<string, boolean>> = {
@@ -392,9 +403,23 @@ export function usesRead(args: Record<string, unknown>): readonly { readonly wor
   return USES_READ.get(args) ?? []
 }
 
-/** CMD-39: the tool's own arguments and the two every answer's size is asked with; CMD-41: a change's based_on; MSG-34: the answer's language. */
+export const DETAIL_ARG_NAME = 'detail'
+
+/** CMD-146: the one switch for an answer's details, the same on every tool. */
+export const DETAIL_ARG: ArgSpec = {
+  type: 'boolean',
+  description: `true for every line of the answer's text. Otherwise the text is short, at most ${SHORT_LINES} lines: what was found or changed, its count and where the rest is. The data holds all of it either way.`,
+  examples: [true],
+}
+
+/** CMD-146: `detail`, on every tool that has no argument of its own by that name. */
+function detailArgs(tool: GridTool): ArgSpecs {
+  return Object.hasOwn(tool.args, DETAIL_ARG_NAME) ? {} : { [DETAIL_ARG_NAME]: DETAIL_ARG }
+}
+
+/** CMD-39: the tool's own arguments and the two every answer's size is asked with; CMD-146: its detail; CMD-41: a change's based_on; MSG-34: the answer's language. */
 export function allArgs(tool: GridTool): ArgSpecs {
-  return { ...tool.args, ...budgetArgs(tool), ...revisionArgs(tool), ...dryRunArgs(tool), ...languageArgs(tool) }
+  return { ...tool.args, ...budgetArgs(tool), ...detailArgs(tool), ...revisionArgs(tool), ...dryRunArgs(tool), ...languageArgs(tool) }
 }
 
 /** The arguments of a call, checked against the tool's own list. */

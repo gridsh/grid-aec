@@ -2889,6 +2889,12 @@ export const es: Messages = {
   'tool.budget.howReadOne': ' whole=true lo da todo de una vez{floor}.',
   'tool.budget.noPageOne': 'El texto de esta respuesta es una sola parte: no pases page.',
   'tool.budget.pageWhole': 'page admite un número entero, desde 1.',
+  // ── CMD-146: respuestas cortas, el detalle a petición ──
+  'tool.short.more': '… y {count} líneas más: {how} las da.',
+  'tool.short.more.one': '… y 1 línea más: {how} la da.',
+  'tool.short.areas.count': 'Estancias medidas: {rooms}, en {floors} planta(s).',
+  'tool.short.areas.more': '{how} da la línea de cada estancia, las cifras de cada planta y la regla que sigue cada cifra.',
+  'tool.short.check.more': '{how} nombra cada una con su código, lo hallado y lo necesario, y el arreglo.',
   // --- CMD-41: la revisión del plano, y un cambio rechazado cuando el plano cambió desde que se leyó
   'tool.revision.line': '{file} está en la revisión {revision}. Un cambio con based_on={revision} se rechaza si el plano cambia antes.',
   'tool.revision.changed': 'El plano cambió desde que lo leíste: {file} estaba en la revisión {read} y ahora está en {now}, así que no se escribió nada.',
