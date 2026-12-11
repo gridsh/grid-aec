@@ -158,7 +158,9 @@ export async function runDiff(project: Project, planFile: string, request: DiffR
  * `--picture`. An earlier version's options are refused beside it.
  */
 async function runAgainst(project: Project, planFile: string, request: DiffRequest): Promise<DiffDone> {
-  for (const name of ['since', 'to', 'rooms', 'show', 'lock'] as const) if (request[name] !== undefined) throw new UsageError(`--${name} names an earlier version of the plan: --against compares it with a drawing instead. Leave one out.`)
+  for (const name of ['since', 'to', 'rooms', 'show'] as const) if (request[name] !== undefined) throw new UsageError(`--${name} names an earlier version of the plan: --against compares it with a drawing instead. Leave one out.`)
+  // QAR-25: a lock holds the plan to an earlier version of itself, not to a drawing.
+  if (request.lock !== undefined) throw new UsageError(say('en', 'tool.lock.againstDrawing'))
   const within = request.within === undefined ? undefined : Number(request.within)
   const refusal = withinRefusal(within)
   if (refusal !== null || (request.within !== undefined && request.within.trim() === '')) throw new UsageError(`--${refusal ?? 'within takes a distance in metres.'}`)

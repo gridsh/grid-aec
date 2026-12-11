@@ -126,6 +126,10 @@ describe('grid diff --lock (QAR-25)', () => {
     const done = await grid(swapped, 'diff', '--lock', 'kitchn')
     expect(done.status).not.toBe(0)
     expect(done.err).toContain('--lock names "kitchn", which neither version of the plan has')
+    // A lock holds the plan to an earlier version of itself, not to a drawing.
+    const drawing = await grid(swapped, 'diff', '--lock', 'kitchen', '--against', 'survey.dxf')
+    expect(drawing.status).not.toBe(0)
+    expect(drawing.err).toContain('--lock holds the plan to an earlier version of itself')
   }, 120_000)
 
   it('gives grid_diff the same lock, from the tool server', async () => {

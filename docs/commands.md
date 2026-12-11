@@ -969,8 +969,8 @@ With none it says `Lock: nothing outside "kitchen" and "dining" moved, changed s
 came.`, and exits 0; with one it exits 3, as `--fail-on` exits, so a script can stop on it. A room
 named frees its own walls, the doors and windows into it and what stands in it, but not the room
 beside it: widening Bed 2 by moving the wall it shares with Bed 3, locked on `bed2`, names
-`Room "Bed 3": resized by 0.20 m`. It takes every option `grid diff` takes but `--against`, and
-compares with the same version (`--since`, `--to`). `--json` adds `lock`: the ids, `pass` and
+`Room "Bed 3": resized by 0.20 m`. It takes every option `grid diff` takes but `--against` a DXF or
+IFC drawing, and compares with the same version (`--since`, `--to`, `--against <other.json>`). `--json` adds `lock`: the ids, `pass` and
 each finding as [`grid_ci`](ci.md#a-lock-everything-else-kept-as-it-was) gives one. An id
 neither version has is refused. `grid_diff` takes the same as `lock`, `grid ci --lock --since`
 runs it as a check, and `lockCheck(before, after, ids)` from code; [ci.md](ci.md#a-lock-everything-else-kept-as-it-was)

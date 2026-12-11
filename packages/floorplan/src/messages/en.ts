@@ -8839,6 +8839,7 @@ export const en = {
   'tool.lock.none': 'Lock: nothing outside {ids} moved, changed size, went or came.',
   'tool.lock.some': 'Lock: {count} changed outside {ids}:',
   'tool.lock.picture': 'Wrote the picture of floor {floor} to {file}',
+  'tool.lock.againstDrawing': '--lock holds the plan to an earlier version of itself: --against with a DXF or IFC drawing compares it with a drawing instead. Leave one out.',
   'tool.lock.samePicture': '--out and --picture are the same file: leave one out.',
   'line.lock/moved.says': '{label} moved, outside the parts named to change',
   'line.lock/moved.found': 'moved',

@@ -8773,6 +8773,7 @@ export const es: Messages = {
   'tool.lock.none': 'Bloqueo: nada fuera de {ids} se movió, cambió de tamaño, se quitó o se añadió.',
   'tool.lock.some': 'Bloqueo: {count} cambiaron fuera de {ids}:',
   'tool.lock.picture': 'Se escribió la imagen de la planta {floor} en {file}',
+  'tool.lock.againstDrawing': '--lock sujeta el plano a una versión anterior de sí mismo: --against con un dibujo DXF o IFC lo compara con un dibujo. Deja uno.',
   'tool.lock.samePicture': '--out y --picture son el mismo archivo: deja uno.',
   'line.lock/moved.says': '{label} se movió, fuera de las partes nombradas para cambiar',
   'line.lock/moved.found': 'se movió',
