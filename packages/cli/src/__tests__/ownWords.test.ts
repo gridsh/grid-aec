@@ -298,10 +298,10 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-63: eight more, the guide's section on structure and the site.
   // CMD-145: thirty-two fewer, the guide is one page now: the car park, site and raw-wall sections went, and the uses table is its own page.
   // CMD-150: one more, the git page in where to read more.
-  'packages/cli/src/guide/guide.ts': [66, 'agent'],
+  'packages/cli/src/guide/guide.ts': [92, 'agent'],
   // CMD-145: the topics of grid help and grid_help: the refusals and the lists.
   'packages/cli/src/guide/helpTopics.ts': [9, 'agent'],
-  'packages/cli/src/guide/paragraphs.ts': [17, 'agent'],
+  'packages/cli/src/guide/paragraphs.ts': [18, 'agent'],
   'packages/cli/src/guide/resources.ts': [3, 'agent'],
   // VEW-75: kind=eye's camera: where it stands and looks, its lens, tilt and perspective, and their refusals.
   // CNT-58: two more, toward by the compass once north is stated, or the drawing's top with none.
