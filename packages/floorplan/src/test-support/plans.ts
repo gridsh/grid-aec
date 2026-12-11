@@ -321,3 +321,124 @@ export const madeVirtual = (source: FloorPlan, wallId: string): FloorPlan =>
     target.virtual = true
     copy.openings = copy.openings.filter((o) => o.wall !== wallId)
   })
+
+/** SHT-95: a railing on the plan, 1 m high and 0.05 m thick. */
+const railing = (id: string, start: [number, number], end: [number, number], floor?: string): Wall =>
+  wall(id, start, end, { kind: 'exterior', railing: true, thickness: 0.05, height: 1, ...(floor === undefined ? {} : { floor }) })
+
+/**
+ * SHT-95: a one-storey cabin on piles, 6 × 4 inside, its floor `above` metres over a flat ground
+ * (the site's ground at -`above`), its front door 0.9 m wide in the middle of its south wall
+ * (the door's middle at (3, 0)), and nothing in front of it. The south wall is in three pieces,
+ * x 0 to 2, 2 to 4 and 4 to 6, so a landing can stand on its middle one.
+ */
+export function raisedCabin(above = 0.45): FloorPlan {
+  return plan({
+    site: { ground: -above },
+    walls: [
+      exterior('s1', [0, 0], [2, 0]),
+      exterior('s2', [2, 0], [4, 0]),
+      exterior('s3', [4, 0], [6, 0]),
+      exterior('e', [6, 0], [6, 4]),
+      exterior('n', [6, 4], [0, 4]),
+      exterior('w', [0, 4], [0, 0])
+    ],
+    rooms: [room('cabin', 'Cabin', ['s1', 's2', 's3', 'e', 'n', 'w'])],
+    openings: [door('front', 's2', 0.55), window_('win', 'n', 2.4)]
+  })
+}
+
+/** SHT-95: the cabin with a landing `level` metres from its floor in front of its door, 2 × 1.5, guarded by railings on its three open sides. */
+export function cabinWithLanding(level = -0.05): FloorPlan {
+  const cabin = raisedCabin()
+  return {
+    ...cabin,
+    walls: [...cabin.walls, railing('l1', [4, 0], [4, -1.5]), railing('l2', [4, -1.5], [2, -1.5]), railing('l3', [2, -1.5], [2, 0])],
+    rooms: [...cabin.rooms, { ...room('landing', 'Landing', ['s2', 'l1', 'l2', 'l3']), outdoor: 'terrace', floorOffset: level }]
+  }
+}
+
+/**
+ * SHT-95: a lakeside cabin, 12 × 4 inside, its floor 0.45 m over the ground, its door near the
+ * west end of its south wall (its middle at (1.5, 0)), and a deck 0.42 m high along the whole
+ * south side, its back against the wall, with its steps at its far, east end, about 10 m from
+ * the door.
+ */
+export function lakesideCabin(): FloorPlan {
+  return plan({
+    site: { ground: -0.45 },
+    walls: [exterior('s', [0, 0], [12, 0]), exterior('e', [12, 0], [12, 4]), exterior('n', [12, 4], [0, 4]), exterior('w', [0, 4], [0, 0])],
+    rooms: [room('cabin', 'Cabin', ['s', 'e', 'n', 'w'])],
+    openings: [door('front', 's', 1.05)],
+    items: [{ id: 'deck', kind: 'deck', at: [6, -1.35], size: [12, 2.5], turn: 180, height: 0.42, deck: { steps: { side: 'left' } } }]
+  })
+}
+
+/**
+ * SHT-95: a 6 × 3 house whose living room rises through two floors: on the ground floor the
+ * living room; on the loft floor, at +2.66 m, a loft over its west half and a void over its east
+ * half, the loft's edge to the void a dividing line 3.0 m long from (3, 0) to (3, 3). With
+ * `railed`, that edge is a railing instead.
+ */
+export function loftOverLiving(railed = false): FloorPlan {
+  const up = (id: string, start: [number, number], end: [number, number]): Wall => exterior(id, start, end, { floor: 'loft' })
+  return plan({
+    floors: [
+      { id: 'ground', name: 'Ground floor', level: 0 },
+      { id: 'loft', name: 'Loft', level: 1, elevation: 2.66 }
+    ],
+    walls: [
+      exterior('gs', [0, 0], [6, 0]),
+      exterior('ge', [6, 0], [6, 3]),
+      exterior('gn', [6, 3], [0, 3]),
+      exterior('gw', [0, 3], [0, 0]),
+      up('s1', [0, 0], [3, 0]),
+      up('s2', [3, 0], [6, 0]),
+      up('e', [6, 0], [6, 3]),
+      up('n2', [6, 3], [3, 3]),
+      up('n1', [3, 3], [0, 3]),
+      up('w', [0, 3], [0, 0]),
+      railed ? railing('edge', [3, 0], [3, 3], 'loft') : wall('edge', [3, 0], [3, 3], { floor: 'loft', virtual: true, thickness: 0 })
+    ],
+    rooms: [
+      room('living', 'Living', ['gs', 'ge', 'gn', 'gw']),
+      room('loft', 'Loft', ['s1', 'edge', 'n1', 'w'], 'loft'),
+      { ...room('over', 'Over the living room', ['s2', 'e', 'n2', 'edge'], 'loft'), void: true }
+    ],
+    openings: [door('front', 'gs', 1)]
+  })
+}
+
+/**
+ * SHT-95: a 6 × 4 house of two floors, the upper at +3.00 m with a door in its south wall (its
+ * middle at (3, 0)); with `balcony`, a 2 × 1.5 balcony in front of it, guarded by railings on its
+ * three open sides.
+ */
+export function upperDoor(balcony: boolean): FloorPlan {
+  const up = (id: string, start: [number, number], end: [number, number]): Wall => exterior(id, start, end, { floor: 'first' })
+  return plan({
+    floors: [
+      { id: 'ground', name: 'Ground floor', level: 0 },
+      { id: 'first', name: 'First floor', level: 1, elevation: 3 }
+    ],
+    walls: [
+      exterior('gs', [0, 0], [6, 0]),
+      exterior('ge', [6, 0], [6, 4]),
+      exterior('gn', [6, 4], [0, 4]),
+      exterior('gw', [0, 4], [0, 0]),
+      up('s1', [0, 0], [2, 0]),
+      up('s2', [2, 0], [4, 0]),
+      up('s3', [4, 0], [6, 0]),
+      up('e', [6, 0], [6, 4]),
+      up('n', [6, 4], [0, 4]),
+      up('w', [0, 4], [0, 0]),
+      ...(balcony ? [railing('b1', [4, 0], [4, -1.5], 'first'), railing('b2', [4, -1.5], [2, -1.5], 'first'), railing('b3', [2, -1.5], [2, 0], 'first')] : [])
+    ],
+    rooms: [
+      room('hall', 'Hall', ['gs', 'ge', 'gn', 'gw']),
+      room('bed', 'Bedroom', ['s1', 's2', 's3', 'e', 'n', 'w'], 'first'),
+      ...(balcony ? [{ ...room('balcony', 'Balcony', ['s2', 'b1', 'b2', 'b3'], 'first'), outdoor: 'balcony' as const }] : [])
+    ],
+    openings: [door('front', 'gs', 2.5), door('up', 's2', 0.55)]
+  })
+}

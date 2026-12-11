@@ -1031,7 +1031,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // MOD-2: twenty-five more, what the site things' drawing sizes decide.
   // QAR-24: three more, what sheetTextLeast and sheetTextTouch decide, moved here from sheet/checks (FIX-4).
   // MOD-3: eight more, what the railings' and glass walls' drawing sizes decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [840, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [851, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1500,6 +1500,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // in English as every other refusal of the sheet words is.
     // and CMD-155 65 fewer: 3,163, the DXF and IFC writers gone (geometry/export/ifc.ts 36, geometry/export/dxfProfile.ts 17,
     // export/dxfProfile.ts 5, command/export.ts 38 -> 31).
+    // and SHT-95 11: what outsideStepMost and edgeDropGuarded decide (geometry/tolerances.ts 840 -> 851), within the ceiling.
     expect(left).toBeLessThanOrEqual(3163)
   })
 

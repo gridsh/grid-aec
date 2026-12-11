@@ -17,6 +17,7 @@ import {
   areaText,
   figureText,
   fixedText,
+  limit,
   metresText,
   oneKnownOpening,
   openingsSaid,
@@ -876,7 +877,18 @@ export const CODES = {
   'lock/added': {},
   // --- QAR-26: glass meeting a solid wall on a mitre or running into it (`packages/cli/src/ci/checks/glassJoints.ts`)
   // grid ci words it from these lines, with its own figures: no record carries it.
-  'wall/glass-joint': {}
+  'wall/glass-joint': {},
+  // --- SHT-95: ways down to the ground and open edges (`geometry/raisedEdges.ts`, `packages/cli/src/ci/checks/groundReach.ts`)
+  // grid check names each, its found the check's own sentence; grid ci words them with its own figures.
+  'opening/door-no-steps': {
+    values: (): Values => ({ step: num(metresText(limit('outsideStepMost'))) })
+  },
+  'floor/edge-unguarded': {
+    values: (): Values => ({ most: num(metresText(limit('edgeDropGuarded'))) })
+  },
+  'item/deck-no-way-down': {
+    values: (): Values => ({ step: num(metresText(limit('outsideStepMost'))) })
+  }
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

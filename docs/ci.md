@@ -16,6 +16,7 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [Wall junctions closed](#wall-junctions-closed)
 - [Every room reached from an entrance](#every-room-reached-from-an-entrance)
 - [Glass meeting a solid wall](#glass-meeting-a-solid-wall)
+- [Doors and edges above the ground](#doors-and-edges-above-the-ground)
 - [Accepted design choices](#accepted-design-choices)
 - [The sheets](#the-sheets)
 - [The same bytes](#the-same-bytes)
@@ -24,8 +25,8 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 `grid ci` reads the plan, the brief beside it (`<plan>.brief.json`) and the firm's sheet list in
 `firm-standards.json` beside it, and fails when they contradict each other: two parts of the set
 that cannot both be right. A design choice the set leaves open only warns, and a warning never
-fails. A building nearer its plot's edge than the set-back asked, or a room no entrance reaches,
-fails too, unless the plan lists it as a choice kept on purpose
+fails. A building nearer its plot's edge than the set-back asked, a room no entrance reaches, or
+a door above the ground with no way down drawn in front of it fails too, unless the plan lists it as a choice kept on purpose
 ([accepted design choices](#accepted-design-choices)). It builds the construction set in memory
 and holds its sheets to the plan too ([the sheets](#the-sheets)), and with `--repeat` builds the
 plan's files twice to see that they are the same ([the same bytes](#the-same-bytes)). With
@@ -50,6 +51,7 @@ nothing of one.
 | Wall junctions closed | `wall/short`: a wall that stops short of its corner; `wall/gap`: two pieces of one straight side with a gap between; `wall/overrun`: a wall that runs on past its corner | |
 | Every room reached from an entrance | `room/no-route-out` (`room/no-route-to-door-out` where the way out is not drawn): a room no route reaches from a way out; `room/no-door`: a room with no way in; `floor/no-exit`: a ground floor with no door to the outside; `floor/no-stair`: a floor above it nothing joins to it. Unless accepted | |
 | Glass meets solid walls at a face or a post | | `wall/glass-joint`: a glazed wall that meets a solid wall on a mitre, or that runs into or through a solid wall's thickness (or a solid wall into the glass's), more than 0.001 m (`glassJoint`) |
+| Doors and edges above the ground reach it or are guarded | `opening/door-no-steps`: a door to the outside whose floor stands more than a step (0.18 m, `outsideStepMost`) and at most 2 m above the ground outside it, with no steps, ramp, deck or landing drawn in front of it. Unless accepted | `floor/edge-unguarded`: an edge open to a drop of more than 0.60 m (`edgeDropGuarded`) with no wall, railing or glass along it; `item/deck-no-way-down`: a deck more than a step up, walled or guarded on every side, with no way down but through the building |
 | The construction set made | | `sheet/not-built`: the set cannot be made here, so its sheets are not checked |
 | The sheets' tags in their schedules | `sheet/tag-unscheduled`: a door's, window's or wall's tag drawn on a sheet that no row of its schedule or take-off holds; `sheet/tag-undrawn`: one the schedule lists for a floor the set draws, on no sheet | |
 | One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
@@ -322,6 +324,50 @@ sill 0`, and `height to roof` under a gable). With the change tools, `grid_chang
 glass wall a wall type that is not glazed and `grid_add_opening` puts the window in it. A warning
 never fails `grid ci`.
 
+## Doors and edges above the ground
+
+A door or a doorway in an outside wall whose floor stands more than one step (0.18 m,
+`outsideStepMost`) above the ground outside it fails, unless something is drawn in front of it to
+reach the ground. The ground is the one the door states it opens onto (`ontoGround`), else the
+ground at the door (the site's slope, the building's pad, the level the site states), else the
+plan's datum, so a floor on a plinth stands that high. In front of it means within a stride
+(0.63 m, `stairStepLength`) of its outside face across its width: a deck, a terrace or an outdoor
+room at its floor (within a step), steps (a deck's own, the site's), a ramp, a stair. A door that
+opens onto an outdoor room is reached when the room is at its floor; at another level it is
+`opening/between-levels`'. A door higher than 2 m (`outsideDoorAboveGround`) is
+`opening/door-out-above-ground`, as before, and not this. The line names the door, the height and
+the steps that would reach the ground, as many equal risers as keep each within a step:
+
+```
+fail opening/door-no-steps Door "front": its floor 0.45 m above the ground outside it, on Floor "Ground floor", with no steps, ramp, deck or landing in front of it; steps down to the south: 3 risers of 0.15 m
+```
+
+A deck or terrace in front of the door is enough for the door; whether the deck has a way down of
+its own is read on the deck. A deck (a placed deck, or a terrace on a floor on the ground) more
+than a step above the ground whose every side is a wall or a railing, with no steps, ramp or stair
+at any side and no door or gate but the building's, warns: it is reached only from inside. A deck
+whose steps stand on any side, however far from the door, has a way down:
+
+```
+warn item/deck-no-way-down Room "Landing": 0.40 m above the ground, walled or guarded on every side, with no steps and no door but the building's, on Floor "Ground floor"; steps down from one of its sides, with a gap in its guard there
+```
+
+An edge of a floor, a gallery, a landing, a loft, a balcony, a terrace or a deck open to a drop of
+more than 0.60 m (`edgeDropGuarded`), with no wall, railing or glass along it, warns. An edge is
+open where a room's side is a dividing line with a void or nothing beyond it, or where a placed
+deck's side stands against no wall; less every stretch a wall or a railing runs along, and the
+width steps or a ramp take off it where they go down. The drop is to what lies just past the edge:
+the floor under a void, the roof of a room below, else the ground. A stair's own opening is the
+stair's, and is not read here. The line gives the open stretch's ends, between the faces of the
+walls it runs between:
+
+```
+warn floor/edge-unguarded Room "Loft": open from (3.00, 0.10) to (3.00, 2.90), 2.80 m long, over a drop of 2.66 m, on Floor "Loft"; a railing, a wall or glass along it
+```
+
+`grid check` names all three as worth a look, each with its own sentence. The figures are Grid's
+own, not a code's ([tolerances](tolerances.md)).
+
 ## Accepted design choices
 
 A plan may keep a design finding on purpose: list it in the plan's `accepted`, with its code,
@@ -341,8 +387,8 @@ ci: pass
 ```
 
 Only design findings can be accepted: `plan/setback-short`, `plan/over-boundary`,
-`room/no-route-out`, `room/no-route-to-door-out`, `room/no-door`, `floor/no-exit` and
-`floor/no-stair`. A contradiction (a chain that does not add up, an open junction, a door or
+`room/no-route-out`, `room/no-route-to-door-out`, `room/no-door`, `floor/no-exit`,
+`floor/no-stair` and `opening/door-no-steps`. A contradiction (a chain that does not add up, an open junction, a door or
 window past its wall or wider than its stretch) is no choice: listed, it still fails, and its line
 ends "listed in accepted, but a contradiction is no design choice and cannot be accepted". An
 entry matches a finding by its code and by one of the ids in the finding's `where`; an edge may

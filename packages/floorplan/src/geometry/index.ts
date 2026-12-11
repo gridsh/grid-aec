@@ -122,6 +122,8 @@ export * from './use'
 export * from './orientation'
 export * from './section'
 export * from './guards'
+// SHT-95: ways down to the ground from a raised floor, and open edges over a drop.
+export * from './raisedEdges'
 export * from './guardScene'
 export * from './glassScene'
 export * from './fittings3d'

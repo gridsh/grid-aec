@@ -8,6 +8,7 @@ import { briefRoomsCheck } from './briefRooms'
 import { chainsCheck } from './chains'
 import { closedCheck } from './closed'
 import { glassJointsCheck } from './glassJoints'
+import { groundReachCheck } from './groundReach'
 import { itemsCheck } from './items'
 import { junctionsCheck } from './junctions'
 import { lockCheck } from './lock'
@@ -39,6 +40,8 @@ export const CI_CHECKS: readonly CiCheck[] = [
   reachCheck,
   // QAR-26: glass that meets a solid wall on a mitre or runs into it.
   glassJointsCheck,
+  // SHT-95: raised doors reach the ground, open edges are guarded, raised decks have a way down.
+  groundReachCheck,
   // QAR-24: the construction set's sheets, when grid ci builds it.
   sheetBuiltCheck,
   sheetTagsCheck,

@@ -980,6 +980,33 @@ export const TOLERANCES = {
       'Lower, a few steps outside can reach the ground.',
     basis: own
   },
+  // ── SHT-95: ways to the ground ─────────────────────────────────────────────────────────────
+  outsideStepMost: {
+    kind: 'limit',
+    value: 0.18,
+    unit: 'm',
+    decides:
+      "Grid's own size, not a code figure. One step, the most a deck's steps rise (`deckRiser`). A " +
+      'door to the outside whose floor stands higher than this above the ground outside it, and no ' +
+      'higher than `outsideDoorAboveGround`, with nothing drawn within a stride (`stairStepLength`) ' +
+      'in front of it (a deck, a terrace or an outdoor room at its floor, steps, a ramp, a stair), ' +
+      'is named (`opening/door-no-steps`); and a deck standing higher than this, walled or guarded ' +
+      'on every side with no steps and no door but the building\'s, is named (`item/deck-no-way-down`). ' +
+      'A deck, a terrace or an outdoor room within this of a door\'s floor stands at it.',
+    basis: own
+  },
+  edgeDropGuarded: {
+    kind: 'limit',
+    value: 0.6,
+    unit: 'm',
+    decides:
+      "Grid's own size, not a code figure. A little over three steps of `outsideStepMost`, about " +
+      'the height of a seat, past which a person who walks off an edge falls rather than steps ' +
+      'down. An edge of a floor, a gallery, a landing, a loft, a balcony, a terrace or a deck open ' +
+      'to a drop of more than this, with no wall, railing or glass along it, is named ' +
+      '(`floor/edge-unguarded`).',
+    basis: own
+  },
 
   openingBelowGround: {
     kind: 'tolerance',

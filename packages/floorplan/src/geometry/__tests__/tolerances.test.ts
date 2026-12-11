@@ -122,6 +122,9 @@ describe('the tolerance table', () => {
       stairHeadroomLeast: 2,
       // SHT-60: the height of a guard Grid draws where the plan states none.
       guardHeight: 1,
+      // SHT-95: one step up from the ground outside, and the drop past which an edge needs a guard.
+      outsideStepMost: 0.18,
+      edgeDropGuarded: 0.6,
       homeRoomNarrowest: 1.8,
       homeWetRoomNarrowest: 0.6,
       // WRT-123: the least a room is inside that an edit makes without a warning.
