@@ -12,7 +12,7 @@ import { join, resolve } from 'path'
 import { gunzipSync } from 'zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
-import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
+import { layoutBench as bench, type Bench } from '../../mcp/__tests__/replay/harness'
 import type { BriefLine } from '../lines'
 
 const LAB = resolve(__dirname, '../../../../../scoreboard/data/lab-plans.ndjson.gz')
@@ -147,7 +147,7 @@ describe('WR-19: the estate agent\'s five rooms', () => {
     expect(both.text).toContain('Pass rooms or layout, not both')
     const neither = await b.call('grid_write_rooms', { plan: 'plan.json' })
     expect(neither.isError).toBe(true)
-    expect(neither.text).toContain('Pass rooms (the rooms text to write), roomsFile (a rooms text file in the project), layout (tidy or sizes, a first layout from the brief beside the plan), scan (a phone room scan file in the project) or from')
+    expect(neither.text).toContain('Pass rooms (the rooms text to write), roomsFile (a rooms text file in the project), layout (sizes, a first layout from the brief beside the plan), scan (a phone room scan file in the project) or from')
     // HND-12: a scan is the third way in, and the answer carries it, null for a layout.
     expect(done.data?.['scan']).toBeNull()
     const withScan = await b.call('grid_write_rooms', { plan: 'plan.json', layout: 'tidy', scan: 'scans/flat.json' })

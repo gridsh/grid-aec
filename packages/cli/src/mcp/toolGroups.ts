@@ -7,7 +7,7 @@
 import { UsageError } from '../command/options'
 import type { GridTool, Hint } from './toolkit'
 
-export const TOOL_GROUPS = ['view', 'areas', 'write', 'edit'] as const
+export const TOOL_GROUPS = ['view', 'areas', 'write', 'edit', 'layout'] as const
 export type ToolGroup = (typeof TOOL_GROUPS)[number]
 
 /** What each group is for, for `grid_help` and the option's help. */
@@ -16,6 +16,8 @@ export const GROUP_SUMMARIES: Readonly<Record<ToolGroup, string>> = {
   areas: 'Measure a plan: areas, take-off, schedules, fields, find, count and measure.',
   write: 'Write a plan: from rooms text, the brief, a building, a fit-out, the plan, site and trace settings.',
   edit: 'Change a plan already written: rooms, walls, openings, items, stairs, phases, facts, undo and restore.',
+  // CMD-156: left out of a server's list unless asked for by name.
+  layout: "Grid's layout generators: tidy layouts, options and arrangements, start homes. Not listed unless asked.",
 }
 
 /** The tools every list holds, whatever the groups. */
@@ -48,6 +50,8 @@ const NAMED: Readonly<Record<string, ToolGroup>> = {
   grid_issue: 'edit',
   grid_phase_from: 'edit',
   grid_write_rooms: 'write',
+  // CMD-156: typical homes started from their kind and size are a layout generator.
+  grid_start_homes: 'layout',
   grid_write_building: 'write',
   grid_start_fit_out: 'write',
   grid_set_plan: 'write',
@@ -68,9 +72,18 @@ export function groupOf(tool: Pick<GridTool, 'name' | 'hint'>): ToolGroup {
   return NAMED[tool.name] ?? BY_HINT[tool.hint]
 }
 
-/** Whether a list of the groups given holds the tool; every tool when no groups are given. */
+/** CMD-156: whether the groups given ask for the layout generators, by name. */
+export function layoutAsked(groups: readonly ToolGroup[] | undefined): boolean {
+  return groups?.includes('layout') === true
+}
+
+/**
+ * Whether a list of the groups given holds the tool. CMD-156: with no groups, every tool but the layout
+ * group's; grid_write_rooms is also listed when the layout group is asked for, as it takes layout=tidy then.
+ */
 export function inGroups(tool: Pick<GridTool, 'name' | 'hint'>, groups: readonly ToolGroup[] | undefined): boolean {
-  return groups === undefined || ALWAYS_LISTED.has(tool.name) || groups.includes(groupOf(tool))
+  if (groups === undefined) return groupOf(tool) !== 'layout'
+  return ALWAYS_LISTED.has(tool.name) || groups.includes(groupOf(tool)) || (layoutAsked(groups) && tool.name === 'grid_write_rooms')
 }
 
 /** The groups `--tools` names, split at commas; a group Grid does not know is refused by name. */

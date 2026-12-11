@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { bench, type Bench } from './replay/harness'
+import { layoutBench as bench, type Bench } from './replay/harness'
 
 /**
  * WRT-110: `grid_write_rooms mode=append|patch` adds to a plan's rooms text, or changes a line of

@@ -110,7 +110,7 @@ export const helpTool: GridTool = {
     }
     const rows = all.map((tool) => ({ name: tool.name, title: tool.title, group: groupOf(tool), listed: listed.has(tool.name) }))
     const lines = [
-      groups === null ? 'This server lists every group.' : `This server lists ${groups.join(', ')}, with grid_project and grid_help.`,
+      groups === null ? 'This server lists every group but layout, which is listed only when asked for.' : `This server lists ${groups.join(', ')}, with grid_project and grid_help.`,
       ...TOOL_GROUPS.map((group) => `${group}: ${GROUP_SUMMARIES[group]} ${rows.filter((row) => row.group === group).map((row) => `${row.name}${row.listed ? '' : ' (not listed)'}`).join(', ')}.`),
       'Call grid_help with tool for one tool whole.',
       'Topics, each a page of the documentation to read with grid_help topic (or a section of it, page#section):',

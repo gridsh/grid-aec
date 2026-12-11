@@ -80,7 +80,7 @@ const HELP_FLAG: OptionSpecs = { '--help': { takesValue: false, help: 'Show this
 /** CMD-52: the tool server's options: the project folder and the tool groups it lists. */
 const SERVE_OPTIONS: OptionSpecs = {
   ...PROJECT_OPTION,
-  '--tools': { takesValue: true, help: `The tool groups to list, split at commas: ${TOOL_GROUPS.join(', ')}. grid_project and grid_help are always listed. Every tool when left out.` },
+  '--tools': { takesValue: true, help: `The tool groups to list, split at commas: ${TOOL_GROUPS.join(', ')}. grid_project and grid_help are always listed. Every tool but the layout group's when left out.` },
   // CMD-68: the same server over MCP's streamable HTTP transport.
   '--http': { takesValue: false, help: `Serves MCP's streamable HTTP at http://${HTTP_HOST}:<port>${HTTP_ENDPOINT} in place of standard input and output.` },
   '--port': { takesValue: true, help: `With --http: the port, from 1 to 65535, or 0 for any free one. ${HTTP_PORT} when left out.` },

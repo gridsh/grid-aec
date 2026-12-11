@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { bench, type Bench } from './replay/harness'
+import { layoutBench as bench, type Bench } from './replay/harness'
 
 const ROOMS = ['room living "Living room" living 4.4 x 4.2', 'room kitchen "Kitchen" kitchen 4.4 x 3.0 north of living', 'door d1 between kitchen and living, centred, 0.8 wide'].join('\n')
 
