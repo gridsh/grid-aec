@@ -43,9 +43,10 @@ describe('a section in the technical look', () => {
   const svg = pictureToSvg(picture)
   const metres = (mm: number): number => Number(lengthText((mm * 100) / 1000))
 
-  it('draws the cut as one solid shape under the heavy outline of the plan\'s cut walls', () => {
+  it('draws the cut as one shape under the heavy outline of the plan\'s cut walls', () => {
     expect(tagsOf(svg, 'section-cut')).toHaveLength(1)
-    expect(attr(tagsOf(svg, 'section-cut')[0]!, 'fill')).toBe('#8c8c8c')
+    // SHT-76: paper, each part hatched over it (`sectionCut.test.ts`), never the flat grey it was.
+    expect(attr(tagsOf(svg, 'section-cut')[0]!, 'fill')).toBe('#ffffff')
     const outline = tagsOf(svg, 'section-cut-outline')
     expect(outline).toHaveLength(1)
     // As the plan's wall outline: twice the cut pen, its inner half under the fill.
