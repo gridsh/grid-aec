@@ -24,6 +24,10 @@
  *   bands, a dashed line at each band's height where the room has that much over its floor;
  * - under it, the section's name and line, and the list of what was taken.
  *
+ * SHT-80: a drawing part may ask for its level marks on a side of its choosing, its headroom bands
+ * left off, and its earth and ground line across a stretch of its own; each left out is drawn as
+ * before.
+ *
  * Pure: no DOM, no React.
  */
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
@@ -36,7 +40,7 @@ import { FRAME_MARGIN, fitTo, pathOf } from '../canvas2d/viewport'
 import { labelObstacles, placeLabel } from './sectionLabels'
 import { cutOpeningNodes, faceOpeningNodes, type OpeningPens } from './sectionOpenings'
 import { chainBands, sectionChainNodes } from './sectionDimensions'
-import { levelMarksBeside, levelMarksWidth, levelSides, type BuildingSpan, type LevelMarkInput } from './levelMarks'
+import { levelMarksBeside, levelMarksWidth, levelSidesAs, type BuildingSpan, type LevelMarkInput, type LevelSidesAsked } from './levelMarks'
 import type { PictureKey } from './faults'
 import { wrapText } from './faults'
 import { TEXT_PX, lengthText, lineMetres, paperScaleOf } from './look'
@@ -107,6 +111,12 @@ export interface SectionPictureOptions {
    * or null for a material, a layer is hatched by the kind its material names (`sectionCut.ts`).
    */
   readonly layerHatch?: (material: string) => MaterialHatch | null
+  /** SHT-80: the side the level marks stand on: `auto` (the default), each on its part's side; or `left`, `right` or `both`. */
+  readonly levelSides?: LevelSidesAsked
+  /** SHT-80: under a sloped roof, each room's headroom bands (LVL-20); on when left out. */
+  readonly headroom?: boolean
+  /** SHT-80: the stretch across the section, in metres, the earth and the ground line are drawn over; the picture's width when left out. */
+  readonly span?: { readonly from: number; readonly to: number }
 }
 
 /** A section's picture, with the section it was drawn from, for the words that go with it. */
@@ -195,8 +205,8 @@ function levelLabels(section: PlanSection, tongue: DrawingWords, units: Display)
 const buildingOf = (section: PlanSection): BuildingSpan => section.building ?? { from: section.bounds.min.x, to: section.bounds.max.x }
 
 /** What the picture frames: the section, with room beside the building for the level marks, in pixels. */
-function frameOf(section: PlanSection, width: number, height: number | undefined, tongue: DrawingWords, units: Display, chains: readonly SectionChain[], readable = false, top: number | null = null): { framed: Bounds; width: number; height: number } {
-  const { left, right } = levelSides(levelLabels(section, tongue, units), buildingOf(section))
+function frameOf(section: PlanSection, width: number, height: number | undefined, tongue: DrawingWords, units: Display, chains: readonly SectionChain[], readable = false, top: number | null = null, levels: LevelSidesAsked = 'auto'): { framed: Bounds; width: number; height: number } {
+  const { left, right } = levelSidesAs(levelLabels(section, tongue, units), buildingOf(section), levels)
   const bands = chainBands(chains)
   const base = section.bounds
   const shape = base.width > 0 && base.height > 0 ? base.height / base.width : 0.5
@@ -226,9 +236,9 @@ function aroundSection(section: PlanSection, leftPx: number, rightPx: number, mp
  * SHT-23: what a section frames when one pixel is `metresPerPixel` metres, its level marks beside
  * it, in metres with y up: a sheet that draws several sections at one scale sizes each picture to it.
  */
-export function sectionFraming(plan: FloorPlan, section: PlanSection, metresPerPixel: number, options: Pick<SectionPictureOptions, 'language' | 'display' | 'dimensions' | 'limits'> = {}): Bounds {
+export function sectionFraming(plan: FloorPlan, section: PlanSection, metresPerPixel: number, options: Pick<SectionPictureOptions, 'language' | 'display' | 'dimensions' | 'limits' | 'levelSides'> = {}): Bounds {
   const tongue = sectionWords(plan, options.language)
-  const { left, right } = levelSides(levelLabels(section, tongue, unitsOf(plan, options, tongue)), buildingOf(section))
+  const { left, right } = levelSidesAs(levelLabels(section, tongue, unitsOf(plan, options, tongue)), buildingOf(section), options.levelSides)
   const bands = chainBands(chainsOf(section, options))
   // `frameOf` sizes the marks at the zoom `fitTo` frames with its margin round the frame.
   return aroundSection(section, levelMarksWidth(left) + bands.left, levelMarksWidth(right), metresPerPixel * (1 + 2 * FRAME_MARGIN), bands.bottom, highestLimit(options.limits))
@@ -237,6 +247,14 @@ export function sectionFraming(plan: FloorPlan, section: PlanSection, metresPerP
 /** Words at a point of the section, in pixels: centred, upright. */
 function words(at: Vec2, text: string, mpp: number, attrs: Attrs, dy = 0): SvgNode {
   return el('g', { transform: pixelGroup(at, mpp) }, [el('text', { y: n(dy), ...attrs }, [text])])
+}
+
+/** SHT-80: the sentence that says where the section's line runs and the way it looks, as the band under it writes it. */
+export function sectionLineWords(plan: FloorPlan, section: PlanSection, language?: Language): string {
+  const tongue = sectionWords(plan, language)
+  const { from, to, toward } = section.line
+  const point = (p: Vec2) => said('drawing.section.point', { x: num(metresText(p.x)), y: num(metresText(p.y)) })
+  return drawingText(tongue, `drawing.section.line.${toward}`, { from: point(from), to: point(to) })
 }
 
 /** The band under the drawing: the section's name and line, then what was taken, marked first. */
@@ -356,7 +374,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   if (!Number.isInteger(requested) || requested < 1) throw new RangeError(`The picture's width must be a whole number of pixels, at least 1: got ${requested}`)
   const units = unitsOf(plan, options, tongue)
   const chains = chainsOf(section, options)
-  const { framed, width, height } = frameOf(section, requested, options.height, tongue, units, chains, options.width === undefined, highestLimit(options.limits))
+  const { framed, width, height } = frameOf(section, requested, options.height, tongue, units, chains, options.width === undefined, highestLimit(options.limits), options.levelSides)
   const view = fitTo(framed, width / height, 0)
   const mpp = view.width / width
   const lines = lineMetres(look, mpp, options.paperScale)
@@ -390,7 +408,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
 
   // VEW-65: the earth, in the cut over the picture's whole width: paper, so it hides what lies beyond
   // it, hatched at 45 degrees as a material is, the building's part below the ground left out.
-  const earth = sectionEarth(section, view.x, view.x + view.width)
+  const earth = options.span === undefined ? sectionEarth(section, view.x, view.x + view.width) : sectionEarth(section, options.span.from, options.span.to)
   if (earth.pieces.length > 0) {
     const spacing = look.lines.unit === 'mm' ? (EARTH_MM * (options.paperScale ?? paperScaleOf(mpp))) / 1000 : EARTH_PX * mpp
     const hatch = earth.pieces.flatMap((piece) => hatchRings([piece.outline, ...piece.holes], spacing, Math.PI / 4)).map(([a, b]) => lineOf(a, b)).join('')
@@ -583,7 +601,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
 
   // LVL-20: under a sloped roof, each headroom band a dashed line over the room's floor where it has
   // that much height, with its figure at its start.
-  const bands = section.rooms.flatMap((room) => (room.headroom ?? []).map((band) => ({ room, band })))
+  const bands = options.headroom === false ? [] : section.rooms.flatMap((room) => (room.headroom ?? []).map((band) => ({ room, band })))
   if (bands.length > 0) {
     const pen = lines.width('elevationLevel')
     nodes.push(
@@ -656,7 +674,7 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
 
   // The levels beside the building (VEW-84), each on a datum line back to what it marks.
   const building = buildingOf(section)
-  const sides = levelSides(levelLabels(section, tongue, units), building)
+  const sides = levelSidesAs(levelLabels(section, tongue, units), building, options.levelSides)
   nodes.push(el('g', { 'data-part': 'section-levels' }, levelMarksBeside(sides, building, mpp, look, lines.width('elevationLevel'))))
   // ARE-100: the person's height limit over the cut parts of the floors it is for.
   if (options.limits !== undefined && options.limits.length > 0) {

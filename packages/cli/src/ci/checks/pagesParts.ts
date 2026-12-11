@@ -60,19 +60,32 @@ function unknownParts(page: ComposedPage): CiFinding[] {
   }))
 }
 
+/** SHT-80: what a part of its kind is drawn of, as `grid part` takes it: the floor, the side, the section or the room's wall. */
+function drawnWhat(part: ComposedPart): string {
+  const of = part.of ?? ''
+  if (part.kind === 'elevation') return ` --side ${of}`
+  if (part.kind === 'section') return ` --section ${of}`
+  if (part.kind === 'interior') {
+    const at = of.lastIndexOf(':')
+    return ` --room ${of.slice(0, at)} --wall ${of.slice(at + 1)}`
+  }
+  if (part.kind === 'roof' || part.kind === 'site') return ''
+  return ` --floor ${of}`
+}
+
 function staleParts(composed: CiComposed, page: ComposedPage, now: string | null): CiFinding[] {
   const out: CiFinding[] = []
   for (const part of page.parts) {
     const age = composed.ages.get(part)
     if (age === undefined || age.kind === 'fresh') continue
     const values = { part: name(part.part), place: partPlace(part), then: part.plan!, now: now ?? '', floor: name(part.of ?? '') }
-    const command = `grid part ${composed.planFile} --kind ${part.kind} --floor ${part.of} --scale ${shown(part.scale!)} --out <file.svg>`
+    const command = `grid part ${composed.planFile} --kind ${part.kind}${drawnWhat(part)} --scale ${shown(part.scale!)} --out <file.svg>`
     out.push(finding({
       code: 'pages/part-stale',
       severity: 'fail',
       where: [pageWhere(page), part.part],
       about: pageLabel(page),
-      found: words(age.kind === 'changed' ? 'ci.found.partChanged' : age.kind === 'gone' ? 'ci.found.partGone' : 'ci.found.partUnkept', values),
+      found: words(age.kind === 'changed' ? 'ci.found.partChanged' : age.kind === 'gone' ? 'ci.found.partGone' : part.kind === 'plan' ? 'ci.found.partUnkept' : 'ci.found.partNotCompared', values),
       fits: age.kind === 'gone' ? words('ci.fits.partGone', values) : words('ci.fits.partStale', { ...values, command }),
       fix: fixOf('pages/part-stale'),
     }))

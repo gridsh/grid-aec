@@ -16,14 +16,14 @@ import { pathPoints } from './ink'
 import type { ResolvedLayers } from './planPart'
 import { apply, applyDirection, fine, andThen, transformOf, type Matrix } from './transform'
 
-interface Seen {
+export interface Seen {
   readonly node: SvgNode
   /** The map from the element's own frame to the part. */
   readonly matrix: Matrix
 }
 
 /** Every element of the part with the map from its own frame to the part. */
-function everyElement(nodes: readonly SvgChild[], m: Matrix, into: Seen[] = []): Seen[] {
+export function everyElement(nodes: readonly SvgChild[], m: Matrix, into: Seen[] = []): Seen[] {
   for (const node of nodes) {
     if (typeof node === 'string') continue
     const here = andThen(transformOf(node.attrs['transform'] === undefined ? undefined : String(node.attrs['transform'])), m)

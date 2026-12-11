@@ -214,7 +214,7 @@ function ownAngle(node: SvgNode): number {
  * its chain, then half round if it would read from the top or the left of the paper; any other
  * text kept as it was on the drawing, so a room's name stays upright. Turned about its anchor.
  */
-function readable(node: SvgChild, turn: PartTurn): SvgChild {
+export function readable(node: SvgChild, turn: PartTurn): SvgChild {
   if (typeof node === 'string' || turn === 0) return node
   if (node.tag === 'text') {
     let back = -turn

@@ -63,7 +63,7 @@ export { clientChanges, comparePlans, diffPlans, drawPlan, exportPlan, planSheet
 // QAR-25: everything outside the parts named held to its place and size.
 export { lockCheck, type LockCheckResult } from './lock'
 // SHT-79: a drawing part's contract, for a page composed elsewhere.
-export { anchorsFileOf, type ChainAsked, type Part, type PartAnchors, type PartBox, type PartPoint, type PartRequest, type PlanAnchors, type PlanLayers, type PlanPartRequest } from '../sheet/parts'
+export { anchorsFileOf, type ChainAsked, type ElevationLayers, type ElevationPartRequest, type InteriorLayers, type InteriorPartRequest, type Part, type PartAnchors, type PartBox, type PartPoint, type PartRequest, type PlanAnchors, type PlanLayers, type PlanPartRequest, type RoofAnchors, type RoofLayers, type RoofPartRequest, type SectionLayers, type SectionPartRequest, type SideAnchors, type SideChainAsked, type SiteAnchors, type SiteLayers, type SitePartRequest } from '../sheet/parts'
 export {
   addExtension, addRamp, addStair, addStorey, annotatePlan, changeNeighbour, changeRooms, changeSite, changeStair, changeType, changeWall, copyPlan, countPlan, describePlan,
   diffDrawing, drawFlow, exportFile, fillRoom, findInPlan, fitOnSite, furnishRooms, groupFlat, laySeats, linkParts, markAccessible, markSeen, markSource, markStart, markZone,
@@ -342,7 +342,8 @@ export function settingOut(plan: PlanInput, options: SettingOutOptions = {}): ({
 /**
  * SHT-79: one floor drawn as a part of a page composed elsewhere, as `grid_part` draws it: `svg`,
  * the drawing alone in millimetres from 0,0, and `anchors`, its size, the transform from plan
- * metres and where each layer falls (`docs/drawing-parts.md`). It writes no file.
+ * metres and where each layer falls (`docs/drawing-parts.md`). It writes no file. SHT-80: an
+ * elevation, a section, the roof plan, the site plan or a room's wall the same way.
  */
 export function drawPart(plan: PlanInput, request: PartRequest): ({ readonly ok: true } & Part) | Refused {
   let loaded: ReturnType<typeof readInMemory>
@@ -352,8 +353,12 @@ export function drawPart(plan: PlanInput, request: PartRequest): ({ readonly ok:
     return refused(error, 'call/plan-not-read')
   }
   try {
-    const floor = request.floor === undefined ? undefined : partNamed(planFloors(loaded.plan).map((f) => f.id), request.floor, 'floor')
-    const part = drawPartOf(loaded.plan, { ...request, ...(floor === undefined ? {} : { floor }) }, typeof plan === 'string' ? { text: plan } : {})
+    // SHT-80: a plan part's floor and a room's wall's room by id, or by an id with no prefix.
+    const named: PartRequest =
+      request.kind === 'plan' && request.floor !== undefined ? { ...request, floor: partNamed(planFloors(loaded.plan).map((f) => f.id), request.floor, 'floor') }
+      : request.kind === 'interior' && typeof request.room === 'string' ? { ...request, room: partNamed(loaded.plan.rooms.map((r) => r.id), request.room, 'room') }
+      : request
+    const part = drawPartOf(loaded.plan, named, typeof plan === 'string' ? { text: plan } : {})
     return deepFreeze({ ok: true as const, svg: part.svg, anchors: part.anchors })
   } catch (error) {
     return refused(error instanceof PartRefused ? new ToolRefusal(error.message, { cause: error }) : error, 'call/arguments')

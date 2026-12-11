@@ -62,6 +62,18 @@ export function levelSides(marks: readonly LevelMarkInput[], building: BuildingS
   return { left, right }
 }
 
+/**
+ * SHT-80: where a drawing's level marks are asked to stand: `auto`, each on the side its part
+ * stands (`levelSides`), or every mark on the left, on the right, or on both.
+ */
+export type LevelSidesAsked = 'auto' | 'left' | 'right' | 'both'
+
+/** SHT-80: the marks on each side as asked; `auto` is `levelSides`. */
+export function levelSidesAs(marks: readonly LevelMarkInput[], building: BuildingSpan, asked: LevelSidesAsked = 'auto'): { left: LevelMarkInput[]; right: LevelMarkInput[] } {
+  if (asked === 'auto') return levelSides(marks, building)
+  return { left: asked === 'right' ? [] : [...marks], right: asked === 'left' ? [] : [...marks] }
+}
+
 /** The room a side's marks take past the building, in pixels: gap, tick, leader and the widest words. */
 export function levelMarksWidth(marks: readonly LevelMarkInput[]): number {
   if (marks.length === 0) return 0

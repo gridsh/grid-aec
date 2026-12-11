@@ -6,13 +6,14 @@
  * size, the map from plan metres to its millimetres, the north on the paper and where each layer
  * drawn falls, so the page can be annotated next to what Grid drew.
  *
- * This file holds the shapes only; `planPart.ts` draws the plan parts. Other kinds of part are
- * drawn on the same contract.
+ * This file holds the shapes only; `planPart.ts` draws the plan parts. SHT-80: elevations,
+ * sections, the roof plan, the site plan and a room's wall are drawn on the same contract
+ * (`elevationPart.ts`, `sectionPart.ts`, `roofPart.ts`, `sitePart.ts`, `interiorPart.ts`).
  */
 import type { Matrix, PartTurn } from './transform'
 
 /** The kinds of part. */
-export const PART_KINDS = ['plan'] as const
+export const PART_KINDS = ['plan', 'elevation', 'section', 'roof', 'site', 'interior'] as const
 export type PartKind = (typeof PART_KINDS)[number]
 
 /** The least and most N of a part's 1:N. */
@@ -69,6 +70,150 @@ export interface PlanLayers {
   readonly furnitureNumbers?: boolean
 }
 
+/** SHT-80: the sides an elevation looks at: the drawing's top (n), right, bottom and left. */
+export const ELEVATION_SIDES = ['n', 'e', 's', 'w'] as const
+export type ElevationSide = (typeof ELEVATION_SIDES)[number]
+
+/** SHT-80: where an elevation's or a section's levels are written: nowhere, or beside one end of the building or both. */
+export const PART_LEVEL_SIDES = ['none', 'left', 'right', 'both'] as const
+export type PartLevelSides = (typeof PART_LEVEL_SIDES)[number]
+
+/** SHT-80: the chains an elevation, a section or a room's wall draws, by what they measure. */
+export const SIDE_CHAIN_KINDS = ['overall', 'grids', 'openings', 'heights'] as const
+export type SideChainKind = (typeof SIDE_CHAIN_KINDS)[number]
+
+/**
+ * SHT-80: a chain asked of an elevation, a section or a room's wall: `side` is the drawing's own,
+ * `s` under it, `n` over it, `w` up its left end and `e` up its right.
+ */
+export interface SideChainAsked {
+  readonly kind: SideChainKind
+  readonly side: ChainSide
+}
+
+/** SHT-80: the layers of an elevation. Its faces, doors and windows are always drawn. */
+export interface ElevationLayers {
+  /** The ground line, across the facade. On when left out. */
+  readonly ground?: boolean
+  /** The levels of the floors, roofs, ground and the site's datums: `none` (the default), `left`, `right` or `both`. */
+  readonly levels?: PartLevelSides
+  /** The structural grids that meet the side, each line with its name in a bubble over the building. Off when left out. */
+  readonly grids?: boolean
+  /** The dimension chains, each by kind and side. None when left out. */
+  readonly chains?: readonly SideChainAsked[]
+  /** Each door's and window's tag under it, as the schedules list it. Off when left out. */
+  readonly openingTags?: boolean
+  /** The hinge and opening-direction lines on the doors and windows. Off when left out. */
+  readonly openingMarks?: boolean
+  /** The walls' materials and the roof's covering, drawn as they lie. On when left out. */
+  readonly materials?: boolean
+  /** The sentence under it naming its side. Off when left out. */
+  readonly caption?: boolean
+}
+
+/** SHT-80: the layers of a section. Its cut and what is seen beyond it are always drawn. */
+export interface SectionLayers {
+  readonly ground?: boolean
+  readonly levels?: PartLevelSides
+  readonly grids?: boolean
+  readonly chains?: readonly SideChainAsked[]
+  /** Each door's and window's tag the line cuts, over its head. Off when left out. */
+  readonly openingTags?: boolean
+  /** The cut's hatches and the layers of its build-ups. On when left out. */
+  readonly materials?: boolean
+  /** The sentence under it saying where its line runs. Off when left out. */
+  readonly caption?: boolean
+  /** Under a sloped roof, each room's headroom bands. Off when left out. */
+  readonly headroom?: boolean
+  /** Each stated build-up the line cuts, named with its layers beside the building, a leader to it. Off when left out. */
+  readonly buildUps?: boolean
+}
+
+/** SHT-80: the layers of one wall of a room seen from inside. Its face, openings and outline are always drawn. */
+export interface InteriorLayers {
+  /** The finishes on the face, each band named. On when left out. */
+  readonly materials?: boolean
+  /** The fixtures and furniture against the face. On when left out. */
+  readonly furniture?: boolean
+  readonly chains?: readonly SideChainAsked[]
+  /** The room and the way the wall looks, under it. Off when left out. */
+  readonly caption?: boolean
+}
+
+/** SHT-80: the layers of the roof plan. Its roofs and their lines are always drawn. */
+export interface RoofLayers {
+  /** The walls below, dashed. On when left out. */
+  readonly walls?: boolean
+  /** An arrow down each slope with its pitch. On when left out. */
+  readonly falls?: boolean
+  /** The gutters and downpipes the plan states. On when left out. */
+  readonly drainage?: boolean
+  /** The eaves' dimensions on the south and west. Off when left out. */
+  readonly dimensions?: boolean
+}
+
+/** SHT-80: the layers of the site plan. The plot, the buildings and the streets are always drawn. */
+export interface SiteLayers {
+  /** The neighbours round the plot. On when left out. */
+  readonly neighbours?: boolean
+  /** The set-back lines, with their figures. On when left out. */
+  readonly setbacks?: boolean
+  /** The buildings', streets' and neighbours' names. On when left out. */
+  readonly names?: boolean
+  /** The plot's sides with their lengths and bearings, and the ties from the building to the boundary. Off when left out. */
+  readonly dimensions?: boolean
+  /** The spot levels and the ways in. Off when left out. */
+  readonly spotLevels?: boolean
+}
+
+/** SHT-80: an elevation part asked for. */
+export interface ElevationPartRequest {
+  readonly kind: 'elevation'
+  /** The side it looks at: n, e, s or w, or north, east, south or west, the drawing's top first. */
+  readonly side: string
+  readonly scale: number
+  /** 0 when left out: an elevation stands on its ground line. */
+  readonly turn?: 0
+  readonly layers?: ElevationLayers
+}
+
+/** SHT-80: a section part asked for. */
+export interface SectionPartRequest {
+  readonly kind: 'section'
+  /** The section, by the name its marks carry on the plans: A, B. */
+  readonly section: string
+  readonly scale: number
+  readonly turn?: 0
+  readonly layers?: SectionLayers
+}
+
+/** SHT-80: the roof plan asked for: every roof seen from above. */
+export interface RoofPartRequest {
+  readonly kind: 'roof'
+  readonly scale: number
+  readonly turn?: PartTurn
+  readonly layers?: RoofLayers
+}
+
+/** SHT-80: the site plan asked for: the plot and what stands on it and round it. */
+export interface SitePartRequest {
+  readonly kind: 'site'
+  readonly scale: number
+  readonly turn?: PartTurn
+  readonly layers?: SiteLayers
+}
+
+/** SHT-80: one wall of a room seen from inside. */
+export interface InteriorPartRequest {
+  readonly kind: 'interior'
+  readonly room: string
+  /** The wall, by the way it looks out of the room (a compass point) or its id. */
+  readonly wall: string
+  readonly scale: number
+  readonly turn?: 0
+  readonly layers?: InteriorLayers
+}
+
 /** A plan part asked for. */
 export interface PlanPartRequest {
   readonly kind: 'plan'
@@ -83,7 +228,7 @@ export interface PlanPartRequest {
   readonly layers?: PlanLayers
 }
 
-export type PartRequest = PlanPartRequest
+export type PartRequest = PlanPartRequest | ElevationPartRequest | SectionPartRequest | RoofPartRequest | SitePartRequest | InteriorPartRequest
 
 /** A point in part millimetres, from the part's top left, y down. */
 export interface PartPoint {
@@ -117,6 +262,53 @@ export interface PlanAnchors {
   readonly furniture?: readonly { readonly id: string; readonly kind: string; readonly number: number; readonly at: PartPoint }[]
 }
 
+/**
+ * SHT-80: where an elevation's, a section's or a room's wall's layers fall, in part millimetres. A
+ * layer not drawn is left out.
+ */
+export interface SideAnchors {
+  /** The box of the drawing itself in the part: the facade, the cut or the face, without what is drawn beside it. The part is larger by what its layers draw outside it. */
+  readonly drawing: PartBox
+  /** How far the part reaches past the drawing's box on each side, in millimetres. */
+  readonly beyond: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
+  /** The ground line: where it meets the drawing's two ends. Null on a room's wall, or when the ground line is off. */
+  readonly ground: { readonly y: number; readonly from: PartPoint; readonly to: PartPoint } | null
+  /** Each door, window and opening seen or cut: its schedule mark and the box round it. */
+  readonly openings: readonly { readonly id: string; readonly type: string; readonly mark: string | null; readonly box: PartBox }[]
+  /** Each level written: its words, its level in metres, its height on the part, the ends of its datum line, its side, and where its words stand. */
+  readonly levels?: readonly { readonly text: string; readonly value: number; readonly y: number; readonly ends: readonly [number, number]; readonly side: 'left' | 'right'; readonly at: PartPoint }[]
+  /** Each grid line drawn: its grid, its name, where it stands across and its bubble. */
+  readonly grids?: readonly { readonly grid: string; readonly name: string; readonly x: number; readonly bubble: PartPoint }[]
+  /** Each chain asked for: its kind and side, and each figure's text and where it stands. */
+  readonly chains?: readonly { readonly kind: SideChainKind; readonly side: ChainSide; readonly figures: readonly { readonly text: string; readonly at: PartPoint }[] }[]
+  /** Each opening tag written: the opening and its tag, and where the tag stands. */
+  readonly tags?: readonly { readonly id: string; readonly tag: string; readonly at: PartPoint }[]
+  /** A section's floors cut: each floor's level line, its height on the part and where it runs across. */
+  readonly floors?: readonly { readonly floor: string; readonly name: string; readonly level: number; readonly y: number; readonly from: number; readonly to: number }[]
+  /** A section's roofs cut: each roof's top, and its eaves and ridge where it is sloped, on the part. */
+  readonly roofs?: readonly { readonly floor: string; readonly line: 'top' | 'eaves' | 'ridge'; readonly level: number; readonly y: number; readonly from: number; readonly to: number }[]
+  /** Each build-up note: the build-up, its lines as written, where its first line stands and the point its leader marks. */
+  readonly buildUps?: readonly { readonly id: string; readonly name: string; readonly lines: readonly string[]; readonly at: PartPoint; readonly leader: PartPoint }[]
+  /** The caption, its words and where they stand. */
+  readonly caption?: { readonly text: string; readonly at: PartPoint }
+}
+
+/** SHT-80: where the roof plan's layers fall, in part millimetres. */
+export interface RoofAnchors {
+  /** Each roof: the floor it covers and the box round it. */
+  readonly roofs: readonly { readonly floor: string; readonly box: PartBox }[]
+  /** Each fall's arrow: its pitch in degrees and where its middle stands. */
+  readonly falls?: readonly { readonly pitch: number; readonly at: PartPoint }[]
+}
+
+/** SHT-80: where the site plan's layers fall, in part millimetres. */
+export interface SiteAnchors {
+  /** The box round the plot, or null when the plan states none. */
+  readonly plot: PartBox | null
+  /** Each building on the plot: its id and the box round it. */
+  readonly buildings: readonly { readonly id: string; readonly box: PartBox }[]
+}
+
 /** What a part is and where its layers fall: the `.part.json` beside the SVG. */
 export interface PartAnchors {
   /** What the part is: its kind and what, as `plan:ground`. */
@@ -128,15 +320,18 @@ export interface PartAnchors {
   readonly turn: PartTurn
   /** The part's size in millimetres. */
   readonly size: { readonly width: number; readonly height: number }
-  /** The frame drawn, in plan metres (y up), before the turn. */
+  /**
+   * The frame drawn, in plan metres (y up), before the turn. SHT-80: for an elevation, a section
+   * or a room's wall, in the drawing's own metres: x across it from its left, y up from the datum.
+   */
   readonly frame: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }
-  /** The map from plan metres to part millimetres: x_mm = a·x + c·y + e, y_mm = b·x + d·y + f. */
+  /** The map from plan metres (SHT-80: or the drawing's own metres) to part millimetres: x_mm = a·x + c·y + e, y_mm = b·x + d·y + f. */
   readonly transform: Matrix
   /** Degrees clockwise from the paper's up to the plan's north; null when the plan states no north. */
   readonly north: number | null
   /** The layers drawn, by name, with what each was asked as. */
   readonly layers: Readonly<Record<string, unknown>>
-  readonly anchors: PlanAnchors
+  readonly anchors: PlanAnchors | SideAnchors | RoofAnchors | SiteAnchors
 }
 
 /** A part: its SVG file's text and its anchors. */
@@ -161,5 +356,19 @@ export const LAYER_CLASS = {
   sections: 'grid-layer-sections',
   furniture: 'grid-layer-furniture',
   furnitureNumbers: 'grid-layer-furniture-numbers',
+  // SHT-80: the other kinds' layers.
+  drawing: 'grid-layer-drawing',
+  ground: 'grid-layer-ground',
+  openingMarks: 'grid-layer-opening-marks',
+  materials: 'grid-layer-materials',
+  caption: 'grid-layer-caption',
+  headroom: 'grid-layer-headroom',
+  buildUps: 'grid-layer-build-ups',
+  falls: 'grid-layer-falls',
+  drainage: 'grid-layer-drainage',
+  dimensions: 'grid-layer-dimensions',
+  neighbours: 'grid-layer-neighbours',
+  setbacks: 'grid-layer-setbacks',
+  spotLevels: 'grid-layer-spot-levels',
 } as const
 export type LayerName = keyof typeof LAYER_CLASS

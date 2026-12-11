@@ -17,6 +17,11 @@
  * SHT-33: asked for (`dimensions`), its dimension chains up its left side and under the ground line
  * (`facadeDimensions.ts`).
  *
+ * SHT-80: a roof of standing seam has its seams drawn down the slope (`facadeMaterials.ts`), and a
+ * drawing part may ask for its level marks on a side of its choosing, its caption and its opening
+ * marks left off, its openings tagged and its ground line no longer than the facade; each left out
+ * is drawn as before.
+ *
  * Pure: no DOM, no React. `pictureToSvg` writes it out with the label (MSG-3), as it does a plan.
  */
 import type { Phase } from '@ongrid/floorplan/types/floorplan'
@@ -37,8 +42,8 @@ import type { SvgChild, SvgNode } from './svgNode'
 import { el } from './svgNode'
 import { guardNodes } from './guardShapes'
 import type { Language, MessageKey } from '@ongrid/floorplan/messages'
-import { openingMarkNodes } from './facadeOpeningMarks'
-import { levelMarksBeside, levelMarksWidth, levelSides, type LevelMarkInput } from './levelMarks'
+import { openingMarkNodes, openingTagNodes } from './facadeOpeningMarks'
+import { levelMarksBeside, levelMarksWidth, levelSidesAs, type LevelMarkInput, type LevelSidesAsked } from './levelMarks'
 import { datumLevels, datumLineNodes, datumMarkInputs } from './datumLines'
 import { aroundChains, captionDrop, facadeChainGroup } from './facadeDimensions'
 import { said } from '@ongrid/floorplan/messages'
@@ -49,7 +54,7 @@ import { highestLimit, limitLineNodes, type LimitLineInput } from './limitLines'
 import { keysTogether, usesKeyBand, wallUses } from './useColour'
 import type { RoomUse } from '@ongrid/floorplan/types/floorplan'
 import { balustradeParts } from './facadeBalconies'
-import { facadeMaterialDrawing, type FacadeMaterialDrawing } from './facadeMaterials'
+import { facadeMaterialDrawing, roofSeamLines, standingSeamFloors, type FacadeMaterialDrawing } from './facadeMaterials'
 import { stackBands } from './writing'
 import { depthFill, depthInk, shadowNodes, shadowsByFace } from './facadeDepth'
 import { gridHeadroomMetres, gridMarkNodes } from './gridMarks'
@@ -96,6 +101,27 @@ export interface FacadePictureOptions {
   readonly lines?: ModelLines
   /** Scale figures on the ground, at the entrance and on the balconies, in the finest pen; none when left out. */
   readonly figures?: FigureSettings
+  /** SHT-80: the side the level marks stand on: `auto` (the default), each on its part's side; or `left`, `right` or `both`. */
+  readonly levelSides?: LevelSidesAsked
+  /** SHT-80: the sentence under the facade naming its side; on when left out. */
+  readonly caption?: boolean
+  /** SHT-80: how far the ground line runs past the facade at each end, in metres; a share of its width when left out. */
+  readonly groundRun?: number
+  /** SHT-80: the hinge and opening-direction lines on the doors and windows (SHT-39); on when left out. */
+  readonly openingMarks?: boolean
+  /** SHT-80: each door's and window's tag by its id, written under it; none when left out. */
+  readonly openingTags?: ReadonlyMap<string, string>
+}
+
+/** SHT-80: what a drawing part asks of the scene besides today's: each left out is drawn as before. */
+export interface FacadeSceneParts {
+  readonly levelSides?: LevelSidesAsked
+  readonly caption?: boolean
+  readonly groundRun?: number
+  readonly openingMarks?: boolean
+  readonly openingTags?: ReadonlyMap<string, string>
+  /** The floors whose roof is of standing seam, its seams drawn down the slope. */
+  readonly seams?: ReadonlySet<string>
 }
 
 /** A facade laid out as a picture, with the facade it draws and SHT-33 the chains drawn on it. */
@@ -148,13 +174,13 @@ const LIMIT_ROOM = 0.8
  * The parts of the drawing a facade frames, in plan screen terms (`u` across, `z` up). SHT-23: a
  * sheet reads it to draw every side at one scale. SHT-33: with the room its chains take, when given.
  */
-export function facadeFraming(facade: Facade, limits?: readonly LimitLineInput[], chained?: FacadeChained): Bounds {
+export function facadeFraming(facade: Facade, limits?: readonly LimitLineInput[], chained?: FacadeChained, levels: LevelSidesAsked = 'auto'): Bounds {
   const extent = facade.extent ?? { u0: 0, u1: 10, bottom: facade.ground.level, top: facade.ground.level + 3 }
   const span = Math.max(extent.u1 - extent.u0, 1)
   const run = Math.max(span * GROUND_RUN, GROUND_RUN_LEAST)
   // CNT-49: on a slope, the lowest of the ground line's ends.
   // VEW-84: room on the left too when a mark stands there.
-  const leftRoom = facadeSides(facade).left.length > 0 ? span * LEVEL_ROOM : 0
+  const leftRoom = facadeSides(facade, ENGLISH_WORDS, METRES, levels).left.length > 0 ? span * LEVEL_ROOM : 0
   // VEW-86: on a profile, the lowest of its points along the line.
   // ARE-91: and every named datum of the site, above or below the building.
   const datums = datumLevels(facade)
@@ -163,7 +189,7 @@ export function facadeFraming(facade: Facade, limits?: readonly LimitLineInput[]
   const highest = highestLimit(limits)
   const max = { x: extent.u1 + run + span * LEVEL_ROOM, y: Math.max(Math.max(extent.top, ...datums) + ABOVE, highest === null ? -Infinity : highest + LIMIT_ROOM) + gridHeadroomMetres(facade.gridMarks, span) }
   const base = { min, max, width: max.x - min.x, height: max.y - min.y }
-  return chained === undefined ? base : aroundChains(base, facade, chained.chains, levelMarksWidth(facadeSides(facade, chained.words, chained.units).left), chained.metresPerPixel)
+  return chained === undefined ? base : aroundChains(base, facade, chained.chains, levelMarksWidth(facadeSides(facade, chained.words, chained.units, levels).left), chained.metresPerPixel)
 }
 
 /** Text in pixels, at a point of the picture: it reads the same at any size. */
@@ -187,11 +213,11 @@ export function facadeCaption(facade: Facade, words: DrawingWords = ENGLISH_WORD
  * The elements of a facade, in plan screen terms: `x` is `u`, across the facade, and `y` is minus
  * the height, as SVG runs down the page. Widths in metres from the look's lines at this zoom.
  */
-export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES, phases?: ReadonlyMap<string, Phase>, limits?: readonly LimitLineInput[], tints?: ReadonlyMap<string, string>, materials?: FacadeMaterialDrawing, shadows = false, chains: readonly FacadeChain[] = []): SvgNode[] {
+export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, paperScale?: number, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES, phases?: ReadonlyMap<string, Phase>, limits?: readonly LimitLineInput[], tints?: ReadonlyMap<string, string>, materials?: FacadeMaterialDrawing, shadows = false, chains: readonly FacadeChain[] = [], asked: FacadeSceneParts = {}): SvgNode[] {
   const lines = lineMetres(look, metresPerPixel, paperScale)
   const width = (part: LinePart): string => lengthText(lines.width(part))
   const nodes: SvgNode[] = []
-  const frame = facadeFraming(facade)
+  const frame = facadeFraming(facade, undefined, undefined, asked.levelSides)
   const extent = facade.extent
   if (extent === null) {
     nodes.push(textNode(look, frame.min.x + frame.width / 2, -(facade.ground.level + 1.5), metresPerPixel, drawingText(words, 'drawing.facade.empty', { side: said(`drawing.facade.side.${facade.side}`) }), 'facade-empty', 'start'))
@@ -204,8 +230,11 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
     const parts: SvgNode[] = []
     if (face.kind === 'roof-plane') {
       const ring = face.outline.map(([u, z]) => ({ x: u, y: z }))
-      for (const [a, b] of hatchLines(ring, courseSpacing, 0)) {
-        parts.push(el('line', { 'data-part': 'facade-roof-course', x1: lengthText(a.x), y1: lengthText(-a.y), x2: lengthText(b.x), y2: lengthText(-b.y), stroke: ink, 'stroke-width': width('elevationOpening') }))
+      // SHT-80: a standing seam's seams run down the slope; any other covering's courses lie level along the eaves.
+      const seamed = asked.seams?.has(face.floor) === true
+      const covering = seamed ? roofSeamLines(face, courseSpacing) : hatchLines(ring, courseSpacing, 0)
+      for (const [a, b] of covering) {
+        parts.push(el('line', { 'data-part': seamed ? 'facade-roof-seam' : 'facade-roof-course', x1: lengthText(a.x), y1: lengthText(-a.y), x2: lengthText(b.x), y2: lengthText(-b.y), stroke: ink, 'stroke-width': width('elevationOpening') }))
       }
       for (const line of face.roofLines) {
         const main = line.kind === 'ridge' || line.kind === 'hip'
@@ -350,13 +379,18 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
         ...roofParts(face, ink),
         ...curtainWallNodes(face, ink, width('elevationOpening')),
         ...openings,
-        ...face.openings.flatMap((opening) => openingMarkNodes(opening, ink, width('elevationOpening'), lines.dash('above'))),
+        ...(asked.openingMarks === false ? [] : face.openings.flatMap((opening) => openingMarkNodes(opening, ink, width('elevationOpening'), lines.dash('above')))),
         ...shadowNodes(shade.get(i) ?? [])
       ],
       `face-${i}`
     )
   })
   nodes.push(el('g', { 'data-part': 'facade-faces' }, faces))
+  // SHT-80: each door's and window's tag under it, once, over every face.
+  if (asked.openingTags !== undefined && asked.openingTags.size > 0) {
+    const tagged = new Map(facade.faces.flatMap((face) => face.openings).map((opening) => [opening.id, opening] as const))
+    nodes.push(el('g', { 'data-part': 'facade-opening-tags' }, [...tagged.values()].flatMap((opening) => openingTagNodes(opening, asked.openingTags?.get(opening.id), metresPerPixel, look, width('elevationOpening')))))
+  }
   // SHT-59: each party wall a line up the facade and through the roof, so a terrace's houses
   // read apart; under the ground the paper covers it.
   if ((facade.partyWalls ?? []).length > 0) {
@@ -390,7 +424,7 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
   // Under the ground nothing is seen: the paper covers it, under the ground line. CNT-49: on a
   // slope the line, and the paper under it, follow the ground along the face.
   const span = Math.max(extent.u1 - extent.u0, 1)
-  const run = Math.max(span * GROUND_RUN, GROUND_RUN_LEAST)
+  const run = asked.groundRun ?? Math.max(span * GROUND_RUN, GROUND_RUN_LEAST)
   const [left, right] = [frame.min.x - frame.width, frame.min.x + frame.width * 2]
   // VEW-86: on a profile, through each of its points.
   const below = facadeGroundLine(facade, left, right)
@@ -457,7 +491,7 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
   const building = { from: extent.u0, to: extent.u1 }
   // ARE-91: the site's named datums, a dashed line across the facade at each.
   if ((facade.datums ?? []).length > 0) nodes.push(el('g', { 'data-part': 'facade-datums' }, datumLineNodes(facade, extent.u0 - run, extent.u1 + run, metresPerPixel, look, lines.width('elevationLevel'))))
-  const sides = facadeSides(facade, words, units)
+  const sides = facadeSides(facade, words, units, asked.levelSides)
   nodes.push(el('g', { 'data-part': 'facade-levels' }, levelMarksBeside(sides, building, metresPerPixel, look, lines.width('elevationLevel'))))
   // ARE-100: the person's height limit over the faces of the floors it is for.
   if (limits !== undefined && limits.length > 0) {
@@ -470,7 +504,7 @@ export function facadeScene(facade: Facade, look: Look, metresPerPixel: number, 
   }
   // SHT-33: the dimension chains, past the level marks on the left and under the ground line, the caption under them.
   if (chains.length > 0) nodes.push(facadeChainGroup(chains, levelMarksWidth(sides.left), metresPerPixel, look, paperScale, units))
-  nodes.push(textNode(look, extent.u0 - run, -Math.min(facadeGroundAt(facade, extent.u0 - run), facade.ground.level) + metresPerPixel * (18 + captionDrop(chains)), metresPerPixel, facadeCaption(facade, words), 'facade-caption'))
+  if (asked.caption !== false) nodes.push(textNode(look, extent.u0 - run, -Math.min(facadeGroundAt(facade, extent.u0 - run), facade.ground.level) + metresPerPixel * (18 + captionDrop(chains)), metresPerPixel, facadeCaption(facade, words), 'facade-caption'))
   return nodes
 }
 
@@ -507,9 +541,9 @@ const MARK_PARTS: Readonly<Record<FacadeMarkKind, string>> = {
 }
 
 /** VEW-84: a facade's level marks on each side of the building. */
-function facadeSides(facade: Facade, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES): { left: LevelMarkInput[]; right: LevelMarkInput[] } {
+function facadeSides(facade: Facade, words: DrawingWords = ENGLISH_WORDS, units: Display = METRES, asked: LevelSidesAsked = 'auto'): { left: LevelMarkInput[]; right: LevelMarkInput[] } {
   if (facade.extent === null) return { left: [], right: [] }
-  return levelSides(facadeMarkInputs(facade, words, units), { from: facade.extent.u0, to: facade.extent.u1 })
+  return levelSidesAs(facadeMarkInputs(facade, words, units), { from: facade.extent.u0, to: facade.extent.u1 }, asked)
 }
 
 function pixels(name: string, value: number): number {
@@ -526,7 +560,8 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   const words: DrawingWords = wordsOf(shown)
   const units = { ...(shown ?? METRES), decimal: words.decimal }
   const chains = options.dimensions === undefined ? [] : facadeChains(facade, options.dimensions)
-  const base = facadeFraming(facade, options.limits)
+  const levels = options.levelSides ?? 'auto'
+  const base = facadeFraming(facade, options.limits, undefined, levels)
   const width = pixels('width', options.width ?? DEFAULT_WIDTH)
   const shape = Math.min(Math.max(base.height / base.width, 0.4), 2.5)
   // VEW-92: left to its own shape, a tall facade is framed no taller than a reader keeps its words readable at.
@@ -534,7 +569,7 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   const height = options.height === undefined ? Math.max(1, own) : pixels('height', options.height)
   // SHT-33: the chains take pixels and the frame metres: a few rounds settle how many metres they take.
   let framed = base
-  for (let round = 0; chains.length > 0 && round < 4; round++) framed = facadeFraming(facade, options.limits, { chains, metresPerPixel: fitTo(framed, width / height).width / width, words, units })
+  for (let round = 0; chains.length > 0 && round < 4; round++) framed = facadeFraming(facade, options.limits, { chains, metresPerPixel: fitTo(framed, width / height).width / width, words, units }, levels)
   const view = fitTo(framed, width / height)
   if (options.paperScale !== undefined && !(Number.isFinite(options.paperScale) && options.paperScale > 0)) {
     throw new RangeError(`The paper scale is N in 1:N, a number above 0: got ${options.paperScale}`)
@@ -545,7 +580,15 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   for (const face of facade.faces) if (face.wall !== null && uses?.get(face.wall) !== undefined) drawnUses.add(uses.get(face.wall)!)
   const tints = uses === null ? undefined : new Map([...uses].map(([wall, use]) => [wall, look.tints.uses[use]] as const))
   const materials = facadeMaterialDrawing(expanded, facade, look, view.width / width, options.paperScale, words)
-  const drawn = facadeScene(facade, look, view.width / width, options.paperScale, words, units, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits, tints, materials, options.shadows ?? options.paperScale !== undefined, chains)
+  const asked: FacadeSceneParts = {
+    levelSides: levels,
+    seams: standingSeamFloors(expanded),
+    ...(options.caption === undefined ? {} : { caption: options.caption }),
+    ...(options.groundRun === undefined ? {} : { groundRun: options.groundRun }),
+    ...(options.openingMarks === undefined ? {} : { openingMarks: options.openingMarks }),
+    ...(options.openingTags === undefined ? {} : { openingTags: options.openingTags }),
+  }
+  const drawn = facadeScene(facade, look, view.width / width, options.paperScale, words, units, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits, tints, materials, options.shadows ?? options.paperScale !== undefined, chains, asked)
   const nodes = withModelFacade(plan, facade, drawn, options, look, view.width / width)
   const floors = facade.levels.length
   const heading = options.heading === undefined ? null : elevationTitle(plan, facade, words, options.heading.scale)
@@ -614,7 +657,7 @@ function withModelFacade(plan: Parameters<typeof planFacade>[0], facade: Facade,
   if (model === null && figures.length === 0) return nodes
   const lines = lineMetres(look, metresPerPixel, options.paperScale)
   const at = nodes.findIndex((node) => node.attrs['data-part'] === 'facade-faces')
-  const faces = model === null ? nodes : (withoutEdges(nodes, (node, parent) => (parent?.attrs['data-part'] === 'facade-face' && node.attrs['data-part'] === undefined) || FACE_EDGES.has(String(node.attrs['data-part'])) || (String(node.attrs['data-part']).startsWith('facade-roof-') && node.attrs['data-part'] !== 'facade-roof-course')) as SvgNode[])
+  const faces = model === null ? nodes : (withoutEdges(nodes, (node, parent) => (parent?.attrs['data-part'] === 'facade-face' && node.attrs['data-part'] === undefined) || FACE_EDGES.has(String(node.attrs['data-part'])) || (String(node.attrs['data-part']).startsWith('facade-roof-') && node.attrs['data-part'] !== 'facade-roof-course' && node.attrs['data-part'] !== 'facade-roof-seam')) as SvgNode[])
   const added: SvgNode[] = []
   if (model !== null) added.push(modelLineNodes(linesOutside(model, overLines(facade, nodes)), 'facade-lines', (part) => lines.width(part), (line) => depthInk(look, line.depth), lines.dash('above')))
   const people = settings === undefined ? null : figureNodes(figures, settings.treatment, look, lines.width('elevationOpening'))

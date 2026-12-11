@@ -165,6 +165,22 @@ describe('grid ci --composed on a set composed of the sample house (SHT-83)', ()
     expect(found[1]!.found).toMatch(/a version Grid does not keep, so it cannot tell what changed/)
   }, 120_000)
 
+  it('knows an elevation part (SHT-80), and when the plan changes says it cannot compare it and gives the command that draws its side again', async () => {
+    const side = project()
+    const run = await grid(side, 'part', 'house.json', '--kind', 'elevation', '--side', 's', '--scale', '100', '--layers', '{"levels":"both"}', '--out', 'south.svg')
+    expect(run.err).toBe('')
+    expect(run.status).toBe(0)
+    const south = readFileSync(join(side, 'exports', 'south.svg'), 'utf8').replace(/^<svg xmlns="[^"]*" width="([\d.]+)mm" height="([\d.]+)mm"/, '<svg width="$1" height="$2"')
+    await compose(side, { '01-south.svg': page(south, '', 'A-201', 'South elevation') })
+    expect((await checked(side)).pages.filter((f) => f.code.startsWith('pages/part-'))).toEqual([])
+    writeFileSync(join(side, 'house.json'), house.replace('"Living room"', '"Lounge"'))
+    const { pages: found } = await checked(side)
+    const stale = found.filter((f) => f.code === 'pages/part-stale')
+    expect(stale.map((f) => f.where.join(' '))).toEqual(['page:1 elevation:south'])
+    expect(stale[0]!.found).toMatch(/Grid compares only a floor's plan with the plan now/)
+    expect(stale[0]!.line).toMatch(/grid part house\.json --kind elevation --side south --scale 100 --out <file\.svg>$/)
+  }, 120_000)
+
   it('fails 1:100 written under a part placed at 1:50, with 1:50 to write', async () => {
     await compose(dir, pages(parts, { caption1: '1:100' }))
     const { pages: found } = await checked(dir)

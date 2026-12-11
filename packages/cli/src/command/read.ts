@@ -102,8 +102,8 @@ export const READ_COMMANDS: Readonly<Record<string, ReadCommand>> = {
   // SHT-79: a drawing part, the one reading command that writes a file: the part and its anchors.
   part: {
     tool: 'grid_part',
-    usage: 'grid part [<plan.json>] --kind plan [--floor <id>] --scale <N> [--turn 0|90|180|270] [--frame building|floors] [--layers <json>] --out <file.svg> [--json] [--project <folder>]',
-    summary: 'Writes one floor as a drawing part for a page you compose: an SVG of the drawing alone in mm, and its anchors beside it as <name>.part.json.',
+    usage: 'grid part [<plan.json>] --kind plan|elevation|section|roof|site|interior [--floor <id>] [--side n|e|s|w] [--section <name>] [--room <id> --wall <way>] --scale <N> [--turn 0|90|180|270] [--frame building|floors] [--layers <json>] --out <file.svg> [--json] [--project <folder>]',
+    summary: 'Writes one drawing as a part for a page you compose (a floor\'s plan, an elevation, a section, the roof or site plan, or a room\'s wall): an SVG of the drawing alone in mm, and its anchors beside it as <name>.part.json.',
     failOn: {},
   },
   ci: {

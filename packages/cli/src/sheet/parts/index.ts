@@ -1,17 +1,28 @@
 /**
  * SHT-79: drawing parts: Grid's drawings as parts of a page that someone else composes
  * (`contract.ts`, `docs/drawing-parts.md`). `drawPart` draws one; `anchorsFileOf` names the
- * file its anchors are written to beside its SVG.
+ * file its anchors are written to beside its SVG. SHT-80: of every kind: a floor's plan, an
+ * elevation, a section, the roof plan, the site plan and a room's wall.
  */
 import { say } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { revisionOfText } from '../../edit/revision'
-import type { Part, PartRequest } from './contract'
+import type { ElevationPartRequest, InteriorPartRequest, Part, PartRequest, PlanPartRequest, RoofPartRequest, SectionPartRequest, SitePartRequest } from './contract'
+import { drawElevationPart } from './elevationPart'
+import { drawInteriorPart } from './interiorPart'
 import { drawPlanPart, PartRefused } from './planPart'
+import { drawRoofPart } from './roofPart'
+import { drawSectionPart } from './sectionPart'
+import { drawSitePart } from './sitePart'
 
 export * from './contract'
 export { PART_TURNS, partSize, planToPart, type Matrix, type PartTurn } from './transform'
 export { PartRefused, PLAN_LAYER_DEFAULTS, resolveLayers, type ResolvedLayers } from './planPart'
+export { ELEVATION_LAYER_DEFAULTS, elevationSide, resolveElevationLayers, type ElevationLayersResolved } from './elevationPart'
+export { SECTION_LAYER_DEFAULTS, resolveSectionLayers, type SectionLayersResolved } from './sectionPart'
+export { INTERIOR_LAYER_DEFAULTS, resolveInteriorLayers, type InteriorLayersResolved } from './interiorPart'
+export { ROOF_LAYER_DEFAULTS, resolveRoofLayers, type RoofLayersResolved } from './roofPart'
+export { SITE_LAYER_DEFAULTS, resolveSiteLayers, type SiteLayersResolved } from './sitePart'
 
 /** What a part is drawn from besides the plan: the plan file's text, whose revision the part carries. */
 export interface PartSource {
@@ -25,12 +36,18 @@ export interface PartSource {
  *
  * ```ts
  * const { svg, anchors } = drawPart(plan, { kind: 'plan', floor: 'ground', scale: 50, turn: 90, layers: { grids: true } })
+ * const south = drawPart(plan, { kind: 'elevation', side: 's', scale: 50, layers: { levels: 'both' } })
  * ```
  */
 export function drawPart(plan: FloorPlan, request: PartRequest, source: PartSource = {}): Part {
   const revision = revisionOfText(source.text ?? `${JSON.stringify(plan, null, 2)}\n`)
   const kind = (request as { readonly kind?: unknown }).kind
-  if (kind === 'plan') return drawPlanPart(plan, request, revision)
+  if (kind === 'plan') return drawPlanPart(plan, request as PlanPartRequest, revision)
+  if (kind === 'elevation') return drawElevationPart(plan, request as ElevationPartRequest, revision)
+  if (kind === 'section') return drawSectionPart(plan, request as SectionPartRequest, revision)
+  if (kind === 'roof') return drawRoofPart(plan, request as RoofPartRequest, revision)
+  if (kind === 'site') return drawSitePart(plan, request as SitePartRequest, revision)
+  if (kind === 'interior') return drawInteriorPart(plan, request as InteriorPartRequest, revision)
   throw new PartRefused(say('en', 'part.kind', { given: JSON.stringify(kind) ?? 'nothing' }))
 }
 

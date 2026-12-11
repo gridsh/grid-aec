@@ -14,7 +14,7 @@ import { drawPart } from '../../../api'
 import { loadCanvas } from '../../../draw/canvas'
 import { registerSheetFonts } from '../../fonts'
 import { drawVector } from '../../vector'
-import type { Part } from '..'
+import type { Part, PlanAnchors } from '..'
 
 const repo = resolve(__dirname, '../../../../../..')
 const PAGE = { width: 420, height: 297 }
@@ -108,7 +108,7 @@ describe('two floors composed on an A3 page from their parts', () => {
     }
     // Grid line A, from each part's anchors, on the page.
     const rows = parts.map((part, i) => {
-      const line = part.anchors.anchors.grids?.find((grid) => grid.name === 'A')
+      const line = (part.anchors.anchors as PlanAnchors).grids?.find((grid) => grid.name === 'A')
       expect(line, part.anchors.part).toBeDefined()
       expect(line!.from.y).toBeCloseTo(line!.to.y, 6)
       return { row: Math.floor((at[i]!.y + line!.from.y) * PX_PER_MM), from: (at[i]!.x + Math.min(line!.from.x, line!.to.x)) * PX_PER_MM, to: (at[i]!.x + Math.max(line!.from.x, line!.to.x)) * PX_PER_MM }

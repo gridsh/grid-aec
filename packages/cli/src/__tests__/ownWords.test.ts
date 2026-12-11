@@ -599,7 +599,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-103: grid_map, a robot map: its description, arguments, refusals and answer.
   'packages/cli/src/mcp/mapTool.ts': [32, 'tools'],
   // SHT-79: grid_part, a drawing part: its description, arguments, the layers' refusals and its answer's fields.
-  'packages/cli/src/mcp/partTool.ts': [29, 'tools'],
+  // SHT-80: fifteen more, the other kinds' arguments, layers and refusals.
+  'packages/cli/src/mcp/partTool.ts': [44, 'tools'],
   // CNT-41: grid_set_site and grid_change_site, their descriptions, arguments and refusals.
   // CNT-49: ten more, the ground on a slope in grid_set_site's help, arguments and refusals.
   // CNT-50: two more, the site's address and its own name.

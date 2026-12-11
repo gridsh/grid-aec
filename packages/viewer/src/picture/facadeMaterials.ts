@@ -9,10 +9,15 @@
  * courses are (VEW-12): one base step of `BASE_MM` on paper in a look whose lines are on paper, of
  * `BASE_PX` pixels on the screen, so it reads alike at 1:200 and at 1:50.
  *
+ * SHT-80: a roof covered in standing seam has its seams drawn down each plane's slope, where a
+ * tiled roof's courses lie level along the eaves: on the side that looks at a plane's eaves they
+ * stand square to the eaves; on a gable side no plane faces the side, so only the roof's edge is
+ * drawn there, as before.
+ *
  * Pure: no DOM, no React.
  */
-import type { Facade, FloorPlan, MaterialFamily, MaterialHatch, Vec2 } from '@ongrid/floorplan/geometry'
-import { bondLines, facadeFaceRings, facadeMaterials, hatchRings, stippleDots } from '@ongrid/floorplan/geometry'
+import type { Facade, FacadeFace, FloorPlan, MaterialFamily, MaterialHatch, Segment, Vec2 } from '@ongrid/floorplan/geometry'
+import { bondLines, facadeFaceRings, facadeMaterials, hatchLines, hatchRings, planFloors, roofBuildUp, stippleDots } from '@ongrid/floorplan/geometry'
 import type { Look } from './look'
 import { TECHNICAL_LOOK, lengthText, lineMetres, paperScaleOf } from './look'
 import type { PictureKey } from './faults'
@@ -126,4 +131,36 @@ export function facadeMaterialDrawing(plan: Pick<FloorPlan, 'types' | 'walls'>, 
       return writingBand(null, entries, width, look.colors, words)
     }
   }
+}
+
+/** SHT-80: how far apart a standing seam's seams are drawn, in metres on the roof, unless that is closer than a course. */
+const SEAM_PITCH = 0.5
+/** SHT-80: the words a covering's material names a standing seam with. */
+const SEAM_WORDS = /\bseam/i
+
+/**
+ * SHT-80: the floors whose roof is covered in standing seam: the roof's build-up (C35) whose
+ * covering, its first layer of kind `covering`, else its top layer, names a seam.
+ */
+export function standingSeamFloors(plan: FloorPlan): ReadonlySet<string> {
+  const floors = new Set<string>()
+  for (const floor of planFloors(plan)) {
+    const layers = roofBuildUp(plan, floor.id)?.layers ?? []
+    const covering = layers.find((layer) => layer.kind === 'covering') ?? layers[0]
+    if (covering !== undefined && SEAM_WORDS.test(covering.material)) floors.add(floor.id)
+  }
+  return floors
+}
+
+/**
+ * SHT-80: a roof plane's seams as seen, `[u, z]`, at least `least` apart: down the slope, which
+ * on the facade runs along the plane's verges (its sides square to the eaves on the plan, so
+ * parallel to the slope), and square to the eaves where the plane has no verge (a hipped plane
+ * looking at the side).
+ */
+export function roofSeamLines(face: Pick<FacadeFace, 'outline' | 'roofLines'>, least: number): Segment[] {
+  const ring = face.outline.map(([u, z]) => ({ x: u, y: z }))
+  const verge = face.roofLines.find((line) => line.kind === 'verge' && Math.hypot(line.to[0] - line.from[0], line.to[1] - line.from[1]) > 0)
+  const angle = verge === undefined ? Math.PI / 2 : Math.atan2(verge.to[1] - verge.from[1], verge.to[0] - verge.from[0])
+  return hatchLines(ring, Math.max(SEAM_PITCH, least), angle)
 }

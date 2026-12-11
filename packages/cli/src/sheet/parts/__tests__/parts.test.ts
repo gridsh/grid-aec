@@ -13,7 +13,7 @@ import { drawPart } from '../../../api'
 import { readInMemory } from '../../../api/read'
 import { revisionOfText } from '../../../edit/revision'
 import { VECTOR_TAGS } from '../../vector'
-import { LAYER_CLASS, type Part, type PartRequest, type PlanLayers } from '..'
+import { LAYER_CLASS, type Part, type PartRequest, type PlanAnchors, type PlanLayers } from '..'
 import { apply, partSize, planToPart } from '../transform'
 
 const repo = resolve(__dirname, '../../../../../..')
@@ -166,7 +166,7 @@ describe('a plan part', () => {
     // Each overall chain round it: the frame grows by the chain's depth outside the walls, no more.
     const chained = part(text, { kind: 'plan', scale: 100, frame: 'building', layers: { chains: (['n', 'e', 's', 'w'] as const).map((side) => ({ kind: 'overall', side })) } })
     const [a, , , d, e, f] = chained.anchors.transform
-    const figures = (chained.anchors.anchors.chains ?? []).flatMap((chain) => chain.figures.map((figure) => ({ x: (figure.at.x - e) / a, y: (figure.at.y - f) / d })))
+    const figures = ((chained.anchors.anchors as PlanAnchors).chains ?? []).flatMap((chain) => chain.figures.map((figure) => ({ x: (figure.at.x - e) / a, y: (figure.at.y - f) / d })))
     expect(figures).toHaveLength(4)
     // The widest layer outside: the furthest figure from the walls' box, and a line of text past it.
     const text3 = 0.4
@@ -225,7 +225,7 @@ describe('the layers of a plan part', () => {
 
   it('anchors each layer it draws', () => {
     const drawn = part(plan, { kind: 'plan', floor: 'ground', scale: 50, layers: { grids: true, chains: [{ kind: 'overall', side: 's' }], sections: { A: 'A-301' }, levels: 'room', furnitureNumbers: true } })
-    const { anchors } = drawn.anchors
+    const anchors = drawn.anchors.anchors as PlanAnchors
     expect(anchors.rooms.map((room) => room.id)).toContain('living')
     for (const room of anchors.rooms) expect(room.area).toBeGreaterThan(0)
     expect(anchors.openings.length).toBeGreaterThan(0)
