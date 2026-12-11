@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { buildScene, partPhases, planForFloor, sceneInterior, typeMaterial, wallTypeOf } from '@ongrid/floorplan/geometry'
+import { buildScene, partPhases, planForFloor, sceneInterior, typeMaterial, wallTypeOf, type SceneGuard } from '@ongrid/floorplan/geometry'
 import type { PlaybackClock } from '../preview/playback'
 import type { PlanBuild } from '../preview/useBuildFrame'
 import { useBuildStep } from '../preview/useBuildFrame'
@@ -39,6 +39,15 @@ function register(map: ObjectMap, id: string) {
     if (object) map.set(id, object)
     else map.delete(id)
   }
+}
+
+/** MOD-4: the guards a plan states, each railing wall's pieces together, with their place in the storey's list (a key). */
+function guardsByWall(guards: readonly SceneGuard[]): Map<string, { guard: SceneGuard; at: number }[]> {
+  const byWall = new Map<string, { guard: SceneGuard; at: number }[]>()
+  guards.forEach((guard, at) => {
+    if (guard.stated) byWall.set(guard.id, [...(byWall.get(guard.id) ?? []), { guard, at }])
+  })
+  return byWall
 }
 
 /** Pointer handlers for a storey that can be hovered and clicked. */
@@ -97,6 +106,7 @@ export function Storey3D({
   const plan = useMemo(() => planForFloor(source, floorId), [source, floorId])
   const memo = useRef(createSceneMemo()).current
   const scene = useMemo(() => memo(plan), [memo, plan])
+  const guardWalls = useMemo(() => guardsByWall(scene.guards ?? []), [scene])
   const phases = useMemo(() => partPhases(plan), [plan])
   const wallGeometries = useWallGeometries(scene, storey.cut)
   // VEW-78: the rooms' ceilings and the linings their wall finishes are drawn on. A floor shown
@@ -141,7 +151,9 @@ export function Storey3D({
       walls: before.walls
         .filter((wall) => removed.has(wall.id))
         .map((wall) => ({ wall, geometry: buildWallGeometry(wall) })),
-      slabs: before.slabs.filter((slab) => removed.has(slab.roomId))
+      slabs: before.slabs.filter((slab) => removed.has(slab.roomId)),
+      // MOD-4: a railing the build removes is a wall of the plan before, and fades as one.
+      guards: [...guardsByWall(before.guards ?? [])].filter(([id]) => removed.has(id))
     }
   }, [current, prev])
   useEffect(() => () => leaving?.walls.forEach(({ geometry }) => geometry.dispose()), [leaving])
@@ -204,14 +216,24 @@ export function Storey3D({
         ) : null
       })}
 
-      {/* MOD-3: a glass wall as single thin panes in their mullions and transoms. */}
+      {/* MOD-3: a glass wall as single thin panes in their mullions and transoms. MOD-4: a wall to a build frame, which grows and slides it as it does a block. */}
       {(scene.glassWalls ?? []).map((glass) => (
-        <GlassWall3D key={`glass-wall:${glass.id}`} glass={glass} cut={storey.cut} frameColor={workColour(glass.id) ?? palette.wallExterior} {...(workColour(glass.id) === undefined ? {} : { glassColor: workColour(glass.id) })} glow={glow} />
+        <group key={`glass-wall:${glass.id}`} name={`moves:${glass.id}`} ref={register(objects.walls, glass.id)}>
+          <GlassWall3D glass={glass} cut={storey.cut} frameColor={workColour(glass.id) ?? palette.wallExterior} {...(workColour(glass.id) === undefined ? {} : { glassColor: workColour(glass.id) })} glow={glow} />
+        </group>
       ))}
       {/* MOD-3: the guards, each drawn as what it is: a rail on posts, a glass balustrade or a solid upstand. */}
-      {(scene.guards ?? []).map((guard, i) => (
-        <Guard3D key={`guard:${guard.id}:${i}`} guard={guard} cut={storey.cut} solidColor={workColour(guard.id) ?? palette.wallExterior} {...(workColour(guard.id) === undefined ? {} : { color: workColour(guard.id) })} castShadow={shadows} glow={glow} />
+      {/* MOD-4: a railing the plan states is a wall to a build frame, its pieces (a curved one has several) moved together; the guards Grid places itself are no wall of the plan. */}
+      {[...guardWalls].map(([id, pieces]) => (
+        <group key={`guard-wall:${id}`} name={`moves:${id}`} ref={register(objects.walls, id)}>
+          {pieces.map(({ guard, at }) => (
+            <Guard3D key={`guard:${guard.id}:${at}`} guard={guard} cut={storey.cut} solidColor={workColour(guard.id) ?? palette.wallExterior} {...(workColour(guard.id) === undefined ? {} : { color: workColour(guard.id) })} castShadow={shadows} glow={glow} />
+          ))}
+        </group>
       ))}
+      {(scene.guards ?? []).flatMap((guard, i) => (guard.stated ? [] : [
+        <Guard3D key={`guard:${guard.id}:${i}`} guard={guard} cut={storey.cut} solidColor={workColour(guard.id) ?? palette.wallExterior} {...(workColour(guard.id) === undefined ? {} : { color: workColour(guard.id) })} castShadow={shadows} glow={glow} />
+      ]))}
       {scene.slabs.map((slab) => (
         <Slab3D
           key={slab.roomId}
@@ -270,6 +292,13 @@ export function Storey3D({
         <mesh key={`leaving:${wall.id}`} ref={register(objects.leaving, wall.id)} geometry={geometry} visible={false}>
           <meshStandardMaterial color={wallExposureColor(wall.exposure, palette)} roughness={0.85} metalness={0} />
         </mesh>
+      ))}
+      {leaving?.guards.map(([id, pieces]) => (
+        <group key={`leaving-guard:${id}`} name={`leaving:${id}`} ref={register(objects.leaving, id)} visible={false}>
+          {pieces.map(({ guard, at }) => (
+            <Guard3D key={`guard:${guard.id}:${at}`} guard={guard} cut={storey.cut} solidColor={palette.wallExterior} />
+          ))}
+        </group>
       ))}
       {leaving?.slabs.map((slab) => (
         <Slab3D

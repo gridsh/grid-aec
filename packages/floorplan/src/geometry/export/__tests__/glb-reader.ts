@@ -165,6 +165,52 @@ export function readMeshes(glb: Glb): ReadMesh[] {
   return out
 }
 
+/**
+ * Every node's mesh as a viewer places it: through the translation, rotation and scale of the node
+ * and of every node above it, in double precision. `readMeshes` moves by translation alone, the
+ * only transform most parts have; an item is written in its own frame and placed by its node
+ * (MOD-4), so reading it where it stands needs the whole transform.
+ */
+export function readPlacedMeshes(glb: Glb): ReadMesh[] {
+  type Node = NonNullable<GltfJson['nodes']>[number] & { rotation?: number[]; scale?: number[] }
+  const out: ReadMesh[] = []
+  // A 3-by-3 and a translation, as rows, for a node's own transform.
+  const own = (node: Node): { m: number[]; t: number[] } => {
+    const [x = 0, y = 0, z = 0, w = 1] = node.rotation ?? []
+    const [sx = 1, sy = 1, sz = 1] = node.scale ?? []
+    const r = [
+      1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
+      2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
+      2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)
+    ]
+    return { m: [r[0]! * sx, r[1]! * sy, r[2]! * sz, r[3]! * sx, r[4]! * sy, r[5]! * sz, r[6]! * sx, r[7]! * sy, r[8]! * sz], t: node.translation ?? [0, 0, 0] }
+  }
+  const visit = (index: number, above: { m: number[]; t: number[] }): void => {
+    const node = glb.json.nodes![index]! as Node
+    const here = own(node)
+    // above * here: the matrices multiply, the translation is carried through the upper one.
+    const m = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) m[i * 3 + j]! += above.m[i * 3 + k]! * here.m[k * 3 + j]!
+    const t = [0, 1, 2].map((i) => above.t[i]! + above.m[i * 3]! * here.t[0]! + above.m[i * 3 + 1]! * here.t[1]! + above.m[i * 3 + 2]! * here.t[2]!)
+    const now = { m, t }
+    for (const child of node.children ?? []) visit(child, now)
+    if (node.mesh === undefined) return
+    const primitive = glb.json.meshes![node.mesh]!.primitives[0]!
+    const points = readAccessor(glb, primitive.attributes.POSITION).map(([px, py, pz]) => ({
+      x: m[0]! * px! + m[1]! * py! + m[2]! * pz! + t[0]!,
+      y: m[3]! * px! + m[4]! * py! + m[5]! * pz! + t[1]!,
+      z: m[6]! * px! + m[7]! * py! + m[8]! * pz! + t[2]!
+    }) as Vec3)
+    const flat = readAccessor(glb, primitive.indices!).map((row) => row[0]!)
+    const triangles: [number, number, number][] = []
+    for (let i = 0; i < flat.length; i += 3) triangles.push([flat[i]!, flat[i + 1]!, flat[i + 2]!])
+    out.push({ name: node.name!, points, triangles })
+  }
+  const identity = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] }
+  for (const nodeIndex of glb.json.scenes?.[glb.json.scene ?? 0]?.nodes ?? []) visit(nodeIndex, identity)
+  return out
+}
+
 // ---------------------------------------------------------------------------
 // Fixtures shared by the GLB tests
 // ---------------------------------------------------------------------------

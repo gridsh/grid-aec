@@ -59,11 +59,14 @@ GLB, whose Y is up.
 - `elevation`, when the plan states it, is the height of its underside above its room's floor;
   without it the item stands on the floor.
 
-A GLB or OBJ holds no `at`, `size` or `turn` for an item. Each `item_<id>` is plain blocks already
-placed and turned in the world, with no node translation or rotation, so a program that wants the
-item's place reads the plan (`grid_find`, or the GeoJSON or JSON export), or takes the middle of
-the mesh's bounding box and its extent along the plan's x and y. A DXF draws the item's symbol as
-a block inserted at `at`, turned by `turn`; an IFC places it at `at`, turned the same.
+A GLB holds each item's place, size and turn (MOD-4), so a program can swap an item's blocks for a model of its own. The node `item_<id>` stands at the middle of the item's footprint, at its underside: its translation is `at`, with the height of its underside above the storey's z = 0, which is its room's floor under it and its elevation. Its rotation is the item's `turn` about up (counter-clockwise seen from above, as the plan turns it) and half a circle more, so that the item's front faces +z as a glTF model's does; it is never scaled. Its mesh is in the item's own frame: the middle of its footprint at x = 0 and z = 0, its underside at y = 0, its width along x and its depth along z, its front toward +z. The plan's own turn, without the half circle, is in the node's `gridTurn`.
+
+A hollow set into the floor (a pool, a tank, a pit) is drawn at its floor and below it whatever `elevation` it states, so its node stands at its room's floor and its `gridAboveFloor` is 0. Items of one shape (the same kind, size, height and the rest the plan states of its shape) share one mesh, whatever their places and turns, and an item hung up high shares with the same item on the floor. Items of one shape whose solids differ in their own frames do not share: a counter's stools stand on the plan's axes, so counters with stools turned differently each have a mesh of their own. Grid has no mirror on an item, so a mirrored flat's items stand where the plan puts them, as their own `at` and `turn`, and no node is mirrored.
+
+The node's extras say the same (see the table below): `gridAt`, `gridSize`, `gridTurn`, `gridAboveFloor`, `gridItemKind` and, when the plan names one, `gridEntry`. An OBJ has no nodes, so a comment line before each `item_<id>` object says it:
+`# grid-item "<id>" kind="<kind>" at=<x>,<y> size=<width>,<depth>,<height> turn=<degrees> above-floor=<metres>`,
+with `entry="<name>"` at the end when the plan names a library entry. The OBJ's points are where the item stands, as before. A DXF draws the item's symbol as a block inserted at `at`, turned by
+`turn`; an IFC places it at `at`, turned the same.
 
 ### A door: `hinge` and `swing`
 
@@ -137,7 +140,7 @@ would give one name.
 | `ceiling_<room id>` | A room's ceiling, a surface facing down a hair under its height, every lowered zone with it (CMD-55) |
 | `stair_<stair id>` | A stair's treads and landings |
 | `column_<column id>` | A column, once, whole |
-| `item_<item id>` | A fixture or a piece of furniture, as plain blocks |
+| `item_<item id>` | A fixture or a piece of furniture, as plain blocks in its own frame, its node placed and turned where the plan puts it (MOD-4); see [An item](#an-item-at-size-and-turn) |
 | `ramp_<ramp id>` | A ramp between two floors, on its lower floor: a sloping slab from that floor's level to the other's, `rampDrawnThickness` thick, a level square at each turn (VEW-101) |
 | `bay_<bay id>` | A parking bay's painted lines, `bayLineDrawn` wide inside its footprint, a thin ring on the floor (VEW-101) |
 | `frame_<opening id>`, `leaf_<opening id>`, `glass_<opening id>` | A door's or window's frame, its leaves and its glass |
@@ -196,6 +199,7 @@ A GLB carries what Grid knows of each part in its node's `extras` (VEW-82), whic
 | `gridPart` | A door's or window's `frame`, `leaf` or `glass` |
 | `gridGlassWall` | A glass wall's part: `mullion`, `transom` or `pane` (MOD-3) |
 | `gridGuard`, `gridSource`, `gridStated` | A guard's kind (`rail`, `glass` or `solid`), what it stands for (`railing`, `edge`, `void` or `stair`) and whether the plan states it (MOD-3) |
+| `gridAt`, `gridSize`, `gridTurn`, `gridAboveFloor`, `gridItemKind`, `gridEntry` | An item's own place (MOD-4): the middle of its footprint on the plan, `[x, y]`; `[width, depth, height]`; its turn in degrees as the plan states it (0 for none); the metres from its room's floor to its underside (0 for none); its kind; the library entry it was placed from, when the plan names one. In the file's own frame, as the node's translation is, so `asset.extras.gridOrigin` says where the plan's zero is for a plan far from zero. |
 | `gridName`, `gridNumber`, `gridUse` | A room's name, the number the plan states and its use; an item's or a column's label |
 | `gridFinish` | A room's finishes as the plan states them; a wall's, the finish of its face in each room beside it, by room id |
 | `gridType` | The wall, door, window or room type it takes; an item's kind; a column's shape |
@@ -291,7 +295,8 @@ gives those their own.
 Each light item (CNT-70: a `ceiling-light`, a `pendant-light` or a `wall-light`) is a point light of
 `KHR_lights_punctual` on its own node, `item_<item id>`: the node stands at the light's point (the
 middle of its footprint, at its underside, or halfway up a wall light) and its mesh is written
-from there. The light is a warm white, its intensity in candela its output spread all round, and
+from there, turned as the plan turns it in the world and not by the node, so a light's node has no
+rotation; its extras give the footprint (`gridAt`, `gridSize`, `gridTurn`, `gridAboveFloor`). The light is a warm white, its intensity in candela its output spread all round, and
 its output in lumens in the light's `extras.gridLumens`: Grid's own figure for its kind (800 for a
 ceiling light or a pendant, 400 for a wall light), so the model is lit when an engine opens it. A
 sun asked for (`sun` on `grid_export`) is listed after the lights. The OBJ has no lights.

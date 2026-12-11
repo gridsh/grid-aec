@@ -134,7 +134,8 @@ export function applyFrame(
   for (const [id, object] of objects.leaving) {
     const leaving = removal !== null && inFlight.some((f) => f.step.kind === 'remove' && f.step.id === id)
     object.visible = leaving
-    if (leaving) setOpacity(object, 1 - (removal ?? 0))
+    // MOD-4: a railing that leaves is a group of pieces, each with its own material.
+    if (leaving) object.traverse((part) => setOpacity(part, 1 - (removal ?? 0)))
   }
 
   for (const [id, object] of objects.highlights) {

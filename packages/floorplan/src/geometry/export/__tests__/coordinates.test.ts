@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan, Item } from '../../../types/floorplan'
 import { exportPlan } from '../../../export/planExport'
-import { parseGlb, readMeshes, samplePlan, type Glb } from './glb-reader'
+import { parseGlb, readPlacedMeshes, samplePlan, type Glb } from './glb-reader'
 
 const ids = { projectId: 'p', projectName: 'Coordinates', now: new Date(0) }
 const glbOf = (plan: FloorPlan): Glb => parseGlb(exportPlan(plan, 'glb', ids).data as Uint8Array)
@@ -20,7 +20,8 @@ const bounds = (points: readonly { x: number; y: number; z: number }[]) => ({
 describe('MSG-48: an item in a GLB', () => {
   const read = (turn: number) => {
     const item: Item = { id: 's', kind: 'sofa', at: [2, 1.5], size: [1.8, 0.9], height: 0.85, turn }
-    return readMeshes(glbOf({ ...samplePlan(), items: [item] })).find((m) => m.name === 'item_s')!.points
+    // MOD-4: an item is written in its own frame and placed by its node, so it is read through the node.
+    return readPlacedMeshes(glbOf({ ...samplePlan(), items: [item] })).find((m) => m.name === 'item_s')!.points
   }
   // The sofa's backrest is its tall part, at its back.
   const back = (points: ReturnType<typeof read>) => {
