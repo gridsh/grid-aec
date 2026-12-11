@@ -41,12 +41,12 @@ describe('grid_help (CMD-52)', () => {
   it('gives the groups and every tool when no tool is named', async () => {
     const reply = await help({})
     expect(reply.isError, reply.text).toBe(false)
-    expect(reply.text).toContain('This server lists every group.')
+    expect(reply.text).toContain('This server lists every group but layout, which is listed only when asked for.')
     expect(reply.text).toMatch(/^view: .*grid_view/m)
     expect(reply.data['listed_groups']).toBeNull()
     const tools = reply.data['tools'] as Array<{ name: string; group: string; listed: boolean }>
     expect(tools.map((one) => one.name)).toEqual(GRID_TOOLS.map((one) => one.name))
-    expect(tools.every((one) => one.listed)).toBe(true)
+    expect(tools.filter((one) => !one.listed).map((one) => one.name)).toEqual(['grid_start_homes'])
     expect(reply.text.length).toBeLessThan(4000)
   })
 

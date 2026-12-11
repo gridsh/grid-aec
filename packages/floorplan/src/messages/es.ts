@@ -4192,6 +4192,8 @@ export const es: Messages = {
   'rooms.outlineLayout.moduleAlone': 'module va con layout y un contorno (outline, o la huella del programa): es el módulo sobre el que están los muros entre estancias.',
   'rooms.outlineLayout.moduleSize': 'module es una longitud en metros mayor que 0, como 0.91.',
   'rooms.outlineLayout.wings': 'outline va con una primera distribución de hasta {most} estancias en una planta, no con arrangement, floors ni un programa de más estancias.',
+  // ── CMD-156: los generadores de distribución salen de las herramientas por defecto ──
+  'rooms.layoutGroup.tidy': 'Los generadores de distribución están en el grupo layout (grid mcp --tools layout): escribe las estancias tú mismo.',
   // WRT-112: a unit repeated along a line or curve, cut to an outline (`rooms/repeatAlong.ts`).
   'rooms.repeatAlong.form': "Línea {line}: escribe 'repeat <unidad> <n> along line x,y x,y as <primera etiqueta>' o 'repeat <unidad> <n> along curve x,y x,y x,y ... as <primera etiqueta>', y luego [from <m>] [every <m>] [gap <e>] [cut to x,y x,y x,y ...] [mirror east-west|north-south] [nombre=valor ...] [first nombre=valor ...] [last nombre=valor ...]: una línea tiene dos puntos y una curva tres o más, 'from' una longitud de 0 o más y 'every' una mayor que 0, 'cut to' tres esquinas o más, y sin 'at', 'of', 'align', 'shift' ni 'turn', que decide el recorrido.",
   'rooms.repeatAlong.count': "Línea {line}: una unidad se repite a lo largo de un recorrido un número entero de veces, de 1 a {max}; '{word}' no lo es.",

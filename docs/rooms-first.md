@@ -886,7 +886,8 @@ place villa.3bed as V2 east of V1 gap 2
 
 ## A home started from its kind and size
 
-`grid_start_homes` writes typical homes from their kind and size, one or several in a call
+`grid_start_homes`, in the `layout` group of the tool server (asked for with `grid mcp --tools layout`),
+writes typical homes from their kind and size, one or several in a call
 (WRT-110): a townhouse 20 ft wide on two storeys with two bedrooms, two and a half bathrooms and
 a garage for one car at the front is one entry, `{"plan": "a.json", "kind": "townhouse",
 "storeys": 2, "width": "20ft", "beds": 2, "baths": 2.5, "garage": 1}`. Each home is laid out one

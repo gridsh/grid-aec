@@ -7,7 +7,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
+import { layoutBench as bench, type Bench } from '../../mcp/__tests__/replay/harness'
 
 let b: Bench | null = null
 afterEach(() => {

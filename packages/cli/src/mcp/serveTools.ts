@@ -33,7 +33,7 @@ import { shapedData } from './figures'
 import { checkPage, PageRefused, PAGE_ARG_NAME, WHOLE_ARG_NAME, withinBudget } from './budget'
 import { DETAIL_ARG_NAME, readArgs, ToolRefusal, type AnswerSession, type GridTool, type ToolContext } from './toolkit'
 import { shortText } from './shortText'
-import { WRITE_TOOLS } from './writeTools'
+import { WRITE_TOOLS, writeRoomsDefaultTool } from './writeTools'
 import { guideResources } from '../guide/resources'
 import { roomsGrammarMarkdown, ROOMS_GRAMMAR_URI } from './roomsGrammar'
 import { EDIT_TOOLS } from './editTools'
@@ -90,7 +90,7 @@ import { setStagesTool, stagesTool } from './stagesTools'
 import { addExtensionTool } from './extensionTool'
 import { commonArgDescriptions, listedDefinition } from './toolList'
 import { REFUSAL_DATA_NAME, refusalRecord } from '../refusal/record'
-import { inGroups, type ToolGroup } from './toolGroups'
+import { inGroups, layoutAsked, type ToolGroup } from './toolGroups'
 import { withPlanData } from './planDataArg'
 
 export { EXPORT_TOOL_NAME } from './writeTools'
@@ -347,10 +347,12 @@ export function serverTool(tool: GridTool, context: ToolContext, linkFiles?: Lin
  * (`grid mcp --tools`), grid_project and grid_help always.
  */
 export function projectTools(project: Project | PathRefused, groups?: readonly ToolGroup[], linkFiles?: LinkFiles): ServerTool[] {
-  const listed = GRID_TOOLS.filter((tool) => inGroups(tool, groups))
+  // CMD-156: grid_write_rooms takes layout=tidy, options and arrangement only when the layout group is asked for.
+  const all = layoutAsked(groups) ? GRID_TOOLS : GRID_TOOLS.map((tool) => (tool.name === writeRoomsDefaultTool.name ? writeRoomsDefaultTool : tool))
+  const listed = all.filter((tool) => inGroups(tool, groups))
   // CMD-146: one session for the server's tools, so what is said once a session is said once.
   const session: AnswerSession = { said: new Set() }
-  const context: ToolContext = { project, session, tools: { all: GRID_TOOLS, listed: new Set(listed.map((tool) => tool.name)), groups: groups === undefined ? null : [...groups] } }
+  const context: ToolContext = { project, session, tools: { all, listed: new Set(listed.map((tool) => tool.name)), groups: groups === undefined ? null : [...groups] } }
   return listed.map((tool) => serverTool(tool, context, linkFiles))
 }
 

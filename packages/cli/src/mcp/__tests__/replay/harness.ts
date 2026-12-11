@@ -8,6 +8,7 @@ import { join } from 'path'
 import { openProject } from '../../../fs/projectFiles'
 import { handleLine } from '../../protocol'
 import { projectTools } from '../../serveTools'
+import { TOOL_GROUPS } from '../../toolGroups'
 
 export interface Reply {
   readonly text: string
@@ -25,18 +26,25 @@ export interface Bench {
   close(): void
 }
 
+/** CMD-156: a bench whose server lists the layout generators, as `grid mcp --tools` with every group does. */
+export function layoutBench(plans: Record<string, unknown>, gridProject = true, options: { readonly short?: boolean } = {}): Bench {
+  return bench(plans, gridProject, { ...options, layout: true })
+}
+
 let next = 1
 
 /**
+ * CMD-156: `layout` lists the layout generators too, as `grid mcp --tools layout` does.
  * CMD-146: the tests of a tool's answer read its text in full, as `detail: true` gives it, unless
  * the bench is made `short` or the call gives `detail` itself; the short text has its own tests.
  */
-export function bench(plans: Record<string, unknown>, gridProject = true, options: { readonly short?: boolean } = {}): Bench {
+export function bench(plans: Record<string, unknown>, gridProject = true, options: { readonly short?: boolean; readonly layout?: boolean } = {}): Bench {
   const folder = mkdtempSync(join(tmpdir(), 'grid-tools-'))
   if (gridProject) writeFileSync(join(folder, 'grid.json'), '{"version":1}\n')
   const write = (file: string, plan: unknown): void => writeFileSync(join(folder, file), `${JSON.stringify(plan, null, 1)}\n`)
   for (const [file, plan] of Object.entries(plans)) write(file, plan)
-  const tools = projectTools(openProject(folder, folder, 'project'))
+  // CMD-156: the layout generators are listed only when asked for, so a test of one lists every group.
+  const tools = projectTools(openProject(folder, folder, 'project'), options.layout === true ? [...TOOL_GROUPS] : undefined)
   return {
     folder,
     write,
