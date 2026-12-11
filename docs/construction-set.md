@@ -529,15 +529,28 @@ a view of each of its walls, seen square on from inside: one view a line of soli
 north round clockwise, so a rectangular room has four. A side open to the next room (a virtual
 wall, or none) is not drawn. Each view shows:
 
-- the wall's outline: the floor, the ceiling and the corners, the room's height high (its own
-  `height`, else its storey's);
+- the wall's outline as it stands under the room's real ceiling: over each point along the wall,
+  the lowest of the room's own `height` (or the sloping ceiling it states), the underside of the
+  roof over that point (as the sections cut it, dormers included) and the top of the wall. An
+  eaves wall is drawn to the roof at its inside face, a gable along the roof's slopes up to its
+  apex, a wall under a mono-pitch roof slopes, and a room under a flat ceiling or a ceiling below
+  the roof is a rectangle, its storey's height high when it states none. Under a sloped roof a
+  room that states no height is as high as the roof lets it be. A partition that stops short of
+  the roof is drawn to its own top. What stands against the wall, its openings and its bands are
+  cut to the outline;
+- a glazed wall (a wall type that is `glazed`) as glass over all of its outline, in the window
+  tone, with its mullions and transoms at its type's spacing (Grid's own when it states none, as
+  the facades draw them), and no finish or band on it;
 - each door, window and opening in the wall, at its sill and head;
 - the fixtures and fitted items standing against the wall (a bath, a basin, a kitchen run, a wall
   unit), at their heights and sizes;
 - the room's wall finish and its bands named (C24's `finishes`, [the plan file](plan-file.md#named-wall-door-and-window-types-and-finishes)); a room that states no wall
   finish has none written;
-- the dimension chains up the left (floor, sills, heads, bands, ceiling) and under it (corners and
-  openings), and the levels of the floor and the ceiling on the right.
+- the dimension chains up the wall's low end, its left when both ends stand as high (floor, sills,
+  heads, bands, ceiling there), and under it (corners and openings); where the outline rises
+  higher, one more from the floor to its highest point, beside that point. A gable 3.00 m wide
+  inside under a 45° roof that meets its eaves walls at 2.40 m reads 2400 at its ends and 3900 at
+  its apex. The levels of the floor and the ceiling (its highest point) stand on the right.
 
 Each view is titled with its number, its room and the way the wall looks out of the room:
 `3. Bathroom, south wall`. The plans carry the same numbers: in each room drawn, a small disc
