@@ -490,7 +490,9 @@ repeated on the writes after.
 ## A first layout from the brief
 
 From the brief's rooms, with their sizes and the rooms it wants to touch, Grid writes a first
-layout (BRF-6): `grid_write_rooms` with `layout` in place of `rooms`.
+layout (BRF-6): `grid_write_rooms` with `layout` in place of `rooms`. On the tool server the tidy layout,
+`arrangement` and `options` are in the `layout` group, asked for by name (`grid mcp --tools layout`); a call
+without the group that asks for `layout=tidy` is refused, naming it.
 It packs the rooms into rooms text and writes that as any rooms text is
 ([rooms-first.md](rooms-first.md)), so the plan is an ordinary plan written rooms first, and
 the answer gives the rooms text back to change and write again.

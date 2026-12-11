@@ -9,6 +9,7 @@ import { PathRefused } from '../../fs/projectFiles'
 import { UsageError } from '../../command/options'
 import { handleLine } from '../protocol'
 import { GRID_TOOLS, projectTools } from '../serveTools'
+import { writeRoomsDefaultTool } from '../writeTools'
 import { firstSentence, tokensOf } from '../toolList'
 import { groupOf, readToolGroups, TOOL_GROUPS, type ToolGroup } from '../toolGroups'
 import { allArgs, toolDefinition } from '../toolkit'
@@ -216,8 +217,13 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * to 69,800 (measured 69,725), and edit 300 less, from 38,700 to 38,400 (measured 38,305); view (13,329), areas (8,890) and
  * write (10,727) keep theirs.
  * Both (SHT-75 and CMD-155): view 13,500, edit 38,400, every tool 69,800.
+ * CMD-156 (the layout generators leave the default list: grid_start_homes, and layout=tidy, options and arrangement on
+ * grid_write_rooms, listed only with the layout group): every tool 400 less, from 70,200 to 69,800 (measured 69,738, from
+ * 70,113), write 400 less, from 10,800 to 10,400 (measured 10,352, from 10,727); the layout group is new, at 1,700 (measured
+ * 1,620: grid_write_rooms with its layout arguments and grid_start_homes); view, areas and edit are as they were.
+ * All three (SHT-75, CMD-155, CMD-156): every tool 69,400, view 13,500, write 10,400, edit 38,400, layout 1,700.
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 69_800, view: 13_500, areas: 8_900, write: 10_800, edit: 38_400 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 69_400, view: 13_500, areas: 8_900, write: 10_400, edit: 38_400, layout: 1_700 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {
@@ -228,11 +234,12 @@ describe('the tool list (CMD-52)', () => {
     for (const group of TOOL_GROUPS) expect(tokensOf(await listText([group])), group).toBeLessThanOrEqual(CEILINGS[group])
   })
 
-  it('lists every tool by default, in its order, with its name, title, hints and every argument', async () => {
+  it('lists every tool but the layout group\'s by default, in its order, with its name, title, hints and every argument', async () => {
     const tools = await listed()
-    expect(tools.map((tool) => tool.name)).toEqual(GRID_TOOLS.map((tool) => tool.name))
+    expect(tools.map((tool) => tool.name)).toEqual(GRID_TOOLS.filter((tool) => groupOf(tool) !== 'layout').map((tool) => tool.name))
     for (const tool of tools) {
-      const grid = GRID_TOOLS.find((one) => one.name === tool.name)!
+      // CMD-156: grid_write_rooms is listed without its layout generators.
+      const grid = tool.name === writeRoomsDefaultTool.name ? writeRoomsDefaultTool : GRID_TOOLS.find((one) => one.name === tool.name)!
       const whole = toolDefinition(grid) as unknown as Listed
       expect(tool.title, tool.name).toBe(grid.title)
       expect(tool.description, tool.name).toMatch(/^Use this when /)
@@ -267,11 +274,32 @@ describe('the tool list (CMD-52)', () => {
     for (const tool of GRID_TOOLS) expect(TOOL_GROUPS, tool.name).toContain(groupOf(tool))
   })
 
+  it('leaves the layout generators off the default list, and lists them with the layout group (CMD-156)', async () => {
+    const names = (await listed()).map((tool) => tool.name)
+    expect(names).not.toContain('grid_start_homes')
+    // The helpers stay in the default list.
+    expect(names).toEqual(expect.arrayContaining(['grid_furnish_rooms', 'grid_lay_seats', 'grid_write_rooms']))
+    const write = (await listed()).find((tool) => tool.name === 'grid_write_rooms')!
+    expect(Object.keys(write.inputSchema.properties)).not.toContain('options')
+    expect(Object.keys(write.inputSchema.properties)).not.toContain('arrangement')
+    expect(write.inputSchema.properties['layout']!['enum']).toBeUndefined()
+    expect(JSON.stringify(write)).not.toMatch(/tidy/)
+    // A server started with --tools layout lists the generators, and grid_write_rooms takes layout=tidy, options and arrangement.
+    const asked = await listed(['layout'])
+    expect(asked.map((tool) => tool.name)).toEqual(['grid_project', 'grid_help', 'grid_write_rooms', 'grid_start_homes'])
+    const full = asked.find((tool) => tool.name === 'grid_write_rooms')!
+    expect(full.inputSchema.properties['layout']!['enum']).toEqual(['tidy', 'sizes'])
+    expect(Object.keys(full.inputSchema.properties)).toEqual(expect.arrayContaining(['options', 'arrangement']))
+    // Another group asked for alone leaves them off.
+    expect((await listed(['write'])).map((tool) => tool.name)).not.toContain('grid_start_homes')
+    expect(readToolGroups('layout')).toEqual(['layout'])
+  })
+
   it('reads --tools split at commas, and refuses a group it does not know without repeating it', () => {
     expect(readToolGroups('view,areas')).toEqual(['view', 'areas'])
     expect(readToolGroups(' Edit , write,edit')).toEqual(['edit', 'write'])
     expect(() => readToolGroups('view,plans')).toThrow(UsageError)
-    expect(() => readToolGroups('view,plans')).toThrow(/--tools takes view, areas, write, edit/)
+    expect(() => readToolGroups('view,plans')).toThrow(/--tools takes view, areas, write, edit, layout/)
     expect(() => readToolGroups('view,plans')).not.toThrow(/plans/)
     expect(() => readToolGroups(',')).toThrow(UsageError)
   })

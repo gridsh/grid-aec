@@ -29,7 +29,7 @@ const LOFT = JSON.parse(
 
 const benches: Bench[] = []
 function shortBench(plans: Record<string, unknown>): Bench {
-  const b = bench(plans, true, { short: true })
+  const b = bench(plans, true, { short: true, layout: true })
   benches.push(b)
   return b
 }
@@ -105,7 +105,7 @@ describe('every tool short by default (CMD-146)', () => {
     let answered = 0
     for (const name of ['house', 'flat', 'open-plan']) {
       for (const tool of GRID_TOOLS) {
-        const b = bench({ 'plan.json': sample(name) }, true, { short: true })
+        const b = bench({ 'plan.json': sample(name) }, true, { short: true, layout: true })
         const reply = await b.call(tool.name, argsFor(tool))
         b.close()
         // A refusal says what to put right, every fault of the call: it is not an answer to shorten.
@@ -123,8 +123,8 @@ describe('every tool short by default (CMD-146)', () => {
   it('gives the same structured answer with and without detail on the sample house', async () => {
     for (const tool of GRID_TOOLS) {
       const args = argsFor(tool)
-      const one = bench({ 'plan.json': sample('house') }, true, { short: true })
-      const two = bench({ 'plan.json': sample('house') }, true, { short: true })
+      const one = bench({ 'plan.json': sample('house') }, true, { short: true, layout: true })
+      const two = bench({ 'plan.json': sample('house') }, true, { short: true, layout: true })
       const short = await one.call(tool.name, args)
       const full = await two.call(tool.name, { ...args, detail: true })
       one.close()

@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PER_REQUEST_VERSIONS } from '../../mcp/protocol'
 import { GRID_TOOLS } from '../../mcp/serveTools'
+import { groupOf } from '../../mcp/toolGroups'
 import { unzip } from './unzip'
 
 /**
@@ -142,7 +143,7 @@ describe('npx -y grid-aec mcp, from the packed tarball in an empty folder', () =
     const replies = await exchange(...npx(), dir, [...INITIALIZE, { jsonrpc: '2.0', id: 1, method: 'tools/list' }, describeCall(2, 'two-bed-flat.json')])
     expect(replies.map((reply) => reply.id)).toEqual([0, 1, 2])
     expect(replies[0]?.result).toMatchObject({ protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'grid' } })
-    expect((replies[1]?.result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name)).toEqual(GRID_TOOLS.map((tool) => tool.name))
+    expect((replies[1]?.result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name)).toEqual(GRID_TOOLS.filter((tool) => groupOf(tool) !== 'layout').map((tool) => tool.name))
     expect(text(replies[2])).toMatch(/bed/i)
     expect(existsSync(join(dir, 'node_modules'))).toBe(false)
   }, 120_000)
@@ -157,7 +158,7 @@ describe('npx -y grid-aec mcp, from the packed tarball in an empty folder', () =
     expect(replies.map((reply) => reply.id)).toEqual([1, 2, 3])
     expect(replies[0]?.result).toMatchObject({ resultType: 'complete', supportedVersions: [MODERN], capabilities: { tools: {} } })
     expect(replies[1]?.result).toMatchObject({ resultType: 'complete', cacheScope: 'public' })
-    expect((replies[1]?.result as { tools: unknown[] }).tools).toHaveLength(GRID_TOOLS.length)
+    expect((replies[1]?.result as { tools: unknown[] }).tools).toHaveLength(GRID_TOOLS.filter((tool) => groupOf(tool) !== 'layout').length)
     expect(replies[2]?.result).toMatchObject({ resultType: 'complete' })
     expect(text(replies[2])).toMatch(/bed/i)
   }, 120_000)

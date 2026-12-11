@@ -78,12 +78,29 @@ describe('the cover\'s own words (SHT-75)', () => {
     expect(linesOf(pages, 'cover-to-decide')).toEqual(['To be decided', '•', 'Whether the study needs a door to the landing'])
     // No notes given: no heading for them.
     expect(linesOf(pages, 'cover-notes')).toEqual([])
-    // In that order down the page: the idea, assumed, to decide, the areas, the figures, then the index.
+    // In that order down the left column: the idea, assumed, to decide. FIX-7: the areas and the figures stand in the right column under the key, in that order.
     const top = (name: string): number => Math.min(...parts(pages[0]!, name).flatMap((g) => all([g]).filter((t) => t.tag === 'text').map((t) => Number(t.attrs['y']))))
-    const order = ['cover-idea', 'cover-assumed', 'cover-to-decide', 'cover-areas', 'cover-figures'].map(top)
-    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    const left = ['cover-idea', 'cover-assumed', 'cover-to-decide'].map(top)
+    expect([...left].sort((a, b) => a - b)).toEqual(left)
+    const keyTop = Math.max(...parts(pages[0]!, 'set-key').flatMap((g) => all([g]).filter((t) => t.tag === 'text').map((t) => Number(t.attrs['y']))))
+    const right = ['cover-areas', 'cover-figures'].map(top)
+    expect([...right].sort((a, b) => a - b)).toEqual(right)
+    expect(right[0]!).toBeGreaterThan(keyTop)
+    const leftOf = (name: string): number => Math.min(...parts(pages[0]!, name).flatMap((g) => all([g]).filter((t) => t.tag === 'text').map((t) => Number(t.attrs['x']))))
+    expect(leftOf('cover-areas')).toBe(leftOf('set-key'))
+    expect(leftOf('cover-areas')).toBeGreaterThan(leftOf('cover-idea'))
     // Something to say, so the report does not ask for it.
     expect(set.notes.some((note) => note.startsWith('The cover carries no design idea'))).toBe(false)
+  })
+
+  it('keeps the cover on one page for a two-paragraph idea and a few assumed lines (FIX-7)', async () => {
+    const set = await setOf({
+      idea,
+      assumed: ['The bathroom about 4.5 m², to confirm with the family', 'Ceilings 2.50 m high on both floors', 'The roof is flat'],
+      toDecide: ['Whether the study needs a door to the landing'],
+      notes: ['All sizes in metres.'],
+    }, { brief })
+    expect(covers(set)).toHaveLength(1)
   })
 
   it('reads each assumed wish of the brief once, in its words and figures, and leaves out the one a line of the author\'s says', () => {
