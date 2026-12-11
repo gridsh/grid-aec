@@ -215,7 +215,12 @@ export interface SceneInput {
    * SHT-68: each room's level and interior elevation mark (`DrawingMarks.levels`, `.interiors`),
    * drawn under the room's label where it is placed, the label keeping room for them. None by default.
    */
-  readonly roomMarks?: { readonly levels: readonly LevelMark[]; readonly interiors: readonly InteriorMark[] }
+  readonly roomMarks?: {
+    readonly levels: readonly LevelMark[]
+    readonly interiors: readonly InteriorMark[]
+    /** SHT-78: lines drawn over the plan after the scene (the sections' cuts), which the interior marks keep off too. */
+    readonly later?: readonly (readonly [Vec2, Vec2])[]
+  }
   /** VEW-108: drawn over the walls and openings and under the dimensions, labels and notes: a site-sized floor's flats as footprints (`footprintNodes`). */
   readonly footprints?: readonly SvgNode[]
   /** SHT-67: the floor's wall segment tags (`wallTagsOn`), each drawn in a box by its segment, clear of the lines and labels. None by default. */
@@ -1912,7 +1917,13 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   // SHT-68: each room's level and interior elevation mark, under its label where it was placed.
   if (input.roomMarks !== undefined) {
     const placedLabels = new Map(labels.flatMap((label) => (label ? [[label.id, label] as const] : [])))
-    out.push(...roomMarkNodes(input.roomMarks.levels, input.roomMarks.interiors, placedLabels, look, mpp, input.paperScale))
+    // SHT-78: each interior mark clear of everything drawn so far, inside its room.
+    const setting = input.roomMarks.interiors.length === 0 ? undefined : {
+      drawn: out,
+      rooms: new Map(drawing.rooms.map((room) => [room.id, { polygon: room.polygon, holes: room.holes }] as const)),
+      later: input.roomMarks.later ?? []
+    }
+    out.push(...roomMarkNodes(input.roomMarks.levels, input.roomMarks.interiors, placedLabels, look, mpp, input.paperScale, setting))
   }
 
   // The check view: each opening's id just off the middle of its wall, on the side its normal

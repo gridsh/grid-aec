@@ -249,7 +249,7 @@ function lineKind(parts: readonly string[]): 'tag' | 'wall' | 'section' | 'dimen
   return 'line'
 }
 
-interface Over {
+export interface Over {
   readonly lines: readonly PrintedLine[]
   readonly fills: number
   readonly texts: readonly PrintedText[]
@@ -371,6 +371,15 @@ function overSaid(over: Over): Value {
   }
   if (over.fills > 0) parts.push(said('ci.over.fill'))
   return parts.length === 1 ? parts[0]! : joined(parts, 'join.comma', 'join.and')
+}
+
+/** SHT-78: the texts of a printed page that `sheet/text-over-line` finds over something, in drawing order, each with what it is over. */
+export function textsOver(page: PrintedPage): { readonly text: PrintedText; readonly over: Over }[] {
+  const read = new Sheet(page)
+  return read.texts.flatMap((text, i) => {
+    const over = read.over(text, read.texts.slice(0, i))
+    return over.lines.length + over.fills + over.texts.length === 0 ? [] : [{ text, over }]
+  })
 }
 
 function overLines(sheet: CiSheet): CiFinding[] {

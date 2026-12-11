@@ -7,8 +7,8 @@
  * step's words in a tag, drawn heavier where a number falls short of the person's own figure; and CNT-67's
  * set-out marks, each fixture's centre line as a chain line and its dimensions from the wall faces,
  * in the dimensions' colour with a tick at each end; and SHT-72's interior elevation marks, a small
- * disc under a room's name with an arrow at each wall drawn in elevation and the view's number
- * beyond it. Each symbol is drawn in pixels
+ * disc in a room with an arrow at each wall drawn in elevation and the view's number beyond it,
+ * SHT-78 clear of what else the room holds (`interiorPlace.ts`). Each symbol is drawn in pixels
  * round the point the core gives, so it reads the same at any zoom.
  *
  * Pure: no DOM, no React.
@@ -21,7 +21,8 @@ import type { Look } from './look'
 import { TEXT_PX, lengthText, lineMetres } from './look'
 import { wordBoxes } from './modelLines'
 import { drawnStretches, stretchesWithin } from './sectionBreaks'
-import type { Attrs, SvgNode } from './svgNode'
+import { placeMark, sceneInk, type MarkFootprint, type MarkRoom, type Piece } from './interiorPlace'
+import type { Attrs, SvgChild, SvgNode } from './svgNode'
 import { el } from './svgNode'
 import { ENGLISH_WORDS, drawingText, type DrawingWords } from './words'
 
@@ -58,6 +59,16 @@ const INTERIOR_NUMBER_PX = 17
 const INTERIOR_REACH_PX = INTERIOR_NUMBER_PX + 5
 const INTERIOR_DY_PX = 44
 const INTERIOR_MIN_DY_PX = 26
+/** SHT-72: half an interior mark's arrow across its base, and how far a view's number's baseline is under its middle, in pixels. */
+const INTERIOR_ARROW_HALF_PX = 4
+const INTERIOR_NUMBER_BASELINE_PX = 3
+/**
+ * SHT-78: how far apart the points of a room are that its interior mark is tried at, and how far
+ * it keeps off a line's ink beyond the pen, in pixels. A line is where it is drawn, so the mark
+ * keeps less room off it than off a word, whose box is an estimate (`WORD_SLACK_PX`).
+ */
+const INTERIOR_STEP_PX = 2
+const INTERIOR_LINE_SLACK_PX = 0.5
 
 /** VEW-31: how far a mark is slid out a step at a time to clear what is in its way, in pixels, and the most steps. */
 const NUDGE_PX = 4
@@ -219,14 +230,14 @@ function levelMarkNode(mark: LevelMark, at: Vec2, dy: number, look: Look, mpp: n
 }
 
 /** SHT-72: an interior elevation mark: a disc with an arrow at each wall drawn and that view's number beyond it, centred on `at`. */
-function interiorMarkNode(mark: InteriorMark, at: Vec2, look: Look, mpp: number, paperScale: number | undefined): SvgNode {
+function interiorMarkNode(mark: InteriorMark, at: Vec2, look: Look, mpp: number, paperScale: number | undefined, clear?: boolean): SvgNode {
   const lines = lineMetres(look, mpp, paperScale)
   const ink = look.ink
   const name: Attrs = { 'text-anchor': 'middle', fill: look.colors.label, 'font-family': look.colors.font, 'font-size': TEXT_PX.dimension, 'font-weight': 'bold' }
-  return el('g', { 'data-part': 'interior-mark', 'data-id': mark.room, transform: pixelGroup(at, mpp) }, [
-    ...mark.views.map((view) => el('path', { d: arrow(view.look, INTERIOR_DISC_PX - 1, INTERIOR_ARROW_PX, 4), fill: ink })),
+  return el('g', { 'data-part': 'interior-mark', 'data-id': mark.room, ...(clear === undefined ? {} : { 'data-clear': String(clear) }), transform: pixelGroup(at, mpp) }, [
+    ...mark.views.map((view) => el('path', { d: arrow(view.look, INTERIOR_DISC_PX - 1, INTERIOR_ARROW_PX, INTERIOR_ARROW_HALF_PX), fill: ink })),
     el('circle', { r: INTERIOR_DISC_PX, fill: look.colors.paper, stroke: ink, 'stroke-width': n(lines.width('mark') / mpp) }),
-    ...mark.views.map((view) => el('text', { 'data-part': 'interior-mark-view', x: n(view.look.x * INTERIOR_NUMBER_PX), y: n(-view.look.y * INTERIOR_NUMBER_PX + 3), ...name }, [view.label]))
+    ...mark.views.map((view) => el('text', { 'data-part': 'interior-mark-view', x: n(view.look.x * INTERIOR_NUMBER_PX), y: n(-view.look.y * INTERIOR_NUMBER_PX + INTERIOR_NUMBER_BASELINE_PX), ...name }, [view.label]))
   ])
 }
 
@@ -265,11 +276,44 @@ export function roomMarksKept(nameTop: number, schedule: ScheduleMark | undefine
 }
 
 /**
- * SHT-68: each room's level and SHT-72's interior elevation mark under the room's label where the
+ * SHT-78: an interior elevation mark's footprint round its middle, in plan metres, y up: the box of
+ * each view's number as the plan's words are read (`wordBoxes`), and the boxes of its disc and of
+ * each arrow. A mark is a symbol of one size on the paper: its pixels are the sheet's, its numbers
+ * a dimension's figure high (`TEXT_PX.dimension`), whatever the scale.
+ */
+export function interiorMarkFootprint(mark: InteriorMark, mpp: number): MarkFootprint {
+  const size = TEXT_PX.dimension
+  const numbers = mark.views.map((view): Box => {
+    const half = estimateTextWidth(view.label, size) / 2
+    const x = view.look.x * INTERIOR_NUMBER_PX
+    // The number's letters reach 0.8 of its size over its baseline and 0.25 under it.
+    const y = view.look.y * INTERIOR_NUMBER_PX - INTERIOR_NUMBER_BASELINE_PX
+    return { minX: (x - half) * mpp, maxX: (x + half) * mpp, minY: (y - 0.25 * size) * mpp, maxY: (y + 0.8 * size) * mpp }
+  })
+  const arrows = mark.views.map((view): Box => {
+    const ends = [INTERIOR_DISC_PX - 1, INTERIOR_ARROW_PX].map((r) => ({ x: view.look.x * r, y: view.look.y * r }))
+    const side = { x: -view.look.y * INTERIOR_ARROW_HALF_PX, y: view.look.x * INTERIOR_ARROW_HALF_PX }
+    const xs = ends.flatMap((p) => [p.x + side.x, p.x - side.x])
+    const ys = ends.flatMap((p) => [p.y + side.y, p.y - side.y])
+    return { minX: Math.min(...xs) * mpp, maxX: Math.max(...xs) * mpp, minY: Math.min(...ys) * mpp, maxY: Math.max(...ys) * mpp }
+  })
+  return { numbers, body: [squareAt({ x: 0, y: 0 }, INTERIOR_DISC_PX * mpp), ...arrows] }
+}
+
+/** SHT-78: the picture so far, for the interior marks to stand clear of: its elements, each room's floor by id, and lines drawn after them (the sections' cuts). */
+export interface RoomMarkSetting {
+  readonly drawn: readonly SvgChild[]
+  readonly rooms: ReadonlyMap<string, MarkRoom>
+  readonly later?: readonly Piece[]
+}
+
+/**
+ * SHT-68: each room's level and SHT-72's interior elevation mark by the room's label where the
  * scene placed it (`placed`, by room): the level centred just under the label's text and turned
- * with it, the interior mark under the level, upright, its arrows to the walls it draws. The label
- * kept room for both where it could (`roomMarksBelow`). A room whose label was not placed keeps
- * them under its label point, as `drawingMarkNodes` draws them.
+ * with it. SHT-78: the interior mark upright, its arrows to the walls it draws, at the point of its
+ * room nearest the one under the label and its level where all of it is clear of what is drawn
+ * (`setting`), else where it covers least (`placeMark`). The label kept room for it where it could
+ * (`roomMarksKept`). A room whose label was not placed has them under its label point.
  */
 export function roomMarkNodes(
   levels: readonly LevelMark[],
@@ -277,7 +321,8 @@ export function roomMarkNodes(
   placed: ReadonlyMap<string, PlacedLabel>,
   look: Look,
   mpp: number,
-  paperScale?: number
+  paperScale?: number,
+  setting?: RoomMarkSetting
 ): SvgNode[] {
   const nodes: SvgNode[] = []
   const levelled = new Set<string>()
@@ -291,17 +336,28 @@ export function roomMarkNodes(
     const x = -levelWidth(mark) / 2 + LEVEL_SIGN_PX
     nodes.push(levelMarkNode(mark, label.at, labelTextBottom(label.form) + PLACED_LEVEL_DY_PX, look, mpp, x, label.form.angle))
   }
+  const ink = setting === undefined ? null : sceneInk([...setting.drawn, ...nodes])
+  const pieces: Piece[] = ink === null ? [] : [...ink.pieces, ...(setting?.later ?? [])]
+  const words: Box[] = ink === null ? [] : [...ink.words]
   for (const mark of interiors) {
     const label = placed.get(mark.room)
+    let at: Vec2
     if (label === undefined) {
       const dy = Math.max(INTERIOR_MIN_DY_PX, Math.min(INTERIOR_DY_PX, mark.below / mpp - INTERIOR_REACH_PX))
-      nodes.push(interiorMarkNode(mark, { x: mark.at.x, y: mark.at.y - dy * mpp }, look, mpp, paperScale))
-      continue
+      at = { x: mark.at.x, y: mark.at.y - dy * mpp }
+    } else {
+      // Straight down the label's own lines, past its text and its level.
+      const down = labelTextBottom(label.form) + (levelled.has(mark.room) ? LEVEL_LINE_PX : 0) + INTERIOR_HALF_PX
+      const angle = (label.form.angle * Math.PI) / 180
+      at = { x: label.at.x + Math.sin(angle) * down * mpp, y: label.at.y - Math.cos(angle) * down * mpp }
     }
-    // Straight down the label's own lines, past its text and its level.
-    const down = labelTextBottom(label.form) + (levelled.has(mark.room) ? LEVEL_LINE_PX : 0) + INTERIOR_HALF_PX
-    const angle = (label.form.angle * Math.PI) / 180
-    nodes.push(interiorMarkNode(mark, { x: label.at.x + Math.sin(angle) * down * mpp, y: label.at.y - Math.cos(angle) * down * mpp }, look, mpp, paperScale))
+    const room = setting?.rooms.get(mark.room)
+    const footprint = interiorMarkFootprint(mark, mpp)
+    const place = room === undefined || ink === null ? null : placeMark(at, footprint, room, { pieces, words }, INTERIOR_STEP_PX * mpp, { words: WORD_SLACK_PX * mpp, lines: INTERIOR_LINE_SLACK_PX * mpp })
+    const stands = place?.at ?? at
+    // The next room's mark keeps off this one.
+    for (const box of [...footprint.numbers, ...footprint.body]) words.push({ minX: box.minX + stands.x, maxX: box.maxX + stands.x, minY: box.minY + stands.y, maxY: box.maxY + stands.y })
+    nodes.push(interiorMarkNode(mark, stands, look, mpp, paperScale, place?.clear))
   }
   return nodes
 }
