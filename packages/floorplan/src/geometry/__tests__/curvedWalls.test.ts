@@ -338,52 +338,7 @@ describe('the curve in the rest of the geometry', () => {
 })
 
 describe('exporting a curved wall', () => {
-  const options = { projectId: 'p', projectName: 'Drum', now: new Date(0) }
-
-  it('writes the DXF wall faces as arcs, names only the rooms along it as pieces', () => {
-    const made = exportPlan(roundRoom(), 'dxf', options)
-    expect(made.approximated).toEqual([{ kind: 'room', id: 'drum', floor: 'ground' }])
-    const dxf = made.data as string
-    // A bulge on a vertex: the stretch to the next one is an arc, on the wall's outline and fill.
-    const outline = entitiesOf(dxf).filter((e) => e.type === 'LWPOLYLINE' && e.layer === 'GRID-WALLS-EXTERIOR')
-    expect(outline).toHaveLength(1)
-    expect(outline[0]!.values(42).filter((b) => b !== 0).length).toBeGreaterThanOrEqual(2)
-    const fill = entitiesOf(dxf).filter((e) => e.type === 'HATCH' && e.layer === 'GRID-WALLS-FILL')
-    expect(fill[0]!.values(42).filter((b) => b !== 0).length).toBeGreaterThanOrEqual(2)
-    expect(dxf).toContain('Rooms along a curved wall, their outlines written as straight pieces (1): "drum"')
-    expect(dxf).toContain('GRID-LEFT-OUT')
-  })
-
-  it('writes a whole circle with no opening as two half arcs on each face', () => {
-    const dxf = exportPlan(roundRoom([]), 'dxf', options).data as string
-    const [outline] = entitiesOf(dxf).filter((e) => e.type === 'LWPOLYLINE' && e.layer === 'GRID-WALLS-EXTERIOR')
-    const bulges = outline!.values(42)
-    expect(bulges).toHaveLength(4)
-    for (const bulge of bulges) expect(Math.abs(bulge)).toBeCloseTo(1, 9)
-  })
-
-  it('writes a curved dividing line as an arc in the DXF', () => {
-    const line: FloorPlan = { ...bayRoom(), walls: bayRoom().walls.map((w) => (w.id === 'bay' ? { ...w, virtual: true, thickness: 0, height: 0 } : w)), openings: [] }
-    const dxf = exportPlan(line, 'dxf', options).data as string
-    const arcs = entitiesOf(dxf).filter((e) => e.type === 'ARC' && e.layer === 'GRID-WALLS-VIRTUAL')
-    expect(arcs).toHaveLength(1)
-    expect(arcs[0]!.values(40)).toEqual([2])
-  })
-
-  it('writes the IFC axis as a trimmed circle, and names the wall and the room it writes as pieces', () => {
-    const made = exportPlan(roundRoom(), 'ifc', options)
-    const ifc = made.data as string
-    expect(ifc).toMatch(/IFCCIRCLE\(#\d+,3\.\);/)
-    expect(ifc).toContain('IFCTRIMMEDCURVE(')
-    expect(ifc).toContain("'Grid_Approximated'")
-    expect(made.approximated).toEqual([
-      { kind: 'wall', id: 'round', floor: 'ground' },
-      { kind: 'room', id: 'drum', floor: 'ground' }
-    ])
-    // The door is a void and a filler, as on a straight wall.
-    expect(ifc).toContain("IFCOPENINGELEMENT(")
-    expect(ifc).toContain("IFCDOOR(")
-  })
+  const options = { projectName: 'Drum' }
 
   it('writes the OBJ and GLB walls as facets, and says so', () => {
     const obj = exportPlan(roundRoom(), 'obj', options).data as string
@@ -396,7 +351,7 @@ describe('exporting a curved wall', () => {
 
   it('writes a plan with no curved wall as before, with nothing approximated', () => {
     const straight = { ...bayRoom(), walls: [wall('s', [0, 0], [4, 0]), wall('e', [4, 0], [4, 3]), wall('n', [4, 3], [0, 3]), wall('w', [0, 3], [0, 0])], rooms: [{ id: 'r', name: 'R', boundary: ['s', 'e', 'n', 'w'] }], openings: [] }
-    for (const format of ['dxf', 'ifc', 'obj', 'glb'] as const) {
+    for (const format of ['obj', 'glb'] as const) {
       const made = exportPlan(straight, format, options)
       expect(made.approximated).toEqual([])
       if (typeof made.data === 'string') expect(made.data).not.toContain('Approximated')
@@ -418,15 +373,6 @@ describe('rooms text and a curved wall', () => {
 })
 
 describe('a curved wall in the parts merged from main (HND-2, LVL-4)', () => {
-  it('gives a curved wall\'s IFC base quantities along its curve', () => {
-    const ifc = exportPlan(bayRoom(), 'ifc', { projectId: 'p', projectName: 'Bay', now: new Date(0) }).data as string
-    // The bay: 2π m along its curve, and its body 2π × 0.2 m² from above, give or take the pieces.
-    expect(ifc).toContain("IFCQUANTITYLENGTH('Length','Along its axis, from start to end.',$,6.2831853072);")
-    const footprint = /IFCQUANTITYAREA\('GrossFootprintArea','[^']*',\$,([0-9.]+)\);/g
-    const areas = [...ifc.matchAll(footprint)].map((m) => Number(m[1]))
-    expect(areas.some((a) => Math.abs(a - 2 * Math.PI * 0.2) / (2 * Math.PI * 0.2) < 0.001)).toBe(true)
-  })
-
   it('lays a slab and a roof over a round building, the shape of its curve', () => {
     const envelope = planEnvelope(roundRoom())
     const disc = Math.PI * 3.1 * 3.1
@@ -461,27 +407,6 @@ describe('a curved wall in the parts merged from main (LVL-8)', () => {
     expect(validatePlan(expanded).issues.filter((i) => i.severity === 'error')).toEqual([])
   })
 })
-
-/** The entities of a DXF, each its type, its layer and the values of a group code in it. */
-function entitiesOf(dxf: string): { type: string; layer: string; values: (code: number) => number[] }[] {
-  const lines = dxf.split(/\r?\n/)
-  const pairs: [number, string][] = []
-  for (let i = 0; i + 1 < lines.length; i += 2) pairs.push([Number(lines[i]!.trim()), lines[i + 1]!])
-  const start = pairs.findIndex(([code, value], i) => code === 2 && value === 'ENTITIES' && pairs[i - 1]?.[1] === 'SECTION')
-  const out: { type: string; layer: string; values: (code: number) => number[] }[] = []
-  let current: [number, string][] | null = null
-  for (const [code, value] of pairs.slice(start + 1)) {
-    if (code === 0) {
-      if (current !== null) {
-        const own = current
-        out.push({ type: own[0]![1], layer: own.find(([c]) => c === 8)?.[1] ?? '', values: (wanted) => own.filter(([c]) => c === wanted).map(([, v]) => Number(v)) })
-      }
-      if (value === 'ENDSEC') break
-      current = [[0, value]]
-    } else current?.push([code, value])
-  }
-  return out
-}
 
 describe('a curved wall turned or mirrored for a comparison (WRT-4)', () => {
   it.each(PLAN_TURNS)('%s keeps every curved wall on its circle', (id) => {
@@ -592,7 +517,6 @@ describe('a curved wall in a plan with phases (CNT-10 with CNT-18)', () => {
       ]
     }
   }
-  const options = { projectId: 'p', projectName: 'Garden', now: new Date(0) }
 
   it('draws the demolished curve with its arc, and frames it', () => {
     const drawing = buildFloorPlan(phased())
@@ -604,28 +528,6 @@ describe('a curved wall in a plan with phases (CNT-10 with CNT-18)', () => {
     expect(drawing.bounds.max.y).toBeGreaterThan(1.9)
   })
 
-  it('writes the demolished curves on the DXF\'s demolished layer as arcs, with no fill', () => {
-    const dxf = exportPlan(phased(), 'dxf', options).data as string
-    const demolished = entitiesOf(dxf).filter((e) => e.layer === 'GRID-WALLS-DEMOLISHED')
-    const outline = demolished.filter((e) => e.type === 'LWPOLYLINE')
-    expect(outline).toHaveLength(1)
-    expect(outline[0]!.values(42).filter((b) => b !== 0).length).toBeGreaterThanOrEqual(2)
-    expect(demolished.filter((e) => e.type === 'ARC')).toHaveLength(1)
-    expect(demolished.filter((e) => e.type === 'HATCH')).toHaveLength(0)
-    expect(entitiesOf(dxf).filter((e) => e.type === 'HATCH' && e.layer.startsWith('GRID-WALLS-FILL'))).toHaveLength(3)
-  })
-
-  it('gives the curved wall its phase in the IFC', () => {
-    const ifc = exportPlan(phased(), 'ifc', options).data as string
-    const garden = /#(\d+)=IFCWALLSTANDARDCASE\('[^']*',#\d+,'garden'/.exec(ifc)![1]!
-    const phases = [...ifc.matchAll(/#(\d+)=IFCPROPERTYSINGLEVALUE\('Phase',\$,IFCLABEL\('(\w+)'\),\$\);/g)]
-    const sets = [...ifc.matchAll(/#(\d+)=IFCPROPERTYSET\('[^']*',#\d+,'Grid_Phase',\$,\(#(\d+)\)\);/g)]
-    // The one phase set related to the garden wall says it is to be demolished.
-    const rels = [...ifc.matchAll(/IFCRELDEFINESBYPROPERTIES\([^;]*\(#(\d+)\),#(\d+)\);/g)].filter((m) => m[1] === garden)
-    const own = sets.filter((s) => rels.some((m) => m[2] === s[1]))
-    expect(own).toHaveLength(1)
-    expect(phases.find((v) => v[1] === own[0]![2])![2]).toBe('demolished')
-  })
 })
 
 describe('a point on a curve, by how far along it lies (CNT-18)', () => {

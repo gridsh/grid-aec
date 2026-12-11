@@ -103,11 +103,6 @@ describe('placing by name', () => {
     expect(reply.text).toContain('The plan now holds "our-bed" in its own library')
     const file = fileOf('office.json')
     expect(file['library']).toEqual([{ name: 'our-bed', kind: 'bed', size: [1.5, 2], height: 0.45, clearance: 0.7, label: 'King', source: 'Office standard, sheet 3' }])
-    // DXF: each piece is a block of its own, named after its entry.
-    const exported = await ok('grid_export', { plan: 'office.json', format: 'dxf' })
-    const dxf = readFileSync(join(b.folder, (exported.data as { written: string }).written), 'utf8')
-    expect(dxf).toContain('GRID-OUR-BED-1500x2000')
-    expect(dxf).toContain('GRID-SIDE-TABLE-450x400')
   })
 
   // CNT-43: an odd size placed in one call, from the nearest entry or by its kind.

@@ -1,6 +1,6 @@
 /**
  * MSG-13: inside or outside, worked out for each stretch of a wall from the rooms on its two
- * sides (`exposure.ts`), and the one answer the drawing, the DXF, the IFC and the checks share.
+ * sides (`exposure.ts`), and the one answer the drawing and the checks share.
  * The plans are the lab's findings rebuilt: the bench's one-room plan with no kind (MS-11),
  * partitions beside an L-shaped room (AU1-1), an extension against part of a wall (WR-5) and a
  * courtyard drawn as a room (R-9).
@@ -13,9 +13,6 @@ import type { FloorPlan, Room, Wall } from '../plan'
 import { indexPlan } from '../plan'
 import { planWallSides, stretchAt, wallExposure, wallSides } from '../exposure'
 import { buildFloorPlan } from '../floorplan'
-import { toDxf } from '../export/dxf'
-import { modelEntities } from '../export/__tests__/dxf-reader'
-import { toIfc } from '../export/ifc'
 import { validatePlan } from '../validate'
 import { checkPlanSanity } from '../rules'
 import { floorGraph } from '../rules/graph'
@@ -37,21 +34,6 @@ const exposures = (plan: FloorPlan): Record<string, string> => {
   const index = indexPlan(plan)
   return Object.fromEntries(plan.walls.map((w) => [w.id, wallExposure(index, w.id)]))
 }
-/** How many wall outlines the DXF puts on each wall layer. */
-const dxfLayers = (plan: FloorPlan): { exterior: number; interior: number } => {
-  const outlines = modelEntities(toDxf(buildFloorPlan(plan)), 'LWPOLYLINE')
-  const count = (layer: string): number => outlines.filter((e) => e.layer === layer).length
-  return { exterior: count('GRID-WALLS-EXTERIOR'), interior: count('GRID-WALLS-INTERIOR') }
-}
-/** How many walls the IFC marks external, and how many not. */
-const ifcExternal = (plan: FloorPlan): { external: number; not: number } => {
-  const ifc = toIfc(plan, { projectId: 'p', projectName: 'p' })
-  return {
-    external: ifc.split("'IsExternal',$,IFCBOOLEAN(.T.)").length - 1,
-    not: ifc.split("'IsExternal',$,IFCBOOLEAN(.F.)").length - 1
-  }
-}
-
 /** The bench's one-room plan (lab BENCH-9), written with no kind on any wall. */
 const BENCH_NO_KIND = {
   walls: [
@@ -75,13 +57,8 @@ describe('MS-11 a plan that states no wall kind', () => {
     expect(exposures(plan)).toEqual({ south: 'exterior', east: 'exterior', north: 'exterior', west: 'exterior' })
   })
 
-  it('gets the same answer from the drawing, the DXF and the IFC', () => {
+  it('gets the same answer from the drawing', () => {
     expect(buildFloorPlan(plan).walls.map((w) => w.exposure)).toEqual(['exterior', 'exterior', 'exterior', 'exterior'])
-    // The door and the window cut the ring of walls into two outlines (VEW-54): both on the outside layer.
-    expect(dxfLayers(plan).interior).toBe(0)
-    expect(dxfLayers(plan).exterior).toBe(2)
-    // Four walls, and the door and window in the south and north walls (CMD-26) share their wall's exposure.
-    expect(ifcExternal(plan)).toEqual({ external: 6, not: 0 })
   })
 
   // The escape window is checked in packages/rules (rules-escape.test.ts, MS-11).
@@ -123,10 +100,7 @@ describe('AU1-1 partitions beside an L-shaped room', () => {
     expect(sides.stretches.some((s) => s.worked === 'exterior')).toBe(false)
   })
 
-  it('puts them on the DXF\'s inside layer and marks them not external in the IFC', () => {
-    // VEW-54: the six outside walls are one ring (its outline and its hole), the two partitions one outline.
-    expect(dxfLayers(plan)).toEqual({ exterior: 2, interior: 1 })
-    expect(ifcExternal(plan)).toEqual({ external: 6, not: 2 })
+  it('raises no issue about them', () => {
     expect(validatePlan(plan).issues).toEqual([])
   })
 })
@@ -196,7 +170,6 @@ describe('R-9 a courtyard drawn as a room', () => {
     expect(exposures(plan)).toMatchObject({ cs: 'exterior', ce: 'exterior', cn: 'exterior', cw: 'exterior' })
     const index = indexPlan(plan)
     expect(wallSides(index, 'cs')!.worked).toBe('interior')
-    expect(ifcExternal(plan).not).toBe(2)
   })
 
   it('says in one line per wall that the stated kind and the rooms disagree', () => {

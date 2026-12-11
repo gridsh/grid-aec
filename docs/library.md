@@ -11,7 +11,6 @@ office's own standard sizes, or add a kind of thing to Grid.
 - [An office's own library](#an-offices-own-library)
 - [In the plan file](#in-the-plan-file)
 - [What Grid checks](#what-grid-checks)
-- [The DXF: each door and fixture a block](#the-dxf-each-door-and-fixture-a-block)
 - [Adding a kind of thing](#adding-a-kind-of-thing)
 
 ## What the library holds
@@ -362,20 +361,12 @@ stools, and a wall or another item in that floor is named as before. A seat in a
 another item's clear floor, and two seats in each other, are still named. `grid_measure what=seats`
 lists the sets.
 
-## The DXF: each door and fixture a block
-
-The DXF writes each door, window and opening as a block (one per schedule type, VEW-72), and each
-fixture and piece of furniture as one too: one block per library entry, or per kind and size for
-an item placed without one, named `GRID-DOUBLE-BED-1400x2000` or `GRID-TOILET-400x650`, drawn
-in the item's own frame and inserted at its middle on the fixtures layer, turned as the plan turns
-it. A CAD program counts them by block and swaps one for all of them.
-
 ## Adding a kind of thing
 
 Every kind is one entry of the kinds registry (`packages/floorplan/src/geometry/itemKinds.ts`):
 its group (a fixture, which takes free floor, or furniture), its word, what an agent is told of
 it, its plain symbol in shares of its footprint and any checks of its own. The 2D drawing, the
-sheet, the DXF and IFC exports, the counts and measures and the drawing's check read a kind only
+sheet, the 3D exports, the counts and measures and the drawing's check read a kind only
 through the registry, so a new kind is one entry. Grid's own kinds are
 `ITEM_KIND_DEFINITIONS`; another program adds one with `registerItemKind`:
 
@@ -394,6 +385,5 @@ registerItemKind({
 
 A kind added this way is said in its own words: its word in the drawing's labels and the counts,
 and its checks' lines as it gives them. A kind of Grid's own also has its words in the message
-files ([languages.md](languages.md)). The IFC writes every kind as an `IfcFurnishingElement`
-with its kind as its type. Every item has the same shape in the plan file (C6), and the library
+files ([languages.md](languages.md)). Every item has the same shape in the plan file (C6), and the library
 gives its size.

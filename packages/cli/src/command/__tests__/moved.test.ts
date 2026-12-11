@@ -61,10 +61,34 @@ describe('a command that left the command line', () => {
     expect(err).toMatch(name === 'occupancy' ? /grid seats/ : name === 'serve' ? /grid mcp/ : new RegExp(moved.tool.split(' ')[0]!))
   })
 
+  it('grid export plan.json --format glb still says where export went', async () => {
+    const { code, err } = await run('export', 'plan.json', '--format', 'glb')
+    expect(code).toBe(EXIT_USAGE)
+    expect(err.trim().split('\n')).toHaveLength(1)
+    expect(err).toContain('exportPlan')
+    expect(err).toContain('grid_export')
+  })
+
   it('names the edit verbs\' functions, not a verb', async () => {
     const { err } = await run('edit', 'rename')
     expect(err).toContain('renameRoom')
     expect(err).toContain('grid_rename_room')
+  })
+})
+
+describe('grid export asked for a DXF or an IFC (CMD-155)', () => {
+  const NOT_WRITTEN = 'Grid does not write DXF or IFC files: it writes PDF sheets, SVG, GLB, OBJ, USDZ, JSON and GeoJSON.'
+
+  it.each([
+    [['--format', 'dxf']],
+    [['--format', 'ifc']],
+    [['--format=dxf']],
+  ])('grid export plan.json %j exits with the usage code and says what Grid writes', async (format) => {
+    const { code, err, out } = await run('export', 'plan.json', ...format)
+    expect(code).toBe(EXIT_USAGE)
+    expect(out).toBe('')
+    expect(err).toContain(NOT_WRITTEN)
+    expect(err).not.toContain('grid_export')
   })
 })
 
@@ -126,9 +150,9 @@ describe('every removed command is reachable from the library, on the sample hou
     expect(new TextDecoder().decode(drawn.bytes).startsWith('<svg')).toBe(true)
   })
 
-  it('export: exportPlan writes the house as a DXF with a model-space entities section', async () => {
-    const made = answered(await grid.exportPlan(house, { format: 'dxf' }))
-    expect(new TextDecoder().decode(made.bytes)).toContain('ENTITIES')
+  it('export: exportPlan writes the house as a GLB, a binary glTF', async () => {
+    const made = answered(await grid.exportPlan(house, { format: 'glb' }))
+    expect(new TextDecoder().decode(made.bytes.slice(0, 4))).toBe('glTF')
   })
 
   it('tidy: tidyPlan lists no fault where the house\'s walls meet', async () => {

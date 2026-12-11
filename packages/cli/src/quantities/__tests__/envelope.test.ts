@@ -7,7 +7,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { labPlan, labPlanText } from '@ongrid/floorplan/test-support/lab'
 import { parseFloorPlan, type FloorPlan, type Room } from '@ongrid/floorplan/types/floorplan'
-import { toIfc } from '@ongrid/floorplan/geometry/export/ifc'
 import { surveyPlan } from '../survey'
 import { planTakeoff } from '../takeoff'
 import { bench, type Bench } from '../../mcp/__tests__/replay/harness'
@@ -132,14 +131,5 @@ describe('zones in the slabs, roofs, ceilings and take-off (CNT-8)', () => {
     expect(room.lowered.map((z) => z.name)).toEqual(['Bulkhead'])
     // Asked for by name, a zone has no ceiling of its own.
     expect(planTakeoff(surveyPlan(studio(true)), undefined, ['sleep']).rooms[0]!.lowered).toEqual([])
-  })
-
-  it('writes the same slabs, openings, roofs and ceilings into the IFC', () => {
-    const count = (plan: FloorPlan, entity: string): number =>
-      toIfc(plan, { projectId: 'proj', timestamp: new Date(0) }).split('\n').filter((line) => line.includes(`=${entity}(`)).length
-    for (const entity of ['IFCSLAB', 'IFCOPENINGELEMENT', 'IFCROOF', 'IFCCOVERING', 'IFCSPACE']) {
-      expect([entity, count(studio(true), entity)]).toEqual([entity, count(studio(false), entity)])
-    }
-    expect(count(studio(true), 'IFCCOVERING')).toBe(2)
   })
 })

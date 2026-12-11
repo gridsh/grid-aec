@@ -15,7 +15,6 @@ import { buildFloorPlan } from '../floorplan'
 import { buildScene } from '../scene3d'
 import { planSection } from '../section'
 import { planAreaFigures } from '../areas'
-import { toIfc } from '../export/ifc'
 import { isMassing } from '../massing'
 
 const asWritten = stairWindowAsWritten
@@ -95,15 +94,6 @@ describe('the lab\'s stair window through two storeys (VE-9)', () => {
     expect(Math.max(...hole.map((p) => p.y))).toBeCloseTo(5.4, 9)
     // Drawn once: the first floor's scene does not draw it again.
     expect(first.walls.map((w) => w.id)).not.toContain('g-n')
-  })
-
-  it('is one wall and one window in the IFC, on the ground floor\'s storey', () => {
-    const ifc = toIfc(throughBoth(), { projectId: 'p', timestamp: new Date(0) })
-    const named = (text: string, kind: string, name: string) => text.split('\n').filter((line) => line.includes(`${kind}(`) && line.includes(`'${name}'`))
-    expect(named(ifc, 'IFCWALLSTANDARDCASE', 'g-n')).toHaveLength(1)
-    expect(named(ifc, 'IFCWINDOW', 'g-w-stair-tall')).toHaveLength(1)
-    // As written, the window is refused and not exported at all (lab H-10: "it is not drawn").
-    expect(named(toIfc(asWritten(), { projectId: 'p', timestamp: new Date(0) }), 'IFCWINDOW', 'g-w-stair-tall')).toHaveLength(0)
   })
 
   it('counts the rooms of both floors as before', () => {

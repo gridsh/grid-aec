@@ -12,7 +12,7 @@ import { SITE_THING_PARTS } from '../../siteScene'
 import { MESH_MATERIALS, siteMaterial } from '../mesh'
 import { parseGlb, readMeshes, samplePlan, type Glb } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'Plot', now: new Date(0) }
+const ids = { projectName: 'Plot' }
 const KINDS = Object.keys(SITE_THING_SHAPES) as SiteThing['kind'][]
 
 /** One thing of each kind, named by its kind, in its own place. */

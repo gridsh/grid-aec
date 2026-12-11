@@ -20,9 +20,6 @@ const WRITER = '../rules/src/store/atomicWrite.ts'
 /** Files that may touch the disk without the resolver, and why. Test files are left out of the scan. */
 const ALLOWED: Readonly<Record<string, string>> = {
   [RESOLVER]: 'the resolver itself',
-  'src/apps/systemLookup.ts':
-    "looks for CAD programs in the system's program folders and registry, never at a path from a plan, "
-    + 'an agent or a command line; no command or tool imports it (checked below)',
   'src/sheet/fonts.ts':
     "registers Grid's own bundled fonts from its install folder (VEW-7), never a path from a plan, "
     + 'an agent or a command line',
@@ -157,6 +154,5 @@ describe('what the command and the tool server run', () => {
       .filter(([, input]) => input.imports.some((imported) => imported.path.endsWith('rules/src/store/atomicWrite.ts')))
       .map(([input]) => relative(cli, resolve(process.cwd(), input)).split(sep).join('/'))
     expect(writerImporters).toEqual([RESOLVER])
-    expect(Object.keys(result.metafile.inputs).some((input) => input.endsWith('systemLookup.ts'))).toBe(false)
   }, 30_000)
 })

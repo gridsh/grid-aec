@@ -49,7 +49,7 @@ what each release changed.
 | `packages/floorplan` | `@ongrid/floorplan` | Plan schema, geometry, validation, plan checks and exporters |
 | `packages/rules` | `@ongrid/rules` | Checks that apply figures from building codes, with each figure's source |
 | `packages/viewer` | `@ongrid/viewer` | 2D and 3D views of a plan, `planToSvg` (a picture of a plan as an SVG file) and `planStill` (a still of the 3D model as pixels), with no browser |
-| `packages/cli` | `grid-aec` | The `grid` command (`grid-aec` does the same): `init`, `ci`, `check`, `areas`, `schedule`, `takeoff`, `diff`, `sheet`, `seats`, `preview` (the preview page in a browser) and `mcp` (the tool server an agent uses). Everything else is a library function and a tool. Also CAD program lookup, `drawPlan` (a plan as SVG or PNG) and `drawStill` (the 3D model as PNG) |
+| `packages/cli` | `grid-aec` | The `grid` command (`grid-aec` does the same): `init`, `ci`, `check`, `areas`, `schedule`, `takeoff`, `diff`, `sheet`, `seats`, `preview` (the preview page in a browser) and `mcp` (the tool server an agent uses). Everything else is a library function and a tool. Also `drawPlan` (a plan as SVG or PNG) and `drawStill` (the 3D model as PNG) |
 
 ## Development
 

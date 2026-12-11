@@ -1,5 +1,5 @@
 /**
- * SHT-54: a room's stated ceiling and its bulkheads in a section, as the IFC writes them. A kitchen
+ * SHT-54: a room's stated ceiling and its bulkheads in a section. A kitchen
  * with a 2.6 m ceiling and a 2.2 m bulkhead along its north wall, cut across and seen from the side.
  */
 import { describe, expect, it } from 'vitest'

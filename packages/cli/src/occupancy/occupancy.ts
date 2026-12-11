@@ -1,8 +1,8 @@
 /**
  * HND-9: who sits where, kept apart from the plan.
  *
- * A plan travels: into every export (IFC, DXF, OBJ, GLB), into the sheet, to whoever is handed
- * the plan file. People's names must not travel with it. So they are kept in a file of their
+ * A plan travels: into every export (OBJ, GLB), into the sheet, to whoever is handed the plan
+ * file. People's names must not travel with it. So they are kept in a file of their
  * own beside the plan, `<plan>.occupancy.json` (`plan.occupancy.json` beside `plan.json`),
  * which names rooms by their ids and never the other way round: the plan knows nothing of it,
  * and nothing that reads the plan for an export reads this file.

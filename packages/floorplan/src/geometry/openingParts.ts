@@ -1,6 +1,6 @@
 /**
  * The parts of a door or window in 3D (CNT-14): its frame, its leaves and its glass, as boxes
- * square to its wall, worked out here once so the 3D view, the OBJ, the GLB and the IFC hold the
+ * square to its wall, worked out here once so the 3D view, the OBJ and the GLB hold the
  * same parts (the viewer draws them and works out nothing).
  *
  * Every box is in the wall's own terms: `along` from the wall's start (C2), `across` from its

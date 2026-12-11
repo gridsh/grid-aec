@@ -2,8 +2,7 @@
  * LVL-4: the lab's findings on slabs, roofs and the ground, with the lab's own numbers.
  *
  * - VE-4 (AU3 re-run): the OBJ and GLB of a floor held no slab, so the stacked two-storey model
- *   showed 0.25 m of air between its floors; the odd house's single-storey living room had no roof;
- *   the IFC had no roof object and sealed every stair at every floor.
+ *   showed 0.25 m of air between its floors; the odd house's single-storey living room had no roof.
  * - AC-6: the roof taken as the top floor's outline is 43.99 m² on the odd house; the true flat
  *   roof is 83.31 m² (each floor's outline less the floor above: 39.32 over the ground floor and
  *   43.99 over the first). The quantities line is in the command's tests.
@@ -38,7 +37,7 @@ const ODD_COPIES = [
   'Q/scenarios/part1/orig/odd-house.json'
 ]
 
-const OPTIONS = { projectId: 'lab', projectName: 'Odd house', now: new Date('2026-11-22T00:00:00Z') }
+const OPTIONS = { projectName: 'Odd house' }
 
 /** The z range of each named object of an OBJ file. */
 function objRanges(text: string): Map<string, { min: number; max: number }> {
@@ -135,19 +134,12 @@ describe('VE-4 and AC-6: the odd house has a roof over its single-storey living 
     }
   })
 
-  it('opens the first floor over the stair, and holds roof objects and that opening in the IFC', () => {
+  it('opens the first floor over the stair', () => {
     const plan = labPlan(ODD)
     const first = planEnvelope(plan).floors.find((f) => f.floor === 'first')!
     expect(first.slab!.openings.map((o) => [o.kind, o.via])).toEqual([['stair-room', 'g-stair|f-landing']])
     expect(inPieces(first.slab!.pieces, { x: 1.5, y: 2 })).toBe(false)
     expect(inPieces(first.slab!.pieces, { x: 1.5, y: 6 })).toBe(true)
-    const ifc = exportPlan(plan, 'ifc', OPTIONS).data as string
-    expect(ifc.match(/IFCROOF\(/g)).toHaveLength(2)
-    expect(ifc.match(/\.ROOF\.\);/g)).toHaveLength(2)
-    expect(ifc).toMatch(/IFCOPENINGELEMENT\([^\n]*'Opening over Landing'/)
-    // One slab per floor, not one per room: the ground floor's base slab and the first floor's.
-    expect(ifc.match(/\.BASESLAB\.\);/g)).toHaveLength(1)
-    expect(ifc.match(/\.FLOOR\.\);/g)).toHaveLength(1)
   })
 })
 

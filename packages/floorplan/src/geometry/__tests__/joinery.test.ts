@@ -16,8 +16,6 @@ import { floorGraph } from '../rules/graph'
 import { itemUseIssues } from '../use'
 import { limit } from '../tolerances'
 import { area } from '../vec2'
-import { toDxf } from '../export/dxf'
-import { buildFloorPlan } from '../floorplan'
 
 /** A kitchen and a dining room side by side, 2.7 m high, a doorless opening between them, and the items given. */
 function cafe(items: readonly Item[]): FloorPlan {
@@ -150,13 +148,5 @@ describe('counters and joinery (CNT-62)', () => {
     expect(codes(plan, 'lost')).toEqual(['item/pass-astray'])
     expect(validatePlan(plan).issues.find((i) => i.id === 'lost')!.message).toContain('no opening by that id')
     expect(floorGraph(plan).links.some((l) => l.via === id)).toBe(true)
-  })
-
-  it('writes a curved counter to the DXF by its curved symbol', () => {
-    const bar: Item = { id: 'bar', kind: 'counter', at: [2, 1.5], size: [2, 0.6], height: 1.1, curve: { radius: 1.5 }, stools: 3 }
-    const dxf = toDxf(buildFloorPlan(cafe([bar])))
-    // Its block holds the symbol unturned: the curve's pieces and its three stools.
-    expect(dxf).toMatch(/counter/i)
-    expect(dxf.split('LWPOLYLINE').length).toBeGreaterThan(6)
   })
 })

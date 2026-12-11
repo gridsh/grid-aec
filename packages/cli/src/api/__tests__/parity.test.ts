@@ -22,6 +22,7 @@ import { FOLDER_FUNCTIONS, TOOL_FUNCTIONS } from '../tools'
 import { roundedData } from '../../mcp/figures'
 import type { Refused } from '../read'
 import { CI_CHECKS } from '../../ci/checks'
+import { surveyFlat } from '../../drawing/__tests__/drawings'
 
 const samples = resolve(__dirname, '../../../../../docs/samples')
 const SAMPLES = ['flat', 'house', 'open-plan'] as const
@@ -38,8 +39,8 @@ interface Case {
   readonly files?: (sample: Sample) => FilesBeside
 }
 
-/** A DXF of each sample, as the export writes it, for the tools that read a drawing. */
-const dxfOf = new Map<Sample, Uint8Array>()
+/** A surveyed flat's DXF, for the tool that reads a drawing. */
+const DRAWING = surveyFlat()
 
 /** The sample with its kitchen renamed: a later version of it. */
 function renamed(sample: Sample): string {
@@ -50,7 +51,7 @@ function renamed(sample: Sample): string {
 const CASES: Readonly<Record<string, Case>> = {
   grid_compare: { args: () => ({ plans: [PLAN_IN_MEMORY, 'plan-2.json'] }), files: (s) => ({ 'plan-2.json': renamed(s) }) },
   grid_diff: {},
-  grid_diff_drawing: { args: () => ({ against: 'drawing.dxf' }), files: (s) => ({ 'drawing.dxf': dxfOf.get(s)! }) },
+  grid_diff_drawing: { args: () => ({ against: 'drawing.dxf' }), files: () => ({ 'drawing.dxf': DRAWING }) },
   // ARE-135: the three options, so the library, the tool server and the command are held to the same figures with them on.
   grid_areas: { args: () => ({ exclude_under: 1.5, outdoor_factor: 0.5, share_common: true }) },
   grid_takeoff: {},
@@ -68,7 +69,7 @@ const CASES: Readonly<Record<string, Case>> = {
   grid_ci: {},
   grid_report_problem: { args: () => ({ tool: 'grid_areas', expected: 'The kitchen is larger than the answer says.' }) },
   grid_marks: {},
-  grid_export: { args: () => ({ format: 'dxf' }) },
+  grid_export: { args: () => ({ format: 'glb' }) },
   grid_sheet: {},
   grid_map: {},
   grid_mark_start: {},
@@ -128,7 +129,6 @@ const CASES: Readonly<Record<string, Case>> = {
   grid_remove_building: {},
   grid_place_building: {},
   grid_move: { args: () => ({ ids: ['kitchen'], dx: 0.5 }) },
-  grid_read_back: { args: () => ({ from: 'drawing.dxf' }), files: (s) => ({ 'drawing.dxf': dxfOf.get(s)! }) },
   grid_shape_outline: {},
   grid_set_levels: { args: () => ({ floorToFloor: 3.1 }) },
   grid_link: {},
@@ -224,15 +224,10 @@ async function libraryAnswer(tool: string, sample: Sample, args: Record<string, 
 /** The answer as data: the tool's `structuredContent`, a refusal its record. */
 const dataOf = (answer: ToolAnswered | Refused): Record<string, unknown> => (answer.ok ? { ...answer.data } : { gridVersion: GRID_VERSION, error: answer.error })
 
-beforeAll(async () => {
+beforeAll(() => {
   // What a call keeps with the time it was made (a marker, a review note) is kept at the same time by each door.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T12:00:00Z') })
-  for (const sample of SAMPLES) {
-    const made = await grid.exportPlan(text(sample), { format: 'dxf' })
-    if (!made.ok) throw new Error(made.error.message)
-    dxfOf.set(sample, made.bytes)
-  }
-}, 120_000)
+})
 
 const folders: string[] = []
 afterAll(() => {
@@ -339,13 +334,13 @@ describe('known answers', () => {
     const epoch = process.env['SOURCE_DATE_EPOCH']
     process.env['SOURCE_DATE_EPOCH'] = '1767225600'
     try {
-      const made = await grid.exportPlan(text('house'), { format: 'dxf' })
+      const made = await grid.exportPlan(text('house'), { format: 'glb' })
       if (!made.ok) throw new Error(made.error.message)
-      expect(made.name).toBe('exports/plan.dxf')
+      expect(made.name).toBe('exports/plan.glb')
       const command = folder('house', {})
-      const served = await overProtocol(command, 'grid_export', { plan: PLAN_IN_MEMORY, format: 'dxf', out: 'house.dxf' })
-      expect(served['written']).toBe('house.dxf')
-      const written = new Uint8Array(readFileSync(join(command, 'house.dxf')))
+      const served = await overProtocol(command, 'grid_export', { plan: PLAN_IN_MEMORY, format: 'glb', out: 'house.glb' })
+      expect(served['written']).toBe('house.glb')
+      const written = new Uint8Array(readFileSync(join(command, 'house.glb')))
       expect(made.bytes.length).toBeGreaterThan(10_000)
       expect(Buffer.from(made.bytes).equals(Buffer.from(written))).toBe(true)
     } finally {

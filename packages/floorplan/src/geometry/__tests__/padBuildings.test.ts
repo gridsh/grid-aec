@@ -1,7 +1,7 @@
 /**
  * LVL-23: a site of buildings, each stacking its floors from its own ground. A building may state
  * its `pad`, the level of its own ground; its floors stand on it, and its ground floor, way out,
- * height, storeys, site distances and IFC building are its own.
+ * height, storeys and site distances are its own.
  */
 import { describe, expect, it } from 'vitest'
 import { compileRoomsText } from '../../rooms/compile'
@@ -13,7 +13,6 @@ import { floorElevations } from '../elevations'
 import { groundLevel } from '../ground'
 import { buildingHeight, buildingHeights } from '../storeys'
 import { siteMeasures } from '../site'
-import { toIfc } from '../export/ifc'
 
 /** One row of two floors, its rooms `x` metres east; `elevation` on its ground floor when given. */
 const row = (id: string, x: number, elevation?: number, stair = true): string => `floor ${id}g "${id} ground" level 0${elevation === undefined ? '' : ` elevation ${elevation}`}
@@ -89,14 +88,6 @@ describe('LVL-23 buildings on their own pads', () => {
     expect(edges('a')[0]).toBeCloseTo(edges('b')[0]!, 6)
     expect(edges('b')[3]! - edges('a')[3]!).toBeCloseTo(40, 6)
   })
-
-  it('writes one IFC building for each, holding its own storeys', () => {
-    const ifc = toIfc(pads())
-    const buildings = ifc.split('\n').filter((line) => line.includes('IFCBUILDING('))
-    expect(buildings).toHaveLength(2)
-    expect(buildings.map((line) => /'(Row [AB])'/.exec(line)?.[1])).toEqual(['Row A', 'Row B'])
-    expect(ifc.split('\n').filter((line) => line.includes('IFCBUILDINGSTOREY('))).toHaveLength(4)
-  })
 })
 
 describe('LVL-23 a stepped row with no pad', () => {
@@ -131,6 +122,5 @@ describe('LVL-23 a plan that names no building', () => {
     expect(ground.groundFloors.map((f) => f.id)).toEqual(['ag'])
     expect(buildingHeight(plan)).toEqual({ height: expect.closeTo(5.9, 9), floor: 'a1', ground: 0, groundStated: false, from: 'floor' })
     expect(siteMeasures(plan).buildings).toBeUndefined()
-    expect(toIfc(plan).split('\n').filter((line) => line.includes('IFCBUILDING('))).toHaveLength(1)
   })
 })

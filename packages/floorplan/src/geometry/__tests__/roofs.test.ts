@@ -6,7 +6,6 @@
  * x 0.15 to 7.85 and y 0.15 to 5.85, 43.89 m²), on a floor that states its roof.
  */
 import { describe, expect, it } from 'vitest'
-import { named, parseIfc, productVolume, quantityOf } from '../../test-support/ifcVolume'
 import { parseFloorPlan, type FloorPlan } from '../../types/floorplan'
 import { compileRoomsText } from '../../rooms/compile'
 import { readRoomsText } from '../../rooms/read'
@@ -15,11 +14,8 @@ import { floorElevations } from '../elevations'
 import { planEnvelope } from '../envelope'
 import { buildScene, elevationArea } from '../scene3d'
 import { shellMesh, wallMesh } from '../export/mesh'
-import { toIfc } from '../export/ifc'
 import { toObj } from '../export/obj'
 import { floorRoofShape, roofHeightAt, roomHeadroom, wallTopProfile } from '../roofs'
-
-const OPTIONS = { projectId: 'roofs', projectName: 'Roofs', now: new Date('2026-11-22T00:00:00Z') }
 
 type Raw = Record<string, unknown>
 
@@ -176,20 +172,6 @@ describe('the walls under it', () => {
     expect(floorElevations(box(undefined, { height: 5 })).floors.get('ground')!.clearHeight).toBe(5)
   })
 
-  it('writes a gable wall to the IFC as its extrusion clipped by the roof\'s planes, the volume the 3D wall holds', () => {
-    const plan = box({ shape: 'gable', eaves: 1, ridge: 3.6, ridgeRuns: 'east-west' })
-    const doc = parseIfc(toIfc(plan, OPTIONS))
-    const [wall] = named(doc, 'IFCWALLSTANDARDCASE', 'e')
-    const east = buildScene(plan).walls.find((w) => w.id === 'e')!
-    const mesh = closedVolume(wallMesh(east)!)
-    expect(Math.abs(productVolume(doc, wall!, 0.005) - mesh) / mesh).toBeLessThan(0.01)
-    expect(doc.order.some((e) => e.type === 'IFCBOOLEANCLIPPINGRESULT')).toBe(true)
-    // HND-2's base quantities are the cut wall's: its volume, its highest point and its side.
-    expect(Math.abs(quantityOf(doc, wall!, 'Qto_WallBaseQuantities', 'GrossVolume') - mesh) / mesh).toBeLessThan(0.01)
-    expect(quantityOf(doc, wall!, 'Qto_WallBaseQuantities', 'Height')).toBeCloseTo(3.6, 9)
-    // The east gable, 6 m on its line from 1 m at the eaves to 3.6 m at the ridge.
-    expect(quantityOf(doc, wall!, 'Qto_WallBaseQuantities', 'GrossSideArea')).toBeCloseTo(6 * 1 + (6 * 2.6) / 2, 6)
-  })
 })
 
 describe('the rooms under it', () => {
@@ -211,14 +193,6 @@ describe('the rooms under it', () => {
     expect(flat.underRoof).toBe(false)
   })
 
-  it('writes a mono-pitch room into the IFC with the volume under its slope: 64.98 m³', () => {
-    // From 2.4 m on the south wall's line to 3.6 m on the north's: 2.4 + 0.2 y over the room,
-    // 7.7 × ∫ from 0.15 to 5.85 of (2.4 + 0.2 y) dy = 7.7 × (13.68 + 3.42) = 131.67 m³.
-    const doc = parseIfc(toIfc(box({ shape: 'mono-pitch', eaves: 2.4, ridge: 3.6, highSide: 'north' }), OPTIONS))
-    const [space] = named(doc, 'IFCSPACE', 'Room')
-    expect(Math.abs(productVolume(doc, space!) - 131.67) / 131.67).toBeLessThan(0.02)
-    expect(quantityOf(doc, space!, 'Qto_SpaceBaseQuantities', 'GrossVolume')).toBeCloseTo(131.67, 6)
-  })
 })
 
 describe('the roof itself', () => {
@@ -239,15 +213,6 @@ describe('the roof itself', () => {
     // At the ridge the underside is 3.6 m up.
     const ridge = shellMesh([shell.roof!])!.points.filter((p) => Math.abs(p.y - 3) < 1e-6)
     expect(Math.min(...ridge.map((p) => p.z))).toBeCloseTo(3.6, 6)
-    // The IFC's roof is a gable roof over one clipped slab, as large.
-    const doc = parseIfc(toIfc(plan, OPTIONS))
-    const [element] = named(doc, 'IFCROOF', 'Ground roof')
-    expect(element!.args[8]).toEqual({ t: 'enum', v: 'GABLE_ROOF' })
-    const [slab] = named(doc, 'IFCSLAB', 'Ground roof slab')
-    expect(Math.abs(productVolume(doc, slab!, 0.005) - roof.area * roof.thickness) / (roof.area * roof.thickness)).toBeLessThan(0.01)
-    // Its base quantities: the area on the slope, the volume on plan times its upright thickness.
-    expect(quantityOf(doc, slab!, 'Qto_SlabBaseQuantities', 'GrossArea')).toBeCloseTo(roof.slopeArea, 6)
-    expect(quantityOf(doc, slab!, 'Qto_SlabBaseQuantities', 'GrossVolume')).toBeCloseTo(roof.area * roof.thickness, 6)
     expect(toObj(buildScene(plan))).toContain('o roof_ground')
   })
 
@@ -259,7 +224,7 @@ describe('the roof itself', () => {
     expect(sloped.parapet).toBeNull()
   })
 
-  it('opens the roof at a rooflight on one slope, and writes it to the IFC as a window in a void', () => {
+  it('opens the roof at a rooflight on one slope', () => {
     const plan = box({ shape: 'gable', eaves: 1, ridge: 3.6, ridgeRuns: 'east-west', rooflights: [{ id: 'rl', at: [2, 1.5], width: 0.78, length: 1.18 }] })
     expect(validatePlan(plan).issues.filter((i) => i.code.startsWith('floor/rooflight') || i.code.startsWith('floor/dormers'))).toEqual([])
     const roof = planEnvelope(plan).floors[0]!.roof!
@@ -267,11 +232,6 @@ describe('the roof itself', () => {
     // The hole on plan: 0.78 m by 1.18 m foreshortened by the slope.
     const hole = 0.78 * (1.18 / Math.hypot(1, 2.6 / 3))
     expect(roof.facets.reduce((t, f) => t + f.area, 0)).toBeCloseTo(8.3 * 6.3 - hole, 6)
-    const doc = parseIfc(toIfc(plan, OPTIONS))
-    expect(named(doc, 'IFCOPENINGELEMENT', 'rl')).toHaveLength(1)
-    const [window] = named(doc, 'IFCWINDOW', 'rl')
-    expect(window!.args[4]).toEqual({ t: 'str', v: 'Rooflight' })
-    expect(doc.order.filter((e) => e.type === 'IFCRELFILLSELEMENT')).toHaveLength(1)
   })
 
   it('leaves out a rooflight across the ridge or off the roof, and says a roof\'s dormers are not drawn', () => {
@@ -290,7 +250,7 @@ describe('the roof itself', () => {
     expect(issues.map((i) => [i.code, i.severity, i.message])).toEqual([
       ['floor/rooflight-misplaced', 'error', 'Rooflight "ridge" in the roof over floor "Ground" crosses a line where two slopes of the roof meet, so it would lie in both: it is left out'],
       ['floor/rooflight-misplaced', 'error', 'Rooflight "off" in the roof over floor "Ground" lies outside the roof: it is left out'],
-      ['floor/dormers-not-drawn', 'warning', 'The roof over floor "Ground" lists a dormer: sections, elevations, the 3D model and the GLB and OBJ files draw it and the headroom counts the floor under it, but the IFC and DXF files and the take-off do not show it yet']
+      ['floor/dormers-not-drawn', 'warning', 'The roof over floor "Ground" lists a dormer: sections, elevations, the 3D model and the GLB and OBJ files draw it and the headroom counts the floor under it, but the take-off does not count it']
     ])
     expect(planEnvelope(plan).floors[0]!.roof!.rooflights).toEqual([])
   })

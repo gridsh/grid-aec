@@ -235,7 +235,7 @@ the edge, chosen per person:
   `grid_takeoff`, `grid_schedule`, `grid_measure` and `grid_view`, and the sheet's figures,
   tables and drawings, follow the display. The check's report and the edit answers are still in
   metres; the check's report and the sheet follow its language and decimal mark (MSG-11). The
-  exports stay in metres and say so in the file, as DXF, IFC and glTF expect. A room's `use` may
+  exports stay in metres and say so in the file, as glTF expects. A room's `use` may
   be written by its label in a language Grid writes (`dormitorio` is `bedroom`), or by a word for
   it in Spanish, German, French or Chinese (MSG-22, `USE_WORDS_BY_LANGUAGE` in
   `packages/floorplan/src/messages/uses.ts`: `cocineta`, `Flur`, `chambre`, `卧室`); its `name` is
@@ -284,8 +284,8 @@ room's and sets no storey height, unless every wall of the floor is a room's; th
 up over such a room to its top, where its ceiling is. Each part of a floor with nothing above it is
 roofed on that floor's own walls ([Slabs, roofs, ceilings and the ground](#slabs-roofs-ceilings-and-the-ground));
 the building's box, which the 3D view frames, still ends on the highest storey top, whichever floor
-that is on, so a loft stated inside a taller storey does not shrink it. The 3D view, the IFC export
-and the sheet all read the floors' heights from this one rule.
+that is on, so a loft stated inside a taller storey does not shrink it. The 3D view and the sheet
+all read the floors' heights from this one rule.
 
 A floor's floor-to-floor is the distance from its level to the level of the floor over it in its
 building, and the top floor's to the top of its roof slab, so a building's height is its floors'
@@ -360,8 +360,8 @@ dividing line between them. A window gets none. Beside it, once for each pair of
 middle of their longest step, stands a level mark: a small triangle and the figure, `−0.15` or
 `+0.60`, in the room further off its storey's floor (the genkan, the stage) and in the drawing's
 display. `grid_describe` says the step on both rooms' lines ("Its floor is 150 mm below Hall's.";
-`step:hall-0.15` for an agent), and `grid_write_rooms` lists every step after writing. In 3D, in the OBJ and glTF files and in the IFC
-file, the room's floor and space stand at its own level, and a raised room is solid down to the
+`step:hall-0.15` for an agent), and `grid_write_rooms` lists every step after writing. In 3D and in the OBJ and glTF files,
+the room's floor stands at its own level, and a raised room is solid down to the
 storey's floor. A room set more than 1.5 m off its storey, or raised to the height its floor
 states, is asked about (`room/offset-question`): so far off, it is more likely a floor of its own.
 
@@ -464,8 +464,8 @@ the floors the wall does stand on. `floor` is optional and never defaulted (vers
 
 Each floor's plan draws the stretch of the wall that stands on it and the part of each opening that
 lies there, as a wall of that floor: the stair window is drawn as a window on both floors. The 3D
-view, the OBJ and glTF files and the IFC file raise the wall once, from its own floor to its top,
-with each opening whole, so the IFC holds one wall and one window on the ground floor's storey. A
+view and the OBJ and glTF files raise the wall once, from its own floor to its top, with each
+opening whole. A
 section cuts it once, whole, and the slab between the floors stops at its openings. The storeys
 stand where they would with a wall of each floor: the wall counts toward the height of the floor it
 rises through. A `through` that names a floor the plan does not have, or one not above the wall's
@@ -569,8 +569,7 @@ A curved stair is one flight round its centre, with no landing: its riser lines 
 walking line, towards the centre, its going is measured on the walking line, and its outline is the
 part of a ring as wide as the stair (the whole ring for a turn or more). The plan draws its treads
 along their arcs, with the break line across the tread the plan's cut falls on; a section cuts each
-tread where it lies; 3D builds each tread as a wedge, and the IFC file names it a curved or a
-spiral stair. One whose head is not where the sweep takes its foot (`stair/arc-ends-apart`, which
+tread where it lies; 3D builds each tread as a wedge. One whose head is not where the sweep takes its foot (`stair/arc-ends-apart`, which
 names where that is) or whose walking line is less than half its width from the centre
 (`stair/arc-too-tight`) is left out.
 
@@ -586,8 +585,7 @@ shows the stair on both floors, with a line at every riser and its walking line 
 arrow pointing up. On the floor it rises from, the plan is cut 1.2 m above the floor
 (`planCutHeight`): the stair is solid up to where its flight reaches that height, a break line
 crosses it there, and the rest is dashed; on the floor it arrives on it is drawn whole (SHT-11).
-3D, the OBJ and glTF files and the IFC file (an `IfcStair` of `IfcStairFlight`s and landing
-slabs) draw a block per tread. The stair adds no floor of its own: its area is counted once, in
+3D and the OBJ and glTF files draw a block per tread. The stair adds no floor of its own: its area is counted once, in
 the rooms it stands in. Rooms used as a stair on floor after floor, one over the other, are
 counted once too, on the floor the stair rises from ([areas.md](areas.md)). Nothing here judges a
 riser, a going or a width against a code. A going on the walking line shallower than Grid's own
@@ -712,10 +710,7 @@ and no roof, and a garden wall standing apart carries neither.
 
 The slabs, roofs and parapets are in the 3D view (the roofs when the whole building is shown), in
 the OBJ and glTF files of each floor (`slab_<floor>`, `roof_<floor>`, `parapet_<floor>`; each
-floor's slab lies under its floor level, so floors stacked at their levels meet with no gap), and
-in the IFC file: one `IfcSlab` per floor, voided by an `IfcOpeningElement` over each stair, lift
-and void, an `IfcRoof` (a flat roof) of an `IfcSlab` `ROOF` over each roofed floor, an `IfcWall`
-named `Parapet`, and an `IfcCovering` `CEILING` for each stated ceiling and each lowered zone.
+floor's slab lies under its floor level, so floors stacked at their levels meet with no gap).
 `grid_takeoff` gives each slab and roof's area, every line marked assumed, with what was assumed:
 the plan states none. A ceiling plan, lights and grilles are not in the plan yet.
 
@@ -806,7 +801,7 @@ holds them, so the file has no second way of stating a height (LVL-51).
 | `roof.over` | The part of the floor the roof stands over (LVL-31): `"open"`, the part with no floor of a higher level over it; `{ "rooms": ["kitchen"] }`, those rooms of the floor and their walls; or `{ "outline": [[0, 8], [6, 8], [6, 12], [0, 12]] }`, that outline. Unstated, the whole floor |
 | `roof.vaults` | Domes and barrel vaults over rooms of the floor (LVL-47): each an `id`, `shape` (`dome` or `barrel`), `room`, and optionally `springing`; a dome's `rise` (needed), `drum`, `centre` and `radius`; a barrel vault's `crown` (needed) and `axis` |
 | `roof.towers` | Towers rising past the roof (LVL-47): each an `id`, an `outline` or `at` and `radius`, `top`, and optionally `base` and `spire` |
-| `roof.dormers` | Dormers standing out of a slope (LVL-20): each an `id`, `shape` (`box` or `gable`), `at` (the middle of its front on the plan), `width` (its front's), `height` (above the floor's level: a box dormer's flat ceiling, the top of a gable dormer's sides) and, optionally, `depth` (on plan, up the slope from its front; unstated, until it meets the roof) and `pitch` (a gable dormer's own; unstated, the roof's). Sections, elevations, the 3D model and the GLB and OBJ files draw them (SHT-63) and the headroom counts the floor under them; the IFC and DXF files and the take-off do not show them yet (`floor/dormers-not-drawn`) |
+| `roof.dormers` | Dormers standing out of a slope (LVL-20): each an `id`, `shape` (`box` or `gable`), `at` (the middle of its front on the plan), `width` (its front's), `height` (above the floor's level: a box dormer's flat ceiling, the top of a gable dormer's sides) and, optionally, `depth` (on plan, up the slope from its front; unstated, until it meets the roof) and `pitch` (a gable dormer's own; unstated, the roof's). Sections, elevations, the 3D model and the GLB and OBJ files draw them (SHT-63) and the headroom counts the floor under them; the take-off does not show them (`floor/dormers-not-drawn`) |
 
 Where the roof stands: its eaves run round the smallest rectangle that holds the lines of the
 floor's outside walls (every solid wall when none is stated `exterior`), turned to the longest of
@@ -907,17 +902,14 @@ What it cuts:
   `at` and `radius`, its walls (`towerWallThickness`) rising from `base` (unstated, the eaves where
   its middle stands on the floor, else the floor's level) to `top`, with a pointed `spire` over
   it. All heights are metres above the floor's level. The 3D view, the stills, the OBJ and glTF
-  files and the sections draw them; the elevations, the IFC and the take-off do not yet. A vault
+  files and the sections draw them; the elevations and the take-off do not. A vault
   whose room is not on the floor, a dome that does not fit its room or a vault whose crown is no
   higher than its springing is left out (`floor/vault-misplaced`), and so is a tower that does
   not rise past the roof (`floor/tower-misplaced`). Rooms text has no words for them: write them
   on a `raw floor` line, or with `grid_set` (`"set": { "roof": { ... } }`). Reading a plan back as
   rooms text keeps such a roof whole on its `raw floor` line.
 
-The roof is drawn in the 3D view and the OBJ and glTF files on its slopes, open at its rooflights;
-in the IFC it is an `IfcRoof` of its type (`FLAT_ROOF`, `SHED_ROOF`, `GABLE_ROOF`, `HIP_ROOF`) over
-one `IfcSlab` `ROOF`, each rooflight an `IfcOpeningElement` filled by an `IfcWindow`. A wall the
-roof cuts, and a space under it, are clipped solids, so the file holds the volume under the roof.
+The roof is drawn in the 3D view and the OBJ and glTF files on its slopes, open at its rooflights.
 A parapet stands on a flat roof only. Rooms text writes the roof as it is, on a `raw floor` line.
 
 ### A loft inside the roof below
@@ -971,15 +963,14 @@ Every reader reads it: the room's volume (`grid_measure what=volume`), its floor
 section (its height is its highest; its ceiling's line on the cut is drawn and given as `ceiling`,
 and its headroom bands along the line), the 3D view (the ceiling tilted, flat where it meets its
 height; a wall finish stops at the slope) and `grid_describe` ("Its ceiling slopes from 2.02 m to
-3.18 m over its floor."; `slope:2.02-3.18` for an agent). The IFC writes a ceiling's flat parts
-only; a tilted piece is not written. Rooms text does not write a slope yet.
+3.18 m over its floor."; `slope:2.02-3.18` for an agent). Rooms text does not write a slope yet.
 
 ## Chimneys, fascias and the facade's other parts
 
 A floor may list the parts of its facade in `facadeParts` (SHT-63): a chimney stack through its
 roof, and on one side of its walls a fascia, a sign band, a pilaster, a stall riser or a louvre.
 The 3D view, the stills, the GLB and OBJ files, the elevations and the sections draw them; they
-add no area and close no outline, and the IFC and DXF files and the take-off do not hold them yet.
+add no area and close no outline, and the take-off does not hold them.
 
 | Field | What it states |
 |---|---|
@@ -1115,8 +1106,8 @@ A zone's outline lies inside its room's, along the room's walls and dividing lin
 walls) of the zone's own. The two overlap on purpose:
 
 - The room is the place. It is measured, counted, reached and checked as a whole. A door or a
-  fixture in it is in the room, whichever zone it is in, and the 3D view, the IFC and the floor
-  slabs have the room's floor only. A zone's `ceiling`, `void` or floor offset is not read: the
+  fixture in it is in the room, whichever zone it is in, and the 3D view and the floor slabs
+  have the room's floor only. A zone's `ceiling`, `void` or floor offset is not read: the
   ceiling, the slab and any opening in it are the room's ([Slabs, roofs, ceilings and the
   ground](#slabs-roofs-ceilings-and-the-ground)), and a zone used as a stair or a lift opens no
   slab of its own.
@@ -1194,9 +1185,6 @@ never read from the rooms' names. What reads it:
 - **The drawing.** Each flat's outline is drawn on its floors: a chain line along the middle of
   the walls round its rooms, in the paper's colour over the walls, so one line runs between two
   flats and a doorway breaks it.
-- **The IFC.** Each flat is an `IfcZone` grouping the spaces of its rooms
-  (`IfcRelAssignsToGroup`), on every storey it is on, with its id, type, whether it is mirrored
-  and its net area in `Grid_Flat`.
 
 Rooms text writes both from a unit that is a flat type ([rooms-first.md](rooms-first.md#many-of-one-room-floors-copied-and-walls-through-floors)).
 Nothing in the list is refused; what is wrong in it is named, worth a look, and the flat is read
@@ -1300,8 +1288,8 @@ what it is, with no false alarms.
 a room on one side only, so a wall can be a party wall for part of its length ([inside and outside
 walls](#inside-and-outside-walls)). A separating wall that states nothing beyond it is read as one
 to a common part, the one way a door through it is right. Such a stretch is neither inside nor
-outside: it is `separating` in `wallSides`, drawn as the home's outer walls are, not external in
-the IFC, never a way out and never an escape window, and the gross external area is measured to
+outside: it is `separating` in `wallSides`, drawn as the home's outer walls are, never a way
+out and never an escape window, and the gross external area is measured to
 its middle ([areas.md](areas.md)). A wall that states `beyond: "outside"` faces outside, whatever
 its kind.
 
@@ -1332,7 +1320,7 @@ never outside, unless its `beyond` says so. Rooms text ends a dividing line wher
 stop sharing an edge.
 
 **Above and below.** A floor with more of the building above it (`common` or `neighbour`) has no
-roof in any take-off, the 3D view or the IFC; one with more of it below has no ground slab, and is
+roof in any take-off or the 3D view; one with more of it below has no ground slab, and is
 not a ground floor, so a door from it to the outside is never a way out.
 
 **Buildings.** Each building stacks its own floors from 0, so a garden studio's floor does not
@@ -1448,7 +1436,7 @@ An outdoor space is drawn and measured as a room is, and to the building it is t
 - **Areas.** It is in no net, gross internal or gross external area, no area by use and no flat's
   area. It is listed apart, by kind and roofed or open ([areas.md](areas.md#outdoor-space)).
 - **Walls.** A wall between a room and an outdoor space faces outside ([inside and outside
-  walls](#inside-and-outside-walls)), and is external in the IFC. A wall that bounds outdoor space
+  walls](#inside-and-outside-walls)). A wall that bounds outdoor space
   and no room (a fence, a parapet round a terrace, a balcony's edge, the plot drawn as dividing
   lines, a porch's or a carport's posts) is no part of the building: it is in no area and sets no
   storey height, so a tall garden wall leaves the house at its own height.
@@ -1460,7 +1448,7 @@ An outdoor space is drawn and measured as a room is, and to the building it is t
   outdoor space, whatever its `use` says, and a bedroom window onto one is a window to the open air.
 - **Slabs and roofs.** On the lowest level an outdoor space stands on the ground: the slab is the
   building's alone. Above it (a balcony, a roof terrace) it stands on a slab, as the floor does. Only
-  a roofed one is roofed: the 3D view, the GLB, the OBJ and the IFC put a roof over a porch or a
+  a roofed one is roofed: the 3D view, the GLB and the OBJ put a roof over a porch or a
   carport and none over an open terrace, a garden or a courtyard (lab EL-18). An open courtyard or
   light well above the lowest level that lies over open sky on the floor below has no slab either:
   the sky reaches down through every floor of it (LVL-12). A roofed outdoor space on a floor with
@@ -1474,9 +1462,7 @@ An outdoor space is drawn and measured as a room is, and to the building it is t
   and no roof in any view, export or section, a wall beside it faces outside, and the check does
   not call it floor no room claims. The areas still count it as floor no room claims: draw it as
   `outdoor: "courtyard"` to take it off them.
-- **Exports.** The IFC writes it as an external space (`EXTERNAL`, `IsExternal` true), and
-  `Grid_Space` holds its kind and whether it is roofed; its area there is outdoor area. In the GLB
-  its floor's node carries `extras.gridOutdoor` and `extras.gridRoofed`; in the OBJ a comment
+- **Exports.** In the GLB its floor's node carries `extras.gridOutdoor` and `extras.gridRoofed`; in the OBJ a comment
   `# grid-outdoor <kind> roofed=<true|false>` comes before its floor.
 - **Rooms text.** A room line may end `outdoor <kind>` and then `roofed` or `unroofed`
   ([rooms-first.md](rooms-first.md)). A room marked `outdoor: true` has no words of its own there,
@@ -1526,8 +1512,7 @@ each hole, one list per hole, in the order they are met going round it:
 The room's floor is its outline less each hole, measured to the faces of the hole's walls that
 look into the room, so those walls are not floor either. That one area is what the room's area,
 the 2D drawing, the size check and the comparison of two plans give. Its label goes on its
-floor, never in a hole; the 3D floor, the OBJ and GLB floors, the IFC space (as a profile with
-voids) and the DXF (one more closed outline on the rooms layer) all leave each hole open, and the
+floor, never in a hole; the 3D floor and the OBJ and GLB floors all leave each hole open, and the
 floor's slab and roof are open over the floor inside a hole that no room fills. A door in a hole's wall leads from the room to whatever is in the hole: a room drawn
 there, or the outside. A plan with no `holes` reads and measures as before.
 
@@ -1606,7 +1591,7 @@ each no more than `arcSagitta` (1 mm) off the curve and turning no more than `ar
 radians): a round room of 2.9 m inside radius measures 26.417 m² against the 26.421 m² of the true
 circle, 0.016% short. The same pieces are what the area, the spaces, the outside walls and
 the checks read; the gross internal area cuts a curved outside wall from the floor as one band
-along those pieces, so a plate with round corners measures as a square one does (CNT-22). The 2D drawing, the sheet and the DXF draw the wall's faces as arcs; the 3D
+along those pieces, so a plate with round corners measures as a square one does (CNT-22). The 2D drawing and the sheet draw the wall's faces as arcs; the 3D
 view raises it as flat pieces mitred to each other, with a lintel over each hole. What each
 export writes as pieces it says ([commands.md](commands.md#what-an-export-leaves-out-hnd-6)).
 
@@ -1705,7 +1690,7 @@ A pattern is never an opening. Grid expands it into plain openings, with ids
 `<pattern>-<floor>-<n>` (`north-row-first-2`), before it draws, measures, checks or exports the
 plan, so every view, the checks (a window a pattern places counts for escape like one placed by
 hand), the schedules and every export read plain openings only: a plan with a pattern exports
-exactly the DXF, IFC, OBJ and GLB of the same plan with those openings written out by hand. Each
+exactly the OBJ and GLB of the same plan with those openings written out by hand. Each
 offset is kept to the micrometre, as a person writes it. The file keeps the pattern, never its
 openings: `grid_write_rooms`, `grid_tidy` and the other tools that change the plan leave `patterns` as the
 file has them, and rooms text (`grid_describe` with `as` `rooms`) holds the openings the file states and
@@ -1767,8 +1752,7 @@ each kind by its symbol. Or a light (CNT-70), a point too: a `ceiling-light`, a 
 `lamp`, `downlight` and `spotlight` are read as a ceiling light, `chandelier` as a pendant and
 `sconce` as a wall light. A light's mounting height is its `elevation`, metres from its room's
 floor to its underside, and it is checked against its room's height as every item is. It is
-written to IFC as an `IfcFlowTerminal` typed by an `IfcLightFixtureType` (`POINTSOURCE`), and to
-a GLB as a point light (`KHR_lights_punctual`) on its own node.
+written to a GLB as a point light (`KHR_lights_punctual`) on its own node.
 
 An electrical point (SHT-73) is a point too: a `switch` (a light switch), a `socket` and a
 `data-point`, each drawn with its own symbol, its back against the wall it is fixed to and its
@@ -1842,9 +1826,8 @@ block a leg. `grid_schedule of=worktops` is its cut list and `of=units` its unit
 take-off stops skirting and floor finish at it (`grid_takeoff`).
 
 A fixture is never a wall and never a room: it adds no floor area and no finding, and the room
-it stands in is the one that holds its middle. The 2D drawing, the sheet and the DXF (layer
-`GRID-FIXTURES`) draw its symbol to scale inside its footprint; the IFC file holds it as an
-`IfcFurnishingElement` on its storey. The 3D view, the stills and eye views, the OBJ and the GLB
+it stands in is the one that holds its middle. The 2D drawing and the sheet draw its symbol
+to scale inside its footprint. The 3D view, the stills and eye views, the OBJ and the GLB
 (`item_<id>`) raise it as a few plain blocks its kind gives, inside its footprint and up to its
 height, on the floor of its room: a table and a desk a top on four legs, a chair a seat and a back,
 a sofa and an armchair a seat, a back and two arms, a plant its pot and leaves, any other its
@@ -1856,23 +1839,18 @@ obstacle (CNT-13): a door whose leaf swings into it names it, and `grid_measure 
 `what=route` with a width measure the turning circle, the way through and the floor round each
 fixture clear of them ([use indicators](tool-server.md#use-indicators-will-it-fit-can-you-turn-is-the-window-blocked)). Furniture is drawn,
 exported, measured and checked as a fixture is, and takes the floor it stands on from the free
-floor beside the fixtures, given apart (CMD-96, [areas.md](areas.md#free-floor)). The DXF
-writes each item as a block ([library.md](library.md#the-dxf-each-door-and-fixture-a-block)).
+floor beside the fixtures, given apart (CMD-96, [areas.md](areas.md#free-floor)).
 
 A rug lies on the floor (CNT-42): other items stand on it without standing in each other, and it
 is in no item's clear floor, no doorway, no way through and no fixture's space; it is still
 drawn, exported and counted.
 
-An item hung above the floor (CNT-55, `elevation`) is raised to it in 3D, the section and the
-IFC, and is too tall when its top passes its room's height. It stands in another item only where
+An item hung above the floor (CNT-55, `elevation`) is raised to it in 3D and the section, and
+is too tall when its top passes its room's height. It stands in another item only where
 their heights meet, so a wall unit over a kitchen run stands in nothing. From `itemRaised` (1 m)
-up it hangs above the plan's cut: it is drawn dashed with no fill, over what stands under it
-(in the DXF on `GRID-FIXTURES-ABOVE`), takes no floor and stands in no clear floor another keeps.
-A sink, a hob and a shower screen are set into or onto another item and stand in none. The IFC
-writes a sanitary fixture (a toilet, a basin, a shower, a bath, a bidet, a urinal, a vanity, a
-double basin, a sink, a clinical sink, a safety shower) as an `IfcFlowTerminal` typed by an
-`IfcSanitaryTerminalType` of its kind, and a towel radiator as one typed by an
-`IfcSpaceHeaterType`; every other item stays an `IfcFurnishingElement`.
+up it hangs above the plan's cut: it is drawn dashed with no fill, over what stands under it,
+takes no floor and stands in no clear floor another keeps.
+A sink, a hob and a shower screen are set into or onto another item and stand in none.
 
 Rooms text writes an item in an `item` line, against a side of a room with its turn worked out or
 at a point (CNT-45, [rooms-first.md](rooms-first.md#items)), and `grid_add_item`, `grid_move_item`
@@ -1936,9 +1914,7 @@ comes off the room's area, exports as a column and draws as one.
   is left out of every view, measure and export (`plan/column-duplicate-id`,
   `plan/column-unknown-floor`, `plan/column-too-large`).
 - It is drawn cut through, as the walls are, filled in the outside walls' tone, and is in the
-  drawing's key. The IFC writes each as an `IfcColumn` on its own floor's storey, swept from that
-  storey's level to its top, with its length, cross-section and volume; the DXF puts it on its own
-  layer (`GRID-COLUMNS`), a round one as a true circle; the OBJ and the GLB hold a solid for each
+  drawing's key. The OBJ and the GLB hold a solid for each
   (`column_<id>`); the 3D view and the sheet's still show it. `grid_takeoff` counts the columns by
   shape and size, with their metres and volume, and `grid_describe` says each floor's.
   `grid_find` and `grid_count` take `kind: ["column"]` and ask of them by room, room use, shape
@@ -1957,8 +1933,7 @@ The grid is drawn only: each line a chain line running `gridOverrun` (1.5 m) pas
 line across it, its name in a circle past both ends, and its spacing dimensioned line to line
 along the lines' start and in all along their other end (dimensions of kind `grid`, to the lines'
 centre lines). Both looks draw it, so it is on the screen, in every picture, on the sheet and in
-`grid_view`; the DXF puts the lines, circles and names on `GRID-STRUCTURAL-GRID` and the spacing
-with the other dimensions. It is in no measure, check or count, and places no column: a column
+`grid_view`. It is in no measure, check or count, and places no column: a column
 states its own `at`.
 
 A grid may be radial (WRT-83): it states `polar` with its first ring's `radius`. Its `origin` is
@@ -2147,19 +2122,13 @@ is a number.
   `plan/ramp-no-rise`, `plan/ramp-no-run`, `plan/ramp-too-large`). A slope within one floor, such
   as a ramp up to a front door, is not a ramp Grid reads yet.
 - A ramp opens the slab of its upper floor over the whole of it, where the slab is (an opening of
-  kind `ramp`, as a stair opens its), so the 3D view, the IFC's slab and `grid_takeoff`'s slab area
-  leave the hole.
+  kind `ramp`, as a stair opens its), so the 3D view's slab and `grid_takeoff`'s slab area leave
+  the hole.
 - VEW-101: a section cuts a ramp as a sloping slab, from its lower floor's level to its upper
   floor's, `rampDrawnThickness` (0.2 m) thick under its top, each turn a level square, and draws
   the ramp past the cut; the list under it says the thickness is Grid's. The 3D view and every
   still draw that slab, and each bay as its painted lines (`bayLineDrawn`, 0.1 m wide). The OBJ and
-  GLB hold `ramp_<id>` and `bay_<id>` ([3d-files.md](3d-files.md)); the IFC an `IfcRamp` per ramp
-  on its lower floor's storey, of an `IfcRampFlight` per straight stretch and an `IfcSlab`
-  (`LANDING`) per turn, with a `Grid_Ramp` set (its floors, rise, length and slope), and each bay as
-  an `IfcBuildingElementProxy` of type `parking bay`, named by its number, with a
-  `Grid_ParkingBay` set (its number and kind), never a space; the DXF puts the bays (outline,
-  number, kind's mark) on `GRID-PARKING-BAYS` and the ramps (outline, middle line, arrow, slope)
-  on `GRID-RAMPS`, the categories `parking-bays` and `ramps` of a layer profile.
+  GLB hold `ramp_<id>` and `bay_<id>` ([3d-files.md](3d-files.md)).
 - CMD-125: a ramp is held to what stands round it, each a warning on the ramp naming the other
   part in `hits`; the ramp is still drawn and measured. Its top rises evenly along its middle line
   and its underside lies its upper floor's slab below. A column or the solid of a straight wall
@@ -2233,9 +2202,6 @@ between them is a gap and no floor area, and the plan can count its modules by t
   to build is left out of every count and export (`plan/module-duplicate-id`,
   `plan/module-unknown-floor`, `plan/module-unknown-type`, `plan/module-no-inside`,
   `plan/module-too-large`).
-- The IFC writes each module as one `IfcElementAssembly` made in the factory, holding its floor
-  (an `IfcSlab`), its four walls (`IfcWall`) and its ceiling, with a `Grid_Module` set of its
-  type, its gross and net area and its joint.
 - `grid_place_modules` places a row of modules of a type, side by side or end to end, the joint
   between them, on the floors named so they stack, and adds the type when it is new.
 - Rooms inside a module, and the drawing of modules in the plan, the 3D view and the sheet, are
@@ -2246,14 +2212,11 @@ between them is a gap and no floor area, and the plan can count its modules by t
 
 `name` is the plan's own name, as the `plan "<name>"` line of rooms text gives it. `grid_write_rooms`
 keeps it, and a rooms text with no `plan` line leaves the file's name as it is. The client and
-check sheets head their pages with it (a name in `sheet.json` still names the client sheet), the
-IFC project carries it, and `grid_describe` with `as` `rooms` writes the `plan` line back. A plan with
+check sheets head their pages with it (a name in `sheet.json` still names the client sheet), and
+`grid_describe` with `as` `rooms` writes the `plan` line back. A plan with
 no name is called after its file, as before. It is not the `title`, which is drawn on the picture.
 
-`projectId` is the project's own id (QAR-5), which `grid init` writes. The IFC builds every
-element's identity from it, with the element's kind, floor and id, so a re-export is recognised as
-the same model whatever the file is called ([the project folder](commands.md#the-project-folder)). Keep it, and the parts'
-ids, stable: a new id reads as a new element. A plan with none falls back to the file's name.
+`projectId` is the project's own id (QAR-5), which `grid init` writes.
 
 ## The construction set's settings
 
@@ -2371,8 +2334,7 @@ of it changes an area, a check or a wall count.
   | `text` | `at` and `text` |
 
   A sketch is drawn in a soft line in every plan picture, the app's 2D view and the sheet, under
-  the walls, and framed with the plan. A DXF puts each category on a layer of its own,
-  `GRID-SKETCH-` and the category in capitals. Grid never takes a sketch as a wall, a room or
+  the walls, and framed with the plan. Grid never takes a sketch as a wall, a room or
   anything it understands, and the record says so once per floor, as a line not checked
   (`floor/sketch-drawn-only`). Where a sketch is something Grid holds, such as a fixture, write
   it as that instead: a fence, a path, a tree or a pool is one of [the site's things](#the-plot-its-boundary-set-backs-and-what-is-on-it),
@@ -2386,7 +2348,7 @@ on the tool server (SHT-22): `tag "You are here" at 3,4`, `tag "FE" in kitchen`,
 `symbol entrance at 2,-0.5`, `route exit 2,5 2,1 6,1 on first`, `sketch shape garden ...`
 ([rooms text](rooms-first.md#writing-on-the-drawing)). A route is a sketch `line` whose last
 three points draw an arrowhead at its end, a V back up its last leg, at most 0.4 m long, so
-every drawing and the DXF show the arrow; the read-back writes such a line as a `route` again.
+every drawing shows the arrow; the read-back writes such a line as a `route` again.
 
 ### Named flows
 
@@ -2447,15 +2409,9 @@ or a wall meets one, and no check reads one. What Grid does with them:
   listed first on its floor, by that number, and given it; the other rooms follow, by id, with
   Grid's number. Every row of the room and opening schedules carries its part's facts, and the
   CSV has one column per fact. The check sheet's schedules show them too.
-- **Exports carry them.** The IFC gives each part that carries facts one property set,
-  `Grid_Properties`, of one `IfcPropertySingleValue` per fact (`IfcLabel`, `IfcInteger`,
-  `IfcReal` or `IfcBoolean`), related to its wall, door, window, opening, space or storey by an
-  `IfcRelDefinesByProperties`; a room's stated number is the space's name, its name the long name,
-  and the number is in its set as `room number` too, and in `Pset_SpaceCommon` and `Grid_Space`
-  where a room that states none has Grid's count
-  ([what the IFC holds](commands.md#what-the-ifc-holds-hnd-2)). The DXF writes each fact as one
-  line of text on the layer `GRID-FACTS`, `[id] name: value`, beside its part (a floor's over the
-  drawing's upper left corner, above its dimensions). A plan with no facts writes none.
+- **Exports carry them.** A GLB holds a part's facts in its node's extras as `gridProperties`
+  ([3d-files.md](3d-files.md)), and the plan as data in each part's `facts`
+  ([the plan as data](plan-data.md)). A plan with no facts writes none.
 - **The tool server asks across them**: `grid_fields`, `grid_find` and `grid_count`
   ([tool-server.md](tool-server.md#asking-across-the-parts-fields-find-and-count)).
 - **A tool and a room line write them** (WRT-74): `grid_set_facts` sets and takes out facts and
@@ -2529,7 +2485,7 @@ id stays Grid's: every tool and edit takes the id, and the identity sits beside 
 ```
 
 - `guid` is an IFC GlobalId, 22 characters of IFC's alphabet starting `0` to `3`, or a UUID
-  (with or without dashes and braces), which the IFC writes in IFC's 22-character form. Other
+  (with or without dashes and braces). Other
   text, or an `identity` with a misspelt field, is left out with a `plan/value-left-out` line.
 - **An import keeps it.** `grid_write_rooms` with `from` set to an IFC file sets each part's identity from its
   element: a wall's, door's, window's and opening's GlobalId, Name and Tag, a room's space's
@@ -2542,13 +2498,6 @@ id stays Grid's: every tool and edit takes the id, and the identity sits beside 
   rooms merged across part of it) keeps the wall's id and identity on its longest piece; the
   other pieces are new walls with new ids and the wall's facts, but no identity, so a GlobalId is
   never on two walls. `grid_set` sets a wall's, a room's or a floor's identity as any other field.
-- **Exports give it back.** The IFC writes `guid` as the element's GlobalId (a door's or window's
-  on the door or window, a doorless opening's on its void), `name` as its Name and `tag` as its
-  Tag (a door's or window's in place of its schedule mark). A space and a storey have no Tag in
-  IFC2X3, so theirs is the fact `tag` in their `Grid_Properties`. No other element is given a
-  kept GlobalId, and one two parts state (a copied building) is written on the first only. The
-  DXF writes a door's or window's tag as its block's `MARK`, a room's as its tag's `NUMBER`, and
-  each part's identity on `GRID-FACTS` after its facts, as `GUID`, `name` and `tag`.
 
 ## Kinds of door and window, their handing and the part that opens
 
@@ -2599,12 +2548,10 @@ side, never an end). `offset` stays the one place the opening is drawn from; the
 an edit what to keep, as rooms text writes `0.4 from west of hall`. Left out, an edit keeps the
 opening where it is in the building.
 
-Each kind is drawn with its usual symbol in the plan, the sheet and the DXF (dashed what lies
-above the cut or in the wall, on the DXF layer `GRID-OPENINGS-ABOVE`), and in 3D with its
-frame, its leaves hung closed from the face of the wall it opens toward, and its glass, in the
-views, the OBJ, the GLB and the IFC. The IFC types each door and window by its kind, size and
-handing ([what the IFC holds](commands.md#what-the-ifc-holds-hnd-2)), and the schedules list
-the kind, the part and the handing.
+Each kind is drawn with its usual symbol in the plan and the sheet (dashed what lies above the
+cut or in the wall), and in 3D with its frame, its leaves hung closed from the face of the wall
+it opens toward, and its glass, in the views, the OBJ and the GLB. The schedules list the kind,
+the part and the handing.
 
 | Code | What it says |
 |---|---|
@@ -2623,10 +2570,10 @@ opening's middle; on a wall with rooms on both faces, or on neither, it is the w
 walked from start to end. Unstated, a window's frame stands in the middle of its wall and a door's
 lines its whole depth, as before; a doorless opening has no frame and its set is not read.
 
-The 3D views, the OBJ, the GLB and the IFC put the frame (`frameDepth` deep), the sashes, the
+The 3D views, the OBJ and the GLB put the frame (`frameDepth` deep), the sashes, the
 glass and a door's leaves at the set; the plan puts the glass, a sliding or pocket opening's
 tracks and, drawn in detail, the frame there, while the wall's faces and a swinging leaf stay
-where they were (the DXF's blocks draw it as before); a facade draws the reveal as deep as the face it looks at is from the frame. The
+where they were; a facade draws the reveal as deep as the face it looks at is from the frame. The
 estimate (`grid_measure what=estimate`) adds `reveals:outside` and `reveals:inside` beside the
 total once any opening states a set. `grid_change_opening` takes `set` (`none` takes it out).
 Rooms text writes it with a `raw opening` line for now.
@@ -2681,9 +2628,7 @@ type changes every part of it: "make every partition 120 mm" is one change, to t
   office keeps: copy it into a new plan, and every wall, door and window drawn takes the office's
   types.
 - **Materials.** A type's `material` is the person's own word for what it is made of. Grid checks
-  none. The IFC writes it as the type's one layer, and `Not stated` where no material is given,
-  for a wall of no type too (lab AU3-4); [what the IFC holds](commands.md#what-the-ifc-holds-hnd-2).
-  Layered build-ups are not held.
+  none. Layered build-ups are not held.
 - **The kind** a wall type states is one of the wall kinds (`WallKindSchema`): `exterior`,
   `interior`, `partition` or CNT-6's `separating` (a party wall, or one to the common parts), so
   a party wall type gives its walls the kind the route and estimate checks read, and the walls
@@ -2848,18 +2793,8 @@ What Grid does with each state:
   openings are new by their wall and carry no mark. A room to be demolished that no room stands on
   after the work (a shed taken down) is named where it stood, "Shed, to be demolished". The 3D view, the stills and the facades
   show the building after the work.
-- **Exports.** The DXF puts each wall on its phase's layer, `GRID-WALLS-EXISTING`,
-  `GRID-WALLS-NEW` (its fill on `GRID-WALLS-FILL-NEW`) or `GRID-WALLS-DEMOLISHED` (dashed), and
-  each opening to be demolished, as its outline, on `GRID-OPENINGS-DEMOLISHED` (dashed). Each new
-  door, window or opening goes on `GRID-DOORS-NEW`, `GRID-WINDOWS-NEW` or `GRID-OPENINGS-NEW`,
-  and the stretch of an existing wall taken out for a new opening is its outline on
-  `GRID-WALLS-DEMOLISHED` (VEW-104). A profile may rename them (`walls-existing`, `walls-new`,
-  `walls-demolished`, `wall-fill-new`, `openings-demolished`, `doors-new`, `windows-new`,
-  `openings-new`). The IFC writes every wall and opening, the demolished ones as they stood
-  before the work, and every room, a demolished one as a space too (VEW-114), each element with a
-  property set, `Grid_Phase`, whose `Phase` is `existing`, `demolished` or `new`, and `Status`
-  (`NEW`, `EXISTING` or `DEMOLISH`) in its `Pset_WallCommon`, `Pset_DoorCommon`, `Pset_WindowCommon`
-  or `Pset_SpaceCommon`, which BIM tools filter by. Room numbers count the rooms after the work.
+- **Exports.** The plan as data gives each part its `phase` ([the plan as data](plan-data.md)).
+  Room numbers count the rooms after the work.
 - **The comparison.** `grid diff --since phase` (`grid_diff` with `since: "phase"`) compares the
   plan before its work with after it, by what stands where: what is removed is to be demolished,
   what is added is new, and a widened door is a door whose width changed. A door whose room the
@@ -3106,8 +3041,7 @@ A face with no listed room tries the point just past it, so the walls of a pod m
 face the room around it. One wall can face an extension for part of its length and the outside
 for the rest, without being cut in pieces.
 
-The 2D drawing, the 3D scene, the DXF layers, the IFC `IsExternal` mark, the order a plan is
-built in, and the route and escape checks all read this one answer. A wall stated `exterior`
+The 2D drawing, the 3D scene, the order a plan is built in, and the route and escape checks all read this one answer. A wall stated `exterior`
 stays an outside wall where rooms lie on both its sides (a courtyard, a balcony or a terrace
 drawn as a room). Every other kind is worked out, because `interior` is also what a wall that
 states no kind reads as. Where they disagree, one warning says so:
@@ -3352,12 +3286,6 @@ North is drawn and written where the plan states it:
   floor that places a north symbol of its own gets no second arrow, and a north symbol that
   states no `turn` points to the stated north. The 3D views name their sides by the drawing,
   as before.
-- **The IFC file.** The model's `TrueNorth` is the stated north, as a direction in the plan's
-  x and y. A plan that states none gets none: `TrueNorth` is left empty, where Grid wrote +y
-  for every plan before. A program that reads IFC takes an empty `TrueNorth` as +y, so the
-  model lands the same; the file only stops claiming a north it was never told. A plan with a
-  `site` puts the IFC site's origin on that point, with its latitude, longitude and elevation
-  (`RefLatitude`, `RefLongitude`, `RefElevation`); the building keeps the plan's coordinates.
 - **Which way the rooms face.** `grid_measure` with `what=facing` says which way each outside
   wall, each opening in one and each room behind them faces: the normal of the wall's outside
   face, the one with no room on it ([inside and outside walls](#inside-and-outside-walls)),
@@ -3422,12 +3350,11 @@ them as they are and state a point near the building as `site.origin` (HND-11, l
   asks whether a unit slipped. Without an origin, or with one far from the building, it is asked.
 - **The exports** write the geometry near zero and keep the offset: a plan that reaches further
   than 500 m from (0, 0) is written from `site.origin`, or, with none stated, from the middle of
-  its walls in whole steps of 500 m (HND-2). The IFC puts its site on that point and its elements
-  from it, so a BIM tool reads small numbers and places them where they are. A GLB holds its
+  its walls in whole steps of 500 m (HND-2). A GLB holds its
   points as 32-bit numbers, about seven digits, so the building is built near zero and the file's
   root node (`building`, or the one floor asked for, VEW-64) is moved by the offset, with
-  `asset.extras.gridOrigin`: every point within 1 mm of the plan. The DXF and OBJ write their numbers as text, to the micrometre,
-  and keep the survey coordinates as they are. A plan near (0, 0) exports as before.
+  `asset.extras.gridOrigin`: every point within 1 mm of the plan. The OBJ writes its numbers as text, to the micrometre,
+  and keeps the survey coordinates as they are. A plan near (0, 0) exports as before.
 
 Survey coordinates still cost the drawing digits: every check and measure runs on the plan's own
 numbers, and at 4,580 km from (0, 0) an area can come out a few tenths of a square centimetre off
@@ -3815,9 +3742,8 @@ not carry the mark yet: a room merged or split away is named in the answer as no
 
 ## People are kept out of the plan
 
-A plan travels. Room names and ids go into every export and sheet: the DXF writes each room's
-name, the IFC its name and id, OBJ and GLB its id, and the sheet its name (its `check` layout its
-id too). Whoever is handed the plan file reads both. So a room is named for what it is
+A plan travels. Room names and ids go into every export and sheet: the plan as data writes each
+room's name and id, OBJ and GLB its id, and the sheet its name (its `check` layout its id too). Whoever is handed the plan file reads both. So a room is named for what it is
 (`Office 2`, `bed1`), and for a person, in its name or its id, only when the person asks and knows
 it travels. The same holds for a floor's
 name and a fixture's label.

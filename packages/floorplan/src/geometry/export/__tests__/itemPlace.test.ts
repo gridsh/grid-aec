@@ -16,7 +16,7 @@ import { toObj } from '../obj'
 import { toGlb } from '../gltf'
 import { parseGlb, readAccessor, readPlacedMeshes, type Glb } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'Furnished', now: new Date(0) }
+const ids = { projectName: 'Furnished' }
 
 const sofa: Item = { id: 'sofa', kind: 'sofa', at: [2, 6], size: [2, 0.9], height: 0.85, turn: 30 }
 const sofaToo: Item = { id: 'sofa-too', kind: 'sofa', at: [3.5, 5.5], size: [2, 0.9], height: 0.85, turn: -45 }

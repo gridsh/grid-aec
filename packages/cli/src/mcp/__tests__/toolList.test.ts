@@ -212,8 +212,12 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * more, to 38,700 (measured 38,643); areas fits (measured 8,890).
  * SHT-75 (grid_sheet's words: the cover's idea, assumed, toDecide and notes, and the sheets' list): 26 tokens more, view 100
  * more, to 13,500 (measured 13,405); every tool fits (measured 70,139), and the other groups.
+ * CMD-155 (grid_read_back gone, and grid_export's DXF and IFC text, schema and sheets with it): every tool 400 less, from 70,200
+ * to 69,800 (measured 69,725), and edit 300 less, from 38,700 to 38,400 (measured 38,305); view (13,329), areas (8,890) and
+ * write (10,727) keep theirs.
+ * Both (SHT-75 and CMD-155): view 13,500, edit 38,400, every tool 69,800.
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 70_200, view: 13_500, areas: 8_900, write: 10_800, edit: 38_700 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 69_800, view: 13_500, areas: 8_900, write: 10_800, edit: 38_400 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {

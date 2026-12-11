@@ -280,7 +280,7 @@ describe('an oval hall in the drawings and the files', () => {
     expect(buildFloorPlan(read).walls.length).toBe(read.walls.length)
     expect(buildScene(read).walls.length).toBeGreaterThan(0)
     for (const format of EXPORT_FORMATS) {
-      const out = exportPlan(plan, format, { projectId: 'oval', projectName: 'Oval', now: new Date('2026-01-01T00:00:00Z') })
+      const out = exportPlan(plan, format, { projectName: 'Oval' })
       expect(out.empty, format).toBe(false)
       expect(out.leftOut.filter((part) => part.id?.startsWith('oval') === true), format).toEqual([])
     }

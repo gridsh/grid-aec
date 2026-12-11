@@ -1,12 +1,10 @@
 /**
  * Where an export writes the plan from (HND-2, HND-11; lab MS-12, CP2-1).
  *
- * A plan drawn at survey or map coordinates holds numbers in the millions of metres. DXF, IFC and
- * OBJ write numbers as text and keep them exactly, but a 3D file's points are 32-bit numbers,
- * which hold about seven digits: 4,580,000 m is held to half a metre. And BIM tools want an
- * element's own coordinates small. So an export writes the geometry near zero and keeps where
- * zero went as an offset: the IFC in its site's and building's placements, the GLB in the
- * translation of the node that holds the model.
+ * A plan drawn at survey or map coordinates holds numbers in the millions of metres. An OBJ
+ * writes numbers as text and keeps them exactly, but a GLB's points are 32-bit numbers, which
+ * hold about seven digits: 4,580,000 m is held to half a metre. So the GLB is written near zero
+ * and keeps where zero went as an offset, in the translation of the node that holds the model.
  *
  * A plan that reaches no further than `farFromOrigin` from (0, 0) is written as it is. One that
  * reaches further is written from the site's origin when the plan states one (HND-11): the point

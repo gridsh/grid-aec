@@ -1,7 +1,7 @@
 /**
  * CNT-3: north, front and where the building is. The plan states its north, which way its y
- * runs, its front and its site; the drawing, the IFC file and the answer to "which rooms face
- * east" read them, and a plan that states none reads as before.
+ * runs, its front and its site; the drawing and the answer to "which rooms face east" read
+ * them, and a plan that states none reads as before.
  */
 import { describe, expect, it } from 'vitest'
 import { FloorPlanSchema, parseFloorPlan } from '../../types/floorplan'
@@ -9,7 +9,6 @@ import type { FloorPlan } from '../plan'
 import { bearingOf, compassPoint, directionOfTurn, planFacing, planOrientation, wrapDegrees } from '../orientation'
 import { buildFloorPlan } from '../floorplan'
 import { planForFloor } from '../floors'
-import { toIfc } from '../export/ifc'
 
 /**
  * A 6 × 4 m house of two rooms: the living room to the west, the kitchen to the east, a window
@@ -190,40 +189,5 @@ describe('the drawing', () => {
     expect(unturned).toBeCloseTo(Math.PI / 4, 12)
     expect(turned).toBeCloseTo(Math.PI / 18, 12)
     expect(buildFloorPlan(house({ annotations: [symbol] })).notes[0]!.turn).toBe(0)
-  })
-})
-
-describe('the IFC file', () => {
-  const context = (ifc: string): string => ifc.split('\n').find((line) => line.includes('IFCGEOMETRICREPRESENTATIONCONTEXT('))!
-  const entity = (ifc: string, id: string): string => ifc.split('\n').find((line) => line.startsWith(`${id}=`))!
-
-  it('states no north for a plan that states none (lab EL-14)', () => {
-    const ifc = toIfc(house())
-    expect(context(ifc)).toMatch(/,\$\);$/)
-    expect(ifc).not.toContain('IFCDIRECTION((0.,1.))')
-  })
-
-  it('states the plan\'s north as a direction in its x and y', () => {
-    for (const [north, written] of [[0, '(0.,1.)'], [90, '(-1.,0.)'], [-90, '(1.,0.)'], [30, '(-0.5,0.8660254038)']] as const) {
-      const ifc = toIfc(house({ north }))
-      const ref = /,(#\d+)\);$/.exec(context(ifc))![1]!
-      expect(entity(ifc, ref), String(north)).toBe(`${ref}=IFCDIRECTION(${written});`)
-    }
-  })
-
-  it('puts the site on its origin, with its latitude, longitude and elevation, and keeps the building where it was', () => {
-    const plain = toIfc(house())
-    const placed = toIfc(house({ site: { origin: [2, 3], latitude: 40.5, longitude: -3.25, elevation: 650 } }))
-    const site = placed.split('\n').find((line) => line.includes('IFCSITE('))!
-    expect(site).toContain(",.ELEMENT.,(40,30,0,0),(-3,-15,0,0),650.,$,$);")
-    expect(plain.split('\n').find((line) => line.includes('IFCSITE('))).toContain('.ELEMENT.,$,$,$,$,$);')
-    // The site's point and the building's, against it, cancel out.
-    const points = (ifc: string): string[] => ifc.split('\n').filter((line) => line.includes('IFCCARTESIANPOINT((2.,3.,0.))') || line.includes('IFCCARTESIANPOINT((-2.,-3.,0.))'))
-    expect(points(placed)).toHaveLength(2)
-    expect(points(plain)).toHaveLength(0)
-    // ARE-129: with no origin, the latitude and longitude are where (0, 0) is, not dropped.
-    const atZero = toIfc(house({ site: { latitude: 40.5, longitude: -3.25 } }))
-    expect(atZero.split('\n').find((line) => line.includes('IFCSITE('))).toContain(',.ELEMENT.,(40,30,0,0),(-3,-15,0,0),$,$,$);')
-    expect(toIfc(house({ site: { origin: [0, 0], latitude: 40.5, longitude: -3.25 } }))).toBe(atZero)
   })
 })

@@ -763,30 +763,6 @@ export const TOLERANCES = {
       'widths and thicknesses differ by no more than this (LVL-37).',
     basis: own
   },
-  readBackMoved: {
-    kind: 'tolerance',
-    value: 0.001,
-    unit: 'm',
-    decides:
-      'When a DXF or IFC Grid wrote is read back into the plan (CMD-131), a point of the file this ' +
-      'close to where Grid draws it now has not moved, two face lines this close are one, and a ' +
-      'size this close to the plan\'s is unchanged: a CAD program may round what it saves.',
-    basis: own
-  },
-  readBackTurn: {
-    kind: 'tolerance',
-    value: 0.01,
-    unit: 'degree',
-    decides: 'When a DXF or IFC Grid wrote is read back (CMD-131), a block or an element turned less than this from how Grid draws it now is not turned.',
-    basis: own
-  },
-  readBackParallel: {
-    kind: 'tolerance',
-    value: 0.001,
-    unit: 'sine',
-    decides: 'When a DXF Grid wrote is read back (CMD-131), an edge of a wall\'s outline whose direction differs from the wall\'s by less than this (the sine) runs along the wall, as one of its faces.',
-    basis: own
-  },
 
   // ── The brief beside the plan (BRF-1) ─────────────────────────────────────────────────────
   briefAbout: {
@@ -2667,7 +2643,7 @@ export const TOLERANCES = {
     kind: 'limit',
     value: 0.3,
     unit: 'm',
-    decides: 'How wide a tree\'s trunk is drawn in the 3D views, the GLB and the DXF.',
+    decides: 'How wide a tree\'s trunk is drawn in the 3D views and the GLB.',
     basis: own
   },
   poolDrawnDepth: {
@@ -2730,7 +2706,7 @@ export const TOLERANCES = {
     kind: 'limit',
     value: 0.2,
     unit: 'm',
-    decides: 'How thick a ramp between two floors is drawn under its sloping top, measured upright, in a section, the 3D view and the GLB, OBJ and IFC files: the plan states no thickness for a ramp (VEW-101). It is drawn only, never measured.',
+    decides: 'How thick a ramp between two floors is drawn under its sloping top, measured upright, in a section, the 3D view and the GLB and OBJ files: the plan states no thickness for a ramp (VEW-101). It is drawn only, never measured.',
     basis: own
   },
   bayLineDrawn: {
@@ -3688,7 +3664,7 @@ export const TOLERANCES = {
     kind: 'limit',
     value: 0.02,
     unit: 'm',
-    decides: 'How thick a ceiling is drawn, in a section and in the IFC: a thin board over the room, its underside at the ceiling\'s height; the plan states no ceiling build-up (SHT-54).',
+    decides: 'How thick a ceiling is drawn in a section: a thin board over the room, its underside at the ceiling\'s height; the plan states no ceiling build-up (SHT-54).',
     basis: own
   },
 

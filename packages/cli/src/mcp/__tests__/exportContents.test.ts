@@ -45,7 +45,7 @@ describe('grid_export says what a glb holds (VEW-102)', () => {
   })
 
   it('answers no contents for a file that is not a glb', async () => {
-    const reply = await b.call('grid_export', { plan: 'house.json', format: 'dxf' })
+    const reply = await b.call('grid_export', { plan: 'house.json', format: 'obj' })
     expect(reply.data!['contents']).toEqual([])
     expect(reply.text).not.toContain('The GLB is')
   })

@@ -5,7 +5,7 @@ import { MODEL_TO_THREE } from './convert'
 
 /**
  * A room's slab: the same polygon the 2D plan draws as a room, extruded
- * `SLAB_THICKNESS` (C3: the inner faces, the same footprint IFC writes).
+ * `SLAB_THICKNESS` (C3: the inner faces).
  *
  * "Slab", not "floor", because a floor plan's `floor` is a storey (C5) — this
  * is the surface under one room, and a storey is drawn as a set of them.

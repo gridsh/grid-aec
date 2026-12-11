@@ -30,14 +30,14 @@ describe('grid_export says what the file leaves out (HND-6)', () => {
   afterAll(() => b.close())
 
   it('leaves nothing out of the sound flat, and says nothing', async () => {
-    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'ifc' })
+    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'glb' })
     expect(reply.isError).toBe(false)
     expect(reply.data).toMatchObject({ leftOut: 0, leftOutParts: [] })
     expect(reply.text).not.toContain('Left out')
   })
 
   it('lists each part left out, by kind, id, place, floor and code', async () => {
-    const reply = await b.call('grid_export', { plan: 'broken.json', format: 'ifc' })
+    const reply = await b.call('grid_export', { plan: 'broken.json', format: 'glb' })
     expect(reply.isError).toBe(false)
     const parts = reply.data!['leftOutParts'] as { kind: string; id: string | null; place: string | null; floor: string | null; code: string | null }[]
     expect(reply.data!['leftOut']).toBe(parts.length)
@@ -47,40 +47,14 @@ describe('grid_export says what the file leaves out (HND-6)', () => {
     expect(parts[0]).toEqual({ kind: 'room', id: sample.rooms[0]!.id, place: `rooms[${sample.rooms.length}]`, floor: null, code: 'plan/id-clash' })
     expect(parts.every((part) => part.code !== null)).toBe(true)
     expect(reply.text).toMatch(/^Left out \d+ parts of the plan, and the file says so: .*grid check says why\.$/m)
-    expect(readFileSync(join(b.folder, 'exports', 'broken.ifc'), 'latin1')).toContain(`IFCPROPERTYSINGLEVALUE('Parts',$,IFCINTEGER(${parts.length}),$)`)
+    const asset = (glbJson(readFileSync(join(b.folder, 'exports', 'broken.glb'))) as unknown as { asset: { extras: { gridLeftOut: { count: number } } } }).asset
+    expect(asset.extras.gridLeftOut.count).toBe(parts.length)
   })
 
   it('refuses a plan with nothing to draw, and writes nothing', async () => {
     const reply = await b.call('grid_export', { plan: 'empty.json', format: 'glb' })
     expect(reply).toMatchObject({ isError: true, text: 'Nothing to export: empty.json has no wall, room or fixture that can be drawn. No file was written.' })
     expect(existsSync(join(b.folder, 'exports', 'empty.glb'))).toBe(false)
-  })
-})
-
-describe('grid_export writes a plan of massing on its plot (CMD-56)', () => {
-  const massing = {
-    version: '1', units: 'm', walls: [], rooms: [], openings: [],
-    floors: [{ id: 'ground', name: 'Ground', level: 0, height: 3, outline: [[2, 2], [12, 2], [12, 10], [2, 10]] }],
-    site: { boundary: [[0, 0], [20, 0], [20, 15], [0, 15]], things: [{ id: 'oak', kind: 'tree', at: [16, 12], canopy: 3 }] },
-  }
-  const b = bench({ 'massing.json': massing })
-  afterAll(() => b.close())
-
-  it('writes the DXF with the site and the massing, leaving nothing out', async () => {
-    const reply = await b.call('grid_export', { plan: 'massing.json', format: 'dxf' })
-    expect(reply.isError).toBe(false)
-    expect(reply.data).toMatchObject({ leftOut: 0, leftOutParts: [] })
-    const dxf = readFileSync(join(b.folder, 'exports', 'massing.dxf'), 'utf8')
-    for (const layer of ['GRID-SITE-BOUNDARY', 'GRID-SITE-TREES', 'GRID-MASSING']) expect(dxf).toContain(layer)
-  })
-
-  it('writes the IFC and names the tree it holds no element for, apart from broken parts', async () => {
-    const reply = await b.call('grid_export', { plan: 'massing.json', format: 'ifc' })
-    expect(reply.isError).toBe(false)
-    expect(reply.data).toMatchObject({ leftOut: 1, leftOutParts: [{ kind: 'site', id: 'oak', place: null, floor: 'ground', code: null }] })
-    expect(reply.text).toContain('This format holds no site things: 1 site thing left out ("oak"). A DXF draws them, and so does a GLB of the whole building.')
-    expect(reply.text).not.toContain('grid check says why')
-    expect(readFileSync(join(b.folder, 'exports', 'massing.ifc'), 'latin1')).toContain('IFCBUILDINGELEMENTPROXY')
   })
 })
 
@@ -122,66 +96,30 @@ describe('grid_export holds the whole building in a glb or obj (VEW-64)', () => 
     expect(reply.text).toMatch(/^Holds floor "first" only, written at its elevation, \d+\.\d\d m; the other floor is not in this file: leave the floor out to export the whole building\.$/m)
   })
 
-  it('VEW-72: a dxf with no floor named holds every floor, each on a layout named after it', async () => {
-    const reply = await b.call('grid_export', { plan: 'house.json', format: 'dxf' })
+  it('VEW-72: a glb of one floor named by its name is named after it, and says what it leaves out', async () => {
+    const reply = await b.call('grid_export', { plan: 'house.json', format: 'glb', floor: 'First floor' })
     expect(reply.isError).toBe(false)
-    expect((reply.data!['floors'] as { id: string }[]).map((floor) => floor.id)).toEqual(['ground', 'first'])
-    expect(reply.data!['floorsLeftOut']).toEqual([])
-    expect(reply.data!['written']).toBe('exports/house.dxf')
-    expect(reply.text).toContain('Holds all 2 floors of the plan, side by side in model space from the lowest, each on a paper layout of its own named after the floor.')
-    // At 1:100, unstated, with every floor on its sheet, as before: the answer says nothing of the scale.
-    expect(reply.text).not.toContain('Its sheets')
-    expect(reply.data!['sheets']).toEqual([
-      { floor: 'ground', scale: 100, stated: false, fits: true, fitsAt: null },
-      { floor: 'first', scale: 100, stated: false, fits: true, fitsAt: null }
-    ])
-    const dxf = readFileSync(join(b.folder, 'exports', 'house.dxf'), 'utf8')
-    expect(dxf).toContain('\r\nGround floor\r\n')
-    expect(dxf).toContain('\r\nFirst floor\r\n')
-  })
-
-  it('VEW-72: a dxf of one floor named by its name is named after it, and says what it leaves out', async () => {
-    const reply = await b.call('grid_export', { plan: 'house.json', format: 'dxf', floor: 'First floor' })
-    expect(reply.isError).toBe(false)
-    expect(reply.data!['written']).toBe('exports/house-first-floor.dxf')
+    expect(reply.data!['written']).toBe('exports/house-first-floor.glb')
     expect(reply.data!['floorsLeftOut']).toEqual(['ground'])
-    expect(reply.text).toContain('Holds floor "first" only; the other floor is not in this file: leave the floor out for every floor in one file, or ask for all floors for a file each.')
+    expect(reply.text).toMatch(/^Holds floor "first" only, its root node raised to its elevation, \d+\.\d\d m; the other floor is not in this file: leave the floor out to export the whole building\.$/m)
   })
 
   it('VEW-72: floor all writes one file per floor, each named after its floor', async () => {
-    const reply = await b.call('grid_export', { plan: 'house.json', format: 'dxf', floor: 'all' })
+    const reply = await b.call('grid_export', { plan: 'house.json', format: 'glb', floor: 'all' })
     expect(reply.isError).toBe(false)
     expect(reply.data!['files']).toEqual([
-      { written: 'exports/house-ground-floor.dxf', floors: ['ground'] },
-      { written: 'exports/house-first-floor.dxf', floors: ['first'] }
+      { written: 'exports/house-ground-floor.glb', floors: ['ground'] },
+      { written: 'exports/house-first-floor.glb', floors: ['first'] }
     ])
     expect(reply.text).not.toContain('Holds floor')
-    for (const file of ['house-ground-floor.dxf', 'house-first-floor.dxf']) expect(existsSync(join(b.folder, 'exports', file))).toBe(true)
-  })
-
-  it('VEW-72: writes to out, at a stated scale', async () => {
-    const reply = await b.call('grid_export', { plan: 'house.json', format: 'dxf', out: 'house-plans.dxf', scale: 200 })
-    expect(reply.isError).toBe(false)
-    expect(reply.data!['written']).toBe('house-plans.dxf')
-    expect(reply.text).toContain('Its sheets are A3 at 1:200, the scale stated.')
-    expect(readFileSync(join(b.folder, 'house-plans.dxf'), 'utf8')).toContain('scale 1:200 on A3')
+    for (const file of ['house-ground-floor.glb', 'house-first-floor.glb']) expect(existsSync(join(b.folder, 'exports', file))).toBe(true)
   })
 
   it('VEW-72: refuses out with floor all, and an out of another format', async () => {
-    expect(await b.call('grid_export', { plan: 'house.json', format: 'dxf', floor: 'all', out: 'x.dxf' })).toMatchObject({ isError: true })
-    expect(await b.call('grid_export', { plan: 'house.json', format: 'dxf', out: 'x.ifc' })).toMatchObject({ isError: true })
-    expect(existsSync(join(b.folder, 'x.dxf'))).toBe(false)
-  })
-
-  it("VEW-72: tags the dxf's openings with the schedule's marks, and the ifc with the same", async () => {
-    await b.call('grid_export', { plan: 'house.json', format: 'dxf', floor: 'ground' })
-    await b.call('grid_export', { plan: 'house.json', format: 'ifc' })
-    const dxf = readFileSync(join(b.folder, 'exports', 'house-ground-floor.dxf'), 'utf8')
-    const ifc = readFileSync(join(b.folder, 'exports', 'house.ifc'), 'latin1')
-    expect(dxf).toMatch(/\r\nMARK\r\n/)
-    const marks = [...dxf.matchAll(/\r\n1\r\n([DW]\d+)\r\n7\r\nStandard\r\n/g)].map((m) => m[1])
-    expect(marks.length).toBeGreaterThan(0)
-    for (const mark of marks) expect(ifc).toContain(`,'${mark}',`)
+    expect(await b.call('grid_export', { plan: 'house.json', format: 'glb', floor: 'all', out: 'x.glb' })).toMatchObject({ isError: true })
+    expect(await b.call('grid_export', { plan: 'house.json', format: 'glb', out: 'x.obj' })).toMatchObject({ isError: true })
+    expect(existsSync(join(b.folder, 'x.glb'))).toBe(false)
+    expect(existsSync(join(b.folder, 'x.obj'))).toBe(false)
   })
 
   it('says nothing of floors for a plan of one floor', async () => {
@@ -245,10 +183,10 @@ describe('grid_export: materials, roofs and curves in a glb or obj (VEW-73)', ()
     expect(doc.accessors[wall.indices]!.count).toBe(24 * 12 * 3)
   })
 
-  it('refuses either for a dxf or an ifc, by the argument name', async () => {
-    const roofs = await b.call('grid_export', { plan: 'plan.json', format: 'dxf', roofs: false })
+  it('refuses either for a geojson or a json, by the argument name', async () => {
+    const roofs = await b.call('grid_export', { plan: 'plan.json', format: 'geojson', roofs: false })
     expect(roofs).toMatchObject({ isError: true, text: 'roofs false applies to GLB, USDZ and OBJ only: leave it out for this format.' })
-    const arcs = await b.call('grid_export', { plan: 'plan.json', format: 'ifc', arcSegments: 32 })
+    const arcs = await b.call('grid_export', { plan: 'plan.json', format: 'json', arcSegments: 32 })
     expect(arcs).toMatchObject({ isError: true, text: 'arcSegments applies to GLB, USDZ and OBJ only: leave it out for this format.' })
   })
 })
@@ -293,7 +231,7 @@ describe('grid_export: a glb for a game engine or a renderer (VEW-82)', () => {
   it('refuses doors and walls for another format, by the argument name', async () => {
     const doors = await b.call('grid_export', { plan: 'plan.json', format: 'obj', doors: 'open' })
     expect(doors).toMatchObject({ isError: true, text: 'doors applies to GLB and USDZ only: leave it out for this format.' })
-    const walls = await b.call('grid_export', { plan: 'plan.json', format: 'dxf', walls: 'rooms' })
+    const walls = await b.call('grid_export', { plan: 'plan.json', format: 'obj', walls: 'rooms' })
     expect(walls).toMatchObject({ isError: true, text: 'walls applies to GLB and USDZ only: leave it out for this format.' })
   })
 
@@ -312,7 +250,7 @@ describe('grid_export: a glb for a game engine or a renderer (VEW-82)', () => {
   })
 
   it('refuses walkable for another format', async () => {
-    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'dxf', walkable: true })
+    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'obj', walkable: true })
     expect(reply).toMatchObject({ isError: true, text: 'walkable applies to GLB and USDZ only: leave it out for this format.' })
   })
 
@@ -377,5 +315,49 @@ describe('grid_export: an obj grouped by surface class (VEW-125)', () => {
     expect(seats).toMatchObject({ isError: true, text: 'seats applies to an OBJ with profile acoustic only: add profile acoustic or leave seats out.' })
     const table = await b.call('grid_export', { plan: 'plan.json', format: 'csv', what: 'areas', profile: 'acoustic' })
     expect(table.isError).toBe(true)
+  })
+})
+
+describe('grid_export writes no DXF or IFC (CMD-155)', () => {
+  const NOT_WRITTEN = 'Grid does not write DXF or IFC files: it writes PDF sheets, SVG, GLB, OBJ, USDZ, JSON and GeoJSON.'
+  const IGNORED = 'dxf-layers.json in the project folder is not read: Grid does not write DXF files.'
+  const b = bench({ 'plan.json': sample })
+  afterAll(() => b.close())
+
+  it('refuses dxf and ifc, in any case, in one sentence, and writes no file', async () => {
+    for (const format of ['dxf', 'ifc', 'DXF']) {
+      const reply = await b.call('grid_export', { plan: 'plan.json', format })
+      expect(reply).toMatchObject({ isError: true, text: NOT_WRITTEN })
+    }
+    expect(existsSync(join(b.folder, 'exports'))).toBe(false)
+  })
+
+  it('refuses scale without side or cut, and redact dimensions', async () => {
+    const scale = await b.call('grid_export', { plan: 'plan.json', format: 'glb', scale: 100 })
+    expect(scale).toMatchObject({ isError: true, text: 'scale is the scale of a side or a section\'s page: add side or cut, or leave scale out.' })
+    const redact = await b.call('grid_export', { plan: 'plan.json', format: 'glb', redact: ['dimensions'] })
+    expect(redact).toMatchObject({ isError: true, text: 'each item of redact takes one of names, openings, doors, windows, facts.' })
+    expect(existsSync(join(b.folder, 'exports'))).toBe(false)
+  })
+
+  it('says nothing of a DXF layers file when the project has none', async () => {
+    const reply = await b.call('grid_export', { plan: 'plan.json', format: 'glb' })
+    expect(reply.isError).toBe(false)
+    expect(reply.text).not.toContain(IGNORED)
+    expect(reply.data!['note'] ?? '').not.toContain(IGNORED)
+  })
+
+  it('says once that a dxf-layers.json in the project folder is not read, and still writes the glb', async () => {
+    const kept = bench({ 'plan.json': sample, 'dxf-layers.json': { layers: { wall: { name: 'A-WALL' } } } })
+    try {
+      const reply = await kept.call('grid_export', { plan: 'plan.json', format: 'glb' })
+      expect(reply.isError).toBe(false)
+      expect(reply.data!['written']).toBe('exports/plan.glb')
+      expect(existsSync(join(kept.folder, 'exports', 'plan.glb'))).toBe(true)
+      expect(reply.text.split(IGNORED)).toHaveLength(2)
+      expect(reply.data!['note']).toContain(IGNORED)
+    } finally {
+      kept.close()
+    }
   })
 })

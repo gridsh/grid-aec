@@ -7,13 +7,10 @@
  * where it goes.
  */
 
-export * from './dxf'
 export * from './obj'
-export * from './ifc'
 export * from './gltf'
 export * from './usdz'
 export * from './origin'
 export * from './placement'
 export * from './glbContents'
-export * from './sideDxf'
 export * from './acoustic'

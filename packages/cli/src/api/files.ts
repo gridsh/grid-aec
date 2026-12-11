@@ -13,7 +13,7 @@ const noFile = (message: string): Refused => refused(new RangeError(message), 'c
 export interface FileMade extends ToolAnswered {
   /** The file's bytes, as `grid export` and `grid_export` write them. */
   readonly bytes: Uint8Array
-  /** Its path in a project folder, as the tool names it: `exports/plan.dxf`. */
+  /** Its path in a project folder, as the tool names it: `exports/plan.glb`. */
   readonly name: string
 }
 
@@ -26,10 +26,10 @@ function fileOf(answered: ToolAnswered): FileMade | Refused {
 }
 
 /**
- * The plan as a file for another program, `options.format` one of `grid_export`'s (dxf, ifc, glb,
- * obj, usdz, geojson, json, csv, xlsx and the others): its bytes, the same as `grid export` and
- * `grid_export` write, and every other file the export made beside it (an OBJ's materials) in
- * `written`. Nothing is written.
+ * The plan as a file for another program, `options.format` one of `grid_export`'s (glb, obj, usdz,
+ * geojson, json, csv, xlsx and the others): its bytes, the same as `grid_export` writes, and every
+ * other file the export made beside it (an OBJ's materials) in `written`. Nothing is written. A
+ * dxf or ifc is refused: Grid does not write them.
  */
 export async function exportPlan(plan: PlanInput, options: ToolOptions & { readonly format: string }, call: CallOptions = {}): Promise<FileMade | Refused> {
   const answered = await callTool('grid_export', plan, options, call)

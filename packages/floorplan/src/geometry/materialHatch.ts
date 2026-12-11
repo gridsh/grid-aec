@@ -1,7 +1,7 @@
 /**
  * VEW-120: the hatch each wall material (CNT-15's wall types) is drawn with in a detailed drawing
- * (SHT-10), the one list both the pictures and the DXF read, so a material has the same hatch on
- * the screen, on paper and in CAD.
+ * (SHT-10), the one list every picture reads, so a material has the same hatch on the screen and
+ * on paper.
  *
  * Two hatches must be told apart on a thin wall, where only a few lines cross it. A hatch's
  * mirror image, or the same hatch a quarter turn round, reads the same there (a wall runs either

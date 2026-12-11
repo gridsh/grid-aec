@@ -1,8 +1,8 @@
 /**
  * SHT-22: writing on the drawing and the sketch in rooms text. A two-storey house: on each floor
  * a 2.4 × 5 m room by the west wall (a hall below, a landing above) and a 5 × 5 m room east of
- * it. Every line writes the plan's own `annotations` or `sketch`, which the drawing, the sheet
- * and the DXF export draw.
+ * it. Every line writes the plan's own `annotations` or `sketch`, which the drawing and the
+ * sheet draw.
  */
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan, type FloorPlan } from '../../types/floorplan'

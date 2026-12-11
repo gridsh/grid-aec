@@ -8,8 +8,7 @@
  * CLI's `edit/lights.ts`), their underside the room's height less their own.
  *
  * Each is drawn with its own symbol, inside its footprint in shares of it, raised in 3D as its
- * own solid, written to IFC as a flow terminal typed by an `IfcLightFixtureType`, and to a GLB as
- * a punctual light (`itemLight`). A light's output is Grid's own plain figure for its kind, for a
+ * own solid, and written to a GLB as a punctual light (`itemLight`). A light's output is Grid's own plain figure for its kind, for a
  * model to be lit when it is opened, never a product's or a requirement.
  *
  * Pure: plain data and functions of an item.
@@ -48,12 +47,11 @@ function pendantSolid(p: SymbolPen, h: number): ItemBlock[] {
   return [block(disc(p), 0, shade), ...(h > shade ? [block(p.circle(0, 0, cord), shade, h)] : [])]
 }
 
-/** A light kind: every light's group, its IFC type and its words. */
+/** A light kind: every light's group and its words. */
 const light = (kind: LightKind, word: string, symbol: (p: SymbolPen) => ItemSymbol, solid?: (p: SymbolPen, h: number) => readonly ItemBlock[]): ItemKindDefinition => ({
   kind,
   group: 'point',
   sides: false,
-  ifc: { type: 'IFCLIGHTFIXTURETYPE', predefined: 'POINTSOURCE' },
   word,
   about: about(kind),
   symbol,

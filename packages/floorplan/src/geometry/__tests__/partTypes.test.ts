@@ -2,18 +2,15 @@
  * CNT-15 (C24): named wall, door and window types, and room finishes, in the core. A part takes
  * what its type gives and keeps what it states itself; the reading says which (`typed`) and never
  * writes it back; a default names the type a part takes when it names none; a file in another
- * unit has its types read in metres; the drawing's check names a type that is not there; and the
- * IFC writes each type's material, and "Not stated" when none is given (lab AU3-4).
+ * unit has its types read in metres; and the drawing's check names a type that is not there.
  */
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan, statedOpening, statedWall } from '../../types/floorplan'
 import { readPlanParts } from '../../types/readParts'
 import { readingNotes } from '../../types/reading'
 import { flat } from '../../test-support/plans'
-import { toIfc } from '../export/ifc'
 import { openingTypeOf, roomFinishes, typeIssues, wallTypeOf } from '../partTypes'
 import { validatePlan } from '../validate'
-import { en, ofType, parseDoc as parseStep, ref, refs, str } from '../export/__tests__/step-reader'
 
 type Raw = Record<string, unknown>
 
@@ -171,7 +168,7 @@ describe('CNT-15 a part takes what its type gives', () => {
 })
 
 describe('CNT-15 with CNT-6: a party wall type is a separating wall (lab AC-5)', () => {
-  it('gives the walls of a separating type the kind CNT-6 reads, and the IFC types them apart from partitions', () => {
+  it('gives the walls of a separating type the kind CNT-6 reads', () => {
     const raw = typedFlat() as Raw & { walls: Raw[]; types: { walls: Raw[] } }
     raw.types.walls.push({ id: 'party', name: 'Party wall 250', thickness: 0.25, kind: 'separating', material: 'Concrete' })
     const party = raw.walls.find((w) => w['wallType'] === 'stud')!
@@ -180,10 +177,6 @@ describe('CNT-15 with CNT-6: a party wall type is a separating wall (lab AC-5)',
     const plan = parseFloorPlan(raw)
     const read = plan.walls.find((w) => w.id === party['id'])!
     expect([read.kind, read.thickness, read.typed]).toEqual(['separating', 0.25, ['thickness', 'kind']])
-    const doc = parseStep(toIfc(plan))
-    const type = ofType(doc, 'IFCWALLTYPE').find((t) => str(t.args[7]) === 'wall-type:party:0.25')!
-    expect([str(type.args[2]), str(type.args[8])]).toEqual(['Party wall 250', 'Separating wall'])
-    expect(ofType(doc, 'IFCMATERIAL').map((m) => str(m.args[0]))).toContain('Concrete')
   })
 })
 
@@ -211,38 +204,5 @@ describe('CNT-15 the drawing\'s check names a type that is not there', () => {
     raw.types.walls.push({ id: 'stud', name: 'Another stud' })
     expect(typeIssues(parseFloorPlan(raw)).map((i) => i.code)).toEqual(['type/duplicate-id'])
     expect(typeIssues(flat())).toEqual([])
-  })
-})
-
-describe('CNT-15 the IFC writes each type\'s material (lab AU3-4)', () => {
-  it('names each wall type after the plan\'s, with its material, and "Not stated" where none is given', () => {
-    const raw = typedFlat() as Raw & { walls: Raw[] }
-    const glass = raw.walls.find((w) => w['wallType'] === 'stud')!
-    glass['wallType'] = 'glass'
-    const doc = parseStep(toIfc(parseFloorPlan(raw)))
-    const types = ofType(doc, 'IFCWALLTYPE').map((t) => [str(t.args[2]), str(t.args[7]), str(t.args[8])])
-    expect(types).toEqual(
-      expect.arrayContaining([
-        ['Stud partition 100', 'wall-type:stud:0.1', 'Interior wall'],
-        ['Glass partition', 'wall-type:glass:0.05', 'Interior wall, glazed'],
-        ['Exterior wall 0.2 m', 'wall:exterior:0.2', 'Exterior wall'],
-      ])
-    )
-    const materials = ofType(doc, 'IFCMATERIAL').map((m) => str(m.args[0]))
-    expect(materials.sort()).toEqual(['Laminated glass', 'Not stated', 'Oak', 'Plasterboard on timber studs'])
-    // The doors of the named type carry its material; the IFC2x3 style is named after it.
-    const style = ofType(doc, 'IFCDOORSTYLE').find((s) => str(s.args[7]) === 'door-type:D80')!
-    expect(str(style.args[2]).startsWith('Internal door 800')).toBe(true)
-    const rel = ofType(doc, 'IFCRELASSOCIATESMATERIAL').filter((r) => ofType(doc, 'IFCMATERIAL').some((m) => m.id === ref(r.args[5]) && str(m.args[0]) === 'Oak'))
-    expect(rel).toHaveLength(1)
-    expect(refs(rel[0]!.args[4]).length).toBeGreaterThan(0)
-    expect(en(ofType(doc, 'IFCWALLTYPE')[0]!.args[9])).toBe('STANDARD')
-  })
-
-  it('writes "Not stated" for a type that states no material, and for walls of no type', () => {
-    const raw = typedFlat() as Raw & { types: { walls: Raw[] } }
-    delete raw.types.walls[0]!['material']
-    const doc = parseStep(toIfc(parseFloorPlan(raw)))
-    expect(ofType(doc, 'IFCMATERIAL').map((m) => str(m.args[0])).sort()).toEqual(['Not stated', 'Oak'])
   })
 })

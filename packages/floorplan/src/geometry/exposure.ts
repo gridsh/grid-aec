@@ -31,8 +31,8 @@
  * CNT-26: a garden or boundary wall, with no room on either side on a floor that has rooms
  * (`landscape.ts`), stands in the open: `detached`, even when it states `exterior`.
  *
- * Every consumer reads this one answer: the 2D drawing and the 3D scene (`exposure`), the DXF
- * layers, the IFC `IsExternal` mark, the order a plan is built in, and the route and escape
+ * Every consumer reads this one answer: the 2D drawing and the 3D scene (`exposure`), the order a
+ * plan is built in, and the route and escape
  * checks (which also tell outside from enclosed floor no room claims, `rules/graph.ts`).
  */
 

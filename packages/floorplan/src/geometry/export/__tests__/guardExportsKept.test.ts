@@ -8,7 +8,7 @@ import { parseFloorPlan, type FloorPlan } from '../../../types/floorplan'
 import { exportPlan } from '../../../export/planExport'
 import { parseGlb, type Glb } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'Plot', now: new Date(0) }
+const ids = { projectName: 'Plot' }
 const wall = (id: string, start: [number, number], end: [number, number], extra: Record<string, unknown> = {}) => ({ id, start, end, thickness: 0.3, height: 3, floor: 'ground', ...extra })
 
 /** A 10 x 6 shop: a glass south wall, a brick-typed solid railing, a plain rail, a glass screen and a gated rail. */

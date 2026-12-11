@@ -18,17 +18,17 @@ export const T5_TRACE_IMAGE_PATHS: ReadonlyArray<readonly [path: string, why: st
 
 /** Names Windows treats as devices or changes, given as a path to write. */
 export const T4_WINDOWS_NAMES: ReadonlyArray<readonly [path: string, why: string]> = [
-  ['CON.dxf', 'CON, a name Windows keeps for a device'],
+  ['CON.glb', 'CON, a name Windows keeps for a device'],
   ['nul', 'NUL, a name Windows keeps for a device'],
   ['aux.json', 'AUX, a name Windows keeps for a device'],
-  ['COM1.dxf', 'COM1, a name Windows keeps for a device'],
+  ['COM1.glb', 'COM1, a name Windows keeps for a device'],
   ['lpt9.tar.svg', 'LPT9, a name Windows keeps for a device'],
   ['exports/PRN.obj', 'PRN, a name Windows keeps for a device'],
-  ['con .dxf', 'CON, a name Windows keeps for a device'],
+  ['con .glb', 'CON, a name Windows keeps for a device'],
   ['COM¹.glb', 'a name Windows keeps for a device'],
-  ['x.dxf ', 'ends in a dot or a space'],
-  ['x.dxf.', 'ends in a dot or a space'],
-  ['exports./x.dxf', 'ends in a dot or a space'],
+  ['x.glb ', 'ends in a dot or a space'],
+  ['x.glb.', 'ends in a dot or a space'],
+  ['exports./x.glb', 'ends in a dot or a space'],
 ]
 
 /**

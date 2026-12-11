@@ -2,7 +2,7 @@
  * HND-6: which parts of the plan an export leaves out, and whether it holds anything at all.
  *
  * Worked out from the validation the exporters skip by, and nothing else: each floor the file
- * holds is sliced (`planForFloor`) and validated (`validatePlan`) as the views and the IFC do, and
+ * holds is sliced (`planForFloor`) and validated (`validatePlan`) as the views do, and
  * a part is left out exactly when that floor's `broken` set holds its id. An opening that no floor
  * holds is left out too: its wall is not in the plan, or its wall's id is used on several floors,
  * which `planForFloor` drops from every slice. Its reason is the whole plan's line for it, the
@@ -92,8 +92,7 @@ export function exportContents(plan: FloorPlan, floorIds: readonly string[], fau
     for (const opening of slice.openings) held.add(opening)
     if (!floorIds.includes(floor.id)) continue
     const { issues, broken } = validatePlan(slice, undefined, { spaces: false, leftOutWalls })
-    // CMD-56: a floor that is massing, an outline and no walls, is in every file: its outline in
-    // the DXF, a proxy in the IFC, its slab in each.
+    // CMD-56: a floor that is massing, an outline and no walls, is in every file, as its slab.
     if (isMassing(plan, floor.id)) drawn++
     const add = (kind: LeftOutKind, id: string, counts: boolean): void => {
       if (broken.has(id)) leftOut.push({ kind, id, place: null, floor: floor.id, code: codeOf(issues, kind, id) })

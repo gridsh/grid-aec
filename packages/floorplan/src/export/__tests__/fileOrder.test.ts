@@ -1,16 +1,14 @@
 /**
  * QAR-5: the same building gives the same export bytes whatever order its parts are listed
- * in, and the IFC's identities come from the project id the plan stores (lab MS-21, L-12,
- * K-13). The lab's 64 plans are replayed in `scoreboard/__tests__/fileOrder.test.ts`.
+ * in (lab MS-21, L-12, K-13). The lab's 64 plans are replayed in
+ * `scoreboard/__tests__/fileOrder.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan, Opening, Room, Wall } from '../../types/floorplan'
 import { compareIds, inIdOrder, planFloors } from '../../geometry'
-import { ifcGuid } from '../../geometry/export/ifc'
 import { EXPORT_FORMATS, exportPlan } from '../planExport'
 
-const NOW = new Date('2026-11-21T12:00:00.000Z')
-const OPTIONS = { projectId: 'caller-id', projectName: 'House', now: NOW }
+const OPTIONS = { projectName: 'House' }
 
 const wall = (id: string, start: [number, number], end: [number, number], floor?: string): Wall => ({
   id, start, end, thickness: 0.2, height: 2.7, kind: 'interior', ...(floor === undefined ? {} : { floor }),
@@ -68,20 +66,17 @@ function shuffled<T>(list: readonly T[], seed: number): T[] {
   return out
 }
 
-/** Every export of the plan: IFC once, the other three for each floor. */
+/** Every export of the plan: each format for each floor. */
 function exportsOf(plan: FloorPlan): Record<string, string> {
   const out: Record<string, string> = {}
   for (const format of EXPORT_FORMATS) {
-    const floors = format === 'ifc' ? [null] : planFloors(plan).map((floor) => floor.id)
-    for (const floorId of floors) {
+    for (const floorId of planFloors(plan).map((floor) => floor.id)) {
       const { data } = exportPlan(plan, format, { ...OPTIONS, floorId })
       out[`${format}:${floorId}`] = typeof data === 'string' ? data : Buffer.from(data).toString('base64')
     }
   }
   return out
 }
-
-const guidsOf = (ifc: string): string[] => [...ifc.matchAll(/^#\d+=IFC\w+\('([0-9A-Za-z_$]{22})'/gm)].map((m) => m[1]!)
 
 describe('exports whatever the order of the file (QAR-5)', () => {
   const base = exportsOf(building())
@@ -148,52 +143,5 @@ describe('the order of ids', () => {
     const sorted = inIdOrder(reordered)
     expect(sorted.floors).toEqual(reordered.floors)
     for (const room of sorted.rooms) expect(room.boundary).toEqual(reordered.rooms.find((r) => r.id === room.id)!.boundary)
-  })
-})
-
-describe('IFC identities from the stored project id (QAR-5)', () => {
-  const ifc = (plan: FloorPlan, projectName: string, projectId = 'caller-id'): string =>
-    exportPlan(plan, 'ifc', { projectId, projectName, now: NOW }).data as string
-
-  it('does not change with the name the export is given, once the plan stores its id', () => {
-    const plan = { ...building(), projectId: 'stored-id' }
-    expect(guidsOf(ifc(plan, 'house'))).toEqual(guidsOf(ifc(plan, 'House')))
-    expect(guidsOf(ifc(plan, 'house', 'house'))).toEqual(guidsOf(ifc(plan, 'House', 'House')))
-  })
-
-  it('takes the stored id over the one the caller passes', () => {
-    const plan = { ...building(), projectId: 'stored-id' }
-    expect(guidsOf(ifc(plan, 'house', 'one'))).toEqual(guidsOf(ifc(plan, 'house', 'another')))
-    expect(guidsOf(ifc(plan, 'house'))).not.toEqual(guidsOf(ifc({ ...plan, projectId: 'other-stored-id' }, 'house')))
-  })
-
-  it("builds each element's identity from the project id, its kind, its floor and its id", () => {
-    const plan = { ...building(), projectId: 'stored-id' }
-    const text = ifc(plan, 'house')
-    const wallGuid = (floor: string, id: string): string => ifcGuid(JSON.stringify(['stored-id', 'wall', floor, id]))
-    expect(text).toContain(`IFCWALLSTANDARDCASE('${wallGuid('ground', 'w1')}'`)
-    expect(text).toContain(`IFCWALLSTANDARDCASE('${wallGuid('first', 'uw1')}'`)
-    expect(text).toContain(`IFCSPACE('${ifcGuid(JSON.stringify(['stored-id', 'space', 'first', 'ur1']))}'`)
-  })
-
-  it('gives the same id on two floors two identities that do not hang on which floor is written first', () => {
-    const twice = (): FloorPlan => {
-      const plan = building()
-      // The upper floor's walls and rooms take the ground floor's ids.
-      const rename = (id: string): string => id.replace(/^u/, '')
-      return {
-        ...plan,
-        projectId: 'stored-id',
-        walls: plan.walls.map((w) => ({ ...w, id: rename(w.id) })),
-        rooms: plan.rooms.map((r) => ({ ...r, id: rename(r.id), boundary: r.boundary.map(rename) })),
-        openings: plan.openings.filter((o) => !o.id.startsWith('u')),
-      }
-    }
-    const text = ifc(twice(), 'house')
-    const ground = ifcGuid(JSON.stringify(['stored-id', 'wall', 'ground', 'w1']))
-    const first = ifcGuid(JSON.stringify(['stored-id', 'wall', 'first', 'w1']))
-    expect(ground).not.toBe(first)
-    expect(text).toContain(`IFCWALLSTANDARDCASE('${ground}'`)
-    expect(text).toContain(`IFCWALLSTANDARDCASE('${first}'`)
   })
 })

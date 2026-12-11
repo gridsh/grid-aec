@@ -99,7 +99,7 @@ describe('a run that turns its corners (CNT-73)', () => {
     expect(close(symbol.rings[0]!)).toEqual(close(itemFootprint(L)))
     expect(symbol.lines).toHaveLength(5)
     expect(itemSolid(L)).toHaveLength(2)
-    // In its own frame the run's outline keeps its shape, for a block in a DXF.
+    // In its own frame the run's outline keeps its shape, as a block holds it.
     expect(area(itemBlockSymbol(L)!.rings[0]!)).toBeCloseTo(area(itemFootprint(L)), 9)
   })
 

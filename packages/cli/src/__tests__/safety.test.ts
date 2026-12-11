@@ -39,7 +39,7 @@ function box(roomName: string, extra: Record<string, unknown> = {}, ids = ['s', 
 }
 
 const MARKUP = '</text><script>alert(1)</script><text onload="x">&amp; "q" \u0001\u000c\u202eevil'
-const OPTIONS = { projectId: 'p', projectName: "x');\nENDSEC;\n0\nSECTION", now: new Date('2026-11-17T00:00:00Z') }
+const OPTIONS = { projectName: "x');\nENDSEC;\n0\nSECTION" }
 
 function text(data: string | Uint8Array): string {
   return typeof data === 'string' ? data : new TextDecoder().decode(data)
@@ -58,29 +58,20 @@ describe('the safety run: what held', () => {
       walls: read.walls.map((w) => (w.id === 'tmp' ? { ...w, id: forged } : w)),
       rooms: read.rooms.map((r) => ({ ...r, name: MARKUP, boundary: r.boundary.map((id) => (id === 'tmp' ? forged : id)) })),
     }
-    const plain = parseFloorPlan(box('Room'))
-    for (const format of ['dxf', 'ifc', 'obj', 'glb'] as const) {
+    for (const format of ['obj', 'glb'] as const) {
       const out = text(exportPlan(plan, format, OPTIONS).data)
-      // GLB is binary: its bytes are not text, so only the text formats are looked at for these.
-      if (format === 'dxf' || format === 'ifc') expect(out, format).not.toMatch(/[\u0001\u000c]/)
-      if (format === 'obj' || format === 'glb') {
-        expect(out, format).not.toContain('<script>')
-        expect(out.split('\n').some((line) => line.startsWith('v 9 9 9')), format).toBe(false)
-        // VEW-73: the one materials line is Grid's own, never one a name forged.
-        expect(out.split('\n').filter((line) => line.startsWith('mtllib')), format).toEqual(format === 'obj' ? ['mtllib grid.mtl'] : [])
-      }
-      if (format === 'ifc') {
-        const ends = (ifc: string): number => ifc.split('\n').filter((line) => line === 'ENDSEC;').length
-        expect(ends(out)).toBe(ends(text(exportPlan(plain, 'ifc', { ...OPTIONS, projectName: 'p' }).data)))
-      }
+      expect(out, format).not.toContain('<script>')
+      expect(out.split('\n').some((line) => line.startsWith('v 9 9 9')), format).toBe(false)
+      // VEW-73: the one materials line is Grid's own, never one a name forged.
+      expect(out.split('\n').filter((line) => line.startsWith('mtllib')), format).toEqual(format === 'obj' ? ['mtllib grid.mtl'] : [])
     }
   })
 
   it('makes plain file names of any project or floor name', () => {
     const names = ['../../etc/passwd', '/etc/passwd', 'C:\\Windows\\win.ini', '..', '.', '', 'a'.repeat(5000), 'x\u0000y', 'report.exe', 'A B']
     for (const name of names) {
-      for (const file of [exportFileName(name, 'dxf', null), exportFileName('p', 'dxf', name)]) {
-        expect(file).toMatch(/^[a-z0-9-]{1,140}\.dxf$/)
+      for (const file of [exportFileName(name, 'glb', null), exportFileName('p', 'glb', name)]) {
+        expect(file).toMatch(/^[a-z0-9-]{1,140}\.glb$/)
       }
     }
   })

@@ -11,7 +11,7 @@ import { toThree } from './convert'
 /** How far above the slab tops (at 0) the line lies, so the floor does not hide it. */
 export const DIVIDER_LIFT = 0.005
 
-/** Dashes and gaps in metres, as the DXF draws a dividing line. */
+/** Dashes and gaps in metres, as the plan draws a dividing line. */
 export const DIVIDER_DASH = { dashSize: 0.2, gapSize: 0.1 } as const
 
 /**

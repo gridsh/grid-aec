@@ -11,7 +11,7 @@ import { limit } from '../../tolerances'
 import { MESH_MATERIALS } from '../mesh'
 import { parseGlb, readMeshes, type Glb } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'Plot', now: new Date(0) }
+const ids = { projectName: 'Plot' }
 const wall = (id: string, start: [number, number], end: [number, number], extra: Record<string, unknown> = {}) => ({ id, start, end, thickness: 0.3, height: 3, floor: 'ground', ...extra })
 
 /** A 10 x 6 shop: glass south wall, a railing across the middle (a glass one on the east side), and a door in the glass. */

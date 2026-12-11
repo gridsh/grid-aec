@@ -94,7 +94,7 @@ describe('grid init <folder>', () => {
     expect(Object.keys(marker)).toEqual(['version', 'projectId'])
     expect(marker.version).toBe('1')
     expect(marker.projectId).toMatch(UUID)
-    // QAR-5: the plan stores the same id, which the IFC builds its identities from.
+    // QAR-5: the plan stores the same id.
     expect(readFileSync(join(demo, 'plan.json'), 'utf8')).toBe(starterPlanText(marker.projectId as string))
     expect((JSON.parse(readFileSync(join(demo, 'plan.json'), 'utf8')) as { projectId: unknown }).projectId).toBe(marker.projectId)
 
@@ -259,30 +259,20 @@ describe('inside a project grid init made', () => {
     expect(result.report.rules.length).toBeGreaterThan(0)
   })
 
-  it('grid_export of plan.json writes only exports/plan.dxf', async () => {
+  it('grid_export of plan.json writes only exports/plan.glb', async () => {
     const before = snapshot(demo)
-    const answer = await callTool(demo, 'grid_export', { plan: 'plan.json', format: 'dxf' })
+    const answer = await callTool(demo, 'grid_export', { plan: 'plan.json', format: 'glb' })
     expect(answer.isError, answer.text).toBe(false)
-    expect(answer.text).toContain('Wrote "exports/plan.dxf" in the project folder.')
-    expect(tree(demo)).toEqual([...LAYOUT, 'exports/plan.dxf'].sort())
+    expect(answer.text).toContain('Wrote "exports/plan.glb" in the project folder.')
+    expect(tree(demo)).toEqual([...LAYOUT, 'exports/plan.glb'].sort())
     expect(snapshot(demo)).toMatchObject(before)
-    expect(readFileSync(join(demo, 'exports', 'plan.dxf'), 'utf8')).toContain('SECTION')
+    expect(readFileSync(join(demo, 'exports', 'plan.glb')).subarray(0, 4).toString('latin1')).toBe('glTF')
   })
 
-  it.each(['ifc', 'glb', 'obj'])('grid_export format %s writes into exports/', async (format) => {
+  it.each(['geojson', 'glb', 'obj'])('grid_export format %s writes into exports/', async (format) => {
     expect((await callTool(demo, 'grid_export', { plan: 'plan.json', format })).isError).toBe(false)
     // VEW-73: an OBJ comes with its materials.
     expect(tree(join(demo, 'exports'))).toEqual(format === 'obj' ? ['grid.mtl', 'plan.obj'] : [`plan.${format}`])
-  })
-
-  it('QAR-5 gives the IFC the same identities whatever the plan file is called', async () => {
-    writeFileSync(join(demo, 'House.json'), readFileSync(join(demo, 'plan.json')))
-    expect((await callTool(demo, 'grid_export', { plan: 'plan.json', format: 'ifc' })).isError).toBe(false)
-    expect((await callTool(demo, 'grid_export', { format: 'ifc', plan: 'House.json' })).isError).toBe(false)
-    const guids = (name: string): string[] =>
-      [...readFileSync(join(demo, 'exports', name), 'utf8').matchAll(/^#\d+=IFC\w+\('([0-9A-Za-z_$]{22})'/gm)].map((m) => m[1]!)
-    expect(guids('plan.ifc').length).toBeGreaterThan(10)
-    expect(guids('house.ifc')).toEqual(guids('plan.ifc'))
   })
 
   it('finds the project with --project from another folder too', () => {

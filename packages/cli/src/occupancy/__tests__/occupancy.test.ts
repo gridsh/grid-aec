@@ -125,11 +125,11 @@ describe('the exports', () => {
       }
     }
     expect(asText[0]).not.toContain('Desk by the window')
-    // What the guide warns of: the DXF writes each room's name, the IFC its name and id, OBJ
-    // and GLB its id. A name put in either would travel.
+    // What the guide warns of: the GeoJSON and JSON write each room's name and id, OBJ, GLB and
+    // USDZ its id. A name put in either would travel.
     const room = planRooms[0]!
-    if (format === 'dxf' || format === 'ifc' || format === 'geojson' || format === 'json') expect(asText[0]).toContain(room.name)
-    if (format !== 'dxf') expect(asText[1]).toContain(room.id)
+    if (format === 'geojson' || format === 'json') expect(asText[0]).toContain(room.name)
+    expect(asText[1]).toContain(room.id)
   })
 })
 

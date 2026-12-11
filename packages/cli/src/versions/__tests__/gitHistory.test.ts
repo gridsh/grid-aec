@@ -98,7 +98,7 @@ describe.skipIf(!gitThere)('a Grid project in git commits only its source (CMD-1
     const dir = folder()
     await threeChanges(dir)
     expect((await tools(dir)('grid_mark_start', { name: 'kept' })).isError).toBe(false)
-    expect((await tools(dir)('grid_export', { plan: 'plan.json', format: 'dxf' })).isError).toBe(false)
+    expect((await tools(dir)('grid_export', { plan: 'plan.json', format: 'glb' })).isError).toBe(false)
     git(dir, 'add', '-A')
     git(dir, 'commit', '-q', '-m', 'A plan and three changes')
     expect(git(dir, 'ls-tree', '-r', '--name-only', 'HEAD').trim().split('\n')).toEqual(['.gitattributes', '.gitignore', 'grid.json', 'plan.json'])
@@ -110,7 +110,7 @@ describe.skipIf(!gitThere)('a Grid project in git commits only its source (CMD-1
     expect(readMarkers(openProject(dir, dir), 'plan.json').map((m) => m.name)).toEqual(['start', 'kept'])
     expect(existsSync(join(kept, 'plan.markers.json'))).toBe(true)
     // Nothing of it beside the plan.
-    expect(tree(dir)).toEqual(['.gitattributes', '.gitignore', 'exports/plan.dxf', 'grid.json', 'plan.json'])
+    expect(tree(dir)).toEqual(['.gitattributes', '.gitignore', 'exports/plan.glb', 'grid.json', 'plan.json'])
   })
 
   it('grid_undo puts back the plan before the third change, byte for byte, before the commit and after it', async () => {

@@ -143,7 +143,7 @@ describe('no line Grid writes reads as a pass (MSG-3)', () => {
       const users = userText(plan)
       const files: [string, string][] = EXPORT_FORMATS.map((format) => [
         format,
-        fileText(exportPlan(plan, format, { projectId: 'scan', projectName: 'Scan', now: new Date('2026-11-22T00:00:00Z') }).data)
+        fileText(exportPlan(plan, format, { projectName: 'Scan' }).data)
       ])
       files.push(['svg', planToSvg(plan)])
       for (const [format, text] of files) {

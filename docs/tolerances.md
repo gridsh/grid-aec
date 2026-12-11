@@ -117,9 +117,6 @@ is not asked whether it was typed in feet.
 | `diffPlace` | tolerance | 0.05 m | Two walls whose ends are this close, or two openings whose middles are, stand in the same place when two versions are compared by what stands where (WRT-8) |
 | `linkedPlace` | tolerance | 0.01 m | Two parts on two copies of a typical floor or of a unit type are copies of one another when each point of one, carried to the other copy, lies this close to the other's, and their widths and thicknesses differ by no more than this (LVL-37) |
 | `rebuiltEnds` | tolerance | 0.01 m | A wall to be demolished and a new wall whose ends are this close along one line, the thinner one's centre line inside the thicker one's thickness, are one wall taken down and rebuilt in its place: a room or a door on it stands before and after the work (CMD-88) |
-| `readBackMoved` | tolerance | 0.001 m | When a DXF or IFC Grid wrote is read back into the plan, a point of the file this close to where Grid draws it now has not moved, two face lines this close are one, and a size this close to the plan's is unchanged (CMD-131) |
-| `readBackTurn` | tolerance | 0.01 degree | When a DXF or IFC Grid wrote is read back, a block or an element turned less than this from how Grid draws it now is not turned (CMD-131) |
-| `readBackParallel` | tolerance | 0.001 sine | When a DXF Grid wrote is read back, an edge of a wall's outline whose direction differs from the wall's by less than this runs along the wall, as one of its faces (CMD-131) |
 | `compareResize` | tolerance | 0.25 ratio | A room of one name in two compared options whose net area changes by more than this share of the larger is checked by place, and is the same room only when it stands where the other stood (CMD-89) |
 | `comparePlace` | tolerance | 0.5 ratio | Two rooms of one name checked by place stand in the same place when their boxes on one floor overlap by at least this share of the two together; less, and they are a room taken out and a new one (CMD-89) |
 | `tapedAgree` | tolerance | 0.01 m | A length taped on site and the same length drawn agree when they are no further apart than this, unless the taped length states its own tolerance; further apart, `room/taped-differs` names both figures (HND-11) |
@@ -306,7 +303,7 @@ is not asked whether it was typed in feet.
 | `fenceDrawnThickness` | limit | 0.05 m | How thick a fence or a gate is drawn in 3D (CNT-60) |
 | `treeDrawnHeight` | limit | 6 m | How high a tree that states no height is drawn in 3D (CNT-60) |
 | `treeDrawnCanopy` | limit | 4 m | How wide a tree's crown is drawn in 3D when it states no canopy (CNT-60) |
-| `treeDrawnTrunk` | limit | 0.3 m | How wide a tree's trunk is drawn in 3D (CNT-60) and in the DXF (CMD-56) |
+| `treeDrawnTrunk` | limit | 0.3 m | How wide a tree's trunk is drawn in 3D and the GLB (CNT-60) |
 | `poolDrawnDepth` | limit | 1.5 m | How deep a pool is drawn below the ground in 3D (CNT-60) |
 | `poolWaterBelowEdge` | limit | 0.15 m | How far below the ground a pool's water is drawn in 3D, so it reads as sunk (CNT-60) |
 | `waterDrawnDepth` | limit | 1 m | How deep a pond or lake is drawn below its water level in the sections and 3D when the site states no bottom; never measured (VEW-91) |
@@ -379,7 +376,7 @@ is not asked whether it was typed in feet.
 | `groundSplitsMost` | limit | 2000 count | How many points the ground's triangles may add on the middles of the breaklines and pad edges they miss, so each is an edge of a triangle (LVL-30) |
 | `retainingWallDrawn` | limit | 0.25 m | How thick a retaining wall on the site that states no width is taken to be, so the ground on each side runs up to its face and steps down across it; drawn only (ARE-90) |
 | `routeTableMost` | limit | 2000 count | The most routes one table of routes may walk, every start against every target; more is refused, with how many were asked (ARE-98) |
-| `rampDrawnThickness` | limit | 0.2 m | How thick a ramp between two floors is drawn under its sloping top, measured upright, in a section, the 3D view and the GLB, OBJ and IFC files: the plan states none; drawn only (VEW-101) |
+| `rampDrawnThickness` | limit | 0.2 m | How thick a ramp between two floors is drawn under its sloping top, measured upright, in a section, the 3D view and the GLB and OBJ files: the plan states none; drawn only (VEW-101) |
 | `bayLineDrawn` | limit | 0.1 m | How wide the painted lines round a parking bay are drawn inside its footprint in the 3D view and the GLB and OBJ files; drawn only (VEW-101) |
 | `largest` | limit | 10000000 m | The largest coordinate or size Grid accepts (10,000 km); past it the part is refused |
 | `farFromOrigin` | limit | 500 m | A plan reaching further from the origin gets a warning when it also lies further from it than it is across (ARE-129): from `site.origin` where the plan states one, else from (0, 0) (HND-11) |
@@ -437,7 +434,7 @@ is not asked whether it was typed in feet.
 | `mapFreeShare` | limit | 0.196 ratio | The free threshold a robot map's YAML states: a cell lighter than this share is read as free, and the grey of an unknown cell is just darker (VEW-103) |
 | `markReach` | limit | 0.3 m | How near a line, an arrow or a note the person draws on the preview must come to a wall, a door, a window, an opening or an item for the mark to be about it (CMD-133) |
 | `askStep` | limit | 0.1 m | The step a move the person asks for by dragging a part in the preview is rounded to; a drag that rounds to nothing asks for nothing (CMD-134) |
-| `ceilingBoard` | limit | 0.02 m | How thick a ceiling is drawn, in a section and in the IFC: a thin board over the room, its underside at the ceiling's height; the plan states no ceiling build-up (SHT-54) |
+| `ceilingBoard` | limit | 0.02 m | How thick a ceiling is drawn in a section: a thin board over the room, its underside at the ceiling's height; the plan states no ceiling build-up (SHT-54) |
 | `stripReach` | limit | 0.02 m | How far the side of a slab, a roof or a parapet may lie from an outside wall's face and still be the wall's surface: that stretch is drawn in the wall's material, so the wall's colour runs unbroken (MOD-1). |
 | `stripNear` | limit | 0.15 m | How far a side may lie from an outside wall's face and still be named as a near miss in the left-out lines: it keeps its own colour, because it is not flush with the wall (MOD-1). |
 | `stripLeast` | limit | 0.001 m | The shortest stretch of a slab's, roof's or parapet's side worth drawing as part of a wall: a shorter one is left as it is (MOD-1). |

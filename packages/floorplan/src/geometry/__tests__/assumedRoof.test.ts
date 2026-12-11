@@ -11,7 +11,6 @@ import { planForFloor } from '../floors'
 import { planEnvelope } from '../envelope'
 import { planSection } from '../section'
 import { buildScene } from '../scene3d'
-import { toIfc } from '../export/ifc'
 
 function written(text: readonly string[]): FloorPlan {
   const result = compileRoomsText(text.join('\n'))
@@ -22,7 +21,6 @@ function written(text: readonly string[]): FloorPlan {
 const envelopeOf = (plan: FloorPlan, floor: string) => planEnvelope(plan).floors.find((f) => f.floor === floor)!
 const roofsCut = (plan: FloorPlan, floor: string, from: { x: number; y: number }, to: { x: number; y: number }) =>
   planSection(plan, { from, to, toward: 'left' }).parts.filter((p) => p.kind === 'roof' && p.floor === floor)
-const ifcRoofs = (plan: FloorPlan): string[] => [...toIfc(plan).matchAll(/IFCROOF\('[^']*',#\d+,'([^']*)'/g)].map((m) => m[1]!)
 
 describe('a roof floor of a stair house and an open terrace', () => {
   // The stair house and the terrace share the floor's long outside walls, south and north.
@@ -64,11 +62,10 @@ describe('a roof floor of open terraces alone', () => {
     'room t2 "East terrace" - 4.9 x 3 east of t1 outdoor terrace unroofed',
   ])
 
-  it('has no roof in the envelope, the section, the 3D or the IFC', () => {
+  it('has no roof in the envelope, the section or the 3D', () => {
     expect(envelopeOf(plan, 'roof').roof).toBeNull()
     expect(roofsCut(plan, 'roof', { x: 2, y: -2 }, { x: 2, y: 5 })).toEqual([])
     expect(buildScene(planForFloor(plan, 'roof')).shell?.roof ?? null).toBeNull()
-    expect(ifcRoofs(plan)).not.toContain('Roof roof')
   })
 })
 
@@ -87,14 +84,12 @@ describe('a crypt under a church', () => {
     expect(envelopeOf(plan, 'crypt').roof).toBeNull()
     expect(planEnvelope(plan).roofArea).toBeCloseTo(envelopeOf(plan, 'ground').roof!.area, 6)
     expect(roofsCut(plan, 'crypt', { x: 12.5, y: -2 }, { x: 12.5, y: 8 })).toEqual([])
-    expect(ifcRoofs(plan)).toEqual(['Church roof'])
   })
 
   it('has its roof where the site\'s ground lies below it', () => {
     const sloped = parseFloorPlan({ ...plan, site: { ...plan.site, ground: -2 } })
     const roof = envelopeOf(sloped, 'crypt').roof!
     expect(roof.area).toBeGreaterThan(0)
-    expect(ifcRoofs(sloped)).toContain('Crypt roof')
   })
 
   it('keeps a roof the crypt states', () => {

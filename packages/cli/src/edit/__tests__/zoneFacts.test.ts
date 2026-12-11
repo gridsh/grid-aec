@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { dxfFactsOf, planForFloor, roomNumbers } from '@ongrid/floorplan/geometry'
+import { roomNumbers } from '@ongrid/floorplan/geometry'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { factsOffice } from '@ongrid/floorplan/test-support/facts'
 import { bench, type Bench, type Reply } from '../../mcp/__tests__/replay/harness'
@@ -84,11 +84,4 @@ describe('a zones merge keeps CNT-9\'s facts and numbers (CNT-8)', () => {
     expect(found.data!['ids']).toEqual(['g-office-g-meeting'])
   })
 
-  it('writes no room number for a zone in the DXF, and keeps its facts there', () => {
-    const facts = dxfFactsOf(planForFloor(zoned, 'ground'), null).parts
-    const of = (id: string) => facts.find((p) => p.id === id)
-    expect(of('g-office')).toEqual({ id: 'g-office', properties: room(zoned, 'g-office').properties })
-    expect(of('g-meeting')?.number).toBeUndefined()
-    expect(of('g-office-g-meeting')?.number).toBe('G.02')
-  })
 })

@@ -12,7 +12,7 @@ import { COMPOSE_AND_PRINT } from '../paragraphs'
 import { GUIDE_URI } from '../guide'
 import { guideResources } from '../resources'
 
-const served = async (): Promise<string> => (await guideResources().find((resource) => resource.definition.uri === GUIDE_URI)!.read()).text
+const served = async (): Promise<string> => (await guideResources().find((resource) => resource.definition.uri === GUIDE_URI)!.read() as { text: string }).text
 const page = readFileSync(resolve(__dirname, '../../../../../docs/agent-guide.md'), 'utf8')
 
 describe('the guide hands the model the pen', () => {

@@ -16,7 +16,7 @@ so no reader has to work out a polygon again.
   the same on every floor. y is up as the plan is drawn; north is wherever the plan's `north`
   says. A plan placed far from (0, 0) keeps its coordinates as they are.
 - Each part says its `floor` and the floor's `elevation`: metres from the ground floor's floor
-  level up to its own, as the 3D view and the IFC stack the floors.
+  level up to its own, as the 3D view and the GLB stack the floors.
 - `grid` (in GeoJSON, a member of the FeatureCollection beside `features`) is the frame:
   `version` (1; raised when a member is taken out or changes its meaning), `units` (`m`),
   `frame` (`plan`) and `floors`, each with its `id`, `name`, `level` and `elevation`, lowest

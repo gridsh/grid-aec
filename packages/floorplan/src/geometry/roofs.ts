@@ -17,7 +17,7 @@
  *
  * - **a wall** standing inside that rectangle: its top, along its line, is the lower of its own
  *   height and the roof's underside over that line (`wallTopProfile`). A gable is then a gable, and
- *   the views, the IFC, the check of an opening's top against its wall and the storey's height all
+ *   the views, the check of an opening's top against its wall and the storey's height all
  *   read that top. A wall with no part of it under its height is left a rectangle.
  * - **a room**: its ceiling is the roof's underside, under its own height when it states one, and
  *   its floor area is reported by headroom band (`roomHeadroom`): the floor with at least
@@ -161,17 +161,6 @@ export function planeOver(shape: RoofShapeOverFloor, p: Vec2): RoofPlane {
     if (best === null || planeAt(plane, p) > planeAt(best, p)) best = plane
   }
   return best ?? top
-}
-
-/** LVL-36: the planes a reader that takes the lowest of them may cut by near a point: the roof's, or the wing's standing highest there. */
-export function planesNear(shape: RoofShapeOverFloor, p: Vec2): readonly RoofPlane[] {
-  if (shape.wings.length === 0) return shape.planes
-  const top: RoofPlane = { z0: shape.top, gx: 0, gy: 0 }
-  let best: RoofWing | null = null
-  for (const wing of wingsAt(shape, p)) {
-    if (best === null || planeAt(lowestOf([...wing.planes, top], p), p) > planeAt(lowestOf([...best.planes, top], p), p)) best = wing
-  }
-  return best?.planes ?? shape.planes
 }
 
 /** The roof's underside over a point: the lowest plane there (LVL-36: of the highest wing). */
@@ -725,8 +714,7 @@ export function wallPeak(plan: FloorPlan, wall: Wall): number {
  * LVL-6 with HND-2: the volume of `pieces` swept up from 0 to the lowest of `planes`, in cubic
  * metres: each plane over the part of the pieces where it is the lowest, its height there
  * integrated exactly (a plane's mean over a polygon is its height at the centroid). This is the
- * volume of an extrusion clipped by those planes, as the IFC writes a wall or a space under the
- * roof. The planes are in the pieces' frame and stay above 0 over them.
+ * volume of an extrusion clipped by those planes: a wall or a space under the roof. The planes are in the pieces' frame and stay above 0 over them.
  */
 export function volumeUnder(planes: readonly RoofPlane[], pieces: MultiPolygon): number {
   if (planes.length === 0 || pieces.length === 0) return 0

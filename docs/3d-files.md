@@ -35,13 +35,13 @@ where a fixture or a door goes. The plan's x and y are metres on the ground, y u
 (north, [C4 in the plan file](plan-file.md)); an angle is in degrees, counter-clockwise seen from
 above, 0 along +X.
 
-| | Plan | OBJ | GLB | DXF | IFC |
-|---|---|---|---|---|---|
-| East | +x | +X | +X | +X | +X |
-| North | +y | +Y | -Z | +Y | +Y |
-| Up | height h | +Z | +Y | +Z | +Z |
-| A point (x, y) at height h | | `v x y h` | `(x, h, -y)` | `x, y, h` | `(x, y, h)` |
-| Unit | metres | metres | metres | the plan's display unit, or the one `dxf-layers.json` names ([an office's own layers](commands.md#an-offices-own-layers-and-pens-dxf-layersjson)) | the plan's display unit ([IFC4 and units](commands.md#ifc4-the-plans-units-and-layers-vew-121)) |
+| | Plan | OBJ | GLB |
+|---|---|---|---|
+| East | +x | +X | +X |
+| North | +y | +Y | -Z |
+| Up | height h | +Z | +Y |
+| A point (x, y) at height h | | `v x y h` | `(x, h, -y)` |
+| Unit | metres | metres | metres |
 
 A turn that is counter-clockwise on the plan stays counter-clockwise seen from above in every
 format. Work a position out by the point rule in the table, not by the sign of an angle in the
@@ -65,8 +65,7 @@ A hollow set into the floor (a pool, a tank, a pit) is drawn at its floor and be
 
 The node's extras say the same (see the table below): `gridAt`, `gridSize`, `gridTurn`, `gridAboveFloor`, `gridItemKind` and, when the plan names one, `gridEntry`. An OBJ has no nodes, so a comment line before each `item_<id>` object says it:
 `# grid-item "<id>" kind="<kind>" at=<x>,<y> size=<width>,<depth>,<height> turn=<degrees> above-floor=<metres>`,
-with `entry="<name>"` at the end when the plan names a library entry. The OBJ's points are where the item stands, as before. A DXF draws the item's symbol as a block inserted at `at`, turned by
-`turn`; an IFC places it at `at`, turned the same.
+with `entry="<name>"` at the end when the plan names a library entry. The OBJ's points are where the item stands, as before.
 
 ### A door: `hinge` and `swing`
 
@@ -88,7 +87,7 @@ its swing, so rotate by `gridOpens` times a positive angle. `hinge: start` with 
 `--doors open` the leaf is already turned open by `doorOpenAngle` ([the tolerances](tolerances.md)).
 The leaf's free end then lies on the swing's face of the wall, in the room the door opens into.
 
-An IFC states the same handing in the door's operation type. A sliding, pocket, folding or rolling door has no hinge to turn on: its `hinge` names
+A sliding, pocket, folding or rolling door has no hinge to turn on: its `hinge` names
 the end it opens toward and its `swing` the face it runs on, and a GLB writes its leaf shut where
 it is.
 
@@ -482,7 +481,7 @@ set above or below its floor (a stage, a sunken room) is raised from its own lev
   and still reads as round. The file says how far the pieces stand off the curve. Room floors
   along the wall keep the finer outline, which runs into the wall, so no gap shows.
 
-Neither applies to DXF or IFC, and both are refused for them. `--doors`, `--walls` and `--walkable` apply
+`--doors`, `--walls` and `--walkable` apply
 to a GLB and a USDZ only.
 
 ## Where the model's zero is, and how big it is (VEW-97)
@@ -497,8 +496,8 @@ root node's extras and in `asset.extras`.
   or a point as `x,y` in plan metres. Height 0 is the ground floor's level.
 - `--model-scale <size>` (`modelScale`): `1:50` or a factor such as `0.02`, from 1:1000 to 1000
   times. The root node's scale holds it, so a mesh keeps the plan's true size: read a size off a
-  mesh and multiply by the factor. (`--scale` is the DXF's sheet scale and keeps that meaning.)
-- A saved view's camera moves and scales with the model. OBJ, DXF and IFC refuse both.
+  mesh and multiply by the factor.
+- A saved view's camera moves and scales with the model. An OBJ refuses both.
 
 ## USDZ for a phone's AR view (VEW-126)
 

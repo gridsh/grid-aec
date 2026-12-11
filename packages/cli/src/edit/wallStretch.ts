@@ -7,7 +7,7 @@
  * the junction at the other; named by `wall` and `stretch`, it is the n-th from the wall's start.
  * The wall is cut there and the piece along the stretch takes the type; the other pieces keep
  * what the wall states. A stretch with a type of its own is a wall of its own, so every reader of
- * a wall (the drawing, the quantities by type, the IFC, rooms text) reads it with no new field.
+ * a wall (the drawing, the quantities by type, rooms text) reads it with no new field.
  *
  * The cutting is the merge's (`edit/merge.ts`): each piece is written as its wall's file states it,
  * the longest keeps the wall's id and identity (CNT-59), every room that named the wall names the

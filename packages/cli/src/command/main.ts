@@ -52,7 +52,7 @@ import { DEFAULT_LANGUAGE, isLanguage, listenForKeys, readLanguage } from '@ongr
 import { INIT_GIT_OPTION, INIT_OPTIONS, initFolder, initProject, InitRefused, initText, PROJECT_FILE, PROJECT_PLAN, projectPlanFile, missingDefaultPlan } from './init'
 import { DETAIL_ASKED_COMMAND, helpText, onePlanFile, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
 import { loadPlan, PlanRefused, type LoadedPlan } from './plan'
-import { ExportWriteFailed } from './export'
+import { ExportWriteFailed, refusedFormat } from './export'
 import { SHEET_OPTIONS } from './sheet'
 import { RoomsRefused } from './write'
 import { REFUSAL_DATA_NAME, refusalRecord, type RefusalCodeName } from '../refusal/record'
@@ -177,6 +177,15 @@ const OVERVIEW = [
 /** The commands `grid --help` lists: every one but those git runs and `issue`. */
 function shownCommands(): string[] {
   return Object.entries(COMMANDS).filter(([, command]) => !('hidden' in command)).map(([name]) => name)
+}
+
+/** CMD-155: the sentence `export --format dxf` (or `ifc`, `--format=dxf`) is refused with, or null for any other request. */
+function askedFormat(args: readonly string[]): string | null {
+  for (const [i, arg] of args.entries()) {
+    const given = arg === '--format' ? args[i + 1] : arg.startsWith('--format=') ? arg.slice('--format='.length) : undefined
+    if (given !== undefined) return refusedFormat(given)
+  }
+  return null
 }
 
 function oneLine(text: string): string {
@@ -551,6 +560,9 @@ export async function runGrid(argv: readonly string[], io: CommandIo): Promise<n
       io.stdout(`${version}\n`)
       return EXIT_OK
     }
+    // CMD-155: export asked for a DXF or an IFC says Grid writes neither, and what it writes.
+    const notWritten = first === 'export' ? askedFormat(rest) : null
+    if (notWritten !== null) throw new UsageError(notWritten)
     // CMD-149: a command that left the command line says where it went.
     if (isMovedCommand(first)) throw new UsageError(movedLine(first))
     if (!isCommand(first)) {

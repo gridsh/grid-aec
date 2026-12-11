@@ -172,7 +172,6 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   drawingProblems: `Problems found in the drawing. ${COUNT}`,
   drawn: `What the drawing shows: text, or a figure in the unit its tool names (a count, metres or square metres).`,
   dryRun: 'True when nothing was written: the answer says what would happen.',
-  dxfProfile: 'The profile the DXF was written to.',
   each: `The figure for each one. A number in the unit its tool names, in metres, square metres or a count.`,
   edges: LIST(`the boundary's edges, each with its id, name, the way it faces and whether it is on a street, the distance from the thing to it and the person's set-back from it, how far short of that set-back it stands (null when not short), how far past the edge it reaches (0 when it does not), all in metres, and the nearest points on the thing and on the edge`) + ' For a ramp (grid_takeoff): its inner and outer edge where it turns, each with its length and slope; null for a straight ramp.',
   efficiency: `Net over gross floor. A ratio from 0 to 1, no unit.`,
@@ -214,7 +213,6 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   findings: `Findings of the check: a count, or the findings themselves, each with its code.`,
   firstRoom: `The home's first room, by id: what a home with no name is called by.`,
   fits: 'True when it fits.',
-  fitsAt: `The scale at which it fits the sheet. A number, no unit (1 to this many).`,
   fix: 'The fix for it, in words.',
   fixes: LIST('fixes made or offered'),
   fixtureCounts: 'Fixtures counted by kind.',
@@ -346,9 +344,7 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   mark: 'The mark made, in words.',
   markers: LIST('markers'),
   // WRT-107: grid_mark_accessible's rooms and routes marked.
-  notRead: LIST('the changes in the drawing Grid could not read back, each in words with why'),
   proposed: 'The opening as proposed: its mark, width, height and sill in metres and its hole area in square metres; null where it is gone.',
-  readBack: 'What Grid read back from its own DXF or IFC: the file, its format, what it could not read and the parts it found with no Grid id.',
   routes: LIST('routes, each to a room and from a room or the entrance'),
   accessible: 'The rooms and routes marked as needing to be accessible, by id.',
   // WRT-107: grid_mark_source's marks set, each as the plan keeps it.
@@ -662,7 +658,6 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   unit: 'The unit the figure is in: m, m2 or a count.',
   units: 'The units: lengths in metres and areas in square metres, in the data.',
   unmarked: 'True when no mark was made.',
-  unnamed: 'The parts the drawing holds with no Grid id, counted by layer: each value is a count.',
   unnumbered: `Rooms with no number. ${COUNT}`,
   grossPerBay: `The floor's gross internal area (else gross external) over its bays. ${M2}`,
   unset: LIST('the fields unset'),

@@ -1,7 +1,6 @@
 /**
  * CNT-20: the one registry of kinds of thing. A kind added there, in one call, reaches the
- * drawing, the DXF and IFC exports, the measures and the drawing's check, with nothing else
- * changed; and every DXF door and fixture is a block.
+ * drawing, the measures and the drawing's check, with nothing else changed.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Item } from '../../types/floorplan'
@@ -13,8 +12,6 @@ import { buildFloorPlan } from '../floorplan'
 import { itemFloorTaken, itemFootprint, itemSolid, itemSymbol, roomShapes } from '../items'
 import { indexPlan } from '../plan'
 import { ITEM_KIND_DEFINITIONS, ItemKindRefused, isItemKind, itemKinds, liesUnderfoot, registerItemKind, takesFloor, type ItemKindDefinition } from '../itemKinds'
-import { toDxf } from '../export/dxf'
-import { toIfc } from '../export/ifc'
 
 const withItems = (items: Item[], plan: FloorPlan = flat()): FloorPlan => ({ ...plan, items })
 
@@ -35,25 +32,6 @@ afterEach(() => {
   unregister?.()
   unregister = null
 })
-
-/** DXF group-code pairs, as [code, value]. */
-function pairs(dxf: string): [string, string][] {
-  const lines = dxf.split('\r\n')
-  const out: [string, string][] = []
-  for (let i = 0; i + 1 < lines.length; i += 2) out.push([lines[i]!.trim(), lines[i + 1]!])
-  return out
-}
-
-/** The block each INSERT of model space names. */
-function inserts(dxf: string): string[] {
-  const p = pairs(dxf)
-  const names: string[] = []
-  for (let i = 0; i < p.length; i++) {
-    if (p[i]![0] !== '0' || p[i]![1] !== 'INSERT') continue
-    for (let j = i + 1; j < p.length && p[j]![0] !== '0'; j++) if (p[j]![0] === '2') names.push(p[j]![1])
-  }
-  return names
-}
 
 describe('the kinds registry', () => {
   it('holds Grid\'s own kinds, fixtures first, in ITEM_KINDS order', () => {
@@ -112,7 +90,7 @@ describe('the kinds registry', () => {
     expect(itemSolid({ id: 'x', kind: 'piano', at: [1, 1], size: [1, 0.6], height: 2 })).toEqual([])
   })
 
-  it('takes a new kind in one call, and it reaches the drawing, the DXF, the IFC and the checks', () => {
+  it('takes a new kind in one call, and it reaches the drawing and the checks', () => {
     // Before: a kind Grid does not hold is left out with one note.
     expect(validatePlan(withItems([placedPiano])).issues.map((i) => i.code)).toEqual(['item/unknown-kind'])
     expect(buildFloorPlan(withItems([placedPiano])).items).toEqual([])
@@ -128,12 +106,6 @@ describe('the kinds registry', () => {
     expect(drawn!.rings).toHaveLength(1)
     expect(drawn!.lines).toHaveLength(1)
     expect(drawn!.room).not.toBeNull()
-
-    // Export: a block of its own in the DXF, inserted once; an IfcFurnishingElement of its kind.
-    const dxf = toDxf(buildFloorPlan(plan))
-    expect(inserts(dxf)).toContain('GRID-PIANO-1500x600')
-    const ifc = toIfc(plan)
-    expect(ifc.split('\n').filter((line) => line.includes('=IFCFURNISHINGELEMENT(') && line.includes("'piano'"))).toHaveLength(1)
 
     // Checks: its own, in its own words, and Grid's on every item (it runs into no wall here).
     const issues = validatePlan(plan).issues
@@ -155,38 +127,5 @@ describe('the kinds registry', () => {
     unregister = null
     expect(isItemKind('piano')).toBe(false)
     expect(isItemKind('bed')).toBe(true)
-  })
-})
-
-describe('the DXF', () => {
-  it('writes each door and each fixture as a block, one per kind and size, inserted where each stands', () => {
-    const items: Item[] = [
-      { id: 'bed', kind: 'bed', at: [2, 6], size: [1.4, 2], height: 0.5 },
-      { id: 'wc1', kind: 'toilet', at: [9.575, 5], size: [0.4, 0.65], height: 0.8, turn: 90 },
-      { id: 'wc2', kind: 'toilet', at: [9.575, 6], size: [0.4, 0.65], height: 0.8, turn: 90 },
-      { id: 't1', kind: 'table', at: [5, 5], size: [0.45, 0.4], height: 0.55, library: 'side-table' },
-    ]
-    const plan = withItems(items)
-    const dxf = toDxf(buildFloorPlan(plan))
-    const used = inserts(dxf)
-    expect(used.filter((name) => name === 'GRID-TOILET-400x650')).toHaveLength(2)
-    expect(used).toContain('GRID-BED-1400x2000')
-    expect(used).toContain('GRID-SIDE-TABLE-450x400')
-    // Every door of the plan is a block insert too.
-    const doors = plan.openings.filter((o) => o.type === 'door').length
-    expect(used.filter((name) => name.startsWith('GRID-DOOR-'))).toHaveLength(doors)
-    // A fixture's symbol is no longer loose lines in model space: each block is defined once.
-    const defined = pairs(dxf).filter(([code, value], i, all) => code === '2' && value === 'GRID-TOILET-400x650' && all[i - 1]?.[1] !== 'INSERT')
-    expect(defined.length).toBeGreaterThan(0)
-  })
-
-  it('turns an insert as the plan turns the item, its block drawn unturned about its middle', () => {
-    const plan = withItems([{ id: 'wc', kind: 'toilet', at: [9.575, 5], size: [0.4, 0.65], height: 0.8, turn: 90 }])
-    const p = pairs(toDxf(buildFloorPlan(plan)))
-    const at = p.findIndex(([code, value], i) => code === '2' && value === 'GRID-TOILET-400x650' && p.slice(Math.max(0, i - 12), i).some(([c, v]) => c === '0' && v === 'INSERT'))
-    expect(at).toBeGreaterThan(0)
-    const after = p.slice(at, at + 8)
-    expect(Number(after.find(([code]) => code === '10')?.[1])).toBe(9.575)
-    expect(Number(after.find(([code]) => code === '50')?.[1])).toBe(90)
   })
 })

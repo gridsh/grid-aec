@@ -30,8 +30,7 @@ const house = {
   openings: [],
 } as unknown as FloorPlan
 
-const NOW = new Date('2026-01-01T00:00:00Z')
-const dxf = (floorId?: string) => exportPlan(house, 'dxf', { projectId: 'p', projectName: 'House', now: NOW, ...(floorId === undefined ? {} : { floorId }) })
+const obj = (floorId?: string) => exportPlan(house, 'obj', { projectName: 'House', ...(floorId === undefined ? {} : { floorId }) })
 
 describe('the floor taken when none is named', () => {
   it('draws the ground floor, and the basement when it is named', async () => {
@@ -40,12 +39,12 @@ describe('the floor taken when none is named', () => {
     expect(plain).not.toBe(await drawPlan(house, { format: 'svg', floor: 'basement' }))
   })
 
-  // VEW-72: a DXF with no floor named holds every floor, lowest first; a floor named is that floor alone.
+  // VEW-72: an export with no floor named holds every floor, lowest first; a floor named is that floor alone.
   it('exports every floor, and the basement alone when it is named', () => {
-    expect(dxf().floors.map((floor) => floor.id)).toEqual(['basement', 'ground'])
-    expect(dxf('basement').floors.map((floor) => floor.id)).toEqual(['basement'])
-    expect(dxf('ground').data).not.toBe(dxf('basement').data)
-    expect(dxf().fileName).toBe('house.dxf')
+    expect(obj().floors.map((floor) => floor.id)).toEqual(['basement', 'ground'])
+    expect(obj('basement').floors.map((floor) => floor.id)).toEqual(['basement'])
+    expect(obj('ground').data).not.toBe(obj('basement').data)
+    expect(obj().fileName).toBe('house.obj')
   })
 
   describe('the brief\'s footprint', () => {

@@ -260,7 +260,7 @@ export interface PlanItem {
   readonly lines: readonly (readonly Vec2[])[]
   /**
    * CNT-20: where it stands and how it is turned, for a drawing that places one symbol many
-   * times (the DXF's blocks): its middle, its turn in degrees counter-clockwise, its width and
+   * times: its middle, its turn in degrees counter-clockwise, its width and
    * depth, the library entry it was placed from, and its symbol in its own frame (`itemBlockSymbol`).
    */
   readonly at: Vec2
@@ -272,7 +272,7 @@ export interface PlanItem {
   readonly assumed?: true
   /** CNT-55: it hangs above the plan's cut (`isRaised`: a wall unit, a hood), drawn dashed with no fill. Left out when it does not. */
   readonly raised?: true
-  /** CNT-55: its kind draws its label inside it (a fryer, a range), in the plan and the DXF. Left out when it does not. */
+  /** CNT-55: its kind draws its label inside it (a fryer, a range), in the plan. Left out when it does not. */
   readonly labelled?: true
   /** CNT-74: what the work does to it, in a plan with phases; left out in one with none. */
   readonly phase?: Phase

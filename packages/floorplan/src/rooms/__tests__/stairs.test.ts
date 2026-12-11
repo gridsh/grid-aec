@@ -1,14 +1,13 @@
 /**
  * LVL-21: stairs in rooms text. A two-storey house: on each floor a 2.4 × 5 m room by the west
  * wall (a hall below, a landing above, its inside faces from 0,0 to 2.4,5) and a 5 × 5 m room east
- * of it. Every stair written becomes the plan's own `stairs`, which the drawing, the 3D model,
- * the IFC export and the way-out check read.
+ * of it. Every stair written becomes the plan's own `stairs`, which the drawing, the 3D model
+ * and the way-out check read.
  */
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan, type FloorPlan } from '../../types/floorplan'
 import { planStairs } from '../../geometry/stairs'
 import { brokenOnFloor, validatePlan } from '../../geometry/validate'
-import { toIfc } from '../../geometry/export/ifc'
 import { compileRoomsText } from '../compile'
 import { readRoomsText } from '../read'
 import { layStair, stairWordsOf } from '../stairs'
@@ -41,8 +40,6 @@ describe('a stair line (LVL-21)', () => {
     const [stair] = laid(plan).stairs
     expect(stair).toMatchObject({ lower: { floor: 'ground', room: 'hall' }, upper: { floor: 'first', room: 'landing' } })
     expect(stairProblems(plan)).toEqual([])
-    // The stair Grid already draws and exports: the IFC file has it with its flight.
-    expect(toIfc(plan)).toMatch(/IFCSTAIR\('[^']+',#\d+,'Main stair'/)
   })
 
   it('says what it worked out for the stair in the answer', () => {

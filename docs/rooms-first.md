@@ -391,7 +391,7 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
 - A stair is a line of its own (LVL-21), after the rooms it names:
   `stair <id> ["<name>"] from <floor|room> to <floor|room> in <room>, <width> wide, straight|L|U, runs <side> [then <side>] [along <side>] [risers <n>]`.
   It writes the plan's own stair (`stairs`), which the drawing's treads and break line, the
-  sections, the 3D model, the IFC export and the way-out check read: never draw treads as walls
+  sections, the 3D model and the way-out check read: never draw treads as walls
   or leave a stair an empty room. A room after `from` or `to` stands for its floor, and with no
   `in` the stair goes in the room `from` (or else `to`) names. `runs` is the way the walking line
   goes from the `from` floor. Grid lays it in the box of the room's inside faces, each end of the
@@ -417,7 +417,7 @@ window w-living in living south, centred, 1.8 wide, sill 0.6, height 1.5
   way out), and `sketch line|shape|rect|arc|text <category> ...`. Each may end with `on <floor>`
   and `id <id>`: with no `on`, a line under a `floor` line is on that floor; with no `id`, Grid
   gives `tag-1`, `route-1`, `sketch-1` and so on. They write the plan's own `annotations` and
-  `sketch`, which the drawing, the sheet and the DXF export show, and the answer lists what each
+  `sketch`, which the drawing and the sheet show, and the answer lists what each
   floor now carries; a line Grid cannot place is refused naming what to write (`rooms/note`).
   A route is a sketch line whose last three points draw its head, so every drawing shows the
   arrow; the read-back finds it again and writes it as a `route` line, and writes the rest as
@@ -1417,7 +1417,7 @@ floor top "Top floor" level 4 elevation 12 slab 0.2 copy f00 with openings turn 
 
 ### Stairs
 
-stair <id> ["<name>"] from <floor|room> to <floor|room> in <room>, <width> wide, straight|L|U, runs <north|south|east|west> [then <side>] [along <side>] [risers <n>] lays the plan's own stair in the room, after the rooms: the drawing's treads and break line, the sections, the 3D model, the IFC export and the way-out check read it. A room after from or to stands for its floor, and with no in the stair goes in that room. runs is the way the walking line goes from the from floor; each end keeps a landing as deep as the stair is wide inside the room. L turns on a square landing in the far corner (then: the way it turns, clockwise when left out); U goes up one side and down the other, a short flight across the well, in a room wider than twice the stair; along puts a straight one against that side. ..., <width> wide, run x,y x,y ... gives the walking line itself. Never draw treads as walls. grid_add_stair and grid_change_stair write the same. room <id> "<name>" <use> under <stair> [<length>] puts a room (a cupboard) under the high end of a straight stair laid in its room, as wide as the flight, back to the flight's middle unless a length is written, its walls sloping under the flight; the stair room is cut round it on that floor only.
+stair <id> ["<name>"] from <floor|room> to <floor|room> in <room>, <width> wide, straight|L|U, runs <north|south|east|west> [then <side>] [along <side>] [risers <n>] lays the plan's own stair in the room, after the rooms: the drawing's treads and break line, the sections, the 3D model and the way-out check read it. A room after from or to stands for its floor, and with no in the stair goes in that room. runs is the way the walking line goes from the from floor; each end keeps a landing as deep as the stair is wide inside the room. L turns on a square landing in the far corner (then: the way it turns, clockwise when left out); U goes up one side and down the other, a short flight across the well, in a room wider than twice the stair; along puts a straight one against that side. ..., <width> wide, run x,y x,y ... gives the walking line itself. Never draw treads as walls. grid_add_stair and grid_change_stair write the same. room <id> "<name>" <use> under <stair> [<length>] puts a room (a cupboard) under the high end of a straight stair laid in its room, as wide as the flight, back to the flight's middle unless a length is written, its walls sloping under the flight; the stair room is cut round it on that floor only.
 
 ```rooms
 floor ground "Ground floor"

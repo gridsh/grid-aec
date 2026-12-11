@@ -226,7 +226,7 @@ describe('lab MS-12: a plan at survey coordinates with a stored origin', () => {
 })
 
 describe('lab MS-12: the GLB of a plan at survey coordinates', () => {
-  const ids = { projectId: 'p', projectName: 'Survey', now: new Date(0) }
+  const ids = { projectName: 'Survey' }
   const survey = labPlan('AU1/scenarios/MS-12/f16-survey-coordinates.json')
   const kept: FloorPlan = { ...survey, site: { origin: [432000, 4580000] } }
   /** Every corner of the 3D model, in plan metres, as exact as doubles hold them. */
@@ -284,11 +284,7 @@ describe('lab MS-12: the GLB of a plan at survey coordinates', () => {
     expect((glb.json.asset as { extras?: Record<string, unknown> }).extras).not.toHaveProperty('gridOrigin')
   })
 
-  it('keeps the survey coordinates exactly in the OBJ, the DXF and the IFC', () => {
+  it('keeps the survey coordinates exactly in the OBJ', () => {
     expect(exportPlan(kept, 'obj', ids).data).toMatch(/\nv 43200\d\.\d{6} 458000\d\.\d{6} /)
-    expect(exportPlan(kept, 'dxf', ids).data).toMatch(/\n43200\d\.\d+\r?\n/)
-    // The IFC writes its elements from the site's origin, and puts the site there.
-    const ifc = exportPlan(kept, 'ifc', ids).data as string
-    expect(ifc).toMatch(/IFCCARTESIANPOINT\(\(432000\.,4580000\.,0\.\)\)/)
   })
 })

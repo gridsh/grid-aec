@@ -559,8 +559,8 @@ another's printed text.
   `basis: named`, its key `door-type:<id>`, its `name`, `material` and `glazed`; one that states
   a size of its own is a type apart (`door-type:D90:1x2.1`). The others are grouped by the kind
   the plan states (CNT-14) and the size of the hole in the wall, and the part that opens when the
-  plan states one, with `basis: kind-and-size`; their key is the one the estimate and the IFC
-  use, `door:0.9x2.1`, `door:sliding:2.2x2.1` (with `:opens:0.9x2.1` for a stated part). A
+  plan states one, with `basis: kind-and-size`; their key is the one the estimate uses,
+  `door:0.9x2.1`, `door:sliding:2.2x2.1` (with `:opens:0.9x2.1` for a stated part). A
   window type lists its sills. The CSV has `name` and `material` columns when a row is a named
   type.
 - **Opening phases** (CNT-53) appear in the opening, door and window schedules as `existing`,

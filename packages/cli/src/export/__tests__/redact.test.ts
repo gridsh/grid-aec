@@ -55,9 +55,9 @@ describe('the words', () => {
   })
 
   it('names the copy apart from the whole export, never after the plan file once names are left out', () => {
-    expect(redactedFileName('holloway.dxf', ['facts'], null)).toBe('holloway-redacted.dxf')
-    expect(redactedFileName('holloway.dxf', ['names'], null)).toBe('redacted.dxf')
-    expect(redactedFileName('holloway-first.dxf', ['names'], 2)).toBe('redacted-floor-2.dxf')
+    expect(redactedFileName('holloway.glb', ['facts'], null)).toBe('holloway-redacted.glb')
+    expect(redactedFileName('holloway.glb', ['names'], null)).toBe('redacted.glb')
+    expect(redactedFileName('holloway-first.glb', ['names'], 2)).toBe('redacted-floor-2.glb')
     expect(redactedFileName('holloway-data.json', ['names'], null)).toBe('redacted-data.json')
   })
 })
@@ -118,31 +118,19 @@ describe('the files', () => {
     expect(readFileSync(join(root, FILE), 'utf8')).toContain(SECRET.room)
   })
 
-  it('writes a DXF with no dimension and no room area when dimensions are left out', () => {
-    const loaded = loadPlan(project, FILE)
-    const whole = exportFile(project, loaded, FILE, 'dxf', {}).data as string
-    const copy = exportFile(project, loaded, FILE, 'dxf', { redact: ['dimensions'] })
-    expect(whole).toContain('\r\nDIMENSION\r\n')
-    expect(whole).toMatch(/ m²/)
-    expect(copy.data as string).not.toContain('\r\nDIMENSION\r\n')
-    expect(copy.data as string).not.toMatch(/ m²/)
-    expect(copy.name.fileName).toBe('holloway-secure-wing-redacted.dxf')
-    // The names are kept when they are not asked to be left out.
-    expect(copy.data as string).toContain(SECRET.room)
-  })
-
-  it('refuses dimensions for a format that writes no dimension lines, and a word it does not know', () => {
+  it('refuses a word it does not know, dimensions among them', () => {
     const loaded = loadPlan(project, FILE)
     expect(() => exportFile(project, loaded, FILE, 'glb', { redact: ['dimensions'] })).toThrow(UsageError)
-    expect(() => exportFile(project, loaded, FILE, 'dxf', { redact: ['people'] })).toThrow(/is not one Grid leaves out/)
+    expect(() => exportFile(project, loaded, FILE, 'glb', { redact: ['dimensions'] })).toThrow(/is not one Grid leaves out: use names, openings, doors, windows, facts\./)
+    expect(() => exportFile(project, loaded, FILE, 'glb', { redact: ['people'] })).toThrow(/is not one Grid leaves out/)
   })
 
   it('grid_export with redact writes the copy and says what it leaves out', async () => {
     const b = bench({ [FILE]: secure() })
     try {
-      const reply = await b.call('grid_export', { plan: FILE, format: 'dxf', redact: ['names', 'doors'] })
+      const reply = await b.call('grid_export', { plan: FILE, format: 'glb', redact: ['names', 'doors'] })
       expect(reply.isError, reply.text).toBe(false)
-      expect(reply.data!['written']).toBe('exports/redacted.dxf')
+      expect(reply.data!['written']).toBe('exports/redacted.glb')
       expect(reply.text).toContain('A copy to share: it leaves out the names')
       expect(reply.text).toContain('the doors (4)')
     } finally {

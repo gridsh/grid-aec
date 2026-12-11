@@ -258,7 +258,7 @@ describe('adjusting the table for a survey', () => {
 })
 
 describe('no export holds a non-number (lab MS-3)', () => {
-  const options = { projectId: 'p', projectName: 'Huge', now: new Date('2026-01-01T00:00:00Z') }
+  const options = { projectName: 'Huge' }
 
   /** A sound room beside walls of every size validation refuses, built in code past the schema. */
   function huge(): FloorPlan {
@@ -292,6 +292,6 @@ describe('no export holds a non-number (lab MS-3)', () => {
         for (const bound of [...(accessor.min ?? []), ...(accessor.max ?? [])]) expect(typeof bound).toBe('number')
       }
     }
-    if (format !== 'ifc') expect(text.length).toBeGreaterThan(100)
+    expect(text.length).toBeGreaterThan(100)
   })
 })

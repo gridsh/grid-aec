@@ -334,8 +334,8 @@ function boxFrame(box: RunBox): Frame {
 }
 
 /**
- * DXF (CNT-20): the symbol of an item in its own frame, as a block holds it: unturned, its middle
- * at (0, 0), its back towards -Y. Null for a kind Grid does not hold.
+ * CNT-20: the symbol of an item in its own frame, as a block holds it: unturned, its middle at
+ * (0, 0), its back towards -Y. Null for a kind Grid does not hold.
  */
 export function itemBlockSymbol(item: Item): ItemSymbol | null {
   return itemSymbol({ ...item, at: [0, 0], turn: 0 })

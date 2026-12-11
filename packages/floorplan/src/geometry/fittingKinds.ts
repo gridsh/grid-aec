@@ -16,7 +16,7 @@
  * Pure: plain data and functions of an item.
  */
 
-import type { ItemBlock, ItemIfcType, ItemKindDefinition, SymbolPen } from './itemKinds'
+import type { ItemBlock, ItemKindDefinition, SymbolPen } from './itemKinds'
 import type { ItemKind } from '../types/floorplan'
 import { said } from '../messages/say'
 import type { Vec2 } from './vec2'
@@ -25,7 +25,6 @@ const outline = (p: SymbolPen): Vec2[] => p.box(-0.5, -0.5, 0.5, 0.5)
 const short = (p: SymbolPen): number => Math.min(p.width, p.depth)
 const block = (shape: readonly Vec2[], bottom: number, top: number): ItemBlock => ({ outline: shape, bottom, top })
 const about = (kind: ItemKind): ReturnType<typeof said> => said(`kind.about.${kind}`)
-const sanitary = (predefined: string): ItemIfcType => ({ type: 'IFCSANITARYTERMINALTYPE', predefined })
 
 /** Both diagonals of the outline, as a tall unit is drawn. */
 const diagonals = (p: SymbolPen): Vec2[][] => [
@@ -78,7 +77,6 @@ export const FITTING_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'bidet',
     group: 'fixture',
-    ifc: sanitary('BIDET'),
     word: 'bidet',
     about: about('bidet'),
     symbol: (p) => ({ rings: [p.ellipse(0, 0.1, 0.4, 0.4), p.circle(0, -0.36, short(p) / 16)], lines: [] }),
@@ -88,7 +86,6 @@ export const FITTING_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
     kind: 'urinal',
     group: 'fixture',
     sides: false,
-    ifc: sanitary('URINAL'),
     word: 'urinal',
     about: about('urinal'),
     symbol: (p) => ({ rings: [p.roundedBox(-0.5, -0.5, 0.5, 0.5, short(p) * 0.3), p.ellipse(0, 0.1, 0.3, 0.3)], lines: [] }),
@@ -97,7 +94,6 @@ export const FITTING_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'vanity',
     group: 'fixture',
-    ifc: sanitary('WASHHANDBASIN'),
     word: 'vanity unit',
     about: about('vanity'),
     symbol: (p) => ({ rings: [outline(p), ...bowl(p, 0, 0.4)], lines: [] }),
@@ -105,7 +101,6 @@ export const FITTING_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'double-basin',
     group: 'fixture',
-    ifc: sanitary('WASHHANDBASIN'),
     word: 'double basin',
     about: about('double-basin'),
     symbol: (p) => ({ rings: [outline(p), ...bowl(p, -0.25, 0.2), ...bowl(p, 0.25, 0.2)], lines: [] }),
@@ -114,7 +109,6 @@ export const FITTING_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
     kind: 'towel-radiator',
     group: 'fixture',
     sides: false,
-    ifc: { type: 'IFCSPACEHEATERTYPE', predefined: 'TUBULARRADIATOR' },
     word: 'towel radiator',
     about: about('towel-radiator'),
     symbol: (p) => ({ rings: [outline(p)], lines: [[p.point(-0.5, 0), p.point(0.5, 0)]] }),
@@ -133,7 +127,6 @@ export const FITTING_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
     group: 'fixture',
     sides: false,
     inset: true,
-    ifc: sanitary('SINK'),
     word: 'sink',
     about: about('sink'),
     symbol: (p) => ({

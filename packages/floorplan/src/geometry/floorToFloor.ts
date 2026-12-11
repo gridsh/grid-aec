@@ -4,7 +4,7 @@
  *
  * The plan holds no floor-to-floor of its own: it is the difference of two floors' levels, which a
  * floor states as its `elevation` (C5, LVL-1) or the stacking rule works out (`floorElevations`).
- * So setting one writes elevations, and every reader (the 3D view, the IFC, sections, the
+ * So setting one writes elevations, and every reader (the 3D view, the 3D files, sections, the
  * building's height) reads it with nothing new. A floor's `height` stays its clear height, floor to
  * ceiling, what a wall on it with no height of its own takes.
  *

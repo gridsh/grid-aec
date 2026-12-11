@@ -1,27 +1,24 @@
 /**
- * `grid export <plan> --format dxf|ifc|glb|obj|usdz`: the plan as a file for another program,
+ * `grid export <plan> --format glb|obj|usdz|json|geojson`: the plan as a file for another program,
  * through the core's exporters. VEW-73: a GLB or OBJ may leave its roofs out (`--no-roofs`) and
  * write curved walls lighter (`--arc-segments`); an OBJ comes with `grid.mtl` beside it.
  *
- * Written into the `exports/` folder beside the plan, as the app's "Open in" does, or to
- * `--out`. IFC holds the whole building; DXF (VEW-72), OBJ and GLB (VEW-64) hold the whole building
- * unless a floor is named, by its id or its name, and `--floor all` writes one file per floor. The
- * tool server's `grid_export` runs the same code. VEW-126: a USDZ, for a phone's AR view, is the
- * GLB's model, and takes the options that shape it.
+ * Written into the `exports/` folder beside the plan, or to `--out`. OBJ and GLB (VEW-64) hold the
+ * whole building unless a floor is named, by its id or its name, and `--floor all` writes one file
+ * per floor. The tool server's `grid_export` runs the same code. VEW-126: a USDZ, for a phone's AR
+ * view, is the GLB's model, and takes the options that shape it. Grid writes no DXF or IFC: asking
+ * for one is refused with the formats it writes (`refusedFormat`).
  */
 import path from 'path'
-import { ARC_SEGMENTS_RANGE, DXF_SCALE_RANGE, DXF_SHEET_SCALES, floorElevations, GLB_BUILDING_NODE, PlacementRefused, readModelScale, readOrigin, resolvePlacement, type Placement, GLB_DOOR_MODES, GLB_WALL_MODES, OBJ_PROFILES, SEATING_MODES, type GlbDoorMode, type ObjProfile, type SeatingMode, type GlbWallMode, inIdOrder, metresText, OBJ_MATERIALS_FILE, planFloors, planSunAt, resolveFloor, type DxfSheet, type FloorPlan, type PlanState, type PlanSun } from '@ongrid/floorplan/geometry'
+import { ARC_SEGMENTS_RANGE, floorElevations, GLB_BUILDING_NODE, PlacementRefused, readModelScale, readOrigin, resolvePlacement, type Placement, GLB_DOOR_MODES, GLB_WALL_MODES, OBJ_PROFILES, SEATING_MODES, type GlbDoorMode, type ObjProfile, type SeatingMode, type GlbWallMode, inIdOrder, metresText, OBJ_MATERIALS_FILE, planFloors, planSunAt, resolveFloor, type FloorPlan, type PlanState, type PlanSun } from '@ongrid/floorplan/geometry'
 import { english, joined, name, num, said, type Said } from '@ongrid/floorplan/messages'
 import { EXPORT_FORMATS, exportContents, exportFileName, exportPlan, isExportFormat, kindsText, partNames, type ApproximatedPart, type ExportFormat as FileFormat, type LeftOutPart, type PlanExport } from '@ongrid/floorplan/export'
 import { DATA_FORMATS, isDataFormat, planData, planDataText, type DataFormat } from '../export/planData'
 import { writeProjectExport } from '../export/projectExports'
 import { readRedact, REDACT_WHATS, REDACTED_NAME, redactedFileName, redactedLoaded, redactedText, type RedactCounts, type RedactWhat } from '../export/redact'
-import { projectDxfProfile } from '../export/dxfProfile'
 import { PathRefused, type Project } from '../fs/projectFiles'
 import { floorOption, loadPlan, PlanRefused, type LoadedPlan } from './plan'
 import { floorAsked } from '@ongrid/floorplan/geometry/floorAsked'
-import { IFC_SCHEMAS, type IfcSchema } from '@ongrid/floorplan/geometry/export/ifcFile'
-import { openingSchedule } from '../quantities/schedule'
 import { surveyPlan } from '../quantities/survey'
 import { placeOf, readMoment, SunAskRefused } from '../quantities/sunPath'
 import { loadedInState } from '../quantities/phaseState'
@@ -38,12 +35,29 @@ export function isGridExportFormat(value: unknown): value is ExportFormat {
   return isExportFormat(value) || isDataFormat(value)
 }
 
+/** The formats Grid does not write, asked for by name: a drawing or model for a CAD or BIM program. */
+export const NOT_WRITTEN_FORMATS = ['dxf', 'ifc'] as const
+
+/** The one sentence that says Grid writes no DXF or IFC, and what it writes; null for any other format. */
+export function refusedFormat(format: string): string | null {
+  return (NOT_WRITTEN_FORMATS as readonly string[]).includes(format.trim().toLowerCase()) ? english(said('drawing.export.notWritten')) : null
+}
+
+/**
+ * The file a project kept for the DXF's layers and pens. Grid writes no DXF, so the file is not
+ * read: an export of a project that still holds one says so once, in its notes.
+ */
+export const DXF_LAYERS_FILE = 'dxf-layers.json'
+
+/** The line that says the project's DXF layers file is not read, or null when the project has none. */
+export function ignoredSettingsText(project: Project): string | null {
+  return project.exists(path.join(project.folder, DXF_LAYERS_FILE)) ? english(said('drawing.export.dxfLayersIgnored', { file: DXF_LAYERS_FILE })) : null
+}
+
 export interface ExportRequest {
   readonly format?: string
   readonly floor?: string
   readonly out?: string
-  /** VEW-72: the DXF's scale as given, `200` or `1:200`. */
-  readonly scale?: string
   /** CMD-26: the time stamp to write, as given. */
   readonly date?: string
   /** VEW-73: false leaves the roofs out of a GLB or OBJ (`--no-roofs`). */
@@ -68,22 +82,16 @@ export interface ExportRequest {
   readonly origin?: string
   /** VEW-97: a GLB's scale as given: `1:50` or a factor. */
   readonly modelScale?: string
-  /** VEW-121: an IFC's schema, as given. */
-  readonly schema?: string
   /** VEW-123: what a copy to share leaves out (`REDACT_WHATS`), as given. */
   readonly redact?: readonly string[]
 }
 
-/**
- * VEW-123: what a copy is asked to leave out, each once; an unknown word is refused with the ones
- * it may be, and dimensions for any format but DXF, the one that writes dimension lines.
- */
-export function exportRedact(request: Pick<ExportRequest, 'redact'>, format: ExportFormat): readonly RedactWhat[] {
+/** VEW-123: what a copy is asked to leave out, each once; an unknown word is refused with the ones it may be. */
+export function exportRedact(request: Pick<ExportRequest, 'redact'>): readonly RedactWhat[] {
   if (request.redact === undefined) return []
   const read = readRedact(request.redact)
   if ('unknown' in read) throw new UsageError(`--redact ${JSON.stringify(read.unknown)} is not one Grid leaves out: use ${REDACT_WHATS.join(', ')}.`)
   if (read.length === 0) throw new UsageError(`--redact needs what to leave out: ${REDACT_WHATS.join(', ')}.`)
-  if (read.includes('dimensions') && format !== 'dxf') throw new UsageError('--redact dimensions applies to DXF only, the one format that writes dimension lines: leave it out. Every copy keeps its true sizes, which a reader can measure.')
   return read
 }
 
@@ -151,20 +159,17 @@ export function checkExportRequest(request: ExportRequest): ExportFormat {
   if (request.format === undefined) throw new UsageError(`export needs --format: one of ${formats}.`)
   // SHT-29: a PDF or an SVG is of a side or a section; the plan's PDF is grid sheet's.
   if (request.format === 'pdf' || request.format === 'svg') throw new UsageError(`--format ${request.format} writes a side or a section: add --side or --section. For the plan as a PDF, use grid sheet.`)
+  const notWritten = refusedFormat(request.format)
+  if (notWritten !== null) throw new UsageError(notWritten)
   if (!isGridExportFormat(request.format)) {
     throw new UsageError(`--format ${JSON.stringify(request.format)} is not one Grid writes: use one of ${formats}.`)
   }
   const format = request.format
   exportTime(request.date)
-  if (format === 'ifc' && request.floor !== undefined) {
-    throw new UsageError('--floor does not apply to IFC, which holds every floor: leave --floor out.')
-  }
-  exportScale(request, format)
   exportShape(request, format)
   exportGame(request, format)
   exportPlacementAsk(request, format)
-  exportSchema(request, format)
-  exportRedact(request, format)
+  exportRedact(request)
   exportProfile(request, format)
   if (request.floor === ALL_FLOORS && request.out !== undefined) {
     throw new UsageError('--floor all writes one file per floor into exports/ beside the plan: leave --out out, or name one floor.')
@@ -178,22 +183,10 @@ export function checkExportRequest(request: ExportRequest): ExportFormat {
 /** VEW-72: `--floor all`, one file per floor, unless the plan has a floor with that id. */
 export const ALL_FLOORS = 'all'
 
-/** VEW-72: the scale a DXF is asked for, as a number (200 for 1:200), or undefined when none is. */
-export function exportScale(request: Pick<ExportRequest, 'scale'>, format: ExportFormat): number | undefined {
-  if (request.scale === undefined) return undefined
-  if (format !== 'dxf') throw new UsageError('--scale applies to DXF only: leave it out for this format.')
-  const given = /^(?:1:)?([0-9]{1,4})$/.exec(request.scale.trim())
-  const scale = given === null ? Number.NaN : Number(given[1])
-  if (!(scale >= DXF_SCALE_RANGE.min && scale <= DXF_SCALE_RANGE.max)) {
-    throw new UsageError(`--scale ${JSON.stringify(request.scale)} is not a scale Grid draws: give a whole number from ${DXF_SCALE_RANGE.min} to ${DXF_SCALE_RANGE.max}, such as 200 or 1:200.`)
-  }
-  return scale
-}
-
 /**
  * VEW-73: what a GLB or OBJ is asked to leave out or write lighter: the roofs, and the pieces to a
- * whole circle of curved wall. Either is refused for DXF and IFC, and a count that is not a whole
- * number in `ARC_SEGMENTS_RANGE` is refused by name.
+ * whole circle of curved wall. Either is refused for any other format, and a count that is not a
+ * whole number in `ARC_SEGMENTS_RANGE` is refused by name.
  */
 export function exportShape(request: Pick<ExportRequest, 'roofs' | 'arcSegments'>, format: ExportFormat): { roofs?: false; arcSegments?: number } {
   const threeD = glbModel(format) || format === 'obj'
@@ -225,18 +218,6 @@ export function exportGame(request: Pick<ExportRequest, 'doors' | 'walls' | 'wal
   // VEW-107: the collider boxes, refused as the doors and walls are for another format.
   if (request.colliders === true && format !== 'glb') throw new UsageError('--colliders applies to GLB only: leave it out for this format.')
   return { ...(doors === undefined ? {} : { doors }), ...(walls === undefined ? {} : { walls }), ...(request.walkable === true ? { walkable: true as const } : {}), ...(request.colliders === true ? { colliders: true as const } : {}) }
-}
-
-/**
- * VEW-121: the schema an IFC is asked for, in any case. Refused for any other format, and a word
- * that is not one of IFC's schemas is refused with the ones it may be.
- */
-export function exportSchema(request: Pick<ExportRequest, 'schema'>, format: ExportFormat): { ifcSchema?: IfcSchema } {
-  if (request.schema === undefined) return {}
-  if (format !== 'ifc') throw new UsageError('--schema applies to IFC only: leave it out for this format.')
-  const schema = IFC_SCHEMAS.find((one) => one === request.schema!.trim().toUpperCase())
-  if (schema === undefined) throw new UsageError(`--schema ${JSON.stringify(request.schema)} is not one Grid writes: use one of ${IFC_SCHEMAS.join(', ')}.`)
-  return { ifcSchema: schema }
 }
 
 /**
@@ -304,7 +285,7 @@ export interface ExportName {
  * Windows keeps for a device is caught by `exportNameOf`, on the whole file name.
  */
 export function exportBaseOf(planFile: string): { base: string; note?: string } {
-  let base = exportFileName(projectNameOf(planFile), 'dxf', null).slice(0, -'.dxf'.length)
+  let base = exportFileName(projectNameOf(planFile), 'glb', null).slice(0, -'.glb'.length)
   let note: string | undefined
   const words = base.split('-')
   const kept = words.find((word) => WORDS_KEPT_OUT.has(word))
@@ -367,7 +348,7 @@ export function floorWord(floor: { readonly id: string; readonly name?: string |
 /** The floor's part of the name when an export holds one floor of several: its word, else its place in the plan, from 1. */
 function floorPartOf(loaded: LoadedPlan, format: ExportFormat, floorId: string | undefined): string | number | null {
   // VEW-64, VEW-72: a file with no floor named holds the whole building.
-  if (format === 'ifc' || floorId === undefined) return null
+  if (floorId === undefined) return null
   const floors = planFloors(loaded.plan)
   if (floors.length <= 1) return null
   const id = resolveFloor(loaded.plan, floorId)
@@ -377,8 +358,6 @@ function floorPartOf(loaded: LoadedPlan, format: ExportFormat, floorId: string |
 
 export interface MadeExport extends PlanExport {
   readonly name: ExportName
-  /** HND-1: the project's DXF profile file the export used, or null for Grid's own layers. */
-  readonly dxfProfile: string | null
   /** VEW-123: the line that says what a copy to share leaves out; absent for a whole export. */
   readonly redacted?: string
 }
@@ -446,12 +425,12 @@ export function floorsText(made: Pick<PlanExport, 'floors' | 'floorsLeftOut'>, f
   if (made.floorsLeftOut.length === 0) {
     return english(glbModel(format)
       ? said('drawing.export.floors.building.glb', { n: all, root: name(GLB_BUILDING_NODE) })
-      : said(`drawing.export.floors.building.${format === 'obj' ? 'obj' : format === 'dxf' ? 'dxf' : 'ifc'}`, { n: all }))
+      : said('drawing.export.floors.building.obj', { n: all }))
   }
   const held = made.floors[0]!
   const left = made.floorsLeftOut.length
   const others = left === 1 ? said('drawing.export.floors.others.one') : said('drawing.export.floors.others.many', { n: left })
-  const one = glbModel(format) ? 'glb' : format === 'obj' ? 'obj' : isDataFormat(format) ? 'data' : 'dxf'
+  const one = glbModel(format) ? 'glb' : format === 'obj' ? 'obj' : 'data'
   return english(said(`drawing.export.floors.one.${one}`, { floor: name(held.id), elevation: num(metresText(held.elevation)), others }))
 }
 
@@ -461,7 +440,7 @@ export function floorsText(made: Pick<PlanExport, 'floors' | 'floorsLeftOut'>, f
  */
 function nothingToExport(loaded: LoadedPlan, planFile: string, format: ExportFormat, made: PlanExport, floorId: string | undefined): string {
   // VEW-64: a file of the whole building names no floor.
-  const several = format !== 'ifc' && made.floors.length === 1 && planFloors(loaded.plan).length > 1
+  const several = made.floors.length === 1 && planFloors(loaded.plan).length > 1
   // Quoted: a floor id is text from the plan file.
   const where = several ? ` on floor ${JSON.stringify(resolveFloor(loaded.plan, floorId))}` : ''
   const left = made.leftOut.length > 0
@@ -472,35 +451,27 @@ function nothingToExport(loaded: LoadedPlan, planFile: string, format: ExportFor
 
 /**
  * `planFile` is the path as given: a plan reached through a link is named after the link. An
- * export that would hold nothing of the plan is refused (`PlanRefused`, HND-6). A DXF takes its
- * layers and pens from the project's profile when it has one (HND-1, `DxfProfileRefused` when
- * that file is wrong).
+ * export that would hold nothing of the plan is refused (`PlanRefused`, HND-6).
  */
 export function exportFile(project: Project, given: LoadedPlan, planFile: string, format: ExportFormat, request: ExportRequest): MadeExport {
   // VEW-72: a floor by its id or its name, read in the plan as read, before any name is left out.
   const floorId = request.floor === undefined ? undefined : (exportFloorId(given.plan, request.floor) ?? floorOption(given.plan, request.floor))
   // VEW-123: a copy to share is made from the plan as read, never changing it.
-  const redact = exportRedact(request, format)
+  const redact = exportRedact(request)
   const { loaded, counts, ids } = redactedLoaded(given, redact)
   // With its names left out, the floor is the copy's, by its new id.
   const held = floorId === undefined ? undefined : (ids.get(floorId) ?? floorId)
-  const made = isDataFormat(format) ? dataExport(loaded, planFile, format, held) : drawnExport(project, loaded, planFile, format, request, held, redact)
+  const made = isDataFormat(format) ? dataExport(loaded, planFile, format, held) : drawnExport(loaded, planFile, format, request, held, redact)
   return redactedExport(made, loaded, format, held, redact, counts)
 }
 
-function drawnExport(project: Project, loaded: LoadedPlan, planFile: string, format: FileFormat, request: ExportRequest, floorId: string | undefined, redact: readonly RedactWhat[]): MadeExport {
+function drawnExport(loaded: LoadedPlan, planFile: string, format: FileFormat, request: ExportRequest, floorId: string | undefined, redact: readonly RedactWhat[]): MadeExport {
   // VEW-123: a copy with its names left out names no project after the plan file.
   const name = redact.includes('names') ? REDACTED_NAME : projectNameOf(planFile)
-  // VEW-121: an IFC's presentation layers are the profile's too.
-  const dxf = format === 'dxf' || format === 'ifc' ? projectDxfProfile(project) : null
-  // VEW-72: the scale asked for, else the one the profile states; the largest that fits when neither.
-  const scale = exportScale(request, format) ?? (format === 'dxf' && dxf?.scaleStated === true ? dxf.profile.scale : undefined)
-  // VEW-72: the schedules' marks and types, for the DXF's attributes and the IFC's tags.
-  const marks = format === 'dxf' || format === 'ifc' ? { openingMarks: new Map(openingSchedule(surveyPlan(loaded.plan)).rows.map((row) => [row.id, { mark: row.mark, type: row.typeKey }] as const)) } : {}
-  const options = { projectId: name, projectName: name, floorId, now: exportTime(request.date), ...marks, ...exportShape(request, format), ...exportGame(request, format), ...exportProfile(request, format), ...exportSun(loaded.plan, request, format), ...exportPlacement(loaded.plan, request, format), ...exportSchema(request, format), ...(scale === undefined ? {} : { dxfScale: scale }), ...(dxf === null ? {} : { dxfProfile: dxf.profile }), ...(redact.includes('dimensions') ? { dimensions: false as const } : {}) }
+  const options = { projectName: name, floorId, ...exportShape(request, format), ...exportGame(request, format), ...exportProfile(request, format), ...exportSun(loaded.plan, request, format), ...exportPlacement(loaded.plan, request, format) }
   const made = exportPlan(loaded.plan, format, loaded.faults === undefined ? options : { ...options, faults: loaded.faults })
   if (made.empty) throw new PlanRefused(nothingToExport(loaded, planFile, format, made, floorId))
-  return { ...made, name: exportNameOf(planFile, format, floorPartOf(loaded, format, floorId)), dxfProfile: dxf?.file ?? null }
+  return { ...made, name: exportNameOf(planFile, format, floorPartOf(loaded, format, floorId)) }
 }
 
 /** VEW-123: a copy to share named for what it leaves out, with the line that says so; a whole export as it is. */
@@ -530,10 +501,10 @@ function dataExport(loaded: LoadedPlan, planFile: string, format: DataFormat, fl
     fileName: '', filter: { name: format === 'geojson' ? 'GeoJSON' : 'JSON', extensions: [format] },
     leftOut: contents.leftOut, empty: contents.empty, approximated: [],
     floors: held.map((id) => ({ id, elevation: levels.get(id)?.floorLevel ?? 0 })), floorsLeftOut: all.filter((id) => !held.includes(id)),
-    sheets: [], materials: null,
+    materials: null,
   }
   if (made.empty) throw new PlanRefused(nothingToExport(loaded, planFile, format, made, floorId))
-  return { ...made, name: exportNameOf(planFile, format, floorPartOf(loaded, format, floorId)), dxfProfile: null }
+  return { ...made, name: exportNameOf(planFile, format, floorPartOf(loaded, format, floorId)) }
 }
 
 /** VEW-72: the files of one export: one, or with `--floor all` one per floor, and the floors that held nothing. */
@@ -570,7 +541,7 @@ export function exportFiles(project: Project, loaded: LoadedPlan, planFile: stri
     if (taken.has(one.name.fileName)) {
       const named = exportNameOf(planFile, format, order + 1)
       // VEW-123: a copy to share keeps its own name.
-      one = { ...one, name: one.redacted === undefined ? named : { ...named, fileName: redactedFileName(named.fileName, exportRedact(request, format), order + 1) } }
+      one = { ...one, name: one.redacted === undefined ? named : { ...named, fileName: redactedFileName(named.fileName, exportRedact(request), order + 1) } }
     }
     taken.add(one.name.fileName)
     made.push(one)
@@ -583,30 +554,6 @@ export function exportFiles(project: Project, loaded: LoadedPlan, planFile: stri
 export function emptyFloorsText(empty: readonly string[]): string | null {
   if (empty.length === 0) return null
   return english(said(empty.length === 1 ? 'drawing.export.floors.empty.one' : 'drawing.export.floors.empty.many', { floors: joined(empty.map((id) => name(id)), 'join.and') }))
-}
-
-/**
- * VEW-72: the line that says a DXF's scale, stated or the largest standard one it fits at, and
- * each floor that does not fit at it, with the scale it fits at; null for the other formats, and
- * for a DXF at Grid's first scale, 1:100, unstated, that every floor fits.
- */
-export function sheetsText(sheets: readonly DxfSheet[]): string | null {
-  const first = sheets[0]
-  if (first === undefined || (!first.stated && first.scale === DXF_SHEET_SCALES[0] && sheets.every((sheet) => sheet.fits))) return null
-  const lines = [english(said(first.stated ? 'drawing.export.dxf.scale.stated' : 'drawing.export.dxf.scale.fit', { scale: first.scale }))]
-  const smallest = DXF_SHEET_SCALES[DXF_SHEET_SCALES.length - 1]!
-  for (const sheet of sheets) {
-    if (sheet.fits) continue
-    const head = sheets.length > 1 && sheet.floor !== null ? said('drawing.export.dxf.notFit.floor', { floor: name(sheet.floor), scale: sheet.scale }) : said('drawing.export.dxf.notFit.plan', { scale: sheet.scale })
-    const fit = sheet.fitsAt !== null ? said('drawing.export.dxf.fitsAt', { scale: sheet.fitsAt }) : sheet.scale < smallest ? said('drawing.export.dxf.fitsNone', { scale: smallest }) : null
-    lines.push(fit === null ? english(head) : `${english(head)} ${english(fit)}`)
-  }
-  return lines.join(' ')
-}
-
-/** HND-1: the line that says which profile a DXF's layers and pens came from. */
-export function dxfProfileLine(file: string): string {
-  return `Layers and pens from ${file}.`
 }
 
 /** Why an export could not be written. The message is one line. */
@@ -622,13 +569,9 @@ export interface ExportDone {
   readonly leftOut: readonly LeftOutPart[]
   /** CNT-18: the curves the file writes as straight pieces, which it names too. */
   readonly approximated: readonly ApproximatedPart[]
-  /** HND-1: the project's DXF profile file the export used, or null for Grid's own layers. */
-  readonly dxfProfile: string | null
   /** VEW-64: the floors the file holds, with their elevations, and the plan's floors it does not hold. */
   readonly floors: PlanExport['floors']
   readonly floorsLeftOut: PlanExport['floorsLeftOut']
-  /** VEW-72: a DXF's sheets, one per floor it holds; empty for the other formats. */
-  readonly sheets: PlanExport['sheets']
   /** VEW-73: the real path of the OBJ's `grid.mtl`, written beside it; null for the other formats. */
   readonly materials: string | null
   readonly note?: string
@@ -653,14 +596,14 @@ function writtenBesidePlan(project: Project, loaded: LoadedPlan, planFile: strin
   const written = writeBesidePlan(project, planFile, made.name.fileName, made.data)
   // VEW-73: the OBJ's materials, beside it in exports/.
   const materials = made.materials === null ? null : writeBesidePlan(project, planFile, OBJ_MATERIALS_FILE, made.materials)
-  const done = { loaded, written, leftOut: made.leftOut, approximated: made.approximated, dxfProfile: made.dxfProfile, floors: made.floors, floorsLeftOut: made.floorsLeftOut, sheets: made.sheets, materials, ...(made.redacted === undefined ? {} : { redacted: made.redacted }) }
+  const done = { loaded, written, leftOut: made.leftOut, approximated: made.approximated, floors: made.floors, floorsLeftOut: made.floorsLeftOut, materials, ...(made.redacted === undefined ? {} : { redacted: made.redacted }) }
   return made.name.note === undefined ? done : { ...done, note: made.name.note }
 }
 
 /**
  * VEW-72: as `exportIntoProject`, every file of the request: one per floor for `--floor all`.
  * ARE-75: with a state, of the building as it stands before or after the work, each file named
- * for it (`plan-before.dxf`), so it is written beside the export of the whole plan, not over it.
+ * for it (`plan-before.glb`), so it is written beside the export of the whole plan, not over it.
  */
 export function exportsIntoProject(project: Project, planFile: string, format: ExportFormat, request: Omit<ExportRequest, 'out'>, state?: PlanState): { readonly done: readonly ExportDone[]; readonly empty: readonly string[] } {
   const read = loadPlan(project, planFile)
@@ -670,7 +613,7 @@ export function exportsIntoProject(project: Project, planFile: string, format: E
   return { done: named.map((one) => writtenBesidePlan(project, loaded, planFile, one)), empty }
 }
 
-/** ARE-75: an export's file name for the building in one state: `plan.dxf` as `plan-before.dxf`. */
+/** ARE-75: an export's file name for the building in one state: `plan.glb` as `plan-before.glb`. */
 export function exportNameInState(fileName: string, state: PlanState): string {
   const dot = fileName.lastIndexOf('.')
   return dot <= 0 ? `${fileName}-${state}` : `${fileName.slice(0, dot)}-${state}${fileName.slice(dot)}`
@@ -684,7 +627,7 @@ export function exportNameInState(fileName: string, state: PlanState): string {
 export function exportToOut(project: Project, loaded: LoadedPlan, planFile: string, format: ExportFormat, request: ExportRequest, write: (data: string | Uint8Array) => string): ExportDone {
   const made = exportFile(project, loaded, planFile, format, request)
   const written = write(made.data)
-  const done = { loaded, written, leftOut: made.leftOut, approximated: made.approximated, dxfProfile: made.dxfProfile, floors: made.floors, floorsLeftOut: made.floorsLeftOut, sheets: made.sheets, materials: writeMaterialsBeside(project, written, made) }
+  const done = { loaded, written, leftOut: made.leftOut, approximated: made.approximated, floors: made.floors, floorsLeftOut: made.floorsLeftOut, materials: writeMaterialsBeside(project, written, made) }
   return made.redacted === undefined ? done : { ...done, redacted: made.redacted }
 }
 

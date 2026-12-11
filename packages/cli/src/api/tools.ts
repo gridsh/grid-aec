@@ -83,7 +83,6 @@ export const TOOL_FUNCTIONS = {
   addStorey: 'grid_add_storey',
   removeBuilding: 'grid_remove_building',
   placeBuilding: 'grid_place_building',
-  readBack: 'grid_read_back',
   shapeOutline: 'grid_shape_outline',
   setLevels: 'grid_set_levels',
   linkParts: 'grid_link',
@@ -356,10 +355,6 @@ export function removeBuilding(plan: PlanInput, options: ToolOptions = {}, call:
 /** A copy of a building placed on another lot: `grid_place_building`. */
 export function placeBuilding(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
   return callTool(TOOL_FUNCTIONS.placeBuilding, plan, options, call)
-}
-/** A drafter's changes to an exported drawing, given in `files`, read back: `grid_read_back`. */
-export function readBack(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {
-  return callTool(TOOL_FUNCTIONS.readBack, plan, options, call)
 }
 /** Massing floors' outlines moved, turned and resized: `grid_shape_outline`. */
 export function shapeOutline(plan: PlanInput, options: ToolOptions = {}, call: CallOptions = {}): Promise<ToolAnswered | Refused> {

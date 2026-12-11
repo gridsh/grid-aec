@@ -9,9 +9,8 @@ import { readPlanParts } from '../../types/readParts'
 import { parseGlb, samplePlan } from '../../geometry/export/__tests__/glb-reader'
 import { EXPORT_FORMATS, exportPlan, type ExportFormat } from '../planExport'
 
-const ids = { projectId: 'project-1', projectName: 'Block', now: new Date('2026-11-22T12:00:00.000Z') }
+const ids = { projectName: 'Block' }
 const text = (data: string | Uint8Array): string => (typeof data === 'string' ? data : new TextDecoder().decode(data))
-const count = (haystack: string, needle: string): number => haystack.split(needle).length - 1
 
 /** Four walls round a 6 x 4 m flat on `floor`, a room in them, a door and a window. */
 function storey(floor: string, prefix: string): Pick<FloorPlan, 'walls' | 'rooms' | 'openings'> {
@@ -52,55 +51,20 @@ function readBlock() {
 }
 
 describe('what an export leaves out (HND-6)', () => {
-  it('names the openings the IFC of the block leaves out, and the IFC says how many', () => {
+  it('names what one floor leaves out in its OBJ and GLB', () => {
     const { plan, faults } = readBlock()
-    const made = exportPlan(plan, 'ifc', { ...ids, faults })
-    const ifc = text(made.data)
-    const inPlan = (block()['openings'] as unknown[]).length
-    const inFile = count(ifc, '=IFCOPENINGELEMENT(')
-    const openings = made.leftOut.filter((part) => part.kind === 'opening')
-
-    expect(inPlan).toBe(12)
-    expect(inFile).toBe(2)
-    // Every opening is in the file or named: the reader left out the copies on L2 to L5, and L1's
-    // are on walls whose ids are used on five floors, which no floor can hold.
-    expect(openings).toHaveLength(inPlan - inFile)
-    expect(openings.filter((part) => part.code === 'plan/id-clash')).toHaveLength(8)
-    expect(openings.filter((part) => part.code === 'opening/broken-wall').map((part) => [part.id, part.floor])).toEqual([['door', 'L1'], ['window', 'L1']])
-    expect(made.leftOut.filter((part) => part.kind === 'room').map((part) => part.place)).toEqual(['rooms[2]', 'rooms[3]', 'rooms[4]', 'rooms[5]'])
-    expect(made.empty).toBe(false)
-
-    expect(ifc).toContain("'Grid_LeftOut'")
-    expect(ifc).toContain(`IFCPROPERTYSINGLEVALUE('Parts',$,IFCINTEGER(${made.leftOut.length}),$)`)
-    expect(ifc).toContain("IFCPROPERTYSINGLEVALUE('Openings',$,IFCINTEGER(10),$)")
-    // An id several parts share is named once, with how many.
-    expect(ifc).toContain(`IFCPROPERTYSINGLEVALUE('OpeningIds',$,IFCTEXT('"door" 5 times, "window" 5 times'),$)`)
-    // The set hangs on the building.
-    const building = /#(\d+)=IFCBUILDING\(/.exec(ifc)![1]
-    expect(ifc).toMatch(new RegExp(`IFCRELDEFINESBYPROPERTIES\\([^;]*\\(#${building}\\),#\\d+\\);`))
-  })
-
-  it('names what one floor leaves out in its DXF, OBJ and GLB', () => {
-    const { plan, faults } = readBlock()
-    for (const format of ['dxf', 'obj', 'glb'] as const) {
+    for (const format of ['obj', 'glb'] as const) {
       const made = exportPlan(plan, format, { ...ids, faults, floorId: 'L1' })
       // L1's door and window, and the twelve parts the reader left out, which no floor holds.
       expect(made.leftOut.filter((part) => part.floor === 'L1').map((part) => part.id), format).toEqual(['door', 'window'])
       expect(made.leftOut.filter((part) => part.place !== null), format).toHaveLength(12)
     }
-    const ground = exportPlan(plan, 'dxf', { ...ids, faults, floorId: 'ground' })
+    const ground = exportPlan(plan, 'obj', { ...ids, faults, floorId: 'ground' })
     expect(ground.leftOut.filter((part) => part.floor !== null)).toEqual([])
   })
 
   it('writes the note in each format, and only when something is left out', () => {
     const { plan, faults } = readBlock()
-    const dxf = text(exportPlan(plan, 'dxf', { ...ids, faults, floorId: 'L1' }).data).split('\r\n')
-    const layers = dxf.filter((line, n) => dxf[n - 1] === '  2' || dxf[n - 1] === '2')
-    expect(layers).toContain('GRID-LEFT-OUT')
-    const notes = dxf.filter((_, n) => dxf[n - 1] === '1' && dxf.slice(Math.max(0, n - 12), n).includes('GRID-LEFT-OUT'))
-    expect(notes[0]).toMatch(/^Grid left 14 parts of the plan out of this file \(4 rooms and 10 openings\)/)
-    expect(notes).toContain('Openings left out (10): "door" 5 times, "window" 5 times')
-
     const obj = text(exportPlan(plan, 'obj', { ...ids, faults, floorId: 'L1' }).data)
     expect(obj.split('\n').filter((line) => line.includes('left out')).every((line) => line.startsWith('# '))).toBe(true)
     expect(obj).toContain('# Rooms left out (4): "flat" 4 times')
@@ -127,12 +91,6 @@ describe('what an export leaves out (HND-6)', () => {
     const obj = text(exportPlan(plan, 'obj', ids).data).split('\n')
     expect(obj.filter((line) => line.startsWith('f ')).length).toBe(text(exportPlan(samplePlan(), 'obj', ids).data).split('\n').filter((line) => line.startsWith('f ')).length)
     expect(obj.some((line) => line.startsWith('# Walls left out (1): "x\\nf 1 2 3'))).toBe(true)
-    const dxf = text(exportPlan(plan, 'dxf', ids).data).split('\r\n')
-    expect(dxf.filter((line) => line === 'EOF')).toHaveLength(1)
-    // HND-1: the letter as it is, in UTF-8, and the backslashes of the JSON string as codes.
-    expect(dxf.some((line) => line.includes('EOF \u00e9') && line.includes('\\U+005Cn'))).toBe(true)
-    const ifc = text(exportPlan(plan, 'ifc', ids).data)
-    expect(ifc).toContain("WallIds',$,IFCTEXT('\"x\\\\nf 1 2 3\\\\r\\\\n0\\\\r\\\\nEOF \\X2\\00E9\\X0\\''\"')")
   })
 
   it('says a plan with nothing to draw is empty, in every format', () => {

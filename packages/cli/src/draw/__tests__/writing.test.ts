@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { gunzipSync } from 'zlib'
 import { describe, expect, it } from 'vitest'
-import { buildFloorPlan, planForFloor, toDxf, validatePlan } from '@ongrid/floorplan/geometry'
+import { buildFloorPlan, planForFloor, validatePlan } from '@ongrid/floorplan/geometry'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { checkLocalRules, inspectPlan } from '@ongrid/rules'
@@ -16,7 +16,7 @@ import { twoBedFlat } from './twoBedFlat'
 
 /**
  * SHT-7: writing on the drawing (notes, tags, symbols, a key and a title) and a sketch layer
- * that is drawn and exported, and never measured, checked or taken as a wall.
+ * that is drawn, and never measured, checked or taken as a wall.
  */
 
 const DATA = resolve(__dirname, '../../../../../scoreboard/data')
@@ -56,20 +56,6 @@ describe('a sketch rectangle changes no number', () => {
     expect(added[0]!.message).toContain('drawn only')
     expect(a.lines.filter((line) => line.code !== 'floor/sketch-drawn-only')).toEqual(b.lines)
     expect(a.checks).toEqual(b.checks)
-  })
-
-  it('goes on a DXF layer of its own, and leaves the rest of the file as it was', () => {
-    const [a, b] = [toDxf(buildFloorPlan(planForFloor(after, 'ground'))), toDxf(buildFloorPlan(planForFloor(before, 'ground')))]
-    expect(a).toContain('GRID-SKETCH-GARDEN')
-    expect(b).not.toContain('GRID-SKETCH')
-    // The rest: the same entities on the same layers.
-    const entities = (dxf: string): string[] => {
-      const lines = dxf.slice(dxf.indexOf('ENTITIES')).split(/\r?\n/).map((line) => line.trim())
-      return lines.filter((line) => line.startsWith('GRID-') && !line.startsWith('GRID-SKETCH'))
-    }
-    expect(entities(a).length).toBeGreaterThan(10)
-    expect(entities(a)).toEqual(entities(b))
-    expect(a.slice(a.indexOf('ENTITIES')).split(/\r?\n/).filter((line) => line.trim() === 'GRID-SKETCH-GARDEN').length).toBeGreaterThan(0)
   })
 
   it('is drawn, framed with the plan, under its category', () => {
@@ -125,9 +111,7 @@ describe('notes, tags, symbols, a key and a title', () => {
     expect(svg).toContain('data-part="key-title"')
   })
 
-  it('go on the DXF notes layer, and change no number', () => {
-    const drawing = buildFloorPlan(planForFloor(plan(), 'ground'))
-    expect(toDxf(drawing)).toContain('GRID-NOTES')
+  it('change no number', () => {
     expect(planAreas(surveyPlan(plan()))).toEqual(planAreas(surveyPlan(twoBedFlat())))
     expect(checkLocalRules(plan())).toEqual(checkLocalRules(twoBedFlat()))
   })

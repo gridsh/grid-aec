@@ -94,7 +94,7 @@ describe('Windows device names and names ending in a dot, refused on every syste
   })
 
   it('keeps names that only look close', () => {
-    for (const name of ['console.dxf', 'nullable.svg', 'com10.dxf', 'lpt.svg', 'con-flat.json', 'aux_room.json', 'plan.v2.json']) {
+    for (const name of ['console.glb', 'nullable.svg', 'com10.glb', 'lpt.svg', 'con-flat.json', 'aux_room.json', 'plan.v2.json']) {
       expect(pathProblem(name)).toBeNull()
     }
   })
@@ -113,10 +113,10 @@ describe('what the text alone refuses', () => {
     ['pl?n.json', 'does not allow'],
     ['a|b.svg', 'does not allow'],
     ['line\nbreak.json', 'a control character'],
-    ['nul\u0000.dxf', 'a control character'],
+    ['nul\u0000.glb', 'a control character'],
     ['fdp.\u202egnp', 'an invisible direction'],
     ['', 'it is empty'],
-    [`${'n'.repeat(NAME_MAX_BYTES + 1)}.dxf`, `longer than ${NAME_MAX_BYTES} bytes`],
+    [`${'n'.repeat(NAME_MAX_BYTES + 1)}.glb`, `longer than ${NAME_MAX_BYTES} bytes`],
     ['x'.repeat(5000), 'longer than 4096 characters'],
   ])('%j', (given, why) => {
     expect(pathProblem(given)).toContain(why)
@@ -217,7 +217,7 @@ describe('paths inside the project', () => {
   it('refuses `..` that leaves the project', () => {
     mkdirSync(join(root, 'plans'))
     expectRefused(() => project.readText('plans/../../plan.json'), 'plans/../../plan.json', 'outside the project folder')
-    expectRefused(() => project.writeFile('..\\escaped.dxf', 'x'), '..\\escaped.dxf', 'outside the project folder')
+    expectRefused(() => project.writeFile('..\\escaped.glb', 'x'), '..\\escaped.glb', 'outside the project folder')
   })
 
   it('makes the missing folders on the way, inside the project (CMD-19)', () => {
@@ -238,7 +238,7 @@ describe('paths inside the project', () => {
   })
 
   it('writes a name of 255 bytes: the temporary file has a short name of its own', () => {
-    const name = `${'n'.repeat(NAME_MAX_BYTES - 4)}.dxf`
+    const name = `${'n'.repeat(NAME_MAX_BYTES - 4)}.glb`
     project.writeFile(name, 'x')
     expect(readdirSync(root)).toEqual([name])
   })

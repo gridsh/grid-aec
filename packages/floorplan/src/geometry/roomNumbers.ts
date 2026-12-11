@@ -4,9 +4,9 @@
  * id, and on each floor the rooms that state a number (`Room.number`, CNT-9) first, by that
  * number, then the others by id (`compareIds`, QAR-5), counted 1, 2, 3… across the floors. A
  * room is shown by the number it states, else by Grid's count (`shownRoomNumber`). The room
- * schedule (`grid_schedule`) and the IFC file (HND-2) both read them here, so they give the same
+ * schedule (`grid_schedule`) and the drawings (HND-2) read them here, so they give the same
  * numbers. A zone of a room (CNT-8) has no number, counted or stated: it is no row of the
- * schedule and no space of the IFC, so a room with zones numbers the rooms as the room without.
+ * schedule, so a room with zones numbers the rooms as the room without.
  * A number a zone states stays in the plan, unread, and is its again if it stops being a zone.
  *
  * Pure: a plan in, numbers out.
@@ -45,7 +45,7 @@ export function roomNumbers(stated: FloorPlan, floors?: readonly string[]): Room
     .sort((a, b) => a.level - b.level || compareIds(a.id, b.id))
   const out: RoomNumber[] = []
   for (const floor of order) {
-    // Zones are worked out on the floor's own plan, as the areas and the IFC find them.
+    // Zones are worked out on the floor's own plan, as the areas find them.
     const zoneOf = plan.rooms.some((room) => room.partOf !== undefined) ? roomZones(indexPlan(planForFloor(plan, floor.id))).zoneOf : null
     const stated = new Map<string, string | null>()
     for (const room of plan.rooms) {

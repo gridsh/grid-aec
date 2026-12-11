@@ -77,14 +77,8 @@ describe('a curved wall through the tool server (CNT-18)', () => {
   })
 
   it('exports with the curves it writes as straight pieces named, in its answer and its file', async () => {
-    const dxf = await b.call('grid_export', { plan: 'plan.json', format: 'dxf' })
-    expect(dxf.isError).toBe(false)
-    expect(dxf.data!['approximated']).toEqual([
-      { kind: 'room', id: 'drum', floor: 'ground' },
-      { kind: 'room', id: 'living', floor: 'ground' },
-    ])
-    expect(dxf.text).toContain('Wrote the curves of 2 rooms along curved walls ("drum", "living") as straight pieces')
     const obj = await b.call('grid_export', { plan: 'plan.json', format: 'obj' })
+    expect(obj.isError).toBe(false)
     expect(obj.data!['approximated']).toEqual([
       { kind: 'wall', id: 'bay', floor: 'ground' },
       { kind: 'wall', id: 'round', floor: 'ground' },

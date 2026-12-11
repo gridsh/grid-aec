@@ -34,7 +34,7 @@ export const MOVED_COMMANDS = {
   compare: { did: 'compared 2 to 6 plans, the first with each of the others', fn: 'comparePlans', tool: 'grid_compare' },
   brief: { did: 'read the brief beside the plan and said each line met or missed', fn: 'writeBrief (with no brief sent)', tool: 'grid_write_brief' },
   draw: { did: 'drew a floor, a section, a side or the 3D model as SVG or PNG', fn: 'drawPlan', tool: 'grid_view' },
-  export: { did: 'wrote the plan as a DXF, IFC, GLB, OBJ or other file, a table as CSV or XLSX, or a robot map', fn: 'exportPlan', tool: 'grid_export' },
+  export: { did: 'wrote the plan as a GLB, OBJ, USDZ, JSON or GeoJSON file, a table as CSV or XLSX, or a robot map', fn: 'exportPlan', tool: 'grid_export' },
   tidy: { did: 'listed the faults where walls meet and made the fixes chosen', fn: 'tidyPlan', tool: 'grid_tidy' },
   occupancy: { did: 'listed who sits where, as seats does', fn: 'none', tool: 'none', line: 'occupancy was the earlier name of seats: run grid seats.' },
   serve: { did: 'started the tool server for an agent\'s host', fn: 'callTool', tool: 'grid mcp', line: 'serve was mcp under another name: run grid mcp, which takes the same options.' },

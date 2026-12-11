@@ -54,7 +54,7 @@ plan, start with [rooms-first.md](rooms-first.md).
 | `grid merge-plan <ancestor> <ours> <theirs> [<path>]` | Git's merge driver for plan files, which git runs, not a person, so `grid --help` leaves it out: merges two branches' versions of a plan part by part, matched by id, and says a conflict in words ([below](#merging-a-plan-in-git-grid-merge-plan)) |
 | `grid issue <name> [<plan.json>] [--plan <plan.json>] [--message <text>] [--date <date>] [--json]` | Issues the set (CMD-153): refuses unless the plan is committed and `grid ci` passes, makes an annotated git tag `<name>` on `HEAD` with `--message`, and writes the construction set into `exports/`, which reads the tag as its latest issue (see [Issuing the set](#issuing-the-set-grid-issue)). The one command that runs `git`, and only to make the tag |
 | `grid help [<command> \| <topic>]` | With a command, that command's `--help`. With a topic (CMD-145), a page of the documentation as the tool server serves it (`grid://docs/<page>`) or the guide for agents (`guide`): its heading, the line on when to read it and its introduction, with every section named; `page#section` gives one section whole. A topic that is also a command, such as `areas`, gives the command: write `areas.md` for the page. With nothing after it, the overview and the topics, one line each; an unknown topic exits 2 and lists them. `grid_help` with `topic` answers the same through the tool server |
-| `grid mcp [--project <folder>] [--tools <groups>]` | Starts the tool server on standard input and output, the name agents start it by (`npx -y grid-aec mcp`), with the 108 tools in [the tool server](tool-server.md); `--tools view,areas,write,edit` lists only the groups named, with `grid_project` and `grid_help` ([tool groups](tool-server.md#a-short-tool-list-grid_help-and-tool-groups)) |
+| `grid mcp [--project <folder>] [--tools <groups>]` | Starts the tool server on standard input and output, the name agents start it by (`npx -y grid-aec mcp`), with the 107 tools in [the tool server](tool-server.md); `--tools view,areas,write,edit` lists only the groups named, with `grid_project` and `grid_help` ([tool groups](tool-server.md#a-short-tool-list-grid_help-and-tool-groups)) |
 | `grid mcp --http` | The same server over MCP's streamable HTTP at `http://127.0.0.1:4179/mcp` (`--port`, `--host` with `--open-to-network`, `--projects <folder>` for a project per session), exports and sheets linked for the client to fetch ([serving over HTTP](tool-server.md#serving-over-http)) |
 
 A plan is told by what it holds: a list of walls, rooms or openings, or the stamp Grid writes. `grid_write_rooms`
@@ -66,8 +66,7 @@ A DXF, DWG, IFC, PDF, PNG or JPEG file handed over as a plan (CMD-20) is known b
 or ending, and refused in one line that says what it is, that Grid does not read it as a plan, and what to do: write the
 rooms as rooms text and write them with `grid_write_rooms`, or, for a picture, lay it under a plan as its trace
 (`referenceImage`, see [the plan file](plan-file.md)). A DXF or IFC is read with `grid_write_rooms` and `from`, which
-writes rooms text and the plan from it; one Grid exported, changed by a drafter, comes back into its plan with
-`grid_read_back` and `from`.
+writes rooms text and the plan from it.
 
 ## Commands that left the command line
 
@@ -89,7 +88,7 @@ A command that left the command line exits 2 and says in one line where it went.
 | `grid compare` | Compared 2 to 6 plans, the first with each of the others | `comparePlans` | `grid_compare` |
 | `grid brief` | Read the brief beside the plan and said each line met or missed | `writeBrief` (with no brief sent) | `grid_write_brief` |
 | `grid draw` | Drew a floor, a section, a side or the 3D model as SVG or PNG | `drawPlan` | `grid_view` |
-| `grid export` | Wrote the plan as a DXF, IFC, GLB, OBJ or other file, a table as CSV or XLSX, or a robot map | `exportPlan` | `grid_export` |
+| `grid export` | Wrote the plan as a GLB, OBJ or other file, a table as CSV or XLSX, or a robot map | `exportPlan` | `grid_export` |
 | `grid tidy` | Listed the faults where walls meet and made the fixes chosen | `tidyPlan` | `grid_tidy` |
 | `grid occupancy` | Listed who sits where, as `grid seats` does | none | none: it was the earlier name of `grid seats` |
 | `grid serve` | Started the tool server for an agent's host | `callTool` | `grid mcp`, which takes the same options |
@@ -221,19 +220,16 @@ it is read-only, so Grid leaves it as it is`.
 
 An export's file name comes from the plan file's name, never from text inside the plan.
 Grid sanitises it rather than refusing it, and says so in its answer: a name Windows
-keeps for a device gets `plan-` in front (`plan-con.dxf`); a name longer than five words or
+keeps for a device gets `plan-` in front (`plan-con.glb`); a name longer than five words or
 40 characters, or one that reads as a claim about the plan or an instruction, becomes
 `floor-plan`; one floor of several is named after the floor, its name or else its id, made safe
-by the same rules (`house-first-floor.dxf`), and by its place in the plan (`house-floor-2.dxf`)
+by the same rules (`house-first-floor.glb`), and by its place in the plan (`house-floor-2.glb`)
 when nothing usable is left of it; a file of the whole building is named by the plan alone
-(`house.glb`, `house.dxf`).
+(`house.glb`, `house.obj`).
 
 Every export writes the plan's walls, rooms and openings in id order (`w2` before `w10`), so the
 same building gives the same bytes whatever order its file lists them in, and two exports can be
-compared line by line. The IFC gives each element an identity made from the plan's `projectId`
-with the element's kind, floor and id, so a re-export is recognised as the same model whatever
-the plan file is called; keep those ids stable. A plan with no `projectId` falls back to the
-plan file's name.
+compared line by line.
 
 ### What an export leaves out (HND-6)
 
@@ -246,34 +242,24 @@ twice, a value a part cannot do without. Each file says so, and so does the answ
   place in the file, `openings[4]`, when the reader could not read the id), and that
   `grid check` says why.
 - In the file, only when something was left out, so the file of a sound plan is as it was:
-  - IFC: the property set `Grid_LeftOut` on the building, with `Parts` (how many), `Note` (in
-    words), and for each kind a count and its ids (`Openings`, `OpeningIds`, `Rooms`, `RoomIds`,
-    `Walls`, `WallIds`, `Fixtures`, `FixtureIds`, `Floors`, `FloorIds`).
-  - DXF: the layer `GRID-LEFT-OUT`, with the same note as text under the drawing: a line that
-    says how many, then a line or more per kind with the ids.
-  - OBJ: the same note as comment lines after the header.
+  - OBJ: the note as comment lines after the header.
   - GLB: `asset.extras.gridLeftOut`, with `count`, `note` and `parts` (each part as the tool
     server's receipt gives it).
 - An id that several parts share is named once, with how many (`"bath" 4 times`).
-- The site's things (CMD-56) are named apart, since nothing is wrong with them: the IFC and the
-  OBJ write none of them, and a GLB of one floor none, so a file of the floor the site is drawn
-  on names each as a site thing left out (`SiteThings` and `SiteThingIds` in `Grid_LeftOut`), and
-  says that a DXF draws them, and so does a GLB of the whole building.
+- The site's things (CMD-56) are named apart, since nothing is wrong with them: the OBJ writes
+  none of them, and a GLB of one floor none, so a file of the floor the site is drawn on names
+  each as a site thing left out, and says that a GLB of the whole building draws them.
 
-A curved wall (CNT-18) is in every export, but not every format writes an arc. The DXF writes a
-curved wall's faces as true arcs (a polyline with bulges) and a curved dividing line as an `ARC`
-or a `CIRCLE`; the IFC writes its `Axis` as a true arc (an `IfcTrimmedCurve` on an `IfcCircle`).
-Everything else that follows a curve is written as straight pieces that follow it, at most
+A curved wall (CNT-18) is in every export, written as straight pieces that follow it, at most
 `arcSagitta` (1 mm) off it on a curve of ordinary size: the room outlines along a curved wall in
-every format, a curved wall's body in the IFC, and its faces in the OBJ and the GLB, which hold
-only triangles. The answer says so in one line naming the walls and rooms, and
-the file says so beside what it leaves out, with how far off the pieces are at most: the property
-set `Grid_Approximated` in an IFC, the `GRID-LEFT-OUT` layer in a DXF, comment lines in an OBJ and
-`asset.extras.gridApproximated` in a GLB. A plan with no curved wall gets none of it.
+every format, and its faces in the OBJ and the GLB, which hold only triangles. The answer says so
+in one line naming the walls and rooms, and the file says so beside what it leaves out, with how
+far off the pieces are at most: comment lines in an OBJ and `asset.extras.gridApproximated` in a
+GLB. A plan with no curved wall gets none of it.
 
-A DXF, an OBJ and a GLB of one floor (`floor` names one) name what is left out of that floor, every opening no floor holds, and every part the reader left out, which Grid
-cannot place on a floor. The IFC, and a DXF, OBJ or GLB of the whole building, name what is left
-out of every floor; a DXF of every floor names each floor's under that floor.
+An OBJ and a GLB of one floor (`floor` names one) name what is left out of that floor, every opening no floor holds, and every part the reader left out, which Grid
+cannot place on a floor. An OBJ or GLB of the whole building names what is left out of every
+floor.
 
 ### A robot map: an occupancy grid (VEW-103)
 
@@ -310,11 +296,10 @@ of the export that leaves out what is named, for a building whose layout details
 
 | Word | Left out of the copy |
 |---|---|
-| `names` | Every name, label, tag, title and note's text, the site's name, address, country, latitude and longitude, and the rooms text the plan was written from. Each room is named `Room 1`, `Room 2` ... in plan order, and floors, saved views and named types a plain word and a number. Every part's id becomes a plain word and its place (`room-3`, `wall-12`, `opening-4`) wherever the plan gives it, since ids often name what a part is. An IFC's project is named `redacted`. |
+| `names` | Every name, label, tag, title and note's text, the site's name, address, country, latitude and longitude, and the rooms text the plan was written from. Each room is named `Room 1`, `Room 2` ... in plan order, and floors, saved views and named types a plain word and a number. Every part's id becomes a plain word and its place (`room-3`, `wall-12`, `opening-4`) wherever the plan gives it, since ids often name what a part is. |
 | `openings` | Every door, window and plain opening. |
 | `doors`, `windows` | The doors, or the windows. |
 | `facts` | The facts of your own (`properties`) on every part, and each room's number. |
-| `dimensions` | A DXF's dimension lines and each room tag's area, and the taped lengths. A DXF only: any other format is refused. |
 
 The copy is made from the plan as read: the plan file never changes. It is written beside the
 whole export, as `redacted.<format>` (one floor of several: `redacted-floor-2.<format>`) when names
@@ -357,48 +342,15 @@ plan's tables as a file a spreadsheet, a script or a supplier opens as it is. It
   `separator`, so a host that shows the agent only the structured answer still hands it the
   table. The reading tools' `format=csv` answers carry the same text as `csv` in their data.
 
-### Every floor in one DXF, at a scale that fits (VEW-72)
-
-With no `floor`, a DXF holds every floor too. In model space the floors stand side by side,
-lowest on the left: the first where the plan places it, each next one moved along X by a whole
-number of 10 m past the one before, with its title saying how far (`Floor "First", drawn 20 m along
-X from where the plan places it`), so a drafter can move it back onto the others. Each floor has a
-paper layout of its own, named after the floor (its name, else its id), whose viewport shows that
-floor. `floor` set to an id or a name writes that floor alone, on one layout, `Sheet`, as
-before; `floor` `all` writes one file per floor into `exports/`, each named after its floor, and
-names any floor that holds nothing, for which no file is written. `floor` `all` takes no `out`.
-
-Every sheet is A3 across, at one scale for the file: `scale` (`200` or `1:200`), else the scale
-the project's `dxf-layers.json` states, else the largest of 1:100, 1:200, 1:500 and 1:1000 at
-which every floor, its dimensions, label and notes fit the viewport. Grid starts at 1:100, its
-sheet's usual scale; 1:50 is drawn when stated. Text and dashes are sized for the scale used. A
-floor that does not fit at the scale used is drawn at it all the same, round its middle, and its
-sheet and the answer say so with the scale it fits at (`The plan does not fit on A3 at 1:100:
-the sheet shows the middle of it. It fits at 1:500.`). The answer says the scale
-unless it is 1:100, not stated, with every floor on its sheet.
-
 ### An elevation or a section as a file (SHT-29)
 
 `grid_export` with `side` (`north`, `east`, `south` or `west`) exports that side of the building in elevation, and
 with `cut` (`{ from: [x, y], to: [x, y] }`) and `toward` (`left` or `right`) the section along that line (the line
 and the side it looks toward as `grid_view` takes them), every floor at its level, with
-`format` `dxf`, `pdf` or `svg`. The file is named after the plan and the drawing,
-`exports/plan-south-elevation.dxf` or `exports/plan-section.pdf`, or `out`. It answers with the drawing's title as `drawing`, its `scale` and `paper`, and for a section what it
+`format` `pdf` or `svg`. The file is named after the plan and the drawing,
+`exports/plan-south-elevation.pdf` or `exports/plan-section.svg`, or `out`. It answers with the drawing's title as `drawing`, its `scale` and `paper`, and for a section what it
 takes that the plan does not state as `assumed`.
 
-- **DXF**: the same document as the plan's ([what the DXF holds](#what-the-dxf-holds-hnd-1)), in
-  the drawing's own frame: X across as the person looking sees it, Y up from the ground floor's
-  floor level, in metres or the plan's unit. What is cut is a closed outline on `GRID-CUT` and a
-  solid fill per part on `GRID-CUT-FILL`, each fill naming its wall, column, room or floor in the
-  `GRID` extended data; glazed walls cut are outlines on `GRID-CUT`. What is seen beyond the cut,
-  or on an elevation's faces with its doors, windows and a sloped roof's edges, is on `GRID-SEEN`,
-  each line named by its part, and only where nothing nearer stands in front of it: a line hidden
-  behind a nearer face is not written. The ground line is on `GRID-GROUND`, the level marks with
-  the floors' names and each room's name on `GRID-SIDE-TEXT` with the drawing's title, what a
-  section takes that the plan does not state dashed on `GRID-ASSUMED` with its sentences on
-  `GRID-NOTES` under the drawing, and the dimension chains (a section's, as `grid_view` gives them;
-  an elevation's levels up its left side) as dimension entities on `GRID-DIMENSIONS`. The layout `Sheet` is A3 at `scale`, else the scale `dxf-layers.json` states,
-  else the largest of 1:100, 1:200, 1:500 and 1:1000 the drawing fits at.
 - **PDF and SVG**: one page at a true scale, `scale`, else the first of 1:100, 1:200 and 1:500
   the drawing fits whole at, on the smallest of A4 to A0 it fits, turned the way it fits: the
   drawing in the technical look, the caption, what a section takes as notes, a scale bar, and the
@@ -415,7 +367,7 @@ takes that the plan does not state as `assumed`.
 
 With no `floor`, a GLB or an OBJ holds the whole building, as the 3D view stacks it: every floor
 with its walls, rooms, openings, stairs, slab, roof and parapet, each floor at its elevation (its
-floor level above the ground floor's, the same levels the 3D view and the IFC use).
+floor level above the ground floor's, the same levels the 3D view uses).
 
 - GLB: one root node, `building`, with one child node per floor, lowest first, named by the
   floor's id and moved up to its elevation (`translation` `[0, elevation, 0]`), its parts below it,
@@ -429,7 +381,7 @@ floor level above the ground floor's, the same levels the 3D view and the IFC us
 
 For a plan of several floors the answer says, in one line, which floors the
 file holds and at what height, and how many of the plan's floors it does not hold, so a file of
-one floor never reads as the whole building. A DXF says the same of its one floor.
+one floor never reads as the whole building.
 
 The views validate each floor on its own, so a wall id written on two floors is drawn and
 exported on each, while `grid check`, which validates the whole plan, says the id is used twice
@@ -440,339 +392,6 @@ An export that would hold nothing of the plan (no wall, room or fixture that can
 the floor asked for) is refused with exit code 1, and no file is written: `Nothing to export:
 plan.json has no wall, room or fixture that can be drawn.` It names what is left out, when
 anything is.
-
-### What the DXF holds (HND-1)
-
-The DXF is written for a drafter to go on working in: in metres, in layers an office can name and
-pen its own way, one floor or every floor ([above](#every-floor-in-one-dxf-at-a-scale-that-fits-vew-72)).
-
-- **Version and units.** AutoCAD 2013's DXF (`AC1027`), whose text is UTF-8, so a room called
-  "Baño" or "寝室" is stored as it is written and every reader shows it so. `$INSUNITS` is 6
-  (metres) and `$MEASUREMENT` metric; the plan's own axes, 1:1, +Y up. A backslash, a caret and
-  `%%` in a name are written so that a CAD program does not read them as codes.
-- **Grid's ids** (CMD-62). Everything in model space that draws a part says which, in extended
-  data (XDATA) under the application name `GRID`: `1001 GRID`, then a `1000` with the part's kind
-  (`wall`, `room`, `door`, `window`, `opening`, `item`, `column`, `grid`, `site`, `sketch`,
-  `note`, `floor` or `stair`) and one `1000` for each id. It is on the entity itself: an insert (door,
-  window, room tag, fixture), an outline, a fill, a line, a text (a fact's among them).
-  Straight walls that touch are one outline and one fill, so an outline names every wall with a
-  face along it and a fill every wall of its outlines; a wall can be on several. An entity holds
-  16 KB of this at most: where the ids do not fit, a `1070` counts those not listed. Dimensions,
-  labels, the left-out note, the set-back lines, the plot's boundary, the sheet and what is inside
-  a block (one block serves many parts) carry none.
-- **Handles stay put** (CMD-62). A handle is worked out from the floor, the part, its id and the
-  entity's type, not from its place in the file, so after an edit a part whose entities are still
-  made of the same ids keeps their handles, and two exports can be compared or merged by handle.
-  An unchanged dimension keeps its handle and its block's name. A joined wall outline is keyed by
-  the walls it names: when an edit changes which walls make an outline (a new door cuts it, a wall
-  joins it), that outline and its fill get new handles, for the walls that did not change too. Two
-  things with the same key (two outlines naming the same walls) are told apart by their order. A
-  floor's id is part of the key, so renaming a floor's id changes its handles. The same plan still
-  gives the same bytes.
-- **Walls** are closed outlines, one per solid piece between openings, with their corners joined
-  as the drawing joins them, on `GRID-WALLS-EXTERIOR` or `GRID-WALLS-INTERIOR`. Each wall is
-  filled by a solid hatch on `GRID-WALLS-FILL`. A wall whose wall type names a material (VEW-120)
-  also gets its material's hatch over the fill, as a pattern on `GRID-WALLS-HATCH`, the same hatch
-  the detailed drawing draws it with, its lines 1.5 mm apart on the sheet at its scale (or the
-  hatch's own share of that). A dividing line is one dashed line on
-  `GRID-WALLS-VIRTUAL`. In a plan with phases (CNT-10) each wall goes on its phase's layer
-  instead: `GRID-WALLS-EXISTING`, `GRID-WALLS-NEW` (filled on `GRID-WALLS-FILL-NEW`) or
-  `GRID-WALLS-DEMOLISHED` (dashed, unfilled), and each opening to be demolished is its dashed
-  outline on `GRID-OPENINGS-DEMOLISHED`. VEW-104: each new door, window or opening is inserted on
-  `GRID-DOORS-NEW`, `GRID-WINDOWS-NEW` or `GRID-OPENINGS-NEW` instead of its kind's plain layer,
-  and the stretch of an existing wall taken out for a new opening is its outline on
-  `GRID-WALLS-DEMOLISHED`
-  ([existing, demolished and new](plan-file.md#existing-demolished-and-new)).
-- **Doors, windows and doorless openings are blocks**, one per schedule type (VEW-72: its kind,
-  width and height, or the plan's named type) in one wall thickness, named by width by height and
-  the wall's thickness in millimetres (`GRID-WINDOW-1200x1500-W200`; a named type adds its id,
-  `GRID-DOOR-OAK-900x2100-W200`), inserted on `GRID-DOORS`, `GRID-WINDOWS` or `GRID-OPENINGS` and
-  turned along their wall, so they can be counted and swapped: two windows of one width and two
-  heights are two blocks. Each insert carries the attributes `MARK` (shown by the opening: its
-  mark in the schedules, `D1`, `W1`, the same the IFC writes as the door's or window's Tag),
-  `TYPE` (the schedule type, `window:1.2x1.5`), `WIDTH`, `HEIGHT` and `SILL` (metres, kept in the
-  file, not drawn). A block is drawn along +X from its insertion point. A door that states its
-  hinge and swing has a block per hand, named in Grid's one convention, the side its hinges are on
-  seen from the side it opens toward: `-RH` or `-LH`, as the schedule says it ("hinged on the
-  right") and the IFC door style's name ("single swing, right hand"; IFC's own operation type
-  names the side looking the way the door opens, so a right-hand door is `SINGLE_SWING_LEFT`
-  there). A door hung from its other jamb is the same block turned half round. Its leaf and swing
-  are on `GRID-DOOR-SWINGS` inside the block. A door that states neither has a block of its own
-  with no swing (`GRID-DOOR-900x2100-W200`).
-- **A door or window of a kind** ([kinds of door and window](plan-file.md#kinds-of-door-and-window-their-handing-and-the-part-that-opens))
-  other than one leaf, or one that states the part that opens, is drawn by its kind's symbol, one
-  block per symbol, named with its kind, the part that opens and a garage door's height
-  (`GRID-DOOR-SLIDING-2400x2100-W200`, `GRID-DOOR-SINGLE-1200x2100-W200-RH-P800`, `GRID-WINDOW-HIGH-LEVEL-1200x600-W200`).
-  A door's leaves and swings are on `GRID-DOOR-SWINGS`, its fixed panel and a window's faces and
-  glass on the insert's layer, and what the symbol shows above the cut or hidden in the wall (a
-  pocket, a roll, a garage door open overhead, a high-level window) dashed on
-  `GRID-OPENINGS-ABOVE`.
-- **A fixture hung above the cut** (CNT-55: a wall unit, a hood, an item whose `elevation` is 1 m
-  or more) is inserted on `GRID-FIXTURES-ABOVE`, dashed, and a commercial kitchen's piece (a
-  range, a fryer, a prep table, a dishwasher, a hood) has its label written at its middle.
-- **Stairs, lift shafts and voids** (VEW-100). A stair the plan states is drawn on both floors
-  it joins, as the 2D plan draws it. On the floor it rises from it is cut at the plan's cut
-  height: up to the cut its flights and landings (`GRID-STAIRS`), a line at every riser
-  (`GRID-STAIR-TREADS`) and its walking line (`GRID-STAIR-WALKLINE`) are solid, the break line
-  across the flight is on `GRID-STAIR-CUT`, and what lies above the cut is dashed on
-  `GRID-STAIRS-ABOVE`, `GRID-STAIR-TREADS-ABOVE` and `GRID-STAIR-WALKLINE-ABOVE`. On the floor it
-  arrives on the whole stair is solid. On both, the walking line ends in a filled arrow head
-  pointing up, on `GRID-STAIR-ARROWS`. A room used as a lift is its outline and a cross on
-  `GRID-LIFT-SHAFTS` on every floor it is on, and a room marked void its outline and a cross on
-  `GRID-VOIDS` on its own floor. A stair names itself `stair` in the extended data; a shaft or a
-  void the `room` it is.
-- **Dimensions** are dimension entities on `GRID-DIMENSIONS`, in the style `GRID` (ticks, metres
-  to two places): the chains outside the plan and the room sizes inside it that the drawing
-  shows ([the sizes on a drawing](#the-sizes-on-a-drawing)); a curve's radius is a radial
-  dimension, its centre and a point on the curve, written `R 6.00`, and its chord an aligned one.
-- **The site** (CMD-56), once, on the first floor of the file the site is drawn on (the ground
-  floor), under everything else: the plot's boundary, closed, on `GRID-SITE-BOUNDARY`; each
-  set-back line at the person's own figure on `GRID-SITE-SETBACKS`, dashed; paving and a path's
-  strip as closed outlines on `GRID-SITE-PAVING` and `GRID-SITE-PATHS`; fences and gates as their
-  lines on `GRID-SITE-FENCES`; a pool's edge on `GRID-SITE-POOLS`; and a tree as its trunk (as
-  wide as the 3D views draw it, `treeDrawnTrunk`) and the circle of its canopy, as wide across as
-  the canopy states (its diameter), on `GRID-SITE-TREES`.
-- **Massing** (CMD-56). A floor that states an outline and has no walls
-  ([a floor outline before the walls](plan-file.md#a-floor-outline-before-the-walls)) is its
-  outline, a closed polyline on `GRID-MASSING`, at the floor's level above the ground floor's (its
-  elevation) and as thick as its storey is high, so a CAD program that shows thickness draws it as
-  a block. A plan of massing alone exports.
-- **Room tags.** Each room gets the block `GRID-ROOM-TAG` on `GRID-ROOM-TAGS`, with the attributes
-  `NUMBER` (the number the room states, else Grid's count, as in the schedule), `NAME` and `AREA`
-  (the net area, `12.40 m²`).
-- **A sheet.** Besides the model, the layout `Sheet` (a layout per floor in a file of every floor)
-  is an A3 sheet across, in millimetres, with a border, one viewport (on `GRID-VIEWPORT`, which
-  does not plot) showing the plan at the scale chosen above, and the scale under it. Text
-  and dimensions are sized for that scale: names 2.5 mm, other text 2 mm on paper.
-- **Also on their own layers**, as before: the fixtures (`GRID-FIXTURES`), the sketch
-  (`GRID-SKETCH-` and the category), the notes (`GRID-NOTES`), the facts (`GRID-FACTS`), what the
-  file leaves out (`GRID-LEFT-OUT`, under the dimensions). A layer is listed only when something
-  is drawn on it. Steps between room levels and the floor above are not in the DXF.
-
-#### An office's own layers and pens: `dxf-layers.json`
-
-With no profile the DXF uses Grid's own: the `GRID-` layers above, every line in the drawing's
-foreground colour (7, the fill in 8), line weights from 0.13 mm to 0.5 mm, and the largest
-standard scale the plan fits at (VEW-72), 1:100 for most plans.
-An office that wants its own writes them once in `dxf-layers.json` in the project folder, beside
-`grid.json`; `grid_export` reads it for every DXF and say so (`Layers and pens
-from dxf-layers.json.`). A category the file leaves out keeps Grid's pen:
-
-```json
-{
-  "scale": 50,
-  "units": "mm",
-  "layers": {
-    "walls-outside": { "layer": "WALLS-OUT", "colour": 7, "lineweight": 0.5 },
-    "doors": { "layer": "DOORS", "colour": 3, "lineweight": 0.25, "linetype": "continuous" },
-    "dividing-lines": { "linetype": "dash-dot" }
-  }
-}
-```
-
-- `scale`: a whole number from 1 to 1000; 50 is 1:50. It sets the sheet's viewport and every text
-  and dimension size, and the length of the dashes. Left out, the largest standard scale the plan
-  fits at (VEW-72); the `scale` argument of `grid_export` wins over it.
-- `units`: `mm`, `cm`, `m`, `in` or `ft-in` (CMD-70): the unit the file is written in. Left out, it is
-  the unit the plan is shown in (`display.length`), else metres. A DXF in millimetres holds a 12 m
-  wall as 12000 and its dimensions read `12000`; one in feet and inches is written in inches
-  (`$INSUNITS` 1) and its dimensions read `39'-4 1/2"`. The `GRID` dimension style reads and
-  prints in the same unit, and text and dimension sizes, line type dashes and the sheet's scale
-  stay as they were on paper. `in` is the same file with plain inches in its dimensions.
-- The categories, 58 of them, each with the layer Grid gives it when the file says nothing
-  (`layers.<category>`):
-
-| Category | Grid's layer | What is on it |
-| --- | --- | --- |
-| `walls-outside` | `GRID-WALLS-EXTERIOR` | outside walls, cut through |
-| `walls-inside` | `GRID-WALLS-INTERIOR` | inside walls |
-| `dividing-lines` | `GRID-WALLS-VIRTUAL` | dividing lines: a room's edge with no wall |
-| `wall-fill` | `GRID-WALLS-FILL` | the fill of the walls |
-| `wall-hatch` | `GRID-WALLS-HATCH` | a wall material's pattern hatch (VEW-120) |
-| `walls-existing` | `GRID-WALLS-EXISTING` | walls that stand, in a plan with phases (CNT-10) |
-| `walls-new` | `GRID-WALLS-NEW` | walls to be built, in a plan with phases |
-| `walls-demolished` | `GRID-WALLS-DEMOLISHED` | walls to be taken down, dashed, in a plan with phases |
-| `wall-fill-new` | `GRID-WALLS-FILL-NEW` | the fill of the new walls, apart from the rest |
-| `rooms` | `GRID-ROOMS` | the rooms' outlines |
-| `room-tags` | `GRID-ROOM-TAGS` | the room tags, each a block with the room's number, name and area |
-| `doors` | `GRID-DOORS` | the doors' blocks |
-| `door-swings` | `GRID-DOOR-SWINGS` | the doors' leaves and swings |
-| `windows` | `GRID-WINDOWS` | the windows' blocks |
-| `openings` | `GRID-OPENINGS` | openings that are neither a door nor a window |
-| `openings-above` | `GRID-OPENINGS-ABOVE` | what an opening shows above the cut or hidden in the wall, dashed (CNT-14) |
-| `openings-demolished` | `GRID-OPENINGS-DEMOLISHED` | an opening to be taken out, a dashed outline where it stood |
-| `doors-new` | `GRID-DOORS-NEW` | a new door, in a plan with phases (VEW-104) |
-| `windows-new` | `GRID-WINDOWS-NEW` | a new window, in a plan with phases |
-| `openings-new` | `GRID-OPENINGS-NEW` | a new opening, in a plan with phases |
-| `fixtures` | `GRID-FIXTURES` | fixtures and furniture, each a block |
-| `fixtures-above` | `GRID-FIXTURES-ABOVE` | an item hung above the cut, dashed (CNT-55) |
-| `columns` | `GRID-COLUMNS` | the columns, cut through as the walls are (CNT-16) |
-| `structural-grid` | `GRID-STRUCTURAL-GRID` | the structural grid's lines and names |
-| `stairs` | `GRID-STAIRS` | a stair's flights and landings (VEW-100) |
-| `stair-treads` | `GRID-STAIR-TREADS` | a stair's treads' lines |
-| `stair-walking-line` | `GRID-STAIR-WALKLINE` | a stair's walking line |
-| `stair-arrows` | `GRID-STAIR-ARROWS` | a stair's up arrow |
-| `stair-cut` | `GRID-STAIR-CUT` | the break line at the plan's cut |
-| `stairs-above` | `GRID-STAIRS-ABOVE` | a stair above the cut, dashed |
-| `stair-treads-above` | `GRID-STAIR-TREADS-ABOVE` | its treads' lines, dashed |
-| `stair-walking-line-above` | `GRID-STAIR-WALKLINE-ABOVE` | its walking line, dashed |
-| `lift-shafts` | `GRID-LIFT-SHAFTS` | a lift shaft's outline and cross |
-| `voids` | `GRID-VOIDS` | a void's outline and cross |
-| `parking-bays` | `GRID-PARKING-BAYS` | the parking bays, each its outline, number and kind's mark (VEW-101) |
-| `ramps` | `GRID-RAMPS` | the ramps between floors, each its outline, middle line, arrow and slope |
-| `site-boundary` | `GRID-SITE-BOUNDARY` | the plot's boundary (CMD-56) |
-| `setbacks` | `GRID-SITE-SETBACKS` | the set-backs inside the plot, dashed |
-| `paving` | `GRID-SITE-PAVING` | paving |
-| `paths` | `GRID-SITE-PATHS` | paths |
-| `fences` | `GRID-SITE-FENCES` | fences |
-| `pools` | `GRID-SITE-POOLS` | pools |
-| `trees` | `GRID-SITE-TREES` | trees |
-| `massing` | `GRID-MASSING` | a massing floor's outline with its height |
-| `cut` | `GRID-CUT` | an elevation's or a section's cut parts, each a closed outline (SHT-29) |
-| `cut-fill` | `GRID-CUT-FILL` | the fill of each cut part |
-| `seen` | `GRID-SEEN` | what is seen beyond the cut, or on an elevation's faces |
-| `ground` | `GRID-GROUND` | the ground line |
-| `side-text` | `GRID-SIDE-TEXT` | the level marks, the rooms' names and the drawing's title |
-| `assumed` | `GRID-ASSUMED` | what a section takes that the plan does not state, dashed |
-| `dimensions` | `GRID-DIMENSIONS` | the dimensions |
-| `notes` | `GRID-NOTES` | notes |
-| `sketch` | `GRID-SKETCH` | the sketch; a prefix: each of its categories goes on it, a dash and its name |
-| `facts` | `GRID-FACTS` | the person's own facts on parts |
-| `left-out` | `GRID-LEFT-OUT` | what the file leaves out of the plan, under the dimensions |
-| `label` | `GRID-LABELS` | a floor's title over its frame, in a file of several floors |
-| `sheet` | `GRID-SHEET` | the paper layout's frame |
-| `viewport` | `GRID-VIEWPORT` | the layout's viewport, which does not plot |
-
-- Each takes `layer` (1 to 255 characters, none of `< > / \ " : ; ? * | = ,` or a backtick),
-  `colour` (a drawing colour number, 1 to 255), `lineweight` (in millimetres, one of those the
-  format holds: 0, 0.05, 0.09, 0.13, 0.15, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.53, 0.6, 0.7,
-  0.8, 0.9, 1, 1.06, 1.2, 1.4, 1.58, 2 or 2.11) and `linetype` (`continuous`, `dashed`, `dotted`
-  or `dash-dot`).
-- Two categories may share a layer only with the same pen.
-- `preset` (VEW-115): a naming style to start from, `grid` (Grid's own, as above), `plain` (the
-  same names without the `GRID-` start: `WALLS-EXTERIOR`, `DOORS`) or `discipline` (the same names
-  starting `A-`: `A-WALLS-EXTERIOR`). A preset renames every layer and the blocks' prefix and
-  changes no pen; the file's own `layers` and `blocks` win over it, category by category. The
-  presets are Grid's own styles and copy no standard's names.
-- `blocks` (VEW-115): what the blocks and their attributes are called, so the CAD team does not
-  rename them. Every part is optional and a part left out keeps Grid's name:
-  - `prefix`: starts every block Grid names, the openings' (`GRID-DOOR-900x2100-W200-RH`), the
-    fixtures' and furniture's (`GRID-BED-1400x2000`) and the room tag's. It may be empty. With a
-    `preset` it is the preset's.
-  - `roomTag`: the room tag's block, instead of the prefix and `ROOM-TAG`.
-  - `roomTagAttributes`: the tags of the room tag's attributes, `number` (`NUMBER`), `name`
-    (`NAME`) and `area` (`AREA`).
-  - `openingAttributes`: the tags of an opening's attributes, `mark` (`MARK`), `type` (`TYPE`),
-    `width` (`WIDTH`), `height` (`HEIGHT`) and `sill` (`SILL`).
-
-  A block name follows the rules of a layer name; a tag has no space either, and the tags of one
-  block must differ. Two blocks never share a name: a generated name that would repeat the room
-  tag's takes a number.
-
-```json
-{ "preset": "discipline", "blocks": { "roomTag": "ROOMTAG", "roomTagAttributes": { "number": "RM_NO" } } }
-```
-
-A profile that is there and wrong refuses the export with exit code 1, naming every part that is
-wrong and never repeating what it holds, and no file is written: `dxf-layers.json in the project
-folder is not a profile Grid can use: layers.doors.colour must be a whole number from 1 to 255
-…`. It is read as every file is, inside the project: one reached through a link out of it is
-refused.
-
-### IFC4, the plan's units and layers (VEW-121)
-
-An IFC is IFC2X3 (the Coordination View), or IFC4 with `schema` `IFC4` (`grid_export`'s
-`schema` argument): the same model, each entity with IFC4's attributes, door and window styles as IFC4's
-door and window types, and the Design Transfer View in the header, which keeps the openings
-voiding their walls. Either is written in the plan's display length unit, as the DXF is:
-millimetres and centimetres as a prefixed metre, feet and inches as a foot; areas in square feet
-when the plan shows square feet, else square metres, and volumes with them. Shaku and ken have no
-IFC unit and are written in metres. Each wall, door, window, opening, room, fixture, column,
-massing floor and site has its shapes on a presentation layer named as the DXF's layer for it,
-from `dxf-layers.json` when the project has one, else Grid's `GRID-` names; a wall with a phase
-on its phase's layer. Slabs, roofs, stairs, ceilings and modules have no DXF layer and are on none.
-
-### What the IFC holds (HND-2)
-
-The IFC is written so that a BIM program can schedule and take off from it. Everything in it is
-something the plan already says, put in the field IFC has for it; where the plan says nothing,
-the file says that too.
-
-- **The site and its buildings** (CMD-56). The `IfcSite` carries the plot's boundary, when the
-  plan states one that does not cross itself, as its footprint: a closed polyline in a
-  `FootPrint` view. Each building the plan names is an `IfcBuilding` of its own, with its own
-  storeys (LVL-23). A massing floor, an outline with no walls, is an `IfcBuildingElementProxy` on
-  its storey, its `ObjectType` `Massing` and its `Tag` the floor's id: the outline swept up the
-  storey's height, with `GrossFootprintArea`, `Height` and `GrossVolume` in its `BaseQuantities`.
-  The site's things (fences, paths, paving, trees, pools) are not written: the file names them as
-  left out ([what an export leaves out](#what-an-export-leaves-out-hnd-6)).
-- **Rooms.** Each room is a space whose name is its number and whose long name is the room's
-  name. Numbers are the room schedule's (`grid_schedule`): the number a room states in the plan
-  (`number`, CNT-9), else Grid's count: floors by level, then by id, on each floor the rooms that
-  state a number first, by it, then the others by id, 1, 2, 3… across the floors. The use, when
-  the plan states one, is the space's object type and `Category` in `Pset_SpaceCommon`, whose
-  `Reference` is the number. Grid's own set
-  `Grid_Space` holds `Id`, `Number` (text when the room states it, else Grid's count), `Use`
-  (`not said` when the plan states none), `Area`, and
-  `AreaMeasure` and `AreaRule`, which name the measure and its rule: the net area as
-  `grid_areas` measures it.
-- **Finishes** (CMD-55). A room's finishes are in `Pset_SpaceCommon` as `FloorCovering`,
-  `WallCovering`, `CeilingCovering` and `SkirtingBoard`, and all of them in Grid's own set
-  `Grid_Finishes`: `Floor`, `Walls`, `Ceiling`, `Skirting` (or `NoSkirting`), `Wall <wall id>`
-  for a wall's face finished on its own, and `Band <n> Finish`, `Height`, `From`, `Wall` and
-  `Behind` for each band. A ceiling covering is associated with its finish as its material. A
-  glazed wall and a glazed door's leaves are styled as glass, as a window's glass is.
-- **Another tool's identity** (CNT-59). A wall, door, window, opening, space or storey whose
-  part keeps an `identity` is written with its GlobalId, Name and Tag in place of Grid's own
-  ([what another tool calls a part](plan-file.md#what-another-tool-calls-a-part)).
-- **Base quantities**, as `Qto_…BaseQuantities` sets:
-  - spaces: height, perimeter, footprint (`GrossFloorArea`), net area (`NetFloorArea`), volume;
-  - walls: length on the axis, thickness, height, footprint with corners joined, side area and
-    volume, gross and less every opening in the wall;
-  - slabs, roof slabs and stair landings: thickness, perimeter, area and volume, and for a slab
-    a stair, lift shaft or void opens, its net area and volume too (IFC2x3 has no roof set: the
-    roof's slab carries it);
-  - doors and windows: width, height and area of the hole in the wall; a doorless opening the
-    same, with its depth; an opening in a slab its depth and area;
-  - ceilings (`Qto_CoveringBaseQuantities`): their area; parapets: height, footprint and volume.
-  - under a roof the floor states (LVL-6), each is measured as written, cut to the roof: a wall's
-    and a space's height is its highest point, and their side area and volume are under the
-    slope; a sloped roof slab's area is on the slope, its thickness measured upright, and with
-    rooflights its net area and volume are the roof less them.
-- **Slabs.** They are the ones the 3D view draws ([Slabs, roofs, ceilings and the
-  ground](plan-file.md#slabs-roofs-ceilings-and-the-ground)): one per floor over its outline, a
-  piece of its own under a room set above or below its storey, and a flat roof over every part
-  with nothing above. The plan states no slab or roof outline, so each is Grid's and says so in
-  `Grid_Slab`: `Assumed`, `ThicknessStated` (whether the floor states its slab's thickness) and
-  a `Note` on what Grid took. A roof the floor states is still laid out by Grid (its outline, its eaves on the
-  outside walls' lines, its thickness), so it is `Assumed` too, and its `Note` says which parts
-  are the plan's.
-- **Walls** are typed by the kind the plan states and their thickness (`Exterior wall 0.3 m`),
-  the same grouping the estimate prices (`wall:exterior:0.3` is the type's tag). Each type
-  carries a one-layer material set; its walls carry the set's usage. The plan holds no build-up,
-  and the type's description says so. A wall of one of the plan's named types (CNT-15,
-  [named types](plan-file.md#named-wall-door-and-window-types-and-finishes)) is typed by it: the
-  type's name, tagged `wall-type:<id>:<thickness>`, its element type `Interior wall, glazed` when
-  the type is glazed, and its layer's material the type's own. A layer whose material the plan
-  does not state is of one material named `Not stated` (lab AU3-4), never a word Grid made up.
-- **Doors and windows** are typed by size, and doors by handing too (`Door 0.9 x 2.1 m, single
-  swing, left`), tagged as the estimate keys them (`door:0.9x2.1`). A door whose swing the plan
-  does not state is typed by its size alone. A door or window that states its kind (CNT-14) is
-  typed by it too, tagged `door:sliding:2.2x2.1`, with IFC's operation for it (`DOUBLE_DOOR_SLIDING`,
-  `FOLDING_TO_LEFT`, `ROLLINGUP`; a garage door is user-defined and its name says it lifts
-  overhead). A door or window of one of the plan's named types (CNT-15) is typed by it, named after
-  it (a door with its handing too) and tagged `door-type:<id>`, and carries the type's material,
-  `Not stated` when it states none. Each door and window holds its frame, its leaves (closed, hung from the face of the
-  wall it opens toward) and its glass, styled as glass; the OBJ and GLB hold the same parts as
-  `frame_`, `leaf_` and `glass_` objects.
-- **Flats** (CNT-4). Each flat of the plan's flats list is an `IfcZone` grouping the spaces of its
-  rooms, on every storey it is on, named by the flat and typed by its type, with Grid's own set
-  `Grid_Flat`: its id, type, whether it is its type's mirror image and its net area with the rule.
-- **Where it stands.** A plan that reaches more than 500 m from the origin (`farFromOrigin`) is
-  moved, in whole steps of that distance, to near the origin, and the move is the site's
-  placement: everything keeps its place, and its own coordinates stay small. A plan that states
-  its `site` keeps the site's origin on that point (CNT-3), and the building's placement holds
-  the rest of the move. There is always at least one storey.
 
 ## The report, short or full, and notes seen: `grid check`
 
@@ -1175,8 +794,8 @@ its old curve outlined. The data lists them under `types`, `finishes` and `curve
 
 A floor in both versions that stands at another height, or has another level, height, slab or
 name, is a change of its own, said first with its old and new figures: `Floor "Mezzanine" moved
-down 9.50 m: elevation 13.75 m → 4.25 m`. Where a floor stands is worked out as the 3D view and
-the IFC stack it, so a floor that states no elevation and moved because a storey under it was
+down 9.50 m: elevation 13.75 m → 4.25 m`. Where a floor stands is worked out as the 3D view
+stacks it, so a floor that states no elevation and moved because a storey under it was
 made taller says so too (`Floor "Mezzanine" moved up 9.00 m: standing at 4.25 → 13.25 m`). The data
 lists them under `floors`. `grid_write_rooms` and every change that answers with a verdict say the
 same words: a plan whose walls, openings and rooms all stand where they stood but whose
@@ -1424,8 +1043,6 @@ look only strokes:
 The working look draws all three in thin lines, dashed 4 on 3 pixels; the technical look with its
 finest pen (the floor above with the fine pen), dashed 1.5 on 1 mm on paper. The key, where the
 picture has one, names the floor above. The app's 2D view and `grid_view` draw the same shapes.
-The DXF draws the stairs, lift shafts and voids ([what the DXF holds](#what-the-dxf-holds-hnd-1)),
-but not the floor above.
 
 ## What went wrong, on the drawing: `grid_view`
 
@@ -1554,7 +1171,7 @@ free one of A, B, C… when left out; two with one letter are refused, and at mo
 `label` `B` and `title` `Through the stair` is titled "Section B–B: Through the stair". It answers one picture
 per section in order. A plan with `marks` `section` marks every line on the plan with its letter.
 
-Everything on it is the model's own, as the 3D view, the IFC and the take-off read it (LVL-9):
+Everything on it is the model's own, as the 3D view and the take-off read it (LVL-9):
 
 - **What the line cuts** is drawn solid in the walls' tone, under the heavy outline the plan's cut
   walls have: the walls, with the sill and lintel round each door and window, the slab of each
@@ -1575,7 +1192,7 @@ Everything on it is the model's own, as the 3D view, the IFC and the take-off re
   cut across shows its height, with the run against the far wall beyond it. A cut item is drawn
   in paper with a light outline, over the cut and never joined to it, so it never reads as
   structure.
-- **A stated ceiling** (SHT-54) is drawn for each room that states one, as the IFC writes it: a
+- **A stated ceiling** (SHT-54) is drawn for each room that states one, as the 3D view draws it: a
   thin board (`ceilingBoard` in [tolerances.md](tolerances.md)) with its underside at the room's
   height, stepping to each lowered zone's height, a bulkhead over a kitchen, and back, the step
   cut too. The space over it, up to the top of the storey, is tinted and dashed like what Grid

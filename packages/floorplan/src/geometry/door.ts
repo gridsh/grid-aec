@@ -33,7 +33,7 @@ export type DoorHinge = 'start' | 'end'
  */
 export type DoorSide = 'left' | 'right'
 
-/** A circular arc, exactly. Canvas `arc()`, SVG `A` and DXF `ARC` all take this. */
+/** A circular arc, exactly. Canvas `arc()` and SVG `A` both take this. */
 export interface SwingArc {
   readonly center: Vec2
   readonly radius: number
@@ -65,7 +65,7 @@ const angleOf = (v: Vec2): number => Math.atan2(v.y, v.x)
  * the drawing is allowed to show.
  *
  * Exact rather than tessellated: an arc flattened to a polyline cannot be
- * un-flattened, and DXF and SVG both want the real thing.
+ * un-flattened, and SVG wants the real thing.
  */
 export function doorSwing(
   opening: PlanOpening,

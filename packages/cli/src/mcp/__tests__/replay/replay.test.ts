@@ -90,10 +90,9 @@ const TURNS: Turn[] = [
     },
   },
   {
-    who: 'homeowner', n: 9, asked: 'A PDF with sizes for my builder.', mark: 'S', why: 'a PNG plan with inside sizes and a DXF; no PDF',
+    who: 'homeowner', n: 9, asked: 'A PDF with sizes for my builder.', mark: 'S', why: 'a PNG plan with inside sizes; no PDF',
     run: async (b) => {
       expect((await ok(b, 'grid_view', { plan: 'extended.json', kind: 'plan' })).text).toContain('with inside sizes')
-      expect((await ok(b, 'grid_export', { plan: 'extended.json', format: 'dxf' })).text).toContain('.dxf')
     },
   },
 
@@ -154,9 +153,9 @@ const TURNS: Turn[] = [
     },
   },
   {
-    who: 'architect', n: 8, asked: 'PDF and DWG tonight.', mark: 'S', why: 'DXF, the nearest to DWG; no PDF',
+    who: 'architect', n: 8, asked: 'PDF and DWG tonight.', mark: 'S', why: 'a PDF sheet from grid_sheet; no DWG or DXF',
     run: async (b) => {
-      expect((await ok(b, 'grid_export', { plan: 'b.json', format: 'dxf' })).text).toContain('.dxf')
+      expect((await ok(b, 'grid_sheet', { plan: 'b.json', layout: 'drawing' })).data!['written']).toMatch(/\.pdf$/)
     },
   },
 

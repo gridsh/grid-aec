@@ -1,7 +1,7 @@
 /**
  * CNT-55: the bathroom's and the kitchen's kinds, an item hung above the floor (`elevation`), and
- * how the drawing, the checks and the exports read its height: a wall unit floats over a kitchen
- * run, a sink stands in its worktop, a WC is a flow terminal, and a plain word is a kind.
+ * how the drawing and the checks read its height: a wall unit floats over a kitchen run, a sink
+ * stands in its worktop, a WC is typed by its sanitary kind, and a plain word is a kind.
  */
 import { describe, expect, it } from 'vitest'
 import { KITCHEN_KINDS, SANITARY_KINDS, parseFloorPlan, readItemKind, type Item } from '../../types/floorplan'
@@ -12,12 +12,10 @@ import { readRoomsText } from '../../rooms/read'
 import { placeItem } from '../../rooms/items'
 import type { FloorPlan } from '../plan'
 import { buildFloorPlan } from '../floorplan'
-import { isInsetKind, isLabelledKind, itemIfcType, itemKindDefinition, takesFloor } from '../itemKinds'
+import { isInsetKind, isLabelledKind, itemKindDefinition, takesFloor } from '../itemKinds'
 import { isRaised, itemFloorTaken, itemSolid, itemSymbol, itemTop, roomShapes } from '../items'
 import { indexPlan } from '../plan'
 import { validatePlan } from '../validate'
-import { toDxf, DXF_LAYERS } from '../export/dxf'
-import { toIfc } from '../export/ifc'
 
 /** A kitchen 4 m by 3 m, 2.5 m high, and the items given. */
 function kitchen(items: readonly Item[]): FloorPlan {
@@ -124,7 +122,7 @@ describe('a sink or a hob set into a worktop (CNT-55)', () => {
   })
 })
 
-describe('symbols by height and label, in the drawing and the DXF (CNT-55)', () => {
+describe('symbols by height and label, in the drawing (CNT-55)', () => {
   const fryer: Item = { id: 'fr', kind: 'fryer', label: 'Fryer', at: [1, 1], size: [0.4, 0.8], height: 0.9 }
   const hood: Item = { id: 'hd', kind: 'hood', label: 'Hood', at: [2, 2.5], size: [1.8, 1], height: 0.6, elevation: 2, turn: 180 }
   const plan = kitchen([fryer, hood, run])
@@ -136,35 +134,5 @@ describe('symbols by height and label, in the drawing and the DXF (CNT-55)', () 
     expect(drawn.find((item) => item.id === 'fr')!.raised).toBeUndefined()
     expect(drawn.find((item) => item.id === 'run')!.labelled).toBeUndefined()
   })
-
-  it('puts a hung item on the dashed layer and writes a labelled one\'s label', () => {
-    const dxf = toDxf(buildFloorPlan(plan))
-    expect(dxf).toContain(DXF_LAYERS.fixturesAbove)
-    expect(dxf).toMatch(new RegExp(`\\n\\s*8\\r?\\n${DXF_LAYERS.fixturesAbove}\\r?\\n`))
-    expect(dxf).toMatch(/\n\s*1\r?\nFryer\r?\n/)
-    expect(dxf).toMatch(/\n\s*1\r?\nHood\r?\n/)
-    // A plan with nothing hung writes no such layer.
-    expect(toDxf(buildFloorPlan(kitchen([fryer, run])))).not.toContain(DXF_LAYERS.fixturesAbove)
-  })
 })
 
-describe('sanitary kinds in the IFC (CNT-55)', () => {
-  it('are flow terminals typed by their sanitary kind, lifted by their elevation; furniture stays furnishing', () => {
-    expect(itemIfcType('toilet')).toEqual({ type: 'IFCSANITARYTERMINALTYPE', predefined: 'TOILETPAN' })
-    expect(itemIfcType('towel-radiator')?.type).toBe('IFCSPACEHEATERTYPE')
-    expect(itemIfcType('oven')).toBeUndefined()
-    const plan = kitchen([
-      { id: 'wc', kind: 'toilet', library: 'wall-hung-wc', at: [0.5, 0.4], size: [0.36, 0.54], height: 0.22, elevation: 0.2 },
-      { id: 'b1', kind: 'basin', at: [1.5, 0.3], size: [0.55, 0.45], height: 0.85 },
-      { id: 'b2', kind: 'basin', at: [2.5, 0.3], size: [0.55, 0.45], height: 0.85 },
-      { id: 'oven', kind: 'oven', at: [3.5, 0.4], size: [0.6, 0.6], height: 0.9 },
-    ])
-    const ifc = toIfc(plan)
-    expect(ifc.match(/IFCFLOWTERMINAL\(/g)).toHaveLength(3)
-    expect(ifc.match(/IFCFURNISHINGELEMENT\(/g)).toHaveLength(1)
-    expect(ifc).toMatch(/IFCSANITARYTERMINALTYPE\([^;]*\.TOILETPAN\.\);/)
-    expect(ifc.match(/IFCSANITARYTERMINALTYPE\(/g)).toHaveLength(2)
-    expect(ifc.match(/IFCRELDEFINESBYTYPE\(/g)!.length).toBeGreaterThanOrEqual(2)
-    expect(ifc).toMatch(/IFCCARTESIANPOINT\(\(0\.5,0\.4,0\.2\)\)/)
-  })
-})

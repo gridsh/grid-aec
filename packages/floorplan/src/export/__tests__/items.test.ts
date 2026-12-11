@@ -12,7 +12,7 @@ import { itemFootprint, itemSolid } from '../../geometry/items'
 import { registerItemKind } from '../../geometry/itemKinds'
 import { exportPlan } from '../planExport'
 
-const ids = { projectId: 'project-1', projectName: 'House', now: new Date('2026-11-26T12:00:00.000Z') }
+const ids = { projectName: 'House' }
 const text = (data: string | Uint8Array): string => (typeof data === 'string' ? data : new TextDecoder().decode(data))
 const objObjects = (obj: string): string[] => obj.split('\n').filter((l) => l.startsWith('o ')).map((l) => l.slice(2))
 

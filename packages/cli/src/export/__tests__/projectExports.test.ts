@@ -25,23 +25,23 @@ afterEach(() => {
 
 describe('writeProjectExport', () => {
   it('writes a plain file name into exports/ beside the plan', () => {
-    const written = writeProjectExport(project, '.', 'ok.dxf', 'x')
-    expect(written).toBe(join(root, 'exports', 'ok.dxf'))
+    const written = writeProjectExport(project, '.', 'ok.glb', 'x')
+    expect(written).toBe(join(root, 'exports', 'ok.glb'))
   })
 
-  it.each(['../escaped.dxf', '/tmp/abs.dxf', 'a/b.dxf', '..\\win-escape.dxf', '.hidden', '', 'nul\u0000.dxf'])(
+  it.each(['../escaped.glb', '/tmp/abs.glb', 'a/b.glb', '..\\win-escape.glb', '.hidden', '', 'nul\u0000.glb'])(
     'refuses %j, a name that is not a plain file name, and writes nothing',
     (name) => {
       expect(() => writeProjectExport(project, '.', name, 'x')).toThrow()
-      expect(existsSync(join(root, 'escaped.dxf'))).toBe(false)
-      expect(existsSync(join(root, '..', 'escaped.dxf'))).toBe(false)
+      expect(existsSync(join(root, 'escaped.glb'))).toBe(false)
+      expect(existsSync(join(root, '..', 'escaped.glb'))).toBe(false)
       expect(readdirSync(outside)).toEqual([])
     },
   )
 
   it('refuses an exports folder that is a link to somewhere else', () => {
     symlinkSync(outside, join(root, 'exports'), process.platform === 'win32' ? 'junction' : 'dir')
-    expect(() => writeProjectExport(project, '.', 'ok.dxf', 'x')).toThrow()
+    expect(() => writeProjectExport(project, '.', 'ok.glb', 'x')).toThrow()
     expect(readdirSync(outside)).toEqual([])
   })
 })

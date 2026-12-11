@@ -4,7 +4,7 @@ import { exportPlan } from '../../../export/planExport'
 import { PlacementRefused, readModelScale, readOrigin, resolvePlacement, type PlacementAsk } from '../placement'
 import { parseGlb, samplePlan } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'House', now: new Date('2026-12-01T00:00:00Z') }
+const ids = { projectName: 'House' }
 type Node = { name?: string; translation?: number[]; scale?: number[]; extras?: { gridExport?: Record<string, unknown> } }
 
 function glbOf(plan: FloorPlan, ask: PlacementAsk | null, more: Record<string, unknown> = {}): { nodes: Node[]; asset: { extras?: { gridExport?: Record<string, unknown>; gridOrigin?: unknown } }; bytes: Uint8Array; roots: number[] } {

@@ -85,7 +85,7 @@ export function planSchedule(
 // the order of the file: floors by level, then by id, rooms and openings by id (`compareIds`,
 // QAR-5). Room numbers count up in that order; a room that states its own number (CNT-9) comes
 // first on its floor, by that number, and is given it; every row carries its part's facts. The
-// numbering is the library's (`roomNumbers`), so the IFC file gives every room the same number
+// numbering is the library's (`roomNumbers`), so every drawing gives a room the same number
 // (HND-2).
 
 /** A room as the room schedule lists it. */
@@ -280,7 +280,7 @@ export function roomSchedule(survey: Survey, options: { floors?: readonly string
     // CNT-27: the floor's total counts the rooms the net counts.
     const counted = places.filter((room) => notCounted(room) === null)
     const own = new Map(storey.rooms.map((r) => [r.id, r] as const))
-    // HND-2: the library's numbers, which number no zone (CNT-8), so the IFC gives the same.
+    // HND-2: the library's numbers, which number no zone (CNT-8), so every drawing gives the same.
     for (const { number, stated, id } of numbered.filter((n) => n.floor === floor.id)) {
       const room = byId.get(id)
       if (room === undefined) continue
@@ -461,7 +461,7 @@ const keySize = (value: number): string => String(Math.round(value * 1000) / 100
 
 /**
  * ARE-15: a door or window type's key: its type, the kind the plan states and its size, as the
- * estimate and the IFC key them (`door:0.9x2.1`, `door:sliding:2.2x2.1`), and the part that
+ * estimate keys them (`door:0.9x2.1`, `door:sliding:2.2x2.1`), and the part that
  * opens when the plan states one (`door:double:1.5x2.1:opens:0.9x2.1`).
  */
 export function openingTypeKey(type: 'door' | 'window', kind: OpeningKind | null, width: number, height: number, opens: { readonly width: number; readonly height: number } | null): string {
