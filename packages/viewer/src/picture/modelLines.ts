@@ -63,9 +63,9 @@ export function modelLines(plan: FloorPlan, view: SetView, drawer: SyncLines): W
  * The lines with what lies inside any of the boxes taken out: the part of a line hidden by
  * something drawn in front of it that the model does not have. A line along a box's side is kept.
  */
-export function linesOutside(lines: readonly WeighedLine[], boxes: readonly Box[]): WeighedLine[] {
+export function linesOutside<L extends Pick<WeighedLine, 'points'>>(lines: readonly L[], boxes: readonly Box[]): L[] {
   if (boxes.length === 0) return [...lines]
-  const out: WeighedLine[] = []
+  const out: L[] = []
   for (const line of lines) {
     let piece: (readonly [number, number])[] = []
     const end = (): void => {

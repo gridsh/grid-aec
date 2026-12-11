@@ -21,7 +21,9 @@ import { buildUpMaterial, hatchRings, materialFamily, roofBuildUp, slabBuildUp, 
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { pathOf } from '../canvas2d/viewport'
 import { detailShown, hatchSpacingMetres, lengthText, paperScaleOf, penSetFor, type Look, type Pen } from './look'
-import type { SvgNode } from './svgNode'
+import type { Box } from '@ongrid/floorplan/figures/types'
+import { linesOutside } from './modelLines'
+import type { SvgChild, SvgNode } from './svgNode'
 import { el } from './svgNode'
 
 /** What a cut part is made of, as a drafter hatches it. */
@@ -112,14 +114,32 @@ export function hatchPath(rings: readonly (readonly Vec2[])[], hatch: MaterialHa
 
 /**
  * A piece of the cut as a drafter draws it: paper, its hatch in the finest pen (none for null),
- * and its outline in the fine one.
+ * and its outline in the fine one, or none where the cut's heavy outline is its only edge.
  */
-export function hatchedPiece(attrs: Record<string, string>, rings: readonly (readonly Vec2[])[], hatch: MaterialHatch | null, drafting: CutDrafting, look: Look): SvgNode {
+export function hatchedPiece(attrs: Record<string, string>, rings: readonly (readonly Vec2[])[], hatch: MaterialHatch | null, drafting: CutDrafting, look: Look, outlined = true): SvgNode {
   const d = rings.map((ring) => pathOf(ring)).join('')
   const lines = hatch === null ? '' : hatchPath(rings, hatch, drafting.spacing)
   return el('g', attrs, [
     el('path', { d, fill: look.colors.paper, stroke: 'none' }),
     ...(lines === '' ? [] : [el('path', { 'data-part': 'section-hatch', d: lines, fill: 'none', stroke: look.ink, 'stroke-width': lengthText(drafting.pen('finest')) })]),
-    el('path', { d, fill: 'none', stroke: look.ink, 'stroke-width': lengthText(drafting.pen('fine')), 'stroke-linejoin': 'miter' })
+    ...(outlined ? [el('path', { d, fill: 'none', stroke: look.ink, 'stroke-width': lengthText(drafting.pen('fine')), 'stroke-linejoin': 'miter' })] : [])
   ])
+}
+
+/** A hatch's path read back as its lines, y up: each `M x,y L x,y` as `hatchPath` writes it. */
+const linesOf = (d: string): { points: (readonly [number, number])[] }[] =>
+  [...d.matchAll(/M(-?[\d.]+),(-?[\d.]+)L(-?[\d.]+),(-?[\d.]+)/g)].map((m) => ({ points: [[Number(m[1]), -Number(m[2])], [Number(m[3]), -Number(m[4])]] }))
+
+/**
+ * SHT-76: the drawing with every part's hatch (`section-hatch`) taken out from behind its words,
+ * `boxes` in metres with y up, as a drafter leaves a hatch clear round a name that runs over it.
+ */
+export function hatchesClearOf(nodes: readonly SvgChild[], boxes: readonly Box[]): SvgChild[] {
+  if (boxes.length === 0) return [...nodes]
+  return nodes.map((node) => {
+    if (typeof node === 'string') return node
+    if (node.attrs['data-part'] !== 'section-hatch') return node.children.length === 0 ? node : { ...node, children: hatchesClearOf(node.children, boxes) }
+    const kept = linesOutside(linesOf(String(node.attrs['d'])), boxes)
+    return { ...node, attrs: { ...node.attrs, d: kept.map((line) => line.points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(4)},${(-y).toFixed(4)}`).join('')).join('') } }
+  })
 }

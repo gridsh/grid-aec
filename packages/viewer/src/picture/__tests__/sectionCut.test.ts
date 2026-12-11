@@ -6,6 +6,7 @@ import { PAPER_PENS, TECHNICAL_COLORS, lengthText } from '../look'
 import { pictureToSvg } from '../planSvg'
 import { sectionPicture } from '../section'
 import { CUT_HATCHES, cutKindOf, materialCutKind } from '../sectionCut'
+import { wordBoxes } from '../modelLines'
 
 /**
  * SHT-76: a section's cut drafted in a paper look: paper inside the heaviest pen, each part
@@ -34,7 +35,7 @@ describe('a section drafted in the technical look', () => {
     for (const tag of assumed) expect(attr(tag, 'fill')).toBe('none')
   })
 
-  it('outlines the cut in the cut pen and each part in the fine one, hatched in the finest', () => {
+  it('outlines the cut in the cut pen, each part a poche inside it hatched in the finest', () => {
     expect(Number(attr(tagsOf(svg, 'section-cut-outline')[0]!, 'stroke-width'))).toBe(metres(2 * PAPER_PENS[100].cut))
     const cutParts = tagsOf(svg, 'section-cut-part')
     // At 1:100 every wall, slab and roof is one poche: no layer is drawn.
@@ -44,6 +45,19 @@ describe('a section drafted in the technical look', () => {
     // One a part, and one a footing, hatched as concrete under the cut.
     expect(hatches.length).toBe(cutParts.length + tagsOf(svg, 'section-footing').length)
     for (const tag of hatches) expect(Number(attr(tag, 'stroke-width'))).toBe(metres(PAPER_PENS[100].finest))
+  })
+
+  it('keeps each hatch clear of the words over it', () => {
+    const picture = sectionPicture(twoFloorHouse(), LINE, { look: 'technical', paperScale: 100 })
+    const boxes = wordBoxes(picture.nodes)
+    expect(boxes.length).toBeGreaterThan(0)
+    const hatches = tagsOf(pictureToSvg(picture), 'section-hatch')
+    for (const tag of hatches) {
+      for (const m of attr(tag, 'd')!.matchAll(/M(-?[\d.]+),(-?[\d.]+)L(-?[\d.]+),(-?[\d.]+)/g)) {
+        const mid = { x: (Number(m[1]) + Number(m[3])) / 2, y: -(Number(m[2]) + Number(m[4])) / 2 }
+        expect(boxes.some(([x0, y0, x1, y1]) => mid.x > x0 && mid.x < x1 && mid.y > y0 && mid.y < y1)).toBe(false)
+      }
+    }
   })
 
   it('draws the walls as masonry and the slabs as concrete when the plan names no material', () => {

@@ -169,7 +169,8 @@ board or cladding is timber, diagonally at twice the spacing. A part whose mater
 these is read from what it is: a partition is timber, any other wall masonry; a slab, a stair, a
 ramp, a column, a beam and a footing concrete; a flat roof concrete and a sloped roof timber.
 
-A glazed wall or a rooflight is cut as glass: two thin lines along its faces, nothing filled.
+A hatch stops short of a room's name that runs over it, as a drafter leaves it clear. A glazed
+wall or a rooflight is cut as glass: two thin lines along its faces, nothing filled.
 What lies beyond the cut stays in the thinner pens and white, and a slab or roof the plan does not
 state is drawn as the others are. The same rules draw the client sheet's sections.
 

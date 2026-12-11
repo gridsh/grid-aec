@@ -30,7 +30,7 @@ import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { Bounds, MaterialHatch, SectionLayer, PlanSection, PlanState, SectionChain, SectionLine, SectionPiece, Vec2 } from '@ongrid/floorplan/geometry'
 import { hatchRings, levelText, limit, metresText, planSection, sectionBuildUp, sectionChains, sectionEarth, sectionGroundLine, tolerance } from '@ongrid/floorplan/geometry'
 import { buildUpNodes } from './sectionBuildUp'
-import { CUT_HATCHES, cutDrafting, cutKindOf, hatchedPiece, materialCutKind, type CutDrafting } from './sectionCut'
+import { CUT_HATCHES, cutDrafting, cutKindOf, hatchedPiece, hatchesClearOf, materialCutKind, type CutDrafting } from './sectionCut'
 import { estimateTextWidth } from '../canvas2d/labelPlacement'
 import { FRAME_MARGIN, fitTo, pathOf } from '../canvas2d/viewport'
 import { labelObstacles, placeLabel } from './sectionLabels'
@@ -126,6 +126,8 @@ const ASSUMED_TINT = 0.22
 /** A dash and its gap, in pixels, in the key's swatch. */
 const ASSUMED_DASH_PX = [4, 3] as const
 const KEY_MARGIN_PX = 16
+/** SHT-76: how far a part's hatch keeps clear of a word over it, in pixels: the paper halo round room names. */
+const HALO_PX = 2
 const KEY_LINE_PX = 17
 /** VEW-65: how far apart the earth's hatch lines are: in millimetres on paper, in pixels on screen. */
 const EARTH_MM = 2
@@ -299,8 +301,8 @@ function sectionKey(section: PlanSection, label: string, width: number, look: Lo
 }
 
 /**
- * SHT-76: the parts of the cut, each paper hatched by its kind in a fine outline, over the cut's
- * paper and inside its heavy outline: every part at 1:100 and smaller, each as one poche; at 1:50
+ * SHT-76: the parts of the cut, each paper hatched by its kind, over the cut's paper and inside
+ * its heavy outline, which is their one edge, as a poche has: every part at 1:100 and smaller, each as one poche; at 1:50
  * and larger each piece no layer of its part lies in (a part with no build-up, a rib a slab's
  * layers skip).
  */
@@ -318,7 +320,7 @@ function cutPartNodes(section: PlanSection, drafting: CutDrafting, layers: reado
     const rings = part.rings.filter((ring) => !own.some((layer) => within(layer.ring, ring)))
     if (rings.length === 0) return []
     const kind = kinds.get(key) ?? 'concrete'
-    return [hatchedPiece({ 'data-part': 'section-cut-part', 'data-kind': part.kind, 'data-id': part.id, 'data-floor': part.floor, 'data-material': kind }, rings, CUT_HATCHES[kind], drafting, look)]
+    return [hatchedPiece({ 'data-part': 'section-cut-part', 'data-kind': part.kind, 'data-id': part.id, 'data-floor': part.floor, 'data-material': kind }, rings, CUT_HATCHES[kind], drafting, look, false)]
   })
 }
 
@@ -666,6 +668,12 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
 
   // VEW-89: the dimension chains, past the level marks on the left and under the drawing.
   if (chains.length > 0) nodes.push(el('g', { 'data-part': 'section-dimensions' }, sectionChainNodes(chains, levelMarksWidth(sides.left), mpp, look, options.paperScale, units)))
+  // SHT-76: each part's hatch kept clear of the words over it, a halo's width round them.
+  if (drafting !== null) {
+    const halo = HALO_PX * mpp
+    const clear = wordBoxes(nodes).map(([x0, y0, x1, y1]) => [x0 - halo, y0 - halo, x1 + halo, y1 + halo] as const)
+    nodes.splice(0, nodes.length, ...(hatchesClearOf(nodes, clear) as SvgNode[]))
+  }
 
   // The words are placed first; a figure moves or is left out, never a word.
   const figureSettings = options.figures
