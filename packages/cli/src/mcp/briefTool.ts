@@ -240,7 +240,6 @@ const BRIEF_SCHEMA = {
             required: ['from'],
             additionalProperties: false,
           } } : {}),
-          ...(figure === 'gross_area' ? { shared_coefficient: { type: 'number', minimum: 0, maximum: 1, description: 'The person\'s shared-area coefficient, each flat\'s share of the common parts over its unit floor area (0.25). Left out, the common parts as drawn.' } } : {}),
           // LVL-41: a lift car's depth, and its car door when the person gives one.
           ...(figure === 'lift_car' ? {
             depth: { ...SIZE, maximum: FIGURES[figure].top, description: 'The least inside depth of the car, metres.' },

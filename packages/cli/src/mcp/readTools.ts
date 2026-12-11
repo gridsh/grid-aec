@@ -125,10 +125,7 @@ import { WORK_RULE, workAnswer } from '../quantities/work'
 import { SEPARATION_RULE, SeparationRefusal, separationAnswer } from '../quantities/separation'
 import { SIGHTLINE_RULE, SightlineRefused, sightlineAnswer } from '../quantities/sightline'
 import { DEPTH_RULE, depthAnswer } from '../quantities/depth'
-import { localAreaData, localAreaLines, localAreas } from '../quantities/localAreas'
-import { chinaAreaData, chinaAreaLines, chinaAreas, statedCoefficient } from '../quantities/chinaAreas'
-import { areaTableData, areaTableLines, areaTableOf } from '../quantities/useGroups'
-import { frenchAreaData, frenchAreaLines, frenchAreasOf } from '../quantities/frenchAreas'
+import { areaOptionData, areaOptionLines } from '../quantities/areaOptions'
 import { AREAS_BY_ARG, areasByAnswer, areasByLines } from './areasByAnswer'
 import { AREAS_BY, type AreasBy } from '../quantities/areasBy'
 import { LIMITS_RULE, massingLines, siteLimits, storeysText } from '../quantities/limits'
@@ -337,15 +334,6 @@ function briefPeopleOf(context: ToolContext, file: string): { brief?: PeopleFigu
     return people === undefined ? {} : { brief: people }
   } catch {
     return {}
-  }
-}
-
-/** CMD-130: the shared-area coefficient the brief beside the plan states with its gross area; none when it states none or cannot be read. */
-function briefCoefficientOf(context: ToolContext, file: string): number | null {
-  try {
-    return readBrief(projectOf(context), file).brief?.figures.find((w) => w.figure === 'gross_area')?.sharedCoefficient ?? null
-  } catch {
-    return null
   }
 }
 
@@ -579,8 +567,10 @@ const areasTool: GridTool = {
       maxItems: 50,
     },
     gross: { type: 'string', enum: ['internal', 'external', 'both'], description: 'The gross measure to give: internal (to the inside face of the outer walls), external (to the outside face) or both. Both, the inside face first, when left out.', examples: ['both', 'external'] },
-    // CMD-130: the person's coefficient for a flat's share of the common parts, in China.
-    shared_coefficient: { type: 'number', minimum: 0, maximum: 1, description: 'China: your shared-area coefficient, a flat\'s share of the common parts over its unit floor area. Left out, the brief\'s, else as drawn.', examples: [0.25] },
+    // ARE-135: three ways of counting that use the person's own numbers, each off unless given.
+    exclude_under: { type: 'number', minimum: HEADROOM_LEAST, maximum: HEADROOM_MOST, description: 'Under a roof or a sloping ceiling the plan states, leave out the floor with less than this clear height over it (metres, such as 1.5): the answer gives the net less that floor, per floor, per flat and in all, beside the net. Your figure; Grid sets none. Rooms with no roof or slope stated are counted whole, and the answer names them.', examples: [1.5] },
+    outdoor_factor: { type: 'number', minimum: 0, maximum: 1, description: 'Count outdoor space (a balcony, terrace, porch) at this share of its floor, 0 to 1, such as 0.5: the answer adds that share beside the net, per flat and in all. Your figure; left out, outdoor space is in no total.', examples: [0.5] },
+    share_common: { type: 'boolean', description: 'true to share the common parts (the rooms in no flat: circulation, plant) out over the flats the plan lists in proportion to their net area: each flat\'s share and its net with it. Needs flats listed. false when left out.', examples: [true] },
     // ARE-97: the bands under a sloped ceiling, as the person counts them.
     headroom: {
       type: 'object',
@@ -676,18 +666,14 @@ const areasTool: GridTool = {
     // ARE-75: the state asked, and with both the area table of the work.
     state: STRING,
     work: objectSchema({ rooms: { type: 'array' }, byUse: { type: 'object' }, floors: { type: 'array' }, net: { type: 'object' }, grossInternal: { type: 'object' }, grossExternal: { type: 'object' }, rule: STRING }),
-    // ARE-79: the figures quoted where the plan will be built (ES, US; CMD-130 CN); only there.
-    local: { type: 'object' },
+    // ARE-135: the options the call gave (exclude_under, outdoor_factor, share_common) and the figures they give; only with one.
+    areaOptions: { type: 'object' },
     // ARE-120, only with by: the groups, the shared core and plant, and the share rule.
     grouped: objectSchema({ by: STRING, groups: { type: 'array' }, core: { type: 'object' }, rule: STRING }),
-    // ARE-116: the area table by use group quoted in DE, AT and CH; only there.
-    areaTable: { type: 'object' },
-    // CMD-132: France's habitable, lot and floor areas; only there.
-    frenchAreas: { type: 'object' },
     // CMD-76: only with by=type.
     byType: { type: 'array' },
     byTypeRule: STRING,
-  }), ['grouped', 'flats', 'notInFlats', 'notInFlatsToPartyWalls', 'toPartyWalls', 'stairs', 'buildings', 'fixtures', 'free', 'furniture', 'takenOff', 'outdoor', 'apart', 'partial', 'byRoomType', 'byTenure', 'people', 'state', 'work', 'local', 'areaTable', 'frenchAreas', 'byType', 'byTypeRule']),
+  }), ['grouped', 'flats', 'notInFlats', 'notInFlatsToPartyWalls', 'toPartyWalls', 'stairs', 'buildings', 'fixtures', 'free', 'furniture', 'takenOff', 'outdoor', 'apart', 'partial', 'byRoomType', 'byTenure', 'people', 'state', 'work', 'areaOptions', 'byType', 'byTypeRule']),
   run(args, context) {
     const { survey, floor, file, stated, asRead } = load(context, args['plan'], args['floor'], args['state'])
     // CMD-108: a list of floors, or the one floor; both together are refused.
@@ -712,6 +698,9 @@ const areasTool: GridTool = {
       ...(gross === undefined ? {} : { gross }),
       ...(apart.length === 0 ? {} : { apart: new Set(apart) }),
       ...(headroomHeights === undefined ? {} : { headroom: headroomHeights }),
+      ...(args['exclude_under'] === undefined ? {} : { excludeUnder: args['exclude_under'] as number }),
+      ...(args['outdoor_factor'] === undefined ? {} : { outdoorFactor: args['outdoor_factor'] as number }),
+      ...(args['share_common'] === true ? { shareCommon: true } : {}),
     }
     const areas = planAreas(survey, request)
     // ARE-68: the lettable area, the core, efficiency and the area per person; the brief's people when the call gives none.
@@ -723,14 +712,6 @@ const areasTool: GridTool = {
     const written = args['as_written'] === true ? asWrittenAreas(survey) : null
     // CMD-76: the net by the types Grid finds.
     const byType = args['by'] === 'type' ? areasByType(survey, stated, floor, units, speakerFor(language, units.decimal)) : null
-    // ARE-79: the figures quoted where the plan will be built.
-    const local = localAreas(survey.plan, areas)
-    // CMD-130: the figures quoted for a flat in China, the person's coefficient from the call or the brief.
-    const china = chinaAreas(areas, statedCoefficient(args['shared_coefficient'], briefCoefficientOf(context, file)))
-    // ARE-116: the area table by use group, where the outside face comes first.
-    const table = areaTableOf(areas)
-    // CMD-132: France's habitable, lot and floor areas, each by its own measure.
-    const french = frenchAreasOf(survey.plan, areas)
     // ARE-120: by kind of building or zone, in the call's language.
     const grouped = args['by'] === undefined || args['by'] === 'type' ? null : areasByAnswer(survey.plan, areas, args['by'] as AreasBy, speakerFor(language, units.decimal))
     // LVL-23: each building measured from its own ground, with its own storeys; ARE-76: the ground its height is measured from, and its split levels.
@@ -782,11 +763,8 @@ const areasTool: GridTool = {
       lettable: letting.lettable,
       ...(letting.people.length === 0 ? {} : { people: letting.people }),
       ...(args['state'] === undefined ? {} : { state: args['state'] as string }),
-      ...(local === null ? {} : { local: localAreaData(local) }),
-      ...(china === null ? {} : { local: chinaAreaData(china) }),
       ...(byType === null ? {} : byType.data),
-      ...(table === null ? {} : { areaTable: areaTableData(table) }),
-      ...(french === null ? {} : { frenchAreas: frenchAreaData(french) }),
+      ...(areas.areaOptions === undefined ? {} : { areaOptions: areaOptionData(areas.areaOptions) }),
       ...(grouped === null ? {} : { grouped }),
     }
     // ARE-75: both, the area table of the work, with the figures after it in the data.
@@ -921,10 +899,6 @@ const areasTool: GridTool = {
       const value = areas[m]
       return `${measureName(m, s)}: ${value === null ? s.say('tool.areas.notKnownWhy', { why: s.text(areas.underAirWhy[m] ?? '') }) : `${areaText(value, units)}${stateText(areas.states[m], several, s)}.`} ${s.text(MEASURES[m].measures)}`
     })
-    if (local !== null) lines.push(...localAreaLines(local, units, s))
-    if (china !== null) lines.push(...chinaAreaLines(china, units, s))
-    if (table !== null) lines.push(...areaTableLines(table, units, s))
-    if (french !== null) lines.push(...frenchAreaLines(french, units, s))
     if (areas.underAir.first) lines.push(...airLines)
     // Each figure with the rule it follows, in Grid's words: never a bare number (AR-16).
     lines.push(s.say('tool.areas.net', { area: `${areaText(areas.net, units)}${surenessText(areas.sureness, units, s)}${stateText(areas.states.net, several, s)}`, rule: s.text(AREA_RULES.net) }))
@@ -960,6 +934,8 @@ const areasTool: GridTool = {
       // ARE-14: left out of every total, or counted by the rule the person stated: the answer says which.
       lines.push(...outdoorCountedLines(areas.outdoor, units, s))
     }
+    // ARE-135: the options the call gave, each with the person's number and the figure it gives.
+    if (areas.areaOptions !== undefined) lines.push(...areaOptionLines(areas.areaOptions, units, s, several, areas.states.net))
     for (const rule of areas.measures) {
       const gross = rule.measure === 'grossInternal' || rule.measure === 'grossExternal'
       if (!gross || areas.reader.gross.includes(rule.measure)) lines.push(`${measureName(rule.measure, s)}: ${s.text(rule.notTakenOff)} ${s.text(rule.cannotSay)}`)

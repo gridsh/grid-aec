@@ -1107,13 +1107,6 @@ function stairStacks(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<stri
   return stacks
 }
 
-/** The places whose homes are measured to the outside face first: none now, for no place picks a measure (COD-9; the per-country area methods that call this find nothing to read). */
-export type OutsideFaceFirstPlace = 'DE' | 'AT' | 'CH'
-export function outsideFaceFirstPlace(_country: string | null | undefined): OutsideFaceFirstPlace | null {
-  void _country
-  return null
-}
-
 function readerMeasure(options: AreaOptions): ReaderMeasure {
   // COD-9: no place picks a gross measure. The person asks for one, or for both; asked for none, both are given, the inside face first.
   if (options.gross === 'both') return { gross: ['grossInternal', 'grossExternal'], chosen: 'asked', country: null, why: 'Both gross areas were asked for.', underAirFirst: false }

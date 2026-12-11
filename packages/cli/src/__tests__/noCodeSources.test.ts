@@ -5,8 +5,7 @@
  * does not hold them either.
  *
  * The allow list is for this test only: tests that hold a code's name as a text a check must
- * refuse or must not say, and the list of documents an area is measured by (`areaDocuments.ts`),
- * which names how an area is measured, never a rule.
+ * refuse or must not say.
  */
 import { readdirSync, readFileSync, statSync } from 'fs'
 import { join, relative, resolve } from 'path'
@@ -35,7 +34,6 @@ const ALLOWED = new Set([
   'packages/floorplan/src/geometry/__tests__/rules-catalogue.test.ts',
   'packages/cli/src/sheet/set/__tests__/typesDetails.test.ts',
   'packages/cli/src/firm/__tests__/firm.test.ts',
-  'packages/rules/src/checks/areaDocuments.ts',
 ])
 
 function walk(dir: string, into: string[]): void {
