@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { FloorPlan, Wall } from '@ongrid/floorplan/types/floorplan'
 import { wallGlazed } from '@ongrid/floorplan/geometry'
 import { ciPlan, compileRooms, type CiPlanResult } from '../../api'
+import { surveyPlan } from '../../quantities/survey'
+import { wallTakeoff } from '../../quantities/takeoff'
 
 /**
  * QAR-26: glass that meets a solid wall on a mitre, or runs into it, warns; glass that stops
@@ -156,5 +158,26 @@ describe('glass meets solid walls at a face or a post', () => {
     // The south-east corner is glass on glass, mitred; the south-west and north-east corners are
     // glass on solid, joined square (FIX-6): nothing warns.
     expect(glassJoints(ci(cabin(['south', 'east'])))).toEqual([])
+  })
+})
+
+describe('the take-off by wall counts the end face of a solid wall carried past glass', () => {
+  const outside = (plan: FloorPlan): { length: number; gross: number; net: number } => {
+    const faces = wallTakeoff(surveyPlan(plan)).segments.flatMap((segment) => segment.faces).filter((face) => face.outside)
+    return { length: faces.reduce((sum, f) => sum + f.length, 0), gross: faces.reduce((sum, f) => sum + f.gross, 0), net: faces.reduce((sum, f) => sum + f.net, 0) }
+  }
+
+  it('gives the outline 6.60 + 13.00 + 6.60 + 13.00 = 39.20 m of outside face, 2.70 m high, on the glass cabin', () => {
+    // South glass 6.00 m (x 0.30 to 6.30) + two side walls 13.00 m each (their square ends reach y = 0
+    // and 13.00, each 0.30 m of end face on the gable) + north 6.60 m = 38.60 m + 2 x 0.30 m.
+    const got = outside(cabin(['south']))
+    expect(got.length).toBeCloseTo(39.2, 9)
+    expect(got.gross).toBeCloseTo(39.2 * 2.7, 9)
+    // The door, 0.90 x 2.10 m, comes off the north wall's outside face as before.
+    expect(got.net).toBeCloseTo(39.2 * 2.7 - 0.9 * 2.1, 9)
+  })
+
+  it('leaves a cabin with no glass as it was: 6.60 + 13.00 + 6.60 + 13.00 m of outside face', () => {
+    expect(outside(cabin([])).length).toBeCloseTo(39.2, 9)
   })
 })
