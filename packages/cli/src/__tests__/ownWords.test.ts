@@ -39,7 +39,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/api/index.ts': [4, 'developer'],
   'packages/cli/src/api/memoryProject.ts': [11, 'developer'],
   'packages/cli/src/api/read.ts': [3, 'developer'],
-  'packages/cli/src/apps/cadApps.ts': [1, 'developer'],
   'packages/cli/src/brief/answer.ts': [2, 'notYet'],
   // ARE-67: six more, the seats, desks and covers targets' refusals and figures.
   // ARE-69: fifteen more, the refusals of totals, scopes, the three figures and a change by place.
@@ -100,7 +99,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-121: three more, --schema's help and its two refusals.
   // VEW-123: four more, the help of --redact and its refusals.
   // VEW-125: five more, the help of --profile and --seats and their refusals.
-  'packages/cli/src/command/export.ts': [38, 'command'],
+  // CMD-155: seven fewer, --scale's and --schema's refusals and the DXF's dimensions, floors and profile lines gone.
+  'packages/cli/src/command/export.ts': [31, 'command'],
   // CMD-150: nine more, the help of --git and its two refusals, what .gitattributes and the drivers are for, the
   // attributes' note, the merge driver's name and what --git says in a project already.
   'packages/cli/src/command/init.ts': [24, 'command'],
@@ -262,7 +262,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // WRT-123: fewer, the edits' refusals and warnings said from the messages.
   'packages/cli/src/edit/zones.ts': [10, 'notYet'],
   'packages/cli/src/edit/zoneLines.ts': [11, 'notYet'],
-  'packages/cli/src/export/dxfProfile.ts': [5, 'command'],
   'packages/cli/src/export/projectExports.ts': [2, 'command'],
   // SHT-29: a side or a section's refusals of the options it does not take, and a file not written.
   'packages/cli/src/export/sideExport.ts': [10, 'command'],
@@ -341,6 +340,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-133: three more, grid_marks' waiting, answered and cleared.
   // CMD-134: one more, a mark's ask.
   // CMD-131: three more, grid_read_back's readBack, notRead and unnamed.
+  // CMD-155: five fewer, the read-back's readBack, notRead and unnamed, the DXF's dxfProfile and its sheets' fitsAt.
   // CMD-126: one more, columns as a count (grid_compare's options) or a list.
   // CMD-129: seven more, of=homes's fields.
   // CMD-94: three more, grid_count's thenBy, ratios and notNumbers.
@@ -367,7 +367,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-124: four more, the wall panels' module, runs, sizes and runs off the module (its corner rule is in WRT-107's corner).
   // ARE-125: one more, an option's homes.
   // QAR-22: three more, grid_ci's fails, pass and warns.
-  'packages/cli/src/mcp/outputFields.ts': [580, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [575, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -655,8 +655,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/linkTools.ts': [13, 'tools'],
   // CMD-65: grid_move, its description, arguments and refusals.
   'packages/cli/src/mcp/moveTool.ts': [10, 'tools'],
-  // CMD-131: grid_read_back, its description and its argument.
-  'packages/cli/src/mcp/readBackTool.ts': [5, 'tools'],
   // WRT-96: grid_respace_row, its description, arguments and refusals.
   // ARE-92: grid_shape_outline, its description and arguments.
   // ARE-104: grid_set_door_state, its description and arguments.
@@ -905,9 +903,6 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/floorplan/src/geometry/diff/validity.ts': [1, 'notYet'],
   'packages/floorplan/src/geometry/envelope.ts': [4, 'notYet'],
   'packages/floorplan/src/geometry/handing.ts': [6, 'notYet'],
-  'packages/floorplan/src/geometry/export/dxfProfile.ts': [17, 'command'],
-  // VEW-72: two fewer, a folding door's words are its hand now.
-  'packages/floorplan/src/geometry/export/ifc.ts': [36, 'notYet'],
   'packages/floorplan/src/geometry/export/leftOut.ts': [2, 'notYet'],
   'packages/floorplan/src/geometry/export/obj.ts': [3, 'notYet'],
   // VEW-126: not words, the USD layer's own syntax (`uniform bool doubleSided`, `float inputs:opacity`).
@@ -988,6 +983,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-133: one more, what markReach decides.
   // CMD-134: one more, what askStep decides.
   // CMD-131: five more, what readBackMoved, readBackTurn and readBackParallel decide.
+  // CMD-155: five fewer, those three gone with the read-back.
   // CMD-129: four more, homeOverShare's description.
   // ARE-121: five more, what the sight figures decide.
   // LVL-42: three more, what stackShift decides for split half-decks.
@@ -1026,7 +1022,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // MOD-2: twenty-five more, what the site things' drawing sizes decide.
   // QAR-24: three more, what sheetTextLeast and sheetTextTouch decide, moved here from sheet/checks (FIX-4).
   // MOD-3: eight more, what the railings' and glass walls' drawing sizes decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [827, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [822, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1490,7 +1486,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and CMD-151 14: 3,224, git's diff driver: its help and refusals (command/diff.ts 25 -> 30) and its
     // sentences (versions/words.ts 63 -> 72).
     // and SHT-74 1: 3,225, grid sheet's --since (command/sheet.ts 12 -> 13).
-    expect(left).toBeLessThanOrEqual(3225)
+    // CMD-155 65 fewer: 3,160, the DXF and IFC writers gone (geometry/export/ifc.ts 36, geometry/export/dxfProfile.ts 17,
+    // export/dxfProfile.ts 5, command/export.ts 38 -> 31).
+    expect(left).toBeLessThanOrEqual(3160)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

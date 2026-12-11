@@ -1,7 +1,7 @@
 /**
  * CNT-70: the light kinds, a ceiling light, a pendant and a wall light: points with a mounting
- * height, drawn and keyed, raised in 3D, written to IFC as light fixtures and to a GLB as
- * punctual lights.
+ * height, drawn and keyed, raised in 3D and written to a GLB as punctual
+ * lights.
  */
 import { describe, expect, it } from 'vitest'
 import { LIGHT_KINDS, POINT_KINDS, SERVICE_KINDS, parseFloorPlan, readItemKind, type Item } from '../../types/floorplan'
@@ -10,11 +10,10 @@ import { say } from '../../messages/say'
 import { flat } from '../../test-support/plans'
 import type { FloorPlan } from '../plan'
 import { hangsFromCeiling, isLightKind, itemLight } from '../lightKinds'
-import { isPointKind, itemIfcType, itemKindDefinition, itemKinds, takesFloor } from '../itemKinds'
+import { isPointKind, itemKindDefinition, itemKinds, takesFloor } from '../itemKinds'
 import { itemSolid, itemSymbol } from '../items'
 import { validatePlan } from '../validate'
 import { buildScene } from '../scene3d'
-import { toIfc } from '../export/ifc'
 import { toGlb } from '../export/gltf'
 import { parseGlb } from '../export/__tests__/glb-reader'
 
@@ -41,7 +40,6 @@ describe('the light kinds (CNT-70)', () => {
       expect(Math.min(...solid.map((b) => b.bottom)), kind).toBeCloseTo(2, 9)
       expect(Math.max(...solid.map((b) => b.top)), kind).toBeCloseTo(2.5, 9)
       expect(builtInItem(kind)?.kind, kind).toBe(kind)
-      expect(itemIfcType(kind), kind).toEqual({ type: 'IFCLIGHTFIXTURETYPE', predefined: 'POINTSOURCE' })
       for (const key of [`kind.about.${kind}`, `drawing.key.point.${kind}`, `issue.part.item.${kind}`, `issue.part.Item.${kind}`, `describe.fixture.${kind}.one`, `describe.fixture.${kind}.many`] as const) {
         expect(say('en', key as Parameters<typeof say>[1], { id: 'x', count: 2 }), key).not.toBe(key)
         expect(say('es', key as Parameters<typeof say>[1], { id: 'x', count: 2 }), key).not.toBe(key)
@@ -74,13 +72,6 @@ describe('the light kinds (CNT-70)', () => {
     expect(itemLight(ceiling)).toEqual({ at: { x: 2, y: 2, z: 2.6 }, lumens: 800 })
     expect(itemLight(wall)).toEqual({ at: { x: 0.15, y: 6, z: 1.925 }, lumens: 400 })
     expect(itemLight({ kind: 'sofa', at: [0, 0], height: 1 })).toBeNull()
-  })
-
-  it('is written to IFC as a flow terminal typed by one light fixture type per kind', () => {
-    const ifc = toIfc({ ...flat(), items: [ceiling, { ...ceiling, id: 'l-2', at: [3, 2] }, wall] })
-    expect(ifc.match(/IFCFLOWTERMINAL\(/g)).toHaveLength(3)
-    expect(ifc.match(/IFCLIGHTFIXTURETYPE\(/g)).toHaveLength(2)
-    expect(ifc).toMatch(/IFCLIGHTFIXTURETYPE\([^;]*'ceiling-light','ceiling light',\.POINTSOURCE\.\);/)
   })
 
   it('is written to a GLB as a point light on its own node at its light\'s point, the sun after the lights', () => {

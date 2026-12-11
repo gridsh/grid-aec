@@ -1,7 +1,7 @@
 /**
  * Room numbers an edit keeps (WRT-23). A room that states no number is shown by Grid's count, so
  * adding or taking out a room moves the count of the rooms after it, and with it the schedule's
- * numbers and the IFC spaces' names. When a change would move the number a room had, the plan is
+ * numbers. When a change would move the number a room had, the plan is
  * written with the numbers the rooms had stated (`number`, C9), and a room the change adds takes
  * the next number nobody has. A change that moves no number writes none.
  *

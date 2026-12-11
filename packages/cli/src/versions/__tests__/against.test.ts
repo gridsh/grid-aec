@@ -1,6 +1,7 @@
 /**
- * CMD-86: a plan compared with a DXF or IFC drawing. The drawings are Grid's own exports of plans
- * written here, and the invented survey of `drawing/__tests__/drawings.ts`.
+ * CMD-86: a plan compared with a DXF or IFC drawing. The drawings are the files of `FLAT` and of
+ * two changes to it in `drawing/__tests__/files/`, and the invented survey of
+ * `drawing/__tests__/drawings.ts`.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -9,7 +10,6 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { runGrid } from '../../command/main'
 import { bench } from '../../mcp/__tests__/replay/harness'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
-import { exportPlan } from '@ongrid/floorplan/export'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { readDxf } from '../../drawing/dxf'
 import { readIfc } from '../../drawing/ifc'
@@ -34,22 +34,21 @@ const planOf = (lines: readonly string[]): FloorPlan => {
   expect(done.problems).toEqual([])
   return parseFloorPlan(done.plan)
 }
-const NOW = { projectId: 'p', projectName: 'p', now: new Date(0) }
-const dxfOf = (plan: FloorPlan): string => exportPlan(plan, 'dxf', NOW).data as string
-const ifcOf = (plan: FloorPlan): string => exportPlan(plan, 'ifc', NOW).data as string
+/** A drawing of `drawing/__tests__/files/`, as its text: `flat` is FLAT drawn. */
+const drawingFile = (name: string): string => readFileSync(join(__dirname, '..', '..', 'drawing', '__tests__', 'files', name), 'utf8')
 
 describe('a plan compared with its own drawing', () => {
   const plan = planOf(FLAT)
 
   it('agrees with its DXF', () => {
-    const c = compareWithDrawing(plan, readDxf(dxfOf(plan)))
+    const c = compareWithDrawing(plan, readDxf(drawingFile('flat.dxf')))
     expect(c.differences.map((d) => d.text)).toEqual([])
     expect(c.alike).toEqual({ rooms: 3, walls: c.counted.plan.walls, openings: 4 })
     expect(c.elsewhere).toBe(false)
   })
 
   it('agrees with its IFC', () => {
-    const c = compareWithDrawing(plan, readIfc(ifcOf(plan)))
+    const c = compareWithDrawing(plan, readIfc(drawingFile('flat.ifc')))
     expect(c.differences.map((d) => d.text)).toEqual([])
     expect(c.alike.rooms).toBe(3)
     expect(c.alike.openings).toBe(4)
@@ -73,13 +72,12 @@ describe('a plan compared with its own drawing', () => {
 })
 
 describe('a plan that differs from the drawing', () => {
-  const drawn = planOf(FLAT)
   const changed = planOf(FLAT.map((l) =>
     l.startsWith('door d1') ? 'door d1 between hall and living, 0.3 from south, 0.9 wide, opens into living'
     : l.startsWith('room kitchen') ? 'room kitchen "Kitchen" kitchen 4.4 x 3.2 north of living'
     : l.startsWith('window w1') ? 'room store "Store" storage 1.0 x 1.0 at 20,20'
     : l))
-  const c = compareWithDrawing(changed, readDxf(dxfOf(drawn)))
+  const c = compareWithDrawing(changed, readDxf(drawingFile('flat.dxf')))
   const texts = c.differences.map((d) => d.text)
 
   it('finds the room grown, named in its own words, with both areas', () => {
@@ -105,14 +103,14 @@ describe('a plan that differs from the drawing', () => {
   })
 
   it('says nothing that differs by less than within', () => {
-    const wide = compareWithDrawing(changed, readDxf(dxfOf(drawn)), { within: 0.5 })
+    const wide = compareWithDrawing(changed, readDxf(drawingFile('flat.dxf')), { within: 0.5 })
     expect(wide.differences.some((d) => d.id === 'kitchen')).toBe(false)
     expect(wide.differences.find((d) => d.id === 'd1')).toBeUndefined()
   })
 
   it('numbers each difference and words the whole answer', () => {
     expect(c.differences.map((d) => d.n)).toEqual(c.differences.map((_, i) => i + 1))
-    const lines = againstLines(c, 'plan.json', 'drawn.dxf', readDxf(dxfOf(drawn)))
+    const lines = againstLines(c, 'plan.json', 'drawn.dxf', readDxf(drawingFile('flat.dxf')))
     expect(lines[0]).toBe('Compared plan.json with drawn.dxf (DXF, in metres), floor "ground", to within 0.02 m.')
     expect(lines.some((l) => l.startsWith('  1. '))).toBe(true)
   })
@@ -120,8 +118,8 @@ describe('a plan that differs from the drawing', () => {
 
 describe('a drawing with a wall the plan lacks', () => {
   it('finds the wall and the room of the drawing, in room words', () => {
-    const split = FLAT.map((l) => (l.startsWith('room kitchen') ? 'room kitchen "Kitchen" kitchen 2.15 x 3.0 north of living align west\nroom pantry "Pantry" storage 2.15 x 3.0 east of kitchen' : l))
-    const c = compareWithDrawing(planOf(FLAT), readDxf(dxfOf(planOf(split))))
+    // FLAT with its kitchen split in two, the east half a pantry.
+    const c = compareWithDrawing(planOf(FLAT), readDxf(drawingFile('flat-pantry.dxf')))
     expect(c.differences.find((d) => d.part === 'room' && d.status === 'drawing')?.text).toMatch(/^The room "Pantry" of the drawing, .* is not in the plan: it lies in Kitchen \(kitchen\)\.$/)
     expect(c.differences.find((d) => d.part === 'wall' && d.status === 'drawing')?.text).toMatch(/^A wall of the drawing, (2\.9\d|3\.00) m long and 0\.10 m thick, .* is not in the plan: it stands in Kitchen \(kitchen\)\.$/)
   })
@@ -129,8 +127,8 @@ describe('a drawing with a wall the plan lacks', () => {
 
 describe('a drawing drawn elsewhere', () => {
   it('says that nothing lies where the plan has it', () => {
-    const far = FLAT.map((l) => l.replace('at 0,0', 'at 200,200'))
-    const c = compareWithDrawing(planOf(FLAT), readDxf(dxfOf(planOf(far))))
+    // FLAT drawn at (200, 200).
+    const c = compareWithDrawing(planOf(FLAT), readDxf(drawingFile('flat-far.dxf')))
     expect(c.elsewhere).toBe(true)
     expect(c.notes.some((n) => n.startsWith('Nothing of the drawing lies where the plan has a part'))).toBe(true)
   })
@@ -196,11 +194,10 @@ describe('grid diff --against and grid_diff_drawing, on a survey written from it
   })
 
   it('answers on the tool server with the differences, numbered, and a picture', async () => {
-    const drawn = planOf(FLAT)
     const changed = planOf(FLAT.map((l) => (l.startsWith('door d1') ? 'door d1 between hall and living, 0.3 from south, 0.8 wide, opens into living' : l)))
     const b = bench({ 'plan.json': changed })
     try {
-      writeFileSync(join(b.folder, 'drawn.dxf'), dxfOf(drawn))
+      writeFileSync(join(b.folder, 'drawn.dxf'), drawingFile('flat.dxf'))
       const reply = await b.call('grid_diff_drawing', { against: 'drawn.dxf' })
       expect(reply.isError, reply.text).toBe(false)
       expect(reply.image).toBe(true)

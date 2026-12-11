@@ -2,7 +2,7 @@
  * The plan symbol of each kind of door and window (CNT-14), in plan coordinates.
  *
  * One function says where every line and arc of a symbol goes, so the 2D view, the pictures, the
- * sheet and the DXF draw the same symbol; they only write it out (SHT-1: the look decides how,
+ * sheet draw the same symbol; they only write it out (SHT-1: the look decides how,
  * never where). The symbols are the usual ones, drawn in proportions of the opening and its wall:
  *
  * - one leaf: the jambs, the open leaf and its swing (as before CNT-14); beside a fixed panel when

@@ -2,10 +2,10 @@
  * HND-6: what an export file leaves out of the plan, and the note that says so inside the file.
  *
  * An exporter writes the parts the views draw and skips what validation calls broken. Without a
- * word in the file, a broken plan gives a file that looks whole: lab EX-8 found an IFC with 20 of
+ * word in the file, a broken plan gives a file that looks whole: lab EX-8 found a file with 20 of
  * a plan's 230 doors and windows that passed every checker. So each format carries a note, in its
- * own way, whenever something was left out: a property set in the IFC, a layer of text in the DXF,
- * comment lines in the OBJ and `asset.extras` in the GLB. A file that leaves nothing out carries no
+ * own way, whenever something was left out: comment lines in the OBJ and `asset.extras` in the
+ * GLB. A file that leaves nothing out carries no
  * note, so it is byte for byte what it was before.
  *
  * Which parts are left out is worked out once, in `exportLeftOut` (`src/export/leftOut.ts`), from

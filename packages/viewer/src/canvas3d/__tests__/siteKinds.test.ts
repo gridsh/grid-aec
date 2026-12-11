@@ -60,7 +60,7 @@ describe('the site plan drawing', () => {
     const before = [pictureToSvg(planPicture(plan)), pictureToSvg(sitePlanPicture(plan))]
     const text = JSON.stringify(plan)
     buildingGround(plan, buildingLayout(plan, null))
-    exportPlan(plan, 'glb', { projectId: 'p', projectName: 'Plot', now: new Date(0) })
+    exportPlan(plan, 'glb', { projectName: 'Plot' })
     expect(JSON.stringify(plan)).toBe(text)
     expect([pictureToSvg(planPicture(plan)), pictureToSvg(sitePlanPicture(plan))]).toEqual(before)
     // It draws every kind of thing, by its own part.

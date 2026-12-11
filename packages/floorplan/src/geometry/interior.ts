@@ -261,7 +261,7 @@ export function sceneInterior(stated: FloorPlan, scene: Pick<Scene3D, 'slabs' | 
       try {
         pieces = roomCeiling({ ...room, ceiling: room.ceiling ?? {} }, index, storeyHeight, roofOf(floorOf(room)) === null ? null : roofOverRoom(plan, room, index))
       } catch {
-        // A ceiling that cannot be cut is left out, as the IFC leaves it.
+        // A ceiling that cannot be cut is left out.
       }
       const finish = roomFinishes(room).ceiling
       // VEW-124: no ceiling where the room is open to the voids over it.

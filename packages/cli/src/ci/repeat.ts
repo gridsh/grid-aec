@@ -1,15 +1,14 @@
 /**
  * QAR-24: `grid ci --repeat`, the same plan building the same bytes. It makes what a project hands
- * on from the plan twice: the construction set's PDF (`grid sheet`), the DXF and the IFC
- * (`grid export`) and the plan drawn as an SVG (`grid draw`), each time from a fresh read of the
- * file, at one time stamp, the one `--date` would give (`SOURCE_DATE_EPOCH` when set, else now),
- * and compares them byte by byte. A file whose two builds differ fails (`sheet/bytes-differ`),
+ * on from the plan twice: the construction set's PDF (`grid sheet`) and the plan drawn as an SVG
+ * (`grid draw`), each time from a fresh read of the file, at one time stamp, the one `--date` would
+ * give (`SOURCE_DATE_EPOCH` when set, else now), and compares them byte by byte. A file whose two builds differ fails (`sheet/bytes-differ`),
  * with the first byte at which they part.
  *
  * The suite holds the sample plans to the same, in two processes (`sheet/__tests__/sameBytes.test.ts`).
  */
 import { checkDrawRequest, drawFile, type DrawRequest } from '../command/draw'
-import { exportFile, exportTime } from '../command/export'
+import { exportTime } from '../command/export'
 import { loadPlan, PlanRefused } from '../command/plan'
 import { CanvasMissing } from '../draw/canvas'
 import type { Project } from '../fs/projectFiles'
@@ -17,7 +16,7 @@ import { FontsMissing } from '../sheet/fonts'
 import { said } from '@ongrid/floorplan/messages'
 import { finding, fixOf, words, type CiFinding } from './finding'
 
-export const REPEAT_KINDS = ['pdf', 'dxf', 'ifc', 'svg'] as const
+export const REPEAT_KINDS = ['pdf', 'svg'] as const
 export type RepeatKind = (typeof REPEAT_KINDS)[number]
 
 /** One build: each file's bytes, or null for the set Grid cannot make here (no canvas). */
@@ -46,14 +45,12 @@ export async function buildOnce(project: Project, file: string, date: string): P
     const { set, name } = await readConstructionSet(project, file, null, undefined, date, { read: loadPlan(project, file) })
     return drawingSheetPdf(set.pages, name)
   })
-  const dxf = await made(() => exportFile(project, loadPlan(project, file), file, 'dxf', { format: 'dxf', date }).data)
-  const ifc = await made(() => exportFile(project, loadPlan(project, file), file, 'ifc', { format: 'ifc', date }).data)
   const svg = await made(async () => {
     const request: DrawRequest = { png: false }
     const { scale, look } = checkDrawRequest(request)
     return (await drawFile(loadPlan(project, file), request, scale, look, project)).file
   })
-  return { pdf, dxf, ifc, svg }
+  return { pdf, svg }
 }
 
 /** The first byte at which two files part, or null when they are the same. */

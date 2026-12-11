@@ -64,8 +64,7 @@ export const SHEET_COVERAGE = {
   north: { shown: 'drawn' },
   yAxis: { shown: 'not shown', why: 'It says how the file\'s coordinates run (CNT-3); every page draws them as the file holds them, with y up.' },
   front: { shown: 'not shown', why: 'The front is said by grid_describe; the drawing marks no front yet.' },
-  // CNT-3 and LVL-4: where the building is goes into the IFC file; the ground level (`site.ground`)
-  // feeds the checks, whose findings the sheet lists. BRF-3: the plot's boundary, its street edges and the
+  // CNT-3 and LVL-4: the ground level (`site.ground`) feeds the checks, whose findings the sheet lists. BRF-3: the plot's boundary, its street edges and the
   // site's things are drawn on the ground floor's plan by `drawPlan`; the distances to the
   // boundary and the plot coverage are `grid_measure what=site`'s, and the set-back lines are on
   // the check page.
@@ -116,10 +115,10 @@ export const SHEET_COVERAGE = {
   // grid_takeoff.
   bays: { shown: 'drawn' },
   ramps: { shown: 'drawn' },
-  // LVL-33: the volumetric modules are counted and scheduled by type in grid_schedule of=modules
-  // and written into the IFC as assemblies; no page draws or tables them yet.
+  // LVL-33: the volumetric modules are counted and scheduled by type in grid_schedule of=modules;
+  // no page draws or tables them.
   moduleTypes: { shown: 'not shown', why: 'The module types are scheduled in grid_schedule of=modules (LVL-33), not on the sheet yet.' },
-  modules: { shown: 'not shown', why: 'The modules are counted in grid_schedule of=modules and written into the IFC (LVL-33), not on the sheet yet.' },
+  modules: { shown: 'not shown', why: 'The modules are counted in grid_schedule of=modules (LVL-33), not on the sheet yet.' },
 } as const satisfies Record<keyof FloorPlan, Coverage>
 
 /**
@@ -131,14 +130,14 @@ export const FACT_COVERAGE = {
   'rooms.number': { shown: 'drawn and tabled' },
   'rooms.properties': { shown: 'drawn and tabled' },
   'openings.properties': { shown: 'drawn and tabled' },
-  'walls.properties': { shown: 'not shown', why: 'The sheet has no wall schedule; grid_find and the IFC and DXF files give a wall\'s facts.' },
-  'floors.properties': { shown: 'not shown', why: 'Each floor page shows its plan and areas; grid_find and the IFC and DXF files give a floor\'s facts.' },
-  'items.properties': { shown: 'not shown', why: 'The sheet draws each item by its symbol; grid_schedule of=items, grid_find and the IFC and DXF files give an item\'s facts.' },
-  // CNT-59: another tool's GlobalId, name and tag are for that tool, by way of the IFC and DXF files.
-  'walls.identity': { shown: 'not shown', why: 'Another tool\'s GlobalId, name and tag for the wall go back to it in the IFC and DXF files.' },
-  'openings.identity': { shown: 'not shown', why: 'Another tool\'s GlobalId, name and tag for the opening go back to it in the IFC and DXF files.' },
-  'rooms.identity': { shown: 'not shown', why: 'Another tool\'s GlobalId, name and tag for the room go back to it in the IFC and DXF files.' },
-  'floors.identity': { shown: 'not shown', why: 'Another tool\'s GlobalId and name for the floor go back to it in the IFC and DXF files.' },
+  'walls.properties': { shown: 'not shown', why: 'The sheet has no wall schedule; grid_find gives a wall\'s facts.' },
+  'floors.properties': { shown: 'not shown', why: 'Each floor page shows its plan and areas; grid_find gives a floor\'s facts.' },
+  'items.properties': { shown: 'not shown', why: 'The sheet draws each item by its symbol; grid_schedule of=items and grid_find give an item\'s facts.' },
+  // CNT-59: another tool's GlobalId, name and tag are for that tool, kept in the plan file.
+  'walls.identity': { shown: 'not shown', why: 'Another tool\'s GlobalId, name and tag for the wall are kept in the plan file for that tool.' },
+  'openings.identity': { shown: 'not shown', why: 'Another tool\'s GlobalId, name and tag for the opening are kept in the plan file for that tool.' },
+  'rooms.identity': { shown: 'not shown', why: 'Another tool\'s GlobalId, name and tag for the room are kept in the plan file for that tool.' },
+  'floors.identity': { shown: 'not shown', why: 'Another tool\'s GlobalId and name for the floor are kept in the plan file for that tool.' },
 } as const satisfies Record<FactField, Coverage>
 
 /**

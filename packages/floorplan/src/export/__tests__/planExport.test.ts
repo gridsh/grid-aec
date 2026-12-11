@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan } from '../../types/floorplan'
-import { DXF_LAYERS, buildFloorPlan, planForFloor, toDxfFloors } from '../../geometry'
 import { parseGlb, readMeshes, samplePlan } from '../../geometry/export/__tests__/glb-reader'
 import { EXPORT_FORMATS, exportFileName, exportPlan, isExportFormat } from '../planExport'
 
-const NOW = new Date('2026-11-09T12:00:00.000Z')
-const ids = { projectId: 'project-1', projectName: 'My House', now: NOW }
+const ids = { projectName: 'My House' }
 const text = (data: string | Uint8Array): string => (typeof data === 'string' ? data : new TextDecoder().decode(data))
 
 /** Two storeys: the sample room on the ground, one wall upstairs. */
@@ -28,22 +26,11 @@ const objObjects = (obj: string): string[] => obj.split('\n').filter((l) => l.st
 const PARTS = ['frame_o1', 'leaf_o1', 'frame_o2', 'glass_o2', 'frame_o3', 'leaf_o3']
 
 describe('exportPlan', () => {
-  it('accepts exactly the five formats', () => {
+  it('accepts exactly the three formats', () => {
     // VEW-126: usdz, the GLB's model for a phone's AR view.
-    expect([...EXPORT_FORMATS]).toEqual(['dxf', 'ifc', 'obj', 'glb', 'usdz'])
+    expect([...EXPORT_FORMATS]).toEqual(['obj', 'glb', 'usdz'])
     for (const format of EXPORT_FORMATS) expect(isExportFormat(format)).toBe(true)
     for (const bad of ['DXF', 'pdf', '', null, undefined, 1]) expect(isExportFormat(bad)).toBe(false)
-  })
-
-  it('writes a DXF drawing of the plan with its wall, room and opening layers', () => {
-    // DXF is group-code/value line pairs (CRLF); read it as pairs rather than as text.
-    const lines = text(exportPlan(samplePlan() as FloorPlan, 'dxf', ids).data).split('\r\n').map((l) => l.trim())
-    const pairs = Array.from({ length: Math.floor(lines.length / 2) }, (_, i) => [lines[2 * i], lines[2 * i + 1]])
-    expect(pairs[0]).toEqual(['0', 'SECTION'])
-    expect(pairs.at(-1)).toEqual(['0', 'EOF'])
-    const usedLayers = new Set(pairs.filter(([code]) => code === '8').map(([, value]) => value))
-    // HND-1: the sample's one opening is a door, a block on the doors layer.
-    for (const layer of [DXF_LAYERS.wallExterior, DXF_LAYERS.rooms, DXF_LAYERS.doors]) expect(usedLayers).toContain(layer)
   })
 
   it('writes an OBJ with one object per wall and room, and the floor\'s slab and roof (LVL-4)', () => {
@@ -68,29 +55,11 @@ describe('exportPlan', () => {
     expect(names).toEqual(['wall_w1', 'wall_w2', 'wall_w3', 'wall_w4', 'floor_r1', 'ceiling_r1', ...doorsFirst, 'slab_ground', 'roof_ground', 'strip_w1', 'strip_w2', 'strip_w3', 'strip_w4'])
   })
 
-  it('writes an IFC of the whole building, seeded with the project identity and time', () => {
-    const plan = twoFloors()
-    const ifc = text(exportPlan(plan, 'ifc', ids).data)
-    expect(ifc.startsWith('ISO-10303-21;')).toBe(true)
-    expect(ifc).toContain("FILE_SCHEMA(('IFC2X3'))")
-    expect(ifc.match(/=IFCBUILDINGSTOREY\(/g)).toHaveLength(2)
-    expect(ifc.match(/=IFCWALLSTANDARDCASE\(|=IFCWALL\(/g)).toHaveLength(5)
-    expect(ifc).toContain('My House')
-    expect(ifc).toContain('2026-11-09T12:00:00')
-    // Same project and time give the same bytes; another project gives other GUIDs.
-    expect(text(exportPlan(plan, 'ifc', ids).data)).toBe(ifc)
-    expect(text(exportPlan(plan, 'ifc', { ...ids, projectId: 'project-2' }).data)).not.toBe(ifc)
-  })
-
-  it('exports one floor for the 2D and 3D formats, the one the user is looking at', () => {
+  it('exports one floor for the 3D formats, the one the user is looking at', () => {
     const plan = twoFloors()
     expect(objObjects(text(exportPlan(plan, 'obj', { ...ids, floorId: 'first' }).data))).toEqual(['wall_up1'])
     const ground = readMeshes(parseGlb(exportPlan(plan, 'glb', { ...ids, floorId: 'ground' }).data as Uint8Array))
     expect(ground.map((m) => m.name)).not.toContain('wall_up1')
-    const firstDxf = text(exportPlan(plan, 'dxf', { ...ids, floorId: 'first' }).data)
-    // CMD-62: the floor's id keys its handles, so the file of it alone is given it.
-    expect(firstDxf).toBe(toDxfFloors([{ id: 'first', name: 'first', drawing: buildFloorPlan(planForFloor(plan, 'first')) }]))
-    expect(firstDxf).not.toBe(text(exportPlan(plan, 'dxf', { ...ids, floorId: 'ground' }).data))
   })
 
   it('falls back to the lowest floor when the requested one no longer exists', () => {
@@ -101,7 +70,6 @@ describe('exportPlan', () => {
   })
 
   it('names the save dialog filter in plain language', () => {
-    expect(exportPlan(samplePlan() as FloorPlan, 'dxf', ids).filter).toEqual({ name: 'AutoCAD drawing (DXF)', extensions: ['dxf'] })
     expect(exportPlan(samplePlan() as FloorPlan, 'glb', ids).filter.extensions).toEqual(['glb'])
   })
 })
@@ -116,8 +84,6 @@ describe('exportFileName', () => {
 
   it('omits the floor suffix for a single-floor plan', () => {
     expect(exportPlan(samplePlan() as FloorPlan, 'obj', ids).fileName).toBe('my-house.obj')
-    expect(exportPlan(twoFloors(), 'ifc', ids).fileName).toBe('my-house.ifc')
-    expect(exportPlan(twoFloors(), 'dxf', { ...ids, floorId: 'first' }).fileName).toBe('my-house-first.dxf')
   })
 })
 
@@ -182,6 +148,6 @@ describe('VEW-73: what a 3D file is asked to hold', () => {
     const obj = exportPlan(samplePlan() as FloorPlan, 'obj', ids)
     expect(obj.materials).toMatch(/^newmtl wall$/m)
     expect(text(obj.data)).toMatch(/^mtllib grid\.mtl$/m)
-    for (const format of ['glb', 'dxf', 'ifc'] as const) expect(exportPlan(samplePlan() as FloorPlan, format, ids).materials).toBeNull()
+    for (const format of ['glb'] as const) expect(exportPlan(samplePlan() as FloorPlan, format, ids).materials).toBeNull()
   })
 })

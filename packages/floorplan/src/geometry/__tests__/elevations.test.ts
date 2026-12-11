@@ -29,7 +29,7 @@ function floorLevels(stack: ReadonlyMap<number, StoreyLevel>): Record<number, nu
   )
 }
 
-describe('stackLevels with no slab (the rule IFC used before slabs)', () => {
+describe('stackLevels with no slab (the rule used before slabs)', () => {
   it('stands each storey on the tallest wall below it, and sinks basements by their own', () => {
     const stack = stackLevels(levels([[-1, 2.5], [0, 3], [1, 2.8], [2, 2.8]]), 0)
     expect(floorLevels(stack)).toEqual({ [-1]: -2.5, 0: 0, 1: 3, 2: 5.8 })

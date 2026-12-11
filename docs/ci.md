@@ -53,7 +53,7 @@ nothing of one.
 | One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
 | No software trace on a sheet | `sheet/software-trace`: a sheet prints an id of the plan, Grid's name, a tool's name or the label of Grid's answers | |
 | The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.5 mm high |
-| The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF, the DXF, the IFC or the SVG differ | |
+| The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF or the SVG differ | |
 | Everything outside the parts named kept its place and size (`--lock`) | `lock/moved`, `lock/resized`, `lock/removed`, `lock/added`: a wall, opening, room, fixture, column or floor outside the parts named that moved, changed size, went or came since the version `--since` names | |
 
 The totals are Grid's own sums, and the chains Grid's own drawing: a `set/total-mismatch` or a
@@ -370,14 +370,13 @@ are left out, and `checks` does not list them.
 ## The same bytes
 
 The same plan builds the same files. `grid ci --repeat` also makes, twice, what a project hands
-on from the plan: the construction set's PDF (`grid sheet`), the DXF and the IFC
-(`grid_export`) and the plan drawn as an SVG (`grid_view`), each time from a fresh read of the
-file and at one time stamp (the one `--date` would give: `SOURCE_DATE_EPOCH` when set, else now),
-and compares them byte by byte. A file whose two builds differ fails, with the first byte at which
+on from the plan: the construction set's PDF (`grid sheet`) and the plan drawn as an SVG
+(`grid_view`), each time from a fresh read of the file and at one time stamp (the one `--date`
+would give: `SOURCE_DATE_EPOCH` when set, else now), and compares them byte by byte. A file whose two builds differ fails, with the first byte at which
 they part:
 
 ```
-fail sheet/bytes-differ The DXF: two builds of the same plan part at byte 3, of 4 and 4 bytes; the same bytes from every build
+fail sheet/bytes-differ The plan drawn as an SVG: two builds of the same plan part at byte 3, of 4 and 4 bytes; the same bytes from every build
 ```
 
 Its check is listed last in `checks`, as `the same plan builds the same bytes`. Grid's own tests

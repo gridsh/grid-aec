@@ -1,11 +1,12 @@
 /**
  * CMD-43: DXF and IFC drawings read into rooms text, and the text checked by compiling it. The
- * drawings are invented (`drawings.ts`), or plans Grid writes and exports itself.
+ * drawings are invented (`drawings.ts`), or the files of a flat and of two storeys in `files/`,
+ * drawn with blocks, layers and spaces as a CAD or BIM program writes them.
  */
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import { compileRoomsText } from '@ongrid/floorplan/rooms'
-import { exportPlan } from '@ongrid/floorplan/export'
-import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { readDxf } from '../dxf'
 import { readIfc } from '../ifc'
 import { readStep, stepString } from '../step'
@@ -143,7 +144,10 @@ describe('curves, outlines and refusals', () => {
   })
 })
 
-describe('Grid\'s own DXF read back', () => {
+/** A drawing kept in `files/`, as its text. */
+const drawingFile = (name: string): string => readFileSync(join(__dirname, 'files', name), 'utf8')
+
+describe('a flat drawn with door and window blocks on its layers', () => {
   const SOURCE = [
     'walls outside 0.3 inside 0.1 height 2.6',
     'room living "Living room" living 4.4 x 4.2 at 0,0',
@@ -155,11 +159,9 @@ describe('Grid\'s own DXF read back', () => {
     'opening o1 between living and kitchen, 0.5 from west, 1.0 wide',
   ].join('\n')
 
-  it('gives the same rooms, areas and openings', () => {
+  it('gives the rooms, areas and openings of the plan it was drawn from', () => {
     const original = compileRoomsText(SOURCE)
-    const plan = parseFloorPlan(original.plan)
-    const dxf = exportPlan(plan, 'dxf', { projectId: 'p', projectName: 'p', now: new Date(0) }).data as string
-    const read = roomsTextOf(readDxf(dxf), 'p.dxf')
+    const read = roomsTextOf(readDxf(drawingFile('flat.dxf')), 'p.dxf')
     expect(read.result.problems).toEqual([])
     const areas = (rooms: readonly { name: string; area: number }[]): [string, number][] => rooms.map((r) => [r.name, Number(r.area.toFixed(4))] as [string, number]).sort()
     expect(areas(read.rooms)).toEqual(areas(original.rooms))
@@ -216,7 +218,7 @@ describe('an IFC model of two storeys, in millimetres', () => {
     expect(Object.keys(read.facts.walls).sort()).toEqual(read.result.plan!.walls.map((w) => w.id).sort())
   })
 
-  it('reads Grid\'s own IFC back to the same rooms on the same floors', () => {
+  it('reads a model of two storeys to the rooms of the plan it was drawn from, on the same floors', () => {
     const SOURCE = [
       'floor ground "Ground floor" level 0 elevation 0 height 2.75',
       'walls outside 0.3 inside 0.1',
@@ -228,13 +230,12 @@ describe('an IFC model of two storeys, in millimetres', () => {
       'floor first "First floor" level 1 elevation 3.0 height 2.75 copy ground with openings',
     ].join('\n')
     const original = compileRoomsText(SOURCE)
-    const ifc = exportPlan(parseFloorPlan(original.plan), 'ifc', { projectId: 'p', projectName: 'p', now: new Date(0) }).data as string
-    const back = roomsTextOf(readIfc(ifc), 'p.ifc')
+    const back = roomsTextOf(readIfc(drawingFile('two-storeys.ifc')), 'p.ifc')
     expect(back.result.problems).toEqual([])
     const sum = (rooms: readonly { area: number }[]): number => Number(rooms.reduce((s, r) => s + r.area, 0).toFixed(4))
     expect(sum(back.rooms)).toBe(sum(original.rooms))
     expect(back.rooms.map((r) => r.floor)).toEqual(['ground-floor', 'ground-floor', 'ground-floor', 'first-floor', 'first-floor', 'first-floor'])
-    // Grid's IFC states each space's use.
+    // The model states each space's use.
     expect(back.text).toContain('"Hall" corridor polygon')
     expect(back.openings.filter((o) => o.kind === 'door' && o.written === 'line')).toHaveLength(4)
   })

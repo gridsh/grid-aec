@@ -22,7 +22,6 @@ import { checkLocalRules, planNotes } from '@ongrid/rules'
 
 const sha1 = (data: string | Uint8Array): string => createHash('sha1').update(data).digest('hex')
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error))
-const FIXED_NOW = new Date('2026-01-01T00:00:00Z')
 /**
  * For the calls that only read which rooms are broken. Since ARE-4 `validatePlan` also works out
  * the spaces the walls enclose, which adds warnings and never changes `broken`; this leaves that
@@ -173,10 +172,10 @@ export function runGrid(raw: unknown, options: { exports?: boolean } = {}): Grid
   const exportsSig: Record<string, string> = {}
   if (options.exports !== false) {
     for (const format of EXPORT_FORMATS) {
-      const targets: (string | null)[] = format === 'ifc' ? [null] : floors.map((f) => f.id)
+      const targets: (string | null)[] = floors.map((f) => f.id)
       for (const floorId of targets) {
         stage(`export-${format}`, () => {
-          const result = exportPlan(plan, format, { projectId: 'p', projectName: 'p', floorId, now: FIXED_NOW })
+          const result = exportPlan(plan, format, { projectName: 'p', floorId })
           exportsSig[`export-${format}-${floorId ?? 'all'}`] = sha1(result.data)
         })
       }

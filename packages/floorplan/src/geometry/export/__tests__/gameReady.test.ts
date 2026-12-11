@@ -9,7 +9,7 @@ import { exportPlan } from '../../../export/planExport'
 import { parseGlb, readMeshes, type Glb, type ReadMesh } from './glb-reader'
 import { limit } from '../../tolerances'
 
-const ids = { projectId: 'p', projectName: 'Two rooms', now: new Date(0) }
+const ids = { projectName: 'Two rooms' }
 
 /** Two rooms side by side, the kitchen west of the hall, one long wall along their south side. */
 function twoRooms(): FloorPlan {

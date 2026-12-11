@@ -27,12 +27,10 @@ import {
   planWallSides,
   type FloorPlan,
 } from '../index'
-import { toIfc } from '../export/ifc'
 import { toObj } from '../export/obj'
 import { toGlb } from '../export/gltf'
 import { parseFloorPlan } from '../../types/floorplan'
 import { labPlanText } from '../../test-support/lab'
-import { named, parseIfc, quantityOf } from '../../test-support/ifcVolume'
 import { multiArea } from '../polygons'
 
 type Raw = Record<string, unknown> & { rooms: Record<string, unknown>[]; walls: Record<string, unknown>[] }
@@ -143,25 +141,16 @@ const roofArea = (plan: FloorPlan): string => round(planEnvelope(plan).floors[0]
 const sceneArea = (pieces: readonly { readonly outline: readonly { x: number; y: number }[]; readonly holes: readonly (readonly { x: number; y: number }[])[] }[]): number =>
   multiArea(pieces.map((piece) => [piece.outline, ...piece.holes].map((ring) => ring.map((p): [number, number] => [p.x, p.y]))))
 
-/** The IFC roof slab's gross area, from the file alone. */
-function ifcRoof(plan: FloorPlan): string {
-  const doc = parseIfc(toIfc(plan))
-  const slabs = doc.order.filter((e) => e.type === 'IFCSLAB' && String((e.args[2] as { v?: unknown }).v).endsWith('roof slab'))
-  return round(slabs.reduce((total, slab) => total + quantityOf(doc, slab, 'Qto_SlabBaseQuantities', 'GrossArea'), 0))
-}
-
 describe('a roof only over the outdoor spaces marked roofed (done-when 2, lab EL-18)', () => {
   const porch = { terrace: { outdoor: 'terrace' }, porch: { outdoor: 'porch' } }
 
-  it('roofs the house and the porch, not the open terrace, in the envelope, the IFC and the 3D', () => {
+  it('roofs the house and the porch, not the open terrace, in the envelope and the 3D', () => {
     // Drawn as rooms, the terrace and the porch are both roofed with the house: 90 + 13.95 + 3.60.
     const drawn = parseFloorPlan(raw('s02a-terrace-porch'))
     expect(roofArea(drawn)).toBe('107.55')
-    expect(ifcRoof(drawn)).toBe('107.55')
 
     const plan = marked('s02a-terrace-porch', porch)
     expect(roofArea(plan)).toBe('93.60')
-    expect(ifcRoof(plan)).toBe('93.60')
     const shell = buildScene(plan).shell!
     expect(round(sceneArea(shell.roof!.pieces))).toBe('93.60')
     // The slab is the house's: the terrace and the porch stand on the ground.
@@ -172,21 +161,12 @@ describe('a roof only over the outdoor spaces marked roofed (done-when 2, lab EL
     expect(roofArea(parseFloorPlan(raw('s04a-garage-carport')))).toBe('130.75')
     const carport = marked('s04a-garage-carport', { carport: { outdoor: 'carport' } })
     expect(roofArea(carport)).toBe('130.68')
-    expect(ifcRoof(carport)).toBe('130.68')
     expect(roofArea(marked('s04a-garage-carport', { carport: { outdoor: 'carport', roofed: false } }))).toBe('112.32')
     expect(roofArea(marked('s02a-terrace-porch', { terrace: { outdoor: 'terrace', roofed: true }, porch: { outdoor: 'porch', roofed: false } }))).toBe('103.95')
   })
 
-  it('keeps the outdoor and roofed marks in the IFC, the OBJ and the GLB', () => {
+  it('keeps the outdoor and roofed marks in the OBJ and the GLB', () => {
     const plan = marked('s02a-terrace-porch', porch)
-    const ifc = toIfc(plan)
-    const doc = parseIfc(ifc)
-    const terrace = named(doc, 'IFCSPACE', 'Terrace')[0]!
-    expect(terrace.args[9]).toEqual({ t: 'enum', v: 'EXTERNAL' })
-    expect(named(doc, 'IFCSPACE', 'Living room')[0]!.args[9]).toEqual({ t: 'enum', v: 'INTERNAL' })
-    expect(ifc).toMatch(/IFCPROPERTYSINGLEVALUE\('Outdoor',\$,IFCLABEL\('porch'\),\$\)/)
-    expect(ifc).toMatch(/IFCPROPERTYSINGLEVALUE\('Roofed',\$,IFCBOOLEAN\(\.T\.\),\$\)/)
-    expect(ifc).toMatch(/IFCPROPERTYSINGLEVALUE\('Roofed',\$,IFCBOOLEAN\(\.F\.\),\$\)/)
     const scene = buildScene(plan)
     const obj = toObj(scene)
     expect(obj).toContain('# grid-outdoor terrace roofed=false')

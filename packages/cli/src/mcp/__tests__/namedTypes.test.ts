@@ -106,18 +106,6 @@ describe('CNT-15 one change to a type changes every part of it (done when 1)', (
   })
 })
 
-describe('CNT-15 the IFC writes each type\'s material (done when 2)', () => {
-  it('writes the partition type\'s material, the door type\'s, and "Not stated" for the outside walls, which state none', async () => {
-    await ok('grid_export', { plan: 'thicker.json', format: 'ifc' })
-    const ifc = readFileSync(join(b.folder, 'exports', 'thicker.ifc'), 'latin1')
-    expect(ifc).toContain("IFCMATERIAL('Plasterboard on timber studs')")
-    expect(ifc).toContain("IFCMATERIAL('Oak')")
-    expect(ifc).toContain("IFCMATERIAL('Not stated')")
-    expect(ifc).not.toContain("IFCMATERIAL('Exterior wall')")
-    expect(ifc).toMatch(/IFCWALLTYPE\('[^']+',#\d+,'Stud partition 100',/)
-  })
-})
-
 describe('CNT-15 a kitchen\'s tiled floor survives a knock-through (done when 3, lab AC-4)', () => {
   it('refuses to make the tiled kitchen and the oak living room one floor in silence', async () => {
     const refused = await b.call('grid_merge_rooms', { plan: 'finished.json', room: 'kitchen', with: 'living', use: 'living' })

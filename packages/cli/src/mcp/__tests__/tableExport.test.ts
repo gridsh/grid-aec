@@ -95,7 +95,7 @@ describe('a table as a file from grid_export (VEW-83)', () => {
     const none = await b.call('grid_export', { plan: 'house.json', format: 'csv' })
     expect(none.isError).toBe(true)
     expect(none.text).toContain('Pass what with format csv')
-    const drawing = await b.call('grid_export', { plan: 'house.json', format: 'dxf', what: 'areas' })
+    const drawing = await b.call('grid_export', { plan: 'house.json', format: 'obj', what: 'areas' })
     expect(drawing.isError).toBe(true)
     expect(drawing.text).toContain('what is for csv and xlsx only')
     const all = await b.call('grid_export', { plan: 'house.json', format: 'xlsx', what: 'areas', floor: 'all' })

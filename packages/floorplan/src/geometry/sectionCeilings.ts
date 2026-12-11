@@ -1,7 +1,7 @@
 /**
  * SHT-54: a room's ceiling and its bulkheads in a section.
  *
- * A room that states a ceiling (LVL-4) is drawn as the IFC writes it (`roomCeiling`): a thin
+ * A room that states a ceiling (LVL-4) is drawn as the 3D model builds it (`roomCeiling`): a thin
  * board whose underside is at the piece's height above the room's floor, the flat part of the
  * ceiling at the room's height and each lowered zone at its own. Along the line this gives:
  *

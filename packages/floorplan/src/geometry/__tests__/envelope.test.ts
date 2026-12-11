@@ -13,7 +13,6 @@ import { inPieces, multiArea } from '../polygons'
 import { buildScene } from '../scene3d'
 import { shellMesh } from '../export/mesh'
 import { toObj } from '../export/obj'
-import { toIfc } from '../export/ifc'
 import type { FloorPlan } from '../plan'
 
 const slabOf = (plan: FloorPlan, floor: string) => floorEnvelope(plan, floor)!.slab!
@@ -157,7 +156,6 @@ describe('the roof', () => {
     const scene = buildScene(plan)
     expect(scene.shell!.parapet).toMatchObject({ bottom: 2.95, top: expect.closeTo(4.05, 9) })
     expect(toObj(scene)).toContain('o parapet_ground')
-    expect(toIfc(plan)).toMatch(/IFCWALL\('[^']+',#\d+,'Ground floor parapet',\$,'Parapet'/)
   })
 
   it('adds up, over every floor, to the gross external area of a house whose upper floors stand inside the lower', () => {
@@ -211,14 +209,6 @@ describe('ceilings', () => {
   it('is none in a room that states none', () => {
     const p = flat()
     expect(roomCeiling(p.rooms[0]!, indexPlan(p), 2.7)).toBeNull()
-  })
-
-  it('goes into the IFC as a covering of the room\'s space, one for each zone', () => {
-    const ifc = toIfc(plan())
-    expect(ifc.match(/IFCCOVERING\(/g)).toHaveLength(2)
-    expect(ifc).toContain("'Kitchen ceiling, lowered zone Bulkhead'")
-    expect(ifc.match(/IFCRELCOVERSSPACES\(/g)).toHaveLength(1)
-    expect(toIfc(flat())).not.toContain('IFCCOVERING(')
   })
 })
 

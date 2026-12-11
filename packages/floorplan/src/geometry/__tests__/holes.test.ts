@@ -18,9 +18,7 @@ import { area, signedArea } from '../vec2'
 import { validatePlan } from '../validate'
 import { buildFloorPlan } from '../floorplan'
 import { pointInPolygon } from '../innerPoint'
-import { modelEntities, numberOf, valueOf, worldShapes } from '../export/__tests__/dxf-reader'
 import { buildScene } from '../scene3d'
-import { toDxf } from '../export/dxf'
 import { toObj } from '../export/obj'
 import { toGlb } from '../export/gltf'
 import { parseGlb, readMeshes } from '../export/__tests__/glb-reader'
@@ -226,20 +224,6 @@ describe('what is drawn (ARE-6)', () => {
     expect(room.labelAt).toEqual({ x: 5, y: 5 })
     expect(room.holes).toEqual([])
     expect(room.area).toBeCloseTo(94.09, 9)
-  })
-
-  it('writes the hole into the DXF as a closed outline of its own on the rooms layer', () => {
-    // HND-1: light polylines, and the room's name in its tag.
-    const dxf = toDxf(buildFloorPlan(ring()))
-    const outlines: Vec2[][] = worldShapes(dxf).filter((s) => s.type === 'LWPOLYLINE' && s.layer === 'GRID-ROOMS').map((s) => [...s.points])
-    expect(outlines.map((points) => Math.round(area(points) * 1e6) / 1e6)).toEqual([94.09, 18.49])
-    // The label goes on the ring's floor, not in the courtyard.
-    const name = modelEntities(dxf, 'ATTRIB').find((e) => valueOf(e, 1) === 'Ring gallery')!
-    const at = { x: numberOf(name, 10), y: numberOf(name, 20) }
-    expect(inCourtyard(at)).toBe(false)
-    const labelAt = buildFloorPlan(ring()).rooms[0]!.labelAt
-    expect(at.x).toBeCloseTo(labelAt.x, 6)
-    expect(at.y).toBeCloseTo(labelAt.y, 6)
   })
 
   it('leaves the courtyard open in the 3D floor, the OBJ and the GLB', () => {

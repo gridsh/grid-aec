@@ -10,7 +10,7 @@ import { resolvePlacement } from '../placement'
 import { glbToUsda, usdzPackage, USDZ_ALIGNMENT, USDZ_LAYER } from '../usdz'
 import { parseGlb, readAccessor, samplePlan } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'House', now: new Date('2026-12-01T00:00:00Z') }
+const ids = { projectName: 'House' }
 
 /** The files of a zip, by its local headers, each with where its data starts. */
 function unzip(bytes: Uint8Array): { name: string; method: number; crc: number; start: number; data: Uint8Array }[] {

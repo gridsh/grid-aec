@@ -264,7 +264,7 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
   grid_export: [
     { arg: 'plan', call: tool('grid_export', { plan: '@', format: 'glb' }), given: asIs },
     // VEW-72: the file to write, as grid export --out.
-    { arg: 'out', call: (p) => ({ name: 'grid_export', arguments: { plan: PLAN, format: 'dxf', out: `${p}.dxf` } }), given: (p) => `${p}.dxf` },
+    { arg: 'out', call: (p) => ({ name: 'grid_export', arguments: { plan: PLAN, format: 'glb', out: `${p}.glb` } }), given: (p) => `${p}.glb` },
   ],
   grid_sheet: [{ arg: 'plan', call: tool('grid_sheet', { plan: '@', layout: 'check' }), given: asIs }],
   // VEW-103: a robot map, its YAML at out and its image beside it.
@@ -506,12 +506,6 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
     { arg: 'plan', call: tool('grid_move', { plan: '@', ids: ['house'], dx: 20 }), given: asIs },
     { arg: 'out', call: tool('grid_move', { plan: PLAN, ids: ['house'], dx: 20, out: '@.json' }), given: (p) => `${p}.json` },
   ],
-  // CMD-131: a DXF or IFC Grid exported, read back into the plan.
-  grid_read_back: [
-    { arg: 'plan', call: tool('grid_read_back', { plan: '@', from: 'drafted.dxf' }), given: asIs },
-    { arg: 'from', call: tool('grid_read_back', { plan: PLAN, from: '@' }), given: asIs },
-    { arg: 'out', call: tool('grid_read_back', { plan: PLAN, from: 'drafted.dxf', out: '@.json' }), given: (p) => `${p}.json` },
-  ],
   // WRT-96: a row of rooms given a new count, the plan read back and written as rooms text.
   grid_respace_row: [{ arg: 'plan', call: tool('grid_respace_row', { plan: '@', row: 'cub', count: 4 }), given: asIs }],
   // ARE-92: massing outlines moved, turned and resized, written into the plan.
@@ -717,13 +711,13 @@ describe('the slots this file lists', () => {
 
   it('cover every tool argument that is a path, and no other', async () => {
     const PATH_ARGS = ['plan', 'plans', 'out', 'rates', 'scan', 'roomsFile', 'before', 'after', 'image', 'base']
-    // CMD-43: from is a drawing's path in grid_write_rooms (CMD-131: and grid_read_back); elsewhere it is a part or a point.
+    // CMD-43: from is a drawing's path in grid_write_rooms; elsewhere it is a part or a point.
     // CMD-86: against is a drawing's path in grid_diff_drawing; elsewhere it is a room or a side.
     // CMD-90: design is the sizes' design file.
     // SHT-44: base is a depth in grid_change_neighbour (how far its building goes below the ground), not a plan.
     // CMD-80: brief is the brief file every option is held to in grid_compare.
     // CMD-78: compare is the survey's plan file in grid_schedule (or a phase, a marker or a version).
-    const isPath = (tool: string, arg: string): boolean => (PATH_ARGS.includes(arg) && !(tool === 'grid_change_neighbour' && arg === 'base')) || ((tool === 'grid_write_rooms' || tool === 'grid_read_back') && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design') || (tool === 'grid_compare' && arg === 'brief') || (tool === 'grid_schedule' && arg === 'compare')
+    const isPath = (tool: string, arg: string): boolean => (PATH_ARGS.includes(arg) && !(tool === 'grid_change_neighbour' && arg === 'base')) || (tool === 'grid_write_rooms' && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design') || (tool === 'grid_compare' && arg === 'brief') || (tool === 'grid_schedule' && arg === 'compare')
     const [reply] = await rpc([{ method: 'tools/list' }]) as Array<{ result: { tools: Array<{ name: string; inputSchema: { properties: Record<string, unknown> } }> } }>
     const pathArgs = reply!.result.tools.flatMap((t) => Object.keys(t.inputSchema.properties)
       .filter((arg) => isPath(t.name, arg))
@@ -933,8 +927,8 @@ describe('every file Grid writes lands under the project folder', () => {
     const runs = [grid(['sheet', plan, '--layout', 'check', ...at], { cwd: work, env })]
     for (const run of runs) expect([run.status, run.err]).toEqual([0, expect.any(String)])
     const answers = await callTools([
-      ...['dxf', 'ifc', 'obj', 'glb'].map((format) => ({ name: 'grid_export', arguments: { plan: 'plans/flat.json', format } })),
-      { name: 'grid_export', arguments: { plan: 'plans/flat.json', format: 'dxf', out: 'plans/copy.dxf' } },
+      ...['geojson', 'json', 'obj', 'glb'].map((format) => ({ name: 'grid_export', arguments: { plan: 'plans/flat.json', format } })),
+      { name: 'grid_export', arguments: { plan: 'plans/flat.json', format: 'glb', out: 'plans/copy.glb' } },
       { name: 'grid_view', arguments: { plan: 'plans/flat.json', kind: 'plan', out: 'plans/flat.svg' } },
       { name: 'grid_view', arguments: { plan: 'plans/flat.json', kind: 'plan', out: 'plans/flat.png' } },
       { name: 'grid_sheet', arguments: { plan: 'plans/flat.json', layout: 'check' } },
@@ -952,8 +946,8 @@ describe('every file Grid writes lands under the project folder', () => {
     expect(sheets).toHaveLength(1)
     expect(tree(project)).toEqual([
       ROOMS, PLAN,
-      'plans/.gitignore', 'plans/copy.dxf',
-      'plans/exports/flat.dxf', 'plans/exports/flat.glb', 'plans/exports/flat.ifc', 'plans/exports/flat.obj', `plans/exports/${sheets[0]}`, 'plans/exports/grid.mtl',
+      'plans/.gitignore', 'plans/copy.glb',
+      'plans/exports/flat-data.json', 'plans/exports/flat.geojson', 'plans/exports/flat.glb', 'plans/exports/flat.obj', `plans/exports/${sheets[0]}`, 'plans/exports/grid.mtl',
       'plans/flat.json', 'plans/flat.pgw', 'plans/flat.png', 'plans/flat.svg', 'plans/flat.view.json',
       'plans/hinged.json', 'plans/mirrored.json', 'plans/tool.json', 'plans/wider.json', 'plans/written.json',
       // CMD-44: each plan Grid wrote has its change log beside it; a change written to out logs nothing.

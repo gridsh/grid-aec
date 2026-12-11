@@ -1,6 +1,6 @@
 /**
  * VEW-101: a ramp and a parking bay made solid, for every view and file that is not the floor
- * plan: the section, the 3D view, the GLB, the OBJ and the IFC. The plan's figures are
+ * plan: the section, the 3D view, the GLB and the OBJ. The plan's figures are
  * `parking.ts`'s (`planRamps`, `soundBays`); this only gives them a body.
  *
  * A ramp is a sloping slab laid on its middle line: each straight stretch a band whose top rises

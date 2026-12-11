@@ -1369,8 +1369,8 @@ function validateRoofs(plan: FloorPlan, index: PlanIndex, broken: ReadonlySet<st
         issue('floor', floor.id, 'floor/rooflight-misplaced', said('issue.floor/rooflight-misplaced', { rooflight: name(rooflight.id), floor: floorName, problem: place.problem }))
       )
     }
-    // LVL-20: a dormer with no place on one slope is left out, and the ones drawn are not yet in
-    // the IFC and DXF files or the take-off (SHT-63 draws them in elevations and 3D).
+    // LVL-20: a dormer with no place on one slope is left out, and the take-off does not count the
+    // ones drawn (SHT-63 draws them in elevations and 3D).
     for (const dormer of floor.roof.dormers ?? []) {
       const place = dormerPlace(shape, dormer)
       if (!('problem' in place)) continue

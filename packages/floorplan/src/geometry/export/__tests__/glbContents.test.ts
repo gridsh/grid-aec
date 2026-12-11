@@ -8,7 +8,7 @@ import { exportPlan } from '../../../export/planExport'
 import { readGlbContents, withContents, glbContents } from '../glbContents'
 import { parseGlb, readMeshes } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'Two rooms', now: new Date(0) }
+const ids = { projectName: 'Two rooms' }
 
 function twoRooms(more: Partial<FloorPlan> = {}): FloorPlan {
   return {

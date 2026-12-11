@@ -186,16 +186,16 @@ describe('one project over streamable HTTP', () => {
 
   it("links an export's file, served to the link only, and read as a resource", async () => {
     const id = await session(server)
-    const answer = await call(server, id, 'grid_export', { plan: 'plan.json', format: 'dxf' })
+    const answer = await call(server, id, 'grid_export', { plan: 'plan.json', format: 'glb' })
     expect(answer.result.isError).toBeUndefined()
     const links = answer.result.content.filter((block) => block['type'] === 'resource_link')
-    expect(links).toEqual([{ type: 'resource_link', uri: expect.stringMatching(new RegExp(`^http://127\\.0\\.0\\.1:${server.port}/files/[\\w-]{32}$`)), name: 'exports/plan.dxf', mimeType: 'image/vnd.dxf' }])
+    expect(links).toEqual([{ type: 'resource_link', uri: expect.stringMatching(new RegExp(`^http://127\\.0\\.0\\.1:${server.port}/files/[\\w-]{32}$`)), name: 'exports/plan.glb', mimeType: 'model/gltf-binary' }])
     const uri = links[0]!['uri'] as string
-    const onDisk = readFileSync(join(dir, 'exports', 'plan.dxf'))
+    const onDisk = readFileSync(join(dir, 'exports', 'plan.glb'))
     const fetched = await send(server.port, { method: 'GET', path: new URL(uri).pathname })
     expect(fetched.status).toBe(200)
-    expect(fetched.headers['content-type']).toBe('image/vnd.dxf')
-    expect(fetched.headers['content-disposition']).toBe('attachment; filename="plan.dxf"')
+    expect(fetched.headers['content-type']).toBe('model/gltf-binary')
+    expect(fetched.headers['content-disposition']).toBe('attachment; filename="plan.glb"')
     expect(fetched.bytes.equals(onDisk)).toBe(true)
     const read = await send(server.port, { headers: { 'mcp-session-id': id }, body: rpc('resources/read', { uri }) })
     const contents = (JSON.parse(read.text) as { result: { contents: Array<{ blob: string; mimeType: string }> } }).result.contents
@@ -205,7 +205,7 @@ describe('one project over streamable HTTP', () => {
     const listed = await send(server.port, { headers: { 'mcp-session-id': other }, body: rpc('resources/list') })
     expect(listed.text).not.toContain(uri)
     expect((await send(server.port, { method: 'GET', path: '/files/not-a-token' })).status).toBe(404)
-    expect((await send(server.port, { method: 'GET', path: '/files/exports/plan.dxf' })).status).toBe(404)
+    expect((await send(server.port, { method: 'GET', path: '/files/exports/plan.glb' })).status).toBe(404)
     // Ended with its session.
     await send(server.port, { method: 'DELETE', headers: { 'mcp-session-id': id } })
     expect((await send(server.port, { method: 'GET', path: new URL(uri).pathname })).status).toBe(404)
@@ -273,7 +273,7 @@ describe('a project per session, inside a projects folder', () => {
 
   it("lists a call with no session no file another project's call wrote", async () => {
     const meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} }
-    const exported = await send(server.port, { path: '/mcp?project=alice', body: rpc('tools/call', { name: 'grid_export', arguments: { plan: 'plan.json', format: 'dxf' }, _meta: meta }) })
+    const exported = await send(server.port, { path: '/mcp?project=alice', body: rpc('tools/call', { name: 'grid_export', arguments: { plan: 'plan.json', format: 'glb' }, _meta: meta }) })
     const link = /http:\/\/[^"]+\/files\/[\w-]+/.exec(exported.text)?.[0]
     expect(link).toBeDefined()
     const listed = await send(server.port, { path: '/mcp?project=bob', body: rpc('resources/list', { _meta: meta }) })

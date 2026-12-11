@@ -5,5 +5,6 @@
 scoreboard/data/*.gz binary
 # The bundled fonts and their licences are shipped byte for byte: never convert them.
 packages/cli/fonts/** binary
-# DXF golden files are written with CRLF, the line ending the format uses: never convert them.
-packages/floorplan/src/geometry/export/__tests__/golden/*.dxf binary
+# The drawings the readers are tested on are kept byte for byte, a DXF's CRLF line endings among
+# them: never convert them.
+packages/cli/src/drawing/__tests__/files/* binary

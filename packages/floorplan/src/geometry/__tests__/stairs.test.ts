@@ -16,7 +16,6 @@ import { buildFloorPlan } from '../floorplan'
 import { buildScene } from '../scene3d'
 import { planForFloor } from '../floors'
 import { toObj } from '../export/obj'
-import { toIfc } from '../export/ifc'
 import { planNotes } from '../../notes/notes'
 import { edit, stairHouse, stairRoomHouse, twoFloorHouse, withoutOpening } from '../../test-support/plans'
 
@@ -283,12 +282,8 @@ describe('the stair drawn', () => {
     expect(buildScene(planForFloor(stairHouse(), 'first')).stairs).toEqual([])
   })
 
-  it('in the OBJ file and the IFC file, as a stair with its figures', () => {
+  it('in the OBJ file, as a stair', () => {
     expect(toObj(buildScene(planForFloor(stairHouse(), 'ground')))).toContain('o stair_s1')
-    const ifc = toIfc(stairHouse())
-    expect(ifc).toMatch(/IFCSTAIR\('[^']+',#\d+,'Main stair',\$,\$,#\d+,\$,\$,\.STRAIGHT_RUN_STAIR\.\)/)
-    expect(ifc).toMatch(/IFCSTAIRFLIGHT\('[^']+',#\d+,'Main stair flight 1',\$,\$,#\d+,#\d+,\$,14,13,0\.2107142857,0\.2153846154\)/)
-    expect(toIfc(twoFloorHouse())).not.toContain('IFCSTAIR')
   })
 })
 

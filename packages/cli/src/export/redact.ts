@@ -9,8 +9,6 @@
  *   from.
  * - `openings`, `doors`, `windows`: the openings of those types, and the patterns that make them.
  * - `facts`: the facts of the person's own (`properties`) on every part, and each room's number.
- * - `dimensions`: the taped lengths here; a DXF's dimension lines and its rooms' areas are left out
- *   by the exporter (`dimensions: false`). Every copy keeps its true sizes.
  *
  * Pure: a plan in, a new plan out, the plan given never changed (it may be frozen, CMD-51).
  */
@@ -19,7 +17,7 @@ import { english, joined, said, type Said } from '@ongrid/floorplan/messages'
 import type { LoadedPlan } from '../command/plan'
 
 /** What a copy may leave out, in the order the answer says them. */
-export const REDACT_WHATS = ['names', 'openings', 'doors', 'windows', 'facts', 'dimensions'] as const
+export const REDACT_WHATS = ['names', 'openings', 'doors', 'windows', 'facts'] as const
 export type RedactWhat = (typeof REDACT_WHATS)[number]
 
 export function isRedactWhat(value: unknown): value is RedactWhat {
@@ -161,9 +159,6 @@ export function redactPlan<P extends FloorPlan>(plan: P, whats: readonly RedactW
     out = { ...out, openings, ...(patterns === undefined ? {} : { patterns }) }
   }
   if (whats.includes('facts')) out = factless(out, counts) as Record<string, unknown>
-  if (whats.includes('dimensions') && out['taped'] !== undefined) {
-    out = Object.fromEntries(Object.entries(out).filter(([key]) => key !== 'taped'))
-  }
   let ids: ReadonlyMap<string, string> = new Map()
   if (whats.includes('names')) {
     // A note, a tag and a sketch's text are words only: left out whole, so none is drawn empty.
@@ -199,7 +194,7 @@ export function redactedLoaded(loaded: LoadedPlan, whats: readonly RedactWhat[])
   return { loaded: Object.defineProperties({}, own) as LoadedPlan, counts: made.counts, ids: made.ids }
 }
 
-/** A copy's file name: `redacted.dxf` (and a floor's number) with its names left out, else `plan-redacted.dxf`. */
+/** A copy's file name: `redacted.glb` (and a floor's number) with its names left out, else `plan-redacted.glb`. */
 export function redactedFileName(fileName: string, whats: readonly RedactWhat[], floorPlace: number | null): string {
   if (whats.length === 0) return fileName
   const dot = fileName.lastIndexOf('.')
@@ -218,7 +213,6 @@ export function redactedText(whats: readonly RedactWhat[], counts: RedactCounts)
   const parts: Said[] = whats.map((what) => {
     if (what === 'names') return said('drawing.export.redacted.names', { n: counts.names })
     if (what === 'facts') return said('drawing.export.redacted.facts', { n: counts.facts })
-    if (what === 'dimensions') return said('drawing.export.redacted.dimensions')
     return said(`drawing.export.redacted.${what}`, { n: counts.openings })
   })
   return english(said('drawing.export.redacted', { what: joined(parts, 'join.and') }))

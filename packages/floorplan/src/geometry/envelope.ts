@@ -126,7 +126,7 @@ export interface FloorSlab {
   /** Its thickness: the floor's stated `slab`, else `SLAB_THICKNESS`. */
   readonly thickness: number
   readonly thicknessStated: boolean
-  /** The outline less the sunken rooms: the body an IFC slab extrudes, before its openings void it. */
+  /** The outline less the sunken rooms: the slab's body, before its openings void it. */
   readonly body: MultiPolygon
   /** The body less its openings: the slab as built, what a 3D view draws. */
   readonly pieces: MultiPolygon

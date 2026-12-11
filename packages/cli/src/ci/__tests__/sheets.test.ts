@@ -15,7 +15,7 @@ import { unitsIn } from '../checks/sheetUnits'
 import { constructionOf } from '../construction'
 import type { CiConstruction, CiSheet } from '../context'
 import { ciSetInMemory } from '../read'
-import { firstDifference, repeatFindingsOf } from '../repeat'
+import { buildOnce, firstDifference, REPEAT_KINDS, repeatFindingsOf } from '../repeat'
 import { ciLines, runCi, type CiResult } from '../run'
 
 /**
@@ -230,8 +230,13 @@ describe('grid ci --repeat', () => {
     expect(firstDifference(same, new Uint8Array([1, 2, 3, 4]))).toBeNull()
     expect(firstDifference(same, new Uint8Array([1, 2, 9, 4]))).toBe(2)
     expect(firstDifference(same, new Uint8Array([1, 2, 3]))).toBe(3)
-    const found = repeatFindingsOf({ pdf: null, dxf: same, ifc: same, svg: same }, { pdf: null, dxf: new Uint8Array([1, 2, 3, 5]), ifc: same, svg: same })
-    expect(found.map((f) => f.line)).toEqual(['fail sheet/bytes-differ The DXF: two builds of the same plan part at byte 3, of 4 and 4 bytes; the same bytes from every build'])
+    const found = repeatFindingsOf({ pdf: null, svg: same }, { pdf: null, svg: new Uint8Array([1, 2, 3, 5]) })
+    expect(found.map((f) => f.line)).toEqual(['fail sheet/bytes-differ The plan drawn as an SVG: two builds of the same plan part at byte 3, of 4 and 4 bytes; the same bytes from every build'])
+    expect(repeatFindingsOf({ pdf: same, svg: same }, { pdf: new Uint8Array([1, 2, 3, 4]), svg: same })).toEqual([])
+  })
+
+  it('builds the construction set\'s PDF and the plan\'s SVG, and no DXF or IFC', () => {
+    expect(REPEAT_KINDS).toEqual(['pdf', 'svg'])
   })
 
   describe('on a project', () => {
@@ -254,6 +259,19 @@ describe('grid ci --repeat', () => {
       const text = await grid('ci', '--repeat')
       expect(text.status).toBe(0)
       expect(text.out.trimEnd().split('\n').at(-1)).toBe('ci: pass')
+    }, 120_000)
+
+    it('builds exactly a PDF and an SVG, the same bytes twice at one date', async () => {
+      const project = openProject(dir, dir)
+      const date = '2026-01-01T00:00:00.000Z'
+      const first = await buildOnce(project, 'plan.json', date)
+      const second = await buildOnce(project, 'plan.json', date)
+      expect(Object.keys(first).sort()).toEqual(['pdf', 'svg'])
+      expect(first.pdf).toBeInstanceOf(Uint8Array)
+      expect(first.svg).toBeInstanceOf(Uint8Array)
+      expect(Buffer.from(first.pdf!).subarray(0, 5).toString('latin1')).toBe('%PDF-')
+      expect(new TextDecoder().decode(first.svg!)).toMatch(/^<svg/)
+      expect(repeatFindingsOf(first, second)).toEqual([])
     }, 120_000)
 
     it('refuses --repeat with --plans-only', async () => {

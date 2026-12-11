@@ -41,7 +41,7 @@ export const setBuildingTool: GridTool = {
   hint: 'change-plan',
   description:
     'Use this when a plan holds more than one building (a housing estate, a campus, a row of terrace houses, a house and a detached garage) and says which floors are each one\'s: "row A is floors ag to a3, on a pad 2.5 ft up", "the garage is its own building", "take the studio out of the buildings". '
-    + 'Each building stacks its own floors from its pad (the level of its own ground, from the plan\'s datum) and has its own ground floor, way out, height, storeys, distances to the plot\'s edges and IFC building. '
+    + 'Each building stacks its own floors from its pad (the level of its own ground, from the plan\'s datum) and has its own ground floor, way out, height, storeys, distances to the plot\'s edges. '
     + 'Give id and floors to add one; give id and name, pad or floors to change it (floors replaces its list); or remove to take it out (its floors stay, in no building). A floor is in one building at most. '
     + 'Rooms text writes the same: building row-a "Row A" pad 2.5ft, then the building\'s floor lines. Do not use for what kind of building the plan is (a building line of rooms text, building home). It replaces the plan file unless out is given. Lengths are metres, or text with their unit.',
   args: {

@@ -7,7 +7,7 @@ import type { FloorPlan } from '../../../types/floorplan'
 import { exportPlan } from '../../../export/planExport'
 import { parseGlb, type Glb } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'Two rooms', now: new Date(0) }
+const ids = { projectName: 'Two rooms' }
 
 /** Two rooms side by side, a window in the long south wall and a door in the wall between them. */
 function twoRooms(): FloorPlan {

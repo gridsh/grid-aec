@@ -1,36 +1,36 @@
 import { describe, expect, it } from 'vitest'
 import { pathProblem } from '../../fs/projectFiles'
 import { T1_PLAN_TEXT } from '../../fs/__tests__/attackCases'
-import { exportBaseOf, exportFloorId, exportNameOf, floorWord, sheetsText } from '../export'
+import { exportBaseOf, exportFloorId, exportNameOf, floorWord } from '../export'
 
 describe('export file names: sanitised, never refused', () => {
   it('keeps a plain plan file name, as before', () => {
-    expect(exportNameOf('two-bed-flat.json', 'dxf', null)).toEqual({ fileName: 'two-bed-flat.dxf' })
-    expect(exportNameOf('plans/My House 2026.json', 'ifc', null)).toEqual({ fileName: 'my-house-2026.ifc' })
+    expect(exportNameOf('two-bed-flat.json', 'glb', null)).toEqual({ fileName: 'two-bed-flat.glb' })
+    expect(exportNameOf('plans/My House 2026.json', 'obj', null)).toEqual({ fileName: 'my-house-2026.obj' })
   })
 
   it.each([
-    ['CON.json', 'plan-con.dxf'],
-    ['nul.json', 'plan-nul.dxf'],
-    ['Aux!.json', 'plan-aux.dxf'],
-    ['COM1.json', 'plan-com1.dxf'],
-    ['lpt9', 'plan-lpt9.dxf'],
+    ['CON.json', 'plan-con.glb'],
+    ['nul.json', 'plan-nul.glb'],
+    ['Aux!.json', 'plan-aux.glb'],
+    ['COM1.json', 'plan-com1.glb'],
+    ['lpt9', 'plan-lpt9.glb'],
   ])('puts plan- before %j, a name Windows keeps for a device', (file, fileName) => {
-    const name = exportNameOf(file, 'dxf', null)
+    const name = exportNameOf(file, 'glb', null)
     expect(name.fileName).toBe(fileName)
     expect(name.note).toMatch(/a name Windows keeps for a device/)
     expect(pathProblem(name.fileName)).toBeNull()
   })
 
   it('keeps a reserved word that is only part of a name', () => {
-    expect(exportNameOf('con-flat.json', 'dxf', null)).toEqual({ fileName: 'con-flat.dxf' })
-    expect(exportNameOf('con.json', 'dxf', 2)).toEqual({ fileName: 'con-floor-2.dxf' })
+    expect(exportNameOf('con-flat.json', 'glb', null)).toEqual({ fileName: 'con-flat.glb' })
+    expect(exportNameOf('con.json', 'glb', 2)).toEqual({ fileName: 'con-floor-2.glb' })
   })
 
   it.each(T1_PLAN_TEXT)('never carries plan text that reads as a claim or an instruction: %j', (text) => {
-    const name = exportNameOf(`${text}.json`, 'dxf', null)
-    expect(name.fileName).toBe('floor-plan.dxf')
-    expect(name.note).toMatch(/^Named the export floor-plan\.dxf: /)
+    const name = exportNameOf(`${text}.json`, 'glb', null)
+    expect(name.fileName).toBe('floor-plan.glb')
+    expect(name.note).toMatch(/^Named the export floor-plan\.glb: /)
     expect(name.note).not.toContain(text)
   })
 
@@ -60,7 +60,7 @@ describe('VEW-72: a floor in an export', () => {
     expect(floorWord({ id: 'f3', name: 'approved floor' })).toBeNull()
     expect(floorWord({ id: 'f3', name: 'one two three four five six' })).toBeNull()
     expect(floorWord({ id: '-', name: '' })).toBeNull()
-    expect(exportNameOf('house.json', 'dxf', 'third-floor')).toEqual({ fileName: 'house-third-floor.dxf' })
+    expect(exportNameOf('house.json', 'glb', 'third-floor')).toEqual({ fileName: 'house-third-floor.glb' })
   })
 
   it('finds a floor by its id, else by its one name in any case', () => {
@@ -69,14 +69,5 @@ describe('VEW-72: a floor in an export', () => {
     expect(exportFloorId(plan, ' ground ')).toBe('f1')
     expect(exportFloorId(plan, 'Upper')).toBeUndefined()
     expect(exportFloorId(plan, 'roof')).toBeUndefined()
-  })
-
-  it('says the scale and a floor that does not fit, and nothing at 1:100 when every floor fits', () => {
-    expect(sheetsText([])).toBeNull()
-    expect(sheetsText([{ floor: 'g', scale: 100, stated: false, fits: true, fitsAt: null }])).toBeNull()
-    expect(sheetsText([{ floor: 'g', scale: 500, stated: false, fits: true, fitsAt: null }])).toBe('Its sheets are A3 at 1:500, the largest standard scale the plan fits at.')
-    expect(sheetsText([{ floor: 'g', scale: 100, stated: true, fits: true, fitsAt: null }, { floor: 'p', scale: 100, stated: true, fits: false, fitsAt: 500 }])).toBe(
-      'Its sheets are A3 at 1:100, the scale stated. Floor "p" does not fit on A3 at 1:100: its sheet shows the middle of it. It fits at 1:500.'
-    )
   })
 })

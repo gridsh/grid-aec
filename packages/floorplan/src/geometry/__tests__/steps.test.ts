@@ -1,7 +1,7 @@
 /**
  * LVL-7: a step inside a floor. A genkan set 0.18 m off its storey draws a step line and is raised
  * in 3D (lab R-4); a 0.6 m stage is floor at its own level, not a wall, and its 32 m² counts as
- * floor (S-17). The IFC half of both is in `export/__tests__/ifc.test.ts`.
+ * floor (S-17).
  */
 import { describe, expect, it } from 'vitest'
 import { buildFloorPlan } from '../floorplan'

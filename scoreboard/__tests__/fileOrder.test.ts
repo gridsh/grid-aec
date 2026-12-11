@@ -1,6 +1,6 @@
 /**
- * QAR-5 (lab MS-21, L-12): walls written in another order give byte-identical IFC, GLB, OBJ
- * and DXF.
+ * QAR-5 (lab MS-21, L-12): walls written in another order give byte-identical GLB, OBJ and
+ * USDZ.
  *
  * These are the plans of the lab's experiment that this folder can rebuild from their seeds:
  * the bench's two-bedroom flat, the 40 seeded buildings, the bench's L room, and the flat with
@@ -42,15 +42,12 @@ function plans(): { name: string; plan: Raw }[] {
   return out
 }
 
-const now = new Date('2026-01-01T00:00:00Z')
-
 function exportsOf(raw: Raw): Record<string, string> {
   const plan = parseFloorPlan(raw)
   const out: Record<string, string> = {}
   for (const format of EXPORT_FORMATS) {
-    const floors = format === 'ifc' ? [null] : planFloors(plan).map((floor) => floor.id)
-    for (const floorId of floors) {
-      const { data: bytes } = exportPlan(plan, format, { projectId: 'same', projectName: 'same', floorId, now })
+    for (const floorId of planFloors(plan).map((floor) => floor.id)) {
+      const { data: bytes } = exportPlan(plan, format, { projectName: 'same', floorId })
       out[`${format}:${floorId}`] = typeof bytes === 'string' ? bytes : Buffer.from(bytes).toString('base64')
     }
   }

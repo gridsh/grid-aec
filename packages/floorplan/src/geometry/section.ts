@@ -2,7 +2,7 @@
  * LVL-9: a section along a line, drawn from the model (lab SE-5, N-section).
  *
  * A section is a vertical cut along a line on the plan, looking to one side of it. Everything it
- * shows is the model's own, the same the 3D view, the IFC and the take-off read:
+ * shows is the model's own, the same the 3D view and the take-off read:
  *
  * - the walls, split into what has substance (`wallParts`: runs, and the sill and lintel round each
  *   door and window), with their corners joined as the plan joins them (`wallJoints`). Under another
@@ -218,7 +218,7 @@ export interface SectionSpan {
 }
 
 /**
- * SHT-54: a room's stated ceiling along the line, as the IFC writes it: the boards cut (the flat
+ * SHT-54: a room's stated ceiling along the line, as the 3D model builds it: the boards cut (the flat
  * ceiling and each lowered zone, joined by a step where two meet), and the void over them up to the
  * top of the storey, tinted and dashed on the drawing, never hatched. A bulkhead beyond the cut is
  * a face in `beyond`, of kind `ceiling`.
@@ -1055,7 +1055,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
         ...(clipped === undefined ? {} : { slab: { floor: clipped.floor, height: snap(height) } }),
         ...sectionClear(room, floor, storey.clearHeight, base)
       })
-      // SHT-54: its stated ceiling, as the IFC writes it, with its bulkheads. LVL-57: a sloping ceiling
+      // SHT-54: its stated ceiling, as the 3D model builds it, with its bulkheads. LVL-57: a sloping ceiling
       // is drawn as its line on the cut (`ceiling` above), not as flat boards.
       const ceilingPieces = room.void === true || slope !== null ? null : roomCeiling(room, index, storey.clearHeight, over)
       const drawnCeiling =

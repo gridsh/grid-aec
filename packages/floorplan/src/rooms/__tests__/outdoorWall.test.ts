@@ -1,7 +1,7 @@
 /**
  * WRT-31: the wall between a room and outdoor space (C26) is the building's outside wall however
- * the rooms are placed: `exterior`, at the outside thickness, and one answer in the file, the
- * check and the IFC. An outdoor space's own `walls` describes its edges, not the building.
+ * the rooms are placed: `exterior`, at the outside thickness, and one answer in the file and the
+ * check. An outdoor space's own `walls` describes its edges, not the building.
  */
 import { describe, expect, it } from 'vitest'
 import { compileRoomsText, readRoomsText } from '../index'
@@ -9,7 +9,6 @@ import { parseFloorPlan, type FloorPlan } from '../../types/floorplan'
 import { indexPlan } from '../../geometry/plan'
 import { wallExposure, wallSides } from '../../geometry/exposure'
 import { validatePlan } from '../../geometry/validate'
-import { toIfc } from '../../geometry/export/ifc'
 
 interface Written {
   readonly plan: FloorPlan
@@ -32,39 +31,12 @@ function between(plan: FloorPlan, a: string, b: string): Array<[string, number]>
     .map((wall) => [wall.kind ?? 'unstated', wall.thickness ?? 0])
 }
 
-/** `IsExternal` as the IFC writes it, by the wall's name. */
-function ifcExternal(plan: FloorPlan): Map<string, boolean> {
-  const lines = new Map<string, string>()
-  for (const line of toIfc(plan).split('\n')) {
-    const m = /^(#\d+)=(.*);$/.exec(line.trim())
-    if (m) lines.set(m[1]!, m[2]!)
-  }
-  const found = new Map<string, boolean>()
-  for (const [id, body] of lines) {
-    const wall = /^IFCWALL(?:STANDARDCASE)?\('[^']*',#\d+,'([^']*)'/.exec(body)
-    if (!wall) continue
-    for (const rel of lines.values()) {
-      const r = /^IFCRELDEFINESBYPROPERTIES\(.*,\(([^)]*)\),(#\d+)\)$/.exec(rel)
-      if (!r || !r[1]!.split(',').includes(id)) continue
-      const set = lines.get(r[2]!)!
-      if (!set.includes("'Pset_WallCommon'")) continue
-      const props = /\(([^()]*)\)\)$/.exec(set)![1]!.split(',')
-      const flag = props.map((p) => lines.get(p)!).find((p) => p.includes("'IsExternal'"))!
-      found.set(wall[1]!, flag.includes('IFCBOOLEAN(.T.)'))
-    }
-  }
-  return found
-}
-
-/** The file's kind, the worked-out exposure and the IFC's `IsExternal` agree for every wall, and the check says nothing against them. */
+/** The file's kind and the worked-out exposure agree for every wall, and the check says nothing against them. */
 function oneAnswer(plan: FloorPlan): void {
   const index = indexPlan(plan)
-  const ifc = ifcExternal(plan)
   for (const wall of plan.walls) {
     const exposure = wallExposure(index, wall.id)
     expect([wall.id, wall.kind === 'exterior'], `${wall.id}: ${wall.kind} in the file, ${exposure} worked out`).toEqual([wall.id, exposure === 'exterior'])
-    // WRT-76: an outdoor space's open edge is a dividing line, which the IFC holds no wall for.
-    if (wall.virtual !== true) expect([wall.id, ifc.get(wall.id)]).toEqual([wall.id, exposure === 'exterior'])
   }
   const codes = validatePlan(plan).issues.map((issue) => issue.code)
   expect(codes).not.toContain('wall/kind-differs')

@@ -59,7 +59,7 @@ describe('a room taller than its storey (LVL-26)', () => {
 })
 
 describe('a room taller or lower than its storey in a GLB (LVL-26)', () => {
-  const ids = { projectId: 'p', projectName: 'Theatre', now: new Date(0) }
+  const ids = { projectName: 'Theatre' }
   const plan = (): FloorPlan => written([...THEATRE, 'room duct "Duct" - 1 x 10 north of foyer align west height 0.9'])
   const tops = (walls: 'whole' | 'rooms'): Map<string, number> => {
     const meshes = readMeshes(parseGlb(exportPlan(plan(), 'glb', { ...ids, walls }).data as Uint8Array))

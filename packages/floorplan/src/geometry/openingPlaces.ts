@@ -1,8 +1,7 @@
 /**
  * Where each opening stands (MSG-16): checks that an opening fits the clear run of its wall.
  *
- * An opening is cut through its own wall only, in the drawing and in every export (`wallParts`,
- * the IFC void). So where another wall meets its wall, that wall's body stands across the opening
+ * An opening is cut through its own wall only, in the drawing and in every export (`wallParts`). So where another wall meets its wall, that wall's body stands across the opening
  * and nothing says so. Here each wall's clear run is worked out between the bodies of the walls
  * that meet it, and every opening and every wall end is tested against it. Every finding is a
  * warning: the opening is still drawn, cut through its own wall.

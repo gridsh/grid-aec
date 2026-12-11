@@ -2,8 +2,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { exportPlan } from '@ongrid/floorplan/export'
+import { planData, planDataText } from '../../export/planData'
 import { openProject } from '../../fs/projectFiles'
+import { surveyPlan } from '../../quantities/survey'
 import { GRID_TOOLS } from '../../mcp/serveTools'
 import { decodeText, TextNotDecoded } from '../../fs/textEncoding'
 import { checkPlan, checkText } from '../check'
@@ -215,9 +216,9 @@ describe('MSG-20: a note, a sketch item or a fact the text rule refuses is left 
 
 describe('one reader for every encoding', () => {
   const text = JSON.stringify(box('Salón Ñandú'))
-  const ifcSpace = (bytes: Buffer): string | undefined => {
-    const ifc = exportPlan(read(bytes).plan, 'ifc', { projectId: 'p', projectName: 'p', now: new Date('2026-11-21T00:00:00Z') }).data as string
-    return ifc.split('\n').find((line) => line.includes('IFCSPACE('))
+  const geoJson = (bytes: Buffer): string => {
+    const plan = read(bytes).plan
+    return planDataText(planData(surveyPlan(plan), plan), 'geojson')
   }
   const utf8 = Buffer.from(text, 'utf8')
 
@@ -226,9 +227,10 @@ describe('one reader for every encoding', () => {
     ['UTF-16 LE with a byte-order mark', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')])],
     ['UTF-16 LE without one', Buffer.from(text, 'utf16le')],
     ['UTF-16 BE with a byte-order mark', Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(text, 'utf16le').swap16()])],
-  ])('reads %s, and the name reaches the IFC as from UTF-8', (_, bytes) => {
+  ])('reads %s, and the name reaches the GeoJSON as from UTF-8', (_, bytes) => {
     expect(read(bytes).plan.rooms[0]!.name).toBe('Salón Ñandú')
-    expect(ifcSpace(bytes)).toBe(ifcSpace(utf8))
+    expect(geoJson(utf8)).toContain('Salón Ñandú')
+    expect(geoJson(bytes)).toBe(geoJson(utf8))
   })
 
   it('refuses a Latin-1 file with a plain message saying where', () => {

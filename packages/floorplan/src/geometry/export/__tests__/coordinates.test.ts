@@ -7,7 +7,7 @@ import type { FloorPlan, Item } from '../../../types/floorplan'
 import { exportPlan } from '../../../export/planExport'
 import { parseGlb, readPlacedMeshes, samplePlan, type Glb } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'Coordinates', now: new Date(0) }
+const ids = { projectName: 'Coordinates' }
 const glbOf = (plan: FloorPlan): Glb => parseGlb(exportPlan(plan, 'glb', ids).data as Uint8Array)
 
 const range = (values: number[]): readonly [number, number] => [Math.min(...values), Math.max(...values)]

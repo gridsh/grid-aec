@@ -8,8 +8,8 @@
  *   to 1.95 m high is accepted;
  * - its 21.66 m² attic bedroom has, by hand, 18.42 m² with 1.5 m of headroom and 12.28 m² with
  *   2.2 m, and Grid gave neither;
- * - the attic over the house with knee walls (`H/scenarios/h17-attic-knee-wall.json`) is 49% too
- *   large in the IFC: its spaces are boxes as high as the gables.
+ * - the attic over the house with knee walls (`H/scenarios/h17-attic-knee-wall.json`) has its
+ *   gables as rectangles as high as the ridge.
  *
  * The lab's plans state no roof (the format had no way to): each test states the one the walls
  * show, a gable with its ridge running east-west over the middle of the floor, its eaves at the
@@ -23,21 +23,15 @@
  * - At least 1.5 m: d ≥ 0.5 × 3 / 2.6 = 0.5769 m from each knee wall's line, a band
  *   6 − 2 × 0.5769 = 4.8462 m deep: 3.8 × 4.8462 = 18.42 m².
  * - At least 2.2 m: d ≥ 1.2 × 3 / 2.6 = 1.3846 m, a band 3.2308 m deep: 3.8 × 3.2308 = 12.28 m².
- * - The volume under the roof: 3.8 × 2 × ∫ from 0.15 to 3 of (1 + 2.6 d / 3) dd
- *   = 3.8 × 2 × (2.85 + 1.3 / 3 × (9 − 0.0225)) = 51.23 m³ (as a 3.6 m box it is 77.98 m³).
  *
- * The attic over h17 is the same shape, 1.2 m at the knee walls and 3.9 m at the ridge: its
- * bedroom, 6.55 × 5.7 m inside its walls (x 1.3 to 7.85), holds 6.55 × 2 × (2.85 × 1.2 + 0.45 ×
- * 8.9775) = 97.72 m³, and as a 3.9 m box 145.61 m³, 49% more (VE-5).
+ * The attic over h17 is the same shape, 1.2 m at the knee walls and 3.9 m at the ridge.
  */
 import { describe, expect, it } from 'vitest'
 import { labPlanText } from '../../test-support/lab'
-import { named, parseIfc, productVolume, quantityOf } from '../../test-support/ifcVolume'
 import { parseFloorPlan, type FloorPlan } from '../../types/floorplan'
 import { planForFloor } from '../floors'
 import { validatePlan } from '../validate'
 import { roomHeadroom } from '../roofs'
-import { toIfc } from '../export/ifc'
 import { buildScene, elevationArea } from '../scene3d'
 
 const LOFT = 'A/scenarios/loft-sloped.json'
@@ -52,8 +46,6 @@ function withRoof(name: string, floor: string, roof: Record<string, unknown>): F
 
 const loft = (): FloorPlan => withRoof(LOFT, 'attic', { shape: 'gable', eaves: 1, ridge: 3.6, ridgeRuns: 'east-west' })
 const knee = (): FloorPlan => withRoof(KNEE, 'attic', { shape: 'gable', eaves: 1.2, ridge: 3.9, ridgeRuns: 'east-west' })
-
-const OPTIONS = { projectId: 'lab', projectName: 'Loft', now: new Date('2026-11-22T00:00:00Z') }
 
 describe('the attic bedroom of the converted loft (VE-5)', () => {
   it('reports 18.42 m² with at least 1.5 m of headroom and 12.28 m² with at least 2.2 m', () => {
@@ -94,30 +86,9 @@ describe('the attic bedroom of the converted loft (VE-5)', () => {
     expect(broken.has('w-bed-gable-corner')).toBe(false)
   })
 
-  it('writes the bedroom into the IFC with the volume under the roof, within 2% of 51.23 m³', () => {
-    const doc = parseIfc(toIfc(loft(), OPTIONS))
-    const [space] = named(doc, 'IFCSPACE', 'Attic bedroom')
-    const volume = productVolume(doc, space!)
-    const hand = 3.8 * 2 * (2.85 + (1.3 / 3) * (9 - 0.0225))
-    expect(hand.toFixed(2)).toBe('51.23')
-    expect(Math.abs(volume - hand) / hand).toBeLessThan(0.02)
-    // HND-2's base quantities say the same volume: the clipped space's, not a box's.
-    expect(quantityOf(doc, space!, 'Qto_SpaceBaseQuantities', 'GrossVolume')).toBeCloseTo(hand, 6)
-    expect(quantityOf(doc, space!, 'Qto_SpaceBaseQuantities', 'Height')).toBeCloseTo(3.6, 9)
-  })
 })
 
 describe('the attic over the house with knee walls (VE-5)', () => {
-  it('writes the attic bedroom into the IFC within 2% of its 97.72 m³ by hand, not 49% over', () => {
-    const doc = parseIfc(toIfc(knee(), OPTIONS))
-    const [space] = named(doc, 'IFCSPACE', 'Attic bedroom')
-    const volume = productVolume(doc, space!)
-    const hand = 6.55 * 2 * (2.85 * 1.2 + 0.45 * (9 - 0.0225))
-    expect(hand.toFixed(2)).toBe('97.72')
-    expect(Math.abs(volume - hand) / hand).toBeLessThan(0.02)
-    expect(quantityOf(doc, space!, 'Qto_SpaceBaseQuantities', 'GrossVolume')).toBeCloseTo(hand, 6)
-  })
-
   it('draws its gables as gables: 1.2 m at the knee walls, 3.9 m at the ridge, the window in the east one kept', () => {
     // The roof's planes meet the top at the ridge a hair apart (3 ± 4e-16 m along the wall): one turn.
     const scene = buildScene(planForFloor(knee(), 'attic'))
@@ -131,14 +102,6 @@ describe('the attic over the house with knee walls (VE-5)', () => {
     expect(elevationArea(scene.walls.find((w) => w.id === 't-e')!.elevation)).toBeCloseTo(15.3 - 1.44, 9)
   })
 
-  it('wrote a 3.9 m box before the roof was stated, 49% over the hand volume', () => {
-    const doc = parseIfc(toIfc(parseFloorPlan(JSON.parse(labPlanText(KNEE))), OPTIONS))
-    const [space] = named(doc, 'IFCSPACE', 'Attic bedroom')
-    const volume = productVolume(doc, space!)
-    const hand = 6.55 * 2 * (2.85 * 1.2 + 0.45 * (9 - 0.0225))
-    expect(volume.toFixed(1)).toBe((37.335 * 3.9).toFixed(1))
-    expect(Math.round((volume / hand - 1) * 100)).toBe(49)
-  })
 })
 
 describe('the rooflights and dormers the lab tried (VE-5, h15)', () => {
@@ -151,13 +114,11 @@ describe('the rooflights and dormers the lab tried (VE-5, h15)', () => {
     for (const line of missing) expect(line.message).toContain("a window in the roof is a rooflight, stated in its floor's roof (floors[].roof.rooflights), and a dormer is stated there too (floors[].roof.dormers)")
   })
 
-  it('draws the same rooflight once it is stated in the attic\'s roof, and says its dormer is not drawn', () => {
+  it('accepts the same rooflight once it is stated in the attic\'s roof, and says its dormer is not drawn', () => {
     const raw = JSON.parse(labPlanText(TRIES)) as { floors: Record<string, unknown>[] }
     raw.floors[1]!['roof'] = { shape: 'gable', eaves: 1.2, ridge: 3.9, ridgeRuns: 'east-west', rooflights: [{ id: 'rl', at: [5, 1.5], width: 0.8, length: 1.2 }], dormers: [{ id: 'd', shape: 'box', at: [6.5, 0.6], width: 1.8, height: 2.2 }] }
     const plan = parseFloorPlan(raw)
     const lines = validatePlan(plan).issues.filter((i) => i.code.startsWith('floor/rooflight') || i.code.startsWith('floor/dormers'))
     expect(lines.map((i) => [i.code, i.id])).toEqual([['floor/dormers-not-drawn', 'attic']])
-    const doc = parseIfc(toIfc(plan, OPTIONS))
-    expect(named(doc, 'IFCWINDOW', 'rl')).toHaveLength(1)
   })
 })

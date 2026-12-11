@@ -102,7 +102,7 @@ function writeFailed(project: Project, file: string, error: unknown): never {
 
 /**
  * The starter plan as it is written: two spaces, a line break at the end. `projectId`, when
- * given, is stored in the plan after its units (QAR-5): the IFC builds its identities from it.
+ * given, is stored in the plan after its units (QAR-5).
  */
 export function starterPlanText(projectId?: string): string {
   const { version, units, ...parts } = starterPlan

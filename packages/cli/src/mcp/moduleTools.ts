@@ -2,8 +2,8 @@
  * The module tool (LVL-33): `grid_place_modules` places a row of volumetric modules of a type,
  * the joint between them, on one floor or stacked on several, and adds the type when it is new.
  * It goes through `writeChange`, as every change does; the change is `edit/modules.ts`. What it
- * writes is the plan's own `modules` and `moduleTypes`, which the checks, `grid_schedule
- * of=modules` and the IFC read.
+ * writes is the plan's own `modules` and `moduleTypes`, which the checks and `grid_schedule
+ * of=modules` read.
  */
 import { limit } from '@ongrid/floorplan/geometry'
 import { NAME_MAX } from '../command/planText'
@@ -23,7 +23,7 @@ export const placeModulesTool: GridTool = {
   hint: 'change-plan',
   description:
     'Use this when a building is made of volumetric modules, factory-made boxes: "eight 3.6 by 12 m classroom modules side by side with a 20 mm joint", "stack the same row on the first floor". '
-    + 'It writes the plan\'s own modules, each a box with its own walls, floor and ceiling, which the checks, grid_schedule of=modules (the module count and schedule by type) and the IFC (one assembly per module) read: never draw modules as rooms, which merges two modules\' walls into one and counts the joint as floor. '
+    + 'It writes the plan\'s own modules, each a box with its own walls, floor and ceiling, which the checks and grid_schedule of=modules (the module count and schedule by type) read: never draw modules as rooms, which merges two modules\' walls into one and counts the joint as floor. '
     + 'Give group (the modules are <group>-1, <group>-2, ...), type, count and x, y, the row\'s first corner. A type the plan does not hold yet needs its width, length, height and wall, floor and ceiling thickness. The modules stand side by side across their width, or end to end with join end, joint apart (the type\'s joint when left out), turned about the corner by turn; floors places the same row on each floor named, so the modules stack. Placing a group again replaces its modules. '
     + 'Do not use for rooms inside a module (grid_write_rooms). It replaces the plan file unless out is given. Lengths are metres, or text with their unit.',
   args: {

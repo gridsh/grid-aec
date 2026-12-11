@@ -6,7 +6,7 @@
  *
  * A fact is the person's: Grid checks nothing against it, measures nothing by it, and no message
  * says what a fact means for the plan. It is kept through edits, listed in the schedules, written
- * into the IFC and the DXF, and asked about by `grid_fields`, `grid_find` and `grid_count`.
+ * into the GLB and the plan's data, and asked about by `grid_fields`, `grid_find` and `grid_count`.
  * ARE-103: one measure reads two facts by name, when asked: a room's `zone` and a door's `one
  * way` (`grid_measure what=separation`, the CLI's `quantities/separation.ts`).
  */
@@ -37,9 +37,6 @@ export type FactField = (typeof FACT_FIELDS)[number]
 export function factKey(name: string): string {
   return name.trim().toLowerCase().replace(/[\s_-]+/g, '')
 }
-
-/** The name a room's stated number goes by where it is written with the facts: the IFC set, the DXF. */
-export const ROOM_NUMBER_FACT = 'room number'
 
 /** A fact's value as text: yes or no for true or false, a number as JSON writes it. */
 export function factText(value: FactValue): string {

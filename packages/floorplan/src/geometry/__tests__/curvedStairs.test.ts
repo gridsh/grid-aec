@@ -14,7 +14,6 @@ import { stairSymbol } from '../stairSymbol'
 import { planSection } from '../section'
 import { buildScene } from '../scene3d'
 import { planForFloor } from '../floors'
-import { toIfc } from '../export/ifc'
 import { distance } from '../vec2'
 import { limit } from '../tolerances'
 import { twoFloorHouse } from '../../test-support/plans'
@@ -110,10 +109,6 @@ describe('a spiral stair of a whole turn', () => {
     const tops = part.rings.map((ring) => Math.max(...ring.map((p) => p.y)))
     expect(new Set(tops.map((t) => t.toFixed(3))).size).toBeGreaterThanOrEqual(2)
   })
-
-  it('is a spiral stair in the IFC export', () => {
-    expect(toIfc(plan)).toContain('.SPIRAL_STAIR.')
-  })
 })
 
 describe('a quarter-turn curved stair', () => {
@@ -127,7 +122,6 @@ describe('a quarter-turn curved stair', () => {
     expect(stair!.line[stair!.line.length - 1]!.y).toBeCloseTo(3, 9)
     expect(stair!.flights[0]!.curve!.sweep).toBeCloseTo(Math.PI / 2, 9)
     expect(stair!.going).toBeCloseTo((2.5 * Math.PI) / 2 / (stair!.risers - 1), 9)
-    expect(toIfc(plan)).toContain('.CURVED_RUN_STAIR.')
   })
 })
 

@@ -1,32 +1,28 @@
 /**
  * SHT-29: `grid export --side <side>` or `--section x1,y1:x2,y2 [--toward left|right]`, with
- * `--format dxf|pdf|svg`: one side of the building in elevation, or a section along a line, as a
+ * `--format pdf|svg`: one side of the building in elevation, or a section along a line, as a
  * file. The tool server's `grid_export` takes the same as `side`, `cut` and `toward`.
  *
- * - DXF: the core's (`facadeDxf`, `sectionDxf`), layered as the plan's DXF is, with the project's
- *   `dxf-layers.json` read as for a plan, and an A3 layout at `--scale` or the largest standard
- *   scale it fits at.
- * - PDF and SVG: one page at a true scale (`sidePage.ts`), `--scale` or the first of 1:100, 1:200
- *   and 1:500 it fits whole at, on the smallest paper; the PDF every line and letter vector.
+ * One page at a true scale (`sidePage.ts`), `--scale` or the first of 1:100, 1:200 and 1:500 it
+ * fits whole at, on the smallest paper; the PDF every line and letter vector.
  *
  * A side drawing holds every floor at its level: the options that pick a floor, or shape a model
  * or a table, are refused beside it. The file is named after the plan and the drawing
- * (`plan-south-elevation.dxf`, `plan-section.pdf`) and goes into `exports/` beside the plan, or to
+ * (`plan-south-elevation.svg`, `plan-section.pdf`) and goes into `exports/` beside the plan, or to
  * `--out`. The drawing code loads only when a file is made.
  */
 import path from 'path'
-import { FACADE_SIDES, planFacade, planSection, type FacadeSide, type SectionLine, type DxfSheet, type FloorPlan } from '@ongrid/floorplan/geometry'
+import { FACADE_SIDES, planFacade, planSection, type FacadeSide, type SectionLine, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { english, num, said } from '@ongrid/floorplan/messages'
-import { exportBaseOf, ExportWriteFailed, writeBesidePlan } from '../command/export'
+import { exportBaseOf, ExportWriteFailed, refusedFormat, writeBesidePlan } from '../command/export'
 import { readSectionOption, towardOf } from '../command/section'
 import { UsageError } from '../command/options'
 import { loadPlan, PlanRefused, type LoadedPlan } from '../command/plan'
 import { PathRefused, quoted, type Project } from '../fs/projectFiles'
-import { projectDxfProfile } from './dxfProfile'
 import { SCALE_MAX, SCALES_TRIED, scaleText, type IsoPaperName as PaperName } from '../sheet/drawingPapers'
 
 /** The formats a side or a section is written in. */
-export const SIDE_FORMATS = ['dxf', 'pdf', 'svg'] as const
+export const SIDE_FORMATS = ['pdf', 'svg'] as const
 export type SideFormat = (typeof SIDE_FORMATS)[number]
 
 /** The label a section exported on its own is named by, as `grid draw` names it. */
@@ -73,6 +69,8 @@ export function checkSideRequest(request: SideRequest, others: readonly string[]
     asked = { kind: 'elevation', side: request.side as FacadeSide }
   } else asked = { kind: 'section', line: readSectionOption(request.section!, towardOf(request.toward)) }
   if (request.format === undefined) throw new UsageError(`export needs --format: one of ${SIDE_FORMATS.join(', ')} for a side or a section.`)
+  const notWritten = refusedFormat(request.format)
+  if (notWritten !== null) throw new UsageError(notWritten)
   if (!(SIDE_FORMATS as readonly string[]).includes(request.format)) throw new UsageError(`--format ${JSON.stringify(request.format)} is not one a side or a section is written in: use one of ${SIDE_FORMATS.join(', ')}.`)
   const format = request.format as SideFormat
   const scale = request.scale === undefined ? undefined : sideScale(request.scale)
@@ -98,14 +96,10 @@ export interface SideMade {
   /** Its title: "Section A–A", "South elevation". */
   readonly drawing: string
   readonly scale: number
-  /** The paper of a PDF or SVG; A3, the sheet's, for a DXF. */
+  /** The paper the page is on. */
   readonly paper: PaperName
-  /** A DXF's sheet: its scale and whether the drawing fits it; null for a PDF or an SVG. */
-  readonly sheet: DxfSheet | null
   /** What a section takes that the plan does not state, each in a sentence; none for an elevation. */
   readonly assumed: readonly string[]
-  /** The project's DXF profile file a DXF took its layers from, or null. */
-  readonly dxfProfile: string | null
 }
 
 /** The part of the file's name after the plan's: `south-elevation`, `section`. */
@@ -129,7 +123,7 @@ async function titled(plan: FloorPlan, asked: SideAsked): Promise<{ title: strin
 }
 
 /** Makes the file of a side or a section from the plan read. Refuses (`PlanRefused`) one that draws nothing of the building. */
-export async function makeSide(project: Project, loaded: LoadedPlan, planFile: string, checked: SideChecked): Promise<SideMade> {
+export async function makeSide(loaded: LoadedPlan, planFile: string, checked: SideChecked): Promise<SideMade> {
   const { plan } = loaded
   const { asked, format } = checked
   const { title, assumed } = await titled(plan, asked)
@@ -137,19 +131,10 @@ export async function makeSide(project: Project, loaded: LoadedPlan, planFile: s
   const fileName = `${named.base}-${nameOf(asked)}.${format}`
   const note = named.note === undefined ? {} : { note: `Named the export ${fileName}: ${named.note}.` }
   const common = { fileName, ...note, kind: asked.kind, drawing: title, assumed }
-  if (format === 'dxf') {
-    const { facadeDxf, sectionDxf } = await import('@ongrid/floorplan/geometry/export/sideDxf')
-    const profile = projectDxfProfile(project)
-    // The scale asked for, else the one the profile states, else the largest that fits (VEW-72's rule).
-    const scale = checked.scale ?? (profile?.scaleStated === true ? profile.profile.scale : 'fit')
-    const options = { title, units: plan.display?.length ?? 'm', scale, ...(profile === null ? {} : { profile: profile.profile }) } as const
-    const made = asked.kind === 'elevation' ? facadeDxf(plan, asked.side, options) : sectionDxf(plan, asked.line, options)
-    return { ...common, data: made.data, scale: made.sheet.scale, paper: 'A3', sheet: made.sheet, dxfProfile: profile?.file ?? null }
-  }
   const page = await sidePageOf(loaded, planFile, checked, title, assumed)
   const { sidePageSvg } = await import('./sidePage')
   const data = format === 'svg' ? sidePageSvg(page) : await sidePagePdf(page, title)
-  return { ...common, data, scale: page.scale, paper: page.paper.name, sheet: null, dxfProfile: null }
+  return { ...common, data, scale: page.scale, paper: page.paper.name }
 }
 
 /** The page at the scale asked for, else the first of `SCALES_TRIED` the drawing fits whole at. */
@@ -225,7 +210,7 @@ export interface SideDone {
 /** Reads the plan, makes the file and writes it into `exports/` beside the plan, or to `out`, inside the project. */
 export async function sideIntoProject(project: Project, planFile: string, checked: SideChecked, read?: LoadedPlan): Promise<SideDone> {
   const loaded = read ?? loadPlan(project, planFile)
-  const made = await makeSide(project, loaded, planFile, checked)
+  const made = await makeSide(loaded, planFile, checked)
   if (checked.out === undefined) return { loaded, written: writeBesidePlan(project, planFile, made.fileName, made.data), made }
   try {
     return { loaded, written: project.writeFile(checked.out, made.data), made }
@@ -235,15 +220,9 @@ export async function sideIntoProject(project: Project, planFile: string, checke
   }
 }
 
-/** The lines that say what was written: the drawing, its scale and paper or layers, and what a section took. */
+/** The lines that say what was written: the drawing, its scale and paper, and what a section took. */
 export function sideLines(made: SideMade): string[] {
-  const lines = [english(made.sheet === null
-    ? said('drawing.export.side.page', { drawing: made.drawing, scale: made.scale, paper: made.paper })
-    : said('drawing.export.side.dxf', { drawing: made.drawing, scale: made.scale }))]
-  if (made.sheet !== null && !made.sheet.fits) {
-    const fit = made.sheet.fitsAt === null ? '' : ` ${english(said('drawing.export.dxf.fitsAt', { scale: made.sheet.fitsAt }))}`
-    lines.push(`${english(said('drawing.export.dxf.notFit.plan', { scale: made.scale }))}${fit}`)
-  }
+  const lines = [english(said('drawing.export.side.page', { drawing: made.drawing, scale: made.scale, paper: made.paper }))]
   if (made.assumed.length > 0) lines.push(english(said(made.assumed.length === 1 ? 'drawing.export.side.assumed.one' : 'drawing.export.side.assumed.many', { n: made.assumed.length, list: made.assumed.join(' ') })))
   if (made.note !== undefined) lines.push(made.note)
   return lines

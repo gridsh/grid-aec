@@ -17,7 +17,7 @@ const ID = "The part's own id, kept apart from every other part of its kind; oth
 const NAME = 'A name for people to read, as you write it. Grid keeps it and reads nothing from it.'
 const FLOOR = 'The id of the floor it stands on. Left out, the ground floor.'
 const PROPERTIES = 'Facts of your own about this part, each a name with a text, a number or true or false. Grid keeps them and checks nothing against them.'
-const IDENTITY = "What another tool calls this part, kept from an import and written into the IFC and the DXF in place of Grid's own. Grid's id stays the id."
+const IDENTITY = "What another tool calls this part, kept from an import. Grid's id stays the id."
 const PHASE = "What the work does to it: existing (stands and stays), demolished (stands now, is taken out) or new (the work builds it). Left out, it is not part of a phased plan."
 const LABEL = 'What the drawing and an export call it.'
 const POINTS_RING = 'Its corners as [x, y] points in metres, in order round it, either way round. A last point on the first closes it.'
@@ -26,7 +26,7 @@ const TURN_BOX = 'Degrees it is turned about its middle, counter-clockwise, as s
 const OPENS = 'The part of it that opens when that is not the whole of it: a door leaf beside a fixed panel, the main leaf of a pair, a window casement. width is along the wall; height is from its foot (left out, the opening\'s). It sits at the end the door hangs from (hinge), else at the wall\'s start end. Left out, the whole opening opens.'
 const KIND_OF_OPENING = 'How it is made: a door is single, double, sliding, pocket, folding, roller or garage; a window is single, double, sliding, fixed or high-level. Left out, a door is one swinging leaf and a window is drawn and measured as before.'
 const GLAZED = 'True when it is glass.'
-const MATERIAL = "What it is made of, in your own name for it (Brick, Glass, Limestone). The IFC writes it as one layer."
+const MATERIAL = "What it is made of, in your own name for it (Brick, Glass, Limestone)."
 const WIDTH_OVERALL = 'Its width in metres.'
 const HEIGHT_PLAIN = 'Its height in metres.'
 
@@ -35,8 +35,8 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '(root).version': "The plan file's format version. Always \"1\".",
   '(root).units': 'The unit of every length in the file: "m", metres. A file in cm, mm, ft or in is read in metres, with a note.',
   '(root).building': "What kind of building the plan is (flats, health, school, and so on). A floor may say otherwise for itself. Left out, the plan does not say and the figure checks run without it.",
-  '(root).projectId': "The project's own id. The IFC builds every element's identity from it, so a re-export is recognised as the same model whatever the file is called. Keep it stable.",
-  '(root).name': "The plan's name, as the cover of a sheet and the IFC project carry it.",
+  '(root).projectId': "The project's own id. Keep it stable.",
+  '(root).name': "The plan's name, as the cover of a sheet carries it.",
   '(root).walls': 'The walls, each a line from start to end with a thickness and a height. Rooms are the walls round them, listed by id.',
   '(root).rooms': "The rooms, each the ordered ids of the walls round it. A room's size comes from its walls; it states none.",
   '(root).openings': 'The doors, windows and gaps in walls, each placed along its wall by its offset.',
@@ -200,7 +200,7 @@ export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'Room.overhang': 'The word "meant", on a room used as a stair or lift that does not lie over the one below on purpose, so Grid does not say it is shifted.',
   'Room.serves': 'On a room used as a lift: the floors and places it serves, by name: a floor\'s id or name, or a place the plan does not draw ("theatres"). Grid checks nothing against it.',
   'Room.roomType': 'Your firm\'s own type for the room, as its room data sheets name it ("B2 double bedroom"). Grid keeps it and reads nothing from it.',
-  'Room.number': 'The room\'s number as you state it, text ("101", "G.04"). Schedules give it in place of the number Grid counts, and the IFC space takes it as its name.',
+  'Room.number': 'The room\'s number as you state it, text ("101", "G.04"). Schedules give it in place of the number Grid counts.',
   'Room.properties': PROPERTIES,
   'Room.identity': IDENTITY,
   'Room.spotLevels': "Spot levels on the room's floor (LVL-53), two or more: the floor is the one even plane that fits them, and its ceiling stays level. Left out, the floor is level.",

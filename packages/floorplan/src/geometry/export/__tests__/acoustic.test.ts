@@ -9,7 +9,7 @@ import { exportPlan } from '../../../export/planExport'
 import { buildScene } from '../../scene3d'
 import { SURFACE_CLASSES, seatingBlocks } from '../acoustic'
 
-const ids = { projectId: 'p', projectName: 'Hall', now: new Date(0) }
+const ids = { projectName: 'Hall' }
 
 const seat = (id: string, x: number, y: number): Item => ({ id, kind: 'seat', at: [x, y], size: [0.5, 0.6], height: 0.9 }) as Item
 

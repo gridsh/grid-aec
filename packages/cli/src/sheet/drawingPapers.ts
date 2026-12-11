@@ -29,7 +29,7 @@ export const SCALES_TRIED = [100, 200, 500] as const
 export const COMMON_SCALES = [20, 25, 50, 100, 200, 250, 500, 1000] as const
 /** VEW-92: the scales an agent may draw an elevation or a section at in `grid_view`, as N in 1:N. */
 export const VIEW_PAPER_SCALES = [50, 100, 200] as const
-/** The largest N a scale may have: 1:1000, as the DXF's sheet allows. */
+/** The largest N a scale may have: 1:1000. */
 export const SCALE_MAX = 1000
 
 /** The scale as written on the sheet: `1:100`; SHT-38: an imperial one as the person reads it, `1/4" = 1'-0"`. */

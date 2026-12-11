@@ -11,7 +11,7 @@
  * - a wall that bounds outdoor space and no room is no part of the building (`outdoorOnlyWalls`):
  *   it adds no area and sets no storey height;
  * - on the lowest level it stands on the ground, with no slab, and only a roofed one has a roof
- *   (`envelope.ts`), in the IFC and the 3D files alike.
+ *   (`envelope.ts`), in the 3D view and the 3D files alike.
  *
  * Pure: a plan in, ids and booleans out. A plan with no outdoor space gets the same answers it
  * always got: every function here returns nothing for it.

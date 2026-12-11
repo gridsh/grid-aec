@@ -9,7 +9,7 @@ import { exportPlan } from '../../../export/planExport'
 import { limit } from '../../tolerances'
 import { parseGlb, readMeshes, samplePlan, type Glb } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'Plot', now: new Date(0) }
+const ids = { projectName: 'Plot' }
 
 function sitedPlan(): FloorPlan {
   const sample = samplePlan()

@@ -19,10 +19,8 @@ import { keptDerived, LAYOUT_SHAPES, LayoutRefused, readOutline, type LayoutShap
 import { doorsThatChangedRooms } from '@ongrid/floorplan/geometry/rules/doors'
 import { inspectPlan } from '@ongrid/rules'
 import { REDACT_WHATS } from '../export/redact'
-import { ALL_FLOORS, approximatedText, checkExportRequest, GRID_EXPORT_FORMATS, isGridExportFormat, dxfProfileLine, emptyFloorsText, exportFloorId, ExportWriteFailed, exportsIntoProject, exportToOut, floorsText, leftOutText, sheetsText, type ExportDone } from '../command/export'
-import { DXF_PROFILE_FILE, DxfProfileRefused } from '../export/dxfProfile'
+import { ALL_FLOORS, approximatedText, checkExportRequest, GRID_EXPORT_FORMATS, ignoredSettingsText, isGridExportFormat, emptyFloorsText, exportFloorId, ExportWriteFailed, exportsIntoProject, exportToOut, floorsText, leftOutText, refusedFormat, type ExportDone } from '../command/export'
 import { checkSideRequest, sideIntoProject, sideLines } from '../export/sideExport'
-import { IFC_SCHEMAS } from '@ongrid/floorplan/geometry/export/ifcFile'
 import { UsageError } from '../command/options'
 import type { LabelledAs } from '@ongrid/viewer/src/canvas2d/labelPlacement'
 import { LABELLED } from '../command/labelsArg'
@@ -107,6 +105,9 @@ import { version } from '../../package.json'
 
 export const EXPORT_TOOL_NAME = 'grid_export'
 
+/** Every format grid_export writes: the plan's files and data, a table, a robot map, a side or a section. */
+const EXPORT_TOOL_FORMATS: readonly string[] = [...GRID_EXPORT_FORMATS, ...TABLE_FORMATS, MAP_FORMAT, 'pdf', 'svg']
+
 // ---------------------------------------------------------------------------------------------
 // grid_export
 
@@ -125,28 +126,28 @@ const exportTool: GridTool = {
   title: 'Export the plan',
   hint: 'write-file',
   description:
-    'Use this when the person wants the plan as a file to open in another program: dxf for AutoCAD and other 2D CAD programs (the nearest to DWG), ifc for BIM programs such as Revit, glb or obj for 3D, usdz for a phone\'s AR view, geojson or json for the geometry as data (a robot\'s map, a wayfinding app, a digital twin), csv or xlsx for a table in a spreadsheet. '
+    'Use this when the person wants the plan as a file to open in another program: glb or obj for 3D, usdz for a phone\'s AR view, geojson or json for the geometry as data (a robot\'s map, a wayfinding app, a digital twin), csv or xlsx for a table in a spreadsheet. Grid does not write DXF or IFC: dxf and ifc are refused, naming the formats it writes. '
     + `csv and xlsx write the table what names (${TABLE_WHATS.join(', ')}), the same as grid_takeoff, grid_areas and grid_schedule give as CSV, into exports/ as <plan>-<what>.csv or .xlsx; pass out (exports/areas-rev-b.csv) to keep an earlier revision. The header is line 1; with a decimal comma the fields are split by semicolons and numbers written with a comma, lengths in units; a csv starts with a byte-order mark; money is rounded to its currency. The answer holds the CSV text as csv. `
     + 'It writes the file into the exports folder beside the plan, replacing an earlier copy of the same export, and answers with the path it wrote and every part of the plan the file leaves out (the file says so too). It never changes the plan, and refuses a file that would hold nothing of it. '
-    + 'A dxf, glb or obj with no floor holds the whole building: a glb or obj each floor at its elevation (in a glb, a node per floor named by its id under one root node), a dxf each floor side by side in model space and on a paper layout of its own named after the floor. floor all writes one file per floor, each named after its floor, listed as files. The answer says which floors a file holds as floors and which it does not as floorsLeftOut. '
-    + `A dxf is in metres, with doors and windows as blocks, one per schedule type, each insert carrying its MARK (the schedules' mark, the IFC's Tag), TYPE, WIDTH, HEIGHT and SILL, filled walls, dimensions, room tags and an A3 sheet per floor at the largest standard scale every floor fits at, or at scale; what draws a part names its Grid id in XDATA under GRID, and its handle stays while it is made of the same ids; sheets says the scale and any floor that does not fit. It takes its layer names and pens from ${DXF_PROFILE_FILE} in the project folder when there is one, and answers with that file as dxfProfile. A door's hand is the side of its hinges seen from the side it opens toward, in the schedule, the dxf and the ifc alike. `
+    + 'A glb or obj with no floor holds the whole building, each floor at its elevation (in a glb, a node per floor named by its id under one root node). floor all writes one file per floor, each named after its floor, listed as files. The answer says which floors a file holds as floors and which it does not as floorsLeftOut. '
     + 'A glb has flat normals, UVs in metres and a material named for each kind of part (wall, floor, door, frame, glass, slab, roof, stair, column, item, ceiling) and for each wall, door and window type and room finish (walltype_<id>, doortype_<id>, windowtype_<id>, finish_<name>; glazed ones as glass), every finished wall face lined and every room ceiled, and is Y up; an obj is Z up, names the same materials and comes with grid.mtl beside it, answered as materials. Room floors stand a few millimetres above the slab. roofs false leaves the roofs out; arcSegments writes a whole circle of curved wall with that many pieces, for a lighter model. '
-    + 'A glb is ready for a game engine or a renderer: every part\'s node carries gridId, gridKind, gridFloor, gridRooms and, when the plan states them, gridUse, gridFinish, gridType and gridProperties in its extras; each floor\'s parts are grouped by kind under it (walls_ground, doors_ground ...); a swinging door leaf stands on its hinge, turned open about its Y axis the way gridOpens says; doors and walls choose what a door and a straight wall are written as; and every saved view is a camera. origin and modelScale set where its zero is (the plan\'s own, the ground floor\'s centre or corner, the front door or a point; height 0 is the ground floor\'s level) and its size (1:50 or a factor), on its root node, said in gridExport in the extras. Before placing something of your own in a glb, obj, dxf or ifc, or describing where an item or a door goes, read grid://docs/3d-files (plan x and y in each format, an item\'s at, size and turn, a door\'s hinge and swing). '
+    + 'A glb is ready for a game engine or a renderer: every part\'s node carries gridId, gridKind, gridFloor, gridRooms and, when the plan states them, gridUse, gridFinish, gridType and gridProperties in its extras; each floor\'s parts are grouped by kind under it (walls_ground, doors_ground ...); a swinging door leaf stands on its hinge, turned open about its Y axis the way gridOpens says; doors and walls choose what a door and a straight wall are written as; and every saved view is a camera. origin and modelScale set where its zero is (the plan\'s own, the ground floor\'s centre or corner, the front door or a point; height 0 is the ground floor\'s level) and its size (1:50 or a factor), on its root node, said in gridExport in the extras. Before placing something of your own in a glb or obj, or describing where an item or a door goes, read grid://docs/3d-files (plan x and y in each format, an item\'s at, size and turn, a door\'s hinge and swing). '
     + 'A glb says what it holds, in the answer as contents (one entry per file) and in the file as asset.extras.gridContents: its size in bytes, units (metres), up axis, the plan\'s north, the origin offset, its bounds (min, max, size), its parts by kind, its materials and what it leaves out; no need to open the binary to find them. '
     + 'A usdz is the glb\'s model as USD for AR Quick Look: metres, Y up, the same nodes, names, materials, origin and modelScale, extras as customData; no sun or cameras. '
     + 'A geojson or json holds every floor in one frame, the plan\'s x and y in metres, each part with its floor and elevation: each room\'s polygon, holes, centre (a point on its floor), centroid and net area; each door, window and opening\'s centre, along and across directions, hole, width, clear width, rooms on each side, sill, height, kind, hinge, swing, opensInto and sweeps (the floor its leaves sweep, as polygons); each wall\'s solid runs, centre line, thickness, height, kind and glazed; each item\'s footprint; and every part\'s facts. A door\'s state and a keep-out zone are facts the person keeps with grid_set_facts (door state: open, closed, automatic or held open; keep out: true), written as state, automatic and keepOut. A geojson is one FeatureCollection whose coordinates are plan metres, not longitude and latitude. For one part\'s geometry, use grid_find with fields polygon, centre, centroid or clear width. '
     + `${ROOM_NAMES_TRAVEL} `
     + 'map writes a robot map, an occupancy grid (a PGM and its YAML per floor, every floor in one frame, fixtures as obstacles, doors by their door state fact), the same as grid_map with its defaults; doors open or closed sets every door; for its resolution, origin, image or obstacles use grid_map. '
-    + 'side (north, east, south or west) or cut (a line, with toward) exports that elevation or section instead, every floor at its level, as dxf (layers GRID-CUT, GRID-CUT-FILL, GRID-SEEN, GRID-GROUND, GRID-SIDE-TEXT, GRID-ASSUMED and GRID-DIMENSIONS, lines hidden behind nearer faces left out, an A3 sheet at scale or the largest it fits), or pdf or svg (one page at scale, else 1:100, 1:200 or 1:500, on the smallest paper, with a title block and scale bar), named <plan>-south-elevation or <plan>-section; a section lists what it takes that the plan does not state as assumed. '
+    + 'side (north, east, south or west) or cut (a line, with toward) exports that elevation or section instead, every floor at its level, as pdf or svg (one page at scale, else 1:100, 1:200 or 1:500, on the smallest paper, with a title block and scale bar), named <plan>-south-elevation or <plan>-section; a section lists what it takes that the plan does not state as assumed. '
     + 'Do not use for a picture to look at (grid_view). For a PDF of the plan to read or print, use grid_sheet; JPG is not made. The plan must be a file inside the project folder: any other path is refused.',
   args: {
     plan: { type: 'string', maxLength: PATH_MAX, required: true, description: 'The plan file, as a path inside the project folder.', examples: ['floor-plan.json', 'plan.json'] },
-    format: { type: 'string', required: true, enum: [...GRID_EXPORT_FORMATS, ...TABLE_FORMATS, MAP_FORMAT, 'pdf', 'svg'], description: 'The file format; map for a robot map, an occupancy grid. pdf and svg only with side or cut.', examples: ['dxf', 'ifc', 'geojson', 'csv'] },
+    // CMD-155: the formats are listed, not an enum, so dxf and ifc reach the tool and are refused in its own sentence.
+    format: { type: 'string', required: true, maxLength: 20, description: `The format: ${EXPORT_TOOL_FORMATS.join(', ')}; map for a robot map, an occupancy grid. pdf and svg only with side or cut.`, examples: ['glb', 'geojson', 'csv'] },
     // SHT-29: an elevation or a section as a file.
-    side: { type: 'string', enum: FACADE_SIDES, description: 'dxf, pdf and svg: export this side of the building in elevation instead of the plan: north (the top of the drawing), east, south or west. Not with cut.', examples: ['south'] },
+    side: { type: 'string', enum: FACADE_SIDES, description: 'pdf and svg: export this side of the building in elevation instead of the plan: north (the top of the drawing), east, south or west. Not with cut.', examples: ['south'] },
     cut: {
       type: 'object',
-      description: 'dxf, pdf and svg: export the section along this line instead of the plan, from one point of the plan to another, in metres, through every floor. Not with side.',
+      description: 'pdf and svg: export the section along this line instead of the plan, from one point of the plan to another, in metres, through every floor. Not with side.',
       examples: [{ from: [4.9, -2], to: [4.9, 13] }],
       schema: objectSchema({ from: { type: 'array', items: NUMBER, minItems: 2, maxItems: 2 }, to: { type: 'array', items: NUMBER, minItems: 2, maxItems: 2 } }),
       // Its points are read with the request, in sideAnswer.
@@ -157,9 +158,9 @@ const exportTool: GridTool = {
     what: { type: 'string', enum: TABLE_WHATS, description: 'csv and xlsx only, and needed for them: the table: estimate (the bill of quantities, priced from rates.json beside the plan), takeoff, areas, doors, windows, rooms or finishes.', examples: ['areas', 'estimate'] },
     units: { ...UNITS_ARG, description: 'csv and xlsx only: the unit of the lengths, named in the column heads. The plan\'s own display, or m, when left out.' },
     decimal: { ...DECIMAL_ARG, description: 'csv and xlsx only: point (fields split by commas) or comma (split by semicolons, as a spreadsheet set to a decimal comma reads them). The plan\'s own display, else its language\'s, when left out.' },
-    floor: { type: 'string', maxLength: 200, description: 'dxf, obj, glb, usdz, geojson, json, csv and xlsx only: a floor id or name from the plan\'s "floors", for that floor alone at its elevation (a table of that floor), or all for each floor on its own (not for a table). Left out, every floor.', examples: ['ground', 'all'] },
-    scale: { type: 'number', description: 'dxf only: N in 1:N, a whole number, such as 100 or 200, for its sheets. Left out, the scale the profile states, else the largest of 100, 200, 500 and 1000 every floor fits at on A3. With side or cut, also the scale of a pdf or svg page.', examples: [100, 200], minimum: 1, maximum: 1000 },
-    out: { type: 'string', maxLength: PATH_MAX, description: 'The file to write, inside the project folder, ending in the format\'s extension. The exports folder beside the plan when left out. Not with floor all.', examples: ['drawings/ground.dxf', 'exports/areas-rev-b.csv'] },
+    floor: { type: 'string', maxLength: 200, description: 'obj, glb, usdz, geojson, json, csv and xlsx only: a floor id or name from the plan\'s "floors", for that floor alone at its elevation (a table of that floor), or all for each floor on its own (not for a table). Left out, every floor.', examples: ['ground', 'all'] },
+    scale: { type: 'number', description: 'With side or cut only: N in 1:N, a whole number, such as 100 or 200, the scale of the pdf or svg page. Left out, the first of 1:100, 1:200 and 1:500 it fits whole at.', examples: [100, 200], minimum: 1, maximum: 1000 },
+    out: { type: 'string', maxLength: PATH_MAX, description: 'The file to write, inside the project folder, ending in the format\'s extension. The exports folder beside the plan when left out. Not with floor all.', examples: ['models/ground.glb', 'exports/areas-rev-b.csv'] },
     // CNT-58: a glb lit by the sun at a moment.
     sun: { ...SUN_VIEW_ARG, description: 'glb only: a moment, "YYYY-MM-DD HH:MM" in the site\'s solar time or with the clock\'s offset after it ("2026-06-21 18:30 +02:00"), written as a directional light node named sun (KHR_lights_punctual) shining the way the sun shines then, its bearing and elevation in the node\'s extras. Needs the site\'s latitude and longitude. The plan\'s north and place go into asset.extras.gridNorth whenever it states them.' },
     roofs: { type: 'boolean', description: 'glb, usdz and obj only: false leaves out every roof and the parapets on it, to look into the model or walk through it. Left out, the roofs are in.', examples: [false] },
@@ -171,17 +172,15 @@ const exportTool: GridTool = {
     walkable: { type: 'boolean', description: 'glb and usdz only: true writes each floor\'s walkable floor (the rooms joined through the doors a person passes, less the walls, fixtures, furniture and columns, as grid_measure what=walkable gives it) as one mesh, navmesh_<floor>, under a node walkable_<floor>, in a see-through material walkable, its extras gridArea and gridRooms, for an engine to build its navigation from. Left out, none.', examples: [true] },
     // VEW-97: where a glb's zero is, and its size.
     origin: { type: 'string', maxLength: 40, description: 'glb and usdz only: where the model\'s zero is. plan: the plan\'s own (0, 0), as before; centre or corner: the middle, or the lowest x and y, of the ground floor\'s walls; door: the middle of the widest door in an outside wall of the ground floor; or a point as "x,y" in plan metres. Height 0 is the ground floor\'s level. Written into the root node\'s extras and asset.extras as gridExport. Left out, plan.', examples: ['centre', 'door', '12.5,-3'] },
-    modelScale: { type: 'string', maxLength: 12, description: 'glb and usdz only: the size the model is written at, "1:50" or a factor such as "0.02": one root node scales it and the parts keep their true sizes (scale is the dxf sheets\' scale, not this). Written into gridExport. Left out, 1:1.', examples: ['1:50', '0.02'] },
+    modelScale: { type: 'string', maxLength: 12, description: 'glb and usdz only: the size the model is written at, "1:50" or a factor such as "0.02": one root node scales it and the parts keep their true sizes (scale is a side or section page\'s scale, not this). Written into gridExport. Left out, 1:1.', examples: ['1:50', '0.02'] },
     // VEW-107: simple collider boxes for a game engine or a walk-through.
     colliders: { type: 'boolean', description: 'glb only: true adds a simple box collider for each stretch of wall between its openings and over and under each, each item and each closed door leaf, grouped on each floor as colliders_<floor>, each box an empty node scaled to its size with gridCollider in its extras. Left out, none.', examples: [true] },
-    // VEW-121: an IFC4 file for a model in IFC4.
-    schema: { type: 'string', enum: IFC_SCHEMAS, description: 'ifc only: IFC2X3 or IFC4. Either is in the plan\'s display length unit, its shapes on the dxf\'s layers. Left out, IFC2X3.', examples: ['IFC4'] },
     // VEW-125: an obj grouped by surface class, for acoustic and render tools.
     profile: { type: 'string', enum: OBJ_PROFILES, description: `obj only: acoustic groups every part by its surface class (g ${SURFACE_CLASSES.join(', ')}), a raised floor's edge as riser, each part in its material from the plan's types and finishes. Left out, parts.`, examples: ['acoustic'] },
     seats: { type: 'string', enum: SEATING_MODES, description: 'obj with profile acoustic only: blocks writes each seat as its blocks; volumes one closed seating volume per block of seats between the aisles. Left out, blocks.', examples: ['volumes'] },
     state: stateArg('is every part with its phase, as each format writes phases', 'as both'),
     // VEW-123: a copy safe to share.
-    redact: { type: 'array', items: { enum: REDACT_WHATS }, minItems: 1, maxItems: REDACT_WHATS.length, description: 'A copy to share, safe to publish, that leaves out what is named: names (rooms become Room 1 and on, every part\'s id a plain word and a number such as room-1 and wall-12, in the file and the answer; every other name, label, note, the site\'s address and its latitude and longitude left out), openings (every door, window and opening), doors, windows, facts (the person\'s own facts and room numbers) and dimensions (dxf only: its dimension lines and rooms\' areas; every copy keeps its true sizes). Written beside the whole export as redacted.<format>, or <plan>-redacted.<format> when names are kept; the plan is never changed. The answer says what it left out as redacted.', examples: [['names', 'facts'], ['names', 'openings', 'dimensions']] },
+    redact: { type: 'array', items: { enum: REDACT_WHATS }, minItems: 1, maxItems: REDACT_WHATS.length, description: 'A copy to share, safe to publish, that leaves out what is named: names (rooms become Room 1 and on, every part\'s id a plain word and a number such as room-1 and wall-12, in the file and the answer; every other name, label, note, the site\'s address and its latitude and longitude left out), openings (every door, window and opening), doors, windows, facts (the person\'s own facts and room numbers). Every copy keeps its true sizes. Written beside the whole export as redacted.<format>, or <plan>-redacted.<format> when names are kept; the plan is never changed. The answer says what it left out as redacted.', examples: [['names', 'facts'], ['names', 'openings']] },
   },
   outputSchema: objectSchema({
     written: STRING,
@@ -195,13 +194,11 @@ const exportTool: GridTool = {
     // VEW-64: the floors the file holds, lowest first, each with its elevation in metres, and the plan's floors it does not hold.
     floors: listSchema(objectSchema({ id: STRING, elevation: NUMBER }, ['id', 'elevation'])),
     floorsLeftOut: listSchema(STRING),
-    // VEW-72: every file written, one per floor for floor all, and each DXF sheet's scale and fit.
+    // VEW-72: every file written, one per floor for floor all.
     files: listSchema(objectSchema({ written: STRING, floors: listSchema(STRING) }, ['written', 'floors'])),
-    sheets: listSchema(objectSchema({ floor: NULLABLE_STRING, scale: NUMBER, stated: { type: 'boolean' }, fits: { type: 'boolean' }, fitsAt: { type: ['number', 'null'] } }, ['floor', 'scale', 'stated', 'fits', 'fitsAt'])),
     // VEW-102: what each GLB written holds: its bytes, unit, up axis, north, origin, bounds, parts by kind, materials and what it leaves out.
     contents: GLB_CONTENTS_SCHEMA,
     note: { type: ['string', 'null'] },
-    dxfProfile: { type: ['string', 'null'] },
     // VEW-73: an obj's grid.mtl, written beside it.
     materials: { type: ['string', 'null'] },
     // VEW-123: what a copy to share leaves out.
@@ -220,13 +217,12 @@ const exportTool: GridTool = {
     scale: NUMBER,
     paper: STRING,
     assumed: listSchema(STRING),
-  }, ['written', 'format', 'leftOut', 'leftOutParts', 'approximated', 'floors', 'floorsLeftOut', 'files', 'sheets', 'note', 'dxfProfile', 'materials', 'gridVersion']),
+  }, ['written', 'format', 'leftOut', 'leftOutParts', 'approximated', 'floors', 'floorsLeftOut', 'files', 'note', 'materials', 'gridVersion']),
   run(args, context) {
     const project = projectOf(context)
     const plan = args['plan'] as string
     const format = args['format'] as string
     const floor = args['floor'] as string | undefined
-    const scale = args['scale'] as number | undefined
     const out = args['out'] as string | undefined
     const roofs = args['roofs'] as boolean | undefined
     const arcSegments = args['arcSegments'] as number | undefined
@@ -237,12 +233,15 @@ const exportTool: GridTool = {
     const origin = args['origin'] as string | undefined
     const modelScale = args['modelScale'] as string | undefined
     const colliders = args['colliders'] as boolean | undefined
-    const schema = args['schema'] as string | undefined
     const redact = args['redact'] as readonly string[] | undefined
     const profile = args['profile'] as string | undefined
     const seats = args['seats'] as string | undefined
     // ARE-75: before or after the work, the building as it stands then; both, as left out, every part with its phase.
     const state = args['state'] === 'before' || args['state'] === 'after' ? (args['state'] as PlanState) : undefined
+    // CMD-155: Grid writes no DXF or IFC, and says which formats it writes.
+    const notWritten = refusedFormat(format)
+    if (notWritten !== null) throw new ToolRefusal(notWritten)
+    if (!EXPORT_TOOL_FORMATS.includes(format)) throw new ToolRefusal(`format takes one of ${EXPORT_TOOL_FORMATS.join(', ')}.`)
     // VEW-83: a table as a csv or xlsx file.
     if (isTableFormat(format)) return tableAnswer(context, args, format)
     // VEW-103: a robot map, an occupancy grid, as grid_map writes it.
@@ -252,6 +251,7 @@ const exportTool: GridTool = {
     const tableOnly = ['what', 'units', 'decimal'].filter((name) => args[name] !== undefined)
     if (tableOnly.length > 0) throw new ToolRefusal(`${tableOnly.join(' and ')} ${tableOnly.length === 1 ? 'is' : 'are'} for csv and xlsx only: leave ${tableOnly.length === 1 ? 'it' : 'them'} out for ${format}.`)
     if (!isGridExportFormat(format)) throw new ToolRefusal(`Pass format: one of ${GRID_EXPORT_FORMATS.join(', ')}.`)
+    if (args['scale'] !== undefined) throw new ToolRefusal('scale is the scale of a side or a section\'s page: add side or cut, or leave scale out.')
     // The floor is checked against the plan first, so an unknown one is not repeated back (MS-19).
     // VEW-72: by its id or its name, or all.
     if (floor !== undefined && floor !== ALL_FLOORS) {
@@ -264,7 +264,7 @@ const exportTool: GridTool = {
       sunOfArg(readPlan(context, plan).loaded.plan, sun)
     }
     try {
-      const request = { format, floor, ...(scale === undefined ? {} : { scale: String(scale) }), ...(out === undefined ? {} : { out }), ...(roofs === false ? { roofs } : {}), ...(sun === undefined ? {} : { sun }), ...(arcSegments === undefined ? {} : { arcSegments: String(arcSegments) }), ...(doors === undefined ? {} : { doors }), ...(walls === undefined ? {} : { walls }), ...(walkable === true ? { walkable } : {}), ...(origin === undefined ? {} : { origin }), ...(modelScale === undefined ? {} : { modelScale }), ...(colliders === true ? { colliders } : {}), ...(schema === undefined ? {} : { schema }), ...(redact === undefined ? {} : { redact }), ...(profile === undefined ? {} : { profile }), ...(seats === undefined ? {} : { seats }) }
+      const request = { format, floor, ...(out === undefined ? {} : { out }), ...(roofs === false ? { roofs } : {}), ...(sun === undefined ? {} : { sun }), ...(arcSegments === undefined ? {} : { arcSegments: String(arcSegments) }), ...(doors === undefined ? {} : { doors }), ...(walls === undefined ? {} : { walls }), ...(walkable === true ? { walkable } : {}), ...(origin === undefined ? {} : { origin }), ...(modelScale === undefined ? {} : { modelScale }), ...(colliders === true ? { colliders } : {}), ...(redact === undefined ? {} : { redact }), ...(profile === undefined ? {} : { profile }), ...(seats === undefined ? {} : { seats }) }
       checkExportRequest(request)
       let files: readonly ExportDone[]
       let empty: readonly string[] = []
@@ -302,15 +302,14 @@ const exportTool: GridTool = {
         // VEW-64: which floors the file holds, and which it does not; a file of each floor asked for says neither.
         const held = each ? null : floorsText(done, format)
         if (held !== null) lines.push(held)
-        // VEW-72: a DXF's scale, and a floor that does not fit at it.
-        const sheets = sheetsText(done.sheets)
-        if (sheets !== null) lines.push(sheets)
       }
       const nothing = emptyFloorsText(empty)
       if (nothing !== null) lines.push(nothing)
       const first = files[0]!
-      // HND-1: a DXF names the project's profile when its layers and pens came from one.
-      if (first.dxfProfile !== null) lines.push(dxfProfileLine(first.dxfProfile))
+      // CMD-155: a project's DXF layers file is not read, said once.
+      const ignored = ignoredSettingsText(project)
+      if (ignored !== null) lines.push(ignored)
+      const notes = [...files.map((done) => done.note).filter((note) => note !== undefined), ...(ignored === null ? [] : [ignored])]
       const leftOutParts = files.flatMap((done) => done.leftOut)
       // VEW-102: what a GLB holds, read back from the file as it was written.
       const contents = glbAnswer(files.map((done) => ({ written: done.written, relative: project.relative(done.written) })), (written) => project.readBytes(written, GLB_READ_MAX_BYTES))
@@ -321,14 +320,14 @@ const exportTool: GridTool = {
           written: project.relative(first.written), format, leftOut: leftOutParts.length, leftOutParts, approximated: files.flatMap((done) => done.approximated),
           floors: files.flatMap((done) => done.floors), floorsLeftOut: each ? [] : first.floorsLeftOut,
           files: files.map((done) => ({ written: project.relative(done.written), floors: done.floors.map((held) => held.id) })),
-          contents, sheets: files.flatMap((done) => done.sheets), note: files.map((done) => done.note).filter((note) => note !== undefined).join(' ') || null, dxfProfile: first.dxfProfile,
+          contents, note: notes.join(' ') || null,
           materials: first.materials === null ? null : project.relative(first.materials), gridVersion: version,
           ...(opening === null ? {} : { state }),
           ...(first.redacted === undefined ? {} : { redacted: first.redacted }),
         },
       }
     } catch (error) {
-      if (error instanceof PathRefused || error instanceof PlanRefused || error instanceof ExportWriteFailed || error instanceof DxfProfileRefused) throw new ToolRefusal(error.message, { cause: error })
+      if (error instanceof PathRefused || error instanceof PlanRefused || error instanceof ExportWriteFailed) throw new ToolRefusal(error.message, { cause: error })
       if (error instanceof UsageError) throw new ToolRefusal(asArguments(error.message))
       throw error
     }
@@ -364,7 +363,7 @@ async function tableAnswer(context: ToolContext, args: Record<string, unknown>, 
       text: lines.join('\n'),
       data: {
         written, format, leftOut: 0, leftOutParts: [], approximated: [], floors: [], floorsLeftOut: [],
-        files: [{ written, floors: [] }], sheets: [], note: done.note ?? null, dxfProfile: null, materials: null, gridVersion: version,
+        files: [{ written, floors: [] }], note: done.note ?? null, materials: null, gridVersion: version,
         what, columns: [...done.table.header], rows: done.table.rows.length, separator: done.separator, csv: done.csv,
       },
     }
@@ -395,7 +394,7 @@ function mapAnswer(context: ToolContext, args: Record<string, unknown>): Answer 
         written, format: MAP_FORMAT, leftOut: 0, leftOutParts: [], approximated: [],
         floors: done.files.map((file) => ({ id: file.floor, elevation: file.elevation })), floorsLeftOut: [...done.floorsLeftOut],
         files: done.files.flatMap((file) => [{ written: project.relative(file.yaml), floors: [file.floor] }, { written: project.relative(file.image), floors: [file.floor] }]),
-        sheets: [], note: done.note ?? null, dxfProfile: null, materials: null, gridVersion: version, map: mapData(done),
+        note: done.note ?? null, materials: null, gridVersion: version, map: mapData(done),
       },
     }
   } catch (error) {
@@ -405,7 +404,7 @@ function mapAnswer(context: ToolContext, args: Record<string, unknown>): Answer 
 }
 
 /**
- * SHT-29: grid_export with side or cut: that elevation or section as a dxf, pdf or svg, written
+ * SHT-29: grid_export with side or cut: that elevation or section as a pdf or svg, written
  * into exports/ beside the plan or to out, by `export/sideExport.ts`.
  */
 async function sideAnswer(context: ToolContext, args: Record<string, unknown>): Promise<Answer> {
@@ -430,17 +429,17 @@ async function sideAnswer(context: ToolContext, args: Record<string, unknown>): 
     const done = await sideIntoProject(project, plan, checked, readPlan(context, plan).loaded)
     const written = project.relative(done.written)
     const { made } = done
-    const lines = [`Wrote ${quoted(written)} in the project folder.`, ...sideLines(made), ...(made.dxfProfile === null ? [] : [dxfProfileLine(made.dxfProfile)])]
+    const lines = [`Wrote ${quoted(written)} in the project folder.`, ...sideLines(made)]
     return {
       text: lines.join('\n'),
       data: {
         written, format, leftOut: 0, leftOutParts: [], approximated: [], floors: [], floorsLeftOut: [],
-        files: [{ written, floors: [] }], sheets: made.sheet === null ? [] : [made.sheet], note: made.note ?? null, dxfProfile: made.dxfProfile, materials: null, gridVersion: version,
+        files: [{ written, floors: [] }], note: made.note ?? null, materials: null, gridVersion: version,
         drawing: made.drawing, scale: made.scale, paper: made.paper, assumed: [...made.assumed],
       },
     }
   } catch (error) {
-    if (error instanceof PathRefused || error instanceof PlanRefused || error instanceof ExportWriteFailed || error instanceof DxfProfileRefused) throw new ToolRefusal(error.message, { cause: error })
+    if (error instanceof PathRefused || error instanceof PlanRefused || error instanceof ExportWriteFailed) throw new ToolRefusal(error.message, { cause: error })
     if (error instanceof UsageError) throw new ToolRefusal(asArguments(error.message.replace(/--section\b/g, 'cut').replace(/--(side|toward)\b/g, '$1')))
     throw error
   }
@@ -1032,7 +1031,7 @@ const changeTypeTool: GridTool = {
     decimal: DECIMAL_IN_ARG,
     of: { type: 'string', enum: TYPE_OF, required: true, description: 'Which list the type is in: wall, door or window.', examples: ['wall', 'door'] },
     type: { type: 'string', id: true, required: true, description: 'The type\'s id: one of the plan\'s types to change, or a new id to add one (then give its name).', examples: ['partition-100', 'D90'] },
-    name: { type: 'string', maxLength: 120, description: 'The type\'s name, as the person and the IFC call it.', examples: ['Stud partition 100', 'Internal door 900'] },
+    name: { type: 'string', maxLength: 120, description: 'The type\'s name, as the person calls it.', examples: ['Stud partition 100', 'Internal door 900'] },
     thickness: { type: 'number', length: true, description: 'Wall types: the thickness, in metres.', examples: [0.1, 0.25], minimum: 0.01, maximum: 3 },
     height: { type: 'number', length: true, description: 'The height, in metres: a wall type\'s walls, or a door or window type\'s opening. A wall type with none takes its floor\'s height.', examples: [2.6, 2.1], minimum: 0.1, maximum: 30 },
     width: { type: 'number', length: true, description: 'Door and window types: the width of the hole in the wall, in metres.', examples: [0.9, 1.2], minimum: 0.3, maximum: limit('openingWidest') },
@@ -1041,7 +1040,7 @@ const changeTypeTool: GridTool = {
     glazed: { type: 'boolean', description: 'Whether the type is glass: a glazed partition, a glazed door.', examples: [true] },
     mullionSpacing: { type: 'number', length: true, description: 'Glazed wall types: how far apart the upright members are drawn in elevation, in metres.', examples: [1.5], minimum: 0.2, maximum: 10 },
     transomSpacing: { type: 'number', length: true, description: 'Glazed wall types: how far apart the cross members are drawn in elevation, from the floor up, in metres.', examples: [1.5], minimum: 0.2, maximum: 10 },
-    material: { type: 'string', maxLength: 120, description: 'What it is made of, in the person\'s words; the IFC writes it, and "Not stated" when left out.', examples: ['Concrete', 'Laminated glass', 'Oak'] },
+    material: { type: 'string', maxLength: 120, description: 'What it is made of, in the person\'s words.', examples: ['Concrete', 'Laminated glass', 'Oak'] },
     clear: { type: 'array', description: 'Values to take out of the type, so its parts take their own or the default.', examples: [['height'], ['material']], items: { enum: TYPE_CLEARABLE }, minItems: 1, maxItems: TYPE_CLEARABLE.length },
     parts: { type: 'array', description: 'Walls (of=wall), doors or windows, by id, to give the type; each takes out its own values for what the type states.', examples: [['w-hall-bath', 'w-bed1-bed2'], ['door-bath']], items: { id: true }, minItems: 1, maxItems: 500 },
     default: { type: 'boolean', description: 'true makes it the type of every wall of its kind (or every door, or window) that names none: the template an office keeps.', examples: [true] },

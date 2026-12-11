@@ -2,7 +2,7 @@
  * VEW-119 (C2): where a door's or window's frame stands in the depth of its wall (`set` on the
  * opening): flush with its inside face, in its middle, flush with its outside face, or a depth in
  * metres from the outside face to the frame. Worked out here once, so the 3D model, the plan
- * drawing, the facade, the IFC and the estimate put the frame in the same place.
+ * drawing, the facade and the estimate put the frame in the same place.
  *
  * The outside face is the face of the wall, at the opening's middle, with no room on it (or only
  * outdoor space, C26). On a wall with rooms on both faces, or on neither, it is the wall's right
@@ -70,7 +70,7 @@ export function openingSetAt(opening: Pick<Opening, 'type' | 'set'>, wall: Pick<
   return { outside, centre: sign * (wall.thickness / 2 - fromOutside - depth / 2), depth, tooDeep }
 }
 
-/** The same, its outside face found in the plan: what the 3D model, the facade and the IFC read. */
+/** The same, its outside face found in the plan: what the 3D model and the facade read. */
 export function planOpeningSetAt(plan: FloorPlan, opening: Opening, wall: Wall): OpeningSetAt | null {
   if (!setRead(opening, wall)) return null
   return openingSetAt(opening, wall, openingOutside(indexPlan(plan), opening))

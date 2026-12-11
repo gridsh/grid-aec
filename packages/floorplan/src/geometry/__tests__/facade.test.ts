@@ -70,7 +70,7 @@ describe('the facade of a side', () => {
       ['ground', 'Ground floor', 0],
       ['first', 'First floor', 2.95],
     ])
-    // The same levels the 3D view and the IFC stack the floors at.
+    // The same levels the 3D view stacks the floors at.
     expect(floorElevations(steppedHouse()).floors.get('first')!.floorLevel).toBe(2.95)
   })
 

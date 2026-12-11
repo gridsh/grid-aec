@@ -1,7 +1,7 @@
 /**
  * CNT-12: fixtures in the plan, on CNT-11's decision (fixtures now, furniture later). A fixture
  * is never a wall and never a room: it adds no area and no note, is drawn to scale, is matched
- * to the room it stands in, takes only its own floor from it, and is exported as furnishing.
+ * to the room it stands in, and takes only its own floor from it.
  */
 import { describe, expect, it } from 'vitest'
 import type { Item } from '../../types/floorplan'
@@ -17,8 +17,6 @@ import { planForFloor } from '../floors'
 import { inIdOrder } from '../order'
 import { area } from '../vec2'
 import { convexPenetration, itemFloorTaken, itemFootprint, itemRoom, itemSymbol, roomShapes } from '../items'
-import { toIfc } from '../export/ifc'
-import { toDxf } from '../export/dxf'
 
 const fixtures = (): Item[] => [
   { id: 'run', kind: 'kitchen-run', at: [6.6, 0.4], size: [3, 0.6], height: 0.9 },
@@ -150,39 +148,6 @@ describe('how an item is drawn', () => {
         expect(p.y, item.kind).toBeLessThanOrEqual(Math.max(...ys) + 1e-9)
       }
     }
-  })
-
-  it('gives the DXF a fixtures layer only when the plan has fixtures', () => {
-    expect(toDxf(buildFloorPlan(flat()))).not.toContain('GRID-FIXTURES')
-    const dxf = toDxf(buildFloorPlan(withItems(fixtures())))
-    expect(dxf).toContain('GRID-FIXTURES')
-    expect(dxf.split('\n').filter((line) => line === 'GRID-WALLS-EXTERIOR').length).toBe(
-      toDxf(buildFloorPlan(flat())).split('\n').filter((line) => line === 'GRID-WALLS-EXTERIOR').length
-    )
-  })
-})
-
-describe('the IFC', () => {
-  const count = (ifc: string, type: string): number => ifc.split('\n').filter((line) => line.includes(`=${type}(`)).length
-
-  it('exports every fixture as furnishing (CNT-55: a sanitary one as a flow terminal) and never as a wall', () => {
-    const before = toIfc(flat())
-    const after = toIfc(withItems(fixtures()))
-    expect(count(after, 'IFCFURNISHINGELEMENT') + count(after, 'IFCFLOWTERMINAL')).toBe(5)
-    expect(count(after, 'IFCWALLSTANDARDCASE')).toBe(count(before, 'IFCWALLSTANDARDCASE'))
-    expect(count(after, 'IFCSPACE')).toBe(count(before, 'IFCSPACE'))
-    expect(count(after, 'IFCSLAB')).toBe(count(before, 'IFCSLAB'))
-    const wc = after.split('\n').find((line) => line.includes('IFCFLOWTERMINAL') && line.includes("'wc'"))!
-    expect(wc).toContain("'WC',$,'toilet'")
-    // Written after everything else: the file without fixtures is the start of the file with them.
-    const data = (ifc: string): string[] => ifc.split('\n').filter((line) => line.startsWith('#'))
-    expect(data(after).slice(0, data(before).length)).toEqual(data(before))
-  })
-
-  it('leaves out a fixture of a kind the plan does not hold, and a plan without any is as it was', () => {
-    const table: Item = { id: 't1', kind: 'piano', at: [2, 6], size: [1.6, 0.9], height: 0.75 }
-    expect(count(toIfc(withItems([table])), 'IFCFURNISHINGELEMENT')).toBe(0)
-    expect(toIfc(withItems([]))).toBe(toIfc(flat()))
   })
 })
 

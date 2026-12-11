@@ -2,10 +2,8 @@
  * CNT-20: the one registry of the kinds of thing a plan's items may be. Each kind is one entry
  * that brings together everything Grid does with it: its group (a fixture, which takes free floor,
  * or furniture, which can be moved), its word, what an agent is told of it, its plain symbol and
- * any checks of its own. The drawing, the DXF and IFC exports, the measures and the drawing's
- * check read a kind only through here, so a new kind is added by one entry and reaches all of
- * them; the IFC writes every kind as an IfcFurnishingElement with its kind as its type, and
- * (CNT-55) a kind that states `ifc` as an IfcFlowTerminal of that type (a basin, a WC).
+ * any checks of its own. The drawing, the 3D exports, the measures and the drawing's check read a
+ * kind only through here, so a new kind is added by one entry and reaches all of them.
  *
  * Grid's own kinds are `ITEM_KIND_DEFINITIONS`, in `ITEM_KINDS` order. Another program adds one
  * with `registerItemKind`; a plan names it by its `kind`, as it names Grid's.
@@ -102,17 +100,6 @@ export interface ItemFinding {
   readonly said?: Said
 }
 
-/** CNT-55: a flow terminal's IFC type and its predefined kind, as IFC2X3 names them. CNT-70: a light fixture's too. */
-export interface ItemIfcType {
-  readonly type: 'IFCSANITARYTERMINALTYPE' | 'IFCSPACEHEATERTYPE' | 'IFCLIGHTFIXTURETYPE'
-  readonly predefined: string
-}
-
-/** CNT-55: a sanitary terminal of a predefined kind. A function, so the kinds' files, which this one reads, can each hold their own. */
-function sanitary(predefined: string): ItemIfcType {
-  return { type: 'IFCSANITARYTERMINALTYPE', predefined }
-}
-
 export interface ItemKindDefinition {
   /** The kind as a plan writes it: `bed`. */
   readonly kind: string
@@ -136,13 +123,8 @@ export interface ItemKindDefinition {
    * shower screen on its tray's edge; default false): it stands in no item, and none in it.
    */
   readonly inset?: boolean
-  /** CNT-55: whether its label is drawn inside it, in the plan and the DXF (a commercial kitchen's pieces; default false). */
+  /** CNT-55: whether its label is drawn inside it, in the plan (a commercial kitchen's pieces; default false). */
   readonly labelled?: boolean
-  /**
-   * CNT-55: the IFC type it is written with as a flow terminal, and that type's predefined kind
-   * (`IFCSANITARYTERMINALTYPE`, `WASHHANDBASIN`). Unstated, it is a furnishing element.
-   */
-  readonly ifc?: ItemIfcType
   /** What a person calls it in a sentence, in English, and its label when the item states none. */
   readonly word: string
   /** What an agent is told of it: what it is and how its size is read. A key's sentence for Grid's own. */
@@ -232,7 +214,6 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'toilet',
     group: 'fixture',
-    ifc: sanitary('TOILETPAN'),
     word: 'toilet',
     about: about('toilet'),
     symbol: (p) => ({ rings: [p.box(-0.5, -0.5, 0.5, -0.2), p.ellipse(0, 0.12, 0.38, 0.38)], lines: [] }),
@@ -241,7 +222,6 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'basin',
     group: 'fixture',
-    ifc: sanitary('WASHHANDBASIN'),
     word: 'basin',
     about: about('basin'),
     symbol: (p) => ({ rings: [outline(p), p.ellipse(0, 0.1, 0.38, 0.34), p.circle(0, -0.36, short(p) / 16)], lines: [] }),
@@ -249,7 +229,6 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'shower',
     group: 'fixture',
-    ifc: sanitary('SHOWER'),
     sides: false,
     word: 'shower',
     about: about('shower'),
@@ -266,7 +245,6 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'bath',
     group: 'fixture',
-    ifc: sanitary('BATH'),
     word: 'bath',
     about: about('bath'),
     symbol: (p) => {
@@ -466,11 +444,6 @@ export function isInsetKind(kind: string): boolean {
 /** CNT-55: whether an item of this kind has its label drawn inside it (a fryer, a range). */
 export function isLabelledKind(kind: string): boolean {
   return registry.get(kind)?.labelled === true
-}
-
-/** CNT-55: the flow terminal type an item of this kind is written to IFC with, or undefined for a furnishing element. */
-export function itemIfcType(kind: string): ItemIfcType | undefined {
-  return registry.get(kind)?.ifc
 }
 
 /** Whether an item of this kind takes the floor it stands on from its room's free floor: fixtures do. */

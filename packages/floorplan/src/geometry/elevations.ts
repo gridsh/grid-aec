@@ -2,8 +2,8 @@
  * Storey elevations: where each floor stands. A floor may state its elevation, its clear height
  * and the slab it stands on (LVL-1, C5 reopened); what it leaves out is derived, as before: its
  * height from its tallest drawn wall, its elevation from the floors below it (`level` orders
- * them). The 3D view and the IFC export both stack storeys through this one rule, so a storey
- * stands at the same height in both.
+ * them). The 3D view, the sections and the 3D files all stack storeys through this one rule, so a
+ * storey stands at the same height in each.
  */
 
 import { groundFloor, planFloors, storeySlice } from './floors'
@@ -160,7 +160,7 @@ export function isDrawnWall(wall: Wall, broken: ReadonlySet<string>): boolean {
   return !wall.virtual && !broken.has(wall.id) && isFiniteWall(wall)
 }
 
-/** The whole building's storeys, as the 3D view and the IFC export stack them. */
+/** The whole building's storeys, as the 3D view and the 3D files stack them. */
 export interface BuildingElevations {
   /** Every floor `planFloors` gives. Floors sharing a level and stating nothing share a value. */
   readonly floors: ReadonlyMap<string, StoreyLevel>
@@ -242,8 +242,8 @@ function workOutElevations(plan: FloorPlan): BuildingElevations {
 /**
  * CNT-6 (C23): `stackFloors` for each building the plan names on its own; the floors no building
  * names are stacked together, as every floor was before. LVL-23: each building from its pad, when
- * it states one. The 3D view and the IFC export stack through this, so a storey stands at the same
- * height in both.
+ * it states one. The 3D view and the 3D files stack through this, so a storey stands at the same
+ * height in each.
  */
 export function stackBuildings(plan: FloorPlan, entries: readonly FloorToStack[], slab: number): Map<string, StoreyLevel> {
   const { building, pads } = buildingsSafe(plan)

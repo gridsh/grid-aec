@@ -25,8 +25,6 @@
  * plans and issues out.
  */
 import type { Floor, FloorPlan, Opening, Room, Wall } from './plan'
-import type { WallEnds } from './wall'
-import { wallJoints } from './joints'
 import { rebuildPartners, rebuildsIn, wallsReadRebuilt, withRebuilds } from './rebuilds'
 import { withoutReplacesGone } from './replaces'
 import type { Column, Item, Phase } from '../types/floorplan'
@@ -343,22 +341,4 @@ export function mergeBase(plan: FloorPlan, base: FloorPlan): BaseMerge {
     restated: new Set([...restatedWalls.keys(), ...restatedOpenings.keys()]),
     clashes,
   }
-}
-
-/**
- * The corners of walls of a plan with phases, each state's joined among its own walls: the walls
- * that stand after the work together, and each wall to be demolished with the walls that stand
- * before it. With no phases, `wallJoints` of them all.
- */
-export function phasedJoints(walls: readonly Wall[], phases: ReadonlyMap<string, Phase>): ReadonlyMap<string, WallEnds> {
-  if (phases.size === 0) return wallJoints(walls)
-  const after = wallJoints(walls.filter((w) => phases.get(w.id) !== 'demolished'))
-  if (!walls.some((w) => phases.get(w.id) === 'demolished')) return after
-  const before = wallJoints(walls.filter((w) => phases.get(w.id) !== 'new'))
-  const joints = new Map(after)
-  for (const wall of walls) {
-    const ends = before.get(wall.id)
-    if (phases.get(wall.id) === 'demolished' && ends !== undefined) joints.set(wall.id, ends)
-  }
-  return joints
 }

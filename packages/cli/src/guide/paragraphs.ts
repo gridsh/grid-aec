@@ -68,11 +68,11 @@ export const GUIDE_AND_SCHEMA =
 
 /**
  * What the guide, the server's instructions and the tools that write a plan, an export or a
- * sheet all say (HND-9). The DXF writes each room's name, the IFC its name and id, OBJ and GLB
- * its id, the sheet its name; the plan file holds both.
+ * sheet all say (HND-9). OBJ and GLB write each room's id, the sheet its name; the plan file
+ * holds both.
  */
 export const ROOM_NAMES_TRAVEL =
-  'Room names and ids go into every export (DXF, IFC, OBJ, GLB) and sheet, and travel with the plan file: put a person\'s name in one only when the person asks, and then say so once. '
+  'Room names and ids go into every export (OBJ, GLB) and sheet, and travel with the plan file: put a person\'s name in one only when the person asks, and then say so once. '
   + 'Who sits where belongs in the occupancy file beside the plan (plan.occupancy.json), which no export carries.'
 
 /** How a report is retold: no verdict on the plan, only what the checks found and did not check (COD-9: Grid applies no code, so no label is carried). */

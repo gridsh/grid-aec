@@ -10,8 +10,6 @@ import { exportPlan, type ExportFormat } from '../export/planExport'
 import { parseFloorPlan, type FloorPlan } from '../types/floorplan'
 import { checkPlanSanity } from '../geometry/rules/check'
 
-const NOW = new Date('2026-11-17T00:00:00Z')
-
 function box(roomName: string, extra: Record<string, unknown> = {}, ids = ['s', 'e', 'n', 'w']): Record<string, unknown> {
   return {
     version: '1',
@@ -28,16 +26,14 @@ function box(roomName: string, extra: Record<string, unknown> = {}, ids = ['s', 
   }
 }
 
-const text = (plan: FloorPlan, format: ExportFormat, projectName = 'p'): string => {
-  const data = exportPlan(plan, format, { projectId: 'p', projectName, now: NOW }).data
+const text = (plan: FloorPlan, format: ExportFormat): string => {
+  const data = exportPlan(plan, format, { projectName: 'p' }).data
   return typeof data === 'string' ? data : new TextDecoder().decode(data)
 }
 
 describe('names written to look like markup, file syntax or control characters', () => {
   const MARKUP = '</text><script>alert(1)</script><text onload="x">&amp; "q" \u0001\u000c\u202eevil'
   const FORGED_OBJ = 's\nv 9 9 9\nmtllib evil.mtl'
-  const FORGED_IFC = "x');\nENDSEC;\n0\nSECTION"
-  const plain = parseFloorPlan(box('Bedroom'))
   // Since MSG-9 the schema refuses this plan on reading (a line break in a wall id, control and
   // direction characters in a name). A library caller can still hand the writers a plan it built
   // without reading it, so the writers keep their own guard: the hostile text is put in after
@@ -62,17 +58,6 @@ describe('names written to look like markup, file syntax or control characters',
     expect(obj.filter((line) => line.startsWith('mtllib'))).toEqual(['mtllib grid.mtl'])
     expect(obj.join('\n')).toContain('wall_s_v_9_9_9_mtllib_evil.mtl')
     expect(text(hostile, 'glb')).toContain('wall_s_v_9_9_9_mtllib_evil.mtl')
-  })
-
-  it('stay inside their quotes in IFC: no section ends early', () => {
-    const count = (ifc: string): number => ifc.split('\n').filter((line) => line.trim() === 'ENDSEC;').length
-    expect(count(text(hostile, 'ifc', FORGED_IFC))).toBe(count(text(plain, 'ifc')))
-  })
-
-  it('lose their control characters in DXF and IFC', () => {
-    for (const format of ['dxf', 'ifc'] as const) {
-      expect(text(hostile, format, FORGED_IFC), format).not.toMatch(/[\u0001\u000c]/)
-    }
   })
 })
 

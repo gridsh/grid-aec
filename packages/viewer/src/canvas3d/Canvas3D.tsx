@@ -53,7 +53,7 @@ export function Canvas3D({
   const colors = usePlanColors()
   const reducedMotion = useReducedMotion()
 
-  // One stacking rule for 3D and IFC (`floorElevations`); the layout and the
+  // One stacking rule for 3D and the 3D files (`floorElevations`); the layout and the
   // framing only read it.
   const elevations = useMemo(() => floorElevations(floorPlan), [floorPlan])
   const layout = useMemo(() => buildingLayout(floorPlan, focus, elevations), [floorPlan, focus, elevations])

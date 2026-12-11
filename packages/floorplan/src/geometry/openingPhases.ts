@@ -1,5 +1,5 @@
 /**
- * VEW-104: what the work does to the openings and the rooms, as the drawing and the DXF show it.
+ * VEW-104: what the work does to the openings and the rooms, as the drawing shows it.
  *
  * A new opening made through a wall that stands before the work takes a stretch of that wall out:
  * the stretch is drawn and written as to be demolished, and the opening marked new. A new opening
@@ -7,7 +7,7 @@
  * demolished whose floor no room stands on after the work (a shed taken down) is named where it
  * stood; rooms knocked into one are not, since the room they become stands on their floor.
  *
- * Read from a drawing, so the picture and the DXF answer the same. A drawing of a plan with no
+ * Read from a drawing, so every picture of it answers the same. A drawing of a plan with no
  * phases has neither. Pure.
  */
 import type { PlanDrawing, PlanOpening, PlanRoom } from './floorplan'

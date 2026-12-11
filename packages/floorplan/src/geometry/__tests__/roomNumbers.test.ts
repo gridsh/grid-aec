@@ -1,6 +1,6 @@
 /**
- * ARE-12's room numbers, moved into the library for HND-2 so the room schedule and the IFC file
- * read one rule: floors by level, then by id; rooms by id; 1, 2, 3… across the floors.
+ * ARE-12's room numbers, moved into the library for HND-2 so the room schedule reads one
+ * rule: floors by level, then by id; rooms by id; 1, 2, 3… across the floors.
  */
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan, Room } from '../plan'

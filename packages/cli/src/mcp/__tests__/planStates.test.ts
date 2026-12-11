@@ -144,14 +144,14 @@ describe('grid_schedule, grid_describe and grid_find in a state (ARE-75)', () =>
 
 describe('grid_export before the work (ARE-75)', () => {
   it('writes the building before the work beside the whole export', async () => {
-    const reply = await ok('grid_export', { plan: 'refurb.json', format: 'dxf', state: 'before' })
-    expect(reply.data!['written']).toBe('exports/refurb-before.dxf')
+    const reply = await ok('grid_export', { plan: 'refurb.json', format: 'glb', state: 'before' })
+    expect(reply.data!['written']).toBe('exports/refurb-before.glb')
     expect(reply.data!['state']).toBe('before')
-    const dxf = readFileSync(join(b.folder, 'exports/refurb-before.dxf'), 'utf8')
-    expect(dxf).toContain('Dining room')
-    expect(dxf).not.toContain('Study')
-    await ok('grid_export', { plan: 'refurb.json', format: 'dxf' })
-    expect(existsSync(join(b.folder, 'exports/refurb.dxf'))).toBe(true)
-    expect(existsSync(join(b.folder, 'exports/refurb-before.dxf'))).toBe(true)
+    const glb = readFileSync(join(b.folder, 'exports/refurb-before.glb')).toString('utf8')
+    expect(glb).toContain('Dining room')
+    expect(glb).not.toContain('Study')
+    await ok('grid_export', { plan: 'refurb.json', format: 'glb' })
+    expect(existsSync(join(b.folder, 'exports/refurb.glb'))).toBe(true)
+    expect(existsSync(join(b.folder, 'exports/refurb-before.glb'))).toBe(true)
   })
 })

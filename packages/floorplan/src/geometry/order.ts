@@ -72,7 +72,7 @@ export function inIdOrder(plan: FloorPlan): FloorPlan {
     ...(plan.items !== undefined && { items: byId(plan.items) }),
     // LVL-3: only a plan that states stairs gains the key.
     ...(plan.stairs !== undefined && { stairs: byId(plan.stairs) }),
-    // CNT-4: the flat types and the flats, so the IFC's zones do not hang on the list's order.
+    // CNT-4: the flat types and the flats, so nothing that reads them hangs on the list's order.
     ...(plan.flatTypes !== undefined && { flatTypes: byId(plan.flatTypes) }),
     ...(plan.flats !== undefined && { flats: byId(plan.flats) }),
     // CNT-16: the columns and the structural grids.

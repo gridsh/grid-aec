@@ -1,7 +1,7 @@
 /**
  * Writes an export into the `exports/` folder beside the plan, where "Open in" keeps the copy
  * it hands to a CAD program. The folder is ignored by version history: exports are derived
- * files, and opening one in AutoCAD must not turn into a version.
+ * files, and opening one in another program must not turn into a version.
  *
  * Every path goes through the project's resolver (`fs/projectFiles.ts`), so nothing lands
  * outside the project folder.

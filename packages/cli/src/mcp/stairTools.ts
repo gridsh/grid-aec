@@ -3,8 +3,8 @@
  * a rooms text `stair` line or along a walking line of its own, and `grid_change_stair` changes or
  * removes one. Both go through `writeChange`, as every change does, and answer with what Grid
  * worked out for the stair: its risers, their height, the going, the pitch and the rooms at its
- * ends. The stair is the plan's own `stairs` entry, which the drawing, the sections, the 3D model,
- * the IFC export and the way-out check read. The changes are `edit/stairs.ts`.
+ * ends. The stair is the plan's own `stairs` entry, which the drawing, the sections, the 3D model
+ * and the way-out check read. The changes are `edit/stairs.ts`.
  *
  * A point is text, `x,y`, as rooms text writes it (a tool's lists hold text): each length in
  * metres, or with its unit.
@@ -115,7 +115,7 @@ export const addStairTool: GridTool = {
   hint: 'change-plan',
   description:
     'Use this when a plan of more than one floor needs its stair: "a straight stair up from the hall", "a U stair in the stair core", "an L stair to the loft, turning west". '
-    + 'It adds the plan\'s own stair, which the drawing (treads, break line, arrow), the sections, the 3D model, the IFC export and the way-out check read: never draw treads as walls or leave the stair an empty room. '
+    + 'It adds the plan\'s own stair, which the drawing (treads, break line, arrow), the sections, the 3D model and the way-out check read: never draw treads as walls or leave the stair an empty room. '
     + 'Give from and to (floors, or rooms that stand for their floors) and width, then either room, shape and runs (Grid lays the walking line in the room, a landing as deep as the stair is wide at each end) or run, the walking line itself. '
     + 'A ladder or an escalator is kind ladder or escalator, laid out the same way. A curved or spiral stair takes centre and sweep (degrees, counter-clockwise positive; 360 a whole turn) with run as its foot (its head is where the sweep takes it) or its foot and head: never a run of short straight flights. '
     + 'It answers with what Grid worked out: the risers, their height, the going, the pitch and the rooms the stair leaves from and arrives in, and refuses a stair that does not fit its room, naming the room\'s size. '

@@ -10,7 +10,6 @@
  */
 import { describe, expect, it } from 'vitest'
 import { checkPlanSanity, floorElevations, planAreaFigures, plotBoundary, siteMeasures, validatePlan, type FloorPlan } from '../index'
-import { toIfc } from '../export/ifc'
 import { parseFloorPlan } from '../../types/floorplan'
 import { labPlanText } from '../../test-support/lab'
 
@@ -141,8 +140,6 @@ describe('plot coverage, and the site\'s things (BRF-3 done when 2)', () => {
     const sited = houseInPlot(0, { things: THINGS })
     expect(sited.site!.things).toHaveLength(8)
     expect(sited.walls).toHaveLength(alone.walls.length)
-    const walls = (plan: FloorPlan): number => (toIfc(plan).match(/IFCWALL(STANDARDCASE)?\(/g) ?? []).length
-    expect(walls(sited)).toBe(walls(alone))
     const [a, b] = [planAreaFigures(alone), planAreaFigures(sited)]
     expect(b.net.area).toBe(a.net.area)
     expect(b.grossExternal.area).toBe(a.grossExternal.area)

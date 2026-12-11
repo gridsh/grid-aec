@@ -1,7 +1,7 @@
 /**
  * CNT-52: the point kinds: things that stand at a point of the plan (an extinguisher, a camera, an
- * exit), drawn by their own symbols, in no one's way, carrying facts of the person's own into the
- * exports and through the rooms text read-back.
+ * exit), drawn by their own symbols, in no one's way, carrying facts of the person's own through
+ * the rooms text read-back.
  */
 import { describe, expect, it } from 'vitest'
 import { LIGHT_KINDS, POINT_KINDS, SERVICE_KINDS, parseFloorPlan, type Item } from '../../types/floorplan'
@@ -11,12 +11,9 @@ import { compileRoomsText } from '../../rooms/compile'
 import { readRoomsText } from '../../rooms/read'
 import { flat } from '../../test-support/plans'
 import type { FloorPlan } from '../plan'
-import { buildFloorPlan } from '../floorplan'
 import { isPointKind, itemKindDefinition, itemKinds, takesFloor } from '../itemKinds'
 import { itemSolid, itemSymbol } from '../items'
 import { validatePlan } from '../validate'
-import { dxfFactsOf, toDxf } from '../export/dxf'
-import { IFC_FACTS_SET, toIfc } from '../export/ifc'
 
 const PLACE_CODES = ['item/outside-rooms', 'item/into-wall', 'item/leaves-room', 'item/overlap', 'item/clearance-blocked']
 
@@ -81,15 +78,6 @@ describe('facts on an item (CNT-52)', () => {
 
   it('are read with the item', () => {
     expect(parseFloorPlan(plan).items![0]!.properties).toEqual({ type: 'CO2', serviced: '2026-09', capacity: 5 })
-  })
-
-  it('go into the DXF\'s facts at the item\'s middle and into the IFC\'s own set', () => {
-    const dxf = toDxf(buildFloorPlan(plan), { facts: dxfFactsOf(plan, null) })
-    expect(dxf).toContain('[fe1] type: CO2')
-    expect(dxf).toContain('[fe1] capacity: 5')
-    const ifc = toIfc(plan)
-    expect(ifc).toContain(IFC_FACTS_SET)
-    expect(ifc).toMatch(/IFCPROPERTYSINGLEVALUE\('serviced'/)
   })
 
   it('are kept when the plan is read back as rooms text and written again', () => {

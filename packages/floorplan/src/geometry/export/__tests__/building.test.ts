@@ -11,7 +11,7 @@ import { exportPlan } from '../../../export/planExport'
 import { floorElevations } from '../../elevations'
 import { parseGlb, readMeshes, samplePlan, type Glb } from './glb-reader'
 
-const ids = { projectId: 'p', projectName: 'Tower', now: new Date(0) }
+const ids = { projectName: 'Tower' }
 
 /** The sample room's four walls and room, on a floor of its own, with ids of their own. */
 function storeyOf(floor: string): Pick<FloorPlan, 'walls' | 'rooms'> {
@@ -176,22 +176,5 @@ describe('VEW-64: the whole building in one OBJ', () => {
     expect([...z.keys()].some((name) => name.startsWith('wall_first'))).toBe(false)
     expect(z.get('wall_second-w1')![0]).toBeCloseTo(levels.get('second')!.floorLevel, 6)
     expect(made.floorsLeftOut).toEqual(['ground', 'first'])
-  })
-})
-
-describe('VEW-72: a DXF holds every floor unless one is named', () => {
-  it('holds every floor when none is named, and leaves none out', () => {
-    const made = exportPlan(threeFloors(), 'dxf', ids)
-    expect(made.floors.map((floor) => floor.id)).toEqual(['ground', 'first', 'second'])
-    expect(made.floorsLeftOut).toEqual([])
-    expect(made.fileName).toBe('tower.dxf')
-    expect(made.sheets.map((sheet) => [sheet.floor, sheet.scale, sheet.fits])).toEqual([['ground', 100, true], ['first', 100, true], ['second', 100, true]])
-  })
-
-  it('holds the floor named alone, and names the floors it leaves out', () => {
-    const made = exportPlan(threeFloors(), 'dxf', { ...ids, floorId: 'first' })
-    expect(made.floors.map((floor) => floor.id)).toEqual(['first'])
-    expect(made.floorsLeftOut).toEqual(['ground', 'second'])
-    expect(made.fileName).toBe('tower-first.dxf')
   })
 })
