@@ -160,7 +160,8 @@ The file may also keep `sheets`, the firm's own construction set (SHT-66,
 ```
 
 A file that keeps only `sheets` needs no `standards`. A plan's own `sheets`, and the words file
-beside it, win over the firm's, field by field. Grid ships no city's or country's sheet list: the
+beside it, win over the firm's, field by field; a `list` in the words file beside the plan wins
+over the firm's list (SHT-75). Grid ships no city's or country's sheet list: the
 firm writes its own.
 
 ## Skills a firm can own

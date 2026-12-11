@@ -5,6 +5,7 @@ consultant reads: numbered sheets, true to scale, black on white, in one PDF.
 
 - [Making the set](#making-the-set)
 - [What is in it, and in what order](#what-is-in-it-and-in-what-order)
+- [The cover](#the-cover)
 - [How the sections are drawn](#how-the-sections-are-drawn)
 - [The site plan](#the-site-plan)
 - [Setting out](#setting-out)
@@ -33,7 +34,7 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 
 | Family | Sheets | ISO number | US number |
 |---|---|---|---|
-| Cover and index | the project, the drawing index (every sheet that follows by its number, title, scale and revision), and the symbols and abbreviations the set uses | A-00 | A-000 |
+| Cover and index | the project, the author's design idea, what is assumed and still to decide, the notes, the areas by level and the key figures ([below](#the-cover)), the drawing index (every sheet that follows by its number, title, scale and revision), and the symbols and abbreviations the set uses | A-00 | A-000 |
 | Site plan | the plot with each side's length and bearing, the set-backs drawn and dimensioned, the building tied to the boundary, the ways in, the spot levels and the neighbours in grey ([below](#the-site-plan)) | A-01 | A-001 |
 | Setting-out | the building's outline on its plot with the origin, the numbered points and each outside wall's distance to the boundary, and the tables of the points and the distances ([below](#setting-out)) | A-01 | A-101 |
 | Plans | a plan of each floor, lowest first: its three dimension chains on each side and each room's inside sizes, room names, numbers, areas and floor levels, door and window marks, the wall segments' tags, section and elevation marks, the furniture and fixtures, the walls hatched by their type at 1:50, and north ([below](#the-plans-at-150)) | A-02, A-03 … | A-102, A-103 … |
@@ -52,7 +53,47 @@ Every family in the registry, `packages/cli/src/sheet/set/families.ts`, is drawn
 drawings, in viewports, print with the family they name
 ([below](#the-plans-own-drawings-in-viewports)).
 A family with nothing to draw prints no sheet, and a sheet
-too full goes on over the next (a long schedule says "continued").
+too full goes on over the next (a long schedule says "continued"). A family a sheet list names
+that has nothing to draw for the plan (no structure stated, no lights or sockets placed) is said
+in one line of the set's notes, not printed empty.
+
+## The cover
+
+The cover is what the person reads first (SHT-75). From the top, under the project's name:
+
+1. **The idea**: `idea` in the words file beside the plan, up to 3 paragraphs, the design idea in
+   the author's words.
+2. **Assumed, please confirm**: the words file's `assumed` lines, then each wish the brief beside
+   the plan marks `assumed` ([the brief](brief.md#what-the-brief-holds)) that none of those lines
+   already says, in the brief's own words and figures (`"Bathroom" area assumed 4.5 m²`), once a
+   wish and never with what was drawn. A line of the author's says a wish when it names the
+   wish's room or subject and every figure it asks for.
+3. **To be decided**: the `toDecide` lines, each an item to decide with the person or their
+   architect.
+4. **Notes**: the `notes` lines, general notes for the set.
+5. **Areas by level**: each floor's gross internal and net area and the totals, then the **key
+   figures**: the gross internal and net area, the storeys and the height to the top of the roof.
+   They are the figures `grid_areas` gives and the room schedule prints, in the set's units, never
+   worked out again.
+6. The drawing index and the symbols and abbreviations, as above.
+
+A heading whose list is empty is left out. The author's words are printed as written; what does
+not fit goes on over the next cover page, under the same heading with "(continued)", and nothing
+is cut. The index starts under them, or on the next cover page when too little is left.
+
+```json
+{
+  "version": "1",
+  "idea": ["A narrow house that turns its back to the lane and opens to the garden."],
+  "assumed": ["Ceilings 2.50 m high on both floors"],
+  "toDecide": ["Whether the study needs a door to the landing"],
+  "notes": ["All sizes in metres; confirm every size on site."]
+}
+```
+
+A set made with none of `idea`, `assumed` and `toDecide` (and no assumed wish in the brief) says
+so in one line of its notes (`grid sheet` writes it on standard error, `grid_sheet` in its
+`note`), naming the three fields. It is not a refusal and not a code: the set is made as asked.
 
 ## Structure and services
 
@@ -72,8 +113,8 @@ it; the legend beside the title block lists only the kinds placed, each counted 
 draws them. The sheet gives positions only: no circuit, rating or size, and a note says those are
 the electrical designer's.
 
-A firm can choose which families print and in what order with `list` in its standards file (see
-[below](#the-settings-and-which-wins)).
+A firm can choose which families print and in what order with `list` in its standards file, and
+a plan with `list` in its words file (see [below](#the-settings-and-which-wins)).
 
 ## Types and details
 
@@ -463,11 +504,23 @@ The plan file may keep the set's settings in `sheets` (C47, [the plan file](plan
 Each field is taken from the first of these that states it:
 
 1. the plan's own `sheets`;
-2. `sheets` in the words file beside the plan, `<plan>.sheet.json`, which still reads;
+2. `sheets` in the words file beside the plan, `<plan>.sheet.json`, which still reads, and which
+   may also give `list`, the families this plan's set prints, in its order;
 3. `sheets` in the firm's `firm-standards.json` ([a firm's own standards](firm-standards.md#the-firms-construction-set)), which may also give `list`, the families in the firm's order, and `language`;
 4. the template's own.
 
 A paper Grid does not print on is refused, naming the papers it does.
+
+The list (SHT-75) is the words file's when it gives one, else the firm's, else every family Grid
+draws in its order. It names families as the firm's list does (`cover`, `site`, `setting-out`,
+`plans`, `roof`, `services`, `elevations`, `sections`, `interior-elevations`, `wall-types`,
+`details`, `structure`, `schedules`, `take-off`), each once, and the set prints those and no other,
+in the list's order. The cover and its index are always printed, first, even when a list leaves
+them out. The plan file keeps no list: it is the words file's.
+
+```json
+{ "version": "1", "sheets": { "list": ["cover", "plans", "sections"] } }
+```
 
 ## Interior elevations
 

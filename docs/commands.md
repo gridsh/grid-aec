@@ -2079,6 +2079,11 @@ SHT-46: the client sheet's branding and paper, all optional:
 The author and the captions are checked for claims as the headline is. The disclaimer is not: it
 is where the author says what the sheet is not ("not certified"), in the words a claim is made of.
 
+SHT-75: the construction set's cover reads its own words from the same file: `idea`, up to 3
+paragraphs of 1,200 characters, and `assumed`, `toDecide` and `notes`, each up to 20 short lines
+of 300 characters; and `sheets.list`, the families this plan's set prints, in its order
+([the cover](construction-set.md#the-cover)). A client sheet does not print them.
+
 Grid refuses sheet text that calls the building accessible, wheelchair-friendly, barrier-free
 or approved, or says it complies or passes (in English and Spanish). The refusal names the field
 and the words. Quoted words within prose are left alone. Grid also checks a headline or

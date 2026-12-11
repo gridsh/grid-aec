@@ -59,17 +59,20 @@ function rowNodes(row: LaidRow, columns: readonly SetColumn[], widths: readonly 
 
 /**
  * The table laid out over areas of the size given: the nodes of each area, in order, at the
- * area's place. `heading` heads the first area, and `continued` the others.
+ * area's place. `heading` heads the first area, and `continued` the others. SHT-75: `next`, when
+ * given, is the area of every page after the first, of the same width (a table that starts lower
+ * on its first page, under other text).
  */
-export function tableAreas(measure: MeasureText, heading: string, continued: string, columns: readonly SetColumn[], rows: readonly SetRow[], area: SetArea): SvgNode[][] {
+export function tableAreas(measure: MeasureText, heading: string, continued: string, columns: readonly SetColumn[], rows: readonly SetRow[], first: SetArea, next: SetArea = first): SvgNode[][] {
   const whole = columns.reduce((sum, column) => sum + column.share, 0)
-  const widths = columns.map((column) => (area.width * column.share) / whole)
+  const widths = columns.map((column) => (first.width * column.share) / whole)
   const head = layRow(measure, columns.map((column) => column.heading), widths, true)
   const body = rows.map((row) => layRow(measure, row.cells, widths, row.total === true))
   const titleHeight = lead(HEADING) + 2
   const pages: SvgNode[][] = []
   let at = 0
   do {
+    const area = pages.length === 0 ? first : next
     const title = pages.length === 0 ? heading : continued
     const nodes: SvgNode[] = [textNode(area.x, area.y + HEADING, HEADING, title, { 'font-weight': 600, 'data-part': 'table-heading' })]
     let y = area.y + titleHeight
