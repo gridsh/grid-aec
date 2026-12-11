@@ -173,3 +173,40 @@ describe('a wall with a stated build-up, cut', () => {
     expect(families(String(parts(wall, 'section-hatch')[0]!.attrs['d'])).map((f) => f.angle)).toEqual([45])
   })
 })
+
+/** The sign of dx * dy of a path's first line as drawn on paper (y down): +1 slants down to the right, -1 up to the right. */
+const paperSlant = (d: string): number => {
+  const [a, b, c, e] = numbers(d).slice(0, 4) as [number, number, number, number]
+  return Math.sign((c - a) * (e - b))
+}
+
+describe('one build-up reads the same on every sheet that draws it (FIX-7)', () => {
+  it("slants an insulation's and a brick's hatch the same on the types sheet, the details sheet and the section", async () => {
+    const plan = builtHouse(50)
+    const set = await constructionSet({ file: 'plan.json', plan, ...validatePlan(plan) }, { name: 'House', words: null, firm: null, language: 'en', date, measure })
+    const sheetsOf = (family: string) => set.pages.filter((page) => page.family === family)
+    const slants = (nodes: readonly SvgChild[], kind: string, material: string): number[] =>
+      parts(nodes, 'layer')
+        .filter((g) => g.attrs['data-kind'] === kind && g.attrs['data-material'] === material)
+        .flatMap((g) => parts(g.children, 'layer-hatch').map((h) => paperSlant(String(h.attrs['d']))))
+    const [section] = await sectionsOf(plan)
+    const own = parts(section!.nodes, 'section-layer').filter((node) => node.attrs['data-id'] === 'e')
+    const inSection = (material: string): number[] => own.filter((l) => l.attrs['data-material'] === material).flatMap((l) => parts(l.children, 'section-hatch').map((h) => paperSlant(String(h.attrs['d']))))
+    // Insulation at 135 degrees (counter-clockwise, y up) leans up to the left: on paper dx * dy is positive.
+    const types = sheetsOf('wall-types').flatMap((page) => slants(page.nodes, 'insulation', 'Insulation board'))
+    const details = sheetsOf('details').flatMap((page) => slants(page.nodes, 'insulation', 'Insulation board'))
+    expect(types.length).toBeGreaterThan(0)
+    expect(details.length).toBeGreaterThan(0)
+    expect(inSection('Insulation board')).toEqual([1])
+    expect(new Set(types)).toEqual(new Set([1]))
+    expect(new Set(details)).toEqual(new Set([1]))
+    // Brick at 45 degrees leans up to the right: on paper dx * dy is negative.
+    const brickTypes = sheetsOf('wall-types').flatMap((page) => slants(page.nodes, 'solid', 'Brick'))
+    const brickDetails = sheetsOf('details').flatMap((page) => slants(page.nodes, 'solid', 'Brick'))
+    expect(brickTypes.length).toBeGreaterThan(0)
+    expect(brickDetails.length).toBeGreaterThan(0)
+    expect(inSection('Brick')).toEqual([-1])
+    expect(new Set(brickTypes)).toEqual(new Set([-1]))
+    expect(new Set(brickDetails)).toEqual(new Set([-1]))
+  })
+})
