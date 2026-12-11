@@ -2,7 +2,7 @@
  "what": "The counts the build must not fall below. Update them in the commit that moves them, and say why.",
  "counts": {
   "roomsMeasuredWrong": 197,
-  "damageSilent": 283,
+  "damageSilent": 281,
   "turnsAnswered": 23,
   "mistakesNamed": 5,
   "checksFed": 25,
@@ -34,9 +34,9 @@
   "damage": {
    "plans": 3000,
    "caught: names the damaged part": 2493,
-   "silent: result changed, nothing said": 283,
+   "silent: result changed, nothing said": 281,
    "caught vaguely: names something else": 135,
-   "no effect at all": 89
+   "no effect at all": 91
   },
   "damage:lab": {
    "caught: names the damaged part": 1512,
@@ -44,7 +44,7 @@
    "refused: schema names the place": 506,
    "no effect at all": 117,
    "caught vaguely: names something else": 305,
-   "plansWhoseOutcomeDiffersNow": 1041
+   "plansWhoseOutcomeDiffersNow": 1043
   },
   "sound": {
    "plans": 442,
@@ -72,8 +72,8 @@
    "room-use": "yes",
    "floors": "yes",
    "door-height": "yes",
-   "export-dxf": "yes",
-   "export-ifc": "yes",
+   "export-dxf": "no",
+   "export-ifc": "no",
    "export-pdf": "no",
    "export-dwg": "no",
    "export-jpg": "no",
@@ -139,12 +139,12 @@
   "drawings": {
    "buildings": 10,
    "drawings": 30,
-   "applies": 139,
-   "holds": 134,
+   "applies": 140,
+   "holds": 135,
    "roof-pitch": "10 of 10",
    "earth": "10 of 10",
    "sill-head": "12 of 12",
-   "material-fills": "2 of 7",
+   "material-fills": "3 of 8",
    "cut-weight": "30 of 30",
    "levels-apart": "30 of 30",
    "chains-add-up": "10 of 10",
