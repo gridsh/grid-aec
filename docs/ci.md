@@ -21,6 +21,7 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [The sheets](#the-sheets)
 - [The same bytes](#the-same-bytes)
 - [A lock: everything else kept as it was](#a-lock-everything-else-kept-as-it-was)
+- [Composed sets](#composed-sets)
 
 `grid ci` reads the plan, the brief beside it (`<plan>.brief.json`) and the firm's sheet list in
 `firm-standards.json` beside it, and fails when they contradict each other: two parts of the set
@@ -31,8 +32,9 @@ a door above the ground with no way down drawn in front of it fails too, unless 
 and holds its sheets to the plan too ([the sheets](#the-sheets)), and with `--repeat` builds the
 plan's files twice to see that they are the same ([the same bytes](#the-same-bytes)). With
 `--lock` it also holds every part outside the parts named to its place and size since an earlier
-version ([a lock](#a-lock-everything-else-kept-as-it-was)). It checks no building code and says
-nothing of one.
+version ([a lock](#a-lock-everything-else-kept-as-it-was)). With `--composed` it also reads a set
+you composed yourself and made with `grid compose`, and holds its pages to the plan
+([composed sets](#composed-sets)). It checks no building code and says nothing of one.
 
 ## What it checks
 
@@ -510,3 +512,67 @@ and runs only with a lock: [after every change](#after-every-change) and `ciPlan
 The same comparison is `grid diff --lock <ids>`, which prints the lines under `Lock:` after the
 rooms, before the changes, and exits 3 when one fails ([commands.md](commands.md#what-a-change-was-to-keep-as-it-was---lock-qar-25)),
 and `grid_diff` with `lock`.
+
+## Composed sets
+
+`grid ci <plan> --composed <set.pdf>`, and `grid_ci` with `composed`, also check a set you
+composed yourself: your own SVG pages with Grid's drawing parts on them
+([drawing parts](drawing-parts.md)), made into one PDF with `grid compose`
+([composed sets](composed-sets.md)). Grid reads the set from `<set>.parts.json` beside the PDF,
+which `grid compose` writes: the parts on each page, its texts and its lines. A set with no parts
+file beside it is refused, as one not made with `grid compose`. These checks run beside the plan's
+own; Grid's own construction set is built and checked as [the sheets](#the-sheets) say, as always.
+The answer's `composed` names the PDF, the parts file and each page with the number and title Grid
+read on it.
+
+Every line names the page (its place in the set, the number read on it, its file) and the place on
+it in millimetres, from the page's top-left corner:
+
+```
+fail pages/part-stale Page 1 (A-101) "01-ground.svg": "plan:ground" at (121.4, 126.9) mm drawn from the plan at revision e2ab660197a0, and its floor draws differently in the plan now, at 60ef851f5006; "plan:ground" drawn again from the plan now: grid part house.json --kind plan --floor ground --scale 50 --out <file.svg>
+fail pages/scale-written Page 1 (A-101) "01-ground.svg": "1:100" at (24.0, 248.9) mm, by "plan:ground", reads as 1:100; it prints at 1:50; "1:50" written
+fail pages/sheet-missing Page 1 (A-101) "01-ground.svg": the sheet "A-301" at (92.7, 24.4) mm, in "plan:ground", is no page of the set; a sheet of the set: "A-101", "A-102" or "A-103"
+warn pages/text-over-line Page 1 (A-101) "01.svg": the text "Note" at (92.6, 99.7) mm is over a line; move it 0.5 mm up, clear of every line and text
+warn pages/text-small Page 2 (A-102) "02-first.svg": "Note" at (302.0, 59.4) mm: 2.0 mm, 2.5 mm needed; text 2.5 mm high or more
+warn pages/part-unknown Page 1 (A-101) "01.svg": the part "plan:ground" at (80.0, 65.0) mm: it names no plan it was drawn from (data-grid-plan); a part as grid part draws it, placed whole, or no data-grid-part on it
+```
+
+- **`pages/part-stale`** fails for a part drawn from an earlier version of the plan. Each part
+  carries the revision of the plan it was drawn from (`data-grid-plan`). Where Grid keeps that
+  version (a checkpoint, a marker such as `start`, a commit), it draws the part's floor from that
+  version and from the plan now, every layer on, and the part is stale where its frame moved or a
+  layer it shows draws differently: so moving a wall of the ground floor makes the ground floor's
+  parts stale and leaves the first floor's alone. A part shows its walls, openings, door swings and
+  furniture, and each other layer whose texts it holds (a room's name, a tag, a section's letter, a
+  chain's figure). Where Grid does not keep that version, it cannot tell what changed, and every
+  part drawn from it is stale. The line gives the `grid part` command that draws it again.
+- **`pages/scale-written`** fails for a scale written by a part that is not the scale it prints
+  at. A scale is `1:50`, `1 : 50` or `Scale 1:50`, or an imperial one (`1/4" = 1'-0"`, `1" = 20'`);
+  it is a part's when the text's middle is in the part's box, or under it, across its width and at
+  most 25 mm below it, the nearest part above taking it. A part prints at its own scale over how
+  much the page grows it (`placedScale` in the parts file). A scale written for a paper (`1:100 at
+  A3`, `@ A3`) is held to the scale the page would print at on that paper, by their long sides: a
+  part at 1:50 on an A1 page prints at 1:100 on A3. Within half a percent is the same scale.
+- **`pages/sheet-missing`** fails for a mark in a part (a section's, an elevation's or a detail's)
+  that names a sheet no page of the set is numbered. A mark's sheet is a text in the part written
+  with a hyphen or a point, `A-301`, `A3.01` or a detail's `3/A-501`, as `grid part` writes the
+  sheet a section mark is given under its letter; a tag (`D1`, `W01a`) and a room's number never
+  read as one. A page's number is a text of the page's own, outside the parts, that reads as a
+  sheet number (`A-101`, `A101`, `A1.01`, alone or after `Sheet` or `Drawing no.`); of several,
+  the one nearest the page's bottom-right corner, where a title block stands. Its title is the
+  tallest other text of the page's own, the nearest to the number of those of one height. A mark
+  written at both of its heads is one line.
+- **`pages/text-over-line`** and **`pages/text-small`** warn, by the rules of
+  `sheet/text-over-line` and `sheet/text-small`, on what the parts file holds of each page: every
+  text, the parts' own among them, and every line stroked outside the parts. The parts file keeps
+  no pen widths, no white shapes and no lines inside the parts, so a line counts along its middle,
+  and a text over a part's own lines is not seen. The move is the shortest straight up, down, left
+  or right, in tenths of a millimetre, that clears the text's box of every line and text on the
+  page and keeps it on the paper. A text is too small under Grid's least height (`sheetTextLeast`
+  in [the tolerances](tolerances.md), 2.5 mm), or under the firm's where `firm-standards.json`
+  states `smallestText` in `sheets` ([a firm's own standards](firm-standards.md#the-firms-construction-set)):
+  `{ "version": "1", "sheets": { "smallestText": 1.8 } }`. A page's texts of one height are one
+  line.
+- **`pages/part-unknown`** warns for an element with `data-grid-part` that Grid cannot check: its
+  id is not `kind:name`, Grid draws no part of its kind, it names no plan or no scale, or nothing
+  of it is drawn.

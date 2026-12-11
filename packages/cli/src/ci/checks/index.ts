@@ -13,6 +13,9 @@ import { itemsCheck } from './items'
 import { junctionsCheck } from './junctions'
 import { lockCheck } from './lock'
 import { openingsFitCheck } from './openingsFit'
+import { pagesMarksCheck } from './pagesMarks'
+import { pagesPartsCheck } from './pagesParts'
+import { pagesTextCheck } from './pagesText'
 import { reachCheck } from './reach'
 import { schedulesCheck } from './schedules'
 import { setbacksCheck } from './setbacks'
@@ -50,4 +53,8 @@ export const CI_CHECKS: readonly CiCheck[] = [
   sheetTextCheck,
   // QAR-25: everything outside the parts named kept its place and size, with a lock.
   lockCheck,
+  // SHT-83: a set composed with grid compose, its pages against the plan, with --composed.
+  pagesPartsCheck,
+  pagesMarksCheck,
+  pagesTextCheck,
 ]

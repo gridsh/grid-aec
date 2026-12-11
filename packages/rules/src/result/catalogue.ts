@@ -888,7 +888,15 @@ export const CODES = {
   },
   'item/deck-no-way-down': {
     values: (): Values => ({ step: num(metresText(limit('outsideStepMost'))) })
-  }
+  },
+  // --- SHT-83: a set composed with grid compose, its pages against the plan (`packages/cli/src/ci/checks/pages*.ts`)
+  // grid ci --composed words them from these lines, with their own figures: no record carries them.
+  'pages/part-stale': {},
+  'pages/scale-written': {},
+  'pages/sheet-missing': {},
+  'pages/text-over-line': {},
+  'pages/text-small': {},
+  'pages/part-unknown': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

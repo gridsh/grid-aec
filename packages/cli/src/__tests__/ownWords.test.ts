@@ -270,8 +270,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/export/table.ts': [3, 'notWords'],
   // VEW-103: a robot map's YAML comments and its refusals of an origin and a size.
   'packages/cli/src/export/robotMap.ts': [4, 'notYet'],
-  // ARE-73: one more, the refusal of a zone's width.
-  'packages/cli/src/firm/standards.ts': [22, 'command'],
+  // ARE-73: one more, the refusal of a zone's width. SHT-83: one more, the refusal of sheets.smallestText,
+  // in English as every other refusal of the firm's file is.
+  'packages/cli/src/firm/standards.ts': [23, 'command'],
   // CMD-101: the figure packs: the answer of grid_measure what=figures, a pack file's refusals
   // and how a figure is named by its status, the packs folder's problems, and the invented samples' provenance.
   // CMD-30: one more, the refusal of a read-only file.

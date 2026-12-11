@@ -151,6 +151,10 @@ length and position is in millimetres on the page, from its top-left corner, y d
 - **lines**: every line stroked outside the parts, as `[x1, y1, x2, y2]`: lines, the sides of
   rectangles and polygons, and curves in short straight pieces.
 
+`grid ci <plan> --composed <set.pdf>` reads this file to check the set against the plan: parts
+drawn from an earlier plan, scales written wrong, marks naming no page, and text over lines or too
+small ([composed sets](ci.md#composed-sets)).
+
 ## The same pages give the same file
 
 The PDF holds no date or time and names no program, so the same pages give the same bytes on

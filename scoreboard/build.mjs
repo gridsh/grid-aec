@@ -22,6 +22,8 @@ for (const [entry, out] of [
     platform: 'node',
     format: 'esm',
     target: 'node22',
+    // The native canvas binding cannot be bundled; it loads from node_modules, as in the cli build.
+    external: ['@napi-rs/canvas'],
     legalComments: 'eof',
     logLevel: 'warning',
   })

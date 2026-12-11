@@ -215,7 +215,8 @@ export function pageParts(page: ComposedPage, number: number, ink: InkOf, face: 
         part: String(a['data-grid-part']),
         plan: a['data-grid-plan'] === undefined ? null : String(a['data-grid-plan']),
         scale: Number.isFinite(scale) && scale > 0 ? scale : null,
-        transform: inner,
+        // SHT-83: from the part's millimetres: a root group's own transform (a plan part's, from plan metres) is the part's, not its placing.
+        transform: node.tag === 'svg' ? inner : outer,
         frame: frameOf === null ? null : boxOf([at(frameOf.m, frameOf.rect[0], frameOf.rect[1]), at(frameOf.m, frameOf.rect[2], frameOf.rect[1]), at(frameOf.m, frameOf.rect[2], frameOf.rect[3]), at(frameOf.m, frameOf.rect[0], frameOf.rect[3])]),
         ink: [],
       })

@@ -143,7 +143,7 @@ as a `firm/` line.
 The file may also keep `sheets`, the firm's own construction set (SHT-66,
 [the construction set](construction-set.md)): the same settings a plan may keep in its own
 `sheets` (`template`, `paper`, `scales`, `north`, `dimensions`, `schedules`, `status`, `drawnBy`,
-`checkedBy`), and two more:
+`checkedBy`), and three more:
 
 - `list`: the families the set prints, in the firm's order, from `cover`, `site`,
   `setting-out`, `plans`, `roof`, `elevations`, `sections`, `interior-elevations`, `wall-types`,
@@ -151,6 +151,9 @@ The file may also keep `sheets`, the firm's own construction set (SHT-66,
   left out. A family named twice is refused.
 - `language`: the language of the set's words, such as `es`, when neither the call nor the plan
   says.
+- `smallestText`: the least text height on the paper in millimetres, above 0 and at most 20,
+  that `grid ci --composed` holds a set's pages to ([composed sets](ci.md#composed-sets)). Grid's
+  own least height (`sheetTextLeast` in [the tolerances](tolerances.md)) when left out.
 
 ```json
 {

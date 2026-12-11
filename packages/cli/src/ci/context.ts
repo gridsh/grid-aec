@@ -15,6 +15,7 @@ import { surveyPlan, type Survey } from '../quantities/survey'
 import type { CiFinding } from './finding'
 import type { SetFamilyName } from '../sheet/set/names'
 import type { PrintedPage } from '../sheet/set/printed'
+import type { CiComposed } from './composed'
 
 /** The brief as read: null when there is none; `problem` says why one there could not be read. */
 export interface CiBrief {
@@ -78,6 +79,8 @@ export interface CiSet {
   readonly construction?: CiConstruction
   /** QAR-25: the lock, when one was given. */
   readonly lock?: CiLock
+  /** SHT-83: the set an agent composed with grid compose, when one was named. */
+  readonly composed?: CiComposed
 }
 
 export interface CiCheck {
@@ -87,6 +90,8 @@ export interface CiCheck {
   readonly sheets?: true
   /** QAR-25: the lock's check, run only when a lock was given. */
   readonly lock?: true
+  /** SHT-83: a check of a composed set's pages, run only when one was named. */
+  readonly composed?: true
   run(context: CiContext): CiFinding[]
 }
 

@@ -3,11 +3,14 @@
  * sheet list, against itself (`packages/cli/src/ci/`). Each line is a finding with the figure that
  * would fit; the last says `ci: pass` or `ci: fail (n)`. It checks no building code. QAR-25: with
  * `lock` (and `since`), every part outside the parts named is held to its place and size since
- * that version (`ci/checks/lock.ts`).
+ * that version (`ci/checks/lock.ts`). SHT-83: with `composed`, the set an agent made with
+ * grid_compose is checked against the plan too (`ci/composed.ts`, `ci/checks/pages*.ts`).
  */
 import { ciLines, findingData, runCi } from '../ci/run'
 import { ciSetOfFile } from '../ci/read'
 import { withConstruction } from '../ci/construction'
+import { composedOf } from '../ci/composed'
+import { ComposedRefused } from '../ci/checks/pagesRead'
 import { LockRefused } from '../ci/checks/lock'
 import type { CiLock } from '../ci/context'
 import { GitUnread } from '../versions/git'
@@ -52,6 +55,8 @@ export const ciTool: GridTool = {
       maxItems: 200,
     },
     since: { type: 'string', maxLength: 40, description: say('en', 'ci.lock.sinceSays'), examples: ['start', 'git', 'last'] },
+    // SHT-83: a set made with grid_compose, its pages checked against the plan.
+    composed: { type: 'string', maxLength: 500, description: say('en', 'ci.composed.argSays'), examples: ['exports/set.pdf'] },
   },
   outputSchema: objectSchema({
     file: STRING,
@@ -65,6 +70,8 @@ export const ciTool: GridTool = {
     sheets: { ...NULLABLE_STRING, description: 'The firm\'s file whose sheet list (sheets.list) the set was held to, relative to the project; null when it lists none.' },
     // QAR-25: the lock given, with the version it held the plan to; null with none.
     lock: { type: ['object', 'null'] },
+    // SHT-83: the composed set checked, its PDF, parts file and pages; null with none.
+    composed: { type: ['object', 'null'], description: say('en', 'ci.composed.field') },
   }),
   async run(args, context) {
     const { loaded, project, file } = readPlan(context, args['plan'])
@@ -80,8 +87,17 @@ export const ciTool: GridTool = {
         throw error instanceof MarkerRefused || error instanceof GitUnread ? new ToolRefusal(error.message) : asRefusal(error)
       }
     }
+    // SHT-83: the composed set, read before anything is built: a set not made with grid_compose is refused.
+    let composed: ReturnType<typeof composedOf> | undefined
+    if (typeof args['composed'] === 'string') {
+      try {
+        composed = composedOf(project, file, loaded.plan, args['composed'])
+      } catch (error) {
+        throw error instanceof ComposedRefused ? new ToolRefusal(error.message) : asRefusal(error)
+      }
+    }
     // QAR-24: with the construction set built in memory, for the sheet checks.
-    const set = await withConstruction({ ...ciSetOfFile(project, file, loaded.plan), ...(lock === undefined ? {} : { lock }) }, project, file, loaded)
+    const set = await withConstruction({ ...ciSetOfFile(project, file, loaded.plan), ...(lock === undefined ? {} : { lock }), ...(composed === undefined ? {} : { composed }) }, project, file, loaded)
     let result: ReturnType<typeof runCi>
     try {
       result = runCi(set)
@@ -102,6 +118,7 @@ export const ciTool: GridTool = {
         brief: set.brief.brief === null && set.brief.problem === null ? null : set.brief.file,
         sheets: set.sheets.families === null && set.sheets.problem === null ? null : set.sheets.file,
         lock: lock === undefined ? null : { ids: [...lock.ids], since: lock.since },
+        composed: composed === undefined ? null : { pdf: composed.set.pdf, parts: composed.set.partsFile, pages: composed.set.pages.map((page) => ({ page: page.page, file: page.file, number: page.number, title: page.title })) },
       },
     }
   },

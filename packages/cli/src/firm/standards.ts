@@ -162,10 +162,22 @@ export function parseFirmStandards(raw: unknown): FirmStandard[] {
   return list.map((item, i) => standard(item, `standards[${i}]`))
 }
 
-/** SHT-66: the firm's construction set (`sheets`), checked: the plan's sheet settings, the sheet list and the language. */
-export function parseFirmSheets(raw: unknown): FirmSheets {
+/** SHT-83: the largest smallest text height a firm may state, in millimetres on the paper. */
+export const SMALLEST_TEXT_MOST = 20
+
+/** SHT-83: the firm's construction set as read, with the smallest text height it states. */
+export interface FirmSheetsRead extends FirmSheets {
+  /** The least height a text may print at on a composed set's pages, in millimetres on the paper. */
+  readonly smallestText?: number
+}
+
+/** SHT-66: the firm's construction set (`sheets`), checked: the plan's sheet settings, the sheet list and the language; SHT-83: and the smallest text height. */
+export function parseFirmSheets(raw: unknown): FirmSheetsRead {
   if (!isObject(raw)) throw new FirmRefused('sheets must be an object: the sheet settings, list and language')
-  const { list, language, ...settings } = raw
+  const { list, language, smallestText, ...settings } = raw
+  if (smallestText !== undefined && (typeof smallestText !== 'number' || !Number.isFinite(smallestText) || smallestText <= 0 || smallestText > SMALLEST_TEXT_MOST)) {
+    throw new FirmRefused(`sheets.smallestText must be a text height on the paper in millimetres, above 0 and at most ${SMALLEST_TEXT_MOST}`)
+  }
   const problem = settingsProblem(settings, 'sheets')
   if (problem !== null) throw new FirmRefused(problem)
   const listed = list === undefined ? undefined : wordList(list, 'sheets.list', SET_FAMILY_NAMES, 'sheet families')
@@ -176,6 +188,7 @@ export function parseFirmSheets(raw: unknown): FirmSheets {
     ...SheetSettingsSchema.parse(settings),
     ...(listed === undefined ? {} : { list: listed }),
     ...(spoken === undefined ? {} : { language: spoken }),
+    ...(smallestText === undefined ? {} : { smallestText: smallestText as number }),
   }
 }
 
@@ -189,7 +202,7 @@ export interface FirmRead {
   readonly file: string
   readonly standards: readonly FirmStandard[]
   /** SHT-66: the firm's construction set, when the file keeps one. */
-  readonly sheets?: FirmSheets
+  readonly sheets?: FirmSheetsRead
   /** Why the file could not be read, when it is there and wrong: then it holds no standards. */
   readonly problem: string | null
 }
