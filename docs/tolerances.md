@@ -313,6 +313,21 @@ is not asked whether it was typed in feet.
 | `deckDrawnHeight` | limit | 0.3 m | How high a deck that states no height is drawn above the ground in 3D (MOD-2) |
 | `deckBoardGap` | limit | 0.01 m | How wide the gap between a deck's boards is drawn in 3D (MOD-2) |
 | `deckBoardThickness` | limit | 0.03 m | How thick each board of a deck is drawn in 3D (MOD-2) |
+| `worktopThickness` | limit | 0.04 m | How thick a kitchen run's worktop is drawn in 3D when the run states none (MOD-5) |
+| `plinthHeight` | limit | 0.1 m | How high a kitchen run's plinth is drawn in 3D when the run states none (MOD-5) |
+| `plinthRecess` | limit | 0.05 m | How far a kitchen run's plinth is drawn standing back from the units' fronts in 3D (MOD-5) |
+| `cutoutMargin` | limit | 0.05 m | How much smaller on every side than its unit a sink's or hob's hole in the worktop is drawn in 3D when the unit states none (MOD-5) |
+| `corniceHeight` | limit | 0.08 m | How high a kitchen run's cornice is drawn in 3D, hung from the room's ceiling (MOD-5) |
+| `corniceDepth` | limit | 0.04 m | How far a kitchen run's cornice is drawn standing out from the wall in 3D (MOD-5) |
+| `fittingUnitGap` | limit | 0.003 m | How wide the gap between two kitchen units' fronts is drawn in 3D (MOD-5) |
+| `deckJoistWidth` | limit | 0.05 m | How wide each joist under a deck's boards is drawn in 3D (MOD-5) |
+| `rooflightKerbHeight` | limit | 0.15 m | How high a rooflight's kerb is drawn standing over the roof's top in 3D (MOD-5) |
+| `rooflightKerbThickness` | limit | 0.08 m | How thick a rooflight's kerb is drawn in 3D (MOD-5) |
+| `rooflightFrameFace` | limit | 0.06 m | How wide the face of a rooflight's frame is drawn in 3D (MOD-5) |
+| `rooflightFrameDepth` | limit | 0.05 m | How deep a rooflight's frame is drawn in 3D (MOD-5) |
+| `rooflightGlassThickness` | limit | 0.024 m | How thick a rooflight's glass is drawn in 3D (MOD-5) |
+| `rooflightLiningThickness` | limit | 0.015 m | How thick the lining of a rooflight's reveal is drawn in 3D (MOD-5) |
+| `roofGlassMitreLimit` | limit | 3 ratio | How many times a frame's face a mitre of roof glazing may reach before it is cut short and capped in 3D (MOD-5) |
 | `siteSlatsMost` | limit | 500 count | The most boards, rafters or bay lines one site thing is drawn with in 3D (MOD-2) |
 | `stepRisersDrawn` | limit | 3 count | How many risers steps are drawn with in 3D when the site states neither levels nor risers (MOD-2) |
 | `pergolaDrawnHeight` | limit | 2.4 m | How high a pergola that states no height is drawn in 3D (MOD-2) |

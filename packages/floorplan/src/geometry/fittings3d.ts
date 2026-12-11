@@ -37,47 +37,45 @@ import { signedArea, type Vec2 } from './vec2'
 import { cutOutline, piecesAsRings } from './polygons'
 import { convexPieces } from './roofGlass'
 
-/** Millimetres, in metres: how Grid's own sizes are written. */
-const mm = (millimetres: number): number => millimetres / 1000
-
 /**
  * The sizes Grid draws a part at when the plan does not state one, in metres. Each is a size of
- * Grid's own for drawing, not a figure from any document.
+ * Grid's own for drawing, not a figure from any document, and each is read from the table of
+ * tolerances (`docs/tolerances.md`).
  */
 export const FALLBACK_SIZES = {
   /** A worktop's thickness when the run states none. */
-  worktopThickness: mm(40),
+  get worktopThickness(): number { return limit('worktopThickness') },
   /** A plinth's height when the run states none. */
-  plinthHeight: mm(100),
+  get plinthHeight(): number { return limit('plinthHeight') },
   /** How far a plinth stands back from the units' fronts. */
-  plinthRecess: mm(50),
+  get plinthRecess(): number { return limit('plinthRecess') },
   /** The hole a sink or a hob gets in the worktop when its unit states none: the unit's width and the run's depth, less this on every side. */
-  cutoutMargin: mm(50),
+  get cutoutMargin(): number { return limit('cutoutMargin') },
   /** The cornice a run states: its height and how far it stands out, hung from the room's ceiling. */
-  corniceHeight: mm(80),
-  corniceDepth: mm(40)
-} as const
+  get corniceHeight(): number { return limit('corniceHeight') },
+  get corniceDepth(): number { return limit('corniceDepth') }
+}
 
 /** The names of Grid's own sizes. */
-export type FallbackName = keyof typeof FALLBACK_SIZES
+export type FallbackName = 'worktopThickness' | 'plinthHeight' | 'plinthRecess' | 'cutoutMargin' | 'corniceHeight' | 'corniceDepth'
 
-/** Sizes of the drawing that are no plan figure and no fallback: how a part is built. */
+/** Sizes of the drawing that are no plan figure and no fallback: how a part is built, read from the table of tolerances. */
 export const FITTING_BUILD = {
   /** The gap between two units' fronts. */
-  unitGap: mm(3),
+  get unitGap(): number { return limit('fittingUnitGap') },
   /** A joist's width. */
-  joistWidth: mm(50),
+  get joistWidth(): number { return limit('deckJoistWidth') },
   /** A rooflight's kerb: how high it stands over the roof's top and how thick it is. */
-  kerbHeight: mm(150),
-  kerbThickness: mm(80),
+  get kerbHeight(): number { return limit('rooflightKerbHeight') },
+  get kerbThickness(): number { return limit('rooflightKerbThickness') },
   /** A rooflight's frame: its face's width and its depth. */
-  frameFace: mm(60),
-  frameDepth: mm(50),
+  get frameFace(): number { return limit('rooflightFrameFace') },
+  get frameDepth(): number { return limit('rooflightFrameDepth') },
   /** A rooflight's glass. */
-  glassThickness: mm(24),
+  get glassThickness(): number { return limit('rooflightGlassThickness') },
   /** The lining of a rooflight's reveal. */
-  liningThickness: mm(15),
-} as const
+  get liningThickness(): number { return limit('rooflightLiningThickness') }
+}
 
 /** The kinds of part a fitting is drawn from. */
 export type FittingPart = 'deck' | 'kitchen-run' | 'rooflight' | 'beam'

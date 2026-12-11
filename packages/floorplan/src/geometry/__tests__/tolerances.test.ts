@@ -295,3 +295,21 @@ describe('no export holds a non-number (lab MS-3)', () => {
     expect(text.length).toBeGreaterThan(100)
   })
 })
+
+describe('the sizes of the 3D fittings (FIX-5)', () => {
+  const fittings = readFileSync(join(SOURCE, 'geometry', 'fittings3d.ts'), 'utf8')
+  const glass = readFileSync(join(SOURCE, 'geometry', 'roofGlass.ts'), 'utf8')
+
+  it('reads each fallback and build size from the table, in metres, as they were', () => {
+    expect(geometry.FALLBACK_SIZES).toMatchObject({ worktopThickness: 0.04, plinthHeight: 0.1, plinthRecess: 0.05, cutoutMargin: 0.05, corniceHeight: 0.08, corniceDepth: 0.04 })
+    expect(geometry.FITTING_BUILD).toMatchObject({ unitGap: 0.003, joistWidth: 0.05, kerbHeight: 0.15, kerbThickness: 0.08, frameFace: 0.06, frameDepth: 0.05, glassThickness: 0.024, liningThickness: 0.015 })
+    expect(limit('roofGlassMitreLimit')).toBe(3)
+  })
+
+  it('follows a change of the table, and writes no size of its own', () => {
+    expect(withTolerances({ worktopThickness: 0.05 }, () => geometry.FALLBACK_SIZES.worktopThickness)).toBe(0.05)
+    expect(withTolerances({ rooflightKerbHeight: 0.2 }, () => geometry.FITTING_BUILD.kerbHeight)).toBe(0.2)
+    expect(codeOf(fittings)).not.toMatch(/\bmm\(/)
+    expect(codeOf(glass)).not.toContain('MITRE_LIMIT')
+  })
+})

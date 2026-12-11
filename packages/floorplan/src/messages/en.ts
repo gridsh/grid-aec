@@ -5696,6 +5696,13 @@ export const en = {
   'drawing.export.approximated.wall.many': '{n} curved walls ({names})',
   'drawing.export.approximated.room.one': '{n} room along a curved wall ({names})',
   'drawing.export.approximated.room.many': '{n} rooms along curved walls ({names})',
+  // ── FIX-5: a size Grid drew a 3D part at because the plan states none ──
+  'drawing.export.fallback.worktopThickness': "Worktop thickness is not in the plan, so it is drawn at Grid's fallback of {mm} mm.",
+  'drawing.export.fallback.plinthHeight': "Plinth height is not in the plan, so it is drawn at Grid's fallback of {mm} mm.",
+  'drawing.export.fallback.plinthRecess': "How far the plinth stands back is not in the plan, so it is drawn at Grid's fallback of {mm} mm.",
+  'drawing.export.fallback.cutoutMargin': "The margin round a sink or hob hole is not in the plan, so it is drawn at Grid's fallback of {mm} mm.",
+  'drawing.export.fallback.corniceHeight': "Cornice height is not in the plan, so it is drawn at Grid's fallback of {mm} mm.",
+  'drawing.export.fallback.corniceDepth': "How far the cornice stands out is not in the plan, so it is drawn at Grid's fallback of {mm} mm.",
   // VEW-64: which floors an export holds, and the OBJ's note on its heights.
   'drawing.obj.stacked': "Each floor is written at its elevation: Z is the height above the ground floor's floor level.",
   'drawing.obj.classes': 'Each part is grouped by its surface class (g), class by class, and keeps its material from the plan: for acoustic and render tools.',

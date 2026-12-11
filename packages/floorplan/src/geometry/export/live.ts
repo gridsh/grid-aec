@@ -12,6 +12,7 @@
  */
 import type { FloorPlan } from '../plan'
 import { buildScene, type Scene3D } from '../scene3d'
+import { fallbacksUsed, type SceneFitting } from '../fittings3d'
 import { modelFloorLevels, shownFloors } from '../camera'
 import { planFloors, planForFloor } from '../floors'
 import { inIdOrder } from '../order'
@@ -56,6 +57,8 @@ export interface LiveModel {
   readonly parts: readonly LivePart[]
   /** The model's extent in metres, every part's points within it; null when it has none. */
   readonly box: { readonly min: readonly [number, number, number]; readonly max: readonly [number, number, number] } | null
+  /** MOD-5: the sizes Grid drew a part at because the plan states none; absent when there are none. */
+  readonly fallbacks?: ReturnType<typeof fallbacksUsed>
 }
 
 const MATERIAL_INDEX = new Map<string, number>(MESH_MATERIALS.map((m, i) => [m.name, i]))
@@ -133,12 +136,19 @@ export function liveModel(stated: FloorPlan): LiveModel {
   const floors = planFloors(plan)
   const lowestFirst = shownFloors(plan, null)
   const parts: LivePart[] = []
-  for (const id of lowestFirst) floorParts(buildScene(planForFloor(plan, id), { porch: true }), id, levels.get(id)?.base ?? 0, parts)
+  const fittings: SceneFitting[] = []
+  for (const id of lowestFirst) {
+    const scene = buildScene(planForFloor(plan, id), { porch: true })
+    fittings.push(...(scene.fittings ?? []))
+    floorParts(scene, id, levels.get(id)?.base ?? 0, parts)
+  }
   siteParts(plan, parts)
+  const fallbacks = fallbacksUsed(fittings)
   return {
     materials: MESH_MATERIALS.map((m) => ({ name: m.name, colour: m.colour, opacity: m.opacity })),
     floors: lowestFirst.map((id) => ({ id, name: floors.find((f) => f.id === id)?.name ?? id, elevation: levels.get(id)?.base ?? 0, shows: shownFloors(plan, id) })),
     parts,
     box: boxOf(parts),
+    ...(fallbacks.length === 0 ? {} : { fallbacks }),
   }
 }
