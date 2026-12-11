@@ -1971,7 +1971,32 @@ export const TOLERANCES = {
     decides:
       "Grid's own size, not a code figure. An opening whose head stands closer than this under the " +
       'top of its wall, on a floor with another floor above it, is noted ' +
-      '(`opening/head-near-floor-above`): little is left for a lintel and the slab over it. It only notes.',
+      '(`opening/head-near-floor-above`): little is left for a lintel and the slab over it. SHT-96: ' +
+      'and one whose head stands closer than this under the roof\'s underside at either face of its ' +
+      'wall (`opening/head-at-roof`): little is left for a lintel under the roof. It only notes.',
+    basis: own
+  },
+  // ── SHT-96: headroom under the eaves ──────────────────────────────────────────────────────
+  walkHeadroom: {
+    kind: 'limit',
+    value: 2,
+    unit: 'm',
+    decides:
+      "Grid's own size, not a code figure. The same 2.00 m as `stairHeadroomLeast`, a tall " +
+      "person's height and a little over. The roof's edge or soffit over the walk in front of a " +
+      "door to the outside (the door's width and `stepPastFace` each side, out to the roof's edge) " +
+      "that stands lower than this over the door's threshold, or lower than the door's head, " +
+      'whichever is higher, is named (`opening/eave-low`): a person walking out meets it.',
+    basis: own
+  },
+  eaveWalkStep: {
+    kind: 'tolerance',
+    value: 0.02,
+    unit: 'm',
+    decides:
+      'How finely the walk out of a door, and the roof over a window, is read for the roof\'s edge ' +
+      '(`opening/eave-low`, `opening/eave-over-window`): across it and out from the wall\'s face, ' +
+      'one point this far from the next, the edge itself found to a hair by halving.',
     basis: own
   },
   foldingPanel: {

@@ -125,6 +125,8 @@ describe('the tolerance table', () => {
       // SHT-95: one step up from the ground outside, and the drop past which an edge needs a guard.
       outsideStepMost: 0.18,
       edgeDropGuarded: 0.6,
+      // SHT-96: the height a person walks under, out of a door under the roof's edge.
+      walkHeadroom: 2,
       homeRoomNarrowest: 1.8,
       homeWetRoomNarrowest: 0.6,
       // WRT-123: the least a room is inside that an edit makes without a warning.

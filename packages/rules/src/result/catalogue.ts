@@ -889,6 +889,15 @@ export const CODES = {
   'item/deck-no-way-down': {
     values: (): Values => ({ step: num(metresText(limit('outsideStepMost'))) })
   },
+  // --- SHT-96: headroom under the roof's edge (`geometry/eaveHeadroom.ts`, `packages/cli/src/ci/checks/eaves.ts`)
+  // grid check names each, its found the check's own sentence; grid ci words them with its own figures.
+  'opening/eave-low': {
+    values: (): Values => ({ walk: num(metresText(limit('walkHeadroom'))) })
+  },
+  'opening/head-at-roof': {
+    values: (s): Values => (isSaid(s.said) ? { ...(s.said.values ?? {}) } : {})
+  },
+  'opening/eave-over-window': {},
   // --- SHT-83: a set composed with grid compose, its pages against the plan (`packages/cli/src/ci/checks/pages*.ts`)
   // grid ci --composed words them from these lines, with their own figures: no record carries them.
   'pages/part-stale': {},

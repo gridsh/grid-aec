@@ -17,6 +17,7 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [Every room reached from an entrance](#every-room-reached-from-an-entrance)
 - [Glass meeting a solid wall](#glass-meeting-a-solid-wall)
 - [Doors and edges above the ground](#doors-and-edges-above-the-ground)
+- [Under the roof's edge](#under-the-roofs-edge)
 - [Accepted design choices](#accepted-design-choices)
 - [The sheets](#the-sheets)
 - [The same bytes](#the-same-bytes)
@@ -26,8 +27,9 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 `grid ci` reads the plan, the brief beside it (`<plan>.brief.json`) and the firm's sheet list in
 `firm-standards.json` beside it, and fails when they contradict each other: two parts of the set
 that cannot both be right. A design choice the set leaves open only warns, and a warning never
-fails. A building nearer its plot's edge than the set-back asked, a room no entrance reaches, or
-a door above the ground with no way down drawn in front of it fails too, unless the plan lists it as a choice kept on purpose
+fails. A building nearer its plot's edge than the set-back asked, a room no entrance reaches, a
+door above the ground with no way down drawn in front of it, or a door whose way out passes under
+the roof's edge too low fails too, unless the plan lists it as a choice kept on purpose
 ([accepted design choices](#accepted-design-choices)). It builds the construction set in memory
 and holds its sheets to the plan too ([the sheets](#the-sheets)), and with `--repeat` builds the
 plan's files twice to see that they are the same ([the same bytes](#the-same-bytes)). With
@@ -54,6 +56,7 @@ you composed yourself and made with `grid compose`, and holds its pages to the p
 | Every room reached from an entrance | `room/no-route-out` (`room/no-route-to-door-out` where the way out is not drawn): a room no route reaches from a way out; `room/no-door`: a room with no way in; `floor/no-exit`: a ground floor with no door to the outside; `floor/no-stair`: a floor above it nothing joins to it. Unless accepted | |
 | Glass meets solid walls at a face or a post | | `wall/glass-joint`: a glazed wall that meets a solid wall on a mitre, or that runs into or through a solid wall's thickness (or a solid wall into the glass's), more than 0.001 m (`glassJoint`) |
 | Doors and edges above the ground reach it or are guarded | `opening/door-no-steps`: a door to the outside whose floor stands more than a step (0.18 m, `outsideStepMost`) and at most 2 m above the ground outside it, with no steps, ramp, deck or landing drawn in front of it. Unless accepted | `floor/edge-unguarded`: an edge open to a drop of more than 0.60 m (`edgeDropGuarded`) with no wall, railing or glass along it; `item/deck-no-way-down`: a deck more than a step up, walled or guarded on every side, with no way down but through the building |
+| Doors and windows clear of the roof's edge | `opening/eave-low`: the roof's edge or soffit over the walk out of a door to the outside lower than the door's head or than 2.00 m (`walkHeadroom`) over its threshold, whichever is higher. Unless accepted | `opening/head-at-roof`: an opening's head less than 0.15 m (`headClearance`) under the roof's underside at a face of its wall; `opening/eave-over-window`: a window's head above the roof's edge in front of it |
 | The construction set made | | `sheet/not-built`: the set cannot be made here, so its sheets are not checked |
 | The sheets' tags in their schedules | `sheet/tag-unscheduled`: a door's, window's or wall's tag drawn on a sheet that no row of its schedule or take-off holds; `sheet/tag-undrawn`: one the schedule lists for a floor the set draws, on no sheet | |
 | One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
@@ -370,6 +373,54 @@ warn floor/edge-unguarded Room "Loft": open from (3.00, 0.10) to (3.00, 2.90), 2
 `grid check` names all three as worth a look, each with its own sentence. The figures are Grid's
 own, not a code's ([tolerances](tolerances.md)).
 
+## Under the roof's edge
+
+A sloped roof that runs past its walls (its `overhang`) carries its slope on over the overhang, so
+its edge stands lower than the walls' tops: on a 45 degree roof, half a metre of overhang brings it
+half a metre lower. The roof's heights are to its underside, and its eaves height is the underside
+on the walls' centre lines; out at a wall's outside face it is lower by half the wall's thickness
+times the slope, and at the roof's edge by the overhang's too. Three findings read it, on every
+floor that states its roof:
+
+- **A door under the roof's edge** (`opening/eave-low`) fails, unless accepted. The walk out of a
+  door to the outside is its width and 0.05 m (`stepPastFace`) each side, from its outside face out
+  to the roof's edge; where the roof does not run past the face over it there is no walk under it,
+  and the head is the next finding's. The lowest the underside stands over the walk must be at
+  least the door's head and at least 2.00 m (`walkHeadroom`) over its threshold, whichever is
+  higher. The line names the edge's height, the most overhang on that side that would clear it
+  (none when even no overhang would) and the eaves height that would, the pitch kept:
+
+```
+fail opening/eave-low Door "front": the roof's edge over its way out at 1.75 m, under the 2.10 m it needs (its head 2.10 m, 2.00 m to walk under), on Floor "Ground floor"; an overhang of at most 0.15 m on that side, or the eaves at 2.75 m
+```
+
+  That is a cabin whose walls are 0.30 m thick under a 45 degree roof with its eaves at 2.40 m and
+  0.50 m of overhang: 2.40 - (0.15 + 0.50) = 1.75 m at the edge. A door in a gable end stands under
+  the verge, as high there as the slope is over the door, and is not named.
+
+- **A head close under the roof** (`opening/head-at-roof`) warns: a door's or a window's head less
+  than 0.15 m (`headClearance`) under the roof's underside at either face of its wall, in a wall
+  that meets the roof over it, as `opening/head-near-floor-above` reads a floor above. Little is
+  left for a lintel. A head above the underside on the wall's line is `opening/above-roof` (or
+  `opening/too-tall`), as before, and not this:
+
+```
+warn opening/head-at-roof Door "front": its head 2.10 m, 0.00 m under the roof's underside at a face of wall "s", on Floor "Ground floor"; its head at 1.95 m or lower, 0.15 m under the roof
+```
+
+- **A window the roof's edge crosses** (`opening/eave-over-window`) warns: a window in an outside
+  wall whose head stands above the roof's edge straight out in front of it, across its width, so
+  the eave's fascia crosses it on the elevation. Under a verge the underside is level out to the
+  edge, so only an eave meets a window so:
+
+```
+warn opening/eave-over-window Window "w1": its head 2.10 m, above the roof's edge in front of it at 1.61 m, on Floor "Ground floor"; its head at 1.60 m or lower, or a shorter overhang on that side
+```
+
+A floor that states no roof has the flat roof Grid lays on its walls, with no overhang, and none of
+the three is read on it. `grid check` names all three as worth a look, each with its own sentence.
+The figures are Grid's own, not a code's ([tolerances](tolerances.md)).
+
 ## Accepted design choices
 
 A plan may keep a design finding on purpose: list it in the plan's `accepted`, with its code,
@@ -390,7 +441,7 @@ ci: pass
 
 Only design findings can be accepted: `plan/setback-short`, `plan/over-boundary`,
 `room/no-route-out`, `room/no-route-to-door-out`, `room/no-door`, `floor/no-exit`,
-`floor/no-stair` and `opening/door-no-steps`. A contradiction (a chain that does not add up, an open junction, a door or
+`floor/no-stair`, `opening/door-no-steps` and `opening/eave-low`. A contradiction (a chain that does not add up, an open junction, a door or
 window past its wall or wider than its stretch) is no choice: listed, it still fails, and its line
 ends "listed in accepted, but a contradiction is no design choice and cannot be accepted". An
 entry matches a finding by its code and by one of the ids in the finding's `where`; an edge may

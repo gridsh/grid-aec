@@ -11,10 +11,11 @@ import { words, type CiFinding } from './finding'
 
 /**
  * The codes of `grid ci`'s design findings, the ones a plan may accept: the building against its
- * plot, the rooms and floors no entrance reaches, and (SHT-95) a raised door with no way down
- * drawn in front of it. Every other failing finding is a contradiction.
+ * plot, the rooms and floors no entrance reaches, (SHT-95) a raised door with no way down
+ * drawn in front of it, and (SHT-96) a door whose way out passes under the roof's edge too low.
+ * Every other failing finding is a contradiction.
  */
-export const DESIGN_CODES: ReadonlySet<string> = new Set(['plan/setback-short', 'plan/over-boundary', 'room/no-route-out', 'room/no-route-to-door-out', 'room/no-door', 'floor/no-exit', 'floor/no-stair', 'opening/door-no-steps'])
+export const DESIGN_CODES: ReadonlySet<string> = new Set(['plan/setback-short', 'plan/over-boundary', 'room/no-route-out', 'room/no-route-to-door-out', 'room/no-door', 'floor/no-exit', 'floor/no-stair', 'opening/door-no-steps', 'opening/eave-low'])
 
 type Accepted = NonNullable<FloorPlan['accepted']>[number]
 

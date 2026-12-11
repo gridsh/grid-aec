@@ -124,6 +124,8 @@ export * from './section'
 export * from './guards'
 // SHT-95: ways down to the ground from a raised floor, and open edges over a drop.
 export * from './raisedEdges'
+// SHT-96: headroom under the roof's edge at doors and windows.
+export * from './eaveHeadroom'
 export * from './guardScene'
 export * from './glassScene'
 export * from './fittings3d'

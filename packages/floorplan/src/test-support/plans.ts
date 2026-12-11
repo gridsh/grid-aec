@@ -442,3 +442,76 @@ export function upperDoor(balcony: boolean): FloorPlan {
     openings: [door('front', 'gs', 2.5), door('up', 's2', 0.55)]
   })
 }
+
+/**
+ * SHT-96: one-storey cabins under a gable roof whose edge comes down past the walls, for the
+ * checks of headroom under the roof's edge. The core's, the rules package's and the command line's tests
+ * share them.
+ *
+ * Each cabin is 6 × 4 on its walls' centre lines, its walls 0.30 m thick, so their outside faces
+ * stand 0.15 m out. The gable's ridge runs east-west: the south and north walls are its eaves
+ * sides, where the roof's underside stands at `eaves` on the walls' centre lines and falls at the
+ * pitch past them, out over the overhang; the east and west walls are its gable ends. The roof's
+ * heights are to its underside, so on an eaves side its underside stands at
+ * `eaves - (0.15 + overhang) × tan(pitch)` at its edge: the half wall out to the face, and the
+ * overhang past it.
+ */
+
+/** What a cabin's roof states. */
+export interface EaveCabinRoof {
+  readonly eaves: number
+  readonly pitch: number
+  /** Metres past the walls' outside faces, all round; none when 0. */
+  readonly overhang: number
+}
+
+const EAVE_WALL = 0.3
+
+const eaveWall = (id: string, start: [number, number], end: [number, number], height: number): Wall => ({ id, start, end, thickness: EAVE_WALL, height, kind: 'exterior' })
+
+/** A door 0.9 m wide, 2.10 m high, `offset` along its wall. */
+export const eaveDoor = (id: string, wall: string, offset: number, height = 2.1): Opening => ({ id, wall, type: 'door', offset, width: 0.9, sill: 0, height })
+
+/** A window 1.20 m wide, its sill at 0.90 m and its head at 2.10 m. */
+export const eaveWindow = (id: string, wall: string, offset: number): Opening => ({ id, wall, type: 'window', offset, width: 1.2, sill: 0.9, height: 1.2 })
+
+/**
+ * A cabin under `roof`, with these openings. The south wall runs from (0, 0) to (6, 0), so a door
+ * at offset 2.55 stands in its middle, from x 2.55 to 3.45; the east wall from (6, 0) to (6, 4),
+ * its gable end, a door at offset 1.55 in its middle.
+ */
+export function eaveCabin(roof: EaveCabinRoof, openings: readonly Opening[], extra: Partial<FloorPlan> = {}): FloorPlan {
+  return {
+    version: '1',
+    units: 'm',
+    floors: [
+      {
+        id: 'g',
+        name: 'Ground floor',
+        level: 0,
+        roof: { shape: 'gable', eaves: roof.eaves, pitch: roof.pitch, ridgeRuns: 'east-west', ...(roof.overhang > 0 ? { overhang: roof.overhang } : {}) }
+      }
+    ],
+    walls: [
+      eaveWall('s', [0, 0], [6, 0], roof.eaves),
+      eaveWall('e', [6, 0], [6, 4], roof.eaves),
+      eaveWall('n', [6, 4], [0, 4], roof.eaves),
+      eaveWall('w', [0, 4], [0, 0], roof.eaves)
+    ].map((wall) => ({ ...wall, floor: 'g' })),
+    rooms: [{ id: 'cabin', name: 'Cabin', boundary: ['s', 'e', 'n', 'w'], floor: 'g' }],
+    openings: [...openings],
+    ...extra
+  }
+}
+
+/** The steep cabin: eaves at 2.40 m on the walls' lines, 45 degrees, 0.50 m overhang. Its edge stands at 2.40 - 0.65 = 1.75 m. */
+export const STEEP: EaveCabinRoof = { eaves: 2.4, pitch: 45, overhang: 0.5 }
+
+/** The shallow cabin: eaves at 2.60 m, 30 degrees, 0.30 m overhang. Its edge stands at 2.60 - 0.45 × tan 30° = 2.34 m. */
+export const SHALLOW: EaveCabinRoof = { eaves: 2.6, pitch: 30, overhang: 0.3 }
+
+/** The cabin whose roof meets its walls' outside faces at 2.10 m: eaves 2.25 m, 45 degrees, no overhang. */
+export const LOW_EAVES: EaveCabinRoof = { eaves: 2.25, pitch: 45, overhang: 0 }
+
+/** The 50 degree cabin: eaves 2.50 m, 0.60 m overhang. Its edge stands at 2.50 - 0.75 × tan 50° = 1.61 m. */
+export const FIFTY: EaveCabinRoof = { eaves: 2.5, pitch: 50, overhang: 0.6 }

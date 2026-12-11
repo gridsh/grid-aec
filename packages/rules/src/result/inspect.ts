@@ -27,6 +27,7 @@ import {
   planFloors,
   checkDoorSweeps,
   checkOpeningClearances,
+  eaveHeadroomIssues,
   groundReachIssues,
   siteMeasures,
   siteThingMeasures,
@@ -870,6 +871,8 @@ function inspectRead(read: Extract<Read, { plan: FloorPlan }>, inspectOptions: I
   // CMD-109: a narrow pier between openings and a head close to the floor above, only worth a look.
   stage('clearance', () => {
     for (const issue of checkOpeningClearances(plan)) lines.push(issueLine(issue, names))
+    // SHT-96: the roof's edge low over a door, a head close under the roof, the roof's edge across a window.
+    for (const issue of eaveHeadroomIssues(plan)) lines.push(issueLine(issue, names))
   })
   // SHT-95: a raised door with no way down in front of it, an open edge over a drop, a deck reached only from inside.
   stage('ground', () => {
