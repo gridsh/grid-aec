@@ -11,6 +11,7 @@
 import { createHash } from 'crypto'
 import { cameraRecord, pickInModel, planFloors, resolveFloor, type CameraRecord, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { PREVIEW_RESOURCE_URI, PREVIEW_SYNC_TOOL } from '@ongrid/viewer/src/page/names'
+import { fallbackText } from '../command/export'
 import { CanvasMissing } from '../draw/canvas'
 import { CameraRefused, cameraFor, settingOfCamera } from '../draw/cameraAsk'
 import { LOOKS, namedLook, type LookName } from '../draw/viewNames'
@@ -421,9 +422,12 @@ export const previewSyncTool: GridTool = {
     if (live) {
       // Loaded when a page first asks for it, as the 2D drawing is: the command starts without it.
       const { liveModel } = await import('@ongrid/floorplan/geometry/export/live')
+      const model = liveModel(plan)
+      // MOD-5: which sizes of the 3D parts are Grid's own, because the plan states none.
+      const sizes = fallbackText(model.fallbacks)
       return {
-        text: [`The model, for the preview page to draw.`, ...said].join('\n'),
-        data: { changed: true, ...base, floors, parts: onFloor, drawing: { view: '3d', floor: camera?.cut ?? shown, camera, model: liveModel(plan), eyeHeight: WALK_EYE_HEIGHT } },
+        text: [`The model, for the preview page to draw.`, ...(sizes === null ? [] : [sizes]), ...said].join('\n'),
+        data: { changed: true, ...base, floors, parts: onFloor, drawing: { view: '3d', floor: camera?.cut ?? shown, camera, model, eyeHeight: WALK_EYE_HEIGHT } },
       }
     }
     const picture = await pictureOf(plan, record, camera, context, file)

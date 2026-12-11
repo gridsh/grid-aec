@@ -393,6 +393,23 @@ export function leftOutText(leftOut: readonly LeftOutPart[]): string | null {
 }
 
 /**
+ * MOD-5: the sentences that say which sizes of a 3D file's parts are Grid's own because the plan
+ * states none, one for each (`fallbacksUsed`), or null when there are none. Said once for the
+ * whole export, whatever the number of fittings or floors.
+ */
+export function fallbackText(fallbacks: PlanExport['fallbacks']): string | null {
+  if (fallbacks === undefined || fallbacks.length === 0) return null
+  // MSG-11: the words are keys of the message files (`drawing.export.fallback.*`), said in English.
+  return fallbacks.map((use) => english(said(`drawing.export.fallback.${use.name}`, { mm: Math.round(use.metres * 1000) }))).join(' ')
+}
+
+/** The note of one written export: the name's own note and the sizes Grid chose, joined by a space; none when it has neither. */
+function noteOf(made: Pick<MadeExport, 'name' | 'fallbacks'>): string | undefined {
+  const parts = [made.name.note, fallbackText(made.fallbacks)].filter((part): part is string => part !== undefined && part !== null)
+  return parts.length === 0 ? undefined : parts.join(' ')
+}
+
+/**
  * CNT-18: the line that says which curves an export writes as straight pieces, or null when it
  * writes none so. The file names them too, beside what it leaves out.
  */
@@ -597,7 +614,8 @@ function writtenBesidePlan(project: Project, loaded: LoadedPlan, planFile: strin
   // VEW-73: the OBJ's materials, beside it in exports/.
   const materials = made.materials === null ? null : writeBesidePlan(project, planFile, OBJ_MATERIALS_FILE, made.materials)
   const done = { loaded, written, leftOut: made.leftOut, approximated: made.approximated, floors: made.floors, floorsLeftOut: made.floorsLeftOut, materials, ...(made.redacted === undefined ? {} : { redacted: made.redacted }) }
-  return made.name.note === undefined ? done : { ...done, note: made.name.note }
+  const note = noteOf(made)
+  return note === undefined ? done : { ...done, note }
 }
 
 /**
@@ -628,7 +646,9 @@ export function exportToOut(project: Project, loaded: LoadedPlan, planFile: stri
   const made = exportFile(project, loaded, planFile, format, request)
   const written = write(made.data)
   const done = { loaded, written, leftOut: made.leftOut, approximated: made.approximated, floors: made.floors, floorsLeftOut: made.floorsLeftOut, materials: writeMaterialsBeside(project, written, made) }
-  return made.redacted === undefined ? done : { ...done, redacted: made.redacted }
+  const note = noteOf(made)
+  const noted = note === undefined ? done : { ...done, note }
+  return made.redacted === undefined ? noted : { ...noted, redacted: made.redacted }
 }
 
 /**

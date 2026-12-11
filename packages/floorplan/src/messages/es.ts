@@ -5980,6 +5980,13 @@ export const es: Messages = {
   'drawing.export.approximated.wall.many': '{n} muros curvos ({names})',
   'drawing.export.approximated.room.one': '{n} estancia junto a un muro curvo ({names})',
   'drawing.export.approximated.room.many': '{n} estancias junto a muros curvos ({names})',
+  // ── FIX-5: a size Grid drew a 3D part at because the plan states none ──
+  'drawing.export.fallback.worktopThickness': 'El grosor de la encimera no está en el plano, así que se dibuja con el valor de reserva de Grid, {mm} mm.',
+  'drawing.export.fallback.plinthHeight': 'La altura del zócalo no está en el plano, así que se dibuja con el valor de reserva de Grid, {mm} mm.',
+  'drawing.export.fallback.plinthRecess': 'Lo que se retrasa el zócalo no está en el plano, así que se dibuja con el valor de reserva de Grid, {mm} mm.',
+  'drawing.export.fallback.cutoutMargin': 'El margen alrededor del hueco de una pila o una placa no está en el plano, así que se dibuja con el valor de reserva de Grid, {mm} mm.',
+  'drawing.export.fallback.corniceHeight': 'La altura de la cornisa no está en el plano, así que se dibuja con el valor de reserva de Grid, {mm} mm.',
+  'drawing.export.fallback.corniceDepth': 'Lo que sale la cornisa no está en el plano, así que se dibuja con el valor de reserva de Grid, {mm} mm.',
   // VEW-64: which floors an export holds, and the OBJ's note on its heights.
   'drawing.obj.stacked': 'Cada planta se escribe a su cota: Z es la altura sobre el nivel del suelo de la planta baja.',
   'drawing.obj.classes': 'Cada parte se agrupa por su clase de superficie (g), clase a clase, y conserva su material del plano: para programas de acústica y de render.',

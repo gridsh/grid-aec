@@ -2760,6 +2760,111 @@ export const TOLERANCES = {
     decides: 'How thick each board of a deck is drawn in the 3D views and the GLB.',
     basis: own
   },
+  worktopThickness: {
+    kind: 'limit',
+    value: 0.04,
+    unit: 'm',
+    decides: 'How thick a kitchen run\'s worktop is drawn in 3D when the run states none (MOD-5).',
+    basis: own
+  },
+  plinthHeight: {
+    kind: 'limit',
+    value: 0.1,
+    unit: 'm',
+    decides: 'How high a kitchen run\'s plinth is drawn in 3D when the run states none (MOD-5).',
+    basis: own
+  },
+  plinthRecess: {
+    kind: 'limit',
+    value: 0.05,
+    unit: 'm',
+    decides: 'How far a kitchen run\'s plinth is drawn standing back from the units\' fronts in 3D (MOD-5).',
+    basis: own
+  },
+  cutoutMargin: {
+    kind: 'limit',
+    value: 0.05,
+    unit: 'm',
+    decides: 'How much smaller on every side than its unit a sink\'s or hob\'s hole in the worktop is drawn in 3D when the unit states none (MOD-5).',
+    basis: own
+  },
+  corniceHeight: {
+    kind: 'limit',
+    value: 0.08,
+    unit: 'm',
+    decides: 'How high a kitchen run\'s cornice is drawn in 3D, hung from the room\'s ceiling (MOD-5).',
+    basis: own
+  },
+  corniceDepth: {
+    kind: 'limit',
+    value: 0.04,
+    unit: 'm',
+    decides: 'How far a kitchen run\'s cornice is drawn standing out from the wall in 3D (MOD-5).',
+    basis: own
+  },
+  fittingUnitGap: {
+    kind: 'limit',
+    value: 0.003,
+    unit: 'm',
+    decides: 'How wide the gap between two kitchen units\' fronts is drawn in 3D (MOD-5).',
+    basis: own
+  },
+  deckJoistWidth: {
+    kind: 'limit',
+    value: 0.05,
+    unit: 'm',
+    decides: 'How wide each joist under a deck\'s boards is drawn in 3D (MOD-5).',
+    basis: own
+  },
+  rooflightKerbHeight: {
+    kind: 'limit',
+    value: 0.15,
+    unit: 'm',
+    decides: 'How high a rooflight\'s kerb is drawn standing over the roof\'s top in 3D (MOD-5).',
+    basis: own
+  },
+  rooflightKerbThickness: {
+    kind: 'limit',
+    value: 0.08,
+    unit: 'm',
+    decides: 'How thick a rooflight\'s kerb is drawn in 3D (MOD-5).',
+    basis: own
+  },
+  rooflightFrameFace: {
+    kind: 'limit',
+    value: 0.06,
+    unit: 'm',
+    decides: 'How wide the face of a rooflight\'s frame is drawn in 3D (MOD-5).',
+    basis: own
+  },
+  rooflightFrameDepth: {
+    kind: 'limit',
+    value: 0.05,
+    unit: 'm',
+    decides: 'How deep a rooflight\'s frame is drawn in 3D (MOD-5).',
+    basis: own
+  },
+  rooflightGlassThickness: {
+    kind: 'limit',
+    value: 0.024,
+    unit: 'm',
+    decides: 'How thick a rooflight\'s glass is drawn in 3D (MOD-5).',
+    basis: own
+  },
+  rooflightLiningThickness: {
+    kind: 'limit',
+    value: 0.015,
+    unit: 'm',
+    decides: 'How thick the lining of a rooflight\'s reveal is drawn in 3D (MOD-5).',
+    basis: own
+  },
+  roofGlassMitreLimit: {
+    kind: 'limit',
+    value: 3,
+    unit: 'ratio',
+    decides: 'How many times a frame\'s face a mitre of roof glazing may reach before it is cut short and capped in 3D (MOD-5).',
+    basis: own
+  },
   siteSlatsMost: {
     kind: 'limit',
     value: 500,

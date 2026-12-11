@@ -22,9 +22,6 @@ import { limit, tolerance } from './tolerances'
 import { openingSpan } from './wall'
 import type { OpeningSetAt } from './openingSet'
 
-/** A mitre longer than this many times the frame's face is cut short and capped. */
-const MITRE_LIMIT = 3
-
 /** One piece of the glazing in the wall's elevation: a convex polygon, counter-clockwise (`x` is `u`, `y` is `z`), with its depth across the wall. */
 export interface GlazingPiece {
   readonly part: 'frame' | 'glass'
@@ -130,7 +127,7 @@ export function roofGlazing(opening: Opening, wall: Wall, head: readonly HeadPoi
     const ratio = Math.sqrt(2 / bisector)
     const sum = { x: before.x + after.x, y: before.y + after.y }
     const reach = Math.hypot(sum.x, sum.y)
-    if (!(cross(before, after) > 0 && ratio > MITRE_LIMIT && reach > tolerance('noLength'))) return { v, m, enters: m, leaves: m, capped: false }
+    if (!(cross(before, after) > 0 && ratio > limit('roofGlassMitreLimit') && reach > tolerance('noLength'))) return { v, m, enters: m, leaves: m, capped: false }
     const b = { x: sum.x / reach, y: sum.y / reach }
     const q = { x: -b.y, y: b.x }
     const cut = (ratio + 1) * face

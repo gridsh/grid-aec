@@ -23,7 +23,7 @@
  */
 import type { FloorPlan } from '../types/floorplan'
 import type { ReadFault } from '../types/readParts'
-import { buildScene, sceneGround, siteScene, floorElevations, inIdOrder, nearOrigin, planFloors, planForFloor, resolveFloor, toBuildingGlb, toBuildingObj, walkableFloor, withPatterns, type Placement } from '../geometry'
+import { buildScene, sceneGround, siteScene, floorElevations, inIdOrder, nearOrigin, fallbacksUsed, planFloors, planForFloor, storeyBuilds, surfaceMaterials, resolveFloor, toBuildingGlb, toBuildingObj, walkableFloor, withPatterns, type Placement } from '../geometry'
 import { toMtl } from '../geometry/export/obj'
 import { ACOUSTIC_MATERIALS, toAcousticObj, type ObjProfile, type SeatingMode } from '../geometry/export/acoustic'
 import type { BuildingGlbOptions, GlbNorth, GlbStorey, GlbSun } from '../geometry/export/gltf'
@@ -135,6 +135,8 @@ export interface PlanExport {
    * beside what it leaves out. Empty for a plan with no curved wall.
    */
   readonly approximated: readonly ApproximatedPart[]
+  /** MOD-5: the sizes the file's 3D parts were drawn at because the plan states none; absent when there are none. */
+  readonly fallbacks?: ReturnType<typeof fallbacksUsed>
   /** VEW-64: the floors the file holds, lowest level first, each with its elevation in metres. */
   readonly floors: readonly HeldFloor[]
   /** VEW-64: the ids of the plan's floors the file does not hold, lowest level first. */
@@ -203,7 +205,8 @@ function storeysOf(plan: FloorPlan, floorIds: readonly string[], near: boolean, 
   const moved = near ? nearOrigin(plan) : { plan, at: [0, 0] as const }
   const levels = floorElevations(moved.plan).floors
   const sceneOf = (slice: FloorPlan): Scene3D => {
-    const scene = buildScene(slice, asked.arcSegments === undefined ? {} : { arcSegments: asked.arcSegments })
+    // MOD-5: a roofed outdoor space stands on posts, as the 3D view draws it.
+    const scene = buildScene(slice, { porch: true, ...(asked.arcSegments === undefined ? {} : { arcSegments: asked.arcSegments }) })
     // VEW-73: roofs left out, and the parapets that stand on them.
     return asked.roofs === false && scene.shell !== null ? { ...scene, shell: { ...scene.shell, roof: null, parapet: null } } : scene
   }
@@ -216,7 +219,9 @@ function storeysOf(plan: FloorPlan, floorIds: readonly string[], near: boolean, 
     // ARE-117: the walkable floor, worked out on the moved plan so it lands where the floor does.
     const walkable = near && asked.walkable === true ? walkableFloor(moved.plan, id) : null
     const walks = walkable === null ? {} : { walkable: { patches: walkable.patches, area: walkable.area, rooms: walkable.pieces.flatMap((piece) => piece.rooms) } }
-    return { id, elevation: level?.floorLevel ?? 0, scene, surfaces, ...(near ? { facts: glbFacts(slice) } : {}), ...walks }
+    // MOD-5: a GLB's faces are made of the plan's build-ups, where it states them.
+    const builds = near ? { builds: storeyBuilds(slice, id, scene.walls.map((w) => w.id)) } : {}
+    return { id, elevation: level?.floorLevel ?? 0, scene, surfaces, ...(near ? { facts: glbFacts(slice) } : {}), ...builds, ...walks }
   })
   return { storeys, origin: moved.at }
 }
@@ -281,16 +286,18 @@ export function exportPlan(stated: FloorPlan, format: ExportFormat, options: Pla
   const materials = planMaterials(ordered)
   const { storeys, origin } = storeysOf(ordered, held, isGlbModel(format), materials, options)
   const site = isGlbModel(format) && whole ? glbSite(ordered, origin) : undefined
-  const glb = (): Uint8Array => toBuildingGlb(storeys, { ...note, materials, origin, root: whole ? 'building' : 'floor', ...withNorthAndSun(plan, options), ...glbAsk(plan, options), ...(options.placement === undefined ? {} : { placement: options.placement }), ...(site === undefined ? {} : { site }) })
+  const glb = (): Uint8Array => toBuildingGlb(storeys, { ...note, materials, layerMaterials: surfaceMaterials(plan), detail: true, origin, root: whole ? 'building' : 'floor', ...withNorthAndSun(plan, options), ...glbAsk(plan, options), ...(options.placement === undefined ? {} : { placement: options.placement }), ...(site === undefined ? {} : { site }) })
   // VEW-125: an OBJ grouped by surface class, for acoustic and render tools, when asked for.
   const acoustic = format === 'obj' && options.profile === 'acoustic'
   // VEW-126: the USDZ is the GLB written again as USD, so the two are one model.
   const data = acoustic ? toAcousticObj(storeys, { ...note, ...(options.seats === undefined ? {} : { seats: options.seats }) }) : format === 'obj' ? toBuildingObj(storeys, note) : format === 'usdz' ? glbToUsdz(glb()) : glb()
   const floors = storeys.map(({ id, elevation }) => ({ id, elevation }))
+  // MOD-5: only a GLB (and the USDZ written from it) draws the fittings.
+  const fallbacks = isGlbModel(format) ? fallbacksUsed(storeys.flatMap((storey) => storey.scene.fittings ?? [])) : []
   const heldIds = new Set(held)
   const floorsLeftOut = allFloors.filter((id) => !heldIds.has(id))
   const planFloorList = planFloors(plan)
   const floor = planFloorList.find((f) => f.id === floorId)
   const floorName = !whole && planFloorList.length > 1 ? (floor?.name || floorId) : null
-  return { data, fileName: exportFileName(options.projectName, format, floorName), filter, leftOut, empty: contents.empty, approximated: approximations.parts, floors, floorsLeftOut, materials: format === 'obj' ? toMtl(options.profile === 'acoustic' ? [...materials, ...ACOUSTIC_MATERIALS] : materials) : null }
+  return { data, fileName: exportFileName(options.projectName, format, floorName), filter, leftOut, empty: contents.empty, approximated: approximations.parts, ...(fallbacks.length === 0 ? {} : { fallbacks }), floors, floorsLeftOut, materials: format === 'obj' ? toMtl(options.profile === 'acoustic' ? [...materials, ...ACOUSTIC_MATERIALS] : materials) : null }
 }
