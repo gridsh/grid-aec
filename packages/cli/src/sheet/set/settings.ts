@@ -3,12 +3,13 @@
  * taken from the first that states it: the plan's own `sheets`, then the words file beside the
  * plan (`<plan>.sheet.json`, its `sheets`), then the project's `firm-standards.json` (its
  * `sheets`), then the template. The template is ISO (A3, metric, `A-01`) when none states one.
+ * SHT-75: the list of sheets is the words file's (`list`, this plan's own), else the firm's.
  *
  * Pure: settings in, settings out. A paper Grid does not print on is refused, naming the papers.
  */
 import { say, type Language } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { SET_SCHEDULES, type SetSchedule, type SetTemplate, type SheetSettings } from '@ongrid/floorplan/types/sheet'
+import { SET_SCHEDULES, type SetSchedule, type SetTemplate, type SheetFileSettings, type SheetSettings } from '@ongrid/floorplan/types/sheet'
 import { EVERY_PAPER, type PaperName } from '../drawingPapers'
 import { paperKey } from '../usPapers'
 
@@ -31,7 +32,7 @@ export interface SetSettings {
   readonly status: string | null
   readonly drawnBy: string | null
   readonly checkedBy: string | null
-  /** The families the firm lists, in order; null for every family Grid draws, in Grid's order. */
+  /** The families the plan's words file lists, else the firm's, in order; null for every family Grid draws, in Grid's order. */
   readonly list: readonly string[] | null
 }
 
@@ -51,7 +52,7 @@ export function setPaper(text: string, language: Language): PaperName {
 }
 
 /** The settings the set is drawn with: the plan's, then the words file's, then the firm's, then the template's. */
-export function setSettings(plan: Pick<FloorPlan, 'sheets'>, besidePlan: SheetSettings | undefined, firm: FirmSheets | null, language: Language): SetSettings {
+export function setSettings(plan: Pick<FloorPlan, 'sheets'>, besidePlan: SheetFileSettings | undefined, firm: FirmSheets | null, language: Language): SetSettings {
   const sources: readonly SheetSettings[] = [plan.sheets ?? {}, besidePlan ?? {}, firm ?? {}]
   const first = <K extends keyof SheetSettings>(key: K): SheetSettings[K] | undefined => sources.find((one) => one[key] !== undefined)?.[key]
   const template: SetTemplate = first('template') ?? 'iso'
@@ -68,6 +69,7 @@ export function setSettings(plan: Pick<FloorPlan, 'sheets'>, besidePlan: SheetSe
     status: first('status') ?? null,
     drawnBy: first('drawnBy') ?? null,
     checkedBy: first('checkedBy') ?? null,
-    list: firm?.list ?? null,
+    // SHT-75: the plan's own list wins over the firm's, as every other field does.
+    list: besidePlan?.list ?? firm?.list ?? null,
   }
 }

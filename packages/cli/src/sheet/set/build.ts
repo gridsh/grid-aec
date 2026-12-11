@@ -9,16 +9,21 @@
  * has some (`revisions.ts`): the revision table, each sheet's letter and the clouds.
  * SHT-70 (C51): each family's sheets are followed by the plan's own drawings that name it
  * (`viewport.ts`), and what clipping them did is the set's `notes`.
+ * SHT-75: the families are the words file's list, else the firm's, the cover always first; a
+ * family listed with nothing to draw for the plan, and a cover with no idea and no assumptions,
+ * are said in the `notes`. The brief's assumed wishes go on the cover.
  */
 import { say, type Language } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { SheetWords } from '@ongrid/floorplan/types/sheet'
+import type { Brief } from '../../brief/brief'
 import type { LoadedPlan } from '../../command/plan'
 import { projectWithPlace } from '../../describe/site'
 import type { MeasureText } from '../drawingSheet'
 import { sheetDate } from '../pages'
 import { placeDate } from '../titleFields'
 import type { SetContext } from './context'
+import { briefAssumptions, type BriefAssumption } from './coverWords'
 import { SET_FAMILIES, type SetSlot } from './families'
 import { monochrome } from './look'
 import { setNumbers } from './numbering'
@@ -38,6 +43,8 @@ export interface SetOptions {
   readonly measure: MeasureText
   /** SHT-74: the plan's issues and what each changed (`setRevisions`); none leaves the revision as the words give it. */
   readonly revisions?: SetRevisions | null
+  /** SHT-75: the brief beside the plan, for the wishes it marks assumed; none when left out. */
+  readonly brief?: Brief | null
 }
 
 export interface ConstructionSet {
@@ -59,17 +66,21 @@ export function setPlan(plan: FloorPlan, settings: Pick<SetSettings, 'template'>
 }
 
 /**
- * The slots the set prints, in order: the firm's list when it gives one, else every slot; only
- * those with a family, or (SHT-70) with a drawing of the plan's own to print.
+ * The slots the set prints, in order: the list when the settings give one (SHT-75: the cover
+ * first, listed or not), else every slot; only those with a family, or (SHT-70) with a drawing of
+ * the plan's own to print.
  */
 function slotsOf(settings: SetSettings, plan: FloorPlan): SetSlot[] {
-  const listed = settings.list === null ? SET_FAMILIES : settings.list.flatMap((name) => SET_FAMILIES.filter((slot) => slot.name === name))
+  const index = SET_FAMILIES.filter((slot) => slot.index === true)
+  const listed = settings.list === null ? SET_FAMILIES : [...index, ...settings.list.flatMap((name) => SET_FAMILIES.filter((slot) => slot.name === name && slot.index !== true))]
   const drawn = new Set((plan.viewports ?? []).map(viewportFamily))
   return listed.filter((slot) => slot.family !== null || (slot.index !== true && drawn.has(slot.name)))
 }
 
 export async function constructionSet(loaded: LoadedPlan, options: SetOptions): Promise<ConstructionSet> {
   const { language, measure, date, words } = options
+  // SHT-75: the brief's assumed wishes, read against the plan only when there is a brief.
+  const briefAssumed: BriefAssumption[] = options.brief === undefined || options.brief === null ? [] : briefAssumptions((await import('../../brief/lines')).briefLines(loaded.plan, options.brief))
   const settings = setSettings(loaded.plan, words?.sheets, options.firm, language)
   const plan = setPlan(loaded.plan, settings)
   const drawn: LoadedPlan = plan === loaded.plan ? loaded : { ...loaded, plan }
@@ -86,7 +97,7 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
   }
   const table: SetRevisionRow[] = (revisions?.issues ?? []).map((issue) => ({ letter: issue.letter, date: dayOf(issue.at), description: issue.description, by: issue.by ?? '' }))
   let context: SetContext = {
-    loaded: drawn, settings, paper, language, measure, date, project, words, planScale: null, revisions,
+    loaded: drawn, settings, paper, language, measure, date, project, words, planScale: null, revisions, briefAssumed,
     block: (title, scale, width) => setTitleBlock(measure, {
       project,
       client: words?.client ?? null,
@@ -111,6 +122,8 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
     const viewports = viewportPages(context, slot.name, plan.viewports ?? [])
     notes.push(...viewports.said)
     const drawnPages = [...own, ...viewports.pages]
+    // SHT-75: a family the list names that has nothing to draw for this plan is said, not drawn empty.
+    if (drawnPages.length === 0 && settings.list?.includes(slot.name) === true) notes.push(say(language, 'sheet.set.list.nothing', { family: slot.name }))
     const pages = revisions === null ? drawnPages : revisedPages(drawnPages, revisions, titles)
     made.set(slot, pages)
     const planScale = pages.find((page) => page.family === 'plans')?.ratio
@@ -141,5 +154,8 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
       break
     }
   }
+  // SHT-75: a cover with no idea and no assumptions says which fields of the words file would hold them.
+  const spoken = (words?.idea ?? []).length + (words?.assumed ?? []).length + (words?.toDecide ?? []).length + briefAssumed.length
+  if (spoken === 0) notes.push(say(language, 'sheet.set.cover.empty'))
   return { pages: pages.map((page) => ({ ...page, nodes: monochrome(page.nodes) })), settings, plan, notes }
 }

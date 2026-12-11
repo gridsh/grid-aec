@@ -1139,7 +1139,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-30: one more, the refusal of an invisible character.
   'packages/floorplan/src/types/planText.ts': [6, 'notYet'],
   // SHT-46: ten more, the refusals of the author, logo, brand colour, paper and views.
-  'packages/floorplan/src/types/sheet.ts': [34, 'notYet'],
+  'packages/floorplan/src/types/sheet.ts': [37, 'notYet'],
   'packages/floorplan/src/types/units.ts': [7, 'notYet'],
   'packages/rules/src/result/plurals.ts': [6, 'developer'],
   // CMD-30: the atomic writer's refusal of a read-only file.
@@ -1490,7 +1490,9 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and CMD-151 14: 3,224, git's diff driver: its help and refusals (command/diff.ts 25 -> 30) and its
     // sentences (versions/words.ts 63 -> 72).
     // and SHT-74 1: 3,225, grid sheet's --since (command/sheet.ts 12 -> 13).
-    expect(left).toBeLessThanOrEqual(3225)
+    // and SHT-75 3: 3,228, the refusals of the cover's lists and the sheet file's list of sheets (types/sheet.ts 34 -> 37),
+    // in English as every other refusal of the sheet words is.
+    expect(left).toBeLessThanOrEqual(3228)
   })
 
   it('keeps the moved parts at none: the result record, the checks, the report, the drawings and the sheet', () => {

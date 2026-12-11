@@ -25,7 +25,8 @@ met or missed after an edit means.
 The brief is what the person asked for, kept in a file of its own beside the plan:
 `plan.brief.json` beside `plan.json`, `option-b.brief.json` beside `option-b.json`. It is read
 and written only inside the project folder, like the plan. The plan knows nothing of it, and no
-export, sheet or drawing reads it.
+export or drawing reads it. The construction set's cover lists the wishes it marks `assumed`, for
+the person to confirm, without their quotes ([the cover](construction-set.md#the-cover)).
 
 An agent writes it in one call, `grid_write_brief`, from the person's words, before the first
 room is drawn: the plan need not exist yet. The call replaces the whole brief; with no `brief`

@@ -7,6 +7,7 @@ import type { Language } from '@ongrid/floorplan/messages'
 import type { SheetWords } from '@ongrid/floorplan/types/sheet'
 import type { LoadedPlan } from '../../command/plan'
 import type { MeasureText, TitleBlock } from '../drawingSheet'
+import type { BriefAssumption } from './coverWords'
 import type { SetPage, SetPaper } from './page'
 import type { SetRevisions } from './revisions'
 import type { SetSettings } from './settings'
@@ -29,6 +30,8 @@ export interface SetContext {
   readonly planScale: number | null
   /** SHT-74: the plan's issues and what each changed, for the schedules' marked rows; null when it has none. */
   readonly revisions?: SetRevisions | null
+  /** SHT-75: the wishes the brief beside the plan marks assumed, for the cover to ask the person to confirm. */
+  readonly briefAssumed?: readonly BriefAssumption[]
 }
 
 /** What a family's index needs of each sheet: the pages made, numbered, in the set's order. */
