@@ -90,6 +90,29 @@ One note per module, in the order the packages build on each other. A note for a
   so exporters and checks see plain openings only; the commands that write the plan keep the
   patterns. `facade.ts` works out a side of the building in elevation (`planFacade`) from the
   floors' outlines, levels, slabs and roofs; the viewer's `picture/facade.ts` only draws it.
+- `packages/floorplan/src/lines/` (LIN-1, LIN-2a): drawings from the exact hidden lines of the
+  building's 3D model, which the line crate (`engine/crates/grid-lines`, built to WebAssembly)
+  works out in whole micrometres. `scene.ts` makes the plan's line scene; `lay.ts` lays it on the
+  micrometre grid. In the plan's frame each point is rounded on its own, as made. In the
+  building's own frame (its main walls along the axes, for the views) the faces conform: a face
+  within 2 µm of a plane square to an axis is laid on it, with every point on it, each point is
+  rounded once, the two sides of a sliver one part makes are taken apart, and a face that
+  rounding bends is cut into flat pieces through its own points, an item's never. A building
+  set out at an angle then draws the lines it draws on the axes. `views/` asks the crate for the
+  construction set's views (a floor's plan cut 1.2 m up, a side's elevation, a section along its
+  line, an axonometric, and plan and elevation obliques, each a parallel view along the
+  direction it does not see, its paper mapped linearly) and gives the lines back in the
+  drawing's own metres; `views/drawer.ts` draws on the calling thread with a file the caller
+  read. `weights/` gives each line its role and the drafting table's pen, by kind, part, depth
+  plane and silhouette; `hatch/` chains cut lines into poché with no line at the joints of parts
+  cut together, works out what a view shows of each face (where two overlap, the nearer by
+  their planes' depths at each point), and lays hatching only there; `labels/` places labels
+  for the least overlap by simulated annealing (Christensen, Marks and Shieber 1995), with
+  leaders, and moves or drops figures after them. The viewer's `picture/modelLines.ts` puts the
+  model's lines into an elevation or a section given the crate (its `lines` option) in place of
+  its faces' own edges, keeping their fills, hatches and words, and a window's head and sill and
+  the gutter, which the model does not have yet, in front of them; figures are placed after the
+  words, clear of them. Without the crate the pictures are drawn as before.
 - `packages/floorplan/src/scan/` (HND-12): a phone room scan read in, Apple's room model first.
   `roomModel.ts` reads the scan (its shape in Grid's words is in its header), `toPlan.ts` pairs
   each wall's two faces and writes the rooms through `compileRoomsText`, marking every part

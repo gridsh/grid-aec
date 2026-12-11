@@ -54,6 +54,9 @@ import { sectionContextNodes } from './sectionContext'
 import { beyondPart, sectionTiers } from './sectionDepth'
 import { gridHeadroomPx, gridMarkNodes } from './gridMarks'
 import { phaseSideOf, withSectionPhases } from './phaseSides'
+import { sectionFigures } from '@ongrid/floorplan/figures/drawings'
+import type { FigureSettings } from '@ongrid/floorplan/figures/types'
+import { figureNodes, modelLineNodes, modelLines, modelLinesFor, withoutEdges, wordBoxes, type ModelLines } from './modelLines'
 
 export interface SectionPictureOptions {
   /** Width in pixels. 1200 by default. */
@@ -88,6 +91,13 @@ export interface SectionPictureOptions {
   readonly buildUps?: boolean
   /** SHT-40: on a plan with phases, the building before the work or after it (the default), its work marked and keyed (`phaseSides.ts`). */
   readonly state?: PlanState
+  /**
+   * The line crate to draw the edges with, from the building's 3D model exactly as seen and cut
+   * (`modelLines.ts`); left out or none, the section's own edges. Used only as built.
+   */
+  readonly lines?: ModelLines
+  /** Scale figures in the rooms cut, in the finest pen; none when left out. */
+  readonly figures?: FigureSettings
 }
 
 /** A section's picture, with the section it was drawn from, for the words that go with it. */
@@ -417,6 +427,22 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
     nodes.push(el('g', { 'data-part': 'section-item-group' }, items.map((part) => el('path', { 'data-part': 'section-item', 'data-id': part.id, d: part.rings.map((ring) => pathOf(ring)).join(''), fill: paper, stroke: outline, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'round' }))))
   }
 
+  // The edges from the building's model, in place of the faces' and the cut's own: the cut's
+  // outline drawn as before, twice the cut pen with its inner half under the fill, along the
+  // model's cut; what lies beyond and the fittings cut over the cut. The doors and windows cut
+  // keep their own drawing (glass, frame, sill and head).
+  const drawer = modelLinesFor(options.lines, options.state)
+  const model = drawer === null || section.cut.length === 0 ? null : modelLines(plan, { kind: 'section', line }, drawer)
+  if (model !== null) {
+    const outline = model.filter((l) => l.role === 'cut').map((l) => polylineOf(l.points.map(([x, y]) => ({ x, y })))).join('')
+    const kept = withoutEdges(nodes, (node, parent) => node.attrs['data-part'] === 'section-beyond' || node.attrs['data-part'] === 'section-item' || parent?.attrs['data-part'] === 'section-opening-beyond') as SvgNode[]
+    nodes.splice(0, nodes.length, ...kept.map((node) => (node.attrs['data-part'] !== 'section-cut-group' ? node : { ...node, children: node.children.map((c) => (typeof c !== 'string' && c.attrs['data-part'] === 'section-cut-outline' ? { ...c, attrs: { ...c.attrs, d: outline } } : c)) })))
+    const seen = model.filter((l) => l.kind !== 'cut' || (l.role !== 'cut' && l.role !== 'opening'))
+    nodes.push(modelLineNodes(seen, 'section-lines', (part) => lines.width(part), () => look.colors.dimension, lines.dash('above')))
+  }
+  // The figures stand here, over the cut and under the guards; they are placed last, clear of every word.
+  const figuresAt = nodes.length
+
   const cutGuards = guardRects(true)
   if (cutGuards.length > 0) nodes.push(el('g', { 'data-part': 'section-guard-group', 'data-cut': 'true' }, guardNodes('section-guard', cutGuards, { ink: look.wallOutline ?? look.ink, paper, cutFill: look.colors.wall, width: n(Math.max(lines.width('wallOutline'), lines.width('elevationBack'))), text: n })))
 
@@ -570,7 +596,12 @@ export function sectionPicture(plan: FloorPlan, line: SectionLine, options: Sect
   // VEW-89: the dimension chains, past the level marks on the left and under the drawing.
   if (chains.length > 0) nodes.push(el('g', { 'data-part': 'section-dimensions' }, sectionChainNodes(chains, levelMarksWidth(sides.left), mpp, look, options.paperScale, units)))
 
-  const key = keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }, options.title, buildUp?.notes ?? []), usesKeyBand(tinted, look, tongue, width))
+  // The words are placed first; a figure moves or is left out, never a word.
+  const figureSettings = options.figures
+  const figures = figureSettings === undefined ? null : figureNodes(sectionFigures(plan, section, { figures: figureSettings, scale: options.paperScale ?? paperScaleOf(mpp), avoid: wordBoxes(nodes) }).figures, figureSettings.treatment, look, lines.width('elevationOpening'))
+  if (figures !== null) nodes.splice(figuresAt, 0, figures)
+
+  const key =keysTogether(sectionKey(section, label, width, look, tongue, options.heading === undefined ? undefined : { scale: options.heading.scale, metresPerPixel: mpp }, options.title, buildUp?.notes ?? []), usesKeyBand(tinted, look, tongue, width))
   const cutRooms = new Set(section.rooms.map((r) => `${r.floor}\u0000${r.room}`)).size
   const title = drawingText(tongue, cutRooms === 1 ? 'drawing.section.title.one' : 'drawing.section.title.many', { section: said('drawing.section.name', { label }), count: cutRooms })
   // SHT-40: the work of its state marked, and keyed under its own band.

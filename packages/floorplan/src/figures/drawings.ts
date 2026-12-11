@@ -372,7 +372,7 @@ export function sectionFigures(plan: FloorPlan, section: PlanSection, ask: Figur
         span,
         // Over a stair the floors above are open: its figure keeps under no one storey's ceiling.
         ...(ceiling === undefined || onStair ? {} : { ceiling }),
-        slide: fixed ? 0 : 1.2,
+        slide: fixed ? 0 : FIGURE_LIMITS.slideCut,
         indoors: !place.outdoor,
       }
     }
@@ -434,7 +434,7 @@ function entranceOf(plan: FloorPlan, facade: Facade): FacadeOpening | null {
     const d = doors.find((o) => o.id === named)
     if (d) return d
   }
-  const atGround = doors.filter((o) => o.bottom <= facadeGroundAt(facade, (o.u0 + o.u1) / 2) + 0.35)
+  const atGround = doors.filter((o) => o.bottom <= facadeGroundAt(facade, (o.u0 + o.u1) / 2) + FIGURE_LIMITS.entranceStep)
   atGround.sort((a, b) => b.u1 - b.u0 - (a.u1 - a.u0) || (a.id < b.id ? -1 : 1))
   return atGround[0] ?? null
 }
@@ -467,7 +467,7 @@ export function facadeFigures(plan: FloorPlan, facade: Facade, ask: FigureDrawin
   if (extent === null) {
     if (total > 0) dropped.push({ why: 'no-room', count: total })
   } else {
-    const span: [number, number] = [extent.u0 - 2, extent.u1 + 2]
+    const span: [number, number] = [extent.u0 - FIGURE_LIMITS.facadeMargin, extent.u1 + FIGURE_LIMITS.facadeMargin]
     const mid = (extent.u0 + extent.u1) / 2
     // Arriving at the entrance, beside the door and turned toward it.
     const arriving = entranceWish.length > 0 ? entranceWish.reduce((s, w) => s + w.wish.count, 0) : entrance && !wishes.entranceEmpty && total > 0 ? 1 : 0
@@ -476,10 +476,11 @@ export function facadeFigures(plan: FloorPlan, facade: Facade, ask: FigureDrawin
       for (let k = 0; k < arriving; k++) {
         const slot = `door/${entrance.id}#arriving${k === 0 ? '' : `-${k + 1}`}`
         const side = choose(seed, slot, 'side', [[1, 1], [-1, 1]])
-        const u = side > 0 ? entrance.u1 + 0.45 + k * 0.8 : entrance.u0 - 0.45 - k * 0.8
+        const off = FIGURE_LIMITS.arrivingOff + k * FIGURE_LIMITS.arrivingNext
+        const u = side > 0 ? entrance.u1 + off : entrance.u0 - off
         const activity = entranceWish[0]?.wish.activity
         const who = activity !== undefined ? wishedRecipe(activity) : { recipe: choose(seed, slot, 'who', [['figure/walking', 4], ['figure/wheelchair-user', 1], ['figure/with-pram', 1], ['figure/adult-with-child', 1]]), values: {} }
-        wants.push({ slot, recipe: who.recipe, values: who.values, room: null, floor: groundFloor(plan), level: ground(u), feet: [u, ground(u)], turn: side > 0 ? -135 : 135, span, slide: 1.5, ground, ...(entranceWish[0] ? { wish: entranceWish[0].place } : {}) })
+        wants.push({ slot, recipe: who.recipe, values: who.values, room: null, floor: groundFloor(plan), level: ground(u), feet: [u, ground(u)], turn: side > 0 ? -135 : 135, span, slide: FIGURE_LIMITS.slideGround, ground, ...(entranceWish[0] ? { wish: entranceWish[0].place } : {}) })
       }
     }
     // Leaning on a balcony: an outdoor room on a floor above the ground whose edge this facade
@@ -487,6 +488,8 @@ export function facadeFigures(plan: FloorPlan, facade: Facade, ask: FigureDrawin
     const tower = isTower(plan)
     const balconies = total >= 2 ? (total >= 4 ? 2 : 1) : 0
     let onBalcony = 0
+    // The figures the wishes ask for on balconies: they are drawn, and Grid's own on the ground make room for them.
+    let wishedOnBalconies = 0
     for (const b of shown) {
       const room = b.place.room.id
       const hidden = tower && b.place.floor !== groundFloor(plan)
@@ -502,6 +505,7 @@ export function facadeFigures(plan: FloorPlan, facade: Facade, ask: FigureDrawin
           if (sit) instead.push({ place: w.place, count: share })
           return wishedFigures(sit ? 'stand' : w.wish.activity, share).map((f, k) => ({ f, w, j, k }))
         })
+        wishedOnBalconies += asked.length
         asked.forEach(({ f, w, j, k }, i) => {
           const slot = `room/${room}#wish-${j + 1}-${k + 1}`
           const u = b.u0 + ((b.u1 - b.u0) * (i + 0.5)) / asked.length
@@ -541,12 +545,13 @@ export function facadeFigures(plan: FloorPlan, facade: Facade, ask: FigureDrawin
         feet: [u, b.place.level],
         turn: choose(seed, slot, 'turn', [[0, 2], [45, 1], [-45, 1]]),
         span: [b.u0, b.u1],
-        slide: Math.max(0, (b.u1 - b.u0) / 2 - 0.4),
+        slide: Math.max(0, (b.u1 - b.u0) / 2 - FIGURE_LIMITS.balconyEnd),
         ...(b.solid === null ? {} : { above: b.solid }),
       })
     }
-    // On the ground in front, spread along the facade.
-    const rest = Math.max(0, total - (entrance && !wishes.entranceEmpty && total > 0 && entranceWish.length === 0 ? 1 : 0) - onBalcony)
+    // On the ground in front, spread along the facade: what is left of the facade's figures after
+    // the one arriving and those on its balconies, wished or not.
+    const rest = Math.max(0, total - (entrance && !wishes.entranceEmpty && total > 0 && entranceWish.length === 0 ? 1 : 0) - onBalcony - wishedOnBalconies)
     for (let k = 0; k < rest; k++) {
       const slot = `facade/${facade.side}#ground-${k + 1}`
       const along = extent.u0 + ((extent.u1 - extent.u0) * (k + 0.5 + (chance(seed, slot, 'along') - 0.5) * 0.5)) / rest
@@ -559,7 +564,7 @@ export function facadeFigures(plan: FloorPlan, facade: Facade, ask: FigureDrawin
       const moving = recipe !== 'figure/standing' && recipe !== 'figure/talking-pair'
       const into = u < mid ? 1 : -1
       const turn = moving ? 90 * into : choose(seed, slot, 'turn', [[0, 2], [45 * into, 2]])
-      wants.push({ slot, recipe, values: {}, room: null, floor: groundFloor(plan), level: ground(u), feet: [u, ground(u)], turn, span, slide: 1.5, ground })
+      wants.push({ slot, recipe, values: {}, room: null, floor: groundFloor(plan), level: ground(u), feet: [u, ground(u)], turn, span, slide: FIGURE_LIMITS.slideGround, ground })
     }
   }
   for (const w of wishes.unknown) dropped.push({ why: 'unknown-place', count: w.count, place: w.place })
@@ -577,12 +582,12 @@ function facadeBalconies(plan: FloorPlan, facade: Facade, places: readonly Place
   for (const place of places) {
     if (!place.outdoor || place.level < ground + 1) continue
     const walls = new Set(roomWallIds(place.room))
-    const guard = facade.guards.find((g) => walls.has(g.id) && g.u1 - g.u0 >= 1)
+    const guard = facade.guards.find((g) => walls.has(g.id) && g.u1 - g.u0 >= FIGURE_LIMITS.leastGuard)
     if (guard) {
       out.push({ place, u0: guard.u0, u1: guard.u1, solid: guard.kind === 'solid' ? guard.top : null })
       continue
     }
-    const parapet = facade.faces.find((f) => f.wall !== null && walls.has(f.wall) && f.u1 - f.u0 >= 1 && f.top > place.level + 0.3 && f.top < place.level + 1.6)
+    const parapet = facade.faces.find((f) => f.wall !== null && walls.has(f.wall) && f.u1 - f.u0 >= FIGURE_LIMITS.leastGuard && f.top > place.level + FIGURE_LIMITS.parapetLow && f.top < place.level + FIGURE_LIMITS.parapetHigh)
     if (parapet) out.push({ place, u0: parapet.u0, u1: parapet.u1, solid: parapet.top })
   }
   return out.sort((a, b) => a.place.level - b.place.level || a.u0 - b.u0 || (a.place.room.id < b.place.room.id ? -1 : 1))
@@ -630,13 +635,13 @@ export function interiorFigures(plan: FloorPlan, elevation: InteriorElevation, a
       if (sit && seat === null) placing.standingInstead(wished.w.place, 1)
       const recipe = !sit ? wished.f.recipe : seat !== null ? 'figure/seated' : 'figure/standing'
       const values = !sit ? wished.f.values : seat !== null ? { seat } : { act: 'stand' }
-      wants.push({ ...base, recipe, values, turn: wished.f.beside ? -90 : 90, slide: 1.5, wish: wished.w.place })
+      wants.push({ ...base, recipe, values, turn: wished.f.beside ? -90 : 90, slide: FIGURE_LIMITS.slideGround, wish: wished.w.place })
     } else if (seat !== null) {
       wants.push({ ...base, recipe: 'figure/seated', values: { seat }, turn: choose(seed, slot, 'turn', [[0, 2], [45, 1], [-45, 1]]), slide: 0 })
     } else if (fitting && k === 0) {
-      wants.push({ ...base, recipe: 'figure/standing', values: { act: choose(seed, slot, 'act', [['stand', 1], ['reach', 2]]) }, turn: choose(seed, slot, 'turn', [[135, 1], [-135, 1], [180, 1]]), slide: 0.6 })
+      wants.push({ ...base, recipe: 'figure/standing', values: { act: choose(seed, slot, 'act', [['stand', 1], ['reach', 2]]) }, turn: choose(seed, slot, 'turn', [[135, 1], [-135, 1], [180, 1]]), slide: FIGURE_LIMITS.slideFitting })
     } else {
-      wants.push({ ...base, recipe: 'figure/standing', values: {}, turn: choose(seed, slot, 'turn', [[90, 1], [-90, 1], [45, 1], [-45, 1]]), slide: 1.5 })
+      wants.push({ ...base, recipe: 'figure/standing', values: {}, turn: choose(seed, slot, 'turn', [[90, 1], [-90, 1], [45, 1], [-45, 1]]), slide: FIGURE_LIMITS.slideGround })
     }
   }
   sayUnknown(placing, wishes)
@@ -761,7 +766,7 @@ function planWants(plan: FloorPlan, floor: string, settings: FigureSettings, pla
     const chosen: Anchor[] = []
     for (const a of ranked(seed, anchors.filter((x) => !tooSteep(x)), place)) {
       if (chosen.length >= count) break
-      if (chosen.some((c) => (c.at.x - a.at.x) ** 2 + (c.at.y - a.at.y) ** 2 < 1.2 * 1.2)) continue
+      if (chosen.some((c) => (c.at.x - a.at.x) ** 2 + (c.at.y - a.at.y) ** 2 < FIGURE_LIMITS.planSpacing ** 2)) continue
       chosen.push(a)
     }
     // Each figure at its own anchor, else at one left over.

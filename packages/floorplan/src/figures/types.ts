@@ -2,9 +2,10 @@
  * Scale figures in drawings (LIN-3): what a drawing asks for and what it gets back.
  *
  * A scale figure belongs to the drawing alone: it is made when the drawing is made, from a recipe
- * and a seed, and never stored. It never reaches the plan file, a 3D model, a measure or a check. These types say what the drawing hands in (its `figures` settings and an agent's wish)
- * and what comes out: outlines in the drawing's own coordinates, on their own layer, and what
- * was left out, counted, with why.
+ * and a seed, and never stored. It never reaches the plan file, a 3D model, a measure or a check.
+ * These types say what the drawing hands in (its `figures` settings and an agent's wish) and what
+ * comes out: outlines in the drawing's own coordinates, on their own layer, and what was left
+ * out, counted, with why.
  */
 
 import type { FigurePose, FigureWish, LineAsk } from '../picture/contracts/scene'
