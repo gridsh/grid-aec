@@ -131,7 +131,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-48: the reading commands' summaries, their --fail-on conditions and refusals.
   // QAR-22: two more, grid ci's summary and its --fail-on warn.
   // CMD-149: fifteen fewer, the commands that left the command line.
-  'packages/cli/src/command/read.ts': [21, 'command'],
+  // SHT-79: one more, grid part's summary.
+  'packages/cli/src/command/read.ts': [22, 'command'],
   'packages/cli/src/command/scan.ts': [22, 'command'],
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
@@ -292,8 +293,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // QAR-12: one more, the architecture page's line.
   // CMD-145: one more, the room uses page's line.
   // CMD-150: one more, the git page's line. SHT-66 and QAR-22: four more, the construction set's and grid ci's pages.
+  // SHT-79: one more, the drawing parts page's line.
   // SHT-82: two more, the composed sets page's title and line.
-  'packages/cli/src/guide/docPages.ts': [37, 'agent'],
+  'packages/cli/src/guide/docPages.ts': [38, 'agent'],
   // CNT-46: ten more, the car park's question.
   // CMD-63: eight more, the guide's section on structure and the site.
   // CMD-145: thirty-two fewer, the guide is one page now: the car park, site and raw-wall sections went, and the uses table is its own page.
@@ -595,6 +597,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/moduleTools.ts': [24, 'tools'],
   // VEW-103: grid_map, a robot map: its description, arguments, refusals and answer.
   'packages/cli/src/mcp/mapTool.ts': [32, 'tools'],
+  // SHT-79: grid_part, a drawing part: its description, arguments, the layers' refusals and its answer's fields.
+  'packages/cli/src/mcp/partTool.ts': [29, 'tools'],
   // CNT-41: grid_set_site and grid_change_site, their descriptions, arguments and refusals.
   // CNT-49: ten more, the ground on a slope in grid_set_site's help, arguments and refusals.
   // CNT-50: two more, the site's address and its own name.

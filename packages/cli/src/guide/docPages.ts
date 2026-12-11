@@ -94,6 +94,12 @@ export const DOC_PAGES: Readonly<Record<string, DocPage>> = {
     description: 'The plan as the numbered sheets a builder or a permit office reads, true to scale in one PDF: what is in it and in what order, setting out, the title block, ISO and US templates, and the settings in the plan.',
     load: () => import('../../../../docs/construction-set.md'),
   },
+  // SHT-79: Grid's drawings as parts of a page composed elsewhere.
+  'drawing-parts': {
+    title: 'Drawing parts',
+    description: 'One floor drawn as a part of a page you compose: the SVG in mm with no frame or title, its layers and their defaults, the anchors beside it, and two floors placed on one page.',
+    load: () => import('../../../../docs/drawing-parts.md'),
+  },
   // SHT-82: the agent's own pages made into one PDF, and what Grid reads off them.
   'composed-sets': {
     title: 'Composed sets: your own pages as one PDF',

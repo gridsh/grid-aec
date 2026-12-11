@@ -151,6 +151,17 @@ export interface PictureOptions {
    * floor, so an upper floor's plan shows what lies round the building. Off by default.
    */
   readonly site?: boolean
+  /**
+   * SHT-79: the dimensions drawn, in place of the ones `showDimensions` and `roomSizes` choose:
+   * worked out from the floor's drawing by the caller (a drawing part asks for chains by kind and
+   * side). Grid's own choice when left out.
+   */
+  readonly dimensionsOf?: (drawing: PlanDrawing) => readonly Dimension[]
+  /**
+   * SHT-79: what of the marks asked for (`marks`) is drawn, once they are placed: a drawing part
+   * keeps one floor level, or drops the site's spot levels. All of them when left out.
+   */
+  readonly marksKept?: (marks: DrawingMarks) => DrawingMarks
 }
 
 /** HND-10: a trace image as a picture is given it: a PNG or a JPEG as a `data:` address, and its size in pixels. */
@@ -348,14 +359,18 @@ function framePicture(plan: FloorPlan, options: PictureOptions) {
   const footprints = footprintsAsked(drawing, options.frame, options.show?.footprints)
   // VEW-76: a look for people draws the overall sizes only, and large print none.
   const people = lookOf(options.look).forPeople
-  const dimensions = options.showDimensions === false || people?.large === true
-    ? []
-    : people !== undefined || footprints
-      ? buildDimensions(drawing, { chains: false, rooms: false, grids: false })
-      : buildDimensions(drawing, { rooms: options.roomSizes !== false })
+  const dimensions = options.dimensionsOf !== undefined
+    ? [...options.dimensionsOf(drawing)]
+    : options.showDimensions === false || people?.large === true
+      ? []
+      : people !== undefined || footprints
+        ? buildDimensions(drawing, { chains: false, rooms: false, grids: false })
+        : buildDimensions(drawing, { rooms: options.roomSizes !== false })
   const around = framingOf(drawing, dimensions)
   // LVL-9: the marks stand outside the drawing and its dimensions, and the view frames them too.
-  const asked = marksOf(plan, floor, drawing, around, options.marks)
+  const placed = marksOf(plan, floor, drawing, around, options.marks)
+  // SHT-79: and only those the caller keeps.
+  const asked = placed === null || options.marksKept === undefined ? placed : options.marksKept(placed)
   // HND-10: the trace image under this floor, framed with the drawing so a floor not yet traced shows it whole.
   const trace = traceOf(plan, floor, options.trace)
   // VEW-85: the site under the floor, framed with it.

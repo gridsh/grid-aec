@@ -43,6 +43,8 @@ const NAMED: Readonly<Record<string, ToolGroup>> = {
   // SHT-82: the agent's own pages as one PDF, beside the sheet.
   grid_compose: 'view',
   grid_map: 'view',
+  // SHT-79: a drawing part, for a page composed elsewhere, is a drawing.
+  grid_part: 'view',
   grid_mark_seen: 'view',
   grid_review_notes: 'view',
   grid_words: 'view',

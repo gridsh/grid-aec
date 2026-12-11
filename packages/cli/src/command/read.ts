@@ -99,6 +99,13 @@ export const READ_COMMANDS: Readonly<Record<string, ReadCommand>> = {
       },
     },
   },
+  // SHT-79: a drawing part, the one reading command that writes a file: the part and its anchors.
+  part: {
+    tool: 'grid_part',
+    usage: 'grid part [<plan.json>] --kind plan [--floor <id>] --scale <N> [--turn 0|90|180|270] [--frame building|floors] [--layers <json>] --out <file.svg> [--json] [--project <folder>]',
+    summary: 'Writes one floor as a drawing part for a page you compose: an SVG of the drawing alone in mm, and its anchors beside it as <name>.part.json.',
+    failOn: {},
+  },
   ci: {
     tool: 'grid_ci',
     usage: 'grid ci [<plan.json>] [--json] [--fail-on warn] [--project <folder>] | grid ci <file>... --plans-only | grid ci --install-hook',

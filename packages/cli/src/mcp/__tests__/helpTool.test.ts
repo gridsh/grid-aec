@@ -39,7 +39,8 @@ describe('grid_help (CMD-52)', () => {
   })
 
   it('gives the groups and every tool when no tool is named', async () => {
-    const reply = await help({})
+    // SHT-79: with grid_part and grid_compose the whole list is over the answer's 20,000 bytes, so it is asked for whole.
+    const reply = await help({ whole: true })
     expect(reply.isError, reply.text).toBe(false)
     expect(reply.text).toContain('This server lists every group but layout, which is listed only when asked for.')
     expect(reply.text).toMatch(/^view: .*grid_view/m)

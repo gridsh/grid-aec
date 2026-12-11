@@ -42,6 +42,7 @@ const ORDER = [
   'grid_export',
   'grid_sheet',
   'grid_map',
+  'grid_part',
   'grid_compose',
   'grid_mark_start',
   'grid_issue',
@@ -448,6 +449,7 @@ describe('the tools on a two-bedroom flat', () => {
     grid_export: { plan: 'plan.json', format: 'glb' },
     grid_sheet: { plan: 'plan.json', layout: 'check' },
     grid_map: { plan: 'plan.json' },
+    grid_part: { plan: 'plan.json', kind: 'plan', scale: 50, out: 'part.svg' },
     grid_mark_start: { plan: 'noted.json' },
     grid_mark_seen: { plan: 'noted.json', line: 1, code: 'plan/unknown-field', reason: 'Kept for our own tool', by: 'Owner' },
     grid_review_notes: { plan: 'plan.json', raise: 'The hall is narrow', by: 'reviewer-2', about: ['hall'] },
@@ -607,7 +609,7 @@ describe('the tools on a two-bedroom flat', () => {
     const withFloor = GRID_TOOLS.filter((tool) => 'floor' in tool.args).map((tool) => tool.name)
     expect(withFloor.length).toBeGreaterThanOrEqual(6)
     for (const name of withFloor) {
-      const args = name === 'grid_stretch' ? { side: 'east', by: 0.3, floor: 'basement-99' } : name === 'grid_view' ? { kind: 'plan', floor: 'basement-99' } : name === 'grid_export' ? { plan: 'plan.json', format: 'glb', floor: 'basement-99' } : name === 'grid_compare' ? { plans: ['plan.json', 'flat.json'], picture: true, floor: 'basement-99' } : name === 'grid_place_item' || name === 'grid_add_item' ? { name: 'wc', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_move_item' ? { id: 'robe', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_sheet' ? { plan: 'plan.json', layout: 'drawing', floor: 'basement-99' } : name === 'grid_place_bays' ? { group: 'p', room: 'bed2', floor: 'basement-99' } : name === 'grid_change_neighbour' ? { action: 'add', points: ['20,0', '25,0', '25,5'], floor: 'basement-99' } : name === 'grid_measure' ? { what: 'route', to: 'outside', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_zone_lines' ? { zones: [{ id: 'a', to: 3 }], floor: 'basement-99' } : name === 'grid_diff_drawing' ? { against: 'drawn.dxf', floor: 'basement-99' } : name === 'grid_add_extension' ? { side: 'south', depth: 3, floor: 'basement-99' } : name === 'grid_save_view' ? { name: 'Stair A', floor: 'basement-99' } : { floor: 'basement-99' }
+      const args = name === 'grid_stretch' ? { side: 'east', by: 0.3, floor: 'basement-99' } : name === 'grid_view' ? { kind: 'plan', floor: 'basement-99' } : name === 'grid_export' ? { plan: 'plan.json', format: 'glb', floor: 'basement-99' } : name === 'grid_compare' ? { plans: ['plan.json', 'flat.json'], picture: true, floor: 'basement-99' } : name === 'grid_place_item' || name === 'grid_add_item' ? { name: 'wc', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_move_item' ? { id: 'robe', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_sheet' ? { plan: 'plan.json', layout: 'drawing', floor: 'basement-99' } : name === 'grid_place_bays' ? { group: 'p', room: 'bed2', floor: 'basement-99' } : name === 'grid_change_neighbour' ? { action: 'add', points: ['20,0', '25,0', '25,5'], floor: 'basement-99' } : name === 'grid_measure' ? { what: 'route', to: 'outside', x: 1, y: 1, floor: 'basement-99' } : name === 'grid_zone_lines' ? { zones: [{ id: 'a', to: 3 }], floor: 'basement-99' } : name === 'grid_diff_drawing' ? { against: 'drawn.dxf', floor: 'basement-99' } : name === 'grid_add_extension' ? { side: 'south', depth: 3, floor: 'basement-99' } : name === 'grid_save_view' ? { name: 'Stair A', floor: 'basement-99' } : name === 'grid_part' ? { kind: 'plan', scale: 50, out: 'part.svg', floor: 'basement-99' } : { floor: 'basement-99' }
       const reply = await b.call(name, args)
       expect(reply.isError, name).toBe(true)
       expect(reply.text, name).not.toContain('basement-99')

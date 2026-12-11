@@ -75,7 +75,7 @@ describe('grid help <topic> (CMD-145)', () => {
     expect(ran.status).toBe(EXIT_USAGE)
     expect(ran.out).toBe('')
     expect(ran.err).toContain('There is no help topic "nope"')
-    expect(ran.err).toContain('Or one of its commands: init, ci, check, areas, schedule, takeoff, diff, sheet, compose, seats, preview, mcp.')
+    expect(ran.err).toContain('Or one of its commands: init, ci, check, areas, schedule, takeoff, part, diff, sheet, compose, seats, preview, mcp.')
     for (const page of ['guide', ...Object.keys(DOC_PAGES)]) expect(ran.err, page).toMatch(new RegExp(`^ {2}${page} `, 'm'))
   })
 

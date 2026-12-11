@@ -156,6 +156,11 @@ const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
     { label: 'the folder', args: (p) => ['compose', p], given: asIs },
     { label: '--out', args: (p) => ['compose', 'sheets', '--out', `${p}.pdf`], given: (p) => `${p}.pdf` },
   ],
+  // SHT-79: the plan read, and the part written with its anchors beside it.
+  part: [
+    { label: 'the plan', args: (p) => ['part', p, '--kind', 'plan', '--scale', '50', '--out', 'part.svg'], given: asIs },
+    { label: '--out', args: (p) => ['part', PLAN, '--kind', 'plan', '--scale', '50', '--out', `${p}.svg`], given: (p) => `${p}.svg` },
+  ],
   // CMD-48: the reading tools' commands read the plan as their tools do; takeoff reads a rates file too.
   areas: [{ label: 'the plan', args: (p) => ['areas', p], given: asIs }],
   schedule: [{ label: 'the plan', args: (p) => ['schedule', p], given: asIs }],
@@ -276,6 +281,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
   grid_map: [
     { arg: 'plan', call: tool('grid_map', { plan: '@' }), given: asIs },
     { arg: 'out', call: (p) => ({ name: 'grid_map', arguments: { plan: PLAN, out: `${p}.yaml` } }), given: (p) => `${p}.yaml` },
+  ],
+  // SHT-79: a drawing part, its SVG at out and its anchors beside it.
+  grid_part: [
+    { arg: 'plan', call: tool('grid_part', { plan: '@', kind: 'plan', scale: 50, out: 'part.svg' }), given: asIs },
+    { arg: 'out', call: (p) => ({ name: 'grid_part', arguments: { plan: PLAN, kind: 'plan', scale: 50, out: `${p}.svg` } }), given: (p) => `${p}.svg` },
   ],
   // SHT-82: the folder of SVG pages read, and the PDF written with its parts file beside it.
   grid_compose: [

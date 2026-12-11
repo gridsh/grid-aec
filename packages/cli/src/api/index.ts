@@ -32,6 +32,8 @@ import { wallTakeoff as takeoffByWall, type WallTakeoff } from '../quantities/ta
 import { ciLines, findingData, runCi } from '../ci/run'
 import { ciSetInMemory } from '../ci/read'
 import { drawnChanges, type DrawnBox, type DrawnChanges } from '../sheet/set/revisions'
+import { drawPart as drawPartOf, PartRefused, type Part, type PartRequest } from '../sheet/parts'
+import { ToolRefusal } from '../mcp/toolkit'
 import { addOpening as addOpeningPatch, type AddOpeningRequest } from '../edit/addOpening'
 import { addRoom as addRoomPatch, type AddRoomRequest } from '../edit/addRoom'
 import { changeOpening as changeOpeningPatch, moveRoomSide as moveRoomSidePatch, type OpeningChangeRequest } from '../edit/edits'
@@ -60,6 +62,8 @@ export { callTool, type CallOptions, type FilesBeside, type ToolAnswered, type T
 export { clientChanges, comparePlans, diffPlans, drawPlan, exportPlan, planSheet, type DrawPlanOptions, type Drawn, type FileMade } from './files'
 // QAR-25: everything outside the parts named held to its place and size.
 export { lockCheck, type LockCheckResult } from './lock'
+// SHT-79: a drawing part's contract, for a page composed elsewhere.
+export { anchorsFileOf, type ChainAsked, type Part, type PartAnchors, type PartBox, type PartPoint, type PartRequest, type PlanAnchors, type PlanLayers, type PlanPartRequest } from '../sheet/parts'
 export {
   addExtension, addRamp, addStair, addStorey, annotatePlan, changeNeighbour, changeRooms, changeSite, changeStair, changeType, changeWall, copyPlan, countPlan, describePlan,
   diffDrawing, drawFlow, exportFile, fillRoom, findInPlan, fitOnSite, furnishRooms, groupFlat, laySeats, linkParts, markAccessible, markSeen, markSource, markStart, markZone,
@@ -332,6 +336,27 @@ export function settingOut(plan: PlanInput, options: SettingOutOptions = {}): ({
     return { ok: true, settingOut: deepFreeze(settingOutOf(loaded.plan, { ...options, ...(floor === undefined ? {} : { floor }) })) }
   } catch (error) {
     return refused(error, 'call/arguments')
+  }
+}
+
+/**
+ * SHT-79: one floor drawn as a part of a page composed elsewhere, as `grid_part` draws it: `svg`,
+ * the drawing alone in millimetres from 0,0, and `anchors`, its size, the transform from plan
+ * metres and where each layer falls (`docs/drawing-parts.md`). It writes no file.
+ */
+export function drawPart(plan: PlanInput, request: PartRequest): ({ readonly ok: true } & Part) | Refused {
+  let loaded: ReturnType<typeof readInMemory>
+  try {
+    loaded = readInMemory(plan)
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
+  }
+  try {
+    const floor = request.floor === undefined ? undefined : partNamed(planFloors(loaded.plan).map((f) => f.id), request.floor, 'floor')
+    const part = drawPartOf(loaded.plan, { ...request, ...(floor === undefined ? {} : { floor }) }, typeof plan === 'string' ? { text: plan } : {})
+    return deepFreeze({ ok: true as const, svg: part.svg, anchors: part.anchors })
+  } catch (error) {
+    return refused(error instanceof PartRefused ? new ToolRefusal(error.message, { cause: error }) : error, 'call/arguments')
   }
 }
 

@@ -85,6 +85,7 @@ import { VERSION_TOOLS } from './versionTools'
 import { helpTool } from './helpTool'
 import { respaceRowTool } from './roomRowTool'
 import { mapTool } from './mapTool'
+import { partTool } from './partTool'
 import { composeTool } from './composeTool'
 import { setStagesTool, stagesTool } from './stagesTools'
 import { addExtensionTool } from './extensionTool'
@@ -125,6 +126,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   ...WRITE_TOOLS.filter((tool) => tool.hint === 'write-file'),
   // VEW-103: a robot map, an occupancy grid, after the export and the sheet.
   mapTool,
+  // SHT-79: a drawing part, an SVG of one floor and its anchors, for a page composed elsewhere.
+  partTool,
   // SHT-82: the agent's own SVG pages as one PDF, with what is on each page beside it.
   composeTool,
   // WRT-8: writes the markers file beside the plan, never the plan.

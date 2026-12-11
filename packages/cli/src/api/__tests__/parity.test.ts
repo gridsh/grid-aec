@@ -76,6 +76,8 @@ const CASES: Readonly<Record<string, Case>> = {
   grid_export: { args: () => ({ format: 'glb' }) },
   grid_sheet: {},
   grid_map: {},
+  // SHT-79: one floor as a drawing part, its SVG and anchors written beside the plan.
+  grid_part: { args: () => ({ kind: 'plan', scale: 50, out: 'part.svg' }) },
   grid_mark_start: {},
   grid_mark_seen: { args: () => ({ line: 1, code: 'room/too-small' }) },
   grid_review_notes: { args: () => ({ raise: 'The hall is narrow', about: ['kitchen'], by: 'reviewer' }) },
@@ -251,7 +253,8 @@ describe('every tool, through the library, the tool server and the command', () 
     expect(Object.keys(CASES).sort()).toEqual([...tools].sort())
     const named = new Set<string>([...Object.values(TOOL_FUNCTIONS), ...Object.values(FOLDER_FUNCTIONS), 'grid_compare', 'grid_diff'])
     // The tools the library named before, in their own shapes (CMD-73), and those it now names.
-    const earlier = ['grid_check', 'grid_areas', 'grid_ci', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_rename_room', 'grid_move_room_side', 'grid_change_opening', 'grid_add_opening', 'grid_add_item', 'grid_set', 'grid_move']
+    // SHT-79: grid_part is drawPart, in its own shape: the SVG and the anchors, with no files.
+    const earlier = ['grid_check', 'grid_areas', 'grid_ci', 'grid_part', 'grid_merge_rooms', 'grid_split_room', 'grid_add_room', 'grid_rename_room', 'grid_move_room_side', 'grid_change_opening', 'grid_add_opening', 'grid_add_item', 'grid_set', 'grid_move']
     // grid_issue tags a commit of the person's repository, which the library holds none of: `callTool` runs it.
     expect(tools.filter((name) => !named.has(name) && !earlier.includes(name))).toEqual(['grid_issue'])
   })
