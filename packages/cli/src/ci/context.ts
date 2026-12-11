@@ -8,6 +8,7 @@
 import { planFloors, validatePlan, type Issue } from '@ongrid/floorplan/geometry'
 import { name, said, type Value } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
+import type { FirmStandard } from '@ongrid/rules'
 import { statedDisplay, type Display } from '@ongrid/floorplan/types/units'
 import type { Brief } from '../brief/brief'
 import { planAreas, type PlanAreas } from '../quantities/areas'
@@ -81,6 +82,8 @@ export interface CiSet {
   readonly lock?: CiLock
   /** SHT-83: the set an agent composed with grid compose, when one was named. */
   readonly composed?: CiComposed
+  /** SHT-97: the firm's own figures in its `firm-standards.json`, as read; none when it has none or cannot be read. */
+  readonly standards?: readonly FirmStandard[]
 }
 
 export interface CiCheck {
@@ -92,6 +95,8 @@ export interface CiCheck {
   readonly lock?: true
   /** SHT-83: a check of a composed set's pages, run only when one was named. */
   readonly composed?: true
+  /** SHT-97: a check that only ever warns; the check after a change, which reads only what fails, leaves it out. */
+  readonly warnsOnly?: true
   run(context: CiContext): CiFinding[]
 }
 

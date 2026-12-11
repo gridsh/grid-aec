@@ -14,8 +14,9 @@ const FRAGMENTS = existsSync(CHANGES)
 // WRT-123: the three design choices an edit makes and warns; the other `edit/` codes are refusals.
 // QAR-23: `dimension/`, grid ci's chains that do not add up. QAR-24: `sheet/`, grid ci's checks of the sheets.
 // QAR-25: `lock/`, the parts outside a lock that moved, changed size, went or came.
-// SHT-83: `pages/`, grid ci's checks of a set composed with grid compose.
-const CODE_ROW = /^\| `((?:plan|floor|wall|room|opening|item|stair|pattern|firm|flat|type|set|brief|dimension|sheet|lock|pages)\/[a-z0-9-]+|edit\/(?:room-narrow|door-wider-than-room|opening-above-wall))` \|/gm
+// SHT-83: `pages/`, grid ci's checks of a set composed with grid compose. SHT-97: `use/`, grid ci's
+// ways past the fixtures and the floor at them (the use indicators themselves are no code of the table).
+const CODE_ROW = /^\| `((?:plan|floor|wall|room|opening|item|stair|pattern|firm|flat|type|set|brief|dimension|sheet|lock|pages|use)\/[a-z0-9-]+|edit\/(?:room-narrow|door-wider-than-room|opening-above-wall))` \|/gm
 
 describe('docs/result-contract.md', () => {
   it('lists every code the catalogue words, and no other, with the codes waiting in changes/', () => {

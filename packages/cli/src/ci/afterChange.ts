@@ -33,10 +33,11 @@ export function ciAfterChange(project: Project, file: string, before: string | n
   try {
     const now = planOf(project, file, after)
     if (now === null) return null
-    const result = runCi(ciSetOfFile(project, file, now))
+    // SHT-97: only what fails is read here, so the checks that only warn are left out.
+    const result = runCi(ciSetOfFile(project, file, now), { failsOnly: true })
     if (result.pass) return null
     const was = before === null ? null : planOf(project, file, before)
-    const known = new Set(was === null ? [] : runCi(ciSetOfFile(project, file, was)).findings.filter((f) => f.severity === 'fail').map(keyOf))
+    const known = new Set(was === null ? [] : runCi(ciSetOfFile(project, file, was), { failsOnly: true }).findings.filter((f) => f.severity === 'fail').map(keyOf))
     const fresh = result.findings.filter((f) => f.severity === 'fail' && !known.has(keyOf(f)))
     if (fresh.length === 0) return null
     const lines = [words('ci.afterChange'), ...fresh.slice(0, NEW_FINDINGS_MAX).map((f) => f.line)]

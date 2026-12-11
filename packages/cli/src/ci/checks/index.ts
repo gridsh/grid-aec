@@ -18,6 +18,7 @@ import { pagesMarksCheck } from './pagesMarks'
 import { pagesPartsCheck } from './pagesParts'
 import { pagesTextCheck } from './pagesText'
 import { reachCheck } from './reach'
+import { roomsInUseCheck } from './roomsInUse'
 import { schedulesCheck } from './schedules'
 import { setbacksCheck } from './setbacks'
 import { sheetBuiltCheck } from './sheetCommon'
@@ -48,6 +49,8 @@ export const CI_CHECKS: readonly CiCheck[] = [
   groundReachCheck,
   // SHT-96: doors and windows clear of the roof's edge, and room for a lintel under the roof.
   eavesCheck,
+  // SHT-97: ways past the fixtures, the floor at each fixture, and rooms with the fixtures their use needs.
+  roomsInUseCheck,
   // QAR-24: the construction set's sheets, when grid ci builds it.
   sheetBuiltCheck,
   sheetTagsCheck,

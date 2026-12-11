@@ -12,10 +12,11 @@ import { words, type CiFinding } from './finding'
 /**
  * The codes of `grid ci`'s design findings, the ones a plan may accept: the building against its
  * plot, the rooms and floors no entrance reaches, (SHT-95) a raised door with no way down
- * drawn in front of it, and (SHT-96) a door whose way out passes under the roof's edge too low.
- * Every other failing finding is a contradiction.
+ * drawn in front of it, (SHT-96) a door whose way out passes under the roof's edge too low, and
+ * (SHT-97) a room without a fixture its use needs, which warns. Every other failing finding is a
+ * contradiction.
  */
-export const DESIGN_CODES: ReadonlySet<string> = new Set(['plan/setback-short', 'plan/over-boundary', 'room/no-route-out', 'room/no-route-to-door-out', 'room/no-door', 'floor/no-exit', 'floor/no-stair', 'opening/door-no-steps', 'opening/eave-low'])
+export const DESIGN_CODES: ReadonlySet<string> = new Set(['plan/setback-short', 'plan/over-boundary', 'room/no-route-out', 'room/no-route-to-door-out', 'room/no-door', 'floor/no-exit', 'floor/no-stair', 'opening/door-no-steps', 'opening/eave-low', 'room/fixtures-missing'])
 
 type Accepted = NonNullable<FloorPlan['accepted']>[number]
 
@@ -35,12 +36,13 @@ function entryFor(entries: readonly Accepted[], finding: CiFinding): Accepted | 
 /**
  * The findings with the plan's accepted choices applied: a failing design finding an entry names
  * is accepted, with its reason; a failing contradiction an entry names still fails, and says so.
+ * SHT-97: a design finding that warns is accepted the same way; any other warning is left as it is.
  */
 export function withAccepted(plan: FloorPlan, findings: readonly CiFinding[]): CiFinding[] {
   const entries = plan.accepted ?? []
   if (entries.length === 0) return [...findings]
   return findings.map((finding) => {
-    if (finding.severity !== 'fail') return finding
+    if (finding.severity === 'accepted' || (finding.severity === 'warn' && !DESIGN_CODES.has(finding.code))) return finding
     const entry = entryFor(entries, finding)
     if (entry === undefined) return finding
     const values = { code: finding.code, label: finding.about, found: finding.found, fits: finding.fits }

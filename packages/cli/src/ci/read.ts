@@ -5,7 +5,8 @@
  */
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { BriefRefused, parseBrief, readBrief } from '../brief/brief'
-import { firmFileOf, FIRM_FILE, FIRM_FILE_MAX_BYTES } from '../firm/standards'
+import type { FirmStandard } from '@ongrid/rules'
+import { firmFileOf, FirmRefused, FIRM_FILE, FIRM_FILE_MAX_BYTES, parseFirmStandards } from '../firm/standards'
 import { PathRefused, type Project } from '../fs/projectFiles'
 import type { CiBrief, CiSet, CiSheets } from './context'
 import { declaredSheets, declaredSheetsOfText } from './sheets'
@@ -19,7 +20,20 @@ export function ciSetOfFile(project: Project, file: string, plan: FloorPlan): Ci
   // No firm's file is no list; one Grid cannot read is the firm checks' to name.
   const text = readOrNull(project, firm)
   const sheets: CiSheets = text === null ? { families: null, problem: null, file: shown } : { ...declaredSheetsOfText(text), file: shown }
-  return { plan, brief, sheets }
+  return { plan, brief, sheets, standards: text === null ? [] : firmStandardsOf(text) }
+}
+
+/**
+ * SHT-97: the firm's own figures in its file's text, or its object, as `grid check` reads them; a
+ * file Grid cannot read holds none here, and the firm checks of `grid check` name why.
+ */
+function firmStandardsOf(raw: unknown): readonly FirmStandard[] {
+  try {
+    return parseFirmStandards(typeof raw === 'string' ? JSON.parse(raw) : raw)
+  } catch (error) {
+    if (error instanceof FirmRefused || error instanceof SyntaxError) return []
+    throw error
+  }
 }
 
 function readOrNull(project: Project, file: string): string | null {
@@ -55,5 +69,5 @@ export function ciSetInMemory(plan: FloorPlan, given: CiGiven = {}): CiSet {
     firm === undefined || firm === null
       ? { families: null, problem: null, file: FIRM_FILE }
       : { ...(typeof firm === 'string' ? declaredSheetsOfText(firm) : declaredSheets(firm)), file: FIRM_FILE }
-  return { plan, brief, sheets }
+  return { plan, brief, sheets, standards: firm === undefined || firm === null ? [] : firmStandardsOf(firm) }
 }

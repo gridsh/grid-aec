@@ -21,11 +21,17 @@ export interface CiResult {
   readonly checks: readonly string[]
 }
 
-export function runCi(set: CiSet): CiResult {
+export function runCi(set: CiSet, options: { readonly failsOnly?: boolean } = {}): CiResult {
   const context = new CiContext(set)
   // QAR-24: the sheet checks run on the construction set, when it was built; QAR-25: the lock's, with a lock;
-  // SHT-83: the composed set's, with a composed set.
-  const run = CI_CHECKS.filter((check) => (check.sheets !== true || set.construction !== undefined) && (check.lock !== true || set.lock !== undefined) && (check.composed !== true || set.composed !== undefined))
+  // SHT-83: the composed set's, with a composed set. SHT-97: a check that only warns is left out when only what fails is read.
+  const run = CI_CHECKS.filter(
+    (check) =>
+      (check.sheets !== true || set.construction !== undefined) &&
+      (check.lock !== true || set.lock !== undefined) &&
+      (check.composed !== true || set.composed !== undefined) &&
+      (check.warnsOnly !== true || options.failsOnly !== true)
+  )
   const found = withAccepted(set.plan, run.flatMap((check) => check.run(context)))
   const of = (severity: CiFinding['severity']): CiFinding[] => found.filter((f) => f.severity === severity)
   const findings = [...of('fail'), ...of('warn'), ...of('accepted')]

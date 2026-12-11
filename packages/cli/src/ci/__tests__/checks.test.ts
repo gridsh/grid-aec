@@ -35,7 +35,7 @@ function bedroom(area?: number | string): FloorPlan {
 }
 
 describe('the checks', () => {
-  it('are the eight the ticket names, then the four of QAR-23, then QAR-26\'s glass, SHT-95\'s ways to the ground and SHT-96\'s eaves, then the five of QAR-24 on the sheets, then QAR-25\'s lock, then the three of SHT-83 on a composed set, in order', () => {
+  it('are the eight the ticket names, then the four of QAR-23, then QAR-26\'s glass, SHT-95\'s ways to the ground, SHT-96\'s eaves and SHT-97\'s rooms in use, then the five of QAR-24 on the sheets, then QAR-25\'s lock, then the three of SHT-83 on a composed set, in order', () => {
     expect(CI_CHECKS.map((check) => check.name)).toEqual([
       'rooms closed',
       'areas add up',
@@ -55,6 +55,8 @@ describe('the checks', () => {
       'doors and edges above the ground reach it or are guarded',
       // SHT-96: doors and windows clear of the roof's edge (ci/checks/eaves.ts).
       "doors and windows clear of the roof's edge",
+      // SHT-97: ways past the fixtures, the floor at each fixture, the fixtures a room's use needs (ci/checks/roomsInUse.ts).
+      'rooms that can be used',
       'the construction set made',
       'the sheets\' tags in their schedules',
       'one unit on each sheet',

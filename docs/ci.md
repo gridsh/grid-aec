@@ -18,14 +18,15 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [Glass meeting a solid wall](#glass-meeting-a-solid-wall)
 - [Doors and edges above the ground](#doors-and-edges-above-the-ground)
 - [Under the roof's edge](#under-the-roofs-edge)
+- [Rooms that can be used](#rooms-that-can-be-used)
 - [Accepted design choices](#accepted-design-choices)
 - [The sheets](#the-sheets)
 - [The same bytes](#the-same-bytes)
 - [A lock: everything else kept as it was](#a-lock-everything-else-kept-as-it-was)
 - [Composed sets](#composed-sets)
 
-`grid ci` reads the plan, the brief beside it (`<plan>.brief.json`) and the firm's sheet list in
-`firm-standards.json` beside it, and fails when they contradict each other: two parts of the set
+`grid ci` reads the plan, the brief beside it (`<plan>.brief.json`) and the firm's sheet list and
+figures in `firm-standards.json` beside it, and fails when they contradict each other: two parts of the set
 that cannot both be right. A design choice the set leaves open only warns, and a warning never
 fails. A building nearer its plot's edge than the set-back asked, a room no entrance reaches, a
 door above the ground with no way down drawn in front of it, or a door whose way out passes under
@@ -57,6 +58,7 @@ you composed yourself and made with `grid compose`, and holds its pages to the p
 | Glass meets solid walls at a face or a post | | `wall/glass-joint`: a glazed wall that meets a solid wall on a mitre, or that runs into or through a solid wall's thickness (or a solid wall into the glass's), more than 0.001 m (`glassJoint`) |
 | Doors and edges above the ground reach it or are guarded | `opening/door-no-steps`: a door to the outside whose floor stands more than a step (0.18 m, `outsideStepMost`) and at most 2 m above the ground outside it, with no steps, ramp, deck or landing drawn in front of it. Unless accepted | `floor/edge-unguarded`: an edge open to a drop of more than 0.60 m (`edgeDropGuarded`) with no wall, railing or glass along it; `item/deck-no-way-down`: a deck more than a step up, walled or guarded on every side, with no way down but through the building |
 | Doors and windows clear of the roof's edge | `opening/eave-low`: the roof's edge or soffit over the walk out of a door to the outside lower than the door's head or than 2.00 m (`walkHeadroom`) over its threshold, whichever is higher. Unless accepted | `opening/head-at-roof`: an opening's head less than 0.15 m (`headClearance`) under the roof's underside at a face of its wall; `opening/eave-over-window`: a window's head above the roof's edge in front of it |
+| Rooms that can be used | | `use/passage-narrow`: in a room that holds fixtures, the way past them from a doorway to another, or to the room's widest point, narrower than 0.90 m (`usePassageWidth`) or the firm's `corridor_width`; `use/fixture-boxed`: a face a fixture is used from (a bed's foot and sides, a wardrobe's front, a table's or a WC's front and sides) with less clear floor than 0.60 m (`useClearSpace`) or the firm's `fixture_clearance`; `room/fixtures-missing`: on a furnished plan, a kitchen with no sink or hob, a bathroom with no WC, basin, or shower or bath, a bedroom with no bed. Unless accepted |
 | The construction set made | | `sheet/not-built`: the set cannot be made here, so its sheets are not checked |
 | The sheets' tags in their schedules | `sheet/tag-unscheduled`: a door's, window's or wall's tag drawn on a sheet that no row of its schedule or take-off holds; `sheet/tag-undrawn`: one the schedule lists for a floor the set draws, on no sheet | |
 | One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
@@ -421,6 +423,65 @@ A floor that states no roof has the flat roof Grid lays on its walls, with no ov
 the three is read on it. `grid check` names all three as worth a look, each with its own sentence.
 The figures are Grid's own, not a code's ([tolerances](tolerances.md)).
 
+## Rooms that can be used
+
+A room that holds fixtures or furniture is held to what Grid measures of using it, the same
+measures `grid_measure what=use` gives (`use/passage-width` and `use/space-by-fixture`), each set
+against Grid's own indicator or the firm's own figure in `firm-standards.json`, and each line says
+which. The three only warn; they say nothing of a code. The fixtures are every item that stands
+on the floor (a rug and a point do not), and the columns stand in the way too.
+
+- **A way past the fixtures** (`use/passage-narrow`): in each room that holds fixtures, the widest
+  body that gets from each doorway (a door, a doorless opening or an open side) to each other, and
+  from the doorway it is entered by (the first door of its way out) to its widest point, is set
+  against 0.90 m (`usePassageWidth`), or the firm's `corridor_width` for that room (a standard with
+  `uses` for those uses, one without for the rooms used as corridor; the largest that applies).
+  The line names the two doorways, the width, where it is narrowest and what stands there. A way
+  narrowed by the walls alone, or by a doorway itself, is the room's width or the door's, and not
+  this; one pinch is one line, for the first pair of doorways it narrows; a doorway no way leaves
+  clear of the fixtures says so:
+
+```
+warn use/passage-narrow Room "Lab hall": 0.51 m from door "de" to door "dw", at its narrowest at (2.11, 0.82) beside lab bench "b1" and column "p1", on Floor "Ground floor"; a way at least 0.90 m wide, Grid's own indicator for the way through a room: 0.39 m more
+```
+
+  That is a hall 1.40 m wide with a post 0.15 m square standing 0.42 m from one wall and a bench
+  0.32 m deep against the other: a body takes the wider gap, 1.40 - 0.42 - 0.15 - 0.32 = 0.51 m.
+  With the firm's `{ "measure": "corridor_width", "value": 1.2, "unit": "m", "name": "Corridors" }`
+  the line ends `a way at least 1.20 m wide, the firm's corridor_width "Corridors" in
+  "firm-standards.json": 0.69 m more`.
+
+- **A fixture boxed in** (`use/fixture-boxed`): the faces a fixture is used from, as its kind says
+  in Grid's kinds (`usedFrom`): a bed's foot (its front) and sides, a storage unit's front (a
+  wardrobe's or a cupboard's doors), a table's front and sides where its chairs are pulled out (its
+  own chairs and stools are not in the way there), a WC's front and sides. Each keeps the clear
+  floor straight out from it to the nearest wall face, doorway or other fixture, the least along
+  the face, of at least 0.60 m (`useClearSpace`); the front of a kind the firm gives a
+  `fixture_clearance` for, the firm's figure. A side is left and right as seen from the fixture's
+  front. A bed may stand against a wall at one side, so long as the other is open. Two faces that
+  face each other across one gap are one line, said of the fixture used from fewer faces:
+
+```
+warn use/fixture-boxed Storage "wardrobe": 0.20 m of clear floor at its front, to the front of bed "bed", in Room "Bedroom"; 0.60 m of clear floor, Grid's own indicator for the clear floor at a fixture: 0.40 m more
+warn use/fixture-boxed Toilet "pan": 0.01 m of clear floor at its left side, to a wall, in Room "WC"; 0.60 m of clear floor, Grid's own indicator for the clear floor at a fixture: 0.59 m more
+```
+
+- **A room without its fixtures** (`room/fixtures-missing`), only on a plan that is furnished (it
+  holds a fixture or furniture in a room of any use): a room used as kitchen with no sink or no hob
+  (a range is a hob; a kitchen run's `units` of kind `sink` and `hob` count), a room used as
+  bathroom with no WC, no basin (a vanity or a double basin is one), or no shower or bath, one whose
+  name says shower and not bath with no shower, a bedroom with no bed. A zone is read by its own
+  outline. It is a design finding: a room meant so, a kitchenette elsewhere, is listed in the plan's
+  `accepted` with its id, and reported as accepted:
+
+```
+warn room/fixtures-missing Room "Kitchen": used as a kitchen, with no sink and no hob in it, on a plan that is furnished; a sink and a hob in it, or the room in accepted when it is meant so
+```
+
+The check after a change reads only what fails, so these three are not run there: ask `grid ci`
+or `grid_ci`. The figures are Grid's own, not a code's ([tolerances](tolerances.md)), or the
+firm's ([firm standards](firm-standards.md)).
+
 ## Accepted design choices
 
 A plan may keep a design finding on purpose: list it in the plan's `accepted`, with its code,
@@ -441,7 +502,8 @@ ci: pass
 
 Only design findings can be accepted: `plan/setback-short`, `plan/over-boundary`,
 `room/no-route-out`, `room/no-route-to-door-out`, `room/no-door`, `floor/no-exit`,
-`floor/no-stair`, `opening/door-no-steps` and `opening/eave-low`. A contradiction (a chain that does not add up, an open junction, a door or
+`floor/no-stair`, `opening/door-no-steps`, `opening/eave-low` and `room/fixtures-missing`, which
+warns and is then reported as accepted the same way. A contradiction (a chain that does not add up, an open junction, a door or
 window past its wall or wider than its stretch) is no choice: listed, it still fails, and its line
 ends "listed in accepted, but a contradiction is no design choice and cannot be accepted". An
 entry matches a finding by its code and by one of the ids in the finding's `where`; an edge may

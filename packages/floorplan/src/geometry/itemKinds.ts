@@ -107,6 +107,13 @@ export interface ItemKindDefinition {
   /** CNT-37: whether the kind keeps clear floor at its sides (default true). A kitchen run or a shower is set against its neighbours and needs none. */
   readonly sides?: boolean
   /**
+   * SHT-97: the faces a person uses it from, which `grid ci` holds to clear floor
+   * (`use/fixture-boxed`): its `front` (a bed's foot, a wardrobe's doors, a WC's front) and its
+   * `sides`, `both` when each must keep clear floor (a WC's) or `one` when one may stand against a
+   * wall (a bed's). Unstated, no face of it is held to any.
+   */
+  readonly usedFrom?: { readonly front?: true; readonly sides?: 'both' | 'one' }
+  /**
    * CNT-42: whether it lies flat on the floor, as a rug does (default false): other items stand on
    * it, and it stands in no item's clear floor, no fixture's space and no doorway. CNT-72: so does
    * what stands open over the floor, as a pergola does: other items stand under it.
@@ -214,6 +221,8 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'toilet',
     group: 'fixture',
+    // SHT-97: sat on from its front, reached from both sides.
+    usedFrom: { front: true, sides: 'both' },
     word: 'toilet',
     about: about('toilet'),
     symbol: (p) => ({ rings: [p.box(-0.5, -0.5, 0.5, -0.2), p.ellipse(0, 0.12, 0.38, 0.38)], lines: [] }),
@@ -265,6 +274,8 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'bed',
     group: 'furniture',
+    // SHT-97: walked round at its foot, got into from a side; one side may stand against a wall.
+    usedFrom: { front: true, sides: 'one' },
     word: 'bed',
     about: about('bed'),
     symbol: (p) => {
@@ -280,6 +291,8 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'table',
     group: 'furniture',
+    // SHT-97: chairs pulled out at its front and its sides.
+    usedFrom: { front: true, sides: 'both' },
     word: 'table',
     about: about('table'),
     symbol: (p) => ({ rings: [outline(p)], lines: [] }),
@@ -304,6 +317,8 @@ export const ITEM_KIND_DEFINITIONS: readonly ItemKindDefinition[] = [
   {
     kind: 'storage',
     group: 'furniture',
+    // SHT-97: a wardrobe or a cupboard, opened from its front.
+    usedFrom: { front: true },
     word: 'storage unit',
     about: about('storage'),
     symbol: (p) => ({ rings: [outline(p)], lines: [[p.point(-0.5, 0.4), p.point(0.5, 0.4)]] }),

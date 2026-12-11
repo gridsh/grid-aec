@@ -898,6 +898,15 @@ export const CODES = {
     values: (s): Values => (isSaid(s.said) ? { ...(s.said.values ?? {}) } : {})
   },
   'opening/eave-over-window': {},
+  // --- SHT-97: rooms that can be used (`packages/cli/src/ci/checks/roomsInUse.ts`, on `geometry/use.ts`'s measures)
+  // grid ci words them with its own figures; the needed lines give Grid's own indicators.
+  'use/passage-narrow': {
+    values: (): Values => ({ width: num(metresText(limit('usePassageWidth'))) })
+  },
+  'use/fixture-boxed': {
+    values: (): Values => ({ space: num(metresText(limit('useClearSpace'))) })
+  },
+  'room/fixtures-missing': {},
   // --- SHT-83: a set composed with grid compose, its pages against the plan (`packages/cli/src/ci/checks/pages*.ts`)
   // grid ci --composed words them from these lines, with their own figures: no record carries them.
   'pages/part-stale': {},

@@ -617,7 +617,8 @@
  *   its boundary (`plan/over-boundary`), a room or floor reached by choice from no entrance
  *   (`room/no-route-out`, `room/no-route-to-door-out`, `room/no-door`, `floor/no-exit`,
  *   `floor/no-stair`), a raised door with no steps drawn in front of it (`opening/door-no-steps`),
- *   a door whose way out passes under the roof's edge too low (`opening/eave-low`).
+ *   a door whose way out passes under the roof's edge too low (`opening/eave-low`), a room
+ *   without a fixture its use needs (`room/fixtures-missing`, which warns, and is then reported as accepted).
  *   A contradiction (a chain that does not add up, an open wall junction, an
  *   opening past its wall) is never a choice: listed, it still fails, and `grid ci` says it
  *   cannot be accepted. An entry is a note about the plan: it changes no geometry, no drawing and
