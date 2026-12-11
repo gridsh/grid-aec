@@ -287,12 +287,13 @@ export async function runRead(name: string, args: readonly string[], cwd: string
     throw new UsageError(`--fail-on takes ${Object.keys(command.failOn).join(' or ')}.`)
   }
   if (name === 'ci') {
-    const run = (file: string) => serverTool(tool, { project: openProject(textOf(parsed, '--project'), cwd, 'project') }).call({ plan: file, whole: true })
+    // QAR-25: with the tool's other arguments for each plan, the lock among them.
+    const run = (file: string, args: Readonly<Record<string, unknown>>) => serverTool(tool, { project: openProject(textOf(parsed, '--project'), cwd, 'project') }).call({ ...args, plan: file, whole: true })
     const ran = await runCiOptions(
       parsed,
       () => openProject(textOf(parsed, '--project'), cwd, 'project'),
-      async (file) => {
-        const answer = await run(file)
+      async (file, args) => {
+        const answer = await run(file, args)
         if (answer.isError === true) throw new ReadCommandRefused(spelt(answer.text, tool).replace(/\s+/g, ' ').trim(), refusalOf(answer.data))
         return { text: answer.text, data: answer.data ?? {} }
       },

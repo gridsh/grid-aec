@@ -332,6 +332,8 @@ export const OUTPUT_FIELDS: Readonly<Record<string, string>> = {
   lists: 'The lists of the data that were cut, with how many were kept.',
   living: `Living area: the net of the rooms used to live in (bedrooms, living and dining rooms, kitchens, studies). ${M2}`,
   livingEach: `Living area of one, on average. ${M2}`,
+  // QAR-25: grid_diff's and grid_ci's lock.
+  lock: say('en', 'tool.lock.field'),
   lookedAt: `What was looked at. ${COUNT}, or the things.`,
   lookedAtCount: `How many were looked at. ${COUNT}`,
   looksAt: 'What it looks at, in words.',

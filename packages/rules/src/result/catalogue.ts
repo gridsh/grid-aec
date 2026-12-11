@@ -867,7 +867,13 @@ export const CODES = {
   'sheet/unit-mixed': {},
   'sheet/software-trace': {},
   'sheet/not-built': {},
-  'sheet/bytes-differ': {}
+  'sheet/bytes-differ': {},
+  // --- QAR-25: a part outside the parts named that moved, changed size, went or came (`packages/cli/src/ci/checks/lock.ts`)
+  // grid diff --lock and grid ci --lock word them from these lines, with their own figures: no record carries them.
+  'lock/moved': {},
+  'lock/resized': {},
+  'lock/removed': {},
+  'lock/added': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

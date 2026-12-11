@@ -59,12 +59,25 @@ export type CiConstruction =
     }
   | { readonly problem: string }
 
+/**
+ * QAR-25: a lock: the parts meant to change, by id, and the earlier version everything else is
+ * held to. `grid ci --lock` and `grid_ci` with `lock` give it; the lock check runs only with it.
+ */
+export interface CiLock {
+  readonly ids: readonly string[]
+  readonly before: FloorPlan
+  /** The earlier version, in words. */
+  readonly since: string
+}
+
 export interface CiSet {
   readonly plan: FloorPlan
   readonly brief: CiBrief
   readonly sheets: CiSheets
   /** QAR-24: the construction set, when it was built. */
   readonly construction?: CiConstruction
+  /** QAR-25: the lock, when one was given. */
+  readonly lock?: CiLock
 }
 
 export interface CiCheck {
@@ -72,6 +85,8 @@ export interface CiCheck {
   readonly name: string
   /** QAR-24: a check of the construction set's sheets, run only when the set was built. */
   readonly sheets?: true
+  /** QAR-25: the lock's check, run only when a lock was given. */
+  readonly lock?: true
   run(context: CiContext): CiFinding[]
 }
 

@@ -7,6 +7,10 @@
  * hook of the repository's own is left as it is: the refusal gives the one line to add to it.
  * A `.git` that is a file (a linked worktree, a submodule) keeps its hooks where Grid does not
  * write, and is refused the same way.
+ *
+ * QAR-25: with the environment variable `GRID_LOCK` set to the ids meant to change, the hook
+ * passes them as `--lock`, with `--since git`, so one commit can say "keep everything else as it
+ * is" and stop when anything else moved, changed size, went or came since the last commit.
  */
 import path from 'path'
 import { name } from '@ongrid/floorplan/messages'
@@ -44,12 +48,12 @@ export function gridCommand(argv: readonly string[] = process.argv, node: string
  * none. Names with spaces or newlines are passed whole.
  */
 export function hookLine(command: string = gridCommand()): string {
-  return `git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -z -- '*.json' | xargs -0 ${command} ci --plans-only --`
+  return `git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -z -- '*.json' | xargs -0 ${command} ci --plans-only \${GRID_LOCK:+--lock "\$GRID_LOCK" --since git} --`
 }
 
 /** The hook's whole text. */
 export function hookText(command: string = gridCommand()): string {
-  return ['#!/bin/sh', HOOK_MARK, `# ${words('ci.hook.comment')}`, hookLine(command), ''].join('\n')
+  return ['#!/bin/sh', HOOK_MARK, `# ${words('ci.hook.comment')}`, `# ${words('ci.hook.lockComment')}`, hookLine(command), ''].join('\n')
 }
 
 /** Writes the hook in the project's `.git` folder; the line to print says what was written. */

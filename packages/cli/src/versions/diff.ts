@@ -8,12 +8,13 @@
  * of the drawing check on each version (`inspectPlan`), so the notes that came and went are
  * among the issues. MSG-25: between two versions, a part whose phase changed is a change. Nothing
  * here measures or pairs anything itself. CMD-57: with a marker that keeps the brief, how the
- * brief changed too (`briefs.ts`).
+ * brief changed too (`briefs.ts`). QAR-25: with a lock (`withLock`), every part outside the parts
+ * named is held to its place and size, and each that moved, changed size, went or came is named.
  */
 import { historySay } from './words'
 import path from 'path'
 import { alikeKey, alikeTexts, compareBuildings, groupAlike, floorOf, phaseReading, planHasPhases, planInState, wallFloorIds, wallRebuilds, wallReplacements, wallsAsTheyStood, type BuildingComparison, type FloorPlan } from '@ongrid/floorplan/geometry'
-import { english, name, num, said } from '@ongrid/floorplan/messages'
+import { english, joined, name, num, said, say } from '@ongrid/floorplan/messages'
 import { inspectPlan } from '@ongrid/rules'
 import type { Project } from '../fs/projectFiles'
 import { loadPlan, loadPlanText, type LoadedPlan } from '../command/plan'
@@ -30,6 +31,9 @@ import { readBrief, type Brief } from '../brief/brief'
 import { storeysLines } from '../command/storeysRaised'
 import { briefChangeData, briefChangeText, briefOfText, compareBriefs, lessCount, type BriefChangeLine } from './briefs'
 import type { ComparisonPictureOptions, ComparisonVersion, NumberedLine, NumberedLines } from '@ongrid/viewer/src/picture'
+import { lockFindings } from '../ci/checks/lock'
+import type { CiFinding } from '../ci/finding'
+import { findingData } from '../ci/run'
 
 export const DIFF_SHOWS = ['all', 'summary', 'changes', 'issues', 'facts', 'history'] as const
 export type DiffShow = (typeof DIFF_SHOWS)[number]
@@ -70,6 +74,40 @@ export interface PlanDiffRun {
   readonly history: readonly HistoryEntry[]
   /** CMD-57: how the brief changed between the two versions; null for the phases. */
   readonly brief: BriefComparison | null
+  /** QAR-25: the lock, when one was asked (`withLock`). */
+  readonly lock?: DiffLock
+}
+
+/** QAR-25: the parts meant to change, and each other part that moved, changed size, went or came. */
+export interface DiffLock {
+  readonly ids: readonly string[]
+  readonly findings: readonly CiFinding[]
+}
+
+/**
+ * QAR-25: the run with a lock: the parts named in `ids` free to change, every other part of the
+ * later version held to its place and size in the earlier (`ci/checks/lock.ts`). `option` is how
+ * a refusal names the list.
+ */
+export function withLock(run: PlanDiffRun, ids: readonly string[], option = 'lock'): PlanDiffRun {
+  return { ...run, lock: { ids: [...ids], findings: lockFindings(run.earlier.plan, run.later.plan, ids, option) } }
+}
+
+/**
+ * QAR-25: the earlier version `since` names, read as `grid_diff` reads it (the marker start when
+ * the plan has one, else the last commit, when it names none), and the version it is.
+ */
+export function earlierVersion(project: Project, planFile: string, since: string | undefined): { readonly loaded: LoadedPlan; readonly since: EarlierVersion } {
+  let text: string
+  let version: EarlierVersion
+  if (since === undefined) ({ text, version } = defaultVersion(project, planFile))
+  else {
+    const named = versionNamed(project, planFile, since)
+    text = named.text
+    version = versionOf(named)
+  }
+  const shown = versionName(version, planFile)
+  return { loaded: loadPlanText(project, shown, text, shown), since: version }
 }
 
 /** CMD-57: the brief compared, or why it was not. */
@@ -472,6 +510,13 @@ export function diffText(run: PlanDiffRun, show: DiffShow, floor?: string): stri
       lines.push(c.scope.outside.length === 0 ? 'Scope: nothing changed outside the rooms named.' : `Scope: ${c.scope.outside.length} outside the rooms named:`)
       for (const line of c.scope.outside) lines.push(`  ${line.text}`)
     }
+    // QAR-25: the lock, each part outside the parts named that changed with how far.
+    if (run.lock !== undefined) {
+      const ids = joined(run.lock.ids.map((id) => name(id)), 'join.comma', 'join.and')
+      const count = run.lock.findings.length
+      lines.push(count === 0 ? say('en', 'tool.lock.none', { ids }) : say('en', 'tool.lock.some', { count, ids }))
+      for (const f of run.lock.findings) lines.push(`  ${f.line}`)
+    }
   }
   const changes = (): void => {
     const where = c.floor === null ? '' : ` on floor ${JSON.stringify(c.floor)}`
@@ -592,5 +637,7 @@ export function diffData(run: PlanDiffRun, show: DiffShow, floor?: string): Reco
     seenNew: seenNewData(run.seenNew),
     // CMD-57: how the brief changed, or why it was not compared; null for the phases.
     brief: run.brief === null ? null : { compared: run.brief.compared, why: run.brief.why, changes: briefChangeData(run.brief.lines) },
+    // QAR-25: the lock, when one was asked: the parts named, whether all else held, and each finding.
+    lock: run.lock === undefined ? null : { ids: [...run.lock.ids], pass: run.lock.findings.length === 0, findings: run.lock.findings.map(findingData) },
   }
 }

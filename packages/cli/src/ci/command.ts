@@ -4,6 +4,7 @@
  * holds a plan, passes over the rest and ends with one line for them all, as the hook runs it.
  * One plan file and no such option is the reading command as every other runs, `grid_ci`'s answer.
  * QAR-24: `--repeat` is that answer, and the plan's files built twice and compared (`repeat.ts`).
+ * QAR-25: `--lock` and `--since` go to the tool with every plan checked, as the hook passes them.
  */
 import { joined, name } from '@ongrid/floorplan/messages'
 import { gridFileKind, holdsAPlan } from '../command/planFile'
@@ -69,14 +70,25 @@ function withRepeat(answer: CiAnswer, repeated: readonly CiFinding[]): CiAnswer 
   return { text: lines.join('\n'), data }
 }
 
+/** QAR-25: the lock and the version it holds the plan to, as the tool takes them, from the options given. */
+function lockArgs(parsed: ParsedArgs): Readonly<Record<string, unknown>> {
+  const args: Record<string, unknown> = {}
+  const lock = parsed.values.get('--lock')
+  if (typeof lock === 'string') args['lock'] = lock.split(',').map((id) => id.trim()).filter((id) => id !== '')
+  const since = parsed.values.get('--since')
+  if (typeof since === 'string') args['since'] = since
+  return args
+}
+
 /**
  * Runs `grid ci`'s own options. Resolves to whether to exit 3, or null when the call is the plain
- * reading command, for the caller to run as it runs every other.
+ * reading command, for the caller to run as it runs every other. `answer` is given the tool's
+ * other arguments for the plan (QAR-25: the lock).
  */
 export async function runCiOptions(
   parsed: ParsedArgs,
   projectFolder: () => Project,
-  answer: (file: string) => Promise<CiAnswer>,
+  answer: (file: string, args: Readonly<Record<string, unknown>>) => Promise<CiAnswer>,
   /** Whether the condition `--fail-on` names holds for one plan's answer. */
   failsOn: (data: Readonly<Record<string, unknown>>) => boolean,
   stdout: (text: string) => void
@@ -97,7 +109,7 @@ export async function runCiOptions(
     if (!repeat) return null
     const project = projectFolder()
     const file = parsed.positionals[0] ?? projectPlanFile(project)
-    const plain = await answer(file)
+    const plain = await answer(file, lockArgs(parsed))
     // The builds load only when asked for: `grid ci` alone starts without them.
     const { repeatFindings } = await import('./repeat')
     const both = withRepeat(plain, await repeatFindings(project, file))
@@ -109,7 +121,7 @@ export async function runCiOptions(
   const skipped = parsed.positionals.filter((file) => !plans.includes(file))
   const json = parsed.values.has('--json')
   const answers: { file: string; answer: CiAnswer }[] = []
-  for (const file of plans) answers.push({ file, answer: await answer(file) })
+  for (const file of plans) answers.push({ file, answer: await answer(file, lockArgs(parsed)) })
   const fails = answers.reduce((sum, { answer: a }) => sum + Number(a.data['fails'] ?? 0), 0)
   const warns = answers.reduce((sum, { answer: a }) => sum + Number(a.data['warns'] ?? 0), 0)
   if (json) {

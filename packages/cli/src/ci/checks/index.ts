@@ -9,6 +9,7 @@ import { chainsCheck } from './chains'
 import { closedCheck } from './closed'
 import { itemsCheck } from './items'
 import { junctionsCheck } from './junctions'
+import { lockCheck } from './lock'
 import { openingsFitCheck } from './openingsFit'
 import { reachCheck } from './reach'
 import { schedulesCheck } from './schedules'
@@ -41,4 +42,6 @@ export const CI_CHECKS: readonly CiCheck[] = [
   sheetUnitsCheck,
   sheetTracesCheck,
   sheetTextCheck,
+  // QAR-25: everything outside the parts named kept its place and size, with a lock.
+  lockCheck,
 ]

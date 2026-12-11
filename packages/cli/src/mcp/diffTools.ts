@@ -5,14 +5,16 @@
  * (`versions/markers.ts`), never in it. CMD-44: `since` and `to` name any version Grid keeps
  * (`versions/named.ts`), `show` gives the fields that changed and the change log, and a marker
  * says who set it and why. CMD-57: a marker keeps the brief beside the plan, and grid_diff says how
- * the brief changed since.
+ * the brief changed since. QAR-25: `lock` holds every part outside the parts named to its place
+ * and size, and names each that moved, changed size, went or came.
  */
 import { say } from '@ongrid/floorplan/messages'
 import { resolveFloor, type FloorPlan } from '@ongrid/floorplan/geometry'
 import { historySay } from '../versions/words'
 import { GitUnread } from '../versions/git'
 import { DEFAULT_MARKER, MARKER_BY_MAX, MARKER_NAME, MARKER_NOTE_MAX, MARKERS_MAX, MarkerRefused, listMarkers, markerListText, removeMarker, setMarker } from '../versions/markers'
-import { clientSince, DIFF_LINES_SHOWN, DIFF_SHOWS, diffByPhase, diffData, diffPictureTold, diffSince, diffText, type DiffShow } from '../versions/diff'
+import { clientSince, DIFF_LINES_SHOWN, DIFF_SHOWS, diffByPhase, diffData, diffPictureTold, diffSince, diffText, withLock, type DiffShow } from '../versions/diff'
+import { LockRefused } from '../ci/checks/lock'
 import { clientChangesIntoProject } from '../sheet/clientChanges'
 import { loadedAtStage, stageData, stageLine, type StageRead } from '../stages/read'
 import { StagesRefused } from '../stages/model'
@@ -32,7 +34,7 @@ const MARKER_ARG = {
   examples: [DEFAULT_MARKER, 'before-kitchen'],
 }
 
-const refused = (error: unknown): unknown => (error instanceof MarkerRefused || error instanceof GitUnread || error instanceof StagesRefused ? new ToolRefusal(error.message) : asRefusal(error))
+const refused = (error: unknown): unknown => (error instanceof MarkerRefused || error instanceof GitUnread || error instanceof StagesRefused || error instanceof LockRefused ? new ToolRefusal(error.message) : asRefusal(error))
 
 /** Diff has already chosen which parts stand before the work. Keep them in the survey. */
 function surveyBeforeWork(plan: FloorPlan) {
@@ -51,6 +53,7 @@ export const diffTool: GridTool = {
     + 'It answers issues first (a door that now joins other rooms, a wall that now meets an opening, notes of grid_check that came and went), how the brief changed when the marker keeps it (a wish weakened, removed, added), then a short verdict room by room with how many ids were only renamed, then the changes one line each. A plan that is the earlier one mirrored or turned a quarter or half round is said to be so first, with whether every room kept its size, and compared from there. Pass rooms, the rooms you meant to edit, to have every change outside them named. With picture true (the default) it returns one picture fit to send on: a title with the plan, the floor and the version compared with, removed in red, added in green, what changed in amber (a wall or opening at its new place with its old place outlined, a room with its old and new area or name, a move with its arrow and distance), the rest pale, the changes and issues numbered as the answer lists them, a mirror or turn said, a scale bar and the north. '
     + say('en', 'tool.estimateChange.diffTool') + ' '
     + say('en', 'sheet.changes.toolSays') + ' '
+    + say('en', 'tool.lock.diffSays') + ' '
     + 'Do not use to compare options or separate plans side by side (grid_compare), or to check the plan itself (grid_check). Units are metres.',
   args: {
     plan: PLAN_ARG,
@@ -65,6 +68,15 @@ export const diffTool: GridTool = {
       items: { id: true },
       minItems: 1,
       maxItems: 50,
+    },
+    // QAR-25: the parts meant to change; every other part held to its place and size.
+    lock: {
+      type: 'array',
+      description: say('en', 'tool.lock.diffArgSays'),
+      examples: [['kitchen', 'dining'], ['bed2']],
+      items: { id: true },
+      minItems: 1,
+      maxItems: 200,
     },
     show: { type: 'string', enum: DIFF_SHOWS, description: 'What to answer: all (the default), summary (issues, verdict and rooms), changes (and the change lines), issues alone, facts (every field that changed, part by part: facts, numbers and the rest) or history (the change log\'s entries since then).', examples: ['summary', 'facts', 'history'] },
     picture: { type: 'boolean', description: 'false to leave the picture out. true when left out; nothing is drawn when nothing changed.', examples: [true, false] },
@@ -112,6 +124,8 @@ export const diffTool: GridTool = {
     // CMD-148: with client true, the file written and its pages.
     written: NULLABLE_STRING,
     pages: NUMBER,
+    // QAR-25: with lock, the parts named, whether everything else held, and each part that did not.
+    lock: { type: ['object', 'null'] },
   }, ['since', 'to', 'fields', 'fieldsTotal', 'history', 'verdict', 'sameBuilding', 'turn', 'roomsFirst', 'shift', 'renamed', 'issues', 'rooms', 'changes', 'stayed', 'movedWith', 'massing', 'scope', 'floor', 'otherFloors', 'picture', 'seenNew', 'brief']),
   async run(args, context) {
     const project = projectOf(context)
@@ -132,6 +146,7 @@ export const diffTool: GridTool = {
         const since = (args['since'] as string | undefined) ?? (client && args['against'] === undefined && args['to'] === undefined ? clientSince(project, file) : undefined)
         run = diffSince(project, file, since, args['rooms'] as string[] | undefined, args['to'] as string | undefined, args['against'] as string | undefined)
       }
+      if (args['lock'] !== undefined) run = withLock(run, args['lock'] as string[])
     } catch (error) {
       throw refused(error)
     }
