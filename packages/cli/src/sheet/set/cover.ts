@@ -87,7 +87,7 @@ function symbolsUsed(context: SetContext, others: readonly SetPage[]): SetSymbol
 }
 
 /** The key's two lists, symbols then abbreviations, laid in a column of `width` millimetres from (`x`, `y`). */
-function keyNodes(context: SetContext, others: readonly SetPage[], x: number, y: number, width: number): SvgNode[] {
+function keyNodes(context: SetContext, others: readonly SetPage[], x: number, y: number, width: number): { nodes: SvgNode[]; end: number } {
   const s = (key: MessageKey): string => say(context.language, key)
   const { plan } = context.loaded
   const out: SvgNode[] = [textNode(x, y + HEADING, HEADING, s('sheet.set.symbols'), { 'font-weight': 600 })]
@@ -114,7 +114,7 @@ function keyNodes(context: SetContext, others: readonly SetPage[], x: number, y:
       top += lead(TABLE_TEXT)
     }
   }
-  return out
+  return { nodes: out, end: top }
 }
 
 const IDEA_TEXT = 3.2
@@ -166,12 +166,11 @@ function wordPieces(context: SetContext, x: number, width: number): Piece[] {
   lines('cover-assumed', s('sheet.set.cover.assumed'), coverAssumed(words?.assumed ?? [], context.briefAssumed ?? []))
   lines('cover-to-decide', s('sheet.set.cover.toDecide'), words?.toDecide ?? [])
   lines('cover-notes', s('sheet.set.cover.notes'), words?.notes ?? [])
-  pieces.push(...figurePieces(context, x, width))
   return pieces
 }
 
 /** SHT-75: the areas by level and the key figures, in the set's units, as the areas and room schedule print them. */
-function figurePieces(context: SetContext, x: number, width: number): Piece[] {
+export function figurePieces(context: SetContext, x: number, width: number): Piece[] {
   const s = (key: MessageKey, values?: Parameters<typeof say>[2]): string => say(context.language, key, values)
   const plan = context.loaded.plan
   if (plan.rooms.length === 0) return []
@@ -291,13 +290,20 @@ function cover(context: SetContext, others: readonly SetPage[]): SetPage[] {
   const first = words.pages.length - (onPage ? 1 : 0)
   const count = Math.max(words.pages.length, first + areas.length)
   const keyX = area.x + indexWidth + GAP
-  return Array.from({ length: count }, (_, i) => ({
+  const keyWidth = area.x + area.width - keyX
+  // FIX-7: the areas by level and the key figures stand in the right column under the symbols key, so the words and the index keep the left column to themselves; they go over the next page's right column only when the key and they do not fit.
+  const key = keyNodes(context, others, keyX, below, keyWidth)
+  const column2: SetArea = { x: keyX, y: area.y, width: keyWidth, height: area.height }
+  const figures = flow(figurePieces(context, keyX, keyWidth), column2, key.end + GAP * 0.6, keyX)
+  const pagesOf = Math.max(count, figures.pages.length)
+  return Array.from({ length: pagesOf }, (_, i) => ({
     family: 'cover', title, scale: null, paper: context.paper, number: '',
     nodes: framedNodes(context.paper, block, [
       ...(i === 0 ? head : []),
       ...(words.pages[i] ?? []),
       ...(i >= first && areas[i - first] !== undefined ? [el('g', { 'data-part': 'drawing-index' }, areas[i - first]!)] : []),
-      ...(i === 0 ? [el('g', { 'data-part': 'set-key' }, keyNodes(context, others, keyX, below, area.x + area.width - keyX))] : []),
+      ...(i === 0 ? [el('g', { 'data-part': 'set-key' }, key.nodes)] : []),
+      ...(figures.pages[i] ?? []),
     ]),
   }))
 }
