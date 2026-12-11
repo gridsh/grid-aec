@@ -99,7 +99,7 @@ export function layerHatches(plan: FloorPlan): (material: string) => MaterialHat
 /** The lines of a hatch over a ring on paper, spaced as the plans space it. */
 function hatchPath(ring: readonly Vec2[], hatch: MaterialHatch): string {
   const spacing = (SET_LOOK.detail?.hatchSpacing ?? 1.5) * hatch.spacing
-  return hatch.angles.flatMap((angle) => hatchLines(ring, spacing, (angle * Math.PI) / 180)).map(([a, b]) => `M${n(a.x)},${n(a.y)}L${n(b.x)},${n(b.y)}`).join('')
+  return hatch.angles.flatMap((angle) => hatchLines(ring, spacing, (-angle * Math.PI) / 180)).map(([a, b]) => `M${n(a.x)},${n(a.y)}L${n(b.x)},${n(b.y)}`).join('')
 }
 
 /**
