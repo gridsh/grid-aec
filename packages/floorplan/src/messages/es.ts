@@ -8812,4 +8812,18 @@ export const es: Messages = {
   'line.lock/added.found': 'se añadió',
   'line.lock/added.needed': 'nada nuevo fuera de las partes nombradas',
   'line.lock/added.fix': 'Quítala, o nómbrala entre las partes que deben cambiar si el cambio era añadirla.',
+  // ── QAR-26: glass meeting a solid wall ──
+  'ci.check.glassJoints': 'el vidrio se encuentra con los muros macizos en una cara o un montante',
+  'ci.thing.glassWall': 'Muro de vidrio {tag} {id}',
+  'ci.thing.wallTagged': '{tag} {id}',
+  'ci.found.glassMitre': 'se encuentra con el muro macizo {other} a inglete en {point}, en {floor}',
+  'ci.found.glassOverlap': 'entra {by} en el muro macizo {other}, un solape en {point}, en {floor}',
+  'ci.found.solidOverlap': 'el muro macizo {other} entra {by} en él, un solape en {point}, en {floor}',
+  'ci.fits.glassStop': 'el vidrio terminando en {point}, en la cara del muro {other}, que termina a escuadra',
+  'ci.fits.solidStop': 'el muro {other} terminando a escuadra en {point}, en la cara del vidrio',
+  'ci.fits.glassJoint': 'el muro macizo terminando a escuadra en el vidrio, y el vidrio empezando en su cara o en un montante',
+  'line.wall/glass-joint.says': '{label} se encuentra con un muro macizo a inglete o entra en él',
+  'line.wall/glass-joint.found': 'vidrio a inglete o solapado',
+  'line.wall/glass-joint.needed': 'vidrio que empiece en la cara de un muro macizo o en un montante, y el muro macizo terminando a escuadra en el vidrio',
+  'line.wall/glass-joint.fix': 'Termina el muro macizo a escuadra en el vidrio, y empieza el vidrio en la cara del muro macizo o en un montante. En el texto de estancias, quita glazed de la línea del muro y acristala ese lado con una ventana de cara a cara (window <id> in <room> <side>, centred, <w> wide, sill 0, y height to roof bajo un hastial). Con las herramientas de cambio, grid_change_type da al muro de vidrio un tipo de muro no acristalado y grid_add_opening pone esa ventana en él.',
 }

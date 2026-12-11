@@ -3219,6 +3219,17 @@ export const TOLERANCES = {
       'a twentieth of a millimetre on the paper, under the finest pen (QAR-24).',
     basis: own
   },
+  // QAR-26: where glass meets a solid wall.
+  glassJoint: {
+    kind: 'tolerance',
+    value: 0.001,
+    unit: 'm',
+    decides:
+      'How far a glazed wall and a solid wall may run into each other as drawn, and how far a glazed wall\'s end ' +
+      'cut may stray from square across the wall where it meets a solid one, before grid ci warns (QAR-26). A ' +
+      'millimetre: the corners Grid joins meet edge to edge, and anything less is rounding.',
+    basis: own
+  },
 
   // ── Limits: refused ───────────────────────────────────────────────────────────────────────
   largest: {

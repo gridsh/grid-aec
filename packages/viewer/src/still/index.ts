@@ -7,7 +7,6 @@
  */
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { CameraRecord } from '@ongrid/floorplan/geometry'
-import { withPorchPosts } from '@ongrid/floorplan/geometry'
 import { GROUND_GRID, type SceneSun } from '../canvas3d/BuildingScene'
 import { stillRoofShown } from '../canvas3d/building'
 import type { PlanColors3D } from '../canvas3d/usePlanColors'
@@ -35,8 +34,8 @@ export interface StillOptions {
   readonly height?: number
   /**
    * VEW-93: `presentation` is the look for a picture to show a person: light walls or their
-   * material's tone, a tinted roof, a sky, a soft shadow on the ground, the site as always, and a
-   * roofed outdoor space on posts (`withPorchPosts`). `light` by default.
+   * material's tone, a tinted roof, a sky, a soft shadow on the ground and the site as always (a roofed
+   * outdoor space stands on posts in every 3D picture). `light` by default.
    */
   readonly look?: 'light' | 'dark' | 'presentation' | PlanColors3D
   /**
@@ -94,9 +93,9 @@ export function planStill(plan: FloorPlan, options: StillOptions = {}): RasterIm
   const standing = camera !== undefined && camera.standingIn.room !== null
   const inside = options.inside ?? standing
   const roof = options.roof ?? stillRoofShown(plan, { focus, inside: standing })
-  // VEW-93: seen from outside, a presentation still stands its porches on posts and lays a soft shadow.
+  // VEW-93: seen from outside, a presentation still lays a soft shadow (its porches stand on posts in every 3D scene).
   const outside = presentation && !inside
-  const still = stillScene(outside ? withPorchPosts(plan) : plan, { focus, colors, width, height, roof, inside, ...(camera ? { camera } : {}), ...(options.sun ? { sun: options.sun } : {}), ...(outside ? { groundShadow: true } : {}) })
+  const still = stillScene(plan, { focus, colors, width, height, roof, inside, ...(camera ? { camera } : {}), ...(options.sun ? { sun: options.sun } : {}), ...(outside ? { groundShadow: true } : {}) })
   try {
     const [cx, , cz] = still.frame.target
     // A camera standing in a room sees the room, not the ground under its floor.

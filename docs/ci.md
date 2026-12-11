@@ -15,6 +15,7 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [Dimension chains close](#dimension-chains-close)
 - [Wall junctions closed](#wall-junctions-closed)
 - [Every room reached from an entrance](#every-room-reached-from-an-entrance)
+- [Glass meeting a solid wall](#glass-meeting-a-solid-wall)
 - [Accepted design choices](#accepted-design-choices)
 - [The sheets](#the-sheets)
 - [The same bytes](#the-same-bytes)
@@ -48,6 +49,7 @@ nothing of one.
 | Dimension chains close | `dimension/chain-not-closed`: a chain of a floor plan, an elevation or a section whose parts do not add up to the overall size it is drawn against, or a plan's overall size that is not the building's extent, within 0.005 m (`setLength`); or whose printed figures do not add up to the printed overall | `dimension/chains-not-checked`: a plan of more than 600 walls (`chainDrawingsWallsMost`), whose elevations' and sections' chains are not added up |
 | Wall junctions closed | `wall/short`: a wall that stops short of its corner; `wall/gap`: two pieces of one straight side with a gap between; `wall/overrun`: a wall that runs on past its corner | |
 | Every room reached from an entrance | `room/no-route-out` (`room/no-route-to-door-out` where the way out is not drawn): a room no route reaches from a way out; `room/no-door`: a room with no way in; `floor/no-exit`: a ground floor with no door to the outside; `floor/no-stair`: a floor above it nothing joins to it. Unless accepted | |
+| Glass meets solid walls at a face or a post | | `wall/glass-joint`: a glazed wall that meets a solid wall on a mitre, or that runs into or through a solid wall's thickness (or a solid wall into the glass's), more than 0.001 m (`glassJoint`) |
 | The construction set made | | `sheet/not-built`: the set cannot be made here, so its sheets are not checked |
 | The sheets' tags in their schedules | `sheet/tag-unscheduled`: a door's, window's or wall's tag drawn on a sheet that no row of its schedule or take-off holds; `sheet/tag-undrawn`: one the schedule lists for a floor the set draws, on no sheet | |
 | One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
@@ -292,6 +294,30 @@ fail room/no-route-out Room "Cupboard": no route from an entrance: its ways thro
 A room with no way in at all is `room/no-door`; a ground floor with no door to the outside is
 `floor/no-exit`, naming the room to put one in; a floor above it that no stair or lift joins to it
 is `floor/no-stair`.
+
+## Glass meeting a solid wall
+
+A glazed wall (a wall whose type is `glazed`: a curtain wall, a glass partition) and a solid wall
+are read as the plan draws them, with their corners joined as the floor plans, the sections and
+the 3D model join them. Where the two meet on a mitre, both ends cut on the angle along one line,
+or where one runs into the other's thickness or through it, `wall/glass-joint` warns: neither is a
+joint that can be built as drawn. One line per joint names the glass and the solid wall by their
+tags and ids, the point and the floor, and where the glass, or the solid wall, would end to meet
+the other's face:
+
+```
+warn wall/glass-joint Glass wall W03 "south": meets solid wall W04 "west" on a mitre at (0.15, 0.15), on Floor "Ground floor"; the glass ending at (0.30, 0.15), at the face of wall W04 "west", which ends square
+warn wall/glass-joint Glass wall W01 "glass": runs 0.15 m into solid wall W02a "wall", an overlap at (0.25, 0.15), on Floor "Ground floor"; the glass ending at (0.40, 0.15), at the face of wall W02a "wall", which ends square
+```
+
+Glass that stops square against a solid wall's face, glass that ends on a solid wall's centre line
+(drawn stopped at its face), a glass wall and a solid wall in line, and glass meeting glass give
+nothing. A side written `glazed` in rooms text is glass from corner to corner, and its corners are
+joined on the angle: to end the solid walls square and start the glass at their faces, take
+`glazed` off the wall line and glaze that side with a window from face to face
+(`window <id> in <room> <side>, centred, <w> wide, sill 0`, and `height to roof` under a gable).
+With the change tools, `grid_change_type` gives the glass wall a wall type that is not glazed and
+`grid_add_opening` puts the window in it. A warning never fails `grid ci`.
 
 ## Accepted design choices
 

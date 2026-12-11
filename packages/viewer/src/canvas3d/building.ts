@@ -350,8 +350,9 @@ export function createSceneMemo(): (slice: FloorPlan) => Scene3D {
     const massing = massingBlock(slice)
     // MOD-3: and this floor's guards, which stand by the other floors' levels; none worked out for a plan that has none.
     const guards = floorGuardKey(slice)
-    const key = JSON.stringify([slice.walls, slice.rooms, slice.openings, stairs, shell, slice.items ?? [], slice.types ?? null, massing, guards])
-    if (last?.key !== key) last = { key, scene: buildScene(slice, { shell, massing }) }
+    // MOD-5: and the grids, which carry the downstand beams drawn under this floor's slab.
+    const key = JSON.stringify([slice.walls, slice.rooms, slice.openings, stairs, shell, slice.items ?? [], slice.types ?? null, massing, guards, slice.grids ?? null])
+    if (last?.key !== key) last = { key, scene: buildScene(slice, { shell, massing, porch: true }) }
     return last.scene
   }
 }

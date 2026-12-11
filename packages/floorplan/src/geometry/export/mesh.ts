@@ -89,7 +89,11 @@ export const MESH_MATERIALS = [
   { name: 'pond', colour: [0.25, 0.5, 0.62], opacity: 0.7 },
   { name: 'trunk', colour: [0.42, 0.33, 0.25], opacity: 1 },
   // MOD-3: the posts, rails, uprights and shoes of a guard.
-  { name: 'railing', colour: [0.3, 0.31, 0.33], opacity: 1 }
+  { name: 'railing', colour: [0.3, 0.31, 0.33], opacity: 1 },
+  // MOD-5: the units of a kitchen run and its worktop, and the joists and posts of a deck.
+  { name: 'joinery', colour: [0.82, 0.78, 0.7], opacity: 1 },
+  { name: 'worktop', colour: [0.45, 0.46, 0.48], opacity: 1 },
+  { name: 'timber', colour: [0.5, 0.38, 0.26], opacity: 1 }
 ] as const satisfies readonly { readonly name: string; readonly colour: readonly [number, number, number]; readonly opacity: number }[]
 
 export type MeshMaterial = (typeof MESH_MATERIALS)[number]['name']
@@ -122,6 +126,26 @@ export interface Mesh {
    * projects the face along the world's axes (`boxUv`).
    */
   readonly uvs?: readonly (readonly [UV, UV, UV])[]
+  /**
+   * MOD-5: for each face, the material it is drawn in when that is not its part's: a name as the
+   * file writes it, or null for the part's own. Left out, every face takes the part's.
+   */
+  readonly faceMaterials?: readonly (string | null)[]
+}
+
+/**
+ * MOD-5: what a wall's faces are drawn in, from its build-up and its rooms (`wallBuild`): the
+ * material of each face, which face is the outside and how thick its cladding is (a reveal is
+ * split there), and the board a window's sill is covered with. A face left null keeps the wall's own.
+ */
+export interface WallFaceNames {
+  readonly left: string | null
+  readonly right: string | null
+  readonly outer: 'left' | 'right' | null
+  readonly cladding: number
+  readonly board: string | null
+  /** The heights of the sills of the windows in the wall: only a hole whose foot is that high gets the board. Absent: any hole's. */
+  readonly sills?: readonly number[]
 }
 
 /**
@@ -168,13 +192,13 @@ function storable(mesh: Mesh): Mesh | null {
   return mesh.points.every((p) => fits(p.x) && fits(p.y) && fits(p.z)) ? mesh : null
 }
 
-export function wallMesh(wall: SceneWall): Mesh | null {
+export function wallMesh(wall: SceneWall, names?: WallFaceNames): Mesh | null {
   // each face's texture runs along it; a reveal carries on from the outside face, else from the right one.
   const faces = wallFaceUs(wall)
   const carry = wall.setOut?.outer ?? 'right'
   // CNT-18: a curved wall is its straight pieces, one mesh of them.
-  if (wall.pieces !== undefined) return joined(wall.pieces.map((piece, k) => elevationMesh(piece.elevation, piece.basis, faces[k]!, carry)))
-  return elevationMesh(wall.elevation, wall.basis, faces[0]!, carry)
+  if (wall.pieces !== undefined) return joined(wall.pieces.map((piece, k) => elevationMesh(piece.elevation, piece.basis, faces[k]!, carry, names)))
+  return elevationMesh(wall.elevation, wall.basis, faces[0]!, carry, names)
 }
 
 /** strips as one mesh: each the outside face of a side, from its bottom to its top, its u the wall's. */
@@ -203,7 +227,9 @@ function joined(meshes: readonly (Mesh | null)[]): Mesh | null {
   const points: Vec3[] = []
   const faces: Face[] = []
   const uvs: (readonly [UV, UV, UV])[] = []
+  const faceMaterials: (string | null)[] = []
   let textured = true
+  let painted = false
   for (const mesh of meshes) {
     if (mesh === null) continue
     const base = points.length
@@ -211,11 +237,14 @@ function joined(meshes: readonly (Mesh | null)[]): Mesh | null {
     for (const [a, b, c] of mesh.faces) faces.push([base + a, base + b, base + c])
     if (mesh.uvs === undefined) textured = false
     else uvs.push(...mesh.uvs)
+    if (mesh.faceMaterials !== undefined) painted = true
+    faceMaterials.push(...mesh.faces.map((_, k) => mesh.faceMaterials?.[k] ?? null))
   }
-  return faces.length === 0 ? null : storable(textured ? { points, faces, uvs } : { points, faces })
+  const own = painted ? { faceMaterials } : {}
+  return faces.length === 0 ? null : storable(textured ? { points, faces, uvs, ...own } : { points, faces, ...own })
 }
 
-function elevationMesh(elevation: WallElevation, basis: WallBasis, faceU: WallFaceU, carry: 'left' | 'right'): Mesh | null {
+function elevationMesh(elevation: WallElevation, basis: WallBasis, faceU: WallFaceU, carry: 'left' | 'right', names?: WallFaceNames): Mesh | null {
   const { vertices, triangles, rings } = triangulate(elevation.outline, elevation.holes)
   if (triangles.length === 0) return null
 
@@ -262,27 +291,79 @@ function elevationMesh(elevation: WallElevation, basis: WallBasis, faceU: WallFa
 
   const faces: Face[] = []
   const uvs: (readonly [UV, UV, UV])[] = []
+  // MOD-5: the material of each face, when the wall's build-up gives them.
+  const materials: (string | null)[] = []
   for (const [a, b, c] of triangles) {
     // `along × up = across`, so counter-clockwise on the elevation faces +across.
     faces.push([a, b, c])
     uvs.push([flat(a, 'right'), flat(b, 'right'), flat(c, 'right')])
+    materials.push(names?.right ?? null)
     faces.push([n + a, n + c, n + b])
     uvs.push([flat(a, 'left'), flat(c, 'left'), flat(b, 'left')])
+    materials.push(names?.left ?? null)
   }
 
   // The region is on the left of each ring edge, so its outside is on the right.
+  const thickness = elevation.thickness
+  const split = names !== undefined && names.outer !== null && names.cladding > 0 && names.cladding < thickness
   for (const ring of rings) {
+    // A hole winds clockwise: its edges are the reveals of a window, its lowest level edge the sill.
+    const hole =
+      ring.reduce((sum, k, i) => {
+        const [a, b] = [vertices[k]!, vertices[ring[(i + 1) % ring.length]!]!]
+        return sum + (a.x * b.y - b.x * a.y)
+      }, 0) < 0
+    const low = Math.min(...ring.map((k) => vertices[k]!.y))
     for (let i = 0; i < ring.length; i++) {
       const p = ring[i]!
       const q = ring[(i + 1) % ring.length]!
-      faces.push([n + p, n + q, q])
-      uvs.push([band(p, 'left', p, q), band(q, 'left', p, q), band(q, 'right', p, q)])
-      faces.push([n + p, q, p])
-      uvs.push([band(p, 'left', p, q), band(q, 'right', p, q), band(p, 'right', p, q)])
+      if (!hole || names === undefined) {
+        faces.push([n + p, n + q, q])
+        uvs.push([band(p, 'left', p, q), band(q, 'left', p, q), band(q, 'right', p, q)])
+        faces.push([n + p, q, p])
+        uvs.push([band(p, 'left', p, q), band(q, 'right', p, q), band(p, 'right', p, q)])
+        materials.push(null, null)
+        continue
+      }
+      // The board goes over a window's sill: the hole's lowest level edge, when the names say a window's sill is that high.
+      const level = Math.abs(vertices[p]!.y - low) < tolerance('noLength') && Math.abs(vertices[q]!.y - low) < tolerance('noLength')
+      const sill = level && (names.sills === undefined || names.sills.some((h) => Math.abs(h - low) < tolerance('noLength')))
+      const [outerSide, innerSide] = names.outer === 'left' ? (['left', 'right'] as const) : (['right', 'left'] as const)
+      const outerMaterial = names.outer === null ? null : names[outerSide]
+      const innerMaterial = sill && names.board !== null ? names.board : names.outer === null ? null : names[innerSide]
+      const [lp, lq, rq, rp] = [band(p, 'left', p, q), band(q, 'left', p, q), band(q, 'right', p, q), band(p, 'right', p, q)]
+      if (!split) {
+        faces.push([n + p, n + q, q])
+        uvs.push([lp, lq, rq])
+        faces.push([n + p, q, p])
+        uvs.push([lp, rq, rp])
+        const whole = sill && names.board !== null ? names.board : outerMaterial
+        materials.push(whole, whole)
+        continue
+      }
+      // Split at the cladding's depth from the outside face: the cladding's own reveal, and the wall's behind it.
+      const share = names.cladding / thickness
+      const from = (k: number): [Vec3, Vec3] => (names.outer === 'left' ? [points[n + k]!, points[k]!] : [points[k]!, points[n + k]!])
+      const between = (k: number): Vec3 => {
+        const [o, inner] = from(k)
+        return { x: o.x + (inner.x - o.x) * share, y: o.y + (inner.y - o.y) * share, z: o.z + (inner.z - o.z) * share }
+      }
+      const mp = points.length
+      points.push(between(p), between(q))
+      const mq = mp + 1
+      // The texture across the split lies between the two faces' coordinates.
+      const rise = names.outer === 'left' ? share : 1 - share
+      const mix = (a: UV, b: UV): UV => [a[0] + (b[0] - a[0]) * rise, a[1] + (b[1] - a[1]) * rise]
+      const [up, uq] = [mix(lp, rp), mix(lq, rq)]
+      // The left part, then the right one: each two triangles as the whole band's were wound.
+      faces.push([n + p, n + q, mq], [n + p, mq, mp], [mp, mq, q], [mp, q, p])
+      uvs.push([lp, lq, uq], [lp, uq, up], [up, uq, rq], [up, rq, rp])
+      const [leftMaterial, rightMaterial] = names.outer === 'left' ? [outerMaterial, innerMaterial] : [innerMaterial, outerMaterial]
+      materials.push(leftMaterial, leftMaterial, rightMaterial, rightMaterial)
     }
   }
 
-  return storable({ points, faces, uvs })
+  return storable({ points, faces, uvs, ...(names === undefined ? {} : { faceMaterials: materials }) })
 }
 
 /**
@@ -572,6 +653,15 @@ function blocksMesh(blocks: readonly { readonly outline: readonly Vec2[]; readon
  */
 export function openingPartMesh(opening: SceneOpening, part: OpeningPartKind): Mesh | null {
   return blocksMesh(opening.parts.filter((p) => p.part === part && p.top > p.bottom))
+}
+
+/**
+ * MOD-5: the same as `openingPartMesh` for what is drawn in 3D: a window that follows the roof is
+ * drawn from its exact glazing (`SceneOpening.shaped`) in place of the strips the drawings read.
+ */
+export function drawnOpeningPartMesh(opening: SceneOpening, part: OpeningPartKind): Mesh | null {
+  if (opening.shaped === undefined) return openingPartMesh(opening, part)
+  return solidsMesh(opening.shaped.filter((s) => s.part === part).map((s) => s.solid))
 }
 
 /** The parts of a door or window, in the order the exports write them. */
