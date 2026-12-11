@@ -7,7 +7,8 @@
  *   building; under it its stated footing, dashed as what is hidden is, with its level;
  * - over the cut: the underpinning under a wall, a part of its own in the walls' tone under its
  *   own outline, so it never reads as the wall carried on; and up the middle of each party wall
- *   cut, the line it is shared on, in the plan's boundary line.
+ *   cut, the line it is shared on, in the plan's boundary line. SHT-76: in a paper look that
+ *   drafts its cut, the underpinning is paper hatched as concrete, never a tone.
  *
  * Pure: no DOM, no React.
  */
@@ -18,6 +19,7 @@ import { TEXT_PX, lengthText, type LineMetres, type Look } from './look'
 import type { SvgNode } from './svgNode'
 import { el } from './svgNode'
 import { drawingText, type DrawingWords } from './words'
+import { CUT_HATCHES, hatchedPiece, type CutDrafting } from './sectionCut'
 import type { Display } from '@ongrid/floorplan/types/units'
 
 /** How opaque a neighbour's tint is: lighter than an assumed part's, so the building's cut leads. */
@@ -31,7 +33,7 @@ function words(at: Vec2, text: string, mpp: number, attrs: Record<string, string
 }
 
 /** The two layers of a section's context: `under` goes before the cut, `over` after it. */
-export function sectionContextNodes(section: PlanSection, look: Look, lines: LineMetres, mpp: number, tongue: DrawingWords, units: Display): { readonly under: SvgNode[]; readonly over: SvgNode[] } {
+export function sectionContextNodes(section: PlanSection, look: Look, lines: LineMetres, mpp: number, tongue: DrawingWords, units: Display, drafting: CutDrafting | null = null): { readonly under: SvgNode[]; readonly over: SvgNode[] } {
   const context = section.context
   if (context === undefined) return { under: [], over: [] }
   const ink = look.lines.unit === 'mm' ? look.ink : look.colors.dimension
@@ -63,7 +65,11 @@ export function sectionContextNodes(section: PlanSection, look: Look, lines: Lin
   const over: SvgNode[] = []
   if (context.underpinning.length > 0) {
     const outline = look.wallOutline ?? look.ink
-    over.push(el('g', { 'data-part': 'section-underpinning-group' }, context.underpinning.map((part) => el('path', { 'data-part': 'section-underpinning', 'data-id': part.wall, d: pathOf(part.ring), fill: look.colors.wall, stroke: outline, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'miter' }))))
+    const drawn = (part: (typeof context.underpinning)[number]): SvgNode => {
+      const own = el('path', { 'data-part': 'section-underpinning', 'data-id': part.wall, d: pathOf(part.ring), fill: drafting === null ? look.colors.wall : 'none', stroke: outline, 'stroke-width': n(lines.width('wallOutline')), 'stroke-linejoin': 'miter' })
+      return drafting === null ? own : el('g', { 'data-part': 'section-underpinning-drafted', 'data-id': part.wall }, [hatchedPiece({}, [part.ring], CUT_HATCHES.concrete, drafting, look), own])
+    }
+    over.push(el('g', { 'data-part': 'section-underpinning-group' }, context.underpinning.map(drawn)))
   }
   if (context.shared.length > 0) {
     const boundary = lines.dash('boundary').map(n).join(' ')

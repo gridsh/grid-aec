@@ -10,12 +10,19 @@
  * - each ceiling void: the ceiling a line at the room's stated height, the void over it dashed.
  *
  * A part whose thinnest layer would be thinner than `LAYER_LEAST_PX` on the picture keeps its one
- * solid, so a drawing at a small scale stays clean. Pure: no DOM, no React.
+ * solid, so a drawing at a small scale stays clean.
+ *
+ * SHT-76: a paper look drafts them instead (`sectionCut.ts`): no tint anywhere. The footings are
+ * paper, hatched as concrete under the cut's outline. At the look's detail scale every layer of
+ * every part is drawn, however thin, each hatched (insulation as before, a cavity open, any other
+ * by `layerHatch`) in a fine outline, its membranes in the medium pen; at 1:100 and smaller none
+ * is, nor the falls: each part is one poche. Pure: no DOM, no React.
  */
-import type { SectionBuildUp, SectionLayer, Vec2 } from '@ongrid/floorplan/geometry'
+import type { MaterialHatch, SectionBuildUp, SectionLayer, Vec2 } from '@ongrid/floorplan/geometry'
 import { hatchRings } from '@ongrid/floorplan/geometry'
 import { pathOf } from '../canvas2d/viewport'
 import { lengthText, paperScaleOf, type Look, type LineMetres } from './look'
+import { CUT_HATCHES, hatchedPiece, type CutDrafting } from './sectionCut'
 import type { SvgNode } from './svgNode'
 import { el } from './svgNode'
 
@@ -43,8 +50,18 @@ export interface BuildUpPaint {
   readonly notes: SectionBuildUp['notes']
 }
 
-/** The build-up of a section as picture nodes, at `mpp` metres a pixel. */
-export function buildUpNodes(built: SectionBuildUp, look: Look, lines: LineMetres, mpp: number, paperScale?: number): BuildUpPaint {
+/**
+ * SHT-76: how a paper look drafts the build-ups (`cutDrafting`), and the hatch of each layer that
+ * is not insulation or a cavity: by its material's, else its part's kind; null leaves it open.
+ */
+export interface BuildUpDrafting {
+  readonly drafting: CutDrafting
+  readonly hatchOf: (layer: SectionLayer) => MaterialHatch | null
+}
+
+/** The build-up of a section as picture nodes, at `mpp` metres a pixel; drafted in a paper look (SHT-76). */
+export function buildUpNodes(built: SectionBuildUp, look: Look, lines: LineMetres, mpp: number, paperScale?: number, drafted: BuildUpDrafting | null = null): BuildUpPaint {
+  if (drafted !== null) return draftedNodes(built, look, lines, mpp, paperScale, drafted)
   const paper = look.colors.paper
   const ink = look.lines.unit === 'mm' ? look.ink : look.colors.label
   const fine = lines.width('hatch')
@@ -105,9 +122,25 @@ export function buildUpNodes(built: SectionBuildUp, look: Look, lines: LineMetre
     })
   const over = [...layerNodes, ...membranes, ...falls]
 
-  // The ceiling voids: the ceiling a line, the void over it dashed.
+  return painted(built, footings, over, ceilingNodes(built, look, lines), layered, falls.length > 0)
+}
+
+/** The parts of the paint, each in its group, and the notes for what is drawn. */
+function painted(built: SectionBuildUp, footings: readonly SvgNode[], over: readonly SvgNode[], ceilings: readonly SvgNode[], layered: readonly string[], fallsDrawn: boolean): BuildUpPaint {
+  return {
+    under: footings.length === 0 ? null : el('g', { 'data-part': 'section-footings' }, footings),
+    over: over.length === 0 ? null : el('g', { 'data-part': 'section-build-ups' }, over),
+    ceilings: ceilings.length === 0 ? null : el('g', { 'data-part': 'section-ceilings' }, ceilings),
+    layered,
+    notes: built.notes.filter((note) => (note.kind === 'build-up' ? layered.length > 0 : note.kind === 'fall' ? fallsDrawn : true))
+  }
+}
+
+/** The ceiling voids: the ceiling a line, the void over it dashed. */
+function ceilingNodes(built: SectionBuildUp, look: Look, lines: LineMetres): SvgNode[] {
+  const ink = look.lines.unit === 'mm' ? look.ink : look.colors.label
   const dash = lines.width('elevationLevel')
-  const ceilings = built.ceilings.map((c) =>
+  return built.ceilings.map((c) =>
     el('g', { 'data-part': 'section-ceiling', 'data-id': c.room, 'data-floor': c.floor, 'data-void': n(c.over - c.level) }, [
       el('path', {
         'data-part': 'section-ceiling-void',
@@ -120,12 +153,32 @@ export function buildUpNodes(built: SectionBuildUp, look: Look, lines: LineMetre
       el('path', { 'data-part': 'section-ceiling-line', d: lineOf({ x: c.from, y: c.level }, { x: c.to, y: c.level }), fill: 'none', stroke: ink, 'stroke-width': n(lines.width('wallOutline')) })
     ])
   )
+}
 
-  return {
-    under: footings.length === 0 ? null : el('g', { 'data-part': 'section-footings' }, footings),
-    over: over.length === 0 ? null : el('g', { 'data-part': 'section-build-ups' }, over),
-    ceilings: ceilings.length === 0 ? null : el('g', { 'data-part': 'section-ceilings' }, ceilings),
-    layered,
-    notes: built.notes.filter((note) => (note.kind === 'build-up' ? layered.length > 0 : note.kind === 'fall' ? falls.length > 0 : true))
-  }
+/** SHT-76: the build-ups drafted: see the module's header. */
+function draftedNodes(built: SectionBuildUp, look: Look, lines: LineMetres, mpp: number, paperScale: number | undefined, { drafting, hatchOf }: BuildUpDrafting): BuildUpPaint {
+  const outline = look.wallOutline ?? look.ink
+  const footings = built.footings.map((f) =>
+    el('g', { 'data-part': 'section-footing', 'data-kind': f.kind, 'data-id': f.id, 'data-floor': f.floor, 'data-material': 'concrete' }, [
+      el('path', { d: pathOf(f.ring), fill: 'none', stroke: outline, 'stroke-width': n(2 * lines.width('wallOutline')), 'stroke-linejoin': 'miter' }),
+      hatchedPiece({}, [f.ring], CUT_HATCHES.concrete, drafting, look)
+    ])
+  )
+  if (!drafting.layers) return painted(built, footings, [], ceilingNodes(built, look, lines), [], false)
+  // Insulation as every section has hatched it, its lines 1 mm apart on paper at 135 degrees.
+  const insulation: MaterialHatch = { angles: [135], spacing: (INSULATION_MM * (paperScale ?? paperScaleOf(mpp))) / 1000 / drafting.spacing }
+  const layerNodes = built.layers.map((layer) => {
+    const hatch = layer.kind === 'insulation' ? insulation : layer.kind === 'cavity' ? null : hatchOf(layer)
+    const attrs: Record<string, string> = { 'data-part': 'section-layer', 'data-kind': layer.kind, 'data-id': layer.id, 'data-of': layer.part, 'data-thickness': n(layer.thickness), ...(layer.material === undefined ? {} : { 'data-material': layer.material }) }
+    return hatchedPiece(attrs, [layer.ring], hatch, drafting, look)
+  })
+  const membranes = built.membranes.map((m) => el('path', { 'data-part': 'section-membrane', 'data-id': m.id, 'data-of': m.part, d: lineOf(m.line[0], m.line[1]), fill: 'none', stroke: look.ink, 'stroke-width': n(drafting.pen('medium')) }))
+  const falls = built.falls.map((f) =>
+    el('g', { 'data-part': 'section-fall', 'data-floor': f.floor }, [
+      hatchedPiece({}, [f.ring], insulation, drafting, look),
+      el('path', { 'data-part': 'section-membrane', d: polylineOf(f.top), fill: 'none', stroke: look.ink, 'stroke-width': n(drafting.pen('medium')) })
+    ])
+  )
+  const layered = [...new Set(built.layers.map((layer) => `${layer.part}:${layer.id}`))]
+  return painted(built, footings, [...layerNodes, ...membranes, ...falls], ceilingNodes(built, look, lines), layered, falls.length > 0)
 }

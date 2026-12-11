@@ -5,6 +5,7 @@ consultant reads: numbered sheets, true to scale, black on white, in one PDF.
 
 - [Making the set](#making-the-set)
 - [What is in it, and in what order](#what-is-in-it-and-in-what-order)
+- [How the sections are drawn](#how-the-sections-are-drawn)
 - [The site plan](#the-site-plan)
 - [Setting out](#setting-out)
 - [The roof plan](#the-roof-plan)
@@ -39,7 +40,7 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Roof plan | every roof from above with its overhangs, ridges, hips and valleys, an arrow down each slope with its pitch, the gutters and downpipes, the eaves dimensions and the walls below dashed ([below](#the-roof-plan)) | on from the plans | A-1xx, after the plans |
 | Lighting and sockets | each floor with a light, a switch, a socket or a data point on it, at the plans' scale, with a legend beside the title block: each of those kinds placed on the floor, its symbol, its name and how many | on from the plans | A-1xx, after the plans |
 | Elevations | the four sides of the building on one sheet, more when they do not fit | on from the plans | A-201 … |
-| Sections | the cuts the plans mark: the plan's own `sections`, else those Grid chooses, one along each wing and one along the stair ([below](#the-sections-grid-chooses)) | on | A-301 … |
+| Sections | the cuts the plans mark: the plan's own `sections`, else those Grid chooses, one along each wing and one along the stair ([below](#the-sections-grid-chooses)), each part cut hatched by what it is made of ([below](#how-the-sections-are-drawn)) | on | A-301 … |
 | Interior elevations | every wall of each kitchen, bathroom, toilet and utility room seen from inside, one view a wall ([below](#interior-elevations)) | on | A-401 … |
 | Wall, floor and roof types | each wall type the walls take, each build-up a wall names as its own, each slab's and each roof's, drawn to scale (1:10, else 1:20; 1" = 1'-0" on the US template): its layers hatched and named with their thicknesses, the total, and for a wall type the hatch the plans draw its walls with and its quantity from the take-off ([below](#types-and-details)) | on | A-501 … |
 | Details | the wall base, the eaves, the window head and sill and the threshold, each drawn at 1:10 (else 1:20) from the build-ups' layers where the plan's parts meet ([below](#types-and-details)) | on | A-5xx, after the types |
@@ -139,6 +140,38 @@ its left, and is moved off any wall that runs along it, so it never cuts along a
 line within half a metre are one, and one that misses the building is left out. Grid gives the
 cuts it chose as the plan's `sections` hold them, to copy into the plan and move; once there,
 they are the plan's own.
+
+## How the sections are drawn
+
+A section is drawn as a drafter draws one, never in a flat tone. Where the line cuts a wall, a
+slab, a roof, a stair or a footing, the cut's outline is the heaviest of the set's four pens
+(0.7 mm at 1:50, 0.5 mm at 1:100, 0.35 mm at 1:200), and inside it each part is white paper,
+hatched:
+
+- **At 1:50 and larger** (any scale drawn with the 1:50 pens, up to 1:70), each part in its
+  layers. A wall, slab or roof that names a build-up ([the plan file](plan-file.md#build-ups-layer-by-layer))
+  is drawn layer by layer, in the build-up's order (a wall's from its outside face in, a slab's
+  and a roof's from the top down), each layer as thick as its share of the part. Each layer is
+  hatched as the types sheet hatches it, by the same function: by its material, insulation in
+  its close diagonal (1 mm apart), a cavity left open, a membrane a line. A 102 mm brick, 50 mm
+  cavity, 100 mm insulation, 100 mm block and 13 mm plaster wall is five strips, 2.04, 1.0, 2.0,
+  2.0 and 0.26 mm wide on paper at 1:50. A part with no build-up is drawn in Grid's typical
+  layers, its solid parts hatched by what the part is made of (below), or as one piece when it has
+  none (an inside wall).
+- **At 1:100 and smaller**, each part as one piece, its layers merged as drafting merges them:
+  outlined, and hatched by what it is made of. The same 365 mm wall is one strip 3.65 mm wide at
+  1:100.
+
+What a part is made of is read from the material its wall type or build-up names, in the person's
+own words (its chief material: [the plan file](plan-file.md#build-ups-layer-by-layer)): brick,
+block, stone or render is masonry, hatched diagonally; concrete is concrete, crossed; timber,
+board or cladding is timber, diagonally at twice the spacing. A part whose material says none of
+these is read from what it is: a partition is timber, any other wall masonry; a slab, a stair, a
+ramp, a column, a beam and a footing concrete; a flat roof concrete and a sloped roof timber.
+
+A glazed wall or a rooflight is cut as glass: two thin lines along its faces, nothing filled.
+What lies beyond the cut stays in the thinner pens and white, and a slab or roof the plan does not
+state is drawn as the others are. The same rules draw the client sheet's sections.
 
 ## The site plan
 
@@ -522,7 +555,9 @@ for notes and figures, 3.5 mm for room names and 5 mm for titles, in one typefac
 
 Black lines on white paper, true to scale and vector throughout: no picture, no colour, no
 shadow and no 3D view. One grey is kept for what lies beyond a cut and for what stands already
-on a plan with phases. Walls cut by a plan are drawn white inside their black outline.
+on a plan with phases. Walls cut by a plan are drawn white inside their black outline, and the
+parts a section cuts white and hatched by what they are made of
+([above](#how-the-sections-are-drawn)).
 
 No sheet says what drew it: no label, no program's name, no id of the plan's parts (a room is
 named, a door or window marked as in the schedule), and the PDF's metadata holds its title only.
