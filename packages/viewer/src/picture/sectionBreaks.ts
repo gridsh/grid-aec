@@ -7,7 +7,7 @@
  * Pure: no DOM, no React.
  */
 import type { Box } from '@ongrid/floorplan/figures/types'
-import type { Vec2 } from '@ongrid/floorplan/geometry'
+import { tolerance, type Vec2 } from '@ongrid/floorplan/geometry'
 
 /** A stretch of the cut line along its own length, from its start, in metres. */
 export type Stretch = readonly [number, number]
@@ -28,7 +28,7 @@ export function drawnStretches(from: Vec2, to: Vec2, words: readonly Box[], clea
     let b = Infinity
     let inside = true
     for (const [at, dir, min, max] of [[from.x, d.x, minX - clear, maxX + clear], [from.y, d.y, minY - clear, maxY + clear]] as const) {
-      if (Math.abs(dir) < 1e-12) {
+      if (Math.abs(dir) < tolerance('parallel')) {
         if (at < min || at > max) inside = false
         continue
       }
