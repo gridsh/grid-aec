@@ -13,6 +13,7 @@
  */
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { PlanState, SectionLine } from '@ongrid/floorplan/geometry'
+import { tolerance } from '@ongrid/floorplan/geometry'
 import { drawView, viewScene, type SetView, type ViewScene } from '@ongrid/floorplan/lines/views'
 import { SceneError, type SyncLines } from '@ongrid/floorplan/lines/views/drawer'
 import { cutsStructure, weighLines, type LineRole, type WeighedLine } from '@ongrid/floorplan/lines/weights'
@@ -326,7 +327,7 @@ export function clippedRuns(points: readonly (readonly [number, number])[], box:
     const onBox = (t: number): [number, number] => [Math.min(box.maxX, Math.max(box.minX, a[0] + t * dx)), Math.min(box.maxY, Math.max(box.minY, a[1] + t * dy))]
     const [from, to] = [onBox(t0), onBox(t1)]
     const last = run[run.length - 1]
-    if (last === undefined || t0 > 0 || Math.hypot(last[0] - from[0], last[1] - from[1]) > 1e-9) {
+    if (last === undefined || t0 > 0 || Math.hypot(last[0] - from[0], last[1] - from[1]) > tolerance('samePoint')) {
       close()
       run = [from]
     }
