@@ -53,7 +53,7 @@ with [rooms-first.md](rooms-first.md); an agent calls the same work as tools, in
 | `grid edit <verb> [<plan>] [options]` | Changes the plan, one sentence of request a command: `opening`, `wall` (one wall's thickness), `type` (one named wall, door or window type, which every part of it takes; a list option such as `--parts` takes its items split at commas), `move-side`, `merge`, `split`, `add-room`, `extend` (an extension across a side of the building), `stretch`, `rename`, `mirror` (`--how left-right`, or `--turn 90` to turn the plan a quarter, counter-clockwise as Grid draws it), `square` (squares a scanned plan and says how far each wall moved), `place` (a fixture, furniture or a typical room from the library by name, [library.md](library.md)), `fill` (a room or zone filled with desks, seats or tables at a pitch), `add-opening` (a door, window or doorless opening in a side of a room or the wall between two rooms), `phase` (walls, doors, windows and rooms marked existing, demolished or new), `start-works` (the plan as it stands marked existing), `phase-from` (one plan with phases from `--before` and `--after`), `rebuild` (a wall taken down and rebuilt in its place, `--wall`, `--thickness`, `--keep`), `trace` (the trace image under the plan set, placed, scaled and turned), `fit-out` (a fit-out started on `--base`, the base's rooms as its own), `copy` (the plan copied to `--out`, as `grid copy`), `move` (buildings, flats or rooms moved by `--dx` and `--dy` or with a side on a line, `--ids` split at commas) and `read-back` (a DXF or IFC Grid exported, changed by a drafter, read back into the plan with `--from`, CMD-131), each the tool of that name in [the tool server](tool-server.md) with the same options (`grid edit <verb> --help`), and the same lines of [the brief](brief.md) |
 | `grid copy [<plan>] --out <file.json> [--name <name>] [--replace] [--json]` | Copies the plan file, as written, to `--out` to start another option from it, and leaves the plan as it is: `grid edit <verb> <file.json>` then changes the copy. `--name` gives the copy a plan name of its own; the brief beside the plan is copied beside it. A plan already at `--out` is refused unless `--replace`. The tool `grid_copy_plan` (CMD-60) |
 | `grid mark [<name>] [<plan.json>] [--plan <plan.json>] [--list \| --remove \| --replace] [--who <name>] [--note <text>]` | Keeps the plan as it is now under a name, `start` unless named, in `plan.markers.json` beside it, for `grid diff` to compare with: no git needed. A name the plan already has is refused unless `--replace` (CMD-81); `--list` says which markers there are and when each was set. The latest 20, the oldest rolling off (see below) |
-| `grid diff [<plan>] [--plan <plan.json>] [--since <version>] [--to <version>] [--against <other.json>] [--rooms <ids>] [--show all\|summary\|changes\|issues\|facts\|history] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Says what changed since a marker or the last commit, by what stands where, not by ids: issues first, then the verdict room by room, then each change (see below) |
+| `grid diff [<plan>] [--plan <plan.json>] [--since <version>] [--to <version>] [--against <other.json>] [--rooms <ids>] [--lock <ids>] [--show all\|summary\|changes\|issues\|facts\|history] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Says what changed since a marker or the last commit, by what stands where, not by ids: issues first, then the verdict room by room, then each change (see below) |
 | `grid diff <issue> [<issue>] --client [--plan <plan.json>] [--since <issue>] [--to <issue>] [--json]` | Writes `exports/changes.pdf`, the client's changes from one issue (a git tag, or its letter) to the plan or a second issue: each change in plain words with its figures before and after, by floor, and each floor's plan with clouds (see below) |
 | `grid diff [<plan>] --against <drawing.dxf\|.ifc> [--within <m>] [--layers <spec>] [--units <unit>] [--picture\|--out <file.png>] [--floor <id>] [--json]` | Lists the rooms, walls and openings that differ from a DXF or IFC drawing by more than `--within`, in room words, and draws both (see below) |
 | `grid tidy [<plan>] [--apply <ids>\|all] [--out <file.json>] [--json]` | Lists the faults where walls meet, each with the fix Grid offers; `--apply` makes the fixes named, or `all`, on the plan file, or on `--out` ([below](#walls-that-do-not-meet-grid-tidy)) |
@@ -952,6 +952,29 @@ with a marker: a survey kept as one file and a proposal as another. The file is 
 (removed is what only it has, added what only the plan has), rooms pair by place and the answer is
 the marker's: issues, verdict, changes, the numbered picture, the brief beside each file. Give it
 instead of `--since` and `--to`; the file must be inside the project folder (CMD-84).
+
+### What a change was to keep as it was: `--lock` (QAR-25)
+
+`grid diff --lock kitchen,dining` proves a change touched only the parts it was meant to: every
+wall, opening, room, fixture, column and floor not named, and not freed by one named, is held to
+its place and size in the earlier version, and each that moved, changed size, went or came is
+listed after the change lines, with how far:
+
+```
+Lock: 1 changed outside "kitchen" and "dining":
+  fail lock/moved Door "front": moved 0.30 m east; move 0.30 m west
+```
+
+With none it says `Lock: nothing outside "kitchen" and "dining" moved, changed size, went or
+came.`, and exits 0; with one it exits 3, as `--fail-on` exits, so a script can stop on it. A room
+named frees its own walls, the doors and windows into it and what stands in it, but not the room
+beside it: widening Bed 2 by moving the wall it shares with Bed 3, locked on `bed2`, names
+`Room "Bed 3": resized by 0.20 m`. It takes every option `grid diff` takes but `--against`, and
+compares with the same version (`--since`, `--to`). `--json` adds `lock`: the ids, `pass` and
+each finding as [`grid_ci`](ci.md#a-lock-everything-else-kept-as-it-was) gives one. An id
+neither version has is refused. `grid_diff` takes the same as `lock`, `grid ci --lock --since`
+runs it as a check, and `lockCheck(before, after, ids)` from code; [ci.md](ci.md#a-lock-everything-else-kept-as-it-was)
+says what each part named frees and how far counts.
 
 ### The client's changes: `--client` (CMD-148)
 

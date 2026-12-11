@@ -76,6 +76,7 @@ if (merged.ok) console.log(merged.said, merged.file) // keep merged.file: it is 
 | `checkPlan(plan, options)` | The [result record](result-contract.md) of `grid_check` |
 | `planAreas(plan, options)` | The areas of `grid_areas` |
 | `ciPlan(plan, { brief, project })` | The set checked against itself, as `grid_ci` and [`grid ci`](ci.md): the brief and `project.firmStandards` given, never read; it builds no construction set, so the sheet checks are not run (`callTool('grid_ci', …)` runs them) |
+| `lockCheck(before, after, ids)` | Every part of `after` outside the parts named held to its place and size in `before`, as `grid ci --lock` and `grid diff --lock` ([a lock](ci.md#a-lock-everything-else-kept-as-it-was)): `pass`, `fails`, `findings` and `text` |
 | `planToSvg(plan, options)` | One floor drawn as SVG, as `grid draw` writes it |
 | `wallTags(plan)` | A tag on every wall segment, `W01a`, as the floor plans print them ([setting out](construction-set.md#setting-out)) |
 | `wallTakeoff(plan, { floor })` | The take-off by wall, as `grid_takeoff by=wall`: every wall segment by its tag, its faces, gross and net areas and the openings off it, with the totals |

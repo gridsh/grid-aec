@@ -18,6 +18,7 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [Accepted design choices](#accepted-design-choices)
 - [The sheets](#the-sheets)
 - [The same bytes](#the-same-bytes)
+- [A lock: everything else kept as it was](#a-lock-everything-else-kept-as-it-was)
 
 `grid ci` reads the plan, the brief beside it (`<plan>.brief.json`) and the firm's sheet list in
 `firm-standards.json` beside it, and fails when they contradict each other: two parts of the set
@@ -26,8 +27,10 @@ fails. A building nearer its plot's edge than the set-back asked, or a room no e
 fails too, unless the plan lists it as a choice kept on purpose
 ([accepted design choices](#accepted-design-choices)). It builds the construction set in memory
 and holds its sheets to the plan too ([the sheets](#the-sheets)), and with `--repeat` builds the
-plan's files twice to see that they are the same ([the same bytes](#the-same-bytes)). It checks
-no building code and says nothing of one.
+plan's files twice to see that they are the same ([the same bytes](#the-same-bytes)). With
+`--lock` it also holds every part outside the parts named to its place and size since an earlier
+version ([a lock](#a-lock-everything-else-kept-as-it-was)). It checks no building code and says
+nothing of one.
 
 ## What it checks
 
@@ -51,6 +54,7 @@ no building code and says nothing of one.
 | No software trace on a sheet | `sheet/software-trace`: a sheet prints an id of the plan, Grid's name, a tool's name or the label of Grid's answers | |
 | The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.5 mm high |
 | The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF, the DXF, the IFC or the SVG differ | |
+| Everything outside the parts named kept its place and size (`--lock`) | `lock/moved`, `lock/resized`, `lock/removed`, `lock/added`: a wall, opening, room, fixture, column or floor outside the parts named that moved, changed size, went or came since the version `--since` names | |
 
 The totals are Grid's own sums, and the chains Grid's own drawing: a `set/total-mismatch` or a
 `dimension/chain-not-closed` is Grid's fault, and its line says to report the plan with
@@ -87,8 +91,8 @@ An accepted finding is listed last and counts in neither `fails` nor `warns`.
 ## On the command line
 
 ```
-grid ci [<plan.json>] [--repeat] [--json] [--fail-on warn] [--project <folder>]
-grid ci <file>... --plans-only
+grid ci [<plan.json>] [--lock <ids> [--since <version>]] [--repeat] [--json] [--fail-on warn] [--project <folder>]
+grid ci <file>... --plans-only [--lock <ids> [--since <version>]]
 grid ci --install-hook
 ```
 
@@ -102,6 +106,10 @@ it takes one plan, not `--plans-only`.
 (a `package.json`, a brief), as the git hook runs it: each plan's lines under its name, and one
 last line for them all. With no plan among them it passes.
 
+`--lock <ids>` holds every part outside the parts named to its place and size since the version
+`--since` names ([a lock](#a-lock-everything-else-kept-as-it-was)); with `--plans-only` each plan
+is held to it. `--since` without `--lock` is refused.
+
 ## The git hook
 
 `grid ci --install-hook` writes `.git/hooks/pre-commit` in the project folder, which must be the
@@ -109,7 +117,7 @@ folder at the top of the repository. The hook runs `grid ci --plans-only` on the
 staged for the commit, and stops the commit when one fails:
 
 ```
-git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -z -- '*.json' | xargs -0 <grid> ci --plans-only --
+git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -z -- '*.json' | xargs -0 <grid> ci --plans-only ${GRID_LOCK:+--lock "$GRID_LOCK" --since git} --
 ```
 
 `<grid>` is the Grid that wrote it: Node and Grid's own file when run from them, else `grid` as
@@ -123,6 +131,20 @@ runs the hooks there and not in `.git/hooks`: add the line to the pre-commit hoo
 checks the files as they stand in the folder, which are the staged ones unless a file was changed
 again after `git add`, and only the plans: a commit of a brief or of `firm-standards.json` alone
 runs no check.
+
+With the environment variable `GRID_LOCK` set to the ids meant to change, the hook passes them as
+`--lock`, with `--since git`, so one commit can say what it was to touch and stop when anything
+else moved, changed size, went or came since the last commit
+([a lock](#a-lock-everything-else-kept-as-it-was)):
+
+```
+GRID_LOCK=kitchen,dining git commit -m "Kitchen and dining room swapped"
+```
+
+Grid reads no commit message for it. Each plan staged is held to the lock, so a commit of several
+plans needs ids each of them has; a plan with no version in the last commit (the first commit, a
+new plan) has nothing to be held to, and the commit stops: commit it without `GRID_LOCK`. Hooks
+installed before `GRID_LOCK` was read pass it over: run `--install-hook` again.
 
 ## After every change
 
@@ -150,6 +172,11 @@ set: [the sheets](#the-sheets) are checked by `grid ci` and `grid_ci`. Its answe
 `fails`, `warns`, `accepted` (how many findings the plan accepts as design choices), `findings`,
 `checks` and `text`. See
 [using Grid from code](from-code.md).
+
+`lockCheck(before, after, ids)` holds `after` to `before` outside the parts named
+([a lock](#a-lock-everything-else-kept-as-it-was)), each plan an object or JSON text, and reads
+no file. Its answer holds `pass`, `fails`, `findings` (as `grid_ci` gives them) and `text`, the
+lines and the last; an id neither plan has is refused with the code `call/arguments`.
 
 ## A room's stated area
 
@@ -356,3 +383,56 @@ fail sheet/bytes-differ The DXF: two builds of the same plan part at byte 3, of 
 Its check is listed last in `checks`, as `the same plan builds the same bytes`. Grid's own tests
 hold the sample plans to the same, each file built by the command in a process of its own with
 `SOURCE_DATE_EPOCH` fixed.
+
+## A lock: everything else kept as it was
+
+A change that was to touch some parts and keep everything else as it is can prove it did.
+`--lock` names the parts meant to change, by id: rooms, walls, openings, fixtures, columns or
+floors, separated by commas. Every other wall, opening, room, fixture, column and floor is
+compared with the version `--since` names (a marker, `git`, `first`, `last`, a revision or a
+date, as [`grid diff`](commands.md#what-a-change-did-grid-mark-and-grid-diff) names them; the
+marker `start` when the plan has one, else the last commit, when left out), and each that moved,
+changed size, went or came fails, with how far:
+
+```
+fail lock/moved Door "front": moved 0.30 m east; move 0.30 m west
+fail lock/resized Room "Bed 3": resized by 0.20 m: 3.00 m → 2.80 m wide and 10.50 m² → 9.80 m²; 3.00 m wide and 10.50 m² as it was
+fail lock/removed Room "Store": removed; put back as it was
+fail lock/added Item "shelf": added; taken out, or named among the parts meant to change
+ci: fail (4)
+```
+
+| Code | A part outside the parts named |
+|---|---|
+| `lock/moved` | moved: how far east or west, north or south, up or down, and the move that puts it back. A wall whose ends moved apart (turned) gives how far its ends moved. A floor moved up or down by its level |
+| `lock/resized` | changed size: each figure before and after (a wall's length, thickness and height; a room's width and depth, its height and its area; a door's or window's width and height; a fixture's or column's size and height; a floor's height and slab), `by` the largest change of a length |
+| `lock/removed` | is in the earlier version and not in this one |
+| `lock/added` | is in this one and not in the earlier version |
+
+What is free to change follows what is named:
+
+- **A room** frees its own walls, every door, window and opening into it (on either side, in
+  either version) and the fixtures and columns that stand in it. A room beside it is held:
+  widening Bed 2 by moving the wall it shares with Bed 3 fails, naming Bed 3 resized by the same
+  0.20 m, until Bed 3 is named too. This is stricter than `grid diff --rooms`, which lets the
+  rooms beside the ones named change with them.
+- **A wall** frees the openings on it; **a floor** frees everything on it; **a door, window,
+  fixture or column** frees only itself.
+
+Parts are paired as `grid diff` pairs them, by what stands where, so the kitchen and the dining
+room swapping sizes, both named, passes with no line. A plan written rooms first draws each
+room's walls from the rooms, so a wall bounding a room is held by its room: its thickness and
+height are compared, its length and ends are the room's. A move or a size counts from 0.01 m
+(`diffMovement` in [tolerances.md](tolerances.md)), an area past 0.01 m² (`areaReported`).
+The whole drawing moved, every part with it, is one `lock/moved` line about the building, not one
+per part. An id neither version has is refused by name, as a lock that names a part that is not
+there holds nothing.
+
+The check is listed in `checks` as `everything outside the parts named kept its place and size`,
+and runs only with a lock: [after every change](#after-every-change) and `ciPlan` leave it out.
+`grid_ci` takes `lock` (a list of ids) and `since`; `since` without `lock` is refused. Its data's
+`lock` is the ids and the version the plan was held to, in words, or null with none.
+
+The same comparison is `grid diff --lock <ids>`, which prints the lines under `Lock:` after the
+change lines and exits 3 when one fails ([commands.md](commands.md#what-a-change-was-to-keep-as-it-was---lock-qar-25)),
+and `grid_diff` with `lock`.
