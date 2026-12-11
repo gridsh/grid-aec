@@ -130,7 +130,7 @@ function usesTable(): string[] {
  * out of `docs/agent-guide.md` and runs it against the built library, so it runs as written.
  */
 export const GUIDE_SCRIPT: readonly string[] = [
-  'import { mkdirSync, writeFileSync as save } from \'node:fs\'',
+  'import { mkdirSync as makeFolder, writeFileSync as save } from \'node:fs\'',
   'import { addOpening, ciPlan, compileRooms, planSheet } from \'grid-aec\'',
   '',
   '// A refusal is returned, never thrown: stop on it and say why.',
@@ -162,7 +162,7 @@ export const GUIDE_SCRIPT: readonly string[] = [
   'const set = ok(await planSheet(plan, {}, { files: { \'plan.sheet.json\': JSON.stringify(words) } }))',
   'const check = ok(ciPlan(plan))',
   '',
-  'mkdirSync(\'exports\', { recursive: true })',
+  'makeFolder(\'exports\', { recursive: true })',
   'save(\'plan.json\', JSON.stringify(plan, null, 2))',
   'save(\'plan.sheet.json\', JSON.stringify(words, null, 2))',
   'save(set.name, set.bytes)',

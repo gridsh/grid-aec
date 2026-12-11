@@ -22,7 +22,7 @@ You design the building and compose the set; Grid draws, checks and records it, 
 This script builds a small cabin from rooms text, adds a second window, states an indicative site, writes the set's words, prints the construction set and runs the check `grid ci` runs. Save it as `plan.mjs` and run `node plan.mjs` in the project folder:
 
 ```js
-import { mkdirSync, writeFileSync as save } from 'node:fs'
+import { mkdirSync as makeFolder, writeFileSync as save } from 'node:fs'
 import { addOpening, ciPlan, compileRooms, planSheet } from 'grid-aec'
 
 // A refusal is returned, never thrown: stop on it and say why.
@@ -58,7 +58,7 @@ const words = {
 const set = ok(await planSheet(plan, {}, { files: { 'plan.sheet.json': JSON.stringify(words) } }))
 const check = ok(ciPlan(plan))
 
-mkdirSync('exports', { recursive: true })
+makeFolder('exports', { recursive: true })
 save('plan.json', JSON.stringify(plan, null, 2))
 save('plan.sheet.json', JSON.stringify(words, null, 2))
 save(set.name, set.bytes)
