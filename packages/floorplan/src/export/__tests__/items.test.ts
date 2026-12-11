@@ -44,7 +44,9 @@ describe('a furnished house of two floors', () => {
     const out = exportPlan(house, 'glb', ids)
     expect(out.leftOut).toEqual([])
     const meshes = readMeshes(parseGlb(out.data as Uint8Array))
-    for (const id of ITEMS) expect(meshes.some((m) => m.name === `item_${id}`), id).toBe(true)
+    // A kitchen run is written as its own parts (units, plinth, worktop), not as the item's blocks.
+    const RUNS = new Set(['run', 'island'])
+    for (const id of ITEMS) expect(meshes.some((m) => m.name === (RUNS.has(id) ? `kitchen-run_${id}` : `item_${id}`)), id).toBe(true)
     // The bed stands on the first floor, 3 m up (the GLB is y up).
     const bed = meshes.find((m) => m.name === 'item_bed1')!
     expect(Math.min(...bed.points.map((p) => p.y))).toBeGreaterThanOrEqual(3 - 1e-6)

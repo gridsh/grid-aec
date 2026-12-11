@@ -155,7 +155,8 @@ describe('an item in a GLB: its place, size and turn', () => {
     const plan = parseFloorPlan({ ...flat(), items: [run] })
     const scene = buildScene(plan)
     const item = scene.items!.find((i) => i.id === 'galley')!
-    const glb = glbOf(plan)
+    // The plain model keeps the run as an item with a place of its own; the building's GLB draws it as its parts.
+    const glb = parseGlb(toGlb(scene))
     const node = nodeOf(glb, 'item_galley')
     expect(node.translation![0]).toBeCloseTo(6, 4)
     expect(node.translation![2]).toBeCloseTo(-4.5, 4)
