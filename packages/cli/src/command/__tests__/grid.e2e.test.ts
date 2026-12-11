@@ -93,8 +93,6 @@ describe('grid_export: writing into exports/ beside the plan', () => {
   afterEach(() => b.close())
 
   it.each([
-    ['dxf', (data: Buffer) => expect(data.toString('latin1')).toContain('SECTION')],
-    ['ifc', (data: Buffer) => expect(data.toString('latin1').startsWith('ISO-10303-21;')).toBe(true)],
     ['glb', (data: Buffer) => expect(data.subarray(0, 4).toString('latin1')).toBe('glTF')],
     ['obj', (data: Buffer) => expect(data.toString('latin1')).toMatch(/^v /m)],
   ])('writes %s, says where, and keeps exports/ out of version history', async (format, looksRight) => {
@@ -124,15 +122,15 @@ describe('grid_export: writing into exports/ beside the plan', () => {
   it('writes beside a plan in another folder', async () => {
     mkdirSync(join(b.folder, 'project'))
     writeFileSync(join(b.folder, 'project', 'flat.json'), readFileSync(sample))
-    const reply = await b.call('grid_export', { plan: 'project/flat.json', format: 'dxf' })
-    expect(reply.data!['written']).toBe('project/exports/flat.dxf')
+    const reply = await b.call('grid_export', { plan: 'project/flat.json', format: 'glb' })
+    expect(reply.data!['written']).toBe('project/exports/flat.glb')
     expect(existsSync(join(b.folder, 'exports'))).toBe(false)
   })
 
   it.skipIf(windows)('refuses an exports folder that links outside the project', async () => {
     const elsewhere = tempDir('grid-command-elsewhere-')
     symlinkSync(elsewhere, join(b.folder, 'exports'))
-    const reply = await b.call('grid_export', { plan: 'two-bed-flat.json', format: 'dxf' })
+    const reply = await b.call('grid_export', { plan: 'two-bed-flat.json', format: 'glb' })
     expect(reply.isError).toBe(true)
     expect(reply.text).toContain('outside the project')
     expect(readdirSync(elsewhere)).toEqual([])
@@ -148,7 +146,7 @@ describe('grid_export: what the file leaves out (HND-6)', () => {
     return { plan, wall: wall.id }
   }
 
-  it.each(['dxf', 'ifc', 'obj', 'glb'])('says what the %s leaves out, and the file says it too', async (format) => {
+  it.each(['obj', 'glb'])('says what the %s leaves out, and the file says it too', async (format) => {
     const { plan, wall } = brokenFlat()
     const b = bench({ 'broken.json': plan, 'two-bed-flat.json': JSON.parse(readFileSync(sample, 'utf8')) })
     try {
@@ -158,7 +156,7 @@ describe('grid_export: what the file leaves out (HND-6)', () => {
       expect(line).toMatch(/^Left out \d+ parts? of the plan, and the file says so: .* that can't be drawn \(.*\)\. grid check says why\.$/)
       expect(line).toContain(JSON.stringify(wall))
       const data = readFileSync(join(b.folder, 'exports', `broken.${format}`)).toString('latin1')
-      expect(data).toContain({ dxf: 'GRID-LEFT-OUT', ifc: "'Grid_LeftOut'", obj: '# Walls left out (1):', glb: '"gridLeftOut"' }[format]!)
+      expect(data).toContain({ obj: '# Walls left out (1):', glb: '"gridLeftOut"' }[format]!)
       // The sound flat's file carries no note.
       const sound = await b.call('grid_export', { plan: 'two-bed-flat.json', format })
       expect(sound.text).not.toContain('Left out')
@@ -178,7 +176,7 @@ describe('grid_export: what the file leaves out (HND-6)', () => {
   ])('refuses %s in every format, and writes nothing', async (_, plan, line) => {
     const b = bench({ 'empty.json': plan })
     try {
-      for (const format of ['dxf', 'ifc', 'obj', 'glb']) {
+      for (const format of ['obj', 'glb']) {
         const reply = await b.call('grid_export', { plan: 'empty.json', format })
         expect([reply.isError, reply.text]).toEqual([true, line])
       }
@@ -195,7 +193,7 @@ describe('a file that holds nothing a plan holds (WRT-13)', () => {
     expectRefusal(grid('check', 'empty.json'), 1, 'empty.json is not a Grid plan: it holds no walls, rooms or openings.')
     const b = bench({ 'empty.json': {} })
     try {
-      for (const [name, args] of [['grid_export', { format: 'dxf' }], ['grid_view', { kind: 'plan' }], ['grid_check', {}]] as const) {
+      for (const [name, args] of [['grid_export', { format: 'glb' }], ['grid_view', { kind: 'plan' }], ['grid_check', {}]] as const) {
         const reply = await b.call(name, { plan: 'empty.json', ...args })
         expect([name, reply.isError, reply.text]).toEqual([name, true, expect.stringContaining('empty.json is not a Grid plan: it holds no walls, rooms or openings.')])
       }
@@ -340,7 +338,7 @@ describe('a refused plan: exit 1, one line, nothing written', () => {
     const b = bench({})
     try {
       if (what !== 'missing') writeFileSync(join(b.folder, file), Buffer.from(text, what === 'Latin-1' ? 'binary' : 'utf8'))
-      for (const [name, args] of [['grid_view', { kind: 'plan', out: 'plan.svg' }], ['grid_export', { format: 'dxf' }]] as const) {
+      for (const [name, args] of [['grid_view', { kind: 'plan', out: 'plan.svg' }], ['grid_export', { format: 'glb' }]] as const) {
         const reply = await b.call(name, { plan: file, ...args })
         expect([name, reply.isError, reply.text]).toEqual([name, true, expect.stringContaining(reason)])
       }
@@ -350,7 +348,7 @@ describe('a refused plan: exit 1, one line, nothing written', () => {
     }
   })
 
-  // CMD-4: every picture and every export format refuses it the same way, not only SVG and DXF.
+  // CMD-4: every picture and every export format refuses it the same way, not only SVG and GLB.
   it('is refused the same way by a PNG, a 3D still and every export format', async () => {
     const b = bench({})
     try {
@@ -358,7 +356,7 @@ describe('a refused plan: exit 1, one line, nothing written', () => {
       for (const [name, args] of [
         ['grid_view', { kind: 'plan', out: 'plan.png' }],
         ['grid_view', { kind: '3d', out: 'still.png' }],
-        ...['dxf', 'ifc', 'glb', 'obj'].map((format) => ['grid_export', { format }] as const),
+        ...['glb', 'obj', 'usdz', 'geojson'].map((format) => ['grid_export', { format }] as const),
       ] as const) {
         const reply = await b.call(name, { plan: 'broken.json', ...args })
         expect([name, reply.isError, reply.text]).toEqual([name, true, expect.stringContaining('broken.json is not JSON')])
@@ -423,7 +421,7 @@ describe('options: each command refuses what it does not take, by name', () => {
   // that says where it went.
   it.each([
     [['draw', 'two-bed-flat.json', '--out', 'a.svg'], 'draw is not a command any more', 'drawPlan', 'grid_view'],
-    [['export', 'two-bed-flat.json', '--format', 'dxf'], 'export is not a command any more', 'exportPlan', 'grid_export'],
+    [['export', 'two-bed-flat.json', '--format', 'glb'], 'export is not a command any more', 'exportPlan', 'grid_export'],
     [['write', 'rooms.txt'], 'write is not a command any more', 'compileRooms', 'grid_write_rooms'],
     [['serve'], 'serve was mcp under another name', 'grid mcp', 'grid mcp'],
   ])('refuses %j with one line that says where it went', (args, reason, ...where) => {
