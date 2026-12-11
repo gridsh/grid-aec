@@ -151,6 +151,11 @@ const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
     { label: '--sheet', args: (p) => ['sheet', PLAN, '--layout', 'client', '--sheet', p], given: asIs },
     { label: '--out', args: (p) => ['sheet', PLAN, '--layout', 'check', '--out', `${p}.pdf`], given: (p) => `${p}.pdf` },
   ],
+  // SHT-82: the folder of SVG pages read, and the PDF written with its parts file beside it.
+  compose: [
+    { label: 'the folder', args: (p) => ['compose', p], given: asIs },
+    { label: '--out', args: (p) => ['compose', 'sheets', '--out', `${p}.pdf`], given: (p) => `${p}.pdf` },
+  ],
   // CMD-48: the reading tools' commands read the plan as their tools do; takeoff reads a rates file too.
   areas: [{ label: 'the plan', args: (p) => ['areas', p], given: asIs }],
   schedule: [{ label: 'the plan', args: (p) => ['schedule', p], given: asIs }],
@@ -271,6 +276,11 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
   grid_map: [
     { arg: 'plan', call: tool('grid_map', { plan: '@' }), given: asIs },
     { arg: 'out', call: (p) => ({ name: 'grid_map', arguments: { plan: PLAN, out: `${p}.yaml` } }), given: (p) => `${p}.yaml` },
+  ],
+  // SHT-82: the folder of SVG pages read, and the PDF written with its parts file beside it.
+  grid_compose: [
+    { arg: 'folder', call: tool('grid_compose', { folder: '@' }), given: asIs },
+    { arg: 'out', call: (p) => ({ name: 'grid_compose', arguments: { folder: 'sheets', out: `${p}.pdf` } }), given: (p) => `${p}.pdf` },
   ],
   grid_mark_start: [{ arg: 'plan', call: tool('grid_mark_start', { plan: '@' }), given: asIs }],
   // CMD-153: the plan to issue; the tag goes into the project's own git folder, never to a path of its own.
@@ -629,11 +639,12 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
  * grid_report_problem never follows it: the draft leaves it out (reportProblem.test.ts holds
  * that the path is not in the draft). CMD-44's grid_undo and grid_restore read no plan: they put
  * back a text Grid kept, and a plan put back is read by the next call. CMD-90's grid_write_sizes
- * reads no plan by its path: it writes the sizes from its design.
+ * reads no plan by its path: it writes the sizes from its design. SHT-82's grid_compose reads no
+ * plan: it reads a folder of SVG pages.
  */
 const PLAN_TOOLS: ReadonlyArray<readonly [name: string, call: (plan: string) => Call]> = Object.entries(TOOL_SLOTS)
   // CMD-124: grid_sweep_rooms reads no plan, only its template and its folder.
-  .filter(([name]) => name !== 'grid_write_rooms' && name !== 'grid_sweep_rooms' && name !== 'grid_report_problem' && name !== 'grid_undo' && name !== 'grid_restore' && name !== 'grid_write_sizes')
+  .filter(([name]) => name !== 'grid_write_rooms' && name !== 'grid_sweep_rooms' && name !== 'grid_report_problem' && name !== 'grid_undo' && name !== 'grid_restore' && name !== 'grid_write_sizes' && name !== 'grid_compose')
   .map(([name, slots]) => [name, slots[0]!.call] as const)
 
 // ---------------------------------------------------------------------------------------------
@@ -717,7 +728,8 @@ describe('the slots this file lists', () => {
     // SHT-44: base is a depth in grid_change_neighbour (how far its building goes below the ground), not a plan.
     // CMD-80: brief is the brief file every option is held to in grid_compare.
     // CMD-78: compare is the survey's plan file in grid_schedule (or a phase, a marker or a version).
-    const isPath = (tool: string, arg: string): boolean => (PATH_ARGS.includes(arg) && !(tool === 'grid_change_neighbour' && arg === 'base')) || (tool === 'grid_write_rooms' && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design') || (tool === 'grid_compare' && arg === 'brief') || (tool === 'grid_schedule' && arg === 'compare')
+    // SHT-82: folder is the folder of SVG pages in grid_compose.
+    const isPath = (tool: string, arg: string): boolean => (PATH_ARGS.includes(arg) && !(tool === 'grid_change_neighbour' && arg === 'base')) || (tool === 'grid_write_rooms' && arg === 'from') || (tool === 'grid_takeoff' && arg === 'since') || (tool === 'grid_diff' && arg === 'against') || (tool === 'grid_diff_drawing' && arg === 'against') || ((tool === 'grid_write_sizes' || tool === 'grid_sizes') && arg === 'design') || (tool === 'grid_compare' && arg === 'brief') || (tool === 'grid_schedule' && arg === 'compare') || (tool === 'grid_compose' && arg === 'folder')
     const [reply] = await rpc([{ method: 'tools/list' }]) as Array<{ result: { tools: Array<{ name: string; inputSchema: { properties: Record<string, unknown> } }> } }>
     const pathArgs = reply!.result.tools.flatMap((t) => Object.keys(t.inputSchema.properties)
       .filter((arg) => isPath(t.name, arg))

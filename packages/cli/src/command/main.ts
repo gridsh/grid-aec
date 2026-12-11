@@ -46,6 +46,7 @@ import { isReadCommand, READ_COMMANDS, ReadCommandRefused, runRead } from './rea
 import { DIFF_DRIVER_OPTIONS, DIFF_OPTIONS, isDiffDriver, runDiff, runDiffDriver } from './diff'
 import { MERGE_PLAN_COMMAND, runMergePlan } from './mergePlan'
 import { ISSUE_COMMAND, runIssue } from './issue'
+import { COMPOSE_COMMAND, runCompose } from './compose'
 import { MarkerRefused } from '../versions/markers'
 import { GitUnread } from '../versions/git'
 import { DEFAULT_LANGUAGE, isLanguage, listenForKeys, readLanguage } from '@ongrid/floorplan/messages'
@@ -124,6 +125,8 @@ const COMMANDS = {
     summary: 'Writes the plan as an A3 PDF for people (client, with the words of <plan>.sheet.json, or check, with ids and findings), or one floor at a true scale as a PDF, SVG and PNG (drawing).',
     options: SHEET_OPTIONS,
   },
+  // SHT-82: an agent's own SVG pages made into one PDF, with what is on each page beside it.
+  compose: COMPOSE_COMMAND,
   seats: {
     usage: 'grid seats [<plan.json>] [--project <folder>]',
     summary: 'Lists who sits where, from the occupancy file beside the plan (plan.occupancy.json), by room. No export carries it. For a robot map, an occupancy grid, use grid_export with format map.',
@@ -317,6 +320,8 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
   if (name === 'merge-plan') return runMergePlan(parsed.positionals, io.cwd, (text) => io.stdout(text))
   // CMD-153: an issue of the set as a git tag (`issue.ts`).
   if (name === 'issue') return runIssue(parsed, io.cwd, (text) => io.stdout(text))
+  // SHT-82: an agent's own SVG pages made into one PDF (`compose.ts`).
+  if (name === 'compose') return runCompose(parsed, io.cwd, (text) => io.stdout(text))
 
   if (name === 'mcp') {
     if (parsed.positionals.length > 0) throw new UsageError(`${name} takes no arguments: got ${parsed.positionals.join(', ')}.`)

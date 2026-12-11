@@ -126,6 +126,7 @@ if (moved.ok) plan = moved.file                            // the plan after the
 | `exportPlan(plan, { format })` | `grid_export`: the file's `bytes` and `name`, the same bytes the tool writes; `exportFile` gives the tool's answer as it is |
 | `drawPlan(plan, options)` | `grid_view`: the picture's `bytes`, SVG unless `format: 'png'`, `kind: 'plan'` unless named |
 | `planSheet(plan, options)` | `grid_sheet`: the PDF's `bytes`; `sheetFile` gives the tool's answer as it is |
+| `composeSetPdf(pages, options)` | `grid_compose`: your own SVG pages, each `{ name, svg }`, as one PDF's `bytes` in `pdf`, and in `parts` what is on each page ([composed sets](composed-sets.md)) |
 | `diffPlans(earlier, later, options)` | `grid_diff`, the later plan against the earlier one kept as its start marker |
 | `clientChanges(before, after, options)` | `grid_diff` with `client: true`: the client's `changes.pdf` of what changed between the two plans, as the file's `bytes` and `name` (CMD-148) |
 | `comparePlans([a, b, ...], options)` | `grid_compare`: the first plan against each of the others |
@@ -372,7 +373,7 @@ is the only state.
 
 ## Commands that answer in JSON
 
-These commands take `--json`: `ci`, `check`, `areas`, `schedule`, `takeoff`, `diff` and `issue`.
+These commands take `--json`: `ci`, `check`, `areas`, `schedule`, `takeoff`, `diff`, `compose` and `issue`.
 
 ```bash
 grid check plan.json --json

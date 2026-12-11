@@ -31,8 +31,11 @@ type Sample = (typeof SAMPLES)[number]
 const text = (name: Sample): string => readFileSync(join(samples, `${name}.json`), 'utf8')
 const roomsText = (name: Sample): string => readFileSync(join(samples, `${name}.rooms`), 'utf8')
 
-/** The tools that read or change no plan, or move a person's live preview: the library has `planViewer` for that. */
-const NOT_A_PLAN_CALL = new Set(['grid_project', 'grid_help', 'grid_preview', 'grid_preview_sync'])
+/**
+ * The tools that read or change no plan, or move a person's live preview: the library has `planViewer` for that.
+ * SHT-82: grid_compose reads a folder of SVG pages, no plan: the library has `composeSetPdf` for that.
+ */
+const NOT_A_PLAN_CALL = new Set(['grid_project', 'grid_help', 'grid_preview', 'grid_preview_sync', 'grid_compose'])
 
 /** A call of one tool: its arguments, the files beside the plan, and the plan itself when it is not the sample. */
 interface Case {

@@ -49,7 +49,7 @@ what each release changed.
 | `packages/floorplan` | `@ongrid/floorplan` | Plan schema, geometry, validation, plan checks and exporters |
 | `packages/rules` | `@ongrid/rules` | Checks that apply figures from building codes, with each figure's source |
 | `packages/viewer` | `@ongrid/viewer` | 2D and 3D views of a plan, `planToSvg` (a picture of a plan as an SVG file) and `planStill` (a still of the 3D model as pixels), with no browser |
-| `packages/cli` | `grid-aec` | The `grid` command (`grid-aec` does the same): `init`, `ci`, `check`, `areas`, `schedule`, `takeoff`, `diff`, `sheet`, `seats`, `preview` (the preview page in a browser) and `mcp` (the tool server an agent uses). Everything else is a library function and a tool. Also `drawPlan` (a plan as SVG or PNG) and `drawStill` (the 3D model as PNG) |
+| `packages/cli` | `grid-aec` | The `grid` command (`grid-aec` does the same): `init`, `ci`, `check`, `areas`, `schedule`, `takeoff`, `diff`, `sheet`, `compose`, `seats`, `preview` (the preview page in a browser) and `mcp` (the tool server an agent uses). Everything else is a library function and a tool. Also `drawPlan` (a plan as SVG or PNG) and `drawStill` (the 3D model as PNG) |
 
 ## Development
 
@@ -130,7 +130,7 @@ Each page answers one kind of question, so read only the one you need.
 | Start from a realistic plan: a flat, a two-storey house and an open-plan home, as rooms text and as plan files | [docs/samples/](docs/samples/) |
 | Write a plan: name the rooms, doors and windows, and let Grid work out the walls | [docs/rooms-first.md](docs/rooms-first.md) |
 | Start from a task: a flat for a property listing, a house over three floors, a shop with zones, a plot with a building on it | [docs/recipes.md](docs/recipes.md) |
-| Run a command: `init`, `ci`, `check`, `areas`, `schedule`, `takeoff`, `diff`, `sheet`, `seats`, `preview`, `mcp`; options, exit codes, the project folder, and where the commands that left went | [docs/commands.md](docs/commands.md) |
+| Run a command: `init`, `ci`, `check`, `areas`, `schedule`, `takeoff`, `diff`, `sheet`, `compose`, `seats`, `preview`, `mcp`; options, exit codes, the project folder, and where the commands that left went | [docs/commands.md](docs/commands.md) |
 | Call Grid as an agent: the `grid_…` tools, asking across the parts by their facts, measuring from faces, protocol versions | [docs/tool-server.md](docs/tool-server.md) |
 | Use Grid from a program: importing it in Node, the tool server from Python or Node, the commands that answer in JSON, exit codes, what a failure looks like, many calls quickly and the licence | [docs/from-code.md](docs/from-code.md) |
 | Know what a plan file may hold and what each drawing check's code means: floors, steps, overlapping rooms, holes, fixtures, facts of your own and room numbers, wall faults, inside and outside walls, and where people's names go instead | [docs/plan-file.md](docs/plan-file.md) |
@@ -140,6 +140,7 @@ Each page answers one kind of question, so read only the one you need.
 | Place a fixture, furniture or a typical room by name; keep an office's own library; add a kind of thing | [docs/library.md](docs/library.md) |
 | Know what an area figure means: net, gross internal and gross external, and which comes first where; the room schedule and the door and window schedule | [docs/areas.md](docs/areas.md) |
 | Make the construction set: numbered sheets, ISO and US templates, settings in the plan | [docs/construction-set.md](docs/construction-set.md) |
+| Make one PDF of your own SVG pages, with what is on each page | [docs/composed-sets.md](docs/composed-sets.md) |
 | Open a GLB or OBJ in a game engine, a renderer or a headset: its axes, units, node and object names, materials, normals and UVs, and leaving the roofs out | [docs/3d-files.md](docs/3d-files.md) |
 | Read the plan's geometry as data (GeoJSON or JSON): rooms, doors and walls as coordinates in one frame, clear widths, swing areas, glass, door states and keep-out zones | [docs/plan-data.md](docs/plan-data.md) |
 | Check the whole set against itself before a commit or a handover, and the git hook that runs it | [docs/ci.md](docs/ci.md) |

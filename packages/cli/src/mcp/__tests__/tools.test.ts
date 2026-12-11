@@ -42,6 +42,7 @@ const ORDER = [
   'grid_export',
   'grid_sheet',
   'grid_map',
+  'grid_compose',
   'grid_mark_start',
   'grid_issue',
   'grid_mark_seen',
@@ -319,7 +320,9 @@ describe('tools/list', () => {
     // running the reading tools one by one and comparing their figures by hand.
     // 108 since CMD-153: an issue of the set as a git tag in one call, which agents did by running git
     // and then the sheet by hand, so the tag and the sheet's revision could disagree.
-    expect((await listed()).length).toBeLessThanOrEqual(108)
+    // 109 since SHT-82: the agent's own SVG pages as one PDF, with what is on each page, which agents
+    // made with a PDF writer of their own, leaving a check of the set nothing to read but pixels.
+    expect((await listed()).length).toBeLessThanOrEqual(109)
   })
 
   it('gives its own example of rooms text, which writes a plan', async () => {
@@ -356,7 +359,7 @@ describe('tools/list', () => {
 
   it('says the units are metres wherever a tool takes or gives a length', async () => {
     for (const tool of await full()) {
-      if (['grid_describe', 'grid_check', 'grid_preview', 'grid_preview_sync', 'grid_export', 'grid_sheet', 'grid_mark_start', 'grid_issue', 'grid_mark_seen', 'grid_review_notes', 'grid_mirror', 'grid_rename_room', 'grid_project', 'grid_words', 'grid_remove_item', 'grid_add_storey', 'grid_remove_building', 'grid_set_party_wall', 'grid_copy_plan', 'grid_set_door_state', 'grid_link', 'grid_draw_flow', 'grid_set_colours'].includes(tool.name)) continue
+      if (['grid_describe', 'grid_check', 'grid_preview', 'grid_preview_sync', 'grid_export', 'grid_sheet', 'grid_compose', 'grid_mark_start', 'grid_issue', 'grid_mark_seen', 'grid_review_notes', 'grid_mirror', 'grid_rename_room', 'grid_project', 'grid_words', 'grid_remove_item', 'grid_add_storey', 'grid_remove_building', 'grid_set_party_wall', 'grid_copy_plan', 'grid_set_door_state', 'grid_link', 'grid_draw_flow', 'grid_set_colours'].includes(tool.name)) continue
       expect(tool.description, tool.name).toMatch(/metres/)
     }
   })
@@ -535,7 +538,8 @@ describe('the tools on a two-bedroom flat', () => {
     const schemas = new Map((await full()).map((tool) => [tool.name, tool.outputSchema as Record<string, unknown>]))
     // CMD-153: grid_issue tags a commit of the project's own git repository, which this folder is not:
     // it is answered in issue.test.ts, in a repository.
-    expect(Object.keys(CALLS)).toEqual(ORDER.filter((name) => name !== 'grid_issue'))
+    // SHT-82: grid_compose reads a folder of SVG pages, which this folder has none of: it is answered in compose.test.ts.
+    expect(Object.keys(CALLS)).toEqual(ORDER.filter((name) => name !== 'grid_issue' && name !== 'grid_compose'))
     for (const [name, args] of Object.entries(CALLS)) {
       const reply = await b.call(name, args)
       expect(reply.isError, `${name}: ${reply.text}`).toBe(false)

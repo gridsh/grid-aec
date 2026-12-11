@@ -39,7 +39,7 @@ describe('grid --help', () => {
     const { code, out } = await run('--help')
     expect(code).toBe(0)
     const listed = out.split('\n').filter((line) => /^ {2}[a-z]/.test(line)).map((line) => line.trim().split(/\s+/)[0])
-    expect(listed).toEqual(['init', 'ci', 'check', 'areas', 'schedule', 'takeoff', 'diff', 'sheet', 'seats', 'preview', 'mcp'])
+    expect(listed).toEqual(['init', 'ci', 'check', 'areas', 'schedule', 'takeoff', 'diff', 'sheet', 'compose', 'seats', 'preview', 'mcp'])
   })
 })
 

@@ -1,0 +1,157 @@
+# Composed sets: your own pages as one PDF
+
+Read this when you have drawn a set's pages yourself, one SVG file per page with Grid's drawing
+parts placed on them, and need them as one PDF, or when you read what is on those pages back.
+
+- [Making the PDF](#making-the-pdf)
+- [The page rules](#the-page-rules)
+- [The SVG Grid draws](#the-svg-grid-draws)
+- [Text and faces](#text-and-faces)
+- [Placing a part](#placing-a-part)
+- [The parts file](#the-parts-file)
+- [The same pages give the same file](#the-same-pages-give-the-same-file)
+
+## Making the PDF
+
+Put one `.svg` file per page in a folder inside the project, named in the order the pages go,
+then:
+
+```bash
+grid compose sheets --out exports/set.pdf
+```
+
+The tool server's `grid_compose` does the same with `folder` and `out`; from code,
+`composeSetPdf(pages, options)` takes the pages as `{ name, svg }` and gives back the PDF's bytes
+and what is on each page. Both write two files: the PDF, and beside it `<set>.parts.json`
+(`exports/set.parts.json` here). With no `--out`, the PDF is `<folder>.pdf` beside the folder.
+`--title` sets the title in the PDF's properties (its file name when left out).
+
+The answer gives the page count, the Grid parts found on each page with the scale they print at,
+and the parts file's path. Every page is read and checked before anything is written: a page Grid
+cannot draw is refused, naming the page and the element, and no file is written.
+
+## The page rules
+
+- One file is one page. The pages go in file-name order, numbers counted as numbers:
+  `page-9.svg` comes before `page-10.svg`. Files not ending `.svg` are passed over.
+- The page's size is its outermost `<svg>`'s `width` and `height`, in `mm`:
+  `width="420mm" height="297mm"` is an A3 landscape page, which the PDF makes 1190.55 by 841.89
+  points (420 / 25.4 × 72). A page with no size in mm is refused. A side may be up to 5080 mm, the
+  most a PDF page takes.
+- The `viewBox` gives the units inside the page. Write `viewBox="0 0 420 297"` on an A3 page and
+  one unit is one millimetre on the paper. With no `viewBox` the units are CSS pixels, 96 to the
+  inch, as in a browser.
+- A length written with a unit (`px`, `mm`, `cm`, `in`, `pt`, `pc`) is that unit as CSS reads it,
+  converted into the page's units, as a browser converts it: `stroke-width="0.35mm"` inside a page
+  whose viewBox is in millimetres is 1.32 of its units, not 0.35. Inside the page, write plain
+  numbers in the viewBox's units.
+- Nothing paints the paper: a page is white where nothing is drawn.
+
+## The SVG Grid draws
+
+The elements: `svg` (nested too, with `x`, `y`, `width`, `height` and `viewBox`, its drawing
+fitted into its box and clipped to it), `g`, `path`, `line`, `polyline`, `polygon`, `rect`
+(with `rx`), `circle`, `ellipse`, `text` and `tspan`. `title`, `desc` and `metadata` draw nothing
+and are passed over.
+
+The attributes, besides each element's own geometry: `fill`, `stroke`, `stroke-width`,
+`stroke-dasharray`, `stroke-linecap`, `stroke-linejoin`, `fill-rule`, `opacity`, `fill-opacity`,
+`stroke-opacity`, `transform` (`translate`, `scale`, `rotate`, `matrix`), `font-size`,
+`font-weight`, `font-family` and `text-anchor`, and `dx` and `dy` on text. Colours are hex,
+`rgb()` or a colour's name. A `style` attribute is read as the attributes it sets. `id`, `class`,
+`data-*`, `aria-*` and the namespace attributes say what a part is and are kept out of the drawing.
+
+Anything else is refused, with the page, the element, its line and the attribute named, so
+nothing on a page is left off the PDF in silence: a `foreignObject`, an `image`, `use`, `defs`,
+gradients and patterns, `clip-path`, masks and filters, `skewX`, a list of positions on a text,
+`preserveAspectRatio` other than the default, and `currentColor`.
+
+Everything is drawn as vector: paths stay paths, text stays text, and no part of a page is turned
+into a picture.
+
+## Text and faces
+
+Text is drawn in the faces Grid ships, embedded in the PDF: Source Sans 3 and Source Serif 4, in
+regular and semibold (`font-weight` 600 or more, or `bold`). A `font-family` list is drawn in the
+first family of it Grid carries: `Source Sans 3`, `sans-serif`, `Grid Sheet Sans` (the sans) and
+`Source Serif 4`, `serif`, `Grid Sheet Serif` (the serif). A family Grid does not carry, such as
+`Helvetica`, is drawn in the sans, and the answer names it once.
+
+A `tspan` inside a `text` is a run of it: with its own `x` or `y` it starts a new line of it, and
+`dx` and `dy` move it on. Each line is anchored as a whole by `text-anchor`. Spaces are as SVG
+spaces them: line breaks and runs of spaces are one space, and a text's first and last spaces go.
+
+## Placing a part
+
+A Grid drawing part (`docs/drawing-parts.md`) is an SVG whose root group carries
+`data-grid-part`, `data-grid-plan` and `data-grid-scale`, and whose units are the part's
+millimetres. Place it on a page whose units are millimetres in one of two ways:
+
+```xml
+<!-- The part's own svg, its width and height as plain numbers in the page's millimetres. -->
+<g transform="translate(20 10)">
+  <svg width="180" height="280" viewBox="0 0 180 280">
+    <g data-grid-part="plan:ground" data-grid-plan="3f9c2a1b7d4e" data-grid-scale="50"> … </g>
+  </svg>
+</g>
+
+<!-- Or its root group alone, moved into place. -->
+<g transform="translate(20 10)">
+  <g data-grid-part="plan:ground" data-grid-plan="3f9c2a1b7d4e" data-grid-scale="50"> … </g>
+</g>
+```
+
+Copy the part's `svg` with its width and height written as plain numbers: `width="180mm"` inside
+a page in millimetres is 180 CSS millimetres, 680 of the page's units, as a browser draws it.
+
+A part drawn at 1:50 and placed with `scale(0.5)` prints at 1:100: the parts file says both.
+
+## The parts file
+
+`<set>.parts.json` holds what is on each page, for the checks that read the finished set. Every
+length and position is in millimetres on the page, from its top-left corner, y down; a box is
+`[left, top, right, bottom]`.
+
+```json
+{
+  "pdf": "set.pdf",
+  "units": "mm",
+  "pages": [
+    {
+      "page": 1,
+      "file": "01-plans.svg",
+      "width": 420,
+      "height": 297,
+      "parts": [
+        {
+          "part": "plan:ground",
+          "plan": "3f9c2a1b7d4e",
+          "scale": 50,
+          "placedScale": 100,
+          "transform": [0.5, 0, 0, 0.5, 20, 10],
+          "box": [20, 10, 110, 150]
+        }
+      ],
+      "texts": [{ "text": "GROUND FLOOR", "box": [20.4, 153.2, 52.1, 156.1], "size": 4, "part": 0 }],
+      "lines": [[5, 5, 415, 5]]
+    }
+  ]
+}
+```
+
+- **parts**: each element with `data-grid-part`, in the order drawn. `part`, `plan` and `scale`
+  are its own attributes (`null` where one is missing); `placedScale` is the scale it prints at
+  on the page, its own divided by how much the page grows it. `transform` takes a point of the
+  part, in its millimetres, to the page: SVG's six numbers `a b c d e f`, the point (x, y) going to
+  (a x + c y + e, b x + d y + f). `box` is the part's own drawing, its `svg`, on the page; for a
+  part placed with no `svg` round it, the box of its ink.
+- **texts**: each line of text drawn, with its ink box (from the top of its tallest letter to the
+  foot of its lowest), its `size` (the letters' size on the page in mm), `angle` in degrees when
+  it is turned, and `part`, the part it is in as its place in `parts`, when it is in one.
+- **lines**: every line stroked outside the parts, as `[x1, y1, x2, y2]`: lines, the sides of
+  rectangles and polygons, and curves in short straight pieces.
+
+## The same pages give the same file
+
+The PDF holds no date or time and names no program, so the same pages give the same bytes on
+every machine, and the parts file is written in a fixed order.

@@ -51,6 +51,9 @@ export type { RefusalRecord } from '../refusal/record'
 export type { DrawnBox, DrawnChanges }
 // VEW-110: the plan as one page to embed, its drawings and its 3D model with the preview's picking.
 export { planViewer, type PlanViewerOptions } from './viewer'
+// SHT-82: an agent's own SVG pages made into one PDF, with what is on each page.
+export { composeSetPdf, type ComposedSet, type ComposeOptions, type ComposePageInput, type SetParts } from '../sheet/compose/composeSet'
+export type { PageParts, PlacedPart, PlacedText } from '../sheet/compose/sidecar'
 export type { AddItemRequest, AddOpeningRequest, AddRoomRequest, MergeRequest, MoveRequest, OpeningChangeRequest, SetRequest, SplitRequest }
 // CMD-147: every tool that reads or changes a plan, run in memory as the tool server runs it.
 export { callTool, type CallOptions, type FilesBeside, type ToolAnswered, type ToolOptions } from './engine'

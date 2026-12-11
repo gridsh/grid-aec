@@ -222,8 +222,10 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * 70,113), write 400 less, from 10,800 to 10,400 (measured 10,352, from 10,727); the layout group is new, at 1,700 (measured
  * 1,620: grid_write_rooms with its layout arguments and grid_start_homes); view, areas and edit are as they were.
  * All three (SHT-75, CMD-155, CMD-156): every tool 69,400, view 13,500, write 10,400, edit 38,400, layout 1,700.
+ * SHT-82 (grid_compose, in the view list): every tool 300 more, to 69,700 (measured 69,658), and view 200 more, to
+ * 13,700 (measured 13,637); the other groups fit.
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 69_400, view: 13_500, areas: 8_900, write: 10_400, edit: 38_400, layout: 1_700 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 69_700, view: 13_700, areas: 8_900, write: 10_400, edit: 38_400, layout: 1_700 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {

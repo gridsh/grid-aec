@@ -292,7 +292,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // QAR-12: one more, the architecture page's line.
   // CMD-145: one more, the room uses page's line.
   // CMD-150: one more, the git page's line. SHT-66 and QAR-22: four more, the construction set's and grid ci's pages.
-  'packages/cli/src/guide/docPages.ts': [35, 'agent'],
+  // SHT-82: two more, the composed sets page's title and line.
+  'packages/cli/src/guide/docPages.ts': [37, 'agent'],
   // CNT-46: ten more, the car park's question.
   // CMD-63: eight more, the guide's section on structure and the site.
   // CMD-145: thirty-two fewer, the guide is one page now: the car park, site and raw-wall sections went, and the uses table is its own page.
@@ -539,6 +540,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/reportTool.ts': [30, 'tools'],
   // QAR-22: grid_ci's description and its findings' fields.
   'packages/cli/src/mcp/ciTool.ts': [14, 'tools'],
+  // SHT-82: grid_compose's description and its arguments' and answers' descriptions.
+  'packages/cli/src/mcp/composeTool.ts': [21, 'tools'],
   // CMD-153: grid_issue's description and its arguments' and answers' descriptions.
   'packages/cli/src/mcp/issueTool.ts': [13, 'tools'],
   // CMD-41: based_on's description and planRevision's.
@@ -859,6 +862,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-72: the options sheet's own lines.
   'packages/cli/src/sheet/optionsSheet.ts': [5, 'notYet'],
   'packages/cli/src/sheet/fonts.ts': [1, 'developer'],
+  // SHT-82: the names a composed page may give the faces Grid ships, such as "source sans pro".
+  'packages/cli/src/sheet/compose/page.ts': [4, 'notWords'],
   // SHT-6: nine more, the drawing's refusals, its answer line and its file note.
   // CMD-90: one design in several sizes: the design's refusals, the sizes' write and the take-off's rows.
   // SHT-38: one more, the refusal of an imperial --scale that is no whole 1:N.
