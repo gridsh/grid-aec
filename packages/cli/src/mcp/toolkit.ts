@@ -408,7 +408,7 @@ export const DETAIL_ARG_NAME = 'detail'
 /** CMD-146: the one switch for an answer's details, the same on every tool. */
 export const DETAIL_ARG: ArgSpec = {
   type: 'boolean',
-  description: `true for every line of the answer's text. Otherwise the text is short, at most ${SHORT_LINES} lines: what was found or changed, its count and where the rest is. The data holds all of it either way.`,
+  description: `true for the full text. Otherwise the answer's text is short, at most ${SHORT_LINES} lines: what was found or changed, its count and where the rest is. The data holds all of it either way.`,
   examples: [true],
 }
 

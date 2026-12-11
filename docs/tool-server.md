@@ -607,6 +607,31 @@ appears. Whole numbers, places on the globe and figures under a millimetre are l
 figures and the totals come first, then the lists, with null and empty values left out except
 those the output schema requires. The words of the answer do not change.
 
+## A short answer, and detail
+
+Every tool's answer is short by default (CMD-146, `src/mcp/shortText.ts`): its text is at most
+five lines, what was found or changed and its count first, and a last line saying where the rest
+is. The structured data (`structuredContent`) is the same either way, field for field: a program
+that reads the data reads all of it. Every tool takes `detail: true` beside its own arguments, as
+it takes `whole`, for every line of the text.
+
+- The rule is one, for every tool: the text's first lines that say something, then one line
+  counting the lines left out (`… and 23 more lines: detail=true gives them.`).
+- `grid_areas` gives the rooms it measured and on how many floors, then the net and gross totals
+  as the full answer writes them (`Net: 113.06 m². Gross internal: 124.74 m². Gross external:
+  144.42 m².`), then that `detail: true` gives each room's line.
+- `grid_check` gives its first line, how many lines there are to look at and of what kind
+  (`To look at: 2 (1 worth a look, 1 finding). Checks run: 4.`), then that `detail: true` names
+  each with its code, what was found and needed, and the fix; the lines themselves are in `lines`.
+  `full: true` asks for the whole report, so it is given whole.
+- A text that is the thing asked for is given whole: rooms text (`grid_describe` with `as`
+  `rooms`), a CSV table (`format: csv`), and `grid_help` with `tool` or `topic`.
+- A refusal is given whole: it says every fault of the call, to put right in one more call.
+- `page` asks for a piece of the whole text, so it gives the details too.
+- The commands that print a tool's answer (`grid areas`, `schedule`, `takeoff`, `measure`,
+  `count`, `find`, `fields`, `compare`, `brief`, `ci` and `grid edit`'s verbs) print it short the
+  same way, and take `--detail` for all of it; `--json` prints all of the data either way.
+
 ## The size of an answer: page and whole
 
 An answer is kept to about 20 KB, its text and its structured data (as JSON) together, so an
@@ -648,6 +673,9 @@ the same in every language. See [Languages](languages.md#the-language-setting).
   `grid_compare` and the walk too.
 - Every other tool's own sentences are English yet. Its answer in another language closes with
   one line in that language saying so, for the agent to retell it in the person's language.
+- That closing line is said once a session (CMD-146): the first answer that needs it closes with
+  it, and the next answers that would say the same line again leave it out, unless they ask for
+  `detail`. A server over HTTP keeps one session for each project folder it keeps tools for.
 - A language Grid lacks is never an error (MSG-39). A tag Grid ships no words for (`de`) is
   answered in the plan's words for it, else in English, and the answer closes with one line that
   names it. A word that is no language tag (`german`) is answered in English, and the one line

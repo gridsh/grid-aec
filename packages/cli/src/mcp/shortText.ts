@@ -40,11 +40,13 @@ type ShortForm = (input: ShortInput) => readonly string[] | null
 
 /**
  * The answers whose text is the thing asked for, and so is given whole: rooms text read back to
- * change and write again, a CSV table, and grid_help on one tool or page.
+ * change and write again, a CSV table, grid_help on one tool or page, and grid_check's whole
+ * report, which `full` asks for.
  */
 export function textIsContent(tool: Pick<GridTool, 'name'>, args: Readonly<Record<string, unknown>>): boolean {
   if (args['format'] === 'csv') return true
   if (tool.name === 'grid_describe' && args['as'] === 'rooms') return true
+  if (tool.name === 'grid_check' && args['full'] === true) return true
   return tool.name === 'grid_help' && (args['tool'] !== undefined || args['topic'] !== undefined)
 }
 

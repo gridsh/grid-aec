@@ -35,7 +35,7 @@ export interface Changed {
   readonly file: PlanFile
   /** The plan after the change as Grid reads it, every default filled in. Frozen. */
   readonly plan: FloorPlan
-  /** One line per thing changed. */
+  /** One line per thing changed: each a single line of text (CMD-146). */
   readonly said: readonly string[]
   /** What the request left open and Grid chose. */
   readonly guessed: readonly string[]
@@ -45,6 +45,9 @@ export interface Changed {
 
 /** The edit itself: the plan surveyed, a way to test a patch against the drawing, the plan as stated; a patch out. */
 export type MakePatch = (survey: Survey, problemsOf: ProblemsOf, stated: FloorPlan) => Patch
+
+/** CMD-146: a thing changed said on one line, however the edit wrote it. */
+const oneLine = (said: string): string => said.replace(/\s*\n\s*/g, ' ').trim()
 
 /** Makes one change to the plan given, in memory; refused with its record, and nothing changed. */
 export function changeInMemory(input: PlanInput, options: ChangeOptions, make: MakePatch): Changed | Refused {
@@ -63,7 +66,7 @@ export function changeInMemory(input: PlanInput, options: ChangeOptions, make: M
     const raw = planInMetres(JSON.parse(loaded.text) as Record<string, unknown>).raw
     const file = keepRoomNumbers(stated, keptDerived(stated.rooms, applyPatch(raw, patch))) as PlanFile
     const after = readInMemory(file)
-    return { ok: true, file, plan: deepFreeze(after.plan), said: [...patch.said], guessed: [...(patch.guessed ?? [])], couldNotKeep: [...(patch.notKept ?? [])] }
+    return { ok: true, file, plan: deepFreeze(after.plan), said: patch.said.map(oneLine), guessed: [...(patch.guessed ?? [])], couldNotKeep: [...(patch.notKept ?? [])] }
   } catch (error) {
     return refused(error)
   }
