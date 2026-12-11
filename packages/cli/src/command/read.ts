@@ -12,7 +12,6 @@
 import { openProject } from '../fs/projectFiles'
 import { serverTool, GRID_TOOLS } from '../mcp/serveTools'
 import { readArgs, ToolRefusal, type GridTool } from '../mcp/toolkit'
-import { csv } from '../quantities/units'
 import { REFUSAL_DATA_NAME } from '../refusal/record'
 import { CI_OPTIONS, runCiOptions } from '../ci/command'
 import { HookRefused } from '../ci/hook'
@@ -67,45 +66,6 @@ interface ReadCommand {
 }
 
 const list = (value: unknown): readonly Record<string, unknown>[] => (Array.isArray(value) ? (value as Record<string, unknown>[]) : [])
-const answerOf = (data: Data): Record<string, unknown> => (data['answer'] ?? {}) as Record<string, unknown>
-
-const FOUND: Readonly<Record<string, Condition>> = {
-  found: { help: 'at least one part is found', holds: (data) => Number(data['count']) > 0 },
-  none: { help: 'no part is found', holds: (data) => Number(data['count']) === 0 },
-}
-
-/** A field's value as a CSV cell. */
-function cell(value: unknown): string | number | null {
-  if (value === null || value === undefined) return null
-  if (typeof value === 'number' || typeof value === 'string') return value
-  if (typeof value === 'boolean') return value ? 'yes' : 'no'
-  if (Array.isArray(value)) return value.map((item) => (typeof item === 'object' ? JSON.stringify(item) : String(item))).join('; ')
-  return JSON.stringify(value)
-}
-
-/** grid find's rows: each part's id, then the fields asked for. */
-function findCsv(data: Data): string {
-  const fields = (data['fields'] as readonly string[] | undefined) ?? []
-  return csv(['id', ...fields], list(data['rows']).map((row) => [cell(row['id']), ...fields.map((field) => cell(row[field]))]))
-}
-
-/** grid count's groups: the value, the count and each sum, then the total. */
-function countCsv(data: Data): string {
-  const groups = list(data['groups'])
-  const total = (data['total'] ?? {}) as Record<string, unknown>
-  const sums = [...new Set([...groups, total].flatMap((group) => Object.keys((group['sums'] ?? {}) as object)))]
-  const row = (value: string | number | null, group: Record<string, unknown>): (string | number | null)[] => [value, cell(group['count']), ...sums.map((sum) => cell(((group['sums'] ?? {}) as Record<string, unknown>)[sum]))]
-  const by = typeof data['by'] === 'string' ? data['by'] : 'group'
-  return csv([by, 'count', ...sums], [...groups.map((group) => row(cell(group['value']), group)), row('total', total)])
-}
-
-const SHORT_OF: Readonly<Record<string, (answer: Record<string, unknown>) => boolean>> = {
-  fit: (answer) => answer['fits'] === false,
-  narrow: (answer) => list(answer['openings']).length + list(answer['rooms']).length > 0,
-  route: (answer) => answer['found'] === false || answer['through'] === false,
-  use: (answer) => list(answer['indicators']).some((indicator) => indicator['under'] === true),
-}
-
 export const READ_COMMANDS: Readonly<Record<string, ReadCommand>> = {
   areas: {
     tool: 'grid_areas',
@@ -137,60 +97,6 @@ export const READ_COMMANDS: Readonly<Record<string, ReadCommand>> = {
         refuse: (args) => (args['for'] === undefined ? '--fail-on assumed goes with --for estimate or --for change: only a bill has lines that may be assumed.' : null),
         holds: (data) => list(data['lines']).some((line) => line['assumed'] === true),
       },
-    },
-  },
-  measure: {
-    tool: 'grid_measure',
-    usage: 'grid measure <what> [<plan.json>] [options] [--json] [--fail-on short] [--project <folder>]',
-    summary: 'Measures a room, a wall, the distance between two parts, whether something fits, a route, what is narrow and more, as grid_measure does. <what> is the same as --what.',
-    failOn: {
-      short: {
-        help: `the measure falls short: for ${Object.keys(SHORT_OF).join(', ')}`,
-        refuse: (args) => (Object.hasOwn(SHORT_OF, String(args['what'])) ? null : `--fail-on short goes with measuring ${Object.keys(SHORT_OF).join(', ')}, where an answer can fall short.`),
-        holds: (data) => SHORT_OF[String(data['what'])]?.(answerOf(data)) === true,
-      },
-    },
-  },
-  count: {
-    tool: 'grid_count',
-    usage: 'grid count [<plan.json>] [--kind <kinds>] [--where <tests>] [--by <field>] [options] [--json | --csv] [--fail-on found|none] [--project <folder>]',
-    summary: 'Counts parts by kind, field or fact, in groups, with sums, as grid_count does. A list option takes its items split at commas.',
-    csv: countCsv,
-    failOn: {
-      found: { help: 'at least one part is counted', holds: (data) => Number(((data['total'] ?? {}) as Record<string, unknown>)['count']) > 0 },
-      none: { help: 'no part is counted', holds: (data) => Number(((data['total'] ?? {}) as Record<string, unknown>)['count']) === 0 },
-    },
-  },
-  find: {
-    tool: 'grid_find',
-    usage: 'grid find [<plan.json>] [--kind <kinds>] [--where <tests>] [--fields <names>] [options] [--json | --csv] [--fail-on found|none] [--project <folder>]',
-    summary: 'Finds the parts that meet every condition, with the fields asked for, as grid_find does. A list option takes its items split at commas.',
-    csv: findCsv,
-    failOn: FOUND,
-  },
-  fields: {
-    tool: 'grid_fields',
-    usage: 'grid fields [<plan.json>] [--kind <kinds>] [--json] [--project <folder>]',
-    summary: 'Lists the fields and facts each kind of part has, to ask grid find and grid count by, as grid_fields does.',
-    failOn: {},
-  },
-  compare: {
-    tool: 'grid_compare',
-    usage: 'grid compare <plan.json> <plan.json>... [--labels <names>] [--floor <id>] [--json] [--fail-on differs] [--project <folder>]',
-    summary: 'Compares 2 to 6 plans, the first with each of the others: their areas side by side, what moved and what changed, as grid_compare does.',
-    without: ['plans', 'picture'],
-    failOn: {
-      differs: { help: 'a plan is not the same building as the first', holds: (data) => list(data['comparisons']).some((comparison) => comparison['likeness'] !== 'same') },
-    },
-  },
-  brief: {
-    tool: 'grid_write_brief',
-    usage: 'grid brief [<plan.json>] [--json] [--fail-on missed|open] [--project <folder>]',
-    summary: 'Reads the brief beside the plan and says each line met or missed, as grid_write_brief does when no brief is sent. It writes nothing.',
-    without: ['replace', 'brief'],
-    failOn: {
-      missed: { help: 'a line of the brief is missed', holds: (data) => list(data['lines']).some((line) => line['state'] === 'missed') },
-      open: { help: 'a line of the brief is still open', holds: (data) => list(data['lines']).some((line) => line['state'] === 'open') },
     },
   },
   ci: {

@@ -25,7 +25,7 @@ import { floorOption, loadPlan, PlanRefused } from './plan'
 import { missingDefaultPlan, projectPlanFile } from './init'
 import { LockRefused } from '../ci/checks/lock'
 import { againstData, againstPicture, compareAgainst, withinRefusal } from '../versions/againstFile'
-import { onePlanFile, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
+import { DETAIL_OPTION, onePlanFile, parseOptions, PROJECT_OPTION, textOf, UsageError, type OptionSpecs } from './options'
 import { roundedData } from '../mcp/figures'
 import { REVISION_DATA_NAME } from '../mcp/revisions'
 import { readRevision } from '../edit/revision'
@@ -36,6 +36,7 @@ import { serverTool } from '../mcp/serveTools'
 import { ReadCommandRefused } from './read'
 
 export const DIFF_OPTIONS: OptionSpecs = {
+  ...DETAIL_OPTION,
   // CMD-116: the plan named as grid mark names it.
   '--plan': { takesValue: true, help: 'The plan file to compare, the same as naming it: grid diff <plan.json>. The project\'s plan.json when left out, in a folder grid init made.' },
   '--since': { takesValue: true, help: `What to compare with: a marker's name, git for the version last committed in the project's .git, or phase for the plan before its work (CNT-10). The marker ${DEFAULT_MARKER} when the plan has one, else git.` },
