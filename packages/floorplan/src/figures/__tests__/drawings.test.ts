@@ -310,6 +310,12 @@ describe('figures in an elevation', () => {
     expect(out.said).toContainEqual({ code: 'lines/figure-left-out', count: 1, why: 'not-shown', place: 'kitchen' })
   })
 
+  it('keeps a facade to its most figures when a wish puts some on its balcony: the ground figures make room', () => {
+    const out = facadeFigures(plan, facade, ask({}, { wish: [{ place: 'balcony', activity: 'lean', count: 2, facing: null }] }))
+    expect(out.figures.filter((f) => f.room === 'balcony')).toHaveLength(2)
+    expect(out.figures.length).toBeLessThanOrEqual(FIGURE_LIMITS.facadeMost)
+  })
+
   it('shows a figure behind a solid parapet from its top up only', () => {
     const solid = hallWithParapet()
     const out = facadeFigures(solid, planFacade(solid, 'south'), ask())

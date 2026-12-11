@@ -46,4 +46,24 @@ export const FIGURE_LIMITS = {
   entranceClear: 2.2,
   /** Metres the odd one of a talking wish stands from the last pair it joins. */
   beside: 0.9,
+  /** Metres kept between two figures' feet in a plan. */
+  planSpacing: 1.2,
+  /** Metres a door's foot may stand over the ground at its middle and still be an entrance at the ground. */
+  entranceStep: 0.35,
+  /** Metres a balcony's guard or parapet must run along a facade to be stood at. */
+  leastGuard: 1,
+  /** Metres a parapet stands over its balcony's floor, at the least and the most, to be leant on. */
+  parapetLow: 0.3,
+  parapetHigh: 1.6,
+  /** Metres past each end of a facade its ground figures may stand. */
+  facadeMargin: 2,
+  /** Metres the first figure arriving at an entrance stands off the door's side, and each next one further. */
+  arrivingOff: 0.45,
+  arrivingNext: 0.8,
+  /** Metres a figure may be moved along its line to stand clear: one on the ground or free in a room, one in a section's cut room, and one reaching at a fitting. */
+  slideGround: 1.5,
+  slideCut: 1.2,
+  slideFitting: 0.6,
+  /** Metres a figure leaning on a balcony keeps from the balcony's ends. */
+  balconyEnd: 0.4,
 } as const

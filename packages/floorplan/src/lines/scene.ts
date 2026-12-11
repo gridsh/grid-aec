@@ -14,6 +14,13 @@
  * `ground/wall/W3`, `ground/glass/D2`. Glass is its own kind, `glass`: it hides nothing, and what
  * lies behind it is drawn as seen through glass.
  *
+ * The faces are made in metres first (`lineSceneFaces`), then laid on the micrometre grid. Left to
+ * the plan's frame (the default), x and y are the plan's and each point is rounded on its own, as
+ * made. Laid in the building's own frame (`frame: 'own'`) or a frame given, they conform
+ * (`lay.ts`): turned so that the building's main walls lie along x and y, what touches in metres
+ * touches exactly, and every face is exactly flat. A building turned on its site is then laid as
+ * it would be on the axes, and a camera and a cut are turned into the same frame (`toFrame`).
+ *
  * Curved walls and round columns are faceted here as in the 3D view; the line crate can draw
  * them as true curves once the plan hands them over as curves.
  */
@@ -31,6 +38,7 @@ import { partPhases } from '../geometry/phases'
 import { figureCards, type CardAsk } from '../figures/drawings'
 import { LINE_SCENE_CONTRACT, LINE_SCENE_VERSION, checkLineScene, compareIds } from '../picture/contracts/scene'
 import type { LineFace, LineScene, Phase, Vec3 } from '../picture/contracts/scene'
+import { PLAN_FRAME, layFaces, ownFrame, type LineFrame, type MetreFace } from './lay'
 
 /** What the line scene holds. */
 export interface LineSceneOptions {
@@ -38,6 +46,11 @@ export interface LineSceneOptions {
   readonly floors?: readonly string[]
   /** Figures stood as cards facing the camera, for a paraline or perspective view. */
   readonly figures?: Omit<CardAsk, 'origin'>
+  /**
+   * Where the faces are laid: the plan's frame (the default), each point rounded on its own; or,
+   * to conform, the building's own (`'own'`, its main walls along the axes) or a frame given.
+   */
+  readonly frame?: 'plan' | 'own' | LineFrame
 }
 
 type P3 = readonly [number, number, number]
@@ -67,9 +80,14 @@ interface Sheet {
   readonly triangles: (readonly [P3, P3, P3])[]
 }
 
-/** Two triangles lie in one plane when their normals agree to this and their planes lie this near, in metres. */
+/**
+ * Two triangles lie in one plane when their normals agree to this and their planes lie this near,
+ * in metres: 2 µm, as a face is square in `lay.ts`. A building set out at an angle is worked out
+ * in numbers that hold its points to about a micrometre, so the two halves of a turned gable's
+ * end lie half a micrometre apart; they are still one face, as on the axes.
+ */
 const SAME_DIRECTION = 1e-9
-const SAME_PLANE = 1e-7
+const SAME_PLANE = 2e-6
 
 /** A mesh's triangles, raised by `lift`, gathered by the plane they lie in. */
 function sheetsOf(mesh: Mesh, lift: number): Sheet[] {
@@ -91,52 +109,12 @@ function sheetsOf(mesh: Mesh, lift: number): Sheet[] {
   return sheets
 }
 
-/** A point in whole micrometres from the local origin. */
-const micrometres = (p: P3): Vec3 => [Math.round(p[0] * MICROMETRES_PER_METRE) + 0, Math.round(p[1] * MICROMETRES_PER_METRE) + 0, Math.round(p[2] * MICROMETRES_PER_METRE) + 0]
-
-/** The ring without repeated points, nor points on the straight line between their neighbours. */
-function tidy(ring: readonly Vec3[]): Vec3[] {
-  let points = ring.filter((p, i) => {
-    const q = ring[(i + 1) % ring.length]!
-    return p[0] !== q[0] || p[1] !== q[1] || p[2] !== q[2]
-  })
-  for (let changed = true; changed && points.length >= 3; ) {
-    changed = false
-    const kept = points.filter((p, i) => {
-      const a = points[(i + points.length - 1) % points.length]!
-      const b = points[(i + 1) % points.length]!
-      const u = [p[0] - a[0], p[1] - a[1], p[2] - a[2]]
-      const v = [b[0] - p[0], b[1] - p[1], b[2] - p[2]]
-      const straight = u[1]! * v[2]! - u[2]! * v[1]! === 0 && u[2]! * v[0]! - u[0]! * v[2]! === 0 && u[0]! * v[1]! - u[1]! * v[0]! === 0
-      return !straight
-    })
-    if (kept.length !== points.length) {
-      changed = true
-      points = kept
-    }
-  }
-  return points
-}
-
-/** Twice the area of a ring seen along its own plane's normal, to tell a ring with no area. */
-function hasArea(ring: readonly Vec3[]): boolean {
-  if (ring.length < 3) return false
-  let [x, y, z] = [0, 0, 0]
-  ring.forEach((a, k) => {
-    const b = ring[(k + 1) % ring.length]!
-    x += (a[1] - b[1]) * (a[2] + b[2])
-    y += (a[2] - b[2]) * (a[0] + b[0])
-    z += (a[0] - b[0]) * (a[1] + b[1])
-  })
-  return x !== 0 || y !== 0 || z !== 0
-}
-
 /**
  * The faces of one plane: its triangles joined (`polygon-clipping`, MIT) in the plane's own
- * coordinates, then put back in space and rounded to whole micrometres. Each face's outer ring
- * runs anticlockwise seen from the front, its holes clockwise.
+ * coordinates, then put back in space, in metres. Each face's outer ring runs anticlockwise seen
+ * from the front, its holes clockwise.
  */
-function facesOf(sheet: Sheet): Vec3[][][] {
+function facesOf(sheet: Sheet): P3[][][] {
   const n = sheet.normal
   const k = Math.abs(n[0]) <= Math.abs(n[1]) && Math.abs(n[0]) <= Math.abs(n[2]) ? 0 : Math.abs(n[1]) <= Math.abs(n[2]) ? 1 : 2
   const axis: P3 = [k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0]
@@ -153,14 +131,7 @@ function facesOf(sheet: Sheet): Vec3[][][] {
     joined = triangles
   }
   const back = ([x, y]: readonly [number, number] | readonly number[]): P3 => [base[0] + u[0] * x! + v[0] * y!, base[1] + u[1] * x! + v[1] * y!, base[2] + u[2] * x! + v[2] * y!]
-  const faces: Vec3[][][] = []
-  for (const polygon of joined) {
-    const rings = polygon
-      .map((ring) => tidy(ring.slice(0, -1).map((p) => micrometres(back(p)))))
-      .filter((ring, i) => i === 0 || hasArea(ring))
-    if (rings.length > 0 && hasArea(rings[0]!)) faces.push(rings)
-  }
-  return faces
+  return joined.map((polygon) => polygon.map((ring) => ring.slice(0, -1).map(back)))
 }
 
 /** One part's faces, from its mesh. */
@@ -211,11 +182,17 @@ function piecesOf(floor: string, scene: Scene3D, surfaces: StoreySurfaces, lift:
   return pieces
 }
 
+/** The building's faces in metres from the line scene's origin, and that origin: the plan's metres at it. */
+export interface MetreScene {
+  readonly origin: Vec3
+  readonly faces: readonly MetreFace[]
+}
+
 /**
- * The plan's line scene: every floor asked for, stacked, and figures when asked for, checked
- * against the line scene's contract.
+ * The plan's faces in metres, before they are laid on the grid: every floor asked for, stacked,
+ * and figures when asked for, each figure's card a face of its own.
  */
-export function lineScene(stated: FloorPlan, options: LineSceneOptions = {}): LineScene {
+export function lineSceneFaces(stated: FloorPlan, options: Pick<LineSceneOptions, 'floors' | 'figures'> = {}): MetreScene {
   const plan = inIdOrder(withPatterns(stated))
   const moved = nearOrigin(plan)
   const [ax, ay] = moved.at
@@ -223,7 +200,7 @@ export function lineScene(stated: FloorPlan, options: LineSceneOptions = {}): Li
   const materials = planMaterials(moved.plan)
   const phases = partPhases(moved.plan)
   const floors = options.floors ?? floorsUp(moved.plan)
-  const faces: LineFace[] = []
+  const faces: MetreFace[] = []
   for (const floor of floors) {
     const slice = planForFloor(moved.plan, floor)
     const level = levels.get(floor)
@@ -237,15 +214,42 @@ export function lineScene(stated: FloorPlan, options: LineSceneOptions = {}): Li
   }
   if (options.figures !== undefined) {
     const origin: Vec3 = [Math.round(ax * MICROMETRES_PER_METRE) + 0, Math.round(ay * MICROMETRES_PER_METRE) + 0, 0]
-    faces.push(...figureCards(plan, { ...options.figures, origin }).faces)
+    for (const card of figureCards(plan, { ...options.figures, origin }).faces) {
+      faces.push({ ...card, rings: card.rings.map((ring) => ring.map((p): P3 => [p[0] / MICROMETRES_PER_METRE, p[1] / MICROMETRES_PER_METRE, p[2] / MICROMETRES_PER_METRE])) })
+    }
   }
+  return { origin: [ax + 0, ay + 0, 0], faces }
+}
+
+/** A line scene and the frame its faces are laid in. */
+export interface LaidLineScene {
+  readonly scene: LineScene
+  readonly frame: LineFrame
+}
+
+/** The plan's line scene and the frame it is laid in (`LineSceneOptions.frame`). */
+export function laidLineScene(stated: FloorPlan, options: LineSceneOptions = {}): LaidLineScene {
+  const made = lineSceneFaces(stated, options)
+  const asMade = options.frame === undefined || options.frame === 'plan'
+  const frame = asMade ? PLAN_FRAME : options.frame === 'own' ? ownFrame(made.faces) : options.frame
+  const faces = layFaces(made.faces, frame, !asMade)
   // In order of part, as the contract keeps them; a part's own faces keep the order they were made in.
   const ordered = faces.map((face, i) => ({ face, i })).sort((a, b) => compareIds(a.face.part, b.face.part) || a.i - b.i)
-  return checkLineScene({
+  const scene = checkLineScene({
     contract: LINE_SCENE_CONTRACT,
     version: LINE_SCENE_VERSION,
-    origin: [ax + 0, ay + 0, 0],
-    faces: ordered.map(({ face }) => face),
+    origin: made.origin,
+    faces: ordered.map(({ face }): LineFace => face),
     curves: [],
   })
+  return { scene, frame }
+}
+
+/**
+ * The plan's line scene: every floor asked for, stacked, and figures when asked for, laid on the
+ * grid in the frame asked for (`LineSceneOptions.frame`), and checked against the line scene's
+ * contract.
+ */
+export function lineScene(stated: FloorPlan, options: LineSceneOptions = {}): LineScene {
+  return laidLineScene(stated, options).scene
 }

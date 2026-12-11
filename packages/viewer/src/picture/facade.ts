@@ -25,12 +25,15 @@ import { phaseSideOf, withFacadePhases } from './phaseSides'
 import type { Bounds, FacadeChain, FacadeChainOptions } from '@ongrid/floorplan/geometry'
 import { facadeChains, facadeGroundAt, facadeGroundLine, hatchLines, levelText, limit, partPhases, planFacade, withPatterns, type Facade, type FacadeFace, type FacadeMarkKind, type FacadeOpening, type FacadeRect, type FacadeSide, type PlanState } from '@ongrid/floorplan/geometry'
 import { curtainWallNodes } from './curtainWall'
+import { facadeFigures } from '@ongrid/floorplan/figures/drawings'
+import type { Box, FigureSettings } from '@ongrid/floorplan/figures/types'
+import { figureNodes, linesOutside, modelLineNodes, modelLines, modelLinesFor, withoutEdges, wordBoxes, type ModelLines } from './modelLines'
 import { fitTo } from '../canvas2d/viewport'
 import type { LinePart, Look } from './look'
 import { TEXT_PX, lengthText, lineMetres, paperScaleOf } from './look'
 import type { Picture, PictureOptions } from './planSvg'
 import { DEFAULT_WIDTH, displayOfPicture, lookOf, pictureToSvg } from './planSvg'
-import type { SvgNode } from './svgNode'
+import type { SvgChild, SvgNode } from './svgNode'
 import { el } from './svgNode'
 import { guardNodes } from './guardShapes'
 import type { Language, MessageKey } from '@ongrid/floorplan/messages'
@@ -86,6 +89,13 @@ export interface FacadePictureOptions {
   readonly state?: PlanState
   /** SHT-33: its dimension chains, with the doors' and windows' when asked; none when left out. */
   readonly dimensions?: FacadeChainOptions
+  /**
+   * The line crate to draw the edges with, from the building's 3D model exactly as seen
+   * (`modelLines.ts`); left out or none, the faces' own edges. Used only as built.
+   */
+  readonly lines?: ModelLines
+  /** Scale figures on the ground, at the entrance and on the balconies, in the finest pen; none when left out. */
+  readonly figures?: FigureSettings
 }
 
 /** A facade laid out as a picture, with the facade it draws and SHT-33 the chains drawn on it. */
@@ -535,7 +545,8 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   for (const face of facade.faces) if (face.wall !== null && uses?.get(face.wall) !== undefined) drawnUses.add(uses.get(face.wall)!)
   const tints = uses === null ? undefined : new Map([...uses].map(([wall, use]) => [wall, look.tints.uses[use]] as const))
   const materials = facadeMaterialDrawing(expanded, facade, look, view.width / width, options.paperScale, words)
-  const nodes = facadeScene(facade, look, view.width / width, options.paperScale, words, units, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits, tints, materials, options.shadows ?? options.paperScale !== undefined, chains)
+  const drawn = facadeScene(facade, look, view.width / width, options.paperScale, words, units, look.lines.unit === 'mm' ? undefined : partPhases(expanded), options.limits, tints, materials, options.shadows ?? options.paperScale !== undefined, chains)
+  const nodes = withModelFacade(plan, facade, drawn, options, look, view.width / width)
   const floors = facade.levels.length
   const heading = options.heading === undefined ? null : elevationTitle(plan, facade, words, options.heading.scale)
   const title = heading ?? drawingText(words, floors === 1 ? 'drawing.facade.title.one' : 'drawing.facade.title.many', { facade: said(`drawing.facade.name.${facade.side}`), count: floors })
@@ -544,6 +555,71 @@ export function facadePicture(plan: Parameters<typeof planFacade>[0], options: F
   const phased = withFacadePhases({ nodes, key, look, metresPerPixel: view.width / width, paperScale: options.paperScale, width, words }, phaseSideOf(expanded, options.state))
   const picture = { width, height, view, look, rooms: 0, undecidedDoors: [], nodes: phased.nodes, key: phased.key, title, facade, chains }
   return words.language === 'en' ? picture : { ...picture, language: words.language }
+}
+
+/** The faces' own edges, the kinds of part the model's lines stand for. */
+const FACE_EDGES: ReadonlySet<string> = new Set(['facade-opening', 'facade-window-light', 'facade-window-frame', 'facade-reveal'])
+
+/**
+ * What the model does not have yet: a window's head and sill and an eaves' gutter. They keep
+ * their own drawing, fill and edge, and stand in front of the model's lines: no line of the model
+ * is drawn across one, unless a nearer face stands before it.
+ */
+const OVER_LINES: ReadonlySet<string> = new Set(['facade-window-head', 'facade-window-sill', 'facade-gutter'])
+
+/** A rectangle node's box on the facade, `u` across and `z` up; null for another node. */
+function rectBox(node: SvgNode): Box | null {
+  if (node.tag !== 'rect') return null
+  const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => Number(node.attrs[k]))
+  return [x, y, w, h].every(Number.isFinite) ? [x!, -(y! + h!), x! + w!, -y!] : null
+}
+
+/** The boxes of the heads, sills and gutters no nearer face stands before. */
+function overLines(facade: Facade, nodes: readonly SvgNode[]): Box[] {
+  const group = nodes.find((node) => node.attrs['data-part'] === 'facade-faces')
+  if (group === undefined) return []
+  // Each face's outline box, to tell whether a nearer face, drawn after it, stands before a part.
+  const outlines = facade.faces.map((face): Box => {
+    const us = face.outline.map(([u]) => u)
+    const zs = face.outline.map(([, z]) => z)
+    return [Math.min(...us), Math.min(...zs), Math.max(...us), Math.max(...zs)]
+  })
+  const before = (box: Box, i: number): boolean => outlines.slice(i + 1).some((o) => o[0] < box[2] && box[0] < o[2] && o[1] < box[3] && box[1] < o[3])
+  const boxes: Box[] = []
+  const walk = (children: readonly SvgChild[], i: number): void => {
+    for (const child of children) {
+      if (typeof child === 'string') continue
+      const box = OVER_LINES.has(String(child.attrs['data-part'])) ? rectBox(child) : null
+      if (box !== null && !before(box, i)) boxes.push(box)
+      walk(child.children, i)
+    }
+  }
+  group.children.forEach((face, i) => {
+    if (typeof face !== 'string') walk(face.children, i)
+  })
+  return boxes
+}
+
+/**
+ * The facade's nodes with the model's lines in place of the faces' own edges, and its figures,
+ * over the faces and under the paper below the ground; as they were without the model's lines
+ * or figures. A head, a sill and a gutter keep their own drawing, and the model's lines stop at
+ * them. The figures keep off every word the picture writes: the words are placed first.
+ */
+function withModelFacade(plan: Parameters<typeof planFacade>[0], facade: Facade, nodes: SvgNode[], options: FacadePictureOptions, look: Look, metresPerPixel: number): SvgNode[] {
+  const drawer = modelLinesFor(options.lines, options.state)
+  const model = drawer === null || facade.extent === null ? null : modelLines(plan, { kind: 'elevation', side: options.side }, drawer)
+  const settings = options.figures
+  const figures = settings === undefined || facade.extent === null ? [] : facadeFigures(withPatterns(plan), facade, { figures: settings, scale: options.paperScale ?? paperScaleOf(metresPerPixel), avoid: wordBoxes(nodes) }).figures
+  if (model === null && figures.length === 0) return nodes
+  const lines = lineMetres(look, metresPerPixel, options.paperScale)
+  const at = nodes.findIndex((node) => node.attrs['data-part'] === 'facade-faces')
+  const faces = model === null ? nodes : (withoutEdges(nodes, (node, parent) => (parent?.attrs['data-part'] === 'facade-face' && node.attrs['data-part'] === undefined) || FACE_EDGES.has(String(node.attrs['data-part'])) || (String(node.attrs['data-part']).startsWith('facade-roof-') && node.attrs['data-part'] !== 'facade-roof-course')) as SvgNode[])
+  const added: SvgNode[] = []
+  if (model !== null) added.push(modelLineNodes(linesOutside(model, overLines(facade, nodes)), 'facade-lines', (part) => lines.width(part), (line) => depthInk(look, line.depth), lines.dash('above')))
+  const people = settings === undefined ? null : figureNodes(figures, settings.treatment, look, lines.width('elevationOpening'))
+  if (people !== null) added.push(people)
+  return [...faces.slice(0, at + 1), ...added, ...faces.slice(at + 1)]
 }
 
 /** One facade of a plan as an SVG file, with the label (MSG-3). */

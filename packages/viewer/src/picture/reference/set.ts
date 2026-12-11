@@ -13,6 +13,7 @@ import type { FacadeSide, SectionLine } from '@ongrid/floorplan/geometry'
 import { typeMaterial, wallTypeOf } from '@ongrid/floorplan/geometry'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { facadePicture } from '../facade'
+import type { ModelLines } from '../modelLines'
 import { pictureToSvg } from '../planSvg'
 import { sectionPicture } from '../section'
 import type { DrawingFacts } from './checks'
@@ -58,9 +59,12 @@ function materialOf(plan: FloorPlan, wallId: string): string | null {
 
 const materialsOf = (plan: FloorPlan, wallIds: readonly string[]): string[] => [...new Set(wallIds.map((id) => materialOf(plan, id)).filter((m): m is string => m !== null))].sort()
 
-/** One drawing of the set as its SVG, drawn as a sheet draws it, with the facts its checks need. */
-export function drawReference(plan: FloorPlan, drawing: ReferenceDrawing): { readonly svg: string; readonly facts: DrawingFacts } {
-  const options = { look: 'technical', paperScale: REFERENCE_SCALE, heading: { scale: REFERENCE_SCALE } } as const
+/**
+ * One drawing of the set as its SVG, drawn as a sheet draws it, with the facts its checks need;
+ * its edges drawn by the line crate when one is given (`lines`).
+ */
+export function drawReference(plan: FloorPlan, drawing: ReferenceDrawing, lines?: ModelLines): { readonly svg: string; readonly facts: DrawingFacts } {
+  const options = { look: 'technical', paperScale: REFERENCE_SCALE, heading: { scale: REFERENCE_SCALE }, ...(lines === undefined ? {} : { lines }) } as const
   if (drawing.kind === 'section') {
     const picture = sectionPicture(plan, drawing.line, { ...options, label: 'A' })
     const walls = [...picture.section.parts, ...picture.section.glass].filter((p) => p.kind === 'wall').map((p) => p.id)
