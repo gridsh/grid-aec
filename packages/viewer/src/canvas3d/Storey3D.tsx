@@ -14,6 +14,7 @@ import { Column3D } from './Column3D'
 import { Parking3D } from './Parking3D'
 import { Item3D } from './Item3D'
 import { FacadePart3D } from './FacadePart3D'
+import { Fitting3D } from './Fitting3D'
 import { GlassWall3D, Guard3D } from './Guard3D'
 import { Opening3D } from './Opening3D'
 import { Massing3D, Shell3D } from './Shell3D'
@@ -146,7 +147,7 @@ export function Storey3D({
     if (!current || !prev) return null
     const removed = new Set(current.steps.filter((s) => s.kind === 'remove').map((s) => s.id))
     if (removed.size === 0) return null
-    const before = buildScene(prev)
+    const before = buildScene(prev, { porch: true })
     return {
       walls: before.walls
         .filter((wall) => removed.has(wall.id))
@@ -259,6 +260,12 @@ export function Storey3D({
       {(scene.items ?? []).map((item) => (
         <Item3D key={`item:${item.id}`} item={item} color={palette.wallInterior} cut={storey.cut} castShadow={shadows} glow={glow} />
       ))}
+      {/* MOD-5: the decks, kitchen runs, rooflights and beams the plan states, drawn as themselves; a rooflight with the roof only. */}
+      {(scene.fittings ?? [])
+        .filter((fitting) => fitting.part !== 'rooflight' || (roof && storey.cut === null))
+        .map((fitting) => (
+          <Fitting3D key={`fitting:${fitting.id}`} fitting={fitting} color={palette.wallInterior} cut={storey.cut} castShadow={shadows} glow={glow} />
+        ))}
       {/* SHT-63: the facade's parts; a chimney and a dormer with the roof only. */}
       {(scene.facadeParts ?? [])
         .filter((part) => !part.onRoof || (roof && storey.cut === null))

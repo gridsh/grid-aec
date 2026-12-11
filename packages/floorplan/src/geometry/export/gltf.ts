@@ -25,7 +25,7 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, drawnPieces, rampMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, groundMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rakeMesh, shellPartMesh, siteMaterial, siteMesh, stairMesh, stripMeshes, vaultMesh, walkableMesh, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, drawnPieces, rampMesh, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, groundMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, drawnOpeningPartMesh, rakeMesh, shellPartMesh, siteMaterial, siteMesh, solidsMesh, stairMesh, stripMeshes, vaultMesh, walkableMesh, wallMesh } from './mesh'
 import type { WalkablePatch } from '../walkable'
 import type { SceneGround } from '../groundPlane'
 import type { SiteBlock } from '../siteScene'
@@ -42,6 +42,7 @@ import type { GlbFacts, GlbPartFacts } from './glbFacts'
 import { withContents } from './glbContents'
 import { pieceLabel, wallPieces } from './wallPieces'
 import { NO_SURFACES, floorMaterial, openingPartMaterial, wallMaterial, type PlanMaterial, type StoreySurfaces } from './surfaces'
+import { surfaceName, topFaces, wallFaceNames, type FaceSurface, type StoreyBuilds } from '../buildUp'
 import { doorMarker, leafMotion, turnAboutUp, type GlbDoorMode, type GlbWallMode, type ViewCamera } from './glbNodes'
 import { colliderBoxes, colliderNodes } from './glbColliders'
 import { doorLeaves } from './doorLeaves'
@@ -214,6 +215,10 @@ interface GameAsk {
   readonly surfaces: StoreySurfaces
   /** MOD-4: the meshes of the items made so far, in their own frames, by shape: one is made for all items of a shape, in every floor of the file. */
   readonly itemMeshes: ItemMeshes
+  /** MOD-5: the decks, kitchen runs, rooflights and beams are written as themselves (`BuildingGlbOptions.detail`). */
+  readonly detail?: boolean
+  /** MOD-5: what the floor's faces are made of, from the plan's build-ups, and the name a file gives each: none draws every face in its part's material. */
+  readonly builds?: { readonly storey: StoreyBuilds; readonly name: (surface: FaceSurface | null) => string | null }
 }
 
 /** VEW-82: a node's extras for a part: its id, kind and floor, then what the plan states of it. */
@@ -251,13 +256,16 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
     const pieces = ask.walls === 'rooms' ? wallPieces(wall, facts?.stretches.get(wall.id) ?? []) : null
     // CNT-60: a party wall is drawn as a cut. CMD-55: else in its type's, glass when glazed.
     const material = wallMaterial(wall, surfaces)
+    // MOD-5: the faces of a wall with a build-up, each in the material of its layer or of its room's finish.
+    const build = ask.builds?.storey.walls.get(wall.id)
+    const names = build === undefined || ask.builds === undefined ? undefined : wallFaceNames(build, ask.builds.name)
     if (pieces === null) {
-      const mesh = wallMesh(wall)
+      const mesh = wallMesh(wall, names)
       if (mesh) parts.push({ name: nameOf('wall', wall.id), mesh, material, group: 'wall', extras: extrasOf('wall', wall.id, floor, own) })
       continue
     }
     for (const piece of pieces) {
-      const mesh = wallMesh({ ...wall, elevation: piece.elevation })
+      const mesh = wallMesh({ ...wall, elevation: piece.elevation }, names)
       if (!mesh) continue
       const rooms = { left: piece.left, right: piece.right }
       const finish = finishFor(own?.finish, [...piece.left, ...piece.right])
@@ -276,7 +284,9 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
   for (const slab of scene.slabs) {
     const mesh = floorMesh(slab)
     const outdoor = slab.outdoor === undefined ? {} : { gridOutdoor: slab.outdoor.kind, gridRoofed: slab.outdoor.roofed }
-    if (mesh) parts.push({ name: nameOf('floor', slab.roomId), mesh, material: floorMaterial(slab.roomId, surfaces), group: 'room', extras: extrasOf('room', slab.roomId, floor, facts?.rooms.get(slab.roomId), outdoor) })
+    // MOD-5: a room with no floor finish is drawn in its slab's covering, where the plan states one.
+    const covering = surfaces.floors.has(slab.roomId) || ask.builds === undefined ? null : ask.builds.name(ask.builds.storey.floors.get(slab.roomId) ?? null)
+    if (mesh) parts.push({ name: nameOf('floor', slab.roomId), mesh, material: covering ?? floorMaterial(slab.roomId, surfaces), group: 'room', extras: extrasOf('room', slab.roomId, floor, facts?.rooms.get(slab.roomId), outdoor) })
   }
   // CMD-55: each room's finished wall faces and its ceiling, each kind grouped on its own.
   for (const part of [...surfaces.linings, ...surfaces.ceilings]) {
@@ -297,9 +307,12 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
     if (mesh) parts.push({ name: nameOf('column', column.id), mesh, material: 'column', group: 'column', extras: extrasOf('column', column.id, floor, facts?.columns.get(column.id)) })
   }
   for (const item of scene.items ?? []) {
+    // MOD-5: an item drawn as itself (a deck, a kitchen run) is its fitting's parts, not its blocks.
+    if (ask.detail === true && item.detailed === true) continue
     const part = itemPart(item, nameOf('item', item.id), ask.itemMeshes, extrasOf('item', item.id, floor, facts?.items.get(item.id), itemExtras(item)))
     if (part) parts.push(part)
   }
+  if (ask.detail === true) parts.push(...fittingParts(scene, nameOf, floor, facts))
   parts.push(...parkingParts(scene, nameOf, floor))
   // SHT-63: the facade's parts and the roof's dormers, with the shell.
   for (const part of scene.facadeParts ?? []) {
@@ -330,7 +343,7 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
         }
         continue
       }
-      const mesh = openingPartMesh(opening, kind)
+      const mesh = drawnOpeningPartMesh(opening, kind)
       const moves = kind === 'leaf' && motion !== null ? { gridMotion: motion } : {}
       if (mesh) parts.push({ name: nameOf(kind, opening.id), mesh, material: openingPartMaterial(opening, kind, surfaces), group: opening.type, extras: extras(moves) })
     }
@@ -341,7 +354,10 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
       if (mesh) parts.push({ name: nameOf(prefix, shell.floor), mesh, material: materialOf(prefix), group: 'shell', extras: extrasOf(prefix, shell.floor, floor, undefined) })
     }
     add('slab', shellPartMesh(shell, 'slab'))
-    if (shell.roof) add('roof', shellPartMesh(shell, 'roof'))
+    // MOD-5: the roof's top in its build-up's first layer.
+    const top = ask.builds === undefined ? null : ask.builds.name(ask.builds.storey.roofTop)
+    const roofMesh = shell.roof ? shellPartMesh(shell, 'roof') : null
+    if (shell.roof) add('roof', roofMesh !== null && top !== null ? topFaces(roofMesh, top) : roofMesh)
     if (shell.parapet) add('parapet', shellPartMesh(shell, 'parapet'))
     // the sides flush with an outside wall, each wall's a part of its own in that wall's material
     // (a glass wall's: the frame's).
@@ -350,6 +366,29 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
     for (const vault of shell.vaults ?? []) parts.push({ name: nameOf('roof', vault.id), mesh: vaultMesh(vault), material: 'roof', group: 'shell', extras: extrasOf('roof', vault.id, floor, undefined, { gridVault: vault.kind }) })
   }
   return { parts, markers }
+}
+
+/**
+ * MOD-5: the scene's fittings as parts: each material of each one a part of its own, named for the
+ * fitting, its extras saying what it stands for (its element, the sizes it was drawn at that the plan
+ * does not state, a rooflight's portal at its glass).
+ */
+function fittingParts(scene: Scene3D, nameOf: (prefix: string, id: string) => string, floor: string, facts: GlbFacts | undefined): Part[] {
+  const parts: Part[] = []
+  for (const fitting of scene.fittings ?? []) {
+    const own = fitting.part === 'deck' || fitting.part === 'kitchen-run' ? facts?.items.get(fitting.source) : undefined
+    const more: Record<string, unknown> = {
+      gridFitting: fitting.part,
+      gridLod: fitting.lod,
+      ...(fitting.fallbacks.length === 0 ? {} : { gridFallbacks: fitting.fallbacks.map((u) => ({ name: u.name, metres: u.metres })) }),
+      ...(fitting.portal === undefined ? {} : { gridPortal: fitting.portal.map((p) => [p.x, p.y, p.z]) })
+    }
+    for (const material of new Set(fitting.members.map((m) => m.material))) {
+      const mesh = solidsMesh(fitting.members.filter((m) => m.material === material).map((m) => m.solid))
+      if (mesh) parts.push({ name: nameOf(fitting.part, fitting.source), mesh, material, group: fitting.part === 'deck' || fitting.part === 'kitchen-run' ? 'item' : 'shell', extras: extrasOf(fitting.part, fitting.source, floor, own, more) })
+    }
+  }
+  return parts
 }
 
 /**
@@ -424,7 +463,7 @@ function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string 
   // CNT-14: each door's and window's frame, leaves and glass, each in its kind's material.
   for (const opening of scene.openings) {
     for (const kind of OPENING_PART_KINDS) {
-      const mesh = openingPartMesh(opening, kind)
+      const mesh = drawnOpeningPartMesh(opening, kind)
       if (mesh) parts.push({ name: nameOf(kind, opening.id), mesh, material: openingPartMaterial(opening, kind, NO_SURFACES) })
     }
   }
@@ -752,7 +791,8 @@ function writeParts(parts: readonly Part[], own: readonly PlanMaterial[] = []): 
   const size = flats.reduce((sum, f) => (f === null ? sum : sum + f.positions.length * (12 + 12 + 8) + f.indices.length * 4), 0)
   const binary = new Uint8Array(size)
   const view = new DataView(binary.buffer)
-  const names = new Set(parts.map((part) => part.material))
+  // MOD-5: a face that names its own material is written in it, as a primitive of its part's mesh.
+  const names = new Set(parts.flatMap((part) => [part.material, ...(part.mesh.faceMaterials ?? []).filter((m): m is string => m !== null)]))
   const used = [...MESH_MATERIALS.map((m): string => m.name), WALKABLE_MATERIAL.name, ...own.map((m) => m.name)].filter((name) => names.has(name))
 
   const accessors: object[] = []
@@ -794,18 +834,30 @@ function writeParts(parts: readonly Part[], own: readonly PlanMaterial[] = []): 
       const position = floats(flat.positions, 'VEC3', true)
       const normal = floats(flat.normals, 'VEC3', false)
       const uv = floats(flat.uvs, 'VEC2', false)
-      const indexStart = at
-      for (const i of flat.indices) {
-        view.setUint32(at, i, true)
-        at += 4
+      // The faces by the material they are drawn in: the part's own first, then each other in the order met.
+      const own = part.mesh.faceMaterials
+      const groups = new Map<string, number[]>([[part.material, []]])
+      for (let f = 0; f < flat.indices.length / 3; f++) {
+        const named = own?.[f]
+        // A name the file holds no material for is drawn in the part's own.
+        const material = named !== null && named !== undefined && used.includes(named) ? named : part.material
+        const list = groups.get(material) ?? []
+        groups.set(material, list)
+        list.push(flat.indices[3 * f]!, flat.indices[3 * f + 1]!, flat.indices[3 * f + 2]!)
       }
-      bufferViews.push({ buffer: 0, byteOffset: indexStart, byteLength: at - indexStart, target: ELEMENT_ARRAY_BUFFER })
-      accessors.push({ bufferView: bufferViews.length - 1, componentType: UNSIGNED_INT, count: flat.indices.length, type: 'SCALAR' })
-      const indices = accessors.length - 1
-      meshes.push({
-        name,
-        primitives: [{ attributes: { POSITION: position, NORMAL: normal, TEXCOORD_0: uv }, indices, material: used.indexOf(part.material) }]
-      })
+      const primitives: object[] = []
+      for (const [material, list] of groups) {
+        if (list.length === 0) continue
+        const indexStart = at
+        for (const i of list) {
+          view.setUint32(at, i, true)
+          at += 4
+        }
+        bufferViews.push({ buffer: 0, byteOffset: indexStart, byteLength: at - indexStart, target: ELEMENT_ARRAY_BUFFER })
+        accessors.push({ bufferView: bufferViews.length - 1, componentType: UNSIGNED_INT, count: list.length, type: 'SCALAR' })
+        primitives.push({ attributes: { POSITION: position, NORMAL: normal, TEXCOORD_0: uv }, indices: accessors.length - 1, material: used.indexOf(material) })
+      }
+      meshes.push({ name, primitives })
       meshOf.push(meshes.length - 1)
     }
     const outdoor = part.outdoor
@@ -882,10 +934,17 @@ export interface BuildingGlbOptions extends GlbOptions {
   readonly site?: { readonly ground: Pick<SceneGround, 'level' | 'tilt' | 'pieces' | 'facets'> | null; readonly blocks: readonly SiteBlock[] }
   /** CMD-55: the plan's own materials (`planMaterials`), which the storeys' surfaces name. */
   readonly materials?: readonly PlanMaterial[]
+  /** MOD-5: the materials of the plan's build-up layers (`surfaceMaterials`), which the storeys' `builds` name. */
+  readonly layerMaterials?: readonly PlanMaterial[]
   /** VEW-97: where the file's zero is and how big the model is (`resolvePlacement`); left out, the plan's own place and size. */
   readonly placement?: Placement
   /** VEW-107: true writes each floor's collider boxes (`glbColliders.ts`) as one more group, `colliders_<floor>`. */
   readonly colliders?: boolean
+  /**
+   * MOD-5: true writes a deck, a kitchen run, a rooflight and a downstand beam as themselves (their boards,
+   * carcasses, glass and so on, each material a part) in place of the blocks an item has; left out, as before.
+   */
+  readonly detail?: boolean
 }
 
 /**
@@ -900,6 +959,8 @@ export interface GlbWalkable {
 
 /** VEW-82: a floor of a building's GLB: its scene, and what its parts' extras say (`glbFacts`). */
 export interface GlbStorey extends StoreyScene {
+  /** MOD-5: what its faces are made of, from the plan's build-ups (`storeyBuilds`); each face is then drawn in it. */
+  readonly builds?: StoreyBuilds
   readonly facts?: GlbFacts
   /** ARE-117: its walkable floor, written as `navmesh_<floor>` under `walkable_<floor>`; none when left out. */
   readonly walkable?: GlbWalkable
@@ -972,9 +1033,10 @@ function translation(x: number, up: number, y: number): { translation?: number[]
  */
 export function toBuildingGlb(storeys: readonly GlbStorey[], options: BuildingGlbOptions): Uint8Array {
   const nameOf = makeNamer()
-  const ask = { doors: options.doors ?? 'closed', walls: options.walls ?? 'whole', itemMeshes: new Map() as ItemMeshes } as const
+  const ask = { doors: options.doors ?? 'closed', walls: options.walls ?? 'whole', itemMeshes: new Map() as ItemMeshes, ...(options.detail === true ? { detail: true } : {}) } as const
   const perFloor = storeys.map((storey) => {
-    const own = gamePartsOf(storey.scene, nameOf, { ...ask, floor: storey.id, surfaces: storey.surfaces ?? NO_SURFACES, ...(storey.facts === undefined ? {} : { facts: storey.facts }) })
+    const faces = storey.builds === undefined ? {} : { builds: { storey: storey.builds, name: (surface: FaceSurface | null) => surfaceName(surface, options.layerMaterials ?? [], options.materials ?? []) } }
+    const own = gamePartsOf(storey.scene, nameOf, { ...ask, ...faces, floor: storey.id, surfaces: storey.surfaces ?? NO_SURFACES, ...(storey.facts === undefined ? {} : { facts: storey.facts }) })
     return { ...own, parts: [...own.parts, ...walkablePart(storey, nameOf)] }
   })
   const asOne = options.root === 'floor' && storeys.length === 1
@@ -998,7 +1060,7 @@ export function toBuildingGlb(storeys: readonly GlbStorey[], options: BuildingGl
   if (parts.length === 0) {
     return encodeGlb(withSun(withViews({ asset, scene: 0, scenes: [{}] }, 0), options.sun), null)
   }
-  const written = writeParts(parts, options.materials)
+  const written = writeParts(parts, [...(options.materials ?? []), ...(options.layerMaterials ?? [])])
   const [ox, oy] = moved ?? [0, 0]
 
   // After the parts' nodes: each floor's door markers, then its groups, then the floors, the site, the root.

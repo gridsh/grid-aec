@@ -211,12 +211,14 @@ async function listed(groups?: readonly ToolGroup[]): Promise<Listed[]> {
  * CMD-146 (detail, one boolean on every tool, its listed sentence "true for the full text."): every tool 1,800 more, to 70,200
  * (measured 70,113), view 400 more, to 13,400 (measured 13,379), write 100 more, to 10,800 (measured 10,727), and edit 1,100
  * more, to 38,700 (measured 38,643); areas fits (measured 8,890).
+ * SHT-75 (grid_sheet's words: the cover's idea, assumed, toDecide and notes, and the sheets' list): 26 tokens more, view 100
+ * more, to 13,500 (measured 13,405); every tool fits (measured 70,139), and the other groups.
  * CMD-156 (the layout generators leave the default list: grid_start_homes, and layout=tidy, options and arrangement on
  * grid_write_rooms, listed only with the layout group): every tool 400 less, from 70,200 to 69,800 (measured 69,738, from
  * 70,113), write 400 less, from 10,800 to 10,400 (measured 10,352, from 10,727); the layout group is new, at 1,700 (measured
  * 1,620: grid_write_rooms with its layout arguments and grid_start_homes); view, areas and edit are as they were.
  */
-const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 69_800, view: 13_400, areas: 8_900, write: 10_400, edit: 38_700, layout: 1_700 }
+const CEILINGS: Readonly<Record<ToolGroup | 'all', number>> = { all: 69_800, view: 13_500, areas: 8_900, write: 10_400, edit: 38_700, layout: 1_700 }
 
 describe('the tool list (CMD-52)', () => {
   it('is a fraction of the tools in full, and each list is under its ceiling in tokens', async () => {

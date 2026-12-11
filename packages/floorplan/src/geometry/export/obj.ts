@@ -20,7 +20,7 @@
  */
 
 import type { Scene3D } from '../scene3d'
-import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, drawnPieces, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, openingPartMesh, rampMesh, rakeMesh, shellPartMesh, stairMesh, stripMeshes, wallMesh } from './mesh'
+import { MESH_MATERIALS, OPENING_PART_KINDS, bayMesh, drawnPieces, columnMesh, facadePartMaterial, facadePartMesh, floorMesh, itemMesh, itemWaterMesh, makeNamer, materialOf, drawnOpeningPartMesh, rampMesh, rakeMesh, shellPartMesh, stairMesh, stripMeshes, wallMesh } from './mesh'
 import { NO_SURFACES, floorMaterial, openingPartMaterial, wallMaterial, type PlanMaterial, type StoreySurfaces } from './surfaces'
 import type { Mesh } from './mesh'
 import { approximationLines, leftOutLines, leftOutSummary, type Approximations, type LeftOutPart } from './leftOut'
@@ -133,7 +133,7 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
   // SHT-63: the facade's parts and the roof's dormers.
   for (const part of scene.facadeParts ?? []) write('facade', part.id, facadePartMesh(part), facadePartMaterial(part.kind))
   // CNT-14: each door's and window's frame, leaves and glass.
-  for (const opening of scene.openings) for (const part of OPENING_PART_KINDS) write(part, opening.id, openingPartMesh(opening, part), openingPartMaterial(opening, part, surfaces))
+  for (const opening of scene.openings) for (const part of OPENING_PART_KINDS) write(part, opening.id, drawnOpeningPartMesh(opening, part), openingPartMaterial(opening, part, surfaces))
   // LVL-4: the slab the floor stands on, its roof and its parapet.
   const shell = scene.shell
   if (shell !== null) {

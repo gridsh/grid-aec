@@ -92,7 +92,9 @@ describe('the structure sheet', () => {
 
   it('writes no size, load, reinforcement or calculation: its only figures are the grid\'s spacing, 4.500 + 4.500 = 9.000 and 6.000, and the setting out along the walls', async () => {
     const set = await setOf(structured, ['structure'])
-    const page = set.pages[0]!
+    // SHT-75: a list without the cover still prints it first.
+    expect(set.pages.map((one) => one.family)).toEqual(['cover', 'structure'])
+    const page = set.pages[1]!
     const texts = textsOf(page)
     expect(texts.filter((text) => /\d\s*(kN|kPa|MPa|kg|N\/mm)|reinforc|rebar|Ø|⌀|\d\s*[x×]\s*\d/i.test(text))).toEqual([])
     // Every figure in the drawing itself (outside the title block's date and scale) is a grid
@@ -105,7 +107,12 @@ describe('the structure sheet', () => {
 
   it('is left out of the set when the plan states no structure', async () => {
     const set = await setOf(pair(), ['plans', 'structure', 'services'])
-    expect(set.pages.map((page) => page.family)).toEqual(['plans'])
+    // SHT-75: the cover first, listed or not, and the families with nothing to draw said in the notes.
+    expect(set.pages.map((page) => page.family)).toEqual(['cover', 'plans'])
+    expect(set.notes.filter((note) => note.startsWith('The sheet list'))).toEqual([
+      'The sheet list names structure, which has nothing to draw for this plan: no sheet of it is printed.',
+      'The sheet list names services, which has nothing to draw for this plan: no sheet of it is printed.',
+    ])
   }, 120_000)
 })
 

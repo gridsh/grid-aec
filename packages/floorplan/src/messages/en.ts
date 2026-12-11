@@ -7007,6 +7007,21 @@ export const en = {
   'sheet.block.checkedBy': 'Checked',
   'sheet.set.refused.paper': 'The sheet settings name the paper {paper}, which Grid does not print on: give one of {papers}.',
   'sheet.set.refused.words': 'A construction set reads its words from the plan\'s sheets settings and the words file beside the plan: leave --sheet out.',
+  // ── SHT-75: the cover's own words ──
+  'sheet.set.cover.assumed': 'Assumed, please confirm',
+  'sheet.set.cover.toDecide': 'To be decided',
+  'sheet.set.cover.notes': 'Notes',
+  'sheet.set.cover.areas': 'Areas by level ({unit})',
+  'sheet.set.cover.level': 'Level',
+  'sheet.set.cover.gross': 'Gross internal',
+  'sheet.set.cover.net': 'Net',
+  'sheet.set.cover.figures': 'Key figures',
+  'sheet.set.cover.figure.gross': 'Gross internal area',
+  'sheet.set.cover.figure.net': 'Net area',
+  'sheet.set.cover.figure.storeys': 'Storeys',
+  'sheet.set.cover.figure.height': 'Height to the top of the roof',
+  'sheet.set.cover.empty': 'The cover carries no design idea and no assumptions: write them in the sheet file beside the plan as idea, assumed and toDecide.',
+  'sheet.set.list.nothing': 'The sheet list names {family}, which has nothing to draw for this plan: no sheet of it is printed.',
   // ── SHT-73: the structure and the lighting and sockets sheets ──
   'sheet.set.structure': 'Structure',
   'sheet.set.structure.title': 'Structure: {floor}',
@@ -8865,6 +8880,20 @@ export const en = {
   'line.lock/added.found': 'added',
   'line.lock/added.needed': 'nothing new outside the parts named',
   'line.lock/added.fix': 'Take it out, or name it among the parts meant to change if the change was to add it.',
+  // ── QAR-26: glass meeting a solid wall ──
+  'ci.check.glassJoints': 'glass meets solid walls at a face or a post',
+  'ci.thing.glassWall': 'Glass wall {tag} {id}',
+  'ci.thing.wallTagged': '{tag} {id}',
+  'ci.found.glassMitre': 'meets solid wall {other} on a mitre at {point}, on {floor}',
+  'ci.found.glassOverlap': 'runs {by} into solid wall {other}, an overlap at {point}, on {floor}',
+  'ci.found.solidOverlap': 'solid wall {other} runs {by} into it, an overlap at {point}, on {floor}',
+  'ci.fits.glassStop': 'the glass ending at {point}, at the face of wall {other}, which ends square',
+  'ci.fits.solidStop': 'wall {other} ending square at {point}, at the face of the glass',
+  'ci.fits.glassJoint': 'the solid wall ending square at the glass, and the glass starting at its face or at a post',
+  'line.wall/glass-joint.says': '{label} meets a solid wall on a mitre or runs into it',
+  'line.wall/glass-joint.found': 'glass on a mitre or an overlap',
+  'line.wall/glass-joint.needed': 'glass that starts at a solid wall\'s face or at a post, the solid wall ending square at the glass',
+  'line.wall/glass-joint.fix': 'End the solid wall square at the glass, and start the glass at the solid wall\'s face or at a post. In rooms text, take glazed off the wall line and glaze that side with a window from face to face (window <id> in <room> <side>, centred, <w> wide, sill 0, and height to roof under a gable). With the change tools, grid_change_type gives the glass wall a wall type that is not glazed and grid_add_opening puts that window in it.',
 } as const satisfies Record<string, string>
 
 export type MessageKey = keyof typeof en

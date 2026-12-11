@@ -3,15 +3,27 @@
  * follows, by its number, title, scale and revision, in the set's order), and the symbols and
  * abbreviations the set uses, each only when a sheet uses it. Made last, once every other sheet
  * is drawn and numbered; an index too long for one cover goes on over the next.
+ *
+ * SHT-75: under the project, the author's own words from the words file beside the plan: the
+ * design idea, then "Assumed, please confirm" (their lines, then the brief's assumed wishes not
+ * already said, `coverWords.ts`), "To be decided" and "Notes", a heading only over a list that
+ * has lines; then the areas by level and the key figures, from the figures the areas and the
+ * room schedule print (`planAreas`), never worked out again; then the index. Words that do not
+ * fit go on over the next cover page, as the index does, and nothing is cut.
  */
-import { buildFloorPlan, planFloors, planForFloor, withPatterns } from '@ongrid/floorplan/geometry'
+import { buildFloorPlan, buildingHeight, planFloors, planForFloor, planStoreys, withPatterns } from '@ongrid/floorplan/geometry'
 import { say, type MessageKey } from '@ongrid/floorplan/messages'
+import { showLength, statedDisplay } from '@ongrid/floorplan/types/units'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
+import { planAreas } from '../../quantities/areas'
+import { surveyPlan } from '../../quantities/survey'
 import { lead, LINE, textNode, wrap } from '../drawingSheet'
 import { sheetSectionLines } from '../sideDrawings'
 import type { SetContext, SetFamily } from './context'
+import { AUTHOR_WORDS, coverAssumed } from './coverWords'
 import { SET_INK, SET_PAPER } from './look'
 import { areaOf, framedNodes, type SetArea, type SetPage } from './page'
+import { areaWords } from './schedules'
 import { tableAreas, TABLE_TEXT, type SetColumn, type SetRow } from './table'
 
 const PROJECT_SIZE = 7
@@ -105,6 +117,150 @@ function keyNodes(context: SetContext, others: readonly SetPage[], x: number, y:
   return out
 }
 
+const IDEA_TEXT = 3.2
+const LIST_TEXT = 2.8
+const BULLET = '•'
+const INDENT = 4
+/** The least height left under the words for the index to start on the same page: its heading, heads and two rows. */
+const INDEX_LEAST = 30
+
+/** A piece of the cover's words: its height, its space above (dropped at a page's top), and its nodes at a top of `y`. */
+interface Piece {
+  readonly part: string
+  readonly height: number
+  readonly above: number
+  readonly nodes: (y: number) => SvgNode[]
+  /** A heading stays with the piece after it; `continued` heads its section again on the next page. */
+  readonly heading?: boolean
+  readonly continued?: string
+}
+
+/** The cover's words as pieces, in their order, in a column `width` wide from `x`. */
+function wordPieces(context: SetContext, x: number, width: number): Piece[] {
+  const s = (key: MessageKey, values?: Parameters<typeof say>[2]): string => say(context.language, key, values)
+  const { measure, words } = context
+  const pieces: Piece[] = []
+  const heading = (part: string, title: string): void => {
+    pieces.push({ part, height: lead(HEADING), above: GAP * 0.6, heading: true, continued: s('sheet.set.continued', { title }), nodes: (y) => [textNode(x, y + HEADING, HEADING, title, { 'font-weight': 600 })] })
+  }
+  const lines = (part: string, title: string, texts: readonly string[]): void => {
+    if (texts.length === 0) return
+    heading(part, title)
+    for (const text of texts) {
+      const wrapped = wrap(measure, text, LIST_TEXT, width - INDENT)
+      pieces.push({
+        part, height: wrapped.length * lead(LIST_TEXT), above: 1, continued: s('sheet.set.continued', { title }),
+        nodes: (y) => [
+          textNode(x, y + lead(LIST_TEXT) - 0.3 * LIST_TEXT, LIST_TEXT, BULLET),
+          ...wrapped.map((line, i) => textNode(x + INDENT, y + (i + 1) * lead(LIST_TEXT) - 0.3 * LIST_TEXT, LIST_TEXT, line, { 'data-part': AUTHOR_WORDS })),
+        ],
+      })
+    }
+  }
+  // The idea, under the project's name, a paragraph at a time, line by line.
+  for (const [p, paragraph] of (words?.idea ?? []).entries()) {
+    for (const [i, line] of wrap(measure, paragraph, IDEA_TEXT, width).entries()) {
+      pieces.push({ part: 'cover-idea', height: lead(IDEA_TEXT), above: i === 0 && p > 0 ? 2 : 0, continued: s('sheet.set.continued', { title: context.project }), nodes: (y) => [textNode(x, y + lead(IDEA_TEXT) - 0.3 * IDEA_TEXT, IDEA_TEXT, line, { 'data-part': AUTHOR_WORDS })] })
+    }
+  }
+  lines('cover-assumed', s('sheet.set.cover.assumed'), coverAssumed(words?.assumed ?? [], context.briefAssumed ?? []))
+  lines('cover-to-decide', s('sheet.set.cover.toDecide'), words?.toDecide ?? [])
+  lines('cover-notes', s('sheet.set.cover.notes'), words?.notes ?? [])
+  pieces.push(...figurePieces(context, x, width))
+  return pieces
+}
+
+/** SHT-75: the areas by level and the key figures, in the set's units, as the areas and room schedule print them. */
+function figurePieces(context: SetContext, x: number, width: number): Piece[] {
+  const s = (key: MessageKey, values?: Parameters<typeof say>[2]): string => say(context.language, key, values)
+  const plan = context.loaded.plan
+  if (plan.rooms.length === 0) return []
+  const display = statedDisplay({ ...(plan.display ?? {}), language: context.language })
+  const area = areaWords(display)
+  const areas = planAreas(surveyPlan(plan))
+  const figure = (value: number | null): string => (value === null ? s('sheet.set.notKnown') : area.figure(value))
+  const pieces: Piece[] = []
+  const row = (part: string, cells: readonly [string, string, string], bold: boolean): Piece => ({
+    part, height: lead(TABLE_TEXT) + 1, above: 0,
+    nodes: (y) => {
+      const at = y + lead(TABLE_TEXT) - 0.3 * TABLE_TEXT + 0.5
+      const weight: Record<string, number> = bold ? { 'font-weight': 600 } : {}
+      return [
+        textNode(x, at, TABLE_TEXT, cells[0], weight),
+        textNode(x + width * 0.75, at, TABLE_TEXT, cells[1], { 'text-anchor': 'end', ...weight }),
+        textNode(x + width, at, TABLE_TEXT, cells[2], { 'text-anchor': 'end', ...weight }),
+        ...(bold ? [el('line', { x1: n(x), y1: n(y + lead(TABLE_TEXT) + 1), x2: n(x + width), y2: n(y + lead(TABLE_TEXT) + 1), stroke: SET_INK, 'stroke-width': n(LINE.rule) })] : []),
+      ]
+    },
+  })
+  const title = s('sheet.set.cover.areas', { unit: area.unit })
+  pieces.push({ part: 'cover-areas', height: lead(HEADING), above: GAP * 0.6, heading: true, nodes: (y) => [textNode(x, y + HEADING, HEADING, title, { 'font-weight': 600 })] })
+  pieces.push({ ...row('cover-areas', [s('sheet.set.cover.level'), s('sheet.set.cover.gross'), s('sheet.set.cover.net')], true), heading: true })
+  const names = new Map(planFloors(plan).map((floor) => [floor.id, floor.name] as const))
+  for (const floor of areas.floors) pieces.push(row('cover-areas', [names.get(floor.floor) ?? floor.floor, figure(floor.grossInternal), figure(floor.net)], false))
+  pieces.push(row('cover-areas', [s('sheet.set.total'), figure(areas.grossInternal), figure(areas.net)], true))
+  // The key figures: the totals again, the storeys (above and below ground, of the tallest building) and the height to the top of the roof.
+  const storeys = planStoreys(plan)
+  const piles = new Map<string | null, number>()
+  for (const storey of storeys.storeys) piles.set(storey.building, (piles.get(storey.building) ?? 0) + 1)
+  const height = buildingHeight(plan, storeys)
+  const figures: [MessageKey, string][] = [
+    ['sheet.set.cover.figure.gross', `${figure(areas.grossInternal)} ${area.unit}`],
+    ['sheet.set.cover.figure.net', `${figure(areas.net)} ${area.unit}`],
+    ['sheet.set.cover.figure.storeys', String(Math.max(0, ...piles.values()))],
+    ...(height !== null && height.height > 0 ? [['sheet.set.cover.figure.height', showLength(height.height, display, { kind: 'height' })] as [MessageKey, string]] : []),
+  ]
+  const figuresTitle = s('sheet.set.cover.figures')
+  pieces.push({ part: 'cover-figures', height: lead(HEADING), above: GAP * 0.6, heading: true, nodes: (y) => [textNode(x, y + HEADING, HEADING, figuresTitle, { 'font-weight': 600 })] })
+  for (const [key, value] of figures) {
+    pieces.push({
+      part: 'cover-figures', height: lead(TABLE_TEXT) + 0.6, above: 0,
+      nodes: (y) => [
+        textNode(x, y + lead(TABLE_TEXT) - 0.3 * TABLE_TEXT, TABLE_TEXT, s(key)),
+        textNode(x + width, y + lead(TABLE_TEXT) - 0.3 * TABLE_TEXT, TABLE_TEXT, value, { 'text-anchor': 'end', 'font-weight': 600, 'data-part': 'cover-figure' }),
+      ],
+    })
+  }
+  return pieces
+}
+
+/** The pieces laid down the column from `top` on the first page and `area.y` on the others; each page's nodes, and where the last one ends. */
+function flow(pieces: readonly Piece[], area: SetArea, top: number, x: number): { pages: SvgNode[][]; end: number } {
+  const bottom = area.y + area.height
+  const pages: SvgNode[][] = [[]]
+  let y = top
+  let fresh = true
+  const groups = new Map<string, SvgNode[]>()
+  const close = (): void => {
+    pages[pages.length - 1]!.push(...[...groups].map(([part, nodes]) => el('g', { 'data-part': part }, nodes)))
+    groups.clear()
+  }
+  for (const [i, piece] of pieces.entries()) {
+    const above = fresh ? 0 : piece.above
+    // A heading keeps the piece after it on its page.
+    const kept = piece.heading === true ? (pieces[i + 1]?.height ?? 0) + (pieces[i + 1]?.above ?? 0) : 0
+    if (!fresh && y + above + piece.height + kept > bottom) {
+      close()
+      pages.push([])
+      y = area.y
+      fresh = true
+      // A section that goes on over the page says so, unless the page starts with its heading.
+      if (piece.heading !== true && piece.continued !== undefined) {
+        const title = piece.continued
+        groups.set(piece.part, [textNode(x, y + HEADING, HEADING, title, { 'font-weight': 600 })])
+        y += lead(HEADING) + 1
+        fresh = false
+      }
+    }
+    const at = y + (fresh ? 0 : piece.above)
+    groups.set(piece.part, [...(groups.get(piece.part) ?? []), ...piece.nodes(at)])
+    y = at + piece.height
+    fresh = false
+  }
+  close()
+  return { pages, end: y }
+}
+
 function cover(context: SetContext, others: readonly SetPage[]): SetPage[] {
   const s = (key: MessageKey): string => say(context.language, key)
   const title = s('sheet.set.cover')
@@ -114,7 +270,12 @@ function cover(context: SetContext, others: readonly SetPage[]): SetPage[] {
   const head = projectLines.map((line, i) => textNode(area.x, area.y + (i + 1) * lead(PROJECT_SIZE) - 0.3 * PROJECT_SIZE, PROJECT_SIZE, line, { 'font-weight': 600, 'data-part': 'cover-project' }))
   const below = area.y + projectLines.length * lead(PROJECT_SIZE) + GAP
   const indexWidth = area.width * 0.62
-  const indexArea: SetArea = { x: area.x, y: below, width: indexWidth, height: area.y + area.height - below }
+  // SHT-75: the author's words and the figures, down the index's column, over as many pages as they take.
+  const words = flow(wordPieces(context, area.x, indexWidth), area, below, area.x)
+  const column: SetArea = { x: area.x, y: area.y, width: indexWidth, height: area.height }
+  const startY = words.end === below ? below : words.end + GAP
+  const onPage = area.y + area.height - startY >= INDEX_LEAST
+  const indexArea: SetArea = onPage ? { ...column, y: startY, height: area.y + area.height - startY } : column
   const columns: SetColumn[] = [
     { heading: s('sheet.set.index.number'), share: 1.2 },
     { heading: s('sheet.set.index.title'), share: 4 },
@@ -125,13 +286,17 @@ function cover(context: SetContext, others: readonly SetPage[]): SetPage[] {
   // SHT-74: each sheet's own letter, when the plan has issues.
   const rows: SetRow[] = others.map((page) => ({ cells: [page.number, page.title, page.scale ?? s('sheet.set.index.noScale'), page.revision ?? revision] }))
   const index = s('sheet.set.index')
-  const areas = tableAreas(context.measure, index, say(context.language, 'sheet.set.continued', { title: index }), columns, rows, indexArea)
+  const areas = tableAreas(context.measure, index, say(context.language, 'sheet.set.continued', { title: index }), columns, rows, indexArea, column)
+  // The index starts on the last page of words, or on the page after it when too little is left.
+  const first = words.pages.length - (onPage ? 1 : 0)
+  const count = Math.max(words.pages.length, first + areas.length)
   const keyX = area.x + indexWidth + GAP
-  return areas.map((content, i) => ({
+  return Array.from({ length: count }, (_, i) => ({
     family: 'cover', title, scale: null, paper: context.paper, number: '',
     nodes: framedNodes(context.paper, block, [
       ...(i === 0 ? head : []),
-      el('g', { 'data-part': 'drawing-index' }, content),
+      ...(words.pages[i] ?? []),
+      ...(i >= first && areas[i - first] !== undefined ? [el('g', { 'data-part': 'drawing-index' }, areas[i - first]!)] : []),
       ...(i === 0 ? [el('g', { 'data-part': 'set-key' }, keyNodes(context, others, keyX, below, area.x + area.width - keyX))] : []),
     ]),
   }))

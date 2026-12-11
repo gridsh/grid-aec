@@ -42,6 +42,13 @@ export const UNITS_RULE =
 export const BASELINE_FIRST =
   'Before the first change to a plan, check it has a version to compare with: Grid keeps the plan as it was as the marker start at the first change, unless a marker named start is there, and grid_diff with no since compares with it. since=first and since=last (or previous) name the plan before the first and the last change. To keep a version of your own, set a marker with grid_mark_start before the change; a marker is never replaced unasked.'
 
+/**
+ * CMD-154: who does what. Grid does not design and does not compose: Claude designs the building
+ * and composes the set (its words, its drawings, its sheets), and Grid draws, checks and records.
+ */
+export const COMPOSE_AND_PRINT =
+  'You design the building and compose the set; Grid draws, checks and records it, and picks no layout for you. Keep the brief, design the rooms yourself, write the set\'s words in <plan>.sheet.json (idea, assumed, toDecide, notes and sheets.list), draw in viewports what Grid does not draw, print the construction set with grid_sheet, and run grid_ci before you hand anything over.'
+
 /** WRT-1, WRT-2: rooms first is the main way to write a plan. */
 export const ROOMS_FIRST =
   'Write a plan rooms first, the main way to write one: name the rooms with their inside sizes and neighbours, and the doors and windows by the rooms they join, and grid_write_rooms works out the walls.'
@@ -90,6 +97,7 @@ export const SHARED: Readonly<Record<string, { readonly text: string; readonly i
   GUIDE_AND_SCHEMA: { text: GUIDE_AND_SCHEMA, in: ['instructions', 'skill'] },
   TOOLS_WORK_ON_PLANS: { text: TOOLS_WORK_ON_PLANS, in: ['instructions', 'guide'] },
   BRIEF_FIRST: { text: BRIEF_FIRST, in: ['instructions', 'guide'] },
+  COMPOSE_AND_PRINT: { text: COMPOSE_AND_PRINT, in: ['instructions', 'guide'] },
   NO_VERDICT: { text: NO_VERDICT, in: ['instructions', 'skill', 'guide'] },
   ROOM_NAMES_TRAVEL: { text: ROOM_NAMES_TRAVEL, in: ['instructions', 'skill', 'guide'] },
   BASELINE_FIRST: { text: BASELINE_FIRST, in: ['instructions', 'skill'] },

@@ -20,6 +20,8 @@ export function Item3D({ item, color, cut = null, castShadow = false, glow = 0 }
   const geometries = useMemo(
     () =>
       item.blocks
+        // MOD-5: a deck or a kitchen run drawn as itself (`Scene3D.fittings`) is not also drawn as its blocks.
+        .filter((b) => item.detailed !== true || b.water === true)
         .filter((b) => cut === null || b.bottom < cut)
         .map((b) => (cut === null || b.top <= cut ? b : { ...b, top: cut }))
         .filter((b) => b.top > b.bottom)

@@ -19,7 +19,7 @@ import type { Vec2 } from './vec2'
 import { signedArea } from './vec2'
 import { tolerance } from './tolerances'
 import type { WallEnds } from './wall'
-import { SQUARE_ENDS, openingChord, openingSpan, wallAxis, wallLength, wallParts, wallPath, wallPointAt, wallSegments } from './wall'
+import { SQUARE_ENDS, wallPolygon, openingChord, openingSpan, wallAxis, wallLength, wallParts, wallPath, wallPointAt, wallSegments } from './wall'
 import { curveStationsBetween, wallCurve } from './arc'
 import { cross, dot, fromTuple, normalize, sub } from './vec2'
 import { wallJoints } from './joints'
@@ -41,17 +41,19 @@ import type { StairLayout } from './stairs'
 import { planStairs } from './stairs'
 import { flightWaist } from './stairSection'
 import { floorElevations } from './elevations'
-import { planFloors, wholePlan } from './floors'
+import { floorOf, planFloors, planForFloor, wholePlan } from './floors'
 import { wholeWall } from './through'
 import { columnFootprint, columnPart, columnRise, soundColumns } from './columns'
 import { sceneParking, type SceneBay, type SceneRamp } from './parkingSolids'
 import { isItemKind, itemRoom, itemSolid, roomShapes, type ItemBlock } from './items'
 import { itemPlace, type ItemPlace } from './itemPlace'
 import { itemLight, type ItemLight } from './lightKinds'
-import { floorEnvelope, type FloorRoof } from './envelope'
+import { floorEnvelope, roofFacetsOver, type FloorEnvelope, type FloorRoof } from './envelope'
+import { roofOverhang } from './facade'
+import { overhangSides } from './roofParts'
 import { outdoorKind, outdoorRoofed } from './outdoor'
-import type { OutdoorKind } from '../types/floorplan'
-import { planeAt, wallTopProfile, type RoofPlane, type WallTopPoint } from './roofs'
+import type { Item, OutdoorKind } from '../types/floorplan'
+import { floorRoofShape, planeAt, wallTopProfile, type RoofPlane, type RooflightPlace, type WallTopPoint } from './roofs'
 import { cutOutline, multiArea, piecesAsRings, polygonArea, ringOf } from './polygons'
 import type { MultiPolygon } from 'polygon-clipping'
 import type { OpeningKind } from '../types/floorplan'
@@ -64,11 +66,15 @@ import { statedKind } from './openingKinds'
 import { openingGlazed, wallGlazed, wallTypeOf } from './partTypes'
 import { massingBlock } from './massingScene'
 import { followsRoof, headAlong, openingShape, underHead } from './roofOpenings'
+import { glazingSolid, roofGlazing } from './roofGlass'
 import { floorVaults, roofLessVaults, type VaultKind, type VaultMesh } from './vaults'
 import { sceneFacadeParts, type FacadePartKind, type PartSolid } from './facadeParts'
 import { isGuardWall } from './guards'
 import { sceneGuards, type SceneGuard } from './guardScene'
 import { sceneGlassWalls, type SceneGlassWall } from './glassScene'
+import { beamFitting, deckFitting, kitchenFitting, rooflightFitting, type SceneFitting } from './fittings3d'
+import { planBeams, type PlanBeam } from './beams'
+import { porchWalls, withPorchPosts } from './porchPosts'
 
 /** A point in model space: XY is the plan, Z is height. */
 export interface Vec3 {
@@ -335,6 +341,8 @@ export interface SceneShell {
   readonly strips?: readonly SceneStrip[]
   /** stretches of those sides that lie close to an outside wall's face but not flush with it. They keep their colour. */
   readonly stripsLeft?: readonly SceneStripLeft[]
+  /** MOD-5: the rooflights in the roof, each on its plane; the roof is open under each. Absent when it has none. */
+  readonly rooflights?: readonly RooflightPlace[]
 }
 
 /** Which solid of a shell a strip or a gap belongs to. */
@@ -402,14 +410,42 @@ export function sceneShell(plan: FloorPlan): SceneShell | null {
   }
   // LVL-47: the roof open under its domes and vaults, which stand on it as solids of their own.
   const vaulted = floorVaults(whole, id)
-  const roof = envelope.roof === null ? null : roofLessVaults(envelope.roof, vaulted.openings)
+  const roof = envelope.roof === null ? null : roofLessVaults(withEaves(whole, id, envelope), vaulted.openings)
   const vaults = roof === null ? [] : vaulted.solids.map((solid): SceneVault => ({ id: solid.id, kind: solid.kind, mesh: solid.mesh }))
   const roofSolid: SceneSolid | null = roof === null ? null : roofSolidOf(roof, base)
   const parapet: SceneSolid | null =
     roof?.parapet == null || roofSolid === null
       ? null
       : { pieces: scenePieces(roof.parapet.pieces), bottom: roofSolid.top, top: roofSolid.top + roof.parapet.height }
-  return { floor: id, slab, roof: roofSolid, parapet, ...(open !== null && open.length > 0 && { open }), ...(vaults.length > 0 && { vaults }) }
+  return {
+    floor: id, slab, roof: roofSolid, parapet,
+    ...(open !== null && open.length > 0 && { open }),
+    ...(vaults.length > 0 && { vaults }),
+    ...(roof !== null && roof.rooflights.length > 0 && { rooflights: roof.rooflights })
+  }
+}
+
+/**
+ * MOD-5: a pitched roof that states no overhang reaches past its outside walls by the projection
+ * the facade draws (`facadeRoofProjection`, `roofOverhang`), so the model, the elevations drawn
+ * from it and the stills agree: its pieces take the new edge and each plane runs on down its
+ * slope to it. A roof that states an overhang has it in its pieces already, and a flat roof ends
+ * at its walls. Only this scene reads it: the roof's areas stay what the envelope worked out.
+ */
+function withEaves(whole: FloorPlan, floor: string, envelope: FloorEnvelope): FloorRoof {
+  const roof = envelope.roof!
+  const outline = envelope.outline
+  const shape = roof.shape === null || outline === null ? null : floorRoofShape(whole, floor)
+  if (shape === null || outline === null || shape.planes.length === 0 || overhangSides(shape.roof) !== null) return roof
+  const flat = roof.flat
+  const sloped = flat === undefined ? roof.pieces : (cutOutline('difference', roof.pieces, [flat.pieces]) ?? roof.pieces)
+  const expanded = roofOverhang(sloped, outline)
+  if (expanded === sloped) return roof
+  const projected = roofFacetsOver(shape, expanded, roof.rooflights)
+  // The canopies and the flat rest of a roof over part of the floor stay where they were.
+  const kept = roof.facets.filter((f) => f.part !== undefined || (flat !== undefined && multiArea(cutOutline('intersection', f.pieces, [flat.pieces]) ?? []) > f.area / 2))
+  const pieces = flat === undefined ? expanded : (cutOutline('union', expanded, [flat.pieces]) ?? roof.pieces)
+  return { ...roof, pieces, facets: [...projected, ...kept] }
 }
 
 /** CNT-14: one box of a door or window (its frame, a leaf or its glass) on the plan, solid between two heights above the storey's floor. */
@@ -437,6 +473,19 @@ export interface SceneOpening {
    * Absent for a door that is not and for every window, whose glass is its `glass` parts.
    */
   readonly glazed?: true
+  /**
+   * MOD-5: a window whose top follows the roof, drawn exactly in 3D: its glass the shape of its hole
+   * drawn in by the frame's face, its frame a mitred piece along each edge of it (`roofGlazing`).
+   * It stands where `parts` (the strips the drawings read) stand: the 3D view and the files drawn
+   * from it use these in their place. Heights are above the storey's floor.
+   */
+  readonly shaped?: readonly SceneShapedPart[]
+}
+
+/** MOD-5: one convex piece of a window's exact glazing: its frame or its glass. */
+export interface SceneShapedPart {
+  readonly part: 'frame' | 'glass'
+  readonly solid: PartSolid
 }
 
 /**
@@ -468,11 +517,20 @@ export function sceneOpening(opening: Opening, wall: Wall, walls: readonly Wall[
     x: line.start.x + line.dir.x * (at - from) * along + line.normal.x * across,
     y: line.start.y + line.dir.y * (at - from) * along + line.normal.y * across
   })
+  // MOD-5: a window that follows the roof, in a straight wall, has its exact glazing besides the strips.
+  const shaped =
+    followsRoof(opening) && !curved
+      ? roofGlazing(opening, wall, headAlong(opening, wall, top), setAt).map((piece) => ({
+          part: piece.part,
+          solid: glazingSolid(piece, (u, across, z) => ({ x: line.start.x + line.dir.x * u + line.normal.x * across, y: line.start.y + line.dir.y * u + line.normal.y * across, z }))
+        }))
+      : []
   return {
     id: opening.id,
     wallId: wall.id,
     type: opening.type,
     kind: statedKind(opening.type, opening.kind),
+    ...(shaped.length > 0 && { shaped }),
     parts: parts.map((p) => ({
       part: p.part,
       // The normal is the axis turned counter-clockwise, so this order winds counter-clockwise.
@@ -559,6 +617,11 @@ export interface SceneItem {
   readonly light?: ItemLight
   /** MOD-4: where the plan stands it, so a file can write it once in its own frame and place it. The blocks are where it stands. */
   readonly place?: ItemPlace
+  /**
+   * MOD-5: the item is drawn as itself, from its fitting (`Scene3D.fittings`, id `deck:<id>` or `run:<id>`), by the
+   * views and the files that draw fittings; `blocks` stay what they were for every reader that draws blocks.
+   */
+  readonly detailed?: true
 }
 
 /**
@@ -621,6 +684,11 @@ export interface Scene3D {
    * there are some. Their walls stay in `walls` for their elevations, and are not drawn solid.
    */
   readonly glassWalls?: readonly SceneGlassWall[]
+  /**
+   * MOD-5: the parts the plan states, drawn as themselves (`fittings3d.ts`): decks, kitchen runs, rooflights and downstand beams.
+   * Given only when there are some; the views and the files that draw them read them, the drawings and the IFC never do.
+   */
+  readonly fittings?: readonly SceneFitting[]
   /** Plan envelope, for framing the camera. */
   readonly bounds: Bounds
   /** Height of the tallest wall. */
@@ -840,6 +908,8 @@ export interface SceneOptions {
   readonly arcSegments?: number
   /** ARE-92: the massing block, when the caller has worked it out already (`massingBlock`). */
   readonly massing?: SceneSolid | null
+  /** MOD-5: each roofed outdoor space stands on posts instead of walls (`withPorchPosts`), as the 3D views and the files that draw it ask. */
+  readonly porch?: boolean
 }
 
 /**
@@ -1148,9 +1218,48 @@ function withStrips(shell: SceneShell, walls: readonly SceneWall[], exposed: Rea
   return strips.length === 0 && left.length === 0 ? shell : { ...shell, ...(strips.length > 0 && { strips }), ...(left.length > 0 && { stripsLeft: left }) }
 }
 
+/** MOD-5: the height of the ceiling over an item's room floor, which a run's cornice hangs from; 0 for an item that has none to hang from. */
+function ceilingOver(plan: FloorPlan, item: Item, room: Room | null): number {
+  if (item.run?.cornice === undefined) return 0
+  if (room !== null && room.height !== undefined && room.height > 0) return room.height
+  // A room under a pitched roof with no height of its own has its ceiling at the tops of its walls, not up in the roof.
+  const walls = room === null ? [] : room.boundary.flatMap((id) => plan.walls.filter((w) => w.id === id && w.virtual !== true).map((w) => w.height))
+  if (walls.length > 0) return Math.min(...walls) - (room === null ? 0 : roomFloorOffset(room))
+  const { whole } = wholePlan(plan)
+  const clear = floorElevations(whole).floors.get(floorOf(item))?.clearHeight
+  return clear === undefined ? 0 : clear - (room === null ? 0 : roomFloorOffset(room))
+}
+
+/**
+ * MOD-5: the beams of a whole plan and its floors' levels, laid out once for it: every floor's slice
+ * of one plan shares the same whole, so a building of N storeys lays its beams out once, not N times.
+ */
+const BEAMS = new WeakMap<FloorPlan, { beams: readonly PlanBeam[]; levels: ReadonlyMap<string, number> }>()
+function beamsOf(whole: FloorPlan): { beams: readonly PlanBeam[]; levels: ReadonlyMap<string, number> } {
+  let own = BEAMS.get(whole)
+  if (own === undefined) {
+    const levels = new Map<string, number>()
+    for (const [id, storey] of floorElevations(whole).floors) levels.set(id, storey.floorLevel)
+    own = { beams: planBeams(whole), levels }
+    BEAMS.set(whole, own)
+  }
+  return own
+}
+
+/**
+ * MOD-5: the plan with each roofed outdoor space on posts. A floor's slice is cut again from the
+ * whole plan so it still leads back to it (a stair reads its other floor from there); a plan with
+ * no such space is returned as it is, and reads nothing more.
+ */
+function onPorchPosts(plan: FloorPlan): FloorPlan {
+  if (porchWalls(plan).size === 0) return plan
+  const { whole, floor } = wholePlan(plan)
+  return floor === null ? withPorchPosts(plan) : planForFloor(withPorchPosts(whole), floor)
+}
+
 export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene3D {
   // CNT-10: the model is the building as it will be after the work.
-  const plan = planInState(stated, 'after')
+  const plan = planInState(options.porch === true ? onPorchPosts(stated) : stated, 'after')
   const index = indexPlan(plan)
   const { issues, broken } = validatePlan(plan, index)
 
@@ -1285,6 +1394,7 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
 
   // CNT-42: each item Grid can draw, raised from the floor of the room it stands in.
   const items: SceneItem[] = []
+  const fittings: SceneFitting[] = []
   const placed = (plan.items ?? []).filter((item) => !broken.has(item.id) && isItemKind(item.kind))
   if (placed.length > 0) {
     const rooms = roomShapes(index, broken)
@@ -1295,7 +1405,35 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
       const blocks = itemSolid(item).map((b) => ({ ...b, bottom: b.bottom + lift, top: b.top + lift }))
       const light = itemLight(item)
       const lit = light === null ? {} : { light: { ...light, at: { ...light.at, z: light.at.z + lift } } }
-      if (blocks.length > 0) items.push({ id: item.id, kind: item.kind, blocks, ...lit, place: itemPlace(item, lift) })
+      // MOD-5: a deck and a kitchen run are drawn as themselves, from their own parts, where parts are drawn.
+      const fitting = blocks.length === 0 ? null : item.kind === 'deck' ? deckFitting(item, lift) : item.kind === 'kitchen-run' ? kitchenFitting(item, lift, ceilingOver(plan, item, room)) : null
+      if (fitting !== null) fittings.push(fitting)
+      if (blocks.length > 0) items.push({ id: item.id, kind: item.kind, blocks, ...lit, place: itemPlace(item, lift), ...(fitting === null ? {} : { detailed: true as const }) })
+    }
+  }
+  // MOD-5: each rooflight on the roof it is in, and each downstand beam under the slab or roof it hangs from.
+  for (const place of shell?.rooflights ?? []) {
+    const fitting = shell?.roof == null ? null : rooflightFitting(place, shell.roof.top - shell.roof.bottom)
+    if (fitting !== null) fittings.push(fitting)
+  }
+  if ((plan.grids ?? []).some((grid) => grid.x.beam !== undefined || grid.y.beam !== undefined)) {
+    const { whole, floor } = wholePlan(plan)
+    const { beams, levels } = beamsOf(whole)
+    // A floor's slice draws that floor's beams; a whole plan draws each beam at its own floor's level.
+    const stands = new Map<string, Vec2[][]>()
+    for (const beam of beams) {
+      const level = levels.get(beam.floor)
+      if (level === undefined || (floor !== null && beam.floor !== floor)) continue
+      // Where a wall stands the beam stops at its face: the footprints of the walls of the beam's floor, corners as drawn.
+      let footprints = stands.get(beam.floor)
+      if (footprints === undefined) {
+        const own = new Set(plan.walls.filter((w) => floorOf(w) === beam.floor).map((w) => w.id))
+        const byId = new Map(plan.walls.map((w) => [w.id, w] as const))
+        footprints = walls.filter((w) => own.has(w.id)).map((w) => wallPolygon(byId.get(w.id)!, w.elevation.ends))
+        stands.set(beam.floor, footprints)
+      }
+      const fitting = beamFitting(beam, level, footprints)
+      if (fitting !== null) fittings.push(fitting)
     }
   }
 
@@ -1319,6 +1457,7 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
     walls, openings, slabs, dividers, stairs, rakes, columns, items, shell, ...(facadeParts.length === 0 ? {} : { facadeParts }), ...(massing === null ? {} : { massing }), bounds: computeBounds(extent), height, issues,
     ...(parking === null ? {} : { ramps: parking.ramps, bays: parking.bays }),
     ...(guards.length === 0 ? {} : { guards }),
-    ...(glassWalls.length === 0 ? {} : { glassWalls })
+    ...(glassWalls.length === 0 ? {} : { glassWalls }),
+    ...(fittings.length === 0 ? {} : { fittings })
   }
 }

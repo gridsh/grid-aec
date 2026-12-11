@@ -25,6 +25,9 @@ export const SHEET_DAY = /^\d{4}-\d{2}-\d{2}$/
 export const SHEET_DISCLAIMER_MAX = 300
 export const SHEET_CAPTION_MAX = 200
 export const SHEET_VIEWS_MAX = 12
+/** SHT-75: the most characters of one short line of the cover's lists (assumed, to decide, notes), and the most lines a list holds. */
+export const SHEET_LINE_MAX = 300
+export const SHEET_LINES_MAX = 20
 /** SHT-46: the papers a client sheet is laid out on: A3 landscape for print, A4 portrait and square for portals and screens. */
 export const SHEET_PAPERS = ['A3 landscape', 'A4 portrait', 'square'] as const
 export type SheetPaper = (typeof SHEET_PAPERS)[number]
@@ -78,8 +81,16 @@ export interface SheetWords {
   readonly viewsPerPage?: number
   /** SHT-55: the order of the client sheet's pages; pages left out follow in Grid's order. */
   readonly pages?: readonly SheetPageName[]
-  /** SHT-66: the construction set's settings (C47); the plan's own `sheets` wins field by field. */
-  readonly sheets?: SheetSettings
+  /** SHT-66: the construction set's settings (C47); the plan's own `sheets` wins field by field. SHT-75: and the set's own list of sheets. */
+  readonly sheets?: SheetFileSettings
+  /** SHT-75: the design idea, in the author's words: paragraphs under the project's name on the set's cover. */
+  readonly idea?: readonly string[]
+  /** SHT-75: each assumption for the person to confirm, one short line each. */
+  readonly assumed?: readonly string[]
+  /** SHT-75: each item still to decide with the person or their architect, one short line each. */
+  readonly toDecide?: readonly string[]
+  /** SHT-75: general notes for the set, one short line each. */
+  readonly notes?: readonly string[]
 }
 
 export class SheetWordsRefused extends Error {
@@ -101,6 +112,20 @@ function textProblem(where: string, value: unknown, max: number): string | null 
   return null
 }
 
+/** SHT-75: a list of short lines, such as the assumptions on the cover. */
+function linesProblem(where: string, value: unknown): string | null {
+  if (!Array.isArray(value)) return `${where} must be a list of short lines`
+  if (value.length > SHEET_LINES_MAX) return `${where} has more than ${SHEET_LINES_MAX} lines`
+  for (let i = 0; i < value.length; i++) {
+    const problem = textProblem(`${where}[${i}]`, value[i], SHEET_LINE_MAX)
+    if (problem) return problem
+  }
+  return null
+}
+
+/** SHT-75: the cover's lists of short lines, by field. */
+const LINE_FIELDS = ['assumed', 'toDecide', 'notes'] as const
+
 function paragraphsProblem(where: string, value: unknown): string | null {
   if (!Array.isArray(value)) return `${where} must be a list of paragraphs`
   if (value.length > SHEET_PARAGRAPHS_MAX) return `${where} has more than ${SHEET_PARAGRAPHS_MAX} paragraphs`
@@ -115,7 +140,7 @@ function paragraphsProblem(where: string, value: unknown): string | null {
 const TITLE_FIELDS: readonly (readonly [string, number])[] = [
   ['client', NAME_MAX], ['architect', NAME_MAX], ['number', SHEET_CODE_MAX], ['revision', SHEET_CODE_MAX], ['phase', NAME_MAX],
 ]
-const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors', 'author', 'logo', 'brand', 'disclaimer', 'paper', 'views', 'viewsPerPage', 'pages', 'sheets'])
+const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors', 'author', 'logo', 'brand', 'disclaimer', 'paper', 'views', 'viewsPerPage', 'pages', 'sheets', 'idea', ...LINE_FIELDS])
 
 /** SHT-41: a revision's day: written `YYYY-MM-DD`, and a day the calendar has. */
 function dayProblem(where: string, value: unknown): string | null {
@@ -164,6 +189,16 @@ export function sheetWordsProblem(raw: unknown, floorIds: readonly string[] | nu
     const problem = paragraphsProblem('intro', given['intro'])
     if (problem) return problem
   }
+  // SHT-75: the cover's own words.
+  if ('idea' in given) {
+    const problem = paragraphsProblem('idea', given['idea'])
+    if (problem) return problem
+  }
+  for (const field of LINE_FIELDS) {
+    if (!(field in given)) continue
+    const problem = linesProblem(field, given[field])
+    if (problem) return problem
+  }
   if ('pages' in given) {
     const pages = given['pages']
     if (!Array.isArray(pages)) return 'pages must be a list of page names'
@@ -186,17 +221,26 @@ export function sheetWordsProblem(raw: unknown, floorIds: readonly string[] | nu
       if (problem) return problem
     }
   }
-  return brandProblem(given) ?? settingsProblem(given['sheets'], 'sheets')
+  return brandProblem(given) ?? settingsProblem(given['sheets'], 'sheets', SheetFileSettingsSchema) ?? listProblem(given['sheets'])
 }
 
-/** SHT-66: the sheet settings, wherever they are kept, or null when they are fine. Names the field, never the text. */
-export function settingsProblem(value: unknown, where: string): string | null {
+/** SHT-75: a sheet file's list of sheets names each family once. */
+function listProblem(sheets: unknown): string | null {
+  const list = (sheets as { list?: readonly string[] } | undefined)?.list
+  return list !== undefined && new Set(list).size !== list.length ? 'sheets.list names a family twice' : null
+}
+
+/**
+ * SHT-66: the sheet settings, wherever they are kept, or null when they are fine. Names the field,
+ * never the text. SHT-75: `schema` is the settings as that place keeps them (a sheet file's take a list).
+ */
+export function settingsProblem(value: unknown, where: string, schema: typeof SheetSettingsSchema | typeof SheetFileSettingsSchema = SheetSettingsSchema): string | null {
   if (value === undefined) return null
-  const read = SheetSettingsSchema.safeParse(value)
+  const read = schema.safeParse(value)
   if (read.success) return null
   const issue = read.error.issues[0]!
   const at = issue.path.length === 0 ? where : `${where}.${issue.path.join('.')}`
-  if (issue.code === 'unrecognized_keys') return `${at} holds a field the sheet settings do not have: they take ${Object.keys(SheetSettingsSchema.shape).join(', ')}`
+  if (issue.code === 'unrecognized_keys') return `${at} holds a field the sheet settings do not have: they take ${Object.keys(schema.shape).join(', ')}`
   if (issue.code === 'invalid_enum_value') return `${at} must be one of ${issue.options.join(', ')}`
   if (issue.code === 'invalid_type') return `${at} must be ${issue.expected === 'object' ? 'an object' : issue.expected === 'array' ? 'a list' : issue.expected === 'boolean' ? 'true or false' : issue.expected === 'number' ? 'a number' : 'text'}`
   if (issue.code === 'too_big' || issue.code === 'too_small') return `${at} is ${issue.code === 'too_big' ? 'more' : 'less'} than ${issue.code === 'too_big' ? issue.maximum : issue.minimum}${issue.type === 'string' ? ' characters' : issue.type === 'array' ? ' items' : ''}`
@@ -286,7 +330,32 @@ export const SheetSettingsSchema = z
 
 export type SheetSettings = z.infer<typeof SheetSettingsSchema>
 
+/**
+ * SHT-66: the names of the construction set's families, in the set's order: the names a sheet
+ * list may give (`list`, in a sheet file or a firm's file). SHT-75: kept here, beside the
+ * schema that takes them; the set's registry (`sheet/set/families.ts`) holds a slot for each.
+ */
+export const SET_FAMILY_NAMES = [
+  'cover', 'site', 'setting-out', 'plans', 'roof', 'services', 'elevations', 'sections',
+  'interior-elevations', 'wall-types', 'details', 'structure', 'schedules', 'take-off',
+] as const
+
+export type SetFamilyName = (typeof SET_FAMILY_NAMES)[number]
+
+/**
+ * SHT-75: the settings as a sheet file beside the plan keeps them: the plan's own, and `list`,
+ * the families this plan's set prints, in its order, as a firm's list names them. Kept in the
+ * sheet file only, never in the plan.
+ */
+export const SheetFileSettingsSchema = SheetSettingsSchema.extend({
+  list: z.array(z.enum(SET_FAMILY_NAMES)).max(SET_FAMILY_NAMES.length).optional(),
+}).strict()
+
+export type SheetFileSettings = z.infer<typeof SheetFileSettingsSchema>
+
 const PARAGRAPHS = z.array(sheetText(SHEET_PARAGRAPH_MAX)).max(SHEET_PARAGRAPHS_MAX)
+/** SHT-75: a list of short lines. */
+const LINES = z.array(sheetText(SHEET_LINE_MAX)).max(SHEET_LINES_MAX)
 
 export const SheetWordsSchema = z
   .object({
@@ -310,7 +379,11 @@ export const SheetWordsSchema = z
     views: z.array(z.object({ view: sheetText(NAME_MAX), caption: sheetText(SHEET_CAPTION_MAX).optional() }).strict()).max(SHEET_VIEWS_MAX).optional(),
     viewsPerPage: z.number().int().min(VIEWS_PER_PAGE.min).max(VIEWS_PER_PAGE.max).optional(),
     pages: z.array(z.enum(SHEET_PAGE_NAMES)).max(SHEET_PAGE_NAMES.length).optional(),
-    sheets: SheetSettingsSchema.optional(),
+    sheets: SheetFileSettingsSchema.optional(),
+    idea: PARAGRAPHS.optional(),
+    assumed: LINES.optional(),
+    toDecide: LINES.optional(),
+    notes: LINES.optional(),
   })
   .strict()
 

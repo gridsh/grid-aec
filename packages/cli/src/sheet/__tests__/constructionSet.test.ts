@@ -32,7 +32,8 @@ async function grid(...args: string[]): Promise<{ status: number; out: string; e
 async function setOf(plan: unknown, file: string, ...more: string[]): Promise<{ pdf: Uint8Array; pages: PdfPage[] }> {
   writeFileSync(join(dir, file), JSON.stringify(plan))
   const run = await grid('sheet', file, '--date', '2026-12-01', '--out', `${file}.pdf`, ...more)
-  expect(run.err).toBe('')
+  // SHT-75: a set with no words beside the plan says, in one line, which fields would hold the cover's idea and assumptions.
+  expect(run.err.split('\n').filter((line) => line !== '' && !line.startsWith('The cover carries no design idea'))).toEqual([])
   expect(run.status).toBe(0)
   const pdf = new Uint8Array(readFileSync(join(dir, `${file}.pdf`)))
   return { pdf, pages: Array.from({ length: pdfPageCount(pdf) }, (_, i) => readPdf(pdf, i)) }

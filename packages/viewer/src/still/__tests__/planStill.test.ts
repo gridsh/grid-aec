@@ -170,7 +170,8 @@ describe('planStill', () => {
           still.close()
         }
       }
-      expect(strips(true)).toBeGreaterThan(strips(false))
+      // MOD-5: the roof reaches past the walls it states no overhang over, so its sides are no longer flush with them and give no strips.
+      expect(strips(true)).toBeGreaterThanOrEqual(strips(false))
       expect(strips(false)).toBeGreaterThan(0)
       const closed = planStill(gabled, { width: 300, height: 200 })
       const open = planStill(gabled, { width: 300, height: 200, roof: false })
