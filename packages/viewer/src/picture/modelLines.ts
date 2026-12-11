@@ -200,15 +200,15 @@ export function figureNodes(figures: readonly DrawnFigure[], treatment: FigureSe
 }
 
 /** A 2D affine map as SVG writes it: x' = a·x + c·y + e, y' = b·x + d·y + f. */
-type Affine = readonly [number, number, number, number, number, number]
+export type Affine = readonly [number, number, number, number, number, number]
 
-const IDENTITY: Affine = [1, 0, 0, 1, 0, 0]
+export const IDENTITY: Affine = [1, 0, 0, 1, 0, 0]
 
 /** `m` after `n`: n's map, then m's. */
-const after = (m: Affine, n: Affine): Affine => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]
+export const after = (m: Affine, n: Affine): Affine => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]
 
 /** An SVG `transform`'s map: translate, scale, rotate and matrix, in their order. */
-function transformOf(text: string): Affine {
+export function transformOf(text: string): Affine {
   let m = IDENTITY
   for (const [, name, list] of text.matchAll(/(\w+)\s*\(([^)]*)\)/g)) {
     const v = list!.split(/[\s,]+/).filter((s) => s !== '').map(Number)
@@ -226,7 +226,7 @@ function transformOf(text: string): Affine {
   return m
 }
 
-const numberOf = (value: unknown, otherwise: number): number => {
+export const numberOf = (value: unknown, otherwise: number): number => {
   const v = typeof value === 'number' ? value : Number.parseFloat(String(value ?? ''))
   return Number.isFinite(v) ? v : otherwise
 }

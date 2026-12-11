@@ -604,7 +604,7 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
     // ARE-15: the schedules' marks go by the room labels, which the scene places.
     ...(marks === null || marks.schedule.length === 0 ? {} : { scheduleMarks: marks.schedule }),
     // SHT-68: and each room's level and interior elevation mark, under its label.
-    ...(marks === null || (marks.levels.length === 0 && (marks.interiors ?? []).length === 0) ? {} : { roomMarks: { levels: marks.levels, interiors: marks.interiors ?? [] } }),
+    ...(marks === null || (marks.levels.length === 0 && (marks.interiors ?? []).length === 0) ? {} : { roomMarks: { levels: marks.levels, interiors: marks.interiors ?? [], later: [...(marks.section === null ? [] : [marks.section]), ...marks.sections].map((cut) => [cut.from, cut.to] as const) } }),
     ...(footprints ? { footprints: footprintNodes(whole, flats, types, look, mpp, options.paperScale) } : {}),
     // SHT-67: the wall segments' tags, on a drawing to build from unless asked otherwise.
     ...((show.wallTags ?? look.name === 'technical') ? { wallTags: wallTagsOn(plan, floor) } : {}),

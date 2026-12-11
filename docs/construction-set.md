@@ -540,9 +540,13 @@ wall, or none) is not drawn. Each view shows:
   openings), and the levels of the floor and the ceiling on the right.
 
 Each view is titled with its number, its room and the way the wall looks out of the room:
-`3. Bathroom, south wall`. The plans carry the same numbers: in each room drawn, under its name,
-a small disc with an arrow at each wall drawn and that view's number beside it; the cover's key
-explains the mark.
+`3. Bathroom, south wall`. The plans carry the same numbers: in each room drawn, a small disc
+with an arrow at each wall drawn and that view's number beside it; the cover's key explains the
+mark. The mark is one size on the paper at every scale, about 11 mm across with its numbers
+2.5 mm high. It stands in the room at the spot nearest the one under the room's name where it
+is clear of the room's words, the tags, the door swings, the dimension lines and the walls. A room too small at
+the plan's scale to hold it clear (a 2.00 × 1.50 m toilet at 1:200 is 10 × 7.5 mm on the paper)
+keeps it inside, where it covers least.
 
 The views are drawn at the largest of 1:20, 1:25 and 1:50 (on the US template 1/2", 3/8" and
 1/4" to the foot) at which every room's views fit one sheet, and rooms share a sheet while they
