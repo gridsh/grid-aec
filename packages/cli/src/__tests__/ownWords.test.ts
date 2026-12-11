@@ -53,7 +53,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-122: three more, the whole plan's gross area figure's name and measure, and its tolerance's refusal.
   // SHT-42: one more, the clear_height figure's rule.
   // CMD-122: one more, a wish's document and drawn_otherwise refusal.
-  'packages/cli/src/brief/brief.ts': [110, 'agent'],
+  'packages/cli/src/brief/brief.ts': [109, 'agent'],
   'packages/cli/src/brief/layout.ts': [36, 'notYet'],
   // CMD-119: the place and size-order wishes' refusals.
   'packages/cli/src/brief/relative.ts': [9, 'agent'],
@@ -363,7 +363,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-124: four more, the wall panels' module, runs, sizes and runs off the module (its corner rule is in WRT-107's corner).
   // ARE-125: one more, an option's homes.
   // QAR-22: three more, grid_ci's fails, pass and warns.
-  'packages/cli/src/mcp/outputFields.ts': [582, 'tools'],
+  'packages/cli/src/mcp/outputFields.ts': [580, 'tools'],
   // ARE-67: eight more, the seats, desks and covers keys' help.
   // ARE-69: thirty more, the description and schema of totals, scopes, the three figures and add, remove and update.
   // CNT-66: two more, what the bed side and bed foot figures' values are.
@@ -379,7 +379,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-122: two more, a wish's document and drawn_otherwise.
   // CMD-110: one more, the footprint's bound.
   // CMD-119: three more, the place and size-order wishes' fields.
-  'packages/cli/src/mcp/briefTool.ts': [128, 'tools'],
+  'packages/cli/src/mcp/briefTool.ts': [127, 'tools'],
   // CMD-91: grid_change_rooms, one change over many rooms.
   'packages/cli/src/mcp/batchTool.ts': [18, 'tools'],
   // CMD-44: five more, the descriptions of since, to, show, who and note and the change log.
@@ -501,7 +501,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-123: one more, grid_measure's against.
   // ARE-124: three more, grid_takeoff's for=panels, module and corner.
   // ARE-127: nine more, grid_measure's what=loop, deadends and carry, the length argument and their refusals.
-  'packages/cli/src/mcp/readTools.ts': [528, 'tools'],
+  // ARE-135: two more, grid_areas' three options (exclude_under, outdoor_factor, share_common) less shared_coefficient.
+  'packages/cli/src/mcp/readTools.ts': [530, 'tools'],
   'packages/cli/src/mcp/repeatsAnswer.ts': [1, 'tools'],
   'packages/cli/src/mcp/sharedBriefAnswer.ts': [16, 'tools'],
   // VEW-85: grid_view kind=site's answer.
@@ -771,6 +772,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-107: two more, a ramp's note in the access answer.
   'packages/cli/src/quantities/access.ts': [48, 'notYet'],
   'packages/cli/src/quantities/areaRanges.ts': [1, 'notYet'],
+  // ARE-135: the options' refusals of a number out of range, and the words of the one share of outdoor space.
+  'packages/cli/src/quantities/areaOptions.ts': [4, 'notYet'],
   'packages/cli/src/quantities/areas.ts': [9, 'notYet'],
   // ARE-94: six, the refusals of a boundary edge named as a measure's target.
   // ARE-102: two fewer, the new floor's rule and words now come from the message files.

@@ -20,7 +20,7 @@ import { firmBriefLine } from '../firm/pointer'
 import { lettableFigures } from '../quantities/lettable'
 import { roomGroupValue } from '../quantities/roomGroups'
 import { smallMetres } from '../quantities/units'
-import { planAreas, type RoomArea } from '../quantities/areas'
+import { planAreas, quotedGross, type RoomArea } from '../quantities/areas'
 import { measureRoom, roomHeight } from '../quantities/measure'
 import { corridorNarrowestOf, entranceOf } from '../quantities/access'
 import { entryWays, OUTSIDE, wayGraph } from '../quantities/measure'
@@ -47,7 +47,6 @@ import { asksNeeds, roomNeeds } from './roomNeeds'
 import { EXACT_FIGURES, FIGURES, FIGURES_HEADING, isSeatingFigure, SEATING_WHATS, type Brief, type FactScope, type FigureWish, type Level, type ReachWish, type RoomWish, type SeatingTarget, type SeatingWhat, type Source } from './brief'
 import { routeTable, RouteTableRefused, type RouteTable } from '../quantities/routeTable'
 import { readUse } from '@ongrid/floorplan/types/floorplan'
-import { quotedGross } from '../quantities/chinaAreas'
 
 /** How a line stands: `met`, `missed`, `open` (nothing to measure yet), or `differs` (a size in a room's name). */
 export type BriefState = 'met' | 'missed' | 'open' | 'differs'
@@ -863,7 +862,7 @@ function grossAreaLine(c: Context, wish: FigureWish): BriefLine {
   const asked = `${askedWord(wish.source)} ${limit}`
   const unit = figure.unit
   if (c.empty) return line('open', wish, wish.figure, say('en', 'brief.grossArea.open', { what: figure.what, asked }), { asked: limit, unit })
-  const quoted = quotedGross(planAreas(c.survey), wish.sharedCoefficient ?? null)
+  const quoted = quotedGross(planAreas(c.survey))
   const unmeasured = (): BriefLine => line('open', wish, wish.figure, say('en', 'brief.figure.unmeasured', { what: figure.what, asked, measures: figure.measures }), { asked: limit, unit })
   const shown = (v: number): string => v.toFixed(2)
   if ('whole' in quoted) {

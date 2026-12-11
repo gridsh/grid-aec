@@ -243,7 +243,7 @@ answer lists them under it. Grid knows seven sizes, all in metres, four site lim
 | `bays` | CMD-128: a whole number, the fewest parking bays the plan draws, as `grid_takeoff` counts them: in all, or only on the floor (`floor`, by id or name) or of the kind (`kind`: standard, ev, accessible, parent-child, motorcycle, compact or van; a bay stating none is standard) the figure names. One figure holds one wish: state the total, or one floor or kind | fewer |
 | `bed_side_clear`, `bed_foot_clear` | CNT-66: metres, the clear floor square out from each side (left and right) or the foot of every bed, over its whole length, to the nearest wall face, room edge, column or standing item, as `grid_measure what=beds` gives it; a line for each side short of it, naming the bed, its room and what bounds it | less |
 | `window_sill` | ARE-119: the sill of every window above its floor; 0 for windows down to the floor | higher |
-| `gross_area` | CMD-130: m², each flat's gross area as it is quoted where the plan will be built: in China its building area, with its share of the common parts by the `shared_coefficient` the figure carries, else the common parts as drawn ([areas.md](areas.md#a-flat-in-china)); elsewhere its area to the middle of its party walls and the outside face of its outer walls; with no flats listed, the whole plan's gross external area. One line, the flats short of it named | less |
+| `gross_area` | CMD-130: m², each flat's gross area: its area to the middle of its party walls and the outside face of its outer walls; with no flats listed, the whole plan's gross external area. One line, the flats short of it named | less |
 | `plan_gross_area` | ARE-122: about this many m², the whole plan's gross internal or gross external area by `measure`, as `grid_areas` gives it, met within `tolerance` per cent (5 when left out) | further than the tolerance, short or over |
 
 **A total area** (ARE-122): when the person gives only a total ("112.0 m² in all", from a
@@ -342,15 +342,6 @@ each says which width it measured. `door_width` takes `measure`: `clear` (left o
 `grid check` and `grid_check` list the figures of the brief beside the plan that the drawing
 misses, after the report and under their own heading: the person's, not from any code or
 standard. They carry no code in the record.
-
-**A target gross area with the person's coefficient** (CMD-130): `gross_area` takes
-`shared_coefficient`, 0 to 1, the person's share of the common parts over a flat's unit floor
-area. `grid_areas` reads it too when the call gives none, and says it as the person's, stated in
-the brief:
-
-```json
-"gross_area": { "value": 90, "shared_coefficient": 0.25, "level": "must", "source": "given", "quote": "about 90 square metres built, with the shared part" }
-```
 
 A figure Grid does not know is refused with the ones it knows. Each door, room or opening short
 of a figure is one line; a figure nothing is short of is one line met.

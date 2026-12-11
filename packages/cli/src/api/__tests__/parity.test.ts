@@ -51,7 +51,8 @@ const CASES: Readonly<Record<string, Case>> = {
   grid_compare: { args: () => ({ plans: [PLAN_IN_MEMORY, 'plan-2.json'] }), files: (s) => ({ 'plan-2.json': renamed(s) }) },
   grid_diff: {},
   grid_diff_drawing: { args: () => ({ against: 'drawing.dxf' }), files: (s) => ({ 'drawing.dxf': dxfOf.get(s)! }) },
-  grid_areas: {},
+  // ARE-135: the three options, so the library, the tool server and the command are held to the same figures with them on.
+  grid_areas: { args: () => ({ exclude_under: 1.5, outdoor_factor: 0.5, share_common: true }) },
   grid_takeoff: {},
   grid_schedule: { args: () => ({ of: 'openings' }) },
   grid_fields: {},

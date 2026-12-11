@@ -5,7 +5,8 @@ room and opening schedules are made, and how the quantities for a first estimate
 and priced from your own rates.
 
 Grid gives three areas, per floor and per use, from the spaces the walls enclose, and lists
-outdoor space apart; a flat's area to the middle of its party walls and the free floor beside the
+outdoor space apart; three options count floor by your own numbers beside them
+([below](#counting-floor-by-your-own-numbers)); a flat's area to the middle of its party walls and the free floor beside the
 floor area (ARE-14), and the living area under air and the total under roof (ARE-60), are
 measured from the same rooms. Each is
 described in Grid's own words by what it measures, and no figure is said to follow a published
@@ -323,11 +324,12 @@ The lab's house of 76.34 m² drawn with its gardens round it as rooms totals 436
 net, 78.96 m² gross internal and 90.00 m² gross external, and 360.00 m² of outdoor space listed
 apart (lab EL-8).
 
-No share of an outdoor space is counted by Grid. A local rule may count part of a balcony or a
-terrace; the person can state one per kind, its share and the rule in their words with where it
-comes from, in the library: `planAreaFigures(plan, { outdoorWeights })` (ARE-14), such as
-`{ "balcony": { "share": 0.5, "rule": "Half of each balcony, as my lender counts it" } }`. The `grid_areas`
-tool takes no such rule. The weighted figure is then given beside
+No share of an outdoor space is counted by Grid on its own. A lender or a sale may count part of a
+balcony or a terrace; the person gives the share, for every kind with `outdoor_factor`
+([counting floor by your own numbers](#counting-floor-by-your-own-numbers)), or in the library for
+each kind, with the rule in their words and where it comes from: `planAreaFigures(plan, {
+outdoorWeights })` (ARE-14), such as
+`{ "balcony": { "weight": 0.5, "rule": "Half of each balcony, as my lender counts it" } }`. The weighted figure is then given beside
 the outdoor area (`outdoor.weighted`, with each kind's share and what it counts, and `withNet`,
 the net with that floor added), and each flat that holds outdoor space gives its own
 (`outdoor`), never in the net or a gross figure. The answer always says which: with no rule, that
@@ -408,111 +410,41 @@ building before the work:
 A plan with no phases is answered with how to mark them (`grid_start_works`, `grid_set_phase`).
 In the library: `workMeasures(plan)`.
 
-### The figures a country quotes
+## Counting floor by your own numbers
 
-No input chooses these measures: the plan's `site.country` is a plain fact and selects none of
-them, and `grid_areas` takes no `country`. They are Grid's own measures, named as people in a
-place name them (ARE-79), and follow no published standard; a local rule may count otherwise,
-such as part of a covered terrace, which Grid does not count.
+Net and gross are Grid's own measures and nothing decides them for you: no place, use or building
+switches one. When a lender, a sale or a brief counts floor another way, say the number and Grid
+works the figure out beside the net and gross, never in place of them (ARE-135). Each option is
+off unless a call gives it; the plan stores none (a person who wants one every time puts it in the
+call or the script). The three are `grid_areas`' `exclude_under`, `outdoor_factor` and
+`share_common`, `grid areas`' `--exclude-under`, `--outdoor-factor` and `--share-common`, and
+`planAreas`' `excludeUnder`, `outdoorFactor` and `shareCommon`. The figures are in `areaOptions` in
+the data, and each is said in the text with the number you gave. Grid sets no height and no share
+of its own and checks none of yours.
 
-- Spain (`ES`): the useful area, the net area less the floor with under 1.5 m of height over it
-  where a floor states its roof; the built area without the shared parts, each flat to the
-  outside face of its outer walls and the middle of each wall it shares (its area to the party
-  walls, outside-face kind), or the gross external area on a plan that lists no flats; and the
-  built area with the shared parts, each flat's built area with the common parts' built area
-  added, shared out by the flats' built areas, since the plan states no shares. Each flat is given
-  on its own line.
-- The US (`US`): the living area under air of the floors at or above the ground floor, so a
-  heated basement is not in the headline, beside the area under air with it.
-- China (`CN`): each flat's unit floor area and building area, [below](#a-flat-in-china).
+- **Leave out the floor under a clear height.** `exclude_under` takes a height in metres, 0.5 to 6.
+  The answer gives the net less the floor with less than that height over it, per floor, per flat
+  and in all, and the floor left out by room. It reads the height as the headroom bands do: from a
+  room's floor to the lower of its ceiling and the underside of the roof its floor states, or to
+  its sloping ceiling ([plan-file.md](plan-file.md#sloped-roofs-and-ceilings)). A room that states
+  neither has no height to read and counts whole, and the answer names it. A flat of 60.00 m²
+  net with a strip 2.00 m by 3.00 m under 1.50 m measures 54.00 m² with `exclude_under: 1.5`.
+- **Count outdoor space at a share of its floor.** `outdoor_factor` takes a share from 0 to 1 and
+  applies it to every kind of outdoor space ([outdoor space](#outdoor-space)): the answer adds that
+  share of the floor beside the net, per flat and in all (`outdoor.weighted`, and `withNet`, the
+  net with it). A 6.00 m² balcony at `outdoor_factor: 0.5` adds 3.00 m². The net itself stays as
+  it was; a library caller who needs a share by kind, into the gross figures or to a wall outline
+  passes `outdoorWeights` to `planAreaFigures`, below.
+- **Share out the common parts.** `share_common` shares the net of the rooms in no flat
+  (circulation, plant, anything the flats list leaves out) over the flats the plan lists, each
+  flat's share in proportion to its net area, and gives each flat's net with its share. Two flats
+  of 40.00 and 60.00 m² net with 20.00 m² in no flat get 8.00 and 12.00 m²; the shares add up to
+  the common parts. A plan that lists no flats has no common parts to share, and the answer says
+  so.
 
-#### A flat in China
-
-The figures a buyer asks for first (CMD-130) are `local` in the data, before the net line, by the
-names people there give them. The names come
-from the record of the document people quote them by (`HOME_AREA_DOCUMENTS` in `packages/rules`),
-named only: its text was not read, an AI found it and no person has checked it (`ai-found`). The
-figures are Grid's own, made from the flats' figures above and nothing measured again:
-
-- **inside floor**: the flat's net area;
-- **walls**: its area to the party walls in the outside-face kind less its net, so its walls to
-  the outside face of its outer walls and the middle of each wall it shares with another flat,
-  the common parts or a neighbour;
-- **balconies**: the floor of the outdoor spaces it holds, counted at no share, so
-  none of it, and the answer gives the floor apart;
-- **unit floor area**: the three together;
-- **share of the common parts**: the unit floor area times the person's shared-area coefficient
-  (`shared_coefficient` in the call, else the one the brief's `gross_area` carries,
-  [brief.md](brief.md#the-persons-own-figures)), said as theirs, beside what the common parts this
-  plan draws come to; with none stated, the rooms in no flat, measured as a flat's walls are,
-  shared out by the flats' unit floor areas, and the coefficient that comes to, said as worked out
-  from this drawing and not the person's, since a developer's may hold common parts the plan does
-  not draw;
-- **building area**: the unit floor area with its share. A plan that lists no flats gets its gross
-  external area as its building area, and nothing else.
-
-A local rule may count otherwise, such as part of each outer wall or of a balcony; Grid applies
-none. In the library: `chinaAreas(areas, coefficient)` in `packages/cli/src/quantities/chinaAreas.ts`.
-
-### The area table by use group
-
-The area table by use group (ARE-116) is given per floor when there are several and in all, before
-the net line and under `areaTable` in its data. Its rows carry the names people there give them, from
-the document the place measures by; that document is named only from its record in
-`packages/rules` (`MEASURING_DOCUMENTS`), which says its text was not read and no person has
-checked the record. The figures are Grid's own, made from the figures above and nothing measured
-again:
-
-- gross: the gross external area, to the outside face of the walls;
-- net room floor: the net area, with each stair and lift room counted on every floor it is drawn
-  on (Grid's net counts it once, on the floor it rises from, and the answer says how much more
-  this is), and the floor no room claims;
-- construction: the gross less the net room floor, so the walls and the floor the columns cover;
-- the net room floor's parts by the rooms' uses: technical (`plant`, `comms`), circulation
-  (`corridor`, `stair`, `lift`) and usable (every other use), with a room that states no use and
-  the floor no room claims apart as use not said, so the parts add up to the net room floor.
-
-A floor whose gross area is not known has no construction figure, and a massing floor has neither
-a net room floor nor a construction figure; a total over such a floor is not known. A local rule
-may count otherwise, such as part of a balcony or a covered terrace, which Grid does not count. In the library: `areaTableOf(areas)` in `packages/cli/src/quantities/useGroups.ts`.
-
-### France: the habitable, lot and floor areas
-
-Three figures people quote for a home, each by its own measure and never one for another, are given
-before the net line and under `frenchAreas` in its data (CMD-132): the habitable area of each home, the area of each lot in a
-co-owned building (`carrez`) and the floor area of each level. The habitable and lot areas are
-given per flat (`homes`; with no flats listed, the plan's rooms are one home), and all three per
-level, per building the plan names and in all.
-
-Grid holds none of the figures these measures turn on, and takes none from a law, a code or a
-standard. They are the person's own figures, each with where it comes from in their words:
-
-- `lowest_height`, in metres: floor with less height over it is not counted. All three need it.
-- `smallest_lot`, in square metres: a lot under it has no lot area. The lot area needs it.
-- `common_share`, from 0 to 1: taken off the floor area where the flats are reached through rooms
-  in no flat. The floor area needs it there.
-
-A measure whose figure is not given gives no figure (null), and the answer names the figures it
-needs (`needs`). Grid checks none of the person's figures.
-
-With its figures, each is worked out from the plan: the rooms' net area, less the stairs (a stated
-stair's flights on the floor it rises from) and the openings stairs, stair rooms, lifts and ramps
-cut in the slab, less the floor under the lowest height (from the room's height, its lowered
-ceilings and the roof over it), less the rooms each measure leaves out:
-
-- habitable: outdoor space, voids, rooms named outside, rooms in no flat, stair and lift rooms,
-  parking, plant and comms rooms, and rooms on a floor below the ground floor;
-- lot: the same, except that plant and comms rooms and rooms below the ground floor count, and a
-  storage room below the ground floor (a cellar) does not;
-- floor area: each level's gross internal area less its slab openings, the parking rooms and the
-  floor under the lowest height; in a building of more than one flat also the plant and comms
-  rooms and the cellars; and where the flats are reached through rooms in no flat, less the
-  common share of what is left.
-
-Each measure lists what it leaves out, room by room, with why and how much (`leftOut`). The plan
-cannot say which loft is fitted out, which room is a closed veranda or which parts of a lot are
-sold apart: a room drawn indoors counts by its use. In the library:
-`frenchAreasOf(plan, areas, figures)` in `packages/cli/src/quantities/frenchAreas.ts`.
+The options may be asked together. In the library: `planAreas(plan, { excludeUnder, outdoorFactor,
+shareCommon })`, refused with `call/arguments` for a height outside 0.5 to 6 m or a share outside
+0 to 1, as `grid_areas` refuses it.
 
 ## Free floor
 
