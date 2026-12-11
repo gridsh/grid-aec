@@ -61,7 +61,7 @@ describe('--section given more than once', () => {
   })
 
   it('refuses several sections to draw without --marks section: grid draw writes one picture', () => {
-    expect(() => sectionAsked({ png: false, sections: ['0,1:9,1', '4,-1:4,10'] })).toThrow('grid draw writes one picture: give one --section to draw that section, or add section to --marks')
+    expect(() => sectionAsked({ png: false, sections: ['0,1:9,1', '4,-1:4,10'] })).toThrow('A picture holds one section: give one section to draw it, or add section to marks')
   })
 })
 

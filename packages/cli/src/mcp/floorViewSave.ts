@@ -75,7 +75,7 @@ export function floorViewAnswer(context: ToolContext, args: Record<string, unkno
   const shows = annotations === undefined ? 'every annotation' : annotations.length === 0 ? 'no annotations' : `${annotations.length} annotation${annotations.length === 1 ? '' : 's'}`
   const lines = [
     `${same === null ? 'Saved' : 'Saved over'} the floor view ${q(name)} beside the plan: floor ${q(floor)}, ${shows}, turned ${turn}° counter-clockwise.`,
-    `grid draw --view ${q(name)} draws it, and grid_sheet layout=drawing view=${q(name)} prints it.`,
+    `grid_sheet layout=drawing view=${q(name)} prints it.`,
   ]
   return answer(lines, view, left, false)
 }

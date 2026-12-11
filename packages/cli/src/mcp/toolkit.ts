@@ -470,7 +470,7 @@ export function faultsText(toolName: string, faults: readonly string[]): string 
 /** The project, or a refusal that says how to start the server with one. */
 export function projectOf(context: ToolContext): Project {
   if (context.project instanceof PathRefused) {
-    throw new ToolRefusal(`${context.project.message} For the tool server, start grid serve with --project <folder>.`, { cause: context.project })
+    throw new ToolRefusal(`${context.project.message} For the tool server, start grid mcp with --project <folder>.`, { cause: context.project })
   }
   return context.project
 }

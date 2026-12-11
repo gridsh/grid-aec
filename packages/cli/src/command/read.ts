@@ -153,7 +153,7 @@ export function readOptions(command: ReadCommand): OptionSpecs {
 function positionalArgs(name: string, positionals: readonly string[], tool: GridTool, given: Record<string, unknown>): void {
   if (positionals.includes('-')) throw new UsageError(`${name} reads a plan from a file, not from standard input: name the file.`)
   if (name === 'compare') {
-    if (positionals.length < 2 || positionals.length > 6) throw new UsageError(`compare takes 2 to 6 plan files, the first compared with each of the others, but was given ${positionals.length}: grid compare a.json b.json.`)
+    if (positionals.length < 2 || positionals.length > 6) throw new UsageError(`compare takes 2 to 6 plan files, the first compared with each of the others, but was given ${positionals.length}: grid_compare a.json b.json.`)
     given['plans'] = [...positionals]
     return
   }

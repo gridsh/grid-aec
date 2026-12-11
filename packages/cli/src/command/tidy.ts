@@ -81,7 +81,7 @@ export function tidyFile(
   // CNT-10: a fix joins, cuts or takes out walls of the file, which knows nothing of the states a
   // plan with phases holds, or of the shell a fit-out stands in.
   if (planHasPhases(parseFloorPlan(raw))) {
-    throw new UsageError('grid tidy --apply does not change a plan with phases or a base plan yet: its fixes would join, cut or take out walls across what stands before and after the work, or the shell. Make the fixes with grid edit, which keeps each part\'s phase and leaves the base as it is.')
+    throw new UsageError('grid_tidy with apply does not change a plan with phases or a base plan yet: its fixes would join, cut or take out walls across what stands before and after the work, or the shell. Make the fixes with the edit tools, which keep each part\'s phase and leaves the base as it is.')
   }
   const result = tidyPlan(raw, ids === 'all' ? undefined : ids, (plan) => parseFloorPlan(plan))
   // A plan written rooms first keeps its derived boundaries derived through Grid's own fixes (WRT-2).

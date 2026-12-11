@@ -314,7 +314,7 @@ describe('the project folder', () => {
     })
     expect(answer!.isError).toBe(true)
     expect(answer!.text).toContain('the home folder')
-    expect(answer!.text).toContain('start grid serve with --project')
+    expect(answer!.text).toContain('start grid mcp with --project')
     expect(tree(project)).toEqual(['two-bed-flat.json'])
   }, 20_000)
 

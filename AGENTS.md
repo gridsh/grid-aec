@@ -24,7 +24,7 @@ The note on each module, what it holds and which test holds it, is in
 - `packages/viewer`: the 2D and 3D views. It draws what the core gives it and never computes
   geometry of its own.
 - `packages/cli`: the `grid` command (`grid-aec` runs the same file, `src/command/`), the tool
-  server `grid serve` and `grid mcp` (`src/mcp/`), the edits (`src/edit/`), the measuring
+  server `grid mcp` (`src/mcp/`), the edits (`src/edit/`), the measuring
   (`src/quantities/`), the sheet (`src/sheet/`), the library (`src/api/`) and every way Grid is
   installed (`src/distribution/listing.ts`).
 - `scoreboard/`: the lab's plans and the runner behind `npm run scoreboard`; its `README.md`

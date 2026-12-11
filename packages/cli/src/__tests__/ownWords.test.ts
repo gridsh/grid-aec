@@ -103,7 +103,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/export.ts': [38, 'command'],
   // CMD-150: nine more, the help of --git and its two refusals, what .gitattributes and the drivers are for, the
   // attributes' note, the merge driver's name and what --git says in a project already.
-  'packages/cli/src/command/init.ts': [25, 'command'],
+  'packages/cli/src/command/init.ts': [24, 'command'],
   // MSG-39: one fewer, a word that is no language tag is answered, not refused.
   'packages/cli/src/command/language.ts': [1, 'command'],
   // CMD-98: grid batch's help and refusals.

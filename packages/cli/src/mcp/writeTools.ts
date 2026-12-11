@@ -1417,7 +1417,7 @@ const writeRoomsTool: GridTool = {
         const r = done.result
         const g = read.reading
         return {
-          text: read.lines.join('\n').replace(/--replace/g, 'replace=true').replace(/grid write (\S+\.rooms)/g, 'grid_write_rooms roomsFile=$1'),
+          text: read.lines.join('\n').replace(/--replace/g, 'replace=true'),
           data: {
             written: done.written,
             origin: done.origin,

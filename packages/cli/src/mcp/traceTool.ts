@@ -57,8 +57,8 @@ export const placeTraceTool: GridTool = {
     + 'path names the picture (a .png, .jpg or .jpeg, or a .pdf, whose page is traced by the scanned picture on it) inside the project folder; floor the floor it lies under; opacity how strongly it is drawn. '
     + 'Scale it one way: scale in metres per pixel; or calibrate_from and calibrate_to, two pixels on it, with length, how far apart they are on the building (a scale bar\'s two ends and the length marked on it); or pin_pixels with pin_points, two of its pixels and the two points of the plan they show, which sets its corner, turn and scale in one go and lines it up with walls already drawn. at places its top-left corner and rotation turns it about that corner, in degrees counter-clockwise. '
     + 'Pixels are u,v from the picture\'s top-left corner, v down; read them off the picture itself. Each call keeps what it does not give; remove takes the trace image out. '
-    + 'It answers with where the picture now lies and how its pixel maps to the plan, as grid_view says. The trace image is drawn under the plan in grid_view, grid draw and the preview, and is in no measure, check or export. '
-    + 'Do not use to draw walls or rooms from it (write rooms text from what you read on it), or for a phone room scan (grid write --scan). It replaces the plan file unless out is given.',
+    + 'It answers with where the picture now lies and how its pixel maps to the plan, as grid_view says. The trace image is drawn under the plan in grid_view and the preview, and is in no measure, check or export. '
+    + 'Do not use to draw walls or rooms from it (write rooms text from what you read on it), or for a phone room scan (grid_write_rooms with scan). It replaces the plan file unless out is given.',
   args: {
     plan: PLAN_ARG,
     decimal: DECIMAL_IN_ARG,

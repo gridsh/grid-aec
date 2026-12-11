@@ -47,11 +47,11 @@ export const DIFF_OPTIONS: OptionSpecs = {
   '--lock': { takesValue: true, help: say('en', 'tool.lock.option') },
   '--show': { takesValue: true, help: `What to print: ${DIFF_SHOWS.join(', ')}. all when left out.` },
   '--picture': { takesValue: true, help: 'Write the comparison as a PNG to this file: removed in red, added in green, what changed in amber, the rest pale.' },
-  '--out': { takesValue: true, help: 'The same as --picture, named as grid draw and grid sheet name their file.' },
+  '--out': { takesValue: true, help: 'The same as --picture, named as grid_view and grid sheet name their file.' },
   '--floor': { takesValue: true, help: 'The floor to show: only the changes, rooms and openings on it are listed, and --picture draws it. The issues and the verdict stay whole. Every floor, and for --picture the first floor with a change, when left out.' },
   '--json': { takesValue: false, help: 'Print the comparison as JSON.' },
   '--within': { takesValue: true, help: 'With --against: how far apart, in metres, a wall face, room outline or opening may be and still agree. 0.02 when left out.' },
-  '--layers': { takesValue: true, help: 'With --against and a DXF: what layers hold, over their names, as grid write --from takes it (walls=<layer>,<layer>;doors=<layer>;...).' },
+  '--layers': { takesValue: true, help: 'With --against and a DXF: what layers hold, over their names, as grid_write_rooms with from takes it (walls=<layer>,<layer>;doors=<layer>;...).' },
   '--units': { takesValue: true, help: 'With --against and a DXF that states no unit: m, cm, mm, in or ft.' },
   ...PROJECT_OPTION,
 }

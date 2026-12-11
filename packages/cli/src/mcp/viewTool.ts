@@ -30,7 +30,7 @@ export const saveViewTool: GridTool = {
     'Use this when the person asks to keep a 3D view to come back to, or to hand on: "save this as the garden view", "keep that angle". '
     + 'Pass the camera record grid_view returned (camera) and a name: the view is saved with the plan, in its views, as Grid\'s setting (target, bearing, tilt, distance, lens, cut) and as the camera the open BCF format writes (position, direction, up, field of view), so other programs can open it. '
     + 'grid_view view=<name> calls it up again with the same record, digit for digit. A name already saved is refused unless replace is true; remove=true takes a view out. '
-    + 'Pass floor instead of camera for a floor view, a "you are here" map: the floor, the annotations and sketch items it shows by id (all when left out) and a turn in degrees counter-clockwise, kept beside the plan in <plan>.floor-views.json; grid draw --view and grid_sheet layout=drawing view= draw it turned, text upright. '
+    + 'Pass floor instead of camera for a floor view, a "you are here" map: the floor, the annotations and sketch items it shows by id (all when left out) and a turn in degrees counter-clockwise, kept beside the plan in <plan>.floor-views.json; grid_sheet layout=drawing view= draws it turned, text upright. '
     + 'Do not use to take a picture (grid_view) or to change the building. It replaces the plan file unless out is given. Units are metres.',
   args: {
     plan: PLAN_ARG,

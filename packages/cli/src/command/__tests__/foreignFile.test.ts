@@ -40,13 +40,13 @@ function refusal(bytes: Buffer | string, name = 'plan.json'): string {
 describe('a file that is not a plan is named by its first bytes', () => {
   const cases: ReadonlyArray<readonly [string, Buffer, string, RegExp]> = [
     // CMD-43: a DXF or IFC is read with grid write --from.
-    ['dxf', DXF, 'DXF drawing', /grid write --from plan\.json/],
-    ['dxf with comments', DXF_COMMENTED, 'DXF drawing', /grid write --from/],
+    ['dxf', DXF, 'DXF drawing', /grid_write_rooms with from plan\.json/],
+    ['dxf with comments', DXF_COMMENTED, 'DXF drawing', /grid_write_rooms with from/],
     ['dwg', DWG, 'DWG drawing', /does not read DWG\. Save it as a DXF/],
-    ['ifc', IFC, 'IFC model', /grid write --from plan\.json/],
+    ['ifc', IFC, 'IFC model', /grid_write_rooms with from plan\.json/],
     ['pdf', PDF, 'PDF', /does not read PDF yet/],
-    ['png', PNG, 'PNG picture', /referenceImage.*grid write/],
-    ['jpeg', JPEG, 'JPEG picture', /referenceImage.*grid write/],
+    ['png', PNG, 'PNG picture', /referenceImage.*grid_write_rooms/],
+    ['jpeg', JPEG, 'JPEG picture', /referenceImage.*grid_write_rooms/],
   ]
   for (const [label, bytes, name, rest] of cases) {
     it(`${label}, even saved as plan.json`, () => {
