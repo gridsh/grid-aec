@@ -59,7 +59,7 @@ in one line of the set's notes, not printed empty.
 
 ## The cover
 
-The cover is what the person reads first (SHT-75). From the top, under the project's name:
+The cover is what the person reads first (SHT-75). Down the left column, under the project's name:
 
 1. **The idea**: `idea` in the words file beside the plan, up to 3 paragraphs, the design idea in
    the author's words.
@@ -71,11 +71,11 @@ The cover is what the person reads first (SHT-75). From the top, under the proje
 3. **To be decided**: the `toDecide` lines, each an item to decide with the person or their
    architect.
 4. **Notes**: the `notes` lines, general notes for the set.
-5. **Areas by level**: each floor's gross internal and net area and the totals, then the **key
+5. **Areas by level**, in the right column under the symbols key: each floor's gross internal and net area and the totals, then the **key
    figures**: the gross internal and net area, the storeys and the height to the top of the roof.
    They are the figures `grid_areas` gives and the room schedule prints, in the set's units, never
    worked out again.
-6. The drawing index and the symbols and abbreviations, as above.
+6. The drawing index under the words, and the symbols and abbreviations at the right, as above.
 
 A heading whose list is empty is left out. The author's words are printed as written; what does
 not fit goes on over the next cover page, under the same heading with "(continued)", and nothing

@@ -17,7 +17,9 @@
  *
  * A bay that repeats, the same width and height with nothing cut from it, is listed once with the
  * places it stands in (`GlassBay`), so a tower's facade can be one assembly placed many times.
- * A curved wall is drawn by the straight pieces it is raised in.
+ * A curved wall is drawn by the straight pieces it is raised in. Where a corner stops the glass
+ * short of its axis's end, against a solid wall's face (FIX-6, `glassSpan`), the panes and members
+ * stop there too.
  *
  * It only draws the model. Pure and never throws: a wall that cannot be drawn is left out.
  */
@@ -35,6 +37,7 @@ import { wallTypeOf } from './partTypes'
 import { cutOutline, piecesAsRings, ringOf } from './polygons'
 import { limit, tolerance } from './tolerances'
 import { wallLength } from './wall'
+import { glassSpan } from './glassWalls'
 
 export type GlassMemberKind = 'mullion' | 'transom'
 
@@ -142,6 +145,20 @@ function facesOf(wall: SceneWall): Face[] {
   return [{ basis: wall.basis, outline: wall.elevation.outline, holes: wall.elevation.holes, from: 0, length: wall.elevation.length }]
 }
 
+/** A face's outline kept between `first` and `last` along the wall (FIX-6): null where none of it is. */
+function faceWithin(face: Face, first: number, last: number): Face | null {
+  const [lo, hi] = [Math.max(0, first - face.from), Math.min(face.length, last - face.from)]
+  if (!(hi - lo > tolerance('noLength'))) return null
+  if (lo <= tolerance('noLength') && hi >= face.length - tolerance('noLength')) return face
+  const strip: Polygon = [[[lo, -1e6], [hi, -1e6], [hi, 1e6], [lo, 1e6]]]
+  const cut = cutOutline('intersection', strip, [[ringOf(face.outline)]] as MultiPolygon)
+  const piece = cut === null ? undefined : piecesAsRings(cut).find((p) => p.outline.length >= 3)
+  return piece === undefined ? null : { ...face, outline: piece.outline }
+}
+
+/** Where a face's outline runs along it, from its own start. */
+const spanOf = (face: Face): readonly [number, number] => [Math.min(...face.outline.map((p) => p.x)), Math.max(...face.outline.map((p) => p.x))]
+
 const box = (ring: readonly Vec2[]): Hole => ({
   u: [Math.min(...ring.map((p) => p.x)), Math.max(...ring.map((p) => p.x))],
   v: [Math.min(...ring.map((p) => p.y)), Math.max(...ring.map((p) => p.y))]
@@ -170,7 +187,10 @@ function drawWall(plan: FloorPlan, scene: SceneWall): SceneGlassWall | null {
   if (wall === undefined) return null
   const spacing = curtainWallOf(plan, wall)
   if (spacing === null) return null
-  const faces = facesOf(scene)
+  // FIX-6: the glass runs between the ends its corners leave it.
+  const [first, last] = glassSpan(wall, scene.elevation.ends)
+  const faces = facesOf(scene).flatMap((face) => faceWithin(face, first, last) ?? [])
+  if (faces.length === 0) return null
   const type = wallTypeOf(plan, wall)
   const width = type?.mullionWidth ?? limit('mullionWidth')
   const depth = type?.mullionDepth ?? limit('mullionDepth')
@@ -178,8 +198,9 @@ function drawWall(plan: FloorPlan, scene: SceneWall): SceneGlassWall | null {
   const height = Math.max(...faces.flatMap((f) => f.outline.map((p) => p.y)))
   const total = scene.pieces === undefined ? scene.elevation.length : wallLength(wall)
   // The wall's own grid, from its start, as an elevation draws it; a curve's faces take theirs from the same line.
-  const whole = scene.pieces === undefined ? scene.elevation.outline : [{ x: 0, y: 0 }, { x: total, y: 0 }, { x: total, y: height }, { x: 0, y: height }]
-  const grid = curtainGrid({ u0: 0, u1: total, bottom: 0, top: height, outline: whole.map((p) => [p.x, p.y] as const) }, spacing)
+  const [u0, u1] = [Math.max(0, first), Math.min(total, last)]
+  const whole = scene.pieces === undefined ? faces[0]!.outline : [{ x: u0, y: 0 }, { x: u1, y: 0 }, { x: u1, y: height }, { x: u0, y: height }]
+  const grid = curtainGrid({ u0, u1, bottom: 0, top: height, outline: whole.map((p) => [p.x, p.y] as const) }, spacing)
   const slabs = slabLevels(plan, floorOf(wall), height)
   // The spacing's cross members, but none where a slab's own stands.
   const spaced = grid.transoms.map((t) => t.at).filter((z) => !slabs.some((s) => Math.abs(z - s.at) <= s.slab / 2 + width / 2))
@@ -190,12 +211,13 @@ function drawWall(plan: FloorPlan, scene: SceneWall): SceneGlassWall | null {
   const members: GlassMember[] = []
   const plain: { width: number; height: number; at: [number, number] }[] = []
   for (const face of faces) {
-    const [u0, u1] = [face.from, face.from + face.length]
+    const [lo, hi] = spanOf(face)
+    const [f0, f1] = [face.from + lo, face.from + hi]
     const holes = face.holes.map(box)
     const vLow = Math.min(...face.outline.map((p) => p.y))
     const vHigh = Math.max(...face.outline.map((p) => p.y))
     // Where this face's members stand, in its own frame; one at a piece's start belongs to the piece it starts.
-    const mullions = grid.mullions.filter((m) => m.at >= u0 - none && m.at < u1 - none).map((m) => ({ at: m.at - face.from, from: Math.max(m.from, vLow), to: Math.min(m.to, vHigh) }))
+    const mullions = grid.mullions.filter((m) => m.at >= f0 - none && m.at < f1 - none).map((m) => ({ at: m.at - face.from, from: Math.max(m.from, vLow), to: Math.min(m.to, vHigh) }))
     for (const m of mullions) {
       const cuts = holes.filter((h) => m.at + width / 2 > h.u[0] && m.at - width / 2 < h.u[1]).map((h) => h.v)
       for (const [from, to] of without(m.from, m.to, cuts)) members.push({ kind: 'mullion', solid: frameBox(face.basis, [m.at - width / 2, m.at + width / 2], [-depth / 2, depth / 2], [from, to]) })
@@ -203,11 +225,11 @@ function drawWall(plan: FloorPlan, scene: SceneWall): SceneGlassWall | null {
     const crosses = levels.filter((z) => z > vLow + none && z < vHigh - none)
     for (const z of crosses) {
       const cuts = holes.filter((h) => z + width / 2 > h.v[0] && z - width / 2 < h.v[1]).map((h) => h.u)
-      for (const [from, to] of without(0, face.length, cuts)) members.push({ kind: 'transom', solid: frameBox(face.basis, [from, to], [-depth / 2, depth / 2], band(z)) })
+      for (const [from, to] of without(lo, hi, cuts)) members.push({ kind: 'transom', solid: frameBox(face.basis, [from, to], [-depth / 2, depth / 2], band(z)) })
     }
     // The panes: each bay between the members' faces, cut to the face's outline less its holes.
     const region = cutOutline('difference', [ringOf(face.outline)] as Polygon, face.holes.map((h) => [ringOf(h)] as Polygon)) ?? ([[ringOf(face.outline)]] as MultiPolygon)
-    const across = [0, ...mullions.map((m) => m.at), face.length]
+    const across = [lo, ...mullions.map((m) => m.at), hi]
     const up = [vLow, ...crosses, vHigh]
     for (let i = 0; i + 1 < across.length; i++) {
       for (let j = 0; j + 1 < up.length; j++) {

@@ -864,7 +864,7 @@ export function wallTakeoff(survey: Survey, floors?: readonly string[]): WallTak
   const tagsOf = new Map<string, WallTag[]>()
   for (const tag of allTags) tagsOf.set(tag.wall, [...(tagsOf.get(tag.wall) ?? []), tag])
   const marks = scheduleMarkLabels(survey).openings
-  const joints = wallJoints(plan.walls)
+  const joints = wallJoints(plan.walls, plan)
   // The rooms' sides on each wall (a zone's are its room's), for the faces.
   const sidesOf = new Map<string, { room: string; edge: RoomEdge }[]>()
   for (const room of survey.rooms) {

@@ -232,7 +232,7 @@ export const glassJointsCheck: CiCheck = {
     const walls = planInState(plan, 'after').walls.filter(
       (wall) => !broken.has(wall.id) && wall.virtual !== true && !isGuardWall(wall) && wall.thickness > 0 && curveFault(wall) === null,
     )
-    const joints = wallJoints(walls)
+    const joints = wallJoints(walls, plan)
     const glass: Drawn[] = []
     const solid: Drawn[] = []
     for (const wall of walls) (wallGlazed(plan, wall) ? glass : solid).push(drawn(wall, joints.get(wall.id)))

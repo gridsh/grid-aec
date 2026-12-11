@@ -3,8 +3,8 @@
  * where a claim reads as Grid's. Grid refuses the ones it never says itself (MSG-3's approval
  * words: complies, passes, approved, certified) and the access claims, "accessible" and its kin:
  * Grid measures doors, corridors and turning space and never says a room or a building is
- * accessible. Quotes within prose are left alone. Quoting a whole headline or introductory
- * paragraph leaves it as the author's claim.
+ * accessible. Quotes within prose are left alone. Quoting a whole headline, introductory
+ * paragraph or cover line leaves it as the author's claim.
  */
 import { approvalWords } from '@ongrid/rules'
 import { DEFAULT_LANGUAGE, say } from '@ongrid/floorplan/messages'
@@ -47,6 +47,8 @@ export function sheetClaims(words: SheetWords): { field: string; found: string[]
   // SHT-41: a phase is printed in the title block, where "approved" would read as Grid's.
   if (words.phase !== undefined) texts.push(['phase', words.phase])
   words.intro?.forEach((p, i) => texts.push([`intro[${i}]`, p]))
+  // The cover's own words print the same way: the design idea, and the lists of what was assumed, what is to decide and the notes.
+  for (const field of ['idea', 'assumed', 'toDecide', 'notes'] as const) words[field]?.forEach((line, i) => texts.push([`${field}[${i}]`, line]))
   // A floor is named by its place in the words, never by its key, which may be anything.
   Object.values(words.floors ?? {}).forEach((paragraphs, f) => paragraphs.forEach((p, i) => texts.push([`floors (key ${f + 1}) paragraph ${i + 1}`, p])))
   // SHT-46: the author and each view's caption print beside Grid's pictures and figures too. The
@@ -56,7 +58,7 @@ export function sheetClaims(words: SheetWords): { field: string; found: string[]
   words.views?.forEach((view, i) => { if (view.caption !== undefined) texts.push([`views[${i}].caption`, view.caption]) })
   return texts
     .map(([field, text]) => {
-      const claim = claimText(text, field === 'headline' || field.startsWith('intro['))
+      const claim = claimText(text, field === 'headline' || /^(?:intro|idea|assumed|toDecide|notes)\[/.test(field))
       return { field, found: [...approvalWords(claim), ...accessClaims(claim)] }
     })
     .filter((t) => t.found.length > 0)

@@ -289,7 +289,7 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
   grid_write_rooms: [
     { arg: 'plan', call: (p) => ({ name: 'grid_write_rooms', arguments: { plan: `${p}.json`, rooms: roomsText } }), given: (p) => `${p}.json` },
     // BRF-6: a first layout reads the brief beside the plan, and writes the plan.
-    { arg: 'plan', call: (p) => ({ name: 'grid_write_rooms', arguments: { plan: `${p}.json`, layout: 'tidy' } }), given: (p) => `${p}.json` },
+    { arg: 'plan', call: (p) => ({ name: 'grid_write_rooms', arguments: { plan: `${p}.json`, layout: 'sizes' } }), given: (p) => `${p}.json` },
     // HND-12: a phone room scan in place of rooms text.
     { arg: 'scan', call: (p) => ({ name: 'grid_write_rooms', arguments: { plan: 'new.json', scan: p } }), given: asIs },
     // CMD-38: rooms text read from a file in the project.

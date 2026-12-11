@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FloorPlan, Wall } from '@ongrid/floorplan/types/floorplan'
-import { ciPlan, type CiPlanResult } from '../../api'
+import { wallGlazed } from '@ongrid/floorplan/geometry'
+import { ciPlan, compileRooms, type CiPlanResult } from '../../api'
 
 /**
  * QAR-26: glass that meets a solid wall on a mitre, or runs into it, warns; glass that stops
@@ -44,21 +45,46 @@ describe('glass meets solid walls at a face or a post', () => {
     expect(checks[checks.indexOf('every room reached from an entrance') + 1]).toBe('glass meets solid walls at a face or a post')
   })
 
-  it('warns twice where a glass gable meets both side walls on a mitre at the corners of the centre lines', () => {
-    // Grid joins each corner on the angle: the glass's and the side wall's ends both cut along the
-    // line from the outside corner (0, 0) to the inside one (0.30, 0.30), through (0.15, 0.15).
-    // The glass would stop at the side walls' inside faces, x = 0.30 and x = 6.30.
+  it('gives nothing where a glass gable meets both side walls at the corners of the centre lines, which Grid joins as square T joints', () => {
+    // FIX-6: Grid joins glass and a solid wall at a corner square, never on a mitre: the side
+    // walls run on to y = 0, their ends square, and the glass stops at their inside faces,
+    // x = 0.30 and x = 6.30. Nothing overlaps.
     const result = ci(cabin(['south']))
-    const found = glassJoints(result)
-    expect(found.map((f) => f['where'])).toEqual([['south', 'east'], ['south', 'west']])
-    expect(found.map((f) => f['severity'])).toEqual(['warn', 'warn'])
-    expect(found.map((f) => f['line'])).toEqual([
-      'warn wall/glass-joint Glass wall W03 "south": meets solid wall W02 "east" on a mitre at (6.45, 0.15), on Floor "Ground floor"; the glass ending at (6.30, 0.15), at the face of wall W02 "east", which ends square',
-      'warn wall/glass-joint Glass wall W03 "south": meets solid wall W04 "west" on a mitre at (0.15, 0.15), on Floor "Ground floor"; the glass ending at (0.30, 0.15), at the face of wall W04 "west", which ends square',
-    ])
+    expect(glassJoints(result)).toEqual([])
+    expect(result.pass).toBe(true)
+  })
+
+  it('warns where glass and a solid wall are the pair mitred at a joint of three walls', () => {
+    // Three walls end at (3, 3), no two in line: the glass running west and the solid wall
+    // running east-north-east are the two closest to a straight line, so the corner mitres them
+    // and the third wall, running north, stops against them.
+    const plan: FloorPlan = {
+      version: '1',
+      units: 'm',
+      types: GLASS,
+      walls: [glazed('glass', [0, 3], [3, 3]), solid('wall', [3, 3], [6, 4]), solid('stub', [3, 3], [3, 6])],
+      rooms: [],
+      openings: [],
+    }
+    const found = glassJoints(ci(plan))
+    expect(found.map((f) => [f['where'], String(f['found']).replace(/W\d+[a-z]?/g, 'W')])).toEqual([[['glass', 'wall'], 'meets solid wall W "wall" on a mitre at (3.00, 3.00), on Floor "Ground floor"']])
     expect(String(found[0]!['fix'])).toContain('take glazed off the wall line')
     // A warning never fails.
-    expect(result.pass).toBe(true)
+    expect(ci(plan).pass).toBe(true)
+  })
+
+  it('reads a glazed wall line through compileRooms as glass, its type kept: no type/unknown, no glass joint', () => {
+    const written = compileRooms('room cabin "Cabin" living 6 x 12.4 at 0.3,0.3\nwall cabin south glazed\n')
+    if (!written.ok) throw new Error(`compileRooms refused: ${JSON.stringify(written)}`)
+    const south = written.plan.walls.filter((w) => w.wallType !== undefined)
+    expect(south.length).toBeGreaterThan(0)
+    expect(south.every((w) => wallGlazed(written.plan, w))).toBe(true)
+    expect(written.plan.types?.walls?.map((t) => t.id)).toEqual([south[0]!.wallType])
+    expect(written.file['types']).toEqual(written.plan.types)
+    const result = ci(written.file as FloorPlan)
+    const codes = result.findings.map((f) => f['code'])
+    expect(codes).not.toContain('type/unknown')
+    expect(codes).not.toContain('wall/glass-joint')
   })
 
   it('gives nothing for the gable stopped square at the side walls\' inside faces, 6.00 m long from x 0.30 to 6.30', () => {
@@ -127,7 +153,8 @@ describe('glass meets solid walls at a face or a post', () => {
   it('gives nothing for glass meeting glass at a corner, or two solid walls mitred', () => {
     expect(glassJoints(ci(cabin(['south', 'east', 'north', 'west'])))).toEqual([])
     expect(glassJoints(ci(cabin([])))).toEqual([])
-    // The south-east corner is glass on glass: only the south-west one warns.
-    expect(glassJoints(ci(cabin(['south', 'east']))).map((f) => f['where'])).toEqual([['south', 'west'], ['east', 'north']])
+    // The south-east corner is glass on glass, mitred; the south-west and north-east corners are
+    // glass on solid, joined square (FIX-6): nothing warns.
+    expect(glassJoints(ci(cabin(['south', 'east'])))).toEqual([])
   })
 })

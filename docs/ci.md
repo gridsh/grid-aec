@@ -306,18 +306,21 @@ tags and ids, the point and the floor, and where the glass, or the solid wall, w
 the other's face:
 
 ```
-warn wall/glass-joint Glass wall W03 "south": meets solid wall W04 "west" on a mitre at (0.15, 0.15), on Floor "Ground floor"; the glass ending at (0.30, 0.15), at the face of wall W04 "west", which ends square
+warn wall/glass-joint Glass wall W03 "glass": meets solid wall W02 "wall" on a mitre at (3.00, 3.00), on Floor "Ground floor"; the glass ending at (2.53, 3.00), at the face of wall W02 "wall", which ends square
 warn wall/glass-joint Glass wall W01 "glass": runs 0.15 m into solid wall W02a "wall", an overlap at (0.25, 0.15), on Floor "Ground floor"; the glass ending at (0.40, 0.15), at the face of wall W02a "wall", which ends square
 ```
 
 Glass that stops square against a solid wall's face, glass that ends on a solid wall's centre line
 (drawn stopped at its face), a glass wall and a solid wall in line, and glass meeting glass give
-nothing. A side written `glazed` in rooms text is glass from corner to corner, and its corners are
-joined on the angle: to end the solid walls square and start the glass at their faces, take
-`glazed` off the wall line and glaze that side with a window from face to face
-(`window <id> in <room> <side>, centred, <w> wide, sill 0`, and `height to roof` under a gable).
-With the change tools, `grid_change_type` gives the glass wall a wall type that is not glazed and
-`grid_add_opening` puts the window in it. A warning never fails `grid ci`.
+nothing. Where only a glazed wall and a solid wall meet at a corner, Grid joins them square, never
+on a mitre: the solid wall carries on to the outside corner and the glass stops at its inside face,
+so a side written `glazed` in rooms text gives nothing here. A mitre is left only where three or
+more walls meet and the glass and the solid wall are the pair closest to a straight line (the
+example above). To end the glass at a post of your own, take `glazed` off the wall line and glaze
+that side with a window from face to face (`window <id> in <room> <side>, centred, <w> wide,
+sill 0`, and `height to roof` under a gable). With the change tools, `grid_change_type` gives the
+glass wall a wall type that is not glazed and `grid_add_opening` puts the window in it. A warning
+never fails `grid ci`.
 
 ## Accepted design choices
 

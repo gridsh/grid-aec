@@ -14,7 +14,7 @@
  */
 import { GRID_VERSION } from '../gridVersion'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { compileRoomsText, everyProblem, languageOfText, problemLines, stampFor, writtenSite } from '@ongrid/floorplan/rooms'
+import { compileRoomsText, everyProblem, keptTypes, languageOfText, problemLines, stampFor, writtenSite } from '@ongrid/floorplan/rooms'
 import { FloorPlanSchema, statedItem, statedOpening, statedWall } from '@ongrid/floorplan/types/floorplan'
 import { planJsonSchema as schemaOfPlan } from '@ongrid/floorplan/types/planSchema'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
@@ -131,6 +131,9 @@ export function compileRooms(text: string): RoomsWritten | Refused {
     file['walls'] = plan.walls.map(statedWall)
     file['rooms'] = plan.rooms
     file['openings'] = plan.openings.map(statedOpening)
+    // The types the walls name (Grid's glazed wall type, for a `glazed` wall line), as `grid write` keeps them.
+    const types = keptTypes(undefined, plan.types)
+    if (types !== undefined) file['types'] = types
     if (plan.site !== undefined) file['site'] = writtenSite(undefined, plan.site)
     if (plan.items !== undefined) file['items'] = plan.items.map((item) => statedItem(item))
     if (result.name !== null && result.name !== '') file['name'] = result.name

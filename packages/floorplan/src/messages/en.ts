@@ -4279,6 +4279,8 @@ export const en = {
   'rooms.outlineLayout.moduleAlone': 'module goes with layout and an outline (outline, or the brief\'s footprint): it is the module the walls between the rooms stand on.',
   'rooms.outlineLayout.moduleSize': 'module is a length in metres above 0, such as 0.91.',
   'rooms.outlineLayout.wings': 'outline goes with a first layout of up to {most} rooms on one floor, not with arrangement, floors or a brief of more rooms.',
+  // ── CMD-156: the layout generators leave the default tools ──
+  'rooms.layoutGroup.tidy': 'The layout generators are in the layout group (grid mcp --tools layout): write the rooms yourself.',
   // WRT-112: a unit repeated along a line or curve, cut to an outline (`rooms/repeatAlong.ts`).
   'rooms.repeatAlong.form': "Line {line}: write 'repeat <unit> <n> along line x,y x,y as <first label>' or 'repeat <unit> <n> along curve x,y x,y x,y ... as <first label>', then [from <m>] [every <m>] [gap <t>] [cut to x,y x,y x,y ...] [mirror east-west|north-south] [name=value ...] [first name=value ...] [last name=value ...]: a line has two points and a curve three or more, 'from' a length of 0 or more and 'every' one above 0, 'cut to' three corners or more, and no 'at', 'of', 'align', 'shift' or 'turn', which the path decides.",
   'rooms.repeatAlong.count': "Line {line}: a unit is repeated along a path a whole number of times, from 1 to {max}; '{word}' is not one.",

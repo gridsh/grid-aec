@@ -1270,7 +1270,7 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
   let height = 0
   // The corners, joined as the drawing joins them (SHT-2).
   const sound = plan.walls.filter((wall) => !broken.has(wall.id))
-  const joints = wallJoints(sound)
+  const joints = wallJoints(sound, plan)
   // VEW-77: the openings that run on from one wall of a smooth run onto the next.
   const guests = runGuests(sound, plan.openings.filter((o) => !broken.has(o.id)))
 

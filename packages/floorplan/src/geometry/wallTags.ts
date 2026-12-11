@@ -176,7 +176,7 @@ function layFloor(plan: FloorPlan, floor: string, compass: CompassAxes): LaidFlo
   const slice = planForFloor(plan, floor)
   const walls = slice.walls.filter(tagged)
   const sides = planWallSides(indexPlan(slice))
-  const joints = wallJoints(walls)
+  const joints = wallJoints(walls, plan)
   const cuts = junctions(walls)
   const laid: Laid[] = walls.map((wall, i) => {
     const exposure = sides.get(wall.id)?.exposure

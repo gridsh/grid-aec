@@ -712,7 +712,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/helpTool.ts': [22, 'tools'],
   // CMD-129: of=homes's output schema and CSV columns.
   'packages/cli/src/mcp/homesAnswer.ts': [3, 'tools'],
-  'packages/cli/src/mcp/toolGroups.ts': [7, 'tools'],
+  'packages/cli/src/mcp/toolGroups.ts': [8, 'tools'],
   // VEW-122: two more, a floor view in the description and the refusal of a camera view of its name.
   'packages/cli/src/mcp/viewTool.ts': [17, 'tools'],
   // CMD-75: grid_mark_zone's description, arguments and refusals.
@@ -762,7 +762,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-122: two more, grid_sheet's view and its refusal beside floor.
   // CMD-93: one more, grid_move_room_side's only.
   // CNT-78: nine more, grid_change_type's room, side, wall and stretch, their line in its description and their refusals.
-  'packages/cli/src/mcp/writeTools.ts': [258, 'tools'],
+  'packages/cli/src/mcp/writeTools.ts': [261, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   // WRT-100: dry_run's one description.
   'packages/cli/src/mcp/dryRun.ts': [1, 'tools'],

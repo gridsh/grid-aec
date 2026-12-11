@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { bench, type Bench } from './replay/harness'
+import { layoutBench as bench, type Bench } from './replay/harness'
 
 /** WRT-110: `grid_start_homes`, typical homes started from their kind and size, several in one call. */
 

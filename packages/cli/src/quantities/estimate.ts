@@ -292,7 +292,7 @@ export function planEstimate(survey: Survey, options: { floors?: readonly string
   const typeOrder = new Map((survey.plan.types?.walls ?? []).map((t, i) => [t.id, i] as const))
   // Each face's reach past the wall's axis ends once the corners are joined: a wall that butts into
   // another stops at its face, and at a corner one face gains what the other loses.
-  const joints = wallJoints(survey.plan.walls)
+  const joints = wallJoints(survey.plan.walls, survey.plan)
   let gableWalls = 0
   for (const floor of survey.facts.floors) {
     if (!onFloor(floor.id)) continue

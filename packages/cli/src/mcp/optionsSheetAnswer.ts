@@ -22,7 +22,7 @@ export async function optionsSheetAnswer(args: Readonly<Record<string, unknown>>
   const planFile = planFileOf(project, args['plan'])
   const given = args['options'] as readonly string[] | undefined
   const files = given ?? Array.from({ length: limit('layoutOptions') }, (_, k) => optionFile(planFile, k)).filter((file) => project.exists(file))
-  if (files.length === 0) throw new ToolRefusal(`No options to print: there is no option file beside ${quoted(planFile)}. Pass options, the plan files to print side by side, or write them with grid_write_rooms layout=tidy options=3.`)
+  if (files.length === 0) throw new ToolRefusal(`No options to print: there is no option file beside ${quoted(planFile)}. Pass options, the plan files to print side by side.`)
   const options = files.map((file, k) => {
     const { file: read, loaded } = readPlan(context, file)
     return { label: String.fromCharCode(65 + k), file: project.relative(project.resolve(read)), loaded, lines: briefAnswer(project, read, loaded.plan).data.lines }

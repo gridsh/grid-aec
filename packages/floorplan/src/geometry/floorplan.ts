@@ -618,7 +618,7 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
   const extent: Vec2[] = []
   // The corners, joined once for the walls this drawing holds (SHT-2).
   const sound = plan.walls.filter((wall) => !broken.has(wall.id))
-  const joints = wallJoints(sound)
+  const joints = wallJoints(sound, plan)
   // VEW-77: the openings that run on from one wall of a smooth run onto the next.
   const guests = runGuests(sound, plan.openings.filter((o) => !broken.has(o.id)))
 
@@ -635,7 +635,7 @@ function buildDrawing(plan: FloorPlan, index: ReturnType<typeof indexPlan>, issu
     const exposure = wallExposure(index, wall.id)
     // SHT-70 (C24, C35): its own build-up's material, else its type's, so a wall drawn from its layers is hatched.
     const material = wallHatchMaterial(plan, wall)
-    const glass = glassLines(plan, wall, usable)
+    const glass = glassLines(plan, wall, usable, ends)
     const sides = wallSides(index, wall.id)
     const listedBy = index.roomsByWall.get(wall.id) ?? []
     const openEdge = wall.virtual === true && listedBy.length > 0 && listedBy.every(isOutdoor) &&

@@ -44,6 +44,10 @@ describe('the words a client sheet refuses', () => {
     ['a nonbreaking hyphen', { headline: 'A wheelchair‑friendly flat' }, 'headline'],
     ['a paragraph wrapped in quotes', { intro: ['"The layout is approved."'] }, 'intro[0]'],
     ['Spanish', { intro: ['Una casa accesible y que cumple la norma.'] }, 'intro[0]'],
+    ['a cover idea that says approved', { idea: ['A calm house.', 'The layout is approved.'] }, 'idea[1]'],
+    ['an assumed line that says accessible', { assumed: ['Ground floor is accessible'] }, 'assumed[0]'],
+    ['a to-decide line that says it complies', { toDecide: ['Whether it complies'] }, 'toDecide[0]'],
+    ['a cover note wrapped in quotes', { notes: ['"Wheelchair-friendly throughout."'] }, 'notes[0]'],
   ])('refuses %s, naming the field and the words', (_what, extra, field) => {
     expect(() => parseSheetWordsChecked(words(extra), ['ground'])).toThrow(SheetWordsRefused)
     try {

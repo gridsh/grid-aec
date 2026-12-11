@@ -908,7 +908,7 @@ function workOutSection(stated: FloorPlan, line: SectionLine, state: PlanState):
     // LVL-43: the raked rooms of this floor, their rows worked out once.
     const raked = planRakes(slice, index, broken)
     const usable = slice.walls.filter((wall) => !broken.has(wall.id) && isFiniteWall(wall))
-    const joints = wallJoints(usable)
+    const joints = wallJoints(usable, slice)
     // VEW-24: where rooms of this floor stand below it, across the line: the walls round them run down to their slab.
     const sunkSpans = (envelope.floors.find((f) => f.floor === floor.id)?.slab?.sunken ?? []).flatMap((sunk) =>
       inside(frame, ringsOf(sunk.pieces)).map(([from, to]) => ({ from, to, offset: sunk.offset }))

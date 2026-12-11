@@ -1205,7 +1205,7 @@ const ROOMS_EXAMPLE = [
 function refuseWaysIn(args: Readonly<Record<string, unknown>>): void {
   // CMD-38: roomsFile is rooms text too, read from the project. CMD-43: from reads a drawing.
   const given = (['rooms', 'roomsFile', 'layout', 'scan', 'from'] as const).filter((name) => args[name] !== undefined)
-  if (given.length === 0) throw new ToolRefusal('Pass rooms (the rooms text to write), roomsFile (a rooms text file in the project), layout (tidy or sizes, a first layout from the brief beside the plan), scan (a phone room scan file in the project) or from (a DXF or IFC drawing in the project): one of the five.')
+  if (given.length === 0) throw new ToolRefusal('Pass rooms (the rooms text to write), roomsFile (a rooms text file in the project), layout (sizes, a first layout from the brief beside the plan), scan (a phone room scan file in the project) or from (a DXF or IFC drawing in the project): one of the five.')
   if (given.includes('roomsFile') && given.length > 1) throw new ToolRefusal(`Pass roomsFile or ${given.find((name) => name !== 'roomsFile')}, not both: roomsFile is the rooms text to write, read from the project.`)
   if (given.includes('from') && given.length > 1) throw new ToolRefusal(`Pass from or ${given.find((name) => name !== 'from')}, not both: from reads a DXF or IFC drawing into rooms text, in place of the others.`)
   if (given.length === 3) throw new ToolRefusal('Pass one of rooms, layout and scan, not all three: each writes the plan in place of the others.')
@@ -1240,6 +1240,13 @@ function outlineAsked(args: Readonly<Record<string, unknown>>): { outline?: Retu
   return { ...(outline === undefined ? {} : { outline }), ...(module === undefined ? {} : { module }) }
 }
 
+/**
+ * CMD-156: the sentences about layout=tidy, arrangements and options. They are in the tool's text only when the
+ * server was asked for the `layout` group (`grid mcp --tools layout`); the default list leaves them out.
+ */
+const LAYOUT_TIDY_TEXT = 'In place of rooms, layout=tidy writes a first layout from the brief (grid_write_brief) in a rectangle, naming each size not kept and by how much; layout=sizes keeps every size. '
+const LAYOUT_BARS_TEXT = 'A brief of more than 10 rooms (up to 200), or one given arrangement or floors, is laid out in bars of two rows along corridors: arrangement=rows (bars side by side, joined at one end), wings (meeting at a central hall) or court (rings round an open court); floors deals the rooms over that many floors on one frame. options=2 to 4 writes that many options, each its own arrangement, into <plan>-option-a.json and on, each with the brief and its met and missed lines, and leaves the plan as it is. '
+
 const writeRoomsTool: GridTool = {
   name: 'grid_write_rooms',
   title: 'Write the plan rooms first',
@@ -1251,8 +1258,8 @@ const writeRoomsTool: GridTool = {
     + 'To change a plan, read it back with grid_describe as=rooms, change that text and pass it here: rooms text read from an older plan, or written over a plan changed some other way, is refused with the difference, and nothing is written (replace=true writes over it). Overlapping rooms and gaps that are neither wall nor room are refused, naming both rooms. '
     + 'A size may say centre or outside (8 x 10 outside: to the outside faces); inside is the default. What rooms cannot say (a free-standing wall, a room with a hole) is written raw, as one line of Grid\'s own JSON: raw wall {...}. '
     + `${ROOM_NAMES_TRAVEL} `
-    + 'In place of rooms, layout=tidy writes a first layout from the brief (grid_write_brief) in a rectangle, naming each size not kept and by how much; layout=sizes keeps every size. '
-    + 'A brief of more than 10 rooms (up to 200), or one given arrangement or floors, is laid out in bars of two rows along corridors: arrangement=rows (bars side by side, joined at one end), wings (meeting at a central hall) or court (rings round an open court); floors deals the rooms over that many floors on one frame. options=2 to 4 writes that many options, each its own arrangement, into <plan>-option-a.json and on, each with the brief and its met and missed lines, and leaves the plan as it is. '
+    + LAYOUT_TIDY_TEXT
+    + LAYOUT_BARS_TEXT
     + 'A plain number is metres; a length may carry its unit in one word (360cm, 3600mm, 12ft, 12ft6in, 12\'6"). A display line (display ft-in, display mm, display m decimal comma) records how the person reads lengths: drawings, figures and sheets follow it, and the plan file stays in metres. Under a display that is not metres, say what a plain number is on that line (display ft-in numbers ft, display mm numbers mm), or write every length with its unit: a plain number is refused there. '
     + 'From a phone room scan: pass scan, the scan file in the project (Apple\'s room model, as JSON), in place of rooms. Grid pairs each wall\'s two faces into one wall as thick as the gap between them, takes a wall seen from one side as an outside wall of its usual thickness, places the doors and windows on their walls, keeps the scan beside the plan as <plan>.scan.json keyed by its ids, and lists everything it assumed to confirm with the person. A re-scan keeps the plan\'s ids for the parts it finds again. '
     + 'Rooms text writes far more than rectangles (the rooms argument holds its whole grammar, each topic with an example, and grid://guide/rooms serves it): floors with their level, elevation and height, a floor copied from another and a stair or shaft standing through floors; rooms drawn as a polygon at any angle and corners cut out; a curved wall written raw with its arc\'s centre and sweep in degrees; a raw room bounded by its own walls; outdoor rooms (garden, terrace, balcony); a room\'s own height and its floor set lower or higher; rooms open to each other; a floor\'s roof in one line (roof gable pitch 45 eaves 2.7) with its roof lights; columns and grids of columns; lengths taped on site (taped kitchen north 4.215, taped kitchen sw to ne 5.12) and walls placed by the face the tape ran along (wall kitchen north face); and a room type written once as a unit and placed many times by place and repeat, mirrored. Write a whole building, every floor, in one rooms text: a long one goes in a file in the project, passed as roomsFile. '
@@ -1544,5 +1551,27 @@ function languageToRecord(project: Project, file: string, asked: Language | unde
   const language = languageOfNames(names)
   return language === null ? null : { language, from: 'names' }
 }
+
+/**
+ * CMD-156: grid_write_rooms as the default list offers it: no layout=tidy, no arrangement and no options. Their
+ * text and arguments stay in `writeRoomsTool`, listed when the server is asked for the `layout` group; a call that
+ * names layout=tidy here is refused, saying where the generators are.
+ */
+export const writeRoomsDefaultTool: GridTool = (() => {
+  const { arrangement: _arrangement, options: _options, ...kept } = writeRoomsTool.args
+  void _arrangement
+  void _options
+  return {
+    ...writeRoomsTool,
+    description: writeRoomsTool.description.replace(LAYOUT_TIDY_TEXT, 'In place of rooms, layout=sizes writes a first layout from the brief (grid_write_brief) keeping every size. ').replace(LAYOUT_BARS_TEXT, ''),
+    // No closed list: layout=tidy reaches run, which refuses it with the layout group's sentence instead of a list of words.
+    args: { ...kept, layout: { type: 'string', description: 'In place of rooms: a first layout from the brief beside the plan. sizes: every size kept.', examples: ['sizes'] } },
+    run(args, context) {
+      if (args['layout'] === 'tidy') throw new ToolRefusal(english(sentence('rooms.layoutGroup.tidy')), { code: 'call/usage' })
+      if (args['layout'] !== undefined && args['layout'] !== 'sizes') throw new ToolRefusal('layout takes sizes.')
+      return writeRoomsTool.run(args, context)
+    },
+  }
+})()
 
 export const WRITE_TOOLS: readonly GridTool[] = [exportTool, sheetTool, writeRoomsTool, changeOpeningTool, changeWallTool, changeTypeTool, moveSideTool, mirrorTool]

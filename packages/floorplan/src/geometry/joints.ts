@@ -14,6 +14,9 @@
  * - Two walls at an angle are mitred: each face runs to where it crosses the other wall's face on
  *   the same side, so both walls end on the line through the two crossings. With different
  *   thicknesses that line is not the bisector, and the walls still meet along it.
+ * - Glass and a solid wall at an angle (exactly one of the two glazed, `wallGlazed`) are not
+ *   mitred: a mitred glass-to-wall joint cannot be built. The solid wall carries on, its end cut
+ *   square, out to the outside corner, and the glass stops at the solid wall's inside face (FIX-6).
  * - Two walls in a straight line keep their square ends, which meet flush or, when the
  *   thicknesses differ, with a step (ARE-2).
  * - A wall that runs into another, the other carrying on (a T), stops at the face of the wall it
@@ -36,7 +39,7 @@
  * report). Dividing lines have no faces and join nothing. Walls join only on their own floor.
  */
 
-import type { Wall } from './plan'
+import type { FloorPlan, Wall } from './plan'
 import type { Vec2 } from './vec2'
 import { floorOf } from './floors'
 import { tolerance } from './tolerances'
@@ -45,6 +48,7 @@ import type { FaceReach, WallEnds } from './wall'
 import { wallAxis, wallLength, wallPath } from './wall'
 import { boxIndex, boxOfPoints, widenBox } from './boxIndex'
 import { curveExtremes, curveFault, curvePointAt, curveTangentAt, wallCurve } from './arc'
+import { wallGlazed } from './partTypes'
 
 /**
  * A wall as the joints see it: where its two ends are and which way it leaves each, and where a
@@ -119,6 +123,8 @@ interface Ray {
   readonly dir: Vec2
   readonly half: number
   readonly angle: number
+  /** The wall is glass (`wallGlazed`): it meets a solid wall square, never on a mitre (FIX-6). */
+  readonly glass: boolean
   /** On a curved wall, its circle: away from the joint, along `dir`, the wall follows it (CNT-30). */
   readonly bend?: Bend
 }
@@ -305,8 +311,33 @@ function cutsAt(rays: readonly Ray[]): Map<Ray, Cut> {
     return pair[0]!
   }
 
+  /**
+   * Glass and a solid wall at a corner (FIX-6): the glass stops at the solid wall's face on the
+   * glass's side, along that face; the solid wall carries on past the joint, its end cut square,
+   * as far as the furthest of where the glass's faces meet that face and where the two outside
+   * faces meet. False, leaving the corner to the mitre, where that lies further off than a corner
+   * may reach.
+   */
+  const butt = (solid: Ray, glass: Ray): boolean => {
+    const inner: Side = cross(solid.dir, glass.dir) > 0 ? LEFT : RIGHT
+    const outerGlass: Side = dot(perp(glass.dir), solid.dir) > 0 ? RIGHT : LEFT
+    const left = meet(glass, LEFT, solid, inner)
+    const right = meet(glass, RIGHT, solid, inner)
+    const corners = [crossing(glass, LEFT, solid, inner), crossing(glass, RIGHT, solid, inner), crossing(glass, outerGlass, solid, inner === LEFT ? RIGHT : LEFT)]
+    if (left === null || right === null || corners.some((p) => p === null)) return false
+    const deepest = Math.min(0, ...corners.map((p) => dot(sub(p!, solid.at), solid.dir)))
+    const cutGlass = { left, right }
+    const cutSolid = { left: deepest, right: deepest }
+    if (!within(cutGlass, solid, glass) || !within(cutSolid, solid, glass)) return false
+    cuts.set(glass, cutGlass)
+    cuts.set(solid, cutSolid)
+    return true
+  }
+
   if (n === 2 && !opposite(rays[0]!, rays[1]!)) {
-    mitre(rays[0]!, rays[1]!)
+    const [a, b] = [rays[0]!, rays[1]!]
+    if (a.glass !== b.glass && butt(a.glass ? b : a, a.glass ? a : b)) return cuts
+    mitre(a, b)
     return cuts
   }
 
@@ -350,7 +381,7 @@ function cutsAt(rays: readonly Ray[]): Map<Ray, Cut> {
 }
 
 /** Ends of walls on one floor, and the walls they meet. */
-function joinFloor(walls: readonly Wall[], indices: readonly number[], out: Map<number, { start: FaceReach; end: FaceReach }>): void {
+function joinFloor(walls: readonly Wall[], indices: readonly number[], glazed: (wall: Wall) => boolean, out: Map<number, { start: FaceReach; end: FaceReach }>): void {
   const near = tolerance('joint')
   interface End {
     readonly wall: number
@@ -396,7 +427,7 @@ function joinFloor(walls: readonly Wall[], indices: readonly number[], out: Map<
     const rays: Ray[] = group.map((e) => {
       const course = courses.get(e.wall)!
       const dir = course.ends.find((end) => end.end === e.end)!.dir
-      return { wall: e.wall, end: e.end, at: e.at, dir, half: walls[e.wall]!.thickness / 2, angle: Math.atan2(dir.y, dir.x), ...(course.bend && { bend: course.bend }) }
+      return { wall: e.wall, end: e.end, at: e.at, dir, half: walls[e.wall]!.thickness / 2, angle: Math.atan2(dir.y, dir.x), glass: glazed(walls[e.wall]!), ...(course.bend && { bend: course.bend }) }
     })
     // A wall that carries on through the joint: the joint lies on its axis, away from its ends,
     // so within `joint` of its axis, and so in its widened box (QAR-7).
@@ -409,7 +440,7 @@ function joinFloor(walls: readonly Wall[], indices: readonly number[], out: Map<
       const { at } = on
       const half = walls[i]!.thickness / 2
       for (const dir of [on.dir, scale(on.dir, -1)]) {
-        rays.push({ wall: i, end: 'through', at, dir, half, angle: Math.atan2(dir.y, dir.x), ...(course.bend && { bend: course.bend }) })
+        rays.push({ wall: i, end: 'through', at, dir, half, angle: Math.atan2(dir.y, dir.x), glass: glazed(walls[i]!), ...(course.bend && { bend: course.bend }) })
       }
     }
     if (rays.length < 2) continue
@@ -434,9 +465,11 @@ function joinFloor(walls: readonly Wall[], indices: readonly number[], out: Map<
  *
  * `walls` are the walls the caller draws, of any floors: dividing lines, walls of no thickness
  * and walls that cannot be built (zero length, a number that is not finite) are left out, and
- * each floor is joined on its own.
+ * each floor is joined on its own. `plan` holds the types the walls name, which say which walls are
+ * glass (`wallGlazed`); with none given, every wall is read as solid.
  */
-export function wallJoints(walls: readonly Wall[]): ReadonlyMap<string, WallEnds> {
+export function wallJoints(walls: readonly Wall[], plan?: Pick<FloorPlan, 'types'>): ReadonlyMap<string, WallEnds> {
+  const glazed = (wall: Wall): boolean => plan !== undefined && wall.virtual !== true && wallGlazed(plan, wall)
   const byFloor = new Map<string, number[]>()
   walls.forEach((wall, i) => {
     if (wall.virtual || !(wall.thickness > 0) || !Number.isFinite(wall.thickness)) return
@@ -450,7 +483,7 @@ export function wallJoints(walls: readonly Wall[]): ReadonlyMap<string, WallEnds
   })
 
   const reaches = new Map<number, { start: FaceReach; end: FaceReach }>()
-  for (const indices of byFloor.values()) joinFloor(walls, indices, reaches)
+  for (const indices of byFloor.values()) joinFloor(walls, indices, glazed, reaches)
 
   const none = tolerance('noLength')
   const result = new Map<string, WallEnds>()
