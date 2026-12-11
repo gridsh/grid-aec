@@ -50,7 +50,7 @@ import { FRAME_MARGIN, fitTo, viewBoxOf } from '../canvas2d/viewport'
 import { sitePlanNodes } from './sitePlan'
 import { footprintKey, footprintNodes, footprintsAsked, footprintTypes, withoutFlatInsides } from './footprints'
 import type { Look, LookName, PlanLook } from './look'
-import { LOOKS, detailShown, fileLook, lengthText, toLook } from './look'
+import { LOOKS, detailShown, fileLook, lengthText, lineMetres, toLook } from './look'
 import { drawnHanding, planScene, roomKeyOf, type SceneShade } from './scene'
 import type { FaultLine, PictureKey } from './faults'
 import { faultKey, faultsOnFloor } from './faults'
@@ -60,12 +60,18 @@ import { framedByLayout, layoutMarks, markObstacles } from './markLayout'
 import { wallTagsOn } from '@ongrid/floorplan/geometry/wallTags'
 import { ROOM_USES } from '@ongrid/floorplan/types/floorplan'
 import type { SvgNode } from './svgNode'
+import { modelLineNodes, planModelOutlines, type ModelLines } from './modelLines'
 import { el, toSvg } from './svgNode'
 import { ENGLISH_WORDS, drawingText, saidText, wordsOf, type DrawingWords } from './words'
 
 export interface PictureOptions {
   /** Which floor to draw. Unset, or a floor the plan does not have, means its ground floor. */
   readonly floor?: string | null
+  /**
+   * The line crate to outline the cut walls with, from the building's 3D model exactly as the
+   * plan's cut passes through it (`modelLines.ts`); left out or none, the walls' own outlines.
+   */
+  readonly lines?: ModelLines
   /** Width in pixels. 1200 by default. */
   readonly width?: number
   /**
@@ -579,7 +585,7 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
   const mpp = view.width / width
   // SHT-11: the floor above, worked out only when it is shown.
   const above = on('above') ? floorAbove(slice) : undefined
-  const scene = planScene({
+  const planNodes = planScene({
     drawing,
     handings,
     doorWarnings: people === undefined ? warningMessages(doorWarningsOf(slice, drawing, words)) : new Map(),
@@ -614,6 +620,8 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
       ...(show.shade === undefined ? {} : { shade: show.shade })
     }
   })
+  const pens = lineMetres(look, mpp, options.paperScale)
+  const scene = planModelOutlines(planNodes, plan, floor, options.lines ?? null, (lines) => modelLineNodes(lines, 'plan-model-below', (part) => pens.width(part), () => look.ink, pens.dash('above'))) as typeof planNodes
   // CNT-3: a plan that states its north gets a north arrow in the corner of the view.
   // SHT-68: the scene drew the rooms' levels and interior marks under their labels.
   const outside = marks === null ? null : { ...marks, levels: [], interiors: [] }

@@ -613,11 +613,10 @@ export function flatPieces(rings: readonly (readonly Vec3[])[]): Vec3[][][] | nu
     const known = joinedPieces.every((polygon) => polygon.every((ring) => ring.every((p) => back.has(`${p[0]},${p[1]}`))))
     const used = known ? joinedPieces : list
     for (const polygon of used) {
-      const piece = polygon.map((ring) => {
-        const points = ring.slice(0, -1).map((p) => back.get(`${p[0]},${p[1]}`)!)
-        // polygon-clipping gives outer rings anticlockwise and holes clockwise in its own plane.
-        return flip ? points.reverse() : points
-      })
+      const piece = polygon.map((ring) => ring.slice(0, -1).map((p) => back.get(`${p[0]},${p[1]}`)!))
+      // Each piece looks the way the face looked: polygon-clipping winds its rings its own way.
+      const m = newell(piece[0]!)
+      if (m[0] * n[0] + m[1] * n[1] + m[2] * n[2] < 0) for (const ring of piece) ring.reverse()
       const tidied = piece.map(tidy).filter((ring, r) => r === 0 || hasArea(ring))
       if (tidied.length > 0 && hasArea(tidied[0]!)) pieces.push(tidied)
     }

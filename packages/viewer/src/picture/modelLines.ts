@@ -272,3 +272,108 @@ export function wordBoxes(nodes: readonly SvgChild[], map: Affine = IDENTITY): B
 
 /** A section's line as the view module asks it. */
 export const sectionView = (line: SectionLine): SetView => ({ kind: 'section', line })
+
+/**
+ * A plan's cut walls outlined from the model: each wall's heavy outline (`wall-outline`, drawn
+ * under the walls' fills so only its outer half shows) takes the model's lines where the plan's
+ * cut passes through that wall, joined with the walls, slabs and columns cut with it, so no line
+ * is drawn where two walls meet; a wall drawn in slices between its openings is outlined once. A
+ * wall the model draws no cut line of keeps its own outline;
+ * without the crate, or when it refuses the drawing, the plan is as it was.
+ */
+/** A box in plan, metres. */
+export interface Frame {
+  readonly minX: number
+  readonly minY: number
+  readonly maxX: number
+  readonly maxY: number
+}
+
+/** Within this of the frame's edge, a point is on it: a millimetre. */
+const ON_FRAME = 0.001
+
+/**
+ * A polyline's runs inside a box, each segment cut to the box (Liang and Barsky); runs shorter
+ * than ON_FRAME, such as a corner the line only touches, are dropped.
+ */
+export function clippedRuns(points: readonly (readonly [number, number])[], box: Frame): [number, number][][] {
+  const [x0, y0, x1, y1] = [box.minX - ON_FRAME, box.minY - ON_FRAME, box.maxX + ON_FRAME, box.maxY + ON_FRAME]
+  const runs: [number, number][][] = []
+  let run: [number, number][] = []
+  const close = () => {
+    if (run.length >= 2 && run.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - run[i]![0], p[1] - run[i]![1]), 0) > ON_FRAME) runs.push(run)
+    run = []
+  }
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1]!, points[i]!]
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
+    let [t0, t1] = [0, 1]
+    let out = false
+    for (const [p, q] of [[-dx, a[0] - x0], [dx, x1 - a[0]], [-dy, a[1] - y0], [dy, y1 - a[1]]] as const) {
+      if (p === 0) {
+        if (q < 0) out = true
+        continue
+      }
+      const t = q / p
+      if (p < 0) t0 = Math.max(t0, t)
+      else t1 = Math.min(t1, t)
+    }
+    if (out || t0 > t1) {
+      close()
+      continue
+    }
+    // Ends cut on the grown box are laid back onto the box itself.
+    const onBox = (t: number): [number, number] => [Math.min(box.maxX, Math.max(box.minX, a[0] + t * dx)), Math.min(box.maxY, Math.max(box.minY, a[1] + t * dy))]
+    const [from, to] = [onBox(t0), onBox(t1)]
+    const last = run[run.length - 1]
+    if (last === undefined || t0 > 0 || Math.hypot(last[0] - from[0], last[1] - from[1]) > 1e-9) {
+      close()
+      run = [from]
+    }
+    run.push(to)
+    if (t1 < 1) close()
+  }
+  close()
+  return runs
+}
+
+export function planModelOutlines(nodes: readonly SvgChild[], plan: FloorPlan, floor: string, drawer: SyncLines | null, below?: (lines: readonly WeighedLine[]) => SvgNode): SvgChild[] {
+  if (drawer === null) return [...nodes]
+  const model = modelLines(plan, { kind: 'plan', floor }, drawer)
+  if (model === null) return [...nodes]
+  // The slabs' and floors' edges the model sees below the cut, and a slab of another level the
+  // cut passes through (a half landing): the plan draws none of these itself. Over the floors,
+  // under the walls.
+  // Clipped to the box of this floor's cut walls, the plan's own frame: a slab of another level
+  // reaching past this floor's walls would run across the dimension chains and off the page.
+  const walls = model.filter((line) => line.kind === 'cut' && line.part.floor === floor && line.part.kind === 'wall').flatMap((line) => line.points)
+  const frame: Frame | null = walls.length === 0 ? null : { minX: Math.min(...walls.map((p) => p[0])), minY: Math.min(...walls.map((p) => p[1])), maxX: Math.max(...walls.map((p) => p[0])), maxY: Math.max(...walls.map((p) => p[1])) }
+  const seen = frame === null ? [] : model.filter((line) => line.part.kind === 'slab' || line.part.kind === 'floor').flatMap((line) => clippedRuns(line.points, frame).map((points) => ({ ...line, points })))
+  const withBelow = (list: readonly SvgChild[]): SvgChild[] => {
+    if (below === undefined || seen.length === 0) return [...list]
+    const at = list.findIndex((node) => typeof node !== 'string' && node.attrs['data-part'] === 'wall-outlines')
+    const node = below(seen)
+    return at < 0 ? [...list, node] : [...list.slice(0, at), node, ...list.slice(at)]
+  }
+  const byWall = new Map<string, string[]>()
+  for (const line of model) {
+    if (line.kind !== 'cut' || line.part.floor !== floor || line.part.kind !== 'wall' || line.points.length < 2) continue
+    byWall.set(line.part.id, [...(byWall.get(line.part.id) ?? []), line.points.map((p, i) => `${i === 0 ? 'M' : 'L'}${lengthText(p[0])},${lengthText(-p[1])}`).join('')])
+  }
+  // A wall drawn in slices (between its openings) is outlined once, on its first slice's node.
+  const done = new Set<string>()
+  const swap = (children: readonly SvgChild[]): SvgChild[] =>
+    children.flatMap((node): SvgChild[] => {
+      if (typeof node === 'string') return [node]
+      const wall = node.attrs['data-wall']
+      if (node.attrs['data-part'] === 'wall-outline' && typeof wall === 'string' && byWall.has(wall)) {
+        if (done.has(wall)) return []
+        done.add(wall)
+        // The model's lines are open runs that meet end to end: square ends fill the outer corner
+        // where two walls' runs meet, which the wall's own closed ring drew with its join.
+        return [{ ...node, attrs: { ...node.attrs, d: byWall.get(wall)!.join(''), 'data-model': 'true', 'stroke-linecap': 'square', 'stroke-linejoin': 'miter' } }]
+      }
+      return node.children.length === 0 ? [node] : [{ ...node, children: swap(node.children) }]
+    })
+  return withBelow(swap(nodes))
+}

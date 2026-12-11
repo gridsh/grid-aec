@@ -112,7 +112,18 @@ One note per module, in the order the packages build on each other. A note for a
   model's lines into an elevation or a section given the crate (its `lines` option) in place of
   its faces' own edges, keeping their fills, hatches and words, and a window's head and sill and
   the gutter, which the model does not have yet, in front of them; figures are placed after the
-  words, clear of them. Without the crate the pictures are drawn as before.
+  words, clear of them; in a plan it outlines each cut wall with the model's cut through it and
+  draws the slabs' edges seen below the cut.
+  Without the crate the pictures are drawn as before. `drawings/` (LIN-2b) draws the 3D views:
+  axonometrics (cut away at a floor, or from below), exploded views lifting each floor and the
+  roof, sections at any angle, and perspectives and section-perspectives, which the crate draws
+  as a parallel view of the building moved by one projective map (`drawings/perspective.ts`);
+  each with its fills (poché from each part's own section, sun shadows on the building and on a
+  ground laid for the fills only, tints by use), names, scale figures standing as cards with
+  their floor. Its tests check what each drawing shows, lit and in shadow, against rays cast
+  through the building on their own (`__tests__/truth.ts`). `shadows/` casts sun shadows by the same
+  visibility seen from the sun, onto what each face shows. `style/` draws such a drawing in one
+  of six styles, from ink to a seeded hand that never wobbles in a CAD file, and writes it as SVG.
 - `packages/floorplan/src/scan/` (HND-12): a phone room scan read in, Apple's room model first.
   `roomModel.ts` reads the scan (its shape in Grid's words is in its header), `toPlan.ts` pairs
   each wall's two faces and writes the rooms through `compileRoomsText`, marking every part

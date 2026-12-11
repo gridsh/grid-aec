@@ -237,6 +237,40 @@ export function paperPoint(plan: FloorPlan, view: SetView, p: Vec3): readonly [n
   return [dot(x, p) + aim.offset[0], dot(y, p) + aim.offset[1]]
 }
 
+/**
+ * How a view puts the scene's points on its own coordinates: a scene point `p` (whole
+ * micrometres, in the scene's frame) falls at `(map · (p·right, p·up)) / 10⁶ + offset`, and lies
+ * `p·toward / 10⁶` metres along the view. `right`, `up` and `toward` are unit vectors in the
+ * scene's frame; `map` is the identity but for an oblique.
+ */
+export interface ViewProjection {
+  readonly right: Vec3
+  readonly up: Vec3
+  readonly toward: Vec3
+  readonly map: PaperMap
+  readonly offset: readonly [number, number]
+}
+
+/** The projection of a view, as the crate's answer is placed by `viewLines`. */
+export function viewProjection(plan: FloorPlan, view: SetView, at: ViewScene): ViewProjection {
+  const aim = aimOf(plan, view, at.scene.origin)
+  // The crate's own paper axes, from the camera as it reads it (32-bit), turned into the frame.
+  const ask = viewAsk(plan, view, at)
+  const t = unit(f32(ask.camera.direction))
+  const r = unit(cross(t, f32(ask.camera.up)))
+  const u = cross(r, t)
+  return {
+    right: r,
+    up: u,
+    toward: t,
+    map: aim.map ?? [
+      [1, 0],
+      [0, 1],
+    ],
+    offset: aim.offset,
+  }
+}
+
 /** The ask for a view, in the scene's frame. */
 export function viewAsk(plan: FloorPlan, view: SetView, at: ViewScene, show?: readonly LineShow[]): LineAsk {
   const aim = aimOf(plan, view, at.scene.origin)
