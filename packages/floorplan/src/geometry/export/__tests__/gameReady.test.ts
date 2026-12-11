@@ -127,7 +127,8 @@ describe('VEW-82: each node says what it is in its extras', () => {
   })
 
   it('gives an item its kind as its type, its label, the room it stands in and its facts', () => {
-    expect(named(glb, 'item_sink').extras).toEqual({ gridId: 'sink', gridKind: 'item', gridFloor: 'ground', gridRooms: ['kitchen'], gridName: 'Sink', gridType: 'sink', gridProperties: { tap: 'mixer' } })
+    // MOD-4: and where it stands, its size, its turn, how high its underside is and its kind (itemPlace.test.ts).
+    expect(named(glb, 'item_sink').extras).toEqual({ gridId: 'sink', gridKind: 'item', gridFloor: 'ground', gridRooms: ['kitchen'], gridName: 'Sink', gridType: 'sink', gridProperties: { tap: 'mixer' }, gridAt: [2, 2.5], gridSize: [0.6, 0.5, 0.9], gridTurn: 0, gridAboveFloor: 0, gridItemKind: 'sink' })
   })
 
   it('writes markup in a name as escapes in the file, the same name to a JSON reader', () => {

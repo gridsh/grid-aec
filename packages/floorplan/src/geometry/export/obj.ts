@@ -117,6 +117,12 @@ function writeScene(scene: Scene3D, lines: string[], nameOf: (prefix: string, id
   for (const column of scene.columns ?? []) write('column', column.id, columnMesh(column))
   // CNT-42: each fixture and piece of furniture, as its kind's blocks.
   for (const item of scene.items ?? []) {
+    // MOD-4: where the plan stands it, before its object, as the GLB's node says it.
+    const place = item.place
+    if (place !== undefined && itemMesh(item) !== null) {
+      const entry = place.entry === undefined ? '' : ` entry=${JSON.stringify(place.entry)}`
+      lines.push(objComment(`grid-item ${JSON.stringify(item.id)} kind=${JSON.stringify(item.kind)} at=${num(place.at[0])},${num(place.at[1])} size=${num(place.size[0])},${num(place.size[1])},${num(place.height)} turn=${num(place.turn)} above-floor=${num(place.elevation)}${entry}`))
+    }
     write('item', item.id, itemMesh(item))
     // CNT-69: a pool's, a tank's or a pit's water, in the water's material.
     write('water', item.id, itemWaterMesh(item), 'water')

@@ -31,6 +31,9 @@ import type { SceneGround } from '../groundPlane'
 import type { SiteBlock } from '../siteScene'
 import type { Mesh } from './mesh'
 import type { SceneItem, Vec3 } from '../scene3d'
+import { blocksInOwnFrame } from '../itemPlace'
+import type { ItemBlock } from '../items'
+import { tolerance } from '../tolerances'
 import type { ItemLight } from '../lightKinds'
 import { edgeLines, stripMaterial, wallMaterialOf, type StoreyScene } from './obj'
 import { english, name, said } from '../../messages/say'
@@ -161,6 +164,13 @@ interface Part {
   readonly shift?: Vec3
   /** CNT-70: the light a light item gives: its node stands at the light's point (its pivot) and carries a point light. */
   readonly light?: ItemLight
+  /**
+   * MOD-4: the mesh is in the part's own frame, and its node places it: it stands at `at`, in the
+   * model's frame, turned `turn` radians counter-clockwise about up. Points are written as they are.
+   */
+  readonly frame?: { readonly at: Vec3; readonly turn: number }
+  /** MOD-4: parts that name one `share`, in one material, hold one mesh, written once: their meshes are the same in their own frames. */
+  readonly share?: string
 }
 
 /** VEW-82: the kinds a floor's parts are grouped by, in the order the groups are written, each with its node's word. */
@@ -202,6 +212,8 @@ interface GameAsk {
   readonly walls: GlbWallMode
   /** CMD-55: what the floor's parts are drawn in, past their kinds. */
   readonly surfaces: StoreySurfaces
+  /** MOD-4: the meshes of the items made so far, in their own frames, by shape: one is made for all items of a shape, in every floor of the file. */
+  readonly itemMeshes: ItemMeshes
 }
 
 /** VEW-82: a node's extras for a part: its id, kind and floor, then what the plan states of it. */
@@ -285,8 +297,8 @@ function gamePartsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => str
     if (mesh) parts.push({ name: nameOf('column', column.id), mesh, material: 'column', group: 'column', extras: extrasOf('column', column.id, floor, facts?.columns.get(column.id)) })
   }
   for (const item of scene.items ?? []) {
-    const mesh = itemMesh(item)
-    if (mesh) parts.push({ name: nameOf('item', item.id), mesh, material: 'item', group: 'item', extras: extrasOf('item', item.id, floor, facts?.items.get(item.id)), ...lit(item) })
+    const part = itemPart(item, nameOf('item', item.id), ask.itemMeshes, extrasOf('item', item.id, floor, facts?.items.get(item.id), itemExtras(item)))
+    if (part) parts.push(part)
   }
   parts.push(...parkingParts(scene, nameOf, floor))
   // SHT-63: the facade's parts and the roof's dormers, with the shell.
@@ -369,6 +381,7 @@ function parkingParts(scene: Scene3D, nameOf: (prefix: string, id: string) => st
  */
 function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string = makeNamer()): Part[] {
   const parts: Part[] = []
+  const itemMeshes = new Map() as ItemMeshes
   for (const wall of scene.walls) {
     // MOD-3: a glass wall is its panes and members (below), never a solid.
     if (wall.glazed === true) continue
@@ -396,8 +409,8 @@ function partsOf(scene: Scene3D, nameOf: (prefix: string, id: string) => string 
   }
   // CNT-42: each fixture and piece of furniture, as its kind's blocks.
   for (const item of scene.items ?? []) {
-    const mesh = itemMesh(item)
-    if (mesh) parts.push({ name: nameOf('item', item.id), mesh, material: 'item', ...lit(item) })
+    const part = itemPart(item, nameOf('item', item.id), itemMeshes)
+    if (part) parts.push(part)
     const water = itemWaterMesh(item)
     if (water) parts.push({ name: nameOf('water', item.id), mesh: water, material: 'water' })
   }
@@ -528,6 +541,62 @@ function pointLight(name: string, light: ItemLight): object {
 
 /** CNT-70: a lamp's colour, a warm white: Grid's own, so a lit model is not blue. */
 const LAMP_COLOUR = [1, 0.9, 0.8]
+
+/**
+ * MOD-4: an item as a part. Where the scene says how the plan stands it, its node stands at the
+ * middle of its footprint at its underside, turned as the plan turns it, and its mesh is in its own
+ * frame, so a program can swap the node's mesh for a model of its own; items of one shape share one
+ * mesh. A light's node stays at its point (below), and its mesh where it stood, the footprint in its extras.
+ */
+function itemPart(item: SceneItem, name: string, own: ItemMeshes, extras?: Readonly<Record<string, unknown>>): Part | null {
+  const place = item.place
+  const more = extras === undefined ? {} : { group: 'item' as const, extras }
+  if (place === undefined || item.light !== undefined) {
+    const mesh = itemMesh(item)
+    return mesh === null ? null : { name, mesh, material: 'item', ...more, ...lit(item) }
+  }
+  // The item's front faces +z, as a glTF model's does: its own frame is the plan's turned half a circle, and its node the same.
+  const turn = place.turn + 180
+  const blocks = blocksInOwnFrame(item.blocks, { ...place, turn })
+  // One mesh in its own frame for every item of the shape, made once, and shared only where the solids are the same:
+  // a solid that does not turn or rise with its item (a counter's stools stand on the plan's axes) is its own.
+  const variants = own.get(place.shape) ?? []
+  own.set(place.shape, variants)
+  let variant = variants.find((v) => sameBlocks(v.blocks, blocks))
+  if (variant === undefined) {
+    variant = { blocks, mesh: itemMesh({ ...item, blocks }), share: variants.length === 0 ? place.shape : `${place.shape}#${variants.length}` }
+    variants.push(variant)
+  }
+  if (variant.mesh === null) return null
+  return { name, mesh: variant.mesh, material: 'item', ...more, share: variant.share, frame: { at: { x: place.at[0], y: place.at[1], z: place.base }, turn: (turn * Math.PI) / 180 } }
+}
+
+/** MOD-4: the solids an item shape has been made as so far in a file, each in its own frame, with the key its mesh is shared under. */
+type ItemMeshes = Map<string, { blocks: ItemBlock[]; mesh: Mesh | null; share: string }[]>
+
+/** MOD-4: whether two lists of blocks are one solid, to the length below which two points are one. */
+function sameBlocks(a: readonly ItemBlock[], b: readonly ItemBlock[]): boolean {
+  const near = (x: number, y: number): boolean => Math.abs(x - y) <= tolerance('noLength')
+  return a.length === b.length && a.every((block, i) => {
+    const other = b[i]!
+    return near(block.bottom, other.bottom) && near(block.top, other.top) && block.outline.length === other.outline.length &&
+      block.outline.every((p, k) => near(p.x, other.outline[k]!.x) && near(p.y, other.outline[k]!.y))
+  })
+}
+
+/** MOD-4: what an item's node says of where it is: its middle, its width, depth and height, its turn in degrees, how high its underside is above its room's floor (`gridAboveFloor`: a floor's own `gridElevation` is its height in the building), its kind and the library entry it came from. */
+function itemExtras(item: SceneItem): Record<string, unknown> {
+  const place = item.place
+  if (place === undefined) return {}
+  return {
+    gridAt: [...place.at],
+    gridSize: [place.size[0], place.size[1], place.height],
+    gridTurn: place.turn,
+    gridAboveFloor: place.elevation,
+    gridItemKind: item.kind,
+    ...(place.entry === undefined ? {} : { gridEntry: place.entry })
+  }
+}
 
 /** CNT-70: a light item's part stands at its light's point, so the light its node carries shines from there. */
 function lit(item: SceneItem): Pick<Part, 'light' | 'pivot'> {
@@ -667,10 +736,20 @@ function flatMesh(mesh: Mesh, pivot?: Vec3): FlatMesh {
 }
 
 function writeParts(parts: readonly Part[], own: readonly PlanMaterial[] = []): Written {
-  const flats = parts.map((part) => flatMesh(part.mesh, part.pivot))
+  // MOD-4: parts that share a mesh write it once: the first of each is written, the rest point at it.
+  const shared = new Map<string, number>()
+  const firstOf = parts.map((part, index) => {
+    if (part.share === undefined) return index
+    const key = `${part.material}\u0000${part.share}`
+    const first = shared.get(key)
+    if (first !== undefined) return first
+    shared.set(key, index)
+    return index
+  })
+  const flats = parts.map((part, index) => (firstOf[index] === index ? flatMesh(part.mesh, part.pivot) : null))
   // Per mesh: its positions, its normals, its UVs, then its indices. Every component is 4 bytes,
   // so every view and accessor stays 4-byte aligned with no padding in between.
-  const size = flats.reduce((sum, f) => sum + f.positions.length * (12 + 12 + 8) + f.indices.length * 4, 0)
+  const size = flats.reduce((sum, f) => (f === null ? sum : sum + f.positions.length * (12 + 12 + 8) + f.indices.length * 4), 0)
   const binary = new Uint8Array(size)
   const view = new DataView(binary.buffer)
   const names = new Set(parts.map((part) => part.material))
@@ -704,33 +783,42 @@ function writeParts(parts: readonly Part[], own: readonly PlanMaterial[] = []): 
     return accessors.length - 1
   }
 
+  /** The mesh of each part, in `meshes`: its own, or the first of those it shares one with. */
+  const meshOf: number[] = []
   for (const [index, part] of parts.entries()) {
-    const flat = flats[index]!
-    const position = floats(flat.positions, 'VEC3', true)
-    const normal = floats(flat.normals, 'VEC3', false)
-    const uv = floats(flat.uvs, 'VEC2', false)
-    const indexStart = at
-    for (const i of flat.indices) {
-      view.setUint32(at, i, true)
-      at += 4
-    }
-    bufferViews.push({ buffer: 0, byteOffset: indexStart, byteLength: at - indexStart, target: ELEMENT_ARRAY_BUFFER })
-    accessors.push({ bufferView: bufferViews.length - 1, componentType: UNSIGNED_INT, count: flat.indices.length, type: 'SCALAR' })
-    const indices = accessors.length - 1
+    const flat = flats[index]
     const name = part.name
-    meshes.push({
-      name,
-      primitives: [{ attributes: { POSITION: position, NORMAL: normal, TEXCOORD_0: uv }, indices, material: used.indexOf(part.material) }]
-    })
+    if (flat === null) {
+      meshOf.push(meshOf[firstOf[index]!]!)
+    } else {
+      const position = floats(flat.positions, 'VEC3', true)
+      const normal = floats(flat.normals, 'VEC3', false)
+      const uv = floats(flat.uvs, 'VEC2', false)
+      const indexStart = at
+      for (const i of flat.indices) {
+        view.setUint32(at, i, true)
+        at += 4
+      }
+      bufferViews.push({ buffer: 0, byteOffset: indexStart, byteLength: at - indexStart, target: ELEMENT_ARRAY_BUFFER })
+      accessors.push({ bufferView: bufferViews.length - 1, componentType: UNSIGNED_INT, count: flat.indices.length, type: 'SCALAR' })
+      const indices = accessors.length - 1
+      meshes.push({
+        name,
+        primitives: [{ attributes: { POSITION: position, NORMAL: normal, TEXCOORD_0: uv }, indices, material: used.indexOf(part.material) }]
+      })
+      meshOf.push(meshes.length - 1)
+    }
     const outdoor = part.outdoor
     const extras = part.extras ?? (outdoor === undefined ? undefined : { gridOutdoor: outdoor.kind, gridRoofed: outdoor.roofed })
     // CNT-70: a light item's node carries its point light.
     if (part.light !== undefined) lights.push(pointLight(name, part.light))
     nodes.push({
       name,
-      mesh: index,
+      mesh: meshOf[index],
       ...(part.pivot === undefined ? {} : { translation: yUp(part.shift === undefined ? part.pivot : { x: part.pivot.x + part.shift.x, y: part.pivot.y + part.shift.y, z: part.pivot.z + part.shift.z }) }),
       ...(part.rotation === undefined ? {} : { rotation: part.rotation }),
+      // MOD-4: a part whose mesh is in its own frame is put where it stands and turned.
+      ...(part.frame === undefined ? {} : { translation: yUp(part.frame.at), rotation: turnAboutUp(part.frame.turn) }),
       ...(part.light === undefined ? {} : { extensions: { KHR_lights_punctual: { light: lights.length - 1 } } }),
       ...(extras === undefined ? {} : { extras })
     })
@@ -884,7 +972,7 @@ function translation(x: number, up: number, y: number): { translation?: number[]
  */
 export function toBuildingGlb(storeys: readonly GlbStorey[], options: BuildingGlbOptions): Uint8Array {
   const nameOf = makeNamer()
-  const ask = { doors: options.doors ?? 'closed', walls: options.walls ?? 'whole' } as const
+  const ask = { doors: options.doors ?? 'closed', walls: options.walls ?? 'whole', itemMeshes: new Map() as ItemMeshes } as const
   const perFloor = storeys.map((storey) => {
     const own = gamePartsOf(storey.scene, nameOf, { ...ask, floor: storey.id, surfaces: storey.surfaces ?? NO_SURFACES, ...(storey.facts === undefined ? {} : { facts: storey.facts }) })
     return { ...own, parts: [...own.parts, ...walkablePart(storey, nameOf)] }

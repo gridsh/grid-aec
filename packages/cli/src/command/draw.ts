@@ -17,7 +17,7 @@
 import { DISPLAY_UNITS, displayFor } from '../quantities/units'
 import { FILE_LOOK_NAMES, LOOK_NAMES, type LookName } from '@ongrid/viewer/src/picture/look'
 import { inspectPlan } from '@ongrid/rules'
-import { FACADE_SIDES, STACK_COLOURS, stackDiagram, type StackColour, cameraRecord, findView, planFloors, resolveFloor, sitePlan, traceFloor, viewSetting, type FacadeChainOptions, type FacadeSide, type PlanState } from '@ongrid/floorplan/geometry'
+import { FACADE_SIDES, STACK_COLOURS, stackDiagram, type StackColour, cameraRecord, findView, limit, planFloors, resolveFloor, sitePlan, traceFloor, viewSetting, type FacadeChainOptions, type FacadeSide, type PlanState } from '@ongrid/floorplan/geometry'
 import { pictureToPng } from '../draw/drawPlan'
 import { pixelTransform, type PixelTransform } from '../draw/pictureTransform'
 import { buildingPictureFrame, facadePicture, pictureToSvg, planPicture, sitePlanPicture, type Picture } from '@ongrid/viewer/src/picture'
@@ -56,7 +56,7 @@ export const DRAW_OPTIONS: OptionSpecs = {
   '--out': { takesValue: true, help: 'The file to write, inside the project, ending in .svg or .png: the format follows the ending when --png and --3d are left out. Standard output when left out.' },
   '--floor': { takesValue: true, help: 'The floor to draw (a floor id from the plan). The ground floor when left out. With --3d, that floor as a cutaway; the whole building when left out.' },
   '--frame': { takesValue: true, help: say('en', 'view.frame.flag') },
-  '--look': { takesValue: true, help: 'How the plan is drawn: technical (the default: black on white, lines in millimetres on paper) or working (as on screen, on light paper). Not with --3d.' },
+  '--look': { takesValue: true, help: 'How the plan is drawn: technical (the default: black on white, lines in millimetres on paper) or working (as on screen, on light paper). With --3d or --view: light (the default) or presentation, a picture to show a person.' },
   '--hide': { takesValue: true, help: 'Parts to leave off, joined by commas: title, key, notes, sketch, dimensions, areas, swings, warnings, above (the dashed outline of the floor above). With --section or --facade, only dimensions: its dimension chains. Not with --3d.' },
   '--colour': { takesValue: true, help: say('en', 'draw.colour.flag') },
   '--key': { takesValue: false, help: 'Add a key under the drawing, even where the plan asks for none. Not with --3d.' },
@@ -192,6 +192,16 @@ export const PNG_TO_TERMINAL = 'A PNG is not shown in a terminal: name a file wi
 /** The look `grid draw` uses when none is named: a file to hand on. */
 export const DRAW_LOOK: LookName = 'technical'
 
+/** MOD-4: the two looks a 3D picture takes, as `grid_view kind=3d` does: the working model, and a picture to show a person. */
+export const STILL_LOOKS = ['light', 'presentation'] as const
+export type StillLook = (typeof STILL_LOOKS)[number]
+
+/** MOD-4: the look asked for a 3D picture (`--3d` or `--view`), or none; `checkDrawRequest` has refused any other. */
+export function stillLookOf(request: Pick<DrawRequest, 'look' | 'threeD' | 'view'>): StillLook | undefined {
+  const drawsStill = request.threeD === true || request.view !== undefined
+  return drawsStill && (STILL_LOOKS as readonly (string | undefined)[]).includes(request.look) ? (request.look as StillLook) : undefined
+}
+
 /**
  * LVL-9: reads `--section`, `--toward` and `--marks`, and refuses, by name, an option that means
  * nothing with them: a section cuts every floor and has no plan labels, keys or ids.
@@ -246,7 +256,8 @@ export function checkDrawRequest(request: DrawRequest): { scale: number; look: L
     if (request.facade === undefined && sectionAsked(request).section === null) throw new UsageError('--state draws an elevation or a section in a state of the building: add --facade or --section, or leave --state out.')
   }
   if (request.threeD && request.ids) throw new UsageError('--ids draws the ids on a floor plan, not on the 3D model: leave --ids or --3d out.')
-  if (request.threeD && request.look !== undefined) throw new UsageError('--look is for a floor plan, not the 3D model: leave --look or --3d out.')
+  // MOD-4: a 3D picture takes the working model's look or the presentation look, as grid_view does.
+  if ((request.threeD || request.view !== undefined) && request.look !== undefined && stillLookOf(request) === undefined) throw new UsageError('--look with --3d or --view takes light or presentation.')
   if (request.threeD && (request.units !== undefined || request.decimal !== undefined)) throw new UsageError('--units and --decimal write the labels of a floor plan, not the 3D model: leave them or --3d out.')
   if (request.units !== undefined && !(DISPLAY_UNITS as readonly string[]).includes(request.units)) throw new UsageError(`--units takes one of ${DISPLAY_UNITS.join(', ')}.`)
   if (request.decimal !== undefined && request.decimal !== 'point' && request.decimal !== 'comma') throw new UsageError('--decimal takes point or comma.')
@@ -261,12 +272,14 @@ export function checkDrawRequest(request: DrawRequest): { scale: number; look: L
     throw new UsageError(say('en', 'view.frame.refusal'))
   }
   const look = (request.look ?? DRAW_LOOK) as LookName
+  // MOD-4: a still's look is read by `stillLookOf`; it is no drawing look, so these two refusals are not for it.
+  const stillLook = stillLookOf(request) !== undefined
   // SHT-10: a file is always drawn on light paper, so the screen's dark look is refused by name.
   // SHT-10 adds one sentence here (ownWords.test.ts).
-  if ((LOOK_NAMES as readonly string[]).includes(look) && !FILE_LOOK_NAMES.includes(look)) {
+  if (!stillLook && (LOOK_NAMES as readonly string[]).includes(look) && !FILE_LOOK_NAMES.includes(look)) {
     throw new UsageError(`--look ${look} is the screen's dark theme, and a file is always drawn on light paper: use one of ${FILE_LOOK_NAMES.join(', ')}.`)
   }
-  if (!(FILE_LOOK_NAMES as readonly string[]).includes(look)) {
+  if (!stillLook && !(FILE_LOOK_NAMES as readonly string[]).includes(look)) {
     throw new UsageError(`--look ${JSON.stringify(request.look)} is not a look Grid draws: use one of ${FILE_LOOK_NAMES.join(', ')}.`)
   }
   const png = request.png || request.threeD === true
@@ -277,14 +290,15 @@ export function checkDrawRequest(request: DrawRequest): { scale: number; look: L
       ? `${named} draws a PNG, and --out ${JSON.stringify(request.out)} does not end in .png: name a .png file${named === '--png' ? ', or leave --png out and name a .svg file' : ''}.`
       : `--out ${JSON.stringify(request.out)} does not end in .svg or .png: name a .svg file for an SVG, or a .png file for a PNG.`)
   }
-  if (request.scale === undefined) return { scale: 1, look }
+  const drawn = stillLook ? DRAW_LOOK : look
+  if (request.scale === undefined) return { scale: 1, look: drawn }
   if (!png) throw new UsageError('--scale only applies to a PNG: add --png or --3d, or leave --scale out.')
   const max = request.threeD ? MAX_SCALE_3D : MAX_SCALE
   const scale = Number(request.scale)
   if (!/^\d*\.?\d+$/.test(request.scale) || !(scale > 0) || scale > max) {
     throw new UsageError(`--scale takes a number above 0 and up to ${max}${request.threeD ? ' with --3d' : ''}: got ${JSON.stringify(request.scale)}.`)
   }
-  return { scale, look }
+  return { scale, look: drawn }
 }
 
 /**
@@ -429,14 +443,26 @@ export async function drawFile(read: LoadedPlan, request: DrawRequest, scale: nu
       throw new UsageError(`--view names no view saved with this plan. ${names.length === 0 ? 'It has no saved views.' : `Its views: ${names.join(', ')}.`}`)
     }
     const { drawStill } = await import('../draw/drawStill')
-    return { file: await drawStill(loaded.plan, { camera: cameraRecord(loaded.plan, viewSetting(saved)), scale }), undecidedDoors: [] }
+    const shown = stillLookOf(request)
+    const camera = cameraRecord(loaded.plan, viewSetting(saved))
+    // MOD-4: a saved view framed in portrait is drawn standing up in the presentation look, as grid_view draws it.
+    const { DEFAULT_STILL_HEIGHT, DEFAULT_STILL_WIDTH } = await import('@ongrid/viewer/src/still')
+    const size = shown !== 'presentation' || camera.aspectRatio >= 1 ? {} : { width: DEFAULT_STILL_HEIGHT, height: DEFAULT_STILL_WIDTH }
+    return { file: await drawStill(loaded.plan, { camera, ...size, scale, ...(shown === undefined ? {} : { look: shown }) }), undecidedDoors: [] }
   }
   if (request.threeD) {
     // Loaded only for a still: it brings Three and React with it.
     const { drawStill } = await import('../draw/drawStill')
-    // VEW-111: a camera asked for (--from, --tilt, --distance) is taken as grid_view takes it.
-    const camera = hasCameraOption(request) ? { camera: drawCamera(loaded.plan, request, floor) } : {}
-    return { file: await drawStill(loaded.plan, { focus: floor ?? null, ...camera, scale, ...(language === 'en' ? {} : { language }) }), undecidedDoors: [] }
+    const shown = stillLookOf(request)
+    // MOD-4: a presentation still looks lower, so the sky shows, unless a tilt or a side above is asked, as grid_view does.
+    const lower = shown === 'presentation' && request.tilt === undefined && request.from !== 'above'
+    const asked = lower ? { ...request, tilt: String(limit('presentationTilt')) } : request
+    // VEW-111: a camera asked for (--from, --tilt, --distance) is taken as grid_view takes it, and a presentation still always has one.
+    const camera = hasCameraOption(asked) ? drawCamera(loaded.plan, asked, floor) : undefined
+    // A camera framed in portrait (a tower) is drawn standing up, as grid_view draws it.
+    const { DEFAULT_STILL_HEIGHT, DEFAULT_STILL_WIDTH } = await import('@ongrid/viewer/src/still')
+    const size = shown !== 'presentation' || camera === undefined || camera.aspectRatio >= 1 ? {} : { width: DEFAULT_STILL_HEIGHT, height: DEFAULT_STILL_WIDTH }
+    return { file: await drawStill(loaded.plan, { focus: floor ?? null, ...(camera === undefined ? {} : { camera }), ...size, scale, ...(shown === undefined ? {} : { look: shown }), ...(language === 'en' ? {} : { language }) }), undecidedDoors: [] }
   }
   const display = request.units === undefined && request.decimal === undefined && asked === undefined ? undefined : displayFor(request.units, request.decimal, loaded.plan, language)
   const labelled = labelledOf(request.labels)

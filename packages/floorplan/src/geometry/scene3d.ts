@@ -46,6 +46,7 @@ import { wholeWall } from './through'
 import { columnFootprint, columnPart, columnRise, soundColumns } from './columns'
 import { sceneParking, type SceneBay, type SceneRamp } from './parkingSolids'
 import { isItemKind, itemRoom, itemSolid, roomShapes, type ItemBlock } from './items'
+import { itemPlace, type ItemPlace } from './itemPlace'
 import { itemLight, type ItemLight } from './lightKinds'
 import { floorEnvelope, type FloorRoof } from './envelope'
 import { outdoorKind, outdoorRoofed } from './outdoor'
@@ -556,6 +557,8 @@ export interface SceneItem {
   readonly blocks: readonly ItemBlock[]
   /** CNT-70: the light a light item gives (`itemLight`), its point lifted as its blocks are; none for any other kind. */
   readonly light?: ItemLight
+  /** MOD-4: where the plan stands it, so a file can write it once in its own frame and place it. The blocks are where it stands. */
+  readonly place?: ItemPlace
 }
 
 /**
@@ -1292,7 +1295,7 @@ export function buildScene(stated: FloorPlan, options: SceneOptions = {}): Scene
       const blocks = itemSolid(item).map((b) => ({ ...b, bottom: b.bottom + lift, top: b.top + lift }))
       const light = itemLight(item)
       const lit = light === null ? {} : { light: { ...light, at: { ...light.at, z: light.at.z + lift } } }
-      if (blocks.length > 0) items.push({ id: item.id, kind: item.kind, blocks, ...lit })
+      if (blocks.length > 0) items.push({ id: item.id, kind: item.kind, blocks, ...lit, place: itemPlace(item, lift) })
     }
   }
 

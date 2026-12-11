@@ -66,7 +66,7 @@ describe('grid draw: a file to hand on', () => {
     expect((await grid(dir, 'draw', 'house.json', '--floor', 'first', '--look', 'working')).err).toBe('')
   })
 
-  it('refuses a look it does not have, and a look for the 3D model', async () => {
+  it('refuses a look it does not have, and a look a 3D picture does not take', async () => {
     const dir = folder()
     const unknown = await grid(dir, 'draw', 'flat.json', '--look', 'sketch')
     expect(unknown.status).toBe(2)
@@ -74,7 +74,7 @@ describe('grid draw: a file to hand on', () => {
     expect(unknown.err).toContain('--look "sketch" is not a look Grid draws: use one of working, technical, simple, large.')
     const still = await grid(dir, 'draw', 'flat.json', '--3d', '--look', 'technical')
     expect(still.status).toBe(2)
-    expect(still.err).toContain('--look is for a floor plan, not the 3D model')
+    expect(still.err).toContain('--look with --3d or --view takes light or presentation.')
   })
 })
 
