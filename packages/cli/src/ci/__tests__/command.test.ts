@@ -53,7 +53,7 @@ async function grid(dir: string, ...args: string[]): Promise<{ status: number; o
 
 async function served(dir: string, plan: string): Promise<{ text: string; data: Record<string, unknown> }> {
   const tool = GRID_TOOLS.find((t) => t.name === CI_TOOL_NAME)!
-  const answer = await serverTool(tool, { project: openProject(dir, dir, 'project') }).call({ plan, whole: true })
+  const answer = await serverTool(tool, { project: openProject(dir, dir, 'project') }).call({ plan, whole: true, detail: true })
   expect(answer.isError).toBeUndefined()
   return { text: answer.text, data: answer.data! }
 }
@@ -76,7 +76,7 @@ describe('grid ci, grid_ci and ciPlan agree', () => {
   it('on a set that fails: the same findings, the same lines, exit 3', async () => {
     const plan = stated()
     const dir = project({ 'plan.json': plan, 'plan.brief.json': brief, 'firm-standards.json': firm })
-    const run = await grid(dir, 'ci', 'plan.json')
+    const run = await grid(dir, 'ci', 'plan.json', '--detail')
     expect(run.status).toBe(3)
     const tool = await served(dir, 'plan.json')
     const library = ciPlan(plan, { brief, project: { firmStandards: firm } })

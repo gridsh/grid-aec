@@ -624,8 +624,12 @@ it takes `whole`, for every line of the text.
   (`To look at: 2 (1 worth a look, 1 finding). Checks run: 4.`), then that `detail: true` names
   each with its code, what was found and needed, and the fix; the lines themselves are in `lines`.
   `full: true` asks for the whole report, so it is given whole.
+- `grid_describe` gives its PLAN line (floors, rooms, area, walls, openings and the ways in) and
+  its CHECKS line; `grid_diff` with `lock` gives its first line, the lock's line and the first
+  parts that broke it, each with how far; `grid_ci` its first findings, the ones that fail first,
+  and its last line, `ci: pass` or `ci: fail (n)`.
 - A text that is the thing asked for is given whole: rooms text (`grid_describe` with `as`
-  `rooms`), a CSV table (`format: csv`), and `grid_help` with `tool` or `topic`.
+  `rooms`), a CSV table (`format: csv`), and `grid_help`, which is the details of the tool list.
 - A refusal is given whole: it says every fault of the call, to put right in one more call.
 - `page` asks for a piece of the whole text, so it gives the details too.
 - The commands that print a tool's answer (`grid areas`, `schedule`, `takeoff`, `measure`,

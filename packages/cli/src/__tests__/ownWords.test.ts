@@ -121,7 +121,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/command/main.ts': [82, 'command'],
   // VEW-103: grid export --format map's refusals.
   'packages/cli/src/command/mapCommand.ts': [3, 'command'],
-  'packages/cli/src/command/options.ts': [9, 'command'],
+  // CMD-146: one more, the help of --detail on the commands that print a tool's answer.
+  'packages/cli/src/command/options.ts': [10, 'command'],
   // CMD-85: one fewer, a base that names a base is read, and a chain that comes back is said from the message files.
   'packages/cli/src/command/plan.ts': [26, 'command'],
   // CMD-30: one more, the refusal of an invisible character.
@@ -694,7 +695,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // MSG-33: one more, the head of a refusal that lists every fault of a call.
   // CNT-61: two more, an entry of a list argument refused.
   // SHT-38: one more, a scale argument's text that is too long.
-  'packages/cli/src/mcp/toolkit.ts': [31, 'agent'],
+  // CMD-146: one more, the description of the detail argument every tool takes.
+  'packages/cli/src/mcp/toolkit.ts': [32, 'agent'],
   // CMD-39: the whole and page arguments every tool takes, and left_out in the output schemas.
   'packages/cli/src/mcp/budget.ts': [3, 'agent'],
   // MSG-34: the description of the language every tool takes.

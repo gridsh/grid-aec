@@ -112,7 +112,10 @@ server runs it, so a shell, a script or CI gets the answer an agent gets:
   `grid <command> --help` lists them with the tool's own words. The plan is the one file named,
   or the project's `plan.json`; `grid compare` takes 2 to 6 plan files, and `grid measure` what
   to measure as its first word (or `--what`).
-- Without options of its own a command prints the tool's text. `--json` prints exactly the
+- Without options of its own a command prints the tool's text, short as the server gives it:
+  at most five lines, the last saying `--detail` gives the rest (CMD-146,
+  [a short answer](tool-server.md#a-short-answer-and-detail)). `--detail` prints every line.
+  `--json` prints exactly the
   tool's structured answer, the record the server sends as `structuredContent`, with the plan's
   revision, and never shortened. `--csv` is the same as `--format csv` where the
   tool writes CSV; for `find` and `count` it writes the rows or the groups. Every CSV has its

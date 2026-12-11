@@ -263,7 +263,7 @@ describe('grid write', () => {
     expect(ran.status).toBe(0)
     expect(ran.out).not.toContain('No brief is kept')
     expect(ran.out).toMatch(/(met|missed) \(must\): "Bathroom" area asked 4\.5, drawn \d+\.\d\d m²\./)
-    const edit = await grid(dir, 'edit', 'rename', '--room', 'bed1', '--name', 'Main bedroom')
+    const edit = await grid(dir, 'edit', 'rename', '--room', 'bed1', '--name', 'Main bedroom', '--detail')
     expect(edit.status).toBe(0)
     expect(edit.out).toMatch(/"Bathroom" area asked 4\.5, drawn \d+\.\d\d m²\./)
   })

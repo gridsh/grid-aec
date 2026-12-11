@@ -7,7 +7,7 @@
  * The rule is written once, here, for every tool: the first lines of the text, which say what the
  * answer is, then a line counting the lines left out. A tool whose first lines are not its answer
  * gives its own short form through one function in `SHORT_FORMS`, made from its text and data.
- * A text that is the thing asked for (rooms text to edit, a CSV table, a page of help) is given
+ * A text that is the thing asked for (rooms text to edit, a CSV table, grid_help) is given
  * as it is: it is the details.
  */
 import { say, type Language, type MessageKey } from '@ongrid/floorplan/messages'
@@ -40,14 +40,14 @@ type ShortForm = (input: ShortInput) => readonly string[] | null
 
 /**
  * The answers whose text is the thing asked for, and so is given whole: rooms text read back to
- * change and write again, a CSV table, grid_help on one tool or page, and grid_check's whole
- * report, which `full` asks for.
+ * change and write again, a CSV table, grid_help (what the short tool list leaves out), and
+ * grid_check's whole report, which `full` asks for.
  */
 export function textIsContent(tool: Pick<GridTool, 'name'>, args: Readonly<Record<string, unknown>>): boolean {
   if (args['format'] === 'csv') return true
   if (tool.name === 'grid_describe' && args['as'] === 'rooms') return true
   if (tool.name === 'grid_check' && args['full'] === true) return true
-  return tool.name === 'grid_help' && (args['tool'] !== undefined || args['topic'] !== undefined)
+  return tool.name === 'grid_help'
 }
 
 /** The literal words a message's wording starts with, before its first value: how its line is found in a text. */
@@ -94,10 +94,49 @@ function checkShort({ lines, data, language, how }: ShortInput): readonly string
   return [head, Number(data['count']) > 0 ? say(language, 'tool.short.check.more', { how }) : moreLine(language, more, how)]
 }
 
+/**
+ * grid_describe for an agent: its PLAN line (the floors, rooms, area, walls and openings, and the
+ * ways in) and its CHECKS line, not the key and the room lines between them.
+ */
+function describeShort({ lines, language, how, room }: ShortInput): readonly string[] | null {
+  const said = lines.filter((line) => line.trim() !== '')
+  if (!said[0]!.startsWith('PLAN ')) return null
+  const checks = said.slice(1).filter((line) => line.startsWith('CHECKS '))
+  const kept = [said[0]!, ...checks].slice(0, room - 1)
+  return [...kept, moreLine(language, said.length - kept.length, how)]
+}
+
+/**
+ * grid_diff with `lock`: its first line, the lock's line and as many of the parts that broke it as
+ * fit, each with how far, so a broken lock is never left to the details.
+ */
+function diffShort({ lines, language, how, room }: ShortInput): readonly string[] | null {
+  const said = lines.filter((line) => line.trim() !== '')
+  const some = headOf(language, 'tool.lock.some')
+  const none = headOf(language, 'tool.lock.none')
+  const at = said.findIndex((line, i) => i > 0 && (line.startsWith(some) || line.startsWith(none)))
+  if (at === -1) return null
+  const kept = [said[0]!, ...(said[at]!.startsWith(none) ? [said[at]!] : said.slice(at, at + room - 2))]
+  if (kept.length === said.length) return kept
+  return [...kept, moreLine(language, said.length - kept.length, how)]
+}
+
+/** grid_ci: the first findings, the ones that fail first, and its last line, `ci: pass` or `ci: fail (n)`. */
+function ciShort({ lines, language, how, room }: ShortInput): readonly string[] | null {
+  const said = lines.filter((line) => line.trim() !== '')
+  const last = said.at(-1)!
+  if (!last.startsWith('ci: ')) return null
+  const head = said.slice(0, room - 2)
+  return [...head, moreLine(language, said.length - head.length - 1, how), last]
+}
+
 /** The tools with a short form of their own. */
 const SHORT_FORMS: Readonly<Record<string, ShortForm>> = {
   grid_areas: areasShort,
   grid_check: checkShort,
+  grid_describe: describeShort,
+  grid_diff: diffShort,
+  grid_ci: ciShort,
 }
 
 /** The line that ends a shortened text: how many lines were left out, and how to get them. */

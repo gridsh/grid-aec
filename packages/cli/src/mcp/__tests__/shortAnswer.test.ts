@@ -71,6 +71,19 @@ describe('grid_areas on the sample house (CMD-146)', () => {
   })
 })
 
+describe('grid_describe on the sample house (CMD-146)', () => {
+  it('gives its PLAN line and its CHECKS line, the rooms with detail: true', async () => {
+    const b = shortBench({ 'plan.json': sample('house') })
+    const short = lines((await b.call('grid_describe', { plan: 'plan.json' })).text)
+    const full = lines((await b.call('grid_describe', { plan: 'plan.json', detail: true })).text).filter((line) => line.trim() !== '')
+    expect(short).toHaveLength(3)
+    expect(short[0]).toMatch(/^PLAN 2 floors, 12 rooms \(2 bedrooms, 1 bathroom\), 119\.86 m2 inside/)
+    expect(short[1]).toMatch(/^CHECKS /)
+    expect(short[2]).toBe(`… and ${full.length - 2} more lines: detail=true gives them.`)
+    expect(full.some((line) => line.startsWith('bed1 "Bedroom 1" bedroom 4.2x4.6'))).toBe(true)
+  })
+})
+
 describe('grid_check on a plan with two lines to look at (CMD-146)', () => {
   it('says 2 in its first line and names the codes only with detail: true', async () => {
     const b = shortBench({ 'plan.json': LOFT })
