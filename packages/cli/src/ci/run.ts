@@ -30,6 +30,8 @@ export function runCi(set: CiSet, options: { readonly failsOnly?: boolean } = {}
       (check.sheets !== true || set.construction !== undefined) &&
       (check.lock !== true || set.lock !== undefined) &&
       (check.composed !== true || set.composed !== undefined) &&
+      // SHT-98: a check against the set before a change, with that set.
+      (check.since === undefined || set.since?.[check.since] !== undefined) &&
       (check.warnsOnly !== true || options.failsOnly !== true)
   )
   const found = withAccepted(set.plan, run.flatMap((check) => check.run(context)))

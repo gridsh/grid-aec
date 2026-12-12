@@ -17,6 +17,7 @@ import type { CiFinding } from './finding'
 import type { SetFamilyName } from '../sheet/set/names'
 import type { PrintedPage } from '../sheet/set/printed'
 import type { CiComposed } from './composed'
+import type { ComposedPart, ComposedSet } from './checks/pagesRead'
 
 /** The brief as read: null when there is none; `problem` says why one there could not be read. */
 export interface CiBrief {
@@ -44,6 +45,8 @@ export interface CiSheet {
   /** A floor plan's floor, by id. */
   readonly floor?: string
   readonly printed: PrintedPage
+  /** SHT-98: the drawings on it, by id (`section:A`, `plans:ground`), each with N in 1:N of its scale; null where it has none. */
+  readonly drawings?: readonly { readonly id: string; readonly scale: number | null }[]
 }
 
 /**
@@ -72,6 +75,31 @@ export interface CiLock {
   readonly since: string
 }
 
+/**
+ * SHT-98: the set before a change, which the set checked is compared with: a composed set read
+ * from its parts file (`since_set`), or Grid's own construction set built from the version `since`
+ * names. The comparison's checks run only with it.
+ */
+export interface CiSince {
+  readonly composed?: CiSinceComposed
+  readonly own?: CiSinceOwn
+}
+
+export interface CiSinceComposed {
+  readonly set: ComposedSet
+  /**
+   * Whether a part of the set before and the same part after draw alike: drawn from one plan, or
+   * from two versions Grid keeps that draw it the same. Left out, from one plan only.
+   */
+  readonly alike?: (before: ComposedPart, after: ComposedPart) => boolean
+}
+
+export interface CiSinceOwn {
+  readonly construction: CiConstruction
+  /** The earlier version, in words. */
+  readonly since: string
+}
+
 export interface CiSet {
   readonly plan: FloorPlan
   readonly brief: CiBrief
@@ -84,6 +112,8 @@ export interface CiSet {
   readonly composed?: CiComposed
   /** SHT-97: the firm's own figures in its `firm-standards.json`, as read; none when it has none or cannot be read. */
   readonly standards?: readonly FirmStandard[]
+  /** SHT-98: the set before a change, when one was named. */
+  readonly since?: CiSince
 }
 
 export interface CiCheck {
@@ -95,6 +125,8 @@ export interface CiCheck {
   readonly lock?: true
   /** SHT-83: a check of a composed set's pages, run only when one was named. */
   readonly composed?: true
+  /** SHT-98: a check against the set before a change, run only when that set, composed or Grid's own, was given. */
+  readonly since?: 'composed' | 'own'
   /** SHT-97: a check that only ever warns; the check after a change, which reads only what fails, leaves it out. */
   readonly warnsOnly?: true
   run(context: CiContext): CiFinding[]

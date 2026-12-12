@@ -965,7 +965,14 @@ export const CODES = {
   'sheet/tag-reused': {},
   'sheet/tag-stem-clash': {},
   'pages/tag-reused': {},
-  'pages/tag-stem-clash': {}
+  'pages/tag-stem-clash': {},
+  // --- SHT-98: a set against the same set before a change (`packages/cli/src/ci/checks/pagesSince.ts`, `sheetSince.ts`)
+  // grid ci words them from these lines, with their own figures: no record carries them.
+  'pages/renumbered': {},
+  'pages/rescaled': {},
+  'pages/revision-missing': {},
+  'sheet/renumbered': {},
+  'sheet/rescaled': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

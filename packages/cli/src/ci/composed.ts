@@ -194,3 +194,49 @@ export function composedOf(project: Project, planFile: string, plan: FloorPlan, 
   }
   return { set, ages, least: composedLeast(project, planFile), planFile: project.relative(project.resolve(planFile)), revision: now?.revision ?? null }
 }
+
+/**
+ * SHT-98: whether a part of the set before a change and the same part of the set after draw alike,
+ * for `pages/revision-missing`: drawn from one plan; or two plan parts of one floor at one scale,
+ * drawn from two versions Grid keeps, whose floor draws the same in both, every layer on. Anything
+ * else drawn from another plan was drawn again.
+ */
+export function partsAlike(project: Project, planFile: string, plan: FloorPlan): (before: ComposedPart, after: ComposedPart) => boolean {
+  const now = readRevision(project, planFile)?.revision ?? null
+  const plans = new Map<string, FloorPlan | null>()
+  const drawn = new Map<string, LayerDrawing | null>()
+  const planAt = (revision: string): FloorPlan | null => {
+    if (revision === now) return plan
+    if (!plans.has(revision)) {
+      const text = textAtRevision(project, planFile, revision)
+      let read: FloorPlan | null = null
+      if (text !== null) {
+        try {
+          read = loadPlanText(project, planFile, text, planFile).plan
+        } catch (error) {
+          if (!(error instanceof PlanRefused)) throw error
+        }
+      }
+      plans.set(revision, read)
+    }
+    return plans.get(revision)!
+  }
+  const drawing = (revision: string, floor: string, scale: number): LayerDrawing | null => {
+    const key = `${revision}\u0000${floor}\u0000${scale}`
+    if (!drawn.has(key)) {
+      const of = planAt(revision)
+      drawn.set(key, of === null ? null : drawnFloor(of, floor, scale))
+    }
+    return drawn.get(key)!
+  }
+  return (before, after) => {
+    if (before.plan === after.plan) return true
+    if (before.plan === null || after.plan === null || before.kind !== 'plan' || after.kind !== 'plan') return false
+    if (before.of !== after.of || before.of === null || before.scale === null || before.scale !== after.scale) return false
+    const then = drawing(before.plan, before.of, before.scale)
+    const today = drawing(after.plan, before.of, before.scale)
+    if (then === null || today === null || then.frame !== today.frame) return false
+    const layers = new Set([...then.layers.keys(), ...today.layers.keys()])
+    return [...layers].every((layer) => then.layers.get(layer)?.svg === today.layers.get(layer)?.svg)
+  }
+}

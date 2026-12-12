@@ -10,6 +10,7 @@ parts placed on them, and need them as one PDF, or when you read what is on thos
 - [Placing a part](#placing-a-part)
 - [The parts file](#the-parts-file)
 - [What a whole set holds](#what-a-whole-set-holds)
+- [After a change](#after-a-change)
 - [The same pages give the same file](#the-same-pages-give-the-same-file)
 
 ## Making the PDF
@@ -218,6 +219,24 @@ right or the left side, or across the foot, at least 40 mm wide, outside every p
 your text (the title block). The band starts at a line along it (the title block's edge, drawn at
 least half the page's height, or width, long), or with none, where its first text starts. A page
 with no Grid part, and the page holding the drawing list, are not held to how they are filled.
+
+## After a change
+
+A change to the plan is drawn into the set you handed over, not into a new one. Keep the PDF and
+its parts file of each set you hand over (`set-rev-a.pdf`, `set-rev-a.parts.json`), make the set
+after the change from the same pages, and check it against the one before with
+`grid ci <plan> --composed <after.pdf> --since-set <before.pdf>` (`grid_ci` with `composed` and
+`since_set`; [after a change](ci.md#after-a-change)):
+
+- Keep each drawing on its page, with its page's number and title, at its scale. A new drawing goes
+  on a number of its own after its neighbours (`A-301a`), so the pages after it keep theirs; a page
+  that drops out leaves its number unused. Grid warns `pages/renumbered` and `pages/rescaled`
+  otherwise, and a change of pages or scales the person asked for is said on the cover.
+- On every page that changed, move its revision on where the page writes it (`Rev B`, and the day,
+  in the strip or a row of its revision table), and mark what changed: a cloud round it with the
+  letter in a triangle beside it (`△B`), as its own text. Grid reads the letter, so letter every
+  cloud. Grid warns `pages/revision-missing` for a page drawn again whose revision did not move, or
+  whose change carries no letter where the set's other changed pages do.
 
 ## The same pages give the same file
 

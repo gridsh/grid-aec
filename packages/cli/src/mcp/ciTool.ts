@@ -6,19 +6,25 @@
  * that version (`ci/checks/lock.ts`). SHT-83: with `composed`, the set an agent made with
  * grid_compose is checked against the plan too (`ci/composed.ts`, `ci/checks/pages*.ts`). SHT-86: and
  * it is the set checked, in place of Grid's own, when named in the call or by the plan's sheet file
- * (`ci/which.ts`); `sheets` says own or both.
+ * (`ci/which.ts`); `sheets` says own or both. SHT-98: with `since_set`, the composed set is compared
+ * with the set before a change (`ci/checks/pagesSince.ts`); with `since`, Grid's own set with the
+ * same set built from that version (`ci/checks/sheetSince.ts`).
  */
 import { ciLines, findingData, runCi } from '../ci/run'
 import { ciSetOfFile } from '../ci/read'
-import { withConstruction } from '../ci/construction'
-import { ComposedRefused } from '../ci/checks/pagesRead'
+import { constructionOf, withConstruction } from '../ci/construction'
+import { ComposedRefused, readComposedSet } from '../ci/checks/pagesRead'
+import { composedSinceCounts, type SinceCounts } from '../ci/checks/pagesSince'
+import { ownSinceCounts } from '../ci/checks/sheetSince'
+import { partsAlike } from '../ci/composed'
+import { CiContext, type CiLock, type CiSet, type CiSince } from '../ci/context'
 import { CI_SHEETS, CiSetRefused, pickSet, setLine } from '../ci/which'
 import { LockRefused } from '../ci/checks/lock'
-import type { CiLock } from '../ci/context'
+import { words } from '../ci/finding'
 import { GitUnread } from '../versions/git'
 import { MarkerRefused } from '../versions/markers'
 import { earlierVersion, sinceWords } from '../versions/diff'
-import { say } from '@ongrid/floorplan/messages'
+import { name, say } from '@ongrid/floorplan/messages'
 import { asRefusal, BOOLEAN, listSchema, NULLABLE_STRING, NUMBER, objectSchema, PLAN_ARG, readPlan, STRING, ToolRefusal, type GridTool } from './toolkit'
 
 export const CI_TOOL_NAME = 'grid_ci'
@@ -62,6 +68,8 @@ export const ciTool: GridTool = {
     composed: { type: 'string', maxLength: 500, description: say('en', 'ci.composed.argSays'), examples: ['exports/set.pdf'] },
     // SHT-86: the set checked: the composed one when named, else Grid's own; own and both say otherwise.
     sheets: { type: 'string', enum: [...CI_SHEETS], description: say('en', 'ci.set.argSays'), examples: ['both'] },
+    // SHT-98: the composed set before the change, which the one checked is compared with.
+    since_set: { type: 'string', maxLength: 500, description: say('en', 'ci.since.argSays'), examples: ['exports/set-rev-a.pdf'] },
   },
   outputSchema: objectSchema({
     file: STRING,
@@ -79,21 +87,15 @@ export const ciTool: GridTool = {
     composed: { type: ['object', 'null'], description: say('en', 'ci.composed.field') },
     // SHT-86: which set was checked.
     set: { type: 'string', enum: ['own', 'composed', 'both'], description: say('en', 'ci.set.field') },
+    // SHT-98: the set before the change each set checked was compared with, and how many pages changed, came and went; null with none.
+    since: { type: ['object', 'null'], description: say('en', 'ci.since.field') },
   }),
   async run(args, context) {
     const { loaded, project, file } = readPlan(context, args['plan'])
     // QAR-25: the lock, held to the version since names.
     const ids = args['lock'] as string[] | undefined
-    if (args['since'] !== undefined && ids === undefined) throw new ToolRefusal(say('en', 'ci.lock.sinceAlone', { since: 'since', lock: 'lock' }))
-    let lock: CiLock | undefined
-    if (ids !== undefined) {
-      try {
-        const earlier = earlierVersion(project, file, args['since'] as string | undefined)
-        lock = { ids, before: earlier.loaded.plan, since: sinceWords(earlier.since) }
-      } catch (error) {
-        throw error instanceof MarkerRefused || error instanceof GitUnread ? new ToolRefusal(error.message) : asRefusal(error)
-      }
-    }
+    // SHT-98: since alone compares Grid's own set with the set of that version.
+    const sinceGiven = typeof args['since'] === 'string'
     // SHT-86: the set that ships, read before anything is built: a composed set named in the call or by the plan's
     // sheet file is checked with pages/* and Grid's own set is not built; with none, Grid's own is, with sheet/*.
     // A set not made with grid_compose is refused.
@@ -104,7 +106,29 @@ export const ciTool: GridTool = {
       throw error instanceof ComposedRefused || error instanceof CiSetRefused ? new ToolRefusal(error.message) : asRefusal(error)
     }
     const composed = pick.composed ?? undefined
-    const base = { ...ciSetOfFile(project, file, loaded.plan), ...(lock === undefined ? {} : { lock }), ...(composed === undefined ? {} : { composed }) }
+    // SHT-98: the set before the change: a composed one with since_set, Grid's own of the version since names.
+    const sinceSet = typeof args['since_set'] === 'string' ? args['since_set'] : undefined
+    if (sinceSet !== undefined && composed === undefined) throw new ToolRefusal(say('en', 'ci.since.setAlone', { sinceSet: 'since_set', composed: 'composed' }))
+    if (sinceGiven && ids === undefined && pick.which === 'composed') throw new ToolRefusal(say('en', 'ci.since.ownAlone', { since: 'since', sinceSet: 'since_set', lock: 'lock' }))
+    let earlier: ReturnType<typeof earlierVersion> | undefined
+    if (ids !== undefined || sinceGiven) {
+      try {
+        earlier = earlierVersion(project, file, args['since'] as string | undefined)
+      } catch (error) {
+        throw error instanceof MarkerRefused || error instanceof GitUnread ? new ToolRefusal(error.message) : asRefusal(error)
+      }
+    }
+    const lock: CiLock | undefined = ids === undefined || earlier === undefined ? undefined : { ids, before: earlier.loaded.plan, since: sinceWords(earlier.since) }
+    let since: CiSince | undefined
+    if (sinceSet !== undefined) {
+      try {
+        since = { composed: { set: readComposedSet(project, sinceSet), alike: partsAlike(project, file, loaded.plan) } }
+      } catch (error) {
+        throw error instanceof ComposedRefused ? new ToolRefusal(error.message) : asRefusal(error)
+      }
+    }
+    if (sinceGiven && earlier !== undefined && pick.which !== 'composed') since = { ...since, own: { construction: await constructionOf(project, file, earlier.loaded), since: sinceWords(earlier.since) } }
+    const base: CiSet = { ...ciSetOfFile(project, file, loaded.plan), ...(lock === undefined ? {} : { lock }), ...(composed === undefined ? {} : { composed }), ...(since === undefined ? {} : { since }) }
     // QAR-24: with Grid's own construction set built in memory, for the sheet checks.
     const set = pick.which === 'composed' ? base : await withConstruction(base, project, file, loaded)
     let result: ReturnType<typeof runCi>
@@ -114,8 +138,10 @@ export const ciTool: GridTool = {
       if (error instanceof LockRefused) throw new ToolRefusal(error.message)
       throw error
     }
+    const compared = sinceCounted(set)
     return {
-      text: [setLine(pick), ...ciLines(result)].join('\n'),
+      // SHT-98: the comparison with the set before, on the line that says which set was checked, so the short answer keeps its findings.
+      text: [[setLine(pick), ...compared.lines].join(' '), ...ciLines(result)].join('\n'),
       data: {
         file: project.relative(project.resolve(file)),
         pass: result.pass,
@@ -128,8 +154,31 @@ export const ciTool: GridTool = {
         sheets: set.sheets.families === null && set.sheets.problem === null ? null : set.sheets.file,
         lock: lock === undefined ? null : { ids: [...lock.ids], since: lock.since },
         set: pick.which,
+        since: compared.data,
         composed: composed === undefined ? null : { pdf: composed.set.pdf, parts: composed.set.partsFile, pages: composed.set.pages.map((page) => ({ page: page.page, file: page.file, number: page.number, title: page.title })) },
       },
     }
   },
+}
+
+/** SHT-98: the answer's line for each set compared with the one before, and the same as data; null data with none. */
+function sinceCounted(set: CiSet): { readonly lines: string[]; readonly data: Record<string, unknown> | null } {
+  if (set.since === undefined) return { lines: [], data: null }
+  const context = new CiContext(set)
+  const counts = (c: SinceCounts): Record<string, number> => ({ changed: c.changed, came: c.came, went: c.went })
+  const lines: string[] = []
+  const data: Record<string, unknown> = {}
+  const composed = set.since.composed === undefined ? null : composedSinceCounts(context)
+  if (composed !== null) {
+    lines.push(words('ci.since.lineComposed', { pdf: name(set.since.composed!.set.pdf), ...counts(composed) }))
+    data['composed'] = { pdf: set.since.composed!.set.pdf, parts: set.since.composed!.set.partsFile, ...counts(composed) }
+  }
+  const own = set.since.own
+  if (own !== undefined) {
+    const counted = ownSinceCounts(context)
+    if (counted === null) lines.push(words('ci.since.lineOwnNotBuilt', { since: own.since, problem: 'problem' in own.construction ? own.construction.problem : words('ci.since.notBuilt') }))
+    else lines.push(words('ci.since.lineOwn', { since: own.since, ...counts(counted) }))
+    data['own'] = counted === null ? { since: own.since, built: false } : { since: own.since, built: true, ...counts(counted) }
+  }
+  return { lines, data }
 }

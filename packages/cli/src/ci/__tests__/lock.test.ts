@@ -158,10 +158,14 @@ describe('grid diff --lock (QAR-25)', () => {
     expect(plain.lock).toBeNull()
   }, 240_000)
 
-  it('refuses since without a lock in grid_ci', async () => {
-    const answer = await serverTool(ciTool, { project: openProject(swapped, swapped) }).call({ since: 'start' })
-    expect(answer.isError).toBe(true)
-    expect(answer.text).toContain('since names the version a lock compares with: give it with lock.')
+  // SHT-98: since without a lock compares Grid's own construction set with the set of that version, and holds nothing.
+  it('runs no lock with since alone in grid_ci, and compares Grid\'s own set with the set at that version', async () => {
+    const answer = await serverTool(ciTool, { project: openProject(swapped, swapped) }).call({ since: 'start', whole: true })
+    expect(answer.isError, answer.text).toBeFalsy()
+    const data = answer.data as { checks: string[]; lock: unknown; since: { own: { since: string } } }
+    expect(data.checks).not.toContain('everything outside the parts named kept its place and size')
+    expect(data.lock).toBeNull()
+    expect(data.since.own.since).toContain('marker "start"')
   }, 120_000)
 
   it('gives lockCheck the same findings in memory, and passes an empty change with none', () => {

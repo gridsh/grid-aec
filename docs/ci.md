@@ -25,6 +25,7 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [The same bytes](#the-same-bytes)
 - [A lock: everything else kept as it was](#a-lock-everything-else-kept-as-it-was)
 - [Composed sets](#composed-sets)
+- [After a change](#after-a-change)
 
 `grid ci` reads the plan, the brief beside it (`<plan>.brief.json`) and the firm's sheet list and
 figures in `firm-standards.json` beside it, and fails when they contradict each other: two parts of the set
@@ -39,7 +40,9 @@ yourself and made with `grid compose`, named with `--composed` or in the plan's 
 that set's pages to the plan instead ([composed sets](#composed-sets)). With `--repeat` it builds the
 plan's files twice to see that they are the same ([the same bytes](#the-same-bytes)). With
 `--lock` it also holds every part outside the parts named to its place and size since an earlier
-version ([a lock](#a-lock-everything-else-kept-as-it-was)). It checks no building code and says
+version ([a lock](#a-lock-everything-else-kept-as-it-was)). With `--since-set`, or `--since` for
+Grid's own set, it compares the set with the same set before a change
+([after a change](#after-a-change)). It checks no building code and says
 nothing of one.
 
 ## What it checks
@@ -751,7 +754,7 @@ there holds nothing.
 
 The check is listed in `checks` as `everything outside the parts named kept its place and size`,
 and runs only with a lock: [after every change](#after-every-change) and `ciPlan` leave it out.
-`grid_ci` takes `lock` (a list of ids) and `since`; `since` without `lock` is refused. Its data's
+`grid_ci` takes `lock` (a list of ids) and `since`; `since` without `lock` holds nothing and compares Grid's own construction set with the set of that version ([after a change](#after-a-change)). Its data's
 `lock` is the ids and the version the plan was held to, in words, or null with none.
 
 The same comparison is `grid diff --lock <ids>`, which prints the lines under `Lock:` after the
@@ -1020,3 +1023,70 @@ and the band's texts: the title block's edge. With no such line, it starts where
 starts. Of several bands, one with such a line is the strip, then the one that leaves the larger
 area. A page with no Grid part, and the page holding the drawing list (the cover, whose key drawing
 is drawn at the scale its page leaves it), are held to neither.
+
+## After a change
+
+A change to the plan should leave the set as it was everywhere the change did not need it to
+move: each drawing on the sheet, number and title it had, at its scale, and each sheet the change
+touched carrying its new revision. `grid ci` compares the set with the same set before the change
+and names what moved. Each line warns, never fails: a change may need it (a longer house may no
+longer fit its paper at its scale), so each names what changed and leaves it to you. A change of
+sheets or scales the person asked for is said on the cover.
+
+- **A composed set**: `grid ci <plan> --composed <after.pdf> --since-set <before.pdf>`, and
+  `grid_ci` with `composed` and `since_set`. Both sets are read from their parts files, so keep
+  the PDF and parts file of each set you hand over. `since_set` with no composed set checked is
+  refused.
+- **Grid's own set**: `grid ci <plan> --since <version>`, and `grid_ci` with `since`, build Grid's
+  own construction set from that version (a marker, `git`, `first`, `last`, a revision or a date,
+  as for the lock) beside the set from the plan now, and compare the two. With `--lock` too, the
+  lock runs as well. `since` without `lock` when only a composed set is checked is refused: name
+  the set before with `since_set`.
+
+The answer's first line says, after the set checked, how many pages changed, came and went:
+
+```
+Set checked: the composed set "exports/set.pdf", named in the call (pages/*); Grid's own construction set is not checked. Against the set before, "exports/before.pdf": 7 pages changed, 0 came and 0 went.
+warn pages/renumbered Page 6 (A-301) "31-sections.svg": the drawings of "A-301" are on "A-301", "A-302" and "A-303" now, and no drawing came or went that needs it; renumbered after it, 3 in all: "A-401" → "A-403", "A-402" → "A-404" and "A-601" → "A-603"; every drawing on the page, number and title it had, at its scale, or the change said on the cover
+warn pages/rescaled Page 7 (A-401) "41-interiors.svg": "interior:living:south" prints at 1:50; at 1:25 on "A-401"; at 1:25, as before, or the change of scale said on the cover
+warn pages/revision-missing Page 2 (A-101) "11-ground.svg": its parts "plan:ground" drawn again, and its revision reads "Rev A", as before; its revision moved on where the page writes it (Rev B, and the day), and the letter by what changed
+```
+
+Its data's `since` holds, for each set compared, `composed` (the PDF and parts file before, and the
+counts `changed`, `came` and `went`) or `own` (the version, whether the set could be built, and the
+same counts of its sheets); null with none.
+
+**How two sets are paired.** Each drawing is found in the other set by its id: a composed part's
+`data-grid-part` (`plan:ground`, `section:A`, `interior:living:south`); on Grid's own sheets a
+floor's plan by its family and floor (`plans:ground`), each elevation and section by its view
+(`elevation:north`, `section:A`), a detail by its wall and junction, any other drawing by its
+family. A drawing on as many sheets before as after pairs in order; otherwise those at one scale
+pair first. Sheets that hold one drawing before and after are one group: one sheet on each side is
+a sheet kept, one before on three after a split, two on one a merge. A sheet with no drawing (the
+cover, the schedules) is paired by its title, else its number. A drawing whose id the other set has
+nowhere came or went with the change.
+
+| Code | What changed |
+|---|---|
+| `pages/renumbered`, `sheet/renumbered` | A group of other than one sheet on each side (a split, a merge), a sheet that came or went, or a kept sheet titled otherwise, where no drawing came or went that needs it; or a kept sheet numbered otherwise with no such group before it. One line for each, naming the sheets before and after, and every kept sheet after it whose number moved (the first three, and how many in all). A group holding a drawing that came or went (a new section) is needed by the change: it is named only where the sheets after it moved, with that drawing as the reason, as a new drawing takes a number of its own after its neighbours (`A-301a`) and leaves the rest as they were |
+| `pages/rescaled`, `sheet/rescaled` | A drawing in both sets that prints at another scale now, one line for each, by its id, with its scale before and now. Within half a percent (`pagesScaleSame`) is the same scale |
+| `pages/revision-missing` | A composed page in both sets that changed, whose revision reads as it did before, or which carries no mark of its revision by what changed where the set's other changed pages carry theirs |
+
+A composed page **changed** where a part on it was drawn again (drawn from another plan, unless two
+plan parts of one floor at one scale are drawn from two versions Grid keeps that draw that floor the
+same, every layer on), a part came onto it, or its own words did (the texts outside its parts, less
+its number, its revision and its marks). **Its revision** is what its own texts write of it: a
+revision after its word (`Rev B`, `Revision: C`, `REV P2`, `Rev. 03`) and every date (`2026-12-12`,
+`12.12.2026`, `12/12/2026`, `12 Dec 2026`); it reads as before where every one is as it was, so a
+new row in the strip's revision table, with its date, moves it on. **Its letter** is the last
+revision written after its word. **A mark** is a text of the page's own that is the letter alone or
+in a triangle (`B`, `△B`), as a revision cloud is lettered, in the box of a part drawn again or
+within 25 mm of it (`pagesCaptionReach`), or within that reach of a word that changed. Grid reads
+the letter, not the cloud's line: letter every cloud you draw. A page Grid's own set prints carries
+its revision from the plan's issues ([construction set](construction-set.md)), so Grid's own set
+has no `sheet/revision-missing`.
+
+The checks are listed in `checks` as `the composed set's pages kept through the change, at their
+scales, each page that changed carrying its revision` and `Grid's own sheets kept through the
+change, at their scales`, and run only with the set before; [after every change](#after-every-change)
+leaves them out, as it reads only what fails.

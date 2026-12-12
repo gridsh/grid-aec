@@ -20,6 +20,7 @@ import { pagesFillCheck } from './pagesFill'
 import { pagesKeyFiguresCheck, pagesWordsCheck } from './pagesKeyFigures'
 import { pagesMarksCheck } from './pagesMarks'
 import { pagesPartsCheck } from './pagesParts'
+import { pagesSinceCheck } from './pagesSince'
 import { pagesTagMeaningCheck } from './pagesTagMeaning'
 import { pagesTagsCheck } from './pagesTags'
 import { pagesTextCheck } from './pagesText'
@@ -30,6 +31,7 @@ import { schedulesCheck } from './schedules'
 import { setbacksCheck } from './setbacks'
 import { sheetBuiltCheck } from './sheetCommon'
 import { sheetListCheck } from './sheetList'
+import { sheetSinceCheck } from './sheetSince'
 import { sheetSparseCheck } from './sheetSparse'
 import { sheetTagMeaningCheck } from './sheetTagMeaning'
 import { sheetTagsCheck } from './sheetTags'
@@ -72,6 +74,8 @@ export const CI_CHECKS: readonly CiCheck[] = [
   sheetSparseCheck,
   // SHT-94: Grid's own elevations, sections, structure plans and roof plan against the plan and each other.
   drawingsAgreeCheck,
+  // SHT-98: Grid's own set against the same set at the version since names: sheets kept, at their scales.
+  sheetSinceCheck,
   // QAR-25: everything outside the parts named kept its place and size, with a lock.
   lockCheck,
   // SHT-83: a set composed with grid compose, its pages against the plan, with --composed.
@@ -91,4 +95,6 @@ export const CI_CHECKS: readonly CiCheck[] = [
   pagesWordsCheck,
   // SHT-94: the composed set's elevations, sections, structure plans and roof plan against the plan and each other.
   pagesDrawingsAgreeCheck,
+  // SHT-98: the composed set against the set before the change: pages kept, at their scales, each change with its revision.
+  pagesSinceCheck,
 ]

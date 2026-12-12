@@ -257,7 +257,7 @@ export const OWN_SET_METHOD: readonly string[] = [
   '6. In the final round, read every figure against the other sheets and the plan: the levels of the floors, eaves and ridge; each opening\'s place, sill and head in plan, elevation, section and schedule; the stair; the flue; the roof\'s outline. Rewrite every note the design outgrew.',
   '7. Make the PDF (`grid_compose`) and run `grid_ci` with `composed`; fix what it finds and run it again until it is clean.',
   '8. Hand over one PDF, and say what you assumed and what Grid\'s checks did not look at.',
-  '9. After a change: lock what must not move (`grid_ci` with `lock`), change the plan, draw again the parts `pages/part-stale` names, and rewrite every sentence about what changed.',
+  '9. After a change: lock what must not move (`grid_ci` with `lock`), change the plan, draw again the parts `pages/part-stale` names, and rewrite every sentence about what changed. Then check the new set against the one before with `grid_ci` `since_set`, the PDF you handed over: each drawing keeps its page, number and scale, and each changed page carries its new revision.',
 ]
 
 /** The plot's location, which the guide tells the model to take from the brief (ledger: where the plot is). */

@@ -35,7 +35,7 @@ function bedroom(area?: number | string): FloorPlan {
 }
 
 describe('the checks', () => {
-  it('are the eight the ticket names, then the four of QAR-23, then QAR-26\'s glass, SHT-95\'s ways to the ground, SHT-96\'s eaves and SHT-97\'s rooms in use, then the five of QAR-24 on the sheets, SHT-91\'s one tag one meaning, SHT-88\'s sheets filled and SHT-94\'s drawings agreeing, then QAR-25\'s lock, then the three of SHT-83 on a composed set, in order', () => {
+  it('are the eight the ticket names, then the four of QAR-23, then QAR-26\'s glass, SHT-95\'s ways to the ground, SHT-96\'s eaves and SHT-97\'s rooms in use, then the five of QAR-24 on the sheets, SHT-91\'s one tag one meaning, SHT-88\'s sheets filled, SHT-94\'s drawings agreeing and SHT-98\'s sheets kept through a change, then QAR-25\'s lock, then the three of SHT-83 on a composed set, in order', () => {
     expect(CI_CHECKS.map((check) => check.name)).toEqual([
       'rooms closed',
       'areas add up',
@@ -67,6 +67,8 @@ describe('the checks', () => {
       'the drawing sheets full, on no larger a paper than their drawings need',
       // SHT-94: Grid's own drawings against the plan and each other (ci/checks/drawingsAgree.ts).
       'Grid\'s elevations, sections, structure plans and roof plan agreeing with the plan and with each other',
+      // SHT-98: run only with the set of the version since names (ci/checks/sheetSince.ts).
+      'Grid\'s own sheets kept through the change, at their scales',
       // QAR-25: run only with a lock (ci/checks/lock.ts).
       'everything outside the parts named kept its place and size',
       // SHT-83: run only with a composed set (ci/checks/pagesParts.ts, pagesMarks.ts, pagesText.ts).
@@ -86,6 +88,8 @@ describe('the checks', () => {
       'the composed set\'s words in the plan\'s units, and clear of software traces',
       // SHT-94: run only with a composed set (ci/checks/drawingsAgree.ts).
       'the composed set\'s elevations, sections, structure plans and roof plan agreeing with the plan and with each other',
+      // SHT-98: run only with the composed set before the change (ci/checks/pagesSince.ts).
+      'the composed set\'s pages kept through the change, at their scales, each page that changed carrying its revision',
     ])
   })
 

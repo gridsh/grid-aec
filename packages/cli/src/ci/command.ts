@@ -6,7 +6,8 @@
  * QAR-24: `--repeat` is that answer, and the plan's files built twice and compared (`repeat.ts`).
  * QAR-25: `--lock` and `--since` go to the tool with every plan checked, as the hook passes them.
  * SHT-86: so do `--composed` and `--sheets`, which say which set is checked; `--repeat` builds
- * Grid's own set only when it is the one checked.
+ * Grid's own set only when it is the one checked. SHT-98: and so does `--since-set`, the composed set
+ * before a change.
  */
 import { joined, name } from '@ongrid/floorplan/messages'
 import { gridFileKind, holdsAPlan } from '../command/planFile'
@@ -84,6 +85,9 @@ function lockArgs(parsed: ParsedArgs): Readonly<Record<string, unknown>> {
   if (typeof lock === 'string') args['lock'] = lock.split(',').map((id) => id.trim()).filter((id) => id !== '')
   const since = parsed.values.get('--since')
   if (typeof since === 'string') args['since'] = since
+  // SHT-98: the composed set before the change.
+  const sinceSet = parsed.values.get('--since-set')
+  if (typeof sinceSet === 'string') args['since_set'] = sinceSet
   return args
 }
 
