@@ -77,8 +77,9 @@ interface Slot { readonly x: number; readonly y: number; readonly height: number
 const rowLines = (measure: MeasureText, table: Table, row: readonly Cell[]): string[][] =>
   row.map((cell, i) => wrap(measure, cell.text, TEXT_MM.note, table.columns[i]!.width - 2))
 const rowHeight = (lines: readonly (readonly string[])[]): number => Math.max(1, ...lines.map((l) => l.length)) * lead(TEXT_MM.note) + 0.8
-const headingHeight = lead(TEXT_MM.value) + 1
-const headHeight = lead(TEXT_MM.note) + 1.2
+// Read when a table is laid, not when the module loads: the set's sheets and the parts import each other through the checks.
+const headingHeight = (): number => lead(TEXT_MM.value) + 1
+const headHeight = (): number => lead(TEXT_MM.note) + 1.2
 
 /** The tables flowed into slots in turn, each slot's rows under the table's heading row again. */
 function flow(measure: MeasureText, tables: readonly Table[], slots: (index: number) => Slot): { pieces: Piece[]; slot: number }[] {
@@ -96,7 +97,7 @@ function flow(measure: MeasureText, tables: readonly Table[], slots: (index: num
     let rows: (readonly Cell[])[] = []
     let first = true
     const gap = used === 0 ? 0 : GAP
-    const top = (first ? headingHeight : 0) + headHeight
+    const top = (first ? headingHeight() : 0) + headHeight()
     if (used + gap + top + (table.rows.length === 0 ? 0 : rowHeight(rowLines(measure, table, table.rows[0]!))) > slots(index).height && used > 0) next()
     used += used === 0 ? top : gap + top
     for (const row of table.rows) {
@@ -106,7 +107,7 @@ function flow(measure: MeasureText, tables: readonly Table[], slots: (index: num
         next()
         rows = []
         first = false
-        used = headHeight
+        used = headHeight()
       }
       rows.push(row)
       used += height
@@ -127,7 +128,7 @@ function tableNodes(measure: MeasureText, pieces: readonly Piece[], slot: Slot):
     const width = table.columns.reduce((sum, c) => sum + c.width, 0)
     if (piece.first) {
       nodes.push(textNode(slot.x, y + TEXT_MM.value, TEXT_MM.value, table.heading, { 'data-part': 'table-heading', 'font-weight': 600 }))
-      y += headingHeight
+      y += headingHeight()
     }
     const cellNodes = (cells: readonly Cell[], top: number, extra: Record<string, string | number>): SvgNode[] => {
       let x = slot.x
@@ -140,7 +141,7 @@ function tableNodes(measure: MeasureText, pieces: readonly Piece[], slot: Slot):
       })
     }
     nodes.push(...cellNodes(table.head.map((text) => ({ text })), y, { fill: QUIET }))
-    y += headHeight
+    y += headHeight()
     nodes.push(el('line', { x1: n(slot.x), y1: n(y - 0.6), x2: n(slot.x + width), y2: n(y - 0.6), stroke: INK, 'stroke-width': n(LINE.rule) }))
     for (const row of piece.rows) {
       nodes.push(...cellNodes(row, y, {}))
@@ -161,7 +162,7 @@ function northNodes(x: number, y: number, turn: number, language: Language): Svg
 }
 
 /** The extent the drawing shows, in plan metres: the plot, the building and every point. */
-function extentOf(out: SettingOut): Bounds {
+export function extentOf(out: SettingOut): Bounds {
   return computeBounds([...(out.boundary ?? []), ...out.outline.flat(), ...out.points.map((p) => p.at), ...out.distances.flatMap((d) => [d.from, d.to]), out.frame.origin])
 }
 
@@ -173,6 +174,121 @@ function coordinateDisplay(display: Display): Display {
 }
 
 interface Words { readonly words: DrawingWords; readonly tables: readonly Table[] }
+
+/** The setting-out drawing as drawn on paper: its elements, and where its origin and each point's dot and number stand. */
+export interface SettingOutDrawn {
+  readonly nodes: SvgNode[]
+  readonly origin: Vec2
+  readonly dots: readonly { readonly number: number; readonly at: Vec2 }[]
+  /** Each point's number: the middle of its foot, where its words stand. */
+  readonly numbers: readonly { readonly number: number; readonly at: Vec2 }[]
+}
+
+/**
+ * SHT-81: the setting-out drawing on paper, the plan's metres taken there by `toPaper`: the
+ * boundary chain-dotted, the walls' centre lines, the building's outline, each outside wall's
+ * distance to the boundary, the origin with its arrows, and each numbered point with its number
+ * placed clear of the rest. The setting-out sheet draws it on its page and the setting-out part
+ * alone (`parts/settingOutPart.ts`), so the two never differ.
+ */
+export function settingOutDrawing(out: SettingOut, toPaper: (p: Vec2) => Vec2, measure: MeasureText, language: Language, length: (metres: number) => string): SettingOutDrawn {
+  const points = (ring: readonly Vec2[]): string => ring.map((p) => { const q = toPaper(p); return `${n(q.x)},${n(q.y)}` }).join(' ')
+
+  const drawing: SvgNode[] = []
+  if (out.boundary !== null) drawing.push(el('polygon', { 'data-part': 'boundary', points: points(out.boundary), fill: 'none', stroke: INK, 'stroke-width': n(LINE.frame), 'stroke-dasharray': BOUNDARY_DASH }))
+  for (const tag of out.tags) {
+    const a = toPaper(tag.start)
+    const b = toPaper(tag.end)
+    drawing.push(el('line', { 'data-part': 'centre-line', 'data-tag': tag.tag, x1: n(a.x), y1: n(a.y), x2: n(b.x), y2: n(b.y), stroke: QUIET, 'stroke-width': n(LINE.rule), 'stroke-dasharray': CENTRE_DASH }))
+  }
+  for (const ring of out.outline) drawing.push(el('polygon', { 'data-part': 'outline', points: points(ring), fill: 'none', stroke: INK, 'stroke-width': n(OUTLINE_PEN), 'stroke-linejoin': 'miter' }))
+
+  // What a number keeps off: every dot, every figure and every number placed before it.
+  const taken: { x0: number; y0: number; x1: number; y1: number }[] = []
+  const clear = (box: { x0: number; y0: number; x1: number; y1: number }): number => taken.filter((t) => box.x0 < t.x1 && t.x0 < box.x1 && box.y0 < t.y1 && t.y0 < box.y1).length
+
+  // The distances: a line square to the boundary from the face, ticked at both ends, its figure along it.
+  for (const d of out.distances) {
+    const a = toPaper(d.from)
+    const b = toPaper(d.to)
+    const long = Math.hypot(b.x - a.x, b.y - a.y)
+    if (long <= 0) continue
+    const along = { x: (b.x - a.x) / long, y: (b.y - a.y) / long }
+    const tick = { x: ((along.x - along.y) * TICK) / 2 / Math.SQRT2, y: ((along.y + along.x) * TICK) / 2 / Math.SQRT2 }
+    let degrees = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+    if (degrees > 90) degrees -= 180
+    if (degrees <= -90) degrees += 180
+    const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    const text = length(d.distance)
+    const wide = measure(text, TEXT_MM.note)
+    drawing.push(el('g', { 'data-part': 'boundary-distance', 'data-tags': d.tags.join(' '), 'data-edge': d.edge }, [
+      el('line', { x1: n(a.x), y1: n(a.y), x2: n(b.x), y2: n(b.y), stroke: INK, 'stroke-width': n(LINE.rule) }),
+      ...[a, b].map((end) => el('line', { x1: n(end.x - tick.x), y1: n(end.y - tick.y), x2: n(end.x + tick.x), y2: n(end.y + tick.y), stroke: INK, 'stroke-width': n(LINE.frame) })),
+      el('g', { transform: `translate(${n(middle.x)} ${n(middle.y)}) rotate(${n(degrees)})` }, [textNode(0, -0.8, TEXT_MM.note, text, { 'text-anchor': 'middle', 'data-part': 'distance-figure' })]),
+    ]))
+    const reach = Math.max(wide / 2, TEXT_MM.note) + 0.5
+    taken.push({ x0: middle.x - reach, y0: middle.y - reach, x1: middle.x + reach, y1: middle.y + reach })
+  }
+
+  // The origin: a circle crossed, the E and N arrows from it, and its name.
+  const o = toPaper(out.frame.origin)
+  const east = { x: out.frame.east.x, y: -out.frame.east.y }
+  const north = { x: out.frame.north.x, y: -out.frame.north.y }
+  const arrow = (way: Vec2, letter: string): SvgNode[] => {
+    const tip = { x: o.x + way.x * AXIS, y: o.y + way.y * AXIS }
+    const side = { x: -way.y, y: way.x }
+    const head = `M${n(tip.x)},${n(tip.y)}L${n(tip.x - way.x * 1.6 + side.x * 0.6)},${n(tip.y - way.y * 1.6 + side.y * 0.6)}L${n(tip.x - way.x * 1.6 - side.x * 0.6)},${n(tip.y - way.y * 1.6 - side.y * 0.6)}Z`
+    const at = { x: tip.x + way.x * 2, y: tip.y + way.y * 2 + TEXT_MM.note * 0.35 }
+    taken.push({ x0: at.x - 1.5, y0: at.y - TEXT_MM.note, x1: at.x + 1.5, y1: at.y + 0.5 })
+    return [
+      el('line', { x1: n(o.x), y1: n(o.y), x2: n(tip.x), y2: n(tip.y), stroke: INK, 'stroke-width': n(LINE.rule) }),
+      el('path', { d: head, fill: INK }),
+      textNode(at.x, at.y, TEXT_MM.note, letter, { 'text-anchor': 'middle', 'font-weight': 600 }),
+    ]
+  }
+  const originName = say(language, 'sheet.settingOut.origin.mark')
+  drawing.push(el('g', { 'data-part': 'origin' }, [
+    el('circle', { cx: n(o.x), cy: n(o.y), r: ORIGIN_RADIUS, fill: PAPER_FILL, stroke: INK, 'stroke-width': n(LINE.frame) }),
+    el('line', { x1: n(o.x - ORIGIN_RADIUS), y1: n(o.y), x2: n(o.x + ORIGIN_RADIUS), y2: n(o.y), stroke: INK, 'stroke-width': n(LINE.rule) }),
+    el('line', { x1: n(o.x), y1: n(o.y - ORIGIN_RADIUS), x2: n(o.x), y2: n(o.y + ORIGIN_RADIUS), stroke: INK, 'stroke-width': n(LINE.rule) }),
+    ...arrow(east, say(language, 'sheet.settingOut.east.letter')),
+    ...arrow(north, say(language, 'sheet.north.letter')),
+    textNode(o.x - east.x * 2.5 - north.x * 2.5, o.y - east.y * 2.5 - north.y * 2.5 + TEXT_MM.note, TEXT_MM.note, originName, { 'text-anchor': 'end', 'font-weight': 600 }),
+  ]))
+  taken.push({ x0: o.x - ORIGIN_RADIUS, y0: o.y - ORIGIN_RADIUS, x1: o.x + ORIGIN_RADIUS, y1: o.y + ORIGIN_RADIUS })
+
+  // The points: a dot each (open on a centre line alone), and its number beside it, clear of the rest.
+  const dots = out.points.map((p) => ({ p, at: toPaper(p.at) }))
+  for (const { at } of dots) taken.push({ x0: at.x - DOT, y0: at.y - DOT, x1: at.x + DOT, y1: at.y + DOT })
+  const numbers: SvgNode[] = []
+  const numberAt: { number: number; at: Vec2 }[] = []
+  const ways = [[1, -1], [1, 1], [-1, -1], [-1, 1], [1, 0], [-1, 0], [0, -1], [0, 1]] as const
+  for (const { p, at } of dots) {
+    const text = String(p.number)
+    const wide = measure(text, TEXT_MM.note)
+    const high = TEXT_MM.note * 0.75
+    let best: { box: { x0: number; y0: number; x1: number; y1: number }; hits: number } | null = null
+    for (const reach of [LABEL_GAP, LABEL_GAP + 1.5, LABEL_GAP + 3]) {
+      for (const [dx, dy] of ways) {
+        const cx = at.x + dx * (DOT + reach + wide / 2)
+        const cy = at.y + dy * (DOT + reach + high / 2)
+        const box = { x0: cx - wide / 2, y0: cy - high / 2, x1: cx + wide / 2, y1: cy + high / 2 }
+        const hits = clear(box)
+        if (best === null || hits < best.hits) best = { box, hits }
+        if (hits === 0) break
+      }
+      if (best !== null && best.hits === 0) break
+    }
+    taken.push(best!.box)
+    numberAt.push({ number: p.number, at: { x: (best!.box.x0 + best!.box.x1) / 2, y: best!.box.y1 } })
+    numbers.push(textNode((best!.box.x0 + best!.box.x1) / 2, best!.box.y1, TEXT_MM.note, text, { 'text-anchor': 'middle', 'data-part': 'point-number' }))
+  }
+  drawing.push(el('g', { 'data-part': 'points' }, [
+    ...dots.map(({ p, at }) => el('circle', { 'data-point': p.number, cx: n(at.x), cy: n(at.y), r: DOT, fill: p.corner || p.face.length > 0 ? INK : PAPER_FILL, stroke: INK, 'stroke-width': n(LINE.rule) })),
+    ...numbers,
+  ]))
+  return { nodes: drawing, origin: o, dots: dots.map(({ p, at }) => ({ number: p.number, at })), numbers: numberAt }
+}
 
 /** The setting-out sheet's pages. */
 export function settingOutSheets(loaded: LoadedPlan, request: SettingOutRequest, options: DrawingSheetOptions): DrawingSheet[] {
@@ -327,99 +443,7 @@ export function settingOutSheets(loaded: LoadedPlan, request: SettingOutRequest,
   const size = drawnSize(scale)
   const origin = { x: first.area.x + (first.area.width - size.width) / 2 + ROOM, y: first.area.y + (first.area.height - size.height) / 2 + ROOM }
   const toPaper = (p: Vec2): Vec2 => ({ x: origin.x + (p.x - extent.min.x) * k, y: origin.y + (extent.max.y - p.y) * k })
-  const points = (ring: readonly Vec2[]): string => ring.map((p) => { const q = toPaper(p); return `${n(q.x)},${n(q.y)}` }).join(' ')
-
-  const drawing: SvgNode[] = []
-  if (out.boundary !== null) drawing.push(el('polygon', { 'data-part': 'boundary', points: points(out.boundary), fill: 'none', stroke: INK, 'stroke-width': n(LINE.frame), 'stroke-dasharray': BOUNDARY_DASH }))
-  for (const tag of out.tags) {
-    const a = toPaper(tag.start)
-    const b = toPaper(tag.end)
-    drawing.push(el('line', { 'data-part': 'centre-line', 'data-tag': tag.tag, x1: n(a.x), y1: n(a.y), x2: n(b.x), y2: n(b.y), stroke: QUIET, 'stroke-width': n(LINE.rule), 'stroke-dasharray': CENTRE_DASH }))
-  }
-  for (const ring of out.outline) drawing.push(el('polygon', { 'data-part': 'outline', points: points(ring), fill: 'none', stroke: INK, 'stroke-width': n(OUTLINE_PEN), 'stroke-linejoin': 'miter' }))
-
-  // What a number keeps off: every dot, every figure and every number placed before it.
-  const taken: { x0: number; y0: number; x1: number; y1: number }[] = []
-  const clear = (box: { x0: number; y0: number; x1: number; y1: number }): number => taken.filter((t) => box.x0 < t.x1 && t.x0 < box.x1 && box.y0 < t.y1 && t.y0 < box.y1).length
-
-  // The distances: a line square to the boundary from the face, ticked at both ends, its figure along it.
-  for (const d of out.distances) {
-    const a = toPaper(d.from)
-    const b = toPaper(d.to)
-    const long = Math.hypot(b.x - a.x, b.y - a.y)
-    if (long <= 0) continue
-    const along = { x: (b.x - a.x) / long, y: (b.y - a.y) / long }
-    const tick = { x: ((along.x - along.y) * TICK) / 2 / Math.SQRT2, y: ((along.y + along.x) * TICK) / 2 / Math.SQRT2 }
-    let degrees = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
-    if (degrees > 90) degrees -= 180
-    if (degrees <= -90) degrees += 180
-    const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
-    const text = length(d.distance)
-    const wide = measure(text, TEXT_MM.note)
-    drawing.push(el('g', { 'data-part': 'boundary-distance', 'data-tags': d.tags.join(' '), 'data-edge': d.edge }, [
-      el('line', { x1: n(a.x), y1: n(a.y), x2: n(b.x), y2: n(b.y), stroke: INK, 'stroke-width': n(LINE.rule) }),
-      ...[a, b].map((end) => el('line', { x1: n(end.x - tick.x), y1: n(end.y - tick.y), x2: n(end.x + tick.x), y2: n(end.y + tick.y), stroke: INK, 'stroke-width': n(LINE.frame) })),
-      el('g', { transform: `translate(${n(middle.x)} ${n(middle.y)}) rotate(${n(degrees)})` }, [textNode(0, -0.8, TEXT_MM.note, text, { 'text-anchor': 'middle', 'data-part': 'distance-figure' })]),
-    ]))
-    const reach = Math.max(wide / 2, TEXT_MM.note) + 0.5
-    taken.push({ x0: middle.x - reach, y0: middle.y - reach, x1: middle.x + reach, y1: middle.y + reach })
-  }
-
-  // The origin: a circle crossed, the E and N arrows from it, and its name.
-  const o = toPaper(out.frame.origin)
-  const east = { x: out.frame.east.x, y: -out.frame.east.y }
-  const north = { x: out.frame.north.x, y: -out.frame.north.y }
-  const arrow = (way: Vec2, letter: string): SvgNode[] => {
-    const tip = { x: o.x + way.x * AXIS, y: o.y + way.y * AXIS }
-    const side = { x: -way.y, y: way.x }
-    const head = `M${n(tip.x)},${n(tip.y)}L${n(tip.x - way.x * 1.6 + side.x * 0.6)},${n(tip.y - way.y * 1.6 + side.y * 0.6)}L${n(tip.x - way.x * 1.6 - side.x * 0.6)},${n(tip.y - way.y * 1.6 - side.y * 0.6)}Z`
-    const at = { x: tip.x + way.x * 2, y: tip.y + way.y * 2 + TEXT_MM.note * 0.35 }
-    taken.push({ x0: at.x - 1.5, y0: at.y - TEXT_MM.note, x1: at.x + 1.5, y1: at.y + 0.5 })
-    return [
-      el('line', { x1: n(o.x), y1: n(o.y), x2: n(tip.x), y2: n(tip.y), stroke: INK, 'stroke-width': n(LINE.rule) }),
-      el('path', { d: head, fill: INK }),
-      textNode(at.x, at.y, TEXT_MM.note, letter, { 'text-anchor': 'middle', 'font-weight': 600 }),
-    ]
-  }
-  const originName = say(language, 'sheet.settingOut.origin.mark')
-  drawing.push(el('g', { 'data-part': 'origin' }, [
-    el('circle', { cx: n(o.x), cy: n(o.y), r: ORIGIN_RADIUS, fill: PAPER_FILL, stroke: INK, 'stroke-width': n(LINE.frame) }),
-    el('line', { x1: n(o.x - ORIGIN_RADIUS), y1: n(o.y), x2: n(o.x + ORIGIN_RADIUS), y2: n(o.y), stroke: INK, 'stroke-width': n(LINE.rule) }),
-    el('line', { x1: n(o.x), y1: n(o.y - ORIGIN_RADIUS), x2: n(o.x), y2: n(o.y + ORIGIN_RADIUS), stroke: INK, 'stroke-width': n(LINE.rule) }),
-    ...arrow(east, say(language, 'sheet.settingOut.east.letter')),
-    ...arrow(north, say(language, 'sheet.north.letter')),
-    textNode(o.x - east.x * 2.5 - north.x * 2.5, o.y - east.y * 2.5 - north.y * 2.5 + TEXT_MM.note, TEXT_MM.note, originName, { 'text-anchor': 'end', 'font-weight': 600 }),
-  ]))
-  taken.push({ x0: o.x - ORIGIN_RADIUS, y0: o.y - ORIGIN_RADIUS, x1: o.x + ORIGIN_RADIUS, y1: o.y + ORIGIN_RADIUS })
-
-  // The points: a dot each (open on a centre line alone), and its number beside it, clear of the rest.
-  const dots = out.points.map((p) => ({ p, at: toPaper(p.at) }))
-  for (const { at } of dots) taken.push({ x0: at.x - DOT, y0: at.y - DOT, x1: at.x + DOT, y1: at.y + DOT })
-  const numbers: SvgNode[] = []
-  const ways = [[1, -1], [1, 1], [-1, -1], [-1, 1], [1, 0], [-1, 0], [0, -1], [0, 1]] as const
-  for (const { p, at } of dots) {
-    const text = String(p.number)
-    const wide = measure(text, TEXT_MM.note)
-    const high = TEXT_MM.note * 0.75
-    let best: { box: { x0: number; y0: number; x1: number; y1: number }; hits: number } | null = null
-    for (const reach of [LABEL_GAP, LABEL_GAP + 1.5, LABEL_GAP + 3]) {
-      for (const [dx, dy] of ways) {
-        const cx = at.x + dx * (DOT + reach + wide / 2)
-        const cy = at.y + dy * (DOT + reach + high / 2)
-        const box = { x0: cx - wide / 2, y0: cy - high / 2, x1: cx + wide / 2, y1: cy + high / 2 }
-        const hits = clear(box)
-        if (best === null || hits < best.hits) best = { box, hits }
-        if (hits === 0) break
-      }
-      if (best !== null && best.hits === 0) break
-    }
-    taken.push(best!.box)
-    numbers.push(textNode((best!.box.x0 + best!.box.x1) / 2, best!.box.y1, TEXT_MM.note, text, { 'text-anchor': 'middle', 'data-part': 'point-number' }))
-  }
-  drawing.push(el('g', { 'data-part': 'points' }, [
-    ...dots.map(({ p, at }) => el('circle', { 'data-point': p.number, cx: n(at.x), cy: n(at.y), r: DOT, fill: p.corner || p.face.length > 0 ? INK : PAPER_FILL, stroke: INK, 'stroke-width': n(LINE.rule) })),
-    ...numbers,
-  ]))
+  const drawing = settingOutDrawing(out, toPaper, measure, language, length).nodes
 
   const frameOf = (paper: DrawingSheet['paper']): SvgNode[] => [
     el('rect', { 'data-part': 'paper', x: 0, y: 0, width: n(paper.width), height: n(paper.height), fill: PAPER_FILL }),

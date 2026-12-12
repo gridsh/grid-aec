@@ -26,7 +26,7 @@ import { PathRefused, type Project } from '../../fs/projectFiles'
 import { partsFileOf } from '../../sheet/compose/composeFolder'
 import type { Box, PageParts, PlacedPart, PlacedText, Segment } from '../../sheet/compose/sidecar'
 import { EVERY_PAPER, paperSize, type PaperName } from '../../sheet/drawingPapers'
-import { PART_KINDS } from '../../sheet/parts'
+import { PART_KINDS } from '../../sheet/parts/contract'
 import { paperKey, readImperialScale, ScaleRefused } from '../../sheet/usPapers'
 import { words } from '../finding'
 

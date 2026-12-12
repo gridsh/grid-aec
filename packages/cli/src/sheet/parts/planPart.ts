@@ -28,7 +28,7 @@ import { planAnchors } from './anchors'
 import { chainDimensions, type ChainDimension } from './chains'
 import { LAYER_CLASS, PART_FRAMES, PART_LEVELS, PART_SCALE_LEAST, PART_SCALE_MOST, type LayerName, type Part, type PartAnchors, type PlanLayers, type PlanPartRequest } from './contract'
 import { inkBox } from './ink'
-import { fine, matrixText, partSize, planToPart, PART_TURNS, screenToPart, type PartTurn } from './transform'
+import { fine, matrixText, partSize, planToPart, PART_TURNS, screenToPart, type Matrix, type PartTurn } from './transform'
 
 /** A part asked for in a way Grid cannot draw: the message is one line and says what would do. */
 export class PartRefused extends Error {
@@ -84,9 +84,9 @@ export function resolveLayers(asked: PlanLayers | undefined): ResolvedLayers {
   }
 }
 
-/** The layers drawn: walls, openings and swings always, and those asked. */
-function layersOn(layers: ResolvedLayers): ReadonlySet<LayerName> {
-  const on: LayerName[] = ['walls', 'openings', 'swings']
+/** The layers drawn: walls, openings and swings always, the structure on a structure plan (SHT-81), and those asked. */
+function layersOn(layers: ResolvedLayers, structure: boolean): ReadonlySet<LayerName> {
+  const on: LayerName[] = structure ? ['walls', 'openings', 'swings', 'structure'] : ['walls', 'openings', 'swings']
   if (layers.names) on.push('names')
   if (layers.areas) on.push('areas')
   if (layers.levels !== 'none') on.push('levels')
@@ -104,10 +104,11 @@ function layersOn(layers: ResolvedLayers): ReadonlySet<LayerName> {
 /** The parts of a door's or a window's symbol: what is in them is the opening's, a swing its own layer. */
 const OPENING_GROUPS: ReadonlySet<string> = new Set(['door-symbol', 'window-symbol', 'opening-detail', 'door-undecided'])
 
-/** The layer each element of the floor's picture is in, by what it is; `drop` for what no plan part draws. */
-function layerOfPart(node: SvgNode): LayerName | 'drop' | null {
+/** The layer each element of the floor's picture is in, by what it is; `drop` for what no plan part draws. A structure plan (SHT-81) draws the structure. */
+function layerOfPart(node: SvgNode, structure: boolean): LayerName | 'drop' | null {
   const part = node.attrs['data-part']
   if (part === undefined) return null
+  if (structure && part === 'structure') return 'structure'
   switch (String(part)) {
     case 'opening':
     case 'blocked-opening':
@@ -173,16 +174,16 @@ function layerOfPart(node: SvgNode): LayerName | 'drop' | null {
  * One element and what is under it, each put in its layer by the class it carries; what names no
  * layer of its own is in `within`'s, the walls' at the top.
  */
-function classed(node: SvgChild, on: ReadonlySet<LayerName>, within: LayerName = 'walls'): { node: SvgChild | null; layers: Set<LayerName> } {
+function classed(node: SvgChild, on: ReadonlySet<LayerName>, structure: boolean, within: LayerName = 'walls'): { node: SvgChild | null; layers: Set<LayerName> } {
   if (typeof node === 'string') return { node, layers: new Set() }
-  const own = layerOfPart(node)
+  const own = layerOfPart(node, structure)
   // What no plan part draws, and a layer not asked for: the picture may draw it whatever it is asked, as a plan's grids.
   if (own === 'drop' || (own !== null && !on.has(own))) return { node: null, layers: new Set() }
   if (own !== null) return { node: { ...node, attrs: { ...node.attrs, class: LAYER_CLASS[own] } }, layers: new Set([own]) }
   const inner: LayerName = OPENING_GROUPS.has(String(node.attrs['data-part'] ?? '')) ? 'openings' : within
   const shapes = node.children.filter((child) => typeof child !== 'string')
   if (shapes.length === 0) return { node: { ...node, attrs: { ...node.attrs, class: LAYER_CLASS[inner] } }, layers: new Set([inner]) }
-  const kids = node.children.map((child) => classed(child, on, inner))
+  const kids = node.children.map((child) => classed(child, on, structure, inner))
   const layers = new Set<LayerName>()
   for (const kid of kids) for (const layer of kid.layers) layers.add(layer)
   const children = kids.flatMap((kid) => (kid.node === null ? [] : [kid.node]))
@@ -301,8 +302,16 @@ function withoutPart(nodes: readonly SvgChild[], part: string): SvgChild[] {
   })
 }
 
-/** The plan as the part draws it: without its fixtures and furniture when they are off. */
-function drawnPlan(plan: FloorPlan, layers: ResolvedLayers): FloorPlan {
+/**
+ * SHT-81: a structure plan's own plan, made from the plan (`structurePlan`). It is passed in, not
+ * imported, so the plan, elevation and section parts load without the set's sheets, which load
+ * the checks that draw those parts.
+ */
+export type StructureOf = (plan: FloorPlan) => FloorPlan
+
+/** The plan as the part draws it: without its fixtures and furniture when they are off, as on a structure plan. */
+function drawnPlan(plan: FloorPlan, layers: ResolvedLayers, structure: StructureOf | null): FloorPlan {
+  if (structure !== null) return structure(plan)
   if (layers.furniture || plan.items === undefined) return plan
   const { items: _items, ...rest } = plan
   void _items
@@ -313,8 +322,8 @@ function drawnPlan(plan: FloorPlan, layers: ResolvedLayers): FloorPlan {
 const ROOM_MM = 30
 
 /** One floor's picture, laid out at the scale with the layers asked, its elements in their layers. */
-function drawFloor(source: FloorPlan, floor: string, scale: number, turn: PartTurn, layers: ResolvedLayers, sheets: Readonly<Record<string, string>>): Drawn {
-  const plan = drawnPlan(source, layers)
+function drawFloor(source: FloorPlan, floor: string, scale: number, turn: PartTurn, layers: ResolvedLayers, sheets: Readonly<Record<string, string>>, structure: StructureOf | null): Drawn {
+  const plan = drawnPlan(source, layers, structure)
   const drawing = buildFloorPlan(planForFloor(withPatterns(plan), floor))
   const mpp = (PIXEL_MM * scale) / 1000
   const chains = chainDimensions(drawing, layers.chains)
@@ -357,10 +366,10 @@ function drawFloor(source: FloorPlan, floor: string, scale: number, turn: PartTu
   const named = layers.names ? picture.nodes : (withoutPart(picture.nodes, 'label') as SvgNode[])
   const marked = layers.sections === false ? named : withSheets(named, sheets)
   const numbered = layers.furniture && layers.furnitureNumbers ? [...marked, ...numberNodes(drawing, furnitureNumbers(source), scale, drawnMpp)] : marked
-  const on = layersOn(layers)
+  const on = layersOn(layers, structure !== null)
   // Its text as it reads on the paper, so the ink is measured as it is printed.
   const nodes = monochrome(numbered.flatMap((node) => {
-    const kept = classed(node, on).node
+    const kept = classed(node, on, structure !== null).node
     return kept === null || typeof kept === 'string' ? [] : [readable(kept, turn) as SvgNode]
   }))
   return { nodes, drawing, chains, mpp: drawnMpp, ink: inkBox(nodes) }
@@ -389,22 +398,37 @@ function layersAnswered(layers: ResolvedLayers): Record<string, unknown> {
   return { walls: true, openings: true, swings: true, ...layers, sections: layers.sections === false ? false : Object.keys(layers.sections).length === 0 ? true : layers.sections }
 }
 
+/** A floor drawn as a part: its files, the floor drawn and the map from its picture to the part. */
+export interface FloorPart extends Part {
+  readonly drawing: PlanDrawing
+  readonly fromPicture: Matrix
+}
+
 /**
  * A plan part: one floor at 1:N, framed, turned and layered as asked. `revision` is the plan file's
  * (CMD-41), written on the part so a page can tell the plan it was drawn from.
  */
 export function drawPlanPart(plan: FloorPlan, request: PlanPartRequest, revision: string): Part {
+  const { svg, anchors } = drawFloorPart(plan, request, revision, null)
+  return { svg, anchors }
+}
+
+/**
+ * A floor's part: its plan, or with `structure` its structure plan (SHT-81) drawn from what it makes,
+ * without its furniture and with its structure, its anchors a plan's.
+ */
+export function drawFloorPart(plan: FloorPlan, request: PlanPartRequest, revision: string, structure: StructureOf | null): FloorPart {
   const { floor, scale, frame: framing, turn } = checked(plan, request)
   const layers = resolveLayers(request.layers)
   const sheets = layers.sections === false ? {} : layers.sections
-  const drawn = drawFloor(plan, floor, scale, turn, layers, sheets)
+  const drawn = drawFloor(plan, floor, scale, turn, layers, sheets, structure)
   if (drawn.ink === null) throw new PartRefused(say('en', 'part.empty', { floor }))
   // `floors`: the box round every floor's ink, drawn with the same layers, so the floors register.
   const boxes = framing === 'building'
     ? [drawn.ink]
     : planFloors(plan).flatMap((other) => {
         if (other.id === floor) return [drawn.ink!]
-        const ink = drawFloor(plan, other.id, scale, turn, layers, sheets).ink
+        const ink = drawFloor(plan, other.id, scale, turn, layers, sheets, structure).ink
         return ink === null ? [] : [ink]
       })
   const box = { minX: Math.min(...boxes.map((b) => b.minX)), minY: Math.min(...boxes.map((b) => b.minY)), maxX: Math.max(...boxes.map((b) => b.maxX)), maxY: Math.max(...boxes.map((b) => b.maxY)) }
@@ -413,7 +437,7 @@ export function drawPlanPart(plan: FloorPlan, request: PlanPartRequest, revision
   const toPart = planToPart(frame, scale, turn)
   const fromPicture = screenToPart(toPart)
   const { nodes } = drawn
-  const part = `plan:${floor}`
+  const part = `${structure !== null ? 'structure' : 'plan'}:${floor}`
   const north = drawn.drawing.north === null ? null : fine(((((-drawn.drawing.north.turn * 180) / Math.PI + turn) % 360) + 360) % 360)
   const group = el('g', { 'data-grid-part': part, 'data-grid-plan': revision, 'data-grid-scale': scale, transform: matrixText(fromPicture) }, nodes)
   const root = el('svg', { xmlns: 'http://www.w3.org/2000/svg', width: `${size.width}mm`, height: `${size.height}mm`, viewBox: `0 0 ${size.width} ${size.height}` }, [group])
@@ -429,5 +453,5 @@ export function drawPlanPart(plan: FloorPlan, request: PlanPartRequest, revision
     layers: layersAnswered(layers),
     anchors: planAnchors(plan, drawn.drawing, nodes, fromPicture, toPart, { layers, chains: drawn.chains, sections: layers.sections === false ? [] : sheetSectionLines(plan).map((cut) => ({ name: cut.label, look: sectionFrame(cut.line).look })) }),
   }
-  return { svg: `${toSvg(root)}\n`, anchors }
+  return { svg: `${toSvg(root)}\n`, anchors, drawing: drawn.drawing, fromPicture }
 }

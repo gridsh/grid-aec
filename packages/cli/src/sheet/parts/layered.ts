@@ -95,7 +95,7 @@ function withoutClass(node: SvgNode): SvgNode {
 }
 
 /** The box round the ink of every element whose class is one of `layers`, with the maps of what holds it. */
-function inkOfLayers(nodes: readonly SvgChild[], layers: ReadonlySet<string>, m: Matrix = IDENTITY): Box | null {
+export function inkOfLayers(nodes: readonly SvgChild[], layers: ReadonlySet<string>, m: Matrix = IDENTITY): Box | null {
   let box: Box | null = null
   const grow = (more: Box | null): void => {
     if (more === null) return

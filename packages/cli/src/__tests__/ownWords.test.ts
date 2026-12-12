@@ -603,8 +603,9 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/mapTool.ts': [32, 'tools'],
   // SHT-79: grid_part, a drawing part: its description, arguments, the layers' refusals and its answer's fields.
   // SHT-80: fifteen more, the other kinds' arguments, layers and refusals.
+  // SHT-81: six more, the set's kinds, type and junction.
   // SHT-85: one more, the sentence pointing to grid_compose and grid_ci.
-  'packages/cli/src/mcp/partTool.ts': [45, 'tools'],
+  'packages/cli/src/mcp/partTool.ts': [51, 'tools'],
   // CNT-41: grid_set_site and grid_change_site, their descriptions, arguments and refusals.
   // CNT-49: ten more, the ground on a slope in grid_set_site's help, arguments and refusals.
   // CNT-50: two more, the site's address and its own name.

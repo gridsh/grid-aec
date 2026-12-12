@@ -70,6 +70,9 @@ function drawnWhat(part: ComposedPart): string {
     return ` --room ${of.slice(0, at)} --wall ${of.slice(at + 1)}`
   }
   if (part.kind === 'roof' || part.kind === 'site') return ''
+  // SHT-81: a type and a door or window type by what they are, a detail by its junction's name.
+  if (part.kind === 'type' || part.kind === 'opening-type') return ` --type ${of}`
+  if (part.kind === 'detail') return ` --junction ${of}`
   return ` --floor ${of}`
 }
 

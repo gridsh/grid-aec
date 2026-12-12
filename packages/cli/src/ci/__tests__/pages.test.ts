@@ -182,6 +182,23 @@ describe('grid ci --composed on a set composed of the sample house (SHT-83)', ()
     expect(stale[0]!.line).toMatch(/grid part house\.json --kind elevation --side south --scale 100 --out <file\.svg>$/)
   }, 120_000)
 
+  it('knows a window type and a setting-out part (SHT-81), and gives the command that draws the type again by its mark', async () => {
+    const types = project()
+    for (const [kind, what, out] of [['opening-type', ['--type', 'WT1'], 'wt1.svg'], ['setting-out', [], 'setout.svg']] as const) {
+      const run = await grid(types, 'part', 'house.json', '--kind', kind, ...what, '--scale', kind === 'opening-type' ? '20' : '200', '--out', out)
+      expect(run.err).toBe('')
+      expect(run.status).toBe(0)
+    }
+    const read = (file: string): string => readFileSync(join(types, 'exports', file), 'utf8').replace(/^<svg xmlns="[^"]*" width="([\d.]+)mm" height="([\d.]+)mm"/, '<svg width="$1" height="$2"')
+    await compose(types, { '01-wt1.svg': page(read('wt1.svg'), '', 'A-501', 'Window type WT1'), '02-setout.svg': page(read('setout.svg'), '', 'A-001', 'Setting out') })
+    expect((await checked(types)).pages.filter((f) => f.code.startsWith('pages/part-'))).toEqual([])
+    writeFileSync(join(types, 'house.json'), house.replace('"Living room"', '"Lounge"'))
+    const stale = (await checked(types)).pages.filter((f) => f.code === 'pages/part-stale')
+    expect(stale.map((f) => f.where.join(' '))).toEqual(['page:1 opening-type:WT1', 'page:2 setting-out:ground'])
+    expect(stale[0]!.line).toMatch(/grid part house\.json --kind opening-type --type WT1 --scale 20 --out <file\.svg>$/)
+    expect(stale[1]!.line).toMatch(/grid part house\.json --kind setting-out --floor ground --scale 200 --out <file\.svg>$/)
+  }, 120_000)
+
   it('fails 1:100 written under a part placed at 1:50, with 1:50 to write', async () => {
     await compose(dir, pages(parts, { caption1: '1:100' }))
     const { pages: found } = await checked(dir)

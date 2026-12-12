@@ -186,7 +186,39 @@ function titleOf(junction: DetailJunction, language: Language): string {
   return say(language, key[junction.kind], { wall, other })
 }
 
-function detailCell(junction: DetailJunction, plan: FloorPlan, scale: number, language: Language, measure: MeasureText, display: Display, floorName: (id: string) => string): Cell {
+/** A layer of a detail as drawn: its piece or membrane on paper, where its name's leader starts and where its words stand. */
+export interface DetailLayerDrawn {
+  readonly layer: LayerPiece | MembraneLine
+  /** The build-up's layer it draws, with its thickness. */
+  readonly built: BuildUpLayer
+  readonly leader: Vec2
+  readonly text: Vec2
+}
+
+/** A detail drawn on paper: its drawing, its labels' column, and where each layer and frame falls. */
+export interface DetailDrawn {
+  readonly detail: SvgNode
+  readonly labels: SvgNode[]
+  readonly layers: readonly DetailLayerDrawn[]
+  readonly frames: readonly { readonly ring: readonly Vec2[]; readonly leader: Vec2; readonly text: Vec2 }[]
+  /** The detail's own metres (x across the wall from its outside face, y up) to paper. */
+  readonly paper: (p: Vec2) => Vec2
+}
+
+/** A detail laid out at a scale: its size on paper, its labels' words, and how to draw it with its top left at (x, top). */
+export interface DetailLayout {
+  readonly width: number
+  readonly height: number
+  readonly labels: readonly string[]
+  readonly draw: (x: number, top: number) => DetailDrawn
+}
+
+/**
+ * SHT-81: a junction's detail laid out at 1:N: its layers hatched, its frame, what is seen beyond
+ * it and its sill, and each layer named in a column to its right, a leader to it. The details sheet
+ * draws it in its cell and the detail's part alone (`parts/detailPart.ts`), so the two never differ.
+ */
+export function detailLayout(junction: DetailJunction, plan: FloorPlan, scale: number, language: Language, display: Display): DetailLayout {
   const shape = detailGeometry(junction, language, display)
   const hatchOf = layerHatches(plan)
   const points = [...shape.pieces.flatMap((p) => p.ring), ...shape.membranes.flatMap((m) => m.line), ...shape.frames.flat(), ...shape.beyond.flat(), ...shape.sills.flat()]
@@ -201,6 +233,39 @@ function detailCell(junction: DetailJunction, plan: FloorPlan, scale: number, la
   // Each layer named once, the wall's then what it meets, then the frame.
   const named = [...shape.pieces, ...shape.membranes]
   const labels = [...named.map((p) => labelOf(p.layer)), ...(shape.frames.length > 0 ? [say(language, junction.kind === 'threshold' ? 'sheet.set.detail.doorFrame' : 'sheet.set.detail.windowFrame')] : [])]
+  const draw = (x: number, top: number): DetailDrawn => {
+    const paper = (p: Vec2): Vec2 => ({ x: x + (p.x - minX) * k, y: top + (maxY - p.y) * k })
+    const pieces: LayerPiece[] = shape.pieces.map((p) => ({ ring: p.ring.map(paper), material: p.layer.material, kind: p.layer.kind ?? 'solid', label: labelOf(p.layer), of: p.of }))
+    const membranes: MembraneLine[] = shape.membranes.map((m) => ({ line: [paper(m.line[0]), paper(m.line[1])], label: labelOf(m.layer), of: m.of }))
+    const pens = pensAt(scale)
+    const line = (a: Vec2, b: Vec2): string => `M${n(a.x)},${n(a.y)}L${n(b.x)},${n(b.y)}`
+    const ring = (r: readonly Vec2[]): string => `${r.map((p, i) => `${i === 0 ? 'M' : 'L'}${n(p.x)},${n(p.y)}`).join('')}Z`
+    const detail = el('g', { 'data-part': 'detail', 'data-kind': junction.kind, 'data-wall': junction.wall.id, ...(junction.meets === null ? {} : { 'data-meets': junction.meets.id }), 'data-scale': scale }, [
+      ...piecesNodes(pieces, membranes, hatchOf, scale),
+      ...shape.frames.map((r) => el('path', { 'data-part': 'detail-frame', d: ring(r.map(paper)), fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.medium) })),
+      ...shape.beyond.map(([a, b]) => el('path', { 'data-part': 'detail-beyond', d: line(paper(a), paper(b)), fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.finest), 'stroke-dasharray': `${n(6 * pens.finest)} ${n(3 * pens.finest)}` })),
+      ...shape.sills.map(([a, b]) => el('path', { 'data-part': 'detail-sill', d: line(paper(a), paper(b)), fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.cut) })),
+    ])
+    const middle = (r: readonly Vec2[]): Vec2 => ({ x: r.reduce((s, p) => s + p.x, 0) / r.length, y: r.reduce((s, p) => s + p.y, 0) / r.length })
+    const labelled: Labelled[] = [
+      ...pieces.map((p) => ({ at: middle(p.ring), text: p.label! })),
+      ...membranes.map((m) => ({ at: { x: (m.line[0].x + m.line[1].x) / 2, y: (m.line[0].y + m.line[1].y) / 2 }, text: m.label! })),
+      ...(shape.frames.length > 0 ? [{ at: middle(shape.frames[0]!.map(paper)), text: labels.at(-1)! }] : []),
+    ]
+    const column = labelColumn(labelled, x + drawWidth, top, scale)
+    const built = [...shape.pieces, ...shape.membranes].map((p) => p.layer)
+    const layers = [...pieces, ...membranes].map((layer, i) => ({ layer, built: built[i]!, leader: labelled[i]!.at, text: column.places[i]! }))
+    const frames = shape.frames.length === 0 ? [] : [{ ring: shape.frames[0]!.map(paper), leader: labelled.at(-1)!.at, text: column.places.at(-1)! }]
+    return { detail, labels: column.nodes, layers, frames, paper }
+  }
+  return { width: drawWidth, height: drawHeight, labels, draw }
+}
+
+function detailCell(junction: DetailJunction, plan: FloorPlan, scale: number, language: Language, measure: MeasureText, display: Display, floorName: (id: string) => string): Cell {
+  const layout = detailLayout(junction, plan, scale, language, display)
+  const { labels } = layout
+  const drawWidth = layout.width
+  const drawHeight = layout.height
   const labelWidth = Math.max(0, ...labels.map((text) => measure(text, TEXT_MM.note)))
   const width = Math.max(CELL_LEAST_MM, drawWidth + 6 + labelWidth)
   const title = wrap(measure, titleOf(junction, language), TEXT_MM.caption, width, true)
@@ -215,25 +280,8 @@ function detailCell(junction: DetailJunction, plan: FloorPlan, scale: number, la
     nodes: (x, y) => {
       const out: SvgNode[] = title.map((line, i) => textNode(x, y + (i + 1) * lead(TEXT_MM.caption) - 0.3 * TEXT_MM.caption, TEXT_MM.caption, line, { 'font-weight': 600, 'data-part': 'detail-title' }))
       const top = y + head
-      const paper = (p: Vec2): Vec2 => ({ x: x + (p.x - minX) * k, y: top + (maxY - p.y) * k })
-      const pieces: LayerPiece[] = shape.pieces.map((p) => ({ ring: p.ring.map(paper), material: p.layer.material, kind: p.layer.kind ?? 'solid', label: labelOf(p.layer), of: p.of }))
-      const membranes: MembraneLine[] = shape.membranes.map((m) => ({ line: [paper(m.line[0]), paper(m.line[1])], label: labelOf(m.layer), of: m.of }))
-      const pens = pensAt(scale)
-      const line = (a: Vec2, b: Vec2): string => `M${n(a.x)},${n(a.y)}L${n(b.x)},${n(b.y)}`
-      const ring = (r: readonly Vec2[]): string => `${r.map((p, i) => `${i === 0 ? 'M' : 'L'}${n(p.x)},${n(p.y)}`).join('')}Z`
-      out.push(el('g', { 'data-part': 'detail', 'data-kind': junction.kind, 'data-wall': junction.wall.id, ...(junction.meets === null ? {} : { 'data-meets': junction.meets.id }), 'data-scale': scale }, [
-        ...piecesNodes(pieces, membranes, hatchOf, scale),
-        ...shape.frames.map((r) => el('path', { 'data-part': 'detail-frame', d: ring(r.map(paper)), fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.medium) })),
-        ...shape.beyond.map(([a, b]) => el('path', { 'data-part': 'detail-beyond', d: line(paper(a), paper(b)), fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.finest), 'stroke-dasharray': `${n(6 * pens.finest)} ${n(3 * pens.finest)}` })),
-        ...shape.sills.map(([a, b]) => el('path', { 'data-part': 'detail-sill', d: line(paper(a), paper(b)), fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.cut) })),
-      ]))
-      const middle = (r: readonly Vec2[]): Vec2 => ({ x: r.reduce((s, p) => s + p.x, 0) / r.length, y: r.reduce((s, p) => s + p.y, 0) / r.length })
-      const labelled: Labelled[] = [
-        ...pieces.map((p) => ({ at: middle(p.ring), text: p.label! })),
-        ...membranes.map((m) => ({ at: { x: (m.line[0].x + m.line[1].x) / 2, y: (m.line[0].y + m.line[1].y) / 2 }, text: m.label! })),
-        ...(shape.frames.length > 0 ? [{ at: middle(shape.frames[0]!.map(paper)), text: labels.at(-1)! }] : []),
-      ]
-      out.push(...labelColumn(labelled, x + drawWidth, top, scale).nodes)
+      const drawn = layout.draw(x, top)
+      out.push(drawn.detail, ...drawn.labels)
       where.forEach((text, i) => out.push(textNode(x, top + bodyHeight + 2 + (i + 1) * lead(TEXT_MM.note) - 0.3 * TEXT_MM.note, TEXT_MM.note, text, { 'data-part': 'detail-where' })))
       return out
     },

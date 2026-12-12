@@ -17,7 +17,10 @@
 import { tolerance } from '@ongrid/floorplan/geometry'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import type { CiComposed } from '../composed'
-import { drawPart, PartRefused, type PartAnchors, type PartRequest, type PlanAnchors, type SideAnchors } from '../../sheet/parts'
+import type { PartAnchors, PartRequest, PlanAnchors, SideAnchors } from '../../sheet/parts/contract'
+import { drawElevationPart } from '../../sheet/parts/elevationPart'
+import { drawPlanPart, PartRefused } from '../../sheet/parts/planPart'
+import { drawSectionPart } from '../../sheet/parts/sectionPart'
 import { andThen, apply, screenToPart, type Matrix, type Point } from '../../sheet/parts/transform'
 import type { ComposedPart } from './pagesRead'
 
@@ -70,6 +73,17 @@ function asked(part: ComposedPart): PartRequest | null {
   return null
 }
 
+/**
+ * SHT-81: the plan, elevation and section drawers alone, not the parts' index, which also loads
+ * the set's sheets: they load these checks, and would be read before they are made.
+ */
+function drawnAnchors(plan: FloorPlan, request: PartRequest): PartAnchors | null {
+  if (request.kind === 'plan') return drawPlanPart(plan, request, '').anchors
+  if (request.kind === 'elevation') return drawElevationPart(plan, request, '').anchors
+  if (request.kind === 'section') return drawSectionPart(plan, request, '').anchors
+  return null
+}
+
 const drawnOnce = new WeakMap<CiComposed, Map<string, PartAnchors | null>>()
 
 function anchorsOf(composed: CiComposed, plan: FloorPlan, request: PartRequest): PartAnchors | null {
@@ -81,7 +95,7 @@ function anchorsOf(composed: CiComposed, plan: FloorPlan, request: PartRequest):
   const key = JSON.stringify(request)
   if (!kept.has(key)) {
     try {
-      kept.set(key, drawPart(plan, request).anchors)
+      kept.set(key, drawnAnchors(plan, request))
     } catch (error) {
       if (!(error instanceof PartRefused)) throw error
       kept.set(key, null)

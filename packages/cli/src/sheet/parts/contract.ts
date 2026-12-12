@@ -8,12 +8,15 @@
  *
  * This file holds the shapes only; `planPart.ts` draws the plan parts. SHT-80: elevations,
  * sections, the roof plan, the site plan and a room's wall are drawn on the same contract
- * (`elevationPart.ts`, `sectionPart.ts`, `roofPart.ts`, `sitePart.ts`, `interiorPart.ts`).
+ * (`elevationPart.ts`, `sectionPart.ts`, `roofPart.ts`, `sitePart.ts`, `interiorPart.ts`). SHT-81: a
+ * wall, floor or roof type, a junction's detail, a door or window type, a floor's structure plan
+ * and the setting-out drawing too (`typePart.ts`, `detailPart.ts`, `openingTypePart.ts`,
+ * `structurePart.ts`, `settingOutPart.ts`).
  */
 import type { Matrix, PartTurn } from './transform'
 
 /** The kinds of part. */
-export const PART_KINDS = ['plan', 'elevation', 'section', 'roof', 'site', 'interior'] as const
+export const PART_KINDS = ['plan', 'elevation', 'section', 'roof', 'site', 'interior', 'type', 'detail', 'opening-type', 'structure', 'setting-out'] as const
 export type PartKind = (typeof PART_KINDS)[number]
 
 /** The least and most N of a part's 1:N. */
@@ -228,7 +231,107 @@ export interface PlanPartRequest {
   readonly layers?: PlanLayers
 }
 
-export type PartRequest = PlanPartRequest | ElevationPartRequest | SectionPartRequest | RoofPartRequest | SitePartRequest | InteriorPartRequest
+/** SHT-81: the layers of a type's or a detail's part. Its layers' bands are always drawn. */
+export interface LayeredLayers {
+  /** Each layer named with its thickness, in a column beside the drawing, a leader to it. On when left out. */
+  readonly labels?: boolean
+}
+
+/** SHT-81: a wall, floor or roof type drawn as a strip of its layers. */
+export interface TypePartRequest {
+  readonly kind: 'type'
+  /** The wall type's or the build-up's id; `walls:`, `floors:` or `roofs:` before it picks the one a build-up is of when it is of more than one. */
+  readonly type: string
+  readonly scale: number
+  readonly turn?: 0
+  readonly layers?: LayeredLayers
+}
+
+/** SHT-81: a junction of the plan's parts, drawn from their build-ups' layers. */
+export interface DetailPartRequest {
+  readonly kind: 'detail'
+  /** The junction, by its name: its kind (`wall-base`) when the plan has one of that kind, else `<kind>:<wall's build-up>`, and `:<what it meets>` after it. */
+  readonly junction: string
+  readonly scale: number
+  readonly turn?: 0
+  readonly layers?: LayeredLayers
+}
+
+/** SHT-81: the layers of a door or window type. Its frame, sashes and glass are always drawn. */
+export interface OpeningTypeLayers {
+  /** The hinge and opening-direction lines. On when left out. */
+  readonly openingMarks?: boolean
+  /** Its width under it, and its sill height and height up its right side. On when left out. */
+  readonly chains?: boolean
+}
+
+/** SHT-81: one door or window type, as the door and window schedules group them, drawn from outside. */
+export interface OpeningTypePartRequest {
+  readonly kind: 'opening-type'
+  /** The type: its type mark (`WT1`, `DT2`), its key in the schedule (`window:1.2x1.5`) or the id of a type the plan names. */
+  readonly type: string
+  readonly scale: number
+  readonly turn?: 0
+  readonly layers?: OpeningTypeLayers
+}
+
+/** SHT-81: the layers of a structure plan. Its walls, columns, beams, spans and foundations are always drawn. */
+export interface StructureLayers {
+  /** Each room's name. On when left out. */
+  readonly names?: boolean
+  /** The structural grids, with their bubbles. On when left out. */
+  readonly grids?: boolean
+  /** The dimension chains, each by kind and side. None when left out. */
+  readonly chains?: readonly ChainAsked[]
+}
+
+/** SHT-81: a floor's structure plan, as the structure sheet draws it for the engineer. */
+export interface StructurePartRequest {
+  readonly kind: 'structure'
+  /** The floor, by id; the plan's first floor when left out. */
+  readonly floor?: string
+  readonly scale: number
+  readonly frame?: PartFrame
+  readonly turn?: PartTurn
+  readonly layers?: StructureLayers
+}
+
+/** SHT-81: the layers of the setting-out drawing. The building's outline is always drawn. */
+export interface SettingOutLayers {
+  /** The plot's boundary, chain-dotted. On when left out. */
+  readonly boundary?: boolean
+  /** The walls' centre lines, dash-dotted. On when left out. */
+  readonly centreLines?: boolean
+  /** Each outside wall's distance to the boundary it faces, with its figure. On when left out. */
+  readonly distances?: boolean
+  /** The origin the points are measured from, with its east and north arrows. On when left out. */
+  readonly origin?: boolean
+  /** Each numbered point: its dot and its number. On when left out. */
+  readonly points?: boolean
+}
+
+/** SHT-81: a floor's setting-out drawing, as the setting-out sheet draws it. */
+export interface SettingOutPartRequest {
+  readonly kind: 'setting-out'
+  /** The floor set out, by id; the floor on the ground when left out. */
+  readonly floor?: string
+  readonly scale: number
+  readonly turn?: 0
+  readonly layers?: SettingOutLayers
+}
+
+export type PartRequest =
+  | PlanPartRequest
+  | ElevationPartRequest
+  | SectionPartRequest
+  | RoofPartRequest
+  | SitePartRequest
+  | InteriorPartRequest
+  | TypePartRequest
+  | DetailPartRequest
+  | OpeningTypePartRequest
+  | StructurePartRequest
+  | SettingOutPartRequest
 
 /** A point in part millimetres, from the part's top left, y down. */
 export interface PartPoint {
@@ -309,6 +412,110 @@ export interface SiteAnchors {
   readonly buildings: readonly { readonly id: string; readonly box: PartBox }[]
 }
 
+/** SHT-81: one layer of a type or a detail: what it is, the band it fills, and where its name's leader starts and its words stand. */
+export interface LayerAnchor {
+  /** What it is a layer of: the type's id in a type; `wall`, `slab` or `roof` in a detail. */
+  readonly of: string
+  readonly material: string
+  readonly kind: string
+  /** Its thickness, in metres; 0 for a membrane. */
+  readonly thickness: number
+  /** Its name as written: `12.5 mm Plasterboard`. */
+  readonly label: string
+  /** The box round its band; a membrane's is its line, nought wide or nought high. */
+  readonly band: PartBox
+  /** Its band's corners in order, or a membrane's two ends: a sloped layer's band is no box. */
+  readonly outline: readonly PartPoint[]
+  /** Where its name's leader starts, on the layer. */
+  readonly leader: PartPoint
+  /** Where its name's words stand; null with the labels off. */
+  readonly text: PartPoint | null
+}
+
+/** SHT-81: where a type's layers fall, in part millimetres. */
+export interface TypeAnchors {
+  /** What it is a type of, and whether it is a wall type or a build-up. */
+  readonly group: 'walls' | 'floors' | 'roofs'
+  readonly source: 'type' | 'buildUp'
+  readonly id: string
+  readonly name: string
+  /** Its thickness in all, in metres. */
+  readonly total: number
+  /** The box round the strip of its layers. */
+  readonly strip: PartBox
+  /** Each layer in order: a wall's from its outside face in, a slab's and a roof's from the top down. */
+  readonly layers: readonly LayerAnchor[]
+}
+
+/** SHT-81: where a detail's layers fall, in part millimetres. */
+export interface DetailAnchors {
+  /** The junction: its name, its kind, the wall's build-up and what it meets. */
+  readonly name: string
+  readonly junction: string
+  readonly wall: string
+  readonly meets: string | null
+  /** The box of the drawing itself, without its labels. */
+  readonly drawing: PartBox
+  /** Each layer: the wall's, then what it meets. */
+  readonly layers: readonly LayerAnchor[]
+  /** A door's or a window's frame, cut: its box, where its name's leader starts and where its words stand. */
+  readonly frames: readonly { readonly box: PartBox; readonly leader: PartPoint; readonly text: PartPoint | null }[]
+}
+
+/** SHT-81: where a door or window type falls, in part millimetres, and what the schedules say of it. */
+export interface OpeningTypeAnchors {
+  /** Its type mark: its kind's letter, T and its number in its schedule (`WT1`). */
+  readonly mark: string
+  /** Its key in the door or window schedule, and its number there. */
+  readonly key: string
+  readonly number: number
+  /** A type the plan names: its id and its name; null for a type of kind and size. */
+  readonly typeId: string | null
+  readonly name: string | null
+  readonly type: 'door' | 'window'
+  readonly kind: string | null
+  /** Its width and height, in metres, and its openings' sills, each once, lowest first. */
+  readonly width: number
+  readonly height: number
+  readonly sills: readonly number[]
+  /** How many openings are of it, and their marks, as the schedules list them. */
+  readonly count: number
+  readonly marks: readonly string[]
+  /** The opening it is drawn from: the first of it in the schedules. */
+  readonly drawnFrom: { readonly id: string; readonly mark: string; readonly sill: number }
+  /** The box of the door or window itself in the part, and how far the part reaches past it on each side. */
+  readonly drawing: PartBox
+  readonly beyond: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
+  /** With the chains on: its width under it (`s`), and its sill height and height up its right side (`e`). */
+  readonly chains?: readonly { readonly kind: 'width' | 'heights'; readonly side: ChainSide; readonly figures: readonly { readonly text: string; readonly at: PartPoint }[] }[]
+}
+
+/** SHT-81: a structure plan's anchors: a plan's, and the structure drawn. */
+export interface StructureAnchors extends PlanAnchors {
+  readonly structure: {
+    /** The walls drawn hatched as carrying load, by id. */
+    readonly loadBearing: readonly string[]
+    readonly columns: readonly { readonly id: string; readonly box: PartBox }[]
+    readonly beams: readonly { readonly id: string; readonly from: PartPoint; readonly to: PartPoint }[]
+    /** Each span's arrow, from end to end. */
+    readonly spans: readonly { readonly id: string; readonly from: PartPoint; readonly to: PartPoint }[]
+    readonly foundations: readonly { readonly id: string; readonly box: PartBox }[]
+  }
+}
+
+/** SHT-81: where the setting-out drawing's layers fall, in part millimetres, with the coordinates it gives. */
+export interface SettingOutAnchors {
+  readonly floor: string
+  /** Where the origin the points are measured from stands. */
+  readonly origin: PartPoint
+  /** Each numbered point: its number, its coordinates east and north of the origin in metres, whether it is a corner, its dot, and where its number stands (null with the points off). */
+  readonly points: readonly { readonly number: number; readonly e: number; readonly n: number; readonly corner: boolean; readonly at: PartPoint; readonly label: PartPoint | null }[]
+  /** Each outside wall's distance to the boundary: its walls' tags, the boundary's edge, the distance in metres and its line's two ends. */
+  readonly distances: readonly { readonly tags: readonly string[]; readonly edge: number; readonly distance: number; readonly from: PartPoint; readonly to: PartPoint }[]
+  /** The boundary's corners in order, or null when the plan states no plot. */
+  readonly boundary: readonly PartPoint[] | null
+}
+
 /** What a part is and where its layers fall: the `.part.json` beside the SVG. */
 export interface PartAnchors {
   /** What the part is: its kind and what, as `plan:ground`. */
@@ -331,7 +538,7 @@ export interface PartAnchors {
   readonly north: number | null
   /** The layers drawn, by name, with what each was asked as. */
   readonly layers: Readonly<Record<string, unknown>>
-  readonly anchors: PlanAnchors | SideAnchors | RoofAnchors | SiteAnchors
+  readonly anchors: PlanAnchors | SideAnchors | RoofAnchors | SiteAnchors | TypeAnchors | DetailAnchors | OpeningTypeAnchors | StructureAnchors | SettingOutAnchors
 }
 
 /** A part: its SVG file's text and its anchors. */
@@ -370,5 +577,13 @@ export const LAYER_CLASS = {
   neighbours: 'grid-layer-neighbours',
   setbacks: 'grid-layer-setbacks',
   spotLevels: 'grid-layer-spot-levels',
+  // SHT-81: the types', the details', the structure's and the setting-out's layers.
+  labels: 'grid-layer-labels',
+  structure: 'grid-layer-structure',
+  boundary: 'grid-layer-boundary',
+  centreLines: 'grid-layer-centre-lines',
+  distances: 'grid-layer-distances',
+  origin: 'grid-layer-origin',
+  points: 'grid-layer-points',
 } as const
 export type LayerName = keyof typeof LAYER_CLASS

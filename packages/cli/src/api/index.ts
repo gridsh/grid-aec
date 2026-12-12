@@ -63,7 +63,7 @@ export { clientChanges, comparePlans, diffPlans, drawPlan, exportPlan, planSheet
 // QAR-25: everything outside the parts named held to its place and size.
 export { lockCheck, type LockCheckResult } from './lock'
 // SHT-79: a drawing part's contract, for a page composed elsewhere.
-export { anchorsFileOf, type ChainAsked, type ElevationLayers, type ElevationPartRequest, type InteriorLayers, type InteriorPartRequest, type Part, type PartAnchors, type PartBox, type PartPoint, type PartRequest, type PlanAnchors, type PlanLayers, type PlanPartRequest, type RoofAnchors, type RoofLayers, type RoofPartRequest, type SectionLayers, type SectionPartRequest, type SideAnchors, type SideChainAsked, type SiteAnchors, type SiteLayers, type SitePartRequest } from '../sheet/parts'
+export { anchorsFileOf, type ChainAsked, type DetailAnchors, type DetailPartRequest, type ElevationLayers, type ElevationPartRequest, type InteriorLayers, type InteriorPartRequest, type LayerAnchor, type LayeredLayers, type OpeningTypeAnchors, type OpeningTypeLayers, type OpeningTypePartRequest, type Part, type PartAnchors, type PartBox, type PartPoint, type PartRequest, type PlanAnchors, type PlanLayers, type PlanPartRequest, type RoofAnchors, type RoofLayers, type RoofPartRequest, type SectionLayers, type SectionPartRequest, type SettingOutAnchors, type SettingOutLayers, type SettingOutPartRequest, type SideAnchors, type SideChainAsked, type SiteAnchors, type SiteLayers, type SitePartRequest, type StructureAnchors, type StructureLayers, type StructurePartRequest, type TypeAnchors, type TypePartRequest } from '../sheet/parts'
 export {
   addExtension, addRamp, addStair, addStorey, annotatePlan, changeNeighbour, changeRooms, changeSite, changeStair, changeType, changeWall, copyPlan, countPlan, describePlan,
   diffDrawing, drawFlow, exportFile, fillRoom, findInPlan, fitOnSite, furnishRooms, groupFlat, laySeats, linkParts, markAccessible, markSeen, markSource, markStart, markZone,
@@ -343,7 +343,9 @@ export function settingOut(plan: PlanInput, options: SettingOutOptions = {}): ({
  * SHT-79: one floor drawn as a part of a page composed elsewhere, as `grid_part` draws it: `svg`,
  * the drawing alone in millimetres from 0,0, and `anchors`, its size, the transform from plan
  * metres and where each layer falls (`docs/drawing-parts.md`). It writes no file. SHT-80: an
- * elevation, a section, the roof plan, the site plan or a room's wall the same way.
+ * elevation, a section, the roof plan, the site plan or a room's wall the same way. SHT-81: a wall,
+ * floor or roof type, a junction's detail, a door or window type, a floor's structure plan or the
+ * setting-out drawing too.
  */
 export function drawPart(plan: PlanInput, request: PartRequest): ({ readonly ok: true } & Part) | Refused {
   let loaded: ReturnType<typeof readInMemory>
@@ -355,7 +357,7 @@ export function drawPart(plan: PlanInput, request: PartRequest): ({ readonly ok:
   try {
     // SHT-80: a plan part's floor and a room's wall's room by id, or by an id with no prefix.
     const named: PartRequest =
-      request.kind === 'plan' && request.floor !== undefined ? { ...request, floor: partNamed(planFloors(loaded.plan).map((f) => f.id), request.floor, 'floor') }
+      (request.kind === 'plan' || request.kind === 'structure' || request.kind === 'setting-out') && request.floor !== undefined ? { ...request, floor: partNamed(planFloors(loaded.plan).map((f) => f.id), request.floor, 'floor') }
       : request.kind === 'interior' && typeof request.room === 'string' ? { ...request, room: partNamed(loaded.plan.rooms.map((r) => r.id), request.room, 'room') }
       : request
     const part = drawPartOf(loaded.plan, named, typeof plan === 'string' ? { text: plan } : {})

@@ -2,18 +2,25 @@
  * SHT-79: drawing parts: Grid's drawings as parts of a page that someone else composes
  * (`contract.ts`, `docs/drawing-parts.md`). `drawPart` draws one; `anchorsFileOf` names the
  * file its anchors are written to beside its SVG. SHT-80: of every kind: a floor's plan, an
- * elevation, a section, the roof plan, the site plan and a room's wall.
+ * elevation, a section, the roof plan, the site plan and a room's wall. SHT-81: a wall, floor or
+ * roof type, a junction's detail, a door or window type, a floor's structure plan and the
+ * setting-out drawing.
  */
 import { say } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { revisionOfText } from '../../edit/revision'
-import type { ElevationPartRequest, InteriorPartRequest, Part, PartRequest, PlanPartRequest, RoofPartRequest, SectionPartRequest, SitePartRequest } from './contract'
+import type { DetailPartRequest, ElevationPartRequest, InteriorPartRequest, OpeningTypePartRequest, Part, PartRequest, PlanPartRequest, RoofPartRequest, SectionPartRequest, SettingOutPartRequest, SitePartRequest, StructurePartRequest, TypePartRequest } from './contract'
+import { drawDetailPart } from './detailPart'
 import { drawElevationPart } from './elevationPart'
 import { drawInteriorPart } from './interiorPart'
+import { drawOpeningTypePart } from './openingTypePart'
 import { drawPlanPart, PartRefused } from './planPart'
 import { drawRoofPart } from './roofPart'
 import { drawSectionPart } from './sectionPart'
+import { drawSettingOutPart } from './settingOutPart'
 import { drawSitePart } from './sitePart'
+import { drawStructurePart } from './structurePart'
+import { drawTypePart } from './typePart'
 
 export * from './contract'
 export { PART_TURNS, partSize, planToPart, type Matrix, type PartTurn } from './transform'
@@ -23,6 +30,11 @@ export { SECTION_LAYER_DEFAULTS, resolveSectionLayers, type SectionLayersResolve
 export { INTERIOR_LAYER_DEFAULTS, resolveInteriorLayers, type InteriorLayersResolved } from './interiorPart'
 export { ROOF_LAYER_DEFAULTS, resolveRoofLayers, type RoofLayersResolved } from './roofPart'
 export { SITE_LAYER_DEFAULTS, resolveSiteLayers, type SiteLayersResolved } from './sitePart'
+export { LAYERED_LAYER_DEFAULTS, resolveLayeredLayers, typeEntryOf, type LayeredLayersResolved } from './typePart'
+export { junctionNames, junctionOf } from './detailPart'
+export { OPENING_TYPE_LAYER_DEFAULTS, openingTypeOf, openingTypes, resolveOpeningTypeLayers, type MarkedType, type OpeningTypeLayersResolved } from './openingTypePart'
+export { STRUCTURE_LAYER_DEFAULTS, resolveStructureLayers, type StructureLayersResolved } from './structurePart'
+export { SETTING_OUT_LAYER_DEFAULTS, resolveSettingOutLayers, type SettingOutLayersResolved } from './settingOutPart'
 
 /** What a part is drawn from besides the plan: the plan file's text, whose revision the part carries. */
 export interface PartSource {
@@ -37,6 +49,7 @@ export interface PartSource {
  * ```ts
  * const { svg, anchors } = drawPart(plan, { kind: 'plan', floor: 'ground', scale: 50, turn: 90, layers: { grids: true } })
  * const south = drawPart(plan, { kind: 'elevation', side: 's', scale: 50, layers: { levels: 'both' } })
+ * const window = drawPart(plan, { kind: 'opening-type', type: 'WT1', scale: 20 })
  * ```
  */
 export function drawPart(plan: FloorPlan, request: PartRequest, source: PartSource = {}): Part {
@@ -48,6 +61,11 @@ export function drawPart(plan: FloorPlan, request: PartRequest, source: PartSour
   if (kind === 'roof') return drawRoofPart(plan, request as RoofPartRequest, revision)
   if (kind === 'site') return drawSitePart(plan, request as SitePartRequest, revision)
   if (kind === 'interior') return drawInteriorPart(plan, request as InteriorPartRequest, revision)
+  if (kind === 'type') return drawTypePart(plan, request as TypePartRequest, revision)
+  if (kind === 'detail') return drawDetailPart(plan, request as DetailPartRequest, revision)
+  if (kind === 'opening-type') return drawOpeningTypePart(plan, request as OpeningTypePartRequest, revision)
+  if (kind === 'structure') return drawStructurePart(plan, request as StructurePartRequest, revision)
+  if (kind === 'setting-out') return drawSettingOutPart(plan, request as SettingOutPartRequest, revision)
   throw new PartRefused(say('en', 'part.kind', { given: JSON.stringify(kind) ?? 'nothing' }))
 }
 

@@ -10,9 +10,11 @@ scale, with the points you need to place it and to write next to it.
 - [The anchors](#the-anchors)
 - [Elevations, sections and a room's walls](#elevations-sections-and-a-rooms-walls)
 - [The roof plan and the site plan](#the-roof-plan-and-the-site-plan)
+- [Types, details, door and window types, structure and setting out](#types-details-door-and-window-types-structure-and-setting-out)
 - [Ways in](#ways-in)
 - [Two floors on one page](#two-floors-on-one-page)
 - [Two elevations on one ground line](#two-elevations-on-one-ground-line)
+- [Door and window types in a row](#door-and-window-types-in-a-row)
 
 ## The contract
 
@@ -26,7 +28,8 @@ A part is an SVG file and, beside it, its anchors as JSON. `ground.svg` has `gro
 - Pens and text sizes come from the drafting table: the pens for 1:N, and text at the heights
   a sheet prints them. The drawing is black and white.
 - Its root group carries `data-grid-part` (`plan:ground`, `elevation:south`, `section:A`,
-  `roof:all`, `site:plot`, `interior:kitchen:north`), `data-grid-plan` (the plan file's
+  `roof:all`, `site:plot`, `interior:kitchen:north`, `type:ext`, `detail:wall-base`,
+  `opening-type:WT1`, `structure:ground`, `setting-out:ground`), `data-grid-plan` (the plan file's
   revision, `planRevision`: the first 12 hex digits of the SHA-256 of its text) and
   `data-grid-scale` (`50`). A page can tell from these which plan, floor and scale a part was
   drawn from, and whether the plan changed since.
@@ -189,6 +192,95 @@ on, its `falls` (each `pitch` in degrees and `at`). A site plan's are its `plot`
 it, or null when the plan states none) and its `buildings` (each `id` and `box`). A plan with
 no roof stated, or with no plot and no neighbours, has none to draw, and says so.
 
+## Types, details, door and window types, structure and setting out
+
+The drawings the construction set draws on its type, detail, structure and setting-out sheets
+come as parts too, each drawn by the same code as its sheet, so a part and its sheet never
+differ.
+
+| Kind | What it takes | What it draws | `data-grid-part` |
+|---|---|---|---|
+| `type` | `type`: a wall type's or a build-up's id; `walls:`, `floors:` or `roofs:` before it picks one | its layers in section, hatched as the plans hatch them, each named with its thickness in a column to its right, a leader to it | `type:ext` |
+| `detail` | `junction`: `wall-base`, `eaves`, `window-head`, `window-sill` or `threshold` when the plan has one of that kind, else `<kind>:<wall build-up>`, and `:<what it meets>` after it | the junction drawn from the build-ups' layers, each named as a type's are, a door's or window's frame cut | `detail:wall-base` |
+| `opening-type` | `type`: its type mark (`DT1`, `WT2`), its key in the schedule (`window:1.2x1.5`) or the id of a type the plan names | one door or window type as the door and window schedules group them, seen from outside: its frame, sashes and glass, its hinge lines, and its width under it and its sill and height up its right side | `opening-type:WT1` |
+| `structure` | `floor`, `frame` and `turn` as a plan part | the floor for the engineer, as the structure sheet draws it: no furniture, the rooms named without their areas, the walls that carry load hatched, the columns, the beams overhead and the foundations dashed, the way each slab spans | `structure:ground` |
+| `setting-out` | `floor`: the floor set out, the floor on the ground when left out | the setting-out drawing: the plot's boundary, the walls' centre lines, the building's outline, each outside wall's distance to the boundary, the origin and each numbered point | `setting-out:ground` |
+
+A door or window type's mark is its kind's letter as the schedules write it, `T` and its number
+in the door or the window schedule: `DT1` is the first door type, `WT1` the first window type.
+It is drawn from the first opening of the type the schedules list, set in a wall of its wall's
+thickness and seen from the face its wall looks out of (for a door between two rooms, the face
+it does not open toward). The wall round it, its head and its sill are the elevation's to draw.
+
+Types, details, door and window types and the setting-out stand upright and are not turned. A
+structure plan frames and turns as a plan does.
+
+| Kind | Layer | Default | What it draws | Class |
+|---|---|---|---|---|
+| type, detail | the layers | always | each layer's band, its hatch and the outline; a detail's frame, what is seen beyond and the sill | `grid-layer-drawing` |
+| type, detail | `labels` | on | each layer's name and thickness, with its leader and dot | `grid-layer-labels` |
+| opening-type | the door or window | always | its opening, frame, sashes and glass | `grid-layer-drawing` |
+| opening-type | `openingMarks` | on | the hinge lines and the arrows of what opens | `grid-layer-opening-marks` |
+| opening-type | `chains` | on, `true` or `false` | its width under it, its sill height from its floor and its height up its right side, and a fine floor line under a window | `grid-layer-chains` |
+| structure | walls, openings, swings and the structure | always | as a plan's, and the structure | `grid-layer-walls`, `grid-layer-openings`, `grid-layer-swings`, `grid-layer-structure` |
+| structure | `names`, `grids`, `chains` | on, on, none | as a plan's | as a plan's |
+| setting-out | the outline | always | the building's outline | `grid-layer-drawing` |
+| setting-out | `boundary` | on | the plot's boundary, chain-dotted | `grid-layer-boundary` |
+| setting-out | `centreLines` | on | the walls' centre lines, dash-dotted | `grid-layer-centre-lines` |
+| setting-out | `distances` | on | each outside wall's distance to the boundary it faces, ticked, with its figure | `grid-layer-distances` |
+| setting-out | `origin` | on | the origin, with its E and N arrows | `grid-layer-origin` |
+| setting-out | `points` | on | each numbered point's dot and its number | `grid-layer-points` |
+
+Their transforms are from each drawing's own metres to part mm, y up:
+
+- a wall type: x across the wall from its outside face, y up from the strip's foot (the strip is
+  30 mm high at every scale); a floor's or a roof's type: x along it, y up from its top face,
+  its layers below nought (the strip is 50 mm wide);
+- a detail: the outside on the left, x across the wall from its outside face, y up from the
+  floor's finished level (from the wall's top at the eaves, from the head or the sill at a
+  window);
+- a door or window type: x across from its left edge, y up from its floor, so its sill is at its
+  sill height;
+- a structure plan and the setting-out: plan metres, as a plan part.
+
+Their anchors:
+
+| Kind | Anchor | Holds |
+|---|---|---|
+| type | `group`, `source`, `id`, `name`, `total` | what it is a type of (`walls`, `floors` or `roofs`), whether it is a wall type or a build-up, and its thickness in metres |
+| type | `strip` | the box round its layers |
+| type, detail | `layers` | each layer in order: `of`, `material`, `kind`, `thickness` in metres, `label` as written, `band` (the box round it), `outline` (its corners, or a membrane's two ends), `leader` (where its name's leader starts, on the layer) and `text` (where its name stands, null with the labels off) |
+| detail | `name`, `junction`, `wall`, `meets` | its name, its kind, the wall's build-up and what it meets |
+| detail | `drawing`, `frames` | the box of the drawing without its labels, and each frame cut: its `box`, `leader` and `text` |
+| opening-type | `mark`, `key`, `number`, `typeId`, `name`, `type`, `kind` | the type as the schedules give it |
+| opening-type | `width`, `height`, `sills`, `count`, `marks`, `drawnFrom` | its size in metres, its openings' sills, how many are of it and their marks, and the opening it is drawn from |
+| opening-type | `drawing`, `beyond` | the box of the door or window itself, and how far the part reaches past it on each side |
+| opening-type | `chains` | with the chains on, the `width` chain (`s`) and the `heights` chain (`e`), each figure's `text` and `at` |
+| structure | a plan's, and `structure` | `loadBearing` (the walls hatched, by id), `columns` and `foundations` (each `id` and `box`), `beams` and `spans` (each `id`, `from` and `to`) |
+| setting-out | `floor`, `origin` | the floor set out, and where the origin stands |
+| setting-out | `points` | each point's `number`, `e` and `n` in metres from the origin, whether it is a `corner`, its dot `at`, and where its number stands (`label`, null with the points off) |
+| setting-out | `distances`, `boundary` | each distance's walls' `tags`, the boundary's `edge`, the `distance` in metres and its line's `from` and `to`; the boundary's corners, or null with no plot |
+
+At 1:20 a metre is 50 mm: a window type 1.20 m wide and 1.50 m high is a 60 × 75 mm drawing,
+and with its chains off that is the part. With them on, `beyond` says how far the chains reach
+past it, and a page placing several types on one floor line hangs each from it by its
+transform's `f`, its floor's height in the part. In mm figures (`display` in mm), its width
+chain reads `1200`.
+
+### The usual scales
+
+Any whole N from 1 to 1000 draws. The scales a set uses for each:
+
+| Kind | Usual scales | In the US template |
+|---|---|---|
+| type, detail | 1:5, 1:10, 1:20 | 1:12 (1" = 1'-0"), 1:24 (1/2" = 1'-0") |
+| opening-type | 1:20, 1:50 | 1:24, 1:48 (1/4" = 1'-0") |
+| structure | 1:50, 1:100 | 1:48, 1:96 (1/8" = 1'-0") |
+| setting-out | 1:100, 1:200, 1:500 | 1:96, 1:192 |
+
+A plan with no wall, floor or roof type, no junction made of build-ups, no door or window, or no
+structure stated has none of that kind to draw, and says so.
+
 ## Ways in
 
 From code, with `grid-aec`:
@@ -225,11 +317,17 @@ grid part plan.json --kind section --section A --scale 50 --layers '{"buildUps":
 grid part plan.json --kind interior --room kitchen --wall n --scale 20 --out kitchen-north.svg
 grid part plan.json --kind roof --scale 100 --out roof.svg
 grid part plan.json --kind site --scale 200 --out site.svg
+grid part plan.json --kind type --type ext --scale 10 --out ext.svg
+grid part plan.json --kind detail --junction wall-base --scale 5 --out wall-base.svg
+grid part plan.json --kind opening-type --type WT1 --scale 20 --layers '{"chains":false}' --out wt1.svg
+grid part plan.json --kind structure --floor ground --scale 100 --out structure.svg
+grid part plan.json --kind setting-out --scale 200 --out setting-out.svg
 ```
 
 From the tool server, `grid_part`, with the same arguments; its answer is the anchors and the
-files written. `floor` and `frame` go with a plan only, `side` with an elevation, `section`
-with a section, and `room` and `wall` with a room's wall.
+files written. `floor` goes with a plan, a structure plan and the setting-out, `frame` with a
+plan and a structure plan, `side` with an elevation, `section` with a section, `room` and `wall`
+with a room's wall, `type` with a type and a door or window type, and `junction` with a detail.
 
 ## Two floors on one page
 
@@ -287,3 +385,26 @@ mm), with 12 mm between them:
 Placed so, the two ground lines fall on one line of the page, and so does every level the two
 sides share. Had the house been too wide for 1:50, the next usual scale, 1:100, halves each
 drawing but not its words: the levels' words are the same width at every scale.
+
+## Door and window types in a row
+
+A page of the plan's window types at 1:20, side by side on one floor line, 15 mm apart:
+
+```ts
+import { drawPart } from 'grid-aec'
+
+const types = ['WT1', 'WT2', 'WT3'].map((type) => drawPart(planText, { kind: 'opening-type', type, scale: 20 }))
+let x = 20
+const floor = 200 // the floor line's height on the page, in mm
+for (const part of types) {
+  if (!part.ok) continue
+  const [, , , , , f] = part.anchors.transform // the floor's height in the part
+  // place part.svg with its top left at (x, floor - f), then write part.anchors.anchors.mark under it
+  x += part.anchors.size.width + 15
+}
+```
+
+Each part's `f` is how far its floor lies below its top, so placing it at `floor − f` puts every
+type's floor on the same line, whatever its height or sill. A 1.20 × 1.50 m window on a 0.90 m
+sill is 60 mm wide and 75 mm high at 1:20, its floor 120 mm below its head; its chains add their
+reach, which `beyond` gives.

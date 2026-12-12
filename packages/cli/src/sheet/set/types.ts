@@ -143,12 +143,14 @@ export interface Labelled {
  * Labels in a column to the right of a drawing whose right edge is `right`, one row each from
  * `top`, each with a leader from a dot at its point: what the sheet calls each layer.
  */
-export function labelColumn(labels: readonly Labelled[], right: number, top: number, scale: number): { nodes: SvgNode[]; height: number; textX: number } {
+export function labelColumn(labels: readonly Labelled[], right: number, top: number, scale: number): { nodes: SvgNode[]; height: number; textX: number; places: Vec2[] } {
   const pens = pensAt(scale)
   const row = lead(TEXT_MM.note)
   const textX = right + LEADER_MM + LABEL_GAP_MM
   // Top to bottom by where each leader starts, so the leaders cross as little as they can.
   const sorted = [...labels].sort((a, b) => a.at.y - b.at.y)
+  // SHT-81: where each label's words stand, in the order the labels were given.
+  const places = labels.map((label) => ({ x: textX, y: top + (sorted.indexOf(label) + 1) * row }))
   const nodes = sorted.flatMap((label, i) => {
     const y = top + (i + 1) * row
     const mid = y - 0.35 * TEXT_MM.note
@@ -158,7 +160,7 @@ export function labelColumn(labels: readonly Labelled[], right: number, top: num
       textNode(textX, y, TEXT_MM.note, label.text, { 'data-part': 'layer-label' }),
     ]
   })
-  return { nodes, height: labels.length * row, textX }
+  return { nodes, height: labels.length * row, textX, places }
 }
 
 import { planTypeEntries, type TypeEntry } from './found'
@@ -210,6 +212,46 @@ function middleOf(ring: readonly Vec2[]): Vec2 {
   return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
 }
 
+/** A layer of a type's strip as drawn: the piece or membrane on paper, and where its name's leader starts and its words stand. */
+export interface StripLayer {
+  readonly layer: LayerPiece | MembraneLine
+  readonly leader: Vec2
+  readonly text: Vec2
+}
+
+/**
+ * SHT-81: a type's strip drawn with its top left at (x, top) on paper: its layers hatched, the
+ * strip's outline, and each layer named in a column to its right, a leader to it. The types sheet
+ * draws it in its cell and the type's part alone (`parts/typePart.ts`), so the two never differ.
+ */
+export function typeStrip(entry: Pick<TypeEntry, 'group' | 'layers' | 'id'>, scale: number, display: Display, hatchOf: (material: string) => MaterialHatch | null, x: number, top: number): { strip: SvgNode[]; labels: SvgNode[]; layers: StripLayer[]; width: number; height: number } {
+  const strip = stripPieces(entry, scale, display)
+  const wall = entry.group === 'walls'
+  const pieces = strip.pieces.map((p) => ({ ...p, ring: moved(p.ring, x, top) }))
+  const membranes = strip.membranes.map((m) => ({ ...m, line: [moved([m.line[0]], x, top)[0]!, moved([m.line[1]], x, top)[0]!] as const }))
+  const pens = pensAt(scale)
+  const drawn: SvgNode[] = [
+    ...piecesNodes(pieces, membranes, hatchOf, scale),
+    el('rect', { 'data-part': 'type-strip', 'data-type': entry.id, 'data-group': entry.group, x: n(x), y: n(top), width: n(strip.width), height: n(strip.height), fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.cut) }),
+  ]
+  // Each layer named in a column, its leader from the layer: on a wall's strip at the label's row, so the leaders run level.
+  // In the layers' order: a membrane before the layer that starts where it lies.
+  const startOf = (p: LayerPiece | MembraneLine): number => ('ring' in p ? Math.min(...p.ring.map((q) => (wall ? q.x : q.y))) : wall ? p.line[0].x : p.line[0].y)
+  const ordered = [...pieces, ...membranes].filter((p) => p.label !== undefined).map((p, i) => ({ p, i, start: startOf(p), membrane: 'line' in p }))
+    .sort((a, b) => a.start - b.start || Number(b.membrane) - Number(a.membrane) || a.i - b.i).map((one) => one.p)
+  const labelled: Labelled[] = ordered.map((p, i) => {
+    const row = top + (i + 1) * lead(TEXT_MM.note) - 0.35 * TEXT_MM.note
+    if ('ring' in p) {
+      const middle = middleOf(p.ring)
+      return { at: wall ? { x: middle.x, y: row } : { x: x + strip.width - LEADER_MM * 0.5 - (i % 3), y: middle.y }, text: p.label! }
+    }
+    const [a, b] = p.line
+    return { at: wall ? { x: a.x, y: row } : { x: x + strip.width - LEADER_MM * 0.5, y: (a.y + b.y) / 2 }, text: p.label! }
+  })
+  const column = labelColumn(labelled, x + strip.width, top, scale)
+  return { strip: drawn, labels: column.nodes, layers: ordered.map((layer, i) => ({ layer, leader: labelled[i]!.at, text: column.places[i]! })), width: strip.width, height: strip.height }
+}
+
 function typeCell(entry: TypeEntry, plan: FloorPlan, scale: number, language: Language, measure: MeasureText, display: Display, hatchOf: (material: string) => MaterialHatch | null, quantity: string | null): Cell {
   const s = (key: MessageKey, values?: Parameters<typeof say>[2]): string => say(language, key, values)
   const strip = stripPieces(entry, scale, display)
@@ -239,26 +281,9 @@ function typeCell(entry: TypeEntry, plan: FloorPlan, scale: number, language: La
       const out: SvgNode[] = [textNode(x, y + TEXT_MM.note, TEXT_MM.note, kindLine, { 'data-part': 'type-kind' })]
       titleLines.forEach((line, i) => out.push(textNode(x, y + lead(TEXT_MM.note) + (i + 1) * lead(TEXT_MM.caption) - 0.3 * TEXT_MM.caption, TEXT_MM.caption, line, { 'font-weight': 600, 'data-part': 'type-title' })))
       const top = y + head
-      const pieces = strip.pieces.map((p) => ({ ...p, ring: moved(p.ring, x, top) }))
-      const membranes = strip.membranes.map((m) => ({ ...m, line: [moved([m.line[0]], x, top)[0]!, moved([m.line[1]], x, top)[0]!] as const }))
-      out.push(...piecesNodes(pieces, membranes, hatchOf, scale))
+      const drawn = typeStrip(entry, scale, display, hatchOf, x, top)
+      out.push(...drawn.strip, ...drawn.labels)
       const pens = pensAt(scale)
-      out.push(el('rect', { 'data-part': 'type-strip', 'data-type': entry.id, 'data-group': entry.group, x: n(x), y: n(top), width: n(strip.width), height: n(strip.height), fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.cut) }))
-      // Each layer named in a column, its leader from the layer: on a wall's strip at the label's row, so the leaders run level.
-      // In the layers' order: a membrane before the layer that starts where it lies.
-      const startOf = (p: LayerPiece | MembraneLine): number => ('ring' in p ? Math.min(...p.ring.map((q) => (wall ? q.x : q.y))) : wall ? p.line[0].x : p.line[0].y)
-      const ordered = [...pieces, ...membranes].filter((p) => p.label !== undefined).map((p, i) => ({ p, i, start: startOf(p), membrane: 'line' in p }))
-        .sort((a, b) => a.start - b.start || Number(b.membrane) - Number(a.membrane) || a.i - b.i).map((one) => one.p)
-      const labelled: Labelled[] = ordered.map((p, i) => {
-        const row = top + (i + 1) * lead(TEXT_MM.note) - 0.35 * TEXT_MM.note
-        if ('ring' in p) {
-          const middle = middleOf(p.ring)
-          return { at: wall ? { x: middle.x, y: row } : { x: x + strip.width - LEADER_MM * 0.5 - (i % 3), y: middle.y }, text: p.label! }
-        }
-        const [a, b] = p.line
-        return { at: wall ? { x: a.x, y: row } : { x: x + strip.width - LEADER_MM * 0.5, y: (a.y + b.y) / 2 }, text: p.label! }
-      })
-      out.push(...labelColumn(labelled, x + strip.width, top, scale).nodes)
       let line = top + drawingHeight + 2
       for (const text of wrapped) {
         line += lead(TEXT_MM.note)
