@@ -24,7 +24,7 @@ import { AUTHOR_WORDS } from '../../sheet/set/coverWords'
 const LISTED = 3
 
 /** The lists of a plan whose parts have ids, at any depth, but for its types: a type's id is the name the person gave it. */
-function idsOf(plan: FloorPlan): Set<string> {
+export function idsOf(plan: FloorPlan): Set<string> {
   const out = new Set<string>()
   const walk = (value: unknown, key: string): void => {
     if (key === 'types') return
@@ -61,23 +61,43 @@ function pastWords(text: string, given: readonly string[]): string {
 
 const TOOL = /\bgrid_[a-z_]+|@ongrid\b/
 
-function traces(sheet: CiSheet, ids: ReadonlySet<string>, given: readonly string[]): CiFinding[] {
-  const printed = sheet.printed.texts
-  // The marks Grid prints for the schedules' rows and the walls are the sheet's own words.
-  const marks = new Set(printed.filter((text) => text.tag !== undefined || text.parts[0] === SCHEDULE_ROW_MARK).map((text) => text.text))
+/** A text as the trace check reads it: its words, whether it is a tag, and whether it is a line of the person's own words. */
+export interface TracedText {
+  readonly text: string
+  readonly tag: boolean
+  readonly author: boolean
+}
+
+/**
+ * The software traces the texts print, as a line names them, or null for none. `marks` are the
+ * marks the set prints for its openings, rows and walls: words of its own. SHT-90: a composed
+ * set's pages are read by it too.
+ */
+export function tracesIn(texts: readonly TracedText[], ids: ReadonlySet<string>, given: readonly string[], marks: ReadonlySet<string>): Value | null {
   const own = new Set([...given, ...marks])
   const found: Value[] = []
-  for (const text of printed) {
-    if (text.parts.includes(AUTHOR_WORDS) && given.some((word) => word.includes(text.text.trim()))) continue
+  for (const text of texts) {
+    if (text.author && given.some((word) => word.includes(text.text.trim()))) continue
     const rest = pastWords(text.text, given)
-    const id = text.tag === undefined ? idIn(rest, ids, own) : null
+    const id = text.tag ? null : idIn(rest, ids, own)
     const tool = TOOL.exec(rest)?.[0]
     if (tool !== undefined) found.push(said('ci.trace.tool', { tool: name(tool), text: name(text.text) }))
     else if (/\bGrid\b/.test(rest)) found.push(said('ci.trace.grid', { text: name(text.text) }))
     else if (id !== null) found.push(said('ci.trace.id', { id: name(id), text: name(text.text) }))
   }
-  if (found.length === 0) return []
-  const listed = found.length <= LISTED ? joined(found, 'join.comma', 'join.and') : said('ci.trace.more', { traces: joined(found.slice(0, LISTED), 'join.comma', 'join.comma'), count: found.length - LISTED })
+  if (found.length === 0) return null
+  return found.length <= LISTED ? joined(found, 'join.comma', 'join.and') : said('ci.trace.more', { traces: joined(found.slice(0, LISTED), 'join.comma', 'join.comma'), count: found.length - LISTED })
+}
+
+/** The words the person gave, the longest first, so a name holding a shorter one is taken whole. */
+export const givenWords = (given: readonly string[]): string[] => [...new Set(given)].sort((a, b) => b.length - a.length)
+
+function traces(sheet: CiSheet, ids: ReadonlySet<string>, given: readonly string[]): CiFinding[] {
+  const printed = sheet.printed.texts
+  // The marks Grid prints for the schedules' rows and the walls are the sheet's own words.
+  const marks = new Set(printed.filter((text) => text.tag !== undefined || text.parts[0] === SCHEDULE_ROW_MARK).map((text) => text.text))
+  const listed = tracesIn(printed.map((text) => ({ text: text.text, tag: text.tag !== undefined, author: text.parts.includes(AUTHOR_WORDS) })), ids, given, marks)
+  if (listed === null) return []
   return [
     finding({
       code: 'sheet/software-trace',
@@ -99,8 +119,7 @@ export const sheetTracesCheck: CiCheck = {
     const built = context.set.construction
     if (sheets === null || built === undefined || 'problem' in built) return []
     const ids = idsOf(context.plan)
-    // The longest first, so a name holding a shorter one is taken whole.
-    const given = [...new Set(built.given)].sort((a, b) => b.length - a.length)
+    const given = givenWords(built.given)
     return sheets.flatMap((sheet) => traces(sheet, ids, given))
   },
 }

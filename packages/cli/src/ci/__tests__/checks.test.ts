@@ -75,6 +75,9 @@ describe('the checks', () => {
       // SHT-89: run only with a composed set (ci/checks/pagesWhole.ts, pagesFill.ts).
       'the composed set holding every kind of drawing its plan needs, a drawing list that is the set, and a mark for each section',
       'the composed set\'s pages filled, each drawing at the largest usual scale its page allows, and the floors\' plans registered',
+      // SHT-90: run only with a composed set (ci/checks/pagesKeyFigures.ts).
+      'the figures the composed set\'s words write as the plan\'s key figures and its schedule have them',
+      'the composed set\'s words in the plan\'s units, and clear of software traces',
     ])
   })
 

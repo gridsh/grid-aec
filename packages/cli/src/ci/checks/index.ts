@@ -16,6 +16,7 @@ import { lockCheck } from './lock'
 import { openingsFitCheck } from './openingsFit'
 import { pagesFiguresCheck } from './pagesFigures'
 import { pagesFillCheck } from './pagesFill'
+import { pagesKeyFiguresCheck, pagesWordsCheck } from './pagesKeyFigures'
 import { pagesMarksCheck } from './pagesMarks'
 import { pagesPartsCheck } from './pagesParts'
 import { pagesTagsCheck } from './pagesTags'
@@ -76,4 +77,7 @@ export const CI_CHECKS: readonly CiCheck[] = [
   // SHT-89: the composed set whole: every kind of drawing, its drawing list, its section marks; its pages filled and its floors registered.
   pagesWholeCheck,
   pagesFillCheck,
+  // SHT-90: the figures in the composed set's own words against the key figures and the schedule, its units and its traces.
+  pagesKeyFiguresCheck,
+  pagesWordsCheck,
 ]

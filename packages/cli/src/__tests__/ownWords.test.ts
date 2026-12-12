@@ -132,7 +132,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // QAR-22: two more, grid ci's summary and its --fail-on warn.
   // CMD-149: fifteen fewer, the commands that left the command line.
   // SHT-79: one more, grid part's summary.
-  'packages/cli/src/command/read.ts': [22, 'command'],
+  // SHT-90: one more, grid figures's summary.
+  'packages/cli/src/command/read.ts': [23, 'command'],
   'packages/cli/src/command/scan.ts': [22, 'command'],
   'packages/cli/src/command/section.ts': [6, 'command'],
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
@@ -606,6 +607,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-81: six more, the set's kinds, type and junction.
   // SHT-85: one more, the sentence pointing to grid_compose and grid_ci.
   'packages/cli/src/mcp/partTool.ts': [51, 'tools'],
+  // SHT-90: grid_figures, the key figures: its description and its answer's fields.
+  'packages/cli/src/mcp/figuresTool.ts': [17, 'tools'],
   // CNT-41: grid_set_site and grid_change_site, their descriptions, arguments and refusals.
   // CNT-49: ten more, the ground on a slope in grid_set_site's help, arguments and refusals.
   // CNT-50: two more, the site's address and its own name.
@@ -1042,7 +1045,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-84: fifteen more, what the seven figures a composed page's areas, levels and tables are read by decide.
   // SHT-89: sixteen more, what the seven figures a composed set is held whole and its pages filled by decide.
   // SHT-88: six more, what sheetSparseShare and sheetPaperRoom decide and what sheetTextLeast now decides too.
-  'packages/floorplan/src/geometry/tolerances.ts': [900, 'developer'],
+  // SHT-90: four more, what keyFigureGlassShare and pagesWordGapMost decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [904, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1515,6 +1519,8 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and SHT-95 11: what outsideStepMost and edgeDropGuarded decide (geometry/tolerances.ts 840 -> 851), within the ceiling.
     // and SHT-96 10: what walkHeadroom and eaveWalkStep decide, and headClearance's head-at-roof (geometry/tolerances.ts 851 -> 861), within the ceiling.
     // and FIX-9 5: what pagesCaptionReach decides (geometry/tolerances.ts 898 -> 900) and the sides a chain stands on in an interior elevation's answer (mcp/interiorAnswer.ts 11 -> 14), within the ceiling.
+    // and SHT-90 22: grid figures's summary (command/read.ts 22 -> 23), grid_figures (mcp/figuresTool.ts 17) and what keyFigureGlassShare
+    // and pagesWordGapMost decide (geometry/tolerances.ts 900 -> 904), within the ceiling.
     expect(left).toBeLessThanOrEqual(3163)
   })
 

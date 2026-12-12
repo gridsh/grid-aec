@@ -117,6 +117,8 @@ const COMMANDS = {
   takeoff: readEntry('takeoff'),
   // SHT-79: a drawing part and its anchors, for a page composed elsewhere.
   part: readEntry('part'),
+  // SHT-90: the plan's key figures, the ones a cover prints.
+  figures: readEntry('figures'),
   diff: {
     usage: 'grid diff [<plan.json>] [--plan <plan.json>] [--since <name>|git [--to <name>] | --against <other.json>|<drawing.dxf>|<drawing.ifc>] [--rooms <ids>] [--lock <ids>] [--show all|summary|changes|issues] [--picture|--out <file.png>] [--floor <id>] [--within <m>] [--layers <spec>] [--units <unit>] [--detail] [--json] [--project <folder>] | grid diff <issue> [<issue>] --client [--plan <plan.json>] [--since <issue>] [--to <issue>] [--against <other.json>] [--json] [--project <folder>] | grid diff --git <path> <old-file> <old-hex> <old-mode> <new-file> <new-hex> <new-mode> | grid diff --textconv <file>',
     summary: 'Says what changed since a start marker or the last commit, by what stands where, not by ids: issues first, then room by room, then each change. --picture draws it. --against compares it with another plan file, or with a DXF or IFC drawing by what differs from it.',

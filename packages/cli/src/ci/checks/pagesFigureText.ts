@@ -17,17 +17,27 @@
  * 12.45 m², `+2.70` any level from 2.695 to 2.705, and `133 sq ft` any area within half a square
  * foot. `rewritten` gives the text with another figure in its place, written the same way.
  *
+ * SHT-90, the figures a line of words writes:
+ *
+ * - **a length**: a number and its unit after it, `7.39 m`, `7,39 m`, `7390 mm`, `739 cm`, or in feet
+ *   and inches, `24'-3"`, `24'`, `97"`, `24 ft`. It is in metres. A level's sign is not read with it.
+ * - **an angle**: a number and its degrees, `50°`, `50º`, `50 deg`, `50 degrees`, `50 grados`.
+ * - **a size**: two lengths with a times sign between them (`×`, `x`, `X` or `*`), `7.2 × 3.0 m`,
+ *   `7.20 m x 3.00 m`, `9'-8" × 10'-0"`, the unit after the second given to the first when it has
+ *   none. Its first length is the figure, the second its `by`. Sizes are read before lengths, and a
+ *   length a size holds is no length of its own.
+ *
  * The kinds are a list (`FIGURE_KINDS`): a new kind is one more reader here.
  */
 import { tolerance } from '@ongrid/floorplan/geometry'
 import { showLength } from '@ongrid/floorplan/types/units'
 
 /** What a figure written on a page is. */
-export const FIGURE_KINDS = ['area', 'level', 'count'] as const
+export const FIGURE_KINDS = ['area', 'level', 'count', 'length', 'angle', 'size'] as const
 export type FigureKind = (typeof FIGURE_KINDS)[number]
 
 /** The unit a figure is written in. */
-export type FigureUnit = 'm2' | 'ft2' | 'm' | 'ft-in' | 'count'
+export type FigureUnit = 'm2' | 'ft2' | 'm' | 'ft-in' | 'count' | 'cm' | 'mm' | 'deg'
 
 export interface WrittenFigure {
   readonly kind: FigureKind
@@ -41,6 +51,8 @@ export interface WrittenFigure {
   readonly end: number
   /** How it is written, so another figure can be written the same way. */
   readonly style: FigureStyle
+  /** SHT-90: a size's second length, after the times sign. */
+  readonly by?: WrittenFigure
 }
 
 export interface FigureStyle {
@@ -154,6 +166,89 @@ function count(text: string): WrittenFigure[] {
   return [{ kind: 'count', value: Number(found[1]), half: 0, unit: 'count', start: at, end: at + found[1]!.length, style: { places: 0, comma: false, thousands: false, sign: '' } }]
 }
 
+/** SHT-90: a metric length's unit. */
+const METRIC_UNIT = '(mm|millimet(?:re|er)s?|cm|centimet(?:re|er)s?|m|met(?:re|er)s?)'
+const METRIC_LENGTH = new RegExp(`${BEFORE}${NUMBER}\\s*${METRIC_UNIT}${AFTER}`, 'giu')
+/** Inches as written after feet or alone: `3`, `3.5`, `3 1/2`, `3-1/2`, `1/2`. */
+const INCHES = '(\\d+(?:\\.\\d+)?(?:\\s*-?\\s*\\d+/\\d+)?|\\d+/\\d+)'
+/** Feet, and the inches after them: `24'-3"`, `24' 3 1/2"`, `24'`, `24 ft`. */
+const FEET_LENGTH = new RegExp(`${BEFORE}(\\d+)\\s*(?:'|ft\\.?|feet|foot)(?![\\p{L}])(?:\\s*-?\\s*${INCHES}\\s*(?:"|in\\b|inch(?:es)?\\b))?`, 'giu')
+/** Inches alone: `97"`, `48 in`. */
+const INCH_LENGTH = new RegExp(`${BEFORE}${INCHES}\\s*(?:"|in\\b|inch(?:es)?\\b)`, 'giu')
+const ANGLE = new RegExp(`${BEFORE}(\\d+(?:[.,]\\d+)?)\\s*(?:°|º|˚|deg\\.?|degrees?|grados?)(?![\\p{L}\\p{N}])`, 'giu')
+/** What may stand between a size's first length and its second: the first's unit and the times sign. */
+const TIMES_BETWEEN = new RegExp(`^\\s*(?:${METRIC_UNIT})?\\s*[×xX*]\\s*$`, 'u')
+/** A bare number just before the times sign, which takes the second length's unit. */
+const BARE_BEFORE = /(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)\s*[×xX*]\s*$/u
+
+const perMetre = (unit: string): number => (/^(?:mm|milli)/i.test(unit) ? 1000 : /^(?:cm|centi)/i.test(unit) ? 100 : 1)
+const metricUnit = (unit: string): FigureUnit => (/^(?:mm|milli)/i.test(unit) ? 'mm' : /^(?:cm|centi)/i.test(unit) ? 'cm' : 'm')
+
+/** SHT-90: the lengths a text writes, metric and in feet and inches, in the order written. */
+function lengths(text: string, decimalComma: boolean): WrittenFigure[] {
+  const out: WrittenFigure[] = []
+  const taken: [number, number][] = []
+  const free = (start: number, end: number): boolean => taken.every(([a, b]) => end <= a || start >= b)
+  for (const found of text.matchAll(FEET_LENGTH)) {
+    const inches = found[2] === undefined ? null : inchesRead(found[2])
+    const start = found.index
+    const end = found.index + found[0].length
+    // Feet alone are to the half foot; inches to half the part of an inch written.
+    const half = inches === null ? FOOT / 2 : INCH / inches.parts / 2
+    out.push({ kind: 'length', value: Number(found[1]) * FOOT + (inches?.inches ?? 0) * INCH, half, unit: 'ft-in', start, end, style: { places: inches === null ? 0 : inches.parts, comma: false, thousands: false, sign: '' } })
+    taken.push([start, end])
+  }
+  for (const found of text.matchAll(INCH_LENGTH)) {
+    const start = found.index
+    const end = found.index + found[0].length
+    if (!free(start, end)) continue
+    const inches = inchesRead(found[1]!)
+    out.push({ kind: 'length', value: inches.inches * INCH, half: INCH / inches.parts / 2, unit: 'ft-in', start, end, style: { places: inches.parts, comma: false, thousands: false, sign: '' } })
+    taken.push([start, end])
+  }
+  for (const found of text.matchAll(METRIC_LENGTH)) {
+    const start = found.index
+    const end = found.index + found[1]!.length
+    if (!free(start, end)) continue
+    const read = numberRead(found[1]!, decimalComma)
+    const per = perMetre(found[2]!)
+    out.push({ kind: 'length', value: read.value / per, half: (0.5 * 10 ** -read.places) / per, unit: metricUnit(found[2]!), start, end, style: { places: read.places, comma: read.comma, thousands: read.thousands, sign: '' } })
+  }
+  return out.sort((a, b) => a.start - b.start)
+}
+
+/**
+ * SHT-90: the sizes a text writes: two lengths with a times sign between them. The figure is the
+ * first length, from its `start` to its `end`; `by` the second. A bare first number takes the
+ * second's unit.
+ */
+function sizes(text: string, decimalComma: boolean): WrittenFigure[] {
+  const all = lengths(text, decimalComma)
+  const out: WrittenFigure[] = []
+  for (const [i, second] of all.entries()) {
+    const first = all[i - 1]
+    if (first !== undefined && TIMES_BETWEEN.test(text.slice(first.end, second.start)) && !out.some((size) => size.by === first)) {
+      out.push({ ...first, kind: 'size', by: second })
+      continue
+    }
+    const bare = BARE_BEFORE.exec(text.slice(0, second.start))
+    if (bare === null || (first !== undefined && first.end > bare.index)) continue
+    const read = numberRead(bare[1]!, decimalComma)
+    const per = second.unit === 'ft-in' ? 1 / FOOT : second.unit === 'mm' ? 1000 : second.unit === 'cm' ? 100 : 1
+    const unit: FigureUnit = second.unit === 'ft-in' ? 'm' : second.unit
+    out.push({ kind: 'size', value: read.value / per, half: (0.5 * 10 ** -read.places) / per, unit, start: bare.index, end: bare.index + bare[1]!.length, style: { places: read.places, comma: read.comma, thousands: false, sign: '' }, by: second })
+  }
+  return out
+}
+
+/** SHT-90: the angles a text writes, in degrees. */
+function angles(text: string, decimalComma: boolean): WrittenFigure[] {
+  return [...text.matchAll(ANGLE)].map((found) => {
+    const read = numberRead(found[1]!, decimalComma || found[1]!.includes(','))
+    return { kind: 'angle' as const, value: read.value, half: 0.5 * 10 ** -read.places, unit: 'deg' as const, start: found.index, end: found.index + found[1]!.length, style: { places: read.places, comma: read.comma, thousands: false, sign: '' as const } }
+  })
+}
+
 /**
  * The figures of a kind a text writes, in the order written. A count is a whole cell, so a text
  * gives one or none. `decimalComma` reads `1,250 m²` as one and a quarter, as a plan with the
@@ -171,6 +266,9 @@ export function readFigures(text: string, kind: FigureKind, decimalComma = false
 function readPlain(text: string, kind: FigureKind, decimalComma: boolean): WrittenFigure[] {
   if (kind === 'area') return areas(text, decimalComma)
   if (kind === 'level') return levels(text, decimalComma)
+  if (kind === 'length') return lengths(text, decimalComma)
+  if (kind === 'angle') return angles(text, decimalComma)
+  if (kind === 'size') return sizes(text, decimalComma)
   return count(text)
 }
 
@@ -198,7 +296,7 @@ export function figureWritten(value: number, like: WrittenFigure): string {
     const size = style.places === 0 ? `${Math.round(Math.abs(value) / FOOT)}'` : showLength(Math.abs(value), { length: 'ft-in', area: 'ft2', decimal: 'point', precision: Math.max(0, Math.round(Math.log2(parts))) })
     return `${signWritten(value, style.sign, Math.abs(value) < INCH / parts / 2)}${size}`
   }
-  const figure = like.unit === 'ft2' ? value / SQUARE_FOOT : value
+  const figure = like.unit === 'ft2' ? value / SQUARE_FOOT : like.unit === 'mm' ? value * 1000 : like.unit === 'cm' ? value * 100 : value
   const fixed = Math.abs(figure).toFixed(style.places)
   const [whole, after] = fixed.split('.') as [string, string | undefined]
   const number = `${style.thousands ? grouped(whole) : whole}${after === undefined ? '' : `${style.comma ? ',' : '.'}${after}`}`
@@ -213,8 +311,12 @@ function signWritten(value: number, written: FigureStyle['sign'], nought: boolea
   return written === '' ? '' : '+'
 }
 
-/** The text with the figure written as another value, the same way: `14.0 m²` as `14.3 m²`. */
-export function rewritten(text: string, figure: WrittenFigure, value: number): string {
+/** The text with the figure written as another value, the same way: `14.0 m²` as `14.3 m²`; SHT-90: a size's second length as `by`. */
+export function rewritten(text: string, figure: WrittenFigure, value: number, by?: number): string {
+  if (figure.by !== undefined) {
+    const second = by === undefined ? text : `${text.slice(0, figure.by.start)}${figureWritten(by, figure.by)}${text.slice(figure.by.end)}`
+    return `${second.slice(0, figure.start)}${figureWritten(value, figure)}${second.slice(figure.end)}`
+  }
   if (figure.end - figure.start === text.length && figure.start === 0 && figure.unit !== 'count') return figureWritten(value, figure)
   return `${text.slice(0, figure.start)}${figureWritten(value, figure)}${text.slice(figure.end)}`
 }

@@ -66,8 +66,13 @@ nothing of one.
 | The sheets' tags in their schedules | `sheet/tag-unscheduled`: a door's, window's or wall's tag drawn on a sheet that no row of its schedule or take-off holds; `sheet/tag-undrawn`: one the schedule lists for a floor the set draws, on no sheet | |
 | One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
 | No software trace on a sheet | `sheet/software-trace`: a sheet prints an id of the plan, Grid's name, a tool's name or the label of Grid's answers | |
+<<<<<<< HEAD
+| A composed set's own words against the plan (`--composed`) | `pages/figure-differs`: a line names a key figure (`grid_figures`) and writes another; `pages/opening-differs`: a line gives a door's or window's mark a size or sill the schedule does not; `pages/unit-mixed`, `pages/software-trace`: as the sheet rules, on your pages ([composed sets](#composed-sets)) | |
+| The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.5 mm high |
+=======
 | The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.0 mm high |
 | The drawing sheets full, on no larger a paper than their drawings need | | `sheet/sparse`: a drawing sheet whose drawings cover less than 0.35 of its drawing area (`sheetSparseShare`); `sheet/paper-large`: the set on a paper larger than one, no smaller than the template's, that holds every drawing at the scale it is printed at with 5 mm to spare round each (`sheetPaperRoom`) |
+>>>>>>> main
 | The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF or the SVG differ | |
 | Everything outside the parts named kept its place and size (`--lock`) | `lock/moved`, `lock/resized`, `lock/removed`, `lock/added`: a wall, opening, room, fixture, column or floor outside the parts named that moved, changed size, went or came since the version `--since` names | |
 
@@ -801,6 +806,55 @@ it was drawn with, so a plan with its areas off or an elevation with its levels 
 rooms and levels where they are, and you may write the figures yourself. A part drawn from an
 earlier plan (`pages/part-stale`), and one placed from a parts file with no `drawing`, has its
 figures read once it is drawn and composed again.
+
+The figures you write in your own words, on the cover, in a note or a caption, are held to the
+plan's key figures, the ones `grid_figures` gives (`grid figures`, `keyFigures` in code;
+[key figures](areas.md#key-figures)); the sizes you write for a door's or window's mark to the
+schedule; and your texts to the sheet rules on units and on the software's name:
+
+```
+fail pages/figure-differs Page 1 (A-001) "01-cover.svg": "6.85 m" at (124.1, 29.0) mm writes 6.85 m for Top of the roof above the ground; Grid gives 5.85 m; "5.85 m" written
+fail pages/figure-differs Page 1 (A-001) "01-cover.svg": "Deck 7.2 × 3.0 m" at (30.0, 29.0) mm writes 7.2 × 3.0 m for Deck, its length by its width; Grid gives 9.80 m × 3.00 m; "Deck 9.8 × 3.0 m" written
+fail pages/figure-differs Page 1 (A-001) "01-cover.svg": "45°" at (122.0, 29.0) mm writes 45° for Pitch of the roof over Ground floor; Grid gives 50°; "50°" written
+fail pages/opening-differs Page 2 (A-002) "02-notes.svg": "D4 0.80 m wide, to the store" at (37.3, 29.2) mm gives "D4" as 0.80 m wide; the schedule has 0.70 m wide; "D4 0.70 m wide, to the store" written
+fail pages/unit-mixed Page 2 (A-002) "02-notes.svg": figures in feet and inches ("Ceilings 8'-0" throughout."); the first at (36.0, 29.3) mm; every length in m and every area in m², the plan's units
+fail pages/software-trace Page 2 (A-002) "02-notes.svg": prints Grid's name in "Areas worked out by Grid."; the first at (35.9, 29.3) mm; the plan's names and the firm's words, with no id or software name
+```
+
+- **A line** is a row of your own texts, as a table's row is read, or a text of its own. A line
+  that names a figure and writes none takes its value from the first line to its right on the same
+  line of the page that writes one: a label and its value in a table of key figures.
+- **A length** is a number and its unit, `5.85 m`, `585 cm`, `5850 mm`, or feet and inches,
+  `19'-2"`, `202"`; **a size** two lengths with a times sign between, `9.80 × 3.00 m`, `1.00 x
+  1.20 m`, its first number taking the second's unit; **an angle** a number in degrees, `50°`,
+  `50 degrees`, `50 grados`. With the areas and the counts of the tables, they read as the
+  figures above do, to the places written: `5.9 m` is any length from 5.85 to 5.95 m, `50°` any
+  angle from 49.5° to 50.5°.
+- **`pages/figure-differs`** fails for a line that holds a key figure's words and a figure of its
+  kind (a length or a size, an area, an angle, a count) that is not the key figure, to the places
+  written. A figure's words are those `grid_figures` gives with it (`figure.words.<word>`, in the
+  plan's language and in English: `building height`, `top of roof`, `roof pitch`, `net internal
+  area`, `bedrooms`), and the plan's own names it answers to (a floor's, an outdoor space's); the
+  figures a line names are those that match the most of its words. A height named only by where it
+  is measured from (`above ground`) is the top of the roof. Of several figures in a line, the one
+  nearest the words is held to it; a size is held to the two sides of the footprint, the plot or an
+  outdoor space, either way round; a count is a number just before the words or just after them.
+  The line gives the figure to write, the way you wrote it.
+- **`pages/opening-differs`** fails for a line that names a mark the schedule holds (`D4`, `W3`)
+  and gives it a width by height (`1.20 × 1.30 m`), a width (`0.80 m wide`), a height (`2.10 m
+  high`) or a sill (`sill 0.90`, `sill 900`) that is not the schedule's, to the places written.
+  Each figure goes to the mark nearest it; a width, a height or a sill is the word beside it, within
+  12 characters (`pagesWordGapMost`). A sill with no unit is in metres under 10, in millimetres from
+  100. A line that names a mark is the opening's, and is not read for a key figure.
+- **`pages/unit-mixed`** and **`pages/software-trace`** fail by the rules of `sheet/unit-mixed` and
+  `sheet/software-trace`, on your own texts of each page: a figure in a unit that is not the plan's
+  display unit, and an id of the plan, Grid's name or a tool's name. The plan's own names and words,
+  the schedule's marks and the types' names are no trace. The line names the first such text and
+  its place.
+
+Grid does not read sentences that are not figures: `Both bedrooms face the garden` names no figure
+it holds, and a line with a key figure's words and no figure of its kind is left alone. What a
+sentence says (that a room is bright, that a door opens out) is yours to check.
 
 The set is held to being whole: every kind of drawing its plan needs, a drawing list that is the
 set and a mark for each section; and its pages filled

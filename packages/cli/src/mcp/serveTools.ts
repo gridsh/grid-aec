@@ -87,6 +87,7 @@ import { respaceRowTool } from './roomRowTool'
 import { mapTool } from './mapTool'
 import { partTool } from './partTool'
 import { composeTool } from './composeTool'
+import { figuresTool } from './figuresTool'
 import { setStagesTool, stagesTool } from './stagesTools'
 import { addExtensionTool } from './extensionTool'
 import { commonArgDescriptions, listedDefinition } from './toolList'
@@ -115,6 +116,8 @@ export const GRID_TOOLS: readonly GridTool[] = [
   stagesTool,
   // ARE-131: a pool or an outbuilding test-fitted on the plot, read only.
   fitOnSiteTool,
+  // SHT-90: the plan's key figures, as the cover prints them, for a page composed elsewhere.
+  figuresTool,
   ciTool, // QAR-22: the whole set checked against itself, before the rarest request below.
   // CMD-13: the last of the reading tools, for the rarest request: telling Grid's makers.
   reportProblemTool,

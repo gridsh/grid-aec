@@ -8,14 +8,16 @@
  * design idea, then "Assumed, please confirm" (their lines, then the brief's assumed wishes not
  * already said, `coverWords.ts`), "To be decided" and "Notes", a heading only over a list that
  * has lines; then the areas by level and the key figures, from the figures the areas and the
- * room schedule print (`planAreas`), never worked out again; then the index. Words that do not
+ * room schedule print (`planAreas`), never worked out again, the key figures as `grid_figures`
+ * gives them (SHT-90, `quantities/keyFigures.ts`); then the index. Words that do not
  * fit go on over the next cover page, as the index does, and nothing is cut.
  */
-import { buildFloorPlan, buildingHeight, planFloors, planForFloor, planStoreys, withPatterns } from '@ongrid/floorplan/geometry'
+import { buildFloorPlan, planFloors, planForFloor, withPatterns } from '@ongrid/floorplan/geometry'
 import { say, type MessageKey } from '@ongrid/floorplan/messages'
-import { showLength, statedDisplay } from '@ongrid/floorplan/types/units'
+import { statedDisplay } from '@ongrid/floorplan/types/units'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import { planAreas } from '../../quantities/areas'
+import { keyFigures } from '../../quantities/keyFigures'
 import { surveyPlan } from '../../quantities/survey'
 import { lead, LINE, textNode, wrap } from '../drawingSheet'
 import { sheetSectionLines } from '../sideDrawings'
@@ -199,15 +201,15 @@ export function figurePieces(context: SetContext, x: number, width: number): Pie
   for (const floor of areas.floors) pieces.push(row('cover-areas', [names.get(floor.floor) ?? floor.floor, figure(floor.grossInternal), figure(floor.net)], false))
   pieces.push(row('cover-areas', [s('sheet.set.total'), figure(areas.grossInternal), figure(areas.net)], true))
   // The key figures: the totals again, the storeys (above and below ground, of the tallest building) and the height to the top of the roof.
-  const storeys = planStoreys(plan)
-  const piles = new Map<string | null, number>()
-  for (const storey of storeys.storeys) piles.set(storey.building, (piles.get(storey.building) ?? 0) + 1)
-  const height = buildingHeight(plan, storeys)
+  // SHT-90: as grid_figures gives them (`keyFigures`), so the cover and the tool say the same.
+  const key = keyFigures(plan, { language: context.language, areas })
+  const text = (id: string): string | undefined => key.figures.find((one) => one.key === id)?.text
+  const height = text('top.ground')
   const figures: [MessageKey, string][] = [
-    ['sheet.set.cover.figure.gross', `${figure(areas.grossInternal)} ${area.unit}`],
-    ['sheet.set.cover.figure.net', `${figure(areas.net)} ${area.unit}`],
-    ['sheet.set.cover.figure.storeys', String(Math.max(0, ...piles.values()))],
-    ...(height !== null && height.height > 0 ? [['sheet.set.cover.figure.height', showLength(height.height, display, { kind: 'height' })] as [MessageKey, string]] : []),
+    ['sheet.set.cover.figure.gross', text('gross') ?? `${figure(null)} ${area.unit}`],
+    ['sheet.set.cover.figure.net', text('net')!],
+    ['sheet.set.cover.figure.storeys', text('storeys')!],
+    ...(height === undefined ? [] : [['sheet.set.cover.figure.height', height] as [MessageKey, string]]),
   ]
   const figuresTitle = s('sheet.set.cover.figures')
   pieces.push({ part: 'cover-figures', height: lead(HEADING), above: GAP * 0.6, heading: true, nodes: (y) => [textNode(x, y + HEADING, HEADING, figuresTitle, { 'font-weight': 600 })] })

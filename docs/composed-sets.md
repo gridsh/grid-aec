@@ -164,6 +164,16 @@ write by the rooms, the levels by the level lines, and the counts in a type tabl
 table as one text to a cell, each column started at one x, and Grid reads its rows
 ([how a table is read](ci.md#composed-sets)).
 
+The figures you write in your own words are held too: a line of yours that names one of the plan's
+key figures (the footprint, the plot, the areas, an outdoor space, the storeys, a roof's ridge,
+eaves, top or pitch, the glass of a wall, the counts) and writes another fails
+`pages/figure-differs`; a line that gives a door's or window's mark a size or a sill the schedule
+does not fails `pages/opening-differs`; and your texts are held to the plan's display unit
+(`pages/unit-mixed`) and to the plan's own names, with no id or software name
+(`pages/software-trace`). Write the cover's key figures from `grid_figures`
+([key figures](areas.md#key-figures)), each the text it gives, or its value to the places you
+write. Grid does not read sentences that are not figures ([the codes](ci.md#composed-sets)).
+
 ## What a whole set holds
 
 `grid ci <plan> --composed <set.pdf>` also holds the set to being whole, from the Grid parts on its

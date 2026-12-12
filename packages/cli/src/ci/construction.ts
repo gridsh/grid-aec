@@ -30,6 +30,9 @@ function textsOf(value: unknown, keys: ReadonlySet<string> | null, out: string[]
   return out
 }
 
+/** SHT-90: the words the person wrote in the plan (its names, labels, notes and marks), which a page may print as written. */
+export const planWords = (plan: unknown): string[] => textsOf(plan, WORD_KEYS)
+
 /** The construction set of a plan file, read back sheet by sheet, or why it could not be made. */
 export async function constructionOf(project: Project, file: string, read: LoadedPlan): Promise<CiConstruction> {
   try {
@@ -43,7 +46,7 @@ export async function constructionOf(project: Project, file: string, read: Loade
     for (const language of FILE_LANGUAGES) await loadLanguage(language)
     const given = [
       name,
-      ...textsOf(loaded.plan, WORD_KEYS),
+      ...planWords(loaded.plan),
       ...textsOf(readFirm(project, file)?.sheets ?? null, null),
       ...textsOf(readSheetWords(project, file, loaded, undefined), null),
     ]

@@ -163,6 +163,8 @@ const COMMAND_SLOTS: Readonly<Record<string, readonly CommandSlot[]>> = {
   ],
   // CMD-48: the reading tools' commands read the plan as their tools do; takeoff reads a rates file too.
   areas: [{ label: 'the plan', args: (p) => ['areas', p], given: asIs }],
+  // SHT-90: the plan read for its key figures.
+  figures: [{ label: 'the plan', args: (p) => ['figures', p], given: asIs }],
   schedule: [{ label: 'the plan', args: (p) => ['schedule', p], given: asIs }],
   takeoff: [
     { label: 'the plan', args: (p) => ['takeoff', p], given: asIs },
@@ -256,6 +258,8 @@ const TOOL_SLOTS: Readonly<Record<string, readonly ToolSlot[]>> = {
   grid_set_stages: [{ arg: 'plan', call: tool('grid_set_stages', { plan: '@', stages: [{ id: 'one', name: 'Stage one' }] }), given: asIs }],
   // ARE-131: a test fit reads the plan only.
   grid_fit_on_site: [{ arg: 'plan', call: tool('grid_fit_on_site', { plan: '@', width: 3, length: 6 }), given: asIs }],
+  // SHT-90: the plan's key figures.
+  grid_figures: [{ arg: 'plan', call: tool('grid_figures', { plan: '@' }), given: asIs }],
   // QAR-22: the brief and the firm's sheet list are read from beside the plan, never by a path of their own.
   grid_ci: [{ arg: 'plan', call: tool('grid_ci', { plan: '@' }), given: asIs }],
   grid_view: [

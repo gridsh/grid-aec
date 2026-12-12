@@ -446,6 +446,45 @@ The options may be asked together. In the library: `planAreas(plan, { excludeUnd
 shareCommon })`, refused with `call/arguments` for a height outside 0.5 to 6 m or a share outside
 0 to 1, as `grid_areas` refuses it.
 
+## Key figures
+
+The figures a cover, a note or a report gives of the building, `grid figures <plan>` and
+`grid_figures` give together (`keyFigures(plan)` in code), as Grid's own cover prints them:
+
+- **the footprint**, its length and width outside the walls along the building's main directions,
+  and **the plot's** sides and area when the plan has a site;
+- **the net and gross internal areas**, in all and by floor, as this page measures them;
+- **each outdoor space's** size and area: a room that is outdoor space (a terrace, a balcony, a
+  garden) and a deck;
+- **the storeys**: the cover's count, and those above and below the ground;
+- **each sloped roof's ridge and eaves**, above the lowest floor and above the ground, as the
+  sections and elevations mark them; **the top of the roof** above the ground, its covering on it;
+  and **each parapet's top** above the ground;
+- **each roof's pitch**, in degrees;
+- **the glass area** of each outside wall that is mostly glass: a glazed wall, or one whose windows
+  take more than half its face (`keyFigureGlassShare`);
+- **the counts**: the rooms, and the rooms by use, the bedrooms, the doors, the windows, and the
+  flats by type.
+
+Each figure comes with its value and unit in the plan's display units, the text the cover prints
+(`5.85 m`, `124.7 m²`, `50°`, `2`), its value in metres, square metres or degrees, and the words it
+answers to in a line of text, in the plan's language and in English (`top of roof`, `building
+height`, `roof pitch`, `bedrooms`), with the plan's own names (a floor's, an outdoor space's).
+
+```
+grid figures house.json
+Key figures of house.json, lengths in m and areas in m²: 26 figures.
+Footprint, its length: 8.70 m
+Footprint, its width: 8.30 m
+...
+Top of the roof above the ground: 5.85 m
+Bedrooms: 2
+```
+
+`grid ci --composed` reads each line of a composed set that names a key figure by its words, and
+fails one that writes another (`pages/figure-differs`, [composed sets](ci.md#composed-sets)). Grid
+does not read sentences that are not figures.
+
 ## Free floor
 
 Where fixtures stand (CNT-12, [plan-file.md](plan-file.md)), a room's free floor is given beside

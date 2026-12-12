@@ -28,6 +28,7 @@ import { planTextProblem } from '../command/planText'
 import { planAreas as areasOfSurvey, type PlanAreas } from '../quantities/areas'
 import { checkAreaOptions } from '../quantities/areaOptions'
 import { surveyPlan } from '../quantities/survey'
+import { keyFigures as keyFiguresOf, type KeyFigures } from '../quantities/keyFigures'
 import { wallTakeoff as takeoffByWall, type WallTakeoff } from '../quantities/takeoff'
 import { ciLines, findingData, runCi } from '../ci/run'
 import { ciSetInMemory } from '../ci/read'
@@ -51,6 +52,7 @@ import { partNamed, readInMemory, refused, type PlanFile, type PlanInput, type R
 export type { Changed, ChangeOptions, FloorPlan, GridResult, PlanAreas, PlanFile, PlanInput, Refused, SettingOut, SettingOutOptions, WallTag, WallTakeoff }
 export type { RefusalRecord } from '../refusal/record'
 export type { DrawnBox, DrawnChanges }
+export type { FigureWord, KeyFigure, KeyFigureKind, KeyFigures } from '../quantities/keyFigures'
 // VEW-110: the plan as one page to embed, its drawings and its 3D model with the preview's picking.
 export { planViewer, type PlanViewerOptions } from './viewer'
 // SHT-82: an agent's own SVG pages made into one PDF, with what is on each page.
@@ -364,6 +366,27 @@ export function drawPart(plan: PlanInput, request: PartRequest): ({ readonly ok:
     return deepFreeze({ ok: true as const, svg: part.svg, anchors: part.anchors })
   } catch (error) {
     return refused(error instanceof PartRefused ? new ToolRefusal(error.message, { cause: error }) : error, 'call/arguments')
+  }
+}
+
+/** What `keyFigures` takes. */
+export interface KeyFiguresOptions {
+  /** The language of each figure's name and words: the plan's own, or English, when left out. */
+  readonly language?: Language
+}
+
+/**
+ * SHT-90: the plan's key figures, as `grid_figures` gives them and Grid's own cover prints them:
+ * the footprint and plot, the areas, the outdoor spaces, the storeys, the roofs' heights and
+ * pitches, the glass of the walls that are mostly glass, and the counts, each with its value, unit
+ * and printed text in the plan's display units, and the words it answers to (`docs/areas.md`).
+ */
+export function keyFigures(plan: PlanInput, options: KeyFiguresOptions = {}): ({ readonly ok: true; readonly figures: KeyFigures }) | Refused {
+  try {
+    const loaded = readInMemory(plan)
+    return { ok: true, figures: deepFreeze(keyFiguresOf(loaded.plan, { language: options.language ?? loaded.plan.display?.language ?? 'en' })) }
+  } catch (error) {
+    return refused(error, 'call/plan-not-read')
   }
 }
 

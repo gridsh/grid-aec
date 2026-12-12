@@ -106,6 +106,13 @@ export const READ_COMMANDS: Readonly<Record<string, ReadCommand>> = {
     summary: 'Writes one drawing as a part for a page you compose (a floor\'s plan, an elevation, a section, the roof or site plan, a room\'s wall, a wall, floor or roof type, a detail, a door or window type, a structure plan or the setting-out): an SVG of the drawing alone in mm, and its anchors beside it as <name>.part.json.',
     failOn: {},
   },
+  // SHT-90: the plan's key figures, each with its value, unit, printed text and the words it answers to.
+  figures: {
+    tool: 'grid_figures',
+    usage: 'grid figures [<plan.json>] [--json] [--project <folder>]',
+    summary: 'Prints the plan\'s key figures as the cover prints them, each with its value, unit, printed text in the plan\'s units and the words a page names it by: the footprint and plot, the areas, the outdoor spaces, the storeys, the heights, the roof pitches, the glass and the counts.',
+    failOn: {},
+  },
   ci: {
     tool: 'grid_ci',
     usage: 'grid ci [<plan.json>] [--json] [--fail-on warn] [--composed <set.pdf>] [--sheets own|both] [--project <folder>] | grid ci <file>... --plans-only | grid ci --install-hook',

@@ -46,36 +46,49 @@ export function unitsIn(text: string): Unit[] {
 }
 
 /** The plan's units as a sheet writes them. */
-function plannedUnits(sheetsPlan: { readonly display?: Parameters<typeof statedDisplay>[0] | undefined }): { readonly length: string; readonly area: string } {
+export interface PlannedUnits { readonly length: string; readonly area: string }
+
+/** The plan's units as a sheet writes them. SHT-90: a composed set's pages are held to them too. */
+export function plannedUnits(sheetsPlan: { readonly display?: Parameters<typeof statedDisplay>[0] | undefined }): PlannedUnits {
   const display = statedDisplay(sheetsPlan.display ?? {})
   const area = shownAreaUnit(display)
   return { length: display.length, area: area === 'm2' ? 'm²' : area === 'ft2' ? 'sq ft' : area }
 }
 
 /** A unit for a line: feet and inches by its name, the rest as written. */
-const unitSaid = (unit: string): Value => (unit === 'ft-in' ? said('ci.unit.feet') : unit)
+export const unitSaid = (unit: string): Value => (unit === 'ft-in' ? said('ci.unit.feet') : unit)
 
-function mixed(sheet: CiSheet, planned: { readonly length: string; readonly area: string }): CiFinding[] {
+/**
+ * The units other than the plan's that the texts write, each with the first text that writes it,
+ * as a line names them; null when every figure is in the plan's units. SHT-90: a composed set's
+ * pages are read by it too.
+ */
+export function otherUnits(texts: readonly string[], planned: PlannedUnits): Value | null {
   const other = new Map<string, { unit: Unit; texts: string[] }>()
-  for (const text of sheet.printed.texts as readonly PrintedText[]) {
-    if (text.parts.some((part) => SCALE_PARTS.has(part))) continue
-    for (const unit of unitsIn(text.text)) {
+  for (const text of texts) {
+    for (const unit of unitsIn(text)) {
       if (unit.unit === (unit.of === 'length' ? planned.length : planned.area)) continue
       const key = `${unit.of}:${unit.unit}`
       const kept = other.get(key)
-      if (kept === undefined) other.set(key, { unit, texts: [text.text] })
-      else if (!kept.texts.includes(text.text)) kept.texts.push(text.text)
+      if (kept === undefined) other.set(key, { unit, texts: [text] })
+      else if (!kept.texts.includes(text)) kept.texts.push(text)
     }
   }
-  if (other.size === 0) return []
-  const found = [...other.values()].map(({ unit, texts }) => said('ci.unit.in', { unit: unitSaid(unit.unit), text: name(texts[0]!) }))
+  if (other.size === 0) return null
+  return joined([...other.values()].map(({ unit, texts: written }) => said('ci.unit.in', { unit: unitSaid(unit.unit), text: name(written[0]!) })), 'join.comma', 'join.and')
+}
+
+function mixed(sheet: CiSheet, planned: PlannedUnits): CiFinding[] {
+  const texts = (sheet.printed.texts as readonly PrintedText[]).filter((text) => !text.parts.some((part) => SCALE_PARTS.has(part))).map((text) => text.text)
+  const units = otherUnits(texts, planned)
+  if (units === null) return []
   return [
     finding({
       code: 'sheet/unit-mixed',
       severity: 'fail',
       where: [sheetWhere(sheet)],
       about: sheetLabel(sheet),
-      found: words('ci.found.unitMixed', { units: joined(found, 'join.comma', 'join.and') }),
+      found: words('ci.found.unitMixed', { units }),
       fits: words('ci.fits.unitMixed', { length: unitSaid(planned.length), area: unitSaid(planned.area) }),
       fix: fixOf('sheet/unit-mixed'),
     }),

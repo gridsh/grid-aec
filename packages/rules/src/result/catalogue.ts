@@ -935,7 +935,13 @@ export const CODES = {
     values: (): Values => ({ least: num((Math.floor(limit('pagesSparseShare') * 100) / 100).toFixed(2)) })
   },
   'pages/scale-small': {},
-  'pages/floors-apart': {}
+  'pages/floors-apart': {},
+  // --- SHT-90: the figures, units and words a composed set writes, against the plan (`packages/cli/src/ci/checks/pagesKeyFigures.ts`)
+  // grid ci --composed words them from these lines, with their own figures: no record carries them.
+  'pages/figure-differs': {},
+  'pages/opening-differs': {},
+  'pages/unit-mixed': {},
+  'pages/software-trace': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

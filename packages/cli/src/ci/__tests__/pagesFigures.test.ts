@@ -10,6 +10,7 @@ import { composedSetOf, type ComposedText } from '../checks/pagesRead'
 import { pageRows, pageTables } from '../checks/pagesTables'
 import { cellMarks } from '../checks/pagesTags'
 import { WHOLE_SET_CODES } from '../checks/pagesWhole'
+import { OWN_WORDS_CODES } from '../checks/pagesKeyFigures'
 
 /**
  * SHT-84: `grid ci --composed` holds the figures a composed set writes to the plan: the tags its
@@ -157,7 +158,8 @@ async function checked(dir: string): Promise<Finding[]> {
   expect(run.err).toBe('')
   const data = JSON.parse(run.out) as Record<string, unknown>
   // The sets here show the figures and are never whole: what a whole set holds is pagesWhole.test's.
-  return (data['findings'] as Finding[]).filter((f) => f.code.startsWith('pages/') && !WHOLE_SET_CODES.has(f.code))
+  // SHT-90: nor are they held to their own words (the plan in feet and inches writes its other rooms in m²): pagesKeyFigures.test's.
+  return (data['findings'] as Finding[]).filter((f) => f.code.startsWith('pages/') && !WHOLE_SET_CODES.has(f.code) && !OWN_WORDS_CODES.has(f.code))
 }
 
 /** The place a finding names, in page millimetres. */

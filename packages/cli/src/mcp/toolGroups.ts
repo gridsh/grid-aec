@@ -45,6 +45,8 @@ const NAMED: Readonly<Record<string, ToolGroup>> = {
   grid_map: 'view',
   // SHT-79: a drawing part, for a page composed elsewhere, is a drawing.
   grid_part: 'view',
+  // SHT-90: the key figures are measures of the plan.
+  grid_figures: 'areas',
   grid_mark_seen: 'view',
   grid_review_notes: 'view',
   grid_words: 'view',

@@ -127,6 +127,7 @@ if (moved.ok) plan = moved.file                            // the plan after the
 | `drawPlan(plan, options)` | `grid_view`: the picture's `bytes`, SVG unless `format: 'png'`, `kind: 'plan'` unless named |
 | `planSheet(plan, options)` | `grid_sheet`: the PDF's `bytes`; `sheetFile` gives the tool's answer as it is |
 | `drawPart(plan, request)` | `grid_part`: one floor as a drawing part, its `svg` in mm and its `anchors`; `anchorsFileOf(name)` names the anchors file beside the SVG ([drawing parts](drawing-parts.md)) |
+| `keyFigures(plan, { language })` | `grid_figures`: the plan's key figures in `figures`, each with its `value`, `unit`, printed `text`, `metric` value and the `words` it answers to ([key figures](areas.md#key-figures)) |
 | `composeSetPdf(pages, options)` | `grid_compose`: your own SVG pages, each `{ name, svg }`, as one PDF's `bytes` in `pdf`, and in `parts` what is on each page ([composed sets](composed-sets.md)) |
 | `diffPlans(earlier, later, options)` | `grid_diff`, the later plan against the earlier one kept as its start marker |
 | `clientChanges(before, after, options)` | `grid_diff` with `client: true`: the client's `changes.pdf` of what changed between the two plans, as the file's `bytes` and `name` (CMD-148) |
@@ -374,7 +375,7 @@ is the only state.
 
 ## Commands that answer in JSON
 
-These commands take `--json`: `ci`, `check`, `areas`, `schedule`, `takeoff`, `part`, `diff`, `compose` and `issue`.
+These commands take `--json`: `ci`, `check`, `areas`, `schedule`, `takeoff`, `figures`, `part`, `diff`, `compose` and `issue`.
 
 ```bash
 grid check plan.json --json

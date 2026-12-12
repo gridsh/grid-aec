@@ -58,7 +58,7 @@ const SAME: readonly [string[], string, Record<string, unknown>][] = [
 
 describe('the reading commands', () => {
   it('has a command for each reading tool named', () => {
-    expect(Object.keys(READ_COMMANDS)).toEqual(['areas', 'schedule', 'takeoff', 'part', 'ci'])
+    expect(Object.keys(READ_COMMANDS)).toEqual(['areas', 'schedule', 'takeoff', 'part', 'figures', 'ci'])
   })
 
   it.each(SAME)('grid %j --json prints exactly the tool server\'s structured answer', async (args, tool, call) => {

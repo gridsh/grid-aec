@@ -3516,6 +3516,26 @@ export const TOLERANCES = {
       'and the plans still register, for pages/floors-apart (SHT-89).',
     basis: own
   },
+  // SHT-90: the key figures, and how grid ci --composed reads them in a composed set's words.
+  keyFigureGlassShare: {
+    kind: 'limit',
+    value: 0.5,
+    unit: 'ratio',
+    decides:
+      'The share of an outside wall\'s face its windows must cover, more than this, for the key figures to give the ' +
+      'wall\'s glass area as a wall that is mostly glass; a wall of a glazed type is glass whatever its windows (SHT-90).',
+    basis: own
+  },
+  pagesWordGapMost: {
+    kind: 'limit',
+    value: 12,
+    unit: 'count',
+    decides:
+      'How many characters may stand between a figure a composed page writes and the word beside it that says what ' +
+      'the figure is (a door\'s width as "wide", a sill, a count of bedrooms), for grid ci --composed to read it as that ' +
+      'figure (SHT-90).',
+    basis: own
+  },
   pagesCaptionReach: {
     kind: 'limit',
     value: 25,
