@@ -1153,7 +1153,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-30: one more, the refusal of an invisible character.
   'packages/floorplan/src/types/planText.ts': [6, 'notYet'],
   // SHT-46: ten more, the refusals of the author, logo, brand colour, paper and views.
-  'packages/floorplan/src/types/sheet.ts': [37, 'notYet'],
+  // SHT-86: one more, the refusal of a composed set not named by its PDF.
+  'packages/floorplan/src/types/sheet.ts': [38, 'notYet'],
   'packages/floorplan/src/types/units.ts': [7, 'notYet'],
   'packages/rules/src/result/plurals.ts': [6, 'developer'],
   // CMD-30: the atomic writer's refusal of a read-only file.

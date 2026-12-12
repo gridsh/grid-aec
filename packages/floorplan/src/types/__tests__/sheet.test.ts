@@ -215,6 +215,15 @@ describe('the cover\'s own words and the plan\'s list of sheets in sheet.json (S
     // The plan's own settings keep no list: it is the words file's.
     expect(SheetSettingsSchema.safeParse({ list: ['plans'] }).success).toBe(false)
   })
+  it('takes the composed set a plan\'s ci checks, named by its PDF (SHT-86)', () => {
+    expect(parseSheetWords({ version: '1', composed: 'exports/set.pdf' }, floors).composed).toBe('exports/set.pdf')
+    expect(sheetWordsProblem({ version: '1', composed: 'exports/Set.PDF' }, floors)).toBeNull()
+    expect(sheetWordsProblem({ version: '1', composed: 'exports/set.svg' }, floors)).toBe('composed must name the .pdf grid compose wrote, in the project folder')
+    expect(sheetWordsProblem({ version: '1', composed: 3 }, floors)).toBe('composed must be text')
+    expect(sheetWordsProblem({ version: '1', composed: '' }, floors)).toBe('composed is empty')
+    const { properties } = sheetWordsJsonSchema() as { properties: Record<string, Record<string, unknown>> }
+    expect(properties['composed']?.['type']).toBe('string')
+  })
   it('shows them in the JSON Schema a tool shows', () => {
     const { properties } = sheetWordsJsonSchema() as { properties: Record<string, Record<string, unknown>> }
     expect(properties['idea']).toEqual({ type: 'array', maxItems: SHEET_PARAGRAPHS_MAX, items: { type: 'string', minLength: 1, maxLength: SHEET_PARAGRAPH_MAX } })

@@ -20,6 +20,7 @@ change, or need to know what a line of `grid ci`, `grid_ci` or `ciPlan` means.
 - [Under the roof's edge](#under-the-roofs-edge)
 - [Rooms that can be used](#rooms-that-can-be-used)
 - [Accepted design choices](#accepted-design-choices)
+- [Which set is checked](#which-set-is-checked)
 - [The sheets](#the-sheets)
 - [The same bytes](#the-same-bytes)
 - [A lock: everything else kept as it was](#a-lock-everything-else-kept-as-it-was)
@@ -31,13 +32,15 @@ that cannot both be right. A design choice the set leaves open only warns, and a
 fails. A building nearer its plot's edge than the set-back asked, a room no entrance reaches, a
 door above the ground with no way down drawn in front of it, or a door whose way out passes under
 the roof's edge too low fails too, unless the plan lists it as a choice kept on purpose
-([accepted design choices](#accepted-design-choices)). It builds the construction set in memory
-and holds its sheets to the plan too ([the sheets](#the-sheets)), and with `--repeat` builds the
+([accepted design choices](#accepted-design-choices)). It checks the set that ships, and the
+answer's first line says which: with no composed set named it builds Grid's own construction set in
+memory and holds its sheets to the plan ([the sheets](#the-sheets)); with a set you composed
+yourself and made with `grid compose`, named with `--composed` or in the plan's sheet file, it holds
+that set's pages to the plan instead ([composed sets](#composed-sets)). With `--repeat` it builds the
 plan's files twice to see that they are the same ([the same bytes](#the-same-bytes)). With
 `--lock` it also holds every part outside the parts named to its place and size since an earlier
-version ([a lock](#a-lock-everything-else-kept-as-it-was)). With `--composed` it also reads a set
-you composed yourself and made with `grid compose`, and holds its pages to the plan
-([composed sets](#composed-sets)). It checks no building code and says nothing of one.
+version ([a lock](#a-lock-everything-else-kept-as-it-was)). It checks no building code and says
+nothing of one.
 
 ## What it checks
 
@@ -102,7 +105,7 @@ An accepted finding is listed last and counts in neither `fails` nor `warns`.
 ## On the command line
 
 ```
-grid ci [<plan.json>] [--lock <ids> [--since <version>]] [--repeat] [--json] [--fail-on warn] [--project <folder>]
+grid ci [<plan.json>] [--composed <set.pdf>] [--sheets own|both] [--lock <ids> [--since <version>]] [--repeat] [--json] [--fail-on warn] [--project <folder>]
 grid ci <file>... --plans-only [--lock <ids> [--since <version>]]
 grid ci --install-hook
 ```
@@ -111,7 +114,8 @@ grid ci --install-hook
 `--fail-on` is needed. `--fail-on warn` exits 3 on a warning too. `--json` prints exactly the
 tool's structured answer. The plan is the one file named, or the project's `plan.json`.
 `--repeat` also builds the plan's files twice and compares them ([the same bytes](#the-same-bytes));
-it takes one plan, not `--plans-only`.
+it takes one plan, not `--plans-only`. `--composed` and `--sheets` say which set is checked
+([which set](#which-set-is-checked)).
 
 `--plans-only` takes any number of files, checks each that holds a plan and passes over the rest
 (a `package.json`, a brief), as the git hook runs it: each plan's lines under its name, and one
@@ -509,9 +513,36 @@ ends "listed in accepted, but a contradiction is no design choice and cannot be 
 entry matches a finding by its code and by one of the ids in the finding's `where`; an edge may
 be given by its number or its way, in any capitals.
 
+## Which set is checked
+
+`grid ci` checks the set that ships, one set, and the answer's first line says which:
+
+```
+Set checked: Grid's own construction set, built from the plan (sheet/*). To check a composed set instead, give composed, or name it with composed in the plan's sheet file.
+Set checked: the composed set "exports/set.pdf", named by composed in "house.sheet.json" (pages/*); Grid's own construction set is not checked.
+```
+
+- **A composed set is named**, in the call (`--composed <set.pdf>`, or `composed` for `grid_ci`) or
+  by `"composed": "<set.pdf>"` in the plan's words file, `<plan>.sheet.json`
+  ([the key](construction-set.md#the-composed-set-grid-ci-checks)): the composed set is checked
+  with `pages/*` ([composed sets](#composed-sets)), and Grid's own construction set is not built or
+  checked, so no `sheet/*` finding and no failure on a page nobody prints. The call's name wins over
+  the file's. A set named in the file that cannot be read is refused with the file's name in the
+  sentence, as one named in the call is refused.
+- **None is named**: Grid's own set is checked with `sheet/*`, as [the sheets](#the-sheets) say.
+- **`--sheets both`** (`sheets: "both"`) checks both, each as it is checked alone, and the answer
+  says "Sets checked". It needs a composed set named; with none it is refused.
+- **`--sheets own`** (`sheets: "own"`) checks Grid's own set though the plan's sheet file names a
+  composed one. It is refused beside `--composed`.
+
+The answer's `set` is `own`, `composed` or `both`. `--repeat` builds Grid's own set twice only when
+it is one of the sets checked; the plan's drawing is built twice always. The wording of each code
+(`sheet/*`, `pages/*`) in the result contract says which set it checks.
+
 ## The sheets
 
-`grid ci` and `grid_ci` build the construction set in memory, as `grid sheet` makes it from the
+`grid ci` and `grid_ci` build Grid's own construction set in memory when it is the set checked
+([which set](#which-set-is-checked)), as `grid sheet` makes it from the
 project (the plan, the words in `<plan>.sheet.json` and the firm's sheet settings), read back what
 each sheet prints and hold it to the plan. Nothing is written. A tag on a sheet that its schedule
 does not list, or one the schedule lists that no sheet draws, fails:
@@ -634,9 +665,17 @@ composed yourself: your own SVG pages with Grid's drawing parts on them
 ([composed sets](composed-sets.md)). Grid reads the set from `<set>.parts.json` beside the PDF,
 which `grid compose` writes: the parts on each page, its texts and its lines. A set with no parts
 file beside it is refused, as one not made with `grid compose`. These checks run beside the plan's
-own; Grid's own construction set is built and checked as [the sheets](#the-sheets) say, as always.
-The answer's `composed` names the PDF, the parts file and each page with the number and title Grid
-read on it.
+own, and in place of Grid's own construction set, which is not built unless `--sheets both` asks
+for it ([which set is checked](#which-set-is-checked)). A set named by `composed` in the plan's
+sheet file is checked the same, with no flag. The answer's `composed` names the PDF, the parts file
+and each page with the number and title Grid read on it.
+
+The check is made to be acted on: the page, the place and what to do are in each line. The line
+names the page and the place in millimetres, and its last part is what to write or move (the figure
+that fits, the command that draws a part again); `grid ci --json` gives each finding's `where`,
+`found`, `fits` and `fix`. Make the changes, make the set again with `grid compose`, and check it
+again until the answer says `ci: pass`; a set checked and corrected this way is the way to the best
+level of a delivered set.
 
 Every line names the page (its place in the set, the number read on it, its file) and the place on
 it in millimetres, from the page's top-left corner:

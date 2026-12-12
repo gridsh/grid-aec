@@ -19,7 +19,7 @@ import { finding, fixOf, words, type CiFinding } from './finding'
 export const REPEAT_KINDS = ['pdf', 'svg'] as const
 export type RepeatKind = (typeof REPEAT_KINDS)[number]
 
-/** One build: each file's bytes, or null for the set Grid cannot make here (no canvas). */
+/** One build: each file's bytes, or null for the set Grid cannot make here (no canvas), or a file not asked for. */
 export type RepeatBuild = Readonly<Record<RepeatKind, Uint8Array | null>>
 
 const bytesOf = (data: string | Uint8Array): Uint8Array => (typeof data === 'string' ? new TextEncoder().encode(data) : data)
@@ -38,14 +38,14 @@ async function made(make: () => Promise<string | Uint8Array> | string | Uint8Arr
 }
 
 /** Builds the plan's files once, each from a fresh read of it, stamped `date`. */
-export async function buildOnce(project: Project, file: string, date: string): Promise<RepeatBuild> {
-  const pdf = await made(async () => {
+export async function buildOnce(project: Project, file: string, date: string, kinds: readonly RepeatKind[] = REPEAT_KINDS): Promise<RepeatBuild> {
+  const pdf = !kinds.includes('pdf') ? null : await made(async () => {
     const { readConstructionSet } = await import('../sheet/sheetFile')
     const { drawingSheetPdf } = await import('../sheet/drawingFiles')
     const { set, name } = await readConstructionSet(project, file, null, undefined, date, { read: loadPlan(project, file) })
     return drawingSheetPdf(set.pages, name)
   })
-  const svg = await made(async () => {
+  const svg = !kinds.includes('svg') ? null : await made(async () => {
     const request: DrawRequest = { png: false }
     const { scale, look } = checkDrawRequest(request)
     return (await drawFile(loadPlan(project, file), request, scale, look, project)).file
@@ -85,10 +85,13 @@ export function repeatFindingsOf(first: RepeatBuild, second: RepeatBuild): CiFin
   })
 }
 
-/** `grid ci --repeat`: the plan's files built twice at one time stamp, and what differs. */
-export async function repeatFindings(project: Project, file: string): Promise<CiFinding[]> {
+/**
+ * `grid ci --repeat`: the plan's files built twice at one time stamp, and what differs. SHT-86:
+ * `kinds` leaves out Grid's own set (`pdf`) when a composed set is the one checked.
+ */
+export async function repeatFindings(project: Project, file: string, kinds: readonly RepeatKind[] = REPEAT_KINDS): Promise<CiFinding[]> {
   const date = exportTime(undefined).toISOString()
-  const first = await buildOnce(project, file, date)
-  const second = await buildOnce(project, file, date)
+  const first = await buildOnce(project, file, date, kinds)
+  const second = await buildOnce(project, file, date, kinds)
   return repeatFindingsOf(first, second)
 }

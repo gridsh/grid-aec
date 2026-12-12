@@ -5,6 +5,8 @@
  * One plan file and no such option is the reading command as every other runs, `grid_ci`'s answer.
  * QAR-24: `--repeat` is that answer, and the plan's files built twice and compared (`repeat.ts`).
  * QAR-25: `--lock` and `--since` go to the tool with every plan checked, as the hook passes them.
+ * SHT-86: so do `--composed` and `--sheets`, which say which set is checked; `--repeat` builds
+ * Grid's own set only when it is the one checked.
  */
 import { joined, name } from '@ongrid/floorplan/messages'
 import { gridFileKind, holdsAPlan } from '../command/planFile'
@@ -65,14 +67,19 @@ function withRepeat(answer: CiAnswer, repeated: readonly CiFinding[]): CiAnswer 
   lines.pop()
   const failWord = `${words('ci.severity.fail')} `
   const after = lines.findLastIndex((line) => line.startsWith(failWord))
-  lines.splice(after >= 0 ? after + 1 : 0, 0, ...repeated.map((f) => f.line))
+  // The answer opens with the line that says which set was checked (SHT-86): the findings follow it.
+  lines.splice(after >= 0 ? after + 1 : Math.min(1, lines.length), 0, ...repeated.map((f) => f.line))
   lines.push(ciLastLine({ fails }))
   return { text: lines.join('\n'), data }
 }
 
-/** QAR-25: the lock and the version it holds the plan to, as the tool takes them, from the options given. */
+/** QAR-25: the lock and the version it holds the plan to, and SHT-86 the set to check, as the tool takes them, from the options given. */
 function lockArgs(parsed: ParsedArgs): Readonly<Record<string, unknown>> {
   const args: Record<string, unknown> = {}
+  const composed = parsed.values.get('--composed')
+  if (typeof composed === 'string') args['composed'] = composed
+  const sheets = parsed.values.get('--sheets')
+  if (typeof sheets === 'string') args['sheets'] = sheets
   const lock = parsed.values.get('--lock')
   if (typeof lock === 'string') args['lock'] = lock.split(',').map((id) => id.trim()).filter((id) => id !== '')
   const since = parsed.values.get('--since')
@@ -111,8 +118,9 @@ export async function runCiOptions(
     const file = parsed.positionals[0] ?? projectPlanFile(project)
     const plain = await answer(file, lockArgs(parsed))
     // The builds load only when asked for: `grid ci` alone starts without them.
-    const { repeatFindings } = await import('./repeat')
-    const both = withRepeat(plain, await repeatFindings(project, file))
+    const { repeatFindings, REPEAT_KINDS } = await import('./repeat')
+    // SHT-86: Grid's own set is built twice only when it is one of the sets checked; the plan's drawing always is.
+    const both = withRepeat(plain, await repeatFindings(project, file, plain.data['set'] === 'composed' ? ['svg'] : REPEAT_KINDS))
     stdout(parsed.values.has('--json') ? `${JSON.stringify(both.data, null, 2)}\n` : `${both.text}\n`)
     return both.data['pass'] === false || failsOn(both.data)
   }

@@ -522,6 +522,22 @@ them out. The plan file keeps no list: it is the words file's.
 { "version": "1", "sheets": { "list": ["cover", "plans", "sections"] } }
 ```
 
+## The composed set `grid ci` checks
+
+When the set that ships is one you composed with `grid compose`, name it in the plan's words file,
+`<plan>.sheet.json`, with `composed`: the PDF, relative to the project folder, with its
+`<set>.parts.json` beside it.
+
+```json
+{ "version": "1", "composed": "exports/set.pdf" }
+```
+
+`grid ci` and `grid_ci` then check that set's pages against the plan (`pages/*`) and not Grid's own
+construction set, as `grid ci --composed exports/set.pdf` does; the call's own `composed` wins over
+the file's, and `--sheets own` or `--sheets both` say otherwise
+([which set is checked](ci.md#which-set-is-checked)). The key names the PDF only: Grid's own set
+(`grid sheet`) is drawn the same with it or without, byte for byte. It must end in `.pdf`.
+
 ## Interior elevations
 
 Every room whose `use` is `kitchen`, `bathroom` (a shower room is one), `toilet` or `utility` gets

@@ -73,3 +73,11 @@ export function setSettings(plan: Pick<FloorPlan, 'sheets'>, besidePlan: SheetFi
     list: besidePlan?.list ?? firm?.list ?? null,
   }
 }
+
+/**
+ * SHT-86: the composed set a plan's words file names (`composed`, the PDF `grid compose` wrote,
+ * relative to the project), which `grid ci` checks in place of Grid's own set; null when it names none.
+ */
+export function composedOfWords(words: { readonly composed?: string } | null): string | null {
+  return words?.composed ?? null
+}

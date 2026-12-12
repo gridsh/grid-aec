@@ -35,6 +35,8 @@ export type SheetPaper = (typeof SHEET_PAPERS)[number]
 export const VIEWS_PER_PAGE = { min: 2, max: 4 } as const
 const BRAND_COLOUR = /^#[0-9a-fA-F]{6}$/
 const LOGO_ENDING = /\.(?:png|jpe?g)$/i
+/** SHT-86: the composed set is named by its PDF. */
+const COMPOSED_ENDING = /\.pdf$/i
 
 /** SHT-46: a saved view of the plan printed on the sheet, by its name, with a caption under it. */
 export interface SheetView {
@@ -91,6 +93,8 @@ export interface SheetWords {
   readonly toDecide?: readonly string[]
   /** SHT-75: general notes for the set, one short line each. */
   readonly notes?: readonly string[]
+  /** SHT-86: the PDF of the set composed with `grid compose`, in the project; `grid ci` then checks that set, not Grid's own. */
+  readonly composed?: string
 }
 
 export class SheetWordsRefused extends Error {
@@ -140,7 +144,7 @@ function paragraphsProblem(where: string, value: unknown): string | null {
 const TITLE_FIELDS: readonly (readonly [string, number])[] = [
   ['client', NAME_MAX], ['architect', NAME_MAX], ['number', SHEET_CODE_MAX], ['revision', SHEET_CODE_MAX], ['phase', NAME_MAX],
 ]
-const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors', 'author', 'logo', 'brand', 'disclaimer', 'paper', 'views', 'viewsPerPage', 'pages', 'sheets', 'idea', ...LINE_FIELDS])
+const FIELDS = new Set(['version', 'name', 'headline', 'drawing', ...TITLE_FIELDS.map(([field]) => field), 'revisionDate', 'intro', 'floors', 'author', 'logo', 'brand', 'disclaimer', 'paper', 'views', 'viewsPerPage', 'pages', 'sheets', 'idea', 'composed', ...LINE_FIELDS])
 
 /** SHT-41: a revision's day: written `YYYY-MM-DD`, and a day the calendar has. */
 function dayProblem(where: string, value: unknown): string | null {
@@ -253,6 +257,11 @@ function brandProblem(given: Record<string, unknown>): string | null {
     if (!(field in given)) continue
     const problem = textProblem(field, given[field], max)
     if (problem) return problem
+  }
+  if ('composed' in given) {
+    const problem = textProblem('composed', given['composed'], IMAGE_PATH_MAX)
+    if (problem) return problem
+    if (!COMPOSED_ENDING.test(given['composed'] as string)) return 'composed must name the .pdf grid compose wrote, in the project folder'
   }
   if ('logo' in given && !LOGO_ENDING.test(given['logo'] as string)) return 'logo must name a .png, .jpg or .jpeg file in the project folder'
   if ('brand' in given && (typeof given['brand'] !== 'string' || !BRAND_COLOUR.test(given['brand']))) return 'brand must be a colour written #rrggbb, such as #1f5f8b'
@@ -384,6 +393,7 @@ export const SheetWordsSchema = z
     assumed: LINES.optional(),
     toDecide: LINES.optional(),
     notes: LINES.optional(),
+    composed: sheetText(IMAGE_PATH_MAX).optional(),
   })
   .strict()
 
