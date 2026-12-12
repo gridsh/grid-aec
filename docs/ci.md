@@ -648,6 +648,11 @@ fail pages/sheet-missing Page 1 (A-101) "01-ground.svg": the sheet "A-301" at (9
 warn pages/text-over-line Page 1 (A-101) "01.svg": the text "Note" at (92.6, 99.7) mm is over a line; move it 0.5 mm up, clear of every line and text
 warn pages/text-small Page 2 (A-102) "02-first.svg": "Note" at (302.0, 59.4) mm: 2.0 mm, 2.5 mm needed; text 2.5 mm high or more
 warn pages/part-unknown Page 1 (A-101) "01.svg": the part "plan:ground" at (80.0, 65.0) mm: it names no plan it was drawn from (data-grid-plan); a part as grid part draws it, placed whole, or no data-grid-part on it
+fail pages/tag-unscheduled Page 1 (A-101) "01-ground.svg": the tag "D2" at (121.4, 44.8) mm, in "plan:ground", is in no table of the set; a row for "D2" in a schedule on a page of the set
+fail pages/tag-undrawn Page 3 (A-601) "03-schedules.svg": the mark "W99" at (22.6, 155.0) mm, in a table, names no door, window or opening of the plan, and no part of the set draws it; a mark of the plan's, as grid_schedule gives them ("D1", "D2", "D3" or "D4"), or the row taken out
+fail pages/area-differs Page 1 (A-101) "01-ground.svg": "14.0 m²" at (72.9, 65.9) mm, by "Kitchen and dining" in "plan:ground", reads as 14.0 m²; Grid measures 14.28 m²; "14.3 m²" written
+fail pages/level-differs Page 1 (A-101) "01-ground.svg": "+2.900" at (325.1, 56.5) mm, by the level "+2.850 First floor" in "elevation:south", reads as +2.900 m; the plan has it at +2.850 m; "+2.850" written
+fail pages/count-differs Page 3 (A-601) "03-schedules.svg": "7" at (280.8, 35.0) mm, in the row of "WT2", counts 7; grid_schedule counts 6; "6" written
 ```
 
 - **`pages/part-stale`** fails for a part drawn from an earlier version of the plan. Each part
@@ -689,3 +694,55 @@ warn pages/part-unknown Page 1 (A-101) "01.svg": the part "plan:ground" at (80.0
 - **`pages/part-unknown`** warns for an element with `data-grid-part` that Grid cannot check: its
   id is not `kind:name`, Grid draws no part of its kind, it names no plan or no scale, or nothing
   of it is drawn.
+
+The figures you write yourself are held to the plan's: the tags a part draws against the tables on
+your pages, and the areas, levels and counts you write beside Grid's drawings. Grid reads them from
+the texts the parts file holds of each page, your own, not a part's:
+
+- **A table** is rows of texts one under the other. A row is two or more texts on one line, their
+  middles within half the smaller one's size up and down, each within 60 mm of the one before it
+  (texts further apart are two tables side by side); its texts are its cells, left to right. Rows
+  are one table when each stands at most three times their text's size under the last and its
+  first cell starts within 1 mm of the first column's left edge (`pagesRowSame`,
+  `pagesCellGapMost`, `pagesRowPitchMost`, `pagesColumnSame` in [the tolerances](tolerances.md)).
+  Write a schedule as one text to a cell, its columns started at one x, and it reads.
+- **A tag** in a cell is one of its words (parted by spaces, commas, semicolons and slashes) that
+  is letters and a number, `D1`, `W12`, `W01a`; a range of one letter, `D1–D4` or `W2-W5`, holds
+  each mark from the first to the last.
+- **An area** is a number and its unit after it: `12.4 m²`, `12.4 m2`, `12,4 m²`, `133 sq ft`,
+  `133 ft²`, `1,250 SF`. **A level** is a number with its sign, `+2.700`, `−0.150`, `±0.000`, or
+  after a level's word, `FFL 2.70`, `SSL +0.300`, `EL. 2.85 m`, in metres or in feet and inches
+  (`+9'-4 1/4"`); a number with neither is no level. Both read in metric and in feet and inches,
+  whatever the plan is shown in. A figure agrees when it is the plan's to the places written: `12.4
+  m²` is any area from 12.35 to 12.45 m², `+2.70` any level from 2.695 to 2.705, `133 sq ft` any
+  within half a square foot.
+
+- **`pages/tag-unscheduled`** fails for a door's, window's or opening's tag a part draws (a text of
+  the part that is an opening's mark, `D1`, `W3`, as its anchors and `grid_schedule` give it) that
+  no table on any page of the set writes. It is one line for each tag, at the first place it is
+  drawn, saying how many more times it is drawn.
+- **`pages/tag-undrawn`** fails for a mark a table writes in a row's first cell, in the letters the
+  plan's marks use, that no part draws: neither a part's text nor your own text in a part's box,
+  outside the tables. An opening's mark is held to it when the set has a plan part of the opening's
+  floor; a mark that names no opening of the plan always is. A type's own id or name (`types`) is no
+  tag.
+- **`pages/area-differs`** fails for a text of yours that reads as an area, its nearest edge within
+  15 mm of a room's label point on a plan part (`pagesFigureReach`), that is not the room's net
+  area as `grid_areas` measures it. The nearest room's label takes each text.
+- **`pages/level-differs`** fails for a text of yours that reads as a level beside a level's line
+  an elevation or a section draws (its middle within 4 mm of the line, square to it, and 40 mm past
+  its ends: `pagesLevelReach`, `pagesLevelAlong`), or within 15 mm of a level a plan part writes for
+  a room, that is not the plan's level there. The nearest line takes each text.
+- **`pages/count-differs`** fails for a count in a table's row whose first cell is a type's mark
+  (the id or the name of a door or window type the plan names, `types`) or an opening's own mark,
+  that is not what `grid_schedule` counts for it: the type's openings, or one. The count is the
+  row's cell under a column headed `Count`, `Qty`, `No.`, `Nr`, `Number`, `Cant.` or `Uds`, else a
+  cell written as a count, `6 no.` or `× 6`.
+
+Grid places a part's rooms and levels on the page from its anchors: it draws the part again from the
+plan now, at its scale, with the layers the figures need, and takes each anchor through the part's
+own frame (`drawing` in the parts file) and its placing. A part's frame is the same whatever layers
+it was drawn with, so a plan with its areas off or an elevation with its levels off still has its
+rooms and levels where they are, and you may write the figures yourself. A part drawn from an
+earlier plan (`pages/part-stale`), and one placed from a parts file with no `drawing`, has its
+figures read once it is drawn and composed again.

@@ -3363,6 +3363,71 @@ export const TOLERANCES = {
       'millimetre: the corners Grid joins meet edge to edge, and anything less is rounding.',
     basis: own
   },
+  // SHT-84: how grid ci --composed reads the figures and tables written on a composed page, in millimetres on the page.
+  pagesFigureReach: {
+    kind: 'limit',
+    value: 15,
+    unit: 'mm',
+    decides:
+      'How far from a room\'s label point on a composed page a text written as an area may stand and still be read as ' +
+      'that room\'s area, and how far from a level a plan part writes for a room a text written as a level, measured to ' +
+      'the nearest edge of the text (SHT-84).',
+    basis: own
+  },
+  pagesLevelReach: {
+    kind: 'limit',
+    value: 4,
+    unit: 'mm',
+    decides:
+      'How far above or below the line of a level an elevation or a section draws a text written as a level may stand ' +
+      'on a composed page, its middle measured square to the line, and still be read as that level (SHT-84).',
+    basis: own
+  },
+  pagesLevelAlong: {
+    kind: 'limit',
+    value: 40,
+    unit: 'mm',
+    decides:
+      'How far past either end of a level\'s line on a composed page the middle of a text written as a level may stand ' +
+      'and still be read as that level: room for the words a level is written with beside its line (SHT-84).',
+    basis: own
+  },
+  pagesRowSame: {
+    kind: 'tolerance',
+    value: 0.5,
+    unit: 'ratio',
+    decides:
+      'How far apart the middles of two texts on a composed page may be, up and down, as a share of the smaller ' +
+      'text\'s size, and still be read as cells of one row of a table (SHT-84).',
+    basis: own
+  },
+  pagesCellGapMost: {
+    kind: 'limit',
+    value: 60,
+    unit: 'mm',
+    decides:
+      'The widest gap between two texts on one line of a composed page that still reads as two cells of one row: ' +
+      'texts further apart are rows of two tables side by side (SHT-84).',
+    basis: own
+  },
+  pagesRowPitchMost: {
+    kind: 'limit',
+    value: 3,
+    unit: 'ratio',
+    decides:
+      'How far below one row of a table on a composed page the next may stand, middle to middle, as a share of the ' +
+      'rows\' text size, and still be a row of the same table (SHT-84).',
+    basis: own
+  },
+  pagesColumnSame: {
+    kind: 'tolerance',
+    value: 1,
+    unit: 'mm',
+    decides:
+      'How far apart the left edges of the first texts of two rows on a composed page may be and still be read as one ' +
+      'column, so the rows are of one table: the ink of letters of one column starts within a millimetre (SHT-84).',
+    basis: own
+  },
 
   // ── Limits: refused ───────────────────────────────────────────────────────────────────────
   largest: {

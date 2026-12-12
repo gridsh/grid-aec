@@ -129,6 +129,7 @@ length and position is in millimetres on the page, from its top-left corner, y d
           "scale": 50,
           "placedScale": 100,
           "transform": [0.5, 0, 0, 0.5, 20, 10],
+          "drawing": [20, 0, 0, 20, 12.5, 14.2],
           "box": [20, 10, 110, 150]
         }
       ],
@@ -143,8 +144,11 @@ length and position is in millimetres on the page, from its top-left corner, y d
   are its own attributes (`null` where one is missing); `placedScale` is the scale it prints at
   on the page, its own divided by how much the page grows it. `transform` takes a point of the
   part, in its millimetres, to the page: SVG's six numbers `a b c d e f`, the point (x, y) going to
-  (a x + c y + e, b x + d y + f). `box` is the part's own drawing, its `svg`, on the page; for a
-  part placed with no `svg` round it, the box of its ink.
+  (a x + c y + e, b x + d y + f). `drawing` is the map from the frame the part's drawing is in (a
+  plan's plan metres, an elevation's, a section's or a wall's own metres, y down) into the part's
+  millimetres: its root group's own `transform`, as `grid part` writes it, left out where the group
+  has none. `box` is the part's own drawing, its `svg`, on the page; for a part placed with no
+  `svg` round it, the box of its ink.
 - **texts**: each line of text drawn, with its ink box (from the top of its tallest letter to the
   foot of its lowest), its `size` (the letters' size on the page in mm), `angle` in degrees when
   it is turned, and `part`, the part it is in as its place in `parts`, when it is in one.
@@ -153,7 +157,11 @@ length and position is in millimetres on the page, from its top-left corner, y d
 
 `grid ci <plan> --composed <set.pdf>` reads this file to check the set against the plan: parts
 drawn from an earlier plan, scales written wrong, marks naming no page, and text over lines or too
-small ([composed sets](ci.md#composed-sets)).
+small ([composed sets](ci.md#composed-sets)). It also holds the figures you write to the plan's:
+every tag a part draws in a table on your pages and every mark a table writes drawn, the areas you
+write by the rooms, the levels by the level lines, and the counts in a type table's rows. Write a
+table as one text to a cell, each column started at one x, and Grid reads its rows
+([how a table is read](ci.md#composed-sets)).
 
 ## The same pages give the same file
 

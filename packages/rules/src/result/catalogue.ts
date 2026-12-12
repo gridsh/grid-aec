@@ -914,7 +914,14 @@ export const CODES = {
   'pages/sheet-missing': {},
   'pages/text-over-line': {},
   'pages/text-small': {},
-  'pages/part-unknown': {}
+  'pages/part-unknown': {},
+  // --- SHT-84: a composed set's tags, areas, levels and counts against the plan (`packages/cli/src/ci/checks/pagesTags.ts`, `pagesFigures.ts`)
+  // grid ci --composed words them from these lines, with their own figures: no record carries them.
+  'pages/tag-unscheduled': {},
+  'pages/tag-undrawn': {},
+  'pages/area-differs': {},
+  'pages/level-differs': {},
+  'pages/count-differs': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

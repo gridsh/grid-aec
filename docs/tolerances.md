@@ -392,6 +392,13 @@ is not asked whether it was typed in feet.
 | `sheetTextLeast` | limit | 2.5 mm | The least height a text on a sheet may print at, on the paper (QAR-24) |
 | `sheetTextTouch` | tolerance | 0.05 mm | How far a line or another text may reach into a text's ink on a sheet and still be read as clear of it, a twentieth of a millimetre on the paper (QAR-24) |
 | `glassJoint` | tolerance | 0.001 m | How far a glazed wall and a solid wall may run into each other as drawn, and how far a glazed wall's end cut may stray from square where it meets a solid one, before `grid ci` warns, `wall/glass-joint` (QAR-26) |
+| `pagesFigureReach` | limit | 15 mm | How far from a room's label point on a composed page a text written as an area may stand and still be read as that room's area, and from a level a plan part writes for a room a text written as a level, to the text's nearest edge; `pages/area-differs`, `pages/level-differs` (SHT-84) |
+| `pagesLevelReach` | limit | 4 mm | How far above or below the line of a level an elevation or a section draws a text written as a level may stand on a composed page, its middle measured square to the line, and still be that level's; `pages/level-differs` (SHT-84) |
+| `pagesLevelAlong` | limit | 40 mm | How far past either end of a level's line on a composed page the middle of a text written as a level may stand and still be that level's (SHT-84) |
+| `pagesRowSame` | tolerance | 0.5 ratio | How far apart the middles of two texts on a composed page may be, up and down, as a share of the smaller text's size, and still be cells of one row of a table (SHT-84) |
+| `pagesCellGapMost` | limit | 60 mm | The widest gap between two texts on one line of a composed page that still reads as two cells of one row (SHT-84) |
+| `pagesRowPitchMost` | limit | 3 ratio | How far below one row of a table on a composed page the next may stand, middle to middle, as a share of the rows' text size, and still be a row of the same table (SHT-84) |
+| `pagesColumnSame` | tolerance | 1 mm | How far apart the left edges of the first texts of two rows on a composed page may be and still be one column, so the rows are of one table (SHT-84) |
 | `groundSplitsMost` | limit | 2000 count | How many points the ground's triangles may add on the middles of the breaklines and pad edges they miss, so each is an edge of a triangle (LVL-30) |
 | `retainingWallDrawn` | limit | 0.25 m | How thick a retaining wall on the site that states no width is taken to be, so the ground on each side runs up to its face and steps down across it; drawn only (ARE-90) |
 | `routeTableMost` | limit | 2000 count | The most routes one table of routes may walk, every start against every target; more is refused, with how many were asked (ARE-98) |

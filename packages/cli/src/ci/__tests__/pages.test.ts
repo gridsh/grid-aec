@@ -128,7 +128,8 @@ describe('grid ci --composed on a set composed of the sample house (SHT-83)', ()
         { page: 3, file: '03-ground.svg', number: 'A-103', title: 'Ground floor at 1:100' },
       ],
     })
-    expect((data['checks'] as string[]).slice(-3)).toEqual([
+    // SHT-84 runs two more composed checks after these three.
+    expect((data['checks'] as string[]).slice(-5, -2)).toEqual([
       'the composed set\'s parts drawn from the plan now, at the scale written',
       'the composed set\'s marks naming its own sheets',
       'the composed set\'s text clear of its lines and large enough to read',

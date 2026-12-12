@@ -1034,7 +1034,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // QAR-24: three more, what sheetTextLeast and sheetTextTouch decide, moved here from sheet/checks (FIX-4).
   // MOD-3: eight more, what the railings' and glass walls' drawing sizes decide.
   // SHT-96: ten more, what walkHeadroom and eaveWalkStep decide and what headClearance now decides too.
-  'packages/floorplan/src/geometry/tolerances.ts': [861, 'developer'],
+  // SHT-84: fifteen more, what the seven figures a composed page's areas, levels and tables are read by decide.
+  'packages/floorplan/src/geometry/tolerances.ts': [876, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],

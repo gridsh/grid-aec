@@ -104,6 +104,8 @@ function pageOf(raw: unknown, at: number): PageParts | null {
     if (!(part['scale'] === null || isNumber(part['scale'])) || !(part['placedScale'] === null || isNumber(part['placedScale']))) return null
     if (!(part['box'] === null || isBox(part['box']))) return null
     if (!Array.isArray(part['transform']) || part['transform'].length !== 6 || !part['transform'].every(isNumber)) return null
+    // SHT-84: the root group's own map, where the part has one.
+    if (part['drawing'] !== undefined && !(Array.isArray(part['drawing']) && part['drawing'].length === 6 && part['drawing'].every(isNumber))) return null
   }
   for (const text of texts) {
     if (!isObject(text) || typeof text['text'] !== 'string' || !isBox(text['box']) || !isNumber(text['size'])) return null

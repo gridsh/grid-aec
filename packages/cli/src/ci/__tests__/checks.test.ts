@@ -68,6 +68,9 @@ describe('the checks', () => {
       'the composed set\'s parts drawn from the plan now, at the scale written',
       'the composed set\'s marks naming its own sheets',
       'the composed set\'s text clear of its lines and large enough to read',
+      // SHT-84: run only with a composed set (ci/checks/pagesTags.ts, pagesFigures.ts).
+      'the composed set\'s tags in its tables, and its tables\' marks drawn',
+      'the composed set\'s areas, levels and counts written as the plan has them',
     ])
   })
 

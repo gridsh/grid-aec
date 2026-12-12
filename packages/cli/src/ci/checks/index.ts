@@ -14,8 +14,10 @@ import { itemsCheck } from './items'
 import { junctionsCheck } from './junctions'
 import { lockCheck } from './lock'
 import { openingsFitCheck } from './openingsFit'
+import { pagesFiguresCheck } from './pagesFigures'
 import { pagesMarksCheck } from './pagesMarks'
 import { pagesPartsCheck } from './pagesParts'
+import { pagesTagsCheck } from './pagesTags'
 import { pagesTextCheck } from './pagesText'
 import { reachCheck } from './reach'
 import { roomsInUseCheck } from './roomsInUse'
@@ -63,4 +65,7 @@ export const CI_CHECKS: readonly CiCheck[] = [
   pagesPartsCheck,
   pagesMarksCheck,
   pagesTextCheck,
+  // SHT-84: the composed set's tags against its tables, and its areas, levels and counts against the plan.
+  pagesTagsCheck,
+  pagesFiguresCheck,
 ]

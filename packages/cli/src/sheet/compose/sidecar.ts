@@ -35,6 +35,13 @@ export interface PlacedPart {
   readonly placedScale: number | null
   /** From the part's millimetres to the page's. */
   readonly transform: Matrix
+  /**
+   * SHT-84: from the frame the part's drawing is in (a plan part's plan metres, an elevation's,
+   * a section's or a wall's own metres, y down) to the part's millimetres: the own transform of
+   * the root group that carries `data-grid-part`, as `grid part` writes it. Left out where that
+   * group has none, or the part is an `svg`.
+   */
+  readonly drawing?: Matrix
   /** Where it falls on the page; null for a part with nothing drawn and no `svg` round it. */
   readonly box: Box | null
 }
@@ -182,6 +189,7 @@ interface PartAt {
   readonly plan: string | null
   readonly scale: number | null
   readonly transform: Matrix
+  readonly drawing: Matrix | null
   /** Its own drawing's box on the page, when an `svg` gives it. */
   readonly frame: Box | null
   /** Its ink on the page so far. */
@@ -217,6 +225,7 @@ export function pageParts(page: ComposedPage, number: number, ink: InkOf, face: 
         scale: Number.isFinite(scale) && scale > 0 ? scale : null,
         // SHT-83: from the part's millimetres: a root group's own transform (a plan part's, from plan metres) is the part's, not its placing.
         transform: node.tag === 'svg' ? inner : outer,
+        drawing: node.tag !== 'svg' && a['transform'] !== undefined ? transformOf(String(a['transform'])) : null,
         frame: frameOf === null ? null : boxOf([at(frameOf.m, frameOf.rect[0], frameOf.rect[1]), at(frameOf.m, frameOf.rect[2], frameOf.rect[1]), at(frameOf.m, frameOf.rect[2], frameOf.rect[3]), at(frameOf.m, frameOf.rect[0], frameOf.rect[3])]),
         ink: [],
       })
@@ -280,15 +289,17 @@ export function pageParts(page: ComposedPage, number: number, ink: InkOf, face: 
   }
   for (const node of page.nodes) walk(node, VECTOR_START, 1, IDENTITY, [], null, true)
 
+  const fine = (m: Matrix): Matrix => m.map((n) => {
+    const r = Math.round(n * 1e6) / 1e6
+    return r === 0 ? 0 : r
+  }) as unknown as Matrix
   const placed: PlacedPart[] = parts.map((part) => ({
     part: part.part,
     plan: part.plan,
     scale: part.scale,
     placedScale: part.scale === null || growth(part.transform) === 0 ? null : Math.round((part.scale / growth(part.transform)) * 100) / 100,
-    transform: part.transform.map((n) => {
-      const r = Math.round(n * 1e6) / 1e6
-      return r === 0 ? 0 : r
-    }) as unknown as Matrix,
+    transform: fine(part.transform),
+    ...(part.drawing === null ? {} : { drawing: fine(part.drawing) }),
     box: part.frame ?? (part.ink.length === 0 ? null : boxOf(part.ink)),
   }))
   return { page: number, file: page.file, width: page.width, height: page.height, parts: placed, texts, lines }
