@@ -37,6 +37,8 @@ export interface SetPage {
   readonly part?: { readonly index: number; readonly count: number }
   /** SHT-74: its revision letter, when the plan has issues: the latest whose changes reached it. */
   readonly revision?: string
+  /** SHT-88: what its family says of how it was laid out (a stated scale that did not fit), for the set's notes. */
+  readonly said?: readonly string[]
 }
 
 /** A set's paper, always turned landscape, as a set is bound. */

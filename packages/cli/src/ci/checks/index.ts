@@ -27,6 +27,7 @@ import { schedulesCheck } from './schedules'
 import { setbacksCheck } from './setbacks'
 import { sheetBuiltCheck } from './sheetCommon'
 import { sheetListCheck } from './sheetList'
+import { sheetSparseCheck } from './sheetSparse'
 import { sheetTagsCheck } from './sheetTags'
 import { sheetTextCheck } from './sheetText'
 import { sheetTracesCheck } from './sheetTraces'
@@ -61,6 +62,8 @@ export const CI_CHECKS: readonly CiCheck[] = [
   sheetUnitsCheck,
   sheetTracesCheck,
   sheetTextCheck,
+  // SHT-88: the drawing sheets full, on no larger a paper than their drawings need.
+  sheetSparseCheck,
   // QAR-25: everything outside the parts named kept its place and size, with a lock.
   lockCheck,
   // SHT-83: a set composed with grid compose, its pages against the plan, with --composed.

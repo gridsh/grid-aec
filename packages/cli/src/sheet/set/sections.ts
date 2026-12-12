@@ -16,7 +16,7 @@ import { DRAWING_PIXEL_PT, drawnPixels, keptSectionPicture, pointsPerMetre, shee
 import type { SetContext, SetFamily } from './context'
 import { SET_LOOK } from './look'
 import type { SetPage } from './page'
-import { sidePages, sideScales, type SideItem } from './sides'
+import { packedSidePages, type SideItem } from './sides'
 import { layerHatches } from './types'
 
 function sections(context: SetContext): SetPage[] {
@@ -39,7 +39,7 @@ function sections(context: SetContext): SetPage[] {
       },
     }
   })
-  return sidePages(context, 'sections', say(language, 'sheet.set.sections'), items, sideScales(context, context.settings.scales.section))
+  return packedSidePages(context, 'sections', say(language, 'sheet.set.sections'), items, context.settings.scales.section)
 }
 
 export const sectionsFamily: SetFamily = { pages: sections }

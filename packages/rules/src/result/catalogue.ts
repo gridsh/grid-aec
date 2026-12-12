@@ -869,6 +869,10 @@ export const CODES = {
   'sheet/software-trace': {},
   'sheet/not-built': {},
   'sheet/bytes-differ': {},
+  // --- SHT-88: a drawing sheet near empty, and a paper larger than the drawings need (`packages/cli/src/ci/checks/sheetSparse.ts`)
+  // grid ci words them from these lines, with their own figures: no record carries them.
+  'sheet/sparse': {},
+  'sheet/paper-large': {},
   // --- QAR-25: a part outside the parts named that moved, changed size, went or came (`packages/cli/src/ci/checks/lock.ts`)
   // grid diff --lock and grid ci --lock word them from these lines, with their own figures: no record carries them.
   'lock/moved': {},

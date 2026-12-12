@@ -3338,9 +3338,9 @@ export const TOLERANCES = {
   // QAR-24: the figures the sheets' text is held to, in millimetres on the paper.
   sheetTextLeast: {
     kind: 'limit',
-    value: 2.5,
+    value: 2,
     unit: 'mm',
-    decides: 'The least height a text on a sheet may print at, on the paper (QAR-24).',
+    decides: 'The least height a text on a sheet may print at, on the paper (QAR-24). SHT-88: 2 mm, as a set drawn by hand reads well on A3; Grid prints its own notes and figures at 2.5 mm.',
     basis: own
   },
   sheetTextTouch: {
@@ -3350,6 +3350,27 @@ export const TOLERANCES = {
     decides:
       'How far a line or another text may reach into a text\'s ink on a sheet and still be read as clear of it, ' +
       'a twentieth of a millimetre on the paper, under the finest pen (QAR-24).',
+    basis: own
+  },
+  // SHT-88: how full the construction set's drawing sheets are, and how large its paper is for them.
+  sheetSparseShare: {
+    kind: 'limit',
+    value: 0.35,
+    unit: 'ratio',
+    decides:
+      'The least share of a drawing sheet\'s drawing area the box round its drawings may cover before grid ci warns ' +
+      'that the sheet is near empty, sheet/sparse (SHT-88). Sets whose sheets read as empty measured about 0.3 to 0.4 ' +
+      'at the median, and a full set drawn by hand about 0.85: under 0.35 the paper is mostly white.',
+    basis: own
+  },
+  sheetPaperRoom: {
+    kind: 'limit',
+    value: 5,
+    unit: 'mm',
+    decides:
+      'The room a drawing must leave all round inside a smaller paper\'s drawing area for that paper to count as ' +
+      'holding it at its scale, when grid ci asks whether the set\'s paper is larger than its drawings need, ' +
+      'sheet/paper-large (SHT-88): a drawing that would fit only to the last millimetre is not offered the smaller paper.',
     basis: own
   },
   // QAR-26: where glass meets a solid wall.

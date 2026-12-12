@@ -14,7 +14,7 @@ import { drawnPixels, keptFacadePicture } from '../sideDrawings'
 import type { SetContext, SetFamily } from './context'
 import { SET_LOOK } from './look'
 import type { SetPage } from './page'
-import { sidePages, sideScales, type SideItem } from './sides'
+import { packedSidePages, type SideItem } from './sides'
 
 function elevations(context: SetContext): SetPage[] {
   const { plan } = context.loaded
@@ -29,12 +29,14 @@ function elevations(context: SetContext): SetPage[] {
       grow,
       stands: true,
       view: `elevation:${side}`,
+      // SHT-88: the elevations of a row stand on one ground line.
+      ground: facade.ground.level,
       draw: (scale) => {
         const { width, height } = drawnPixels(facadeFraming(facade), grow, scale)
         return keptFacadePicture(plan, { side, width, height, look: SET_LOOK, paperScale: scale, shadows: false, caption: false, language })
       },
     }))
-  return sidePages(context, 'elevations', say(language, 'sheet.set.elevations'), items, sideScales(context, context.settings.scales.elevation))
+  return packedSidePages(context, 'elevations', say(language, 'sheet.set.elevations'), items, context.settings.scales.elevation)
 }
 
 export const elevationsFamily: SetFamily = { pages: elevations }

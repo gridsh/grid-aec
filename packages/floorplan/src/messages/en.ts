@@ -8869,6 +8869,23 @@ export const en = {
   'line.sheet/bytes-differ.found': 'different bytes',
   'line.sheet/bytes-differ.needed': 'the same bytes from the same plan and the same time stamp',
   'line.sheet/bytes-differ.fix': 'Report the plan with grid_report_problem: the same plan must build the same file.',
+  // ── SHT-88: sparse sheets ──
+  'ci.check.sheetSparse': 'the drawing sheets full, on no larger a paper than their drawings need',
+  'ci.found.sheetSparse': 'its drawings, {width} by {height}, cover {share} of its drawing area of {areaWidth} by {areaHeight}',
+  'ci.fits.sheetSparse': 'drawings covering {least} of the drawing area or more',
+  'ci.thing.paper': 'The set on {paper}',
+  'ci.found.paperLarge': 'every drawing of its {count} drawing sheets fits {smaller} at the scale it is printed at',
+  'ci.fits.paperLarge': 'the smallest paper that holds every drawing at its scale, {smaller}',
+  'line.sheet/sparse.says': '{label}: its drawings cover less than {least} of its drawing area (in Grid\'s own construction set)',
+  'line.sheet/sparse.found': 'a sheet near empty',
+  'line.sheet/sparse.needed': 'a drawing sheet\'s drawings covering {least} of its drawing area or more',
+  'line.sheet/sparse.fix': 'Leave the paper (sheets.paper) and the scales (sheets.scales) out for Grid to choose the largest scale that fills A3, or give a smaller paper; if the sheet is still near empty, report the plan with grid_report_problem, naming the sheet.',
+  'line.sheet/paper-large.says': '{label}: printed on a larger paper than its drawings need (in Grid\'s own construction set)',
+  'line.sheet/paper-large.found': 'paper larger than needed',
+  'line.sheet/paper-large.needed': 'the smallest paper that holds every drawing of the set at its scale',
+  'line.sheet/paper-large.fix': 'Set sheets.paper to {smaller}, or leave it out for Grid\'s own paper: the same drawings print at the same scales with less empty paper round them.',
+  'sheet.set.plans.scaleFall': 'The plans do not fit {paper} at {from}, so they are printed at {to}.',
+  'sheet.set.sides.scaleFall': '{family}: they do not fit {paper} at {from}, so they are printed at {to}.',
   // ── FIX-3: the printed figures of a chain added up ──────────────────────────────────────────
   'ci.found.chainPrinted': 'printed parts adding up to {parts}, printed overall {overall}',
   // ── QAR-25: the lock, everything outside the parts named kept its place and size ────────────

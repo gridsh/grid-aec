@@ -8,12 +8,19 @@
  *
  * The pictures are the viewer's own (`facadePicture`, `sectionPicture`) in the set's look; nothing
  * here works out a face or a cut. Pure but for the measuring of the titles.
+ *
+ * SHT-88: the elevations and the sections are packed (`packedSidePages`): two or more to a sheet at
+ * one scale, in rows, the elevations of a row standing on one ground line, the rows centred in the
+ * drawing area. They are tried at the plans' scale, then one step down; a sheet a drawing only when
+ * no two fit together at either. A stated scale at which a drawing does not fit falls to the next
+ * usual one that does, with a note, so nothing is drawn past the sheet's frame.
  */
 import type { Bounds } from '@ongrid/floorplan/geometry'
 import { viewBoxOf } from '@ongrid/viewer/src/canvas2d/viewport'
 import type { Picture } from '@ongrid/viewer/src/picture/planSvg'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
-import { lead, scaleBarNodes, textNode } from '../drawingSheet'
+import { say } from '@ongrid/floorplan/messages'
+import { lead, scaleBarNodes, scaleBarOf, textNode } from '../drawingSheet'
 import { COMMON_SCALES, scaleText } from '../drawingPapers'
 import { inFeet } from '../drawingSheet'
 import { IMPERIAL_COMMON } from '../usPapers'
@@ -30,6 +37,8 @@ export interface SideItem {
   readonly stands: boolean
   /** SHT-74: what it draws, for the clouds of what changed: `elevation:<side>` or `section:<letter>`. */
   readonly view?: string
+  /** SHT-88: the level of its ground line, in metres up, when it stands on one: the drawings of a row stand on one line. */
+  readonly ground?: number
 }
 
 const TITLE_SIZE = 3.5
@@ -39,16 +48,24 @@ const SCALE_BAR_ROOM = 3.5
 const SCALE_BAR_GAP = 4
 /** The room a drawing's title, scale and scale bar take under it, in millimetres. */
 const TITLE_ROOM = 2 + lead(TITLE_SIZE) + lead(SCALE_SIZE) + SCALE_BAR_ROOM
+/** SHT-88: that room, for the check that asks what paper would hold a drawing with its title. */
+export const SIDE_TITLE_ROOM = TITLE_ROOM
 const GAP = 8
 const n = (value: number): string => String(Math.round(value * 1000) / 1000)
+
+/** SHT-88: the usual scales a set's drawing is tried at, the largest drawing first: 1:50 on, or 1/4" = 1'-0" on for a plan in feet. */
+export function usualScales(context: SetContext): number[] {
+  return inFeet(context.loaded.plan) ? IMPERIAL_COMMON.filter((scale) => scale >= 48) : COMMON_SCALES.filter((scale) => scale >= 50)
+}
+
+/** The scale a view starts from: the plans', else 1:100, or 1/4" = 1'-0" for a plan in feet. */
+const startScale = (context: SetContext): number => context.planScale ?? (inFeet(context.loaded.plan) ? 48 : 100)
 
 /** The usual scales a view is tried at, largest drawing first: from the plans' scale when they have one. */
 export function sideScales(context: SetContext, stated: number | undefined): number[] {
   if (stated !== undefined) return [stated]
-  const feet = inFeet(context.loaded.plan)
-  const ladder = feet ? IMPERIAL_COMMON.filter((scale) => scale >= 48) : COMMON_SCALES.filter((scale) => scale >= 50)
-  const from = context.planScale ?? (feet ? 48 : 100)
-  return [...new Set([from, ...ladder.filter((scale) => scale > from)])]
+  const from = startScale(context)
+  return [...new Set([from, ...usualScales(context).filter((scale) => scale > from)])]
 }
 
 const sizeAt = (item: SideItem, scale: number): { width: number; height: number } => {
@@ -115,4 +132,152 @@ export function sidePages(context: SetContext, family: string, title: string, it
     const scale = scales.find((one) => gridOf([sizeAt(item, one)], area) !== null) ?? scales.at(-1)!
     return page(scale, placed(context, item, scale, area.x, area.y, { width: area.width, height: area.height }))
   })
+}
+
+/** SHT-88: a drawing drawn at a scale, as the packing measures it, in millimetres on the paper. */
+interface Drawn {
+  readonly item: SideItem
+  readonly picture: Picture
+  readonly width: number
+  readonly height: number
+  /** How far its ground line is below its top; 0 for a drawing that hangs from its top. */
+  readonly ground: number
+  /** The width its slot takes: the drawing's, else its title's or its scale's with the bar, the wider. */
+  readonly slot: number
+  /** The width its title and its scale take, the wider. */
+  readonly words: number
+}
+
+function drawnAt(context: SetContext, item: SideItem, scale: number): Drawn {
+  const picture = item.draw(scale)
+  const width = (picture.view.width * 1000) / scale
+  const height = (picture.view.height * 1000) / scale
+  // The picture's y runs down from its view's top: the ground at level g is at y = -g.
+  const ground = item.ground === undefined ? 0 : Math.min(height, Math.max(0, ((-item.ground - picture.view.y) * 1000) / scale))
+  const bar = scaleBarOf(scale, inFeet(context.loaded.plan))
+  const barText = say(context.language, bar.unit === 'ft' ? 'sheet.scaleBar.feet' : 'sheet.scaleBar.metres', { length: bar.figure })
+  const title = context.measure(item.title, TITLE_SIZE, true)
+  const written = context.measure(scaleText(scale), SCALE_SIZE) + SCALE_BAR_GAP + (bar.metres * 1000) / scale + context.measure(barText, SCALE_SIZE)
+  return { item, picture, width, height, ground, slot: Math.max(width, title, written), words: Math.max(title, written) }
+}
+
+/** A row's width, the depth of its drawings above and below their shared line, and its height with the titles. */
+function rowOf(row: readonly Drawn[]): { width: number; above: number; below: number; height: number } {
+  const width = row.reduce((sum, one) => sum + one.slot, 0) + (row.length - 1) * GAP
+  const above = Math.max(...row.map((one) => one.ground))
+  const below = Math.max(...row.map((one) => one.height - one.ground))
+  return { width, above, below, height: above + below + TITLE_ROOM }
+}
+
+/** The drawings in `rows` rows of as near the same count as can be, the first rows the fuller, in order. */
+function chunks(drawn: readonly Drawn[], rows: number): Drawn[][] {
+  const out: Drawn[][] = []
+  let at = 0
+  for (let r = 0; r < rows; r++) {
+    const count = Math.floor(drawn.length / rows) + (r < drawn.length % rows ? 1 : 0)
+    out.push(drawn.slice(at, at + count))
+    at += count
+  }
+  return out
+}
+
+/** The rows a sheet holds the drawings in, the fewest that fit the area, or null when they do not fit one sheet. */
+function sheetRows(drawn: readonly Drawn[], area: SetArea): Drawn[][] | null {
+  for (let rows = 1; rows <= drawn.length; rows++) {
+    const laid = chunks(drawn, rows)
+    const measured = laid.map(rowOf)
+    const height = measured.reduce((sum, row) => sum + row.height, 0) + (rows - 1) * GAP
+    if (measured.every((row) => row.width <= area.width) && height <= area.height) return laid
+  }
+  return null
+}
+
+/** The drawings on as few sheets as hold them in order, each sheet's rows; null when one does not fit a sheet alone. */
+function packed(drawn: readonly Drawn[], area: SetArea): Drawn[][][] | null {
+  const sheets: Drawn[][][] = []
+  let at = 0
+  while (at < drawn.length) {
+    let found: Drawn[][] | null = null
+    for (let count = drawn.length - at; count >= 1 && found === null; count--) found = sheetRows(drawn.slice(at, at + count), area)
+    if (found === null) return null
+    sheets.push(found)
+    at += found.reduce((sum, row) => sum + row.length, 0)
+  }
+  // As many to each sheet as can be, where every sheet still holds its share: four on two sheets go two and two.
+  const even = chunks(drawn, sheets.length).map((group) => sheetRows(group, area))
+  return even.every((rows) => rows !== null) ? (even as Drawn[][][]) : sheets
+}
+
+/** One sheet's rows laid out, centred in the area: each drawing on its row's line, its title, scale and bar under the row. */
+function placedSheet(context: SetContext, rows: readonly (readonly Drawn[])[], scale: number, area: SetArea): SvgNode[] {
+  const measured = rows.map(rowOf)
+  const total = measured.reduce((sum, row) => sum + row.height, 0) + (rows.length - 1) * GAP
+  const written = scaleText(scale)
+  const feet = inFeet(context.loaded.plan)
+  let top = area.y + Math.max(0, (area.height - total) / 2)
+  return rows.flatMap((row, r) => {
+    const { width, above, below, height } = measured[r]!
+    const line = top + above
+    const titleY = line + below + 2 + TITLE_SIZE
+    const scaleY = titleY + lead(SCALE_SIZE)
+    let x = area.x + Math.max(0, (area.width - width) / 2)
+    top += height + GAP
+    return row.flatMap((one) => {
+      const left = x + (one.slot - one.width) / 2
+      // The words start under the drawing's left edge, and stay inside its slot.
+      const textLeft = Math.max(x, Math.min(left, x + one.slot - one.words))
+      x += one.slot + GAP
+      const bar = scaleBarNodes(scale, textLeft + context.measure(written, SCALE_SIZE) + SCALE_BAR_GAP, scaleY - SCALE_SIZE * 0.7, context.language, feet)
+      return [
+        el('svg', { 'data-part': 'side-drawing', ...(one.item.view === undefined ? {} : { 'data-view': one.item.view }), x: n(left), y: n(line - one.ground), width: n(one.width), height: n(one.height), viewBox: viewBoxOf(one.picture.view), preserveAspectRatio: 'xMidYMid meet' }, one.picture.nodes),
+        textNode(textLeft, titleY, TITLE_SIZE, one.item.title, { 'font-weight': 600, 'data-part': 'view-title' }),
+        textNode(textLeft, scaleY, SCALE_SIZE, written, { 'data-part': 'view-scale' }),
+        ...bar.nodes,
+      ]
+    })
+  })
+}
+
+/**
+ * SHT-88: the family's sheets, packed: at the stated scale, else the next usual one at which every
+ * drawing fits a sheet (its note says so); with none stated, at the plans' scale or one step down,
+ * the first at which the drawings go two or more to a sheet, else as many to a sheet as fit at the
+ * largest scale each fits.
+ */
+export function packedSidePages(context: SetContext, family: string, title: string, items: readonly SideItem[], stated: number | undefined): SetPage[] {
+  if (items.length === 0) return []
+  const from = stated ?? startScale(context)
+  const ladder: readonly number[] = stated === undefined ? usualScales(context) : inFeet(context.loaded.plan) ? IMPERIAL_COMMON : COMMON_SCALES
+  const tried = [...new Set([from, ...ladder.filter((scale) => scale > from)])]
+  const area = areaOf(context.paper, context.block(title, scaleText(from)))
+  const drawnBy = new Map<number, Drawn[]>()
+  const drawn = (scale: number): Drawn[] => {
+    const kept = drawnBy.get(scale) ?? items.map((item) => drawnAt(context, item, scale))
+    drawnBy.set(scale, kept)
+    return kept
+  }
+  const at = (scale: number): Drawn[][][] | null => packed(drawn(scale), area)
+  let chosen: { scale: number; sheets: Drawn[][][] } | null = null
+  if (stated === undefined) {
+    for (const scale of tried.slice(0, 2)) {
+      const sheets = at(scale)
+      if (sheets !== null && sheets.length <= Math.ceil(items.length / 2)) {
+        chosen = { scale, sheets }
+        break
+      }
+    }
+  }
+  for (const scale of tried) {
+    if (chosen !== null) break
+    const sheets = at(scale)
+    if (sheets !== null) chosen = { scale, sheets }
+  }
+  // Too large for a sheet at every usual scale: a sheet a drawing, at the smallest.
+  const { scale, sheets } = chosen ?? { scale: tried.at(-1)!, sheets: drawn(tried.at(-1)!).map((one) => [[one]]) }
+  const said = stated !== undefined && scale !== stated ? [say(context.language, 'sheet.set.sides.scaleFall', { family: title, paper: context.paper.name, from: scaleText(stated), to: scaleText(scale) })] : []
+  return sheets.map((rows, i) => ({
+    family, title, scale: scaleText(scale), ratio: scale, paper: context.paper, number: '',
+    nodes: framedNodes(context.paper, context.block(title, scaleText(scale)), placedSheet(context, rows, scale, area)),
+    ...(i === 0 && said.length > 0 ? { said } : {}),
+  }))
 }

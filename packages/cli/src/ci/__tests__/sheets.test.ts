@@ -74,17 +74,17 @@ describe('sheet/text-small', () => {
   /** A drawing at 1:100 on the A3: a metre of it is 10 mm of paper. */
   const drawing = (size: number): SvgNode => el('svg', { x: 10, y: 10, width: 400, height: 277, viewBox: '0 0 40 27.7' }, [note(5, 5, size)])
 
-  it('fails a note at 1:100 written 2.0 mm high on A3, with 2.0 mm, 2.5 mm needed', () => {
-    expect(lines(ci([sheet([drawing(0.2)])]), 'sheet/text-small')).toEqual([
-      'warn sheet/text-small Sheet A-03 "Ground floor plan": "Note": 2.0 mm, 2.5 mm needed; text 2.5 mm high or more',
+  it('fails a note at 1:100 written 1.8 mm high on A3, with 1.8 mm, 2.0 mm needed', () => {
+    expect(lines(ci([sheet([drawing(0.18)])]), 'sheet/text-small')).toEqual([
+      'warn sheet/text-small Sheet A-03 "Ground floor plan": "Note": 1.8 mm, 2.0 mm needed; text 2.0 mm high or more',
     ])
   })
 
-  it('passes it at 2.5 mm, and tells a sheet\'s texts of one height in one line', () => {
-    expect(lines(ci([sheet([drawing(0.25)])]), 'sheet/text-small')).toEqual([])
+  it('passes it at 2.0 mm, and tells a sheet\'s texts of one height in one line', () => {
+    expect(lines(ci([sheet([drawing(0.2)])]), 'sheet/text-small')).toEqual([])
     const labels = ['PROJECT', 'TITLE', 'SCALE', 'DATE'].map((text, i) => note(300, 250 + 4 * i, 1.8, text))
     expect(lines(ci([sheet(labels)]), 'sheet/text-small')).toEqual([
-      'warn sheet/text-small Sheet A-03 "Ground floor plan": "PROJECT", "TITLE", "SCALE" and 1 more: 1.8 mm, 2.5 mm needed; text 2.5 mm high or more',
+      'warn sheet/text-small Sheet A-03 "Ground floor plan": "PROJECT", "TITLE", "SCALE" and 1 more: 1.8 mm, 2.0 mm needed; text 2.0 mm high or more',
     ])
   })
 })

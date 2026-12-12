@@ -125,7 +125,8 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
     const own = slot.family === null || (settings.list === null && ON_REQUEST.includes(slot.name)) ? [] : await (await slot.family()).pages(context, [])
     // SHT-70: the plan's own drawings that name the family, after its sheets.
     const viewports = viewportPages(context, slot.name, plan.viewports ?? [])
-    notes.push(...viewports.said)
+    // SHT-88: and what the family says of its own layout.
+    notes.push(...own.flatMap((page) => page.said ?? []), ...viewports.said)
     const drawnPages = [...own, ...viewports.pages]
     // SHT-75: a family the list names that has nothing to draw for this plan is said, not drawn empty.
     if (drawnPages.length === 0 && settings.list?.includes(slot.name) === true) notes.push(say(language, 'sheet.set.list.nothing', { family: slot.name }))

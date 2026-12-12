@@ -238,17 +238,17 @@ describe('grid ci --composed on a set composed of the sample house (SHT-83)', ()
     ])
   }, 120_000)
 
-  it('warns of a 2.0 mm note with no firm standard, and not with the firm\'s 1.8 mm; with the firm\'s 2.2 mm, by the firm\'s figure', async () => {
-    const small = text(300, 60, 2, 'Note')
+  it('warns of a 1.8 mm note with no firm standard, and not with the firm\'s 1.6 mm; with the firm\'s 2.2 mm, by the firm\'s figure', async () => {
+    const small = text(300, 60, 1.8, 'Note')
     await compose(dir, pages(parts, { more2: small }))
     expect((await checked(dir)).pages.map((f) => f.line)).toEqual([
-      'warn pages/text-small Page 2 (A-102) "02-first.svg": "Note" at (302.0, 59.4) mm: 2.0 mm, 2.5 mm needed; text 2.5 mm high or more',
+      'warn pages/text-small Page 2 (A-102) "02-first.svg": "Note" at (301.8, 59.4) mm: 1.8 mm, 2.0 mm needed; text 2.0 mm high or more',
     ])
-    writeFileSync(join(dir, 'firm-standards.json'), JSON.stringify({ version: '1', sheets: { smallestText: 1.8 } }))
+    writeFileSync(join(dir, 'firm-standards.json'), JSON.stringify({ version: '1', sheets: { smallestText: 1.6 } }))
     expect((await checked(dir)).pages).toEqual([])
     writeFileSync(join(dir, 'firm-standards.json'), JSON.stringify({ version: '1', sheets: { smallestText: 2.2 } }))
     expect((await checked(dir)).pages.map((f) => f.line)).toEqual([
-      'warn pages/text-small Page 2 (A-102) "02-first.svg": "Note" at (302.0, 59.4) mm: 2.0 mm, 2.2 mm needed; text 2.2 mm high or more, the smallest "firm-standards.json" states',
+      'warn pages/text-small Page 2 (A-102) "02-first.svg": "Note" at (301.8, 59.4) mm: 1.8 mm, 2.2 mm needed; text 2.2 mm high or more, the smallest "firm-standards.json" states',
     ])
     rmSync(join(dir, 'firm-standards.json'))
   }, 120_000)

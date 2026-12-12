@@ -8805,6 +8805,23 @@ export const es: Messages = {
   'line.sheet/bytes-differ.found': 'bytes distintos',
   'line.sheet/bytes-differ.needed': 'los mismos bytes del mismo plano y la misma fecha',
   'line.sheet/bytes-differ.fix': 'Informa del plano con grid_report_problem: el mismo plano debe dar el mismo archivo.',
+  // ── SHT-88: sparse sheets ──
+  'ci.check.sheetSparse': 'las hojas de dibujo llenas, en un papel no mayor del que piden sus dibujos',
+  'ci.found.sheetSparse': 'sus dibujos, de {width} por {height}, cubren {share} de su área de dibujo de {areaWidth} por {areaHeight}',
+  'ci.fits.sheetSparse': 'dibujos que cubran {least} del área de dibujo o más',
+  'ci.thing.paper': 'El juego en {paper}',
+  'ci.found.paperLarge': 'cada dibujo de sus {count} hojas de dibujo cabe en {smaller} a la escala a la que se imprime',
+  'ci.fits.paperLarge': 'el papel más pequeño que contiene cada dibujo a su escala, {smaller}',
+  'line.sheet/sparse.says': '{label}: sus dibujos cubren menos de {least} de su área de dibujo (en el juego de planos propio de Grid)',
+  'line.sheet/sparse.found': 'una hoja casi vacía',
+  'line.sheet/sparse.needed': 'que los dibujos de una hoja cubran {least} de su área de dibujo o más',
+  'line.sheet/sparse.fix': 'Quita el papel (sheets.paper) y las escalas (sheets.scales) para que Grid elija la mayor escala que llena el A3, o da un papel más pequeño; si la hoja sigue casi vacía, informa del plano con grid_report_problem, nombrando la hoja.',
+  'line.sheet/paper-large.says': '{label}: impreso en un papel mayor del que piden sus dibujos (en el juego de planos propio de Grid)',
+  'line.sheet/paper-large.found': 'papel mayor del necesario',
+  'line.sheet/paper-large.needed': 'el papel más pequeño que contiene cada dibujo del juego a su escala',
+  'line.sheet/paper-large.fix': 'Pon sheets.paper en {smaller}, o quítalo para el papel propio de Grid: los mismos dibujos se imprimen a las mismas escalas con menos papel vacío alrededor.',
+  'sheet.set.plans.scaleFall': 'Las plantas no caben en {paper} a {from}, así que se imprimen a {to}.',
+  'sheet.set.sides.scaleFall': '{family}: no caben en {paper} a {from}, así que se imprimen a {to}.',
   // ── FIX-3: las cifras impresas de una cadena, sumadas ──
   'ci.found.chainPrinted': 'partes impresas que suman {parts}, total impreso {overall}',
   // ── QAR-25: el bloqueo, todo lo que queda fuera de las partes nombradas en su sitio y su tamaño ──

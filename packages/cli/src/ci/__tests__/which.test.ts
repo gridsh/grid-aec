@@ -14,8 +14,10 @@ import { buildOnce, repeatFindingsOf } from '../repeat'
  * corner), which has no `pages/*` finding but the kinds of drawing a page of one set leaves out
  * (SHT-89), which the plan accepts in `accepted`: they are reported as accepted and fail nothing.
  *
- * The sample house's own set has 19 `sheet/text-small` and 124 `sheet/text-over-line` warnings, all
- * warnings: 143 findings, none failing (fewer since SHT-87 prints interior elevations only when listed). Checked alone, each set gives the findings it gives here.
+ * The sample house's own set has 13 `sheet/text-small`, 35 `sheet/text-over-line` and 2 `sheet/sparse`
+ * warnings, all warnings: 50 findings, none failing (fewer since SHT-87 prints interior elevations only
+ * when listed, and since SHT-88 prints the plans at 1:100 and the least text height is 2 mm; the two
+ * plan sheets are the sparse ones). Checked alone, each set gives the findings it gives here.
  */
 const sample = JSON.parse(readFileSync(resolve(__dirname, '../../../../../docs/samples/house.json'), 'utf8')) as Record<string, unknown>
 /** SHT-89: what the one page leaves out of a whole set, accepted, so the set passes as it did. */
@@ -33,9 +35,11 @@ const OWN_CHECKS = [
   'one unit on each sheet',
   'no software trace on a sheet',
   'the sheets\' text clear of the drawing and large enough to read',
+  'the drawing sheets full, on no larger a paper than their drawings need',
 ]
-const OWN_SMALL = 19
-const OWN_OVER = 124
+const OWN_SMALL = 13
+const OWN_OVER = 35
+const OWN_SPARSE = 2
 
 async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
   let out = ''
@@ -100,7 +104,8 @@ describe('grid ci checks the set that ships (SHT-86)', () => {
     expect(answer.composed).toBeNull()
     expect(codes(answer, 'sheet/text-small')).toBe(OWN_SMALL)
     expect(codes(answer, 'sheet/text-over-line')).toBe(OWN_OVER)
-    expect(answer.findings).toHaveLength(OWN_SMALL + OWN_OVER)
+    expect(codes(answer, 'sheet/sparse')).toBe(OWN_SPARSE)
+    expect(answer.findings).toHaveLength(OWN_SMALL + OWN_OVER + OWN_SPARSE)
     expect(count(answer, 'pages/')).toBe(0)
     for (const check of OWN_CHECKS) expect(answer.checks).toContain(check)
     // One line says which set: the first of the answer.
@@ -135,7 +140,7 @@ describe('grid ci checks the set that ships (SHT-86)', () => {
       // --sheets own checks Grid's own set though the file names a composed one.
       const own = await ci(dir, '--sheets', 'own')
       expect(own.answer.set).toBe('own')
-      expect(own.answer.findings).toHaveLength(OWN_SMALL + OWN_OVER)
+      expect(own.answer.findings).toHaveLength(OWN_SMALL + OWN_OVER + OWN_SPARSE)
     } finally {
       rmSync(join(dir, 'house.sheet.json'))
     }

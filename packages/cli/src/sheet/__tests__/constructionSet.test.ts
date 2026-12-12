@@ -157,10 +157,11 @@ describe('the construction set (SHT-66)', () => {
     const numbers = us.pages.map(numberOf)
     expect(numbers[0]).toBe('A-000')
     expect(numbers.slice(1, 4)).toEqual(['A-101', 'A-102', 'A-103'])
-    expect(numbers[4]).toBe('A-201')
-    expect(numbers[5]).toBe('A-301')
+    // SHT-88: the four elevations packed two to a sheet, on ANSI B.
+    expect(numbers.slice(4, 6)).toEqual(['A-201', 'A-202'])
+    expect(numbers[6]).toBe('A-301')
     // SHT-68: the wall take-off goes on in the schedules' series.
-    expect(numbers.slice(6)).toEqual(['A-601', 'A-602', 'A-603', 'A-604', 'A-605'])
+    expect(numbers.slice(7)).toEqual(['A-601', 'A-602', 'A-603', 'A-604', 'A-605'])
     for (const page of us.pages) {
       expect(page.width).toBeCloseTo(17 * 25.4, 0)
       expect(page.height).toBeCloseTo(11 * 25.4, 0)

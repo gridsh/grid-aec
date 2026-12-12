@@ -70,11 +70,11 @@ describe("the sample house's sections in the set", async () => {
 
   it("outline every cut wall in the heaviest pen, and hatch it by what it is made of", () => {
     for (const { view, scale, nodes } of drawn) {
-      // 1:200: the cut pen is 0.35 mm, written twice as wide with its inner half under the paper: 0.14 m.
-      expect(scale).toBe(200)
+      // SHT-88: at the plans' 1:100, the cut pen is 0.5 mm, written twice as wide with its inner half under the paper: 0.1 m.
+      expect(scale).toBe(100)
       const outline = parts(nodes, 'section-cut-outline')
       expect(outline).toHaveLength(1)
-      expect(Number(outline[0]!.attrs['stroke-width'])).toBeCloseTo((2 * PEN_WIDTHS[200].cut * 200) / 1000, 6)
+      expect(Number(outline[0]!.attrs['stroke-width'])).toBeCloseTo((2 * PEN_WIDTHS[100].cut * 100) / 1000, 6)
       const xs = new Set(numbers(String(outline[0]!.attrs['d'])).filter((_, i) => i % 2 === 0).map((x) => x.toFixed(3)))
       const cut = sheetSectionLines(house).find((c) => `section:${c.label}` === view)!
       const walls = planSection(house, cut.line).parts.filter((part) => part.kind === 'wall')

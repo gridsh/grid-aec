@@ -19,6 +19,7 @@ import type { SetContext, SetFamily } from './context'
 import { SET_LOOK } from './look'
 import type { SetPage } from './page'
 import { PANELLED_WIDTH, withPanel, type SetPanel } from './panel'
+import { PLAN_TURNS } from './plans'
 
 /** The plan as the structure sheet draws it: without its furniture and fittings. */
 export function structurePlan(plan: FloorPlan): FloorPlan {
@@ -51,6 +52,8 @@ async function structure(context: SetContext): Promise<SetPage[]> {
     split: true,
     roomSizes: false,
     ...(scale === undefined ? {} : { scale }),
+    // SHT-88: turned a quarter, as the plans are, when it fits the paper at their scale only so.
+    turns: PLAN_TURNS,
   }, {
     project: context.project,
     date,

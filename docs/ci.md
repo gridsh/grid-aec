@@ -66,7 +66,8 @@ nothing of one.
 | The sheets' tags in their schedules | `sheet/tag-unscheduled`: a door's, window's or wall's tag drawn on a sheet that no row of its schedule or take-off holds; `sheet/tag-undrawn`: one the schedule lists for a floor the set draws, on no sheet | |
 | One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
 | No software trace on a sheet | `sheet/software-trace`: a sheet prints an id of the plan, Grid's name, a tool's name or the label of Grid's answers | |
-| The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.5 mm high |
+| The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.0 mm high |
+| The drawing sheets full, on no larger a paper than their drawings need | | `sheet/sparse`: a drawing sheet whose drawings cover less than 0.35 of its drawing area (`sheetSparseShare`); `sheet/paper-large`: the set on a paper larger than one, no smaller than the template's, that holds every drawing at the scale it is printed at with 5 mm to spare round each (`sheetPaperRoom`) |
 | The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF or the SVG differ | |
 | Everything outside the parts named kept its place and size (`--lock`) | `lock/moved`, `lock/resized`, `lock/removed`, `lock/added`: a wall, opening, room, fixture, column or floor outside the parts named that moved, changed size, went or came since the version `--since` names | |
 
@@ -568,13 +569,13 @@ stands as a word no sentence would hold (with a figure or an underscore, or of o
 letters); a mark Grid prints (`D1`) and a word the person wrote (a room called `WC`, a firm called
 "Grid Studio") are no trace.
 
-A text drawn over a line, a filled shape or another text, or printed less than 2.5 mm high, warns.
+A text drawn over a line, a filled shape or another text, or printed less than 2.0 mm high, warns.
 The layout is Grid's own: the line says what to move and by how much, and `--fail-on warn` fails
 on it:
 
 ```
 warn sheet/text-over-line Sheet A-03 "Ground floor plan": the text "Note" is over a wall's line; move it 1.2 mm up, clear of every line and text
-warn sheet/text-small Sheet A-03 "Ground floor plan": "Note": 2.0 mm, 2.5 mm needed; text 2.5 mm high or more
+warn sheet/text-small Sheet A-03 "Ground floor plan": "Note": 1.8 mm, 2.0 mm needed; text 2.0 mm high or more
 ```
 
 A text's box is its ink, as the sheet's typeface sets it. It is over a line when the line's ink
@@ -583,6 +584,20 @@ reaches more than 0.05 mm into it where the line shows: a line a white box drawn
 in tenths of a millimetre, that clears it of every line, shape and text on the sheet inside the
 frame; a tag moves with its box. A text's height is its size on the paper, at its drawing's
 scale. A sheet's texts of one height are one line.
+
+SHT-88: a drawing sheet (a site plan, setting-out, a plan, a roof plan, the lighting and sockets,
+the structure, the elevations, the sections, the interior elevations) whose drawings cover less
+than 0.35 of its drawing area warns, `sheet/sparse`. The drawing area is the paper inside the
+frame, 4 mm in from it and 5 mm above the title block; the drawings are the box round everything
+drawn above the title block, each drawing cut to its own frame. A set on a paper larger than one
+that holds every drawing of its drawing sheets at the scale it is printed at, with 5 mm to spare
+round each, warns once, `sheet/paper-large`, naming that paper: the papers tried are those of the
+set's own series, no smaller than the template's (A3, or ANSI B), and a plan may be turned a
+quarter, as the set turns one. Both are Grid's layout and warn:
+
+```
+warn sheet/sparse Sheet A-02 "Ground floor plan": its drawings, 40.0 mm by 30.0 mm, cover 0.01 of its drawing area of 392.0 mm by 216.3 mm; drawings covering 0.35 of the drawing area or more
+```
 
 When the set cannot be made here (no canvas to set its text, a words file or sheet settings Grid
 refuses) the sheets are not checked, and `sheet/not-built` warns with why. The sheet checks run
@@ -686,7 +701,7 @@ fail pages/part-stale Page 1 (A-101) "01-ground.svg": "plan:ground" at (121.4, 1
 fail pages/scale-written Page 1 (A-101) "01-ground.svg": "1:100" at (24.0, 248.9) mm, by "plan:ground", reads as 1:100; it prints at 1:50; "1:50" written
 fail pages/sheet-missing Page 1 (A-101) "01-ground.svg": the sheet "A-301" at (92.7, 24.4) mm, in "plan:ground", is no page of the set; a sheet of the set: "A-101", "A-102" or "A-103"
 warn pages/text-over-line Page 1 (A-101) "01.svg": the text "Note" at (92.6, 99.7) mm is over a line; move it 0.5 mm up, clear of every line and text
-warn pages/text-small Page 2 (A-102) "02-first.svg": "Note" at (302.0, 59.4) mm: 2.0 mm, 2.5 mm needed; text 2.5 mm high or more
+warn pages/text-small Page 2 (A-102) "02-first.svg": "Note" at (301.8, 59.4) mm: 1.8 mm, 2.0 mm needed; text 2.0 mm high or more
 warn pages/part-unknown Page 1 (A-101) "01.svg": the part "plan:ground" at (80.0, 65.0) mm: it names no plan it was drawn from (data-grid-plan); a part as grid part draws it, placed whole, or no data-grid-part on it
 fail pages/tag-unscheduled Page 1 (A-101) "01-ground.svg": the tag "D2" at (121.4, 44.8) mm, in "plan:ground", is in no table of the set; a row for "D2" in a schedule on a page of the set
 fail pages/tag-undrawn Page 3 (A-601) "03-schedules.svg": the mark "W99" at (22.6, 155.0) mm, in a table, names no door, window or opening of the plan, and no part of the set draws it; a mark of the plan's, as grid_schedule gives them ("D1", "D2", "D3" or "D4"), or the row taken out
@@ -727,9 +742,9 @@ fail pages/count-differs Page 3 (A-601) "03-schedules.svg": "7" at (280.8, 35.0)
   and a text over a part's own lines is not seen. The move is the shortest straight up, down, left
   or right, in tenths of a millimetre, that clears the text's box of every line and text on the
   page and keeps it on the paper. A text is too small under Grid's least height (`sheetTextLeast`
-  in [the tolerances](tolerances.md), 2.5 mm), or under the firm's where `firm-standards.json`
+  in [the tolerances](tolerances.md), 2.0 mm), or under the firm's where `firm-standards.json`
   states `smallestText` in `sheets` ([a firm's own standards](firm-standards.md#the-firms-construction-set)):
-  `{ "version": "1", "sheets": { "smallestText": 1.8 } }`. A page's texts of one height are one
+  `{ "version": "1", "sheets": { "smallestText": 2.5 } }`. A page's texts of one height are one
   line.
 - **`pages/part-unknown`** warns for an element with `data-grid-part` that Grid cannot check: its
   id is not `kind:name`, Grid draws no part of its kind, it names no plan or no scale, or nothing

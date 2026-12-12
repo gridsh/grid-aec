@@ -18,6 +18,7 @@ import type { SetContext, SetFamily } from './context'
 import { SET_INK, SET_LOOK, SET_PAPER } from './look'
 import type { SetPage } from './page'
 import { PANELLED_WIDTH, withPanel, type SetPanel } from './panel'
+import { PLAN_TURNS } from './plans'
 
 /** The kinds the sheet is for, in the legend's order: the lights, then the electrical points. */
 export const SERVICES_SHEET_KINDS: readonly string[] = [...LIGHT_KINDS, ...SERVICE_KINDS]
@@ -112,6 +113,8 @@ async function services(context: SetContext): Promise<SetPage[]> {
     split: true,
     roomSizes: false,
     ...(scale === undefined ? {} : { scale }),
+    // SHT-88: turned a quarter, as the plans are, when it fits the paper at their scale only so.
+    turns: PLAN_TURNS,
   }, {
     project: context.project,
     date,

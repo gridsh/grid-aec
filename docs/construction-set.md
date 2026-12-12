@@ -15,6 +15,7 @@ consultant reads: numbered sheets, true to scale, black on white, in one PDF.
 - [Templates: ISO and US](#templates-iso-and-us)
 - [The settings, and which wins](#the-settings-and-which-wins)
 - [Interior elevations](#interior-elevations)
+- [How the drawings fill the sheets](#how-the-drawings-fill-the-sheets)
 - [How it looks](#how-it-looks)
 - [The same plan gives the same file](#the-same-plan-gives-the-same-file)
 
@@ -40,7 +41,7 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Plans | a plan of each floor, lowest first: its three dimension chains on each side and each room's inside sizes, room names, numbers, areas and floor levels, door and window marks, the wall segments' tags, section and elevation marks, the furniture and fixtures, the walls hatched by their type at 1:50, and north ([below](#the-plans-at-150)) | A-02, A-03 … | A-102, A-103 … |
 | Roof plan | every roof from above with its overhangs, ridges, hips and valleys, an arrow down each slope with its pitch, the gutters and downpipes, the eaves dimensions and the walls below dashed ([below](#the-roof-plan)) | on from the plans | A-1xx, after the plans |
 | Lighting and sockets | each floor with a light, a switch, a socket or a data point on it, at the plans' scale, with a legend beside the title block: each of those kinds placed on the floor, its symbol, its name and how many | on from the plans | A-1xx, after the plans |
-| Elevations | the four sides of the building on one sheet, more when they do not fit, each titled under it and with no caption sentence | on from the plans | A-201 … |
+| Elevations | the four sides of the building at one scale, two or more to a sheet in rows on shared ground lines, each titled under it and with no caption sentence ([below](#how-the-drawings-fill-the-sheets)) | on from the plans | A-201 … |
 | Sections | the cuts the plans mark: the plan's own `sections`, else those Grid chooses, one along each wing and one along the stair ([below](#the-sections-grid-chooses)), each part cut hatched by what it is made of ([below](#how-the-sections-are-drawn)), with no headroom lines | on | A-301 … |
 | Interior elevations | every wall of each kitchen, bathroom, toilet and utility room seen from inside, one view a wall ([below](#interior-elevations)) | only when `sheets.list` names it | A-401 … |
 | Wall, floor and roof types | each wall type the walls take, each build-up a wall names as its own, each slab's and each roof's, drawn to scale (1:10, else 1:20; 1" = 1'-0" on the US template): its layers hatched and named with their thicknesses, the total, and for a wall type the hatch the plans draw its walls with and its quantity from the take-off ([below](#types-and-details)) | on | A-501 … |
@@ -609,14 +610,50 @@ SHT-68: a plan drawn at 1:50 is a working plan, as full as the one an architect 
 - the furniture and the fixtures the plan places, the furniture with the finest pen;
 - the walls hatched by the material of their type, as the key beside the plan lists them.
 
-The plans at 1:100 and 1:200 carry the same, the hatching left out. The plans are drawn at the
-scale `sheets.scales.plan` asks (`50`), else at 1:100 when it fits the paper; a floor too large
-for its paper at that scale goes on over as many sheets as it takes.
+The plans at 1:100 and 1:200 carry the same, the hatching left out. How the set chooses their
+scale and lays them on the sheet is [below](#how-the-drawings-fill-the-sheets).
 
 Every view on a sheet has its scale written under its title and a scale bar beside it: the
 plans, the lighting and sockets, the site plan, the roof plan, the setting-out and the structure
 beside their north or title, each elevation, section and interior view beside its own scale under
 its title.
+
+## How the drawings fill the sheets
+
+SHT-88: the set lays out its plans and its elevations and sections the way a person composing a
+set would: the scale first, then the turn, then the paper filled.
+
+- **The plans share one frame.** Every floor is drawn at the same scale, in the same box: the
+  box round every floor's drawing, its dimension chains and its marks at once. So a corner two
+  floors share falls at the same place on both sheets, and a sheet laid over the next shows the
+  walls above each other. The plot (its boundary, the things on it, the water and the lots) is
+  the site plan's and never frames a floor plan: a house on a plot of 60 by 80 m prints its
+  plans at the house's scale, not at 1:500.
+- **Scale, then turn.** The plans take the largest usual scale (1:50, 1:100, 1:200, 1:500; on
+  the US template 1/4", 1/8" … = 1'-0") at which that box fits the sheet's drawing area, upright
+  or turned a quarter; upright when both fit at the same scale. Turned, the text still reads from
+  the foot of the sheet and the north arrow turns with the plan. A scale `sheets.scales.plan`
+  states is tried first; when the plans do not fit at it, they print at the next scale that
+  fits, and the set's notes say so: `The plans do not fit A3 at 1:50, so they are printed at
+  1:100.` A floor too large for the paper at every scale goes on over as many sheets as it takes,
+  upright, at the scale stated, else 1:100.
+- **Elevations and sections packed.** The four elevations print at one scale, two or more to a
+  sheet: in rows, the elevations of a row on one ground line, each titled under it, the rows
+  centred in the drawing area. Their scale is the one `sheets.scales.elevation` (or `section`)
+  states, else the plans' usual scale or the one after it, the first at which they take no more
+  than half as many sheets as there are drawings, rounded up; one a sheet only when one alone fits neither.
+  A stated scale they do not fit falls to the next that does, with a note as the plans'.
+- **Nothing past the frame.** Every drawing is drawn inside the drawing area: the paper inside
+  the frame, 4 mm in from it, above the title block and 5 mm clear of it.
+
+The plans' dimension chains and elevation marks stand at their distance from the walls in metres
+(the first chain 0.6 m out, each next 0.5 m on, the elevation marks 1.2 m out), so the box a plan
+takes is about 2.5 to 3.5 m larger than the building on each side. On A3 a building of 9 by 18 m
+prints at 1:100, turned; the sample house's plans print at 1:100.
+
+`grid ci` warns of a drawing sheet whose drawings cover less than 0.35 of its drawing area
+(`sheet/sparse`), and of a set on a paper larger than one that holds every drawing at the scale it
+is printed at (`sheet/paper-large`, [ci](ci.md)).
 
 ## The take-off sheets
 

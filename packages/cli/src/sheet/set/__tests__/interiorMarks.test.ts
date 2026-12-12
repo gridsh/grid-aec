@@ -1,7 +1,8 @@
 /**
  * SHT-78: the interior elevation marks on the construction set's plans print at one size on the
  * paper, whatever the scale, and stand in their rooms clear of what else is written and drawn. The
- * sample house's set is built at the scale it picks (1:200 on A3), at 1:100 and at 1:50, and read
+ * sample house's set is built with its plans at 1:200, at 1:100 (the scale it picks on A3) and at
+ * 1:50 (on A2, as SHT-88 prints a stated scale only where the paper holds it), and read
  * back as printed: the texts `grid ci`'s sheet/text-over-line finds over something, a mark's
  * numbers among them only in a room too small at that scale to hold the mark clear.
  */
@@ -36,11 +37,11 @@ interface Built {
 
 const sample = (): Record<string, unknown> => JSON.parse(readFileSync(resolve(__dirname, '../../../../../../docs/samples/house.json'), 'utf8')) as Record<string, unknown>
 
-/** The sample house's construction set, its plans at `scale` (the set's own choice when left out), built in a folder of its own. */
-async function setAt(scale?: number): Promise<Built> {
+/** The sample house's construction set, its plans at `scale` on `paper` (A3 when left out), built in a folder of its own. */
+async function setAt(scale: number, paper?: string): Promise<Built> {
   const dir = mkdtempSync(join(tmpdir(), 'grid-interior-marks-'))
   const plan = sample()
-  if (scale !== undefined) plan['sheets'] = { scales: { plan: scale } }
+  plan['sheets'] = { scales: { plan: scale }, ...(paper === undefined ? {} : { paper }) }
   writeFileSync(join(dir, 'grid.json'), '{"version":1}\n')
   writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
   // SHT-87: the interior elevations and their marks are printed only when the set's list names them: every family, in the set's order.
@@ -92,11 +93,12 @@ function spreadOf(built: Built, room: string): { across: number; down: number; h
 }
 
 describe('the sample house\'s interior elevation marks', () => {
-  const built: Record<'own' | '100' | '50', Built> = {} as Record<'own' | '100' | '50', Built>
+  const built: Record<'200' | '100' | '50', Built> = {} as Record<'200' | '100' | '50', Built>
   beforeAll(async () => {
-    built.own = await setAt()
+    built['200'] = await setAt(200)
     built['100'] = await setAt(100)
-    built['50'] = await setAt(50)
+    // SHT-88: the house's plans at 1:50 do not fit A3, and a stated scale falls to one that fits.
+    built['50'] = await setAt(50, 'A2')
   }, 300_000)
   afterAll(() => {
     for (const one of Object.values(built)) rmSync(one.dir, { recursive: true, force: true })
@@ -130,13 +132,13 @@ describe('the sample house\'s interior elevation marks', () => {
     expect(marks.length).toBeLessThanOrEqual(4)
   })
 
-  it('at the set\'s own 1:200, where no marked room holds the mark clear, bring the findings naming a mark down from 9, and raise no other', () => {
-    const { marks, others } = overOf(built.own)
+  it('at 1:200, where no marked room holds the mark clear, bring the findings naming a mark down from 9, and raise no other', () => {
+    const { marks, others } = overOf(built['200'])
     expect(MARK_FINDINGS_BEFORE).toBe(9)
     // The kitchen (4.20 x 3.40 m, 21 x 17 mm on the paper with its name, tags and door), the wc
     // (2.00 x 1.50 m, 10 x 7.5 mm) and the bath (2.00 x 2.40 m): the mark is 10.7 mm across.
-    expect(notClear(built.own)).toEqual(['bath', 'kitchen', 'wc'])
-    expect(roomsNamed(built.own, marks).every((room) => ['bath', 'kitchen', 'wc'].includes(room))).toBe(true)
+    expect(notClear(built['200'])).toEqual(['bath', 'kitchen', 'wc'])
+    expect(roomsNamed(built['200'], marks).every((room) => ['bath', 'kitchen', 'wc'].includes(room))).toBe(true)
     expect(marks.length).toBeLessThanOrEqual(7)
     expect(others).toBeLessThanOrEqual(OTHER_FINDINGS_BEFORE)
   })

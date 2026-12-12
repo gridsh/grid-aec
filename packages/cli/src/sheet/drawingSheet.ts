@@ -79,6 +79,25 @@ export interface DrawingRequest {
   readonly viewName?: string
   /** VEW-122: a floor view: its floor, drawn turned by its turn (its annotations are the plan's, chosen before). */
   readonly view?: FloorView
+  /**
+   * SHT-88: the scales tried in turn for every floor whole, the largest drawing first; the one asked
+   * for, else Grid's own (1:100, 1:200, 1:500), when left out. A floor too large at every one is
+   * split, or refused, at the scale asked for, else at Grid's first.
+   */
+  readonly scales?: readonly number[]
+  /**
+   * SHT-88: the turns tried at each scale, in degrees counter-clockwise, every floor turned alike,
+   * the first at which every floor fits: `[0, 90]` turns the floors a quarter only when they fit
+   * no other way. The floor view's turn, else none, when left out. A turned floor is never split.
+   */
+  readonly turns?: readonly number[]
+  /**
+   * SHT-88: `floors` frames every floor by one box, round all of their drawings, so a corner the
+   * floors share falls at the same place on each floor's page; the plot is left to the site plan
+   * and frames none. Each floor by its own drawing, the plot with the floor it is drawn on, when
+   * left out.
+   */
+  readonly frame?: 'floors'
 }
 
 export interface DrawingSheetOptions {
@@ -146,6 +165,8 @@ export interface DrawingSheet {
   readonly chosen: { readonly scale: boolean; readonly paper: boolean }
   /** SHT-20: which part of its floor this page is, when the floor is split over pages; else null. */
   readonly part: SheetPart | null
+  /** SHT-88: how far the floor is turned on the paper, in degrees counter-clockwise; none when left out. */
+  readonly turn?: number
 }
 
 /** The floor does not fit the paper asked for at the scale asked for. The message says what would. */
@@ -426,6 +447,8 @@ interface FloorToDraw {
   /** VEW-122: the floor view's turn, in degrees counter-clockwise; 0 for none. */
   readonly turn: number
   readonly north: { readonly turn: number } | null
+  /** SHT-88: the north as the plan states it, before any turn, or null when it is left off. */
+  readonly upNorth: { readonly turn: number } | null
   readonly pictureOptions: PictureOptions
   readonly wordsAt: (scale: number, paper: PaperName, part?: SheetPart) => DrawingWords
   /** SHT-28: the key the floor's picture carries, wrapped to a width in millimetres; null when it has none or the floor is not the one asked for. */
@@ -461,7 +484,8 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
   const turn = request.view?.turn ?? 0
   const framed = turn === 0 ? unturned : turnedBounds(unturned, turn)
   const plainNorth = buildFloorPlan(planForFloor(withPatterns(plan), floorId)).north
-  const turnedNorth = plainNorth === null || turn === 0 ? plainNorth : { ...plainNorth, turn: plainNorth.turn + turn }
+  // The north's turn is in radians and the view's in degrees.
+  const turnedNorth = plainNorth === null || turn === 0 ? plainNorth : { ...plainNorth, turn: plainNorth.turn + (turn * Math.PI) / 180 }
   const north = options.north === false ? null : turnedNorth
   const facts = planFacts(plan)
   // SHT-41: the block's dates in the form of the place the plan states, else as every sheet writes them.
@@ -503,7 +527,35 @@ function floorToDraw(loaded: LoadedPlan, floorId: string, request: DrawingReques
     const picture = floorPicture(plan, { ...pictureOptions, show: { title: false } }, unturned, scale, Math.max(1, Math.round(widthMm / PIXEL_MM)))
     return picture.key === null ? null : { height: picture.key.height * PIXEL_MM, nodes: picture.key.nodes }
   }
-  return { id: floorId, name: floor.name, framed, unturned, turn, north, pictureOptions, wordsAt, keyAt }
+  return { id: floorId, name: floor.name, framed, unturned, turn, north, upNorth: options.north === false ? null : plainNorth, pictureOptions, wordsAt, keyAt }
+}
+
+/** SHT-88: the floor turned on the paper by `turn` degrees counter-clockwise, its north with it. */
+function floorTurned(floor: FloorToDraw, turn: number): FloorToDraw {
+  if (turn === floor.turn) return floor
+  const framed = turn === 0 ? floor.unturned : turnedBounds(floor.unturned, turn)
+  const north = floor.upNorth === null ? null : { turn: floor.upNorth.turn + (turn * Math.PI) / 180 }
+  return { ...floor, framed, turn, north }
+}
+
+/** SHT-88: every floor framed by the one box round all of their drawings, each turned as it was. */
+function framedTogether(floors: readonly FloorToDraw[]): FloorToDraw[] {
+  const drawn = floors.filter((floor) => floor.unturned.width > 0 || floor.unturned.height > 0)
+  if (drawn.length === 0) return [...floors]
+  const box = computeBounds(drawn.flatMap((floor) => [floor.unturned.min, floor.unturned.max]))
+  return floors.map((floor) => ({ ...floor, unturned: box, framed: floor.turn === 0 ? box : turnedBounds(box, floor.turn) }))
+}
+
+/** SHT-88: the plan without its plot (the boundary, the things on it, the water and the lots), which the site plan draws. */
+export function plotless(plan: FloorPlan): FloorPlan {
+  const site = plan.site
+  if (site === undefined || (site.boundary === undefined && (site.things ?? []).length === 0 && (site.water ?? []).length === 0 && (site.lots ?? []).length === 0)) return plan
+  const { boundary: _boundary, things: _things, water: _water, lots: _lots, ...kept } = site
+  void _boundary
+  void _things
+  void _water
+  void _lots
+  return { ...plan, site: kept }
 }
 
 /** VEW-122: the box round a frame turned about its middle. */
@@ -562,7 +614,7 @@ const MATCH_DASH = '4 1.5'
 interface PartCut { readonly part: SheetPart; readonly frame: Bounds; readonly cuts: { readonly left: boolean; readonly right: boolean; readonly top: boolean; readonly bottom: boolean } }
 
 /** One page: the floor, or a part of it, at a scale on a paper turned one way. */
-function pageOf(loaded: LoadedPlan, floor: FloorToDraw, scale: number, paperName: PaperName, orientation: 'portrait' | 'landscape', options: DrawingSheetOptions, request: DrawingRequest, cut?: PartCut): DrawingSheet {
+function pageOf(loaded: LoadedPlan, floor: FloorToDraw, scale: number, paperName: PaperName, orientation: 'portrait' | 'landscape', options: DrawingSheetOptions, request: DrawingRequest, cut?: PartCut, areaHeight?: number): DrawingSheet {
   const language = options.language ?? DEFAULT_LANGUAGE
   const words = floor.wordsAt(scale, paperName, cut?.part)
   const laid = layoutOf(paperName, orientation, (innerWidth) => footOf(options.measure, words, innerWidth, language, (widthMm) => floor.keyAt(scale, widthMm), ownBlock(options, words, floor.id, scale)))
@@ -574,7 +626,8 @@ function pageOf(loaded: LoadedPlan, floor: FloorToDraw, scale: number, paperName
     ? floorPicture(loaded.plan, floor.pictureOptions, framed, scale)
     : turnedPicture(floorPicture(loaded.plan, floor.pictureOptions, floor.unturned, scale), floor.turn)
   const drawn = { width: (picture.view.width * 1000) / scale, height: (picture.view.height * 1000) / scale }
-  const drawing = { x: area.x + (area.width - drawn.width) / 2, y: area.y + (area.height - drawn.height) / 2, width: drawn.width, height: drawn.height, view: picture.view }
+  // SHT-88: floors framed together are set in the height every floor's page leaves, so they register.
+  const drawing = { x: area.x + (area.width - drawn.width) / 2, y: area.y + (Math.min(area.height, areaHeight ?? area.height) - drawn.height) / 2, width: drawn.width, height: drawn.height, view: picture.view }
   const floorNode = el('svg', {
     'data-part': 'floor-drawing',
     x: n(drawing.x), y: n(drawing.y), width: n(drawing.width), height: n(drawing.height),
@@ -635,6 +688,7 @@ function pageOf(loaded: LoadedPlan, floor: FloorToDraw, scale: number, paperName
     nodes,
     chosen: { scale: request.scale === undefined, paper: request.paper === undefined },
     part: cut?.part ?? null,
+    turn: cut === undefined ? floor.turn : 0,
   }
 }
 
@@ -676,10 +730,14 @@ export interface DrawingSet {
  * paper every floor fits whole. With `split`, a floor that fits no paper asked for is cut over
  * pages at that scale; without it, the drawing is refused (`DrawingDoesNotFit`) with what fits.
  */
-export function drawingSheets(loaded: LoadedPlan, request: DrawingRequest, options: DrawingSheetOptions): DrawingSet {
+export function drawingSheets(asked: LoadedPlan, request: DrawingRequest, options: DrawingSheetOptions): DrawingSet {
+  // SHT-88: floors framed together leave the plot to the site plan.
+  const together = request.frame === 'floors'
+  const loaded: LoadedPlan = together && plotless(asked.plan) !== asked.plan ? { ...asked, plan: plotless(asked.plan) } : asked
   const { plan } = loaded
   const ids = request.floor === undefined ? planFloors(plan).map((floor) => floor.id) : [resolveFloor(plan, request.floor)]
-  const floors = (ids.length > 0 ? ids : [resolveFloor(plan, undefined)]).map((id) => floorToDraw(loaded, id, request, options))
+  const own = (ids.length > 0 ? ids : [resolveFloor(plan, undefined)]).map((id) => floorToDraw(loaded, id, request, options))
+  const floors = together ? framedTogether(own) : own
   const several = planFloors(plan).length > 1
 
   // SHT-38: ISO or US papers, metric or imperial scales, by what is asked and the plan's units.
@@ -690,22 +748,31 @@ export function drawingSheets(loaded: LoadedPlan, request: DrawingRequest, optio
   // measured with the longest name tried, so a page never takes more foot than was measured.
   const measured = papers.reduce((longest, name) => (name.length > longest.length ? name : longest))
   /** The smallest paper every floor fits whole at a scale, each turned its own way, or null. */
-  const everyFloorOn = (scale: number): { paper: PaperName; laid: Laid[] } | null => {
+  const everyFloorOn = (drawn: readonly FloorToDraw[], scale: number): { paper: PaperName; laid: Laid[] } | null => {
     for (const paper of papers) {
-      const laid = floors.map((floor) => paperFor(floor.framed, scale, [paper], footFor(floor, scale, measured, options), options.orientation))
+      const laid = drawn.map((floor) => paperFor(floor.framed, scale, [paper], footFor(floor, scale, measured, options), options.orientation))
       if (laid.every((one) => one !== null)) return { paper, laid: laid as Laid[] }
     }
     return null
   }
-  let whole: { scale: number; paper: PaperName; laid: Laid[] } | null = null
-  for (const scale of scales) {
-    const found = everyFloorOn(scale)
-    if (found !== null) { whole = { scale, ...found }; break }
+  // SHT-88: the scales asked for in turn, and at each the turns asked for, every floor turned alike.
+  const turns = request.turns ?? [null]
+  let whole: { scale: number; paper: PaperName; laid: Laid[]; floors: readonly FloorToDraw[] } | null = null
+  for (const scale of request.scales ?? scales) {
+    for (const turn of turns) {
+      const drawn = turn === null ? floors : floors.map((floor) => floorTurned(floor, turn))
+      const found = everyFloorOn(drawn, scale)
+      if (found !== null) { whole = { scale, ...found, floors: drawn }; break }
+    }
+    if (whole !== null) break
   }
   const chosen = { scale: request.scale === undefined, paper: request.paper === undefined }
   if (whole !== null) {
-    const sheets = floors.map((floor, i) => pageOf(loaded, floor, whole.scale, whole.paper, whole.laid[i]!.paper.orientation, options, request))
-    return { sheets, scale: whole.scale, paper: whole.paper, chosen, floors: floors.map((floor) => floor.id), tried: scales }
+    const { laid, scale, paper } = whole
+    // SHT-88: floors framed together are set at one height on their pages: the least any of them leaves.
+    const height = together ? Math.min(...laid.map((one) => one.area.height)) : undefined
+    const sheets = whole.floors.map((floor, i) => pageOf(loaded, floor, scale, paper, laid[i]!.paper.orientation, options, request, undefined, height))
+    return { sheets, scale, paper, chosen, floors: floors.map((floor) => floor.id), tried: request.scales ?? scales }
   }
 
   const scale = scales[0]!
@@ -720,13 +787,14 @@ export function drawingSheets(loaded: LoadedPlan, request: DrawingRequest, optio
     }, choices)
   }
   // Split: the scale asked, else the first tried (1:100, or 1/4" = 1'-0" for a plan in feet); the
-  // paper asked, else the largest (A0, or ARCH E), the fewest pages.
+  // paper asked, else the largest (A0, or ARCH E), the fewest pages. SHT-88: a floor split is never turned.
   const paper = request.paper ?? choices.family[choices.family.length - 1]!
-  const sheets = floors.flatMap((floor) => {
+  const upright = request.turns === undefined ? floors : floors.map((floor) => floorTurned(floor, 0))
+  const sheets = upright.flatMap((floor) => {
     const laid = paperFor(floor.framed, scale, [paper], footFor(floor, scale, paper, options), options.orientation)
     return laid === null ? splitPagesOf(loaded, floor, scale, paper, options, request) : [pageOf(loaded, floor, scale, paper, laid.paper.orientation, options, request)]
   })
-  return { sheets, scale, paper, chosen, floors: floors.map((floor) => floor.id), tried: scales }
+  return { sheets, scale, paper, chosen, floors: floors.map((floor) => floor.id), tried: request.scales ?? scales }
 }
 
 /** Lays out one floor's sheet (the floor asked for, else the lowest). Throws `DrawingDoesNotFit` when it fits no paper asked for. */
