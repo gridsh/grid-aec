@@ -40,16 +40,18 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Plans | a plan of each floor, lowest first: its three dimension chains on each side and each room's inside sizes, room names, numbers, areas and floor levels, door and window marks, the wall segments' tags, section and elevation marks, the furniture and fixtures, the walls hatched by their type at 1:50, and north ([below](#the-plans-at-150)) | A-02, A-03 … | A-102, A-103 … |
 | Roof plan | every roof from above with its overhangs, ridges, hips and valleys, an arrow down each slope with its pitch, the gutters and downpipes, the eaves dimensions and the walls below dashed ([below](#the-roof-plan)) | on from the plans | A-1xx, after the plans |
 | Lighting and sockets | each floor with a light, a switch, a socket or a data point on it, at the plans' scale, with a legend beside the title block: each of those kinds placed on the floor, its symbol, its name and how many | on from the plans | A-1xx, after the plans |
-| Elevations | the four sides of the building on one sheet, more when they do not fit | on from the plans | A-201 … |
-| Sections | the cuts the plans mark: the plan's own `sections`, else those Grid chooses, one along each wing and one along the stair ([below](#the-sections-grid-chooses)), each part cut hatched by what it is made of ([below](#how-the-sections-are-drawn)) | on | A-301 … |
-| Interior elevations | every wall of each kitchen, bathroom, toilet and utility room seen from inside, one view a wall ([below](#interior-elevations)) | on | A-401 … |
+| Elevations | the four sides of the building on one sheet, more when they do not fit, each titled under it and with no caption sentence | on from the plans | A-201 … |
+| Sections | the cuts the plans mark: the plan's own `sections`, else those Grid chooses, one along each wing and one along the stair ([below](#the-sections-grid-chooses)), each part cut hatched by what it is made of ([below](#how-the-sections-are-drawn)), with no headroom lines | on | A-301 … |
+| Interior elevations | every wall of each kitchen, bathroom, toilet and utility room seen from inside, one view a wall ([below](#interior-elevations)) | only when `sheets.list` names it | A-401 … |
 | Wall, floor and roof types | each wall type the walls take, each build-up a wall names as its own, each slab's and each roof's, drawn to scale (1:10, else 1:20; 1" = 1'-0" on the US template): its layers hatched and named with their thicknesses, the total, and for a wall type the hatch the plans draw its walls with and its quantity from the take-off ([below](#types-and-details)) | on | A-501 … |
 | Details | the wall base, the eaves, the window head and sill and the threshold, each drawn at 1:10 (else 1:20) from the build-ups' layers where the plan's parts meet ([below](#types-and-details)) | on | A-5xx, after the types |
 | Structure | each floor drawn for the engineer: the structural grid with its axes and the chain between them, the walls that carry load hatched, the columns, the beams overhead dashed, the way each slab spans and the foundations dashed, with a note that the sizes and calculations are the engineer's | S-01 … | S-101 … |
 | Schedules | the door and window schedule (mark, type, width, height, sill, the rooms either side, the floor) and the room schedule (number, name, use, floor, net area, height, and the totals; with each room's floor, walls, ceiling and skirting finishes when a room of the plan states one) | on | A-601 … |
 | Take-off | every wall segment by its tag: its centre line, height, gross area, the openings off it by their marks and each face's length and net area, then the totals by kind and by wall type ([below](#the-take-off-sheets)) | on | A-6xx, after the schedules |
 
-Every family in the registry, `packages/cli/src/sheet/set/families.ts`, is drawn. A plan's own
+Every family in the registry, `packages/cli/src/sheet/set/families.ts`, is drawn, but the interior
+elevations: with no `sheets.list` the set leaves them out, and the plans carry no mark for them.
+Naming `interior-elevations` in the list brings back both. A plan's own
 drawings, in viewports, print with the family they name
 ([below](#the-plans-own-drawings-in-viewports)).
 A family with nothing to draw prints no sheet, and a sheet
@@ -150,7 +152,10 @@ you say) and `notes` (text at a point). The set prints each with the family its 
 (`details` when it names none, or one the set does not have), after that family's own sheets, as
 many as fit to a page, each under its title and its scale: a 100 mm line at 1:5 prints 20 mm
 long. A line that runs past the frame is cut at its edge, and a note that starts outside it is
-left off; `grid sheet` and `grid_sheet` say how many of each. Grid checks only that the drawing
+left off; `grid sheet` and `grid_sheet` say how many of each. A viewport too large for the paper
+at its scale prints at the next usual scale that fits (1:100 on A3 for a 40 by 30 m frame does not
+fit; 1:200 does), and the set's notes say which scale and why; only one that fits at none is left
+out, and the notes say so. Grid checks only that the drawing
 stays in its frame: what it draws is the plan's own.
 
 ```json
@@ -512,7 +517,7 @@ Each field is taken from the first of these that states it:
 A paper Grid does not print on is refused, naming the papers it does.
 
 The list (SHT-75) is the words file's when it gives one, else the firm's, else every family Grid
-draws in its order. It names families as the firm's list does (`cover`, `site`, `setting-out`,
+draws in its order, but the interior elevations (SHT-87). It names families as the firm's list does (`cover`, `site`, `setting-out`,
 `plans`, `roof`, `services`, `elevations`, `sections`, `interior-elevations`, `wall-types`,
 `details`, `structure`, `schedules`, `take-off`), each once, and the set prints those and no other,
 in the list's order. The cover and its index are always printed, first, even when a list leaves
@@ -580,7 +585,7 @@ keeps it inside, where it covers least.
 The views are drawn at the largest of 1:20, 1:25 and 1:50 (on the US template 1/2", 3/8" and
 1/4" to the foot) at which every room's views fit one sheet, and rooms share a sheet while they
 fit. On A3 a 2.40 × 1.80 m bathroom's four walls fit at 1:50; on A1 at 1:20. A room too large for
-a sheet at 1:50 gets a sheet a view. A firm's `list` that leaves out `interior-elevations` leaves
+a sheet at 1:50 gets a sheet a view. A set with no `list`, or a `list` that leaves out `interior-elevations`, leaves
 out both the sheets and the marks on the plans.
 
 ## The plans at 1:50

@@ -7103,8 +7103,10 @@ export const en = {
   'sheet.set.viewport.clipped': 'Viewport {title}: paths that run past its frame, cut to it: {count}.',
   'sheet.set.viewport.notesOff': 'Viewport {title}: notes that start outside its frame, left off: {count}.',
   'sheet.set.viewport.unread': 'Viewport {title}: paths that are no path data Grid can read, left off: {count}.',
-  'sheet.set.viewport.tooLarge': 'Viewport {title} does not fit {paper} at {scale}, so it is not printed: give it a smaller frame or scale.',
+  'sheet.set.viewport.tooLarge': 'Viewport {title} does not fit {paper} at {scale} or at any usual scale after it, so it is not printed: give it a smaller frame.',
   'sheet.set.viewport.sheetUnknown': 'Viewport {title} names the sheet {sheet}, which the set does not have: it is printed with the {family}.',
+  // ── SHT-87: viewport scale fall ──
+  'sheet.set.viewport.scaleFall': 'Viewport {title} does not fit {paper} at {from}, so it is printed at {to}.',
   // ── CMD-148: the client's changes sheet ──
   'sheet.changes.title': 'Changes',
   'sheet.changes.floor': 'Changes: {floor}',

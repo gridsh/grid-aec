@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
+import type { SheetWords } from '@ongrid/floorplan/types/sheet'
 import type { SvgChild, SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import type { LoadedPlan } from '../../command/plan'
 import { roomSchedule, roomScheduleCsv } from '../../quantities/schedule'
@@ -48,8 +49,11 @@ function row(): FloorPlan {
 
 const loaded = (plan: FloorPlan): LoadedPlan => ({ file: 'plan.json', plan, issues: [], broken: new Set() })
 
-async function setOf(plan: FloorPlan): Promise<readonly SetPage[]> {
-  const set = await constructionSet(loaded(plan), { name: 'House', words: null, firm: null, language: 'en', date: new Date('2026-12-01T00:00:00Z'), measure: await sheetMeasure() })
+/** SHT-87: the interior elevations are printed only on request, so the set names them (and the plans that carry their marks) in its list. */
+const LISTED: SheetWords = { version: '1', sheets: { list: ['plans', 'interior-elevations'] } }
+
+async function setOf(plan: FloorPlan, words: SheetWords | null = LISTED): Promise<readonly SetPage[]> {
+  const set = await constructionSet(loaded(plan), { name: 'House', words, firm: null, language: 'en', date: new Date('2026-12-01T00:00:00Z'), measure: await sheetMeasure() })
   return set.pages
 }
 
@@ -113,6 +117,21 @@ describe('interior elevations in the construction set (SHT-72)', () => {
     expect(Number(door.attrs['height'])).toBeCloseTo(2.1, 3)
   }, 120_000)
 
+  // SHT-87: with no list the set prints no interior elevation, and its plans carry no mark for one.
+  it('prints no interior elevation and marks none on the plans when the set has no list of sheets', async () => {
+    const pages = await setOf(bathroom(), null)
+    expect(pages.filter((page) => page.family === 'interior-elevations')).toHaveLength(0)
+    expect(pages.filter((page) => page.number.startsWith('A-4'))).toHaveLength(0)
+    const plan = pages.find((page) => page.family === 'plans')!
+    expect(nodesWhere(plan.nodes, part('interior-mark'))).toHaveLength(0)
+    const cover = pages.find((page) => page.family === 'cover')!
+    expect(textsOf(cover.nodes).some((text) => text.startsWith('Interior elevation mark'))).toBe(false)
+    // Naming the family in the list brings back the one interior sheet of the bathroom, and the marks.
+    const listed = await setOf(bathroom(), { version: '1', sheets: { list: ['cover', 'site', 'setting-out', 'plans', 'roof', 'services', 'elevations', 'sections', 'interior-elevations', 'wall-types', 'details', 'structure', 'schedules', 'take-off'] } })
+    expect(listed.length - pages.length).toBe(1)
+    expect(listed.filter((page) => page.family === 'interior-elevations')).toHaveLength(1)
+  }, 120_000)
+
   it('marks the views on the plan, an arrow a wall numbered as its view, and lists the mark on the cover', async () => {
     const pages = await setOf(bathroom())
     const plan = pages.find((page) => page.family === 'plans')!
@@ -169,7 +188,7 @@ describe('finishes in the room schedule (SHT-72)', () => {
   })
 
   it('shows "oak boards" for the floor and a dash for the walls, ceiling and skirting in the set\'s room schedule', async () => {
-    const pages = await setOf(finished())
+    const pages = await setOf(finished(), null)
     const schedule = pages.find((page) => page.family === 'schedules' && page.title === 'Room schedule')!
     const texts = textsOf(nodesWhere(schedule.nodes, (node) => node.tag === 'text'))
     const heads = texts.indexOf('No.')
@@ -180,7 +199,7 @@ describe('finishes in the room schedule (SHT-72)', () => {
   }, 120_000)
 
   it('leaves the finish columns out of the set\'s room schedule of a plan that states none', async () => {
-    const pages = await setOf(bathroom())
+    const pages = await setOf(bathroom(), null)
     const schedule = pages.find((page) => page.family === 'schedules' && page.title === 'Room schedule')!
     expect(textsOf(schedule.nodes)).not.toContain('Skirting')
   }, 120_000)

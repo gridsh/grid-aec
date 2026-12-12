@@ -17,6 +17,7 @@ import { textsOver } from '../../../ci/checks/sheetText'
 import { openProject } from '../../../fs/projectFiles'
 import { PIXEL_MM } from '../../drawingSheet'
 import { readConstructionSet } from '../../sheetFile'
+import { SET_FAMILIES } from '../families'
 import { sheetInk } from '../ink'
 import { interiorViews } from '../interiors'
 import { printedPage, type PrintedPage, type PrintedText } from '../printed'
@@ -42,6 +43,8 @@ async function setAt(scale?: number): Promise<Built> {
   if (scale !== undefined) plan['sheets'] = { scales: { plan: scale } }
   writeFileSync(join(dir, 'grid.json'), '{"version":1}\n')
   writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
+  // SHT-87: the interior elevations and their marks are printed only when the set's list names them: every family, in the set's order.
+  writeFileSync(join(dir, 'plan.sheet.json'), JSON.stringify({ version: '1', sheets: { list: SET_FAMILIES.map((slot) => slot.name) } }))
   const project = openProject(dir, dir, 'project')
   const { set, loaded } = await readConstructionSet(project, 'plan.json', null)
   const ink = await sheetInk()

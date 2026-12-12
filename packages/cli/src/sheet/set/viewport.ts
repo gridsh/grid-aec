@@ -12,6 +12,9 @@
  * the set does not have (its viewport goes with the details). Nothing is measured, checked or
  * exported from a viewport.
  *
+ * SHT-87: a viewport too large for the paper at its scale is printed at the next usual scale that
+ * fits, and the report says which; only one that fits at none is left out, and the report says so.
+ *
  * Pure: no file, no canvas.
  */
 import { tolerance, type Vec2 } from '@ongrid/floorplan/geometry'
@@ -20,6 +23,8 @@ import type { FloorPlan, Viewport, ViewportWeight } from '@ongrid/floorplan/type
 import { draftingScaleFor, PEN_WIDTHS } from '@ongrid/floorplan/geometry/drafting'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import { inFeet, lead, scaleBarNodes, scaleText, textNode, TEXT_MM, wrap, type MeasureText } from '../drawingSheet'
+import { COMMON_SCALES } from '../drawingPapers'
+import { IMPERIAL_COMMON } from '../usPapers'
 import type { SetContext } from './context'
 import { SET_FAMILY_NAMES, type SetFamilyName } from './names'
 import { areaOf, framedNodes, type SetArea, type SetPage } from './page'
@@ -416,23 +421,37 @@ export function viewportPages(context: SetContext, family: SetFamilyName, viewpo
   for (const viewport of mine) {
     if (viewport.sheet !== undefined && viewport.sheet !== family) said.push(say(language, 'sheet.set.viewport.sheetUnknown', { title: JSON.stringify(viewport.title), sheet: JSON.stringify(viewport.sheet), family }))
   }
-  const drawn = mine.map((viewport) => drawnViewport(viewport, measure, language))
-  const title = (items: readonly DrawnViewport[]): string => {
-    const titles = items.map((item) => mine.find((viewport) => viewport.id === item.id)!.title)
+  const first = mine.map((viewport) => drawnViewport(viewport, measure, language))
+  const title = (items: readonly DrawnViewport[], from: readonly Viewport[]): string => {
+    const titles = items.map((item) => from.find((viewport) => viewport.id === item.id)!.title)
     return titles.length === 1 ? titles[0]! : say(language, 'sheet.set.viewport.page', { titles: titles.join(', ') })
   }
-  const probe = context.block(title(drawn), null)
+  const probe = context.block(title(first, mine), null)
   const { area } = withScaleBar(areaOf(paper, probe), null, context.loaded.plan, language)
+  // SHT-87: a viewport that does not fit the paper at its scale falls to the next usual scale that does.
+  const ladder: readonly number[] = inFeet(context.loaded.plan) ? IMPERIAL_COMMON : COMMON_SCALES
+  const fits = (item: DrawnViewport): boolean => item.width <= area.width + tolerance('noLength') && item.height <= area.height + tolerance('noLength')
+  const effective = mine.map((viewport, i) => {
+    if (fits(first[i]!)) return viewport
+    for (const scale of ladder.filter((one) => one > viewport.scale)) {
+      const fallen = { ...viewport, scale }
+      if (!fits(drawnViewport(fallen, measure, language))) continue
+      said.push(say(language, 'sheet.set.viewport.scaleFall', { title: JSON.stringify(viewport.title), from: scaleText(viewport.scale), to: scaleText(scale), paper: paper.name }))
+      return fallen
+    }
+    return viewport
+  })
+  const drawn = effective.map((viewport, i) => (viewport === mine[i] ? first[i]! : drawnViewport(viewport, measure, language)))
   const { pages, tooLarge } = packed(drawn, area)
   for (const item of tooLarge) {
-    const viewport = mine.find((one) => one.id === item.id)!
+    const viewport = effective.find((one) => one.id === item.id)!
     said.push(say(language, 'sheet.set.viewport.tooLarge', { title: JSON.stringify(viewport.title), scale: scaleText(viewport.scale), paper: paper.name }))
   }
   for (const item of drawn) if (!tooLarge.includes(item)) said.push(...item.said)
   const out = pages.map((placed) => {
     const items = placed.map((one) => one.item)
-    const pageTitle = title(items)
-    const scales = [...new Set(placed.map((one) => mine.find((viewport) => viewport.id === one.item.id)!.scale))]
+    const pageTitle = title(items, effective)
+    const scales = [...new Set(placed.map((one) => effective.find((viewport) => viewport.id === one.item.id)!.scale))]
     const scale = scales.length === 1 ? scaleText(scales[0]!) : say(language, 'sheet.set.viewport.scales')
     const bar = withScaleBar(areaOf(paper, probe), scales.length === 1 ? scales[0]! : null, context.loaded.plan, language).bar
     const content = [...placed.flatMap((one) => one.item.nodes(area.x + one.x, area.y + one.y)), ...bar]

@@ -31,7 +31,7 @@ function elevations(context: SetContext): SetPage[] {
       view: `elevation:${side}`,
       draw: (scale) => {
         const { width, height } = drawnPixels(facadeFraming(facade), grow, scale)
-        return keptFacadePicture(plan, { side, width, height, look: SET_LOOK, paperScale: scale, shadows: false, language })
+        return keptFacadePicture(plan, { side, width, height, look: SET_LOOK, paperScale: scale, shadows: false, caption: false, language })
       },
     }))
   return sidePages(context, 'elevations', say(language, 'sheet.set.elevations'), items, sideScales(context, context.settings.scales.elevation))

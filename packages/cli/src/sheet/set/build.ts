@@ -9,6 +9,7 @@
  * has some (`revisions.ts`): the revision table, each sheet's letter and the clouds.
  * SHT-70 (C51): each family's sheets are followed by the plan's own drawings that name it
  * (`viewport.ts`), and what clipping them did is the set's `notes`.
+ * SHT-87: with no list, every family but the ones printed on request (`ON_REQUEST`) is printed.
  * SHT-75: the families are the words file's list, else the firm's, the cover always first; a
  * family listed with nothing to draw for the plan, and a cover with no idea and no assumptions,
  * are said in the `notes`. The brief's assumed wishes go on the cover.
@@ -65,15 +66,19 @@ export function setPlan(plan: FloorPlan, settings: Pick<SetSettings, 'template'>
   return { ...plan, display: { ...(plan.display ?? {}), length: 'ft-in', area: plan.display?.area ?? 'ft2' } }
 }
 
+/** SHT-87: the families the set prints only when `sheets.list` names them. */
+export const ON_REQUEST: readonly string[] = ['interior-elevations']
+
 /**
  * The slots the set prints, in order: the list when the settings give one (SHT-75: the cover
- * first, listed or not), else every slot; only those with a family, or (SHT-70) with a drawing of
- * the plan's own to print.
+ * first, listed or not), else every slot but those printed on request (SHT-87; one a viewport of
+ * the plan's own names stays, for that drawing); only those with a family, or (SHT-70) with a
+ * drawing of the plan's own to print.
  */
 function slotsOf(settings: SetSettings, plan: FloorPlan): SetSlot[] {
   const index = SET_FAMILIES.filter((slot) => slot.index === true)
-  const listed = settings.list === null ? SET_FAMILIES : [...index, ...settings.list.flatMap((name) => SET_FAMILIES.filter((slot) => slot.name === name && slot.index !== true))]
   const drawn = new Set((plan.viewports ?? []).map(viewportFamily))
+  const listed = settings.list === null ? SET_FAMILIES.filter((slot) => !ON_REQUEST.includes(slot.name) || drawn.has(slot.name)) : [...index, ...settings.list.flatMap((name) => SET_FAMILIES.filter((slot) => slot.name === name && slot.index !== true))]
   return listed.filter((slot) => slot.family !== null || (slot.index !== true && drawn.has(slot.name)))
 }
 
@@ -117,7 +122,7 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
   const notes: string[] = []
   const titles = { openings: say(language, 'sheet.set.schedule.openings'), rooms: say(language, 'sheet.set.schedule.rooms') }
   for (const slot of slots.filter((one) => one.index !== true)) {
-    const own = slot.family === null ? [] : await (await slot.family()).pages(context, [])
+    const own = slot.family === null || (settings.list === null && ON_REQUEST.includes(slot.name)) ? [] : await (await slot.family()).pages(context, [])
     // SHT-70: the plan's own drawings that name the family, after its sheets.
     const viewports = viewportPages(context, slot.name, plan.viewports ?? [])
     notes.push(...viewports.said)

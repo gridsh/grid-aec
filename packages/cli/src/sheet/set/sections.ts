@@ -35,7 +35,7 @@ function sections(context: SetContext): SetPage[] {
       view: `section:${cut.label}`,
       draw: (scale: number) => {
         const { width, height } = drawnPixels(frame(scale), 1, scale)
-        return keptSectionPicture(plan, cut.line, { width, height, look: SET_LOOK, paperScale: scale, label: cut.label, dimensions: false, language, layerHatch })
+        return keptSectionPicture(plan, cut.line, { width, height, look: SET_LOOK, paperScale: scale, label: cut.label, dimensions: false, headroom: false, language, layerHatch })
       },
     }
   })

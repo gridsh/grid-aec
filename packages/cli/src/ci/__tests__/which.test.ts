@@ -13,8 +13,8 @@ import { buildOnce, repeatFindingsOf } from '../repeat'
  * ground floor at 1:50, its scale written under it, its number and title in the bottom-right
  * corner), which has no `pages/*` finding.
  *
- * The sample house's own set has 25 `sheet/text-small` and 131 `sheet/text-over-line` warnings, all
- * warnings: 156 findings, none failing. Checked alone, each set gives the findings it gives here.
+ * The sample house's own set has 19 `sheet/text-small` and 124 `sheet/text-over-line` warnings, all
+ * warnings: 143 findings, none failing (fewer since SHT-87 prints interior elevations only when listed). Checked alone, each set gives the findings it gives here.
  */
 const house = readFileSync(resolve(__dirname, '../../../../../docs/samples/house.json'), 'utf8')
 const made: string[] = []
@@ -30,8 +30,8 @@ const OWN_CHECKS = [
   'no software trace on a sheet',
   'the sheets\' text clear of the drawing and large enough to read',
 ]
-const OWN_SMALL = 25
-const OWN_OVER = 131
+const OWN_SMALL = 19
+const OWN_OVER = 124
 
 async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
   let out = ''

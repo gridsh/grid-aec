@@ -7047,8 +7047,10 @@ export const es: Messages = {
   'sheet.set.viewport.clipped': 'Ventana {title}: trazados que pasan de su marco, cortados a él: {count}.',
   'sheet.set.viewport.notesOff': 'Ventana {title}: notas que empiezan fuera de su marco, omitidas: {count}.',
   'sheet.set.viewport.unread': 'Ventana {title}: trazados que no son datos de trazado que Grid pueda leer, omitidos: {count}.',
-  'sheet.set.viewport.tooLarge': 'La ventana {title} no cabe en {paper} a {scale}, así que no se imprime: dele un marco o una escala menor.',
+  'sheet.set.viewport.tooLarge': 'La ventana {title} no cabe en {paper} a {scale} ni a ninguna escala usual mayor, así que no se imprime: dele un marco menor.',
   'sheet.set.viewport.sheetUnknown': 'La ventana {title} nombra la hoja {sheet}, que la colección no tiene: se imprime con {family}.',
+  // ── SHT-87: caída de escala de las ventanas ──
+  'sheet.set.viewport.scaleFall': 'La ventana {title} no cabe en {paper} a {from}, así que se imprime a {to}.',
   // ── CMD-148: la hoja de cambios para el cliente ──
   'sheet.changes.title': 'Cambios',
   'sheet.changes.floor': 'Cambios: {floor}',
