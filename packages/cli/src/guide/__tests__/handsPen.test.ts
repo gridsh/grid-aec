@@ -22,9 +22,10 @@ describe('the guide hands the model the pen', () => {
     expect(await served()).toBe(page)
   })
 
-  it('gives the order of work: brief, design, rooms, words, drawings, print, ci, retell', () => {
+  it('gives the order of work: brief, design, rooms, sheet list, parts, look, compose, ci composed, retell, then the quick set', () => {
     const order = page.slice(page.indexOf('## The order of work'), page.indexOf('## Start here: one script'))
-    const steps = ['grid_write_brief', 'Design it yourself', 'Write the rooms text', 'sheet.json', 'viewports', '`grid_sheet`', '`grid ci`', 'Retell']
+    // SHT-85: the set in your own layout is the way; Grid's own set, with its words and viewports, the quick one.
+    const steps = ['grid_write_brief', 'Design it yourself', 'Write the rooms text', 'List the sheets', '`grid_part`', 'Render each page', '`grid_compose`', '`grid ci --composed`', 'Retell', 'sheet.json', 'viewports', '`grid_sheet`', '`grid ci`']
     let at = 0
     for (const step of steps) {
       const found = order.indexOf(step, at)
@@ -36,8 +37,12 @@ describe('the guide hands the model the pen', () => {
   it('the server\'s instructions carry the same in short, inside what a host shows, and name grid_sheet and grid_ci', () => {
     expect(INSTRUCTIONS).toContain(COMPOSE_AND_PRINT)
     expect(INSTRUCTIONS.slice(0, INSTRUCTIONS_SHOWN)).toContain(COMPOSE_AND_PRINT)
-    expect(COMPOSE_AND_PRINT).toContain('grid_sheet')
     expect(COMPOSE_AND_PRINT).toContain('grid_ci')
+    // SHT-85: grid_sheet once, as the quick set; the set in your own layout from grid_part, grid_compose and grid_ci composed=.
+    expect(COMPOSE_AND_PRINT.match(/grid_sheet/g)).toHaveLength(1)
+    for (const word of ['grid_part', 'grid_compose', 'composed', 'grid_schedule', 'grid_areas', 'picks no layout for you']) expect(INSTRUCTIONS.slice(0, INSTRUCTIONS_SHOWN), word).toContain(word)
+    expect(COMPOSE_AND_PRINT.indexOf('Settle the design in the plan')).toBeLessThan(COMPOSE_AND_PRINT.indexOf('grid_part'))
+    expect(COMPOSE_AND_PRINT.indexOf('grid_compose')).toBeLessThan(COMPOSE_AND_PRINT.indexOf('grid_ci composed='))
   })
 
   it('no sentence of the guide, the resource or the instructions steers to a layout generator', async () => {

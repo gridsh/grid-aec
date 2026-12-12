@@ -45,9 +45,11 @@ export const BASELINE_FIRST =
 /**
  * CMD-154: who does what. Grid does not design and does not compose: Claude designs the building
  * and composes the set (its words, its drawings, its sheets), and Grid draws, checks and records.
+ * SHT-85: the set in Claude's own layout is the way, made of Grid's parts, composed and checked
+ * until clean; grid_sheet stays the quick set. The guide's "Your own set" gives the whole method.
  */
 export const COMPOSE_AND_PRINT =
-  'You design the building and compose the set; Grid draws, checks and records it, and picks no layout for you. Keep the brief, design the rooms yourself, write the set\'s words in <plan>.sheet.json (idea, assumed, toDecide, notes and sheets.list), draw in viewports what Grid does not draw, print the construction set with grid_sheet, and run grid_ci before you hand anything over.'
+  'You design the building and compose the set; Grid draws, checks and records it, and picks no layout for you. Settle the design in the plan before any sheet. For a set in your own layout, draw every drawing with grid_part, place them on your own pages with tables from grid_schedule and figures from grid_areas, make the PDF with grid_compose, look at each page and fix the plan, and run grid_ci composed= until clean before handing over. For a quick set, grid_sheet prints Grid\'s own.'
 
 /** WRT-1, WRT-2: rooms first is the main way to write a plan. */
 export const ROOMS_FIRST =

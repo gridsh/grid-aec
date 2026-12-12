@@ -13,7 +13,7 @@ import { compileRoomsText } from '@ongrid/floorplan/rooms'
 import { parseFloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { indexPlan, roomArea } from '@ongrid/floorplan/geometry'
 import { validatePlan } from '@ongrid/floorplan/geometry/validate'
-import { agentGuide, GUIDE_SCRIPT, quickStart, roomUsesPage, SMALLEST_PLAN_FILE, SMALLEST_ROOMS } from '../guide'
+import { agentGuide, GUIDE_SCRIPT, OWN_SET_COMMANDS, OWN_SET_METHOD, OWN_SET_SCRIPT, quickStart, roomUsesPage, SMALLEST_PLAN_FILE, SMALLEST_ROOMS } from '../guide'
 
 const repo = resolve(__dirname, '../../../../..')
 const page = join(repo, 'docs', 'agent-guide.md')
@@ -47,15 +47,69 @@ describe('the guide for agents', () => {
     expect(readFileSync(usesPage, 'utf8'), 'write it again: GRID_WRITE_GUIDE=1 npx vitest run packages/cli/src/guide').toBe(roomUsesPage())
   })
 
-  it('is one page: at most 220 lines, with the order of work and then a script that imports grid-aec, and from-code.md and library.md linked, in its first 60 lines (CMD-145, CMD-154)', () => {
+  it('is one page: at most 310 lines, with the order of work and then a script that imports grid-aec, and from-code.md and library.md linked, in its first 60 lines (CMD-145, CMD-154, SHT-85)', () => {
     const lines = agentGuide().split('\n')
-    expect(lines.length).toBeLessThanOrEqual(220)
+    // SHT-85: 220 lines before "Your own set" added its script, its two tables and its method.
+    expect(lines.length).toBeLessThanOrEqual(310)
     const first = lines.slice(0, 60).join('\n')
     expect(first).toContain('import')
     expect(first).toContain('grid-aec')
     expect(first).toContain('](from-code.md')
     expect(first).toContain('](library.md')
-    expect(blocks(agentGuide(), 'js')).toEqual([GUIDE_SCRIPT.join('\n')])
+    // SHT-85: the opening script, then the script of "Your own set".
+    expect(blocks(agentGuide(), 'js')).toEqual([GUIDE_SCRIPT.join('\n'), OWN_SET_SCRIPT.join('\n')])
+  })
+
+  describe('"Your own set" (SHT-85)', () => {
+    const guide = agentGuide()
+    const section = guide.slice(guide.indexOf('## Your own set'), guide.indexOf('\n## ', guide.indexOf('## Your own set') + 1))
+    const after = section.slice(section.indexOf('```sh'))
+    const afterExample = after.slice(after.indexOf('```', 5) + 4).trim().split('\n')
+
+    it('follows the opening script and gives its script, then grid compose and grid ci --composed', () => {
+      expect(guide.indexOf('## Your own set')).toBeGreaterThan(guide.indexOf('## Start here: one script'))
+      expect(blocks(section, 'js')).toEqual([OWN_SET_SCRIPT.join('\n')])
+      expect(blocks(section, 'sh')).toEqual([OWN_SET_COMMANDS.join('\n')])
+      expect(OWN_SET_COMMANDS).toEqual(['grid compose sheets --out exports/set.pdf', 'grid ci house.json --composed exports/set.pdf'])
+      for (const word of ['`grid_part`', '`grid_compose`', '`grid_schedule`', '`grid_areas`', 'drawing-parts.md', 'composed-sets.md']) expect(section, word).toContain(word)
+    })
+
+    it('holds the sheet kinds: a plan for each floor, a section through each stair, every elevation, with their usual scales', () => {
+      expect(section).toContain('| Sheet | Needed | Usual scale |')
+      expect(section).toMatch(/\| Floor plan \| one for each floor[^|]*\| 1:50 when the floor fits, else 1:100 \|/)
+      expect(section).toMatch(/\| Sections \|[^|]*one through each stair[^|]*\| as the plans \|/)
+      expect(section).toMatch(/\| Elevations \| every side[^|]*\| as the sections \|/)
+      expect(section).toMatch(/\| Details and build-ups \|[^|]*\| 1:10 or 1:5 \|/)
+      expect(section).toMatch(/\| Structure \|[^|]*\| 1:100 \|/)
+    })
+
+    it('holds the floor each paper takes at 1:50 and 1:100: 14 x 10 m on A3 at 1:50, 69 x 51 m on A1 at 1:100', () => {
+      expect(section).toContain('| A3 | about 340 x 270 mm | 14 x 10 m | 28 x 21 m |')
+      expect(section).toContain('| A2 | about 510 x 395 mm | 22 x 17 m | 45 x 33 m |')
+      expect(section).toContain('| A1 | about 750 x 570 mm | 34 x 25 m | 69 x 51 m |')
+    })
+
+    it('gives the method in order: brief, design in the plan, parts, sheet list, render and look, final check of the figures, composed check until clean, the change', () => {
+      const method = OWN_SET_METHOD.join('\n')
+      expect(section).toContain(method)
+      for (const word of ['render', 'look', 'final']) expect(method, word).toContain(word)
+      const steps = ['grid_write_brief', 'Settle the design in the plan before any sheet', 'grid_part', 'List the sheets before you draw', 'render it to a picture', 'in the plan, never only on the page', 'final round', 'composed', 'until it is clean', 'Hand over one PDF', 'lock what must not move']
+      let at = 0
+      for (const step of steps) {
+        const found = method.indexOf(step, at)
+        expect(found, step).toBeGreaterThanOrEqual(at)
+        at = found
+      }
+    })
+
+    it('keeps what follows the example to at most 40 lines', () => {
+      expect(afterExample.length).toBeLessThanOrEqual(40)
+      expect(afterExample.at(-1)).toBe(OWN_SET_METHOD.at(-1))
+    })
+
+    it('says where it speaks of sheets that the paper is chosen so the drawings fill it', () => {
+      expect(guide).toContain('Choose the paper so the drawings fill it at the scale you want: a small building on a large sheet reads empty.')
+    })
   })
 
   it('tells the model to take the plot\'s location from the brief or ask once, to suggest the template, units and sheets only, with ISO and metric by default (CMD-145)', () => {

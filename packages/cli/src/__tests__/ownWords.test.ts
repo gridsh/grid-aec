@@ -301,7 +301,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // CMD-63: eight more, the guide's section on structure and the site.
   // CMD-145: thirty-two fewer, the guide is one page now: the car park, site and raw-wall sections went, and the uses table is its own page.
   // CMD-150: one more, the git page in where to read more.
-  'packages/cli/src/guide/guide.ts': [92, 'agent'],
+  // SHT-85: thirty-four more, the guide's "Your own set": its script, its two tables and the way to work.
+  'packages/cli/src/guide/guide.ts': [126, 'agent'],
   // CMD-145: the topics of grid help and grid_help: the refusals and the lists.
   'packages/cli/src/guide/helpTopics.ts': [9, 'agent'],
   'packages/cli/src/guide/paragraphs.ts': [18, 'agent'],
@@ -542,9 +543,11 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // ARE-21: one more, the nearest way out and the others.
   'packages/cli/src/mcp/reportTool.ts': [30, 'tools'],
   // QAR-22: grid_ci's description and its findings' fields.
-  'packages/cli/src/mcp/ciTool.ts': [14, 'tools'],
+  // SHT-85: one more, the sentence pointing to grid_compose and grid_part.
+  'packages/cli/src/mcp/ciTool.ts': [15, 'tools'],
   // SHT-82: grid_compose's description and its arguments' and answers' descriptions.
-  'packages/cli/src/mcp/composeTool.ts': [21, 'tools'],
+  // SHT-85: one more, the sentence pointing to grid_part and grid_ci.
+  'packages/cli/src/mcp/composeTool.ts': [22, 'tools'],
   // CMD-153: grid_issue's description and its arguments' and answers' descriptions.
   'packages/cli/src/mcp/issueTool.ts': [13, 'tools'],
   // CMD-41: based_on's description and planRevision's.
@@ -600,7 +603,8 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/mapTool.ts': [32, 'tools'],
   // SHT-79: grid_part, a drawing part: its description, arguments, the layers' refusals and its answer's fields.
   // SHT-80: fifteen more, the other kinds' arguments, layers and refusals.
-  'packages/cli/src/mcp/partTool.ts': [44, 'tools'],
+  // SHT-85: one more, the sentence pointing to grid_compose and grid_ci.
+  'packages/cli/src/mcp/partTool.ts': [45, 'tools'],
   // CNT-41: grid_set_site and grid_change_site, their descriptions, arguments and refusals.
   // CNT-49: ten more, the ground on a slope in grid_set_site's help, arguments and refusals.
   // CNT-50: two more, the site's address and its own name.

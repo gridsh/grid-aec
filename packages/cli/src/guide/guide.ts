@@ -169,6 +169,97 @@ export const GUIDE_SCRIPT: readonly string[] = [
   'console.log(`${set.text}\\n${check.text}`)',
 ]
 
+/**
+ * SHT-85: the script of "Your own set". It draws the sample house's two floors and its south side
+ * as parts, places them on one A3 page with a strip down the right side and writes the page into
+ * `sheets/`; `grid compose` and `grid ci --composed` follow it. A test runs it on
+ * `docs/samples/house.json` as the guide prints it and holds the check clean of `pages/*` findings.
+ */
+export const OWN_SET_SCRIPT: readonly string[] = [
+  'import { mkdirSync as makeFolder, readFileSync as read, writeFileSync as save } from \'node:fs\'',
+  'import { drawPart } from \'grid-aec\'',
+  '',
+  'const planText = read(\'house.json\', \'utf8\')',
+  'const draw = (request) => {',
+  '  const part = drawPart(planText, request)',
+  '  if (!part.ok) throw new Error(`${part.error.code}: ${part.error.message}`)',
+  '  return part',
+  '}',
+  '// A part goes on the page as an svg of its own size in the page\'s millimetres, so it prints at',
+  '// its scale; its title, under it, names the scale at the paper.',
+  'const place = (part, x, y, title) => {',
+  '  const { width, height } = part.anchors.size',
+  '  const svg = part.svg.replace(/^<svg[^>]*>/, `<svg x="${x}" y="${y}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`)',
+  '  return `${svg}\\n<text x="${x}" y="${y + height + 7}" font-size="3.5">${title}</text>`',
+  '}',
+  '',
+  '// A3 landscape, 420 x 297 mm: a 10 mm margin, and a strip 50 mm wide down the right side,',
+  '// which leaves 340 x 277 mm to draw on.',
+  'const ground = draw({ kind: \'plan\', floor: \'ground\', scale: 50, layers: { areas: true } })',
+  'const first = draw({ kind: \'plan\', floor: \'first\', scale: 50, layers: { areas: true } })',
+  'const south = draw({ kind: \'elevation\', side: \'s\', scale: 100, layers: { levels: \'both\' } })',
+  'const plan = ground.anchors.size',
+  'const page = [',
+  '  \'<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297">\',',
+  '  place(ground, 10, 10, \'Ground floor 1:50 at A3\'),',
+  '  place(first, 350 - plan.width, 10, \'First floor 1:50 at A3\'),',
+  '  place(south, 10 + (340 - south.anchors.size.width) / 2, plan.height + 24, \'South elevation 1:100 at A3\'),',
+  '  \'<g fill="none" stroke="#000" stroke-width="0.35"><rect x="360" y="10" width="50" height="277"/><line x1="360" y1="262" x2="410" y2="262"/></g>\',',
+  '  \'<text x="364" y="21" font-size="5">House</text>\',',
+  '  \'<text x="364" y="29" font-size="2.5">Plans and south elevation</text>\',',
+  '  \'<text x="364" y="35" font-size="2.5">Status: for comment</text>\',',
+  '  \'<text x="364" y="279" font-size="6">A-101</text>\',',
+  '  \'</svg>\',',
+  '].join(\'\\n\')',
+  'makeFolder(\'sheets\', { recursive: true })',
+  'save(\'sheets/01-plans.svg\', page)',
+]
+
+/** SHT-85: the two commands after the script: the PDF of the pages, and the check of the set against the plan. */
+export const OWN_SET_COMMANDS: readonly string[] = [
+  'grid compose sheets --out exports/set.pdf',
+  'grid ci house.json --composed exports/set.pdf',
+]
+
+/** SHT-85: the sheets a set holds, when each is needed and at what scale. */
+const SHEET_KINDS: readonly string[] = [
+  '| Sheet | Needed | Usual scale |',
+  '|---|---|---|',
+  '| Cover | always: the idea, a key drawing, what you assumed, what is left to decide, the areas (`grid_areas`), the drawing list | none, or 1:100 to 1:200 for its drawing |',
+  '| Site plan | always; a small building\'s roof plan on it | 1:100 to 1:500, the plot filling the sheet |',
+  '| Roof plan | its own sheet when the site plan cannot show the slopes, ridges and falls | 1:100 to 1:200 |',
+  '| Floor plan | one for each floor, loft, mezzanine and basement | 1:50 when the floor fits, else 1:100 |',
+  '| Sections | at least one long and one across, and one through each stair and each change of roof or level | as the plans |',
+  '| Elevations | every side, and every face of a court or set-back | as the sections |',
+  '| Structure | a frame, posts, a span over about 5 m, or timber over one storey | 1:100 |',
+  '| Details and build-ups | always: the eaves, the ridge, the wall\'s base, the main door\'s threshold | 1:10 or 1:5 |',
+  '| Opening types | more than about six types of door and window | 1:20 to 1:50 |',
+  '| Schedules | always: doors and windows, finishes; furniture when it is drawn (`grid_schedule`) | none |',
+  '| Interior elevations | rooms with fitted work, when asked | 1:20 to 1:50 |',
+]
+
+/** SHT-85: the largest floor, long side across, each paper holds at 1:50 and 1:100, with about 30 mm round it for its chains and marks. */
+const FLOOR_ON_PAPER: readonly string[] = [
+  '| Paper | Drawing area | 1:50 | 1:100 |',
+  '|---|---|---|---|',
+  '| A3 | about 340 x 270 mm | 14 x 10 m | 28 x 21 m |',
+  '| A2 | about 510 x 395 mm | 22 x 17 m | 45 x 33 m |',
+  '| A1 | about 750 x 570 mm | 34 x 25 m | 69 x 51 m |',
+]
+
+/** SHT-85: the way to make a set in your own layout, in order. */
+export const OWN_SET_METHOD: readonly string[] = [
+  '1. Keep the brief (`grid_write_brief`): each wish, given or assumed.',
+  '2. Settle the design in the plan before any sheet: footprint, structural grid, floor levels, roof, rooms, stair, openings and build-ups. Fix what `grid_check` finds, in the plan.',
+  '3. Draw every drawing as a part of the one plan (`grid_part`). Type no size, level or position twice; what Grid does not draw (a detail, a north point, a scale bar), draw from the parts\' anchors.',
+  '4. List the sheets before you draw, each with its paper and scale, from the tables above: one paper for the whole set, the smallest on which the plans fit at their scale, and the same strip on every sheet (project, sheet title and number, scale at the paper, date, status).',
+  '5. Compose each page, render it to a picture and look at it at full size. Fix what reads wrong (text over lines or text, crowded or empty sheets, drawings too small) and what the drawing shows is wrong in the design: in the plan, never only on the page, then draw the parts again. Expect about six rounds.',
+  '6. In the final round, read every figure against the other sheets and the plan: the levels of the floors, eaves and ridge; each opening\'s place, sill and head in plan, elevation, section and schedule; the stair; the flue; the roof\'s outline. Rewrite every note the design outgrew.',
+  '7. Make the PDF (`grid_compose`) and run `grid_ci` with `composed`; fix what it finds and run it again until it is clean.',
+  '8. Hand over one PDF, and say what you assumed and what Grid\'s checks did not look at.',
+  '9. After a change: lock what must not move (`grid_ci` with `lock`), change the plan, draw again the parts `pages/part-stale` names, and rewrite every sentence about what changed.',
+]
+
 /** The plot's location, which the guide tells the model to take from the brief (ledger: where the plot is). */
 const PLOT_LOCATION =
   'Take the plot\'s location (a country, or a town) from the brief, or ask the person once when the brief has none; the plot\'s location wins over where the person is. '
@@ -189,12 +280,14 @@ export function agentGuide(): string {
     '',
     '1. Keep the brief with `grid_write_brief`: what the person asked for, each wish given or assumed.',
     '2. Design it yourself. Grid does not design: no tool picks a layout for you. Choose the rooms, their sizes and neighbours, and say why.',
-    '3. Write the rooms text and check it (`checkPlan`, `grid_check`).',
-    '4. Write the set\'s words in `<plan>.sheet.json` ([below](#the-sets-words-are-yours)).',
-    '5. Draw in viewports what Grid does not draw ([below](#your-own-drawings)).',
-    '6. Print the construction set with `grid_sheet` (`planSheet` in code, or `grid sheet` from a script).',
-    '7. Run `grid ci` (`grid_ci`, `ciPlan` in code) before you hand anything over.',
+    '3. Write the rooms text and check it (`checkPlan`, `grid_check`), until the design is settled in the plan.',
+    '4. List the sheets, each with its paper and scale. Choose the paper so the drawings fill it at the scale you want: a small building on a large sheet reads empty.',
+    '5. Draw every drawing as a part of the plan with `grid_part` and place the parts on your own pages ([below](#your-own-set)).',
+    '6. Render each page, look at it and fix the plan, round after round.',
+    '7. Make the PDF with `grid_compose` and run `grid ci --composed` (`grid_ci` with `composed`) until it is clean, before you hand anything over.',
     '8. Retell what the checks found and what they did not check ([below](#retelling-what-grid-says)).',
+    '',
+    'For a quick set in Grid\'s own layout, write the set\'s words in `<plan>.sheet.json` ([below](#the-sets-words-are-yours)), draw in viewports what Grid does not draw ([below](#your-own-drawings)), print it with `grid_sheet` (`planSheet` in code) and run `grid ci` (`ciPlan` in code). The script below does that.',
     '',
     '## Start here: one script',
     '',
@@ -205,6 +298,32 @@ export function agentGuide(): string {
     '```',
     '',
     'It writes `plan.json`, `plan.sheet.json` and the set\'s PDF in `exports/`, and prints what the sheet call and the check say: the pages of the set, then `ci: pass` or `ci: fail (n)` with each finding. Each function takes a plan as the file holds it and answers `{ ok, ... }`; a change gives back `file`, the plan to pass on. `compileRooms` writes rooms text, `addRoom`, `addOpening`, `mergeRooms`, `splitRoom`, `moveRoomSide` and the other changes change a plan, `checkPlan` and `planAreas` read it, `planSheet` makes the set and `ciPlan` checks it. A script that needs an export runs `exportPlan`, or starts the tool server ([from-code.md](from-code.md#two-ways-in)).',
+    '',
+    '## Your own set',
+    '',
+    'A set in your own layout is made of Grid\'s drawings: each one a part of the plan (`grid_part`, `drawPart` in code; [drawing-parts.md](drawing-parts.md)), placed on SVG pages you write, made into one PDF with `grid compose` (`grid_compose`) and checked against the plan with `grid ci --composed` ([composed-sets.md](composed-sets.md)). Take schedules from `grid_schedule` and figures from `grid_areas`, never typed again. This script lays out one A3 sheet of the sample house, [samples/house.json](samples/house.json): its two floors at 1:50 side by side, the south elevation under them and a strip down the right side. Put `house.json` in the project folder, save the script as `sheet.mjs`, run `node sheet.mjs`, then compose the pages and check them:',
+    '',
+    '```js',
+    ...OWN_SET_SCRIPT,
+    '```',
+    '',
+    '```sh',
+    ...OWN_SET_COMMANDS,
+    '```',
+    '',
+    'The check names each fault with its page and its place in millimetres. The elevation is at 1:100 here because the two plans fill the sheet at 1:50; on the elevations\' own sheet it is at 1:50.',
+    '',
+    'The sheets a set holds:',
+    '',
+    ...SHEET_KINDS,
+    '',
+    'The largest floor each paper holds at a scale, long side across:',
+    '',
+    ...FLOOR_ON_PAPER,
+    '',
+    'The way to work, in order:',
+    '',
+    ...OWN_SET_METHOD,
     '',
     '## The set\'s words are yours',
     '',
@@ -218,7 +337,7 @@ export function agentGuide(): string {
     '',
     '## Your own drawings',
     '',
-    'What Grid does not draw, you draw: a framing principle with starting sizes for the engineer, a glazing elevation, a detail. Put it in a viewport of the plan, on the family it belongs to ([construction-set.md](construction-set.md#the-plans-own-drawings-in-viewports)): a frame in metres, a scale, SVG path data and notes. The set prints it under its title and scale, and checks only that it stays in its frame. For example, a glazing elevation of the lake side, printed with the elevations:',
+    'What Grid does not draw, you draw: a framing principle with starting sizes for the engineer, a glazing elevation, a detail. On your own pages, draw it from the parts\' anchors. In Grid\'s own set, put it in a viewport of the plan, on the family it belongs to ([construction-set.md](construction-set.md#the-plans-own-drawings-in-viewports)): a frame in metres, a scale, SVG path data and notes. The set prints it under its title and scale, and checks only that it stays in its frame. For example, a glazing elevation of the lake side, printed with the elevations:',
     '',
     '```json',
     '"viewports": [',

@@ -172,6 +172,7 @@ export const partTool: GridTool = {
     + 'Its width, height and viewBox are in mm from 0,0, black and white with the drafting table\'s pens and text, with no title, scale bar, north point, frame or margin. '
     + 'Beside it, <name>.part.json holds the anchors: the size in mm, the transform from the drawing\'s metres to part mm (x_mm = a*x + c*y + e, y_mm = b*x + d*y + f, y up), the north on the paper, and where each layer falls. A plan gives rooms, openings, grid lines, chains, section marks and levels; an elevation, a section or a wall gives the drawing\'s own box in the part, the ground line, levels, grid lines, openings, chain figures, and for a section its floor and roof lines; a roof plan its roofs and falls; a site plan the plot and buildings. Place parts on the page from those, and draw your own title, scale and north from them. '
     + 'For a plan, frame floors, the default, frames every floor at once, so the parts of two floors at one scale and turn line up when placed at the same point; frame building fits the floor\'s own walls. Elevations, sections and walls stand upright and are not turned. The answer is the anchors and the files written; the part is written into the exports folder beside the plan when out is a bare name. '
+    + 'Place the parts on your own SVG pages, make them one PDF with grid_compose and check that set against the plan with grid_ci composed=. '
     + 'Do not use for a picture to look at (grid_view), a sheet Grid composes (grid_sheet) or a file to build from (grid_export).',
   args: {
     plan: PLAN_ARG,

@@ -21,6 +21,7 @@ export const composeTool: GridTool = {
     + 'Give folder, the folder of pages inside the project: each .svg file is a page, in file-name order, its size the root svg\'s width and height in mm (width="420mm" height="297mm"). They are drawn as vector, text as text, in the faces Grid ships (a family Grid does not carry is drawn in its sans and named in the answer). '
     + 'Draw with svg, g, path, line, polyline, polygon, rect, circle, ellipse, text and tspan, with fill, stroke, widths, dashes, transforms and font size, weight and anchor: anything else is refused, the page and the element named (docs/composed-sets.md). '
     + 'Beside the PDF it writes <set>.parts.json: on each page, every Grid part found (data-grid-part) with its plan hash, its scale and the scale it prints at, its transform and its box; every text with its box and size; every line outside the parts; all in page millimetres. '
+    + 'Draw the drawings on the pages with grid_part, and check the PDF against the plan with grid_ci composed= after each round and before you hand it over. '
     + 'Do not use for the set Grid lays out itself (grid_sheet).',
   args: {
     folder: { type: 'string', required: true, maxLength: PATH_MAX, description: 'The folder of SVG pages, inside the project folder.', examples: ['sheets', 'set/pages'] },

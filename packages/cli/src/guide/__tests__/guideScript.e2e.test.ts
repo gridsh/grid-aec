@@ -25,9 +25,10 @@ afterAll(() => {
 })
 
 describe('the script the guide for agents opens with', () => {
-  it('is the guide\'s one block of JavaScript, and its only import of Grid is grid-aec', () => {
+  it('is the guide\'s first block of JavaScript, and its only import of Grid is grid-aec', () => {
     const scripts = [...guide.matchAll(/```js\n([\s\S]*?)\n```/g)]
-    expect(scripts).toHaveLength(1)
+    // SHT-85: the second is the script of "Your own set" (ownSet.e2e.test.ts).
+    expect(scripts).toHaveLength(2)
     expect((scripts[0]![1]!.match(/from 'grid-aec'/g) ?? []).length).toBe(1)
     expect(scripts[0]![1]!.split('\n').length).toBeLessThanOrEqual(45)
   })
