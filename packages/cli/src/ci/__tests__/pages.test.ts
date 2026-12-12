@@ -9,9 +9,11 @@ import { openProject } from '../../fs/projectFiles'
 import { GRID_TOOLS, serverTool } from '../../mcp/serveTools'
 import { drawComposedPage, readComposedPages } from '../../sheet/compose/composeSet'
 import { printedPage, type InkMeasure } from '../../sheet/set/printed'
+import { withTolerances } from '@ongrid/floorplan/geometry'
 import { flat } from '@ongrid/floorplan/test-support/plans'
 import { ciSetInMemory } from '../read'
 import { runCi } from '../run'
+import { writtenScales } from '../checks/pagesParts'
 import { composedSetOf, pageOverPaper, readMarkSheet, readScale, readSheetNumber, textsNear } from '../checks/pagesRead'
 import { WHOLE_SET_CODES } from '../checks/pagesWhole'
 
@@ -356,6 +358,28 @@ describe('reading a composed page (SHT-83)', () => {
     const [p] = set.pages
     expect(textsNear(p!, p!.parts[0]!).map((t) => t.text)).toEqual(['a'])
     expect(textsNear(p!, p!.parts[1]!).map((t) => t.text)).toEqual(['c', 'd'])
+  })
+
+  it('reads the caption reach from the tolerance table: a text 28 mm under a part is its caption at 30 mm and not at 25', () => {
+    const set = composedSetOf({ pages: [{
+      page: 1, file: '1.svg', width: 420, height: 297, lines: [],
+      parts: [{ part: 'plan:ground', plan: 'abc', scale: 50, placedScale: 50, transform: [1, 0, 0, 1, 20, 20], box: [20, 20, 200, 120] }],
+      texts: [{ text: 'a', box: [30, 148, 50, 151], size: 3.5 }],
+    }] })
+    const [p] = set.pages
+    expect(textsNear(p!, p!.parts[0]!)).toEqual([])
+    expect(withTolerances({ pagesCaptionReach: 30 }, () => textsNear(p!, p!.parts[0]!).map((t) => t.text))).toEqual(['a'])
+  })
+
+  it('reads how far a written scale may stray from the table: 1:51 under a part at 1:50 is a finding, and none at 0.02', () => {
+    const set = composedSetOf({ pages: [{
+      page: 1, file: '1.svg', width: 420, height: 297, lines: [],
+      parts: [{ part: 'plan:ground', plan: 'abc', scale: 50, placedScale: 50, transform: [1, 0, 0, 1, 20, 20], box: [20, 20, 200, 120] }],
+      texts: [{ text: '1:51', box: [30, 125, 50, 128], size: 3.5 }],
+    }] })
+    const [p] = set.pages
+    expect(writtenScales(p!).map((f) => f.code)).toEqual(['pages/scale-written'])
+    expect(withTolerances({ pagesScaleSame: 0.02 }, () => writtenScales(p!))).toEqual([])
   })
 })
 

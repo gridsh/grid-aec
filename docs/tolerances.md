@@ -408,6 +408,7 @@ is not asked whether it was typed in feet.
 | `pagesStripLine` | limit | 0.5 ratio | How long a line along a composed page's strip must run, as a share of the page's height inside its margins (or its width, for a strip across the foot), to be read as the strip's edge (SHT-89) |
 | `pagesSparseShare` | limit | 0.35 ratio | The least share of a composed page's drawing area its drawings' boxes cover, together, before `pages/sparse` warns; the sets studied had medians of 0.29 (the empty ones) and 0.88 (the full one) (SHT-89) |
 | `pagesFloorsApart` | tolerance | 1 mm | How far apart on their pages one point of the plan may fall on the plans of two floors placed at one scale, and the plans still register; `pages/floors-apart` (SHT-89) |
+| `pagesCaptionReach` | limit | 25 mm | How far under a part's box on a composed page a text may start and still be that part's caption, so the scale and the title written under a drawing are read as the drawing's own (SHT-83) |
 | `groundSplitsMost` | limit | 2000 count | How many points the ground's triangles may add on the middles of the breaklines and pad edges they miss, so each is an edge of a triangle (LVL-30) |
 | `retainingWallDrawn` | limit | 0.25 m | How thick a retaining wall on the site that states no width is taken to be, so the ground on each side runs up to its face and steps down across it; drawn only (ARE-90) |
 | `routeTableMost` | limit | 2000 count | The most routes one table of routes may walk, every start against every target; more is refused, with how many were asked (ARE-98) |

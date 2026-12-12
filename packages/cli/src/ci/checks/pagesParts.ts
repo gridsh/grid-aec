@@ -12,15 +12,13 @@
  *
  * Each names the page and the place in millimetres on it, from its top-left corner.
  */
+import { tolerance } from '@ongrid/floorplan/geometry'
 import { name, num, said, type Value } from '@ongrid/floorplan/messages'
 import type { CiCheck, CiContext } from '../context'
 import type { CiComposed } from '../composed'
 import { finding, fixOf, words, type CiFinding } from '../finding'
 import { imperialScaleText } from '../../sheet/usPapers'
 import { pageLabel, pageOverPaper, pagePlace, pageWhere, readScale, textPlace, textsNear, type ComposedPage, type ComposedPart } from './pagesRead'
-
-/** How far apart a written scale and the placed one may be and still be one: half a percent, below any scale's step. */
-const SCALE_SAME = 0.005
 
 /** The composed set, when one was named. */
 export const composedSet = (context: CiContext): CiComposed | null => context.set.composed ?? null
@@ -96,7 +94,7 @@ function staleParts(composed: CiComposed, page: ComposedPage, now: string | null
   return out
 }
 
-function writtenScales(page: ComposedPage): CiFinding[] {
+export function writtenScales(page: ComposedPage): CiFinding[] {
   const out: CiFinding[] = []
   for (const part of page.parts) {
     if (!part.known) continue
@@ -104,7 +102,7 @@ function writtenScales(page: ComposedPage): CiFinding[] {
       const written = readScale(text.text)
       if (written === null) continue
       const placed = written.paper === null ? part.placedScale! : part.placedScale! * pageOverPaper(page, written.paper)
-      if (Math.abs(written.scale - placed) <= SCALE_SAME * placed) continue
+      if (Math.abs(written.scale - placed) <= tolerance('pagesScaleSame') * placed) continue
       const imperial = !/1\s*:/.test(text.text)
       out.push(finding({
         code: 'pages/scale-written',

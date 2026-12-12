@@ -14,13 +14,14 @@
  *   or a point (`A-301`, `A3.01`, a detail's `3/A-501`), as `grid part` writes the sheet a section
  *   mark is given under its letter. A tag (`D1`, `W01a`) or a room's number never reads as one.
  * - **The texts near a part** are the page's own texts whose middle is inside the part's box, or
- *   under it, across its width and at most `CAPTION_REACH_MM` below it, the nearest part above
+ *   under it, across its width and at most `pagesCaptionReach` below it, the nearest part above
  *   taking each.
  * - **A written scale** is `1:50` (`1 : 50`, `Scale 1:50`) or an imperial one (`1/4" = 1'-0"`,
  *   `1" = 20'`); `at A3` (or `@ A3`) after it names the paper it is written for.
  *
  * It reads files only through the project, and changes nothing.
  */
+import { limit } from '@ongrid/floorplan/geometry'
 import { name, said, type Value } from '@ongrid/floorplan/messages'
 import { PathRefused, type Project } from '../../fs/projectFiles'
 import { partsFileOf } from '../../sheet/compose/composeFolder'
@@ -37,9 +38,6 @@ export class ComposedRefused extends Error {
 
 /** The largest parts file read: a set of 500 pages of many texts. */
 export const PARTS_FILE_MAX_BYTES = 64 * 1024 * 1024
-
-/** How far under a part's box a text is still that part's caption, in millimetres on the page. */
-export const CAPTION_REACH_MM = 25
 
 /** A Grid part as placed on a composed page, read. */
 export interface ComposedPart extends PlacedPart {
@@ -202,14 +200,14 @@ export function composedSetOf(parts: { readonly pages: readonly PageParts[] }, p
   return { pdf, partsFile: partsFileOf(pdf), pages: parts.pages.map((page, i) => pageRead({ ...page, page: i + 1 })) }
 }
 
-/** The page's own texts near a part: in its box, or under it within `CAPTION_REACH_MM`, the nearest part above taking each. */
+/** The page's own texts near a part: in its box, or under it within `pagesCaptionReach`, the nearest part above taking each. */
 export function textsNear(page: ComposedPage, part: ComposedPart): ComposedText[] {
   const placed = page.parts.filter((p) => p.box !== null)
   const owner = (text: ComposedText): ComposedPart | null => {
     const m = middle(text.box)
     const inside = placed.filter((p) => m.x >= p.box![0] && m.x <= p.box![2] && m.y >= p.box![1] && m.y <= p.box![3])
     if (inside.length > 0) return inside.sort((a, b) => (a.box![2] - a.box![0]) * (a.box![3] - a.box![1]) - (b.box![2] - b.box![0]) * (b.box![3] - b.box![1]))[0]!
-    const above = placed.filter((p) => m.x >= p.box![0] && m.x <= p.box![2] && text.box[1] >= p.box![3] && text.box[1] - p.box![3] <= CAPTION_REACH_MM)
+    const above = placed.filter((p) => m.x >= p.box![0] && m.x <= p.box![2] && text.box[1] >= p.box![3] && text.box[1] - p.box![3] <= limit('pagesCaptionReach'))
     return above.sort((a, b) => b.box![3] - a.box![3])[0] ?? null
   }
   return page.texts.filter((text) => text.part === undefined && owner(text) === part)

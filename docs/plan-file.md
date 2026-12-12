@@ -2254,7 +2254,8 @@ A field Grid cannot read is left out of the plan and named, as any other (`plan/
 
 - `code` is the code `grid ci` gives the finding. Only design findings can be accepted:
   `plan/setback-short`, `plan/over-boundary`, `room/no-route-out`, `room/no-route-to-door-out`,
-  `room/no-door`, `floor/no-exit` and `floor/no-stair`. A contradiction (a dimension chain that does not add up,
+  `room/no-door`, `floor/no-exit`, `floor/no-stair`, `opening/door-no-steps`, `opening/eave-low`,
+  `room/fixtures-missing` and `pages/kind-missing`. A contradiction (a dimension chain that does not add up,
   an open wall junction, a door or window past its wall) is not a choice: listed here, it still
   fails, and `grid ci` says it cannot be accepted.
 - `where` is what the finding is about, as `grid ci` names it in its `where`: the id of the room

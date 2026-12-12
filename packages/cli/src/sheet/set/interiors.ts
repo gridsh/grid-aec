@@ -109,7 +109,7 @@ function words(x: number, y: number, text: string, mpp: number, part: string): S
  * a drawing's pixel is on paper at that scale, without its own title (the sheet titles it), and
  * with the floor's and the ceiling's levels right of the face.
  */
-function viewPicture(plan: FloorPlan, view: InteriorView, scale: number, language: Language, display: Display): Picture {
+export function viewPicture(plan: FloorPlan, view: InteriorView, scale: number, language: Language, display: Display): Picture {
   const e = view.elevation
   const mpp = DRAWING_PIXEL_PT / pointsPerMetre(scale)
   // The face, its chains on the left and under it, and the margin the picture keeps round it.
@@ -121,8 +121,10 @@ function viewPicture(plan: FloorPlan, view: InteriorView, scale: number, languag
   const drawn = picture.view.width / picture.width
   const storey = floorElevations(plan).floors.get(floorOf(view.room))?.floorLevel ?? 0
   const floor = storey + roomFloorOffset(view.room)
+  // The marks stand right of the face, past any height chain that stands there (a face whose low end is on the right, or whose peak is at its right end).
+  const rightBand = chainBands(e.chains.filter((c) => c.axis === 'vertical' && (c.dimensions[0]?.from.x ?? 0) >= e.width && (c.dimensions[0]?.normal.x ?? -1) > 0)).left
   const level = (at: number, key: 'sheet.set.interior.floor' | 'sheet.set.interior.ceiling', part: string): SvgNode[] => {
-    const x = e.width + LEVEL_GAP_PX * drawn
+    const x = e.width + (LEVEL_GAP_PX + rightBand) * drawn
     return [
       el('path', { 'data-part': `${part}-line`, d: `M${n(e.width)},${n(-at)}L${n(x + 4 * drawn)},${n(-at)}`, fill: 'none', stroke: SET_LOOK.ink, 'stroke-width': n(0.6 * drawn) }),
       el('path', { d: `M${n(x)},${n(-at)}l${n(4 * drawn)},${n(-6 * drawn)}l${n(-8 * drawn)},0Z`, fill: SET_LOOK.ink }),

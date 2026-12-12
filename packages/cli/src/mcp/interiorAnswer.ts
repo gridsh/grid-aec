@@ -29,15 +29,24 @@ function refused(refusal: InteriorRefusal, wall: string): ToolRefusal {
   return new ToolRefusal(`Room ${q(refusal.room)} has no wall looking ${wall}. Its walls look ${faces}: pass one of those ways or a wall id.`)
 }
 
-/** Each chain in one line: its figures in order with their sum, and what each point is at. */
-function chainLines(chains: readonly InteriorChain[]): string[] {
+/** Where a vertical chain stands on the face, in words: the face's left side, its right side, or inside it by its highest point. */
+function sideOf(c: InteriorChain, width: number): string {
+  if (c.axis === 'horizontal') return ''
+  const u = c.dimensions[0]!.from.x
+  if (u <= 0) return ', up the left side'
+  if (u >= width && c.dimensions[0]!.normal.x > 0) return ', up the right side'
+  return `, up the face ${m(u)} m from its left end`
+}
+
+/** Each chain in one line: its figures in order with their sum, what each point is at, and the side a vertical one stands on. */
+function chainLines(chains: readonly InteriorChain[], width: number): string[] {
   if (chains.length === 0) return []
   const line = (c: InteriorChain): string => {
     const total = c.dimensions.reduce((sum, d) => sum + d.value, 0)
     const points = [c.dimensions[0]!.ends[0], ...c.dimensions.map((d) => d.ends[1])].map((e) => `${e.kind} ${e.id}`)
-    return `  ${c.kind}: ${c.dimensions.map((d) => m(d.value)).join(' + ')}${c.dimensions.length > 1 ? ` = ${m(total)}` : ''} m (${points.join(', ')})`
+    return `  ${c.kind}: ${c.dimensions.map((d) => m(d.value)).join(' + ')}${c.dimensions.length > 1 ? ` = ${m(total)}` : ''} m (${points.join(', ')})${sideOf(c, width)}`
   }
-  return ['Dimension chains, in metres, up the left side from the floor and under the face from the left:', ...chains.map(line)]
+  return ['Dimension chains, in metres, up the face from the floor, each said on the side it stands, and under the face from the left:', ...chains.map(line)]
 }
 
 function wordsOf(e: InteriorElevation): string[] {
@@ -69,7 +78,7 @@ export async function interiorAnswer(plan: FloorPlan, room: string, wall: string
     `${interiorTitle(e, ENGLISH_WORDS)}, seen standing in the room, ${look}: ${view.width} × ${view.height} px, 1 m = ${view.pxPerMetre.toFixed(1)} px. Across the picture u runs from the face's left end, ${point(e.left)} on the plan, to its right end, ${point(e.right)}; heights are from the room's own floor. Look at the picture before you describe it.`,
     ...(e.northStated ? [] : [`The plan states no north: ${e.faces} is read with north the top of the drawing.`]),
     ...wordsOf(e),
-    ...chainLines(dimensions ? e.chains : [])
+    ...chainLines(dimensions ? e.chains : [], e.width)
   ]
   return {
     text: lines.join('\n'),
@@ -79,6 +88,7 @@ export async function interiorAnswer(plan: FloorPlan, room: string, wall: string
       elevation: {
         room: e.room, name: e.name, asked: e.asked, faces: e.faces, northStated: e.northStated, walls: e.walls,
         left: [e.left.x, e.left.y], right: [e.right.x, e.right.y], width: e.width, height: e.height, heightStated: e.heightStated,
+        outline: e.outline.map((p) => [p.x, p.y]), glass: e.glass.map((g) => ({ wall: g.wall, u0: g.u0, u1: g.u1, outline: g.outline.map((p) => [p.x, p.y]) })),
         openings: e.openings, items: e.items.map((i) => ({ id: i.id, kind: i.kind, words: i.words, depth: i.depth, u0: i.u0, u1: i.u1, bottom: i.bottom, top: i.top })), finishes: e.finishes,
         dimensions: (dimensions ? e.chains : []).map((c) => ({ kind: c.kind, axis: c.axis, figures: c.dimensions.map((d) => (c.axis === 'vertical' ? { value: d.value, from: d.from.y, to: d.to.y, ends: d.ends } : { value: d.value, from: d.from.x, to: d.to.x, ends: d.ends })) })),
       },

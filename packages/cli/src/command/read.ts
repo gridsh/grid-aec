@@ -108,7 +108,7 @@ export const READ_COMMANDS: Readonly<Record<string, ReadCommand>> = {
   },
   ci: {
     tool: 'grid_ci',
-    usage: 'grid ci [<plan.json>] [--json] [--fail-on warn] [--project <folder>] | grid ci <file>... --plans-only | grid ci --install-hook',
+    usage: 'grid ci [<plan.json>] [--json] [--fail-on warn] [--composed <set.pdf>] [--sheets own|both] [--project <folder>] | grid ci <file>... --plans-only | grid ci --install-hook',
     summary: 'Checks the whole set against itself, the plan, the brief beside it and the firm\'s sheet list, as grid_ci does, and exits 3 when a finding fails, with no --fail-on.',
     failOn: {
       warn: { help: 'a finding warns, as well as when one fails', holds: (data) => Number(data['warns']) > 0 },

@@ -3516,6 +3516,15 @@ export const TOLERANCES = {
       'and the plans still register, for pages/floors-apart (SHT-89).',
     basis: own
   },
+  pagesCaptionReach: {
+    kind: 'limit',
+    value: 25,
+    unit: 'mm',
+    decides:
+      'How far under a part\'s box on a composed page a text may start and still be that part\'s caption, so the ' +
+      'scale and the title written under a drawing are read as the drawing\'s own (SHT-83).',
+    basis: own
+  },
 
   // ── Limits: refused ───────────────────────────────────────────────────────────────────────
   largest: {

@@ -20,15 +20,46 @@ const KITCHEN = {
   ],
 }
 
+/** A lean-to: eaves 2.30 m on the south centre line rising 0.5 m a metre to 4.40 m on the north, so 2.35 m at the south wall's inner face and 4.35 m at the north's. */
+const LEAN = {
+  floors: [{ id: 'ground', name: 'Ground floor', roof: { shape: 'mono-pitch', eaves: 2.3, ridge: 4.4, highSide: 'north' } }],
+  walls: [wall('s', [0, 0], [3.2, 0]), wall('e', [3.2, 0], [3.2, 4.2]), wall('n', [3.2, 4.2], [0, 4.2]), wall('w', [0, 4.2], [0, 0])].map((w) => ({ ...w, height: 5 })),
+  rooms: [{ id: 'lean', name: 'Lean', use: 'kitchen', boundary: ['s', 'e', 'n', 'w'] }],
+}
+
 let b: Bench
 async function view(args: Record<string, unknown>): Promise<Reply> {
   return b.call('grid_view', { plan: 'kitchen.json', kind: 'elevation', ...args })
 }
 
 beforeAll(() => {
-  b = bench({ 'kitchen.json': KITCHEN })
+  b = bench({ 'kitchen.json': KITCHEN, 'lean.json': LEAN })
 })
 afterAll(() => b.close())
+
+describe('grid_view kind=elevation under a lean-to', () => {
+  const chainsOf = (reply: Reply): string[] => reply.text.split('\n').filter((line) => /^ {2}(height|peak|detail): /.test(line))
+  const lean = (wallWay: string): Promise<Reply> => b.call('grid_view', { plan: 'lean.json', kind: 'elevation', room: 'lean', wall: wallWay })
+
+  it('says the side each height chain stands on: the east face is low on the right and high on the left, the west face the other way', async () => {
+    const east = await lean('east')
+    expect(east.isError, east.text).toBe(false)
+    expect(chainsOf(east)).toEqual([
+      '  height: 2.35 m (floor lean, ceiling lean), up the right side',
+      '  peak: 4.35 m (floor lean, ceiling lean), up the left side',
+    ])
+    expect(chainsOf(await lean('west'))).toEqual([
+      '  height: 2.35 m (floor lean, ceiling lean), up the left side',
+      '  peak: 4.35 m (floor lean, ceiling lean), up the right side',
+    ])
+  })
+
+  it('gives the face\'s outline in data.elevation: (0, 0), (4, 0), (4, 2.35), (0, 4.35) looking east, and no glass', async () => {
+    const elevation = (await lean('east')).data!['elevation'] as { outline: number[][]; glass: unknown[] }
+    expect(elevation.outline.map(([x, y]) => [Math.round(x! * 1000) / 1000, Math.round(y! * 1000) / 1000])).toEqual([[0, 0], [4, 0], [4, 2.35], [0, 4.35]])
+    expect(elevation.glass).toEqual([])
+  })
+})
 
 describe('grid_view kind=elevation', () => {
   it('draws the kitchen\'s east wall with its window, the run against it, its band and its chains', async () => {

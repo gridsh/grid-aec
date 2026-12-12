@@ -564,7 +564,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   'packages/cli/src/mcp/sectionAnswer.ts': [8, 'tools'],
   'packages/cli/src/mcp/routeTableAnswer.ts': [8, 'tools'],
   // VEW-113: grid_view kind=elevation's answer and refusals.
-  'packages/cli/src/mcp/interiorAnswer.ts': [11, 'tools'],
+  'packages/cli/src/mcp/interiorAnswer.ts': [14, 'tools'],
   'packages/cli/src/mcp/sectionSetAnswer.ts': [4, 'tools'],
   'packages/cli/src/mcp/sectionSetArg.ts': [10, 'tools'],
   'packages/cli/src/mcp/seenTool.ts': [15, 'tools'],
@@ -1042,7 +1042,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-84: fifteen more, what the seven figures a composed page's areas, levels and tables are read by decide.
   // SHT-89: sixteen more, what the seven figures a composed set is held whole and its pages filled by decide.
   // SHT-88: six more, what sheetSparseShare and sheetPaperRoom decide and what sheetTextLeast now decides too.
-  'packages/floorplan/src/geometry/tolerances.ts': [898, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [900, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1514,6 +1514,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // export/dxfProfile.ts 5, command/export.ts 38 -> 31).
     // and SHT-95 11: what outsideStepMost and edgeDropGuarded decide (geometry/tolerances.ts 840 -> 851), within the ceiling.
     // and SHT-96 10: what walkHeadroom and eaveWalkStep decide, and headClearance's head-at-roof (geometry/tolerances.ts 851 -> 861), within the ceiling.
+    // and FIX-9 5: what pagesCaptionReach decides (geometry/tolerances.ts 898 -> 900) and the sides a chain stands on in an interior elevation's answer (mcp/interiorAnswer.ts 11 -> 14), within the ceiling.
     expect(left).toBeLessThanOrEqual(3163)
   })
 
