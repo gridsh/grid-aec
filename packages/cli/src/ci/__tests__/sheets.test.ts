@@ -138,9 +138,9 @@ describe('sheet/tag-unscheduled and sheet/tag-undrawn', () => {
       expect(lines(undrawn, 'sheet/tag-undrawn')).toEqual([
         'fail sheet/tag-undrawn Tag "D1": listed in the door and window schedule for Door "d_bb" on Floor "Ground floor", drawn on no sheet; the tag on the plan of Floor "Ground floor"',
       ])
-      const wall = ci(without('A-02', (t) => t.text === 'W05'), built.plan, built.given)
+      const wall = ci(without('A-02', (t) => t.text === 'WT05'), built.plan, built.given)
       expect(lines(wall, 'sheet/tag-undrawn')).toHaveLength(1)
-      expect(lines(wall, 'sheet/tag-undrawn')[0]).toMatch(/^fail sheet\/tag-undrawn Tag "W05": listed in the wall take-off for Wall "\w+" on Floor "Ground floor", drawn on no sheet;/)
+      expect(lines(wall, 'sheet/tag-undrawn')[0]).toMatch(/^fail sheet\/tag-undrawn Tag "WT05": listed in the wall take-off for Wall "\w+" on Floor "Ground floor", drawn on no sheet;/)
     })
   })
 })

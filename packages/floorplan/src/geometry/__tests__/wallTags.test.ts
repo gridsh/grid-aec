@@ -116,15 +116,15 @@ describe('wall segment tags', () => {
   it('numbers each floor in its own block, letters a wall cut in three, and shows no id', () => {
     const house = FloorPlanSchema.parse(JSON.parse(readFileSync(resolve(__dirname, '../../../../../docs/samples/house.json'), 'utf8')))
     const tags = wallTags(house)
-    // Two floors of nine walls: the ground floor from W01, the first from W101.
+    // Two floors of nine walls: the ground floor from WT01, the first from WT101 (SHT-91: its windows are marked W1 and on).
     expect(tags.filter((t) => t.floor === 'ground').map((t) => t.number)).toEqual([1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 7, 7, 7, 8, 9])
     expect(new Set(tags.filter((t) => t.floor === 'first').map((t) => t.number))).toEqual(new Set([101, 102, 103, 104, 105, 106, 107, 108, 109]))
     // The north wall, cut where the hall's two walls meet it at x 4.4 and 5.8, west to east.
-    expect(tags.filter((t) => t.wall === 'ground-ext-north').map((t) => t.tag)).toEqual(['W01a', 'W01b', 'W01c'])
+    expect(tags.filter((t) => t.wall === 'ground-ext-north').map((t) => t.tag)).toEqual(['WT01a', 'WT01b', 'WT01c'])
     expect(tags.filter((t) => t.wall === 'ground-ext-north').map((t) => t.middle.x)).toEqual([2.2, 5.1, 6.9])
     const ids = new Set(house.walls.map((w) => w.id))
     for (const tag of tags) {
-      expect(tag.tag).toMatch(/^W\d{2,3}[a-z]*$/)
+      expect(tag.tag).toMatch(/^WT\d{2,3}[a-z]*$/)
       expect(ids.has(tag.tag)).toBe(false)
     }
     // Each segment once.

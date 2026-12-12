@@ -12,7 +12,7 @@
  * joined room by room (a room keeps its id through the work), by use and by floor, with the
  * change, after less before. Pure: plans in, figures out.
  */
-import { phaseReading, planHasPhases, planInState, type FloorPlan, type PlanState } from '@ongrid/floorplan/geometry'
+import { phaseReading, planHasPhases, planInState, readFromPlan, type FloorPlan, type PlanState } from '@ongrid/floorplan/geometry'
 import { keptFor } from '@ongrid/floorplan/geometry/kept'
 import type { Phase } from '@ongrid/floorplan/types/floorplan'
 import type { LoadedPlan } from '../command/plan'
@@ -32,7 +32,8 @@ export function planAsItStands<P extends FloorPlan>(plan: P, state: PlanState): 
     }
     const stood: { base?: unknown } = { ...inState, walls: inState.walls.map(plain), openings: inState.openings.map(plain), rooms: inState.rooms.map(plain), ...(inState.items === undefined ? {} : { items: inState.items.map(plain) }), ...(inState.columns === undefined ? {} : { columns: inState.columns.map(plain) }) }
     delete stood.base
-    return stood as P
+    // SHT-91: the plan it was read from, for the wall tags, which are the same in every state.
+    return readFromPlan(stood as P, plan)
   })
 }
 

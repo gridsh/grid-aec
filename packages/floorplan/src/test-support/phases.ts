@@ -30,3 +30,39 @@ export function withShed(): FloorPlan {
     rooms: [...raw.rooms, { id: 'shed', name: 'Shed', boundary: ['h1', 'h2', 'h3', 'h4'], phase: 'demolished' }]
   })
 }
+
+/**
+ * SHT-91: a flat's back room made into a bedroom. The partition `p` across the west half is taken
+ * down, the wall `b` between the bedroom and the bathroom stays, and a storage wall `store` is built
+ * off the north wall:
+ *
+ *   y 6 +--n--+-------+-------+
+ *       |    store    |       |
+ *       |     |  bed  b  bath e
+ *   y 3 +-----p-------+       |
+ *       |   (front)   |       |
+ *   y 0 +------s------+-------+
+ *       x 0   2       4       8
+ *
+ * The doors are `d1` in the south wall and `d2` in `b`; `openings` gives others in their place.
+ */
+export function bedroomRenovation(openings?: readonly unknown[]): FloorPlan {
+  const outer = (id: string, start: [number, number], end: [number, number]) => ({ id, start, end, thickness: 0.3, height: 2.7, kind: 'exterior', phase: 'existing' })
+  const inner = (id: string, start: [number, number], end: [number, number], phase: string) => ({ id, start, end, thickness: 0.1, height: 2.7, kind: 'interior', phase })
+  const doors = [
+    { id: 'd1', wall: 's', type: 'door', offset: 1, width: 0.9, height: 2.1, sill: 0 },
+    { id: 'd2', wall: 'b', type: 'door', offset: 1, width: 0.8, height: 2.1, sill: 0 },
+  ]
+  return parseFloorPlan({
+    version: '1',
+    units: 'm',
+    walls: [outer('s', [0, 0], [8, 0]), outer('e', [8, 0], [8, 6]), outer('n', [8, 6], [0, 6]), outer('w', [0, 6], [0, 0]), inner('p', [0, 3], [4, 3], 'demolished'), inner('b', [4, 0], [4, 6], 'existing'), inner('store', [2, 6], [2, 4], 'new')],
+    rooms: [
+      { id: 'front', name: 'Front room', boundary: ['s', 'b', 'p', 'w'], phase: 'demolished' },
+      { id: 'back', name: 'Back room', boundary: ['p', 'b', 'n', 'w'], phase: 'demolished' },
+      { id: 'bed', name: 'Bedroom', boundary: ['s', 'b', 'n', 'w'], phase: 'new' },
+      { id: 'bath', name: 'Bathroom', boundary: ['s', 'e', 'n', 'b'], phase: 'existing' },
+    ],
+    openings: openings ?? doors,
+  })
+}

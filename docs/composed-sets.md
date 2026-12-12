@@ -174,6 +174,14 @@ does not fails `pages/opening-differs`; and your texts are held to the plan's di
 ([key figures](areas.md#key-figures)), each the text it gives, or its value to the places you
 write. Grid does not read sentences that are not figures ([the codes](ci.md#composed-sets)).
 
+Each wall tag names one wall across the whole set. A tag that stands for two walls, most often
+an existing plan drawn from a plan file of its own beside the new plan drawn from the plan of
+works, fails `pages/tag-reused`: draw the existing, demolition and new plans with `grid part` from
+the one plan of works, and each kept wall has the same tag on all three
+([wall tags](construction-set.md#wall-tags)). A wall tag in the letters of a mark your tables
+hold (`W01` beside a window `W1`) warns `pages/tag-stem-clash`; `grid part` picks the wall tags'
+letters clear of the plan's own marks and types.
+
 ## What a whole set holds
 
 `grid ci <plan> --composed <set.pdf>` also holds the set to being whole, from the Grid parts on its

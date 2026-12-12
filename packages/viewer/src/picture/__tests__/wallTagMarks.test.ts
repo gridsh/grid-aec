@@ -19,7 +19,7 @@ const attr = (tag: string, name: string): number => Number(new RegExp(` ${name}=
 
 /** Each tag drawn, with its box in plan metres (the picture's y is the plan's turned over). */
 function drawnTags(svg: string): { tag: string; clear: boolean; box: Box }[] {
-  return [...svg.matchAll(/<g data-part="wall-tag" data-tag="([^"]+)"( data-clear="false")?>(<rect [^>]*>)/g)].map((m) => {
+  return [...svg.matchAll(/<g data-part="wall-tag" data-tag="([^"]+)" data-wall="[^"]+"( data-clear="false")?>(<rect [^>]*>)/g)].map((m) => {
     const rect = m[3]!
     const x = attr(rect, 'x')
     const y = attr(rect, 'y')
@@ -57,8 +57,8 @@ describe('wall tags on the plans', () => {
 
   it('puts an outside wall\'s tag outside it, by its middle', () => {
     const svg = planToSvg(house, { floor: 'ground', look: 'technical' })
-    const north = wallTagsOn(house, 'ground').find((t) => t.tag === 'W01b')!
-    const box = drawnTags(svg).find((t) => t.tag === 'W01b')!.box
+    const north = wallTagsOn(house, 'ground').find((t) => t.tag === 'WT01b')!
+    const box = drawnTags(svg).find((t) => t.tag === 'WT01b')!.box
     // The north wall's outside face is at y 8.55: the box stands above it, over the segment.
     expect(box.minY).toBeGreaterThan(north.middle.y + north.thickness / 2)
     expect((box.minX + box.maxX) / 2).toBeGreaterThan(Math.min(north.start.x, north.end.x))
@@ -67,7 +67,7 @@ describe('wall tags on the plans', () => {
 
   it('draws the tags on a drawing to build from, and on another look only when asked', () => {
     expect(planToSvg(house, { floor: 'ground' })).not.toContain('data-part="wall-tag"')
-    expect(planToSvg(house, { floor: 'ground', show: { wallTags: true } })).toContain('data-tag="W01a"')
+    expect(planToSvg(house, { floor: 'ground', show: { wallTags: true } })).toContain('data-tag="WT01a"')
     expect(planToSvg(house, { floor: 'ground', look: 'technical', show: { wallTags: false } })).not.toContain('data-part="wall-tag"')
   })
 })

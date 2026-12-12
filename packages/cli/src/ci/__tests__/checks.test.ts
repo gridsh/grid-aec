@@ -35,7 +35,7 @@ function bedroom(area?: number | string): FloorPlan {
 }
 
 describe('the checks', () => {
-  it('are the eight the ticket names, then the four of QAR-23, then QAR-26\'s glass, SHT-95\'s ways to the ground, SHT-96\'s eaves and SHT-97\'s rooms in use, then the five of QAR-24 on the sheets and SHT-88\'s sheets filled, then QAR-25\'s lock, then the three of SHT-83 on a composed set, in order', () => {
+  it('are the eight the ticket names, then the four of QAR-23, then QAR-26\'s glass, SHT-95\'s ways to the ground, SHT-96\'s eaves and SHT-97\'s rooms in use, then the five of QAR-24 on the sheets, SHT-91\'s one tag one meaning and SHT-88\'s sheets filled, then QAR-25\'s lock, then the three of SHT-83 on a composed set, in order', () => {
     expect(CI_CHECKS.map((check) => check.name)).toEqual([
       'rooms closed',
       'areas add up',
@@ -59,6 +59,8 @@ describe('the checks', () => {
       'rooms that can be used',
       'the construction set made',
       'the sheets\' tags in their schedules',
+      // SHT-91: each tag one part, wall tags in no mark's letters (ci/checks/sheetTagMeaning.ts).
+      'each tag on the sheets naming one part, in letters no mark uses',
       'one unit on each sheet',
       'no software trace on a sheet',
       'the sheets\' text clear of the drawing and large enough to read',
@@ -71,6 +73,8 @@ describe('the checks', () => {
       'the composed set\'s text clear of its lines and large enough to read',
       // SHT-84: run only with a composed set (ci/checks/pagesTags.ts, pagesFigures.ts).
       'the composed set\'s tags in its tables, and its tables\' marks drawn',
+      // SHT-91: run only with a composed set (ci/checks/pagesTagMeaning.ts).
+      'each wall tag of the composed set naming one wall, in letters no mark of its tables uses',
       'the composed set\'s areas, levels and counts written as the plan has them',
       // SHT-89: run only with a composed set (ci/checks/pagesWhole.ts, pagesFill.ts).
       'the composed set holding every kind of drawing its plan needs, a drawing list that is the set, and a mark for each section',

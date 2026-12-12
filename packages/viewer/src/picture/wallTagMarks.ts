@@ -189,7 +189,8 @@ export function layoutWallTags(tags: readonly WallTag[], obstacles: WallTagObsta
     const long = Math.hypot(run.x, run.y)
     const dir = long > 0 ? { x: run.x / long, y: run.y / long } : { x: 1, y: 0 }
     const normal = { x: -dir.y, y: dir.x }
-    const sides = tag.outward !== null ? [tag.outward] : [normal, { x: -normal.x, y: -normal.y }]
+    // An outside wall's tag stands outside; only where no place there is clear does it try the inside.
+    const sideSets = tag.outward !== null ? [[tag.outward], [{ x: -tag.outward.x, y: -tag.outward.y }]] : [[normal, { x: -normal.x, y: -normal.y }]]
     const turned = Math.abs(dir.y) > Math.abs(dir.x)
     const size = wallTagBox(tag.tag, { x: 0, y: 0 }, mpp, turned)
     const half = { x: size.maxX, y: size.maxY }
@@ -199,7 +200,7 @@ export function layoutWallTags(tags: readonly WallTag[], obstacles: WallTagObsta
     const evenly = [0, ...Array.from({ length: ALONG_STEPS }, (_, i) => ((i + 1) / ALONG_STEPS) * room).flatMap((d) => [d, -d])]
     const tried: { at: Vec2; box: Box }[] = []
     let found: { at: Vec2; box: Box } | null = null
-    search: for (let step = 0; step < OUT_STEPS; step++) {
+    search: for (const sides of sideSets) for (let step = 0; step < OUT_STEPS; step++) {
       // Each side's line of places at this step: the middle, places spread along the segment, and
       // the places just clear of each end of everything in the way, nearest the middle first.
       const places: { along: number; side: number; base: Vec2 }[] = []
@@ -262,7 +263,7 @@ export function wallTagNodes(placed: readonly PlacedWallTag[], mpp: number, pain
       placed.map((tag) =>
         el(
           'g',
-          { 'data-part': 'wall-tag', 'data-tag': tag.tag, 'data-clear': tag.clear ? undefined : 'false' },
+          { 'data-part': 'wall-tag', 'data-tag': tag.tag, 'data-wall': tag.wall, 'data-clear': tag.clear ? undefined : 'false' },
           [
             el('rect', { 'data-part': 'wall-tag-box', x: tag.box.minX, y: -tag.box.maxY, width: tag.box.maxX - tag.box.minX, height: tag.box.maxY - tag.box.minY, ...paint.box }),
             el('g', { transform: `translate(${tag.at.x} ${-tag.at.y}) scale(${mpp})` }, [

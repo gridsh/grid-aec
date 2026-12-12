@@ -19,6 +19,7 @@ import { pagesFillCheck } from './pagesFill'
 import { pagesKeyFiguresCheck, pagesWordsCheck } from './pagesKeyFigures'
 import { pagesMarksCheck } from './pagesMarks'
 import { pagesPartsCheck } from './pagesParts'
+import { pagesTagMeaningCheck } from './pagesTagMeaning'
 import { pagesTagsCheck } from './pagesTags'
 import { pagesTextCheck } from './pagesText'
 import { pagesWholeCheck } from './pagesWhole'
@@ -29,6 +30,7 @@ import { setbacksCheck } from './setbacks'
 import { sheetBuiltCheck } from './sheetCommon'
 import { sheetListCheck } from './sheetList'
 import { sheetSparseCheck } from './sheetSparse'
+import { sheetTagMeaningCheck } from './sheetTagMeaning'
 import { sheetTagsCheck } from './sheetTags'
 import { sheetTextCheck } from './sheetText'
 import { sheetTracesCheck } from './sheetTraces'
@@ -60,6 +62,8 @@ export const CI_CHECKS: readonly CiCheck[] = [
   // QAR-24: the construction set's sheets, when grid ci builds it.
   sheetBuiltCheck,
   sheetTagsCheck,
+  // SHT-91: each tag on the sheets naming one part, in letters no mark uses.
+  sheetTagMeaningCheck,
   sheetUnitsCheck,
   sheetTracesCheck,
   sheetTextCheck,
@@ -73,6 +77,8 @@ export const CI_CHECKS: readonly CiCheck[] = [
   pagesTextCheck,
   // SHT-84: the composed set's tags against its tables, and its areas, levels and counts against the plan.
   pagesTagsCheck,
+  // SHT-91: each wall tag of the composed set naming one wall, in letters no mark of its tables uses.
+  pagesTagMeaningCheck,
   pagesFiguresCheck,
   // SHT-89: the composed set whole: every kind of drawing, its drawing list, its section marks; its pages filled and its floors registered.
   pagesWholeCheck,

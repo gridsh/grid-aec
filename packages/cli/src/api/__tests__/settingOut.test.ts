@@ -13,8 +13,8 @@ describe('wallTags and settingOut in the library', () => {
   it('tags every wall segment of the sample house, floor by floor', () => {
     const result = wallTags(text)
     if (!result.ok) throw new Error(result.error.message)
-    expect(result.tags.filter((t) => t.floor === 'ground').map((t) => t.tag).slice(0, 4)).toEqual(['W01a', 'W01b', 'W01c', 'W02a'])
-    expect(result.tags.some((t) => t.tag === 'W101a')).toBe(true)
+    expect(result.tags.filter((t) => t.floor === 'ground').map((t) => t.tag).slice(0, 4)).toEqual(['WT01a', 'WT01b', 'WT01c', 'WT02a'])
+    expect(result.tags.some((t) => t.tag === 'WT101a')).toBe(true)
     expect(Object.isFrozen(result.tags[0])).toBe(true)
   })
 

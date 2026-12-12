@@ -132,14 +132,16 @@ describe('the sample house\'s interior elevation marks', () => {
     expect(marks.length).toBeLessThanOrEqual(4)
   })
 
-  it('at 1:200, where no marked room holds the mark clear, bring the findings naming a mark down from 9, and raise no other', () => {
+  it('at 1:200, where no marked room holds the mark clear, keep the findings naming a mark to the 9 before, and raise no other', () => {
     const { marks, others } = overOf(built['200'])
     expect(MARK_FINDINGS_BEFORE).toBe(9)
     // The kitchen (4.20 x 3.40 m, 21 x 17 mm on the paper with its name, tags and door), the wc
     // (2.00 x 1.50 m, 10 x 7.5 mm) and the bath (2.00 x 2.40 m): the mark is 10.7 mm across.
     expect(notClear(built['200'])).toEqual(['bath', 'kitchen', 'wc'])
     expect(roomsNamed(built['200'], marks).every((room) => ['bath', 'kitchen', 'wc'].includes(room))).toBe(true)
-    expect(marks.length).toBeLessThanOrEqual(7)
+    // SHT-91: the house's windows are marked W, so its wall tags read WT01 and take more of the
+    // small rooms at 1:200 than W01 did: no more marks are over something than before SHT-78.
+    expect(marks.length).toBeLessThanOrEqual(MARK_FINDINGS_BEFORE)
     expect(others).toBeLessThanOrEqual(OTHER_FINDINGS_BEFORE)
   })
 

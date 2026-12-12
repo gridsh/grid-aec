@@ -43,7 +43,7 @@ describe('the take-off by wall (SHT-68)', () => {
     const t = wallTakeoff(surveyPlan(box()))
     expect(t.segments.map((s) => s.tag)).toHaveLength(4)
     expect(new Set(t.segments.map((s) => s.tag)).size).toBe(4)
-    for (const s of t.segments) expect(s.tag).toMatch(/^W0[1-4]$/)
+    for (const s of t.segments) expect(s.tag).toMatch(/^WT0[1-4]$/)
     expect(t.segments.reduce((sum, s) => sum + s.length, 0)).toBeCloseTo(5.7 + 3.7 + 5.7 + 3.7, 9)
     for (const s of t.segments) expect(s.height).toBe(2.7)
   })
@@ -103,7 +103,7 @@ describe('the take-off by wall (SHT-68)', () => {
     const south = t.segments.filter((s) => s.wall === 's')
     expect(south).toHaveLength(2)
     // One wall's two segments: its number, then a and b.
-    const number = south[0]!.tag!.slice(0, 3)
+    const number = south[0]!.tag!.replace(/[a-z]+$/, '')
     expect(south.map((s) => s.tag)).toEqual([`${number}a`, `${number}b`])
     expect(south.reduce((sum, s) => sum + s.length, 0)).toBeCloseTo(5.7, 9)
     // The south wall's west part, 0.15 to 3.00 m: inside 0.30 to 2.95 m, outside 0.00 to 3.00 m.

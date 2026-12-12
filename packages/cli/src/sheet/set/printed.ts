@@ -371,7 +371,8 @@ function tagOf(chain: readonly SvgNode[]): PrintedTag | undefined {
   for (let k = chain.length - 1; k >= 0; k--) {
     const a = chain[k]!.attrs
     if (a['data-part'] === 'schedule-mark' && a['data-of'] !== undefined) return { of: String(a['data-of']), id: String(a['data-id'] ?? '') }
-    if (a['data-part'] === 'wall-tag') return { of: 'wall', id: String(a['data-tag'] ?? '') }
+    // SHT-91: a wall's tag by the wall it names.
+    if (a['data-part'] === 'wall-tag') return { of: 'wall', id: String(a['data-wall'] ?? a['data-tag'] ?? '') }
   }
   return undefined
 }

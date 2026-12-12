@@ -57,7 +57,7 @@ import { faultKey, faultsOnFloor } from './faults'
 import { keyEntries, northArrowNode, numberedNotes, roomKeyBand, stackBands, tagKeyEntries, writingBand } from './writing'
 import { clearElevationMarks, drawingMarkNodes } from './drawingMarks'
 import { framedByLayout, layoutMarks, markObstacles } from './markLayout'
-import { wallTagsOn } from '@ongrid/floorplan/geometry/wallTags'
+import { drawnWallTagsOn } from '@ongrid/floorplan/geometry/wallTags'
 import { ROOM_USES } from '@ongrid/floorplan/types/floorplan'
 import type { SvgNode } from './svgNode'
 import { modelLineNodes, planModelOutlines, wordBoxes, type ModelLines } from './modelLines'
@@ -200,7 +200,7 @@ export interface PictureShow {
    * whenever the floor has flats; false never.
    */
   readonly footprints?: boolean
-  /** SHT-67: each wall segment's tag (`wallTags`), in a box by its middle. Left out, on in the technical look, a drawing to build from, and off in every other. */
+  /** SHT-67: each wall segment's tag (`drawnWallTagsOn`: SHT-91, the same in every phase), in a box by its middle. Left out, on in the technical look, a drawing to build from, and off in every other. */
   readonly wallTags?: boolean
 }
 
@@ -622,7 +622,7 @@ export function planPicture(plan: FloorPlan, options: PictureOptions = {}): Pict
     ...(marks === null || (marks.levels.length === 0 && (marks.interiors ?? []).length === 0) ? {} : { roomMarks: { levels: marks.levels, interiors: marks.interiors ?? [], later: [...(marks.section === null ? [] : [marks.section]), ...marks.sections].map((cut) => [cut.from, cut.to] as const) } }),
     ...(footprints ? { footprints: footprintNodes(whole, flats, types, look, mpp, options.paperScale) } : {}),
     // SHT-67: the wall segments' tags, on a drawing to build from unless asked otherwise.
-    ...((show.wallTags ?? look.name === 'technical') ? { wallTags: wallTagsOn(plan, floor) } : {}),
+    ...((show.wallTags ?? look.name === 'technical') ? { wallTags: drawnWallTagsOn(plan, floor) } : {}),
     show: {
       notes: on('notes'),
       sketch: on('sketch'),

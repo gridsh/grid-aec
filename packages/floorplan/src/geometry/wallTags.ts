@@ -5,8 +5,8 @@
  * - A segment is a stretch of one wall between its junctions: the places where another wall
  *   meets it, its end on this wall's line (a T, drawn to the centre line or to the face, as the
  *   joints read it: within half the thicker wall and `gap`), or crossing it (an X). A wall that
- *   nothing meets is one segment. Dividing lines and railings are no walls here, and a wall to be
- *   demolished is none either: the tags are the building after the work.
+ *   nothing meets is one segment. Dividing lines and railings are no walls here. The numbers are
+ *   the building after the work.
  * - Each wall gets a number, its segments a letter when it has more than one: `W03`, or `W03a`,
  *   `W03b`. On each floor the outside walls (those facing outside, and party walls) come first,
  *   clockwise round the building from its north-west corner (the plan's north, else the top of
@@ -17,16 +17,34 @@
  *   a wall added on one floor moves no tag on another.
  * - An outside wall's letters run clockwise; another wall's from its north-west end.
  *
+ * SHT-91: one tag, one meaning.
+ *
+ * - The tags take a stem no door, window or opening mark of the plan begins with, and that no
+ *   type id or build-up id read as a mark begins with (`wallTagStem`): the first of
+ *   `WALL_TAG_STEMS` that is free. A plan whose openings are marked `D1`, `W1` has wall tags
+ *   `WT01`; one whose openings are marked otherwise has `W01`.
+ * - A plan with phases is tagged from the whole work, whichever state is drawn. A wall that
+ *   stands after the work has its tag after it on every plan, the existing and demolition plans
+ *   too, with the segments it has after the work. A wall the work removes has a tag of its own
+ *   stem (`removedWallTags`): `X01`, `X02` and on, in the order the plan lists them, floor by
+ *   floor in blocks as the others, its segments lettered by the walls that meet it before the
+ *   work; the stem is the first of `REMOVED_TAG_STEMS` that is free. So no tag names a removed
+ *   wall on one plan and a wall after the work on another. A plan read in one state finds the
+ *   plan it was read from with `planReadFrom`.
+ *
  * So the tags are stable: a change that leaves a wall's junctions as they were keeps its tag. A
- * door moved, a window added, a room renamed change none; a wall added that meets `W03` cuts it
- * into `W03a` and `W03b`, takes the next free number itself, and moves nothing else.
+ * door moved, a window resized, a room renamed change none; a wall added that meets `W03` cuts it
+ * into `W03a` and `W03b`, takes the next free number itself, and moves nothing else. A first mark
+ * that begins with the stem (the plan's first window, in a plan that had none) moves the stem.
  *
  * The tags are worked out from the plan every time and never stored. Pure: a plan in, tags out.
  */
 import type { FloorPlan, Wall } from './plan'
 import { indexPlan } from './plan'
 import { planFloors, planForFloor } from './floors'
-import { planInState } from './phases'
+import { planHasPhases, planInState, planReadFrom } from './phases'
+import { DEFAULT_LANGUAGE, readLanguage } from '../messages/languages'
+import { say } from '../messages/say'
 import { planWallSides, stretchAt, type WallSides } from './exposure'
 import { planOrientation, directionOfTurn } from './orientation'
 import { slabOutline, outlineKnown } from './outline'
@@ -87,7 +105,57 @@ export function compassAxes(plan: Pick<FloorPlan, 'north' | 'yAxis'>): CompassAx
   return { north, east, stated: orientation.north !== null }
 }
 
-/** Every wall segment of the plan with its tag, floor by floor, in tag order. */
+/**
+ * SHT-91: the stems a wall's tag may take, in the order they are tried: the first that no mark of
+ * the plan begins with is taken (`wallTagStem`), and the last when every one is.
+ */
+export const WALL_TAG_STEMS = ['W', 'WT', 'WL', 'WS', 'WA'] as const
+
+/** SHT-91: the stems a removed wall's tag may take, in the same way. */
+export const REMOVED_TAG_STEMS = ['X', 'XW', 'XT', 'XR'] as const
+
+/** A mark as its letters before its number read: `W17`, `WT-2`, `D04a`. */
+const MARK_SHAPE = /^([A-Za-z]{1,3})[-.]?\d{1,4}[A-Za-z]{0,2}$/
+
+/** A mark's or an id's letters before its number, in capitals (`W` of `W17`, `WT` of `WT-2`); null for one that reads as no mark. */
+export function markStem(text: string): string | null {
+  const found = MARK_SHAPE.exec(text.trim())
+  return found === null ? null : found[1]!.toUpperCase()
+}
+
+/**
+ * The letters before the number of every mark the plan's doors, windows and openings carry (the
+ * mark one states, else its kind's letter, as the schedule gives it, `D`, `W`, `O` in English),
+ * and of every door, window and wall type id and build-up id that reads as a mark.
+ */
+export function planMarkStems(plan: Pick<FloorPlan, 'openings' | 'display' | 'types' | 'buildUps'>): Set<string> {
+  const language = readLanguage(plan.display?.language) ?? DEFAULT_LANGUAGE
+  const letters = { door: say(language, 'schedule.mark.door'), window: say(language, 'schedule.mark.window'), opening: say(language, 'schedule.mark.opening') }
+  const stems = new Set<string>()
+  for (const opening of plan.openings) {
+    const stated = opening.properties?.['mark']
+    const own = typeof stated === 'string' && stated.trim() !== '' ? markStem(stated) : null
+    stems.add(own ?? letters[opening.type].toUpperCase())
+  }
+  const ids = [...(plan.types?.walls ?? []), ...(plan.types?.doors ?? []), ...(plan.types?.windows ?? []), ...(plan.buildUps ?? [])].map((type) => type.id)
+  for (const id of ids) {
+    const stem = markStem(id)
+    if (stem !== null) stems.add(stem)
+  }
+  return stems
+}
+
+/** The first stem of a list that no stem taken begins with; the last when each is. */
+function freeStem(stems: readonly string[], taken: ReadonlySet<string>): string {
+  return stems.find((stem) => ![...taken].some((mark) => mark.startsWith(stem))) ?? stems.at(-1)!
+}
+
+/** SHT-91: the stem the plan's wall tags take: `W`, or `WT` in a plan whose marks begin with W. */
+export function wallTagStem(plan: FloorPlan): string {
+  return numberingOf(plan).stem
+}
+
+/** Every wall segment of the plan after the work with its tag, floor by floor, in tag order. */
 export function wallTags(plan: FloorPlan): readonly WallTag[] {
   return keptFor(plan, 'wallTags', () => {
     const numbering = numberingOf(plan)
@@ -96,13 +164,36 @@ export function wallTags(plan: FloorPlan): readonly WallTag[] {
 }
 
 /**
- * The tags of one floor's walls, in tag order: the same as `wallTags` gives that floor, working out
- * that floor alone, and kept with a frozen plan so each drawing of the floor reuses them.
+ * The tags of one floor's walls after the work, in tag order: the same as `wallTags` gives that
+ * floor, working out that floor alone, and kept with a frozen plan so each drawing of the floor
+ * reuses them.
  */
 export function wallTagsOn(plan: FloorPlan, floor: string): readonly WallTag[] {
-  const numbering = keptFor(plan, 'wallTagNumbering', () => numberingOf(plan))
+  const numbering = numberingOf(plan)
   if (!numbering.floors.includes(floor)) return []
-  return keptFor(plan, `wallTagsOn:${floor}`, () => floorTags(numbering, floor))
+  return keptFor(numbering.source, `wallTagsOn:${floor}`, () => floorTags(numbering, floor))
+}
+
+/** SHT-91: every segment of a wall the work removes, with its tag, floor by floor; none in a plan with no phases. */
+export function removedWallTags(plan: FloorPlan): readonly WallTag[] {
+  const numbering = numberingOf(plan)
+  return numbering.floors.flatMap((floor) => removedTagsOn(numbering, floor))
+}
+
+/**
+ * SHT-91: the tags a drawing of the plan prints on a floor: each wall it holds there, by its tag
+ * after the work (`wallTagsOn`), and each it holds that the work removes, by its own
+ * (`removedWallTags`). A plan read in one state (the existing plan, the demolition plan) gives the
+ * same tag to each wall as the plan after the work.
+ */
+export function drawnWallTagsOn(plan: FloorPlan, floor: string): readonly WallTag[] {
+  const numbering = numberingOf(plan)
+  if (numbering.before === null && numbering.source === plan) return wallTagsOn(plan, floor)
+  return keptFor(plan, `drawnWallTagsOn:${floor}`, () => {
+    if (!numbering.floors.includes(floor)) return []
+    const held = new Set(planForFloor(plan, floor).walls.map((wall) => wall.id))
+    return [...wallTagsOn(plan, floor), ...removedTagsOn(numbering, floor)].filter((tag) => held.has(tag.wall))
+  })
 }
 
 /** The letter of a wall's n-th segment, counted from 0: a to z, then aa, ab and on. */
@@ -137,20 +228,55 @@ interface Laid {
 
 /** How a plan's floors are numbered: each floor's block, and the digits of the ground floor's numbers. */
 interface Numbering {
+  /** The plan the tags are worked out from: the one the plan asked was read from. */
+  readonly source: FloorPlan
+  /** The building after the work. */
   readonly plan: FloorPlan
+  /** The building before the work, in a plan with phases; null in one with none. */
+  readonly before: FloorPlan | null
+  /** The walls that stand before the work and not after it, by id. */
+  readonly removed: ReadonlySet<string>
   readonly compass: CompassAxes
   readonly floors: readonly string[]
   readonly digits: number
   readonly block: number
+  readonly removedDigits: number
+  readonly removedBlock: number
+  readonly stem: string
+  readonly removedStem: string
 }
 
-function numberingOf(stated: FloorPlan): Numbering {
-  const plan = planInState(stated, 'after')
-  const floors = planFloors(plan).map((floor) => floor.id)
-  // Each floor's block holds its most walls: 100 numbers, or 1,000 when a floor has a hundred.
-  const most = Math.max(0, ...floors.map((floor) => planForFloor(plan, floor).walls.filter(tagged).length))
-  const digits = Math.max(2, String(most).length)
-  return { plan, compass: compassAxes(plan), floors, digits, block: 10 ** digits }
+/** The digits a floor's numbers take: two, or more when a floor has a hundred to number or more. */
+const digitsFor = (most: number): number => Math.max(2, String(most).length)
+
+function numberingOf(asked: FloorPlan): Numbering {
+  const source = planReadFrom(asked)
+  return keptFor(source, 'wallTagNumbering', () => {
+    const plan = planInState(source, 'after')
+    const floors = planFloors(plan).map((floor) => floor.id)
+    // Each floor's block holds its most walls: 100 numbers, or 1,000 when a floor has a hundred.
+    const digits = digitsFor(Math.max(0, ...floors.map((floor) => planForFloor(plan, floor).walls.filter(tagged).length)))
+    const before = planHasPhases(source) ? planInState(source, 'before') : null
+    const after = new Set(plan.walls.map((wall) => wall.id))
+    const removed = new Set((before?.walls ?? []).filter((wall) => !after.has(wall.id) && tagged(wall)).map((wall) => wall.id))
+    const removedOn = (floor: string): number => (before === null || removed.size === 0 ? 0 : planForFloor(before, floor).walls.filter((wall) => removed.has(wall.id)).length)
+    const removedDigits = digitsFor(Math.max(0, ...floors.map(removedOn)))
+    const taken = planMarkStems(source)
+    return {
+      source,
+      plan,
+      before,
+      removed,
+      compass: compassAxes(plan),
+      floors,
+      digits,
+      block: 10 ** digits,
+      removedDigits,
+      removedBlock: 10 ** removedDigits,
+      stem: freeStem(WALL_TAG_STEMS, taken),
+      removedStem: freeStem(REMOVED_TAG_STEMS, taken),
+    }
+  })
 }
 
 function floorTags(numbering: Numbering, floor: string): WallTag[] {
@@ -159,7 +285,24 @@ function floorTags(numbering: Numbering, floor: string): WallTag[] {
   return laid.order.flatMap((wall, i) => {
     const number = f * numbering.block + i + 1
     const text = f === 0 ? String(number).padStart(numbering.digits, '0') : String(number)
-    return segmentsOf(wall, laid, number, `W${text}`, numbering.compass)
+    return segmentsOf(wall, laid, number, `${numbering.stem}${text}`, numbering.compass)
+  })
+}
+
+/** The removed walls of a floor, in the order the plan lists them, each cut by the walls that meet it before the work. */
+function removedTagsOn(numbering: Numbering, floor: string): WallTag[] {
+  const { before, removed } = numbering
+  if (before === null || removed.size === 0) return []
+  return keptFor(numbering.source, `removedWallTagsOn:${floor}`, () => {
+    const f = numbering.floors.indexOf(floor)
+    const laid = layFloor(before, floor, numbering.compass)
+    const byId = new Map(laid.order.map((w) => [w.wall.id, w] as const))
+    const listed = planForFloor(before, floor).walls.filter((wall) => removed.has(wall.id) && byId.has(wall.id))
+    return listed.flatMap((wall, i) => {
+      const number = f * numbering.removedBlock + i + 1
+      const text = f === 0 ? String(number).padStart(numbering.removedDigits, '0') : String(number)
+      return segmentsOf(byId.get(wall.id)!, laid, number, `${numbering.removedStem}${text}`, numbering.compass)
+    })
   })
 }
 

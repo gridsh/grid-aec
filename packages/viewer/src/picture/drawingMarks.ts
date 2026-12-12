@@ -455,6 +455,19 @@ function accessMarkNodes(marks: NonNullable<DrawingMarks['access']>, look: Look,
 }
 
 /**
+ * SHT-91: the box each opening's schedule mark takes, in the plan's metres, as `scheduleMarkNodes`
+ * draws it, so the wall tags placed before the marks keep clear of them.
+ */
+export function openingMarkBoxes(marks: readonly ScheduleMark[], mpp: number): Box[] {
+  return marks.flatMap((mark) => {
+    if (mark.of === 'room' || mark.out === null) return []
+    const middle = { x: mark.at.x + mark.out.x * OPENING_MARK_PX * mpp, y: mark.at.y + mark.out.y * OPENING_MARK_PX * mpp }
+    const half = { x: ((estimateTextWidth(mark.mark, TEXT_PX.note) + TAG_PAD_PX) / 2) * mpp, y: (TAG_HEIGHT_PX / 2) * mpp }
+    return [{ minX: middle.x - half.x, maxX: middle.x + half.x, minY: middle.y - half.y, maxY: middle.y + half.y }]
+  })
+}
+
+/**
  * ARE-15: each schedule mark in SHT-7's tag, its words over a box of paper, tied to its row by the
  * part's id: a room's over its name where the label was placed (`labelAt`), else over the room's
  * label point; an opening's just out from its wall's face.

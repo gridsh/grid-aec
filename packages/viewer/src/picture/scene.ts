@@ -62,7 +62,7 @@ import { el } from './svgNode'
 import type { NumberedFault } from './faults'
 import { faultMarks, undrawnRoomText } from './faults'
 import { noteNodes, sketchNodes } from './writing'
-import { roomMarkNodes, roomMarksKept, scheduleMarkNodes } from './drawingMarks'
+import { openingMarkBoxes, roomMarkNodes, roomMarksKept, scheduleMarkNodes } from './drawingMarks'
 import { stepMarkNodes } from './stepMarks'
 import { openingPhaseNodes } from './openingPhases'
 import { dimensionClutter, layoutMarks, markObstacles } from './markLayout'
@@ -1876,8 +1876,9 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     out.push(labelNode(label, unit ?? names[index]!, show.areas && unit === undefined ? areaPieces(room) : null, opacity, mpp, paint, `label:${room.id}`))
   })
 
-  // SHT-67: each wall segment's tag, by its middle, clear of the walls, the labels placed above and the marks' layout.
-  if (input.wallTags !== undefined && input.wallTags.length > 0) out.push(...wallTagNodes(layoutWallTags(input.wallTags, { outlines: labelObstacles.walls, boxes: [...labelObstacles.dimensions, ...figures, ...markObstacles(drawing, layout, mpp, look.draftedDimensions), ...labelBlocks, ...swings] }, mpp), mpp, { box: paint.gridBubble, text: paint.gridName }))
+  // SHT-67: each wall segment's tag, by its middle, clear of the walls, the labels placed above and the marks' layout
+  // (SHT-91: and of the openings' schedule marks drawn after them).
+  if (input.wallTags !== undefined && input.wallTags.length > 0) out.push(...wallTagNodes(layoutWallTags(input.wallTags, { outlines: labelObstacles.walls, boxes: [...labelObstacles.dimensions, ...figures, ...markObstacles(drawing, layout, mpp, look.draftedDimensions), ...labelBlocks, ...swings, ...openingMarkBoxes(input.scheduleMarks ?? [], mpp)] }, mpp), mpp, { box: paint.gridBubble, text: paint.gridName }))
 
   // The name of each room that could not be drawn, and why, in the middle of its box.
   out.push(...undrawnRoomText(faultLayout, faults))

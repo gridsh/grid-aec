@@ -941,7 +941,13 @@ export const CODES = {
   'pages/figure-differs': {},
   'pages/opening-differs': {},
   'pages/unit-mixed': {},
-  'pages/software-trace': {}
+  'pages/software-trace': {},
+  // --- SHT-91: one tag, one meaning, on Grid's own sheets and in a composed set (`packages/cli/src/ci/checks/sheetTagMeaning.ts`, `pagesTagMeaning.ts`)
+  // grid ci words them from these lines, with their own figures: no record carries them.
+  'sheet/tag-reused': {},
+  'sheet/tag-stem-clash': {},
+  'pages/tag-reused': {},
+  'pages/tag-stem-clash': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

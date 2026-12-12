@@ -97,6 +97,24 @@ export function partPhases(plan: FloorPlan): Map<string, Phase> {
 }
 
 /**
+ * SHT-91: the plan each plan read in one state was read from (`planInState`, `planStandingIn`, and
+ * the sheets' `planAsItStands`), so what names a part the same in every state (the wall tags) can
+ * read the whole work from a drawing of one state. Kept against the plan read, which it outlives.
+ */
+const READ_FROM = new WeakMap<object, FloorPlan>()
+
+/** The plan a plan read in one state was read from, through every reading; the plan itself when it was read from none. */
+export function planReadFrom(plan: FloorPlan): FloorPlan {
+  return READ_FROM.get(plan) ?? plan
+}
+
+/** Says that `read` is `from` read in one state, and gives `read` back. */
+export function readFromPlan<P extends FloorPlan>(read: P, from: FloorPlan): P {
+  if (read !== from) READ_FROM.set(read, planReadFrom(from))
+  return read
+}
+
+/**
  * The plan in one state: its walls, openings and rooms that stand then, with their phases as
  * stated; every other part as it is. A plan with no phases is returned as it is, and so is a
  * plan already in that state. CMD-88: a room or an opening on a wall rebuilt in its place names,
@@ -117,7 +135,7 @@ export function planInState<P extends FloorPlan>(plan: P, state: PlanState): P {
   const keepsColumns = columns.length === (plan.columns ?? []).length
   if (walls.length === plan.walls.length && openings.length === plan.openings.length && rooms.length === plan.rooms.length && keepsItems && keepsColumns) return plan
   // CMD-139 (C40): a wall that replaces one gone in this state names it no more here.
-  return withRebuilds({ ...plan, walls: withoutReplacesGone(walls), openings, rooms, ...(keepsItems ? {} : { items }), ...(keepsColumns ? {} : { columns }) }, rebuildsIn(plan, read.wall))
+  return readFromPlan(withRebuilds({ ...plan, walls: withoutReplacesGone(walls), openings, rooms, ...(keepsItems ? {} : { items }), ...(keepsColumns ? {} : { columns }) }, rebuildsIn(plan, read.wall)), plan)
 }
 
 /**
@@ -137,7 +155,7 @@ export function planStandingIn<P extends FloorPlan>(plan: P, state: PlanState): 
   }
   const stood: { base?: unknown } = { ...inState, walls: inState.walls.map(plain), openings: inState.openings.map(plain), rooms: inState.rooms.map(plain) }
   delete stood.base
-  return stood as P
+  return readFromPlan(stood as P, plan)
 }
 
 /** The ids of the parts read in this phase. */

@@ -66,13 +66,10 @@ nothing of one.
 | The sheets' tags in their schedules | `sheet/tag-unscheduled`: a door's, window's or wall's tag drawn on a sheet that no row of its schedule or take-off holds; `sheet/tag-undrawn`: one the schedule lists for a floor the set draws, on no sheet | |
 | One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
 | No software trace on a sheet | `sheet/software-trace`: a sheet prints an id of the plan, Grid's name, a tool's name or the label of Grid's answers | |
-<<<<<<< HEAD
-| A composed set's own words against the plan (`--composed`) | `pages/figure-differs`: a line names a key figure (`grid_figures`) and writes another; `pages/opening-differs`: a line gives a door's or window's mark a size or sill the schedule does not; `pages/unit-mixed`, `pages/software-trace`: as the sheet rules, on your pages ([composed sets](#composed-sets)) | |
-| The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.5 mm high |
-=======
+| The sheets' tags one meaning each | `sheet/tag-reused`: one tag printed for two parts (two walls, a wall and a door) across the set's sheets | `sheet/tag-stem-clash`: a wall tag that begins with a door's, window's, opening's or type's mark letters (`W01a` beside window `W1`) |
+| A composed set's own words against the plan (`--composed`) | `pages/figure-differs`: a line names a key figure (`grid_figures`) and writes another; `pages/opening-differs`: a line gives a door's or window's mark a size or sill the schedule does not; `pages/unit-mixed`, `pages/software-trace`: as the sheet rules, on your pages; `pages/tag-reused`: as the sheet rule, on the parts and your own texts in them ([composed sets](#composed-sets)) | `pages/tag-stem-clash`: a wall tag on a page in the letters of a mark the set's tables hold |
 | The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.0 mm high |
 | The drawing sheets full, on no larger a paper than their drawings need | | `sheet/sparse`: a drawing sheet whose drawings cover less than 0.35 of its drawing area (`sheetSparseShare`); `sheet/paper-large`: the set on a paper larger than one, no smaller than the template's, that holds every drawing at the scale it is printed at with 5 mm to spare round each (`sheetPaperRoom`) |
->>>>>>> main
 | The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF or the SVG differ | |
 | Everything outside the parts named kept its place and size (`--lock`) | `lock/moved`, `lock/resized`, `lock/removed`, `lock/added`: a wall, opening, room, fixture, column or floor outside the parts named that moved, changed size, went or came since the version `--since` names | |
 
@@ -563,6 +560,21 @@ A door's, window's or doorless opening's tag is held to the door and window sche
 prints, else, in a set that prints none, to the schedule Grid works out; a wall's tag to the wall
 take-off. A tag is expected on a sheet only for a floor the set draws a plan of.
 
+A tag names one part. One tag printed for two parts anywhere in the set (two walls, or a wall and a
+door) fails, and a wall tag in the letters of a door's, window's, opening's or type's mark warns,
+one line for each sheet:
+
+```
+fail sheet/tag-reused Tag "W05": drawn for Wall "b" on sheet A-02, and for Wall "store" on sheet A-02; one part for each tag, on every sheet
+warn sheet/tag-stem-clash Sheet A-03 "Ground plan, floor level ±0.000": the wall tag "W17a" begins with "W", the letters of the mark "W17", and 67 more wall tags of the sheet do the same; wall tags in letters no door, window, opening or type mark begins with
+```
+
+A tag is the part's by the part the sheet draws it for, so the existing, demolition and new plans of
+a works set, which print a kept wall's tag on each, count it once. The marks a wall tag is held to
+are the schedule's, the openings' tags the sheets draw and the plan's type ids that read as marks
+(`WT2`). Grid picks the wall tags' letters clear of them ([wall tags](construction-set.md#wall-tags)),
+so on Grid's own set either line is Grid's to fix.
+
 A sheet that writes a figure in a unit that is not the plan's fails, `sheet/unit-mixed`: every
 length in the display's length unit (metres, centimetres, millimetres, feet and inches, shaku or
 ken) and every area in its area unit, figures and the units a table's heading names alike. A
@@ -786,6 +798,23 @@ the texts the parts file holds of each page, your own, not a part's:
   outside the tables. An opening's mark is held to it when the set has a plan part of the opening's
   floor; a mark that names no opening of the plan always is. A type's own id or name (`types`) is no
   tag.
+- **`pages/tag-reused`** fails for a wall tag that stands for two walls across the set's pages. A
+  wall tag is a text in a plan part, or your own text in a plan part's box outside the tables, that
+  reads as one (`W05`, `WT01a`, `X01`) and is no opening's mark; the wall it stands for is the one
+  `grid part` draws it for in a part drawn from the plan now, else the wall segment nearest it in
+  the part's drawing. An existing plan drawn from a plan file of its own numbers its walls afresh,
+  so a kept wall and a partition to go can end up with one tag; drawn from the plan of works, every
+  phase has the same tags:
+
+  ```
+  fail pages/tag-reused Tag "W05": stands for Wall "p" at (64.2, 120.5) mm on page 1, and for Wall "b" at (88.0, 101.3) mm on page 2; one wall for each tag on every page, the tag grid part draws for it
+  ```
+- **`pages/tag-stem-clash`** warns, once for each page, for a wall tag that begins with the letters
+  of a mark a table of the set writes in a row's first cell:
+
+  ```
+  warn pages/tag-stem-clash Page 1 (A-101) "01-ground.svg": the wall tag "W01" at (40.6, 30.2) mm, in "plan:ground", begins with "W", the letters of the mark "W1" in a table, and 2 more wall tags of the page do the same; wall tags in letters no door, window, opening or type mark begins with
+  ```
 - **`pages/area-differs`** fails for a text of yours that reads as an area, its nearest edge within
   15 mm of a room's label point on a plan part (`pagesFigureReach`), that is not the room's net
   area as `grid_areas` measures it. The nearest room's label takes each text.

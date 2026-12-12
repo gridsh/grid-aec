@@ -280,18 +280,33 @@ a tag: `W01`, `W02`, and with a letter, `W01a`, `W01b`, when the wall is cut.
 - Each floor is numbered in its own block: the ground floor from `W01`, the next from `W101`, the
   next from `W201`. A floor of a hundred walls or more makes the blocks a thousand wide (`W001`,
   `W1001`).
-- Dividing lines (virtual walls), railings and walls to be demolished have no tag.
+- The tags begin with the first of `W`, `WT`, `WL`, `WS` and `WA` that no door, window or opening
+  mark and no type id of the plan begins with, so a wall tag never reads as a mark. A plan whose
+  windows are marked `W1`, `W2` tags its walls `WT01`, `WT02`; a plan whose openings are marked
+  `D1` and `G1` keeps `W01`. When every one is taken the last, `WA`, is used.
+- A plan of works tags each wall once, for every phase. A wall that stays keeps its tag, and its
+  segments as they are once the works are done, on the existing plan, the demolition plan and the
+  new plan alike; a new wall's tag is on the new plan only. A wall to be demolished gets a tag of
+  its own, `X01`, `X02` (or the first of `X`, `XW`, `XT` and `XR` no mark begins with), numbered
+  per floor in the same blocks, in the order the plan lists them, and lettered where the walls
+  standing before the works cut it. A wall that a demolition leaves in pieces keeps its number, and
+  each piece kept keeps its letter.
+- Dividing lines (virtual walls) and railings have no tag.
 
 A tag stays as long as its wall and the walls meeting it stay: moving a door, resizing a window
 or renaming a room changes no tag. A wall that comes to meet another cuts it, so that wall's
-tag gains letters (`W03` becomes `W03a` and `W03b`), and every other tag stays. Grid's own ids
-never show on a drawing.
+tag gains letters (`W03` becomes `W03a` and `W03b`), and every other tag stays. A first window
+marked `W1` moves every tag to `WT`: the letters change, the numbers stay. Grid's own ids never
+show on a drawing. `grid ci` checks that no tag stands for two parts across the set and that no
+wall tag begins with a mark's letters ([`sheet/tag-reused` and `sheet/tag-stem-clash`](ci.md)).
 
 The floor plans drawn in the technical look, the drawing to build from (`grid_view`, the app's
 technical view, and the plans of `grid sheet`), print each segment's tag in a small box by its
 middle: outside the wall on an outside wall, beside it on any other. A box is never drawn over a
-wall, a dimension line or its figure, a room's label, a door's swing or another tag: it slides
-along its segment, then steps further out, until it is clear. A tag along a wall that runs up the
+wall, a dimension line or its figure, a room's label, a door's swing, a door's or window's mark
+or another tag: it slides along its segment, then steps further out, until it is clear. An
+outside wall's tag with no clear place outside, between a window's dimension lines say, stands
+inside the wall. A tag along a wall that runs up the
 sheet is turned a quarter to read from the right, as the dimensions' figures are. Another look
 shows the tags when its picture is asked for them (`show: { wallTags: true }`); the technical
 look leaves them off when asked (`show: { wallTags: false }`).

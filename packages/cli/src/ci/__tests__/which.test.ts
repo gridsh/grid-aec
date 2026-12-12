@@ -14,10 +14,10 @@ import { buildOnce, repeatFindingsOf } from '../repeat'
  * corner), which has no `pages/*` finding but the kinds of drawing a page of one set leaves out
  * (SHT-89), which the plan accepts in `accepted`: they are reported as accepted and fail nothing.
  *
- * The sample house's own set has 13 `sheet/text-small`, 35 `sheet/text-over-line` and 2 `sheet/sparse`
- * warnings, all warnings: 50 findings, none failing (fewer since SHT-87 prints interior elevations only
+ * The sample house's own set has 13 `sheet/text-small`, 33 `sheet/text-over-line` and 2 `sheet/sparse`
+ * warnings, all warnings: 48 findings, none failing (fewer since SHT-87 prints interior elevations only
  * when listed, and since SHT-88 prints the plans at 1:100 and the least text height is 2 mm; the two
- * plan sheets are the sparse ones). Checked alone, each set gives the findings it gives here.
+ * plan sheets are the sparse ones; SHT-91 keeps the wall tags clear of the openings' marks). Checked alone, each set gives the findings it gives here.
  */
 const sample = JSON.parse(readFileSync(resolve(__dirname, '../../../../../docs/samples/house.json'), 'utf8')) as Record<string, unknown>
 /** SHT-89: what the one page leaves out of a whole set, accepted, so the set passes as it did. */
@@ -38,7 +38,7 @@ const OWN_CHECKS = [
   'the drawing sheets full, on no larger a paper than their drawings need',
 ]
 const OWN_SMALL = 13
-const OWN_OVER = 35
+const OWN_OVER = 33
 const OWN_SPARSE = 2
 
 async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
