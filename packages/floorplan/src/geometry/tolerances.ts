@@ -3428,6 +3428,73 @@ export const TOLERANCES = {
       'column, so the rows are of one table: the ink of letters of one column starts within a millimetre (SHT-84).',
     basis: own
   },
+  // SHT-89: how grid ci --composed reads a composed set as a whole: its section marks, its scales and how full its pages are.
+  pagesMarkReach: {
+    kind: 'limit',
+    value: 8,
+    unit: 'mm',
+    decides:
+      'How far from the end of a section\'s cut, on a plan part of a composed page, a text of the part that is the ' +
+      'section\'s name may stand, to the nearest edge of the text, and still be read as that section\'s mark: Grid ' +
+      'writes the letter about 6 mm on from the cut\'s end. Grown with the part where the page draws it larger (SHT-89).',
+    basis: own
+  },
+  pagesScaleSame: {
+    kind: 'tolerance',
+    value: 0.005,
+    unit: 'ratio',
+    decides:
+      'How far apart two scales on a composed set may be, as a share of the larger N, and still be one scale: a scale ' +
+      'a drawing list gives and the scale a page\'s drawings print at, or the scales two plans print at. Half a percent, ' +
+      'below any step between usual scales (SHT-89).',
+    basis: own
+  },
+  pagesMargin: {
+    kind: 'limit',
+    value: 10,
+    unit: 'mm',
+    decides:
+      'The margin taken off every edge of a composed page before its drawing area is measured, for pages/sparse and ' +
+      'pages/scale-small (SHT-89).',
+    basis: own
+  },
+  pagesStripLeast: {
+    kind: 'limit',
+    value: 40,
+    unit: 'mm',
+    decides:
+      'The narrowest band down one side of a composed page, or across its foot, holding only text, that is read as the ' +
+      'page\'s strip (its title block) and taken off its drawing area (SHT-89).',
+    basis: own
+  },
+  pagesStripLine: {
+    kind: 'limit',
+    value: 0.5,
+    unit: 'ratio',
+    decides:
+      'How long a line along a composed page\'s strip must run, as a share of the page\'s height inside its margins (a ' +
+      'strip down a side) or of its width (a strip across the foot), to be read as the strip\'s edge (SHT-89).',
+    basis: own
+  },
+  pagesSparseShare: {
+    kind: 'limit',
+    value: 0.35,
+    unit: 'ratio',
+    decides:
+      'The least share of a composed page\'s drawing area its drawings\' boxes cover, together, before grid ci warns ' +
+      'pages/sparse: the share no drawing sheet of a set should fall under, where the sets studied had medians of 0.29 ' +
+      'on the empty sets and 0.88 on the full one (SHT-89).',
+    basis: own
+  },
+  pagesFloorsApart: {
+    kind: 'tolerance',
+    value: 1,
+    unit: 'mm',
+    decides:
+      'How far apart on their pages one point of the plan may fall on the plans of two floors placed at one scale, ' +
+      'and the plans still register, for pages/floors-apart (SHT-89).',
+    basis: own
+  },
 
   // ── Limits: refused ───────────────────────────────────────────────────────────────────────
   largest: {

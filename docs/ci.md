@@ -506,8 +506,9 @@ ci: pass
 
 Only design findings can be accepted: `plan/setback-short`, `plan/over-boundary`,
 `room/no-route-out`, `room/no-route-to-door-out`, `room/no-door`, `floor/no-exit`,
-`floor/no-stair`, `opening/door-no-steps`, `opening/eave-low` and `room/fixtures-missing`, which
-warns and is then reported as accepted the same way. A contradiction (a chain that does not add up, an open junction, a door or
+`floor/no-stair`, `opening/door-no-steps`, `opening/eave-low`, `room/fixtures-missing`, which
+warns and is then reported as accepted the same way, and `pages/kind-missing`, a kind of drawing a
+composed set leaves out ([composed sets](#composed-sets)). A contradiction (a chain that does not add up, an open junction, a door or
 window past its wall or wider than its stretch) is no choice: listed, it still fails, and its line
 ends "listed in accepted, but a contradiction is no design choice and cannot be accepted". An
 entry matches a finding by its code and by one of the ids in the finding's `where`; an edge may
@@ -785,3 +786,71 @@ it was drawn with, so a plan with its areas off or an elevation with its levels 
 rooms and levels where they are, and you may write the figures yourself. A part drawn from an
 earlier plan (`pages/part-stale`), and one placed from a parts file with no `drawing`, has its
 figures read once it is drawn and composed again.
+
+The set is held to being whole: every kind of drawing its plan needs, a drawing list that is the
+set and a mark for each section; and its pages filled
+([what a whole set holds](composed-sets.md#what-a-whole-set-holds)):
+
+```
+fail pages/kind-missing The composed set "exports/set.pdf": no plan of Floor "First floor"; the part drawn and placed on a page of the set: grid part house.json --kind plan --floor first --scale 50 --out <file.svg>
+fail pages/kind-missing The composed set "exports/set.pdf": no section crosses the stair "Stair"; section "C", which crosses it, drawn and placed: grid part house.json --kind section --section C --scale 100 --out <file.svg>
+fail pages/list-differs Page 1 (A-01) "01-cover.svg": the row "A-12" at (172.7, 47.0) mm gives 1:50; the page's drawings print at 1:100; 1:100 written
+fail pages/mark-missing Page 4 (A-21) "04-sides.svg": "section:C" at (272.0, 114.8) mm: the cut "C" is marked on no plan of the set; a plan of the set drawn again with its sections layer on, so the cut "C" is marked
+warn pages/sparse Page 1 (A-11) "01-a1.svg": its drawings cover 0.09 of its drawing area of 771 by 574 mm (the page less its margins and a strip 50 mm wide), round (121.4, 125.6) mm; 0.35 needed; the page on A3, where the same drawings cover 0.44; or the drawings at a larger scale, or more of them on the page
+warn pages/scale-small Page 1 (A-11) "01-ground.svg": "plan:ground" at (65.5, 90.5) mm prints at 1:100, 91 by 141 mm, alone in a drawing area of 350 by 277 mm; at 1:50, turned a quarter, it is 282 by 182 mm and fits: drawn again at 1:50, turned
+warn pages/floors-apart Page 3 (A-12) "03-first.svg": "plan:first" at (133.4, 125.6) mm, at 1:50, falls 12.0 mm from where "plan:ground" stands on Page 2 (A-11) "02-ground.svg"; "plan:first" moved 12.0 mm left, so the floors register
+```
+
+- **`pages/kind-missing`** fails, one line for each kind of drawing the plan needs that no Grid part
+  of the set is: a plan of a floor; a second section, or any; a section whose cut crosses a stair,
+  the cuts as the plans mark them (the plan's `sections`, C49, or those Grid chooses), a stair's
+  rooms on its floors taken as one where they stand over each other; an elevation of a side the
+  building has a facade on; the site plan, when the plan has a site to draw; a table holding the
+  doors', the windows' or the walls' marks, when a part draws a tag of that kind (a part's text that
+  is a mark, as `grid_schedule` and the wall take-off give them); a drawing list. The line gives the
+  `grid part` command that draws what is missing, at the scale the set draws its kind at (else 1:50
+  for a plan, 1:100 for an elevation or a section, 1:200 for the site). It is a choice of design:
+  listed in the plan's `accepted` (C48) with `where` the floor's id, the stair's room's id, the side
+  (`north`), `sections`, `site`, `schedule:doors`, `schedule:windows`, `schedule:walls` or `list`,
+  it is reported as accepted and fails nothing.
+- **`pages/list-differs`** fails for each way the drawing list is not the set: a row for a page the
+  set lacks; a numbered page on no row, said once at the list's page; a row's title that is not its
+  page's title (the row's title cells together, or one of them, in any case and spacing); a row's
+  scale that is not the scale its page's drawings print at (`placedScale`), within half a percent
+  (`pagesScaleSame`). A page of drawings at two scales may say `as shown`, `varies` or `various`, or
+  give both (`1:50, 1:100`); a scale written for a paper (`1:100 at A3`) is held as
+  `pages/scale-written` holds it. A row's scale is each cell that reads as one, `as shown`, or none
+  (`—`, `-`, `NTS`); its title is its other cells. A page with no Grid part on it is held to its
+  number and its title only. The drawing list is each table two or more of whose rows start with a
+  sheet number written as the set's pages are numbered, by their letters and the mark after them
+  (`A-` for `A-101`), a page's number read as `pages/sheet-missing` reads it.
+- **`pages/mark-missing`** fails for a section part whose cut no plan part of the set marks, and for
+  a section mark a plan part draws whose section no part of the set is, once for each section. A
+  plan part marks a section where its own text is the section's name with its nearest edge within
+  8 mm of an end of the cut (`pagesMarkReach`, grown with the part where the page draws it larger),
+  the cut's ends taken onto the page through the part's frame (`drawing`) and its placing; a part
+  with no `drawing`, or drawn from an earlier plan, marks a section where any of its texts is the
+  name. An elevation's mark is your own text on the plan, not Grid's, and is not read.
+- **`pages/sparse`** warns for a page of drawings whose Grid parts' boxes, together (once where they
+  overlap), cover less than 0.35 of its drawing area (`pagesSparseShare`). The line names the
+  smallest paper of the page's kind (ISO, or US for a page of a US size), smaller than the page, on
+  which the same drawings with the same strip would fit and cover enough, when there is one.
+- **`pages/scale-small`** warns for a page holding one Grid part, placed at a scale whose next larger
+  usual scale (of 1:50, 1:100, 1:200 and 1:500) would fit its drawing area, upright or turned a
+  quarter. The line names the largest usual scale that fits, the part's size there, and the scale to
+  draw it at: on a page that prints its parts larger than their own scale, the one that prints at it.
+- **`pages/floors-apart`** warns for the plan parts of two floors placed at one scale on two pages
+  where a corner of the box round the plan's walls falls more than 1 mm apart on their pages
+  (`pagesFloorsApart`), each corner taken through the part's frame and placing. The plans are held
+  to the one the most others register with, the first in the set where none does, and the line
+  gives the move that brings the plan onto it, or says to turn it as the other is.
+
+**The drawing area** of a page, for `pages/sparse` and `pages/scale-small`, is the page less
+`pagesMargin` (10 mm) round every edge, and less its strip: a band down its right or its left side,
+or across its foot, at least `pagesStripLeast` (40 mm) wide, outside every part and holding text of
+the page's own. The band starts at a line along it, at least half the page's height inside its
+margins long (`pagesStripLine`; the width, for a band across the foot), standing between the parts
+and the band's texts: the title block's edge. With no such line, it starts where its first text
+starts. Of several bands, one with such a line is the strip, then the one that leaves the larger
+area. A page with no Grid part, and the page holding the drawing list (the cover, whose key drawing
+is drawn at the scale its page leaves it), are held to neither.

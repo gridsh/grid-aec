@@ -921,7 +921,17 @@ export const CODES = {
   'pages/tag-undrawn': {},
   'pages/area-differs': {},
   'pages/level-differs': {},
-  'pages/count-differs': {}
+  'pages/count-differs': {},
+  // --- SHT-89: a composed set read as a whole (`packages/cli/src/ci/checks/pagesWhole.ts`, `pagesFill.ts`)
+  // grid ci --composed words them from these lines, with their own figures: no record carries them.
+  'pages/kind-missing': {},
+  'pages/list-differs': {},
+  'pages/mark-missing': {},
+  'pages/sparse': {
+    values: (): Values => ({ least: num((Math.floor(limit('pagesSparseShare') * 100) / 100).toFixed(2)) })
+  },
+  'pages/scale-small': {},
+  'pages/floors-apart': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

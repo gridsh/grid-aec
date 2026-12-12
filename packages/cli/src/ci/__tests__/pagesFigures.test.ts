@@ -9,6 +9,7 @@ import { figureAgrees, readFigure, readFigures, rewritten } from '../checks/page
 import { composedSetOf, type ComposedText } from '../checks/pagesRead'
 import { pageRows, pageTables } from '../checks/pagesTables'
 import { cellMarks } from '../checks/pagesTags'
+import { WHOLE_SET_CODES } from '../checks/pagesWhole'
 
 /**
  * SHT-84: `grid ci --composed` holds the figures a composed set writes to the plan: the tags its
@@ -155,7 +156,8 @@ async function checked(dir: string): Promise<Finding[]> {
   const run = await grid(dir, 'ci', 'house.json', '--composed', 'exports/set.pdf', '--json')
   expect(run.err).toBe('')
   const data = JSON.parse(run.out) as Record<string, unknown>
-  return (data['findings'] as Finding[]).filter((f) => f.code.startsWith('pages/'))
+  // The sets here show the figures and are never whole: what a whole set holds is pagesWhole.test's.
+  return (data['findings'] as Finding[]).filter((f) => f.code.startsWith('pages/') && !WHOLE_SET_CODES.has(f.code))
 }
 
 /** The place a finding names, in page millimetres. */

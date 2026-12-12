@@ -15,10 +15,12 @@ import { junctionsCheck } from './junctions'
 import { lockCheck } from './lock'
 import { openingsFitCheck } from './openingsFit'
 import { pagesFiguresCheck } from './pagesFigures'
+import { pagesFillCheck } from './pagesFill'
 import { pagesMarksCheck } from './pagesMarks'
 import { pagesPartsCheck } from './pagesParts'
 import { pagesTagsCheck } from './pagesTags'
 import { pagesTextCheck } from './pagesText'
+import { pagesWholeCheck } from './pagesWhole'
 import { reachCheck } from './reach'
 import { roomsInUseCheck } from './roomsInUse'
 import { schedulesCheck } from './schedules'
@@ -68,4 +70,7 @@ export const CI_CHECKS: readonly CiCheck[] = [
   // SHT-84: the composed set's tags against its tables, and its areas, levels and counts against the plan.
   pagesTagsCheck,
   pagesFiguresCheck,
+  // SHT-89: the composed set whole: every kind of drawing, its drawing list, its section marks; its pages filled and its floors registered.
+  pagesWholeCheck,
+  pagesFillCheck,
 ]

@@ -11,12 +11,16 @@ import { buildOnce, repeatFindingsOf } from '../repeat'
 /**
  * SHT-86: which set `grid ci` checks. The sample house with a composed set of one A3 page (the
  * ground floor at 1:50, its scale written under it, its number and title in the bottom-right
- * corner), which has no `pages/*` finding.
+ * corner), which has no `pages/*` finding but the kinds of drawing a page of one set leaves out
+ * (SHT-89), which the plan accepts in `accepted`: they are reported as accepted and fail nothing.
  *
  * The sample house's own set has 19 `sheet/text-small` and 124 `sheet/text-over-line` warnings, all
  * warnings: 143 findings, none failing (fewer since SHT-87 prints interior elevations only when listed). Checked alone, each set gives the findings it gives here.
  */
-const house = readFileSync(resolve(__dirname, '../../../../../docs/samples/house.json'), 'utf8')
+const sample = JSON.parse(readFileSync(resolve(__dirname, '../../../../../docs/samples/house.json'), 'utf8')) as Record<string, unknown>
+/** SHT-89: what the one page leaves out of a whole set, accepted, so the set passes as it did. */
+const LEFT_OUT = ['first', 'sections', 'stair', 'north', 'east', 'south', 'west', 'site', 'list']
+const house = JSON.stringify({ ...sample, accepted: LEFT_OUT.map((where) => ({ code: 'pages/kind-missing', where, reason: 'One page shows which set grid ci checks' })) }, null, 2)
 const made: string[] = []
 afterAll(() => {
   for (const path of made) rmSync(path, { recursive: true, force: true })
@@ -48,7 +52,7 @@ async function grid(dir: string, ...args: string[]): Promise<{ status: number; o
 const NS = 'xmlns="http://www.w3.org/2000/svg"'
 const text = (x: number, y: number, size: number, words: string): string => `<text x="${x}" y="${y}" font-size="${size}">${words}</text>`
 
-interface Finding { readonly code: string; readonly line: string }
+interface Finding { readonly code: string; readonly line: string; readonly severity: string }
 interface Answer {
   readonly pass: boolean
   readonly fails: number
@@ -60,6 +64,8 @@ interface Answer {
 }
 
 const count = (answer: Answer, prefix: string): number => answer.findings.filter((f) => f.code.startsWith(prefix)).length
+/** The findings but those the plan accepts. */
+const unaccepted = (answer: Answer): Finding[] => answer.findings.filter((f) => f.severity !== 'accepted')
 const codes = (answer: Answer, code: string): number => answer.findings.filter((f) => f.code === code).length
 
 async function ci(dir: string, ...args: string[]): Promise<{ status: number; answer: Answer; text: string }> {
@@ -108,8 +114,8 @@ describe('grid ci checks the set that ships (SHT-86)', () => {
     expect(answer.set).toBe('composed')
     expect(answer.composed?.pdf).toBe('exports/set.pdf')
     expect(count(answer, 'sheet/')).toBe(0)
-    expect(count(answer, 'pages/')).toBe(0)
-    expect(answer.findings).toEqual([])
+    expect(unaccepted(answer)).toEqual([])
+    expect(answer.findings.map((f) => f.code)).toEqual(LEFT_OUT.map(() => 'pages/kind-missing'))
     expect(answer.pass).toBe(true)
     // No check of Grid's own sheets ran: every check listed after the plan's own is a composed set's.
     expect(answer.checks.some((name) => name.startsWith('the composed set'))).toBe(true)

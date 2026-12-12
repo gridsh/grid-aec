@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadCanvas } from '../../draw/canvas'
 import { drawComposedPage, readComposedPages } from '../../sheet/compose/composeSet'
+import { WHOLE_SET_CODES } from '../../ci/checks/pagesWhole'
 
 const cli = resolve(__dirname, '../../..')
 const library = join(cli, 'dist', 'index.mjs')
@@ -81,7 +82,8 @@ describe('the guide\'s own set (SHT-85)', () => {
     expect(checked.composed.pdf).toBe('exports/set.pdf')
     expect(checked.composed.pages.map((one) => one.number)).toEqual(['A-101'])
     expect(checked.checks.filter((check) => check.startsWith('the composed set')).length).toBeGreaterThanOrEqual(5)
-    expect(checked.findings.filter((finding) => finding.code.startsWith('pages/'))).toEqual([])
+    // The guide's page is one page of a set, not a whole set: what the set leaves out is told apart from what the page gets wrong.
+    expect(checked.findings.filter((finding) => finding.code.startsWith('pages/') && !WHOLE_SET_CODES.has(finding.code))).toEqual([])
   }, 400_000)
 
   it('by picture: the drawings fill at least half of the drawing area, the box of their ink against 340 x 277 mm', async () => {

@@ -9,6 +9,7 @@ parts placed on them, and need them as one PDF, or when you read what is on thos
 - [Text and faces](#text-and-faces)
 - [Placing a part](#placing-a-part)
 - [The parts file](#the-parts-file)
+- [What a whole set holds](#what-a-whole-set-holds)
 - [The same pages give the same file](#the-same-pages-give-the-same-file)
 
 ## Making the PDF
@@ -162,6 +163,43 @@ every tag a part draws in a table on your pages and every mark a table writes dr
 write by the rooms, the levels by the level lines, and the counts in a type table's rows. Write a
 table as one text to a cell, each column started at one x, and Grid reads its rows
 ([how a table is read](ci.md#composed-sets)).
+
+## What a whole set holds
+
+`grid ci <plan> --composed <set.pdf>` also holds the set to being whole, from the Grid parts on its
+pages and its tables ([composed sets](ci.md#composed-sets)). A set holds:
+
+- **A plan of every floor** of the plan: a `plan:<floor>` part of each.
+- **The sections it needs**: two at least, and for every stair one whose cut crosses it. The cuts
+  are the plan's `sections` (C49), or those Grid chooses when it states none, as `grid part` draws
+  them. Each section is marked on a plan of the set (a plan part drawn with its `sections` layer
+  on), and every section a plan marks is drawn. An elevation's mark is your own text, and is not
+  read.
+- **An elevation of every side** the building has a facade on.
+- **The site plan**, when the plan has a site to draw: a plot, or neighbours or streets round it.
+- **A table of each kind of tag the parts draw**: a schedule holding the doors' marks, the
+  windows' marks, and the walls' tags when the plans draw them.
+- **A drawing list**: a table on a page, the cover as a rule, with a row for each page of the set,
+  its number first, then its title and the scale its drawings print at (`as shown` for a page of
+  drawings at two scales, or both scales). Grid reads as the list any table two or more of whose
+  rows start with a sheet number written as the set's pages are numbered (`A-101`, `A101`); a
+  schedule of `D1` and `W1` is no list.
+
+A drawing left out on purpose (a side that is a party wall, with no elevation of its own) goes in
+the plan's `accepted`, with why, by what is left out: the floor's id, the stair's room's id, the
+side (`west`), `sections`, `site`, `schedule:doors`, `schedule:windows`, `schedule:walls` or `list`.
+
+Its pages are filled: on each page of drawings, the drawings cover at least 0.35 of its drawing
+area (`pagesSparseShare`); a drawing alone on its page is at the largest usual scale (1:50, 1:100,
+1:200, 1:500) that fits, turned a quarter or not; and the plans of the floors, placed at one scale,
+stand at one place on their pages, so they register. Draw the plans with the `floors` frame, the
+default, and place each at the same point of its page.
+
+**The drawing area** is the page less 10 mm round every edge, and less its strip: a band down the
+right or the left side, or across the foot, at least 40 mm wide, outside every part and holding
+your text (the title block). The band starts at a line along it (the title block's edge, drawn at
+least half the page's height, or width, long), or with none, where its first text starts. A page
+with no Grid part, and the page holding the drawing list, are not held to how they are filled.
 
 ## The same pages give the same file
 

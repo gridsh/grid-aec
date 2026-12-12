@@ -13,6 +13,7 @@ import { flat } from '@ongrid/floorplan/test-support/plans'
 import { ciSetInMemory } from '../read'
 import { runCi } from '../run'
 import { composedSetOf, pageOverPaper, readMarkSheet, readScale, readSheetNumber, textsNear } from '../checks/pagesRead'
+import { WHOLE_SET_CODES } from '../checks/pagesWhole'
 
 /**
  * SHT-83: `grid ci --composed` and `grid_ci` with `composed`: a set of pages composed with the
@@ -94,11 +95,14 @@ async function compose(dir: string, files: Record<string, string>): Promise<void
 
 interface Finding { readonly code: string; readonly line: string; readonly found: string; readonly where: readonly string[] }
 
+// The sets here are made to show one check each and are never whole: what a whole set holds is pagesWhole.test's.
+const ownCode = (f: Finding): boolean => f.code.startsWith('pages/') && !WHOLE_SET_CODES.has(f.code)
+
 async function checked(dir: string): Promise<{ data: Record<string, unknown>; pages: Finding[] }> {
   const run = await grid(dir, 'ci', 'house.json', '--composed', 'exports/set.pdf', '--json')
   expect(run.err).toBe('')
   const data = JSON.parse(run.out) as Record<string, unknown>
-  return { data, pages: (data['findings'] as Finding[]).filter((f) => f.code.startsWith('pages/')) }
+  return { data, pages: (data['findings'] as Finding[]).filter(ownCode) }
 }
 
 /** The place a finding names, in page millimetres. */
@@ -128,8 +132,8 @@ describe('grid ci --composed on a set composed of the sample house (SHT-83)', ()
         { page: 3, file: '03-ground.svg', number: 'A-103', title: 'Ground floor at 1:100' },
       ],
     })
-    // SHT-84 runs two more composed checks after these three.
-    expect((data['checks'] as string[]).slice(-5, -2)).toEqual([
+    // SHT-84 runs two more composed checks after these three, and SHT-89 two more after those.
+    expect((data['checks'] as string[]).slice(-7, -4)).toEqual([
       'the composed set\'s parts drawn from the plan now, at the scale written',
       'the composed set\'s marks naming its own sheets',
       'the composed set\'s text clear of its lines and large enough to read',
@@ -309,7 +313,7 @@ describe('a composed set grid ci cannot read (SHT-83)', () => {
     const command = await checked(dir)
     const tool = await serverTool(GRID_TOOLS.find((t) => t.name === 'grid_ci')!, { project: openProject(dir, dir, 'project') }).call({ plan: 'house.json', composed: 'exports/set.pdf', whole: true })
     expect(tool.isError).toBeUndefined()
-    expect((tool.data!['findings'] as Finding[]).filter((f) => f.code.startsWith('pages/'))).toEqual(command.pages)
+    expect((tool.data!['findings'] as Finding[]).filter(ownCode)).toEqual(command.pages)
   }, 120_000)
 })
 
