@@ -862,6 +862,21 @@ export const CODES = {
   // --- SHT-92: a walls chain with a part across a solid wall's face, no mark there (`packages/cli/src/ci/checks/chains.ts`)
   // grid ci words it from these lines, with its own figures: no record carries it.
   'dimension/wall-unmeasured': {},
+  // --- SHT-94: Grid's drawings against the plan and each other (`packages/cli/src/ci/checks/drawingsAgree.ts`)
+  // grid ci words them from these lines, with their own figures: no record carries them.
+  'drawing/level-differs': {
+    values: (): Values => ({ within: num(metresText(tolerance('setLength'))) })
+  },
+  'drawing/roof-differs': {},
+  'drawing/opening-differs': {
+    values: (): Values => ({ within: num(metresText(tolerance('setLength'))) })
+  },
+  'drawing/mirrored': {},
+  'drawing/stair-differs': {},
+  'drawing/post-missing': {},
+  'drawing/not-compared': {
+    values: (): Values => ({ most: limit('chainDrawingsWallsMost') })
+  },
   // --- QAR-24: the construction set's sheets against the plan and themselves (`packages/cli/src/ci/checks/sheet*.ts`)
   // grid ci words them from these lines, with its own figures: no record carries them.
   'sheet/tag-unscheduled': {},

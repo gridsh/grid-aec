@@ -70,6 +70,7 @@ nothing of one.
 | A composed set's own words against the plan (`--composed`) | `pages/figure-differs`: a line names a key figure (`grid_figures`) and writes another; `pages/opening-differs`: a line gives a door's or window's mark a size or sill the schedule does not; `pages/unit-mixed`, `pages/software-trace`: as the sheet rules, on your pages; `pages/tag-reused`: as the sheet rule, on the parts and your own texts in them ([composed sets](#composed-sets)) | `pages/tag-stem-clash`: a wall tag on a page in the letters of a mark the set's tables hold |
 | The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.0 mm high |
 | The drawing sheets full, on no larger a paper than their drawings need | | `sheet/sparse`: a drawing sheet whose drawings cover less than 0.35 of its drawing area (`sheetSparseShare`); `sheet/paper-large`: the set on a paper larger than one, no smaller than the template's, that holds every drawing at the scale it is printed at with 5 mm to spare round each (`sheetPaperRoom`) |
+| Drawings agree with the plan and each other ([drawings agree](#drawings-agree)) | `drawing/level-differs`, `drawing/roof-differs`, `drawing/opening-differs`, `drawing/mirrored`, `drawing/stair-differs`, `drawing/post-missing`: an elevation, section, structure plan or roof plan of Grid's set, or of a composed set, whose levels, roof, doors and windows, order, stair or columns are not the plan's, within 0.005 m (`setLength`) | `drawing/not-compared`: a plan of more than 600 walls (`chainDrawingsWallsMost`), whose drawings are not compared |
 | The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF or the SVG differ | |
 | Everything outside the parts named kept its place and size (`--lock`) | `lock/moved`, `lock/resized`, `lock/removed`, `lock/added`: a wall, opening, room, fixture, column or floor outside the parts named that moved, changed size, went or came since the version `--since` names | |
 
@@ -638,6 +639,55 @@ When the set cannot be made here (no canvas to set its text, a words file or she
 refuses) the sheets are not checked, and `sheet/not-built` warns with why. The sheet checks run
 in `grid ci` and `grid_ci` only: [after every change](#after-every-change) and in `ciPlan` they
 are left out, and `checks` does not list them.
+
+## Drawings agree
+
+With the construction set, `grid ci` and `grid_ci` also hold Grid's own elevations, sections,
+structure plans and roof plan to the plan and to each other. Each drawing is read back from the
+part Grid draws of it: the levels it writes and where it draws them, its doors and windows, its
+roofs, walls, stairs and columns cut, all in plan metres. Each figure is held to the plan's own,
+within 0.005 m (`setLength`), and a level the plan gives no figure for to the first other drawing
+that gives it. Only the kinds of drawing the set holds are read: a set with no structure sheet has
+its structure plans left out.
+
+- **`drawing/level-differs`**: a floor, eaves, ridge, roof, parapet or top level that is not the
+  plan's, or not where the drawing writes it; an elevation of a building with a parapet tops out
+  at the parapet's top, not at the roof slab.
+- **`drawing/roof-differs`**: a section's roof cut whose underside is not the plan's roof there,
+  first at its highest (the ridge), then at its lowest (the eaves); a wall cut, or seen along the
+  cut, drawn up past the roof's top (or the parapet's, for a wall the parapet rises from); a fall
+  on the roof plan at a pitch none of the plan's roofs has.
+- **`drawing/opening-differs`**: a door or window drawn away from the plan's place, sill or head;
+  one an elevation leaves out though its wall faces that side and nothing of its floor stands in
+  front of it; one a section's line cuts that it does not draw. Places across an elevation are
+  read from its walls' left end, as seen from outside.
+- **`drawing/mirrored`**: an elevation whose doors, windows, columns and grid lines run in the
+  reverse of the plan's order seen from outside, or a structure plan whose columns and openings
+  run in reverse across or up. The rest of a mirrored drawing is not compared.
+- **`drawing/stair-differs`**: a section's stair with another count of risers than the plan's
+  stair, a landing it cuts not at the plan's level, place and depth, or a top flight drawn along
+  the cut that does not reach the floor it serves.
+- **`drawing/post-missing`**: a column a section's line cuts, or a floor's column, that the section
+  or the floor's structure plan does not draw.
+
+Each line names the drawing and the figure it draws, and the plan and the other drawings that give
+the figure as the plan does:
+
+```
+fail drawing/roof-differs Section "A": the roof over Floor "Ground floor" cut with its underside at 4.80 m, 0.90 m along it, where the plan, the north elevation and the east elevation give the roof at 6.81 m there; the roof's underside at 6.81 m there
+fail drawing/level-differs The east elevation: the top of the roofs and parapets at 13.80 m, where the plan, the north elevation and the south elevation give 14.40 m; the top of the roofs and parapets at 14.40 m
+fail drawing/opening-differs The north elevation: Window "w-n" drawn from 4.20 m to 5.40 m across it, where the plan places it from 4.40 m to 5.60 m; Window "w-n" from 4.40 m to 5.60 m
+fail drawing/mirrored The south elevation: from left to right, "third-w-s" comes first and "front" last, the reverse of the plan seen from outside; the side as seen from outside, "front" to the left of "third-w-s"
+fail drawing/stair-differs Section "A": stair "s1" drawn with 5 risers of 0.69 m, where the plan's stair has 16 of 0.22 m; 16 risers of 0.22 m
+```
+
+Grid draws each of these drawings from the plan, so every `drawing/*` failure is Grid's fault, and
+its line says to report the plan with `grid_report_problem`; none can be accepted. A plan of more
+than 600 walls (`chainDrawingsWallsMost`) is not drawn again to compare, and
+`drawing/not-compared` warns. With `--composed`, the same comparison runs on the elevations,
+sections, structure plans and roof plan the composed set places, each drawn from the plan as it is
+now; a part drawn from an earlier version is left to `pages/part-stale`
+([composed sets](#composed-sets)).
 
 ## The same bytes
 

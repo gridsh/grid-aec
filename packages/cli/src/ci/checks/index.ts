@@ -7,6 +7,7 @@ import { areasCheck } from './areas'
 import { briefRoomsCheck } from './briefRooms'
 import { chainsCheck } from './chains'
 import { closedCheck } from './closed'
+import { drawingsAgreeCheck, pagesDrawingsAgreeCheck } from './drawingsAgree'
 import { eavesCheck } from './eaves'
 import { glassJointsCheck } from './glassJoints'
 import { groundReachCheck } from './groundReach'
@@ -69,6 +70,8 @@ export const CI_CHECKS: readonly CiCheck[] = [
   sheetTextCheck,
   // SHT-88: the drawing sheets full, on no larger a paper than their drawings need.
   sheetSparseCheck,
+  // SHT-94: Grid's own elevations, sections, structure plans and roof plan against the plan and each other.
+  drawingsAgreeCheck,
   // QAR-25: everything outside the parts named kept its place and size, with a lock.
   lockCheck,
   // SHT-83: a set composed with grid compose, its pages against the plan, with --composed.
@@ -86,4 +89,6 @@ export const CI_CHECKS: readonly CiCheck[] = [
   // SHT-90: the figures in the composed set's own words against the key figures and the schedule, its units and its traces.
   pagesKeyFiguresCheck,
   pagesWordsCheck,
+  // SHT-94: the composed set's elevations, sections, structure plans and roof plan against the plan and each other.
+  pagesDrawingsAgreeCheck,
 ]
