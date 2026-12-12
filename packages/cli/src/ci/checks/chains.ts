@@ -19,6 +19,15 @@
  * `chainDrawingsWallsMost` has its floor plans' chains added up, and a warning,
  * `dimension/chains-not-checked`, says its elevations' and sections' were not: drawing them all
  * takes seconds, again after every change.
+ *
+ * SHT-92: each walls chain and set-back walls chain of a floor's plan has a mark at both faces of
+ * every solid wall that meets its facade (`OutsideChain.walls`), so the wall's thickness is a
+ * figure of its own and no room's figure takes in part of it. `dimension/wall-unmeasured` fails a
+ * chain with a part that runs across a wall's face, and names the wall and the room's figure that
+ * would fit: "a part of 4.45 m runs into wall "p1", 0.10 m thick; 4.40 m to its face, then 0.10 m
+ * for the wall". An openings chain measures the openings, and the elevations' and sections'
+ * chains heights (a section's walls chain marks each wall it cuts at both faces), so neither is
+ * held to it; a drawing part's chains are the openings chains and overall sizes of these plans.
  */
 import {
   buildFloorPlan,
@@ -32,11 +41,13 @@ import {
   sectionChains,
   tolerance,
   withPatterns,
+  type ChainWall,
   type Dimension,
   type FacadeSide,
   type PlanDrawing,
+  type Vec2,
 } from '@ongrid/floorplan/geometry'
-import { name, said, type Value } from '@ongrid/floorplan/messages'
+import { joined, name, said, type Value } from '@ongrid/floorplan/messages'
 import { COMPASS_SIDES, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { plainMetres, readLength, showLength, type Display } from '@ongrid/floorplan/types/units'
 import { lineFigures, spanChainLines } from '@ongrid/viewer/src/picture/chainFigures'
@@ -100,6 +111,60 @@ export function chainFinding(display: Display, about: Value, where: readonly str
 
 const valuesOf = (dims: readonly Dimension[]): number[] => dims.map((d) => d.value)
 
+/** SHT-92: a solid wall a chain's part runs across without a mark at its face. */
+export interface WallUnmeasured {
+  /** The wall's id, or the ids of the walls that touch to make it. */
+  readonly walls: readonly string[]
+  readonly thickness: number
+  /** The part that runs into it, in metres. */
+  readonly part: number
+  /** The figure that would fit in its place: the room up to the wall's face, in metres. */
+  readonly fits: number
+}
+
+/**
+ * SHT-92: the solid walls `walls` that a chain of `parts` runs across without a mark at a face:
+ * a face between the chain's ends with no end of a part within `chainSliver` of it. Each wall
+ * once, with the part its first unmarked face falls in and the figure that would fit there: from
+ * the part's start to the wall's near face, or, for a part that starts inside the wall, from its
+ * far face to the part's end.
+ */
+export function unmeasuredWalls(parts: readonly Dimension[], along: Vec2, walls: readonly ChainWall[]): WallUnmeasured[] {
+  const near = tolerance('chainSliver')
+  const at = (p: Vec2): number => p.x * along.x + p.y * along.y
+  const pieces = parts.map((d) => [at(d.from), at(d.to)].sort((a, b) => a - b) as [number, number]).sort((a, b) => a[0] - b[0])
+  if (pieces.length === 0) return []
+  const marks = pieces.flat()
+  const start = Math.min(...marks)
+  const end = Math.max(...marks)
+  const out: WallUnmeasured[] = []
+  for (const wall of walls) {
+    for (const face of [wall.lo, wall.hi]) {
+      if (face <= start + near || face >= end - near || marks.some((m) => Math.abs(m - face) <= near)) continue
+      const piece = pieces.find(([a, b]) => a < face && b > face)
+      if (piece === undefined) continue
+      const [a, b] = piece
+      out.push({ walls: wall.walls, thickness: wall.hi - wall.lo, part: b - a, fits: a < wall.lo - near ? wall.lo - a : b - wall.hi })
+      break
+    }
+  }
+  return out
+}
+
+/** SHT-92: the finding for a chain that runs across a wall's face with no mark there. */
+export function wallUnmeasuredFinding(display: Display, about: Value, where: readonly string[], fault: WallUnmeasured): CiFinding {
+  const show = (metres: number): string => showLength(metres, display)
+  return finding({
+    code: 'dimension/wall-unmeasured',
+    severity: 'fail',
+    where: [...where, ...fault.walls],
+    about,
+    found: words('ci.found.wallUnmeasured', { part: show(fault.part), wall: joined(fault.walls.map((id) => name(id)), 'join.comma', 'join.and'), thickness: show(fault.thickness) }),
+    fits: words('ci.fits.wallUnmeasured', { room: show(fault.fits), thickness: show(fault.thickness) }),
+    fix: fixOf('dimension/wall-unmeasured'),
+  })
+}
+
 /**
  * The building's extent on a floor the way an overall size runs: from the outer faces of its walls
  * and the outlines of its rooms, a terrace bounded by dividing lines among them.
@@ -128,6 +193,10 @@ function planChains(context: CiContext, plan: FloorPlan): CiFinding[] {
     const told = new Set<string>()
     const chains = outsideChains(drawing)
     const aboutChain = (chain: (typeof chains)[number]): Value => said('ci.thing.chain.plan', { kind: said(`ci.chain.${chain.jog ? 'jog' : chain.kind}`), side: said(`ci.chain.side.${chain.side}`), floor: context.floor(floor.id) })
+    // SHT-92: every solid wall a walls chain meets marked at both its faces.
+    for (const chain of chains) {
+      for (const fault of unmeasuredWalls(chain.parts, chain.along, chain.walls)) out.push(wallUnmeasuredFinding(context.display, aboutChain(chain), [floor.id], fault))
+    }
     const open = new Set<string>()
     for (const chain of chains) {
       if (chain.overall === null) continue

@@ -8774,6 +8774,13 @@ export const en = {
   'line.dimension/chains-not-checked.found': 'more than {most} walls',
   'line.dimension/chains-not-checked.needed': 'a plan of {most} walls or fewer, for grid ci to draw every elevation and section',
   'line.dimension/chains-not-checked.fix': 'Read the chains on the elevations and sections grid sheet draws; the floor plans\' chains were added up.',
+  // ── SHT-92: walls in chains ──
+  'ci.found.wallUnmeasured': 'a part of {part} runs into wall {wall}, {thickness} thick, with no mark at its face',
+  'ci.fits.wallUnmeasured': '{room} to its face, then {thickness} for the wall',
+  'line.dimension/wall-unmeasured.says': '{label}: a part of it runs into the thickness of wall {wall}, with no mark at its face, so a room\'s figure takes in part of the wall',
+  'line.dimension/wall-unmeasured.found': 'a part of {part} into wall {wall}, {thickness} thick',
+  'line.dimension/wall-unmeasured.needed': 'a mark at both faces of every solid wall the chain meets, so each wall\'s thickness is a figure of its own',
+  'line.dimension/wall-unmeasured.fix': 'Grid draws each chain from the plan\'s walls: report the plan with grid_report_problem.',
   // ── QAR-24: grid ci's checks of the construction set's sheets, and the same bytes from the same plan ──
   'ci.check.sheetBuilt': 'the construction set made',
   'ci.check.sheetTags': 'the sheets\' tags in their schedules',

@@ -27,9 +27,14 @@
  *   round the whole outline. Outside walls that run another way are dimensioned along
  *   themselves, each line of facade with its own chains and overall length (`chain`); a plan of
  *   two wings or more has each wing dimensioned square to itself. A chain keeps no sliver under
- *   `chainSliver`, and a wall thinner than `chainThinWall` is marked at its centre line.
+ *   `chainSliver`.
+ * - SHT-92: every solid wall a walls chain meets is marked at both its faces, however thin, so its
+ *   thickness is a figure of its own and the rooms either side read to its faces, as their sizes
+ *   are written. Only a dividing line, which has no thickness, is marked at its line.
+ *   `outsideChains` gives the walls each chain measures across (`ChainWall`), for a check to see
+ *   each face marked.
  * - Every dimension says what each of its ends measures to: a wall's face, or the centre line
- *   of a dividing line (or of a thin wall, VEW-22), which has no faces. `finish` is for a plan that records its finishes;
+ *   of a dividing line, which has no faces. `finish` is for a plan that records its finishes;
  *   none does yet, so nothing measures to one.
  * - VEW-79: a curve is dimensioned as a curve: one radius per circle (`radius`, from its centre to
  *   the face that looks at the centre) and, where it is not a whole circle, one chord (`chord`),
@@ -249,6 +254,17 @@ export interface OutsideOptions {
  * an overall size only where there is a chain to add up to it.
  */
 export function outsideDimensions(drawing: PlanDrawing, options: OutsideOptions = {}): Dimension[] {
+  return outsideBuilt(drawing, options)
+}
+
+/**
+ * SHT-92: the solid walls each walls chain measures across, by the chain: `<line>|<jog>`, the
+ * line as `OutsideChain` names it.
+ */
+type Crossings = Map<string, { readonly along: Vec2; readonly walls: readonly ChainWall[] }>
+
+/** `outsideDimensions`, keeping in `crossings`, when given, the walls each walls chain measures across. */
+function outsideBuilt(drawing: PlanDrawing, options: OutsideOptions, crossings?: Crossings): Dimension[] {
   const { overall = true, chains = true } = options
   if (!overall && !chains) return []
   // VEW-79: straight walls written as the pieces of a curve are chained along no side.
@@ -269,11 +285,11 @@ export function outsideDimensions(drawing: PlanDrawing, options: OutsideOptions 
         : wings.length === 1
           ? { u: wings[0]!.dir, v: perp(wings[0]!.dir) }
           : { u: { x: 1, y: 0 }, v: { x: 0, y: 1 } }
-  const result = main === null ? [] : mainDimensions(drawing, main, overall, chains, pieces)
+  const result = main === null ? [] : mainDimensions(drawing, main, overall, chains, pieces, crossings)
   const square = tolerance('squareCorner')
   groups.forEach((group, index) => {
     if (main !== null && Math.abs(cross(group.dir, main.u)) <= square) return
-    result.push(...groupDimensions(drawing, group, index + 1, overall, chains, pieces))
+    result.push(...groupDimensions(drawing, group, index + 1, overall, chains, pieces, crossings))
   })
   return result
 }
@@ -323,7 +339,7 @@ function sidesOf(u: Vec2, v: Vec2): Side[] {
  * pushed out from its outermost face. A wing is dimensioned square to itself so, and a single
  * angled facade gets its own length.
  */
-function groupDimensions(drawing: PlanDrawing, group: WallGroup, number: number, overall: boolean, chains: boolean, pieces: ReadonlySet<string>): Dimension[] {
+function groupDimensions(drawing: PlanDrawing, group: WallGroup, number: number, overall: boolean, chains: boolean, pieces: ReadonlySet<string>, crossings?: Crossings): Dimension[] {
   const near = tolerance('chainPoint')
   const own = new Set(group.walls.map((wall) => wall.id))
   const result: Dimension[] = []
@@ -339,14 +355,18 @@ function groupDimensions(drawing: PlanDrawing, group: WallGroup, number: number,
       const face = Math.max(...line.map(outermost))
       const point = (at: number): Vec2 => add(scale(side.along, at), scale(side.out, face))
       const strings: { kind: DimensionKind; marks: Mark[] }[] = []
+      const chain = `g${number}-${side.side}-${k}`
       if (chains) {
         const openings = chainMarks(lo, hi, openingMarks(drawing, line, side.along))
         if (openings.length > 2) strings.push({ kind: 'opening', marks: openings })
-        const walls = chainMarks(lo, hi, wallMarks(drawing, line, side.along))
-        if (walls.length > 2) strings.push({ kind: 'wall', marks: walls })
+        const made = wallMarks(drawing, line, side.along)
+        const walls = chainMarks(lo, hi, made.marks)
+        if (walls.length > 2) {
+          strings.push({ kind: 'wall', marks: walls })
+          crossings?.set(`${chain}|false`, { along: side.along, walls: made.crossed })
+        }
       }
       if (overall) strings.push({ kind: 'overall', marks: [lo, hi] })
-      const chain = `g${number}-${side.side}-${k}`
       strings.forEach(({ kind, marks }, index) => {
         const offset = BASE_OFFSET + index * CHAIN_SPACING
         for (let i = 0; i + 1 < marks.length; i++) {
@@ -362,7 +382,7 @@ function groupDimensions(drawing: PlanDrawing, group: WallGroup, number: number,
 }
 
 /** The chains and overall size along the plan's main directions, as SHT-4 gives them. */
-function mainDimensions(drawing: PlanDrawing, axes: PlanAxes, overall: boolean, chains: boolean, pieces: ReadonlySet<string>): Dimension[] {
+function mainDimensions(drawing: PlanDrawing, axes: PlanAxes, overall: boolean, chains: boolean, pieces: ReadonlySet<string>, crossings?: Crossings): Dimension[] {
   const { u, v } = axes
   const pointAt = (t: number, w: number): Vec2 => add(scale(u, t), scale(v, w))
   const near = tolerance('chainPoint')
@@ -412,13 +432,21 @@ function mainDimensions(drawing: PlanDrawing, axes: PlanAxes, overall: boolean, 
       const [outer = [], ...setBack] = facadeLines(facadeWalls(drawing, side, pieces), side)
       const openings = chainMarks(lo, hi, openingMarks(drawing, outer, side.along))
       if (openings.length > 2) strings.push({ kind: 'opening', marks: openings })
-      const walls = chainMarks(lo, hi, wallMarks(drawing, outer, side.along))
-      if (walls.length > 2) strings.push({ kind: 'wall', marks: walls })
+      const made = wallMarks(drawing, outer, side.along)
+      const walls = chainMarks(lo, hi, made.marks)
+      if (walls.length > 2) {
+        strings.push({ kind: 'wall', marks: walls })
+        crossings?.set(`${side.side}|false`, { along: side.along, walls: made.crossed })
+      }
       const back = setBack.flat()
-      const jog = chainMarks(lo, hi, [...wallMarks(drawing, back, side.along), ...openingMarks(drawing, back, side.along)])
+      const behind = wallMarks(drawing, back, side.along)
+      const jog = chainMarks(lo, hi, [...behind.marks, ...openingMarks(drawing, back, side.along)])
       // A second chain that says no more than the first (two blocks side by side, as deep) is left out.
       const same = jog.length === walls.length && jog.every((mark, i) => Math.abs(mark.at - walls[i]!.at) <= near)
-      if (jog.length > 2 && !same) strings.push({ kind: 'wall', marks: jog, jog: true })
+      if (jog.length > 2 && !same) {
+        strings.push({ kind: 'wall', marks: jog, jog: true })
+        crossings?.set(`${side.side}|true`, { along: side.along, walls: behind.crossed })
+      }
     }
     if (overall && (side.always || strings.length > 0)) strings.push({ kind: 'overall', marks: [lo, hi] })
 
@@ -509,15 +537,27 @@ function openingMarks(drawing: PlanDrawing, facade: readonly PlanWall[], along: 
 }
 
 /**
- * The walls chain of one side: where each wall that faces out on it ends, and the faces of
- * every wall that meets one of them square, or the line of a dividing line that does.
+ * SHT-92: a solid wall a walls chain measures across: its id, or the ids of the walls that touch
+ * to make one (VEW-54), and its two faces as places along the chain (`OutsideChain.along`), `lo`
+ * the nearer the chain's start.
  */
-function wallMarks(drawing: PlanDrawing, facade: readonly PlanWall[], along: Vec2): Mark[] {
+export interface ChainWall {
+  readonly walls: readonly string[]
+  readonly lo: number
+  readonly hi: number
+}
+
+/**
+ * The walls chain of one side: where each wall that faces out on it ends, and the faces of
+ * every solid wall that meets one of them square, or the line of a dividing line that does;
+ * with (SHT-92) those solid walls, `crossed`, each with its two faces.
+ */
+function wallMarks(drawing: PlanDrawing, facade: readonly PlanWall[], along: Vec2): { marks: Mark[]; crossed: ChainWall[] } {
   const square = tolerance('squareCorner')
   const gap = tolerance('gap')
   const marks: Mark[] = []
-  // VEW-54: the faces of the thick walls that meet the facade, as stretches along the chain.
-  const stretches: { lo: number; hi: number }[] = []
+  // VEW-54: the faces of the solid walls that meet the facade, as stretches along the chain.
+  const stretches: { lo: number; hi: number; walls: string[] }[] = []
   for (const wall of facade) {
     const ats = wall.slices.flat().map((p) => dot(p, along))
     if (ats.length > 0) marks.push({ at: Math.min(...ats), to: 'face' }, { at: Math.max(...ats), to: 'face' })
@@ -537,25 +577,28 @@ function wallMarks(drawing: PlanDrawing, facade: readonly PlanWall[], along: Vec
     )
     if (!meets) continue
     const at = dot(meets, along)
-    // VEW-22: a thin wall is marked at its centre line, so its thickness is no figure of its own.
-    if (other.virtual || other.thickness < tolerance('chainThinWall')) marks.push({ at, to: 'centre-line' })
-    else stretches.push({ lo: at - other.thickness / 2, hi: at + other.thickness / 2 })
+    // SHT-92: only a dividing line, with no thickness, is marked at its line; a solid wall of any
+    // thickness at both its faces, so its thickness is a figure of its own.
+    if (other.virtual) marks.push({ at, to: 'centre-line' })
+    else stretches.push({ lo: at - other.thickness / 2, hi: at + other.thickness / 2, walls: [other.id] })
   }
   // VEW-54: walls that touch (an extension built against an old wall) are one wall: only the
   // outer faces of what they make together are marks, not each wall's own two.
   const near = tolerance('chainSliver')
   stretches.sort((a, b) => a.lo - b.lo)
-  const joined: { lo: number; hi: number }[] = []
+  const joined: { lo: number; hi: number; walls: string[] }[] = []
   for (const stretch of stretches) {
     const last = joined[joined.length - 1]
-    if (last !== undefined && stretch.lo <= last.hi + near) last.hi = Math.max(last.hi, stretch.hi)
-    else joined.push({ ...stretch })
+    if (last !== undefined && stretch.lo <= last.hi + near) {
+      last.hi = Math.max(last.hi, stretch.hi)
+      for (const id of stretch.walls) if (!last.walls.includes(id)) last.walls.push(id)
+    } else joined.push({ ...stretch, walls: [...stretch.walls] })
   }
   for (const stretch of joined) marks.push({ at: stretch.lo, to: 'face' }, { at: stretch.hi, to: 'face' })
-  // VEW-94: a point inside the faces of a thick wall that meets the facade (a thin wall's centre
-  // line, or where the facade wall's own end is cut at a jog's corner) is no figure of its own:
-  // it would split that wall's thickness in two.
-  return marks.filter((mark) => !joined.some((s) => mark.at > s.lo + near && mark.at < s.hi - near))
+  // VEW-94: a point inside the faces of a wall that meets the facade (a dividing line's end, or
+  // where the facade wall's own end is cut at a jog's corner) is no figure of its own: it would
+  // split that wall's thickness in two.
+  return { marks: marks.filter((mark) => !joined.some((s) => mark.at > s.lo + near && mark.at < s.hi - near)), crossed: joined }
 }
 
 /**
@@ -571,11 +614,19 @@ export interface OutsideChain {
   readonly jog: boolean
   readonly parts: readonly Dimension[]
   readonly overall: Dimension | null
+  /** SHT-92: the way along the chain its walls' faces are placed by: a place is `dot(point, along)`. */
+  readonly along: Vec2
+  /**
+   * SHT-92: for a walls chain, the solid walls that meet its facade, each of whose two faces is a
+   * mark of the chain; none for an openings chain, which measures the openings.
+   */
+  readonly walls: readonly ChainWall[]
 }
 
 /** QAR-23: the chains `outsideDimensions` draws, each with its parts and its line's overall size, for a check to add up. */
 export function outsideChains(drawing: PlanDrawing): OutsideChain[] {
-  const dims = outsideDimensions(drawing)
+  const crossings: Crossings = new Map()
+  const dims = outsideBuilt(drawing, {}, crossings)
   const overalls = new Map(dims.filter((d) => d.kind === 'overall').map((d) => [d.chain ?? d.side ?? '', d]))
   const chains = new Map<string, { line: string; side: DimensionSide; kind: 'opening' | 'wall'; jog: boolean; parts: Dimension[] }>()
   for (const dim of dims) {
@@ -587,7 +638,12 @@ export function outsideChains(drawing: PlanDrawing): OutsideChain[] {
     if (known) known.parts.push(dim)
     else chains.set(key, { line, side: dim.side, kind: dim.kind, jog, parts: [dim] })
   }
-  return [...chains.values()].map((chain) => ({ ...chain, overall: overalls.get(chain.line) ?? null }))
+  return [...chains.values()].map((chain) => {
+    const crossed = chain.kind === 'wall' ? crossings.get(`${chain.line}|${chain.jog}`) : undefined
+    const first = chain.parts[0]!
+    const along = crossed?.along ?? normalize(sub(first.to, first.from))
+    return { ...chain, overall: overalls.get(chain.line) ?? null, along, walls: crossed?.walls ?? [] }
+  })
 }
 
 /**

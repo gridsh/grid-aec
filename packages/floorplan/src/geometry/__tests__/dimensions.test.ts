@@ -192,7 +192,7 @@ describe('chains outside the plan (SHT-4)', () => {
 
 describe('a side with a jog (VEW-94)', () => {
   // An L: a room 4 × 3 and, east of it, a room 2 × 2 set back 1 from the south face. Outside
-  // walls 0.2 thick, the wall between them 0.1, which is marked at its centre line.
+  // walls 0.2 thick, the wall between them 0.1, which is marked at both its faces (SHT-92).
   const wall = (id: string, start: Pt, end: Pt, thickness = 0.2, kind = 'exterior'): Record<string, unknown> => ({ id, start, end, thickness, height: 2.6, kind })
   const jogged = buildFloorPlan(
     parseFloorPlan({
@@ -222,7 +222,7 @@ describe('a side with a jog (VEW-94)', () => {
     expect(byId(dims, 'overall-width').value).toBeCloseTo(6.2, 6)
     // Before: 0.2 3.8 0.1 0.05 0.05 1.8 0.2, the faces of the two lines mixed and the room behind lost.
     expect(figures(bottom.get('wall'))).toEqual([0.2, 3.8, 0.2, 2])
-    // The room set back: its corner is one figure, the thin wall's centre line inside it dropped.
+    // The room set back: its corner is one figure, the partition's faces inside it dropped.
     expect(figures(bottom.get('jog'))).toEqual([4, 0.2, 1.8, 0.2])
     expect([...bottom.keys()]).toEqual(['wall', 'jog', 'overall'])
     const offsets = [...bottom.values()].map((chain) => chain[0]!.offset)
@@ -233,8 +233,9 @@ describe('a side with a jog (VEW-94)', () => {
   it('gives a side with no jog one walls chain', () => {
     const top = chainsOf(dims).get('top')!
     expect(top.has('jog')).toBe(false)
-    // The corner, the living room to the thin wall's centre line, the bath from it, the corner.
-    expect(figures(top.get('wall'))).toEqual([0.2, 3.9, 1.9, 0.2])
+    // SHT-92: the corner, the living room to the partition's face, the partition, the bath, the
+    // corner. Before, 0.2 3.9 1.9 0.2: the partition marked at its centre line.
+    expect(figures(top.get('wall'))).toEqual([0.2, 3.85, 0.1, 1.85, 0.2])
   })
 })
 
@@ -319,19 +320,15 @@ describe('angled plans and wings (VEW-22)', () => {
     for (const dim of chained) expect(dim.value, dim.id).toBeGreaterThanOrEqual(0.01)
   })
 
-  it('marks a thin wall that meets a facade at its centre line, with no figure for its thickness', () => {
+  it('marks a thin wall that meets a facade at both its faces, its thickness a figure of its own (SHT-92)', () => {
     const flat = plainPlan(
       [{ id: 'flat', corners: [[0, 0], [8, 0], [8, 5], [0, 5]] }],
       [{ id: 'p', start: [4, 0], end: [4, 5], thickness: 0.1, rooms: [] }]
     )
     const bottom = outsideDimensions(flat).filter((d) => d.side === 'bottom' && d.kind === 'wall')
-    expect(bottom.map((d) => Number(d.value.toFixed(3)))).toEqual([0.3, 3.85, 3.85, 0.3])
-    expect(bottom.map((d) => d.measuredTo)).toEqual([
-      ['face', 'face'],
-      ['face', 'centre-line'],
-      ['centre-line', 'face'],
-      ['face', 'face']
-    ])
+    // Before (VEW-22): 0.3 3.85 3.85 0.3, the partition marked at its centre line.
+    expect(bottom.map((d) => Number(d.value.toFixed(3)))).toEqual([0.3, 3.8, 0.1, 3.8, 0.3])
+    for (const dim of bottom) expect(dim.measuredTo, dim.id).toEqual(['face', 'face'])
   })
 })
 

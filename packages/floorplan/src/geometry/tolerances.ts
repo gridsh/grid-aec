@@ -403,16 +403,6 @@ export const TOLERANCES = {
       'few millimetres in the chain.',
     basis: own
   },
-  chainThinWall: {
-    kind: 'tolerance',
-    value: 0.12,
-    unit: 'm',
-    decides:
-      'A solid wall thinner than this that meets a facade is marked in the walls chain at its ' +
-      'centre line, as a dividing line is, so its thickness is not written as a figure of its ' +
-      'own (VEW-22); a thicker wall is marked at both faces.',
-    basis: own
-  },
   wingShare: {
     kind: 'tolerance',
     value: 0.25,

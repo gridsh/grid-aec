@@ -997,7 +997,7 @@ by the box it makes on the page.
   side's outermost face alone, one line, so their figures never mix the faces of two lines.
   The walls of rooms set back from it get a second walls chain, outside the first and inside
   the overall size, between the same two ends, so it adds up too (its dimensions' ids are
-  `wall-<side>-jog-<n>`); one that says no more than the first is left out. A point inside the two faces of a thick wall that meets the facade is
+  `wall-<side>-jog-<n>`); one that says no more than the first is left out. A point inside the two faces of a wall that meets the facade is
   no figure of its own.
 - Walls that run another way (VEW-22): a facade at an angle, such as a chamfered corner or the
   side of a fan, gets its own chains and its own length, along itself. A plan of two wings or
@@ -1005,8 +1005,9 @@ by the box it makes on the page.
   `wingShare`) has each wing dimensioned square to itself. A plan where no way holds half the
   outside length and there is no wing is measured along the page, its overall size from the
   box round its outline. A chain keeps no point closer than `chainSliver` to the one before it,
-  so a wall a little off square leaves no sliver, and a wall thinner than `chainThinWall` that
-  meets a facade is marked at its centre line.
+  so a wall a little off square leaves no sliver. Every solid wall that meets a facade, however
+  thin, is marked at both its faces, so its thickness is a figure of its own (SHT-92); only a
+  dividing line is marked at its line.
 - Curves (VEW-79) are dimensioned as curves, never one size per straight piece they are traced
   or written by. Each circle a curved wall lies on gets one radius, `R 6.00`, from its centre
   (marked with a cross) to the face that looks at the centre, and each curve that is not a whole

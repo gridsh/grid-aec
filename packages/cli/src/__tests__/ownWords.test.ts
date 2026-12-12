@@ -1046,7 +1046,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-89: sixteen more, what the seven figures a composed set is held whole and its pages filled by decide.
   // SHT-88: six more, what sheetSparseShare and sheetPaperRoom decide and what sheetTextLeast now decides too.
   // SHT-90: four more, what keyFigureGlassShare and pagesWordGapMost decide.
-  'packages/floorplan/src/geometry/tolerances.ts': [904, 'developer'],
+  'packages/floorplan/src/geometry/tolerances.ts': [901, 'developer'],
   'packages/floorplan/src/geometry/itemKinds.ts': [2, 'developer'],
   // CNT-52: the point kinds' words (fire alarm call point, first aid point, you are here).
   'packages/floorplan/src/geometry/pointKinds.ts': [3, 'notYet'],
@@ -1521,6 +1521,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and FIX-9 5: what pagesCaptionReach decides (geometry/tolerances.ts 898 -> 900) and the sides a chain stands on in an interior elevation's answer (mcp/interiorAnswer.ts 11 -> 14), within the ceiling.
     // and SHT-90 22: grid figures's summary (command/read.ts 22 -> 23), grid_figures (mcp/figuresTool.ts 17) and what keyFigureGlassShare
     // and pagesWordGapMost decide (geometry/tolerances.ts 900 -> 904), within the ceiling.
+    // and SHT-92 -3: what chainThinWall decided, gone (geometry/tolerances.ts 904 -> 901).
     expect(left).toBeLessThanOrEqual(3163)
   })
 

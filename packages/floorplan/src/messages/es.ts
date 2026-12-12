@@ -8710,6 +8710,13 @@ export const es: Messages = {
   'line.dimension/chains-not-checked.found': 'más de {most} muros',
   'line.dimension/chains-not-checked.needed': 'un plano de {most} muros o menos, para que grid ci dibuje cada alzado y sección',
   'line.dimension/chains-not-checked.fix': 'Lee las cadenas en los alzados y secciones que dibuja grid sheet; las cadenas de las plantas sí se sumaron.',
+  // ── SHT-92: los muros en las cadenas ──
+  'ci.found.wallUnmeasured': 'un tramo de {part} entra en el muro {wall}, de {thickness} de espesor, sin marca en su cara',
+  'ci.fits.wallUnmeasured': '{room} hasta su cara, y luego {thickness} del muro',
+  'line.dimension/wall-unmeasured.says': '{label}: uno de sus tramos entra en el espesor del muro {wall}, sin marca en su cara, de modo que la cota de un recinto incluye parte del muro',
+  'line.dimension/wall-unmeasured.found': 'un tramo de {part} dentro del muro {wall}, de {thickness} de espesor',
+  'line.dimension/wall-unmeasured.needed': 'una marca en las dos caras de cada muro macizo que toca la cadena, para que el espesor de cada muro sea una cota propia',
+  'line.dimension/wall-unmeasured.fix': 'Grid dibuja cada cadena a partir de los muros del plano: informa del plano con grid_report_problem.',
   // ── QAR-24: las comprobaciones de grid ci sobre las hojas del juego de planos, y los mismos bytes del mismo plano ──
   'ci.check.sheetBuilt': 'el juego de planos hecho',
   'ci.check.sheetTags': 'las etiquetas de las hojas en sus cuadros',

@@ -59,8 +59,8 @@ describe('the figures of a chain', () => {
 
 /**
  * A house 6.79 m across its outer faces, its outside walls 0.12 m thick and a thin inside wall
- * (0.10 m, marked on its centre line) halfway: the walls chain below it is 0.12, 3.275, 3.275
- * and 0.12 m.
+ * (0.10 m) halfway: the walls chain below it is 0.12, 3.225, 0.10, 3.225 and 0.12 m (SHT-92:
+ * the inside wall at both its faces; before, at its centre line, 0.12, 3.275, 3.275 and 0.12).
  */
 function house(): FloorPlan {
   const outside = { thickness: 0.12, height: 2.7, kind: 'exterior' as const }
@@ -114,9 +114,10 @@ describe('a chain drawn at 1:100', () => {
   })
 
   it('gives a 0.12 m wall its figure, led out beside the chain', () => {
-    expect(bottom.map((d) => d.text)).toEqual(['0.120', '3.275', '3.275', '0.120'])
+    expect(bottom.map((d) => d.text)).toEqual(['0.120', '3.225', '0.100', '3.225', '0.120'])
     expect(bottom[0]!.led).toBe(true)
-    expect(bottom[3]!.led).toBe(true)
+    expect(bottom[2]!.led).toBe(true)
+    expect(bottom[4]!.led).toBe(true)
     expect(bottom[1]!.led).toBe(false)
   })
 

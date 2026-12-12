@@ -859,6 +859,9 @@ export const CODES = {
   // grid ci words it from these lines, with its own figures: no record carries it.
   'dimension/chain-not-closed': {},
   'dimension/chains-not-checked': {},
+  // --- SHT-92: a walls chain with a part across a solid wall's face, no mark there (`packages/cli/src/ci/checks/chains.ts`)
+  // grid ci words it from these lines, with its own figures: no record carries it.
+  'dimension/wall-unmeasured': {},
   // --- QAR-24: the construction set's sheets against the plan and themselves (`packages/cli/src/ci/checks/sheet*.ts`)
   // grid ci words them from these lines, with its own figures: no record carries them.
   'sheet/tag-unscheduled': {},

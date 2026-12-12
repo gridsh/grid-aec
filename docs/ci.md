@@ -55,7 +55,7 @@ nothing of one.
 | Rooms of the brief in the plan | `brief/room-missing`: a room the brief must have is not drawn, or fewer than it asks for | `brief/room-missing` for a room it should have; `brief/not-read`: the brief beside the plan cannot be read |
 | The sheets the firm lists | `set/sheet-missing`: a family the list names that the set cannot hold | `set/sheets-not-read`: the list cannot be read |
 | The building inside its set-backs | `plan/setback-short`: nearer an edge of the plot than the set-back asked from it; `plan/over-boundary`: past the edge. Unless accepted | |
-| Dimension chains close | `dimension/chain-not-closed`: a chain of a floor plan, an elevation or a section whose parts do not add up to the overall size it is drawn against, or a plan's overall size that is not the building's extent, within 0.005 m (`setLength`); or whose printed figures do not add up to the printed overall | `dimension/chains-not-checked`: a plan of more than 600 walls (`chainDrawingsWallsMost`), whose elevations' and sections' chains are not added up |
+| Dimension chains close | `dimension/chain-not-closed`: a chain of a floor plan, an elevation or a section whose parts do not add up to the overall size it is drawn against, or a plan's overall size that is not the building's extent, within 0.005 m (`setLength`); or whose printed figures do not add up to the printed overall; `dimension/wall-unmeasured`: a plan's walls chain with a part that runs across a solid wall's face with no mark there, so a room's figure takes in part of the wall | `dimension/chains-not-checked`: a plan of more than 600 walls (`chainDrawingsWallsMost`), whose elevations' and sections' chains are not added up |
 | Wall junctions closed | `wall/short`: a wall that stops short of its corner; `wall/gap`: two pieces of one straight side with a gap between; `wall/overrun`: a wall that runs on past its corner | |
 | Every room reached from an entrance | `room/no-route-out` (`room/no-route-to-door-out` where the way out is not drawn): a room no route reaches from a way out; `room/no-door`: a room with no way in; `floor/no-exit`: a ground floor with no door to the outside; `floor/no-stair`: a floor above it nothing joins to it. Unless accepted | |
 | Glass meets solid walls at a face or a post | | `wall/glass-joint`: a glazed wall that meets a solid wall on a mitre, or that runs into or through a solid wall's thickness (or a solid wall into the glass's), more than 0.001 m (`glassJoint`) |
@@ -73,8 +73,8 @@ nothing of one.
 | The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF or the SVG differ | |
 | Everything outside the parts named kept its place and size (`--lock`) | `lock/moved`, `lock/resized`, `lock/removed`, `lock/added`: a wall, opening, room, fixture, column or floor outside the parts named that moved, changed size, went or came since the version `--since` names | |
 
-The totals are Grid's own sums, and the chains Grid's own drawing: a `set/total-mismatch` or a
-`dimension/chain-not-closed` is Grid's fault, and its line says to report the plan with
+The totals are Grid's own sums, and the chains Grid's own drawing: a `set/total-mismatch`, a
+`dimension/chain-not-closed` or a `dimension/wall-unmeasured` is Grid's fault, and its line says to report the plan with
 `grid_report_problem`.
 
 ## The answer
@@ -273,6 +273,24 @@ inches finer than a thirty-second of an inch can make, fails the same way, its p
 ```
 fail dimension/chain-not-closed The openings chain below the plan of Floor "Ground": printed parts adding up to 0'-0", printed overall 0'-1"; parts adding up to 0'-1"
 ```
+
+Each walls chain and set-back walls chain of a floor's plan gives every solid wall that meets its
+facade a mark at both faces, however thin the wall, so its thickness is a figure of its own and
+the rooms either side read to its faces, as their sizes are written: a cabin 11.20 m long with
+rooms of 4.40, 3.00 and 3.00 m and two 0.10 m partitions reads 0.30, 4.40, 0.10, 3.00, 0.10,
+3.00 and 0.30. Only a dividing line, which has no thickness, is marked once, at its line. So a
+note on the sheet that sizes are to the inside faces of the walls holds for every chain. A part
+that runs across a wall's face with no mark there fails, `dimension/wall-unmeasured`, naming the
+wall, the part and the room's figure that would fit:
+
+```
+fail dimension/wall-unmeasured The walls chain below the plan of Floor "Ground": a part of 4.45 m runs into wall "p1", 0.10 m thick, with no mark at its face; 4.40 m to its face, then 0.10 m for the wall
+```
+
+An openings chain measures the openings, from the corners to their edges, and is not held to
+this; the elevations' and sections' chains measure heights, and a section's walls chain marks
+each wall it cuts at both its faces. A drawing part's chains (`grid part`) are the openings chains
+and overall sizes of these same plans.
 
 A plan of more than 600 walls (`chainDrawingsWallsMost`) has its floor plans' chains added up, and
 a warning, `dimension/chains-not-checked`, says its elevations' and sections' were not: drawing

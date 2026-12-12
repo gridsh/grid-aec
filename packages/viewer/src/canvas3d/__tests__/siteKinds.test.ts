@@ -71,7 +71,8 @@ describe('the site plan drawing', () => {
     const plan = everyKind()
     const sha = (text: string): string => createHash('sha256').update(text).digest('hex')
     // FIX-3: the plan's bytes changed with its dimension chains alone: figures that add up, and led out.
-    expect([sha(pictureToSvg(planPicture(plan))), sha(pictureToSvg(sitePlanPicture(plan)))]).toEqual(['1cb155239901d224f424f00e8fc2fff28294f5545717ec1e990df3a78989a2f1', '38d1516b0c8b4eaceffe5376c4e4ae907d159c143a4ad75a9715038f4a84b29a'])
+    // SHT-92: and again with its walls chains alone, each partition marked at both its faces.
+    expect([sha(pictureToSvg(planPicture(plan))), sha(pictureToSvg(sitePlanPicture(plan)))]).toEqual(['60858d82693a4c8f36e8109a9f926d6ad3b72dea2e9aef1ef370b929fcf658ff', '38d1516b0c8b4eaceffe5376c4e4ae907d159c143a4ad75a9715038f4a84b29a'])
   })
 
   it('never reads the 3D site: the drawing\'s own files import neither it nor the view', () => {
