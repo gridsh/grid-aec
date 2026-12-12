@@ -795,7 +795,10 @@ build-up so, its materials and name in quotes, after the other lines; a kept tex
 build-up was given has the lines added at its end. A text with no `buildup` line written over the
 same plan file keeps the file's build-ups, and each wall and floor keeps the one it named; a text
 with `buildup` lines replaces them. A wall type's build-up stays with the part types, which rooms
-text does not hold. `grid_set_buildups` writes the same into a plan already written.
+text does not hold. `grid_set_buildups` writes the same into a plan already written. The
+library's `compileRooms` keeps them too: the plan file it gives back holds each `buildup` line's
+layers, in order, in `buildUps`, with the walls, slabs and roofs that name it, so a script has no
+build-up to put back by hand.
 
 **A field's colours go both ways too** (WRT-121). The plan's own colours for a field ([the plan
 file](plan-file.md), C38, which `grid_set_colours` writes) are a line a field:

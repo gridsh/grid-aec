@@ -4,7 +4,7 @@
  * and the plan given never changed.
  */
 import { describe, expect, it } from 'vitest'
-import { addOpening, addRoom, changeOpening, checkPlan, compileRooms, mergeRooms, moveRoomSide, planAreas, planJsonSchema, planToSvg, readPlan, renameRoom, setFields, splitRoom, type PlanFile } from '../index'
+import { addOpening, addRoom, changeOpening, checkPlan, compileRooms, describePlan, mergeRooms, moveRoomSide, planAreas, planJsonSchema, planToSvg, readPlan, renameRoom, setFields, splitRoom, type PlanFile } from '../index'
 
 const ROOMS = `
 room living "Living room" living 4.4 x 4.2
@@ -139,5 +139,34 @@ describe('the library, in memory', () => {
     const schema = planJsonSchema()
     expect(schema['$schema']).toBe('http://json-schema.org/draft-07/schema#')
     expect(String(schema['$id'])).toMatch(/^urn:ongrid:plan:/)
+  })
+})
+
+describe('build-ups written in rooms text (the library, FIX-11)', () => {
+  const WALL = 'buildup ext-wall "External wall" walls s-wall layers "Timber cladding" 0.02, "Battens" 0.025, "Sheathing" 0.012, "Studs" 0.14 solid'
+  const SLAB = 'buildup slab "Ground slab" slabs ground roofs ground layers "Screed" 0.05 screed, "Concrete" 0.25, "Insulation" 0.1 insulation'
+  const HOUSE = ['walls outside 0.3 inside 0.1 height 2.6', 'floor ground "Ground" slab 0.3', 'room living "Living" living 5 x 4 at 0,0', 'wall living south id s-wall'].join('\n')
+
+  it('keeps every layer of each buildup line in the plan file, in order, with the parts that name it', () => {
+    const result = compileRooms(`${HOUSE}\n${WALL}\n${SLAB}\n`)
+    if (!result.ok) throw new Error(result.error.message)
+    const buildUps = result.file['buildUps'] as Array<{ id: string; name: string; layers: Array<{ material: string; thickness: number; kind?: string }> }>
+    expect(buildUps.map((b) => [b.id, b.name, b.layers.length])).toEqual([['ext-wall', 'External wall', 4], ['slab', 'Ground slab', 3]])
+    expect(buildUps[0]!.layers.map((l) => [l.material, l.thickness])).toEqual([['Timber cladding', 0.02], ['Battens', 0.025], ['Sheathing', 0.012], ['Studs', 0.14]])
+    expect(buildUps[0]!.layers[3]!.kind).toBe('solid')
+    expect(buildUps[1]!.layers.map((l) => [l.material, l.thickness, l.kind])).toEqual([['Screed', 0.05, 'screed'], ['Concrete', 0.25, undefined], ['Insulation', 0.1, 'insulation']])
+    expect(result.plan.buildUps!.map((b) => b.id)).toEqual(['ext-wall', 'slab'])
+    expect(result.plan.walls.find((w) => w.id === 's-wall')!.buildUp).toBe('ext-wall')
+    expect(result.plan.floors![0]!.slabBuildUp).toBe('slab')
+    expect(result.plan.floors![0]!.roofBuildUp).toBe('slab')
+  })
+
+  it('gives the same buildup lines back from describePlan', async () => {
+    const result = compileRooms(`${HOUSE}\n${WALL}\n${SLAB}\n`)
+    if (!result.ok) throw new Error(result.error.message)
+    const described = await describePlan(result.file, { as: 'rooms' })
+    if (!described.ok) throw new Error('describe refused')
+    expect(described.text).toContain(WALL)
+    expect(described.text).toContain(SLAB)
   })
 })

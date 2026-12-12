@@ -44,6 +44,25 @@ function project(): Bench {
   return b
 }
 
+describe('build-up layers through grid_write_rooms (FIX-11)', () => {
+  const THREE = 'buildup ext-wall "External wall" walls s-wall layers "Timber cladding" 0.02, "Battens" 0.025, "Studs" 0.14 solid'
+  const FOUR = 'buildup slab "Ground slab" slabs ground layers "Screed" 0.05 screed, "Concrete" 0.25, "Insulation" 0.1 insulation, "Hardcore" 0.15'
+
+  it('puts the layers of two build-ups in the plan, in order, and gives the same lines back', async () => {
+    const b = project()
+    const wrote = await b.call('grid_write_rooms', { plan: 'house.json', rooms: `${[...HOUSE, THREE, FOUR].join('\n')}\n` })
+    expect(wrote.isError, wrote.text).toBe(false)
+    const plan = planOf(b, 'house.json')
+    const layers = (id: string): unknown => plan.buildUps!.find((x) => x.id === id)!.layers
+    expect(layers('ext-wall')).toEqual([{ material: 'Timber cladding', thickness: 0.02 }, { material: 'Battens', thickness: 0.025 }, { material: 'Studs', thickness: 0.14, kind: 'solid' }])
+    expect(layers('slab')).toEqual([{ material: 'Screed', thickness: 0.05, kind: 'screed' }, { material: 'Concrete', thickness: 0.25 }, { material: 'Insulation', thickness: 0.1, kind: 'insulation' }, { material: 'Hardcore', thickness: 0.15 }])
+    expect(plan.walls.find((w) => w.id === 's-wall')!.buildUp).toBe('ext-wall')
+    const back = await b.call('grid_describe', { plan: 'house.json', as: 'rooms' })
+    expect(back.text).toContain(THREE)
+    expect(back.text).toContain(FOUR)
+  })
+})
+
 describe('build-ups through rooms text (WRT-120)', () => {
   it('are written from the text, read back, and written again into another file the same', async () => {
     const b = project()
