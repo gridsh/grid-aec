@@ -141,7 +141,7 @@ describe('the wall, floor and roof types sheet (SHT-70)', () => {
   })
 
   it('names on the legend the hatch the plans draw walls of each type with', async () => {
-    const plan = house({ sheets: { scales: { plan: 50 } } })
+    const plan = house({ sheets: { paper: 'A2', scales: { plan: 50 } } })
     const set = await setOf(plan)
     const [types] = pagesOf(set.pages, 'wall-types')
     const legend = (type: string): SvgNode => parts(types!, 'type-hatch').find((n) => n.attrs['data-type'] === type)!

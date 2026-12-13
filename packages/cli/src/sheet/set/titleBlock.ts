@@ -14,6 +14,7 @@
  * knows what each issue changed: the block is laid out with `REVISION_PLACEHOLDER` in the
  * revision's cell, which `revisions.ts` replaces.
  */
+import { limit } from '@ongrid/floorplan/geometry/tolerances'
 import { say, type Language } from '@ongrid/floorplan/messages'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import { lead, LINE, textNode, wrap, type MeasureText, type TitleBlock } from '../drawingSheet'
@@ -52,7 +53,8 @@ export const NUMBER_PLACEHOLDER = '⁣number⁣'
 /** The block's width on every page, in millimetres. */
 export const SET_BLOCK_WIDTH = 120
 
-const SIZE = { label: 1.8, value: 2.8, project: 4.5, title: 4, number: 9 } as const
+/** FIX-10: the labels are never under Grid's own least text (`sheetTextLeast`); the block's height follows. */
+const SIZE = { label: Math.max(1.8, limit('sheetTextLeast')), value: 2.8, project: 4.5, title: 4, number: 9 } as const
 const PAD = 1.4
 
 const n = (value: number): string => String(Math.round(value * 1000) / 1000)
@@ -81,7 +83,7 @@ function rowOf(measure: MeasureText, cells: readonly Cell[], width: number): { h
 
 /** SHT-74: the revision table's columns: their shares of the block's width. */
 const REVISION_SHARES = [1, 2.4, 5.2, 2.2] as const
-const REVISION_TEXT = 2.2
+const REVISION_TEXT = Math.max(2.2, limit('sheetTextLeast'))
 
 /** SHT-74: the revision table: a row of labels, then one row an issue, each cell wrapped to its column. */
 function revisionTable(measure: MeasureText, rows: readonly SetRevisionRow[], width: number, language: Language): { height: number; nodes: (x: number, y: number) => SvgNode[] } {

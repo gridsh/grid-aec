@@ -37,7 +37,7 @@ const OWN_CHECKS = [
   'the sheets\' text clear of the drawing and large enough to read',
   'the drawing sheets full, on no larger a paper than their drawings need',
 ]
-const OWN_SMALL = 13
+const OWN_SMALL = 0
 const OWN_OVER = 33
 const OWN_SPARSE = 2
 

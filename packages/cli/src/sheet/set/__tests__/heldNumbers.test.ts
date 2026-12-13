@@ -164,9 +164,11 @@ describe('the construction set keeps its sheet numbers after an issue (SHT-100)'
       'A-02 Ground floor plan, floor level ±0.000 1:200',
       'A-02a Ground floor plan, floor level ±0.000 1:200',
       'A-02b Ground floor plan, floor level ±0.000 1:200',
+      'A-02c Ground floor plan, floor level ±0.000 1:200',
       'A-03 First floor plan, floor level +2.850 1:200',
       'A-03a First floor plan, floor level +2.850 1:200',
       'A-03b First floor plan, floor level +2.850 1:200',
+      'A-03c First floor plan, floor level +2.850 1:200',
       'A-04 Elevations 1:500',
       'A-04a Elevations 1:500',
     ])

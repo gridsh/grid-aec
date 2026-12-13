@@ -13,15 +13,15 @@ import { constructionSet } from '../build'
  * SHT-90: the cover's key figures come from `keyFigures`, the figures `grid_figures` gives, and the
  * cover is byte for byte the one Grid printed before they did: the sample house's cover in English
  * and Spanish, in metres and in feet and inches, hashed before the figures were factored out of it.
- * Hashed again after later sheet changes moved the cover's page: the cover before and after the
+ * Hashed again after later sheet changes moved the cover's page, and after FIX-10 raised the title block's labels to 2 mm: the cover before and after the
  * factoring gives these same bytes there too. A change to the cover's page changes them.
  */
 const root = resolve(__dirname, '../../../../../..')
 const BEFORE: Readonly<Record<string, string>> = {
-  'en metric': 'c68190ffd013565fc1ea95c779c7193c22ef08c53db2e33a688ff5867bd49e5e',
-  'en ft-in': '44c740d977e4d8feb5b3217c04b2f21121ac3cc2804fe967c764f4e10ae89073',
-  'es metric': '6d284adff956a5882fe2a2df522576f16a808c3c70da4a9e0ea88c4a7b79f36d',
-  'es ft-in': '44c740d977e4d8feb5b3217c04b2f21121ac3cc2804fe967c764f4e10ae89073',
+  'en metric': 'fc8129f1ca2bac51a88a91df543912cc948bd4913eeadc5d7df9ee25fc36f19d',
+  'en ft-in': 'a7490a4ff448cd4296e66e7cd382d47c11da4b8cd8b044882a6fadf81d102f33',
+  'es metric': '6490d7f59407bed7f483a6571bddafc01eb939769b925d45c7caaa59fdd3dc79',
+  'es ft-in': 'a7490a4ff448cd4296e66e7cd382d47c11da4b8cd8b044882a6fadf81d102f33',
 }
 
 async function cover(language: 'en' | 'es', display?: { length: string }): Promise<{ svg: string; plan: ReturnType<typeof parseFloorPlan> }> {
