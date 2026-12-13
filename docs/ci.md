@@ -67,7 +67,7 @@ nothing of one.
 | Rooms that can be used | | `use/passage-narrow`: in a room that holds fixtures, the way past them from a doorway to another, or to the room's widest point, narrower than 0.90 m (`usePassageWidth`) or the firm's `corridor_width`; `use/fixture-boxed`: a face a fixture is used from (a bed's foot and sides, a wardrobe's front, a table's or a WC's front and sides) with less clear floor than 0.60 m (`useClearSpace`) or the firm's `fixture_clearance`; `room/fixtures-missing`: on a furnished plan, a kitchen with no sink or hob, a bathroom with no WC, basin, or shower or bath, a bedroom with no bed. Unless accepted |
 | The construction set made | | `sheet/not-built`: the set cannot be made here, so its sheets are not checked |
 | The sheets' tags in their schedules | `sheet/tag-unscheduled`: a door's, window's or wall's tag drawn on a sheet that no row of its schedule or take-off holds; `sheet/tag-undrawn`: one the schedule lists for a floor the set draws, on no sheet | |
-| One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit | |
+| One unit on each sheet | `sheet/unit-mixed`: a figure on a sheet in a unit that is not the plan's display unit, or, on a types or details sheet that states millimetres, not millimetres | |
 | No software trace on a sheet | `sheet/software-trace`: a sheet prints an id of the plan, Grid's name, a tool's name or the label of Grid's answers | |
 | The sheets' tags one meaning each | `sheet/tag-reused`: one tag printed for two parts (two walls, a wall and a door) across the set's sheets | `sheet/tag-stem-clash`: a wall tag that begins with a door's, window's, opening's or type's mark letters (`W01a` beside window `W1`) |
 | A composed set's own words against the plan (`--composed`) | `pages/figure-differs`: a line names a key figure (`grid_figures`) and writes another; `pages/opening-differs`: a line gives a door's or window's mark a size or sill the schedule does not; `pages/unit-mixed`, `pages/software-trace`: as the sheet rules, on your pages; `pages/tag-reused`: as the sheet rule, on the parts and your own texts in them ([composed sets](#composed-sets)) | `pages/tag-stem-clash`: a wall tag on a page in the letters of a mark the set's tables hold |
@@ -603,6 +603,15 @@ A sheet that writes a figure in a unit that is not the plan's fails, `sheet/unit
 length in the display's length unit (metres, centimetres, millimetres, feet and inches, shaku or
 ken) and every area in its area unit, figures and the units a table's heading names alike. A
 drawing's scale (`1:100`, `1/4" = 1'-0"`) and the scale bar are no lengths of the building.
+
+A sheet may state its own length unit. The types and details sheets of a metric plan print
+thicknesses and detail figures in millimetres and say so in a line of Grid's own
+(`Thicknesses and dimensions in mm`); `sheet/unit-mixed` holds such a sheet's lengths to
+millimetres, so a figure in metres on it fails, and its areas to the plan's. Every other sheet is
+held to the plan's unit, so a figure in millimetres on a plan sheet of the same set still fails. The
+line counts only on those two sheets and only as Grid draws it: a line written in the words file
+states nothing. `pages/unit-mixed` reads the pages you composed, which state no unit, and holds
+them to the plan's.
 
 A sheet that prints an id of the plan, Grid's name, a tool's name (`grid_view`) or the label of
 Grid's answers fails, `sheet/software-trace`. An id counts when it is in quotes or brackets, or

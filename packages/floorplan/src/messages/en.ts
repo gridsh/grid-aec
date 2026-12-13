@@ -7107,6 +7107,8 @@ export const en = {
   'sheet.set.viewport.sheetUnknown': 'Viewport {title} names the sheet {sheet}, which the set does not have: it is printed with the {family}.',
   // ── SHT-87: viewport scale fall ──
   'sheet.set.viewport.scaleFall': 'Viewport {title} does not fit {paper} at {from}, so it is printed at {to}.',
+  // ── FIX-12: the unit a types or details sheet states ──
+  'sheet.set.unit.mm': 'Thicknesses and dimensions in mm',
   // ── CMD-148: the client's changes sheet ──
   'sheet.changes.title': 'Changes',
   'sheet.changes.floor': 'Changes: {floor}',
@@ -8920,6 +8922,8 @@ export const en = {
   'ci.unit.in': '{unit} ({text})',
   'ci.found.unitMixed': 'figures in {units}',
   'ci.fits.unitMixed': 'every length in {length} and every area in {area}, the plan\'s units',
+  // ── FIX-12: a sheet that states its own length unit ──
+  'ci.fits.unitMixed.stated': 'every length in {length}, the unit the sheet states, and every area in {area}, the plan\'s unit',
   'ci.trace.tool': 'the tool name {tool} in {text}',
   'ci.trace.grid': 'Grid\'s name in {text}',
   'ci.trace.id': 'the id {id} in {text}',

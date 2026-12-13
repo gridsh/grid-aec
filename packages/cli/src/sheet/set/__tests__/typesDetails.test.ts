@@ -176,8 +176,8 @@ describe('the wall, floor and roof types sheet (SHT-70)', () => {
     expect(ext.face).toBeCloseTo(18.6 * 2.7 - 1.44 - 1.89, 9)
     const [types] = pagesOf((await setOf(plan)).pages, 'wall-types')
     const notes = parts(types!, 'type-note').map(textOf)
-    expect(notes).toContain('Walls: 1, 3.65 m long, 9.86 m² of face less openings')
-    expect(notes).toContain('Walls: 6, 18.60 m long, 46.89 m² of face less openings')
+    expect(notes).toContain('Walls: 1, 9.86 m² of face less openings')
+    expect(notes).toContain('Walls: 6, 46.89 m² of face less openings')
   })
 
   it('draws no types sheet for a plan whose parts take no type and name no build-up', async () => {

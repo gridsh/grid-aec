@@ -7051,6 +7051,8 @@ export const es: Messages = {
   'sheet.set.viewport.sheetUnknown': 'La ventana {title} nombra la hoja {sheet}, que la colección no tiene: se imprime con {family}.',
   // ── SHT-87: caída de escala de las ventanas ──
   'sheet.set.viewport.scaleFall': 'La ventana {title} no cabe en {paper} a {from}, así que se imprime a {to}.',
+  // ── FIX-12: la unidad que declara una hoja de tipos o de detalles ──
+  'sheet.set.unit.mm': 'Espesores y dimensiones en mm',
   // ── CMD-148: la hoja de cambios para el cliente ──
   'sheet.changes.title': 'Cambios',
   'sheet.changes.floor': 'Cambios: {floor}',
@@ -8856,6 +8858,8 @@ export const es: Messages = {
   'ci.unit.in': '{unit} ({text})',
   'ci.found.unitMixed': 'cifras en {units}',
   'ci.fits.unitMixed': 'toda longitud en {length} y toda superficie en {area}, las unidades del plano',
+  // ── FIX-12: una hoja que declara su propia unidad de longitud ──
+  'ci.fits.unitMixed.stated': 'toda longitud en {length}, la unidad que declara la hoja, y toda superficie en {area}, la unidad del plano',
   'ci.trace.tool': 'el nombre de herramienta {tool} en {text}',
   'ci.trace.grid': 'el nombre de Grid en {text}',
   'ci.trace.id': 'el id {id} en {text}',

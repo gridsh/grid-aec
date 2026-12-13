@@ -148,6 +148,14 @@ meets another, with the number of walls it is found at. A note beside the title 
 fixings, flashings, falls and sizes are the builder's and the engineer's: no product, size or
 code is named.
 
+On a metric plan (display in metres, centimetres, shaku or ken) the types and details sheets
+write each layer's thickness and each detail's figures in millimetres, as build-ups are drawn,
+and say so once in a line under their note: `Thicknesses and dimensions in mm`. Areas
+stay the plan's, and a wall type's quantity gives its walls and face, its length left to the
+take-off. A plan in feet and inches keeps inches on
+both sheets, and a plan in millimetres needs no line. `grid ci` holds such a sheet to the unit it
+states, and every other sheet to the plan's ([the checks](ci.md#the-sheets)).
+
 ## The plan's own drawings, in viewports
 
 A plan may carry drawings of its own (C51), each a viewport in `viewports`: a frame `width` by

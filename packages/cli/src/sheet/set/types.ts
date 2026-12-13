@@ -25,19 +25,20 @@ import {
 } from '@ongrid/floorplan/geometry'
 import { say, type Language, type MessageKey } from '@ongrid/floorplan/messages'
 import type { BuildUpLayer, FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { showLength, statedDisplay, type Display } from '@ongrid/floorplan/types/units'
+import { showArea, showLength, statedDisplay, type Display } from '@ongrid/floorplan/types/units'
 import { draftingScaleFor, PEN_WIDTHS } from '@ongrid/floorplan/geometry/drafting'
 import { el, type SvgNode } from '@ongrid/viewer/src/picture/svgNode'
 import { buildUpRuns } from '../../quantities/buildUps'
 import { wallTypeRuns } from '../../quantities/finishes'
 import { surveyPlan } from '../../quantities/survey'
 import { envelopeTakeoff } from '../../quantities/takeoff'
-import { areaText, lengthText } from '../../quantities/units'
+import { lengthText } from '../../quantities/units'
 import { lead, scaleText, textNode, TEXT_MM, wrap, type MeasureText } from '../drawingSheet'
 import type { SetContext, SetFamily } from './context'
 import { SET_INK, SET_LOOK, SET_PAPER } from './look'
 import { areaOf, framedNodes, type SetPage } from './page'
 import { PANELLED_WIDTH, withPanel, type SetPanel } from './panel'
+import { SHEET_UNIT_PART, statesMillimetres } from './sheetUnit'
 import { packed, withScaleBar } from './viewport'
 
 /** The scales the types are drawn at, in turn while one does not fit the paper: ISO, then US. */
@@ -110,6 +111,11 @@ export function layerThickness(metres: number, display: Display): string {
   if (display.length === 'ft-in') return showLength(metres, { ...display, precision: Math.max(display.precision ?? 0, 3) }, { kind: 'height' })
   const text = String(Math.round(metres * 10000) / 10)
   return `${display.decimal === 'comma' ? text.replace('.', ',') : text} mm`
+}
+
+/** FIX-12: the lines a types or details sheet's note ends with: the unit it states, once, or none. */
+export function unitLines(display: Pick<Display, 'length'>, language: Language, measure: MeasureText, width: number): string[] {
+  return statesMillimetres(display) ? wrap(measure, say(language, 'sheet.set.unit.mm'), TEXT_MM.note, width) : []
 }
 
 /**
@@ -358,21 +364,28 @@ function quantities(plan: FloorPlan, display: Display, language: Language): (ent
     if (entry.group !== 'walls') return null
     if (entry.source === 'type') {
       const run = byType.get(entry.id)
-      return run === undefined ? null : say(language, 'sheet.set.types.quantity', { count: run.count, length: lengthText(run.gross, display), area: areaText(run.face, display) })
+      if (run === undefined) return null
+      // FIX-12: a sheet that states millimetres leaves a run of walls' length to the take-off.
+      if (statesMillimetres(display)) return say(language, 'sheet.set.types.quantity.buildUp', { count: run.count, area: showArea(run.face, display) })
+      return say(language, 'sheet.set.types.quantity', { count: run.count, length: lengthText(run.gross, display), area: showArea(run.face, display) })
     }
     const own = byBuildUp.get(entry.id)
     if (own === undefined || own.slabFloors.length + own.roofFloors.length > 0) return null
-    return say(language, 'sheet.set.types.quantity.buildUp', { count: own.walls.length, area: areaText(own.area, display) })
+    return say(language, 'sheet.set.types.quantity.buildUp', { count: own.walls.length, area: showArea(own.area, display) })
   }
 }
 
 /** The note beside the title block, wrapped to its width. */
-function notePanel(context: SetContext, scale: number): SetPanel {
+function notePanel(context: SetContext, scale: number, display: Display): SetPanel {
   const words = say(context.language, 'sheet.set.types.note', { scale: scaleText(scale) })
   const lines = (width: number): string[] => wrap(context.measure, words, TEXT_MM.note, width)
+  const unit = (width: number): string[] => unitLines(display, context.language, context.measure, width)
   return {
-    height: (width) => lines(width).length * lead(TEXT_MM.note) + 1,
-    nodes: (x, y, width) => lines(width).map((line, i) => textNode(x, y + (i + 1) * lead(TEXT_MM.note) - 0.3 * TEXT_MM.note, TEXT_MM.note, line, { 'data-part': 'types-note' })),
+    height: (width) => (lines(width).length + unit(width).length) * lead(TEXT_MM.note) + 1,
+    nodes: (x, y, width) => [
+      ...lines(width).map((line, i) => textNode(x, y + (i + 1) * lead(TEXT_MM.note) - 0.3 * TEXT_MM.note, TEXT_MM.note, line, { 'data-part': 'types-note' })),
+      ...unit(width).map((line, i) => textNode(x, y + (lines(width).length + i + 1) * lead(TEXT_MM.note) - 0.3 * TEXT_MM.note, TEXT_MM.note, line, { 'data-part': SHEET_UNIT_PART })),
+    ],
   }
 }
 
@@ -386,7 +399,7 @@ function typesPages(context: SetContext): SetPage[] {
   const quantityOf = quantities(plan, display, language)
   const title = say(language, 'sheet.set.types.title')
   for (const scale of TYPE_SCALES[settings.template]) {
-    const panel = notePanel(context, scale)
+    const panel = notePanel(context, scale, display)
     const block = withPanel(PANELLED_WIDTH, (width) => context.block(title, scaleText(scale), width), panel)
     const { area, bar } = withScaleBar(areaOf(paper, block), scale, plan, language)
     const cells = entries.map((entry) => typeCell(entry, plan, scale, language, measure, display, hatchOf, quantityOf(entry)))

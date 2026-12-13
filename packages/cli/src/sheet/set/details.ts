@@ -36,7 +36,8 @@ import type { SetContext, SetFamily } from './context'
 import { SET_INK } from './look'
 import { areaOf, framedNodes, type SetPage } from './page'
 import { PANELLED_WIDTH, withPanel, type SetPanel } from './panel'
-import { labelColumn, layerHatches, layerLabel, layerThickness, pensAt, piecesNodes, type Labelled, type LayerPiece, type MembraneLine } from './types'
+import { SHEET_UNIT_PART } from './sheetUnit'
+import { labelColumn, layerHatches, layerLabel, layerThickness, pensAt, piecesNodes, unitLines, type Labelled, type LayerPiece, type MembraneLine } from './types'
 import { packed, withScaleBar } from './viewport'
 
 /** The scales the details are drawn at, in turn while one does not fit the paper: ISO, then US. */
@@ -290,12 +291,16 @@ function detailCell(junction: DetailJunction, plan: FloorPlan, scale: number, la
 }
 
 /** The note beside the title block, wrapped to its width. */
-function notePanel(context: SetContext, scale: number): SetPanel {
+function notePanel(context: SetContext, scale: number, display: Display): SetPanel {
   const words = say(context.language, 'sheet.set.details.note', { scale: scaleText(scale) })
   const lines = (width: number): string[] => wrap(context.measure, words, TEXT_MM.note, width)
+  const unit = (width: number): string[] => unitLines(display, context.language, context.measure, width)
   return {
-    height: (width) => lines(width).length * lead(TEXT_MM.note) + 1,
-    nodes: (x, y, width) => lines(width).map((line, i) => textNode(x, y + (i + 1) * lead(TEXT_MM.note) - 0.3 * TEXT_MM.note, TEXT_MM.note, line, { 'data-part': 'details-note' })),
+    height: (width) => (lines(width).length + unit(width).length) * lead(TEXT_MM.note) + 1,
+    nodes: (x, y, width) => [
+      ...lines(width).map((line, i) => textNode(x, y + (i + 1) * lead(TEXT_MM.note) - 0.3 * TEXT_MM.note, TEXT_MM.note, line, { 'data-part': 'details-note' })),
+      ...unit(width).map((line, i) => textNode(x, y + (lines(width).length + i + 1) * lead(TEXT_MM.note) - 0.3 * TEXT_MM.note, TEXT_MM.note, line, { 'data-part': SHEET_UNIT_PART })),
+    ],
   }
 }
 
@@ -310,7 +315,7 @@ function detailsPages(context: SetContext): SetPage[] {
   const title = say(language, 'sheet.set.details.title')
   const scales = DETAIL_SCALES[settings.template]
   for (const scale of scales) {
-    const block = withPanel(PANELLED_WIDTH, (width) => context.block(title, scaleText(scale), width), notePanel(context, scale))
+    const block = withPanel(PANELLED_WIDTH, (width) => context.block(title, scaleText(scale), width), notePanel(context, scale, display))
     const { area, bar } = withScaleBar(areaOf(paper, block), scale, plan, language)
     const laid = packed(junctions.map((junction) => detailCell(junction, plan, scale, language, measure, display, floorName)), area)
     if (laid.tooLarge.length > 0 && scale !== scales.at(-1)) continue

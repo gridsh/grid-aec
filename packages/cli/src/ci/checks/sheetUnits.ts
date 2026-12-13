@@ -5,12 +5,17 @@
  * its area unit. A sheet that writes a length in another unit fails, naming the units and a figure
  * in each.
  *
+ * FIX-12: a types or details sheet of a metric plan states its own unit, millimetres, in a line of
+ * Grid's (`sheet/set/sheetUnit.ts`), and is held to that unit for its lengths in place of the plan's;
+ * its areas stay the plan's. A sheet that states none is held to the plan's, as before.
+ *
  * A drawing's scale (`1:100`, `1/4" = 1'-0"`) and the scale bar's figures are no lengths of the
  * building, and are left out; so is an angle's minute (`90°00′`), which is no foot.
  */
 import { joined, name, said, type Value } from '@ongrid/floorplan/messages'
 import { shownAreaUnit, statedDisplay } from '@ongrid/floorplan/types/units'
 import type { PrintedText } from '../../sheet/set/printed'
+import { SHEET_UNIT_FAMILIES, SHEET_UNIT_PART, statesMillimetres } from '../../sheet/set/sheetUnit'
 import type { CiCheck, CiSheet } from '../context'
 import { finding, fixOf, words, type CiFinding } from '../finding'
 import { builtSheets, sheetLabel, sheetWhere } from './sheetCommon'
@@ -78,7 +83,19 @@ export function otherUnits(texts: readonly string[], planned: PlannedUnits): Val
   return joined([...other.values()].map(({ unit, texts: written }) => said('ci.unit.in', { unit: unitSaid(unit.unit), text: name(written[0]!) })), 'join.comma', 'join.and')
 }
 
-function mixed(sheet: CiSheet, planned: PlannedUnits): CiFinding[] {
+/**
+ * FIX-12: whether a sheet states its own length unit: a types or details sheet of a metric plan
+ * that carries Grid's own line saying its thicknesses and dimensions are in millimetres. The line
+ * is told by its part name, which no words file can give a text, and by the sheet's family, so a
+ * line the person wrote, or one on another sheet, states nothing.
+ */
+export function statesUnit(sheet: CiSheet, planned: PlannedUnits): boolean {
+  return SHEET_UNIT_FAMILIES.has(sheet.family) && statesMillimetres(planned) && (sheet.printed.texts as readonly PrintedText[]).some((text) => text.parts[0] === SHEET_UNIT_PART)
+}
+
+function mixed(sheet: CiSheet, plans: PlannedUnits): CiFinding[] {
+  const stated = statesUnit(sheet, plans)
+  const planned: PlannedUnits = stated ? { ...plans, length: 'mm' } : plans
   const texts = (sheet.printed.texts as readonly PrintedText[]).filter((text) => !text.parts.some((part) => SCALE_PARTS.has(part))).map((text) => text.text)
   const units = otherUnits(texts, planned)
   if (units === null) return []
@@ -89,7 +106,7 @@ function mixed(sheet: CiSheet, planned: PlannedUnits): CiFinding[] {
       where: [sheetWhere(sheet)],
       about: sheetLabel(sheet),
       found: words('ci.found.unitMixed', { units }),
-      fits: words('ci.fits.unitMixed', { length: unitSaid(planned.length), area: unitSaid(planned.area) }),
+      fits: words(stated ? 'ci.fits.unitMixed.stated' : 'ci.fits.unitMixed', { length: unitSaid(planned.length), area: unitSaid(planned.area) }),
       fix: fixOf('sheet/unit-mixed'),
     }),
   ]
