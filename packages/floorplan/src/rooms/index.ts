@@ -27,6 +27,7 @@ export { baseNamedIn, fitOutReading, ownParts, restOnBase, BASE_LINE_WORDS, type
 export { isRoofPartLine, isRooflightLine, ROOF_LINE_WORDS, roofHasLines, RoofLines, roofLines, roofOfWords, rooflightOfWords, roofPartLine, roofPartOfWords, type RooflightWords } from './roofs'
 export { columnLine, columnLines, ColumnLines, COLUMN_LINE_WORDS, COLUMNS_MOST, type ColumnNote } from './columns'
 export { GLAZED_WALL_TYPE, keptTypes } from './glazedWalls'
+export { ROOMS_TEXT_KEYS, type RoomsTextKey } from './writtenKeys'
 export { flatOfLine, FLAT_LINE_FORM, FLAT_LINE_WORDS, GROUP_FLAT_TOOL, type FlatWords } from './flatLines'
 export { markedIds, markLines, MarkLines, markOfLine, markOfWords, markRecords, MARK_LINE_FORM, MARK_LINE_WORDS, takeMarkWords, type MarkLineWords, type MarkWords } from './marks'
 export { buildUpLines, buildUpOfLine, BuildUpLines, BUILD_UP_LINE_FORM, BUILD_UP_LINE_WORDS, keptBuildUps, type BuildUpLine } from './buildUps'

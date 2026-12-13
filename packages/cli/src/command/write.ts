@@ -16,7 +16,7 @@
 import { GRID_VERSION } from '../gridVersion'
 import { doorsThatChangedRooms, expandPatterns, floorOf, floorsWithNoStair, indexPlan, itemKindWord, itemRoom, mergeBase, withBaseRooms, planBounds, planFloors, roomShapes, validatePlan, withPatterns, type FloorPlan, type TapedRow } from '@ongrid/floorplan/geometry'
 import { english, name, num, said, type Place, type Said } from '@ongrid/floorplan/messages'
-import { baseNamedIn, carryFacts, compileRoomsText, keptBuildUps, keptReplaces, keptTypes, everyProblem, itemsFollowWalls, languageOfText, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
+import { baseNamedIn, carryFacts, compileRoomsText, keptBuildUps, keptReplaces, keptTypes, everyProblem, ROOMS_TEXT_KEYS, itemsFollowWalls, languageOfText, planRevision, problemLines, roomsAnswer, stampFor, writtenSite, type BasePlan, type RoomsResult } from '@ongrid/floorplan/rooms'
 import { FloorPlanSchema, safeParseFloorPlan, statedItem, statedOpening, statedWall, type Identity } from '@ongrid/floorplan/types/floorplan'
 import { inspectPlan } from '@ongrid/rules'
 import type { Project } from '../fs/projectFiles'
@@ -420,9 +420,11 @@ export function writeRoomsIntoProject(project: Project, given: string, planFile:
   // Everything the rooms text does not hold stays as the file has it: its id, its picture.
   const next: Record<string, unknown> = { ...raw, version: '1', units: 'm' }
   delete next['floors']
-  if (plan.floors !== undefined) next['floors'] = plan.floors
-  // CNT-5: a `building` line sets what kind of building it is; without one, the file's stays.
-  if (plan.building !== undefined) next['building'] = plan.building
+  // The keys a rooms text states (`ROOMS_TEXT_KEYS`, one list with the library's `compileRooms`): the lines it writes
+  // replace the file's, and a text that writes none keeps the file's. Among them: CNT-5 `building`, WRT-120 build-ups,
+  // WRT-121 palettes, WRT-122 stages, LVL-21 stairs, WRT-79 columns, WRT-83 grids, LVL-23 buildings, CNT-46 bays and
+  // ramps, SHT-22 annotations and sketch, WRT-97 taped lengths, WRT-107 marks and accessible, WRT-109 patterns.
+  for (const key of ROOMS_TEXT_KEYS) if (plan[key] !== undefined) next[key] = plan[key]
   // WRT-7: a `display` line sets how the person reads lengths; without one, the file's stays.
   // MSG-24: the file's language and its own words (C32) stay too, as rooms text holds neither.
   if (plan.display !== undefined) next['display'] = { ...keptWords(raw['display']), ...plan.display }
@@ -438,12 +440,6 @@ export function writeRoomsIntoProject(project: Project, given: string, planFile:
   // WRT-104: the file's own part types stay, with Grid's glazed wall type put in when the text names it.
   const types = keptTypes(raw['types'], plan.types)
   if (types !== undefined) next['types'] = types
-  // WRT-120: the build-up lines replace the file's build-ups; a text that writes none keeps the file's.
-  if (plan.buildUps !== undefined) next['buildUps'] = plan.buildUps
-  // WRT-121: the colours lines replace the file's palettes; a text that writes none keeps the file's.
-  if (plan.palettes !== undefined) next['palettes'] = plan.palettes
-  // WRT-122: the stage lines replace the file's stages; a text that writes none keeps the file's.
-  if (plan.stages !== undefined) next['stages'] = plan.stages
   // CNT-4: the flats a text places (a unit that is a flat type) replace the file's; a text that
   // places none keeps the file's, as it keeps its opening patterns.
   if (plan.flats !== undefined) {
@@ -455,15 +451,6 @@ export function writeRoomsIntoProject(project: Project, given: string, planFile:
   // CNT-41: the site lines set what they write of the plot, north and the site's things; the rest
   // of the file's site stays (`writtenSite`).
   if (plan.site !== undefined) next['site'] = writtenSite(raw['site'], plan.site)
-  if (plan.north !== undefined) next['north'] = plan.north
-  // LVL-21: the stair lines replace the file's stairs; a text that writes none keeps the file's.
-  if (plan.stairs !== undefined) next['stairs'] = plan.stairs
-  // WRT-79: the column lines replace the file's columns; a text that writes none keeps the file's.
-  if (plan.columns !== undefined) next['columns'] = plan.columns
-  // WRT-83: the grid lines replace the file's grids; a text that writes none keeps the file's.
-  if (plan.grids !== undefined) next['grids'] = plan.grids
-  // LVL-23: the building lines replace the file's buildings; a text that writes none keeps the file's.
-  if (plan.buildings !== undefined) next['buildings'] = plan.buildings
   // CNT-45: the item lines replace the file's items; a text that writes none keeps the file's,
   // each that stood against a wall moved with it (walls by id).
   let itemsFollowed = 0
@@ -473,20 +460,6 @@ export function writeRoomsIntoProject(project: Project, given: string, planFile:
     itemsFollowed = moved.size
     if (moved.size > 0) next['items'] = (raw['items'] as Record<string, unknown>[]).map((item) => (moved.has(item['id'] as string) ? { ...item, ...moved.get(item['id'] as string) } : item))
   }
-  // CNT-46: the bay and ramp lines replace the file's bays and ramps; a text that writes none keeps the file's.
-  if (plan.bays !== undefined) next['bays'] = plan.bays
-  if (plan.ramps !== undefined) next['ramps'] = plan.ramps
-  // SHT-22: the note lines replace the file's annotations, the sketch lines its sketch; a text that writes none keeps the file's.
-  if (plan.annotations !== undefined) next['annotations'] = plan.annotations
-  if (plan.sketch !== undefined) next['sketch'] = plan.sketch
-  // WRT-97: the taped lines replace the file's taped lengths; a text that writes none keeps the file's.
-  if (plan.taped !== undefined) next['taped'] = plan.taped
-  // WRT-107: the marks a text writes replace the file's; a text that writes none keeps the file's.
-  if (plan.marks !== undefined) next['marks'] = plan.marks
-  // WRT-107: and what needs to be accessible.
-  if (plan.accessible !== undefined) next['accessible'] = plan.accessible
-  // WRT-109: the pattern lines replace the file's opening patterns; a text that writes none keeps the file's.
-  if (plan.patterns !== undefined) next['patterns'] = plan.patterns
   // WRT-75: the base the text names; a text with none, written over a fit-out as asked, takes it off.
   if (plan.base !== undefined) next['base'] = plan.base
   else delete next['base']

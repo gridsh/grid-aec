@@ -14,7 +14,7 @@
  */
 import { GRID_VERSION } from '../gridVersion'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
-import { compileRoomsText, everyProblem, keptTypes, languageOfText, problemLines, stampFor, writtenSite } from '@ongrid/floorplan/rooms'
+import { compileRoomsText, everyProblem, keptTypes, languageOfText, problemLines, ROOMS_TEXT_KEYS, stampFor, writtenSite } from '@ongrid/floorplan/rooms'
 import { FloorPlanSchema, statedItem, statedOpening, statedWall } from '@ongrid/floorplan/types/floorplan'
 import { planJsonSchema as schemaOfPlan } from '@ongrid/floorplan/types/planSchema'
 import { deepFreeze } from '@ongrid/floorplan/geometry/kept'
@@ -132,7 +132,7 @@ export function compileRooms(text: string): RoomsWritten | Refused {
     if (plan.base !== undefined) throw Object.assign(new RangeError(`The base plan ${JSON.stringify(plan.base)} is a file, which the library does not read.`), { code: 'rooms/base' })
     // The plan file as `grid write` writes a new one: what the text states, and nothing more.
     const file: Record<string, unknown> = { version: '1', units: 'm' }
-    for (const key of ['floors', 'building', 'display', 'flatTypes', 'flats', 'north', 'stairs', 'columns', 'grids', 'buildings', 'bays', 'ramps', 'annotations', 'sketch', 'buildUps'] as const) {
+    for (const key of ['display', 'flatTypes', 'flats', ...ROOMS_TEXT_KEYS] as const) {
       if (plan[key] !== undefined) file[key] = plan[key]
     }
     if (plan.flats !== undefined) file['flatTypes'] = plan.flatTypes ?? []
