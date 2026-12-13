@@ -13,13 +13,16 @@
  * that frame fits the drawing area, upright or else turned a quarter, upright when both fit at the
  * same scale; then the paper is filled round it. A stated scale that does not fit falls to the
  * next usual one that does, and the set's notes say so; only a floor that fits at none is split.
+ *
+ * SHT-101: the paper is the set's choosing, with the scale, when none is stated (`paperChoice.ts`,
+ * by `plansFit`); a stated paper that holds the plans only below 1:50 is said in the notes.
  */
 import { planFloors } from '@ongrid/floorplan/geometry'
 import { sheetSectionLines } from '../sideDrawings'
 import { scheduleMarkLabels } from '../../quantities/schedule'
 import { surveyPlan } from '../../quantities/survey'
 import { COMMON_SCALES, scaleText } from '../drawingPapers'
-import { inFeet } from '../drawingSheet'
+import { inFeet, type DrawingRequest, type DrawingSheetOptions } from '../drawingSheet'
 import { IMPERIAL_COMMON } from '../usPapers'
 import { say } from '@ongrid/floorplan/messages'
 import type { SetContext, SetFamily } from './context'
@@ -40,41 +43,68 @@ export function planScales(context: SetContext, stated: number | undefined): num
   return [stated, ...ladder.filter((scale) => scale > stated)]
 }
 
-async function plans(context: SetContext): Promise<SetPage[]> {
-  const { drawingSheets } = await import('../drawingSheet')
+/** SHT-101: what the plans are drawn with, but for their scales: the set's look and marks, its title block, every floor in one frame. */
+function plansLayout(context: SetContext): { request: Omit<DrawingRequest, 'scale' | 'scales'>; options: DrawingSheetOptions } {
   const { loaded, settings, measure, language, date } = context
   const { dimensions } = settings
   // SHT-72: each room drawn in interior elevation marked with its views' numbers, when the set prints them.
   const interiors = settings.list !== null && settings.list.includes('interior-elevations') ? interiorMarksAsked(interiorViews(loaded.plan)) : []
   // SHT-68: the working plan's levels, each room's finished floor from ±0.00, and an elevation mark outside each side.
   const marks = { schedule: scheduleMarkLabels(surveyPlan(loaded.plan)), sections: sheetSectionLines(loaded.plan), levels: true, elevations: true, ...(interiors.length === 0 ? {} : { interiors }) }
+  return {
+    request: { paper: context.paper.name, split: true, roomSizes: dimensions.rooms, turns: PLAN_TURNS, frame: 'floors' },
+    options: {
+      project: context.project,
+      date,
+      language,
+      measure,
+      plain: true,
+      north: settings.north,
+      orientation: 'landscape',
+      blockWidth: SET_BLOCK_WIDTH,
+      block: (words, width, _floor, scale) => context.block(words.drawing, scaleText(scale), width),
+      picture: { look: SET_LOOK, showDimensions: dimensions.overall || dimensions.rooms, marks },
+    },
+  }
+}
+
+/**
+ * SHT-101: whether every floor fits the set's paper whole at the scale, upright or turned, in the
+ * one frame the plans share: what the set's paper is chosen by.
+ */
+export async function plansFit(context: SetContext, scale: number): Promise<boolean> {
+  const { drawingSheets, DrawingDoesNotFit } = await import('../drawingSheet')
+  const { request, options } = plansLayout(context)
+  try {
+    drawingSheets(context.loaded, { ...request, split: false, scales: [scale] }, options)
+    return true
+  } catch (error) {
+    if (error instanceof DrawingDoesNotFit) return false
+    throw error
+  }
+}
+
+async function plans(context: SetContext): Promise<SetPage[]> {
+  const { drawingSheets } = await import('../drawingSheet')
+  const { loaded, settings, language } = context
   const stated = settings.scales.plan
   // SHT-100: after an issue, the plans keep the scale they were printed at; a floor that no longer fits goes on over pages at it.
   const kept = stated === undefined && heldRuns(context.held, planFloors(loaded.plan).map((floor) => `plans:${floor.id}`)) !== null ? heldScale(context.held, 'plans') : undefined
+  const { request, options } = plansLayout(context)
   const set = drawingSheets(loaded, {
-    paper: context.paper.name,
-    split: true,
-    roomSizes: dimensions.rooms,
+    ...request,
     ...(stated === undefined ? {} : { scale: stated }),
     ...(kept === undefined ? {} : { scale: kept }),
     scales: kept === undefined ? planScales(context, stated) : [kept],
-    turns: PLAN_TURNS,
-    frame: 'floors',
-  }, {
-    project: context.project,
-    date,
-    language,
-    measure,
-    plain: true,
-    north: settings.north,
-    orientation: 'landscape',
-    blockWidth: SET_BLOCK_WIDTH,
-    block: (words, width, _floor, scale) => context.block(words.drawing, scaleText(scale), width),
-    picture: { look: SET_LOOK, showDimensions: dimensions.overall || dimensions.rooms, marks },
-  })
+  }, options)
   // A stated scale that does not fit is said, with the one the plans are printed at.
   const fell = stated !== undefined && set.scale !== stated
-  const said = fell ? [say(language, 'sheet.set.plans.scaleFall', { paper: context.paper.name, from: scaleText(stated), to: scaleText(set.scale) })] : []
+  // SHT-101: and so is a stated paper that does not hold them at the working scale (1:50), which a paper of the set's choosing would.
+  const working = usualScales(context)[0]!
+  const paperFell = stated === undefined && kept === undefined && settings.paperStated === true && set.scale !== working
+  const said = fell
+    ? [say(language, 'sheet.set.plans.scaleFall', { paper: context.paper.name, from: scaleText(stated), to: scaleText(set.scale) })]
+    : paperFell ? [say(language, 'sheet.set.plans.scaleFall', { paper: context.paper.name, from: scaleText(working), to: scaleText(set.scale) })] : []
   return set.sheets.map((sheet, i) => ({
     family: 'plans',
     title: sheet.words.drawing,

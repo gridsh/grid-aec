@@ -136,8 +136,9 @@ describe('sheet/tag-stem-clash (SHT-91)', () => {
     expect(found).toHaveLength(set.sheets.filter((sheet) => wallTagsOf(sheet).size > 0).length)
     // Each floor's 68 wall tags begin with W; the ground floor's W17a stands beside the window W17.
     expect(found).toEqual([
-      'warn sheet/tag-stem-clash Sheet A-03 "Ground plan, floor level ±0.000": the wall tag "W17a" begins with "W", the letters of the mark "W17", and 67 more wall tags of the sheet do the same; wall tags in letters no door, window, opening or type mark begins with',
-      'warn sheet/tag-stem-clash Sheet A-04 "First plan, floor level +3.250": the wall tag "W101a" begins with "W", the letters of the mark "W17", and 67 more wall tags of the sheet do the same; wall tags in letters no door, window, opening or type mark begins with',
+      // SHT-101: on the larger paper the set chooses the cover takes one sheet, so the plans are A-02 and A-03.
+      'warn sheet/tag-stem-clash Sheet A-02 "Ground plan, floor level ±0.000": the wall tag "W17a" begins with "W", the letters of the mark "W17", and 67 more wall tags of the sheet do the same; wall tags in letters no door, window, opening or type mark begins with',
+      'warn sheet/tag-stem-clash Sheet A-03 "First plan, floor level +3.250": the wall tag "W101a" begins with "W", the letters of the mark "W17", and 67 more wall tags of the sheet do the same; wall tags in letters no door, window, opening or type mark begins with',
     ])
   })
 })

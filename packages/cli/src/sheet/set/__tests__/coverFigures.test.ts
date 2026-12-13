@@ -14,7 +14,8 @@ import { constructionSet } from '../build'
  * cover is byte for byte the one Grid printed before they did: the sample house's cover in English
  * and Spanish, in metres and in feet and inches, hashed before the figures were factored out of it.
  * Hashed again after later sheet changes moved the cover's page, and after FIX-10 raised the title block's labels to 2 mm: the cover before and after the
- * factoring gives these same bytes there too. A change to the cover's page changes them.
+ * factoring gives these same bytes there too. A change to the cover's page changes them. SHT-101:
+ * on A3, stated, where these were hashed: with no paper stated the house's set is on A2.
  */
 const root = resolve(__dirname, '../../../../../..')
 const BEFORE: Readonly<Record<string, string>> = {
@@ -28,7 +29,7 @@ async function cover(language: 'en' | 'es', display?: { length: string }): Promi
   const raw = JSON.parse(readFileSync(join(root, 'docs', 'samples', 'house.json'), 'utf8')) as Record<string, unknown>
   if (display !== undefined) raw['display'] = display
   const plan = parseFloorPlan(raw)
-  const set = await constructionSet({ file: 'house.json', plan, ...validatePlan(plan) }, { name: 'House by the lane', words: null, firm: null, language, date: new Date('2026-12-11T12:00:00Z'), measure: await sheetMeasure(), brief: null })
+  const set = await constructionSet({ file: 'house.json', plan, ...validatePlan(plan) }, { name: 'House by the lane', words: { version: '1', sheets: { paper: 'A3' } } as never, firm: null, language, date: new Date('2026-12-11T12:00:00Z'), measure: await sheetMeasure(), brief: null })
   return { svg: set.pages.filter((page) => page.family === 'cover').map((page) => toSvg(page.nodes)).join('\n'), plan }
 }
 

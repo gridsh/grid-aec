@@ -41,7 +41,7 @@ describe('the set\'s settings', () => {
 
   it('is ISO on A3 with every schedule, north and both dimension chains when nothing says', () => {
     expect(setSettings({}, undefined, null, 'en')).toEqual({
-      template: 'iso', paper: 'A3', scales: {}, north: true, dimensions: { overall: true, rooms: true },
+      template: 'iso', paper: 'A3', paperStated: false, scales: {}, north: true, dimensions: { overall: true, rooms: true },
       schedules: ['doors-windows', 'rooms'], status: null, drawnBy: null, checkedBy: null, list: null,
     })
   })

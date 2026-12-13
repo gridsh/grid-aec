@@ -22,6 +22,8 @@ import { cutToFrame, pathPolylines } from '../viewport'
 
 /** SHT-75: the note a set whose cover has no idea and no assumptions carries. */
 const COVER_EMPTY = 'The cover carries no design idea and no assumptions: write them in the sheet file beside the plan as idea, assumed and toDecide.'
+/** SHT-101: what the set says of a stated A3 that holds the house's plans only at 1:100. */
+const PLANS_ON_A3 = 'The plans do not fit A3 at 1:50, so they are printed at 1:100.'
 const date = new Date('2026-12-10T12:00:00Z')
 const measure = await sheetMeasure()
 
@@ -334,7 +336,8 @@ describe('the plan\'s own drawings in viewports (SHT-70, C51)', () => {
 
   // SHT-87: A3 is 420 by 297 mm, so a drawing 300 mm high cannot fit at 1:100 whatever the margins and title block take.
   it('prints a viewport too large for the paper at its scale at the next usual scale that fits, and says which', async () => {
-    const plan = house({ viewports: [{ id: 'site', title: 'Site', sheet: 'site', scale: 100, width: 40, height: 30, paths: [{ d: 'M0 0 L40 30' }] }] })
+    // SHT-101: on a stated A3; with none, the set's paper is the one its plans take at 1:50.
+    const plan = house({ sheets: { paper: 'A3' }, viewports: [{ id: 'site', title: 'Site', sheet: 'site', scale: 100, width: 40, height: 30, paths: [{ d: 'M0 0 L40 30' }] }] })
     const set = await setOf(plan)
     const page = set.pages.find((p) => parts(p, 'viewport').length > 0)!
     const drawn = parts(page, 'viewport')[0]!
@@ -343,15 +346,15 @@ describe('the plan\'s own drawings in viewports (SHT-70, C51)', () => {
     expect(Number(drawn.attrs['data-width'])).toBeCloseTo(200, 3)
     expect(Number(drawn.attrs['data-height'])).toBeCloseTo(150, 3)
     expect(page.scale).toBe('1:200')
-    expect(set.notes).toEqual(['Viewport "Site" does not fit A3 at 1:100, so it is printed at 1:200.', COVER_EMPTY])
+    expect(set.notes).toEqual(['Viewport "Site" does not fit A3 at 1:100, so it is printed at 1:200.', PLANS_ON_A3, COVER_EMPTY])
   })
 
   it('leaves off a viewport that fits the paper at no usual scale, and says so', async () => {
-    const plan = house({ viewports: [{ id: 'big', title: 'Too big', scale: 1, width: 400, height: 300, paths: [{ d: 'M0 0 L1 1' }] }] })
+    const plan = house({ sheets: { paper: 'A3' }, viewports: [{ id: 'big', title: 'Too big', scale: 1, width: 400, height: 300, paths: [{ d: 'M0 0 L1 1' }] }] })
     const set = await setOf(plan)
     expect(set.pages.some((p) => parts(p, 'viewport').length > 0)).toBe(false)
     // 400 by 300 m is still 400 by 300 mm at 1:1000, the largest usual scale, and A3 is 297 mm high.
-    expect(set.notes).toEqual(['Viewport "Too big" does not fit A3 at 1:1 or at any usual scale after it, so it is not printed: give it a smaller frame.', COVER_EMPTY])
+    expect(set.notes).toEqual([PLANS_ON_A3, 'Viewport "Too big" does not fit A3 at 1:1 or at any usual scale after it, so it is not printed: give it a smaller frame.', COVER_EMPTY])
   })
 
   it('refuses path data with words in it, and a path that starts with no move', () => {

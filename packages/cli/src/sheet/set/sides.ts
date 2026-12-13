@@ -14,6 +14,9 @@
  * drawing area. They are tried at the plans' scale, then one step down; a sheet a drawing only when
  * no two fit together at either. A stated scale at which a drawing does not fit falls to the next
  * usual one that does, with a note, so nothing is drawn past the sheet's frame.
+ *
+ * SHT-101: `sidesFit` says whether each drawing fits a sheet alone at a scale, which the set's
+ * paper is chosen by (`paperChoice.ts`).
  */
 import type { Bounds } from '@ongrid/floorplan/geometry'
 import { viewBoxOf } from '@ongrid/viewer/src/canvas2d/viewport'
@@ -26,7 +29,7 @@ import { inFeet } from '../drawingSheet'
 import { IMPERIAL_COMMON } from '../usPapers'
 import type { SetContext } from './context'
 import { heldRuns, heldScale } from './held'
-import { areaOf, framedNodes, type SetArea, type SetPage } from './page'
+import { areaOf, framedNodes, type SetArea, type SetPage, type SetPaper } from './page'
 
 /** One drawing to lay out: its title, what it frames in metres (grown by `grow` for its margin), and the picture at a scale. */
 export interface SideItem {
@@ -149,7 +152,7 @@ interface Drawn {
   readonly words: number
 }
 
-function drawnAt(context: SetContext, item: SideItem, scale: number): Drawn {
+function drawnAt(context: Pick<SetContext, 'loaded' | 'language' | 'measure'>, item: SideItem, scale: number): Drawn {
   const picture = item.draw(scale)
   const width = (picture.view.width * 1000) / scale
   const height = (picture.view.height * 1000) / scale
@@ -160,6 +163,21 @@ function drawnAt(context: SetContext, item: SideItem, scale: number): Drawn {
   const title = context.measure(item.title, TITLE_SIZE, true)
   const written = context.measure(scaleText(scale), SCALE_SIZE) + SCALE_BAR_GAP + (bar.metres * 1000) / scale + context.measure(barText, SCALE_SIZE)
   return { item, picture, width, height, ground, slot: Math.max(width, title, written), words: Math.max(title, written) }
+}
+
+/**
+ * SHT-101: whether each drawing fits a sheet of that title on a paper at a scale, alone, with its
+ * title, scale and bar under it, as the packing lays it out: what the set's paper is chosen by.
+ * Each scale's drawings are drawn once, whatever paper they are measured against.
+ */
+export function sidesFit(context: Pick<SetContext, 'loaded' | 'language' | 'measure' | 'block'>, title: string, items: readonly SideItem[]): (paper: SetPaper, scale: number) => boolean {
+  const drawnBy = new Map<number, Drawn[]>()
+  return (paper, scale) => {
+    const drawn = drawnBy.get(scale) ?? items.map((item) => drawnAt(context, item, scale))
+    drawnBy.set(scale, drawn)
+    const area = areaOf(paper, context.block(title, scaleText(scale)))
+    return drawn.every((one) => sheetRows([one], area) !== null)
+  }
 }
 
 /** A row's width, the depth of its drawings above and below their shared line, and its height with the titles. */

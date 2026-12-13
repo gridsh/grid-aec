@@ -19,6 +19,9 @@
  * drawings then (`held.ts`, `keptNumbers`): a drawing keeps its scale and its sheet, what is new
  * takes an inserted number, and a number no sheet holds now is withdrawn, listed so in the index.
  * `renumber` numbers afresh, and the cover says so.
+ * SHT-101: with no paper stated, the set chooses its paper with its scale (`paperChoice.ts`): the
+ * smallest paper of the template's series that holds its plans, elevations and sections at 1:50,
+ * else at the next usual scale. After an issue the set keeps the paper the issue was printed on.
  */
 import { say, type Language } from '@ongrid/floorplan/messages'
 import type { FloorPlan } from '@ongrid/floorplan/types/floorplan'
@@ -37,6 +40,7 @@ import { createHash } from 'crypto'
 import { heldOf, pageKeys, type HeldSet } from './held'
 import { keptNumbers, setNumbers } from './numbering'
 import { numbered, setPaperOf, type SetPage } from './page'
+import type { PaperName } from '../drawingPapers'
 import { setSettings, type FirmSheets, type SetSettings } from './settings'
 import { setTitleBlock, REVISION_PLACEHOLDER, SET_BLOCK_WIDTH, type SetRevisionRow } from './titleBlock'
 import { latestLetter, revisedPage, revisedPages, setRevisions, type SetIssueInput, type SetRevisions } from './revisions'
@@ -134,12 +138,18 @@ export function heldIssue(issues: readonly Pick<SetIssueInput, 'text'>[], text: 
   return drawn - 1
 }
 
+/** SHT-101: an issue's sheets, and the paper it was printed on. */
+interface IssuedSet {
+  readonly held: HeldSet
+  readonly paper: PaperName
+}
+
 /** The sets of issues made again, by what makes them, so a set made twice in one run reads its issues once. */
-const issuedKept = new Map<string, HeldSet | null>()
+const issuedKept = new Map<string, IssuedSet | null>()
 const ISSUED_KEPT_MAX = 16
 
 /** SHT-100: the sheets of the set as it was at the issue `at`: made again from the plan at it and the issues up to it. */
-async function issuedSheets(loaded: LoadedPlan, options: SetOptions, at: number): Promise<HeldSet | null> {
+async function issuedSheets(loaded: LoadedPlan, options: SetOptions, at: number): Promise<IssuedSet | null> {
   const issues = options.issued!.issues.slice(0, at + 1)
   const issue = issues[at]!
   if (issue.plan === null) return null
@@ -156,7 +166,7 @@ async function issuedSheets(loaded: LoadedPlan, options: SetOptions, at: number)
     issued: { issues, text: issue.text, ...(known === undefined ? {} : { words: known }) },
     renumber: false,
   })
-  const held = heldOf(set.pages, set.settings.template, INDEX_FAMILIES)
+  const held = { held: heldOf(set.pages, set.settings.template, INDEX_FAMILIES), paper: set.settings.paper }
   if (issuedKept.size >= ISSUED_KEPT_MAX) issuedKept.delete(issuedKept.keys().next().value!)
   issuedKept.set(key, held)
   return held
@@ -172,7 +182,6 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
   const settings = setSettings(loaded.plan, words?.sheets, options.firm, language)
   const plan = setPlan(loaded.plan, settings)
   const drawn: LoadedPlan = plan === loaded.plan ? loaded : { ...loaded, plan }
-  const paper = setPaperOf(settings.paper)
   const project = projectWithPlace(options.name, plan, language)
   const dateText = placeDate(date, plan) ?? sheetDate(date, language)
   const status = settings.status ?? say(language, 'sheet.status.draft')
@@ -189,9 +198,10 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
   const source = issued === null ? -1 : heldIssue(issued.issues, issued.text, issued.words === undefined ? undefined : { now: words, at: issued.words })
   const numberingNotes = source >= 0 && options.renumber === true ? [say(language, 'sheet.set.numbering.afresh', { letter: revisionLetter(source), name: options.issued!.issues[source]!.name })] : []
   const issuedHeld = source >= 0 && options.renumber !== true ? await issuedSheets(loaded, options, source) : null
-  const held = issuedHeld !== null && issuedHeld.template === settings.template ? issuedHeld : null
+  const issuedSet = issuedHeld !== null && issuedHeld.held.template === settings.template ? issuedHeld : null
+  const held = issuedSet?.held ?? null
   let context: SetContext = {
-    loaded: drawn, settings, paper, language, measure, date, project, words, planScale: null, revisions, briefAssumed, held, numberingNotes,
+    loaded: drawn, settings, paper: setPaperOf(settings.paper), language, measure, date, project, words, planScale: null, revisions, briefAssumed, held, numberingNotes,
     block: (title, scale, width) => setTitleBlock(measure, {
       project,
       client: words?.client ?? null,
@@ -207,6 +217,12 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
     }, width ?? SET_BLOCK_WIDTH, language),
   }
   const slots = slotsOf(settings, plan)
+  // SHT-101: a paper no setting states is the issue's, after an issue, else the one chosen with the scale.
+  if (settings.paperStated !== true) {
+    const chosen = issuedSet?.paper ?? (await (await import('./paperChoice')).chosenPaper(context, slots.map((slot) => slot.name)))?.paper
+    if (chosen !== undefined && chosen !== settings.paper) context = { ...context, paper: setPaperOf(chosen), settings: { ...settings, paper: chosen } }
+  }
+  const paper = context.paper
   const made = new Map<SetSlot, SetPage[]>()
   const notes: string[] = []
   const titles = { openings: say(language, 'sheet.set.schedule.openings'), rooms: say(language, 'sheet.set.schedule.rooms') }
@@ -261,5 +277,5 @@ export async function constructionSet(loaded: LoadedPlan, options: SetOptions): 
   // SHT-100: how the set was numbered, and the sheets of the last issue no sheet holds now.
   notes.push(...numberingNotes)
   if (withdrawn.length > 0) notes.push(say(language, 'sheet.set.numbering.withdrawn', { letter: revisionLetter(source), sheets: withdrawn.map((sheet) => `${sheet.number} (${sheet.title})`).join(', ') }))
-  return { pages: pages.map((page) => ({ ...page, nodes: monochrome(page.nodes) })), settings, plan, notes }
+  return { pages: pages.map((page) => ({ ...page, nodes: monochrome(page.nodes) })), settings: context.settings, plan, notes }
 }

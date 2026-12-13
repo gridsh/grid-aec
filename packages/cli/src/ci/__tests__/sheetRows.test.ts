@@ -80,7 +80,8 @@ describe('sheet/rows-miscounted', () => {
     const forced = rewritten(sheets, (t) => (t.text === '12 rooms, 11 in the area' ? { ...t, text: '11 rooms' } : t))
     const found = miscountedRows(forced)
     expect(found.map((f) => f.line)).toEqual([
-      'fail sheet/rows-miscounted Sheet A-08 "Room schedule": the total "11 rooms" of the room schedule counts 11, over 12 rows; a total of 12, the rows it closes',
+      // SHT-101: the house's set on A2 at 1:50, its elevations on two sheets: the room schedule is A-09.
+      'fail sheet/rows-miscounted Sheet A-09 "Room schedule": the total "11 rooms" of the room schedule counts 11, over 12 rows; a total of 12, the rows it closes',
     ])
   })
 

@@ -4,6 +4,9 @@
  * area is measured against that area: its ink share. The same sheets as the set printed them
  * before SHT-88 (the house's plans at 1:200, each floor framed alone, the ground floor with its
  * plot) measured `BEFORE_MEDIAN` at the median; the sheets printed now must measure more.
+ * SHT-101: with the paper chosen with the scale (the house on A2 at 1:50, the townhouse too),
+ * every drawing sheet of both covers at least `sheetSparseShare` of its area, and the median is
+ * above `PAPER_BEFORE_MEDIAN`, the same sheets' as the set printed them on A3 before.
  *
  * With `GRID_CONTACT_SHEETS` set to a folder, the test also writes each set's sheets there side by
  * side, one PNG a set, to look at.
@@ -11,6 +14,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join, resolve } from 'path'
 import { describe, expect, it } from 'vitest'
+import { limit } from '@ongrid/floorplan/geometry'
 import { parseFloorPlan, type FloorPlan } from '@ongrid/floorplan/types/floorplan'
 import { labPlan } from '@ongrid/floorplan/test-support/lab'
 import { loadCanvas } from '../../../draw/canvas'
@@ -26,6 +30,8 @@ const PX_PER_MM = 4
 const INK_BELOW = 250
 /** The median ink share of the same sheets as the set printed them before SHT-88, measured the same way. */
 const BEFORE_MEDIAN = 0.343
+/** SHT-101: the median ink share of the same sheets as the set printed them on A3, before it chose its paper. */
+const PAPER_BEFORE_MEDIAN = 0.371
 
 const house = (): FloorPlan => parseFloorPlan(JSON.parse(readFileSync(resolve(__dirname, '../../../../../../docs/samples/house.json'), 'utf8')))
 
@@ -98,5 +104,8 @@ describe('SHT-88: the drawing sheets are fuller than before', () => {
     }
     expect(shares.length).toBeGreaterThan(0)
     expect(median(shares)).toBeGreaterThan(BEFORE_MEDIAN)
+    // SHT-101: no drawing sheet near empty, and fuller than on A3.
+    for (const [name, sheets] of Object.entries(sets)) for (const sheet of sheets) expect(sheet.share, `${name} ${sheet.number}`).toBeGreaterThanOrEqual(limit('sheetSparseShare'))
+    expect(median(shares)).toBeGreaterThan(PAPER_BEFORE_MEDIAN)
   }, 600_000)
 })

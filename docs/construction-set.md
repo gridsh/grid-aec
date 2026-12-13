@@ -255,8 +255,8 @@ round it (`context`). It holds:
   them, and the neighbours in grey;
 - under the drawing: its title, its scale, the notes, a scale bar and the north arrow.
 
-The scale is 1:200, else 1:250, else 1:500, the largest at which the set's paper holds the site
-(on the US template 1" = 20', 30' or 40'). A site too large for those is drawn at the next usual
+The scale is 1:100, else 1:200, 1:250 or 1:500, the largest at which the set's paper holds the
+site (on the US template 1" = 10', 20', 30' or 40'). A site too large for those is drawn at the next usual
 scale that holds it, and a note says so. Nothing on it is worked out for it alone: the lengths and
 bearings are the boundary's, the ties the setting-out's.
 
@@ -505,6 +505,8 @@ the sheets are numbered in turn, as [the templates](#templates-iso-and-us) say.
   sheet that held its drawings then. A drawing is known by what it is (a floor's plan, a side's
   elevation, a section's letter, a detail, a viewport), a sheet with no drawing (the cover, a
   schedule) by its family and title. Nothing is written beside the plan for this.
+- **It keeps its paper** (SHT-101): the set is printed on the paper the issue was, unless a
+  paper is stated now.
 - **It keeps its scale.** The plans, the elevations, the sections and the interior elevations
   are printed at the scale they had at the issue, unless the plan's sheets, the words file or the
   firm's settings state one: then that scale is used, as with no issue. A drawing that no longer
@@ -555,7 +557,7 @@ repository.
 
 | | ISO (`iso`, the default) | US (`us`) |
 |---|---|---|
-| Paper | A3 landscape; any A size | ANSI B (11 × 17 in) landscape; ANSI A to E, ARCH A to E, Letter, Tabloid |
+| Paper | A3, A2 or A1 landscape, chosen with the scale ([how](#how-the-drawings-fill-the-sheets)); any A size stated | ANSI B, C or D landscape, chosen the same way; ANSI A to E, ARCH A to E, Letter, Tabloid stated |
 | Numbers | A-01, A-02 … by discipline | A-101 by discipline, series and sheet |
 | Lengths | metres (`3.81 m`) | feet and inches (`12'-6"`) |
 | Areas | square metres | square feet |
@@ -697,6 +699,25 @@ its title.
 SHT-88: the set lays out its plans and its elevations and sections the way a person composing a
 set would: the scale first, then the turn, then the paper filled.
 
+- **Paper and scale together.** With no paper stated, the set chooses its paper with its scale
+  (SHT-101). The scale comes first: 1:50 for the floor plans, the elevations and the sections (on
+  the US template 1/4" = 1'-0"), as a working set draws them. The paper is the smallest of A3, A2
+  and A1 (on the US template ANSI B, C and D) on which the largest of those drawings fits at
+  1:50: every floor whole in the plans' one frame, upright or turned, and each elevation and
+  section alone on a sheet with its title. Only when A1 does not hold them at 1:50 does the scale
+  fall to 1:100, on the smallest of the three that holds them at 1:100, and so on. The whole set
+  is printed on that one paper, the cover and schedules too. A scale `sheets.scales` states is
+  the one its drawings are measured at; the elevations and sections are measured at the plans'
+  scale, as they are laid out from it.
+- **A stated paper wins.** `sheets.paper` (in the plan, the words file or the firm's settings)
+  prints the set on that paper, at the largest scale it holds, as before. When it holds the plans
+  only below 1:50, the set's notes say so: `The plans do not fit A3 at 1:50, so they are printed
+  at 1:100.`
+- **After an issue the paper holds.** Once a set is issued, the set after a change is printed on
+  the paper the issue was, with its sheets and scales held ([Sheet numbers after an
+  issue](#sheet-numbers-after-an-issue)); the paper is chosen afresh with `--renumber`, or when a
+  paper is stated.
+
 - **The plans share one frame.** Every floor is drawn at the same scale, in the same box: the
   box round every floor's drawing, its dimension chains and its marks at once. So a corner two
   floors share falls at the same place on both sheets, and a sheet laid over the next shows the
@@ -722,8 +743,13 @@ set would: the scale first, then the turn, then the paper filled.
 
 The plans' dimension chains and elevation marks stand at their distance from the walls in metres
 (the first chain 0.6 m out, each next 0.5 m on, the elevation marks 1.2 m out), so the box a plan
-takes is about 2.5 to 3.5 m larger than the building on each side. On A3 a building of 9 by 18 m
-prints at 1:100, turned; the sample house's plans print at 1:100.
+takes is about 2.5 to 3.5 m larger than the building on each side. The sample house (8.30 by
+8.70 m) takes a box of about 15.5 by 15.9 m: 310 by 318 mm at 1:50, which A3's drawing area
+(392 by 215 mm) does not hold either way up and A2's (566 by 338 mm) does, so its set is printed on
+A2 at 1:50. A building of 9 by 18 m prints on A1 at 1:50: its plans would fit A2 turned, but its
+long elevations are 578 mm wide at 1:50, more than A2's 566. One of 40 by 30 m prints on A1 at 1:100.
+With `sheets.paper` set to A3, the sample house's plans print at 1:100, and a building of 9 by 18 m
+at 1:100, turned.
 
 `grid ci` warns of a drawing sheet whose drawings cover less than 0.35 of its drawing area
 (`sheet/sparse`), and of a set on a paper larger than one that holds every drawing at the scale it

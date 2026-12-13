@@ -57,12 +57,15 @@ function git(dir: string, ...args: string[]): void {
   if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr}`)
 }
 
+/** SHT-101: the lab's set on A3, stated, as these tests were worked out on: with no paper stated the set chooses A2 for 1:50. */
+const ON_A3 = { version: '1', sheets: { paper: 'A3' } }
+
 /** A folder with the lab kept under `start` (an issue), or committed to git with no issue, then changed. */
-async function changed(after: string, sheet?: object, kept: 'start' | 'git' = 'start'): Promise<string> {
+async function changed(after: string, sheet: object = ON_A3, kept: 'start' | 'git' = 'start'): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), 'grid-sheet-since-'))
   made.push(dir)
   writeFileSync(join(dir, 'grid.json'), '{"version":1}\n')
-  if (sheet !== undefined) writeFileSync(join(dir, 'plan.sheet.json'), `${JSON.stringify(sheet)}\n`)
+  writeFileSync(join(dir, 'plan.sheet.json'), `${JSON.stringify(sheet)}\n`)
   writeFileSync(join(dir, 'plan.json'), lab())
   if (kept === 'start') expect((await markStart(dir, { replace: true })).isError).toBe(false)
   else {
@@ -123,7 +126,7 @@ describe('grid ci --since on Grid\'s own set of a lab building (SHT-98)', () => 
   it('names no sheet/renumbered for the new section where the sections are the set\'s last sheets, so no sheet after them moves, with no issue', async () => {
     // The plan's sheet file lists the cover, the plans, the elevations and the sections, in that order: the new
     // sections sheet is the set's last, A-09 after A-08, and no sheet is numbered otherwise.
-    const dir = await changed(lab({ sections: [...SECTIONS, { name: 'C', from: [-1, 2.5], to: [10, 2.5] }] }), { version: '1', sheets: { list: ['cover', 'plans', 'elevations', 'sections'] } }, 'git')
+    const dir = await changed(lab({ sections: [...SECTIONS, { name: 'C', from: [-1, 2.5], to: [10, 2.5] }] }), { version: '1', sheets: { paper: 'A3', list: ['cover', 'plans', 'elevations', 'sections'] } }, 'git')
     const { data, found } = await since(dir, 'git')
     expect((data['since'] as { own: object }).own).toMatchObject({ came: 1, went: 0 })
     expect(found.map((f) => f.code)).toEqual(['sheet/rescaled', 'sheet/rescaled'])

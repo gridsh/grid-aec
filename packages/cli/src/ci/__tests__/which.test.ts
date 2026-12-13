@@ -37,9 +37,10 @@ const OWN_CHECKS = [
   'the sheets\' text clear of the drawing and large enough to read',
   'the drawing sheets full, on no larger a paper than their drawings need',
 ]
+// SHT-101: the house's own set on A2 at 1:50: fewer texts over lines than at 1:100 on A3, and no near empty sheet.
 const OWN_SMALL = 0
-const OWN_OVER = 33
-const OWN_SPARSE = 2
+const OWN_OVER = 16
+const OWN_SPARSE = 0
 
 async function grid(dir: string, ...args: string[]): Promise<{ status: number; out: string; err: string }> {
   let out = ''

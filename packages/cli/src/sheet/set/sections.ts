@@ -19,12 +19,13 @@ import type { SetPage } from './page'
 import { packedSidePages, type SideItem } from './sides'
 import { layerHatches } from './types'
 
-function sections(context: SetContext): SetPage[] {
+/** SHT-101: the sections to lay out, one a line the plans mark, for the family and for the paper the set is chosen on. */
+export function sectionItems(context: Pick<SetContext, 'loaded' | 'language'>): SideItem[] {
   const { plan } = context.loaded
   const language = context.language
   const words = { language, decimal: decimalFor(language) }
   const layerHatch = layerHatches(plan)
-  const items: SideItem[] = sheetSectionLines(plan).map((cut) => {
+  return sheetSectionLines(plan).map((cut) => {
     const section = planSection(plan, cut.line)
     const frame = (scale: number) => sectionFraming(plan, section, DRAWING_PIXEL_PT / pointsPerMetre(scale), { language, dimensions: false })
     return {
@@ -39,7 +40,10 @@ function sections(context: SetContext): SetPage[] {
       },
     }
   })
-  return packedSidePages(context, 'sections', say(language, 'sheet.set.sections'), items, context.settings.scales.section)
+}
+
+function sections(context: SetContext): SetPage[] {
+  return packedSidePages(context, 'sections', say(context.language, 'sheet.set.sections'), sectionItems(context), context.settings.scales.section)
 }
 
 export const sectionsFamily: SetFamily = { pages: sections }

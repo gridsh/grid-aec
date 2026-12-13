@@ -50,9 +50,12 @@ function wallsBox(page: PrintedPage): Box {
   return out!
 }
 
+/** SHT-101: the paper stated, A3, as these tests were worked out on: with none, the set chooses a larger paper for 1:50. */
+const ON_A3 = { version: '1', sheets: { paper: 'A3' } }
+
 describe('SHT-88: the plans, scale first, then turn', () => {
   it('prints a 9 by 18 m box on A3 at 1:100 turned: upright its frame is taller than the area, turned it fits', async () => {
-    const pages = (await printed(await setOf(box(9, 18)))).filter((page) => page.family === 'plans')
+    const pages = (await printed(await setOf(box(9, 18), ON_A3))).filter((page) => page.family === 'plans')
     expect(pages.map((page) => page.ratio)).toEqual([100])
     const walls = wallsBox(pages[0]!.printed)
     // Turned a quarter, its 18 m run across the sheet: 180 mm at 1:100, and its 9 m down it: 90 mm.
@@ -61,7 +64,7 @@ describe('SHT-88: the plans, scale first, then turn', () => {
   }, 300_000)
 
   it('prints the same box on a 60 by 80 m plot at 1:100 too, not 1:500: the plot is the site plan\'s', async () => {
-    const set = await setOf(box(9, 18, { site: { boundary: [[-25, -30], [35, -30], [35, 50], [-25, 50]] } }))
+    const set = await setOf(box(9, 18, { site: { boundary: [[-25, -30], [35, -30], [35, 50], [-25, 50]] } }), ON_A3)
     const pages = await printed(set)
     expect(pages.filter((page) => page.family === 'plans').map((page) => page.ratio)).toEqual([100])
     expect(pages.some((page) => page.family === 'site')).toBe(true)
@@ -77,7 +80,7 @@ describe('SHT-88: the plans, scale first, then turn', () => {
   }, 300_000)
 
   it('falls from a stated 1:50 that does not fit to the scale that does, and says so in the set\'s notes', async () => {
-    const set = await setOf(box(9, 18), { version: '1', sheets: { scales: { plan: 50 } } })
+    const set = await setOf(box(9, 18), { version: '1', sheets: { paper: 'A3', scales: { plan: 50 } } })
     const pages = (await printed(set)).filter((page) => page.family === 'plans')
     expect(pages.map((page) => page.ratio)).toEqual([100])
     expect(set.notes).toContain('The plans do not fit A3 at 1:50, so they are printed at 1:100.')
@@ -100,7 +103,7 @@ describe('SHT-88: the plans share one frame', () => {
 
 describe('SHT-88: elevations packed', () => {
   it('prints the four elevations of a 9 by 14 m box at 1:100 on one sheet, the ground lines of each row on one line', async () => {
-    const pages = (await printed(await setOf(box(9, 14)))).filter((page) => page.family === 'elevations')
+    const pages = (await printed(await setOf(box(9, 14), ON_A3))).filter((page) => page.family === 'elevations')
     expect(pages.length).toBeGreaterThanOrEqual(1)
     expect(pages.length).toBeLessThanOrEqual(2)
     expect(pages.every((page) => page.ratio === 100)).toBe(true)

@@ -123,14 +123,15 @@ describe('sheet/tag-unscheduled and sheet/tag-undrawn', () => {
       built.sheets.map((s) => (s.number === number ? { ...s, printed: { ...s.printed, texts: s.printed.texts.filter((t) => !drop(t)) } } : s))
 
     it('passes as built: every tag in its schedule, every scheduled tag drawn, one unit, no trace', () => {
-      // The ground floor plan (A-02) draws D1 to D4, W1 and W2 and the walls' W01 to W13; the schedule (A-05) lists D1 to D4, W1 and W2.
+      // The ground floor plan (A-02) draws D1 to D4, W1 and W2 and the walls' W01 to W13; the schedule (A-06) lists D1 to D4, W1 and W2.
+      // SHT-101: the flat's set is on A2 at 1:50, its elevations on two sheets, so the schedule is A-06.
       const result = ci(built.sheets, built.plan, built.given)
       expect(result.findings.filter((f) => f.severity === 'fail')).toEqual([])
       expect(result.checks).toContain('the sheets\' tags in their schedules')
     })
 
     it('fails the schedule without D2\'s row, and the plan without door d_bb\'s tag D1', () => {
-      const unscheduled = ci(without('A-05', (t) => t.text === 'D2'), built.plan, built.given)
+      const unscheduled = ci(without('A-06', (t) => t.text === 'D2'), built.plan, built.given)
       expect(lines(unscheduled, 'sheet/tag-unscheduled')).toEqual([
         'fail sheet/tag-unscheduled Tag "D2": drawn on sheet A-02, in no row of the door and window schedule; a tag the door and window schedule lists: "D1", "D3", "D4" and 2 more',
       ])

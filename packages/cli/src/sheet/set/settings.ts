@@ -24,6 +24,11 @@ export interface FirmSheets extends SheetSettings {
 export interface SetSettings {
   readonly template: SetTemplate
   readonly paper: PaperName
+  /**
+   * SHT-101: whether a setting states the paper. When none does, the set chooses its paper with
+   * its scale (`paperChoice.ts`), and `paper` is the template's until it has.
+   */
+  readonly paperStated?: boolean
   /** N in 1:N for each kind of view, when stated; the largest usual scale that fits when not. */
   readonly scales: { readonly plan?: number; readonly elevation?: number; readonly section?: number }
   readonly north: boolean
@@ -62,6 +67,7 @@ export function setSettings(plan: Pick<FloorPlan, 'sheets'>, besidePlan: SheetFi
   return {
     template,
     paper: stated === undefined ? TEMPLATE_PAPER[template] : setPaper(stated, language),
+    paperStated: stated !== undefined,
     scales,
     north: first('north') ?? true,
     dimensions: { overall: dimensions.overall ?? true, rooms: dimensions.rooms ?? true },

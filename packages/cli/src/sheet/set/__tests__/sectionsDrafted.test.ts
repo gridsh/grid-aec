@@ -28,8 +28,8 @@ const parts = (nodes: readonly SvgChild[], name: string): SvgNode[] => all(nodes
 const numbers = (d: string): number[] => [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]))
 
 /** Each section drawing of the set, by its view (`section:A`), with the scale of its page. */
-async function sectionsOf(plan: FloorPlan): Promise<{ view: string; scale: number; nodes: SvgNode[] }[]> {
-  const set = await constructionSet({ file: 'plan.json', plan, ...validatePlan(plan) }, { name: 'House', words: null, firm: null, language: 'en', date, measure })
+async function sectionsOf(plan: FloorPlan, words: unknown = null): Promise<{ view: string; scale: number; nodes: SvgNode[] }[]> {
+  const set = await constructionSet({ file: 'plan.json', plan, ...validatePlan(plan) }, { name: 'House', words: words as never, firm: null, language: 'en', date, measure })
   return set.pages
     .filter((page) => page.family === 'sections')
     .flatMap((page) => parts(page.nodes, 'side-drawing').map((drawing) => ({ view: String(drawing.attrs['data-view']), scale: page.ratio ?? 0, nodes: drawing.children.filter(isNode) })))
@@ -57,7 +57,8 @@ function families(d: string): { angle: number; spacing: number }[] {
 
 describe("the sample house's sections in the set", async () => {
   const house = parseFloorPlan(JSON.parse(readFileSync(resolve(__dirname, '../../../../../../docs/samples/house.json'), 'utf8')))
-  const drawn = await sectionsOf(house)
+  // SHT-101: on A3, where its plans print at 1:100; with no paper stated they print at 1:50 on A2.
+  const drawn = await sectionsOf(house, { version: '1', sheets: { paper: 'A3' } })
 
   it('fill no cut part, nor anything else, with the old flat grey', () => {
     expect(drawn.length).toBe(3)

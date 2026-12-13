@@ -16,12 +16,13 @@ import { SET_LOOK } from './look'
 import type { SetPage } from './page'
 import { packedSidePages, type SideItem } from './sides'
 
-function elevations(context: SetContext): SetPage[] {
+/** SHT-101: the elevations to lay out, one a side the plan draws, for the family and for the paper the set is chosen on. */
+export function elevationItems(context: Pick<SetContext, 'loaded' | 'language'>): SideItem[] {
   const { plan } = context.loaded
   const language = context.language
   const words = { language, decimal: decimalFor(language) }
   const grow = 1 + 2 * FRAME_MARGIN
-  const items: SideItem[] = COMPASS_SIDES.map((side) => ({ side, facade: planFacade(plan, side) }))
+  return COMPASS_SIDES.map((side) => ({ side, facade: planFacade(plan, side) }))
     .filter(({ facade }) => facade.extent !== null)
     .map(({ side, facade }) => ({
       title: elevationTitle(plan, facade, words),
@@ -31,12 +32,15 @@ function elevations(context: SetContext): SetPage[] {
       view: `elevation:${side}`,
       // SHT-88: the elevations of a row stand on one ground line.
       ground: facade.ground.level,
-      draw: (scale) => {
+      draw: (scale: number) => {
         const { width, height } = drawnPixels(facadeFraming(facade), grow, scale)
         return keptFacadePicture(plan, { side, width, height, look: SET_LOOK, paperScale: scale, shadows: false, caption: false, language })
       },
     }))
-  return packedSidePages(context, 'elevations', say(language, 'sheet.set.elevations'), items, context.settings.scales.elevation)
+}
+
+function elevations(context: SetContext): SetPage[] {
+  return packedSidePages(context, 'elevations', say(context.language, 'sheet.set.elevations'), elevationItems(context), context.settings.scales.elevation)
 }
 
 export const elevationsFamily: SetFamily = { pages: elevations }

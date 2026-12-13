@@ -6,8 +6,8 @@
  * (`sitePlan`, `sitePlanSheet`); the drawing is the viewer's (`sitePlanNodes`,
  * `sitePlanSheetNodes`); nothing is measured here.
  *
- * The drawing stands at a true scale, 1:200, else 1:250, else 1:500, whichever is the largest the
- * set's paper holds it at (on the US template 1" = 20', 30' or 40'); a site too large for those is
+ * The drawing stands at a true scale, 1:100, else 1:200, 1:250 or 1:500, whichever is the largest the
+ * set's paper holds it at (on the US template 1" = 10', 20', 30' or 40'); a site too large for those is
  * drawn at the next usual scale that holds it, and a note says so. Under it: its title, its scale,
  * the notes, a scale bar and the north arrow. The set's title block is at the foot on the right.
  *
@@ -28,9 +28,9 @@ import type { SetContext, SetFamily } from './context'
 import { SET_LOOK } from './look'
 import { areaOf, framedNodes, type SetPage } from './page'
 
-/** The site's scales, tried in turn: 1:200 to 1:500, or 1" = 20' to 40' for a plan in feet. */
-const SITE_SCALES = [200, 250, 500] as const
-const SITE_SCALES_FEET = [240, 360, 480] as const
+/** The site's scales, tried in turn: 1:100 to 1:500, or 1" = 10' to 40' for a plan in feet. SHT-101: 1:100 first, so a small plot fills the larger paper a set may now be chosen on. */
+const SITE_SCALES = [100, 200, 250, 500] as const
+const SITE_SCALES_FEET = [120, 240, 360, 480] as const
 
 /** The title's and the scale's sizes under the drawing, the gap between the drawing and them, and the scale bar's row, in millimetres. */
 const TITLE_SIZE = 3.5

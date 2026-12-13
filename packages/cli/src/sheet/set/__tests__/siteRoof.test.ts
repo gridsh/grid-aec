@@ -66,9 +66,10 @@ describe('the site plan sheet (SHT-69)', () => {
     const ties = parts(site, 'site-tie')
     expect(metres(ties).sort((a, b) => a - b)).toEqual([5, 5, 6, 16])
     expect(ties.map(textOf).sort()).toEqual(['16.00 m', '5.00 m', '5.00 m', '6.00 m'])
-    // At 1:200 on A3, with the set's title block, a scale bar, and no north arrow: the plan states none.
+    // At 1:200 on A2 (SHT-101: the paper that holds the house's plans at 1:50), with the set's
+    // title block, a scale bar, and no north arrow: the plan states none.
     expect(site.scale).toBe('1:200')
-    expect(site.paper.name).toBe('A3')
+    expect(site.paper.name).toBe('A2')
     expect(parts(site, 'scale-bar')).toHaveLength(1)
     expect(parts(site, 'north-arrow')).toHaveLength(0)
     expect(all(site.nodes).some((node) => textOf(node) === 'The plan states no north: the bearings are read with north up the sheet.')).toBe(true)
@@ -110,11 +111,13 @@ describe('the site plan sheet (SHT-69)', () => {
     expect(coloursOf(site).filter((colour) => !SET_COLOURS.includes(colour))).toEqual([])
   })
 
-  it('on the US template is sheet A-001 at 1" = 20\', its lengths in feet and inches', async () => {
+  it('on the US template is sheet A-001 at 1" = 10\' on ANSI C, its lengths in feet and inches', async () => {
     const pages = await setOf(house([5, 6], { site: { boundary: plot }, sheets: { template: 'us' } }))
     const site = pageOf(pages, 'site')!
     expect(site.number).toBe('A-001')
-    expect(site.scale).toBe(`1" = 20'`)
+    // SHT-101: the set is on ANSI C, which holds the plot at 1" = 10'.
+    expect(site.paper.name).toBe('ANSI C')
+    expect(site.scale).toBe(`1" = 10'`)
     // 20 m is 65 ft 7 3/8 in.
     expect(textOf(parts(site, 'site-side')[0]!)).toMatch(/^65'-7.*", 90°00′$/)
   })
@@ -142,7 +145,8 @@ describe('the roof plan sheet (SHT-69)', () => {
     const families = pages.map((page) => page.family)
     expect(families.indexOf('roof')).toBe(families.lastIndexOf('plans') + 1)
     expect(roof.scale).toBe(pageOf(pages, 'plans')!.scale)
-    expect(roof.scale).toBe('1:100')
+    // SHT-101: the plans' 1:50, on the A2 that holds them.
+    expect(roof.scale).toBe('1:50')
     const dims = parts(roof, 'roof-dimension')
     const row = (side: string, kind: string): number[] => metres(dims.filter((d) => d.attrs['data-side'] === side && d.attrs['data-row'] === kind))
     expect(row('south', 'chain')).toEqual([0.6, 10, 0.6])

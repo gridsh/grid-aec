@@ -30,6 +30,8 @@ const words = {
   assumed: ['The bathroom about 4.5 m², to confirm with the family'],
   toDecide: ['Whether the study needs a door to the landing'],
   notes: ['All sizes in metres.'],
+  // SHT-101: on A3, where the idea's first paragraph wraps; the set would choose A2 for the house.
+  sheets: { paper: 'A3' },
 }
 const brief = { version: '1', rooms: [{ name: 'Bathroom', area: 4.5, level: 'should', source: 'assumed' }, { name: 'Study', level: 'should', source: 'assumed' }] }
 

@@ -91,7 +91,6 @@ describe('the construction set (SHT-66)', () => {
       'Door and window schedule',
       'Room schedule',
       'Wall take-off',
-      'Wall take-off',
       'Wall take-off: totals by kind and type',
     ])
     // The elevations sheet draws the four sides, the sections sheet the two cuts the plans mark.
@@ -101,15 +100,17 @@ describe('the construction set (SHT-66)', () => {
     const rows = indexRows(pages[0]!)
     expect(pages.length).toBe(rows.length + 1)
     rows.forEach((row, i) => expect(row.startsWith(`${numbers[i + 1]}${titles[i + 1]}`)).toBe(true))
-    expect(rows.map((row) => row.endsWith('1:100') || row.endsWith('NTS'))).toEqual(rows.map(() => true))
+    expect(rows.map((row) => row.endsWith('1:50') || row.endsWith('1:100') || row.endsWith('NTS'))).toEqual(rows.map(() => true))
   })
 
-  it('prints the plans at 1:100 on A3 landscape, the elevations and sections at the plans\' scale', () => {
+  // SHT-101: with no paper stated, the smallest paper that holds the plans at 1:50: A2 for this house.
+  it('prints the plans and sections at 1:50 on A2 landscape, the elevations one sheet at 1:100', () => {
     for (const page of iso.pages) {
-      expect(page.width).toBeCloseTo(420, 0)
-      expect(page.height).toBeCloseTo(297, 0)
+      expect(page.width).toBeCloseTo(594, 0)
+      expect(page.height).toBeCloseTo(420, 0)
     }
-    for (const index of [2, 3, 4, 5]) expect(textOf(iso.pages[index]!)).toContain('1:100')
+    for (const index of [2, 3, 5]) expect(textOf(iso.pages[index]!)).toContain('1:50')
+    expect(textOf(iso.pages[4]!)).toContain('1:100')
     // Lengths in metres, areas in square metres.
     expect(textOf(iso.pages[7]!)).toContain('No.RoomUseFloorArea (m²)Height')
   })
@@ -150,21 +151,21 @@ describe('the construction set (SHT-66)', () => {
     expect(Buffer.from(again.pdf).equals(Buffer.from(iso.pdf))).toBe(true)
   }, 240_000)
 
-  it('with the US template: sheets numbered A-101, ANSI B paper, lengths in feet and inches', async () => {
+  it('with the US template: sheets numbered A-101, ANSI C paper chosen with the scale, lengths in feet and inches', async () => {
     // A room 3.81 m wide reads 12'-6" (3.81 / 0.3048 = 12.5 ft).
     const plan = { ...house, sheets: { template: 'us', status: 'For permit', drawnBy: 'MJ', checkedBy: 'SR' } }
     const us = await setOf(plan, 'us.json')
     const numbers = us.pages.map(numberOf)
     expect(numbers[0]).toBe('A-000')
     expect(numbers.slice(1, 4)).toEqual(['A-101', 'A-102', 'A-103'])
-    // SHT-88: the four elevations packed two to a sheet, on ANSI B.
-    expect(numbers.slice(4, 6)).toEqual(['A-201', 'A-202'])
-    expect(numbers[6]).toBe('A-301')
+    // SHT-88: the four elevations packed on one sheet; SHT-101: on ANSI C, the plans at 1/4" = 1'-0".
+    expect(numbers[4]).toBe('A-201')
+    expect(numbers[5]).toBe('A-301')
     // SHT-68: the wall take-off goes on in the schedules' series.
-    expect(numbers.slice(7)).toEqual(['A-601', 'A-602', 'A-603', 'A-604', 'A-605'])
+    expect(numbers.slice(6)).toEqual(['A-601', 'A-602', 'A-603', 'A-604'])
     for (const page of us.pages) {
-      expect(page.width).toBeCloseTo(17 * 25.4, 0)
-      expect(page.height).toBeCloseTo(11 * 25.4, 0)
+      expect(page.width).toBeCloseTo(22 * 25.4, 0)
+      expect(page.height).toBeCloseTo(17 * 25.4, 0)
     }
     const all = us.pages.flatMap(textOf)
     expect(all).toContain('For permit')

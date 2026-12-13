@@ -122,7 +122,8 @@ describe('the cover\'s own words (SHT-75)', () => {
     const paragraph = (n: number): string => Array.from({ length: 190 }, (_, i) => `word${n}x${i}`).join(' ').slice(0, 1200).replace(/ \S*$/, '')
     const long = [paragraph(1), paragraph(2), paragraph(3)]
     const notes = Array.from({ length: 20 }, (_, i) => `Note ${i + 1}: the contractor confirms every size on site before work starts, and reports any difference to the architect.`)
-    const set = await setOf({ idea: long, notes })
+    // SHT-101: on A3, which this much text overflows; A2, which the set would choose, holds more.
+    const set = await setOf({ idea: long, notes, sheets: { paper: 'A3' } })
     const pages = covers(set)
     expect(pages.length).toBeGreaterThanOrEqual(2)
     // Every word of the input is found in the pages' text, in order.
