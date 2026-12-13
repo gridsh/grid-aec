@@ -2708,6 +2708,8 @@ export const es: Messages = {
   'tool.schedule.notCounted.shaft': "estancia de escalera o ascensor contada una sola vez, con la estancia más baja de su hueco",
   'tool.schedule.room.heightNotKnown': "altura sin dato",
   'tool.schedule.room.high': "{height} de alto",
+  // ── FIX-14: a room's lowest and highest height ──
+  'tool.schedule.room.highRange': "de {lowest} a {highest} de alto",
   'tool.schedule.room.floorTotal': "{floor}: {rooms}, {area}.",
   'tool.schedule.room.allFloors': "Todas las plantas: {rooms}, {area}.",
   'tool.schedule.counts': "{doors} puertas, {windows} ventanas, {openings} huecos sin puerta",

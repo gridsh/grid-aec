@@ -2708,6 +2708,8 @@ export const en = {
   'tool.schedule.notCounted.shaft': "stair or lift room counted once, with the lowest room of its shaft",
   'tool.schedule.room.heightNotKnown': "height not known",
   'tool.schedule.room.high': "{height} high",
+  // ── FIX-14: a room's lowest and highest height ──
+  'tool.schedule.room.highRange': "{lowest} to {highest} high",
   'tool.schedule.room.floorTotal': "{floor}: {rooms}, {area}.",
   'tool.schedule.room.allFloors': "All floors: {rooms}, {area}.",
   'tool.schedule.counts': "{doors} doors, {windows} windows, {openings} doorless openings",

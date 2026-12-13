@@ -1806,7 +1806,15 @@ function listSchedule(survey: Survey, stated: FloorPlan, of: ScheduleOf, floor: 
     // ARE-111: where asked, the length against each neighbour and the outside.
     const frontageText = (f: (typeof r0.rows)[number]['frontage']): string => (f === undefined ? '' : s.say('tool.schedule.room.frontage', { parts: f.length === 0 ? s.say('tool.schedule.room.frontage.none') : f.map((x) => `${x.to === null ? s.say('tool.schedule.outside') : q(x.name)} ${lengthText(x.length, units)}`).join(', ') }))
     const roomsWord = (n: number): string => s.say(n === 1 ? 'tool.schedule.count.room.one' : 'tool.schedule.count.room', { count: n })
-    const lines = r0.rows.map((r) => `${r.roomNumber === null ? r.number : q(shownNumber(r))}. ${q(roomCalled(r))}${r.use ? ` (${wordOfUse(r.use)})` : ''}, ${q(r.floorName)}: ${r.area === null ? s.say('tool.areas.room.notMeasured') : areaText(r.area, units)}, ${r.height === null ? s.say('tool.schedule.room.heightNotKnown') : s.say('tool.schedule.room.high', { height: lengthText(r.height, units) })}${r.state === 'not-proven' ? s.say('tool.areas.flat.notProven') : ''}${inFlat(r.flat)}${grouped(r)}${own(r.properties)}${left(r)}${frontageText(r.frontage)}`)
+    // FIX-14: a room's own height as the sheet prints it: none for outdoor space, lowest to highest under a slope, else one figure.
+    const heightText = (r: (typeof r0.rows)[number]): string => {
+      if (r.notCounted?.why === 'outdoor') return ''
+      if (r.height === null) return `, ${s.say('tool.schedule.room.heightNotKnown')}`
+      const lowest = r.heights === undefined ? null : lengthText(r.heights.lowest, units)
+      const highest = r.heights === undefined ? null : lengthText(r.heights.highest, units)
+      return `, ${lowest !== null && highest !== null && lowest !== highest ? s.say('tool.schedule.room.highRange', { lowest, highest }) : s.say('tool.schedule.room.high', { height: lengthText(r.height, units) })}`
+    }
+    const lines = r0.rows.map((r) => `${r.roomNumber === null ? r.number : q(shownNumber(r))}. ${q(roomCalled(r))}${r.use ? ` (${wordOfUse(r.use)})` : ''}, ${q(r.floorName)}: ${r.area === null ? s.say('tool.areas.room.notMeasured') : areaText(r.area, units)}${heightText(r)}${r.state === 'not-proven' ? s.say('tool.areas.flat.notProven') : ''}${inFlat(r.flat)}${grouped(r)}${own(r.properties)}${left(r)}${frontageText(r.frontage)}`)
     for (const t of r0.floors) lines.push(s.say('tool.schedule.room.floorTotal', { floor: name(t.floorName!), rooms: roomsWord(t.rooms), area: `${areaText(t.area, units)}${stateText(t.state, several, s)}` }))
     lines.push(s.say('tool.schedule.room.allFloors', { rooms: roomsWord(r0.total.rooms), area: `${areaText(r0.total.area, units)}${stateText(r0.total.state, several, s)}` }), ...r0.rules.map((rule) => s.text(rule)))
     return { text: lines.join('\n'), data }
@@ -1819,8 +1827,10 @@ function listSchedule(survey: Survey, stated: FloorPlan, of: ScheduleOf, floor: 
   // CNT-14: its kind, the part that opens and its handing, where the plan states them.
   const partOf = (r: (typeof o.rows)[number]): string =>
     `${r.opens === null ? '' : s.say('tool.schedule.opens', { width: lengthText(r.opens.width, units), height: lengthText(r.opens.height, units) })}${r.handing === null ? '' : `, ${r.handingSaid !== null && s.language !== 'en' ? s.value(r.handingSaid) : r.handing}`}`
+  // FIX-14: on a plan that lists flats, each opening says its flat; where its two sides are in two flats, nothing.
+  const openingFlats = new Map((survey.plan.flats ?? []).map((f) => [f.id, f.name ?? f.id] as const))
   // ARE-15: each opening's mark, as the drawing shows it (grid_view marks schedule).
-  const line = (r: (typeof o.rows)[number]): string => `${r.number}. ${r.mark} ${kindIn(s, r.type, r.kind)} ${q(r.id)}, ${q(r.floorName)}: ${s.say('tool.schedule.size', { width: lengthText(r.width, units), height: lengthText(r.height, units) })}${r.type === 'window' ? s.say('tool.schedule.sill', { sill: lengthText(r.sill, units, 'height') }) : ''}${partOf(r)}, ${sideIn(s, r.between[0])} ↔ ${sideIn(s, r.between[1])} (${r.phase})${Object.keys(r.properties).length === 0 ? '' : `; ${factsText(r.properties)}`}${r.type === 'door' && across?.doors.has(r.id) === true ? `; ${acrossText(s, survey, units, across.doors.get(r.id)!)}` : ''}`
+  const line = (r: (typeof o.rows)[number]): string => `${r.number}. ${r.mark} ${kindIn(s, r.type, r.kind)} ${q(r.id)}, ${q(r.floorName)}: ${s.say('tool.schedule.size', { width: lengthText(r.width, units), height: lengthText(r.height, units) })}${r.type === 'window' ? s.say('tool.schedule.sill', { sill: lengthText(r.sill, units, 'height') }) : ''}${partOf(r)}, ${sideIn(s, r.between[0])} ↔ ${sideIn(s, r.between[1])} (${r.phase})${typeof r.flat === 'string' ? s.say('tool.schedule.room.flat', { flat: name(openingFlats.get(r.flat) ?? r.flat) }) : ''}${Object.keys(r.properties).length === 0 ? '' : `; ${factsText(r.properties)}`}${r.type === 'door' && across?.doors.has(r.id) === true ? `; ${acrossText(s, survey, units, across.doors.get(r.id)!)}` : ''}`
   // CNT-53: the openings to be removed after the rest, under their own heading.
   const lines = o.rows.filter((r) => r.phase !== 'demolished').map(line)
   const removals = o.rows.filter((r) => r.phase === 'demolished')
