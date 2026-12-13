@@ -112,6 +112,19 @@ export function layerThickness(metres: number, display: Display): string {
   return `${display.decimal === 'comma' ? text.replace('.', ',') : text} mm`
 }
 
+/**
+ * SHT-99: whether a layer has no thickness to print: none, or less than the tenth of a millimetre a
+ * set writes. It is drawn as a line, never a band, and no figure of 0 mm is printed for it.
+ */
+export function noThickness(metres: number): boolean {
+  return !(Math.round(metres * 10000) > 0)
+}
+
+/** SHT-99: a layer's name as a drawing labels it: its thickness and material, or its material alone where it has no thickness. */
+export function layerLabel(layer: Pick<BuildUpLayer, 'thickness' | 'material'>, display: Display): string {
+  return noThickness(layer.thickness) ? layer.material : `${layerThickness(layer.thickness, display)} ${layer.material}`
+}
+
 /** The pieces' elements: each solid, screed or covering layer hatched by its material, insulation as a section draws it, a cavity open; every outline fine; each membrane a heavier line. */
 export function piecesNodes(pieces: readonly LayerPiece[], membranes: readonly MembraneLine[], hatchOf: (material: string) => MaterialHatch | null, scale: number): SvgNode[] {
   const pens = pensAt(scale)
@@ -133,6 +146,24 @@ export function piecesNodes(pieces: readonly LayerPiece[], membranes: readonly M
   return out
 }
 
+/** Whether the segments a to b and c to d cross: meet at a point inside both, not where one ends. */
+function segmentsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+  const side = (p: Vec2, q: Vec2, r: Vec2): number => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+  const [d1, d2, d3, d4] = [side(c, d, a), side(c, d, b), side(a, b, c), side(a, b, d)]
+  return d1 * d2 < 0 && d3 * d4 < 0
+}
+
+/** SHT-99: whether any two of these leaders, each a run of points, cross. */
+export function leadersCross(leaders: readonly (readonly Vec2[])[]): boolean {
+  for (let i = 0; i < leaders.length; i++) {
+    for (let j = i + 1; j < leaders.length; j++) {
+      const [p, q] = [leaders[i]!, leaders[j]!]
+      for (let a = 0; a + 1 < p.length; a++) for (let b = 0; b + 1 < q.length; b++) if (segmentsCross(p[a]!, p[a + 1]!, q[b]!, q[b + 1]!)) return true
+    }
+  }
+  return false
+}
+
 /** A label and the point its leader starts from, on paper. */
 export interface Labelled {
   readonly at: Vec2
@@ -151,12 +182,18 @@ export function labelColumn(labels: readonly Labelled[], right: number, top: num
   const sorted = [...labels].sort((a, b) => a.at.y - b.at.y)
   // SHT-81: where each label's words stand, in the order the labels were given.
   const places = labels.map((label) => ({ x: textX, y: top + (sorted.indexOf(label) + 1) * row }))
+  // Each leader straight from its dot to its row; SHT-99: where two of them would cross, every
+  // leader runs level from its dot to the drawing's edge first, so none crosses another.
+  const mids = sorted.map((_, i) => top + (i + 1) * row - 0.35 * TEXT_MM.note)
+  const straight = sorted.map((label, i): Vec2[] => [label.at, { x: right + LEADER_MM * 0.5, y: mids[i]! }, { x: right + LEADER_MM, y: mids[i]! }])
+  const routes = leadersCross(straight)
+    ? sorted.map((label, i): Vec2[] => [label.at, ...(label.at.x < right ? [{ x: right, y: label.at.y }] : []), { x: right + LEADER_MM * 0.5, y: mids[i]! }, { x: right + LEADER_MM, y: mids[i]! }])
+    : straight
   const nodes = sorted.flatMap((label, i) => {
     const y = top + (i + 1) * row
-    const mid = y - 0.35 * TEXT_MM.note
     return [
       el('circle', { 'data-part': 'leader-dot', cx: n(label.at.x), cy: n(label.at.y), r: n(Math.max(0.25, 2 * pens.finest)), fill: SET_INK, stroke: 'none' }),
-      el('path', { 'data-part': 'leader', d: `M${n(label.at.x)},${n(label.at.y)}L${n(right + LEADER_MM * 0.5)},${n(mid)}L${n(right + LEADER_MM)},${n(mid)}`, fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.finest) }),
+      el('path', { 'data-part': 'leader', d: routes[i]!.map((p, k) => `${k === 0 ? 'M' : 'L'}${n(p.x)},${n(p.y)}`).join(''), fill: 'none', stroke: SET_INK, 'stroke-width': n(pens.finest) }),
       textNode(textX, y, TEXT_MM.note, label.text, { 'data-part': 'layer-label' }),
     ]
   })
@@ -182,14 +219,14 @@ export function stripPieces(entry: Pick<TypeEntry, 'group' | 'layers' | 'id'>, s
   let at = 0
   for (const layer of entry.layers) {
     const t = layer.thickness * k
-    const label = `${layerThickness(layer.thickness, display)} ${layer.material}`
-    if (layer.thickness > 0) {
+    if (!noThickness(layer.thickness)) {
       const ring: Vec2[] = wall
         ? [{ x: at, y: 0 }, { x: at + t, y: 0 }, { x: at + t, y: height }, { x: at, y: height }]
         : [{ x: 0, y: at }, { x: width, y: at }, { x: width, y: at + t }, { x: 0, y: at + t }]
-      pieces.push({ ring, material: layer.material, kind: layer.kind ?? 'solid', label, of: entry.id })
+      pieces.push({ ring, material: layer.material, kind: layer.kind ?? 'solid', label: layerLabel(layer, display), of: entry.id })
     } else {
-      membranes.push({ line: wall ? [{ x: at, y: 0 }, { x: at, y: height }] : [{ x: 0, y: at }, { x: width, y: at }], label, of: entry.id })
+      // SHT-99: a layer with no thickness is a line, labelled by its material alone, never 0 mm.
+      membranes.push({ line: wall ? [{ x: at, y: 0 }, { x: at, y: height }] : [{ x: 0, y: at }, { x: width, y: at }], label: layerLabel(layer, display), of: entry.id })
     }
     at += t
   }

@@ -167,9 +167,9 @@ describe('the cover\'s areas and key figures (SHT-75)', () => {
     const schedule = set.pages.find((page) => page.title === 'Room schedule')!
     const scheduleTexts = all(schedule.nodes).filter((node) => node.tag === 'text').map(textOf)
     expect(scheduleTexts).toContain(areas.net.toFixed(1))
-    // Its total row: "Total", the rooms counted, then the net area.
+    // Its total row: "Total", the rooms counted (SHT-99: and those in the area), then the net area.
     const at = scheduleTexts.lastIndexOf('Total')
-    expect(scheduleTexts[at + 1]).toMatch(/^\d+ rooms$/)
+    expect(scheduleTexts[at + 1]).toMatch(/^\d+ rooms(, \d+ in the area)?$/)
     expect(scheduleTexts[at + 2]).toBe(total[2])
   })
 })

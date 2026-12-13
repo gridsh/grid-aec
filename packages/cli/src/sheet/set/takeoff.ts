@@ -11,7 +11,7 @@
 import { say, type MessageKey } from '@ongrid/floorplan/messages'
 import { areaIn, shownAreaUnit, showLength, statedDisplay, type Display } from '@ongrid/floorplan/types/units'
 import { surveyPlan } from '../../quantities/survey'
-import { wallTakeoff, type SegmentFace, type WallSegmentTotal } from '../../quantities/takeoff'
+import { wallTakeoff, type SegmentFace, type WallSegmentTakeoff, type WallSegmentTotal } from '../../quantities/takeoff'
 import { wrap, lead, textNode } from '../drawingSheet'
 import type { SetContext, SetFamily } from './context'
 import { areaOf, framedNodes, type SetPage } from './page'
@@ -19,6 +19,18 @@ import { TABLE_TEXT, tableAreas, type SetColumn, type SetRow } from './table'
 
 /** The gap under the rule's words, over the totals' table, in millimetres. */
 const RULE_GAP = 4
+
+/** SHT-99: each segment's row, by its tag's text's `data-part`, and the count of segments the totals print, for `grid ci` to hold to them. */
+export const TAKEOFF_ROW_TAG = 'takeoff-row-tag'
+export const TAKEOFF_SEGMENTS_COUNT = 'takeoff-segments-count'
+
+/**
+ * SHT-99: a segment's own height, as its areas are worked: its gross over its centre line, the
+ * mean of its top under the roof (a gable's), never a height it states past what the roof leaves it.
+ */
+export function segmentHeight(row: Pick<WallSegmentTakeoff, 'gross' | 'length' | 'height'>): number {
+  return row.length > 0 ? row.gross / row.length : row.height
+}
 
 /** An area in the display's unit, as a figure without its unit, and the unit's word. */
 function areaWords(display: Display): { figure: (squareMetres: number) => string; unit: string } {
@@ -51,7 +63,7 @@ function takeoffPages(context: SetContext): SetPage[] {
   // Each segment, its faces under it; floor by floor, each floor's name over its walls.
   const several = new Set(takeoff.segments.map((row) => row.floor)).size > 1
   const columns: SetColumn[] = [
-    { heading: s('sheet.set.takeoff.col.tag'), share: 1.1 },
+    { heading: s('sheet.set.takeoff.col.tag'), share: 1.1, part: TAKEOFF_ROW_TAG },
     { heading: s('sheet.set.col.type'), share: 2.6 },
     { heading: s('sheet.set.col.height'), share: 1.2, align: 'end' },
     { heading: s('sheet.set.takeoff.col.centre'), share: 1.3, align: 'end' },
@@ -66,7 +78,7 @@ function takeoffPages(context: SetContext): SetPage[] {
     if (several && takeoff.segments[i - 1]?.floor !== row.floor) rows.push({ total: true, cells: [row.floorName] })
     const openings = row.openings.map((o) => s('sheet.set.takeoff.opening', { mark: o.mark, area: area.figure(o.area) })).join(', ')
     const [first, second] = row.faces
-    rows.push({ cells: [row.tag ?? s('sheet.set.notKnown'), row.typeName ?? kindWord(row.kind), length(row.height, 'height'), length(row.length), area.figure(row.gross), openings, faceWords(first), length(first.length), area.figure(first.net)] })
+    rows.push({ cells: [row.tag ?? s('sheet.set.notKnown'), row.typeName ?? kindWord(row.kind), length(segmentHeight(row), 'height'), length(row.length), area.figure(row.gross), openings, faceWords(first), length(first.length), area.figure(first.net)] })
     rows.push({ cells: ['', '', '', '', '', '', faceWords(second), length(second.length), area.figure(second.net)] })
   })
   const area0 = areaOf(context.paper, context.block(title, null))
@@ -98,7 +110,7 @@ function takeoffPages(context: SetContext): SetPage[] {
   }), { count: 0, segments: 0, length: 0, netLength: 0, gross: 0, net: 0, faceGross: 0, faceNet: 0 })
   const totalRows: SetRow[] = [
     ...takeoff.byKind.map((k) => ({ cells: totalCells(kindWord(k.kind), k) })),
-    { total: true, cells: totalCells(s('sheet.set.total'), all) },
+    { total: true, cells: totalCells(s('sheet.set.total'), all), parts: [undefined, undefined, TAKEOFF_SEGMENTS_COUNT] },
     ...takeoff.byType.map((t) => ({ cells: totalCells(s('sheet.set.takeoff.type', { name: t.name }), t) })),
   ]
   const ruleLines = wrap(measure, s('sheet.set.takeoff.rule'), TABLE_TEXT, area0.width)

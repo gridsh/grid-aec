@@ -972,7 +972,12 @@ export const CODES = {
   'pages/rescaled': {},
   'pages/revision-missing': {},
   'sheet/renumbered': {},
-  'sheet/rescaled': {}
+  'sheet/rescaled': {},
+  // --- SHT-99: a set's tables and labels true: totals that count their rows, no text cut short (`packages/cli/src/ci/checks/sheetRows.ts`, `sheetClipped.ts`, `pagesClipped.ts`)
+  // grid ci words them from these lines, with their own figures: no record carries them.
+  'sheet/rows-miscounted': {},
+  'sheet/text-clipped': {},
+  'pages/text-clipped': {}
 } as const satisfies Record<string, CodeEntry>
 
 export type LineCode = keyof typeof CODES

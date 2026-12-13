@@ -64,6 +64,9 @@ describe('the checks', () => {
       'one unit on each sheet',
       'no software trace on a sheet',
       'the sheets\' text clear of the drawing and large enough to read',
+      // SHT-99: no text cut short, and every total counting its rows (ci/checks/sheetClipped.ts, sheetRows.ts).
+      'the sheets\' text whole, inside its drawing\'s frame and on the sheet',
+      'every total of the sheets\' tables counting the rows it closes',
       'the drawing sheets full, on no larger a paper than their drawings need',
       // SHT-94: Grid's own drawings against the plan and each other (ci/checks/drawingsAgree.ts).
       'Grid\'s elevations, sections, structure plans and roof plan agreeing with the plan and with each other',
@@ -75,6 +78,8 @@ describe('the checks', () => {
       'the composed set\'s parts drawn from the plan now, at the scale written',
       'the composed set\'s marks naming its own sheets',
       'the composed set\'s text clear of its lines and large enough to read',
+      // SHT-99: run only with a composed set (ci/checks/pagesClipped.ts).
+      'the composed set\'s text whole, inside its part\'s frame and on the page',
       // SHT-84: run only with a composed set (ci/checks/pagesTags.ts, pagesFigures.ts).
       'the composed set\'s tags in its tables, and its tables\' marks drawn',
       // SHT-91: run only with a composed set (ci/checks/pagesTagMeaning.ts).

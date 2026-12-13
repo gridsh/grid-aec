@@ -36,7 +36,7 @@ import type { SetContext, SetFamily } from './context'
 import { SET_INK } from './look'
 import { areaOf, framedNodes, type SetPage } from './page'
 import { PANELLED_WIDTH, withPanel, type SetPanel } from './panel'
-import { labelColumn, layerHatches, layerThickness, pensAt, piecesNodes, type Labelled, type LayerPiece, type MembraneLine } from './types'
+import { labelColumn, layerHatches, layerLabel, layerThickness, pensAt, piecesNodes, type Labelled, type LayerPiece, type MembraneLine } from './types'
 import { packed, withScaleBar } from './viewport'
 
 /** The scales the details are drawn at, in turn while one does not fit the paper: ISO, then US. */
@@ -229,7 +229,8 @@ export function detailLayout(junction: DetailJunction, plan: FloorPlan, scale: n
   const k = 1000 / scale
   const drawWidth = (maxX - minX) * k
   const drawHeight = (maxY - minY) * k
-  const labelOf = (layer: BuildUpLayer): string => `${layerThickness(layer.thickness, display)} ${layer.material}`
+  // SHT-99: a layer with no thickness by its material alone, never a figure of 0 mm.
+  const labelOf = (layer: BuildUpLayer): string => layerLabel(layer, display)
   // Each layer named once, the wall's then what it meets, then the frame.
   const named = [...shape.pieces, ...shape.membranes]
   const labels = [...named.map((p) => labelOf(p.layer)), ...(shape.frames.length > 0 ? [say(language, junction.kind === 'threshold' ? 'sheet.set.detail.doorFrame' : 'sheet.set.detail.windowFrame')] : [])]

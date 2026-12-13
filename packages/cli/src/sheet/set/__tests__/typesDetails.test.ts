@@ -130,7 +130,9 @@ describe('the wall, floor and roof types sheet (SHT-70)', () => {
     // The slab is stacked: 250 mm tall at 1:10, 25 mm.
     expect(Number(strips.find((s) => s.attrs['data-group'] === 'floors')!.attrs['height'])).toBe(25)
     const labels = parts(types!, 'layer-label').map(textOf)
-    expect(labels).toEqual(expect.arrayContaining(['12.5 mm Board', '90 mm Timber stud', '50 mm Air', '0 mm Damp-proof membrane']))
+    // SHT-99: a layer of no thickness prints no 0 mm label: it is labelled by its material alone.
+    expect(labels).toEqual(expect.arrayContaining(['12.5 mm Board', '90 mm Timber stud', '50 mm Air', 'Damp-proof membrane']))
+    expect(labels.filter((label) => label.startsWith('0 mm'))).toEqual([])
     expect(parts(types!, 'type-note').map(textOf)).toEqual(expect.arrayContaining(['Total 115 mm', 'Total 350 mm', 'Total 250 mm', 'Total 200 mm']))
     // After the interior elevations, before the details and the structure: the A-5 series.
     const order = set.pages.map((p) => p.family)

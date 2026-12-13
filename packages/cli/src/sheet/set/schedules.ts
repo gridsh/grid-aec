@@ -22,6 +22,11 @@ import { tableAreas, type SetColumn, type SetRow } from './table'
 
 /** QAR-24: each row's mark in the door and window schedule, as its text's `data-part`, for `grid ci` to read. */
 export const SCHEDULE_ROW_MARK = 'schedule-row-mark'
+/** SHT-99: each row's number in the room schedule, as its text's `data-part`, for `grid ci` to count. */
+export const ROOM_ROW_MARK = 'room-row-mark'
+/** SHT-99: the count a schedule's total prints, as its text's `data-part`, for `grid ci` to hold to the rows: the rooms', the openings'. */
+export const ROOMS_COUNT = 'rooms-count'
+export const OPENINGS_COUNT = 'openings-count'
 
 const capital = (text: string): string => (text === '' ? text : text[0]!.toUpperCase() + text.slice(1))
 
@@ -45,6 +50,9 @@ function schedules(context: SetContext): SetPage[] {
   const length = (metres: number, kind: 'length' | 'height' = 'length'): string => showLength(metres, display, { kind })
   const several = planFloors(plan).length > 1
   const survey = surveyPlan(plan)
+  // SHT-99: on a plan that lists flats, each row of a room, door or window names its flat; the rooms in none are the common parts.
+  const flatNames = new Map((plan.flats ?? []).map((f) => [f.id, f.name ?? f.id] as const))
+  const flatWord = (flat: string | null | undefined): string => (flat == null ? s('sheet.set.flat.common') : flatNames.get(flat) ?? flat)
   const s = (key: MessageKey, values?: Parameters<typeof say>[2]): string => say(language, key, values)
   const pages: SetPage[] = []
   // SHT-74: the rows changed since the issue compared with, marked with the revision's letter.
@@ -67,6 +75,7 @@ function schedules(context: SetContext): SetPage[] {
 
   if (settings.schedules.includes('doors-windows')) {
     const openings = openingSchedule(survey)
+    const flatted = openings.rows.some((r) => r.flat !== undefined)
     if (openings.rows.length > 0) {
       const columns: SetColumn[] = [
         { heading: s('sheet.set.col.mark'), share: 1, part: SCHEDULE_ROW_MARK },
@@ -77,6 +86,7 @@ function schedules(context: SetContext): SetPage[] {
         { heading: s('sheet.set.col.from'), share: 2.4 },
         { heading: s('sheet.set.col.to'), share: 2.4 },
         ...(several ? [{ heading: s('sheet.set.col.floor'), share: 2 }] : []),
+        ...(flatted ? [{ heading: s('sheet.set.col.flat'), share: 2 }] : []),
       ]
       const rows: SetRow[] = openings.rows.map((r) => ({
         cells: [
@@ -88,10 +98,14 @@ function schedules(context: SetContext): SetPage[] {
           r.between[0],
           r.between[1],
           ...(several ? [r.floorName] : []),
+          ...(flatted ? [flatWord(r.flat)] : []),
         ],
       }))
-      const c = openings.counts
-      rows.push({ total: true, cells: [s('sheet.set.total'), s('sheet.set.total.openings', { doors: c.door, windows: c.window, openings: c.opening })] })
+      // SHT-99: the total counts the rows it closes, by their type.
+      const c = { door: 0, window: 0, opening: 0 }
+      const counted = (kind: 'door' | 'window' | 'opening', count: number): string => s(count === 1 ? `sheet.set.count.${kind}.one` : `sheet.set.count.${kind}`, { count })
+      for (const r of openings.rows) c[r.type] += 1
+      rows.push({ total: true, cells: [s('sheet.set.total'), s('sheet.set.total.openings', { doors: counted('door', c.door), windows: counted('window', c.window), openings: counted('opening', c.opening) })], parts: [undefined, OPENINGS_COUNT] })
       tabled(s('sheet.set.schedule.openings'), columns, rows, [...openings.rows.map((r) => r.mark), null], clouds?.changes.schedules.openings)
     }
   }
@@ -102,12 +116,23 @@ function schedules(context: SetContext): SetPage[] {
       const area = areaWords(display)
       // SHT-72: the room's own finishes, by the person's names, on a plan where a room states one.
       const finishes = rooms.rows.some((r) => r.finishes !== undefined)
+      // SHT-99: a room's own height: none for outdoor space, from its lowest to its highest under a slope.
+      const heightCell = (r: (typeof rooms.rows)[number]): string => {
+        if (r.notCounted?.why === 'outdoor' || r.notCounted?.why === 'outside') return ''
+        if (r.height === null) return s('sheet.set.notKnown')
+        if (r.heights === undefined) return length(r.height, 'height')
+        const [lowest, highest] = [length(r.heights.lowest, 'height'), length(r.heights.highest, 'height')]
+        // The unit once, after the highest: 2.52 to 6.81 m.
+        return lowest === highest ? highest : s('sheet.set.heightRange', { lowest: showLength(r.heights.lowest, display, { kind: 'height', unit: false }), highest })
+      }
       const named = (finish: string | false | null | undefined): string => (finish === false ? s('sheet.set.finish.none') : finish == null ? s('sheet.set.finish.notStated') : finish)
+      const flats = rooms.rows.some((r) => r.flat !== undefined)
       const columns: SetColumn[] = [
-        { heading: s('sheet.set.col.number'), share: 1 },
+        { heading: s('sheet.set.col.number'), share: 1, part: ROOM_ROW_MARK },
         { heading: s('sheet.set.col.name'), share: 3.5 },
         { heading: s('sheet.set.col.use'), share: 2.5 },
         ...(several ? [{ heading: s('sheet.set.col.floor'), share: 2.2 }] : []),
+        ...(flats ? [{ heading: s('sheet.set.col.flat'), share: 2.2 }] : []),
         { heading: s('sheet.set.col.area', { unit: area.unit }), share: 1.6, align: 'end' as const },
         { heading: s('sheet.set.col.height'), share: 1.6, align: 'end' as const },
         ...(finishes ? (['floorFinish', 'wallFinish', 'ceilingFinish', 'skirting'] as const).map((column) => ({ heading: s(`sheet.set.col.${column}`), share: 2.4 })) : []),
@@ -118,12 +143,17 @@ function schedules(context: SetContext): SetPage[] {
           r.name,
           useWord(r.use, language),
           ...(several ? [r.floorName] : []),
+          ...(flats ? [flatWord(r.flat)] : []),
           r.area === null ? s('sheet.set.notKnown') : area.figure(r.area),
-          r.height === null ? s('sheet.set.notKnown') : length(r.height, 'height'),
+          heightCell(r),
           ...(finishes ? [named(r.finishes?.floor), named(r.finishes?.walls), named(r.finishes?.ceiling), named(r.finishes?.skirting)] : []),
         ],
       }))
-      rows.push({ total: true, cells: [s('sheet.set.total'), s('sheet.set.total.rooms', { count: rooms.total.rooms }), '', ...(several ? [''] : []), area.figure(rooms.total.area), '', ...(finishes ? ['', '', '', ''] : [])] })
+      // SHT-99: the total counts the rows it closes; where some are in no total area (outdoor space, a void, a stair counted on the floor below), it says how many the area counts.
+      const counted = rooms.rows.filter((r) => r.notCounted === undefined).length
+      const all = s(rooms.rows.length === 1 ? 'sheet.set.total.rooms.one' : 'sheet.set.total.rooms', { count: rooms.rows.length })
+      const count = counted === rooms.rows.length ? all : s('sheet.set.total.roomsCounted', { rooms: all, counted })
+      rows.push({ total: true, cells: [s('sheet.set.total'), count, '', ...(several ? [''] : []), ...(flats ? [''] : []), area.figure(rooms.total.area), '', ...(finishes ? ['', '', '', ''] : [])], parts: [undefined, ROOMS_COUNT] })
       tabled(s('sheet.set.schedule.rooms'), columns, rows, [...rooms.rows.map((r) => r.mark), null], clouds?.changes.schedules.rooms)
     }
   }

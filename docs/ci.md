@@ -72,6 +72,8 @@ nothing of one.
 | The sheets' tags one meaning each | `sheet/tag-reused`: one tag printed for two parts (two walls, a wall and a door) across the set's sheets | `sheet/tag-stem-clash`: a wall tag that begins with a door's, window's, opening's or type's mark letters (`W01a` beside window `W1`) |
 | A composed set's own words against the plan (`--composed`) | `pages/figure-differs`: a line names a key figure (`grid_figures`) and writes another; `pages/opening-differs`: a line gives a door's or window's mark a size or sill the schedule does not; `pages/unit-mixed`, `pages/software-trace`: as the sheet rules, on your pages; `pages/tag-reused`: as the sheet rule, on the parts and your own texts in them ([composed sets](#composed-sets)) | `pages/tag-stem-clash`: a wall tag on a page in the letters of a mark the set's tables hold |
 | The sheets' text clear of the drawing and large enough to read | | `sheet/text-over-line`: a text over a line, a filled shape or another text; `sheet/text-small`: a text printed less than 2.0 mm high |
+| The sheets' text whole, inside its drawing's frame and on the sheet | | `sheet/text-clipped`: a text cut short by its drawing's frame or the paper's edge |
+| Every total of the sheets' tables counting the rows it closes | | `sheet/rows-miscounted`: a schedule's or the take-off's total that does not count its rows |
 | The drawing sheets full, on no larger a paper than their drawings need | | `sheet/sparse`: a drawing sheet whose drawings cover less than 0.35 of its drawing area (`sheetSparseShare`); `sheet/paper-large`: the set on a paper larger than one, no smaller than the template's, that holds every drawing at the scale it is printed at with 5 mm to spare round each (`sheetPaperRoom`) |
 | Drawings agree with the plan and each other ([drawings agree](#drawings-agree)) | `drawing/level-differs`, `drawing/roof-differs`, `drawing/opening-differs`, `drawing/mirrored`, `drawing/stair-differs`, `drawing/post-missing`: an elevation, section, structure plan or roof plan of Grid's set, or of a composed set, whose levels, roof, doors and windows, order, stair or columns are not the plan's, within 0.005 m (`setLength`) | `drawing/not-compared`: a plan of more than 600 walls (`chainDrawingsWallsMost`), whose drawings are not compared |
 | The same plan builds the same bytes (`--repeat`) | `sheet/bytes-differ`: two builds of the set's PDF or the SVG differ | |
@@ -638,6 +640,19 @@ quarter, as the set turns one. Both are Grid's layout and warn:
 warn sheet/sparse Sheet A-02 "Ground floor plan": its drawings, 40.0 mm by 30.0 mm, cover 0.01 of its drawing area of 392.0 mm by 216.3 mm; drawings covering 0.35 of the drawing area or more
 ```
 
+SHT-99: a text whose ink runs more than 0.05 mm past the frame of the drawing it is in, which cuts
+it off there, or past the paper's edge, warns, `sheet/text-clipped`, with how far and on which
+side. A text wholly outside its drawing's frame prints nothing and is not counted. A table's total
+that does not count the rows it closes fails, `sheet/rows-miscounted`: the room schedule's count
+against its rows, the door and window schedule's doors, windows and openings added up against its
+rows, and the take-off's count of segments against its segments, each table counted over all the
+sheets it runs on:
+
+```
+warn sheet/text-clipped Sheet A-201 "Elevations": the text "Level 1" runs 0.5 mm past its drawing's frame on the right, which cuts it short; the whole text inside its drawing's frame
+fail sheet/rows-miscounted Sheet A-08 "Room schedule": the total "11 rooms" of the room schedule counts 11, over 12 rows; a total of 12, the rows it closes
+```
+
 When the set cannot be made here (no canvas to set its text, a words file or sheet settings Grid
 refuses) the sheets are not checked, and `sheet/not-built` warns with why. The sheet checks run
 in `grid ci` and `grid_ci` only: [after every change](#after-every-change) and in `ciPlan` they
@@ -834,6 +849,9 @@ fail pages/count-differs Page 3 (A-601) "03-schedules.svg": "7" at (280.8, 35.0)
   states `smallestText` in `sheets` ([a firm's own standards](firm-standards.md#the-firms-construction-set)):
   `{ "version": "1", "sheets": { "smallestText": 2.5 } }`. A page's texts of one height are one
   line.
+- **`pages/text-clipped`** warns (SHT-99), by the rule of `sheet/text-clipped`, for a text drawn
+  in a Grid part whose ink runs more than 0.05 mm past the part's box (its drawing's frame, which
+  cuts it off), or any text past the page, with where it stands, how far and on which side.
 - **`pages/part-unknown`** warns for an element with `data-grid-part` that Grid cannot check: its
   id is not `kind:name`, Grid draws no part of its kind, it names no plan or no scale, or nothing
   of it is drawn.

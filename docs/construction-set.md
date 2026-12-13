@@ -47,7 +47,7 @@ The set is made of families, each a kind of sheet, in a fixed order. Grid draws 
 | Wall, floor and roof types | each wall type the walls take, each build-up a wall names as its own, each slab's and each roof's, drawn to scale (1:10, else 1:20; 1" = 1'-0" on the US template): its layers hatched and named with their thicknesses, the total, and for a wall type the hatch the plans draw its walls with and its quantity from the take-off ([below](#types-and-details)) | on | A-501 … |
 | Details | the wall base, the eaves, the window head and sill and the threshold, each drawn at 1:10 (else 1:20) from the build-ups' layers where the plan's parts meet ([below](#types-and-details)) | on | A-5xx, after the types |
 | Structure | each floor drawn for the engineer: the structural grid with its axes and the chain between them, the walls that carry load hatched, the columns, the beams overhead dashed, the way each slab spans and the foundations dashed, with a note that the sizes and calculations are the engineer's | S-01 … | S-101 … |
-| Schedules | the door and window schedule (mark, type, width, height, sill, the rooms either side, the floor) and the room schedule (number, name, use, floor, net area, height, and the totals; with each room's floor, walls, ceiling and skirting finishes when a room of the plan states one) | on | A-601 … |
+| Schedules | the door and window schedule (mark, type, width, height, sill, the rooms either side, the floor) and the room schedule (number, name, use, floor, net area, height, and the totals; with each room's floor, walls, ceiling and skirting finishes when a room of the plan states one), each with a flat column on a plan that lists flats ([below](#what-the-schedules-say)) | on | A-601 … |
 | Take-off | every wall segment by its tag: its centre line, height, gross area, the openings off it by their marks and each face's length and net area, then the totals by kind and by wall type ([below](#the-take-off-sheets)) | on | A-6xx, after the schedules |
 
 Every family in the registry, `packages/cli/src/sheet/set/families.ts`, is drawn, but the interior
@@ -127,7 +127,10 @@ drawn from the build-up's layers; one without is drawn as one layer of its mater
 thickness. A wall's strip is drawn from its outside face in, its width the wall's thickness at
 the sheet's scale: a 12.5 + 90 + 12.5 mm wall, 115 mm, is a strip 11.5 mm wide at 1:10. A slab's
 and a roof's are stacked from the top down. Each layer is hatched as a section hatches it and
-named with its thickness; a membrane, 0 thick, is a heavy line. Under each type: its total, the
+named with its thickness. A layer of no thickness (a membrane, or one thinner than the tenth of
+a millimetre a set writes) is a heavy line, labelled by its material alone (`Vapour barrier`),
+on a type as on a detail. A set prints no layer of 0 mm. Where two straight leaders would cross, every leader of the
+column runs level from its layer to the drawing's edge first, so none crosses another. Under each type: its total, the
 wall types a build-up is the build-up of, the floors whose slab or roof takes it, and for walls
 the take-off's quantity (how many walls, their length, and their face on one side less the
 openings, each wall's length times its height). Beside each wall type a swatch shows the hatch
@@ -670,10 +673,32 @@ prints at 1:100, turned; the sample house's plans print at 1:100.
 (`sheet/sparse`), and of a set on a paper larger than one that holds every drawing at the scale it
 is printed at (`sheet/paper-large`, [ci](ci.md)).
 
+## What the schedules say
+
+Every total a table prints that counts its rows counts them. The room schedule's total gives the
+number of rows above it, and, where some of them are in no total area (outdoor space, a void, a
+stair counted on the floor below), how many the area counts: `12 rooms, 11 in the area`. The door
+and window schedule's counts its rows by type: `10 doors, 8 windows, 2 openings`. `grid ci` fails a
+total that does not count its rows (`sheet/rows-miscounted`, [the sheets](ci.md#the-sheets)).
+
+A room's height is its own: the height it states, else what Grid measures for it (`grid_measure`).
+Under a roof its floor states, or a sloping ceiling it states, it is given from its lowest clear
+height to its highest, `2.52 to 6.81 m`. Outdoor space (a deck, a terrace, a balcony, a court) has
+none, and its cell is empty. `grid_schedule of=rooms` gives the same: `height` null for outdoor
+space, and `heights` with `lowest` and `highest` under a slope (a `lowest height` column in the CSV).
+
+On a plan that lists flats, each row of the room schedule and of the door and window schedule
+names its flat, so two bedrooms on one floor never read alike; a room in no flat reads `Common
+parts`. A door or window is its flat's when the rooms either side are in that flat, or one of
+them is (a flat's front door). A room's number printed with its name on a plan is the number its
+number box prints, the schedule's.
+
 ## The take-off sheets
 
 The take-off follows the schedules: a sheet, or as many as it takes, of every wall segment by its
-tag on the plans, floor by floor, each with its wall type, its height, its centre line, its gross
+tag on the plans, floor by floor, each with its wall type, its height (its gross area over its
+centre line: the height its top stands at under the roof, on average along a gable, never a
+height the wall states past where the roof cuts it), its centre line, its gross
 area, the openings off it by their marks and their areas, then a line for each face: the rooms it
 faces (or outside), its length and its net area. The last sheet totals them by kind of wall and
 by named wall type, under the rule they are measured by. The figures are those of

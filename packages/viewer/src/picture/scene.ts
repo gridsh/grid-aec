@@ -1733,10 +1733,14 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     const depth = sides.find((dim) => dim.id === `${room.id}-depth`)
     return width === undefined || depth === undefined ? [] : [sizeText(width.value, depth.value, also)]
   }
+  // SHT-68: the room a label keeps by it for the room's schedule mark, level and interior elevation mark.
+  const scheduleOf = new Map((input.scheduleMarks ?? []).flatMap((mark) => (mark.of === 'room' ? [[mark.id, mark] as const] : [])))
   // WRT-43: a room with no name is labelled with its id, so it is never drawn as a blank.
   const names = drawing.rooms.map((room, index) => {
     const blank = room.name.trim() === ''
-    const name = labelName(blank ? room.id : room.name, index, style)
+    // SHT-99: a number printed with a room's name is the one its number box prints, where the drawing has one.
+    const mark = scheduleOf.get(room.id)?.mark
+    const name = style.numbered && mark !== undefined ? `${mark} ${labelName(blank ? room.id : room.name, index, { ...style, numbered: false })}` : labelName(blank ? room.id : room.name, index, style)
     return style.ids && !blank ? `${name} [${room.id}]` : name
   })
   const nameCounts = new Map<string, number>()
@@ -1772,7 +1776,7 @@ function planSceneIn(input: SceneInput): SvgNode[] {
     minY: Math.max(framed.min.y - padY, shown ? -(shown.y + shown.height) : -Infinity),
     maxY: Math.min(framed.max.y + padY, shown ? -shown.y : Infinity)
   }
-  const numbers = roomNumbers(drawing.rooms)
+  const numbers = roomNumbers(drawing.rooms).map((number, index) => scheduleOf.get(drawing.rooms[index]!.id)?.mark ?? number)
   const pen = lineMetres(look, mpp, input.paperScale)
   const labelObstacles = {
     swings,
@@ -1798,8 +1802,6 @@ function planSceneIn(input: SceneInput): SvgNode[] {
   const labelView = shown === undefined ? undefined : reach
   // VEW-116: which rooms are labelled, and the unit's name in its main room under `units`.
   const labelling = roomsLabelled(drawing.rooms, drawing.flats, style.labelled)
-  // SHT-68: the room a label keeps by it for the room's schedule mark, level and interior elevation mark.
-  const scheduleOf = new Map((input.scheduleMarks ?? []).flatMap((mark) => (mark.of === 'room' ? [[mark.id, mark] as const] : [])))
   const levelOf = new Map((input.roomMarks?.levels ?? []).map((mark) => [mark.room, mark] as const))
   const interiorOf = new Map((input.roomMarks?.interiors ?? []).map((mark) => [mark.room, mark] as const))
   const nameTop = ASCENT * TEXT_PX.roomName * (look.roomNameScale ?? 1)

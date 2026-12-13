@@ -25,6 +25,8 @@ export interface SetRow {
   readonly cells: readonly string[]
   /** A total, in bold over a heavier rule. */
   readonly total?: boolean
+  /** SHT-99: what each of its cells is, written on its text as its `data-part`, over the column's: a total's count, for `grid ci` to hold to the rows. */
+  readonly parts?: readonly (string | undefined)[]
 }
 
 export const TABLE_TEXT = 2.5
@@ -34,11 +36,11 @@ const CELL_PAD = 1.2
 const n = (value: number): string => String(Math.round(value * 1000) / 1000)
 const rule = (x1: number, y: number, x2: number, width: number): SvgNode => el('line', { x1: n(x1), y1: n(y), x2: n(x2), y2: n(y), stroke: SET_INK, 'stroke-width': n(width) })
 
-interface LaidRow { readonly lines: readonly (readonly string[])[]; readonly height: number; readonly bold: boolean }
+interface LaidRow { readonly lines: readonly (readonly string[])[]; readonly height: number; readonly bold: boolean; readonly parts?: readonly (string | undefined)[] }
 
-function layRow(measure: MeasureText, cells: readonly string[], widths: readonly number[], bold: boolean): LaidRow {
+function layRow(measure: MeasureText, cells: readonly string[], widths: readonly number[], bold: boolean, parts?: readonly (string | undefined)[]): LaidRow {
   const lines = widths.map((width, i) => (cells[i] ?? '') === '' ? [] : wrap(measure, cells[i]!, TABLE_TEXT, width - 2 * CELL_PAD, bold))
-  return { lines, height: Math.max(1, ...lines.map((cell) => cell.length)) * lead(TABLE_TEXT) + 2 * CELL_PAD, bold }
+  return { lines, height: Math.max(1, ...lines.map((cell) => cell.length)) * lead(TABLE_TEXT) + 2 * CELL_PAD, bold, ...(parts === undefined ? {} : { parts }) }
 }
 
 function rowNodes(row: LaidRow, columns: readonly SetColumn[], widths: readonly number[], x: number, y: number, body = false): SvgNode[] {
@@ -46,7 +48,7 @@ function rowNodes(row: LaidRow, columns: readonly SetColumn[], widths: readonly 
   const out: SvgNode[] = []
   row.lines.forEach((lines, i) => {
     const end = columns[i]!.align === 'end'
-    const part = body && !row.bold ? columns[i]!.part : undefined
+    const part = row.parts?.[i] ?? (body && !row.bold ? columns[i]!.part : undefined)
     lines.forEach((line, k) => out.push(textNode(end ? left + widths[i]! - CELL_PAD : left + CELL_PAD, y + CELL_PAD + (k + 1) * lead(TABLE_TEXT) - 0.3 * TABLE_TEXT, TABLE_TEXT, line, {
       ...(end ? { 'text-anchor': 'end' } : {}),
       ...(row.bold ? { 'font-weight': 600 } : {}),
@@ -67,7 +69,7 @@ export function tableAreas(measure: MeasureText, heading: string, continued: str
   const whole = columns.reduce((sum, column) => sum + column.share, 0)
   const widths = columns.map((column) => (first.width * column.share) / whole)
   const head = layRow(measure, columns.map((column) => column.heading), widths, true)
-  const body = rows.map((row) => layRow(measure, row.cells, widths, row.total === true))
+  const body = rows.map((row) => layRow(measure, row.cells, widths, row.total === true, row.parts))
   const titleHeight = lead(HEADING) + 2
   const pages: SvgNode[][] = []
   let at = 0

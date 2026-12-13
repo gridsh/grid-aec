@@ -24,6 +24,7 @@ import { pagesSinceCheck } from './pagesSince'
 import { pagesTagMeaningCheck } from './pagesTagMeaning'
 import { pagesTagsCheck } from './pagesTags'
 import { pagesTextCheck } from './pagesText'
+import { pagesClippedCheck } from './pagesClipped'
 import { pagesWholeCheck } from './pagesWhole'
 import { reachCheck } from './reach'
 import { roomsInUseCheck } from './roomsInUse'
@@ -36,6 +37,8 @@ import { sheetSparseCheck } from './sheetSparse'
 import { sheetTagMeaningCheck } from './sheetTagMeaning'
 import { sheetTagsCheck } from './sheetTags'
 import { sheetTextCheck } from './sheetText'
+import { sheetClippedCheck } from './sheetClipped'
+import { sheetRowsCheck } from './sheetRows'
 import { sheetTracesCheck } from './sheetTraces'
 import { sheetUnitsCheck } from './sheetUnits'
 import { takeoffCheck } from './takeoff'
@@ -70,6 +73,9 @@ export const CI_CHECKS: readonly CiCheck[] = [
   sheetUnitsCheck,
   sheetTracesCheck,
   sheetTextCheck,
+  // SHT-99: no text cut short by its drawing's frame or the sheet's edge, and every total counting its rows.
+  sheetClippedCheck,
+  sheetRowsCheck,
   // SHT-88: the drawing sheets full, on no larger a paper than their drawings need.
   sheetSparseCheck,
   // SHT-94: Grid's own elevations, sections, structure plans and roof plan against the plan and each other.
@@ -82,6 +88,8 @@ export const CI_CHECKS: readonly CiCheck[] = [
   pagesPartsCheck,
   pagesMarksCheck,
   pagesTextCheck,
+  // SHT-99: no text of the composed set cut short by its part's frame or the page's edge.
+  pagesClippedCheck,
   // SHT-84: the composed set's tags against its tables, and its areas, levels and counts against the plan.
   pagesTagsCheck,
   // SHT-91: each wall tag of the composed set naming one wall, in letters no mark of its tables uses.

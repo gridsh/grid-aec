@@ -107,8 +107,17 @@ export interface RoomScheduleRow {
   /** Net, in m²; null when Grid could not draw the room, and the totals say so. */
   readonly area: number | null
   readonly state: NumberState
-  /** In metres, by ARE-10's rule; null when the plan gives none. */
+  /**
+   * In metres, by ARE-10's rule; null when the plan gives none. SHT-99: null too for outdoor space
+   * (C26) and a room outside, which have no ceiling; under a roof or a sloping ceiling, its highest
+   * clear height, with its lowest beside it in `heights`.
+   */
   readonly height: number | null
+  /**
+   * SHT-99, only on a room under a roof its floor states or a sloping ceiling it states: its lowest
+   * and highest clear height over its floor, as grid_measure gives them.
+   */
+  readonly heights?: { readonly lowest: number; readonly highest: number }
   /** CNT-9: the room's facts of the person's own, by name, as the plan gives them. */
   readonly properties: Facts
   /** CNT-4, only on a plan that lists flats: the id of the flat the room is in, or null. */
@@ -218,6 +227,12 @@ export interface OpeningScheduleRow {
   readonly between: readonly [string, string]
   /** CNT-9: the opening's facts of the person's own, by name, as the plan gives them. */
   readonly properties: Facts
+  /**
+   * SHT-99, only on a plan that lists flats: the flat the opening belongs to, the one flat of the
+   * rooms either side (a flat's front door is its flat's), or null where neither side, or each
+   * side a flat of its own, is in one.
+   */
+  readonly flat?: string | null
 }
 
 export interface OpeningSchedule {
@@ -228,7 +243,7 @@ export interface OpeningSchedule {
 }
 
 export const ROOM_SCHEDULE_RULE =
-  'Rooms are listed floor by floor from the lowest: on each floor, the rooms that state a number in the plan first, by that number and given it, then the others by id, numbered by Grid. Areas are net, as grid_areas measures them; heights are as grid_measure gives them.'
+  'Rooms are listed floor by floor from the lowest: on each floor, the rooms that state a number in the plan first, by that number and given it, then the others by id, numbered by Grid. Areas are net, as grid_areas measures them; heights are as grid_measure gives them, the lowest and the highest under a roof or a sloping ceiling, and outdoor space has none.'
 
 /** CNT-9: the number a room schedule row is shown by: the plan's own, else Grid's. */
 export function shownNumber(row: Pick<RoomScheduleRow, 'number' | 'roomNumber'>): string {
@@ -285,6 +300,10 @@ export function roomSchedule(survey: Survey, options: { floors?: readonly string
       const room = byId.get(id)
       if (room === undefined) continue
       const why = notCounted(room)
+      // SHT-99: a room's own height: none for outdoor space or a room outside, and its lowest and highest under a slope.
+      const measured = roomHeight(storey, room.id)
+      const slope = measured.roof ?? measured.ceiling
+      const open = why === 'outdoor' || why === 'outside'
       const zones = figures.rooms
         .filter((zone) => zone.zoneOf === room.id)
         .sort((a, z) => compareIds(a.id, z.id))
@@ -300,7 +319,8 @@ export function roomSchedule(survey: Survey, options: { floors?: readonly string
         floorName: floor.name ?? floor.id,
         area: room.net,
         state: room.state,
-        height: roomHeight(storey, room.id).value,
+        height: open ? null : measured.value,
+        ...(open || slope === undefined ? {} : { heights: { lowest: slope.lowest, highest: slope.highest } }),
         properties: own.get(id)?.properties ?? {},
         ...(listsFlats ? { flat: flatOf.get(room.id) ?? null } : {}),
         ...(listsTypes ? { roomType: own.get(id)?.roomType ?? null } : {}),
@@ -387,6 +407,13 @@ function openingRows(
   }))
   const letters = markLetters(plan)
   const claimed = claimedMarks(floors.flatMap((f) => f.openings), stated, taken, letters)
+  // SHT-99: on a plan that lists flats, each opening says its flat.
+  const listsFlats = (plan.flats ?? []).length > 0
+  const flatOf = flatOfRoom(planFlats(plan))
+  const flatOfSides = (sides: OpeningFacts['sides']): string | null => {
+    const flats = [...new Set(sides.flatMap((s) => (typeof s === 'object' ? [flatOf.get(s.room) ?? null] : [])).filter((f): f is string => f !== null))]
+    return flats.length === 1 ? flats[0]! : null
+  }
   const rows: UnnumberedOpening[] = []
   const seenOf = { door: 0, window: 0, opening: 0 }
   for (const { floor, openings } of floors) {
@@ -422,6 +449,7 @@ function openingRows(
         ...handingOf(own === undefined ? null : handingSaid(own, opening.sides, side)),
         between: [side(opening.sides[0]), side(opening.sides[1])],
         properties: own?.properties ?? {},
+        ...(listsFlats ? { flat: flatOfSides(opening.sides) } : {}),
       })
     }
   }
@@ -672,6 +700,8 @@ export function roomScheduleCsv(schedule: RoomSchedule, display?: Pick<Display, 
   const frontage = schedule.rows.some((r) => r.frontage !== undefined)
   // SHT-72: the four finishes only on a plan where a room states one.
   const finishes = schedule.rows.some((r) => r.finishes !== undefined)
+  // SHT-99: the lowest clear height only where a room stands under a slope, so every other schedule is as it was.
+  const sloped = schedule.rows.some((r) => r.heights !== undefined)
   const rows: Cell[][] = schedule.rows.map((r, i) => {
     const n = i + 1
     const area = numberCell(name, n, 'area', r.area, r.state === 'not-looked-at')
@@ -685,14 +715,15 @@ export function roomScheduleCsv(schedule: RoomSchedule, display?: Pick<Display, 
       ...(left ? [r.notCounted?.why ?? null] : []),
       ...(frontage ? [(r.frontage ?? []).map((f) => `${f.name} ${Math.round(csvLengths(display, [f.length])[0]! * 1000) / 1000}`).join('; ')] : []),
       ...(finishes ? [r.finishes?.floor ?? null, r.finishes?.walls ?? null, r.finishes?.ceiling ?? null, r.finishes?.skirting === false ? 'none' : (r.finishes?.skirting ?? null)] : []),
+      ...(sloped ? [csvLengths(display, [r.heights?.lowest ?? null])[0]!] : []),
       ...factCells(r.properties, columns),
     ]
   })
   const totals = [...schedule.floors, schedule.total].map((t): Cell[] => {
     const area = numberCell(name, rows.length + 1, 'total area', t.area, false)!
-    return [null, ...(stated ? [null] : []), '', t.floor === null ? 'Total, all floors' : `Total, ${t.floorName}`, null, area, sqFt(area), null, t.floorName ?? 'all', t.state.state, ...(flats ? [null] : []), ...(types ? [null] : []), ...(tenures ? [null] : []), ...(left ? [null] : []), ...(frontage ? [null] : []), ...(finishes ? [null, null, null, null] : []), ...columns.map(() => null)]
+    return [null, ...(stated ? [null] : []), '', t.floor === null ? 'Total, all floors' : `Total, ${t.floorName}`, null, area, sqFt(area), null, t.floorName ?? 'all', t.state.state, ...(flats ? [null] : []), ...(types ? [null] : []), ...(tenures ? [null] : []), ...(left ? [null] : []), ...(frontage ? [null] : []), ...(finishes ? [null, null, null, null] : []), ...(sloped ? [null] : []), ...columns.map(() => null)]
   })
-  return csv(['number', ...(stated ? ['count'] : []), 'room id', 'name', 'use', 'area m2', 'area sq ft', `height ${csvLengthUnit(display)}`, 'floor', 'state', ...(flats ? ['flat'] : []), ...(types ? ['room type'] : []), ...(tenures ? ['tenure'] : []), ...(left ? ['not in totals'] : []), ...(frontage ? [`frontage ${csvLengthUnit(display)}`] : []), ...(finishes ? ['floor finish', 'wall finish', 'ceiling finish', 'skirting'] : []), ...columns], [...rows, ...totals])
+  return csv(['number', ...(stated ? ['count'] : []), 'room id', 'name', 'use', 'area m2', 'area sq ft', `height ${csvLengthUnit(display)}`, 'floor', 'state', ...(flats ? ['flat'] : []), ...(types ? ['room type'] : []), ...(tenures ? ['tenure'] : []), ...(left ? ['not in totals'] : []), ...(frontage ? [`frontage ${csvLengthUnit(display)}`] : []), ...(finishes ? ['floor finish', 'wall finish', 'ceiling finish', 'skirting'] : []), ...(sloped ? [`lowest height ${csvLengthUnit(display)}`] : []), ...columns], [...rows, ...totals])
 }
 
 /** The opening schedule as CSV: one row per opening, each listed once. */
@@ -712,6 +743,8 @@ export function openingScheduleCsv(schedule: OpeningSchedule, display?: Pick<Dis
   const kinds = schedule.rows.some((r) => r.kind !== null)
   const parts = schedule.rows.some((r) => r.opens !== null)
   const handings = schedule.rows.some((r) => r.handing !== null)
+  // SHT-99: a flat column only on a plan that lists flats.
+  const flats = schedule.rows.some((r) => r.flat !== undefined)
   const unit = csvLengthUnit(display)
   const rows: Cell[][] = schedule.rows.map((r, i) => {
     const n = i + 1
@@ -722,11 +755,12 @@ export function openingScheduleCsv(schedule: OpeningSchedule, display?: Pick<Dis
       ...(parts ? csvLengths(display, [r.opens?.width ?? null, r.opens?.height ?? null]) : []),
       ...(handings ? [r.handing] : []),
       textCell(name, n, 'floor', r.floorName), textCell(name, n, 'room on one side', r.between[0]), textCell(name, n, 'room on the other side', r.between[1]), 1,
+      ...(flats ? [r.flat ?? null] : []),
       r.phase, removalSection(r.phase), ...factCells(r.properties, columns), ...acrossCells(r.id),
     ]
   })
   return csv(
-    ['number', 'mark', 'id', 'type', ...(kinds ? ['kind'] : []), `width ${unit}`, `height ${unit}`, `sill ${unit}`, ...(parts ? [`opens width ${unit}`, `opens height ${unit}`] : []), ...(handings ? ['handing'] : []), 'floor', 'side 1', 'side 2', 'count', 'phase', 'section', ...columns, ...acrossHeads],
+    ['number', 'mark', 'id', 'type', ...(kinds ? ['kind'] : []), `width ${unit}`, `height ${unit}`, `sill ${unit}`, ...(parts ? [`opens width ${unit}`, `opens height ${unit}`] : []), ...(handings ? ['handing'] : []), 'floor', 'side 1', 'side 2', 'count', ...(flats ? ['flat'] : []), 'phase', 'section', ...columns, ...acrossHeads],
     rows,
   )
 }
