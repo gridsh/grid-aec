@@ -7,6 +7,8 @@
  *   drawings of some sheets now on others, where no drawing came or went that needs it; one line
  *   for each, with the sheets after it that moved. Where a drawing that came or went needs it (a
  *   new section), it is named only when the sheets after it moved, with that drawing as the reason.
+ *   SHT-100: a sheet split or added that leaves every number before it as it was, and moves no
+ *   sheet after it, is not named: the set kept its numbers, as it does after an issue.
  * - `sheet/rescaled`: a drawing printed at another scale than before, by its id, one line each.
  *
  * A sheet's drawings are read from what it prints (`../construction.ts`, `sheetDrawings`).
@@ -43,8 +45,18 @@ export function ownSince(context: CiContext): SetsCompared<SheetOfSet> | null {
 
 const whereOf = (sheets: readonly SheetOfSet[]): string[] => sheets.map((s) => (s.before ? `before:${sheetWhere(s.sheet)}` : sheetWhere(s.sheet)))
 
+/**
+ * SHT-100: a sheet split or added where every sheet before keeps its number and no sheet after it
+ * moved: what the change needs went on numbers of its own (`A-301a`), as Grid's set holds them
+ * after an issue, and nothing is renumbered.
+ */
+function numbersKept(event: SinceEvent<SheetOfSet>): boolean {
+  if (event.kind !== 'regrouped' && event.kind !== 'came') return false
+  return event.moved.length === 0 && event.group.before.every((b) => event.group.after.some((a) => a.sheet.number === b.sheet.number))
+}
+
 function renumberedFindings(compared: SetsCompared<SheetOfSet>): CiFinding[] {
-  return compared.events.filter((e) => e.named).map((event: SinceEvent<SheetOfSet>) => {
+  return compared.events.filter((e) => e.named && !numbersKept(e)).map((event: SinceEvent<SheetOfSet>) => {
     const about = event.group.after[0] ?? event.group.before[0]!
     return finding({
       code: 'sheet/renumbered',

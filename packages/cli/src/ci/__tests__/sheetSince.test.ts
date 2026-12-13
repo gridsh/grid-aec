@@ -1,3 +1,4 @@
+import { spawnSync } from 'child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -10,6 +11,11 @@ import { callIn, markStart } from '../../versions/__tests__/inFolder'
  * (`grid ci --since <version>`, `grid_ci` with `since`). A lab building of four floors, 9.0 by
  * 14.0 m outside, a stair core, a WC and a store down its west side and the lab east of them, cut
  * by sections A and B, is kept under the marker `start`; then changed, and its set compared.
+ *
+ * SHT-100: a marker is an issue, and after an issue Grid's set holds its sheet numbers and scales,
+ * so a new section goes on a number of its own and nothing is renumbered or rescaled. The lab
+ * committed to git with no tag and no marker has no issue: its set is laid out afresh, and the
+ * check finds what that moved.
  */
 const FLOORS = [['ground', 'Ground floor'], ['first', 'First floor'], ['second', 'Second floor'], ['third', 'Third floor']] as const
 
@@ -46,22 +52,32 @@ afterAll(() => {
   for (const path of made) rmSync(path, { recursive: true, force: true })
 })
 
-/** A folder with the lab kept under `start`, then changed. */
-async function changed(after: string, sheet?: object): Promise<string> {
+function git(dir: string, ...args: string[]): void {
+  const run = spawnSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: join(dir, '.no-global-config') } })
+  if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr}`)
+}
+
+/** A folder with the lab kept under `start` (an issue), or committed to git with no issue, then changed. */
+async function changed(after: string, sheet?: object, kept: 'start' | 'git' = 'start'): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), 'grid-sheet-since-'))
   made.push(dir)
   writeFileSync(join(dir, 'grid.json'), '{"version":1}\n')
   if (sheet !== undefined) writeFileSync(join(dir, 'plan.sheet.json'), `${JSON.stringify(sheet)}\n`)
   writeFileSync(join(dir, 'plan.json'), lab())
-  expect((await markStart(dir, { replace: true })).isError).toBe(false)
+  if (kept === 'start') expect((await markStart(dir, { replace: true })).isError).toBe(false)
+  else {
+    git(dir, 'init', '-q', '-b', 'main')
+    git(dir, '-c', 'user.name=Grid test', '-c', 'user.email=test@example.invalid', 'add', '.')
+    git(dir, '-c', 'user.name=Grid test', '-c', 'user.email=test@example.invalid', 'commit', '-q', '-m', 'Lab')
+  }
   writeFileSync(join(dir, 'plan.json'), after)
   return dir
 }
 
 interface Finding { readonly code: string; readonly line: string; readonly found: string; readonly where: readonly string[] }
 
-async function since(dir: string): Promise<{ data: Record<string, unknown>; text: string; found: Finding[] }> {
-  const answer = await callIn(dir, 'grid_ci', { since: 'start', whole: true })
+async function since(dir: string, version = 'start'): Promise<{ data: Record<string, unknown>; text: string; found: Finding[] }> {
+  const answer = await callIn(dir, 'grid_ci', { since: version, whole: true })
   expect(answer.isError, answer.text).toBe(false)
   const data = answer.data!
   return { data, text: answer.text, found: (data['findings'] as Finding[]).filter((f) => f.code === 'sheet/renumbered' || f.code === 'sheet/rescaled') }
@@ -80,11 +96,19 @@ describe('grid ci --since on Grid\'s own set of a lab building (SHT-98)', () => 
     expect(text.split('\n')[0]).toMatch(/ Against Grid's own set built from the plan at marker "start", set [\d-]+ [\d:]+ UTC: 3 sheets changed, 0 came and 0 went\.$/)
   }, 600_000)
 
-  it('names a new section as the reason where the sheets after it moved, and the two sections it rescaled', async () => {
-    // Before: A-08 holds sections A and B at 1:200. With C, Grid's sections no longer fit one sheet at 1:200
-    // two to a sheet at 1:100 do: A on A-08, B and C on A-09, and the seven sheets after them each move one on.
+  it('finds nothing renumbered or rescaled where a section is added after an issue: the new one goes on a sheet of its own', async () => {
+    // SHT-100: A-08 holds sections A and B at 1:200 at the issue, the marker start; C goes on a sheet of its own after it, at 1:200.
     const dir = await changed(lab({ sections: [...SECTIONS, { name: 'C', from: [-1, 2.5], to: [10, 2.5] }] }))
     const { data, found } = await since(dir)
+    expect((data['since'] as { own: object }).own).toMatchObject({ came: 1, went: 0 })
+    expect(found).toEqual([])
+  }, 600_000)
+
+  it('names a new section as the reason where the sheets after it moved, and the two sections it rescaled, with no issue', async () => {
+    // Before: A-08 holds sections A and B at 1:200. With C, Grid's sections no longer fit one sheet at 1:200
+    // two to a sheet at 1:100 do: A on A-08, B and C on A-09, and the seven sheets after them each move one on.
+    const dir = await changed(lab({ sections: [...SECTIONS, { name: 'C', from: [-1, 2.5], to: [10, 2.5] }] }), undefined, 'git')
+    const { data, found } = await since(dir, 'git')
     expect((data['since'] as { own: object }).own).toMatchObject({ came: 1, went: 0 })
     expect(found.map((f) => f.line)).toEqual([
       'warn sheet/renumbered Sheet A-08 "Sections": the drawings of "A-08" are on "A-08" and "A-09" now, for "section:C", which came or went with the change; '
@@ -96,11 +120,11 @@ describe('grid ci --since on Grid\'s own set of a lab building (SHT-98)', () => 
     expect(found[0]!.where.slice(0, 3)).toEqual(['sheet:A-08', 'sheet:A-09', 'before:sheet:A-08'])
   }, 600_000)
 
-  it('names no sheet/renumbered for the new section where the sections are the set\'s last sheets, so no sheet after them moves', async () => {
+  it('names no sheet/renumbered for the new section where the sections are the set\'s last sheets, so no sheet after them moves, with no issue', async () => {
     // The plan's sheet file lists the cover, the plans, the elevations and the sections, in that order: the new
     // sections sheet is the set's last, A-09 after A-08, and no sheet is numbered otherwise.
-    const dir = await changed(lab({ sections: [...SECTIONS, { name: 'C', from: [-1, 2.5], to: [10, 2.5] }] }), { version: '1', sheets: { list: ['cover', 'plans', 'elevations', 'sections'] } })
-    const { data, found } = await since(dir)
+    const dir = await changed(lab({ sections: [...SECTIONS, { name: 'C', from: [-1, 2.5], to: [10, 2.5] }] }), { version: '1', sheets: { list: ['cover', 'plans', 'elevations', 'sections'] } }, 'git')
+    const { data, found } = await since(dir, 'git')
     expect((data['since'] as { own: object }).own).toMatchObject({ came: 1, went: 0 })
     expect(found.map((f) => f.code)).toEqual(['sheet/rescaled', 'sheet/rescaled'])
   }, 600_000)

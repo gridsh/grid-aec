@@ -540,6 +540,7 @@ const sheetTool: GridTool = {
     roomSizes: { type: 'boolean', description: 'Drawing only: each room\'s width and depth along its walls. true when left out.', examples: [true, false] },
     // SHT-64: the record beside the plan, on pages of its own.
     include: { type: 'array', items: { enum: REVIEW_PARTS }, minItems: 1, maxItems: REVIEW_PARTS.length, description: 'Pages of the record beside the plan. Client, check, access or works only: revisions, a revision block from the start markers; brief, its lines met or missed; seen, the notes set aside as seen, with who and why.', examples: [['seen']] },
+    renumber: { type: 'boolean', description: 'The construction set: true to number its sheets afresh, as with no issue; after an issue they hold the last issue\'s numbers.', examples: [true] },
     labels: { type: 'string', enum: [...LABELLED], description: 'Drawing only: which rooms get a label: every room, each unit once, or none.', examples: ['units'] },
     date: { type: 'string', maxLength: 40, description: 'The date on the sheet: 2026-01-31 or a time such as 2026-01-31T09:00:00Z. SOURCE_DATE_EPOCH when left out, else today. The same date gives the same bytes.', examples: ['2026-01-31'] },
     language: LANGUAGE_ARG,
@@ -604,7 +605,7 @@ const sheetTool: GridTool = {
           ? parseSheetWordsChecked(given, planFloors(loaded.plan).map((floor) => floor.id))
           : readSheetWords(project, file, loaded, undefined)
       const include = { include: (args['include'] as readonly ReviewPart[] | undefined) ?? [] }
-      const done = await sheetIntoProject(project, file, layout, words, askedLanguage(args['language']), args['date'] as string | undefined, true, { ...sheetMaking(context, loaded), ...include })
+      const done = await sheetIntoProject(project, file, layout, words, askedLanguage(args['language']), args['date'] as string | undefined, true, { ...sheetMaking(context, loaded), ...include, ...(args['renumber'] === true ? { renumber: true } : {}) })
       const written = project.relative(done.written)
       const lines = [`Wrote ${quoted(written)} in the project folder: ${done.pages.length} pages.`]
       if (layout === 'construction') lines.push('Print the PDF at 100%, not fitted to the page, to keep the scales.')

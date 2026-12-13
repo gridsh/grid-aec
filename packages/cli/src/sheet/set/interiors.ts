@@ -31,6 +31,7 @@ import { DRAWING_PIXEL_PT, pointsPerMetre } from '../sideDrawings'
 import type { SetContext, SetFamily } from './context'
 import { SET_LOOK } from './look'
 import type { SetPage } from './page'
+import { heldRuns, heldScale, heldSheetOf } from './held'
 import { fitOneSheet, sidePages, type SideItem } from './sides'
 
 /** The uses whose rooms the set draws in interior elevation. */
@@ -172,8 +173,13 @@ function interiors(context: SetContext): SetPage[] {
   const ladder = inFeet(plan) ? IMPERIAL_SCALES : METRIC_SCALES
   const title = (group: readonly InteriorView[]): string => say(language, 'sheet.set.interiors.of', { rooms: [...new Set(group.map((v) => v.room.name || v.room.id))].join(', ') })
   const fits = (group: readonly InteriorView[], scale: number): boolean => fitOneSheet(context, title(group), group.map(itemOf), scale)
+  // SHT-100: after an issue, each room's views stay on the sheet they were on, at the scale the views were printed at.
+  const idOf = (view: InteriorView): string => `interior-elevations:${interiorViewTitle(view, language)}`
+  const runs = heldRuns(context.held, views.map(idOf))
+  const keptScale = runs === null ? undefined : heldScale(context.held, 'interior-elevations')
+  const sheetOf = (group: readonly InteriorView[]): string | null => (runs === null ? null : heldSheetOf(context.held, idOf(group[0]!)) ?? null)
   // The largest scale at which each room's views fit a sheet, else the smallest tried.
-  const scale = ladder.find((one) => rooms.every((group) => fits(group, one))) ?? ladder[ladder.length - 1]!
+  const scale = keptScale ?? ladder.find((one) => rooms.every((group) => fits(group, one))) ?? ladder[ladder.length - 1]!
   const pages: SetPage[] = []
   let sheet: InteriorView[] = []
   const flush = (): void => {
@@ -187,7 +193,7 @@ function interiors(context: SetContext): SetPage[] {
       pages.push(...sidePages(context, 'interior-elevations', title(group), group.map(itemOf), ladder))
       continue
     }
-    if (sheet.length > 0 && !fits([...sheet, ...group], scale)) flush()
+    if (sheet.length > 0 && (sheetOf(group) !== sheetOf(sheet) || !fits([...sheet, ...group], scale))) flush()
     sheet.push(...group)
   }
   flush()

@@ -125,7 +125,7 @@ const COMMANDS = {
     options: { ...DIFF_OPTIONS, ...DIFF_DRIVER_OPTIONS },
   },
   sheet: {
-    usage: 'grid sheet [<plan.json>] [--set construction] [--layout client|check|access|works|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--since <issue>] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E|ANSI-A..ANSI-E] [--floor <id>] [--split] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--date <date>] [--out <file.pdf>] [--detail] [--lang en|es] [--project <folder>]',
+    usage: 'grid sheet [<plan.json>] [--set construction] [--layout client|check|access|works|drawing] [--sheet <sheet.json>] [--include revisions,brief,seen] [--since <issue>] [--renumber] [--scale 1:N|<in>=<ft>] [--paper A4..A0|Letter|Legal|Tabloid|ARCH-A..ARCH-E|ANSI-A..ANSI-E] [--floor <id>] [--split] [--view <name>] [--room-sizes on|off] [--labels rooms|units|none] [--date <date>] [--out <file.pdf>] [--detail] [--lang en|es] [--project <folder>]',
     summary: 'Writes the plan as an A3 PDF for people (client, with the words of <plan>.sheet.json, or check, with ids and findings), or one floor at a true scale as a PDF, SVG and PNG (drawing).',
     options: SHEET_OPTIONS,
   },
@@ -484,7 +484,7 @@ async function runCommand(name: CommandName, args: readonly string[], io: Comman
     const project = openProject(projectOption, io.cwd)
     const words = layout === 'client' ? readSheetWords(project, planFile, loadPlan(project, planFile), request.sheet) : null
     // SHT-74: the issue the construction set's clouds compare with.
-    const making = { include, ...(parsed.values.has('--since') ? { since: textOf(parsed, '--since') } : {}) }
+    const making = { include, ...(parsed.values.has('--since') ? { since: textOf(parsed, '--since') } : {}), ...(parsed.values.has('--renumber') ? { renumber: true } : {}) }
     if (request.out === undefined) {
       const done = await sheetIntoProject(project, planFile, layout, words, sheetLanguage(request), request.date, false, making)
       warnLeftOut(io, done.loaded)

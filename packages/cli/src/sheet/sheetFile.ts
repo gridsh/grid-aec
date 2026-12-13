@@ -31,7 +31,8 @@ import { sheetFloorView, viewedPlan } from '../draw/floorViews'
 // SHT-6: the drawing's layout and files load only when one is made: a chunk of their own.
 import type { DrawingRequest, DrawingSet } from './drawingSheet'
 import type { ConstructionSet } from './set/build'
-import type { SetRevisions } from './set/revisions'
+import type { SetIssueInput, SetRevisions } from './set/revisions'
+import type { SetIssued } from './set/build'
 import { EVERY_PAPER, SCALE_MAX, scaleText, type PaperName } from './drawingPapers'
 import { paperInFileName, paperKey, readImperialScale, ScaleRefused } from './usPapers'
 import { readBrief } from '../brief/brief'
@@ -260,6 +261,11 @@ export interface SheetMaking {
    * name (`rev-A`) or its letter; the last issue whose plan differs from the plan now when left out.
    */
   readonly since?: string
+  /**
+   * SHT-100: the construction set's `--renumber`: its sheets numbered afresh, as with no issue,
+   * where they would hold the numbers of the last issue; the cover says so.
+   */
+  readonly renumber?: boolean
 }
 
 /**
@@ -348,10 +354,10 @@ export async function sheetIntoProject(project: Project, planFile: string, layou
  * clouds (`set/revisions.ts`); null when the plan has none. `since` names the issue the clouds
  * compare with, by its name or its letter: refused, naming the issues, when it names none.
  */
-async function readSetRevisions(project: Project, planFile: string, read: LoadedPlan, language: Language, since: string | undefined): Promise<SetRevisions | null> {
+async function readSetRevisions(project: Project, planFile: string, read: LoadedPlan, language: Language, since: string | undefined): Promise<{ readonly revisions: SetRevisions; readonly issued: SetIssued } | null> {
   const { planIssues } = await import('../versions/named')
   const { setRevisions } = await import('./set/revisions')
-  const { issues } = planIssues(project, planFile)
+  const { from, issues } = planIssues(project, planFile)
   if (issues.length === 0) {
     if (since !== undefined) throw new PlanRefused(say(language, 'sheet.set.since.none'))
     return null
@@ -359,7 +365,9 @@ async function readSetRevisions(project: Project, planFile: string, read: Loaded
   const { revisionLetter } = await import('./reviewPages')
   const planOf = (text: string): FloorPlan | null => {
     try {
-      return loadPlanText(project, planFile, text, read.file).plan
+      // SHT-100: as the set draws the plan now: in its language, and kept frozen.
+      const loaded = loadPlanText(project, planFile, text, read.file)
+      return frozenPlan(spokenPlan(loaded, language)).plan
     } catch {
       // A version Grid can't read changes no sheet.
       return null
@@ -373,7 +381,45 @@ async function readSetRevisions(project: Project, planFile: string, read: Loaded
     if (compared === undefined) throw new PlanRefused(say(language, 'sheet.set.since.unknown', { since: JSON.stringify(since), issues: issues.map((issue, i) => `${issue.name} (${revisionLetter(i)})`).join(', ') }))
   }
   const now = project.readText(planFile).text
-  return setRevisions(issues.map((issue) => ({ ...issue, plan: planOf(issue.text) })), { plan: read.plan, text: now }, compared)
+  const inputs = issues.map((issue) => ({ ...issue, plan: planOf(issue.text) }))
+  const words = from === 'tags' ? await wordsAtTags(project, planFile, inputs) : undefined
+  return { revisions: setRevisions(inputs, { plan: read.plan, text: now }, compared), issued: { issues: inputs, text: now, ...(words === undefined ? {} : { words }) } }
+}
+
+/**
+ * SHT-100: the words file beside the plan as each tagged issue's commit holds it, so the set of
+ * the issue is made again with the sheet list, template, paper and scales it had: null where the
+ * commit holds none, and not known (left out) where it can't be read. A start marker keeps the
+ * plan alone, so an issue that is one is made again with the words as they are now.
+ */
+async function wordsAtTags(project: Project, planFile: string, issues: readonly SetIssueInput[]): Promise<(SheetWords | null | undefined)[]> {
+  const { committedVersion, planTags } = await import('../versions/git')
+  let commits: Map<string, string>
+  try {
+    commits = new Map(planTags(project, planFile).tags.map((tag) => [tag.name, tag.commit]))
+  } catch {
+    return issues.map(() => undefined)
+  }
+  const files = [sheetFileOf(planFile), ...(path.basename(planFile).toLowerCase() === 'plan.json' ? [path.join(path.dirname(planFile), SHEET_FILE)] : [])]
+  return issues.map((issue) => {
+    const commit = commits.get(issue.name)
+    if (commit === undefined) return undefined
+    for (const file of files) {
+      let text: string
+      try {
+        text = committedVersion(project, file, commit).text
+      } catch {
+        // Not in that commit: the next name the words are kept under.
+        continue
+      }
+      try {
+        return parseSheetWordsChecked(JSON.parse(text), issue.plan === null ? [] : planFloors(issue.plan).map((floor) => floor.id))
+      } catch {
+        return undefined
+      }
+    }
+    return null
+  })
 }
 
 /**
@@ -391,12 +437,14 @@ export async function readConstructionSet(project: Project, planFile: string, gi
   const { SetSettingsRefused } = await import('./set/settings')
   const { sheetMeasure } = await import('./drawingFiles')
   const name = words?.name ?? loaded.plan.name ?? loaded.plan.title ?? loaded.plan.site?.name ?? base
-  const revisions = await readSetRevisions(project, planFile, read, lang, made.since)
+  const issuedRead = await readSetRevisions(project, planFile, read, lang, made.since)
+  const revisions = issuedRead?.revisions ?? null
   // SHT-75: the brief's assumed wishes go on the cover, for the person to confirm; a brief that can't be read gives none.
   const brief = readBrief(project, planFile).brief
   let set: ConstructionSet
   try {
-    set = await constructionSet(loaded, { name, words, firm, language: lang, date: sheetDay(date), measure: await sheetMeasure(), revisions, brief })
+    // SHT-100: the issues, for the sheet numbers the set holds, unless it is numbered afresh.
+    set = await constructionSet(loaded, { name, words, firm, language: lang, date: sheetDay(date), measure: await sheetMeasure(), revisions, brief, issued: issuedRead?.issued ?? null, ...(made.renumber === true ? { renumber: true } : {}) })
   } catch (error) {
     if (error instanceof SetSettingsRefused) throw new PlanRefused(error.message)
     throw error

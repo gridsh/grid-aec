@@ -168,6 +168,21 @@ function wordPieces(context: SetContext, x: number, width: number): Piece[] {
   lines('cover-assumed', s('sheet.set.cover.assumed'), coverAssumed(words?.assumed ?? [], context.briefAssumed ?? []))
   lines('cover-to-decide', s('sheet.set.cover.toDecide'), words?.toDecide ?? [])
   lines('cover-notes', s('sheet.set.cover.notes'), words?.notes ?? [])
+  // SHT-100: what the set says of how it was numbered, under the notes, in Grid's words.
+  const numbering = context.numberingNotes ?? []
+  if (numbering.length > 0) {
+    if ((words?.notes ?? []).length === 0) heading('cover-numbering', s('sheet.set.cover.notes'))
+    for (const text of numbering) {
+      const wrapped = wrap(measure, text, LIST_TEXT, width - INDENT)
+      pieces.push({
+        part: 'cover-numbering', height: wrapped.length * lead(LIST_TEXT), above: 1, continued: s('sheet.set.continued', { title: s('sheet.set.cover.notes') }),
+        nodes: (y) => [
+          textNode(x, y + lead(LIST_TEXT) - 0.3 * LIST_TEXT, LIST_TEXT, BULLET),
+          ...wrapped.map((line, i) => textNode(x + INDENT, y + (i + 1) * lead(LIST_TEXT) - 0.3 * LIST_TEXT, LIST_TEXT, line)),
+        ],
+      })
+    }
+  }
   return pieces
 }
 
@@ -286,6 +301,11 @@ function cover(context: SetContext, others: readonly SetPage[]): SetPage[] {
   const revision = context.words?.revision ?? ''
   // SHT-74: each sheet's own letter, when the plan has issues.
   const rows: SetRow[] = others.map((page) => ({ cells: [page.number, page.title, page.scale ?? s('sheet.set.index.noScale'), page.revision ?? revision] }))
+  // SHT-100: a sheet of the last issue that no sheet holds now keeps its number, unused, and its row says it was withdrawn.
+  for (const gone of [...(context.withdrawn?.sheets ?? [])].reverse()) {
+    const at = gone.after === null ? 0 : rows.findIndex((row) => row.cells[0] === gone.after) + 1
+    rows.splice(at, 0, { cells: [gone.number, gone.title, s('sheet.set.index.withdrawn'), context.withdrawn!.letter] })
+  }
   const index = s('sheet.set.index')
   const areas = tableAreas(context.measure, index, say(context.language, 'sheet.set.continued', { title: index }), columns, rows, indexArea, column)
   // The index starts on the last page of words, or on the page after it when too little is left.

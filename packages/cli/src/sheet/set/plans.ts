@@ -14,6 +14,7 @@
  * same scale; then the paper is filled round it. A stated scale that does not fit falls to the
  * next usual one that does, and the set's notes say so; only a floor that fits at none is split.
  */
+import { planFloors } from '@ongrid/floorplan/geometry'
 import { sheetSectionLines } from '../sideDrawings'
 import { scheduleMarkLabels } from '../../quantities/schedule'
 import { surveyPlan } from '../../quantities/survey'
@@ -27,6 +28,7 @@ import type { SetPage } from './page'
 import { SET_BLOCK_WIDTH } from './titleBlock'
 import { interiorMarksAsked, interiorViews } from './interiors'
 import { usualScales } from './sides'
+import { heldRuns, heldScale } from './held'
 
 /** SHT-88: the turns a set's floor plans are tried at, in degrees counter-clockwise: upright, then a quarter. */
 export const PLAN_TURNS: readonly number[] = [0, 90]
@@ -47,12 +49,15 @@ async function plans(context: SetContext): Promise<SetPage[]> {
   // SHT-68: the working plan's levels, each room's finished floor from ±0.00, and an elevation mark outside each side.
   const marks = { schedule: scheduleMarkLabels(surveyPlan(loaded.plan)), sections: sheetSectionLines(loaded.plan), levels: true, elevations: true, ...(interiors.length === 0 ? {} : { interiors }) }
   const stated = settings.scales.plan
+  // SHT-100: after an issue, the plans keep the scale they were printed at; a floor that no longer fits goes on over pages at it.
+  const kept = stated === undefined && heldRuns(context.held, planFloors(loaded.plan).map((floor) => `plans:${floor.id}`)) !== null ? heldScale(context.held, 'plans') : undefined
   const set = drawingSheets(loaded, {
     paper: context.paper.name,
     split: true,
     roomSizes: dimensions.rooms,
     ...(stated === undefined ? {} : { scale: stated }),
-    scales: planScales(context, stated),
+    ...(kept === undefined ? {} : { scale: kept }),
+    scales: kept === undefined ? planScales(context, stated) : [kept],
     turns: PLAN_TURNS,
     frame: 'floors',
   }, {

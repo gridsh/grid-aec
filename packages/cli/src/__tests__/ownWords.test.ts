@@ -139,7 +139,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // SHT-6: four more, the help of --scale, --paper, --floor and --room-sizes.
   // VEW-122: one more, the help of --view.
   // CMD-149: one more, the help of --detail on grid sheet.
-  'packages/cli/src/command/sheet.ts': [14, 'command'],
+  'packages/cli/src/command/sheet.ts': [15, 'command'],
   'packages/cli/src/command/tidy.ts': [1, 'command'],
   // WRT-57: one less, the count of problems now said from the messages.
   // CMD-30: one more, the refusal of a read-only plan.
@@ -779,7 +779,7 @@ const ALLOWED: Readonly<Record<string, readonly [number, keyof typeof WHY]>> = {
   // VEW-122: two more, grid_sheet's view and its refusal beside floor.
   // CMD-93: one more, grid_move_room_side's only.
   // CNT-78: nine more, grid_change_type's room, side, wall and stretch, their line in its description and their refusals.
-  'packages/cli/src/mcp/writeTools.ts': [261, 'tools'],
+  'packages/cli/src/mcp/writeTools.ts': [262, 'tools'],
   'packages/cli/src/mcp/glbContents.ts': [9, 'tools'],
   // WRT-100: dry_run's one description.
   'packages/cli/src/mcp/dryRun.ts': [1, 'tools'],
@@ -1522,6 +1522,7 @@ describe("Grid's own sentences come from the message files (MSG-11)", () => {
     // and SHT-90 22: grid figures's summary (command/read.ts 22 -> 23), grid_figures (mcp/figuresTool.ts 17) and what keyFigureGlassShare
     // and pagesWordGapMost decide (geometry/tolerances.ts 900 -> 904), within the ceiling.
     // and SHT-92 -3: what chainThinWall decided, gone (geometry/tolerances.ts 904 -> 901).
+    // and SHT-100 2: grid sheet's --renumber (command/sheet.ts 14 -> 15) and grid_sheet's renumber (mcp/writeTools.ts 261 -> 262), within the ceiling.
     expect(left).toBeLessThanOrEqual(3163)
   })
 

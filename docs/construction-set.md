@@ -12,6 +12,7 @@ consultant reads: numbered sheets, true to scale, black on white, in one PDF.
 - [The roof plan](#the-roof-plan)
 - [The title block](#the-title-block)
 - [Revisions](#revisions)
+- [Sheet numbers after an issue](#sheet-numbers-after-an-issue)
 - [Templates: ISO and US](#templates-iso-and-us)
 - [The settings, and which wins](#the-settings-and-which-wins)
 - [Interior elevations](#interior-elevations)
@@ -484,6 +485,53 @@ instead; a name that is no issue is refused, naming the issues there are.
 The same repository and the same date give the same bytes. In code, `revisionChanges(earlier,
 later)` in the library gives what changed, drawing by drawing, as boxes in each drawing's own
 metres and the schedules' row marks.
+
+## Sheet numbers after an issue
+
+Once a set is issued its sheet numbers hold (SHT-100), so anything outside the set that names a
+sheet (a comment, an email, a submission) still points at the right drawing. With no issue yet,
+the sheets are numbered in turn, as [the templates](#templates-iso-and-us) say.
+
+- **A drawing stays on its number.** Grid makes the set of the last issue again, in memory, from
+  the plan at that issue and the issues before it, and each sheet now takes the number of the
+  sheet that held its drawings then. A drawing is known by what it is (a floor's plan, a side's
+  elevation, a section's letter, a detail, a viewport), a sheet with no drawing (the cover, a
+  schedule) by its family and title. Nothing is written beside the plan for this.
+- **It keeps its scale.** The plans, the elevations, the sections and the interior elevations
+  are printed at the scale they had at the issue, unless the plan's sheets, the words file or the
+  firm's settings state one: then that scale is used, as with no issue. A drawing that no longer
+  fits its sheet at its scale keeps both, and the drawings that do not fit go on an inserted
+  sheet after it; a floor too large goes on over pages at the same scale. Only a drawing too large
+  for a sheet of its own at its scale falls to the next usual scale, and the set's notes say so.
+- **What is new takes an inserted number** after the sheet before it in its series: `A-301a`,
+  then `A-301b` on the US template, `A-05a` on the ISO one, where every A sheet is one series. A
+  family the issue had no sheet of, on the US template, is counted from its series' first number
+  (`A-401`). A new drawing goes on a sheet of its own; it never joins a sheet it was not on.
+- **A sheet whose drawings all went is withdrawn.** Its number is kept unused, and the cover's
+  drawing index still lists it, with its title, `Withdrawn` for its scale and the letter of the
+  revision it went at. The set's notes name the withdrawn sheets.
+
+An issue is a git tag or, with none, a start marker ([Revisions](#revisions)). For a tag, the set
+of the issue is made with the words file the tagged commit holds, so a sheet list changed since
+(the interior elevations dropped from it) withdraws their sheets. A start marker keeps the plan
+alone: its set is made with the words file as it is now.
+
+The house of [the sample](samples/house.rooms) on A4, issued with sections A and B on `A-05` at
+1:200:
+
+| The change | The sections | The other sheets |
+|---|---|---|
+| a window moved | `A-05`, A and B at 1:200 | every number, title and scale kept |
+| section C added | `A-05` A and B, `A-05a` C, all at 1:200 | every number kept |
+| the house 1.2 m longer | `A-05` A, `A-05a` B, both at 1:200 | every number kept |
+| the house 1.2 m longer, `--renumber` | `A-05`, A and B at 1:250 | numbered in turn |
+
+`grid sheet plan.json --renumber` lays the set out afresh, as with no issue, for a person who
+wants a clean set before the next issue; a note under the cover's notes says so, naming the issue
+the numbers no longer follow. `grid issue` issues the set with its numbers held. `grid ci --since`
+compares Grid's own set with the set of the version named ([After a change](ci.md#after-a-change)):
+after an issue, a sheet split or added that leaves every number before it as it was finds no
+`sheet/renumbered`.
 
 ## The client's changes
 

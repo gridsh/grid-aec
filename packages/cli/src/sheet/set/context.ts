@@ -8,6 +8,7 @@ import type { SheetWords } from '@ongrid/floorplan/types/sheet'
 import type { LoadedPlan } from '../../command/plan'
 import type { MeasureText, TitleBlock } from '../drawingSheet'
 import type { BriefAssumption } from './coverWords'
+import type { HeldSet, WithdrawnSheet } from './held'
 import type { SetPage, SetPaper } from './page'
 import type { SetRevisions } from './revisions'
 import type { SetSettings } from './settings'
@@ -32,6 +33,15 @@ export interface SetContext {
   readonly revisions?: SetRevisions | null
   /** SHT-75: the wishes the brief beside the plan marks assumed, for the cover to ask the person to confirm. */
   readonly briefAssumed?: readonly BriefAssumption[]
+  /**
+   * SHT-100: the sheets of the last issue, when the set holds their numbers: each family keeps a
+   * drawing at the scale and on the sheet it had then (`held.ts`). Null or none: laid out afresh.
+   */
+  readonly held?: HeldSet | null
+  /** SHT-100: for the cover's index: the issue's sheets no sheet holds now, and the letter they were withdrawn at. */
+  readonly withdrawn?: { readonly sheets: readonly WithdrawnSheet[]; readonly letter: string }
+  /** SHT-100: what the set says on its cover of how it was numbered (`--renumber`), each a sentence. */
+  readonly numberingNotes?: readonly string[]
 }
 
 /** What a family's index needs of each sheet: the pages made, numbered, in the set's order. */

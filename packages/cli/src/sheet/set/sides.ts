@@ -25,6 +25,7 @@ import { COMMON_SCALES, scaleText } from '../drawingPapers'
 import { inFeet } from '../drawingSheet'
 import { IMPERIAL_COMMON } from '../usPapers'
 import type { SetContext } from './context'
+import { heldRuns, heldScale } from './held'
 import { areaOf, framedNodes, type SetArea, type SetPage } from './page'
 
 /** One drawing to lay out: its title, what it frames in metres (grown by `grow` for its margin), and the picture at a scale. */
@@ -246,19 +247,36 @@ function placedSheet(context: SetContext, rows: readonly (readonly Drawn[])[], s
  */
 export function packedSidePages(context: SetContext, family: string, title: string, items: readonly SideItem[], stated: number | undefined): SetPage[] {
   if (items.length === 0) return []
-  const from = stated ?? startScale(context)
+  // SHT-100: after an issue, each drawing stays on the sheet it was on, at the scale the family was printed at, unless one is stated.
+  const runs = heldRuns(context.held, items.map((item) => item.view ?? `${family}:${item.title}`))
+  const kept = stated === undefined && runs !== null ? heldScale(context.held, family) : undefined
+  const from = stated ?? kept ?? startScale(context)
   const ladder: readonly number[] = stated === undefined ? usualScales(context) : inFeet(context.loaded.plan) ? IMPERIAL_COMMON : COMMON_SCALES
   const tried = [...new Set([from, ...ladder.filter((scale) => scale > from)])]
   const area = areaOf(context.paper, context.block(title, scaleText(from)))
   const drawnBy = new Map<number, Drawn[]>()
   const drawn = (scale: number): Drawn[] => {
-    const kept = drawnBy.get(scale) ?? items.map((item) => drawnAt(context, item, scale))
-    drawnBy.set(scale, kept)
-    return kept
+    const known = drawnBy.get(scale) ?? items.map((item) => drawnAt(context, item, scale))
+    drawnBy.set(scale, known)
+    return known
   }
-  const at = (scale: number): Drawn[][][] | null => packed(drawn(scale), area)
+  // Each run of drawings one sheet held, and each run of new ones, packed on sheets of its own.
+  const at = (scale: number): Drawn[][][] | null => {
+    if (runs === null) return packed(drawn(scale), area)
+    const out: Drawn[][][] = []
+    for (const run of runs) {
+      const sheets = packed(run.map((i) => drawn(scale)[i]!), area)
+      if (sheets === null) return null
+      out.push(...sheets)
+    }
+    return out
+  }
   let chosen: { scale: number; sheets: Drawn[][][] } | null = null
-  if (stated === undefined) {
+  if (kept !== undefined) {
+    // The held scale, on as many sheets as it takes: a drawing that no longer fits its sheet goes on an inserted one after it.
+    const sheets = at(kept)
+    if (sheets !== null) chosen = { scale: kept, sheets }
+  } else if (stated === undefined) {
     for (const scale of tried.slice(0, 2)) {
       const sheets = at(scale)
       if (sheets !== null && sheets.length <= Math.ceil(items.length / 2)) {
@@ -274,7 +292,8 @@ export function packedSidePages(context: SetContext, family: string, title: stri
   }
   // Too large for a sheet at every usual scale: a sheet a drawing, at the smallest.
   const { scale, sheets } = chosen ?? { scale: tried.at(-1)!, sheets: drawn(tried.at(-1)!).map((one) => [[one]]) }
-  const said = stated !== undefined && scale !== stated ? [say(context.language, 'sheet.set.sides.scaleFall', { family: title, paper: context.paper.name, from: scaleText(stated), to: scaleText(scale) })] : []
+  const fell = stated ?? kept
+  const said = fell !== undefined && scale !== fell ? [say(context.language, 'sheet.set.sides.scaleFall', { family: title, paper: context.paper.name, from: scaleText(fell), to: scaleText(scale) })] : []
   return sheets.map((rows, i) => ({
     family, title, scale: scaleText(scale), ratio: scale, paper: context.paper, number: '',
     nodes: framedNodes(context.paper, context.block(title, scaleText(scale)), placedSheet(context, rows, scale, area)),

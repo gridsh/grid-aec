@@ -9517,7 +9517,7 @@ export const en = {
   'line.sheet/renumbered.says': '{label}: a sheet was renumbered, retitled, added, taken out or split with no drawing that needs it (in Grid\'s own construction set, against the version before)',
   'line.sheet/renumbered.found': 'sheets that moved',
   'line.sheet/renumbered.needed': 'every sheet keeping its number, title and drawings through a change, unless a drawing that came or went needs another',
-  'line.sheet/renumbered.fix': 'Grid lays out its own sheets afresh from the plan: say on the cover which sheets moved, or compose the set yourself (grid_part, grid_compose) to keep each drawing on its sheet.',
+  'line.sheet/renumbered.fix': 'After an issue Grid keeps its own sheet numbers: a sheet numbered otherwise was laid out afresh (--renumber) or has no issue before it; issue the set (grid issue) so the next one holds its numbers, or say on the cover which sheets moved.',
   'line.sheet/rescaled.says': '{label}: a drawing prints at another scale than at the version before (in Grid\'s own construction set)',
   'line.sheet/rescaled.found': 'another scale',
   'line.sheet/rescaled.needed': 'every drawing at the scale it had before the change',
@@ -9565,6 +9565,10 @@ export const en = {
   'line.pages/text-clipped.found': 'text cut short',
   'line.pages/text-clipped.needed': 'every text whole, inside its part\'s frame and on the page',
   'line.pages/text-clipped.fix': 'Move the text inside its part\'s frame, or draw the part again with grid part with room for it, and keep every text on the page; then make the set again with grid compose.',
+  // ── SHT-100: sheet numbers kept after an issue ──
+  'sheet.set.index.withdrawn': 'Withdrawn',
+  'sheet.set.numbering.afresh': 'The sheets are numbered afresh, not as at issue {letter} ({name}): a drawing may stand under another number than it had then.',
+  'sheet.set.numbering.withdrawn': 'Withdrawn since issue {letter}, their numbers kept unused: {sheets}.',
 } as const satisfies Record<string, string>
 
 export type MessageKey = keyof typeof en

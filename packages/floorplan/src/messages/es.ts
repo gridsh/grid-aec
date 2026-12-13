@@ -9453,7 +9453,7 @@ export const es: Messages = {
   'line.sheet/renumbered.says': '{label}: una hoja se renumeró, cambió de título, se añadió, se quitó o se partió sin un dibujo que lo pida (en el juego de construcción propio de Grid, frente a la versión anterior)',
   'line.sheet/renumbered.found': 'hojas que se movieron',
   'line.sheet/renumbered.needed': 'cada hoja con su número, su título y sus dibujos a través de un cambio, salvo que un dibujo que entró o salió pida otros',
-  'line.sheet/renumbered.fix': 'Grid compone sus propias hojas de nuevo a partir del plano: di en la portada qué hojas se movieron, o compón el juego tú (grid_part, grid_compose) para que cada dibujo siga en su hoja.',
+  'line.sheet/renumbered.fix': 'Tras una emisión Grid mantiene los números de sus propias hojas: una hoja numerada de otro modo se compuso de nuevo (--renumber) o no tiene emisión antes; emite el juego (grid issue) para que el siguiente mantenga sus números, o di en la portada qué hojas se movieron.',
   'line.sheet/rescaled.says': '{label}: un dibujo se imprime a otra escala que en la versión anterior (en el juego de construcción propio de Grid)',
   'line.sheet/rescaled.found': 'otra escala',
   'line.sheet/rescaled.needed': 'cada dibujo a la escala que tenía antes del cambio',
@@ -9501,4 +9501,8 @@ export const es: Messages = {
   'line.pages/text-clipped.found': 'texto cortado',
   'line.pages/text-clipped.needed': 'cada texto entero, dentro del marco de su parte y en la página',
   'line.pages/text-clipped.fix': 'Mueve el texto dentro del marco de su parte, o dibuja la parte de nuevo con grid part con sitio para él, y deja cada texto en la página; luego haz el juego de nuevo con grid compose.',
+  // ── SHT-100: sheet numbers kept after an issue ──
+  'sheet.set.index.withdrawn': 'Anulada',
+  'sheet.set.numbering.afresh': 'Las hojas se numeran de nuevo, no como en la emisión {letter} ({name}): un dibujo puede llevar otro número que entonces.',
+  'sheet.set.numbering.withdrawn': 'Anuladas desde la emisión {letter}, sus números se dejan sin usar: {sheets}.',
 }
